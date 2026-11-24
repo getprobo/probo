@@ -379,6 +379,17 @@ func (s SessionService) OpenPasswordChildSessionForOrganization(
 				return fmt.Errorf("cannot load membership: %w", err)
 			}
 
+			if err := s.enforceOrganizationAuthPolicy(
+				ctx,
+				tx,
+				scope,
+				identity,
+				organizationID,
+				rootSession.AuthMethod,
+			); err != nil {
+				return err
+			}
+
 			tenantID := scope.GetTenantID()
 			childSession = &coredata.Session{
 				ID:              gid.New(tenantID, coredata.SessionEntityType),
@@ -708,47 +719,15 @@ func (s SessionService) AssumeOrganizationSession(
 				return fmt.Errorf("cannot load membership: %w", err)
 			}
 
-			samlConfig := &coredata.SAMLConfiguration{}
-
-			err := samlConfig.LoadByOrganizationIDAndEmailDomain(
+			if err := s.enforceOrganizationAuthPolicy(
 				ctx,
 				tx,
 				scope,
+				identity,
 				organizationID,
-				identity.EmailAddress.Domain(),
-			)
-			if err != nil && err != coredata.ErrResourceNotFound {
-				return fmt.Errorf("cannot load SAML configuration: %w", err)
-			}
-
-			if err == nil && samlConfig.SSOEnabled() {
-				switch samlConfig.EnforcementPolicy {
-				case coredata.SAMLEnforcementPolicyRequired:
-					if rootSession.AuthMethod != coredata.AuthMethodSAML {
-						return NewSAMLAuthenticationRequiredError("policy_requirement")
-					}
-				case coredata.SAMLEnforcementPolicyOptional:
-					// SAML is optional: any password-equivalent (PASSWORD, OIDC,
-					// MAGIC_LINK) or SAML root session is allowed.
-				}
-			} else {
-				switch rootSession.AuthMethod {
-				case coredata.AuthMethodPassword,
-					coredata.AuthMethodOIDC,
-					coredata.AuthMethodMagicLink:
-					// No SAML configuration for this org+domain: any
-					// password-equivalent root session is allowed. OIDC
-					// (Google / Microsoft) and magic-link logins are treated
-					// as password logins because the user has authenticated
-					// against the platform itself rather than a third-party
-					// IdP federated with this organization.
-				case coredata.AuthMethodSAML:
-					// SAML root sessions are bound to a different organization's
-					// IdP, so they cannot be used to access an organization that
-					// does not federate with that IdP. Force re-authentication
-					// with a password-equivalent method.
-					return NewPasswordAuthenticationRequiredError("password_authentication_required")
-				}
+				rootSession.AuthMethod,
+			); err != nil {
+				return err
 			}
 
 			tenantID := scope.GetTenantID()
@@ -765,8 +744,7 @@ func (s SessionService) AssumeOrganizationSession(
 				UpdatedAt:       now,
 			}
 
-			err = childSession.Insert(ctx, tx)
-			if err != nil {
+			if err := childSession.Insert(ctx, tx); err != nil {
 				return fmt.Errorf("cannot insert child session: %w", err)
 			}
 
@@ -778,4 +756,64 @@ func (s SessionService) AssumeOrganizationSession(
 	}
 
 	return childSession, membership, nil
+}
+
+// enforceOrganizationAuthPolicy rejects a root session that does not satisfy
+// the organization's SAML enforcement policy for the identity's email domain.
+// Both organization-session paths run it so they cannot diverge: a REQUIRED
+// policy refuses any non-SAML root session, and an organization with no SAML
+// configuration refuses a SAML root session bound to a different IdP.
+func (s SessionService) enforceOrganizationAuthPolicy(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	identity *coredata.Identity,
+	organizationID gid.GID,
+	rootAuthMethod coredata.AuthMethod,
+) error {
+	samlConfig := &coredata.SAMLConfiguration{}
+
+	err := samlConfig.LoadByOrganizationIDAndEmailDomain(
+		ctx,
+		tx,
+		scope,
+		organizationID,
+		identity.EmailAddress.Domain(),
+	)
+	if err != nil && err != coredata.ErrResourceNotFound {
+		return fmt.Errorf("cannot load SAML configuration: %w", err)
+	}
+
+	if err == nil && samlConfig.SSOEnabled() {
+		switch samlConfig.EnforcementPolicy {
+		case coredata.SAMLEnforcementPolicyRequired:
+			if rootAuthMethod != coredata.AuthMethodSAML {
+				return NewSAMLAuthenticationRequiredError("policy_requirement")
+			}
+		case coredata.SAMLEnforcementPolicyOptional:
+			// SAML is optional: any password-equivalent (PASSWORD, OIDC,
+			// MAGIC_LINK) or SAML root session is allowed.
+		}
+
+		return nil
+	}
+
+	switch rootAuthMethod {
+	case coredata.AuthMethodPassword,
+		coredata.AuthMethodOIDC,
+		coredata.AuthMethodMagicLink:
+		// No SAML configuration for this org+domain: any password-equivalent
+		// root session is allowed. OIDC (Google / Microsoft) and magic-link
+		// logins are treated as password logins because the user has
+		// authenticated against the platform itself rather than a third-party
+		// IdP federated with this organization.
+	case coredata.AuthMethodSAML:
+		// SAML root sessions are bound to a different organization's IdP, so
+		// they cannot be used to access an organization that does not federate
+		// with that IdP. Force re-authentication with a password-equivalent
+		// method.
+		return NewPasswordAuthenticationRequiredError("password_authentication_required")
+	}
+
+	return nil
 }

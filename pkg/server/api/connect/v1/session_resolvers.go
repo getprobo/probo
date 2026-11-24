@@ -87,9 +87,18 @@ func (r *mutationResolver) SignIn(ctx context.Context, input types.SignInInput) 
 				return nil, gqlx.Forbiddenf(ctx, "forbidden")
 			}
 
-			r.logger.ErrorCtx(ctx, "cannot assume organization", log.Error(err))
+			// The organization enforces SAML (or the root session is bound to a
+			// different IdP): a password session for it must not be opened. The
+			// root session stands, and the post-sign-in assume flow performs the
+			// SAML step-up redirect, so this is not a sign-in failure.
+			_, samlRequired := errors.AsType[*iam.ErrSAMLAuthenticationRequired](err)
+			_, passwordRequired := errors.AsType[*iam.ErrPasswordAuthenticationRequired](err)
 
-			return nil, gqlx.Internal(ctx)
+			if !samlRequired && !passwordRequired {
+				r.logger.ErrorCtx(ctx, "cannot assume organization", log.Error(err))
+
+				return nil, gqlx.Internal(ctx)
+			}
 		}
 	}
 
