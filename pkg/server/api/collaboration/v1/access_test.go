@@ -21,11 +21,19 @@
 package collaboration_v1
 
 import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/iam"
+	"go.probo.inc/probo/pkg/iam/oauth2"
+	"go.probo.inc/probo/pkg/probo"
 )
 
 func TestCollaborationAccess(t *testing.T) {
@@ -109,4 +117,170 @@ func TestCollaborationAccess(t *testing.T) {
 			assert.Equal(t, tt.wantComment, gotComment)
 		})
 	}
+}
+
+func TestAccessReduced(t *testing.T) {
+	t.Parallel()
+
+	type access struct {
+		name       string
+		canUpdate  bool
+		canComment bool
+	}
+
+	editor := access{name: "editor", canUpdate: true, canComment: true}
+	commenter := access{name: "commenter", canComment: true}
+	viewer := access{name: "viewer"}
+
+	tests := []struct {
+		current access
+		next    access
+		want    bool
+	}{
+		{current: editor, next: editor},
+		{current: editor, next: commenter, want: true},
+		{current: editor, next: viewer, want: true},
+		{current: commenter, next: editor},
+		{current: commenter, next: commenter},
+		{current: commenter, next: viewer, want: true},
+		{current: viewer, next: editor},
+		{current: viewer, next: commenter},
+		{current: viewer, next: viewer},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.current.name+" to "+tt.next.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				got := accessReduced(
+					tt.current.canUpdate,
+					tt.current.canComment,
+					tt.next.canUpdate,
+					tt.next.canComment,
+				)
+				assert.Equal(t, tt.want, got)
+			},
+		)
+	}
+}
+
+func TestClassifyReauthorizeError(t *testing.T) {
+	t.Parallel()
+
+	tenantID := gid.NewTenantID()
+	identityID := gid.New(tenantID, coredata.IdentityEntityType)
+	documentID := gid.New(tenantID, coredata.DocumentEntityType)
+	sessionID := gid.New(tenantID, coredata.SessionEntityType)
+	membershipID := gid.New(tenantID, coredata.MembershipEntityType)
+
+	tests := []struct {
+		name    string
+		err     error
+		revoked bool
+	}{
+		{
+			name:    "insufficient permissions",
+			err:     iam.NewInsufficientPermissionsError(identityID, documentID, probo.ActionDocumentGet),
+			revoked: true,
+		},
+		{
+			name:    "insufficient oauth2 scope",
+			err:     iam.NewInsufficientOAuth2ScopeError(identityID),
+			revoked: true,
+		},
+		{
+			name:    "organization session required",
+			err:     iam.NewAssumptionRequiredError(identityID, membershipID),
+			revoked: true,
+		},
+		{
+			name:    "session expired",
+			err:     iam.NewSessionExpiredError(sessionID),
+			revoked: true,
+		},
+		{
+			name:    "session not found",
+			err:     iam.NewSessionNotFoundError(sessionID),
+			revoked: true,
+		},
+		{
+			name:    "document or access token deleted",
+			err:     coredata.ErrResourceNotFound,
+			revoked: true,
+		},
+		{
+			name:    "access token expired",
+			err:     oauth2.ErrAccessTokenExpired,
+			revoked: true,
+		},
+		{
+			name:    "no credential",
+			err:     ErrAccessRevoked,
+			revoked: true,
+		},
+		{
+			name: "database failure",
+			err:  errors.New("connection refused"),
+		},
+		{
+			name: "check timeout",
+			err:  context.DeadlineExceeded,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				err := classifyReauthorizeError(fmt.Errorf("cannot authorize document read: %w", tt.err))
+
+				assert.Equal(t, tt.revoked, errors.Is(err, ErrAccessRevoked))
+				assert.ErrorIs(t, err, tt.err)
+				assert.LessOrEqual(
+					t,
+					strings.Count(err.Error(), ErrAccessRevoked.Error()),
+					1,
+					"revocation wrapped once at most",
+				)
+			},
+		)
+	}
+}
+
+func TestReauthorizeDelay(t *testing.T) {
+	t.Parallel()
+
+	interval := 30 * time.Second
+
+	t.Run(
+		"first check falls in the second half of the interval",
+		func(t *testing.T) {
+			t.Parallel()
+
+			for range 1000 {
+				delay := reauthorizeDelay(interval, true)
+
+				assert.GreaterOrEqual(t, delay, interval/2)
+				assert.Less(t, delay, interval)
+			}
+		},
+	)
+
+	t.Run(
+		"later checks stay within 20 percent of the interval",
+		func(t *testing.T) {
+			t.Parallel()
+
+			for range 1000 {
+				delay := reauthorizeDelay(interval, false)
+
+				assert.GreaterOrEqual(t, delay, interval-interval/5)
+				assert.Less(t, delay, interval+interval/5)
+			}
+		},
+	)
 }

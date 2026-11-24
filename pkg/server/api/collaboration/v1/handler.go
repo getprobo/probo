@@ -24,6 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"net/http"
 	"slices"
 	"strings"
@@ -40,6 +41,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
+	"go.probo.inc/probo/pkg/iam/oauth2"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/authz"
@@ -64,6 +66,18 @@ const (
 const (
 	DepartureNotifyTimeout = 2 * time.Second
 )
+
+const (
+	// ReauthorizeInterval bounds how long a socket keeps access that was
+	// revoked after it opened.
+	ReauthorizeInterval = 30 * time.Second
+	ReauthorizeTimeout  = 5 * time.Second
+	// ReauthorizeMaxStaleness bounds how long failing checks keep a socket
+	// open, so a database blip does not disconnect every socket at once.
+	ReauthorizeMaxStaleness = 3 * ReauthorizeInterval
+)
+
+var ErrAccessRevoked = errors.New("collaboration access revoked")
 
 type (
 	Handler struct {
@@ -101,6 +115,11 @@ type (
 		CanUpdate       bool
 		// CanComment is suggestion access. Both flags false is read-only.
 		CanComment bool
+		// Reauthorize returns the socket's current access. It returns
+		// ErrAccessRevoked once the identity has lost access to the document.
+		Reauthorize             func(ctx context.Context) (canUpdate bool, canComment bool, err error)
+		ReauthorizeInterval     time.Duration
+		ReauthorizeMaxStaleness time.Duration
 	}
 )
 
@@ -133,10 +152,14 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	mode := r.URL.Query().Get("mode")
+	request := authz.RequestMetadataFromHTTP(r)
+
 	scope, document, canUpdate, canComment, err := h.authorize(
 		r.Context(),
 		documentID,
-		authz.RequestMetadataFromHTTP(r),
+		request,
+		false,
 	)
 	if err != nil {
 		h.renderAuthorizationError(w, err)
@@ -144,7 +167,7 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	canUpdate, canComment = collaborationAccess(
-		r.URL.Query().Get("mode"),
+		mode,
 		document,
 		canUpdate,
 		canComment,
@@ -245,6 +268,11 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 		Incoming:     incoming,
 		CanUpdate:    canUpdate,
 		CanComment:   canComment,
+		Reauthorize: func(ctx context.Context) (bool, bool, error) {
+			return h.reauthorize(ctx, documentID, mode, request)
+		},
+		ReauthorizeInterval:     ReauthorizeInterval,
+		ReauthorizeMaxStaleness: ReauthorizeMaxStaleness,
 		PublishEphemeral: func(ctx context.Context, frame []byte) error {
 			return h.Probo.Collaboration.NotifyEphemeral(
 				ctx,
@@ -284,10 +312,13 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// authorize returns the identity's document access. A dry run writes no audit
+// log entry, for checks the identity did not ask for.
 func (h *Handler) authorize(
 	ctx context.Context,
 	documentID gid.GID,
 	request iam.RequestMetadata,
+	dryRun bool,
 ) (*coredata.Scope, *coredata.Document, bool, bool, error) {
 	identity := authn.IdentityFromContext(ctx)
 	session := authn.SessionFromContext(ctx)
@@ -305,6 +336,7 @@ func (h *Handler) authorize(
 		Action:             probo.ActionDocumentUpdate,
 		ResourceAttributes: make(map[string]string),
 		Request:            request,
+		DryRun:             dryRun,
 	}
 	if session != nil {
 		params.Session = &session.ID
@@ -338,6 +370,104 @@ func (h *Handler) authorize(
 	}
 
 	return authScope, document, false, false, nil
+}
+
+// reauthorize recomputes the access an open socket has, as the upgrade did.
+func (h *Handler) reauthorize(
+	ctx context.Context,
+	documentID gid.GID,
+	mode string,
+	request iam.RequestMetadata,
+) (bool, bool, error) {
+	if err := h.verifyCredential(ctx); err != nil {
+		return false, false, classifyReauthorizeError(err)
+	}
+
+	_, document, canUpdate, canComment, err := h.authorize(ctx, documentID, request, true)
+	if err != nil {
+		return false, false, classifyReauthorizeError(err)
+	}
+
+	canUpdate, canComment = collaborationAccess(mode, document, canUpdate, canComment)
+
+	return canUpdate, canComment, nil
+}
+
+// verifyCredential checks the session or access token that opened the socket.
+// Authorize checks only the organization session, so a root session that was
+// signed out or revoked must be checked here.
+func (h *Handler) verifyCredential(ctx context.Context) error {
+	if session := authn.SessionFromContext(ctx); session != nil {
+		if _, err := h.IAM.SessionService.GetSession(ctx, session.ID); err != nil {
+			return fmt.Errorf("cannot verify session: %w", err)
+		}
+
+		return nil
+	}
+
+	if token, ok := oauth2.AccessTokenFromContext(ctx); ok {
+		if err := h.IAM.OAuth2ServerService.CheckAccessToken(ctx, token.ID); err != nil {
+			return fmt.Errorf("cannot verify access token: %w", err)
+		}
+
+		return nil
+	}
+
+	return ErrAccessRevoked
+}
+
+// classifyReauthorizeError wraps the errors that mean the identity lost access
+// in ErrAccessRevoked. Other errors are transient.
+func classifyReauthorizeError(err error) error {
+	if errors.Is(err, ErrAccessRevoked) {
+		return err
+	}
+
+	_, insufficientPermissions := errors.AsType[*iam.ErrInsufficientPermissions](err)
+	_, insufficientScope := errors.AsType[*iam.ErrInsufficientOAuth2Scope](err)
+	_, assumptionRequired := errors.AsType[*iam.ErrAssumptionRequired](err)
+	_, sessionExpired := errors.AsType[*iam.ErrSessionExpired](err)
+	_, sessionNotFound := errors.AsType[*iam.ErrSessionNotFound](err)
+
+	revoked := insufficientPermissions ||
+		insufficientScope ||
+		assumptionRequired ||
+		sessionExpired ||
+		sessionNotFound ||
+		errors.Is(err, coredata.ErrResourceNotFound) ||
+		errors.Is(err, oauth2.ErrAccessTokenExpired)
+	if !revoked {
+		return err
+	}
+
+	return fmt.Errorf("%w: %w", ErrAccessRevoked, err)
+}
+
+// accessReduced reports whether the socket lost update or comment access.
+// Gained access is ignored: the socket keeps the access it opened with.
+func accessReduced(canUpdate, canComment, nextCanUpdate, nextCanComment bool) bool {
+	return (canUpdate && !nextCanUpdate) || (canComment && !nextCanComment)
+}
+
+// reauthorizeDelay spreads checks so sockets that opened together, as after a
+// deploy, do not check together. The upgrade just authorized the socket, so
+// the first check falls in the second half of the interval.
+func reauthorizeDelay(interval time.Duration, first bool) time.Duration {
+	if first {
+		half := interval / 2
+		if half <= 0 {
+			return interval
+		}
+
+		return half + rand.N(half)
+	}
+
+	jitter := interval / 5
+	if jitter <= 0 {
+		return interval
+	}
+
+	return interval - jitter + rand.N(2*jitter)
 }
 
 func insufficientAuthorization(err error) bool {
@@ -634,11 +764,38 @@ func ServeRepoCollaboration(
 	// An actor never changes owner, so a claimed one skips the database.
 	claimedActors := map[string]struct{}{}
 
+	var (
+		reauthorizeTimer *time.Timer
+		reauthorizeC     <-chan time.Time
+		lastAuthorized   = time.Now()
+	)
+
+	if config.Reauthorize != nil {
+		if config.ReauthorizeInterval <= 0 {
+			config.ReauthorizeInterval = ReauthorizeInterval
+		}
+
+		if config.ReauthorizeMaxStaleness <= 0 {
+			config.ReauthorizeMaxStaleness = 3 * config.ReauthorizeInterval
+		}
+
+		reauthorizeTimer = time.NewTimer(reauthorizeDelay(config.ReauthorizeInterval, true))
+		defer reauthorizeTimer.Stop()
+
+		reauthorizeC = reauthorizeTimer.C
+	}
+
 	for {
 		select {
 		case <-config.Shutdown.Done():
 			_ = connection.CloseNow()
 			return nil
+		case <-reauthorizeC:
+			if reauthorizeRepo(ctx, connection, config, &lastAuthorized) {
+				return nil
+			}
+
+			reauthorizeTimer.Reset(reauthorizeDelay(config.ReauthorizeInterval, false))
 		case <-ctx.Done():
 			return nil
 		case message := <-incoming:
@@ -771,6 +928,59 @@ func ServeRepoCollaboration(
 			}
 		}
 	}
+}
+
+// reauthorizeRepo re-checks the socket's access and closes the socket when
+// access was revoked or reduced: the client reconnects and the upgrade grants
+// the current access. It reports whether the socket is done.
+func reauthorizeRepo(
+	ctx context.Context,
+	connection *websocket.Conn,
+	config RepoConfig,
+	lastAuthorized *time.Time,
+) bool {
+	checkCtx, cancel := context.WithTimeout(ctx, ReauthorizeTimeout)
+	defer cancel()
+
+	canUpdate, canComment, err := config.Reauthorize(checkCtx)
+
+	if ctx.Err() != nil {
+		return true
+	}
+
+	if errors.Is(err, ErrAccessRevoked) ||
+		(err == nil && accessReduced(config.CanUpdate, config.CanComment, canUpdate, canComment)) {
+		config.Logger.InfoCtx(
+			ctx,
+			"closing collaboration socket after access change",
+			log.String("document_id", config.DocumentID.String()),
+		)
+
+		_ = connection.Close(websocket.StatusPolicyViolation, "access revoked")
+
+		return true
+	}
+
+	if err != nil {
+		config.Logger.WarnCtx(
+			ctx,
+			"cannot re-check collaboration access",
+			log.Error(err),
+			log.String("document_id", config.DocumentID.String()),
+		)
+
+		if time.Since(*lastAuthorized) > config.ReauthorizeMaxStaleness {
+			_ = connection.Close(websocket.StatusTryAgainLater, "access check unavailable")
+
+			return true
+		}
+
+		return false
+	}
+
+	*lastAuthorized = time.Now()
+
+	return false
 }
 
 // applyRepoFrame applies one inbound frame to the shared room document under the

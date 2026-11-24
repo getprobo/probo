@@ -106,6 +106,7 @@ var (
 	ErrConsentNotFound      = errors.New("consent not found")
 	ErrDeviceCodeNotPending = errors.New("device code is not pending")
 	ErrUnauthorizedMember   = errors.New("user is not a member of the client organization")
+	ErrAccessTokenExpired   = errors.New("access token expired")
 )
 
 // ConsentRequiredError is returned by Authorize when the user must approve

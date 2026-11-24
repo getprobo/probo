@@ -54,6 +54,8 @@ func (s SessionService) GetSession(ctx context.Context, sessionID gid.GID) (*cor
 				if err == coredata.ErrResourceNotFound {
 					return NewSessionNotFoundError(sessionID)
 				}
+
+				return fmt.Errorf("cannot load session: %w", err)
 			}
 
 			if session.ExpireReason != nil {
