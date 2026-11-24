@@ -21,6 +21,7 @@
 package collaboration
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -690,6 +691,73 @@ func (s *Service) RecordActors(
 				}
 				if err := row.Insert(ctx, conn, scope); err != nil {
 					return fmt.Errorf("cannot record collaboration actor: %w", err)
+				}
+			}
+
+			return nil
+		},
+	)
+}
+
+// ClaimActors binds unclaimed actors to identityID. An actor keeps its first
+// owner, so a claim on another identity's actor fails.
+func (s *Service) ClaimActors(
+	ctx context.Context,
+	scope coredata.Scoper,
+	documentID gid.GID,
+	organizationID gid.GID,
+	identityID gid.GID,
+	profileID *gid.GID,
+	actors [][]byte,
+) error {
+	claimed := slices.DeleteFunc(
+		slices.Clone(actors),
+		func(actorID []byte) bool { return len(actorID) == 0 },
+	)
+	slices.SortFunc(claimed, bytes.Compare)
+	claimed = slices.CompactFunc(claimed, bytes.Equal)
+
+	if len(claimed) == 0 {
+		return nil
+	}
+
+	now := time.Now()
+
+	return s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			for _, actorID := range claimed {
+				row := coredata.CollaborationActor{
+					DocumentID:     documentID,
+					OrganizationID: organizationID,
+					ActorID:        append([]byte(nil), actorID...),
+					IdentityID:     identityID,
+					ProfileID:      profileID,
+					CreatedAt:      now,
+				}
+				if err := row.Insert(ctx, tx, scope); err != nil {
+					return fmt.Errorf("cannot claim collaboration actor: %w", err)
+				}
+			}
+
+			var owners coredata.CollaborationActors
+			if err := owners.LoadByDocumentIDAndActorIDs(
+				ctx,
+				tx,
+				scope,
+				documentID,
+				claimed,
+			); err != nil {
+				return fmt.Errorf("cannot load collaboration actor owners: %w", err)
+			}
+
+			if len(owners) != len(claimed) {
+				return fmt.Errorf("cannot find every claimed collaboration actor")
+			}
+
+			for _, owner := range owners {
+				if owner.IdentityID != identityID {
+					return ErrCollaborationActorNotOwned
 				}
 			}
 

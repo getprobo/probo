@@ -27,11 +27,44 @@ import (
 	"go.probo.inc/probo/pkg/automerge/internal/sync"
 )
 
+type SyncChange struct {
+	Actor []byte
+	// Hash is nil when the message does not record the change hash.
+	Hash *Hash
+}
+
 // ActorsFromSyncMessage returns the distinct Automerge actor ids carried by the
 // change chunks inside a sync message. It reads only the inbound message, so the
 // actors belong to the peer that sent it rather than to a later heads diff of
 // the shared document.
 func ActorsFromSyncMessage(message []byte) ([][]byte, error) {
+	changes, err := ChangesFromSyncMessage(message)
+	if err != nil {
+		return nil, err
+	}
+
+	if len(changes) == 0 {
+		return nil, nil
+	}
+
+	seen := make(map[string]struct{}, len(changes))
+	actors := make([][]byte, 0, len(changes))
+
+	for _, change := range changes {
+		key := string(change.Actor)
+		if _, ok := seen[key]; ok {
+			continue
+		}
+
+		seen[key] = struct{}{}
+
+		actors = append(actors, change.Actor)
+	}
+
+	return actors, nil
+}
+
+func ChangesFromSyncMessage(message []byte) ([]SyncChange, error) {
 	parsed, err := sync.ParseMessage(message)
 	if err != nil {
 		return nil, fmt.Errorf("cannot parse sync message: %w", err)
@@ -41,8 +74,7 @@ func ActorsFromSyncMessage(message []byte) ([][]byte, error) {
 		return nil, nil
 	}
 
-	seen := make(map[string]struct{}, len(parsed.Changes))
-	actors := make([][]byte, 0, len(parsed.Changes))
+	changes := make([]SyncChange, 0, len(parsed.Changes))
 
 	for i, change := range parsed.Changes {
 		document, err := storage.DecodePartial(change)
@@ -51,16 +83,14 @@ func ActorsFromSyncMessage(message []byte) ([][]byte, error) {
 		}
 
 		for _, decoded := range document.Changes {
-			key := decoded.Actor.Raw()
-			if _, ok := seen[key]; ok {
-				continue
+			syncChange := SyncChange{Actor: decoded.Actor.Bytes()}
+			if decoded.Hash != nil {
+				syncChange.Hash = new(Hash(*decoded.Hash))
 			}
 
-			seen[key] = struct{}{}
-
-			actors = append(actors, decoded.Actor.Bytes())
+			changes = append(changes, syncChange)
 		}
 	}
 
-	return actors, nil
+	return changes, nil
 }

@@ -25,6 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -94,7 +95,7 @@ type (
 		DisplayName     string
 		IdentityID      string
 		AvatarURL       string
-		RecordActors    func(ctx context.Context, actors [][]byte) error
+		ClaimActors     func(ctx context.Context, actors [][]byte) error
 		Incoming        <-chan Incoming
 		OpenSuggestions func(ctx context.Context, ids []string) (map[string]bool, error)
 		CanUpdate       bool
@@ -259,8 +260,8 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 		authenticatedIdentityID := identity.ID
 		authenticatedProfileID := profileID
 
-		config.RecordActors = func(ctx context.Context, actors [][]byte) error {
-			return h.Probo.Collaboration.RecordActors(
+		config.ClaimActors = func(ctx context.Context, actors [][]byte) error {
+			return h.Probo.Collaboration.ClaimActors(
 				ctx,
 				scope,
 				documentID,
@@ -630,6 +631,9 @@ func ServeRepoCollaboration(
 
 	initialSyncPending := true
 
+	// An actor never changes owner, so a claimed one skips the database.
+	claimedActors := map[string]struct{}{}
+
 	for {
 		select {
 		case <-config.Shutdown.Done():
@@ -646,7 +650,39 @@ func ServeRepoCollaboration(
 				continue
 			}
 
-			reply, fanout, err := applyRepoFrame(ctx, conn, lease, config, message.Data)
+			var (
+				reply  [][]byte
+				fanout []byte
+			)
+
+			err := claimFrameActors(ctx, lease, config, claimedActors, message.Data)
+			switch {
+			case errors.Is(err, collaboration.ErrCollaborationActorNotOwned):
+				reply, fanout, err = reclaimAndApplyRepoFrame(
+					ctx,
+					conn,
+					lease,
+					config,
+					claimedActors,
+					message.Data,
+				)
+			case err == nil:
+				reply, fanout, err = applyRepoFrame(ctx, conn, lease, config, message.Data)
+			}
+
+			if errors.Is(err, collaboration.ErrCollaborationActorNotOwned) {
+				config.Logger.WarnCtx(
+					ctx,
+					"rejected collaboration frame with another identity's actor",
+					log.String("document_id", config.DocumentID.String()),
+					log.String("identity_id", config.IdentityID),
+				)
+
+				_ = connection.Close(websocket.StatusPolicyViolation, "change actor not allowed")
+
+				return nil
+			}
+
 			if err != nil {
 				return err
 			}
@@ -701,14 +737,6 @@ func ServeRepoCollaboration(
 				continue
 			}
 
-			if config.RecordActors != nil && (config.CanUpdate || config.CanComment) {
-				recordActorsFromFrame(
-					ctx,
-					message.Data,
-					config,
-				)
-			}
-
 			lease.NotifyPeers()
 
 			if readOnly {
@@ -756,10 +784,41 @@ func applyRepoFrame(
 	lease *RoomLease,
 	config RepoConfig,
 	data []byte,
-) (reply [][]byte, fanout []byte, err error) {
+) ([][]byte, []byte, error) {
 	lease.LockDocument()
 	defer lease.UnlockDocument()
 
+	return applyLockedRepoFrame(ctx, conn, lease, config, data)
+}
+
+// reclaimAndApplyRepoFrame repeats the actor claim under the room lock before
+// applying. A change that looked new outside the lock may have landed since,
+// through another connection; under the lock the answer is final.
+func reclaimAndApplyRepoFrame(
+	ctx context.Context,
+	conn *collabpkg.ServerConn,
+	lease *RoomLease,
+	config RepoConfig,
+	claimed map[string]struct{},
+	data []byte,
+) ([][]byte, []byte, error) {
+	lease.LockDocument()
+	defer lease.UnlockDocument()
+
+	if err := claimFrameActors(ctx, lease, config, claimed, data); err != nil {
+		return nil, nil, err
+	}
+
+	return applyLockedRepoFrame(ctx, conn, lease, config, data)
+}
+
+func applyLockedRepoFrame(
+	ctx context.Context,
+	conn *collabpkg.ServerConn,
+	lease *RoomLease,
+	config RepoConfig,
+	data []byte,
+) (reply [][]byte, fanout []byte, err error) {
 	var beforeSpans []automerge.Span
 	if !config.CanUpdate && lease.Collaboration() != nil && lease.Collaboration().Document != nil {
 		beforeSpans, err = collaboration.BodySpans(lease.Collaboration().Document)
@@ -925,49 +984,106 @@ func repoReplyContext(ctx context.Context, initial bool) (context.Context, conte
 	return context.WithTimeout(ctx, WriteTimeoutCeiling)
 }
 
-func recordActorsFromFrame(
+// claimFrameActors binds the actors of the frame's new changes to the
+// connection's identity before the frame is applied: another connection can
+// read a change as soon as it is applied, so its actor must already be owned.
+// It runs outside the room lock, because a change the room holds is a no-op to
+// apply and any other change must carry an actor the connection owns.
+func claimFrameActors(
 	ctx context.Context,
-	frame []byte,
+	lease *RoomLease,
 	config RepoConfig,
-) {
-	message, err := collabpkg.DecodeMessage(frame)
-	if err != nil {
-		if config.Logger != nil {
-			config.Logger.WarnCtx(
-				ctx,
-				"cannot decode collaboration sync frame for actor attribution",
-				log.Error(err),
-				log.String("document_id", config.DocumentID.String()),
-			)
-		}
-
-		return
+	claimed map[string]struct{},
+	frame []byte,
+) error {
+	if config.ClaimActors == nil || (!config.CanUpdate && !config.CanComment) {
+		return nil
 	}
 
-	actors, err := automerge.ActorsFromSyncMessage(message.Data)
-	if err != nil {
-		if config.Logger != nil {
-			config.Logger.WarnCtx(
-				ctx,
-				"cannot read collaboration actors from sync message",
-				log.Error(err),
-				log.String("document_id", config.DocumentID.String()),
-			)
-		}
-
-		return
+	var document *automerge.Document
+	if lease.Collaboration() != nil {
+		document = lease.Collaboration().Document
 	}
+
+	actors, err := newChangeActors(document, frame)
+	if err != nil {
+		return err
+	}
+
+	actors = slices.DeleteFunc(
+		actors,
+		func(actor []byte) bool {
+			_, ok := claimed[string(actor)]
+			return ok
+		},
+	)
 
 	if len(actors) == 0 {
-		return
+		return nil
 	}
 
-	if err := config.RecordActors(ctx, actors); err != nil && config.Logger != nil {
-		config.Logger.WarnCtx(
-			ctx,
-			"cannot record collaboration actors",
-			log.Error(err),
-			log.String("document_id", config.DocumentID.String()),
-		)
+	if err := config.ClaimActors(ctx, actors); err != nil {
+		if errors.Is(err, collaboration.ErrCollaborationActorNotOwned) {
+			return err
+		}
+
+		return fmt.Errorf("cannot claim collaboration actors: %w", err)
 	}
+
+	for _, actor := range actors {
+		claimed[string(actor)] = struct{}{}
+	}
+
+	return nil
+}
+
+// newChangeActors skips changes document already holds: they are relays of
+// earlier edits and keep their recorded author.
+func newChangeActors(document *automerge.Document, frame []byte) ([][]byte, error) {
+	kind, err := collabpkg.FrameKind(frame)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read repo frame type: %w", err)
+	}
+
+	frameType := collabpkg.MessageType(kind)
+	if frameType != collabpkg.MessageSync && frameType != collabpkg.MessageRequest {
+		return nil, nil
+	}
+
+	message, err := collabpkg.DecodeMessage(frame)
+	if err != nil {
+		return nil, fmt.Errorf("cannot decode collaboration sync frame: %w", err)
+	}
+
+	changes, err := automerge.ChangesFromSyncMessage(message.Data)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read collaboration sync changes: %w", err)
+	}
+
+	seen := make(map[string]struct{}, len(changes))
+	actors := make([][]byte, 0, len(changes))
+
+	for _, change := range changes {
+		if change.Hash != nil && document != nil {
+			known, err := document.HasHeads([]automerge.Hash{*change.Hash})
+			if err != nil {
+				return nil, fmt.Errorf("cannot inspect collaboration change: %w", err)
+			}
+
+			if known {
+				continue
+			}
+		}
+
+		key := string(change.Actor)
+		if _, ok := seen[key]; ok {
+			continue
+		}
+
+		seen[key] = struct{}{}
+
+		actors = append(actors, change.Actor)
+	}
+
+	return actors, nil
 }
