@@ -37,11 +37,6 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
-type grantSnapshot struct {
-	EntitlementDisplayName *string `json:"entitlement_display_name,omitempty"`
-	Presence               *string `json:"presence,omitempty"`
-}
-
 // SyncInventorySource pulls the live roster for one AccessReviewSource and
 // upserts principals, resources, and grants. Real grant diffs emit
 // AccessInventoryChangeEvent rows (APPEARED / DISAPPEARED / ATTRIBUTE_CHANGED).
@@ -565,10 +560,10 @@ func upsertInventoryGrant(
 
 func marshalGrantCreatedSnapshot(grant *coredata.AccessInventoryGrant) (*json.RawMessage, error) {
 	displayName := grant.EntitlementDisplayName
-	presence := grant.Presence.String()
+	presence := grant.Presence
 
 	return marshalGrantSnapshot(
-		grantSnapshot{
+		coredata.AccessInventoryGrantAttributeSnapshot{
 			EntitlementDisplayName: &displayName,
 			Presence:               &presence,
 		},
@@ -578,16 +573,20 @@ func marshalGrantCreatedSnapshot(grant *coredata.AccessInventoryGrant) (*json.Ra
 func marshalGrantDisplayNameSnapshot(displayName string) (*json.RawMessage, error) {
 	name := displayName
 
-	return marshalGrantSnapshot(grantSnapshot{EntitlementDisplayName: &name})
+	return marshalGrantSnapshot(
+		coredata.AccessInventoryGrantAttributeSnapshot{EntitlementDisplayName: &name},
+	)
 }
 
 func marshalGrantPresenceSnapshot(presence coredata.AccessInventoryGrantPresence) (*json.RawMessage, error) {
-	value := presence.String()
+	value := presence
 
-	return marshalGrantSnapshot(grantSnapshot{Presence: &value})
+	return marshalGrantSnapshot(
+		coredata.AccessInventoryGrantAttributeSnapshot{Presence: &value},
+	)
 }
 
-func marshalGrantSnapshot(snapshot grantSnapshot) (*json.RawMessage, error) {
+func marshalGrantSnapshot(snapshot coredata.AccessInventoryGrantAttributeSnapshot) (*json.RawMessage, error) {
 	payload, err := json.Marshal(snapshot)
 	if err != nil {
 		return nil, fmt.Errorf("cannot marshal grant snapshot: %w", err)
