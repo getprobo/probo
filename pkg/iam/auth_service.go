@@ -22,6 +22,9 @@ package iam
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"strings"
@@ -78,7 +81,9 @@ type (
 	}
 
 	PasswordResetData struct {
-		Email mail.Addr `json:"email"`
+		IdentityID          gid.GID   `json:"uid"`
+		Email               mail.Addr `json:"email"`
+		PasswordFingerprint string    `json:"pwd"`
 	}
 
 	MagicLinkData struct {
@@ -446,20 +451,20 @@ func profileVerifiedByProvisioner(source coredata.ProfileSource) bool {
 	}
 }
 
-func (s AuthService) GetResetPasswordToken(ctx context.Context, email mail.Addr) (string, error) {
-	token, err := statelesstoken.NewToken(
-		s.tokenSecret,
-		TokenTypePasswordReset,
-		s.passwordResetTokenValidity,
-		PasswordResetData{Email: email},
-	)
-	if err != nil {
-		return "", fmt.Errorf("cannot generate password create token: %w", err)
-	}
+// passwordFingerprint identifies the password a reset link was issued
+// against. The token payload is readable, so it carries this keyed digest and
+// never the password hash itself.
+func passwordFingerprint(secret string, hashedPassword []byte) string {
+	h := hmac.New(sha256.New, []byte(secret))
+	h.Write([]byte("password_reset:"))
+	h.Write(hashedPassword)
 
-	return token, nil
+	return base64.RawURLEncoding.EncodeToString(h.Sum(nil))
 }
 
+// ResetPassword replaces the password with a reset link. A link works once,
+// and only while the identity still has the address and the password it was
+// issued for, so any password change invalidates every outstanding link.
 func (s AuthService) ResetPassword(
 	ctx context.Context,
 	req *ResetPasswordRequest,
@@ -478,12 +483,29 @@ func (s AuthService) ResetPassword(
 		return fmt.Errorf("cannot hash password: %w", err)
 	}
 
-	return s.pg.WithTx(
+	// A stale link is consumed (the transaction commits the token deletion)
+	// and then reported as invalid.
+	stale := false
+
+	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
+			token := &coredata.Token{}
+			if err := token.LoadByHashedValueForUpdate(ctx, tx, HashToken(req.Token)); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return NewInvalidTokenError()
+				}
+
+				return fmt.Errorf("cannot load token: %w", err)
+			}
+
+			if err := token.Delete(ctx, tx); err != nil {
+				return fmt.Errorf("cannot delete token: %w", err)
+			}
+
 			identity := &coredata.Identity{}
 
-			err := identity.LoadByEmail(ctx, tx, payload.Data.Email)
+			err := identity.LoadByIDForUpdate(ctx, tx, payload.Data.IdentityID)
 			if err != nil {
 				if err == coredata.ErrResourceNotFound {
 					return nil // Don't leak information about non-existent identities
@@ -492,16 +514,19 @@ func (s AuthService) ResetPassword(
 				return fmt.Errorf("cannot load identity: %w", err)
 			}
 
+			fingerprint := passwordFingerprint(s.tokenSecret, identity.HashedPassword)
+			if identity.EmailAddress != payload.Data.Email ||
+				!hmac.Equal([]byte(fingerprint), []byte(payload.Data.PasswordFingerprint)) {
+				stale = true
+				return nil
+			}
+
 			now := time.Now()
 			identity.HashedPassword = hashedPassword
 			identity.UpdatedAt = now
 
 			err = identity.Update(ctx, tx)
 			if err != nil {
-				if err == coredata.ErrResourceNotFound {
-					return nil // Don't leak information about non-existent identities
-				}
-
 				return fmt.Errorf("cannot update identity: %w", err)
 			}
 
@@ -534,17 +559,21 @@ func (s AuthService) ResetPassword(
 			return nil
 		},
 	)
+	if err != nil {
+		return err
+	}
+
+	if stale {
+		return NewInvalidTokenError()
+	}
+
+	return nil
 }
 
 func (s AuthService) SendPasswordResetInstructionByEmail(
 	ctx context.Context,
 	email mail.Addr,
 ) error {
-	token, err := s.GetResetPasswordToken(ctx, email)
-	if err != nil {
-		return fmt.Errorf("cannot generate password reset token: %w", err)
-	}
-
 	return s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
@@ -557,12 +586,35 @@ func (s AuthService) SendPasswordResetInstructionByEmail(
 				return fmt.Errorf("cannot load identity: %w", err)
 			}
 
+			tokenString, err := statelesstoken.NewToken(
+				s.tokenSecret,
+				TokenTypePasswordReset,
+				s.passwordResetTokenValidity,
+				PasswordResetData{
+					IdentityID:          identity.ID,
+					Email:               identity.EmailAddress,
+					PasswordFingerprint: passwordFingerprint(s.tokenSecret, identity.HashedPassword),
+				},
+			)
+			if err != nil {
+				return fmt.Errorf("cannot generate password reset token: %w", err)
+			}
+
+			token := &coredata.Token{
+				ID:          gid.New(gid.NilTenant, coredata.TokenEntityType),
+				HashedValue: HashToken(tokenString),
+				CreatedAt:   time.Now(),
+			}
+			if err := token.Insert(ctx, tx); err != nil {
+				return fmt.Errorf("cannot insert token: %w", err)
+			}
+
 			emailPresenter := emails.NewPresenter(s.baseURL, identity.FullName)
 
 			subject, textBody, htmlBody, err := emailPresenter.RenderPasswordReset(
 				ctx,
 				"/auth/reset-password",
-				token,
+				tokenString,
 			)
 			if err != nil {
 				return fmt.Errorf("cannot render password reset email: %w", err)
