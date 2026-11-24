@@ -490,8 +490,9 @@ func (s *Service) HandleCallback(
 			}
 
 			if !identity.EmailAddressVerified {
-				identity.EmailAddressVerified = true
-				identity.UpdatedAt = now
+				if err := identity.VerifyEmailAddressOwnership(ctx, tx, now); err != nil {
+					return fmt.Errorf("cannot verify identity email address: %w", err)
+				}
 
 				if err := identity.Update(ctx, tx); err != nil {
 					return fmt.Errorf("cannot update identity: %w", err)

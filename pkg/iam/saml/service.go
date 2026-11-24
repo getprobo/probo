@@ -291,7 +291,10 @@ func (s *Service) HandleAssertion(
 					identity.SAMLSubject = &samlSubject
 				}
 
-				identity.EmailAddressVerified = true
+				if err := identity.VerifyEmailAddressOwnership(ctx, tx, now); err != nil {
+					return fmt.Errorf("cannot verify identity email address: %w", err)
+				}
+
 				identity.UpdatedAt = now
 
 				if err = identity.Update(ctx, tx); err != nil {
