@@ -27,8 +27,8 @@ import (
 // AccessInventoryGrantAttributeSnapshot is the before/after payload stored on
 // change events (entitlement display name + presence).
 type AccessInventoryGrantAttributeSnapshot struct {
-	EntitlementDisplayName string                       `json:"entitlement_display_name"`
-	Presence               AccessInventoryGrantPresence `json:"presence"`
+	EntitlementDisplayName *string                       `json:"entitlement_display_name,omitempty"`
+	Presence               *AccessInventoryGrantPresence `json:"presence,omitempty"`
 }
 
 // DecodeAccessInventoryGrantAttributeSnapshot unmarshals a change-event
@@ -45,7 +45,11 @@ func DecodeAccessInventoryGrantAttributeSnapshot(
 		return nil
 	}
 
-	if !snapshot.Presence.IsValid() {
+	if snapshot.EntitlementDisplayName == nil && snapshot.Presence == nil {
+		return nil
+	}
+
+	if snapshot.Presence != nil && !snapshot.Presence.IsValid() {
 		return nil
 	}
 
