@@ -2183,6 +2183,14 @@ func (impl *Implm) runCompliancePortalServer(
 	ctx, span := tracer.Start(ctx, "probod.runCompliancePortalServer")
 	defer span.End()
 
+	trustedProxyMiddleware, err := trustedproxy.NewMiddleware(impl.cfg.CompliancePortal.ProxyProtocol.TrustedProxies)
+	if err != nil {
+		span.RecordError(err)
+		return fmt.Errorf("cannot build trusted proxy middleware: %w", err)
+	}
+
+	trustRouter = trustedProxyMiddleware(trustRouter)
+
 	g, ctx := errgroup.WithContext(ctx)
 
 	l.Info("starting compliance portal services")
