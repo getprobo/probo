@@ -29,14 +29,16 @@ import (
 )
 
 // NewMiddleware returns an HTTP middleware that keeps only the client
-// address a trusted proxy appended.
+// address a trusted proxy appended to X-Forwarded-For.
 //
 // Each entry in trusted may be either a single IP address (e.g. "10.0.0.1")
-// or a CIDR range (e.g. "10.0.0.0/24"). When the list is empty, or the
-// immediate peer is not in it, Forwarded and X-Forwarded-For are removed.
-// When the peer is trusted, Forwarded is removed and X-Forwarded-For is
-// replaced with the rightmost hop that is not itself a trusted proxy.
-// An error is returned if any entry is neither a valid IP nor a valid CIDR.
+// or a CIDR range (e.g. "10.0.0.0/24"). A listed proxy appends the peer it
+// accepted to X-Forwarded-For. The Forwarded header is ignored, so a proxy
+// that sends only Forwarded is recorded as its own TCP address. When the
+// list is empty, or the immediate peer is not in it, both headers are
+// removed. When the peer is trusted, X-Forwarded-For is replaced with the
+// rightmost hop that is not itself a trusted proxy. An error is returned
+// if any entry is neither a valid IP nor a valid CIDR.
 func NewMiddleware(trusted []string) (func(http.Handler) http.Handler, error) {
 	ips, nets, err := parseTrusted(trusted)
 	if err != nil {

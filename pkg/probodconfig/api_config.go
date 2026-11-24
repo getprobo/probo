@@ -33,7 +33,12 @@ func (c CorsConfig) IsZero() bool {
 	return len(c.AllowedOrigins) == 0
 }
 
+// ProxyProtocolConfig lists the reverse proxies allowed to supply the client
+// address. A listed proxy appends the peer it accepted to X-Forwarded-For.
+// The Forwarded header is ignored, so a proxy that sends only Forwarded is
+// recorded as its own TCP address. An empty list records the TCP peer.
 type ProxyProtocolConfig struct {
+	// TrustedProxies entries are IP addresses or CIDR ranges.
 	TrustedProxies []string `json:"trusted-proxies,omitzero,omitempty"`
 }
 
