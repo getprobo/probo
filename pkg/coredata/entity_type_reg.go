@@ -186,6 +186,9 @@ const (
 	ConnectorHealthProbeEntityType                   uint16 = 154
 	ConnectorHealthEventEntityType                   uint16 = 155
 	TreatmentPlanEntityType                          uint16 = 156
+	AccessInventoryPrincipalEntityType               uint16 = 157
+	AccessInventoryResourceEntityType                uint16 = 158
+	AccessInventoryGrantEntityType                   uint16 = 159
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -470,6 +473,12 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &ConnectorHealthProbe{ID: id}, true
 	case ConnectorHealthEventEntityType:
 		return &ConnectorHealthEvent{ID: id}, true
+	case AccessInventoryPrincipalEntityType:
+		return &AccessInventoryPrincipal{ID: id}, true
+	case AccessInventoryResourceEntityType:
+		return &AccessInventoryResource{ID: id}, true
+	case AccessInventoryGrantEntityType:
+		return &AccessInventoryGrant{ID: id}, true
 	default:
 		return nil, false
 	}
