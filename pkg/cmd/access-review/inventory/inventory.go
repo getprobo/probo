@@ -22,6 +22,8 @@ package inventory
 
 import (
 	"github.com/spf13/cobra"
+	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listchangeevents"
+	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listgrantchangeevents"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listgrants"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listprincipals"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listprovidersyncconfigs"
@@ -47,6 +49,8 @@ func NewCmdInventory(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(updatesettings.NewCmdUpdateSettings(f))
 	cmd.AddCommand(listprovidersyncconfigs.NewCmdListProviderSyncConfigs(f))
 	cmd.AddCommand(updateprovidersyncconfig.NewCmdUpdateProviderSyncConfig(f))
+	cmd.AddCommand(listchangeevents.NewCmdListChangeEvents(f))
+	cmd.AddCommand(listgrantchangeevents.NewCmdListGrantChangeEvents(f))
 
 	return cmd
 }
