@@ -484,8 +484,8 @@ func consentData() validator.ValidatorFunc {
 				}
 			}
 
-			var granted bool
-			if err := json.Unmarshal(rawValue, &granted); err != nil {
+			var granted *bool
+			if err := json.Unmarshal(rawValue, &granted); err != nil || granted == nil {
 				return &validator.ValidationError{
 					Code:    validator.ErrorCodeInvalidFormat,
 					Message: "values must be booleans",

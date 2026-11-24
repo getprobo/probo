@@ -398,6 +398,7 @@ func TestRecordConsentRequest_Validate(t *testing.T) {
 			`{"necessary":"true"}`,
 			`{"necessary":1}`,
 			`{"necessary":{"analytics":true}}`,
+			`{"necessary":null}`,
 		}
 
 		for _, payload := range payloads {

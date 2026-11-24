@@ -20,4 +20,4 @@
 
 UPDATE cookie_consent_records
 SET consent_data = '{}'::jsonb
-WHERE octet_length(consent_data) > 8192;
+WHERE octet_length(consent_data::text) > 8192;
