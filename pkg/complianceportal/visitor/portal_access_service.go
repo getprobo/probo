@@ -150,6 +150,10 @@ func (s *Service) RequestPortalAccess(
 				return fmt.Errorf("cannot load compliance page: %w", err)
 			}
 
+			if err := requireVerifiedEmail(ctx, tx, req.IdentityID); err != nil {
+				return err
+			}
+
 			access = &coredata.CompliancePortalAccess{}
 			if err := access.LoadByCompliancePortalIDAndIdentityID(ctx, tx, scope, req.CompliancePortalID, req.IdentityID); err != nil {
 				return fmt.Errorf("cannot load compliance page membership: %w", err)

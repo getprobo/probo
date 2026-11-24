@@ -53,6 +53,12 @@ type (
 		Email      mail.Addr `json:"email"`
 	}
 
+	EmailChangeData struct {
+		IdentityID   gid.GID   `json:"uid"`
+		CurrentEmail mail.Addr `json:"current_email"`
+		NewEmail     mail.Addr `json:"new_email"`
+	}
+
 	ChangeEmailRequest struct {
 		NewEmail mail.Addr
 		Password string
@@ -79,6 +85,7 @@ var SupportedIdentityLocales = []string{
 
 const (
 	TokenTypeEmailConfirmation = "email_confirmation"
+	TokenTypeEmailChange       = "email_change"
 )
 
 var (
@@ -154,19 +161,11 @@ func readAvatarBytes(r io.Reader) ([]byte, error) {
 	return payload, nil
 }
 
+// ChangeEmail sends a confirmation link to the new address. The identity keeps
+// its current, verified address until that link is used.
 func (s AccountService) ChangeEmail(ctx context.Context, identityID gid.GID, req *ChangeEmailRequest) error {
 	if err := req.Validate(); err != nil {
 		return fmt.Errorf("invalid request: %w", err)
-	}
-
-	confirmationToken, err := statelesstoken.NewToken(
-		s.tokenSecret,
-		TokenTypeEmailConfirmation,
-		s.emailConfirmationTokenValidity,
-		EmailConfirmationData{IdentityID: identityID, Email: req.NewEmail},
-	)
-	if err != nil {
-		return fmt.Errorf("cannot generate confirmation token: %w", err)
 	}
 
 	return s.pg.WithTx(
@@ -192,13 +191,37 @@ func (s AccountService) ChangeEmail(ctx context.Context, identityID gid.GID, req
 				return NewInvalidPasswordError("invalid password")
 			}
 
-			identity.EmailAddress = req.NewEmail
-			identity.EmailAddressVerified = false
-			identity.UpdatedAt = time.Now()
+			// An address that already belongs to an identity can never be
+			// confirmed. Send nothing, and report success so the response
+			// does not reveal which addresses have an account.
+			owner := &coredata.Identity{}
+			if err := owner.LoadByEmail(ctx, tx, req.NewEmail); err == nil {
+				return nil
+			} else if !errors.Is(err, coredata.ErrResourceNotFound) {
+				return fmt.Errorf("cannot load identity by email: %w", err)
+			}
 
-			err = identity.Update(ctx, tx)
+			confirmationToken, err := statelesstoken.NewToken(
+				s.tokenSecret,
+				TokenTypeEmailChange,
+				s.emailConfirmationTokenValidity,
+				EmailChangeData{
+					IdentityID:   identity.ID,
+					CurrentEmail: identity.EmailAddress,
+					NewEmail:     req.NewEmail,
+				},
+			)
 			if err != nil {
-				return fmt.Errorf("cannot update identity: %w", err)
+				return fmt.Errorf("cannot generate confirmation token: %w", err)
+			}
+
+			token := &coredata.Token{
+				ID:          gid.New(gid.NilTenant, coredata.TokenEntityType),
+				HashedValue: HashToken(confirmationToken),
+				CreatedAt:   time.Now(),
+			}
+			if err := token.Insert(ctx, tx); err != nil {
+				return fmt.Errorf("cannot insert token: %w", err)
 			}
 
 			emailPresenter := emails.NewPresenter(s.baseURL, identity.FullName)
@@ -210,7 +233,7 @@ func (s AccountService) ChangeEmail(ctx context.Context, identityID gid.GID, req
 
 			confirmationEmail := coredata.NewEmail(
 				identity.FullName,
-				identity.EmailAddress,
+				req.NewEmail,
 				subject,
 				textBody,
 				htmlBody,
@@ -227,30 +250,39 @@ func (s AccountService) ChangeEmail(ctx context.Context, identityID gid.GID, req
 	)
 }
 
+// VerifyEmail confirms the address in a sign-up confirmation token, or applies
+// the email change in an email change token.
 func (s AccountService) VerifyEmail(ctx context.Context, token string) (*coredata.Identity, bool, error) {
-	payload, err := statelesstoken.ValidateToken[EmailConfirmationData](s.tokenSecret, TokenTypeEmailConfirmation, token)
-	if err != nil {
-		return nil, false, NewInvalidTokenError()
+	if payload, err := statelesstoken.ValidateToken[EmailConfirmationData](s.tokenSecret, TokenTypeEmailConfirmation, token); err == nil {
+		return s.confirmEmail(ctx, payload.Data)
 	}
 
+	if payload, err := statelesstoken.ValidateToken[EmailChangeData](s.tokenSecret, TokenTypeEmailChange, token); err == nil {
+		return s.confirmEmailChange(ctx, token, payload.Data)
+	}
+
+	return nil, false, NewInvalidTokenError()
+}
+
+func (s AccountService) confirmEmail(ctx context.Context, data EmailConfirmationData) (*coredata.Identity, bool, error) {
 	var (
 		identity      = &coredata.Identity{}
 		newlyVerified bool
 	)
 
-	err = s.pg.WithTx(
+	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			err := identity.LoadByIDForUpdate(ctx, tx, payload.Data.IdentityID)
+			err := identity.LoadByIDForUpdate(ctx, tx, data.IdentityID)
 			if err != nil {
 				if err == coredata.ErrResourceNotFound {
-					return NewIdentityNotFoundError(payload.Data.IdentityID)
+					return NewIdentityNotFoundError(data.IdentityID)
 				}
 
 				return fmt.Errorf("cannot load identity: %w", err)
 			}
 
-			if identity.EmailAddress != payload.Data.Email {
+			if identity.EmailAddress != data.Email {
 				return NewEmailVerificationMismatchError()
 			}
 
@@ -276,6 +308,69 @@ func (s AccountService) VerifyEmail(ctx context.Context, token string) (*coredat
 	}
 
 	return identity, newlyVerified, nil
+}
+
+// confirmEmailChange applies the change once: the token is deleted with the
+// change. It also requires the identity to still have the address the token
+// was issued for, so a token from an earlier change cannot apply after a
+// later one.
+func (s AccountService) confirmEmailChange(
+	ctx context.Context,
+	tokenString string,
+	data EmailChangeData,
+) (*coredata.Identity, bool, error) {
+	identity := &coredata.Identity{}
+
+	err := s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			token := &coredata.Token{}
+			if err := token.LoadByHashedValueForUpdate(ctx, tx, HashToken(tokenString)); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return NewInvalidTokenError()
+				}
+
+				return fmt.Errorf("cannot load token: %w", err)
+			}
+
+			err := identity.LoadByIDForUpdate(ctx, tx, data.IdentityID)
+			if err != nil {
+				if err == coredata.ErrResourceNotFound {
+					return NewIdentityNotFoundError(data.IdentityID)
+				}
+
+				return fmt.Errorf("cannot load identity: %w", err)
+			}
+
+			if identity.EmailAddress != data.CurrentEmail {
+				return NewEmailVerificationMismatchError()
+			}
+
+			identity.EmailAddress = data.NewEmail
+			identity.EmailAddressVerified = true
+			identity.UpdatedAt = time.Now()
+
+			err = identity.Update(ctx, tx)
+			if err != nil {
+				if err == coredata.ErrResourceAlreadyExists {
+					return NewIdentityAlreadyExistsError(data.NewEmail)
+				}
+
+				return fmt.Errorf("cannot update identity: %w", err)
+			}
+
+			if err := token.Delete(ctx, tx); err != nil {
+				return fmt.Errorf("cannot delete token: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, false, err
+	}
+
+	return identity, true, nil
 }
 
 func (s AccountService) ResendVerificationEmail(ctx context.Context, email mail.Addr) error {

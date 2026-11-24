@@ -329,6 +329,10 @@ func (s *Service) ProvisionPortalMember(
 				return fmt.Errorf("cannot load identity: %w", err)
 			}
 
+			if !identity.EmailAddressVerified {
+				return ErrEmailNotVerified
+			}
+
 			access = &coredata.CompliancePortalAccess{}
 			if err := access.LoadByCompliancePortalIDAndIdentityID(ctx, tx, scope, compliancePageID, identityID); err != nil {
 				if !errors.Is(err, coredata.ErrResourceNotFound) {

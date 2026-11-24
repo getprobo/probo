@@ -333,6 +333,10 @@ func (r *mutationResolver) VerifyEmail(ctx context.Context, input types.VerifyEm
 			return nil, gqlx.Invalid(ctx, err)
 		}
 
+		if _, ok := errors.AsType[*iam.ErrIdentityAlreadyExists](err); ok {
+			return nil, gqlx.Invalid(ctx, err)
+		}
+
 		if _, ok := errors.AsType[*iam.ErrIdentityNotFound](err); ok {
 			return nil, gqlx.NotFound(ctx, err)
 		}

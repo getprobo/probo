@@ -1106,6 +1106,10 @@ func (r *mutationResolver) RequestDocumentAccess(ctx context.Context, input type
 			CompliancePortalFileIDs:     []gid.GID{},
 		},
 	); err != nil {
+		if errors.Is(err, visitor.ErrEmailNotVerified) {
+			return nil, gqlx.EmailNotVerified(ctx, err)
+		}
+
 		r.logger.ErrorCtx(ctx, "cannot request document access", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
@@ -1156,6 +1160,10 @@ func (r *mutationResolver) RequestReportAccess(ctx context.Context, input types.
 			CompliancePortalFileIDs:     []gid.GID{},
 		},
 	); err != nil {
+		if errors.Is(err, visitor.ErrEmailNotVerified) {
+			return nil, gqlx.EmailNotVerified(ctx, err)
+		}
+
 		r.logger.ErrorCtx(ctx, "cannot request report access", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
@@ -1206,6 +1214,10 @@ func (r *mutationResolver) RequestCompliancePortalFileAccess(ctx context.Context
 			CompliancePortalFileIDs:     []gid.GID{input.CompliancePortalFileID},
 		},
 	); err != nil {
+		if errors.Is(err, visitor.ErrEmailNotVerified) {
+			return nil, gqlx.EmailNotVerified(ctx, err)
+		}
+
 		r.logger.ErrorCtx(ctx, "cannot request compliance portal file access", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
@@ -1334,6 +1346,10 @@ func (r *mutationResolver) RequestAccesses(ctx context.Context, input types.Requ
 
 		if errors.Is(err, visitor.ErrUserInactive) {
 			return nil, gqlx.Forbidden(ctx, err)
+		}
+
+		if errors.Is(err, visitor.ErrEmailNotVerified) {
+			return nil, gqlx.EmailNotVerified(ctx, err)
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot request accesses", log.Error(err))

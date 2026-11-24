@@ -21,6 +21,7 @@
 package complianceportal
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/99designs/gqlgen/graphql"
@@ -46,7 +47,8 @@ func NewMemberProvisioningMiddleware(visitorSvc *visitor.Service, logger *log.Lo
 
 				compliancePage := CompliancePortalFromContext(r.Context())
 
-				if _, err := visitorSvc.ProvisionPortalMember(ctx, compliancePage.ID, identity.ID); err != nil {
+				_, err := visitorSvc.ProvisionPortalMember(ctx, compliancePage.ID, identity.ID)
+				if err != nil && !errors.Is(err, visitor.ErrEmailNotVerified) {
 					logger.ErrorCtx(ctx, "cannot provision member", log.Error(err))
 					httpserver.RenderJSON(
 						w,
