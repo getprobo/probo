@@ -645,6 +645,8 @@ func (r *mutationResolver) UpdateAccessInventoryProviderSyncConfig(ctx context.C
 	return &types.UpdateAccessInventoryProviderSyncConfigPayload{
 		AccessInventoryProviderSyncConfig: types.NewAccessInventoryProviderSyncConfig(config),
 	}, nil
+}
+
 // AccessInventoryChangeEvent returns schema.AccessInventoryChangeEventResolver implementation.
 func (r *Resolver) AccessInventoryChangeEvent() schema.AccessInventoryChangeEventResolver {
 	return &accessInventoryChangeEventResolver{r}
