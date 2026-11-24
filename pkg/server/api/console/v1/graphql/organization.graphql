@@ -183,6 +183,15 @@ type Organization implements Node {
         orderBy: AccessInventoryProviderSyncConfigOrder
     ): AccessInventoryProviderSyncConfigConnection @goField(forceResolver: true)
 
+    accessInventoryChangeEvents(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AccessInventoryChangeEventOrder
+        filter: AccessInventoryChangeEventFilter
+    ): AccessInventoryChangeEventConnection! @goField(forceResolver: true)
+
     assetListDocument: Document @goField(forceResolver: true)
 
     """
