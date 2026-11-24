@@ -533,7 +533,7 @@ func (r *documentRevisionResolver) Snapshot(ctx context.Context, obj *types.Docu
 	}
 
 	if obj.Synthetic {
-		return r.syntheticSnapshot(ctx, scope, obj)
+		return r.syntheticRevisionSnapshot(ctx, scope, obj)
 	}
 
 	heads, err := collaboration.ParseAutomergeHashes(obj.Heads)
