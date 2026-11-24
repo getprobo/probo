@@ -21,7 +21,7 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
 import { type NavigateOptions, useSearchParams } from "react-router";
 
-import { readDocumentColumn, readDocumentMode, readDocumentVersion } from "./documentSearch";
+import { readDocumentColumn, readDocumentMode, readDocumentRevision } from "./documentSearch";
 
 type DocumentSearchChange = (params: URLSearchParams) => URLSearchParams;
 
@@ -45,7 +45,7 @@ export function useDocumentSearch() {
 
   return {
     searchParams,
-    versionId: readDocumentVersion(searchParams),
+    revisionId: readDocumentRevision(searchParams),
     mode: readDocumentMode(searchParams),
     column: readDocumentColumn(searchParams),
     update,

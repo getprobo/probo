@@ -28,10 +28,10 @@ import { useTranslation } from "react-i18next";
 import { graphql, type PreloadedQuery, useFragment } from "react-relay";
 
 import type { DocumentDetails_document$key } from "#/__generated__/core/DocumentDetails_document.graphql";
+import type { DocumentHistoryContentQuery } from "#/__generated__/core/DocumentHistoryContentQuery.graphql";
 import type { DocumentReviewListQuery } from "#/__generated__/core/DocumentReviewListQuery.graphql";
-import type { DocumentVersionContentQuery } from "#/__generated__/core/DocumentVersionContentQuery.graphql";
 
-import { withDocumentVersion } from "../_lib/documentSearch";
+import { withDocumentRevision } from "../_lib/documentSearch";
 import { useDocumentModes } from "../_lib/useDocumentModes";
 import { useDocumentSearch } from "../_lib/useDocumentSearch";
 import { documentDetailsPage } from "../variants";
@@ -59,7 +59,7 @@ const documentDetailsFragment = graphql`
 interface DocumentDetailsProps {
   documentKey: DocumentDetails_document$key;
   reviewQueryRef: PreloadedQuery<DocumentReviewListQuery> | null;
-  versionQueryRef: PreloadedQuery<DocumentVersionContentQuery> | null;
+  revisionQueryRef: PreloadedQuery<DocumentHistoryContentQuery> | null;
   organizationId: string;
   search: string;
 }
@@ -67,17 +67,17 @@ interface DocumentDetailsProps {
 export function DocumentDetails({
   documentKey,
   reviewQueryRef,
-  versionQueryRef,
+  revisionQueryRef,
   organizationId,
   search,
 }: DocumentDetailsProps) {
   const document = useFragment(documentDetailsFragment, documentKey);
   const { t } = useTranslation("organizations/documents");
   const { mode, selectMode, modes } = useDocumentModes(document);
-  const { versionId, update } = useDocumentSearch();
-  const viewingVersion = mode === "viewing" && versionId != null;
-  const selectVersion = useCallback(
-    (next: string | null) => update(params => withDocumentVersion(params, next)),
+  const { revisionId, update } = useDocumentSearch();
+  const viewingRevision = mode === "viewing" && revisionId != null;
+  const selectRevision = useCallback(
+    (next: string | null) => update(params => withDocumentRevision(params, next)),
     [update],
   );
   const [cardsOpen, setCardsOpen] = useState(true);
@@ -126,9 +126,9 @@ export function DocumentDetails({
         <DocumentEditor
           documentKey={document}
           reviewQueryRef={reviewQueryRef}
-          versionId={versionId}
-          versionQueryRef={versionQueryRef}
-          onVersionChange={selectVersion}
+          revisionId={revisionId}
+          revisionQueryRef={revisionQueryRef}
+          onRevisionChange={selectRevision}
           mode={mode}
           modes={modes}
           onModeChange={selectMode}
@@ -142,8 +142,8 @@ export function DocumentDetails({
                 <DocumentPropertiesSection documentKey={document} />
                 <DocumentPeopleSections
                   documentKey={document}
-                  viewingVersion={viewingVersion}
-                  versionQueryRef={viewingVersion ? versionQueryRef : null}
+                  viewingRevision={viewingRevision}
+                  revisionQueryRef={viewingRevision ? revisionQueryRef : null}
                 />
                 <DocumentControlsSection documentKey={document} />
               </ScrollArea.Content>

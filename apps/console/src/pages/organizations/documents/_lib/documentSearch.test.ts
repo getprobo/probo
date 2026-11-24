@@ -27,7 +27,7 @@ import {
   readDocumentMode,
   withDocumentColumn,
   withDocumentMode,
-  withDocumentVersion,
+  withDocumentRevision,
 } from "./documentSearch";
 import type { DocumentMode } from "./useDocumentModes";
 
@@ -48,9 +48,9 @@ describe("readDocumentMode", () => {
     expect(readDocumentMode(search("mode=suggesting"))).toBe("suggesting");
   });
 
-  it("stays viewing beside a version", () => {
-    expect(readDocumentMode(search("version=v1&mode=editing"))).toBe("viewing");
-    expect(readDocumentMode(search("version=v1&mode=suggesting"))).toBe("viewing");
+  it("stays viewing beside a revision", () => {
+    expect(readDocumentMode(search("revision=v1&mode=editing"))).toBe("viewing");
+    expect(readDocumentMode(search("revision=v1&mode=suggesting"))).toBe("viewing");
   });
 });
 
@@ -60,22 +60,22 @@ describe("readDocumentColumn", () => {
     expect(readDocumentColumn(search("view=unknown"))).toBe("open");
   });
 
-  it("opens the versions for a version without a view", () => {
-    expect(readDocumentColumn(search("version=v1"))).toBe("versions");
+  it("opens the history for a revision without a view", () => {
+    expect(readDocumentColumn(search("revision=v1"))).toBe("history");
   });
 
-  it("keeps the named view beside a version", () => {
-    expect(readDocumentColumn(search("version=v1&view=open"))).toBe("open");
-    expect(readDocumentColumn(search("version=v1&view=all"))).toBe("all");
+  it("keeps the named view beside a revision", () => {
+    expect(readDocumentColumn(search("revision=v1&view=open"))).toBe("open");
+    expect(readDocumentColumn(search("revision=v1&view=all"))).toBe("all");
   });
 });
 
 describe("normalizeDocumentSearch", () => {
-  it("drops an editing or suggesting mode beside a version", () => {
-    expect(normalizeDocumentSearch(search("version=v1&mode=editing&view=open"), allModes).toString())
-      .toBe("version=v1&view=open");
-    expect(normalizeDocumentSearch(search("version=v1&mode=suggesting"), allModes).toString())
-      .toBe("version=v1");
+  it("drops an editing or suggesting mode beside a revision", () => {
+    expect(normalizeDocumentSearch(search("revision=v1&mode=editing&view=open"), allModes).toString())
+      .toBe("revision=v1&view=open");
+    expect(normalizeDocumentSearch(search("revision=v1&mode=suggesting"), allModes).toString())
+      .toBe("revision=v1");
   });
 
   it("drops a mode the viewer may not use", () => {
@@ -95,9 +95,9 @@ describe("normalizeDocumentSearch", () => {
 });
 
 describe("withDocumentMode", () => {
-  it("drops the version and closes the versions list when editing", () => {
-    expect(withDocumentMode(search("version=v1"), "editing").toString()).toBe("mode=editing");
-    expect(withDocumentMode(search("view=versions"), "suggesting").toString()).toBe("mode=suggesting");
+  it("drops the revision and closes the history when editing", () => {
+    expect(withDocumentMode(search("revision=v1"), "editing").toString()).toBe("mode=editing");
+    expect(withDocumentMode(search("view=history"), "suggesting").toString()).toBe("mode=suggesting");
   });
 
   it("keeps the comment view when editing", () => {
@@ -109,34 +109,34 @@ describe("withDocumentMode", () => {
   });
 });
 
-describe("withDocumentVersion", () => {
+describe("withDocumentRevision", () => {
   it("forces viewing", () => {
-    expect(withDocumentVersion(search("mode=editing&view=versions"), "v1").toString()).toBe("version=v1");
+    expect(withDocumentRevision(search("mode=editing&view=history"), "v1").toString()).toBe("revision=v1");
   });
 
-  it("keeps the versions open when showing the latest", () => {
-    expect(withDocumentVersion(search("version=v1"), null).toString()).toBe("view=versions");
+  it("keeps the history open when showing the latest", () => {
+    expect(withDocumentRevision(search("revision=v1"), null).toString()).toBe("view=history");
   });
 
   it("keeps a closed list closed when showing the latest", () => {
-    expect(withDocumentVersion(search("version=v1&view=open"), null).toString()).toBe("");
+    expect(withDocumentRevision(search("revision=v1&view=open"), null).toString()).toBe("");
   });
 });
 
 describe("withDocumentColumn", () => {
   it("omits the default column", () => {
     expect(withDocumentColumn(search("view=all"), "open").toString()).toBe("");
-    expect(withDocumentColumn(search("version=v1&view=open"), "versions").toString()).toBe("version=v1");
+    expect(withDocumentColumn(search("revision=v1&view=open"), "history").toString()).toBe("revision=v1");
   });
 
-  it("writes open beside a version", () => {
-    expect(withDocumentColumn(search("version=v1"), "open").toString()).toBe("version=v1&view=open");
+  it("writes open beside a revision", () => {
+    expect(withDocumentColumn(search("revision=v1"), "open").toString()).toBe("revision=v1&view=open");
   });
 });
 
 describe("documentListSearch", () => {
   it("keeps only the list params", () => {
-    expect(documentListSearch("?q=a&version=v1&mode=editing&view=all")).toBe("?q=a");
-    expect(documentListSearch("?version=v1&mode=editing&view=all")).toBe("");
+    expect(documentListSearch("?q=a&revision=v1&mode=editing&view=all")).toBe("?q=a");
+    expect(documentListSearch("?revision=v1&mode=editing&view=all")).toBe("");
   });
 });
