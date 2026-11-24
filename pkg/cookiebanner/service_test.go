@@ -23,6 +23,8 @@ package cookiebanner
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -363,6 +365,129 @@ func TestRecordConsentRequest_Validate(t *testing.T) {
 		require.True(t, ok)
 		assert.NotEmpty(t, validationErrors.ByField("action"))
 	})
+
+	t.Run("accepts a boolean consent map", func(t *testing.T) {
+		t.Parallel()
+
+		req := validConsentRequest(`{"necessary":true,"analytics":false}`)
+
+		require.NoError(t, req.Validate())
+	})
+
+	t.Run("rejects missing consent data", func(t *testing.T) {
+		t.Parallel()
+
+		req := validConsentRequest(`{"necessary":true}`)
+		req.ConsentData = nil
+
+		err := req.Validate()
+		require.Error(t, err)
+
+		validationErrors, ok := errors.AsType[validator.ValidationErrors](err)
+		require.True(t, ok)
+		assert.NotEmpty(t, validationErrors.ByField("consent_data"))
+	})
+
+	t.Run("rejects consent data that is not an object of booleans", func(t *testing.T) {
+		t.Parallel()
+
+		payloads := []string{
+			`null`,
+			`["necessary"]`,
+			`"necessary"`,
+			`{"necessary":"true"}`,
+			`{"necessary":1}`,
+			`{"necessary":{"analytics":true}}`,
+		}
+
+		for _, payload := range payloads {
+			t.Run(payload, func(t *testing.T) {
+				t.Parallel()
+
+				req := validConsentRequest(payload)
+				err := req.Validate()
+				require.Error(t, err)
+
+				validationErrors, ok := errors.AsType[validator.ValidationErrors](err)
+				require.True(t, ok)
+				assert.NotEmpty(t, validationErrors.ByField("consent_data"))
+			})
+		}
+	})
+
+	t.Run("rejects too many consent keys", func(t *testing.T) {
+		t.Parallel()
+
+		fields := make(map[string]bool, MaxConsentDataKeys+1)
+		for i := range MaxConsentDataKeys + 1 {
+			fields[fmt.Sprintf("category-%d", i)] = true
+		}
+
+		raw, err := json.Marshal(fields)
+		require.NoError(t, err)
+
+		req := validConsentRequest(string(raw))
+		err = req.Validate()
+		require.Error(t, err)
+
+		validationErrors, ok := errors.AsType[validator.ValidationErrors](err)
+		require.True(t, ok)
+		assert.NotEmpty(t, validationErrors.ByField("consent_data"))
+	})
+
+	t.Run("rejects a consent key longer than 100 bytes", func(t *testing.T) {
+		t.Parallel()
+
+		raw, err := json.Marshal(map[string]bool{
+			strings.Repeat("a", MaxConsentDataKeyBytes+1): true,
+		})
+		require.NoError(t, err)
+
+		req := validConsentRequest(string(raw))
+		err = req.Validate()
+		require.Error(t, err)
+
+		validationErrors, ok := errors.AsType[validator.ValidationErrors](err)
+		require.True(t, ok)
+		assert.NotEmpty(t, validationErrors.ByField("consent_data"))
+	})
+
+	t.Run("rejects consent data larger than 8 KiB", func(t *testing.T) {
+		t.Parallel()
+
+		payload := `{"a":` + strings.Repeat(" ", MaxConsentDataBytes) + `true}`
+
+		req := validConsentRequest(payload)
+		err := req.Validate()
+		require.Error(t, err)
+
+		validationErrors, ok := errors.AsType[validator.ValidationErrors](err)
+		require.True(t, ok)
+		assert.NotEmpty(t, validationErrors.ByField("consent_data"))
+	})
+
+	t.Run("rejects a visitor id longer than 64 bytes", func(t *testing.T) {
+		t.Parallel()
+
+		req := validConsentRequest(`{"necessary":true}`)
+		req.VisitorID = strings.Repeat("a", MaxVisitorIDBytes+1)
+
+		err := req.Validate()
+		require.Error(t, err)
+
+		validationErrors, ok := errors.AsType[validator.ValidationErrors](err)
+		require.True(t, ok)
+		assert.NotEmpty(t, validationErrors.ByField("visitor_id"))
+	})
+}
+
+func validConsentRequest(consentData string) RecordConsentRequest {
+	return RecordConsentRequest{
+		Version:     1,
+		VisitorID:   "visitor-1",
+		Action:      coredata.CookieConsentActionAcceptAll,
+		ConsentData: json.RawMessage(consentData),
+	}
 }
 
 func TestBuildBannerConfig_TCF(t *testing.T) {
