@@ -32,16 +32,10 @@ func (r *mutationResolver) CreateTaskComment(ctx context.Context, input types.Cr
 
 	identity := authn.IdentityFromContext(ctx)
 
-	ownerID := input.OwnerID
-	if _, err := r.authorize(ctx, input.TaskID, task.ActionTaskAssign); err != nil {
-		ownerID = nil
-	}
-
 	taskComment, activity, err := r.task.CreateComment(
 		ctx, scope,
 		task.CreateTaskCommentRequest{
 			TaskID:     input.TaskID,
-			OwnerID:    ownerID,
 			IdentityID: identity.ID,
 			Content:    input.Content,
 		},
@@ -77,7 +71,6 @@ func (r *mutationResolver) UpdateTaskComment(ctx context.Context, input types.Up
 		ctx, scope,
 		task.UpdateTaskCommentRequest{
 			ID:      input.TaskCommentID,
-			OwnerID: gqlx.UnwrapOmittable(input.OwnerID),
 			Content: gqlx.UnwrapOmittable(input.Content),
 		},
 	)

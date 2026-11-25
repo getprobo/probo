@@ -57,7 +57,6 @@ type createResponse struct {
 func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	var (
 		flagTask    string
-		flagOwner   string
 		flagContent string
 	)
 
@@ -129,10 +128,6 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 				"content": content,
 			}
 
-			if flagOwner != "" {
-				input["ownerId"] = flagOwner
-			}
-
 			data, err := client.Do(
 				createMutation,
 				map[string]any{"input": input},
@@ -157,7 +152,6 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&flagTask, "task", "", "Task ID (required)")
-	cmd.Flags().StringVar(&flagOwner, "owner", "", "Owner profile ID (defaults to the authenticated user)")
 	cmd.Flags().StringVar(&flagContent, "content", "", "Comment content as markdown or ProseMirror JSON. Images and links to /api/files/v1/{id} are kept (required)")
 
 	return cmd

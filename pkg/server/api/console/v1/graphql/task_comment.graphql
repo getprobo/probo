@@ -72,13 +72,11 @@ extend type Mutation {
 
 input CreateTaskCommentInput {
     taskId: ID!
-    ownerId: ID
     content: String!
 }
 
 input UpdateTaskCommentInput {
     taskCommentId: ID!
-    ownerId: ID @goField(omittable: true)
     content: String @goField(omittable: true)
 }
 

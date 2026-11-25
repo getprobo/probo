@@ -51,7 +51,6 @@ type updateResponse struct {
 
 func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagOwner   string
 		flagContent string
 	)
 
@@ -78,8 +77,8 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				cmdutil.TokenRefreshOption(cfg, host, hc),
 			)
 
-			if !cmd.Flags().Changed("content") && !cmd.Flags().Changed("owner") {
-				return fmt.Errorf("content or owner is required; pass --content or --owner")
+			if !cmd.Flags().Changed("content") {
+				return fmt.Errorf("content is required; pass --content")
 			}
 
 			input := map[string]any{
@@ -97,10 +96,6 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 
 					input["content"] = content
 				}
-			}
-
-			if cmd.Flags().Changed("owner") {
-				input["ownerId"] = flagOwner
 			}
 
 			data, err := client.Do(
@@ -126,7 +121,6 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&flagOwner, "owner", "", "Owner profile ID")
 	cmd.Flags().StringVar(&flagContent, "content", "", "Comment content as markdown or ProseMirror JSON. Images and links to /api/files/v1/{id} are kept")
 
 	return cmd

@@ -739,10 +739,6 @@ func CreateTaskComment(c *testutil.Client, taskID string, attrs ...Attrs) string
 		"content": ProseMirrorPlainText(a.getString("content", SafeName("Comment"))),
 	}
 
-	if ownerID, ok := a["ownerId"]; ok {
-		input["ownerId"] = ownerID
-	}
-
 	var result struct {
 		CreateTaskComment struct {
 			TaskCommentEdge struct {
@@ -756,7 +752,58 @@ func CreateTaskComment(c *testutil.Client, taskID string, attrs ...Attrs) string
 	err := c.Execute(query, map[string]any{"input": input}, &result)
 	require.NoError(c.T, err, "createTaskComment mutation failed")
 
-	return result.CreateTaskComment.TaskCommentEdge.Node.ID
+	commentID := result.CreateTaskComment.TaskCommentEdge.Node.ID
+
+	// The API always records the caller as the comment author, so a test that
+	// needs a comment written by another profile (for example a viewer, who
+	// cannot create comments) seeds the author directly in the database.
+	if ownerID, ok := a["ownerId"].(string); ok && ownerID != "" {
+		t, isT := c.T.(*testing.T)
+		require.True(c.T, isT, "test setup: task comment author seeding needs a *testing.T")
+
+		reassignTaskCommentOwner(t, commentID, ownerID)
+	}
+
+	return commentID
+}
+
+// reassignTaskCommentOwner bypasses the application and rewrites the author of
+// a task comment, along with the actor of its COMMENTED activity, for tests
+// that need a comment authored by a specific profile.
+func reassignTaskCommentOwner(t *testing.T, commentID, ownerProfileID string) {
+	t.Helper()
+
+	err := test.PGClient(t).WithTx(
+		context.Background(),
+		func(ctx context.Context, conn pg.Tx) error {
+			if _, err := conn.Exec(
+				ctx,
+				`
+UPDATE task_comments
+SET owner_profile_id = $1
+WHERE id = $2
+`,
+				ownerProfileID,
+				commentID,
+			); err != nil {
+				return err
+			}
+
+			_, err := conn.Exec(
+				ctx,
+				`
+UPDATE task_activities
+SET actor_profile_id = $1
+WHERE activity_type = 'COMMENTED' AND new_value = $2
+`,
+				ownerProfileID,
+				commentID,
+			)
+
+			return err
+		},
+	)
+	require.NoError(t, err, "test setup: cannot reassign task comment owner")
 }
 
 type TaskCommentBuilder struct {

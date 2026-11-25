@@ -34,16 +34,19 @@ import (
 )
 
 type (
+	// CreateTaskCommentRequest has no owner field: the comment author is always
+	// the caller's membership profile in the task organization, resolved from
+	// IdentityID.
 	CreateTaskCommentRequest struct {
 		TaskID     gid.GID
-		OwnerID    *gid.GID
 		IdentityID gid.GID
 		Content    string
 	}
 
+	// UpdateTaskCommentRequest has no owner field: comment authorship is fixed
+	// at creation and cannot be changed by an update.
 	UpdateTaskCommentRequest struct {
 		ID      gid.GID
-		OwnerID **gid.GID
 		Content **string
 	}
 )
@@ -52,7 +55,6 @@ func (req *CreateTaskCommentRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(req.TaskID, "task_id", validator.Required(), validator.GID(coredata.TaskEntityType))
-	v.Check(req.OwnerID, "owner_id", validator.GID(coredata.MembershipProfileEntityType))
 	v.Check(req.IdentityID, "identity_id", validator.Required(), validator.GID(coredata.IdentityEntityType))
 	v.Check(req.Content, "content", validator.MaxLen(richTextMaxJSONBytes))
 
@@ -73,10 +75,6 @@ func (req *UpdateTaskCommentRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(req.ID, "id", validator.Required(), validator.GID(coredata.TaskCommentEntityType))
-
-	if req.OwnerID != nil {
-		v.Check(*req.OwnerID, "owner_id", validator.Required(), validator.GID(coredata.MembershipProfileEntityType))
-	}
 
 	if req.Content != nil {
 		v.Check(
@@ -223,11 +221,7 @@ func (s *Service) CreateComment(
 			taskComment.OrganizationID = task.OrganizationID
 
 			owner := &coredata.MembershipProfile{}
-			if req.OwnerID != nil {
-				if err := owner.LoadByID(ctx, conn, scope, *req.OwnerID); err != nil {
-					return fmt.Errorf("cannot load owner profile: %w", err)
-				}
-			} else if err := owner.LoadByIdentityIDAndOrganizationID(
+			if err := owner.LoadByIdentityIDAndOrganizationID(
 				ctx,
 				conn,
 				scope,
@@ -296,19 +290,6 @@ func (s *Service) UpdateComment(
 			}
 
 			previousComment := *taskComment
-
-			if req.OwnerID != nil {
-				owner := &coredata.MembershipProfile{}
-				if err := owner.LoadByID(ctx, conn, scope, **req.OwnerID); err != nil {
-					return fmt.Errorf("cannot load owner profile: %w", err)
-				}
-
-				if owner.OrganizationID != taskComment.OrganizationID {
-					return fmt.Errorf("cannot load owner profile: %w", coredata.ErrResourceNotFound)
-				}
-
-				taskComment.OwnerID = *req.OwnerID
-			}
 
 			if req.Content != nil {
 				content, err := richtext.DefaultDocumentJSON(*req.Content)
