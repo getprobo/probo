@@ -358,6 +358,10 @@ func ifRangeMatches(ifRange, etag string, lastModified time.Time) bool {
 }
 
 func attachmentContentDisposition(filename string) string {
+	if filename == "" {
+		return "attachment"
+	}
+
 	return fmt.Sprintf(
 		"attachment; filename=%q; filename*=UTF-8''%s",
 		asciiFilename(filename),

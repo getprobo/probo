@@ -94,6 +94,7 @@ func (s *Service) ServePublicFile(
 	defer func() { _ = obj.Body.Close() }()
 
 	w.Header().Set("Content-Type", file.MimeType)
+	w.Header().Set("Content-Disposition", attachmentContentDisposition(file.FileName))
 	w.Header().Set("Content-Length", strconv.FormatInt(obj.ContentLength, 10))
 
 	if !obj.LastModified.IsZero() {

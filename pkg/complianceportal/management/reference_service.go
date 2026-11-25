@@ -23,19 +23,24 @@ package management
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
-	"mime"
-	"path/filepath"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"go.gearno.de/crypto/uuid"
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/filevalidation"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/validator"
+)
+
+var referenceLogoValidator = filevalidation.NewValidator(
+	filevalidation.WithCategories(filevalidation.CategoryImage),
+	filevalidation.WithMaxFileSize(maxBrandFileSize),
 )
 
 type (
@@ -401,14 +406,14 @@ func (s *Service) uploadReferenceLogoFile(
 		fileContent = bytes.NewReader(buf)
 	}
 
-	if contentType == "" {
-		contentType = "application/octet-stream"
+	contentType = filevalidation.ResolveContentType(contentType, filename)
 
-		if filename != "" {
-			if detectedType := mime.TypeByExtension(filepath.Ext(filename)); detectedType != "" {
-				contentType = detectedType
-			}
+	if err := referenceLogoValidator.Validate(filename, contentType, fileSize); err != nil {
+		if validationErrors, ok := referenceLogoValidationErrors(err); ok {
+			return gid.GID{}, "", validationErrors
 		}
+
+		return gid.GID{}, "", fmt.Errorf("cannot validate logo file: %w", err)
 	}
 
 	_, err = s.s3.PutObject(
@@ -477,6 +482,21 @@ func defaultReferenceLogoFile() File {
 		Size:        int64(len(png)),
 		ContentType: "image/png",
 	}
+}
+
+func referenceLogoValidationErrors(err error) (validator.ValidationErrors, bool) {
+	fileErr, ok := errors.AsType[*filevalidation.Error](err)
+	if !ok {
+		return nil, false
+	}
+
+	return validator.ValidationErrors{
+		{
+			Field:   "logo_file",
+			Code:    fileErr.Code(),
+			Message: fileErr.Error(),
+		},
+	}, true
 }
 
 func (s *Service) cleanupReferenceS3Object(
