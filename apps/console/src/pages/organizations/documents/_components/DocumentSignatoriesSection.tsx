@@ -45,7 +45,7 @@ const activeSignatoriesFilter = { activeContract: true, profileStates: ["ACTIVE"
 
 const documentSignatoriesSectionFragment = graphql`
   fragment DocumentSignatoriesSection_document on Document {
-    publishedVersion {
+    latestPublishedVersion {
       id
       ...DocumentSignatoriesSectionList_version
     }
@@ -123,7 +123,7 @@ function stateColor(state: "REQUESTED" | "SIGNED") {
 
 export function DocumentSignatoriesSection({ documentKey, versionKey }: DocumentSignatoriesSectionProps) {
   const document = useFragment(documentSignatoriesSectionFragment, documentKey);
-  const published = document.publishedVersion;
+  const published = document.latestPublishedVersion;
   const version = versionKey ?? published;
   const { root, title, titleLead, titleIcon } = documentSignatories();
   const { t } = useTranslation("organizations/documents");

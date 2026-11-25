@@ -46,7 +46,7 @@ const documentHeaderActionsFragment = graphql`
     pendingApprovalVersion {
       id
     }
-    publishedVersion {
+    latestPublishedVersion {
       id
       publishedAt
     }
@@ -73,7 +73,7 @@ export function DocumentHeaderActions({ documentKey }: DocumentHeaderActionsProp
   );
   const { revisionId } = useDocumentSearch();
   const { root } = documentHeaderActions();
-  const publishedAt = document.publishedVersion?.publishedAt;
+  const publishedAt = document.latestPublishedVersion?.publishedAt;
   const hasUnpublishedGeneration = publishedAt == null
     || new Date(document.updatedAt) > new Date(publishedAt);
   const canPublish = document.canPublish
