@@ -380,8 +380,8 @@ probo:
       # "password" (default when empty) or "microsoft-oauth2" for Microsoft 365
       # (addr smtp.office365.com:587, user = sending mailbox).
       auth: ""
-      # Only for microsoft-oauth2. Leave empty to use a managed or workload
-      # identity.
+      # Only for microsoft-oauth2. Set all three, or none to use
+      # DefaultAzureCredential (e.g. a managed or workload identity).
       microsoft:
         tenantId: ""
         clientId: ""
