@@ -230,7 +230,8 @@ probo:
       # Microsoft 365 instead of a password: set addr to smtp.office365.com:587,
       # user to the sending mailbox, and remove password.
       # auth: "microsoft-oauth2"
-      # Omit to use a managed or workload identity.
+      # With auth set, add all three microsoft values below, or none to use
+      # DefaultAzureCredential (e.g. a managed or workload identity).
       # microsoft:
       #   tenantId: "CHANGE_ME_TENANT_ID"
       #   clientId: "CHANGE_ME_CLIENT_ID"
