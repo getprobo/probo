@@ -210,7 +210,7 @@ set both keys; an empty pair is rejected when `s3.endpoint` is set.
 | `probo.openai.baseUrl` | OpenAI compatible endpoint (e.g. Azure OpenAI) | `""` (api.openai.com) |
 | `probo.anthropic.baseUrl` | Anthropic compatible endpoint | `""` (api.anthropic.com) |
 | `probo.mailer.smtp.auth` | SMTP sign-in: `password` or `microsoft-oauth2` (Microsoft 365) | `""` (`password`) |
-| `probo.mailer.smtp.microsoft` | Entra `tenantId`, `clientId`, `clientSecret`; empty uses a managed or workload identity | empty |
+| `probo.mailer.smtp.microsoft` | Entra `tenantId`, `clientId`, `clientSecret`; set all three, or none to use `DefaultAzureCredential` (e.g. a managed or workload identity) | empty |
 | `chrome.enabled`       | Deploy Chrome                   | `true` |
 | `chrome.external.addr` | External Chrome (if disabled)   | `""` |
 | `ingress.enabled`      | Enable ingress                  | `false` |
