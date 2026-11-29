@@ -312,7 +312,7 @@ func (h *sendingHandler) sendMail(ctx context.Context, to []string, msg []byte) 
 	// Fetched before dialing so that no SMTP connection idles meanwhile.
 	auth, err := h.smtpAuth(ctx, host)
 	if err != nil {
-		return fmt.Errorf("SMTP authentication setup error: %w", err)
+		return fmt.Errorf("cannot set up SMTP authentication: %w", err)
 	}
 
 	var d net.Dialer
