@@ -183,6 +183,33 @@ func TestBuilder_Build_MissingRequiredEnvVars(t *testing.T) {
 			wantMissing: []string{"PROBOD_CONNECTOR_SLACK_CLIENT_SECRET", "PROBOD_CONNECTOR_SLACK_SIGNING_SECRET"},
 		},
 		{
+			name: "microsoft smtp sign-in missing user",
+			env: map[string]string{
+				"PROBOD_ENCRYPTION_KEY":            "key",
+				"PROBOD_AUTH_COOKIE_SECRET":        "secret",
+				"PROBOD_AUTH_PASSWORD_PEPPER":      "pepper",
+				"PROBOD_OAUTH2_SERVER_SIGNING_KEY": "signing-key",
+				"PROBOD_SMTP_AUTH":                 "microsoft-oauth2",
+			},
+			wantMissing: []string{"PROBOD_SMTP_USER"},
+		},
+		{
+			name: "microsoft smtp client secret missing application",
+			env: map[string]string{
+				"PROBOD_ENCRYPTION_KEY":               "key",
+				"PROBOD_AUTH_COOKIE_SECRET":           "secret",
+				"PROBOD_AUTH_PASSWORD_PEPPER":         "pepper",
+				"PROBOD_OAUTH2_SERVER_SIGNING_KEY":    "signing-key",
+				"PROBOD_SMTP_AUTH":                    "microsoft-oauth2",
+				"PROBOD_SMTP_USER":                    "sender@example.com",
+				"PROBOD_SMTP_MICROSOFT_CLIENT_SECRET": "secret",
+			},
+			wantMissing: []string{
+				"PROBOD_SMTP_MICROSOFT_TENANT_ID",
+				"PROBOD_SMTP_MICROSOFT_CLIENT_ID",
+			},
+		},
+		{
 			name: "enabled faro missing required fields",
 			env: map[string]string{
 				"PROBOD_ENCRYPTION_KEY":            "key",
@@ -422,6 +449,8 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Empty(t, cfg.Probod.Notifications.Mailer.SMTP.Addr)
 	assert.False(t, cfg.Probod.Notifications.Mailer.SMTP.TLSRequired)
 	assert.Empty(t, cfg.Probod.Notifications.Mailer.SMTP.HelloName)
+	assert.Empty(t, cfg.Probod.Notifications.Mailer.SMTP.Auth)
+	assert.Zero(t, cfg.Probod.Notifications.Mailer.SMTP.Microsoft)
 	assert.Equal(t, 60, cfg.Probod.Notifications.Mailer.MailerInterval)
 	assert.Equal(t, 60, cfg.Probod.Notifications.Slack.SenderInterval)
 	assert.Empty(t, cfg.Probod.Notifications.Slack.SigningSecret)
@@ -851,6 +880,27 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	assert.Equal(t, "gpt-4o-mini", cfg.Probod.Agents.Slackbot.ModelName)
 	require.NotNil(t, cfg.Probod.Agents.Slackbot.MaxTokens)
 	assert.Equal(t, 2048, *cfg.Probod.Agents.Slackbot.MaxTokens)
+}
+
+func TestBuilder_Build_MicrosoftSMTP(t *testing.T) {
+	t.Parallel()
+
+	env := requiredEnv()
+	env["PROBOD_SMTP_AUTH"] = "microsoft-oauth2"
+	env["PROBOD_SMTP_USER"] = "sender@example.com"
+	env["PROBOD_SMTP_MICROSOFT_TENANT_ID"] = "tenant"
+	env["PROBOD_SMTP_MICROSOFT_CLIENT_ID"] = "client"
+	env["PROBOD_SMTP_MICROSOFT_CLIENT_SECRET"] = "secret"
+
+	cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+
+	require.NoError(t, err)
+	assert.Equal(t, probodconfig.SMTPAuthMicrosoftOAuth2, cfg.Probod.Notifications.Mailer.SMTP.Auth)
+	assert.Equal(
+		t,
+		probodconfig.SMTPMicrosoftConfig{TenantID: "tenant", ClientID: "client", ClientSecret: "secret"},
+		cfg.Probod.Notifications.Mailer.SMTP.Microsoft,
+	)
 }
 
 func TestBuilder_Build_GoogleWorkspaceConnector(t *testing.T) {
