@@ -262,6 +262,12 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 						Password:    b.resolver.getEnv("PROBOD_SMTP_PASSWORD"),
 						TLSRequired: b.resolver.getEnvBoolOrDefault("PROBOD_SMTP_TLS_REQUIRED", false),
 						HelloName:   b.resolver.getEnv("PROBOD_SMTP_HELLO_NAME"),
+						Auth:        b.resolver.getEnv("PROBOD_SMTP_AUTH"),
+						Microsoft: probodconfig.SMTPMicrosoftConfig{
+							TenantID:     b.resolver.getEnv("PROBOD_SMTP_MICROSOFT_TENANT_ID"),
+							ClientID:     b.resolver.getEnv("PROBOD_SMTP_MICROSOFT_CLIENT_ID"),
+							ClientSecret: b.resolver.getEnv("PROBOD_SMTP_MICROSOFT_CLIENT_SECRET"),
+						},
 					},
 				},
 				Slack: probodconfig.SlackConfig{
@@ -769,6 +775,26 @@ func (b *Builder) validateRequired() error {
 		for _, key := range slackRequired {
 			if b.resolver.getEnv(key) == "" {
 				missing = append(missing, key+" (required when PROBOD_CONNECTOR_SLACK_CLIENT_ID is set)")
+			}
+		}
+	}
+
+	if b.resolver.getEnv("PROBOD_SMTP_AUTH") == probodconfig.SMTPAuthMicrosoftOAuth2 {
+		if b.resolver.getEnv("PROBOD_SMTP_USER") == "" {
+			missing = append(
+				missing,
+				"PROBOD_SMTP_USER (required when PROBOD_SMTP_AUTH is "+probodconfig.SMTPAuthMicrosoftOAuth2+")",
+			)
+		}
+
+		if b.resolver.getEnv("PROBOD_SMTP_MICROSOFT_CLIENT_SECRET") != "" {
+			for _, key := range []string{
+				"PROBOD_SMTP_MICROSOFT_TENANT_ID",
+				"PROBOD_SMTP_MICROSOFT_CLIENT_ID",
+			} {
+				if b.resolver.getEnv(key) == "" {
+					missing = append(missing, key+" (required when PROBOD_SMTP_MICROSOFT_CLIENT_SECRET is set)")
+				}
 			}
 		}
 	}
