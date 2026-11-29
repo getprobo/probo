@@ -35,11 +35,13 @@ import (
 // permissions granted on Office 365 Exchange Online (SMTP.SendAsApp).
 const exchangeOnlineScope = "https://outlook.office365.com/.default"
 
-type xoauth2Auth struct {
-	user  string
-	token string
-	host  string
-}
+type (
+	xoauth2Auth struct {
+		user  string
+		token string
+		host  string
+	}
+)
 
 var _ smtp.Auth = (*xoauth2Auth)(nil)
 
