@@ -31,6 +31,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/jhillyerd/enmime"
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
@@ -57,6 +58,9 @@ type (
 		Password    string
 		TLSRequired bool
 		HelloName   string
+		// TokenCredential, when set, signs in as User with XOAUTH2 and
+		// Password is ignored.
+		TokenCredential azcore.TokenCredential
 	}
 
 	SendingWorkerOption func(*sendingHandler)
@@ -305,6 +309,12 @@ func (h *sendingHandler) sendMail(ctx context.Context, to []string, msg []byte) 
 		return fmt.Errorf("invalid address: %w", err)
 	}
 
+	// Fetched before dialing so that no SMTP connection idles meanwhile.
+	auth, err := h.smtpAuth(ctx, host)
+	if err != nil {
+		return fmt.Errorf("SMTP authentication setup error: %w", err)
+	}
+
 	var d net.Dialer
 
 	conn, err := d.DialContext(ctx, "tcp", h.smtp.Addr)
@@ -344,8 +354,7 @@ func (h *sendingHandler) sendMail(ctx context.Context, to []string, msg []byte) 
 		}
 	}
 
-	if h.smtp.User != "" && h.smtp.Password != "" {
-		auth := smtp.PlainAuth("", h.smtp.User, h.smtp.Password, host)
+	if auth != nil {
 		if err = c.Auth(auth); err != nil {
 			return fmt.Errorf("SMTP authentication error: %w", err)
 		}
