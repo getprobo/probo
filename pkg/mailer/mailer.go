@@ -31,7 +31,6 @@ import (
 	"os"
 	"time"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"github.com/jhillyerd/enmime"
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
@@ -58,9 +57,15 @@ type (
 		Password    string
 		TLSRequired bool
 		HelloName   string
-		// TokenCredential, when set, signs in as User with XOAUTH2 and
+		// TokenSource, when set, signs in as User with XOAUTH2 and
 		// Password is ignored.
-		TokenCredential azcore.TokenCredential
+		TokenSource TokenSource
+	}
+
+	// TokenSource provides the access token for XOAUTH2. Token is called for
+	// every message, so implementations should cache tokens.
+	TokenSource interface {
+		Token(ctx context.Context) (string, error)
 	}
 
 	SendingWorkerOption func(*sendingHandler)
