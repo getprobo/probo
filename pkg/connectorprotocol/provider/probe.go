@@ -1459,12 +1459,11 @@ func buildOnePasswordProbeURL(conn *coredata.Connector) (string, error) {
 		return "", fmt.Errorf("missing 1password scim bridge url")
 	}
 
-	endpoint, err := url.Parse(s.SCIMBridgeURL)
+	endpoint, err := drivers.OnePasswordSCIMUsersURL(s.SCIMBridgeURL)
 	if err != nil {
-		return "", fmt.Errorf("cannot parse 1password scim bridge url: %w", err)
+		return "", fmt.Errorf("cannot build 1password probe URL: %w", err)
 	}
 
-	endpoint = endpoint.JoinPath("scim", "v2", "Users")
 	endpoint.RawQuery = url.Values{"count": {"1"}}.Encode()
 
 	return endpoint.String(), nil

@@ -27,6 +27,7 @@ import (
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"go.probo.inc/probo/pkg/coredata"
@@ -143,13 +144,28 @@ func (d *OnePasswordDriver) ListAccounts(ctx context.Context) ([]AccountRecord, 
 	return nil, fmt.Errorf("cannot list all 1password accounts: %w", ErrPaginationLimitReached)
 }
 
-func (d *OnePasswordDriver) queryUsers(ctx context.Context, startIndex int) (*onePasswordSCIMListResponse, error) {
-	u, err := url.Parse(d.baseURL)
+// OnePasswordSCIMUsersURL returns the Users endpoint of a SCIM bridge. A URL
+// pasted as 1Password's hosted provisioning page shows it already ends in
+// /scim/v2, which would otherwise be doubled.
+func OnePasswordSCIMUsersURL(bridgeURL string) (*url.URL, error) {
+	u, err := url.Parse(bridgeURL)
 	if err != nil {
-		return nil, fmt.Errorf("cannot parse 1password base url: %w", err)
+		return nil, fmt.Errorf("cannot parse 1password scim bridge url: %w", err)
 	}
 
-	u = u.JoinPath("scim", "v2", "Users")
+	if strings.HasSuffix(strings.TrimSuffix(u.EscapedPath(), "/"), "/scim/v2") {
+		return u.JoinPath("Users"), nil
+	}
+
+	return u.JoinPath("scim", "v2", "Users"), nil
+}
+
+func (d *OnePasswordDriver) queryUsers(ctx context.Context, startIndex int) (*onePasswordSCIMListResponse, error) {
+	u, err := OnePasswordSCIMUsersURL(d.baseURL)
+	if err != nil {
+		return nil, fmt.Errorf("cannot build 1password users url: %w", err)
+	}
+
 	q := u.Query()
 	q.Set("startIndex", strconv.Itoa(startIndex))
 	q.Set("count", "100")
