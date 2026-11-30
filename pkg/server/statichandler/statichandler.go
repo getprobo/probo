@@ -112,6 +112,7 @@ func AppendVary(h http.Header, value string) {
 			}
 
 			seen[key] = struct{}{}
+
 			parts = append(parts, trimmed)
 		}
 	}
@@ -129,6 +130,7 @@ func AppendVary(h http.Header, value string) {
 // human document bodies.
 func SetDocumentHTMLHeaders(w http.ResponseWriter, enriched bool) {
 	w.Header().Set("Cache-Control", htmlDocumentCacheControl)
+
 	if enriched {
 		AppendVary(w.Header(), "User-Agent")
 	}
