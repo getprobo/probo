@@ -301,8 +301,8 @@ func insertSnapshotOrganization(
 	require.NoError(t, client.WithTx(t.Context(), func(ctx context.Context, tx pg.Tx) error {
 		_, err := tx.Exec(
 			ctx,
-			`INSERT INTO organizations (id, tenant_id, name, created_at, updated_at, asset_inventory_enabled)
-			 VALUES ($1, $2, $3, $4, $5, false)`,
+			`INSERT INTO organizations (id, tenant_id, name, created_at, updated_at, scim_avatar_sync_enabled, asset_inventory_enabled)
+			 VALUES ($1, $2, $3, $4, $5, false, false)`,
 			org.organizationID,
 			org.tenantID,
 			"asset-snapshot-"+org.organizationID.String(),
