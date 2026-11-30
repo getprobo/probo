@@ -21,6 +21,10 @@
     "TASK_MENTIONED": {
       "label": "Vermeldingen in een taak",
       "description": "Wanneer u in een taak wordt vermeld."
+    },
+    "TASK_COMMENTED": {
+      "label": "Opmerkingen bij taken",
+      "description": "Wanneer iemand een opmerking plaatst bij een taak die aan u is toegewezen."
     }
   },
   "emailOptions": {

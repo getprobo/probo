@@ -114,6 +114,52 @@ func InsertTaskAssignment(
 	return nil
 }
 
+// InsertTaskComment notifies the assignee of a new comment on their task.
+// The comment author is never notified, and a deactivated or foreign
+// assignee is skipped.
+func InsertTaskComment(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	taskID gid.GID,
+	taskName string,
+	assigneeID gid.GID,
+	actorProfileID *gid.GID,
+) error {
+	if actorProfileID != nil && *actorProfileID == assigneeID {
+		return nil
+	}
+
+	var profiles coredata.MembershipProfiles
+	if err := profiles.LoadExistingByIDs(ctx, tx, scope, []gid.GID{assigneeID}); err != nil {
+		return fmt.Errorf("cannot load task assignee: %w", err)
+	}
+
+	for _, profile := range profiles {
+		if profile.OrganizationID != organizationID || profile.State == coredata.ProfileStateDeactivated {
+			continue
+		}
+
+		if err := Insert(
+			ctx,
+			tx,
+			scope,
+			InsertRequest{
+				OrganizationID:     organizationID,
+				RecipientProfileID: profile.ID,
+				Type:               coredata.NotificationTypeTaskCommented,
+				SubjectID:          taskID,
+				Title:              taskName,
+			},
+		); err != nil {
+			return fmt.Errorf("cannot insert task comment notification: %w", err)
+		}
+	}
+
+	return nil
+}
+
 // InsertTaskMentions notifies each mentioned profile that belongs to the
 // organization and is not deactivated. The actor is never notified.
 func InsertTaskMentions(

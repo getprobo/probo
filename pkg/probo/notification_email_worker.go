@@ -408,6 +408,8 @@ func (h *notificationEmailHandler) processReminder(
 		return h.sendTaskReminder(ctx, tx, scope, first.OrganizationID, first.RecipientProfileID, notification.TaskEmailAssigned, subjectIDs)
 	case coredata.NotificationTypeTaskMentioned:
 		return h.sendTaskReminder(ctx, tx, scope, first.OrganizationID, first.RecipientProfileID, notification.TaskEmailMentioned, subjectIDs)
+	case coredata.NotificationTypeTaskCommented:
+		return h.sendTaskReminder(ctx, tx, scope, first.OrganizationID, first.RecipientProfileID, notification.TaskEmailCommented, subjectIDs)
 	default:
 		return fmt.Errorf("unknown notification email type %q", first.Type)
 	}
@@ -596,6 +598,10 @@ func (h *notificationEmailHandler) weeklyOrganization(
 
 	if _, ok := weeklyTypes[coredata.NotificationTypeTaskMentioned]; ok {
 		taskTypes = append(taskTypes, coredata.NotificationTypeTaskMentioned)
+	}
+
+	if _, ok := weeklyTypes[coredata.NotificationTypeTaskCommented]; ok {
+		taskTypes = append(taskTypes, coredata.NotificationTypeTaskCommented)
 	}
 
 	if len(taskTypes) > 0 {

@@ -21,6 +21,10 @@
     "TASK_MENTIONED": {
       "label": "Menciones en una tarea",
       "description": "Cuando se le menciona en una tarea."
+    },
+    "TASK_COMMENTED": {
+      "label": "Comentarios en tareas",
+      "description": "Cuando alguien comenta una tarea que se le asignó."
     }
   },
   "emailOptions": {

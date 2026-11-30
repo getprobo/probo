@@ -24,7 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"go.probo.inc/probo/pkg/richtext/mention"
+	"slices"
 	"time"
 
 	"go.gearno.de/crypto/uuid"
@@ -38,6 +38,7 @@ import (
 	"go.probo.inc/probo/pkg/notification"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/richtext"
+	"go.probo.inc/probo/pkg/richtext/mention"
 	tasksync "go.probo.inc/probo/pkg/task/sync"
 	"go.probo.inc/probo/pkg/task/sync/job"
 	"go.probo.inc/probo/pkg/timespan"
@@ -1074,6 +1075,7 @@ func resolveViewerTaskNotifications(
 	for _, notificationType := range []coredata.NotificationType{
 		coredata.NotificationTypeTaskAssigned,
 		coredata.NotificationTypeTaskMentioned,
+		coredata.NotificationTypeTaskCommented,
 	} {
 		if err := notification.Resolve(
 			ctx,
@@ -1189,6 +1191,45 @@ func notifyNewMentions(
 		if err := resolveLinkedTaskNotifications(ctx, conn, scope, task); err != nil {
 			return fmt.Errorf("cannot resolve linked task notifications: %w", err)
 		}
+	}
+
+	return nil
+}
+
+// notifyNewComment skips an assignee the comment already mentions, since
+// that assignee gets a mention notification for the same task.
+func notifyNewComment(
+	ctx context.Context,
+	conn pg.Tx,
+	scope coredata.Scoper,
+	task *coredata.Task,
+	content string,
+	actorID *gid.GID,
+) error {
+	if task.AssignedToID == nil {
+		return nil
+	}
+
+	mentionedIDs, err := mention.NewProfileIDs("", content)
+	if err != nil {
+		return fmt.Errorf("cannot collect comment mentions: %w", err)
+	}
+
+	if slices.Contains(mentionedIDs, *task.AssignedToID) {
+		return nil
+	}
+
+	if err := notification.InsertTaskComment(
+		ctx,
+		conn,
+		scope,
+		task.OrganizationID,
+		task.ID,
+		task.Name,
+		*task.AssignedToID,
+		actorID,
+	); err != nil {
+		return fmt.Errorf("cannot insert task comment notification: %w", err)
 	}
 
 	return nil

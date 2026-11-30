@@ -251,6 +251,10 @@ func (s *Service) CreateComment(
 				return err
 			}
 
+			if err := notifyNewComment(ctx, conn, scope, task, taskComment.Content, taskComment.OwnerID); err != nil {
+				return err
+			}
+
 			if err := emitTaskCommentCreated(ctx, conn, scope, taskComment); err != nil {
 				return fmt.Errorf("cannot emit task comment created webhook: %w", err)
 			}
