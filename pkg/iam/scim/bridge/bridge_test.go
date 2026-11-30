@@ -216,7 +216,7 @@ func TestBridge_Run_SyncsPhotoWhenETagChanges(t *testing.T) {
 	}
 	etags := map[string]string{}
 	client := scimclient.NewClient(server.Client(), server.URL, "token")
-	syncer := scimbridge.NewBridge(directory, client)
+	syncer := scimbridge.NewBridge(directory, client, scimbridge.WithPhotoSync(true))
 
 	result, err := syncer.Run(context.Background(), etags)
 
@@ -259,6 +259,73 @@ func TestBridge_Run_SyncsPhotoWhenETagChanges(t *testing.T) {
 	require.Len(t, requests, 2)
 	assert.Contains(t, requests[1], base64.StdEncoding.EncodeToString([]byte("face-2")))
 	mu.Unlock()
+}
+
+func TestBridge_Run_SkipsPhotosWhenSyncDisabled(t *testing.T) {
+	t.Parallel()
+
+	var (
+		mu   sync.Mutex
+		body string
+	)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/Users":
+			w.Header().Set("Content-Type", "application/scim+json")
+			_, _ = io.WriteString(w, `{
+				"schemas": ["urn:ietf:params:scim:api:messages:2.0:ListResponse"],
+				"totalResults": 0,
+				"startIndex": 1,
+				"itemsPerPage": 100,
+				"Resources": []
+			}`)
+		case r.Method == http.MethodPost && r.URL.Path == "/Users":
+			payload, err := io.ReadAll(r.Body)
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusBadRequest)
+
+				return
+			}
+
+			mu.Lock()
+			body = string(payload)
+			mu.Unlock()
+
+			w.Header().Set("Content-Type", "application/scim+json")
+			w.WriteHeader(http.StatusCreated)
+			_, _ = io.WriteString(w, `{"id": "profile-1"}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	directory := &photoProvider{
+		users: scimclient.Users{{
+			UserName:       "ada@example.com",
+			DisplayName:    "Ada",
+			Active:         true,
+			ExternalID:     "ada",
+			PhotoETag:      "v1",
+			PhotoETagKnown: true,
+		}},
+		photo: provider.Photo{Body: []byte("face"), MIME: "image/png"},
+	}
+	client := scimclient.NewClient(server.Client(), server.URL, "token")
+	syncer := scimbridge.NewBridge(directory, client)
+
+	result, err := syncer.Run(context.Background(), nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, 1, result.Created)
+	assert.Equal(t, 0, directory.calls)
+	assert.Empty(t, result.PhotoETags)
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	assert.NotContains(t, body, "photos")
 }
 
 func TestBridge_Run_KeepsStoredPhotoWhenFetchFails(t *testing.T) {
@@ -305,6 +372,7 @@ func TestBridge_Run_KeepsStoredPhotoWhenFetchFails(t *testing.T) {
 	syncer := scimbridge.NewBridge(
 		directory,
 		client,
+		scimbridge.WithPhotoSync(true),
 		scimbridge.WithLogger(log.NewLogger(log.WithOutput(&logs))),
 	)
 

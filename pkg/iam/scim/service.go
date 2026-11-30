@@ -193,7 +193,7 @@ func (s *Service) CreateUser(
 
 	scope := coredata.NewScopeFromObjectID(config.OrganizationID)
 
-	staged, err := s.incomingPhoto(ctx, attrs.PhotoURI)
+	staged, err := s.incomingPhoto(ctx, config.OrganizationID, attrs.PhotoURI)
 	if err != nil {
 		return scim.Resource{}, fmt.Errorf("cannot stage avatar: %w", err)
 	}
@@ -559,7 +559,7 @@ func (s *Service) updateUser(
 	scope := coredata.NewScopeFromObjectID(config.OrganizationID)
 	now := time.Now()
 
-	staged, err := s.incomingPhoto(ctx, attrs.PhotoURI)
+	staged, err := s.incomingPhoto(ctx, config.OrganizationID, attrs.PhotoURI)
 	if err != nil {
 		return nil, fmt.Errorf("cannot stage avatar: %w", err)
 	}

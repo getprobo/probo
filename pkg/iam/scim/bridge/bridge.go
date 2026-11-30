@@ -47,6 +47,7 @@ type (
 		provider          provider.Provider
 		scimClient        *scimclient.Client
 		excludedUserNames []string
+		photoSync         bool
 		logger            *log.Logger
 	}
 
@@ -56,6 +57,12 @@ type (
 func WithExcludedUserNames(excludedUserNames []string) Option {
 	return func(s *Bridge) {
 		s.excludedUserNames = excludedUserNames
+	}
+}
+
+func WithPhotoSync(enabled bool) Option {
+	return func(s *Bridge) {
+		s.photoSync = enabled
 	}
 }
 
@@ -117,7 +124,10 @@ func (s *Bridge) Run(ctx context.Context, photoETags map[string]string) (Result,
 			}
 
 			result.Created++
-			result.PhotoETags[profileID] = pu.PhotoETag
+
+			if s.photoSync {
+				result.PhotoETags[profileID] = pu.PhotoETag
+			}
 
 			continue
 		}
@@ -151,7 +161,10 @@ func (s *Bridge) Run(ctx context.Context, photoETags map[string]string) (Result,
 		}
 
 		result.Updated++
-		result.PhotoETags[existingSCIM.ID] = pu.PhotoETag
+
+		if s.photoSync {
+			result.PhotoETags[existingSCIM.ID] = pu.PhotoETag
+		}
 	}
 
 	for email, scimUser := range scimUsersByEmail {
@@ -186,7 +199,7 @@ func (s *Bridge) Run(ctx context.Context, photoETags map[string]string) (Result,
 }
 
 func (s *Bridge) loadPhoto(ctx context.Context, user *scimclient.User, previousETag string) {
-	if !user.PhotoETagKnown {
+	if !s.photoSync || !user.PhotoETagKnown {
 		user.PhotoETag = previousETag
 
 		return
