@@ -48,7 +48,7 @@ export const description: INodeProperties[] = [
 			},
 		},
 		default: false,
-		description: 'Whether to return every copied row or only up to a given limit',
+		description: 'Whether to return all results or only up to a given limit',
 	},
 	{
 		displayName: 'Limit',
@@ -65,7 +65,7 @@ export const description: INodeProperties[] = [
 			minValue: 1,
 		},
 		default: 50,
-		description: 'Max number of copied rows to return',
+		description: 'Max number of results to return',
 	},
 ];
 
