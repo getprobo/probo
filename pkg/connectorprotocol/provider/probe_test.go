@@ -1794,3 +1794,59 @@ func TestProbeUniFi(t *testing.T) {
 		})
 	}
 }
+
+func TestProbeVercel(t *testing.T) {
+	t.Parallel()
+
+	probe := func(t *testing.T, status int, settings coredata.VercelConnectorSettings) error {
+		t.Helper()
+
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			assert.Equal(t, "/v3/teams/team_acme/members", r.URL.Path)
+			assert.Equal(t, "1", r.URL.Query().Get("limit"))
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(`{"members":[]}`))
+		}))
+		t.Cleanup(srv.Close)
+
+		conn := &coredata.Connector{Provider: coredata.ConnectorProviderVercel}
+		require.NoError(t, conn.SetSettings(&settings))
+
+		return probeVercel(context.Background(), srv.Client(), conn, Endpoints{APIBase: srv.URL})
+	}
+
+	t.Run(
+		"reads one member of the recorded team",
+		func(t *testing.T) {
+			t.Parallel()
+
+			require.NoError(t, probe(t, http.StatusOK, coredata.VercelConnectorSettings{TeamID: "team_acme"}))
+		},
+	)
+
+	t.Run(
+		"rejects a team the token no longer reaches",
+		func(t *testing.T) {
+			t.Parallel()
+
+			err := probe(t, http.StatusNotFound, coredata.VercelConnectorSettings{TeamID: "team_acme"})
+
+			rejected, ok := errors.AsType[*CredentialRejectedError](err)
+			require.True(t, ok)
+			assert.Equal(t, http.StatusNotFound, rejected.StatusCode)
+		},
+	)
+
+	t.Run(
+		"rejects a connection without a team",
+		func(t *testing.T) {
+			t.Parallel()
+
+			err := probe(t, http.StatusOK, coredata.VercelConnectorSettings{})
+
+			rejected, ok := errors.AsType[*drivers.SettingRejectedError](err)
+			require.True(t, ok)
+			assert.Equal(t, drivers.VercelTeamMissing, rejected.Code)
+		},
+	)
+}

@@ -641,6 +641,38 @@ func buildScalewayProbeURL(conn *coredata.Connector, ep Endpoints) (string, erro
 	return endpoint + "?" + q.Encode(), nil
 }
 
+// probeVercel asks the recorded team for one member, as the driver does. A 404
+// means the token no longer reaches that team, which fails the fetch too.
+func probeVercel(
+	ctx context.Context,
+	httpClient *http.Client,
+	conn *coredata.Connector,
+	ep Endpoints,
+) error {
+	s, err := coredata.ConnectorSettings[coredata.VercelConnectorSettings](conn)
+	if err != nil {
+		return fmt.Errorf("cannot read vercel connector settings: %w", err)
+	}
+
+	if s.TeamID == "" {
+		return errVercelTeamMissing()
+	}
+
+	endpoint, err := drivers.VercelTeamMembersURL(ep.APIBase, s.TeamID)
+	if err != nil {
+		return fmt.Errorf("cannot build vercel probe URL: %w", err)
+	}
+
+	endpoint.RawQuery = url.Values{"limit": {"1"}}.Encode()
+
+	req, err := newProbeGET(ctx, endpoint.String())
+	if err != nil {
+		return err
+	}
+
+	return doProbeRequest(httpClient, req, http.StatusNotFound)
+}
+
 func buildRenderProbeURL(conn *coredata.Connector, ep Endpoints) (string, error) {
 	s, err := coredata.ConnectorSettings[coredata.RenderConnectorSettings](conn)
 	if err != nil {
