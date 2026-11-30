@@ -94,9 +94,7 @@ func canonicalSurfaceOrigin(raw string) (string, bool) {
 		return "", false
 	}
 
-	host, port := uri.CanonicalHost(parsed)
-
-	host = strings.TrimPrefix(host, "www.")
+	host, port := uri.CanonicalSiteHost(parsed)
 	if host == "" {
 		return "", false
 	}

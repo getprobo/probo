@@ -24,7 +24,6 @@ import (
 	"fmt"
 	"net"
 	"net/url"
-	"strings"
 
 	"go.probo.inc/probo/pkg/netcheck"
 	"go.probo.inc/probo/pkg/uri"
@@ -49,9 +48,7 @@ func parseOrigin(raw string) (origin, bool) {
 		return origin{}, false
 	}
 
-	host, port := uri.CanonicalHost(u)
-
-	host = strings.TrimPrefix(host, "www.")
+	host, port := uri.CanonicalSiteHost(u)
 	if host == "" {
 		return origin{}, false
 	}

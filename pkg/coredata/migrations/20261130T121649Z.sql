@@ -20,22 +20,50 @@
 
 -- Initiator and set-by URLs are matched against tracker resource origins
 -- and paths, so they take the same form as uri.CanonicalURL: lowercase
--- scheme and host, no trailing dot, no default port, "/" for an empty
--- path, no query or fragment. Values that do not fit the pattern, such
--- as IPv6 hosts, are left unchanged.
+-- scheme and host, one trailing dot removed, port without leading zeros
+-- and no default port, uppercase percent-encoding, "/" for an empty path,
+-- no userinfo, query or fragment. Values that do not fit the pattern are
+-- left unchanged.
+CREATE FUNCTION pg_temp.upper_percent_hex(path TEXT) RETURNS TEXT
+LANGUAGE sql IMMUTABLE AS $$
+    SELECT COALESCE(
+        string_agg(
+            CASE
+                WHEN t.part[1] ~ '^%[0-9a-fA-F]{2}$' THEN upper(t.part[1])
+                ELSE t.part[1]
+            END,
+            ''
+            ORDER BY t.ord
+        ),
+        ''
+    )
+    FROM regexp_matches(path, '%[0-9a-fA-F]{2}|[^%]+|%', 'g') WITH ORDINALITY AS t(part, ord)
+$$;
+
 CREATE FUNCTION pg_temp.canonical_url(raw TEXT) RETURNS TEXT
 LANGUAGE sql IMMUTABLE AS $$
     SELECT CASE
         WHEN m IS NULL THEN raw
-        ELSE lower(m[1]) || '://' || rtrim(lower(m[2]), '.')
+        ELSE lower(m[1]) || '://' || regexp_replace(lower(m[2]), '\.$', '')
             || CASE
-                WHEN lower(m[1]) = 'https' AND m[3] = ':443' THEN ''
-                WHEN lower(m[1]) = 'http' AND m[3] = ':80' THEN ''
-                ELSE COALESCE(m[3], '')
+                WHEN p.port IS NULL THEN ''
+                WHEN lower(m[1]) = 'https' AND p.port = '443' THEN ''
+                WHEN lower(m[1]) = 'http' AND p.port = '80' THEN ''
+                ELSE ':' || p.port
             END
-            || COALESCE(m[4], '/')
+            || pg_temp.upper_percent_hex(COALESCE(m[4], '/'))
     END
-    FROM regexp_match(raw, '^(https?)://([^]/?#:@[]+)(:[0-9]+)?(/[^?#]*)?([?#].*)?$', 'i') AS r(m)
+    FROM regexp_match(
+        btrim(raw, E' \t\n\r\f\v'),
+        '^(https?)://(?:[^@/?#]*@)?(\[[0-9a-fA-F:.]+\]|[^]/?#:@[]+)(?::([0-9]+))?(/[^?#]*)?([?#].*)?$',
+        'i'
+    ) AS r(m),
+    LATERAL (
+        SELECT CASE
+            WHEN m[3] IS NULL THEN NULL
+            ELSE COALESCE(NULLIF(ltrim(m[3], '0'), ''), '0')
+        END
+    ) AS p(port)
 $$;
 
 UPDATE detected_trackers

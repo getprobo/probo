@@ -118,6 +118,9 @@ func TestOrigin_FoldsWWWAndPorts(t *testing.T) {
 
 	_, ok = parseOrigin("javascript:alert(1)")
 	assert.False(t, ok)
+
+	_, ok = parseOrigin("https://WWW.")
+	assert.False(t, ok)
 }
 
 func TestChooseStart_UsesWWWWhenApexDoesNotResolve(t *testing.T) {

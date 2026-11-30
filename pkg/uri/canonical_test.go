@@ -81,6 +81,34 @@ func TestCanonicalOriginPath(t *testing.T) {
 			wantOK:     true,
 		},
 		{
+			name:       "drops default https port with leading zeros",
+			input:      "https://cdn.example.com:0443/gtm.js",
+			wantOrigin: "https://cdn.example.com",
+			wantPath:   "/gtm.js",
+			wantOK:     true,
+		},
+		{
+			name:       "drops default http port with leading zeros",
+			input:      "http://cdn.example.com:080/gtm.js",
+			wantOrigin: "http://cdn.example.com",
+			wantPath:   "/gtm.js",
+			wantOK:     true,
+		},
+		{
+			name:       "strips leading zeros from other port",
+			input:      "https://cdn.example.com:08443/gtm.js",
+			wantOrigin: "https://cdn.example.com:8443",
+			wantPath:   "/gtm.js",
+			wantOK:     true,
+		},
+		{
+			name:       "uppercases percent encoding",
+			input:      "https://cdn.example.com/a%2fb/%c3%a9.js",
+			wantOrigin: "https://cdn.example.com",
+			wantPath:   "/a%2Fb/%C3%A9.js",
+			wantOK:     true,
+		},
+		{
 			name:       "strips query fragment and userinfo",
 			input:      "https://user:secret@cdn.example.com/gtag/js?id=G-123#top",
 			wantOrigin: "https://cdn.example.com",
@@ -219,6 +247,39 @@ func TestCanonicalHost(t *testing.T) {
 				require.NoError(t, err)
 
 				host, port := CanonicalHost(u)
+
+				assert.Equal(t, tt.wantHost, host)
+				assert.Equal(t, tt.wantPort, port)
+			},
+		)
+	}
+}
+
+func TestCanonicalSiteHost(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		input    string
+		wantHost string
+		wantPort string
+	}{
+		{name: "folds www and trims trailing dot", input: "https://WWW.Example.com./x", wantHost: "example.com"},
+		{name: "bare www with trailing dot is empty", input: "https://www./x", wantHost: ""},
+		{name: "drops default port with leading zeros", input: "https://www.example.com:0443", wantHost: "example.com"},
+		{name: "keeps other port", input: "https://example.com:8443", wantHost: "example.com", wantPort: "8443"},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				u, err := url.Parse(tt.input)
+				require.NoError(t, err)
+
+				host, port := CanonicalSiteHost(u)
 
 				assert.Equal(t, tt.wantHost, host)
 				assert.Equal(t, tt.wantPort, port)

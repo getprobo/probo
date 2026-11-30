@@ -23,6 +23,7 @@ package uri
 import (
 	"net"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -30,8 +31,9 @@ import (
 // tracker resources and initiator URLs are stored and matched with. The
 // origin is "scheme://host[:port]": the host is lowercased with no
 // trailing dot, and the default port of the scheme is dropped. The path
-// is the escaped path, "/" when empty. Userinfo, query and fragment are
-// discarded. "www." is kept, since it can serve different content.
+// is the escaped path with uppercase percent-encoding, "/" when empty.
+// Userinfo, query and fragment are discarded. "www." is kept, since it
+// can serve different content.
 //
 // It returns false when raw does not parse, is not http or https, or has
 // no host.
@@ -50,7 +52,7 @@ func CanonicalOriginPath(raw string) (string, string, bool) {
 		return "", "", false
 	}
 
-	path := u.EscapedPath()
+	path := upperPercentHex(u.EscapedPath())
 	if path == "" {
 		path = "/"
 	}
@@ -59,17 +61,66 @@ func CanonicalOriginPath(raw string) (string, string, bool) {
 }
 
 // CanonicalHost returns the host of u lowercased with no trailing dot,
-// and its port, empty when it is the default port of the scheme. An IPv6
-// host is returned without brackets.
+// and its port without leading zeros, empty when it is the default port
+// of the scheme. An IPv6 host is returned without brackets.
 func CanonicalHost(u *url.URL) (string, string) {
 	host := strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
 
+	return host, canonicalPort(u)
+}
+
+// CanonicalSiteHost is CanonicalHost with a leading "www." removed, so the
+// apex and www hosts name one site. "www." is removed before the trailing
+// dot, so a bare "www." host is empty.
+func CanonicalSiteHost(u *url.URL) (string, string) {
+	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+	host = strings.TrimSuffix(host, ".")
+
+	return host, canonicalPort(u)
+}
+
+func canonicalPort(u *url.URL) string {
 	port := u.Port()
-	if (u.Scheme == "https" && port == "443") || (u.Scheme == "http" && port == "80") {
-		port = ""
+	if n, err := strconv.Atoi(port); err == nil {
+		port = strconv.Itoa(n)
 	}
 
-	return host, port
+	if (u.Scheme == "https" && port == "443") || (u.Scheme == "http" && port == "80") {
+		return ""
+	}
+
+	return port
+}
+
+// upperPercentHex uppercases the hex digits of every percent-encoded byte,
+// the normal form of RFC 3986 section 6.2.2.1.
+func upperPercentHex(path string) string {
+	if !strings.Contains(path, "%") {
+		return path
+	}
+
+	b := []byte(path)
+	for i := 0; i+2 < len(b); i++ {
+		if b[i] == '%' && isHex(b[i+1]) && isHex(b[i+2]) {
+			b[i+1] = toUpperHex(b[i+1])
+			b[i+2] = toUpperHex(b[i+2])
+			i += 2
+		}
+	}
+
+	return string(b)
+}
+
+func isHex(c byte) bool {
+	return ('0' <= c && c <= '9') || ('a' <= c && c <= 'f') || ('A' <= c && c <= 'F')
+}
+
+func toUpperHex(c byte) byte {
+	if 'a' <= c && c <= 'f' {
+		return c - 'a' + 'A'
+	}
+
+	return c
 }
 
 // FormatOrigin joins a scheme, host and optional port into an origin
