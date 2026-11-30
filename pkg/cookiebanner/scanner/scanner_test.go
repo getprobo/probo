@@ -511,6 +511,39 @@ func TestRecorder_DeduplicatesAndDropsAPIOrigin(t *testing.T) {
 	assert.Empty(t, again.Cookies)
 }
 
+func TestRecorder_CanonicalisesResourceAndInitiatorURLs(t *testing.T) {
+	t.Parallel()
+
+	site, err := mustOrigin("https://example.com")
+	require.NoError(t, err)
+	api, err := mustOrigin("https://api.example.com/v1")
+	require.NoError(t, err)
+
+	rec := newRecorder(site, api, "banner", "binding", 10)
+	rec.beginPage()
+	rec.handleEvent(network.EventRequestWillBeSent{
+		RequestID: "1",
+		Request:   &network.Request{URL: "https://CDN.Example.com:443/gtag/js?id=G-1"},
+		Type:      network.ResourceTypeScript,
+		FrameID:   "main",
+		Initiator: &network.Initiator{URL: "https://Tags.Example.com:443/loader.js?v=2"},
+	})
+	rec.handleEvent(network.EventRequestWillBeSent{
+		RequestID: "2",
+		Request:   &network.Request{URL: "https://user@cdn.example.com/secret.js"},
+		Type:      network.ResourceTypeScript,
+		FrameID:   "main",
+	})
+
+	page := rec.endPage(nil, nil)
+
+	require.Len(t, page.Resources, 1)
+	assert.Equal(t, "https://cdn.example.com", page.Resources[0].Origin)
+	assert.Equal(t, "/gtag/js", page.Resources[0].Path)
+	require.NotNil(t, page.Resources[0].InitiatorURL)
+	assert.Equal(t, "https://tags.example.com/loader.js", *page.Resources[0].InitiatorURL)
+}
+
 func TestRecorder_DropsAPIHostScriptCookie(t *testing.T) {
 	t.Parallel()
 
