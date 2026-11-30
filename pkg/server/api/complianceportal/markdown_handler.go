@@ -23,6 +23,7 @@ package complianceportal
 import (
 	"net/http"
 
+	portal "go.probo.inc/probo/pkg/complianceportal"
 	"go.probo.inc/probo/pkg/complianceportal/visitor"
 	"go.probo.inc/probo/pkg/coredata"
 )
@@ -88,7 +89,14 @@ func (h *Handler) HandleSitemap(w http.ResponseWriter, r *http.Request) {
 
 	scope := coredata.NewScopeFromObjectID(tc.ID)
 
-	if err := h.visitor.RenderSitemap(r.Context(), w, tc.ID, scope, *baseURL); err != nil {
+	if err := h.visitor.RenderSitemap(
+		r.Context(),
+		w,
+		tc.ID,
+		scope,
+		*baseURL,
+		portal.DefaultLocale,
+	); err != nil {
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 	}
 }
