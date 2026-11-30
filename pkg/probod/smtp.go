@@ -24,13 +24,13 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
 	"go.probo.inc/probo/pkg/mailer"
+	"go.probo.inc/probo/pkg/mailer/microsoft"
 	"go.probo.inc/probo/pkg/probodconfig"
 )
 
-// newSMTPTokenCredential returns nil when SMTP signs in with a password.
-func newSMTPTokenCredential(cfg SMTPConfig) (azcore.TokenCredential, error) {
+// newSMTPTokenSource returns nil when SMTP signs in with a password.
+func newSMTPTokenSource(cfg SMTPConfig) (mailer.TokenSource, error) {
 	switch cfg.Auth {
 	case "", probodconfig.SMTPAuthPassword:
 		return nil, nil
@@ -40,16 +40,17 @@ func newSMTPTokenCredential(cfg SMTPConfig) (azcore.TokenCredential, error) {
 			return nil, errors.New("user is required")
 		}
 
-		credential, err := mailer.NewMicrosoftTokenCredential(
+		source, err := microsoft.NewTokenSource(
 			cfg.Microsoft.TenantID,
 			cfg.Microsoft.ClientID,
 			cfg.Microsoft.ClientSecret,
+			microsoft.ExchangeOnlineScope,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("cannot create Microsoft token credential: %w", err)
+			return nil, fmt.Errorf("cannot create Microsoft token source: %w", err)
 		}
 
-		return credential, nil
+		return source, nil
 
 	default:
 		return nil, fmt.Errorf("unsupported authentication %q", cfg.Auth)
