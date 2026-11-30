@@ -2124,36 +2124,3 @@ type (
 	employeeDocumentVersionResolver                   struct{ *Resolver }
 	employeeDocumentVersionConnectionResolver         struct{ *Resolver }
 )
-
-// !!! WARNING !!!
-// The code below was going to be deleted when updating resolvers. It has been copied here so you have
-// one last chance to move it out of harms way if you want. There are two reasons this happens:
-//  - When renaming or deleting a resolver the old code will be put in here. You can safely delete
-//    it when you're done.
-//  - You have helper methods in this file. Move them out to keep these resolver files clean.
-/*
-	func (r *documentRevisionResolver) syntheticSnapshot(
-	ctx context.Context,
-	scope coredata.Scoper,
-	obj *types.DocumentRevision,
-) (*types.DocumentHistorySnapshot, error) {
-	if len(obj.VersionIDs) == 0 {
-		return nil, gqlx.Internal(ctx)
-	}
-
-	version, err := r.probo.Documents.GetVersion(ctx, scope, obj.VersionIDs[0])
-	if err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, gqlx.NotFound(ctx, err)
-		}
-
-		r.logger.ErrorCtx(ctx, "cannot load synthetic revision version", log.Error(err))
-
-		return nil, gqlx.Internal(ctx)
-	}
-
-	return types.NewDocumentHistorySnapshot(
-		&collaboration.DocumentHistorySnapshot{Content: version.Content},
-	), nil
-}
-*/

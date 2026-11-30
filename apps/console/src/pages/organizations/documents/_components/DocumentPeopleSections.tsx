@@ -28,8 +28,8 @@ import type { DocumentPeopleSections_document$key } from "#/__generated__/core/D
 import type { DocumentPeopleSections_version$key } from "#/__generated__/core/DocumentPeopleSections_version.graphql";
 
 import { DocumentApprovalsSection } from "./DocumentApprovalsSection";
-import { DocumentSignatoriesSection } from "./DocumentSignatoriesSection";
 import { documentHistoryContentQuery } from "./DocumentHistory/DocumentHistoryContent";
+import { DocumentSignatoriesSection } from "./DocumentSignatoriesSection";
 
 const documentPeopleSectionsFragment = graphql`
   fragment DocumentPeopleSections_document on Document {
@@ -59,7 +59,11 @@ interface DocumentPeopleSectionsProps {
 // The approvers and signatories of the version on screen: the live
 // document's, or those of the version tagging the previous revision shown in
 // its place. A revision no version tags shows the live document's.
-export function DocumentPeopleSections({ documentKey, viewingRevision, revisionQueryRef }: DocumentPeopleSectionsProps) {
+export function DocumentPeopleSections({
+  documentKey,
+  viewingRevision,
+  revisionQueryRef,
+}: DocumentPeopleSectionsProps) {
   const document = useFragment(documentPeopleSectionsFragment, documentKey);
 
   if (!viewingRevision) {

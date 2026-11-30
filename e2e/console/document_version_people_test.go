@@ -63,7 +63,7 @@ func TestDocumentVersion_SignaturesPageAndSearch(t *testing.T) {
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 	versionID := latestDocumentVersionID(t, owner, docID)
 
@@ -121,7 +121,7 @@ func TestDocumentVersion_ApprovalDecisionsSearch(t *testing.T) {
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approverName := factory.SafeName("Delta")
 	approverID := factory.CreateUser(owner, factory.Attrs{"fullName": approverName})
 	requestDocumentApproval(t, owner, docID, []string{getOwnerProfileID(t, owner), approverID})
