@@ -4,6 +4,8 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.361.0] - 2026-11-30
+
 ### Added
 
 - SCIM provisioning stores a user's avatar when a photo is available.
@@ -16,7 +18,23 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
   the directory picture changes, while an avatar the person uploaded is
   kept. Deleting the avatar makes the next sync send the directory picture
   again. The bridge records the directory picture version it applied on
-  its side, so the SCIM protocol carries no custom attribute
+  its side, so the SCIM protocol carries no custom attribute. The feature
+  is off by default for each organization and cannot yet be turned on from
+  the console or the API
+
+### Changed
+
+- The publish dialogs for generated documents (risks, assets, data,
+  obligations, findings, third parties, AI systems, business functions,
+  processing activities, DPIA, TIA, risk analyses and statements of
+  applicability) use the new UI kit. Approvers are shown with their avatar
+  and added through the people search
+- English navigation labels, tabs and breadcrumbs use title case
+
+### Fixed
+
+- Read-only property rows, such as the Kind row on finding details, line
+  up with the editable rows beneath them
 
 ## [0.360.0] - 2026-11-25
 
