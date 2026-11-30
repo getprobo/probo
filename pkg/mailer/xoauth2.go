@@ -25,15 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"net/smtp"
-
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
-	"github.com/Azure/azure-sdk-for-go/sdk/azidentity"
 )
-
-// exchangeOnlineScope requests an app-only token carrying the application
-// permissions granted on Office 365 Exchange Online (SMTP.SendAsApp).
-const exchangeOnlineScope = "https://outlook.office365.com/.default"
 
 type (
 	xoauth2Auth struct {
@@ -44,40 +36,6 @@ type (
 )
 
 var _ smtp.Auth = (*xoauth2Auth)(nil)
-
-// NewMicrosoftTokenCredential returns the Microsoft Entra credential used to
-// sign in to Exchange Online. With a client secret it authenticates as that
-// application. Without one it uses the Azure default credential chain
-// (managed identity, workload identity, environment variables).
-func NewMicrosoftTokenCredential(
-	tenantID string,
-	clientID string,
-	clientSecret string,
-) (azcore.TokenCredential, error) {
-	if clientSecret == "" {
-		if tenantID != "" || clientID != "" {
-			return nil, errors.New("tenant ID and client ID require a client secret")
-		}
-
-		credential, err := azidentity.NewDefaultAzureCredential(nil)
-		if err != nil {
-			return nil, fmt.Errorf("cannot create default Azure credential: %w", err)
-		}
-
-		return credential, nil
-	}
-
-	if tenantID == "" || clientID == "" {
-		return nil, errors.New("client secret requires a tenant ID and a client ID")
-	}
-
-	credential, err := azidentity.NewClientSecretCredential(tenantID, clientID, clientSecret, nil)
-	if err != nil {
-		return nil, fmt.Errorf("cannot create client secret credential: %w", err)
-	}
-
-	return credential, nil
-}
 
 // Start refuses to send the token over an unencrypted connection, except to
 // localhost, matching [smtp.PlainAuth].
@@ -110,16 +68,13 @@ func isLocalhost(name string) bool {
 // smtpAuth returns the authentication to use against host, or nil when none is
 // configured.
 func (h *sendingHandler) smtpAuth(ctx context.Context, host string) (smtp.Auth, error) {
-	if h.smtp.TokenCredential != nil {
-		token, err := h.smtp.TokenCredential.GetToken(
-			ctx,
-			policy.TokenRequestOptions{Scopes: []string{exchangeOnlineScope}},
-		)
+	if h.smtp.TokenSource != nil {
+		token, err := h.smtp.TokenSource.Token(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("cannot get access token: %w", err)
 		}
 
-		return &xoauth2Auth{user: h.smtp.User, token: token.Token, host: host}, nil
+		return &xoauth2Auth{user: h.smtp.User, token: token, host: host}, nil
 	}
 
 	if h.smtp.User != "" && h.smtp.Password != "" {
