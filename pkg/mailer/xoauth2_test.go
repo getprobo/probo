@@ -31,25 +31,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
-	"github.com/Azure/azure-sdk-for-go/sdk/azcore/policy"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-type staticCredential struct {
-	token  string
-	err    error
-	scopes []string
+type staticTokenSource struct {
+	token string
+	err   error
 }
 
-func (c *staticCredential) GetToken(
-	_ context.Context,
-	opts policy.TokenRequestOptions,
-) (azcore.AccessToken, error) {
-	c.scopes = opts.Scopes
-
-	return azcore.AccessToken{Token: c.token, ExpiresOn: time.Now().Add(time.Hour)}, c.err
+func (s staticTokenSource) Token(context.Context) (string, error) {
+	return s.token, s.err
 }
 
 // serveSMTP accepts one session, answers AUTH with authReplies in order and
@@ -115,14 +107,14 @@ func serveSMTP(t *testing.T, authReplies ...string) (string, <-chan []string) {
 	return listener.Addr().String(), received
 }
 
-func newTestHandler(addr string, credential azcore.TokenCredential) *sendingHandler {
+func newTestHandler(addr string, tokenSource TokenSource) *sendingHandler {
 	return &sendingHandler{
 		senderEmail: "sender@example.com",
 		smtp: SMTPConfig{
-			Addr:            addr,
-			User:            "sender@example.com",
-			HelloName:       "localhost",
-			TokenCredential: credential,
+			Addr:        addr,
+			User:        "sender@example.com",
+			HelloName:   "localhost",
+			TokenSource: tokenSource,
 		},
 	}
 }
@@ -144,14 +136,13 @@ func TestSendMail_Authentication(t *testing.T) {
 	}
 
 	t.Run(
-		"signs in with XOAUTH2 when a token credential is set",
+		"signs in with XOAUTH2 when a token source is set",
 		func(t *testing.T) {
 			t.Parallel()
 
 			addr, received := serveSMTP(t, "235 Authenticated")
-			credential := &staticCredential{token: "token"}
 
-			require.NoError(t, send(t, newTestHandler(addr, credential)))
+			require.NoError(t, send(t, newTestHandler(addr, staticTokenSource{token: "token"})))
 
 			lines := <-received
 			assert.Contains(
@@ -160,7 +151,6 @@ func TestSendMail_Authentication(t *testing.T) {
 				authLine("XOAUTH2", "user=sender@example.com\x01auth=Bearer token\x01\x01"),
 			)
 			assert.Contains(t, lines, "RCPT TO:<recipient@example.com>")
-			assert.Equal(t, []string{exchangeOnlineScope}, credential.scopes)
 		},
 	)
 
@@ -189,7 +179,7 @@ func TestSendMail_Authentication(t *testing.T) {
 
 				addr, received := serveSMTP(t, replies...)
 
-				err := send(t, newTestHandler(addr, &staticCredential{token: "token"}))
+				err := send(t, newTestHandler(addr, staticTokenSource{token: "token"}))
 
 				require.ErrorContains(t, err, "SMTP authentication error")
 
@@ -206,7 +196,7 @@ func TestSendMail_Authentication(t *testing.T) {
 			t.Parallel()
 
 			tokenErr := errors.New("no identity")
-			h := newTestHandler("127.0.0.1:1", &staticCredential{err: tokenErr})
+			h := newTestHandler("127.0.0.1:1", staticTokenSource{err: tokenErr})
 
 			require.ErrorIs(t, send(t, h), tokenErr)
 		},
@@ -231,28 +221,6 @@ func TestXOAuth2Auth_Start(t *testing.T) {
 
 				require.Error(t, err)
 				assert.Nil(t, response)
-			},
-		)
-	}
-}
-
-func TestNewMicrosoftTokenCredential_Validation(t *testing.T) {
-	t.Parallel()
-
-	for name, tc := range map[string]struct{ tenantID, clientID, clientSecret string }{
-		"client ID without secret": {clientID: "client"},
-		"tenant ID without secret": {tenantID: "tenant"},
-		"secret without tenant ID": {clientID: "client", clientSecret: "secret"},
-		"secret without client ID": {tenantID: "tenant", clientSecret: "secret"},
-	} {
-		t.Run(
-			name,
-			func(t *testing.T) {
-				t.Parallel()
-
-				_, err := NewMicrosoftTokenCredential(tc.tenantID, tc.clientID, tc.clientSecret)
-
-				assert.Error(t, err)
 			},
 		)
 	}
