@@ -4971,56 +4971,9 @@ func (s *GeneratedDocumentService) publishOrRequestApproval(
 	minor bool,
 	now time.Time,
 ) error {
-	if err := s.svc.Documents.ensureNoPendingApproval(ctx, scope, tx, document.ID); err != nil {
-		return err
-	}
-
-	content, err := richtext.DocumentSchema.Sanitize(version.Content)
+	isFirstVersion, err := s.writeGeneratedLiveDocument(ctx, scope, tx, document, version, now)
 	if err != nil {
-		return fmt.Errorf("cannot sanitize generated document content: %w", err)
-	}
-
-	isFirstVersion := document.Title == ""
-	if isFirstVersion {
-		document.Title = version.Title
-		document.Classification = version.Classification
-
-		document.DocumentType = version.DocumentType
-		if version.Orientation != "" {
-			document.Orientation = version.Orientation
-		}
-	}
-
-	document.Content = content
-	document.UpdatedAt = now
-
-	if err := s.svc.Documents.collaboration.PutContent(
-		ctx,
-		tx,
-		scope,
-		document.ID,
-		content,
-	); err != nil {
-		return fmt.Errorf("cannot store generated document content: %w", err)
-	}
-
-	if err := document.Update(ctx, tx, scope); err != nil {
-		return fmt.Errorf("cannot update live document: %w", err)
-	}
-
-	if err := coredata.UpsertSearchResource(
-		ctx,
-		tx,
-		document.ID,
-		document.OrganizationID,
-		document.Title,
-		document.SearchText(),
-	); err != nil {
-		return fmt.Errorf("cannot sync search: %w", err)
-	}
-
-	if err := document.UpdateContent(ctx, tx, scope); err != nil {
-		return fmt.Errorf("cannot update live document content: %w", err)
+		return err
 	}
 
 	if minor {
@@ -5109,4 +5062,95 @@ func (s *GeneratedDocumentService) publishOrRequestApproval(
 	}
 
 	return nil
+}
+
+// saveGeneratedDraft writes a freshly built generated document to the live
+// document without publishing a version. The document stays unpublished, or
+// keeps its last published version, until someone publishes it.
+func (s *GeneratedDocumentService) saveGeneratedDraft(
+	ctx context.Context,
+	scope coredata.Scoper,
+	tx pg.Tx,
+	document *coredata.Document,
+	version *coredata.DocumentVersion,
+	now time.Time,
+) error {
+	isFirstVersion, err := s.writeGeneratedLiveDocument(ctx, scope, tx, document, version, now)
+	if err != nil {
+		return err
+	}
+
+	if isFirstVersion {
+		if err := s.svc.Documents.emitDocumentEvent(ctx, scope, tx, document.ID, coredata.WebhookEventTypeDocumentCreated, nil, nil, nil, nil); err != nil {
+			return fmt.Errorf("cannot emit document created webhook: %w", err)
+		}
+	}
+
+	return nil
+}
+
+// writeGeneratedLiveDocument copies a generated version onto the live
+// document and its collaboration content. It reports whether this is the
+// document's first write.
+func (s *GeneratedDocumentService) writeGeneratedLiveDocument(
+	ctx context.Context,
+	scope coredata.Scoper,
+	tx pg.Tx,
+	document *coredata.Document,
+	version *coredata.DocumentVersion,
+	now time.Time,
+) (bool, error) {
+	if err := s.svc.Documents.ensureNoPendingApproval(ctx, scope, tx, document.ID); err != nil {
+		return false, err
+	}
+
+	content, err := richtext.DocumentSchema.Sanitize(version.Content)
+	if err != nil {
+		return false, fmt.Errorf("cannot sanitize generated document content: %w", err)
+	}
+
+	isFirstVersion := document.Title == ""
+	if isFirstVersion {
+		document.Title = version.Title
+		document.Classification = version.Classification
+
+		document.DocumentType = version.DocumentType
+		if version.Orientation != "" {
+			document.Orientation = version.Orientation
+		}
+	}
+
+	document.Content = content
+	document.UpdatedAt = now
+
+	if err := s.svc.Documents.collaboration.PutContent(
+		ctx,
+		tx,
+		scope,
+		document.ID,
+		content,
+	); err != nil {
+		return false, fmt.Errorf("cannot store generated document content: %w", err)
+	}
+
+	if err := document.Update(ctx, tx, scope); err != nil {
+		return false, fmt.Errorf("cannot update live document: %w", err)
+	}
+
+	if err := coredata.UpsertSearchResource(
+		ctx,
+		tx,
+		document.ID,
+		document.OrganizationID,
+		document.Title,
+		document.SearchText(),
+	); err != nil {
+		return false, fmt.Errorf("cannot sync search: %w", err)
+	}
+
+	if err := document.UpdateContent(ctx, tx, scope); err != nil {
+		return false, fmt.Errorf("cannot update live document content: %w", err)
+	}
+
+	return isFirstVersion, nil
 }

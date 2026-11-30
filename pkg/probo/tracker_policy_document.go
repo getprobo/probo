@@ -81,8 +81,8 @@ func BuildTrackerPolicyDocument(data docgen.TrackerPolicyData) (string, error) {
 // PublishTrackerPolicy generates (or regenerates) the cookie and tracking
 // technologies policy document for a banner from its latest published version
 // snapshot. The document is stored as a GENERATED document and is linked to the
-// banner through cookie_banners.policy_document_id. Portal publication is
-// configured separately via compliance portal catalog mutations.
+// banner through cookie_banners.policy_document_id. Generation writes the live
+// document only; it stays off the compliance portal until someone publishes it.
 func (s *GeneratedDocumentService) PublishTrackerPolicy(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -215,26 +215,20 @@ func (s *GeneratedDocumentService) PublishTrackerPolicy(
 
 			title := fmt.Sprintf("Cookie and Tracking Technologies Policy — %s", websiteLabel)
 			if existingDoc != nil {
-				// Later publishes copy the generated title. The first publish
+				// Later generations copy the generated title. The first one
 				// does that itself while the document title is still empty.
 				document.Title = title
 			}
 
-			documentVersionID := gid.New(scope.GetTenantID(), coredata.DocumentVersionEntityType)
-			documentVersion := &coredata.DocumentVersion{
-				ID:             documentVersionID,
-				OrganizationID: organizationID,
-				DocumentID:     document.ID,
+			generated := &coredata.DocumentVersion{
 				Title:          title,
 				Content:        prosemirrorJSON,
 				Classification: coredata.DocumentClassificationPublic,
 				DocumentType:   coredata.DocumentTypePolicy,
 				Orientation:    coredata.DocumentVersionOrientationPortrait,
-				CreatedAt:      now,
-				UpdatedAt:      now,
 			}
 
-			return s.publishOrRequestApproval(ctx, scope, tx, document, documentVersion, organizationID, nil, false, now)
+			return s.saveGeneratedDraft(ctx, scope, tx, document, generated, now)
 		},
 	)
 	if err != nil {

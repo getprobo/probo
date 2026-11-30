@@ -41,9 +41,22 @@ const documentHeaderActionsFragment = graphql`
     id
     status
     writeMode
+    updatedAt
     canPublish: permission(action: "core:document-version:publish")
     pendingApprovalCount: versions(first: 0, filter: { statuses: [PENDING_APPROVAL] }) {
       totalCount
+    }
+    latestPublishedVersion: versions(
+      first: 1
+      filter: { statuses: [PUBLISHED] }
+      orderBy: { field: CREATED_AT, direction: DESC }
+    ) {
+      edges {
+        node {
+          id
+          publishedAt
+        }
+      }
     }
     ...DocumentPublishForm_document
     ...DocumentActionsMenu_document
@@ -55,8 +68,10 @@ interface DocumentHeaderActionsProps {
 }
 
 // Publishing waits while a version is pending approval or a past version is
-// shown, and archived or generated documents cannot be published. The form mounts with the dialog
-// popup, so each opening starts from the default approvers.
+// shown, and archived documents cannot be published. A generated document can
+// be published only when generation saved content it did not publish, as the
+// cookie policy does. The form mounts with the dialog popup, so each opening
+// starts from the default approvers.
 export function DocumentHeaderActions({ documentKey }: DocumentHeaderActionsProps) {
   const document = useFragment(documentHeaderActionsFragment, documentKey);
   const { t } = useTranslation("organizations/documents");
@@ -66,10 +81,13 @@ export function DocumentHeaderActions({ documentKey }: DocumentHeaderActionsProp
   );
   const { versionId } = useDocumentSearch();
   const { root } = documentHeaderActions();
+  const publishedAt = document.latestPublishedVersion.edges[0]?.node.publishedAt;
+  const hasUnpublishedGeneration = publishedAt == null
+    || new Date(document.updatedAt) > new Date(publishedAt);
   const canPublish = document.canPublish
     && document.pendingApprovalCount.totalCount === 0
     && document.status !== "ARCHIVED"
-    && document.writeMode !== "GENERATED"
+    && (document.writeMode !== "GENERATED" || hasUnpublishedGeneration)
     && versionId == null;
 
   return (

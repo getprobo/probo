@@ -307,7 +307,7 @@ func TestCookieBanner_Corsless(t *testing.T) {
 			)
 
 			// Publishing no longer queues a policy. Request one labeled with
-			// the origin, and wait until that version commits before enabling
+			// the origin, and wait until that render commits before enabling
 			// corsless, so the in-flight render cannot finish later and
 			// become the latest version.
 			require.NoError(
@@ -320,15 +320,16 @@ func TestCookieBanner_Corsless(t *testing.T) {
 					new(struct{}),
 				),
 			)
-			originVersion := waitForTrackerPolicyVersion(
+			originPolicy := waitForTrackerPolicy(
 				t,
 				fixture.Owner,
 				fixture.BannerID,
-				func(version trackerPolicyVersion) bool {
-					return strings.Contains(version.Title, banner.Node.Origin)
+				func(policy trackerPolicyDocument) bool {
+					return strings.Contains(policy.Title, banner.Node.Origin)
 				},
 			)
-			assert.Contains(t, originVersion.Title, banner.Node.Origin)
+			assert.Contains(t, originPolicy.Title, banner.Node.Origin)
+			assert.Nil(t, originPolicy.CurrentPublishedMajor, "generating the policy must not publish it")
 
 			factory.EnableCookieBannerCorsless(t, fixture.BannerID)
 
@@ -350,19 +351,20 @@ func TestCookieBanner_Corsless(t *testing.T) {
 				),
 			)
 
-			version := waitForTrackerPolicyVersion(
+			policy := waitForTrackerPolicy(
 				t,
 				fixture.Owner,
 				fixture.BannerID,
-				func(version trackerPolicyVersion) bool {
-					return strings.Contains(version.Title, banner.Node.Name) &&
-						!strings.Contains(version.Title, banner.Node.Origin)
+				func(policy trackerPolicyDocument) bool {
+					return strings.Contains(policy.Title, banner.Node.Name) &&
+						!strings.Contains(policy.Title, banner.Node.Origin)
 				},
 			)
-			assert.Contains(t, version.Title, banner.Node.Name)
-			assert.NotContains(t, version.Title, banner.Node.Origin)
-			assert.Contains(t, version.Content.Prosemirror, banner.Node.Name)
-			assert.NotContains(t, version.Content.Prosemirror, banner.Node.Origin)
+			assert.Contains(t, policy.Title, banner.Node.Name)
+			assert.NotContains(t, policy.Title, banner.Node.Origin)
+			assert.Contains(t, policy.Content.Prosemirror, banner.Node.Name)
+			assert.NotContains(t, policy.Content.Prosemirror, banner.Node.Origin)
+			assert.Nil(t, policy.CurrentPublishedMajor, "regenerating the policy must not publish it")
 		},
 	)
 }
@@ -371,19 +373,20 @@ func TestCookieBanner_Corsless(t *testing.T) {
 // (10s) and a backlog from the rest of the suite.
 const trackerPolicyGenerationTimeout = 60 * time.Second
 
-type trackerPolicyVersion struct {
+type trackerPolicyDocument struct {
 	Title   string `json:"title"`
 	Content struct {
 		Prosemirror string `json:"prosemirror"`
 	} `json:"content"`
+	CurrentPublishedMajor *int `json:"currentPublishedMajor"`
 }
 
-func waitForTrackerPolicyVersion(
+func waitForTrackerPolicy(
 	t *testing.T,
 	owner *testutil.Client,
 	bannerID string,
-	match func(trackerPolicyVersion) bool,
-) trackerPolicyVersion {
+	match func(trackerPolicyDocument) bool,
+) trackerPolicyDocument {
 	t.Helper()
 
 	deadline := time.Now().Add(trackerPolicyGenerationTimeout)
@@ -392,32 +395,32 @@ func waitForTrackerPolicyVersion(
 	defer ticker.Stop()
 
 	var (
-		version trackerPolicyVersion
+		policy  trackerPolicyDocument
 		lastErr error
 		saw     bool
 	)
 
 	for {
-		loaded, ok, err := loadLatestTrackerPolicyVersion(owner, bannerID)
+		loaded, ok, err := loadTrackerPolicy(owner, bannerID)
 		if err != nil {
 			lastErr = err
 		} else if ok {
 			saw = true
-			version = loaded
+			policy = loaded
 			lastErr = nil
 
-			if match(version) {
-				return version
+			if match(policy) {
+				return policy
 			}
 		}
 
 		if time.Now().After(deadline) {
 			require.Failf(
 				t,
-				"tracker policy version not ready",
-				"sawVersion=%t title=%q err=%v",
+				"tracker policy not ready",
+				"sawPolicy=%t title=%q err=%v",
 				saw,
-				version.Title,
+				policy.Title,
 				lastErr,
 			)
 		}
@@ -426,19 +429,13 @@ func waitForTrackerPolicyVersion(
 	}
 }
 
-func loadLatestTrackerPolicyVersion(
+func loadTrackerPolicy(
 	owner *testutil.Client,
 	bannerID string,
-) (trackerPolicyVersion, bool, error) {
-	var policy struct {
+) (trackerPolicyDocument, bool, error) {
+	var result struct {
 		Node struct {
-			PolicyDocument *struct {
-				Versions struct {
-					Edges []struct {
-						Node trackerPolicyVersion `json:"node"`
-					} `json:"edges"`
-				} `json:"versions"`
-			} `json:"policyDocument"`
+			PolicyDocument *trackerPolicyDocument `json:"policyDocument"`
 		} `json:"node"`
 	}
 
@@ -448,26 +445,26 @@ func loadLatestTrackerPolicyVersion(
 			node(id: $id) {
 				... on CookieBanner {
 					policyDocument {
-						versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-							edges { node { title content { prosemirror } } }
-						}
+						title
+						content { prosemirror }
+						currentPublishedMajor
 					}
 				}
 			}
 		}
 		`,
 		map[string]any{"id": bannerID},
-		&policy,
+		&result,
 	)
 	if err != nil {
-		return trackerPolicyVersion{}, false, err
+		return trackerPolicyDocument{}, false, err
 	}
 
-	if policy.Node.PolicyDocument == nil || len(policy.Node.PolicyDocument.Versions.Edges) == 0 {
-		return trackerPolicyVersion{}, false, nil
+	if result.Node.PolicyDocument == nil {
+		return trackerPolicyDocument{}, false, nil
 	}
 
-	return policy.Node.PolicyDocument.Versions.Edges[0].Node, true, nil
+	return *result.Node.PolicyDocument, true, nil
 }
 
 type consentRecordView struct {
