@@ -349,9 +349,10 @@ func IsProbeOperationRefused(err error) bool {
 		return true
 	}
 
-	// A refused setting comes after the credential was accepted.
+	// A setting the provider refused comes after the credential was accepted;
+	// one missing before any request (no status) says nothing about it.
 	if setting, ok := errors.AsType[*drivers.SettingRejectedError](err); ok && setting != nil {
-		return true
+		return setting.StatusCode != 0
 	}
 
 	if apiErr, ok := errors.AsType[*googleapi.Error](err); ok && apiErr != nil {
