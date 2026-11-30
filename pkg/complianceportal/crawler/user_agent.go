@@ -29,7 +29,8 @@ import (
 
 const (
 	// PreviewHeader is accepted only when AllowPreviewHeader is enabled
-	// (dev/staging). Value must be non-empty and not "0"/"false".
+	// (dev/staging). Value must be non-empty and not "0", "false", "no",
+	// or "off" (trim + case-insensitive).
 	PreviewHeader = "X-Probo-Bot-Preview"
 )
 
