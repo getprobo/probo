@@ -381,6 +381,23 @@ func ProbeFailureCode(err error) string {
 		return "setting_rejected_" + setting.Code
 	}
 
+	// RFC 6749 codes and the two codes postTokenForm sets are fixed
+	// identifiers; any other code and the description are provider text.
+	if retrieve, ok := errors.AsType[*oauth2.RetrieveError](err); ok && retrieve != nil {
+		status := 0
+		if retrieve.Response != nil {
+			status = retrieve.Response.StatusCode
+		}
+
+		switch retrieve.ErrorCode {
+		case "invalid_request", "invalid_client", "invalid_grant", "unauthorized_client", "unsupported_grant_type", "invalid_scope",
+			"invalid_token_response", "missing_access_token":
+			return fmt.Sprintf("token_rejected_%d_%s", status, retrieve.ErrorCode)
+		}
+
+		return fmt.Sprintf("token_rejected_%d", status)
+	}
+
 	if _, ok := errors.AsType[*url.Error](err); ok {
 		return "transport_error"
 	}
