@@ -85,6 +85,7 @@ func TestAsset_PublishAssetList_SnapshotsTheActiveRows(t *testing.T) {
 	require.Len(t, after, 2)
 
 	var named, latest *assetSnapshotView
+
 	for i := range after {
 		if after[i].ID == snapshots[0].ID {
 			named = &after[i]
@@ -251,14 +252,17 @@ func listAssetSnapshots(t *testing.T, client *testutil.Client) []assetSnapshotVi
 		if edge.Node.Name != nil {
 			view.Name = *edge.Node.Name
 		}
+
 		if edge.Node.Note != nil {
 			view.Note = *edge.Node.Note
 		}
+
 		for _, asset := range edge.Node.Assets.Edges {
 			view.Assets = append(view.Assets, struct {
 				Name string `json:"name"`
 			}{Name: asset.Node.Name})
 		}
+
 		snapshots = append(snapshots, view)
 	}
 

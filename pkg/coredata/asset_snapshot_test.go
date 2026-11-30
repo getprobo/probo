@@ -109,6 +109,7 @@ func TestAssetSnapshot_CopyActiveAssets(t *testing.T) {
 		}
 
 		otherScope := coredata.NewScope(other.tenantID, gid.Nil)
+
 		otherAsset := &coredata.Asset{
 			ID:             otherID,
 			Name:           "other-active",
