@@ -39,6 +39,7 @@ import (
 	"go.probo.inc/probo/pkg/prosemirror"
 	"go.probo.inc/probo/pkg/richtext"
 	"go.probo.inc/probo/pkg/riskmanagement"
+	webhooktypes "go.probo.inc/probo/pkg/webhook/types"
 )
 
 type GeneratedDocumentService struct {
@@ -5066,7 +5067,8 @@ func (s *GeneratedDocumentService) publishOrRequestApproval(
 
 // saveGeneratedDraft writes a freshly built generated document to the live
 // document without publishing a version. The document stays unpublished, or
-// keeps its last published version, until someone publishes it.
+// keeps its last published version, until someone publishes it. Later saves
+// also take the generated title.
 func (s *GeneratedDocumentService) saveGeneratedDraft(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -5075,6 +5077,11 @@ func (s *GeneratedDocumentService) saveGeneratedDraft(
 	version *coredata.DocumentVersion,
 	now time.Time,
 ) error {
+	previousDocument := *document
+	if document.Title != "" {
+		document.Title = version.Title
+	}
+
 	isFirstVersion, err := s.writeGeneratedLiveDocument(ctx, scope, tx, document, version, now)
 	if err != nil {
 		return err
@@ -5084,6 +5091,22 @@ func (s *GeneratedDocumentService) saveGeneratedDraft(
 		if err := s.svc.Documents.emitDocumentEvent(ctx, scope, tx, document.ID, coredata.WebhookEventTypeDocumentCreated, nil, nil, nil, nil); err != nil {
 			return fmt.Errorf("cannot emit document created webhook: %w", err)
 		}
+
+		return nil
+	}
+
+	if err := s.svc.Documents.emitDocumentEvent(
+		ctx,
+		scope,
+		tx,
+		document.ID,
+		coredata.WebhookEventTypeDocumentUpdated,
+		nil,
+		nil,
+		nil,
+		webhooktypes.NewDocument(&previousDocument),
+	); err != nil {
+		return fmt.Errorf("cannot emit document updated webhook: %w", err)
 	}
 
 	return nil
