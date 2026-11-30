@@ -551,6 +551,60 @@ func TestTaskLinearSync_AssigneeNotification(t *testing.T) {
 	})
 }
 
+func TestTaskLinearSync_CommentNotification(t *testing.T) {
+	t.Parallel()
+
+	postComment := func(t *testing.T, externalID, authorEmail string) {
+		t.Helper()
+
+		deliveryID := factory.SafeName("comment")
+		status := postLinearWebhook(t, deliveryID, map[string]any{
+			"action":           "create",
+			"type":             "Comment",
+			"organizationId":   e2eLinearOrganizationID,
+			"webhookTimestamp": time.Now().UnixMilli(),
+			"actor": map[string]any{
+				"id":    "linear-user-" + factory.SafeName("actor"),
+				"email": authorEmail,
+			},
+			"data": map[string]any{
+				"id":      "linear-comment-" + factory.SafeName("c"),
+				"issueId": externalID,
+				"body":    "Evidence is insufficient",
+			},
+		})
+		require.Equal(t, http.StatusOK, status)
+
+		require.Eventually(t, func() bool {
+			return linearWebhookProcessed(t, deliveryID)
+		}, 30*time.Second, 200*time.Millisecond)
+	}
+
+	t.Run("comment from someone else notifies the assignee", func(t *testing.T) {
+		t.Parallel()
+
+		owner, employee, taskID, externalID := seedAssignedLinearTask(t)
+		assignTask(t, owner, taskID, employee.GetProfileID().String())
+
+		postComment(t, externalID, owner.GetEmail())
+
+		require.Equal(t, 1, countTaskComments(t, taskID))
+		assert.Equal(t, []string{"PENDING"}, taskNotificationStatuses(t, employee, taskID, "TASK_COMMENTED"))
+	})
+
+	t.Run("comment from the assignee does not notify them", func(t *testing.T) {
+		t.Parallel()
+
+		owner, employee, taskID, externalID := seedAssignedLinearTask(t)
+		assignTask(t, owner, taskID, employee.GetProfileID().String())
+
+		postComment(t, externalID, employee.GetEmail())
+
+		require.Equal(t, 1, countTaskComments(t, taskID))
+		assert.Empty(t, taskNotificationStatuses(t, employee, taskID, "TASK_COMMENTED"))
+	})
+}
+
 func seedAssignedLinearTask(t *testing.T) (owner *testutil.Client, employee *testutil.Client, taskID string, externalID string) {
 	t.Helper()
 

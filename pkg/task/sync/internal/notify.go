@@ -101,3 +101,23 @@ func NotifyCommentMentions(
 
 	return nil
 }
+
+func NotifyNewComment(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	taskID gid.GID,
+	content string,
+	actorProfileID *gid.GID,
+) error {
+	task := &coredata.Task{}
+	if err := task.LoadByID(ctx, tx, scope, taskID); err != nil {
+		return fmt.Errorf("cannot load task for comment notification: %w", err)
+	}
+
+	if err := notification.InsertTaskComment(ctx, tx, scope, task, content, actorProfileID); err != nil {
+		return fmt.Errorf("cannot notify synced comment: %w", err)
+	}
+
+	return nil
+}

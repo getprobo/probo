@@ -24,11 +24,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/richtext/mention"
 )
 
 type (
@@ -116,18 +118,31 @@ func InsertTaskAssignment(
 
 // InsertTaskComment notifies the assignee of a new comment on their task.
 // The comment author is never notified, and a deactivated or foreign
-// assignee is skipped.
+// assignee is skipped. An assignee the comment mentions is skipped too:
+// InsertTaskMentions already notifies them for the same task.
 func InsertTaskComment(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
-	organizationID gid.GID,
-	taskID gid.GID,
-	taskName string,
-	assigneeID gid.GID,
+	task *coredata.Task,
+	content string,
 	actorProfileID *gid.GID,
 ) error {
+	if task.AssignedToID == nil {
+		return nil
+	}
+
+	assigneeID := *task.AssignedToID
 	if actorProfileID != nil && *actorProfileID == assigneeID {
+		return nil
+	}
+
+	mentionedIDs, err := mention.NewProfileIDs("", content)
+	if err != nil {
+		return fmt.Errorf("cannot collect comment mentions: %w", err)
+	}
+
+	if slices.Contains(mentionedIDs, assigneeID) {
 		return nil
 	}
 
@@ -137,7 +152,7 @@ func InsertTaskComment(
 	}
 
 	for _, profile := range profiles {
-		if profile.OrganizationID != organizationID || profile.State == coredata.ProfileStateDeactivated {
+		if profile.OrganizationID != task.OrganizationID || profile.State == coredata.ProfileStateDeactivated {
 			continue
 		}
 
@@ -146,11 +161,11 @@ func InsertTaskComment(
 			tx,
 			scope,
 			InsertRequest{
-				OrganizationID:     organizationID,
+				OrganizationID:     task.OrganizationID,
 				RecipientProfileID: profile.ID,
 				Type:               coredata.NotificationTypeTaskCommented,
-				SubjectID:          taskID,
-				Title:              taskName,
+				SubjectID:          task.ID,
+				Title:              task.Name,
 			},
 		); err != nil {
 			return fmt.Errorf("cannot insert task comment notification: %w", err)

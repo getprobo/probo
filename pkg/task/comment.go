@@ -28,6 +28,7 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/notification"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/richtext"
 	"go.probo.inc/probo/pkg/validator"
@@ -251,8 +252,8 @@ func (s *Service) CreateComment(
 				return err
 			}
 
-			if err := notifyNewComment(ctx, conn, scope, task, taskComment.Content, taskComment.OwnerID); err != nil {
-				return err
+			if err := notification.InsertTaskComment(ctx, conn, scope, task, taskComment.Content, taskComment.OwnerID); err != nil {
+				return fmt.Errorf("cannot insert task comment notification: %w", err)
 			}
 
 			if err := emitTaskCommentCreated(ctx, conn, scope, taskComment); err != nil {
