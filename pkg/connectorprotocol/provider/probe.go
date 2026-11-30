@@ -1456,7 +1456,7 @@ func buildOnePasswordProbeURL(conn *coredata.Connector) (string, error) {
 	}
 
 	if s.SCIMBridgeURL == "" {
-		return "", fmt.Errorf("missing 1password scim bridge url")
+		return "", errOnePasswordSCIMBridgeURLMissing()
 	}
 
 	endpoint, err := drivers.OnePasswordSCIMUsersURL(s.SCIMBridgeURL)

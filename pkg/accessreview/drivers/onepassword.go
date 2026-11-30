@@ -69,6 +69,10 @@ type onePasswordSCIMUser struct {
 	} `json:"meta"`
 }
 
+// OnePasswordSCIMBridgeURLMissing is the code for an API-key connector saved
+// without a SCIM bridge URL.
+const OnePasswordSCIMBridgeURLMissing = "one_password_scim_bridge_url_missing"
+
 func NewOnePasswordDriver(httpClient *http.Client, baseURL string) *OnePasswordDriver {
 	return &OnePasswordDriver{
 		httpClient: httpClient,

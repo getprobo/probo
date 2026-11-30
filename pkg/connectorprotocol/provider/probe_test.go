@@ -1850,3 +1850,16 @@ func TestProbeVercel(t *testing.T) {
 		},
 	)
 }
+
+func TestBuildOnePasswordProbeURL_WithoutBridgeURL(t *testing.T) {
+	t.Parallel()
+
+	conn := &coredata.Connector{Provider: coredata.ConnectorProviderOnePassword}
+	require.NoError(t, conn.SetSettings(&coredata.OnePasswordConnectorSettings{}))
+
+	_, err := buildOnePasswordProbeURL(conn)
+
+	rejected, ok := errors.AsType[*drivers.SettingRejectedError](err)
+	require.True(t, ok)
+	assert.Equal(t, drivers.OnePasswordSCIMBridgeURLMissing, rejected.Code)
+}
