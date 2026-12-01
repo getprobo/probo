@@ -5,6 +5,28 @@ documented in this file.
 
 ## Unreleased
 
+## [0.11.0] - 2026-12-01
+
+### Added
+
+- `probo-agent diagnostics` writes `probo-support-<UTC timestamp>.txt`
+  to the signed-in user's Desktop, or to their home directory when
+  the Desktop cannot be used, and prints the path. The macOS and
+  Windows tray item "Save support bundle…" runs that command as the
+  signed-in user. The file records host identity, including the
+  hardware UUID and serial number, whether the enrollment marker
+  is present, whether the service unit is installed, and the last
+  200 service-log records. Heartbeat failures and posture summaries
+  stay in that log.
+
+### Changed
+
+- The agent service logs through the OS facility that already rotates
+  them. macOS appends to `/var/log/probo-agent.log` and newsyslog
+  rotates it. Linux stays on the journal. FreeBSD writes syslog.
+  Windows writes the Application event log while it is running as
+  the service. A console `run` on Windows stays on stderr.
+
 ### Fixed
 
 - Heartbeats to us.probo.com and eu.probo.com failed after the ACM
