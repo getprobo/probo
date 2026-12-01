@@ -42,6 +42,9 @@ import (
 //go:embed testdata/amazon-roots.bundle
 var amazonRootBundle []byte
 
+//go:embed testdata/retired-console-leaves.bundle
+var retiredConsoleLeafBundle []byte
+
 // Leaf SPKI SHA-256 values pinned before the trust anchor change.
 var retiredConsoleLeafSPKIs = []string{
 	"bc0eedef1d599ad6a77372303b8cc80b3e849c5142a94e8eaec21e369b07b370",
@@ -141,33 +144,61 @@ func TestVerifyProboCloudSPKI_AmazonRoots(t *testing.T) {
 		},
 	)
 
-	t.Run(
-		"leaf alone does not satisfy a retired leaf pin",
-		func(t *testing.T) {
-			t.Parallel()
+}
 
-			err := verifyProboCloudSPKI(nil, [][]*x509.Certificate{{leaf}})
-			require.ErrorIs(t, err, ErrProboCloudPinMismatch)
+func TestVerifyProboCloudSPKI_RejectsRetiredLeaves(t *testing.T) {
+	t.Parallel()
 
-			for _, raw := range retiredConsoleLeafSPKIs {
-				decoded, err := hex.DecodeString(raw)
-				require.NoError(t, err)
-				require.Len(t, decoded, sha256.Size)
+	leaves := loadPEMCerts(t, retiredConsoleLeafBundle)
+	require.Len(t, leaves, len(retiredConsoleLeafSPKIs))
 
-				var pin [32]byte
-				copy(pin[:], decoded)
-				_, ok := pinned[pin]
-				assert.False(t, ok)
-			}
-		},
-	)
+	want := make(map[[32]byte]struct{}, len(retiredConsoleLeafSPKIs))
+
+	for _, raw := range retiredConsoleLeafSPKIs {
+		decoded, err := hex.DecodeString(raw)
+		require.NoError(t, err)
+		require.Len(t, decoded, sha256.Size)
+
+		var pin [32]byte
+		copy(pin[:], decoded)
+		want[pin] = struct{}{}
+	}
+
+	seen := make(map[[32]byte]struct{}, len(leaves))
+
+	for _, leaf := range leaves {
+		sum := sha256.Sum256(leaf.RawSubjectPublicKeyInfo)
+		_, ok := want[sum]
+		require.True(t, ok)
+
+		seen[sum] = struct{}{}
+		cert := leaf
+
+		t.Run(
+			cert.Subject.CommonName+" "+hex.EncodeToString(sum[:4]),
+			func(t *testing.T) {
+				t.Parallel()
+
+				err := verifyProboCloudSPKI(nil, [][]*x509.Certificate{{cert}})
+				require.ErrorIs(t, err, ErrProboCloudPinMismatch)
+			},
+		)
+	}
+
+	assert.Len(t, seen, len(want))
 }
 
 func loadAmazonRootCerts(t *testing.T) []*x509.Certificate {
 	t.Helper()
 
-	rest := amazonRootBundle
-	certs := make([]*x509.Certificate, 0, len(amazonRootSPKIPins))
+	return loadPEMCerts(t, amazonRootBundle)
+}
+
+func loadPEMCerts(t *testing.T, bundle []byte) []*x509.Certificate {
+	t.Helper()
+
+	rest := bundle
+	certs := make([]*x509.Certificate, 0)
 
 	for len(rest) > 0 {
 		var block *pem.Block
