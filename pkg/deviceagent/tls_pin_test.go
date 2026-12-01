@@ -143,7 +143,6 @@ func TestVerifyProboCloudSPKI_AmazonRoots(t *testing.T) {
 			require.ErrorIs(t, err, ErrProboCloudPinMismatch)
 		},
 	)
-
 }
 
 func TestVerifyProboCloudSPKI_RejectsRetiredLeaves(t *testing.T) {
