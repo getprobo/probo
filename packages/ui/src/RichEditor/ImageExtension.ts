@@ -133,6 +133,10 @@ export const ImageExtension = Node.create({
           return false;
         }
 
+        if (event.type.startsWith("drag") || event.type === "drop") {
+          return false;
+        }
+
         return target.closest(imagePreviewTriggerSelector) != null;
       },
     });
