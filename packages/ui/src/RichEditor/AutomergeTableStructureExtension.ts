@@ -52,6 +52,7 @@ export const AutomergeTableStructureExtension = Extension.create({
           "file",
           "horizontalRule",
           "image",
+          "pageBreak",
           "table",
           "tableRow",
           "tableCell",

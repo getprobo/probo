@@ -38,6 +38,8 @@ func renderNode(w *Writer, r NodeRenderer, n prosemirror.Node) error {
 		return s.Render(w, n)
 	case horizontalRuleRenderer:
 		return s.Render(w, n)
+	case pageBreakRenderer:
+		return s.Render(w, n)
 	case hardBreakRenderer:
 		return s.Render(w, n)
 	case bulletListRenderer:

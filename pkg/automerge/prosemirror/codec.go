@@ -125,6 +125,7 @@ var (
 		unorderedListItemCodec{},
 		taskListItemCodec{},
 		horizontalRuleCodec{},
+		pageBreakCodec{},
 		imageCodec{},
 		fileCodec{},
 		hardBreakCodec{},

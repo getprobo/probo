@@ -10,13 +10,13 @@
       "type": "paragraph",
       "content": [{ "type": "text", "text": "This document provides a comprehensive overview of all processing activities within the organization. It serves as a record of personal data processing operations, documenting the purposes, legal bases, data categories, and associated safeguards for each activity." }]
     },
-    { "type": "horizontalRule" },
+    { "type": "pageBreak" },
     {
       "type": "heading",
       "attrs": { "level": 1 },
       "content": [{ "type": "text", "text": "2. Records" }]
     }{{range $i, $r := .Rows}},
-    {{if $i}}{ "type": "horizontalRule" },{{end}}
+    {{if $i}}{ "type": "pageBreak" },{{end}}
     {
       "type": "heading",
       "attrs": { "level": 2 },
@@ -190,7 +190,7 @@
         { "type": "text", "text": {{json $r.ThirdParties}} }
       ]
     }{{end}},
-    { "type": "horizontalRule" },
+    { "type": "pageBreak" },
     {
       "type": "heading",
       "attrs": { "level": 1 },

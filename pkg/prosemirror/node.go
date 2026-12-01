@@ -58,6 +58,7 @@ const (
 	NodeHeading        NodeType = "heading"
 	NodeCodeBlock      NodeType = "codeBlock"
 	NodeHorizontalRule NodeType = "horizontalRule"
+	NodePageBreak      NodeType = "pageBreak"
 	NodeHardBreak      NodeType = "hardBreak"
 	NodeText           NodeType = "text"
 	NodeImage          NodeType = "image"

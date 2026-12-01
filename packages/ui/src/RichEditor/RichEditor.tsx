@@ -52,6 +52,7 @@ import { ImageExtension } from "./ImageExtension";
 import { LinkExtension } from "./LinkExtension";
 import { MarkdownPasteExtension } from "./MarkdownPasteExtension";
 import { MentionExtension } from "./MentionExtension";
+import { PageBreakExtension, PagedDocumentExtension } from "./PageBreakExtension";
 import { PlaceholderExtension } from "./PlaceholderExtension";
 import { SlashCommandExtension } from "./SlashCommandExtension";
 import { SuggestionDelete, SuggestionInsert } from "./SuggestionExtension";
@@ -61,7 +62,7 @@ import { TaskItemFocusExtension } from "./TaskItemFocusExtension";
 export type { RichEditorProps };
 
 const coreExtensions = [
-  Document,
+  PagedDocumentExtension,
   ParagraphExtension,
   Text,
   HeadingExtension,
@@ -86,6 +87,7 @@ const coreExtensions = [
   TaskItemFocusExtension,
   ListKeymap,
   HorizontalRuleExtension,
+  PageBreakExtension,
   HardBreakExtension,
   Dropcursor.configure({
     color: "#0081f1",

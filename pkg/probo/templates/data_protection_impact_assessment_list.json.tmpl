@@ -10,13 +10,13 @@
       "type": "paragraph",
       "content": [{ "type": "text", "text": "This document contains Data Protection Impact Assessments (DPIAs) conducted for processing activities that present a high risk to individuals' rights and freedoms. DPIAs are systematic assessments that evaluate the necessity, proportionality, and risks associated with data processing operations, along with the measures implemented to mitigate identified risks." }]
     },
-    { "type": "horizontalRule" },
+    { "type": "pageBreak" },
     {
       "type": "heading",
       "attrs": { "level": 1 },
       "content": [{ "type": "text", "text": "2. Records" }]
     }{{range $i, $r := .Rows}},
-    {{if $i}}{ "type": "horizontalRule" },{{end}}
+    {{if $i}}{ "type": "pageBreak" },{{end}}
     {
       "type": "heading",
       "attrs": { "level": 2 },
@@ -57,7 +57,7 @@
         { "type": "text", "text": {{json $r.ResidualRisk}} }
       ]
     }{{end}},
-    { "type": "horizontalRule" },
+    { "type": "pageBreak" },
     {
       "type": "heading",
       "attrs": { "level": 1 },

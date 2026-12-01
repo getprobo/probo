@@ -265,6 +265,34 @@
         letter-spacing: var(--prb-doc-sm-tracking);
     }
 
+    .prb-richtext .page-break {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 1rem 0;
+        color: var(--prb-doc-text-muted);
+        font-size: var(--prb-doc-xs);
+        line-height: var(--prb-doc-xs-leading);
+        letter-spacing: var(--prb-doc-xs-tracking);
+        user-select: none;
+    }
+
+    .prb-richtext .page-break::before,
+    .prb-richtext .page-break::after {
+        content: "";
+        flex: 1;
+        border-top: 1px dashed var(--prb-doc-border-mid);
+    }
+
+    .prb-richtext .ProseMirror-selectednode .page-break {
+        color: var(--prb-doc-accent-border);
+    }
+
+    .prb-richtext .ProseMirror-selectednode .page-break::before,
+    .prb-richtext .ProseMirror-selectednode .page-break::after {
+        border-top-color: var(--prb-doc-accent-border);
+    }
+
     .prb-richtext .suggestion-deleted-line::before {
         content: "¶";
         margin-right: 0.125rem;

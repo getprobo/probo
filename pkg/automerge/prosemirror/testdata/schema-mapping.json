@@ -9,6 +9,7 @@
     { "automerge": "unordered-list-item", "prosemirror": "listItem", "outer": "bulletList", "isEmbed": false },
     { "automerge": "task-list-item", "prosemirror": "taskItem", "outer": "taskList", "isEmbed": false },
     { "automerge": "horizontal-rule", "prosemirror": "horizontalRule", "isEmbed": false },
+    { "automerge": "page-break", "prosemirror": "pageBreak", "isEmbed": false },
     { "automerge": "image", "prosemirror": "image", "isEmbed": false },
     { "automerge": "file", "prosemirror": "file", "isEmbed": false },
     { "automerge": "hard-break", "prosemirror": "hardBreak", "isEmbed": true },

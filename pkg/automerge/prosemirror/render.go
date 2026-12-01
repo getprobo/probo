@@ -61,6 +61,7 @@ const (
 	blockTypeFile              = "file"
 	blockTypeMention           = "mention"
 	blockTypeOrderedListItem   = "ordered-list-item"
+	blockTypePageBreak         = "page-break"
 	blockTypeParagraph         = "paragraph"
 	blockTypeTable             = "table"
 	blockTypeTableCell         = "table-cell"

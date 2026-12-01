@@ -23,6 +23,8 @@ import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
+import { pageBreakNodeName } from "./PageBreakExtension";
+
 export type PageLayout = {
   pageHeight: number;
   marginTop: number;
@@ -31,11 +33,13 @@ export type PageLayout = {
 };
 
 // A block in document order. `top` is measured from the top of the first
-// page's content area as if there were no page breaks.
+// page's content area as if there were no page breaks. A forced block follows
+// a page break node and always starts a page.
 export type PageBlock = {
   pos: number;
   top: number;
   height: number;
+  forced?: boolean;
 };
 
 // A break pushes the block at `pos` down by `spacer` pixels so it starts at
@@ -63,9 +67,15 @@ type PaginationState = {
   decorations: DecorationSet;
 };
 
+// hasPagination reports whether the editor lays its document out on pages.
+export function hasPagination(state: EditorState): boolean {
+  return paginationKey.getState(state) !== undefined;
+}
+
 // computePageBreaks lays blocks out on pages. A block that would cross the
 // bottom of a page starts on the next one, unless it already starts at the
-// top of a page: a block taller than a page keeps running past the end.
+// top of a page: a block taller than a page keeps running past the end. A
+// forced block starts the next page wherever it would fall.
 export function computePageBreaks(
   blocks: ReadonlyArray<PageBlock>,
   layout: PageLayout,
@@ -90,7 +100,7 @@ export function computePageBreaks(
       breaks.push({ pos: block.pos, spacer });
       offset += spacer;
       top = pageStart;
-    } else if (top > pageStart && top + block.height > pageStart + contentHeight) {
+    } else if (top > pageStart && (block.forced || top + block.height > pageStart + contentHeight)) {
       const spacer = pageStart + stride - top;
       breaks.push({ pos: block.pos, spacer });
       offset += spacer;
@@ -197,19 +207,22 @@ class PaginationView {
 // can continue on the next page.
 function measureBlocks(view: EditorView, breaks: ReadonlyArray<PageBreak>): PageBlock[] {
   const origin = layoutTop(view.dom);
-  const candidates: number[] = [];
+  const candidates: Array<{ pos: number; forced: boolean }> = [];
+  let afterPageBreak = false;
   view.state.doc.forEach((node, offset) => {
+    const forced = afterPageBreak;
+    afterPageBreak = node.type.name === pageBreakNodeName;
     if (listTypes.has(node.type.name)) {
-      node.forEach((_item, itemOffset) => {
-        candidates.push(offset + 1 + itemOffset);
+      node.forEach((_item, itemOffset, index) => {
+        candidates.push({ pos: offset + 1 + itemOffset, forced: forced && index === 0 });
       });
       return;
     }
-    candidates.push(offset);
+    candidates.push({ pos: offset, forced });
   });
 
   const blocks: PageBlock[] = [];
-  for (const pos of candidates) {
+  for (const { pos, forced } of candidates) {
     const dom = view.nodeDOM(pos);
     if (!(dom instanceof HTMLElement)) continue;
     const spacersAbove = breaks.reduce((sum, item) => (item.pos <= pos ? sum + item.spacer : sum), 0);
@@ -217,6 +230,7 @@ function measureBlocks(view: EditorView, breaks: ReadonlyArray<PageBreak>): Page
       pos,
       top: layoutTop(dom) - origin - spacersAbove,
       height: dom.offsetHeight,
+      forced,
     });
   }
   return blocks;

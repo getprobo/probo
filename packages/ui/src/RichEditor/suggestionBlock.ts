@@ -282,6 +282,8 @@ export function automergeBlockType(
       return "code-block";
     case "horizontalRule":
       return "horizontal-rule";
+    case "pageBreak":
+      return "page-break";
     case "taskItem":
       return "task-list-item";
     case "image":

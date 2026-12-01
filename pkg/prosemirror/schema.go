@@ -286,10 +286,10 @@ func compileContent(
 	expected := ""
 
 	switch {
-	case len(rule.Types) > 0:
-		expected = string(rule.Types[0])
 	case len(rule.Groups) > 0:
 		expected = groupName(rule.Groups[0])
+	case len(rule.Types) > 0:
+		expected = string(rule.Types[0])
 	}
 
 	return compiledContent{
@@ -322,6 +322,7 @@ var knownNodeTypes = map[NodeType]struct{}{
 	NodeHeading:        {},
 	NodeCodeBlock:      {},
 	NodeHorizontalRule: {},
+	NodePageBreak:      {},
 	NodeHardBreak:      {},
 	NodeText:           {},
 	NodeImage:          {},

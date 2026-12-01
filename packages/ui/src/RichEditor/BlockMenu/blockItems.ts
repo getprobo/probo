@@ -22,6 +22,7 @@ import type { Icon } from "@phosphor-icons/react";
 import {
   CheckSquareIcon,
   CodeBlockIcon,
+  FileDashedIcon,
   GridFourIcon,
   ImageIcon,
   ListBulletsIcon,
@@ -39,6 +40,8 @@ import {
 import type { EditorState, Transaction } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
 
+import { insertPageBreak } from "../PageBreakExtension";
+import { hasPagination } from "../pagination";
 import {
   codeCommand,
   headingCommand,
@@ -65,7 +68,7 @@ export type BlockTypeId
     | "codeBlock"
     | "blockquote";
 
-export type InsertId = "mermaid" | "divider" | "table" | "image" | "file";
+export type InsertId = "mermaid" | "divider" | "pageBreak" | "table" | "image" | "file";
 
 type BlockCommand<Id extends string> = {
   id: Id;
@@ -102,6 +105,7 @@ export const blockTypeItems: BlockTypeItem[] = [
 export const insertItems: InsertItem[] = [
   { id: "mermaid", label: "Mermaid Diagram", icon: TreeStructureIcon, action: chain => chain.setCodeBlock({ language: "mermaid" }), suggest: (state, id) => suggestCommand(state, id, codeCommand("mermaid")) },
   { id: "divider", label: "Divider", icon: MinusIcon, action: chain => chain.setHorizontalRule(), suggest: suggestDivider },
+  { id: "pageBreak", label: "Page break", icon: FileDashedIcon, action: chain => chain.command(insertPageBreak) },
   { id: "table", label: "Table", icon: GridFourIcon, action: chain => chain.insertTable(), suggest: (state, id) => suggestInsertTable(state, id, 3, 3, true) },
   { id: "image", label: "Image", icon: ImageIcon, pick: "image" },
   { id: "file", label: "File", icon: PaperclipIcon, pick: "file" },
@@ -111,6 +115,21 @@ export const blockItems: BlockItem[] = [...blockTypeItems, ...insertItems];
 
 export function isPickerItem(item: BlockItem): item is BlockPicker {
   return "pick" in item;
+}
+
+// availableBlockItems drops the file pickers when uploads are off, and page
+// breaks when the editor does not lay its document out on pages.
+export function availableBlockItems<Item extends BlockItem>(
+  items: Item[],
+  state: EditorState,
+  canPickFiles: boolean,
+): Item[] {
+  const paginated = hasPagination(state);
+
+  return items.filter(item =>
+    (canPickFiles || !isPickerItem(item))
+    && (paginated || item.id !== "pageBreak"),
+  );
 }
 
 export function blockItemLabelKey(item: BlockItem): string {

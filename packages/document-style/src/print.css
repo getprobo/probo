@@ -37,11 +37,9 @@
             break-inside: avoid;
         }
 
-        /* Exported documents use a horizontal rule as a page break until
-           they are migrated to a page break block. */
-        .prb-richtext hr {
+        .prb-richtext .page-break {
+            height: 0;
             margin: 0;
-            border: 0;
             break-after: page;
         }
     }

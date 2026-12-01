@@ -31,6 +31,7 @@ func Nodes() []NodeRenderer {
 		Blockquote(),
 		CodeBlock(),
 		HorizontalRule(),
+		PageBreak(),
 		HardBreak(),
 		BulletList(),
 		OrderedList(),

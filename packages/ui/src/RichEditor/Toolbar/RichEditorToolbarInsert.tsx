@@ -31,10 +31,10 @@ import { DropdownPopup } from "../../v2/Dropdown/DropdownPopup";
 import { DropdownTrigger } from "../../v2/Dropdown/DropdownTrigger";
 import { automergeRemoteTransaction } from "../AutomergeSyncPlugin";
 import {
+  availableBlockItems,
   type InsertItem,
   insertItems,
   insertMermaidFromToolbar,
-  isPickerItem,
   runBlockItem,
 } from "../BlockMenu/blockItems";
 
@@ -50,7 +50,7 @@ type RichEditorToolbarInsertProps = {
 
 export function RichEditorToolbarInsert({ editor, disabled, onPickFiles }: RichEditorToolbarInsertProps) {
   const { t } = useTranslation();
-  const items = onPickFiles ? insertItems : insertItems.filter(item => !isPickerItem(item));
+  const items = availableBlockItems(insertItems, editor.state, onPickFiles != null);
   const { triggerLabel, triggerCaret } = richEditorToolbar();
   // Until the user places the caret, the selection sits at the start of the
   // document. Inserting there would change the first block. Focusing the
