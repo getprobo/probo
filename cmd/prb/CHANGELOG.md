@@ -22,7 +22,8 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 - `document list-versions` is gone: the document history is the single
   list, and a version is a tag on one of its revisions. Use
-  `document list-history --versioned`, then `document view-version`
+  `document list-history --versioned`, then `document view-version` with
+  the version ID shown in the VERSIONS column
 - `document view` no longer prints a `Latest Version` line. It prints
   `Pending Approval` when a version waits for approval
 

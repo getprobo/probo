@@ -94,11 +94,11 @@ func NewCmdListHistory(f *cmdutil.Factory) *cobra.Command {
 		Short: "List the history of a document",
 		Long: `List the history of a document, newest first.
 
-Every entry is a revision of the document. A published version is a tag on
-the revision it was taken at and shows in the VERSIONS column as
-<major>.<minor> (<status>); read its content with "prb document view-version
-<version-id>". A "*" marks a version that cannot be tied to a revision of the
-history.`,
+Each entry is a revision of the document, except a version marked "*" that
+cannot be tied to a revision of the history. A published version is a tag on
+the revision it was taken at. The VERSIONS column shows each tag as
+<major>.<minor> (<status>) <version-id>, and "prb document view-version
+<version-id>" reads its content.`,
 		Example: `  # List the history
   prb document list-history <document-id>
 
@@ -174,7 +174,7 @@ history.`,
 
 						tags := make([]string, len(session.Versions))
 						for i, v := range session.Versions {
-							tags[i] = fmt.Sprintf("%d.%d (%s)", v.Major, v.Minor, v.Status)
+							tags[i] = fmt.Sprintf("%d.%d (%s) %s", v.Major, v.Minor, v.Status, v.ID)
 							if session.Synthetic {
 								tags[i] += " *"
 							}

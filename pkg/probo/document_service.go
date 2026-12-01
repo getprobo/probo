@@ -1859,10 +1859,41 @@ func (s *DocumentService) GetVersions(
 
 	ordered := make(coredata.DocumentVersions, 0, len(documentVersionIDs))
 	for _, id := range documentVersionIDs {
-		ordered = append(ordered, byID[id])
+		version, ok := byID[id]
+
+		if !ok {
+			continue
+		}
+
+		ordered = append(ordered, version)
 	}
 
 	return ordered, nil
+}
+
+// GetVersionTags loads the given versions without their content, for callers
+// that only read their metadata. Versions that are not found are left out.
+func (s *DocumentService) GetVersionTags(
+	ctx context.Context, scope coredata.Scoper,
+	documentVersionIDs []gid.GID,
+) (coredata.DocumentVersions, error) {
+	if len(documentVersionIDs) == 0 {
+		return coredata.DocumentVersions{}, nil
+	}
+
+	var documentVersions coredata.DocumentVersions
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return documentVersions.LoadTagsByIDs(ctx, conn, scope, documentVersionIDs)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return documentVersions, nil
 }
 
 func (s *DocumentService) GetPublishedVersion(
@@ -3414,22 +3445,35 @@ func (s *DocumentService) insertSnapshot(
 	status coredata.DocumentVersionStatus,
 	changelog *string,
 ) (*coredata.DocumentVersion, error) {
-	content, err := s.collaboration.MaterializedContent(ctx, scope, tx, document.ID, document.Content)
-	if err != nil {
-		return nil, fmt.Errorf("cannot read live document content: %w", err)
-	}
-
 	heads, err := s.collaboration.EncodedHeads(ctx, scope, tx, document.ID)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read live document heads: %w", err)
 	}
 
-	// A version without heads cannot be tied to the history. Every path that
-	// creates a document or publishes a version writes its collaboration
-	// record first, so missing heads here means a broken path, not a state to
-	// store.
+	// A document created before the collaboration record existed has none
+	// yet. Its stored content is the state it was last saved at, so the record
+	// is seeded from it here; the version is then tied to the history like any
+	// other.
+	if len(heads) == 0 {
+		if err := s.collaboration.PutContent(ctx, tx, scope, document.ID, document.Content); err != nil {
+			return nil, fmt.Errorf("cannot seed collaboration record for document %s: %w", document.ID, err)
+		}
+
+		heads, err = s.collaboration.EncodedHeads(ctx, scope, tx, document.ID)
+		if err != nil {
+			return nil, fmt.Errorf("cannot read live document heads: %w", err)
+		}
+	}
+
+	// A version without heads cannot be tied to the history, so it is never
+	// stored.
 	if len(heads) == 0 {
 		return nil, fmt.Errorf("cannot snapshot document %s: no collaboration heads", document.ID)
+	}
+
+	content, err := s.collaboration.MaterializedContent(ctx, scope, tx, document.ID, document.Content)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read live document content: %w", err)
 	}
 
 	major, minorNumber, err := s.snapshotNumber(ctx, scope, tx, document, minor)

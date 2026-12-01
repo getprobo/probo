@@ -38,9 +38,6 @@ const (
 	// versionLinkClockSkew absorbs the gap between the client clock stamped
 	// on a change and the server clock stamped on the version.
 	versionLinkClockSkew = 10 * time.Minute
-	// versionLinkMaxCandidates bounds how many changes are materialized to
-	// find the state a version was taken at.
-	versionLinkMaxCandidates = 500
 )
 
 type (
@@ -113,10 +110,7 @@ func (s *Service) LinkVersionHeads(
 			Minor:     version.Minor,
 		}
 
-		hash, ok, err := matchVersionChange(version.Content, version.CreatedAt, changes, render)
-		if err != nil {
-			return nil, fmt.Errorf("cannot match version %d.%d to the history: %w", version.Major, version.Minor, err)
-		}
+		hash, ok := matchVersionChange(version.Content, version.CreatedAt, changes, render)
 
 		if !ok {
 			continue
@@ -137,7 +131,7 @@ func (s *Service) LinkVersionHeads(
 			},
 		)
 		if err != nil {
-			return nil, err
+			return links, fmt.Errorf("cannot link version %s to the history: %w", version.ID, err)
 		}
 	}
 
@@ -155,15 +149,16 @@ func unlinkedVersions(versions coredata.DocumentVersions) []VersionLink {
 
 // matchVersionChange finds the change after which the document reads as
 // content. It starts from the last change made before the version was created
-// and walks back, then forward, so the closest state wins.
+// and walks back, then forward, so the closest state wins. A change whose state
+// cannot be rendered is not a match, and does not stop the search.
 func matchVersionChange(
 	content string,
 	createdAt time.Time,
 	changes []automerge.ChangeInfo,
 	render renderAt,
-) (automerge.Hash, bool, error) {
+) (automerge.Hash, bool) {
 	if len(changes) == 0 {
-		return automerge.Hash{}, false, nil
+		return automerge.Hash{}, false
 	}
 
 	start := 0
@@ -176,38 +171,24 @@ func matchVersionChange(
 		start = i
 	}
 
-	try := func(index int) (bool, error) {
+	try := func(index int) bool {
 		rendered, err := render([]automerge.Hash{changes[index].Hash})
-		if err != nil {
-			return false, err
-		}
-
-		return rendered == content, nil
+		return err == nil && rendered == content
 	}
 
-	for i, tried := start, 0; i >= 0 && tried < versionLinkMaxCandidates; i, tried = i-1, tried+1 {
-		matched, err := try(i)
-		if err != nil {
-			return automerge.Hash{}, false, err
-		}
-
-		if matched {
-			return changes[i].Hash, true, nil
+	for i := start; i >= 0; i-- {
+		if try(i) {
+			return changes[i].Hash, true
 		}
 	}
 
-	for i, tried := start+1, 0; i < len(changes) && tried < versionLinkMaxCandidates; i, tried = i+1, tried+1 {
-		matched, err := try(i)
-		if err != nil {
-			return automerge.Hash{}, false, err
-		}
-
-		if matched {
-			return changes[i].Hash, true, nil
+	for i := start + 1; i < len(changes); i++ {
+		if try(i) {
+			return changes[i].Hash, true
 		}
 	}
 
-	return automerge.Hash{}, false, nil
+	return automerge.Hash{}, false
 }
 
 // materializeAcceptedAtHeads renders the document at heads the way a version

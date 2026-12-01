@@ -231,3 +231,31 @@ func TestSyntheticRevision(t *testing.T) {
 	assert.Empty(t, revision.Heads)
 	assert.Equal(t, published, revision.EndedAt)
 }
+
+func TestMergeRevisionsKeepsCausalOrder(t *testing.T) {
+	t.Parallel()
+
+	at := func(seconds int64) time.Time { return time.Unix(seconds, 0).UTC() }
+	revision := func(endedAt time.Time, id byte) *DocumentRevision {
+		return &DocumentRevision{ID: gid.GID{id}, EndedAt: endedAt}
+	}
+
+	sessions := []*DocumentRevision{
+		revision(at(300), 1),
+		revision(at(100), 2),
+		revision(at(200), 3),
+	}
+	synthetic := []*DocumentRevision{
+		revision(at(250), 4),
+		revision(at(50), 5),
+	}
+
+	merged := mergeRevisions(sessions, synthetic)
+
+	got := make([]byte, 0, len(merged))
+	for _, revision := range merged {
+		got = append(got, revision.ID[0])
+	}
+
+	assert.Equal(t, []byte{1, 4, 2, 3, 5}, got)
+}

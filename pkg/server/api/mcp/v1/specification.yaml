@@ -10652,10 +10652,14 @@ components:
           description: Default approver profile IDs
         starting_major:
           type: integer
-          description: Major number of the version the first publish takes, for a document that already has a version history elsewhere. Set together with starting_minor. Without it the first version is 1.0, or 0.1 for a minor publish.
+          minimum: 0
+          maximum: 9999
+          description: Major number of the version the first publish takes, for a document that already has a version history elsewhere. Set together with starting_minor. Must be between 0 and 9999, and 0.0 is not allowed. Without it the first version is 1.0, or 0.1 for a minor publish.
         starting_minor:
           type: integer
-          description: Minor number of the version the first publish takes. Set together with starting_major.
+          minimum: 0
+          maximum: 9999
+          description: Minor number of the version the first publish takes. Set together with starting_major. Must be between 0 and 9999, and 0.0 is not allowed.
 
     AddDocumentOutput:
       type: object
@@ -22637,7 +22641,7 @@ tools:
       $ref: "#/components/schemas/GetDocumentVersionOutput"
   - name: listDocumentRevisions
     title: List Document Revisions
-    description: List the history of a document, newest first. This is the only history, every entry is a revision of the live document, and a published version appears as a tag (versions[]) on the revision it was taken at. Set filter.versioned to list only tagged revisions.
+    description: List the history of a document, newest first. This is the only history. Each entry is a revision of the live document, except a synthetic entry that stands for a version with no revision behind it. A published version appears as a tag (versions[]) on the revision it was taken at. Set filter.versioned to list only tagged revisions.
     hints:
       readonly: true
       destructive: false

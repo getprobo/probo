@@ -11285,7 +11285,7 @@ func (r *Resolver) ListDocumentRevisionsTool(ctx context.Context, req *mcp.CallT
 		versionIDs = append(versionIDs, session.VersionIDs...)
 	}
 
-	versions, err := r.proboSvc.Documents.GetVersions(ctx, scope, versionIDs)
+	versions, err := r.proboSvc.Documents.GetVersionTags(ctx, scope, versionIDs)
 	if err != nil {
 		panic(fmt.Errorf("cannot load document revision versions: %w", err))
 	}

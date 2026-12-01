@@ -454,15 +454,18 @@ func documentVersionVersionTagsRevision(t *testing.T, actors documentVersionActo
 	assert.NotEqual(t, tagged.ID, newest.ID)
 	assert.Empty(t, newest.Versions, "the newer revision carries no tag")
 
-	var found bool
+	taggedVersions := 0
+
 	for _, edge := range result.Node.History.Edges {
 		if edge.Node.ID == tagged.ID {
-			found = true
-			require.Len(t, edge.Node.Versions, 1)
-			assert.Equal(t, versionID, edge.Node.Versions[0].ID)
+			taggedVersions = len(edge.Node.Versions)
+			if taggedVersions == 1 {
+				assert.Equal(t, versionID, edge.Node.Versions[0].ID)
+			}
 		}
 	}
-	assert.True(t, found, "the tagged revision is part of the full history")
+
+	assert.Equal(t, 1, taggedVersions, "the tagged revision is part of the full history with its version")
 }
 
 func documentVersionPublishInitialMinorVersion(t *testing.T, actors documentVersionActors) {
@@ -2519,19 +2522,39 @@ func documentVersionStartingVersion(t *testing.T, actors documentVersionActors) 
 		assert.Equal(t, 0, version.Minor)
 	})
 
-	for name, extra := range map[string]map[string]any{
-		"major without minor": {"startingMajor": 3},
-		"minor without major": {"startingMinor": 2},
-		"zero version":        {"startingMajor": 0, "startingMinor": 0},
-		"negative major":      {"startingMajor": -1, "startingMinor": 0},
-		"too large":           {"startingMajor": 100000, "startingMinor": 0},
-	} {
+	rejections := map[string]struct {
+		input map[string]any
+		want  string
+	}{
+		"major without minor": {
+			input: map[string]any{"startingMajor": 3},
+			want:  "starting major and minor must be set together",
+		},
+		"minor without major": {
+			input: map[string]any{"startingMinor": 2},
+			want:  "starting major and minor must be set together",
+		},
+		"zero version": {
+			input: map[string]any{"startingMajor": 0, "startingMinor": 0},
+			want:  "starting version must be higher than 0.0",
+		},
+		"negative major": {
+			input: map[string]any{"startingMajor": -1, "startingMinor": 0},
+			want:  "must be at least 0",
+		},
+		"too large": {
+			input: map[string]any{"startingMajor": 100000, "startingMinor": 0},
+			want:  "must be at most",
+		},
+	}
+
+	for name, rejection := range rejections {
 		t.Run("rejects "+name, func(t *testing.T) {
 			t.Parallel()
 			owner := actors.owner.ForTest(t)
 
-			_, err := create(t, owner, extra)
-			require.Error(t, err)
+			_, err := create(t, owner, rejection.input)
+			require.ErrorContains(t, err, rejection.want)
 		})
 	}
 }

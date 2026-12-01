@@ -833,7 +833,8 @@ func (dv DocumentVersion) UpdateCollaborationHeads(
 ) error {
 	q := `
 UPDATE document_versions SET
-	collaboration_heads = @collaboration_heads
+	collaboration_heads = @collaboration_heads,
+	updated_at = @updated_at
 WHERE %s
 	AND id = @document_version_id
 `
@@ -843,11 +844,17 @@ WHERE %s
 	args := pgx.StrictNamedArgs{
 		"document_version_id": dv.ID,
 		"collaboration_heads": dv.CollaborationHeads,
+		"updated_at":          time.Now(),
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
+	result, err := conn.Exec(ctx, q, args)
+	if err != nil {
 		return fmt.Errorf("cannot update document version collaboration heads: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrResourceNotFound
 	}
 
 	return nil
@@ -861,6 +868,31 @@ func (dv *DocumentVersions) LoadTagsByDocumentID(
 	conn pg.Querier,
 	scope Scoper,
 	documentID gid.GID,
+) error {
+	return dv.loadTags(ctx, conn, scope, "document_id = @document_id", pgx.StrictNamedArgs{
+		"document_id": documentID,
+	})
+}
+
+// LoadTagsByIDs loads the given versions without their content, in the order
+// of their creation. Versions that do not exist in scope are left out.
+func (dv *DocumentVersions) LoadTagsByIDs(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	documentVersionIDs []gid.GID,
+) error {
+	return dv.loadTags(ctx, conn, scope, "id = ANY(@document_version_ids)", pgx.StrictNamedArgs{
+		"document_version_ids": documentVersionIDs,
+	})
+}
+
+func (dv *DocumentVersions) loadTags(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	condition string,
+	args pgx.StrictNamedArgs,
 ) error {
 	q := `
 SELECT
@@ -886,16 +918,13 @@ FROM
 	document_versions
 WHERE
 	%s
-	AND document_id = @document_id
+	AND ` + "%s" + `
 ORDER BY
 	created_at ASC,
 	id ASC
 `
-	q = fmt.Sprintf(q, scope.SQLFragment())
+	q = fmt.Sprintf(q, scope.SQLFragment(), condition)
 
-	args := pgx.StrictNamedArgs{
-		"document_id": documentID,
-	}
 	maps.Copy(args, scope.SQLArguments())
 
 	rows, err := conn.Query(ctx, q, args)

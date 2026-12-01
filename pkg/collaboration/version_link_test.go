@@ -65,11 +65,17 @@ func TestMatchVersionChange(t *testing.T) {
 		return materializeAcceptedAtHeads(document, heads)
 	}
 
-	contentOf := func(text string) string {
-		content, err := materializeAcceptedAtHeads(document, []automerge.Hash{changes[indexOf(texts, text)].Hash})
+	contents := make(map[string]string, len(texts))
+
+	for i, text := range texts {
+		content, err := materializeAcceptedAtHeads(document, []automerge.Hash{changes[i].Hash})
 		require.NoError(t, err)
 
-		return content
+		contents[text] = content
+	}
+
+	contentOf := func(text string) string {
+		return contents[text]
 	}
 
 	t.Run(
@@ -77,14 +83,13 @@ func TestMatchVersionChange(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			hash, ok, err := matchVersionChange(
+			hash, ok := matchVersionChange(
 				contentOf("second"),
 				base.Add(time.Hour+time.Minute),
 				changes,
 				render,
 			)
 
-			require.NoError(t, err)
 			require.True(t, ok)
 			assert.Equal(t, changes[1].Hash, hash)
 		},
@@ -95,14 +100,13 @@ func TestMatchVersionChange(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			hash, ok, err := matchVersionChange(
+			hash, ok := matchVersionChange(
 				contentOf("first"),
 				base.Add(2*time.Hour+time.Minute),
 				changes,
 				render,
 			)
 
-			require.NoError(t, err)
 			require.True(t, ok)
 			assert.Equal(t, changes[0].Hash, hash)
 		},
@@ -113,14 +117,13 @@ func TestMatchVersionChange(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			hash, ok, err := matchVersionChange(
+			hash, ok := matchVersionChange(
 				contentOf("third"),
 				base.Add(-time.Hour),
 				changes,
 				render,
 			)
 
-			require.NoError(t, err)
 			require.True(t, ok)
 			assert.Equal(t, changes[2].Hash, hash)
 		},
@@ -131,14 +134,13 @@ func TestMatchVersionChange(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			_, ok, err := matchVersionChange(
+			_, ok := matchVersionChange(
 				paragraphDocument("never"),
 				base.Add(time.Hour),
 				changes,
 				render,
 			)
 
-			require.NoError(t, err)
 			assert.False(t, ok)
 		},
 	)
@@ -148,20 +150,64 @@ func TestMatchVersionChange(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			_, ok, err := matchVersionChange(contentOf("first"), base, nil, render)
+			_, ok := matchVersionChange(contentOf("first"), base, nil, render)
 
-			require.NoError(t, err)
 			assert.False(t, ok)
 		},
 	)
 }
 
-func indexOf(values []string, value string) int {
-	for i, candidate := range values {
-		if candidate == value {
-			return i
-		}
+func TestMatchVersionChangeSearchesWithoutTimestamps(t *testing.T) {
+	t.Parallel()
+
+	ctx := context.Background()
+
+	document, err := newAutomergeDocument(ctx)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = document.Close() })
+
+	const edits = 600
+
+	for i := range edits {
+		require.NoError(t, writeSpans(document, paragraphDocument(fmt.Sprintf("edit %d", i)), i == 0))
+
+		_, err := document.Commit("edit", time.Time{})
+		require.NoError(t, err)
 	}
 
-	return -1
+	changes, err := document.ChangeHistory()
+	require.NoError(t, err)
+	require.Len(t, changes, edits)
+
+	render := func(heads []automerge.Hash) (string, error) {
+		return materializeAcceptedAtHeads(document, heads)
+	}
+
+	content, err := materializeAcceptedAtHeads(document, []automerge.Hash{changes[0].Hash})
+	require.NoError(t, err)
+
+	hash, ok := matchVersionChange(content, time.Time{}, changes, render)
+	require.True(t, ok)
+	assert.Equal(t, changes[0].Hash, hash)
+}
+
+func TestMatchVersionChangeSkipsUnrenderableStates(t *testing.T) {
+	t.Parallel()
+
+	changes := []automerge.ChangeInfo{
+		{Hash: automerge.Hash{1}},
+		{Hash: automerge.Hash{2}},
+	}
+
+	render := func(heads []automerge.Hash) (string, error) {
+		if heads[0] == (automerge.Hash{2}) {
+			return "", fmt.Errorf("schema rejects this state")
+		}
+
+		return "older", nil
+	}
+
+	hash, ok := matchVersionChange("older", time.Time{}, changes, render)
+	require.True(t, ok)
+	assert.Equal(t, automerge.Hash{1}, hash)
 }

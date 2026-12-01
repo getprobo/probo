@@ -342,8 +342,9 @@ type Document implements Node & Taggable {
     defaultApprovers: [Profile!]! @goField(forceResolver: true)
 
     """
-    The single history of the document. Every entry is a revision of the
-    live document; a published version is a tag on the revision it was
+    The single history of the document. Entries are revisions of the live
+    document, except synthetic entries, which stand for a version that has no
+    revision behind it. A published version is a tag on the revision it was
     taken at.
     """
     history(
@@ -753,8 +754,9 @@ input CreateDocumentInput {
     defaultApproverIds: [ID!]
     """
     The version number the first published version takes, for a document that
-    already has a version history elsewhere. Set both or neither. Without it
-    the first version is 1.0, or 0.1 for a minor publish.
+    already has a version history elsewhere. Set both or neither. Each part
+    must be between 0 and 9999, and 0.0 is rejected. Without it the first
+    version is 1.0, or 0.1 for a minor publish.
     """
     startingMajor: Int
     startingMinor: Int

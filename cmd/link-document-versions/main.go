@@ -32,8 +32,6 @@ import (
 	"encoding/hex"
 	"flag"
 	"fmt"
-	"net"
-	"net/url"
 	"os"
 
 	"go.gearno.de/kit/log"
@@ -41,6 +39,7 @@ import (
 	"go.probo.inc/probo/pkg/collaboration"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/proboctl/pgconn"
 )
 
 func main() {
@@ -78,7 +77,7 @@ func run() error {
 
 	ctx := context.Background()
 
-	pgClient, err := newPgClientFromDSN(pgDSN)
+	pgClient, err := pgconn.NewPgClientFromDSN(pgDSN)
 	if err != nil {
 		return fmt.Errorf("cannot create pg client: %w", err)
 	}
@@ -179,35 +178,4 @@ ORDER BY document_id;
 	}
 
 	return ids, nil
-}
-
-func newPgClientFromDSN(dsn string) (*pg.Client, error) {
-	u, err := url.Parse(dsn)
-	if err != nil {
-		return nil, fmt.Errorf("cannot parse DSN: %w", err)
-	}
-
-	var opts []pg.Option
-
-	if u.Host != "" {
-		host := u.Host
-		if u.Port() == "" {
-			host = net.JoinHostPort(u.Hostname(), "5432")
-		}
-
-		opts = append(opts, pg.WithAddr(host))
-	}
-
-	if u.User != nil {
-		opts = append(opts, pg.WithUser(u.User.Username()))
-		if password, ok := u.User.Password(); ok {
-			opts = append(opts, pg.WithPassword(password))
-		}
-	}
-
-	if len(u.Path) > 1 {
-		opts = append(opts, pg.WithDatabase(u.Path[1:]))
-	}
-
-	return pg.NewClient(opts...)
 }

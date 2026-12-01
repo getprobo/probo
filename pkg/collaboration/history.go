@@ -223,16 +223,42 @@ func (s *Service) loadRevisions(
 		}
 	}
 
+	synthetic := make([]*DocumentRevision, 0, len(orphans))
 	for _, orphan := range orphans {
-		sessions = append(sessions, syntheticRevision(documentID, orphan))
+		synthetic = append(synthetic, syntheticRevision(documentID, orphan))
 	}
 
 	slices.SortStableFunc(
-		sessions,
+		synthetic,
 		func(a, b *DocumentRevision) int { return b.EndedAt.Compare(a.EndedAt) },
 	)
 
-	return sessions, nil
+	return mergeRevisions(sessions, synthetic), nil
+}
+
+// mergeRevisions interleaves the synthetic revisions into the history by time.
+// The real revisions keep the causal order they were chained in, so their
+// previous heads still describe the revision listed after them, even when the
+// clocks that stamped the changes disagree.
+func mergeRevisions(sessions, synthetic []*DocumentRevision) []*DocumentRevision {
+	merged := make([]*DocumentRevision, 0, len(sessions)+len(synthetic))
+
+	i, j := 0, 0
+	for i < len(sessions) && j < len(synthetic) {
+		if synthetic[j].EndedAt.After(sessions[i].EndedAt) {
+			merged = append(merged, synthetic[j])
+			j++
+
+			continue
+		}
+
+		merged = append(merged, sessions[i])
+		i++
+	}
+
+	merged = append(merged, sessions[i:]...)
+
+	return append(merged, synthetic[j:]...)
 }
 
 type versionTags []versionTag
@@ -318,7 +344,10 @@ func (t versionTags) attach(sessions []*DocumentRevision) {
 			continue
 		}
 
-		if len(session.VersionIDs) == 0 && len(tag.heads) > 1 {
+		// A version taken from several heads keeps all of them. When versions
+		// share a revision, the widest head set wins so no concurrent change
+		// is dropped from the snapshot or the restore point.
+		if len(tag.heads) > len(session.Heads) {
 			session.Heads = slices.Clone(tag.heads)
 		}
 
