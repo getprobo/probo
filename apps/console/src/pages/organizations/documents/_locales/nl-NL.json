@@ -155,7 +155,6 @@
       "title": "Geschiedenis",
       "close": "Geschiedenis sluiten",
       "current": "Huidige versie",
-      "version": "Versie <number>{{version}}</number>",
       "versionedOnly": "Alleen versies",
       "unknownAuthor": "Onbekende auteur",
       "changes_one": "{{count}} wijziging",

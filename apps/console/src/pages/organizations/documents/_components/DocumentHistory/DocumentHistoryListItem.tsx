@@ -20,7 +20,8 @@
 
 import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { Trans, useTranslation } from "react-i18next";
+import { Fragment } from "react";
+import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
 import type { DocumentHistoryListItem_revision$key } from "#/__generated__/core/DocumentHistoryListItem_revision.graphql";
@@ -52,8 +53,8 @@ interface DocumentHistoryListItemProps {
   onSelect: () => void;
 }
 
-// A revision of the history. A version is a tag on it: the version number
-// and status replace the author when the revision carries one.
+// A revision of the history, listed like a change: its author and date. A
+// version is a tag on the revision, shown as a small badge beside the author.
 export function DocumentHistoryListItem({ revisionKey, active, onSelect }: DocumentHistoryListItemProps) {
   const revision = useFragment(documentHistoryListItemFragment, revisionKey);
   const { t } = useTranslation("organizations/documents");
@@ -71,32 +72,24 @@ export function DocumentHistoryListItem({ revisionKey, active, onSelect }: Docum
           )
         : (
             <>
-              {versions.length > 0
-                ? versions.map((version) => {
-                    const status = documentVersionStatus(version.status);
-                    return (
-                      <div key={version.id} className={header()}>
-                        <Text size={2} weight="medium">
-                          <Trans
-                            ns="organizations/documents"
-                            i18nKey="details.history.version"
-                            values={{ version: `${version.major}.${version.minor}` }}
-                            components={{ number: <span className="font-mono tabular-nums" /> }}
-                          />
-                        </Text>
-                        {status != null && (
-                          <Badge size={1} color={status.color}>{t(status.label)}</Badge>
-                        )}
-                      </div>
-                    );
-                  })
-                : (
-                    <div className={header()}>
-                      <Text size={2} weight="medium" className="truncate">
-                        {revision.authorName ?? t("details.history.unknownAuthor")}
-                      </Text>
-                    </div>
-                  )}
+              <div className={header()}>
+                <Text size={2} weight="medium" className="truncate">
+                  {revision.authorName ?? t("details.history.unknownAuthor")}
+                </Text>
+                {versions.map((version) => {
+                  const status = documentVersionStatus(version.status);
+                  return (
+                    <Fragment key={version.id}>
+                      <Badge size={1} variant="soft" color="neutral" className="font-mono tabular-nums">
+                        {`${version.major}.${version.minor}`}
+                      </Badge>
+                      {status != null && (
+                        <Badge size={1} color={status.color}>{t(status.label)}</Badge>
+                      )}
+                    </Fragment>
+                  );
+                })}
+              </div>
               <Text size={1} color="faint">
                 {formatDate(revision.endedAt)}
                 {!revision.synthetic && ` · ${t("details.history.changes", { count: revision.changeCount })}`}

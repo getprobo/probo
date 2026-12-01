@@ -155,7 +155,6 @@
       "title": "History",
       "close": "Close history",
       "current": "Current version",
-      "version": "Version <number>{{version}}</number>",
       "versionedOnly": "Versions only",
       "unknownAuthor": "Unknown author",
       "changes_one": "{{count}} change",
