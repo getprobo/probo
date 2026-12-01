@@ -59,6 +59,7 @@ import { taskSynchronizationPath } from "../../_lib/taskPath";
 import { tasksSettingsDialog } from "../../variants";
 import { AsanaMappingEditor } from "../AsanaMappingEditor/AsanaMappingEditor";
 import { AsanaProjectCombobox } from "../AsanaProjectCombobox";
+import { LinearProjectCombobox } from "../LinearProjectCombobox";
 import { LinearTeamCombobox } from "../LinearTeamCombobox";
 
 import { isLinearSettingsReturn } from "./linearSettingsReturn";
@@ -76,6 +77,10 @@ const tasksSettingsDialogFragment = graphql`
         id
         name
         key
+      }
+      defaultProject {
+        id
+        name
       }
       issueImport
     }
@@ -135,6 +140,10 @@ const updateLinearSettingsMutation = graphql`
             name
             key
           }
+          defaultProject {
+            id
+            name
+          }
           issueImport
         }
       }
@@ -187,6 +196,7 @@ export function TasksSettingsDialog({
     updateLinearSettingsMutation,
   );
   const linkedTeam = organization.linearSettings.defaultTeam ?? null;
+  const linkedLinearProject = organization.linearSettings.defaultProject ?? null;
   const linkedProject = organization.asanaSettings.defaultProject ?? null;
   const canEditDefaultTeam = organization.canInitiateConnector;
 
@@ -245,6 +255,24 @@ export function TasksSettingsDialog({
     }
   }
 
+  async function saveLinearDefaultProject(projectId: string | null) {
+    try {
+      await updateLinearSettings({
+        variables: {
+          input: {
+            organizationId: organization.id,
+            defaultProjectId: projectId,
+          },
+        },
+      }, {
+        successMessage: t("settingsDialog.linear.messages.defaultProjectSaved"),
+        errorToast: t("settingsDialog.linear.errors.defaultProject"),
+      });
+    } catch {
+      // Error toast is already shown by useMutation.
+    }
+  }
+
   async function saveIssueImport(status: "ACTIVE" | "INACTIVE" | null) {
     if (status == null || status === organization.linearSettings.issueImport) {
       return;
@@ -295,6 +323,7 @@ export function TasksSettingsDialog({
               if (remaining.length === 0) {
                 const settingsRecord = organizationRecord?.getLinkedRecord("linearSettings");
                 settingsRecord?.setLinkedRecord(null, "defaultTeam");
+                settingsRecord?.setLinkedRecord(null, "defaultProject");
                 settingsRecord?.setValue("INACTIVE", "issueImport");
               }
               if (typeof deletedId === "string") {
@@ -440,6 +469,26 @@ export function TasksSettingsDialog({
       noneLabel={t("settingsDialog.linear.noDefaultTeam")}
       onClear={() => void saveDefaultTeam(null)}
       onSelect={team => void saveDefaultTeam(team.id)}
+    />
+  );
+
+  const defaultLinearProjectCombobox = (
+    <LinearProjectCombobox
+      teamId={linkedTeam?.id ?? null}
+      selectedId={linkedLinearProject?.id ?? null}
+      selectedLabel={linkedLinearProject?.name ?? t("settingsDialog.linear.noDefaultProject")}
+      ariaLabel={t("settingsDialog.linear.defaultProject")}
+      placeholder={t("detailsPage.linear.searchProject")}
+      noneLabel={t("settingsDialog.linear.noDefaultProject")}
+      disabled={
+        linkedTeam == null
+        || !canEditDefaultTeam
+        || isSaving
+        || isDisconnecting
+        || isDisconnectingAll
+      }
+      onClear={() => void saveLinearDefaultProject(null)}
+      onSelect={project => void saveLinearDefaultProject(project.id)}
     />
   );
 
@@ -592,6 +641,35 @@ export function TasksSettingsDialog({
                       </Field>
                       <Text size={2} color="faint">
                         {t("settingsDialog.linear.defaultTeamDescription")}
+                      </Text>
+                    </li>
+                  )
+                : null}
+              {connected
+                ? (
+                    <li className={defaultTeam()}>
+                      <Field label={t("settingsDialog.linear.defaultProject")}>
+                        {canEditDefaultTeam && linkedTeam != null
+                          ? defaultLinearProjectCombobox
+                          : (
+                              <Tooltip>
+                                <TooltipTrigger
+                                  render={(
+                                    <span tabIndex={0} className={defaultTeamControl()}>
+                                      {defaultLinearProjectCombobox}
+                                    </span>
+                                  )}
+                                />
+                                <TooltipPopup>
+                                  {linkedTeam == null
+                                    ? t("settingsDialog.linear.defaultProjectNeedsTeam")
+                                    : t("settingsDialog.linear.defaultProjectReadOnly")}
+                                </TooltipPopup>
+                              </Tooltip>
+                            )}
+                      </Field>
+                      <Text size={2} color="faint">
+                        {t("settingsDialog.linear.defaultProjectDescription")}
                       </Text>
                     </li>
                   )

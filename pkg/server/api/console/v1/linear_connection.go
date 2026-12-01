@@ -74,6 +74,13 @@ func emptyLinearTeamConnection() *types.LinearTeamConnection {
 	}
 }
 
+func emptyLinearProjectConnection() *types.LinearProjectConnection {
+	return &types.LinearProjectConnection{
+		Edges:    []*types.LinearProjectEdge{},
+		PageInfo: linearPageInfo("", "", false),
+	}
+}
+
 func emptyLinearIssueConnection() *types.LinearIssueConnection {
 	return &types.LinearIssueConnection{
 		Edges:    []*types.LinearIssueEdge{},

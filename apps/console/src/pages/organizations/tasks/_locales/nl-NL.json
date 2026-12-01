@@ -97,6 +97,10 @@
       "newIssue": "Nieuwe issue",
       "searchTeam": "Zoek op naam of ID",
       "searchIssue": "Zoek op naam of ID",
+      "project": "Linear-project",
+      "allProjects": "Alle projecten",
+      "noProject": "Geen project",
+      "searchProject": "Zoeken op naam",
       "linkHint": "Koppelen aan een Linear-issue",
       "linkedIssue": "Gekoppeld aan issue <issue>{{issue}}</issue>",
       "noResults": "Geen resultaten",
@@ -208,8 +212,13 @@
       "defaultTeamDescription": "Nieuwe taken gebruiken dit Linear-team, tenzij een ander team wordt gekozen.",
       "defaultTeamReadOnly": "Je hebt geen toestemming om het standaardteam te wijzigen.",
       "noDefaultTeam": "Geen standaardteam",
+      "defaultProject": "Standaardproject",
+      "defaultProjectDescription": "Beperkt de import van issues tot dit project van het standaardteam, en nieuwe taken worden erin aangemaakt. Laat leeg om het hele team te gebruiken.",
+      "defaultProjectReadOnly": "Je hebt geen toestemming om het standaardproject te wijzigen.",
+      "defaultProjectNeedsTeam": "Kies een standaardteam voordat je een project kiest.",
+      "noDefaultProject": "Geen standaardproject",
       "issueImport": "Nieuwe issues importeren",
-      "issueImportDescription": "Actief maakt een Probo-taak voor elke nieuwe issue in het standaardteam en houdt die gesynchroniseerd.",
+      "issueImportDescription": "Actief maakt een Probo-taak voor elke nieuwe issue van het standaardteam, of alleen van het standaardproject als dat is ingesteld, en houdt die gesynchroniseerd.",
       "issueImportReadOnly": "Je hebt geen toestemming om de issue-import te wijzigen.",
       "issueImportNeedsTeam": "Kies een standaardteam voordat je de issue-import activeert.",
       "issueImportStatus": {
@@ -223,6 +232,7 @@
       },
       "messages": {
         "disconnected": "Linear ontkoppeld.",
+        "defaultProjectSaved": "Standaardproject opgeslagen.",
         "defaultTeamSaved": "Standaardteam opgeslagen.",
         "issueImportSaved": "Issue-import opgeslagen."
       },
@@ -230,6 +240,7 @@
         "connect": "Verbinden van Linear mislukt",
         "disconnect": "Ontkoppelen van Linear mislukt",
         "defaultTeam": "Opslaan van het standaardteam mislukt",
+        "defaultProject": "Opslaan van het standaardproject mislukt",
         "issueImport": "Opslaan van de issue-import mislukt"
       }
     },

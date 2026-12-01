@@ -35,12 +35,14 @@ import (
 
 type LinearSettings struct {
 	DefaultTeam     *LinearTeam
+	DefaultProject  *LinearProject
 	ImportNewIssues bool
 }
 
 type LinearSyncSettingsUpdate struct {
-	DefaultTeamID   **string
-	ImportNewIssues *bool
+	DefaultTeamID    **string
+	DefaultProjectID **string
+	ImportNewIssues  *bool
 }
 
 func (s *Service) LinearSettings(
@@ -63,14 +65,23 @@ func (s *Service) LinearSettings(
 			continue
 		}
 
-		return LinearSettings{
+		linearSettings := LinearSettings{
 			DefaultTeam: &LinearTeam{
 				ID:   settings.DefaultTeamID,
 				Name: settings.DefaultTeamName,
 				Key:  settings.DefaultTeamKey,
 			},
 			ImportNewIssues: settings.ImportNewIssues,
-		}, nil
+		}
+
+		if settings.DefaultProjectID != "" {
+			linearSettings.DefaultProject = &LinearProject{
+				ID:   settings.DefaultProjectID,
+				Name: settings.DefaultProjectName,
+			}
+		}
+
+		return linearSettings, nil
 	}
 
 	return LinearSettings{}, nil
@@ -83,7 +94,7 @@ func (s *Service) UpdateLinearSettings(
 	organizationID gid.GID,
 	update LinearSyncSettingsUpdate,
 ) error {
-	if update.DefaultTeamID == nil && update.ImportNewIssues == nil {
+	if update.DefaultTeamID == nil && update.DefaultProjectID == nil && update.ImportNewIssues == nil {
 		return ErrLinearSettingsRequired
 	}
 
@@ -97,7 +108,24 @@ func (s *Service) UpdateLinearSettings(
 	}
 
 	if update.DefaultTeamID != nil {
-		return s.updateLinearDefaultTeam(ctx, scope, connectors, *update.DefaultTeamID, update.ImportNewIssues)
+		return s.updateLinearDefaultTeam(
+			ctx,
+			scope,
+			connectors,
+			*update.DefaultTeamID,
+			update.DefaultProjectID,
+			update.ImportNewIssues,
+		)
+	}
+
+	if update.DefaultProjectID != nil {
+		return s.updateLinearDefaultProject(
+			ctx,
+			scope,
+			connectors,
+			*update.DefaultProjectID,
+			update.ImportNewIssues,
+		)
 	}
 
 	return s.updateLinearIssueImport(ctx, scope, connectors, *update.ImportNewIssues)
@@ -108,11 +136,16 @@ func (s *Service) updateLinearDefaultTeam(
 	scope coredata.Scoper,
 	connectors []*coredata.Connector,
 	teamID *string,
+	projectID **string,
 	importNewIssues *bool,
 ) error {
 	clearTeam := teamID == nil || strings.TrimSpace(*teamID) == ""
 	if clearTeam {
 		if importNewIssues != nil && *importNewIssues {
+			return ErrLinearDefaultTeamRequired
+		}
+
+		if projectID != nil && !blankString(*projectID) {
 			return ErrLinearDefaultTeamRequired
 		}
 
@@ -161,6 +194,17 @@ func (s *Service) updateLinearDefaultTeam(
 		return fmt.Errorf("cannot apply Linear default team: %w", err)
 	}
 
+	if projectID != nil {
+		project, err := resolveLinearDefaultProject(ctx, account.client, team.ID, *projectID)
+		if err != nil {
+			return err
+		}
+
+		if err := setLinearDefaultProject(account.connector, project); err != nil {
+			return err
+		}
+	}
+
 	if importNewIssues != nil {
 		if err := setImportNewIssues(account.connector, *importNewIssues); err != nil {
 			return err
@@ -168,6 +212,124 @@ func (s *Service) updateLinearDefaultTeam(
 	}
 
 	return s.persistConnectorSettings(ctx, scope, connectors)
+}
+
+func (s *Service) updateLinearDefaultProject(
+	ctx context.Context,
+	scope coredata.Scoper,
+	connectors []*coredata.Connector,
+	projectID *string,
+	importNewIssues *bool,
+) error {
+	chosen, settings, err := defaultTeamConnector(connectors)
+	if err != nil {
+		return err
+	}
+
+	if chosen == nil {
+		if !blankString(projectID) {
+			return ErrLinearDefaultTeamRequired
+		}
+
+		if importNewIssues == nil {
+			return nil
+		}
+
+		return s.updateLinearIssueImport(ctx, scope, connectors, *importNewIssues)
+	}
+
+	var project *linear.Project
+
+	if !blankString(projectID) {
+		accounts, err := s.linearAccountsFromConnectors(ctx, scope, connectors)
+		if err != nil {
+			return fmt.Errorf("cannot load Linear accounts: %w", err)
+		}
+
+		account, err := s.linearAccountForTeam(ctx, accounts, settings.DefaultTeamID)
+		if err != nil {
+			return fmt.Errorf("cannot resolve Linear team: %w", err)
+		}
+
+		project, err = resolveLinearDefaultProject(ctx, account.client, settings.DefaultTeamID, projectID)
+		if err != nil {
+			return err
+		}
+	}
+
+	if err := setLinearDefaultProject(chosen, project); err != nil {
+		return err
+	}
+
+	if importNewIssues != nil {
+		return s.updateLinearIssueImport(ctx, scope, connectors, *importNewIssues)
+	}
+
+	return s.persistConnectorSettings(ctx, scope, []*coredata.Connector{chosen})
+}
+
+func blankString(value *string) bool {
+	return value == nil || strings.TrimSpace(*value) == ""
+}
+
+func resolveLinearDefaultProject(
+	ctx context.Context,
+	client *linear.Client,
+	teamID string,
+	projectID *string,
+) (*linear.Project, error) {
+	if blankString(projectID) {
+		return nil, nil
+	}
+
+	project, err := client.ProjectByID(ctx, teamID, strings.TrimSpace(*projectID))
+	if err != nil {
+		return nil, fmt.Errorf("cannot load Linear project: %w", err)
+	}
+
+	if project == nil {
+		return nil, ErrLinearProjectNotFound
+	}
+
+	return project, nil
+}
+
+func setLinearDefaultProject(connector *coredata.Connector, project *linear.Project) error {
+	settings, err := coredata.ConnectorSettings[coredata.LinearSyncConnectorSettings](connector)
+	if err != nil {
+		return fmt.Errorf("cannot read Linear settings: %w", err)
+	}
+
+	settings.DefaultProjectID = ""
+	settings.DefaultProjectName = ""
+
+	if project != nil {
+		settings.DefaultProjectID = project.ID
+		settings.DefaultProjectName = project.Name
+	}
+
+	if err := connector.SetSettings(&settings); err != nil {
+		return fmt.Errorf("cannot store Linear default project: %w", err)
+	}
+
+	return nil
+}
+
+func defaultTeamConnector(
+	connectors []*coredata.Connector,
+) (*coredata.Connector, coredata.LinearSyncConnectorSettings, error) {
+	for _, connector := range connectors {
+		settings, err := coredata.ConnectorSettings[coredata.LinearSyncConnectorSettings](connector)
+		if err != nil {
+			return nil, coredata.LinearSyncConnectorSettings{}, fmt.Errorf("cannot read Linear settings: %w", err)
+		}
+
+		if settings.DefaultTeamID != "" {
+			return connector, settings, nil
+		}
+	}
+
+	return nil, coredata.LinearSyncConnectorSettings{}, nil
 }
 
 func applyLinearDefaultTeam(
@@ -181,6 +343,11 @@ func applyLinearDefaultTeam(
 			settings, err := coredata.ConnectorSettings[coredata.LinearSyncConnectorSettings](connector)
 			if err != nil {
 				return fmt.Errorf("cannot read Linear settings: %w", err)
+			}
+
+			if settings.DefaultTeamID != team.ID {
+				settings.DefaultProjectID = ""
+				settings.DefaultProjectName = ""
 			}
 
 			settings.DefaultTeamID = team.ID
@@ -261,24 +428,9 @@ func (s *Service) updateLinearIssueImport(
 	connectors []*coredata.Connector,
 	active bool,
 ) error {
-	var chosen *coredata.Connector
-
-	var settings coredata.LinearSyncConnectorSettings
-
-	for _, connector := range connectors {
-		current, err := coredata.ConnectorSettings[coredata.LinearSyncConnectorSettings](connector)
-		if err != nil {
-			return fmt.Errorf("cannot read Linear settings: %w", err)
-		}
-
-		if current.DefaultTeamID == "" {
-			continue
-		}
-
-		chosen = connector
-		settings = current
-
-		break
+	chosen, settings, err := defaultTeamConnector(connectors)
+	if err != nil {
+		return err
 	}
 
 	if chosen == nil {

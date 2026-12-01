@@ -7750,6 +7750,19 @@ components:
           type: string
           description: Linear team key
 
+    LinearProject:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: string
+          description: Linear project ID
+        name:
+          type: string
+          description: Linear project name
+
     LinearIssue:
       type: object
       required:
@@ -7810,6 +7823,44 @@ components:
             - type: "null"
           description: Next page cursor. Null when this is the last page.
 
+    ListLinearProjectsInput:
+      type: object
+      required:
+        - organization_id
+        - team_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        team_id:
+          type: string
+          description: Linear team ID
+        size:
+          type: integer
+          description: Page size. Linear caps a page at 50. Defaults to 20.
+        cursor:
+          type: string
+          description: Page cursor. Linear cursors are opaque strings.
+        query:
+          type: string
+          description: Search projects by name
+
+    ListLinearProjectsOutput:
+      type: object
+      required:
+        - projects
+      properties:
+        projects:
+          type: array
+          items:
+            $ref: "#/components/schemas/LinearProject"
+          description: Linear projects of the team
+        next_cursor:
+          anyOf:
+            - type: string
+            - type: "null"
+          description: Next page cursor. Null when this is the last page.
+
     LinearIssueImport:
       type: string
       enum:
@@ -7826,9 +7877,14 @@ components:
             - $ref: "#/components/schemas/LinearTeam"
             - type: "null"
           description: Default Linear team. Null when no default team is set.
+        default_project:
+          anyOf:
+            - $ref: "#/components/schemas/LinearProject"
+            - type: "null"
+          description: Default Linear project of the default team. Null when issues are not limited to a project.
         issue_import:
           $ref: "#/components/schemas/LinearIssueImport"
-          description: Whether new issues on the default Linear team are imported.
+          description: Whether new issues on the default Linear team, or on its default project when one is set, are imported.
 
     UpdateLinearSettingsInput:
       type: object
@@ -7844,7 +7900,14 @@ components:
               description: Linear team ID
             - type: "null"
               description: Clear the default Linear team
-          description: Linear team ID. Omit it to keep the current team. Null clears the team and turns issue import off.
+          description: Linear team ID. Omit it to keep the current team. Null clears the team, its default project, and turns issue import off.
+        default_project_id:
+          anyOf:
+            - type: string
+              description: Linear project ID of the default team
+            - type: "null"
+              description: Clear the default Linear project
+          description: Linear project ID of the default team. Omit it to keep the current project. Null clears the project. Changing the team clears the project unless this is set. When set, only issues of this project are imported and new tasks are published into it.
         issue_import:
           $ref: "#/components/schemas/LinearIssueImport"
           description: Issue import status. Omit it to keep the current status. Active requires a default team.
@@ -7870,6 +7933,9 @@ components:
         team_id:
           type: string
           description: Linear team ID
+        project_id:
+          type: string
+          description: Only list issues of this Linear project
         size:
           type: integer
           description: Page size. Linear caps a page at 50. Defaults to 20.
@@ -7908,6 +7974,14 @@ components:
         team_id:
           type: string
           description: Linear team ID
+        project_id:
+          anyOf:
+            - type: string
+              description: Linear project ID
+            - type: "null"
+              description: No Linear project
+          description: Linear project of the team to create the issue in. Omit this field to use the organization's default Linear project when the team is the default team. Pass null to create the issue with no project.
+          go.probo.inc/mcpgen/omittable: true
 
     PublishTaskToLinearOutput:
       type: object
@@ -8507,6 +8581,14 @@ components:
             - type: "null"
               description: No Linear team
           description: Linear team to publish the new task to. Omit this field to use the organization's default Linear team when one is set. Pass null to create the task with no Linear team. If the Linear publish attempt fails after the task is created, linear_publish_error explains why.
+          go.probo.inc/mcpgen/omittable: true
+        linear_project_id:
+          anyOf:
+            - type: string
+              description: Linear project ID
+            - type: "null"
+              description: No Linear project
+          description: Linear project of the Linear team to create the issue in. Omit this field to use the organization's default Linear project when the team is the default team. Pass null to create the issue with no project. Ignored when the task is not published to Linear.
           go.probo.inc/mcpgen/omittable: true
 
     AddTaskOutput:
@@ -21824,9 +21906,21 @@ tools:
       $ref: "#/components/schemas/ListLinearTeamsInput"
     outputSchema:
       $ref: "#/components/schemas/ListLinearTeamsOutput"
+  - name: listLinearProjects
+    title: List Linear Projects
+    description: Search the Linear projects of a team
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: true
+    inputSchema:
+      $ref: "#/components/schemas/ListLinearProjectsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListLinearProjectsOutput"
   - name: updateLinearSettings
     title: Update Linear Settings
-    description: Update the organization's Linear settings. Omit a field to leave it unchanged. Null default_team_id clears the default team and turns issue import off.
+    description: Update the organization's Linear settings. Omit a field to leave it unchanged. Null default_team_id clears the default team, its default project, and turns issue import off. A default_project_id limits issue import to that project of the default team.
     hints:
       readonly: false
       destructive: false

@@ -74,6 +74,51 @@ export const description: INodeProperties[] = [
 		required: true,
 	},
 	{
+		displayName: 'Default Project',
+		name: 'defaultProject',
+		type: 'options',
+		displayOptions: {
+			show: {
+				resource: ['task'],
+				operation: ['updateLinearSettings'],
+			},
+		},
+		options: [
+			{
+				name: 'Keep',
+				value: 'KEEP',
+				description: 'Leave the default Linear project unchanged',
+			},
+			{
+				name: 'Set',
+				value: 'SET',
+				description: 'Limit issue import to a project of the default team',
+			},
+			{
+				name: 'Clear',
+				value: 'CLEAR',
+				description: 'Import issues of the whole default team',
+			},
+		],
+		default: 'KEEP',
+		description: 'Whether to change the default Linear project. Changing the default team also clears the project unless one is set.',
+	},
+	{
+		displayName: 'Project ID',
+		name: 'projectId',
+		type: 'string',
+		displayOptions: {
+			show: {
+				resource: ['task'],
+				operation: ['updateLinearSettings'],
+				defaultProject: ['SET'],
+			},
+		},
+		default: '',
+		description: 'The Linear project ID of the default team. Only its issues are imported, and new tasks are published into it.',
+		required: true,
+	},
+	{
 		displayName: 'Issue Import',
 		name: 'issueImport',
 		type: 'options',
@@ -101,7 +146,7 @@ export const description: INodeProperties[] = [
 			},
 		],
 		default: 'KEEP',
-		description: 'Whether new issues on the default Linear team are imported. Active requires a default team.',
+		description: 'Whether new issues on the default Linear team, or on its default project when one is set, are imported. Active requires a default team.',
 	},
 ];
 
@@ -111,15 +156,21 @@ export async function execute(
 ): Promise<INodeExecutionData> {
 	const organizationId = this.getNodeParameter('organizationId', itemIndex, '', { extractValue: true }) as string;
 	const defaultTeam = this.getNodeParameter('defaultTeam', itemIndex) as string;
+	const defaultProject = this.getNodeParameter('defaultProject', itemIndex) as string;
 	const issueImport = this.getNodeParameter('issueImport', itemIndex) as string;
 
-	if (defaultTeam === 'KEEP' && issueImport === 'KEEP') {
-		throw new NodeOperationError(this.getNode(), 'Choose a Linear team or an issue import status.');
+	if (defaultTeam === 'KEEP' && defaultProject === 'KEEP' && issueImport === 'KEEP') {
+		throw new NodeOperationError(this.getNode(), 'Choose a Linear team, a Linear project or an issue import status.');
+	}
+
+	if (defaultTeam === 'CLEAR' && defaultProject === 'SET') {
+		throw new NodeOperationError(this.getNode(), 'A default project requires a default team. Set a default team or clear the project.');
 	}
 
 	const input: {
 		organizationId: string;
 		defaultTeamId?: string | null;
+		defaultProjectId?: string | null;
 		issueImport?: string;
 	} = { organizationId };
 
@@ -127,6 +178,12 @@ export async function execute(
 		input.defaultTeamId = null;
 	} else if (defaultTeam === 'SET') {
 		input.defaultTeamId = this.getNodeParameter('teamId', itemIndex) as string;
+	}
+
+	if (defaultProject === 'CLEAR') {
+		input.defaultProjectId = null;
+	} else if (defaultProject === 'SET') {
+		input.defaultProjectId = this.getNodeParameter('projectId', itemIndex) as string;
 	}
 
 	if (issueImport !== 'KEEP') {
@@ -143,6 +200,10 @@ export async function execute(
 							id
 							name
 							key
+						}
+						defaultProject {
+							id
+							name
 						}
 						issueImport
 					}

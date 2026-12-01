@@ -44,7 +44,8 @@ func (r *mutationResolver) linearPublishError(ctx context.Context, err error) er
 	case errors.Is(err, linearsvc.ErrLinearNotConnected),
 		errors.Is(err, linearsvc.ErrLinearReconnectRequired),
 		errors.Is(err, linearsvc.ErrLinearTeamIDRequired),
-		errors.Is(err, linearsvc.ErrLinearTeamNotFound):
+		errors.Is(err, linearsvc.ErrLinearTeamNotFound),
+		errors.Is(err, linearsvc.ErrLinearProjectNotFound):
 		return withPublishProvider(gqlx.Invalid(ctx, err), publishProviderLinear)
 	case errors.Is(err, syncerrors.ErrTaskAlreadyLinked),
 		errors.Is(err, coredata.ErrResourceAlreadyExists):

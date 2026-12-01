@@ -21,22 +21,49 @@
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { graphql, useFragment } from "react-relay";
+import { graphql, useFragment, useLazyLoadQuery } from "react-relay";
 
 import type { TaskLinearPublishField_task$key } from "#/__generated__/core/TaskLinearPublishField_task.graphql";
 import type { TaskLinearPublishFieldLinkMutation } from "#/__generated__/core/TaskLinearPublishFieldLinkMutation.graphql";
 import type { TaskLinearPublishFieldMutation } from "#/__generated__/core/TaskLinearPublishFieldMutation.graphql";
+import type { TaskLinearPublishFieldQuery } from "#/__generated__/core/TaskLinearPublishFieldQuery.graphql";
+import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { useMutation } from "#/lib/relay/useMutation";
 
+import {
+  linearProjectInput,
+  type LinearProjectSelection,
+  resolveLinearProject,
+} from "../_lib/linearProject";
 import { linearTeamLabel } from "../_lib/linearTeamLabel";
 import { taskLinearPublishField } from "../variants";
 
 import { LinearIssueCombobox, newLinearIssueId } from "./LinearIssueCombobox";
+import { LinearProjectCombobox } from "./LinearProjectCombobox";
 import { LinearTeamCombobox } from "./LinearTeamCombobox";
 
 const taskLinearPublishFieldFragment = graphql`
   fragment TaskLinearPublishField_task on Task {
     id
+  }
+`;
+
+const taskLinearPublishFieldQuery = graphql`
+  query TaskLinearPublishFieldQuery($organizationId: ID!) {
+    node(id: $organizationId) {
+      __typename
+      ... on Organization {
+        linearSettings {
+          defaultTeam {
+            id
+          }
+          defaultProject {
+            id
+            name
+          }
+        }
+      }
+    }
   }
 `;
 
@@ -76,8 +103,16 @@ export function TaskLinearPublishField({
 }: TaskLinearPublishFieldProps) {
   const { t } = useTranslation("organizations/tasks");
   const task = useFragment(taskLinearPublishFieldFragment, taskKey);
+  const organizationId = useOrganizationId();
+  const data = useLazyLoadQuery<TaskLinearPublishFieldQuery>(
+    taskLinearPublishFieldQuery,
+    { organizationId },
+    { fetchPolicy: "store-and-network" },
+  );
+  const settings = data.node?.__typename === "Organization" ? data.node.linearSettings : null;
   const [teamId, setTeamId] = useState<string | null>(null);
   const [teamLabel, setTeamLabel] = useState<string | null>(null);
+  const [project, setProject] = useState<LinearProjectSelection | undefined>(undefined);
   const [issueId, setIssueId] = useState(newLinearIssueId);
   const [issueLabel, setIssueLabel] = useState<string | null>(null);
   const [publish, isPublishing] = useMutation<TaskLinearPublishFieldMutation>(
@@ -98,6 +133,12 @@ export function TaskLinearPublishField({
   const isSaving = isPublishing || isLinking;
   const linking = issueId !== newLinearIssueId;
   const newIssueLabel = t("detailsPage.linear.newIssue");
+  const selectedProject = resolveLinearProject(
+    project,
+    teamId != null && teamId === settings?.defaultTeam?.id
+      ? (settings.defaultProject ?? null)
+      : null,
+  );
 
   return (
     <div className={root()}>
@@ -110,12 +151,33 @@ export function TaskLinearPublishField({
         onSelect={(team) => {
           setTeamId(team.id);
           setTeamLabel(linearTeamLabel(team));
+          setProject(undefined);
+          setIssueId(newLinearIssueId);
+          setIssueLabel(null);
+        }}
+      />
+      <LinearProjectCombobox
+        teamId={teamId}
+        selectedId={selectedProject?.id ?? null}
+        selectedLabel={selectedProject?.name ?? t("detailsPage.linear.noProject")}
+        ariaLabel={t("detailsPage.linear.project")}
+        placeholder={t("detailsPage.linear.searchProject")}
+        noneLabel={t("detailsPage.linear.noProject")}
+        disabled={isSaving}
+        onSelect={(selected) => {
+          setProject(selected);
+          setIssueId(newLinearIssueId);
+          setIssueLabel(null);
+        }}
+        onClear={() => {
+          setProject("none");
           setIssueId(newLinearIssueId);
           setIssueLabel(null);
         }}
       />
       <LinearIssueCombobox
         teamId={teamId}
+        projectId={selectedProject?.id ?? null}
         selectedId={issueId}
         selectedLabel={
           teamId == null
@@ -159,6 +221,7 @@ export function TaskLinearPublishField({
                   input: {
                     taskId: task.id,
                     teamId,
+                    ...linearProjectInput(project),
                   },
                 },
               });

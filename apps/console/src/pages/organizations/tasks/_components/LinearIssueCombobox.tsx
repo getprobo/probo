@@ -47,6 +47,7 @@ const issuePageQuery = graphql`
   query LinearIssueComboboxQuery(
     $organizationId: ID!
     $teamId: String!
+    $projectId: String
     $first: Int!
     $after: String
     $query: String
@@ -54,7 +55,7 @@ const issuePageQuery = graphql`
     node(id: $organizationId) {
       __typename
       ... on Organization {
-        linearIssues(teamId: $teamId, first: $first, after: $after, query: $query) {
+        linearIssues(teamId: $teamId, projectId: $projectId, first: $first, after: $after, query: $query) {
           edges {
             node {
               id
@@ -77,6 +78,7 @@ const issuePageQuery = graphql`
 
 export interface LinearIssueComboboxProps {
   teamId: string | null;
+  projectId: string | null;
   selectedId: string | null;
   selectedLabel: string;
   disabled?: boolean;
@@ -86,6 +88,7 @@ export interface LinearIssueComboboxProps {
 
 export function LinearIssueCombobox({
   teamId,
+  projectId,
   selectedId,
   selectedLabel,
   disabled,
@@ -99,6 +102,7 @@ export function LinearIssueCombobox({
     variables: (after, query) => ({
       organizationId,
       teamId: teamId ?? "",
+      projectId,
       first: pageSize,
       after,
       query: query || null,
@@ -119,7 +123,7 @@ export function LinearIssueCombobox({
         endCursor: issues?.pageInfo.endCursor ?? null,
       };
     },
-    reloadKey: `${organizationId}:${teamId ?? ""}`,
+    reloadKey: `${organizationId}:${teamId ?? ""}:${projectId ?? ""}`,
     enabled: teamId != null,
   });
 

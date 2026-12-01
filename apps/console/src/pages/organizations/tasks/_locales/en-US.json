@@ -97,6 +97,10 @@
       "newIssue": "New issue",
       "searchTeam": "Search by name or ID",
       "searchIssue": "Search by name or ID",
+      "project": "Linear project",
+      "allProjects": "All projects",
+      "noProject": "No project",
+      "searchProject": "Search by name",
       "linkHint": "Link to Linear issue",
       "linkedIssue": "Linked to issue <issue>{{issue}}</issue>",
       "noResults": "No results",
@@ -208,8 +212,13 @@
       "defaultTeamDescription": "New tasks use this Linear team unless another team is chosen.",
       "defaultTeamReadOnly": "You don't have permission to change the default team.",
       "noDefaultTeam": "No default team",
+      "defaultProject": "Default project",
+      "defaultProjectDescription": "Limits issue import to this project of the default team, and new tasks are created in it. Leave it empty to use the whole team.",
+      "defaultProjectReadOnly": "You don't have permission to change the default project.",
+      "defaultProjectNeedsTeam": "Choose a default team before choosing a project.",
+      "noDefaultProject": "No default project",
       "issueImport": "Import new issues",
-      "issueImportDescription": "Active creates a Probo task for each new issue on the default team and keeps it in sync.",
+      "issueImportDescription": "Active creates a Probo task for each new issue on the default team, or only on its default project when one is set, and keeps it in sync.",
       "issueImportReadOnly": "You don't have permission to change issue import.",
       "issueImportNeedsTeam": "Choose a default team before activating issue import.",
       "issueImportStatus": {
@@ -223,6 +232,7 @@
       },
       "messages": {
         "disconnected": "Linear disconnected.",
+        "defaultProjectSaved": "Default project saved.",
         "defaultTeamSaved": "Default team saved.",
         "issueImportSaved": "Issue import saved."
       },
@@ -230,6 +240,7 @@
         "connect": "Failed to connect Linear",
         "disconnect": "Failed to disconnect Linear",
         "defaultTeam": "Failed to save the default team",
+        "defaultProject": "Failed to save the default project",
         "issueImport": "Failed to save issue import"
       }
     },

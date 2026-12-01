@@ -204,8 +204,15 @@ type Organization implements Node {
     linearTeams(first: Int, after: String, query: String): LinearTeamConnection!
         @goField(forceResolver: true)
     linearSettings: LinearSettings! @goField(forceResolver: true)
+    linearProjects(
+        teamId: String!
+        first: Int
+        after: String
+        query: String
+    ): LinearProjectConnection! @goField(forceResolver: true)
     linearIssues(
         teamId: String!
+        projectId: String
         first: Int
         after: String
         query: String

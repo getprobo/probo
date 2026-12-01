@@ -134,7 +134,12 @@ func (r *mutationResolver) CreateTask(ctx context.Context, input types.CreateTas
 	}
 
 	if publish {
-		if _, err := r.task.Sync.Linear.PublishToLinear(ctx, publishScope, created.ID, teamID); err != nil {
+		linearProject := linearsvc.ProjectChoice(
+			input.LinearProjectID.IsSet(),
+			input.LinearProjectID.Value(),
+		)
+
+		if _, err := r.task.Sync.Linear.PublishToLinear(ctx, publishScope, created.ID, teamID, linearProject); err != nil {
 			graphql.AddError(ctx, r.linearPublishError(ctx, err))
 		}
 	}
@@ -227,7 +232,13 @@ func (r *mutationResolver) PublishTaskToLinear(ctx context.Context, input types.
 		return nil, gqlx.Invalid(ctx, linearsvc.ErrLinearTeamIDRequired)
 	}
 
-	link, err := r.task.Sync.Linear.PublishToLinear(ctx, scope, input.TaskID, input.TeamID)
+	link, err := r.task.Sync.Linear.PublishToLinear(
+		ctx,
+		scope,
+		input.TaskID,
+		input.TeamID,
+		linearsvc.ProjectChoice(input.ProjectID.IsSet(), input.ProjectID.Value()),
+	)
 	if err != nil {
 		return nil, r.linearPublishError(ctx, err)
 	}
@@ -338,6 +349,11 @@ func (r *mutationResolver) UpdateLinearSettings(ctx context.Context, input types
 		update.DefaultTeamID = &teamID
 	}
 
+	if input.DefaultProjectID.IsSet() {
+		projectID := input.DefaultProjectID.Value()
+		update.DefaultProjectID = &projectID
+	}
+
 	if input.IssueImport.IsSet() {
 		status := input.IssueImport.Value()
 		if status != nil {
@@ -353,6 +369,7 @@ func (r *mutationResolver) UpdateLinearSettings(ctx context.Context, input types
 		case errors.Is(err, linearsvc.ErrLinearNotConnected),
 			errors.Is(err, linearsvc.ErrLinearReconnectRequired),
 			errors.Is(err, linearsvc.ErrLinearTeamNotFound),
+			errors.Is(err, linearsvc.ErrLinearProjectNotFound),
 			errors.Is(err, linearsvc.ErrLinearDefaultTeamRequired),
 			errors.Is(err, linearsvc.ErrLinearSettingsRequired):
 			return nil, gqlx.Invalid(ctx, err)

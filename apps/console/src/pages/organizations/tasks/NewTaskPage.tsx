@@ -352,6 +352,7 @@ export function NewTaskPage({ queryRef }: NewTaskPageProps) {
     const selection = linear ?? {
       teamId: asana != null && asana.projectId != null ? null : defaultTeamId,
       issueId: null,
+      projectId: undefined,
     };
     const asanaSelection = asana ?? {
       projectId: defaultProjectId,
@@ -391,6 +392,9 @@ export function NewTaskPage({ queryRef }: NewTaskPageProps) {
                   input: {
                     taskId,
                     teamId: selection.teamId,
+                    ...(selection.projectId !== undefined
+                      ? { projectId: selection.projectId }
+                      : {}),
                   },
                 },
               });

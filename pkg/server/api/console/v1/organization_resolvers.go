@@ -667,14 +667,23 @@ func (r *organizationResolver) LinearSettings(ctx context.Context, obj *types.Or
 		}
 	}
 
+	var project *types.LinearProject
+	if settings.DefaultProject != nil {
+		project = &types.LinearProject{
+			ID:   settings.DefaultProject.ID,
+			Name: settings.DefaultProject.Name,
+		}
+	}
+
 	return &types.LinearSettings{
-		DefaultTeam: team,
-		IssueImport: issueImport,
+		DefaultTeam:    team,
+		DefaultProject: project,
+		IssueImport:    issueImport,
 	}, nil
 }
 
-// LinearIssues is the resolver for the linearIssues field.
-func (r *organizationResolver) LinearIssues(ctx context.Context, obj *types.Organization, teamID string, first *int, after *string, query *string) (*types.LinearIssueConnection, error) {
+// LinearProjects is the resolver for the linearProjects field.
+func (r *organizationResolver) LinearProjects(ctx context.Context, obj *types.Organization, teamID string, first *int, after *string, query *string) (*types.LinearProjectConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, task.ActionTaskUpdate)
 	if err != nil {
 		return nil, err
@@ -690,7 +699,67 @@ func (r *organizationResolver) LinearIssues(ctx context.Context, obj *types.Orga
 		search = *query
 	}
 
-	page, err := r.task.Sync.Linear.SearchLinearIssues(ctx, scope, obj.ID, teamID, search, pageSize, after)
+	page, err := r.task.Sync.Linear.SearchLinearProjects(ctx, scope, obj.ID, teamID, search, pageSize, after)
+	if err != nil {
+		switch {
+		case errors.Is(err, linearsvc.ErrLinearNotConnected),
+			errors.Is(err, linearsvc.ErrLinearReconnectRequired),
+			errors.Is(err, linearsvc.ErrLinearTeamNotFound):
+			return emptyLinearProjectConnection(), nil
+		case errors.Is(err, linearsvc.ErrLinearTeamIDRequired):
+			return nil, gqlx.Invalid(ctx, err)
+		default:
+			r.logger.ErrorCtx(ctx, "cannot search Linear projects", log.Error(err))
+
+			return nil, gqlx.Internal(ctx)
+		}
+	}
+
+	edges := make([]*types.LinearProjectEdge, 0, len(page.Projects))
+	for _, project := range page.Projects {
+		edges = append(edges, &types.LinearProjectEdge{
+			Cursor: project.ID,
+			Node: &types.LinearProject{
+				ID:   project.ID,
+				Name: project.Name,
+			},
+		})
+	}
+
+	startCursor := ""
+	if len(edges) > 0 {
+		startCursor = edges[0].Cursor
+	}
+
+	return &types.LinearProjectConnection{
+		Edges:    edges,
+		PageInfo: linearPageInfo(startCursor, page.EndCursor, page.HasNextPage),
+	}, nil
+}
+
+// LinearIssues is the resolver for the linearIssues field.
+func (r *organizationResolver) LinearIssues(ctx context.Context, obj *types.Organization, teamID string, projectID *string, first *int, after *string, query *string) (*types.LinearIssueConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, task.ActionTaskUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	pageSize := 0
+	if first != nil {
+		pageSize = *first
+	}
+
+	search := ""
+	if query != nil {
+		search = *query
+	}
+
+	project := ""
+	if projectID != nil {
+		project = *projectID
+	}
+
+	page, err := r.task.Sync.Linear.SearchLinearIssues(ctx, scope, obj.ID, teamID, project, search, pageSize, after)
 	if err != nil {
 		switch {
 		case errors.Is(err, linearsvc.ErrLinearNotConnected),

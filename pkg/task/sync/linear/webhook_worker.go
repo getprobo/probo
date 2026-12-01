@@ -336,18 +336,9 @@ func linearIssueCreateForImport(ctx context.Context, conn pg.Querier, body []byt
 		return false, nil
 	}
 
-	connectors := coredata.Connectors{}
-	if err := connectors.LoadByProviderAndSettings(
-		ctx,
-		conn,
-		coredata.ConnectorProviderLinearSync,
-		map[string]any{
-			"import_new_issues":      true,
-			"default_team_id":        data.Team.ID,
-			"linear_organization_id": parsed.OrganizationID,
-		},
-	); err != nil {
-		return false, fmt.Errorf("cannot load Linear issue import connectors: %w", err)
+	connectors, err := loadImportConnectors(ctx, conn, parsed.OrganizationID, data)
+	if err != nil {
+		return false, err
 	}
 
 	return len(connectors) > 0, nil

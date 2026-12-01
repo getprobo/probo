@@ -25,10 +25,15 @@ import { graphql, useFragment } from "react-relay";
 
 import type { TaskLinearDraftField_organization$key } from "#/__generated__/core/TaskLinearDraftField_organization.graphql";
 
+import {
+  type LinearProjectSelection,
+  resolveLinearProject,
+} from "../_lib/linearProject";
 import { linearTeamLabel } from "../_lib/linearTeamLabel";
 import { taskLinearPublishField } from "../variants";
 
 import { LinearIssueCombobox, newLinearIssueId } from "./LinearIssueCombobox";
+import { LinearProjectCombobox } from "./LinearProjectCombobox";
 import { LinearTeamCombobox } from "./LinearTeamCombobox";
 
 export interface LinearIssueDraft {
@@ -41,6 +46,8 @@ export interface LinearIssueDraft {
 export interface LinearDraft {
   teamId: string | null;
   issueId: string | null;
+  // undefined keeps the server default project, null asks for no project.
+  projectId?: string | null;
 }
 
 const taskLinearDraftFieldFragment = graphql`
@@ -51,6 +58,10 @@ const taskLinearDraftFieldFragment = graphql`
         name
         key
       }
+      defaultProject {
+        id
+        name
+      }
     }
   }
 `;
@@ -58,6 +69,7 @@ const taskLinearDraftFieldFragment = graphql`
 interface LinearDraftOverride {
   teamId: string | null;
   teamLabel: string | null;
+  project: LinearProjectSelection | undefined;
   issueId: string;
   issueLabel: string | null;
 }
@@ -79,6 +91,7 @@ export function TaskLinearDraftField({
 }: TaskLinearDraftFieldProps) {
   const organization = useFragment(taskLinearDraftFieldFragment, organizationKey);
   const defaultTeam = organization.linearSettings.defaultTeam;
+  const defaultProject = organization.linearSettings.defaultProject;
   const { t } = useTranslation("organizations/tasks");
   const [override, setOverride] = useState<LinearDraftOverride | null>(null);
   const { root } = taskLinearPublishField();
@@ -87,6 +100,7 @@ export function TaskLinearDraftField({
     ? {
         teamId: null,
         teamLabel: null,
+        project: undefined,
         issueId: newLinearIssueId,
         issueLabel: null,
       }
@@ -99,11 +113,23 @@ export function TaskLinearDraftField({
     : draft.teamLabel;
   const issueId = draft?.issueId ?? newLinearIssueId;
   const issueLabel = draft?.issueLabel ?? null;
+  const projectSelection = draft?.project;
+  const project = resolveLinearProject(
+    projectSelection,
+    teamId != null && teamId === defaultTeam?.id ? (defaultProject ?? null) : null,
+  );
 
-  function emit(nextTeamId: string | null, nextIssueId: string) {
+  function emit(
+    nextTeamId: string | null,
+    nextIssueId: string,
+    nextProject: LinearProjectSelection | undefined,
+  ) {
     onChange({
       teamId: nextTeamId,
       issueId: nextIssueId === newLinearIssueId ? null : nextIssueId,
+      ...(nextProject === undefined
+        ? {}
+        : { projectId: nextProject === "none" ? null : nextProject.id }),
     });
   }
 
@@ -120,23 +146,55 @@ export function TaskLinearDraftField({
           setOverride({
             teamId: null,
             teamLabel: null,
+            project: undefined,
             issueId: newLinearIssueId,
             issueLabel: null,
           });
-          emit(null, newLinearIssueId);
+          emit(null, newLinearIssueId, undefined);
         }}
         onSelect={(team) => {
           setOverride({
             teamId: team.id,
             teamLabel: linearTeamLabel({ name: team.name, key: team.key }),
+            project: undefined,
             issueId: newLinearIssueId,
             issueLabel: null,
           });
-          emit(team.id, newLinearIssueId);
+          emit(team.id, newLinearIssueId, undefined);
+        }}
+      />
+      <LinearProjectCombobox
+        teamId={teamId}
+        selectedId={project?.id ?? null}
+        selectedLabel={project?.name ?? t("detailsPage.linear.noProject")}
+        ariaLabel={t("detailsPage.linear.project")}
+        placeholder={t("detailsPage.linear.searchProject")}
+        noneLabel={t("detailsPage.linear.noProject")}
+        disabled={disabled}
+        onSelect={(selected) => {
+          setOverride({
+            teamId,
+            teamLabel,
+            project: selected,
+            issueId: newLinearIssueId,
+            issueLabel: null,
+          });
+          emit(teamId, newLinearIssueId, selected);
+        }}
+        onClear={() => {
+          setOverride({
+            teamId,
+            teamLabel,
+            project: "none",
+            issueId: newLinearIssueId,
+            issueLabel: null,
+          });
+          emit(teamId, newLinearIssueId, "none");
         }}
       />
       <LinearIssueCombobox
         teamId={teamId}
+        projectId={project?.id ?? null}
         selectedId={issueId}
         selectedLabel={
           teamId == null
@@ -150,10 +208,11 @@ export function TaskLinearDraftField({
           setOverride({
             teamId,
             teamLabel,
+            project: projectSelection,
             issueId: issue.id,
             issueLabel: `${issue.identifier} ${issue.title}`,
           });
-          emit(teamId, issue.id);
+          emit(teamId, issue.id, projectSelection);
           onIssue?.({
             title: issue.title,
             content: issue.content,
@@ -165,10 +224,11 @@ export function TaskLinearDraftField({
           setOverride({
             teamId,
             teamLabel,
+            project: projectSelection,
             issueId: newLinearIssueId,
             issueLabel: null,
           });
-          emit(teamId, newLinearIssueId);
+          emit(teamId, newLinearIssueId, projectSelection);
         }}
       />
     </div>

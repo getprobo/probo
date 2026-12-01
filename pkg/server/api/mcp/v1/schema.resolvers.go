@@ -2291,7 +2291,14 @@ func (r *Resolver) AddTaskTool(ctx context.Context, req *mcp.CallToolRequest, in
 	var linearPublishError *string
 
 	if publish {
-		if _, err := r.task.Sync.Linear.PublishToLinear(ctx, publishScope, created.ID, teamID); err != nil {
+		var explicitProject *string
+		if value, ok := input.LinearProjectID.Value(); ok {
+			explicitProject = value
+		}
+
+		linearProject := linearsvc.ProjectChoice(input.LinearProjectID.IsSet(), explicitProject)
+
+		if _, err := r.task.Sync.Linear.PublishToLinear(ctx, publishScope, created.ID, teamID, linearProject); err != nil {
 			message, known := linearsvc.LinearPublishClientMessage(err)
 			if !known {
 				r.logger.ErrorCtx(ctx, "cannot publish task to Linear", log.Error(err))
@@ -10568,7 +10575,18 @@ func (r *Resolver) PublishTaskToLinearTool(ctx context.Context, req *mcp.CallToo
 		return nil, types.PublishTaskToLinearOutput{}, linearsvc.ErrLinearTeamIDRequired
 	}
 
-	link, err := r.task.Sync.Linear.PublishToLinear(ctx, scope, input.TaskID, input.TeamID)
+	var explicitProject *string
+	if value, ok := input.ProjectID.Value(); ok {
+		explicitProject = value
+	}
+
+	link, err := r.task.Sync.Linear.PublishToLinear(
+		ctx,
+		scope,
+		input.TaskID,
+		input.TeamID,
+		linearsvc.ProjectChoice(input.ProjectID.IsSet(), explicitProject),
+	)
 	if err != nil {
 		return nil, types.PublishTaskToLinearOutput{}, linearPublishToolError(r, ctx, err)
 	}
@@ -10820,6 +10838,52 @@ func (r *Resolver) LinkTaskToLinearTool(ctx context.Context, req *mcp.CallToolRe
 	}, nil
 }
 
+func (r *Resolver) ListLinearProjectsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListLinearProjectsInput) (*mcp.CallToolResult, types.ListLinearProjectsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, task.ActionTaskUpdate)
+	if err != nil {
+		return nil, types.ListLinearProjectsOutput{}, err
+	}
+
+	if strings.TrimSpace(input.TeamID) == "" {
+		return nil, types.ListLinearProjectsOutput{}, linearsvc.ErrLinearTeamIDRequired
+	}
+
+	page, err := r.task.Sync.Linear.SearchLinearProjects(
+		ctx,
+		scope,
+		input.OrganizationID,
+		input.TeamID,
+		optionalString(input.Query),
+		optionalInt(input.Size),
+		input.Cursor,
+	)
+	if err != nil {
+		switch {
+		case errors.Is(err, linearsvc.ErrLinearNotConnected),
+			errors.Is(err, linearsvc.ErrLinearReconnectRequired),
+			errors.Is(err, linearsvc.ErrLinearTeamNotFound):
+			return nil, types.ListLinearProjectsOutput{Projects: []*types.LinearProject{}}, nil
+		default:
+			r.logger.ErrorCtx(ctx, "cannot search Linear projects", log.Error(err))
+
+			return nil, types.ListLinearProjectsOutput{}, fmt.Errorf("internal error")
+		}
+	}
+
+	projects := make([]*types.LinearProject, 0, len(page.Projects))
+	for _, project := range page.Projects {
+		projects = append(projects, &types.LinearProject{
+			ID:   project.ID,
+			Name: project.Name,
+		})
+	}
+
+	return nil, types.ListLinearProjectsOutput{
+		Projects:   projects,
+		NextCursor: linearNextCursor(page.EndCursor, page.HasNextPage),
+	}, nil
+}
+
 func (r *Resolver) ListLinearIssuesTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListLinearIssuesInput) (*mcp.CallToolResult, types.ListLinearIssuesOutput, error) {
 	scope, err := r.Authorize(ctx, input.OrganizationID, task.ActionTaskUpdate)
 	if err != nil {
@@ -10835,6 +10899,7 @@ func (r *Resolver) ListLinearIssuesTool(ctx context.Context, req *mcp.CallToolRe
 		scope,
 		input.OrganizationID,
 		input.TeamID,
+		optionalString(input.ProjectID),
 		optionalString(input.Query),
 		optionalInt(input.Size),
 		input.Cursor,

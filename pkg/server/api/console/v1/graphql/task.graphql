@@ -130,6 +130,7 @@ enum LinearIssueImport {
 
 type LinearSettings {
     defaultTeam: LinearTeam
+    defaultProject: LinearProject
     issueImport: LinearIssueImport!
 }
 
@@ -174,6 +175,21 @@ type LinearTeamEdge {
 
 type LinearTeamConnection {
     edges: [LinearTeamEdge!]!
+    pageInfo: LinearPageInfo!
+}
+
+type LinearProject {
+    id: String!
+    name: String!
+}
+
+type LinearProjectEdge {
+    cursor: String!
+    node: LinearProject!
+}
+
+type LinearProjectConnection {
+    edges: [LinearProjectEdge!]!
     pageInfo: LinearPageInfo!
 }
 
@@ -240,12 +256,14 @@ input CreateTaskInput {
     deadline: Datetime
     recurrenceInterval: TimeSpan
     linearTeamId: String @goField(omittable: true)
+    linearProjectId: String @goField(omittable: true)
     asanaProjectId: String @goField(omittable: true)
 }
 
 input UpdateLinearSettingsInput {
     organizationId: ID!
     defaultTeamId: String @goField(omittable: true)
+    defaultProjectId: String @goField(omittable: true)
     issueImport: LinearIssueImport @goField(omittable: true)
 }
 
@@ -286,6 +304,7 @@ type DeleteTaskPayload {
 input PublishTaskToLinearInput {
     taskId: ID!
     teamId: String!
+    projectId: String @goField(omittable: true)
 }
 
 type PublishTaskToLinearPayload {

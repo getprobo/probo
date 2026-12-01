@@ -47,6 +47,19 @@ export const description: INodeProperties[] = [
 		description: 'The Linear team ID',
 		required: true,
 	},
+	{
+		displayName: 'Project ID',
+		name: 'projectId',
+		type: 'string',
+		displayOptions: {
+			show: {
+				resource: ['task'],
+				operation: ['publishToLinear'],
+			},
+		},
+		default: '',
+		description: 'Linear project of the team to create the issue in. Leave empty to use the organization\'s default Linear project when the team is the default team. Enter "none" to create the issue with no project.',
+	},
 ];
 
 export async function execute(
@@ -55,6 +68,7 @@ export async function execute(
 ): Promise<INodeExecutionData> {
 	const taskId = this.getNodeParameter('taskId', itemIndex, '', { extractValue: true }) as string;
 	const teamId = this.getNodeParameter('teamId', itemIndex) as string;
+	const projectId = this.getNodeParameter('projectId', itemIndex, '') as string;
 
 	const query = `
 		mutation PublishTaskToLinear($input: PublishTaskToLinearInput!) {
@@ -71,7 +85,15 @@ export async function execute(
 	`;
 
 	const responseData = await proboApiRequest.call(this, query, {
-		input: { taskId, teamId },
+		input: {
+			taskId,
+			teamId,
+			...(projectId === 'none'
+				? { projectId: null }
+				: projectId
+					? { projectId }
+					: {}),
+		},
 	});
 
 	return {

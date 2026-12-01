@@ -97,6 +97,10 @@
       "newIssue": "Nouvelle issue",
       "searchTeam": "Rechercher par nom ou identifiant",
       "searchIssue": "Rechercher par nom ou identifiant",
+      "project": "Projet Linear",
+      "allProjects": "Tous les projets",
+      "noProject": "Aucun projet",
+      "searchProject": "Rechercher par nom",
       "linkHint": "Lier à une issue Linear",
       "linkedIssue": "Liée à l'issue <issue>{{issue}}</issue>",
       "noResults": "Aucun résultat",
@@ -208,8 +212,13 @@
       "defaultTeamDescription": "Les nouvelles tâches utilisent cette équipe Linear, sauf si une autre équipe est choisie.",
       "defaultTeamReadOnly": "Vous n'avez pas l'autorisation de modifier l'équipe par défaut.",
       "noDefaultTeam": "Aucune équipe par défaut",
+      "defaultProject": "Projet par défaut",
+      "defaultProjectDescription": "Limite l'import des issues à ce projet de l'équipe par défaut, et les nouvelles tâches y sont créées. Laissez vide pour utiliser toute l'équipe.",
+      "defaultProjectReadOnly": "Vous n'avez pas l'autorisation de modifier le projet par défaut.",
+      "defaultProjectNeedsTeam": "Choisissez une équipe par défaut avant de choisir un projet.",
+      "noDefaultProject": "Aucun projet par défaut",
       "issueImport": "Importer les nouvelles issues",
-      "issueImportDescription": "Actif crée une tâche Probo pour chaque nouvelle issue de l'équipe par défaut et la garde synchronisée.",
+      "issueImportDescription": "Lorsque l'import est actif, chaque nouvelle issue de l'équipe par défaut, ou uniquement de son projet par défaut s'il est défini, crée une tâche Probo qui reste synchronisée.",
       "issueImportReadOnly": "Vous n'avez pas l'autorisation de modifier l'import des issues.",
       "issueImportNeedsTeam": "Choisissez une équipe par défaut avant d'activer l'import des issues.",
       "issueImportStatus": {
@@ -223,6 +232,7 @@
       },
       "messages": {
         "disconnected": "Linear déconnecté.",
+        "defaultProjectSaved": "Projet par défaut enregistré.",
         "defaultTeamSaved": "Équipe par défaut enregistrée.",
         "issueImportSaved": "Import des issues enregistré."
       },
@@ -230,6 +240,7 @@
         "connect": "Échec de la connexion à Linear",
         "disconnect": "Échec de la déconnexion de Linear",
         "defaultTeam": "Échec de l'enregistrement de l'équipe par défaut",
+        "defaultProject": "Échec de l'enregistrement du projet par défaut",
         "issueImport": "Échec de l'enregistrement de l'import des issues"
       }
     },

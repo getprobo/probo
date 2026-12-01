@@ -21,6 +21,10 @@
 package linear
 
 import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -119,5 +123,175 @@ func TestApplyLinearDefaultTeam(t *testing.T) {
 			assert.Empty(t, settings.DefaultTeamID)
 			assert.Empty(t, connector.RawSettings)
 		}
+	})
+
+	t.Run("clears the default project when the team changes", func(t *testing.T) {
+		t.Parallel()
+
+		chosen := &coredata.Connector{ID: chosenID}
+		require.NoError(t, chosen.SetSettings(&coredata.LinearSyncConnectorSettings{
+			DefaultTeamID:      "old",
+			DefaultProjectID:   "project-1",
+			DefaultProjectName: "Compliance",
+		}))
+
+		require.NoError(t, applyLinearDefaultTeam([]*coredata.Connector{chosen}, chosenID, team, linearConnectorIdentity{}))
+
+		settings, err := coredata.ConnectorSettings[coredata.LinearSyncConnectorSettings](chosen)
+		require.NoError(t, err)
+		assert.Equal(t, team.ID, settings.DefaultTeamID)
+		assert.Empty(t, settings.DefaultProjectID)
+		assert.Empty(t, settings.DefaultProjectName)
+	})
+
+	t.Run("keeps the default project when the same team is saved again", func(t *testing.T) {
+		t.Parallel()
+
+		chosen := &coredata.Connector{ID: chosenID}
+		require.NoError(t, chosen.SetSettings(&coredata.LinearSyncConnectorSettings{
+			DefaultTeamID:      team.ID,
+			DefaultProjectID:   "project-1",
+			DefaultProjectName: "Compliance",
+		}))
+
+		require.NoError(t, applyLinearDefaultTeam([]*coredata.Connector{chosen}, chosenID, team, linearConnectorIdentity{}))
+
+		settings, err := coredata.ConnectorSettings[coredata.LinearSyncConnectorSettings](chosen)
+		require.NoError(t, err)
+		assert.Equal(t, "project-1", settings.DefaultProjectID)
+		assert.Equal(t, "Compliance", settings.DefaultProjectName)
+	})
+}
+
+func TestSetLinearDefaultProject(t *testing.T) {
+	t.Parallel()
+
+	connector := &coredata.Connector{ID: gid.New(gid.NewTenantID(), coredata.ConnectorEntityType)}
+	require.NoError(t, connector.SetSettings(&coredata.LinearSyncConnectorSettings{
+		DefaultTeamID:   "team-1",
+		ImportNewIssues: true,
+	}))
+
+	require.NoError(t, setLinearDefaultProject(connector, &linear.Project{ID: "project-1", Name: "Compliance"}))
+
+	settings, err := coredata.ConnectorSettings[coredata.LinearSyncConnectorSettings](connector)
+	require.NoError(t, err)
+	assert.Equal(t, "project-1", settings.DefaultProjectID)
+	assert.Equal(t, "Compliance", settings.DefaultProjectName)
+	assert.Equal(t, "team-1", settings.DefaultTeamID)
+	assert.True(t, settings.ImportNewIssues)
+
+	require.NoError(t, setLinearDefaultProject(connector, nil))
+
+	settings, err = coredata.ConnectorSettings[coredata.LinearSyncConnectorSettings](connector)
+	require.NoError(t, err)
+	assert.Empty(t, settings.DefaultProjectID)
+	assert.Empty(t, settings.DefaultProjectName)
+	assert.Equal(t, "team-1", settings.DefaultTeamID)
+	assert.True(t, settings.ImportNewIssues)
+}
+
+func TestDefaultTeamConnector(t *testing.T) {
+	t.Parallel()
+
+	tenantID := gid.NewTenantID()
+
+	withoutTeam := &coredata.Connector{ID: gid.New(tenantID, coredata.ConnectorEntityType)}
+	withTeam := &coredata.Connector{ID: gid.New(tenantID, coredata.ConnectorEntityType)}
+	require.NoError(t, withTeam.SetSettings(&coredata.LinearSyncConnectorSettings{DefaultTeamID: "team-1"}))
+
+	chosen, settings, err := defaultTeamConnector([]*coredata.Connector{withoutTeam, withTeam})
+	require.NoError(t, err)
+	assert.Same(t, withTeam, chosen)
+	assert.Equal(t, "team-1", settings.DefaultTeamID)
+
+	chosen, _, err = defaultTeamConnector([]*coredata.Connector{withoutTeam})
+	require.NoError(t, err)
+	assert.Nil(t, chosen)
+}
+
+func TestResolveLinearDefaultProject(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Variables map[string]any `json:"variables"`
+		}
+
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+
+			return
+		}
+
+		nodes := []map[string]any{}
+		if req.Variables["teamId"] == "team-1" && req.Variables["projectId"] == "project-1" {
+			nodes = append(nodes, map[string]any{"id": "project-1", "name": "Compliance"})
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"data": map[string]any{
+				"team": map[string]any{"projects": map[string]any{"nodes": nodes}},
+			},
+		})
+	}))
+	t.Cleanup(server.Close)
+
+	client := linear.NewClient(server.Client(), server.URL)
+	ctx := context.Background()
+
+	project, err := resolveLinearDefaultProject(ctx, client, "team-1", nil)
+	require.NoError(t, err)
+	assert.Nil(t, project)
+
+	project, err = resolveLinearDefaultProject(ctx, client, "team-1", new("  "))
+	require.NoError(t, err)
+	assert.Nil(t, project)
+
+	project, err = resolveLinearDefaultProject(ctx, client, "team-1", new(" project-1 "))
+	require.NoError(t, err)
+	require.NotNil(t, project)
+	assert.Equal(t, "Compliance", project.Name)
+
+	_, err = resolveLinearDefaultProject(ctx, client, "team-1", new("project-2"))
+	require.ErrorIs(t, err, ErrLinearProjectNotFound)
+}
+
+func TestUpdateLinearDefaultProjectWithoutDefaultTeam(t *testing.T) {
+	t.Parallel()
+
+	tenantID := gid.NewTenantID()
+	connector := &coredata.Connector{ID: gid.New(tenantID, coredata.ConnectorEntityType)}
+	require.NoError(t, connector.SetSettings(&coredata.LinearSyncConnectorSettings{}))
+
+	connectors := []*coredata.Connector{connector}
+	service := &Service{}
+	ctx := context.Background()
+
+	t.Run("clearing the project is a no-op", func(t *testing.T) {
+		t.Parallel()
+
+		require.NoError(t, service.updateLinearDefaultProject(ctx, nil, connectors, new(" "), nil))
+	})
+
+	t.Run("clearing the project while disabling import succeeds", func(t *testing.T) {
+		t.Parallel()
+
+		require.NoError(t, service.updateLinearDefaultProject(ctx, nil, connectors, nil, new(false)))
+	})
+
+	t.Run("clearing the project while activating import needs a team", func(t *testing.T) {
+		t.Parallel()
+
+		err := service.updateLinearDefaultProject(ctx, nil, connectors, nil, new(true))
+		require.ErrorIs(t, err, ErrLinearDefaultTeamRequired)
+	})
+
+	t.Run("setting a project needs a team", func(t *testing.T) {
+		t.Parallel()
+
+		err := service.updateLinearDefaultProject(ctx, nil, connectors, new("project-1"), nil)
+		require.ErrorIs(t, err, ErrLinearDefaultTeamRequired)
 	})
 }

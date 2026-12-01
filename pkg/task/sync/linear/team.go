@@ -72,3 +72,20 @@ func LinearTeamForCreate(explicitSet bool, explicit *string, defaultTeamID strin
 
 	return strings.TrimSpace(*explicit), true
 }
+
+// ProjectChoice converts an API field that can be omitted, null or a value
+// into the project selection PublishToLinear expects: omitted selects the
+// default project, null selects no project and a value selects that project.
+func ProjectChoice(set bool, value *string) *string {
+	if !set {
+		return nil
+	}
+
+	if value == nil {
+		none := ""
+
+		return &none
+	}
+
+	return value
+}
