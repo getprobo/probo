@@ -18,7 +18,7 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           fetch-depth: 0
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
       - uses: "hashicorp/setup-terraform@v4.0.1"
         with:
           terraform_wrapper: false
@@ -77,7 +77,7 @@ jobs:
       contents: "read"
     steps:
       - uses: "actions/checkout@v7.0.1"
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
       - name: "Update getprobo/terraform-aws-audit-role"
         env:
           GH_TOKEN: ${{ secrets.TERRAFORM_MODULE_GITHUB_TOKEN }}

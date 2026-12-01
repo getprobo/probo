@@ -19,7 +19,7 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
       - uses: "$/.github/actions/setup"
         with:
           go: "false"
@@ -71,7 +71,7 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
       - uses: "$/.github/actions/setup"
         with:
           node: "false"
@@ -161,9 +161,9 @@ jobs:
             runner: "4cpu-linux-arm64"
     steps:
       - uses: "actions/checkout@v7.0.1"
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
       - uses: "docker/setup-buildx-action@v4.4.1"
-      - uses: "docker/login-action@v4.7.0"
+      - uses: "docker/login-action@v4.8.0"
         with:
           registry: artifact.probo.inc
           username: ${{ secrets.HARBOR_USERNAME }}
@@ -211,14 +211,14 @@ jobs:
       digest: ${{ steps.digest.outputs.digest }}
       image_tag: ${{ steps.tag.outputs.image_tag }}
     steps:
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
       - uses: "docker/setup-buildx-action@v4.4.1"
-      - uses: "docker/login-action@v4.7.0"
+      - uses: "docker/login-action@v4.8.0"
         with:
           registry: artifact.probo.inc
           username: ${{ secrets.HARBOR_USERNAME }}
           password: ${{ secrets.HARBOR_PASSWORD }}
-      - uses: "sigstore/cosign-installer@v4.1.2"
+      - uses: "sigstore/cosign-installer@v4.1.4"
       - name: "Log in to Harbor with cosign"
         env:
           HARBOR_USERNAME: ${{ secrets.HARBOR_USERNAME }}
@@ -285,8 +285,8 @@ jobs:
         with:
           fetch-depth: 0
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
-      - uses: "sigstore/cosign-installer@v4.1.2"
+      - uses: "runs-on/action@v2.7.1"
+      - uses: "sigstore/cosign-installer@v4.1.4"
       - uses: "actions/download-artifact@v8.0.2"
         with:
           pattern: "archive-*"
@@ -298,13 +298,13 @@ jobs:
           sha256sum *.tar.gz *.zip > checksums.txt
           cosign sign-blob --bundle="checksums.txt.bundle" checksums.txt --yes
       - name: "Generate SBOM"
-        uses: "anchore/sbom-action@v0.24.3"
+        uses: "anchore/sbom-action@v0.24.4"
         with:
           path: ./
           format: cyclonedx-json
           output-file: sbom.json
       - name: "Run vulnerability scan"
-        uses: "anchore/scan-action@v7.4.2"
+        uses: "anchore/scan-action@v7.4.3"
         with:
           sbom: "sbom.json"
           fail-build: true
@@ -333,7 +333,7 @@ jobs:
           username: ${{ secrets.HARBOR_USERNAME }}
           password: ${{ secrets.HARBOR_PASSWORD }}
       - name: "Upload Trivy scan results"
-        uses: "github/codeql-action/upload-sarif@v4.39.1"
+        uses: "github/codeql-action/upload-sarif@v4.39.5"
         if: always()
         with:
           sarif_file: "trivy-results.sarif"

@@ -38,12 +38,12 @@ jobs:
             exit 1
           fi
       - run: "npm --workspace @probo/cookie-banner run build"
-      - uses: "anchore/sbom-action@v0.24.3"
+      - uses: "anchore/sbom-action@v0.24.4"
         with:
           path: ./packages/cookie-banner
           format: cyclonedx-json
           output-file: packages/cookie-banner/sbom.json
-      - uses: "anchore/scan-action@v7.4.2"
+      - uses: "anchore/scan-action@v7.4.3"
         with:
           path: ./packages/cookie-banner
           fail-build: true

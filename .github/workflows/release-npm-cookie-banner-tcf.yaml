@@ -39,12 +39,12 @@ jobs:
           fi
       - run: "npm --workspace @probo/cookie-banner run build"
       - run: "npm --workspace @probo/cookie-banner-tcf run build"
-      - uses: "anchore/sbom-action@v0.24.3"
+      - uses: "anchore/sbom-action@v0.24.4"
         with:
           path: ./packages/cookie-banner-tcf
           format: cyclonedx-json
           output-file: packages/cookie-banner-tcf/sbom.json
-      - uses: "anchore/scan-action@v7.4.2"
+      - uses: "anchore/scan-action@v7.4.3"
         with:
           path: ./packages/cookie-banner-tcf
           fail-build: true
