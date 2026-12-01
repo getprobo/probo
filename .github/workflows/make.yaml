@@ -67,6 +67,7 @@ jobs:
         with:
           go: "false"
       - run: "npm --workspace @probo/emails run build"
+      - run: "npm --workspace @probo/document-style run build"
       - run: "make relay"
       - name: "Build console"
         run: |
@@ -88,6 +89,7 @@ jobs:
             apps/compliance-portal/dist/
             apps/employee-portal/dist/
             packages/emails/dist/
+            packages/document-style/assets/
           retention-days: 1
 
   # ── Snapshot: Linux/amd64 (Docker) and FreeBSD/arm64 (staging) ──
@@ -235,6 +237,7 @@ jobs:
           echo dev-server > apps/compliance-portal/dist/index.html
           echo dev-server > apps/employee-portal/dist/index.html
       - run: "npm --workspace @probo/emails run build"
+      - run: "npm --workspace @probo/document-style run build"
       - name: "Generate Go code"
         run: |
           go generate ./pkg/server/api/connect/v1
@@ -517,6 +520,7 @@ jobs:
           echo dev-server > apps/compliance-portal/dist/index.html
           echo dev-server > apps/employee-portal/dist/index.html
       - run: "npm --workspace @probo/emails run build"
+      - run: "npm --workspace @probo/document-style run build"
       # pkg/automerge runs in automerge.yaml. Spot reclaim SIGTERMs this
       # job while that package is still in flight.
       - run: "make test SKIP_AUTOMERGE=1"

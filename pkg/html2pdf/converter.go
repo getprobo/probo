@@ -48,6 +48,13 @@ var (
 	tracerName = "go.probo.inc/probo/pkg/html2pdf"
 )
 
+// A4 is 210 × 297 mm. The exact size keeps printed pages the same height as
+// the document editor's pages.
+const (
+	a4WidthInches  = 210.0 / 25.4
+	a4HeightInches = 297.0 / 25.4
+)
+
 type (
 	RenderConfig struct {
 		PageFormat               PageFormat
@@ -121,11 +128,11 @@ func getPageDimensions(format PageFormat, orientation Orientation) (width, heigh
 
 	switch format {
 	case PageFormatA4:
-		w, h = 8.27, 11.69 // A4 in inches
+		w, h = a4WidthInches, a4HeightInches
 	case PageFormatLetter:
 		w, h = 8.5, 11.0 // Letter in inches
 	default:
-		w, h = 8.27, 11.69 // Default to A4
+		w, h = a4WidthInches, a4HeightInches
 	}
 
 	if orientation == OrientationLandscape {

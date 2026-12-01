@@ -93,9 +93,25 @@
         background-color: var(--prb-doc-mention-suggestion-bg);
     }
 
-    .prb-richtext .tableWrapper {
+    /* A document page grows with its table, like the printed page. */
+    .prb-richtext:not([data-density="document"]) .tableWrapper {
         max-height: 70vh;
         overflow: auto;
+    }
+
+    /* A block that starts a page drops its top margin and the margins that
+       collapse through it, as paginateDocument does in the PDF. */
+    .prb-richtext .pagination-spacer + *,
+    .prb-richtext .pagination-spacer + * > :first-child,
+    .prb-richtext .pagination-spacer + * > :first-child > :first-child {
+        margin-top: 0;
+    }
+
+    .prb-richtext tr.pagination-spacer,
+    .prb-richtext tr.pagination-spacer td {
+        padding: 0;
+        border: 0;
+        background: transparent;
     }
 
     .prb-richtext .column-resize-handle {
@@ -265,31 +281,43 @@
         letter-spacing: var(--prb-doc-sm-tracking);
     }
 
+    /* The marker takes no height, like the printed page break, so it never
+       pushes content onto another page. It draws below the last line of
+       its page. */
     .prb-richtext .page-break {
+        position: relative;
+        height: 0;
+        margin: 0;
+        user-select: none;
+    }
+
+    .prb-richtext .page-break-label {
+        position: absolute;
+        top: 0.5rem;
+        right: 0;
+        left: 0;
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        margin: 1rem 0;
         color: var(--prb-doc-text-muted);
         font-size: var(--prb-doc-xs);
         line-height: var(--prb-doc-xs-leading);
         letter-spacing: var(--prb-doc-xs-tracking);
-        user-select: none;
     }
 
-    .prb-richtext .page-break::before,
-    .prb-richtext .page-break::after {
+    .prb-richtext .page-break-label::before,
+    .prb-richtext .page-break-label::after {
         content: "";
         flex: 1;
         border-top: 1px dashed var(--prb-doc-border-mid);
     }
 
-    .prb-richtext .ProseMirror-selectednode .page-break {
+    .prb-richtext .ProseMirror-selectednode .page-break-label {
         color: var(--prb-doc-accent-border);
     }
 
-    .prb-richtext .ProseMirror-selectednode .page-break::before,
-    .prb-richtext .ProseMirror-selectednode .page-break::after {
+    .prb-richtext .ProseMirror-selectednode .page-break-label::before,
+    .prb-richtext .ProseMirror-selectednode .page-break-label::after {
         border-top-color: var(--prb-doc-accent-border);
     }
 

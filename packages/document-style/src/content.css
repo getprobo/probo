@@ -23,8 +23,9 @@
  * rely on a CSS reset, because the PDF template loads none.
  *
  * An app maps the --prb-doc-* colors to its theme on .prb-richtext. The
- * document density keeps the light values below whatever the theme is, so a
- * document page looks like its PDF. */
+ * document density keeps the light values and the fonts below whatever the
+ * theme is, so a document page looks like its PDF. The fonts come from
+ * fonts.css in the apps and assets/fonts.css in the PDF. */
 
 @layer components {
     :root {
@@ -44,7 +45,8 @@
         --prb-doc-cell-bg: #fdfdfc;
         --prb-doc-mention-bg: #edf2fe;
         --prb-doc-mention-text: #3a5bc7;
-        --prb-doc-font-mono: "Menlo", "Consolas", "Liberation Mono", "Monaco", monospace;
+        --prb-doc-font-sans: "Inter Variable", sans-serif;
+        --prb-doc-font-mono: "DejaVu Mono", monospace;
     }
 
     :where(.prb-richtext) {
@@ -98,6 +100,15 @@
 
         color-scheme: light;
         color: var(--prb-doc-text);
+        font-family: var(--prb-doc-font-sans);
+    }
+
+    .prb-richtext[data-density="document"] p {
+        text-align: justify;
+    }
+
+    .prb-richtext[data-density="document"] :is(td, th) p {
+        text-align: inherit;
     }
 
     .prb-richtext p {

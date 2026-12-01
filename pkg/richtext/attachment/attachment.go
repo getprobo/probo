@@ -176,7 +176,7 @@ func validFileID(id string) bool {
 	return err == nil
 }
 
-func imageSrc(attrs prosemirror.ImageAttrs) string {
+func ImageSrc(attrs prosemirror.ImageAttrs) string {
 	if attrs.FileID != nil {
 		if path := Path(*attrs.FileID); path != "" {
 			return path

@@ -26,7 +26,7 @@ export function PageBreakNodeView() {
 
   return (
     <NodeViewWrapper className="page-break" data-type="page-break" contentEditable={false}>
-      <span className="page-break-label">{t("ui.richEditor.pageBreak")}</span>
+      <div className="page-break-label">{t("ui.richEditor.pageBreak")}</div>
     </NodeViewWrapper>
   );
 }

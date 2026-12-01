@@ -2973,36 +2973,9 @@ func renderDocumentPDF(
 		BaseURL:                     svc.baseURL,
 	}
 
-	htmlContent, err := docgen.RenderHTML(docData)
-	if err != nil {
-		return nil, fmt.Errorf("cannot generate HTML: %w", err)
-	}
-
-	orientation := html2pdf.OrientationPortrait
-	if isLandscape {
-		orientation = html2pdf.OrientationLandscape
-	}
-
-	cfg := html2pdf.RenderConfig{
-		PageFormat:        html2pdf.PageFormatA4,
-		Orientation:       orientation,
-		MarginTop:         html2pdf.NewMarginInches(1.0),
-		MarginBottom:      html2pdf.NewMarginInches(1.0),
-		MarginLeft:        html2pdf.NewMarginInches(1.0),
-		MarginRight:       html2pdf.NewMarginInches(1.0),
-		PrintBackground:   true,
-		Scale:             1.0,
-		WaitForExpression: "window.__mermaidReady === true",
-	}
-
-	pdfReader, err := html2pdfConverter.GeneratePDF(ctx, htmlContent, cfg)
+	pdfData, err := docgen.RenderDocumentPDF(ctx, html2pdfConverter, docData)
 	if err != nil {
 		return nil, fmt.Errorf("cannot generate PDF: %w", err)
-	}
-
-	pdfData, err := io.ReadAll(pdfReader)
-	if err != nil {
-		return nil, fmt.Errorf("cannot read PDF data: %w", err)
 	}
 
 	if options.WithWatermark {

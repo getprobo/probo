@@ -41,7 +41,7 @@ func (imageHTMLRenderer) Render(w *html.Writer, n prosemirror.Node) error {
 	}
 
 	w.WriteString("<img")
-	w.WriteAttr("src", imageSrc(attrs))
+	w.WriteAttr("src", ImageSrc(attrs))
 
 	if attrs.Alt != nil {
 		w.WriteAttr("alt", *attrs.Alt)

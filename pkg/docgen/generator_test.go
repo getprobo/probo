@@ -29,7 +29,6 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"go.probo.inc/probo/pkg/coredata"
 )
 
 func TestRenderHTML(t *testing.T) {
@@ -52,14 +51,6 @@ func TestRenderHTML(t *testing.T) {
 				Classification: ClassificationPublic,
 				Approvers:      []string{"John Doe"},
 				PublishedAt:    &now,
-				Signatures: []SignatureData{
-					{
-						SignedBy:    "Alice Smith",
-						SignedAt:    &now,
-						State:       coredata.DocumentVersionSignatureStateSigned,
-						RequestedAt: now,
-					},
-				},
 			},
 			wantContains: []string{
 				"Test Document",
@@ -69,7 +60,6 @@ func TestRenderHTML(t *testing.T) {
 				"<td>1.0</td>",
 				"PUBLIC",
 				"John Doe",
-				"Alice Smith",
 			},
 		},
 		{
@@ -78,17 +68,10 @@ func TestRenderHTML(t *testing.T) {
 				Title:     "Test & <Script> Title",
 				Content:   json.RawMessage([]byte("Normal markdown content")),
 				Approvers: []string{"John <script>alert('xss')</script> Doe"},
-				Signatures: []SignatureData{
-					{
-						SignedBy: "Alice & <Bob>",
-						State:    coredata.DocumentVersionSignatureStateRequested,
-					},
-				},
 			},
 			wantContains: []string{
 				"Test &amp; &lt;Script&gt; Title",
 				"John &lt;script&gt;alert(&#39;xss&#39;)&lt;/script&gt; Doe",
-				"Alice &amp; &lt;Bob&gt;",
 			},
 			wantNotContains: []string{
 				"<script>alert('xss')</script>",
@@ -143,29 +126,6 @@ func TestRenderHTML(t *testing.T) {
 				"</html>",
 			},
 		},
-		{
-			name: "document with multiple signatures in different states",
-			data: DocumentData{
-				Title: "Signatures Test",
-				Signatures: []SignatureData{
-					{
-						SignedBy:    "Signer 1",
-						SignedAt:    &now,
-						State:       coredata.DocumentVersionSignatureStateSigned,
-						RequestedAt: now,
-					},
-					{
-						SignedBy:    "Signer 2",
-						State:       coredata.DocumentVersionSignatureStateRequested,
-						RequestedAt: now,
-					},
-				},
-			},
-			wantContains: []string{
-				"Signer 1",
-				"Signer 2",
-			},
-		},
 	}
 
 	for _, tt := range tests {
@@ -212,7 +172,8 @@ func TestRenderHTML_FileLink(t *testing.T) {
 
 	html := string(result)
 	assert.Contains(t, html, `<base href="http://localhost:8080">`)
-	assert.Contains(t, html, `<a href="/api/files/v1/file-1" class="document-file">policy.pdf</a>`)
+	assert.Contains(t, html, `<a class="rich-file" href="/api/files/v1/file-1">`)
+	assert.Contains(t, html, `<span class="rich-file-name">policy.pdf</span><span class="rich-file-size">12 B</span>`)
 
 	escaped, err := RenderHTML(DocumentData{
 		Title:   "Files",
@@ -224,7 +185,7 @@ func TestRenderHTML_FileLink(t *testing.T) {
 	require.NoError(t, err)
 
 	escapedHTML := string(escaped)
-	assert.Contains(t, escapedHTML, `<a href="/api/files/v1/file-1" class="document-file">&lt;script&gt;alert(1).pdf</a>`)
+	assert.Contains(t, escapedHTML, `<span class="rich-file-name">&lt;script&gt;alert(1).pdf</span>`)
 	assert.NotContains(t, escapedHTML, "<script>alert(1).pdf")
 }
 
@@ -310,12 +271,6 @@ func TestHTMLEscaping(t *testing.T) {
 	dangerousData := DocumentData{
 		Title:     "<script>alert('xss')</script>",
 		Approvers: []string{"User & <Company>"},
-		Signatures: []SignatureData{
-			{
-				SignedBy: "<malicious>tag",
-				State:    coredata.DocumentVersionSignatureStateRequested,
-			},
-		},
 	}
 
 	result, err := RenderHTML(dangerousData)
@@ -325,7 +280,6 @@ func TestHTMLEscaping(t *testing.T) {
 
 	// Verify dangerous content is escaped
 	assert.NotContains(t, resultStr, "<script>alert('xss')</script>")
-	assert.NotContains(t, resultStr, "<malicious>tag")
 	assert.Contains(t, resultStr, "&lt;script&gt;")
 	assert.Contains(t, resultStr, "&amp;")
 	assert.Contains(t, resultStr, "&#39;")
@@ -400,35 +354,6 @@ func TestProseMirrorContentRendering(t *testing.T) {
 	}
 }
 
-func TestDocumentVersionSignatureStates(t *testing.T) {
-	now := time.Now()
-
-	states := []coredata.DocumentVersionSignatureState{
-		coredata.DocumentVersionSignatureStateRequested,
-		coredata.DocumentVersionSignatureStateSigned,
-		// Add other states if they exist
-	}
-
-	for _, state := range states {
-		t.Run(string(state), func(t *testing.T) {
-			data := DocumentData{
-				Title: "State Test",
-				Signatures: []SignatureData{
-					{
-						SignedBy:    "Test User",
-						State:       state,
-						RequestedAt: now,
-					},
-				},
-			}
-
-			result, err := RenderHTML(data)
-			assert.NoError(t, err)
-			assert.NotEmpty(t, result)
-		})
-	}
-}
-
 func TestLargeContent(t *testing.T) {
 	var largeContent strings.Builder
 	largeContent.WriteString(`{"type":"doc","content":[`)
@@ -493,14 +418,6 @@ func BenchmarkGenerateHTML(b *testing.B) {
 		Classification: ClassificationPublic,
 		Approvers:      []string{"John Doe"},
 		PublishedAt:    &now,
-		Signatures: []SignatureData{
-			{
-				SignedBy:    "Alice Smith",
-				SignedAt:    &now,
-				State:       coredata.DocumentVersionSignatureStateSigned,
-				RequestedAt: now,
-			},
-		},
 	}
 
 	b.ResetTimer()

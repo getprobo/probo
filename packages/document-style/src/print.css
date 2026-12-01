@@ -19,7 +19,12 @@
  * SOFTWARE.
  */
 
-/* Page breaking for the PDF renderer. Load it after content.css. */
+/* Page breaking for the PDF renderer. Load it after content.css.
+ *
+ * paginate.js sets break-before: page where the editor starts a page, so
+ * Chrome only breaks on its own inside a block taller than a page. Lists and
+ * tables may split between items and rows, like in the editor, so they carry
+ * no break-inside rule. */
 
 @layer components {
     @media print {
@@ -28,19 +33,14 @@
             widows: 3;
         }
 
-        .prb-richtext :is(h1, h2, h3, h4, h5, h6) {
-            break-after: avoid;
+        .prb-richtext :is(p, h1, h2, h3, h4, h5, h6, li, tr, pre, blockquote, .mermaid-block, .rich-image-slot, .rich-file) {
             break-inside: avoid;
         }
 
-        .prb-richtext :is(p, li, ul, ol, table, tr, pre) {
-            break-inside: avoid;
-        }
-
+        /* paginateDocument starts the next block on a new page. In the flow,
+           the marker could be pushed past the bottom and open a blank page. */
         .prb-richtext .page-break {
-            height: 0;
-            margin: 0;
-            break-after: page;
+            display: none;
         }
     }
 }

@@ -20,6 +20,7 @@
  */
 
 /* Rich text colors from the v2 kit. */
+@import "@probo/document-style/src/fonts.css";
 @import "@probo/document-style/src/content.css";
 @import "@probo/document-style/src/editor.css";
 
@@ -46,6 +47,5 @@
         --prb-doc-inserted-bg: var(--color-green-2);
         --prb-doc-deleted-bg: var(--color-red-2);
         --prb-doc-deleted-text: var(--color-red-11);
-        --prb-doc-font-mono: var(--font-mono);
     }
 }

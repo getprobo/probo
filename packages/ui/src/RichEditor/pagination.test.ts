@@ -95,6 +95,29 @@ describe("computePageBreaks", () => {
     });
   });
 
+  it("breaks once for two page break markers in a row", () => {
+    expect(computePageBreaks([
+      { pos: 0, top: 0, height: 20 },
+      { pos: 10, top: 30, height: 0 },
+      { pos: 20, top: 30, height: 0, forced: true },
+      { pos: 30, top: 30, height: 20, forced: true },
+    ], layout)).toEqual({
+      breaks: [{ pos: 30, spacer: stride - 30 }],
+      pages: 2,
+    });
+  });
+
+  it("keeps an empty block past the bottom on its page", () => {
+    expect(computePageBreaks([
+      { pos: 0, top: 0, height: 95 },
+      { pos: 10, top: 103, height: 0 },
+      { pos: 20, top: 103, height: 20, forced: true },
+    ], layout)).toEqual({
+      breaks: [{ pos: 20, spacer: stride - 103 }],
+      pages: 2,
+    });
+  });
+
   it("forces a block after an earlier block moved to a new page", () => {
     const result = computePageBreaks([
       { pos: 0, top: 0, height: 70 },

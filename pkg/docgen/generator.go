@@ -22,23 +22,27 @@ package docgen
 
 import (
 	"bytes"
+	"context"
 	_ "embed"
 	"encoding/json"
 	"fmt"
 	"html"
 	"html/template"
+	"io"
 	"strings"
 	"time"
 
+	documentstyle "go.probo.inc/probo/packages/document-style"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/html2pdf"
 	"go.probo.inc/probo/pkg/prosemirror"
 	"go.probo.inc/probo/pkg/richtext"
 )
 
-var (
-	//go:embed mermaid.min.js
-	mermaidJSSource string
+// CSS pixels per millimeter: Chrome prints 96 CSS pixels per inch.
+const pixelsPerMillimeter = 96 / 25.4
 
+var (
 	//go:embed template.html
 	htmlTemplateContent string
 
@@ -201,11 +205,17 @@ type (
 		Approvers                   []string
 		Description                 string
 		PublishedAt                 *time.Time
-		Signatures                  []SignatureData
 		CompanyHorizontalLogoBase64 string
-		MermaidJS                   template.JS
 		Landscape                   bool
 		BaseURL                     string
+	}
+
+	// pageLayout is the PageLayout of paginate.js, in CSS pixels.
+	pageLayout struct {
+		PageHeight   float64 `json:"pageHeight"`
+		MarginTop    float64 `json:"marginTop"`
+		MarginBottom float64 `json:"marginBottom"`
+		Gap          float64 `json:"gap"`
 	}
 
 	SignatureData struct {
@@ -641,7 +651,8 @@ const (
 	ClassificationSecret       Classification = "SECRET"
 )
 
-// ProseMirrorJSONToHTML converts ProseMirror/Tiptap document JSON to an HTML fragment.
+// ProseMirrorJSONToHTML converts ProseMirror/Tiptap document JSON to the HTML
+// fragment of a printed document, in the document editor's markup.
 // On parse or render failure it returns a single escaped paragraph with the raw input.
 func ProseMirrorJSONToHTML(content json.RawMessage) template.HTML {
 	s := strings.TrimSpace(string(content))
@@ -654,7 +665,7 @@ func ProseMirrorJSONToHTML(content json.RawMessage) template.HTML {
 		return template.HTML(fmt.Sprintf("<p>%s</p>", html.EscapeString(s)))
 	}
 
-	htmlStr, err := richtext.DocumentHTML.Render(node)
+	htmlStr, err := richtext.DocumentPrintHTML.Render(node)
 	if err != nil {
 		return template.HTML(fmt.Sprintf("<p>%s</p>", html.EscapeString(s)))
 	}
@@ -662,15 +673,56 @@ func ProseMirrorJSONToHTML(content json.RawMessage) template.HTML {
 	return template.HTML(htmlStr)
 }
 
+// pageSizeMm returns the printed page size for an orientation.
+func pageSizeMm(landscape bool) (width, height float64) {
+	geometry := documentstyle.PageGeometry
+	if landscape {
+		return geometry.PageHeightMm, geometry.PageWidthMm
+	}
+
+	return geometry.PageWidthMm, geometry.PageHeightMm
+}
+
 func RenderHTML(data DocumentData) ([]byte, error) {
-	data.MermaidJS = template.JS(mermaidJSSource)
+	body := ProseMirrorJSONToHTML(data.Content)
+	width, height := pageSizeMm(data.Landscape)
+	margin := documentstyle.PageGeometry.MarginMm
+	// Mermaid weighs megabytes; only documents with a diagram load it.
+	hasMermaid := strings.Contains(string(body), `class="mermaid-preview mermaid"`)
 
 	page := struct {
 		DocumentData
-		BodyHTML template.HTML
+		BodyHTML        template.HTML
+		FontsCSS        template.CSS
+		ContentCSS      template.CSS
+		PrintCSS        template.CSS
+		PaginateJS      template.JS
+		MermaidConfigJS template.JS
+		MermaidJS       template.JS
+		HasMermaid      bool
+		PageWidthMm     float64
+		PageMarginMm    float64
+		PageLayout      pageLayout
 	}{
-		DocumentData: data,
-		BodyHTML:     ProseMirrorJSONToHTML(data.Content),
+		DocumentData:    data,
+		BodyHTML:        body,
+		FontsCSS:        template.CSS(documentstyle.FontsCSS),
+		ContentCSS:      template.CSS(documentstyle.ContentCSS),
+		PrintCSS:        template.CSS(documentstyle.PrintCSS),
+		PaginateJS:      template.JS(documentstyle.PaginateJS),
+		MermaidConfigJS: template.JS(documentstyle.MermaidConfigJS),
+		HasMermaid:      hasMermaid,
+		PageWidthMm:     width,
+		PageMarginMm:    margin,
+		PageLayout: pageLayout{
+			PageHeight:   height * pixelsPerMillimeter,
+			MarginTop:    margin * pixelsPerMillimeter,
+			MarginBottom: margin * pixelsPerMillimeter,
+		},
+	}
+
+	if hasMermaid {
+		page.MermaidJS = template.JS(documentstyle.MermaidJS)
 	}
 
 	var buf bytes.Buffer
@@ -679,6 +731,52 @@ func RenderHTML(data DocumentData) ([]byte, error) {
 	}
 
 	return buf.Bytes(), nil
+}
+
+// RenderDocumentPDF prints a document on pages that match the document
+// editor's: same page geometry, stylesheet, fonts and page break algorithm.
+func RenderDocumentPDF(
+	ctx context.Context,
+	converter *html2pdf.Converter,
+	data DocumentData,
+) ([]byte, error) {
+	htmlContent, err := RenderHTML(data)
+	if err != nil {
+		return nil, fmt.Errorf("cannot render document HTML: %w", err)
+	}
+
+	orientation := html2pdf.OrientationPortrait
+	if data.Landscape {
+		orientation = html2pdf.OrientationLandscape
+	}
+
+	margin := html2pdf.NewMarginMillimeters(documentstyle.PageGeometry.MarginMm)
+
+	pdfReader, err := converter.GeneratePDF(
+		ctx,
+		htmlContent,
+		html2pdf.RenderConfig{
+			PageFormat:        html2pdf.PageFormatA4,
+			Orientation:       orientation,
+			MarginTop:         margin,
+			MarginBottom:      margin,
+			MarginLeft:        margin,
+			MarginRight:       margin,
+			PrintBackground:   true,
+			Scale:             1.0,
+			WaitForExpression: "window.__documentReady === true",
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot generate document PDF: %w", err)
+	}
+
+	pdfData, err := io.ReadAll(pdfReader)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read document PDF: %w", err)
+	}
+
+	return pdfData, nil
 }
 
 func RenderSignaturePageHTML(data SignaturePageData) ([]byte, error) {

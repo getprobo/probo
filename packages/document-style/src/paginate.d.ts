@@ -18,16 +18,39 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-export const mermaidRenderConfig = {
-  startOnLoad: false,
-  theme: "neutral",
-  htmlLabels: true,
-  markdownAutoWrap: true,
-  flowchart: {
-    wrappingWidth: 220,
-    subGraphTitleMargin: {
-      top: 16,
-      bottom: 8,
-    },
-  },
-} as const;
+export type PageLayout = {
+  pageHeight: number;
+  marginTop: number;
+  marginBottom: number;
+  gap: number;
+};
+
+// A block in document order. `top` is measured from the top of the first
+// page's content area as if there were no page breaks. A forced block follows
+// a page break node and always starts a page.
+export type PageBlock = {
+  pos: number;
+  top: number;
+  height: number;
+  forced?: boolean;
+};
+
+// A break pushes the block at `pos` down by `spacer` pixels so it starts at
+// the top of the next page's content area.
+export type PageBreak = {
+  pos: number;
+  spacer: number;
+};
+
+export function computePageBreaks(
+  blocks: ReadonlyArray<PageBlock>,
+  layout: PageLayout,
+): { breaks: PageBreak[]; pages: number };
+
+export function pageBlockElements(root: Element): Array<{ element: HTMLElement; forced: boolean }>;
+
+export function paginateDocument(
+  root: Element,
+  contentTop: number,
+  layout: PageLayout,
+): { breaks: number[]; pages: number };

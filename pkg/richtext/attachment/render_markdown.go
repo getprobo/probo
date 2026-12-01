@@ -45,7 +45,7 @@ func (imageMarkdownRenderer) Render(w *markdown.Writer, n prosemirror.Node) erro
 
 	if attrs.Width != nil {
 		w.WriteString("<img")
-		w.WriteAttr("src", imageSrc(attrs))
+		w.WriteAttr("src", ImageSrc(attrs))
 
 		if attrs.Alt != nil {
 			w.WriteAttr("alt", *attrs.Alt)
@@ -71,7 +71,7 @@ func (imageMarkdownRenderer) Render(w *markdown.Writer, n prosemirror.Node) erro
 	}
 
 	w.WriteString("](")
-	w.WriteString(imageSrc(attrs))
+	w.WriteString(ImageSrc(attrs))
 
 	if attrs.Title != nil {
 		w.WriteString(` "`)
