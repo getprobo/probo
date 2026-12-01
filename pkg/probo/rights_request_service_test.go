@@ -123,7 +123,7 @@ func insertRightsRequestWebhookOrganization(t *testing.T, client *pg.Client) gid
 		func(ctx context.Context, conn pg.Querier) error {
 			_, err := conn.Exec(
 				ctx,
-				`INSERT INTO organizations (id, tenant_id, name, created_at, updated_at, scim_avatar_sync_enabled) VALUES ($1, $2, $3, $4, $5, false)`,
+				`INSERT INTO organizations (id, tenant_id, name, created_at, updated_at, scim_avatar_sync_enabled, asset_inventory_enabled) VALUES ($1, $2, $3, $4, $5, false, false)`,
 				organizationID.String(),
 				tenantID.String(),
 				"right-request-webhook-"+organizationID.String(),

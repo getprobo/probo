@@ -43,6 +43,7 @@ type (
 		LogoFileID            *gid.GID     `db:"logo_file_id"`
 		HorizontalLogoFileID  *gid.GID     `db:"horizontal_logo_file_id"`
 		SCIMAvatarSyncEnabled bool         `db:"scim_avatar_sync_enabled"`
+		AssetInventoryEnabled bool         `db:"asset_inventory_enabled"`
 		CreatedAt             time.Time    `db:"created_at"`
 		UpdatedAt             time.Time    `db:"updated_at"`
 	}
@@ -116,6 +117,7 @@ SELECT
     logo_file_id,
     horizontal_logo_file_id,
     scim_avatar_sync_enabled,
+    asset_inventory_enabled,
     created_at,
     updated_at
 FROM
@@ -165,6 +167,7 @@ SELECT
     logo_file_id,
     horizontal_logo_file_id,
     scim_avatar_sync_enabled,
+    asset_inventory_enabled,
     created_at,
     updated_at
 FROM
@@ -226,6 +229,7 @@ SELECT
     logo_file_id,
     horizontal_logo_file_id,
     scim_avatar_sync_enabled,
+    asset_inventory_enabled,
     created_at,
     updated_at
 FROM
@@ -287,6 +291,7 @@ SELECT
 	logo_file_id,
 	horizontal_logo_file_id,
 	scim_avatar_sync_enabled,
+	asset_inventory_enabled,
 	created_at,
 	updated_at
 FROM
@@ -332,9 +337,10 @@ INSERT INTO organizations (
     logo_file_id,
     horizontal_logo_file_id,
     scim_avatar_sync_enabled,
+    asset_inventory_enabled,
     created_at,
     updated_at
-) VALUES (@tenant_id, @id, @name, @legal_name, @logo_file_id, @horizontal_logo_file_id, @scim_avatar_sync_enabled, @created_at, @updated_at)
+) VALUES (@tenant_id, @id, @name, @legal_name, @logo_file_id, @horizontal_logo_file_id, @scim_avatar_sync_enabled, @asset_inventory_enabled, @created_at, @updated_at)
 `
 
 	args := pgx.StrictNamedArgs{
@@ -345,6 +351,7 @@ INSERT INTO organizations (
 		"logo_file_id":             o.LogoFileID,
 		"horizontal_logo_file_id":  o.HorizontalLogoFileID,
 		"scim_avatar_sync_enabled": o.SCIMAvatarSyncEnabled,
+		"asset_inventory_enabled":  o.AssetInventoryEnabled,
 		"created_at":               o.CreatedAt,
 		"updated_at":               o.UpdatedAt,
 	}

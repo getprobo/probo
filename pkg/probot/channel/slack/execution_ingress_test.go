@@ -472,8 +472,8 @@ func executionIngressDatabase(
 				_, err := conn.Exec(
 					ctx,
 					`INSERT INTO organizations
-					 (id, tenant_id, name, created_at, updated_at, scim_avatar_sync_enabled)
-					 VALUES ($1, $2, $3, $4, $5, false)`,
+					 (id, tenant_id, name, created_at, updated_at, scim_avatar_sync_enabled, asset_inventory_enabled)
+					 VALUES ($1, $2, $3, $4, $5, false, false)`,
 					organizationID,
 					tenantID,
 					"slack-ingress-"+organizationID.String(),

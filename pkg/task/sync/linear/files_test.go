@@ -485,8 +485,8 @@ func TestSaveLinearAttachments_ReplacedLink(t *testing.T) {
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		if _, err := tx.Exec(
 			ctx,
-			`INSERT INTO organizations (id, tenant_id, name, created_at, updated_at, scim_avatar_sync_enabled)
-			 VALUES ($1, $2, $3, $4, $4, false)`,
+			`INSERT INTO organizations (id, tenant_id, name, created_at, updated_at, scim_avatar_sync_enabled, asset_inventory_enabled)
+			 VALUES ($1, $2, $3, $4, $4, false, false)`,
 			organizationID,
 			tenantID,
 			"linear-attachments-"+organizationID.String(),
@@ -614,8 +614,8 @@ func TestApplyInboundComment_CreateRestoresKnownFile(t *testing.T) {
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		if _, err := tx.Exec(
 			ctx,
-			`INSERT INTO organizations (id, tenant_id, name, created_at, updated_at, scim_avatar_sync_enabled)
-			 VALUES ($1, $2, $3, $4, $4, false)`,
+			`INSERT INTO organizations (id, tenant_id, name, created_at, updated_at, scim_avatar_sync_enabled, asset_inventory_enabled)
+			 VALUES ($1, $2, $3, $4, $4, false, false)`,
 			organizationID,
 			tenantID,
 			"inbound-comment-"+organizationID.String(),
