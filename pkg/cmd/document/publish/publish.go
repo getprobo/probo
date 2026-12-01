@@ -81,7 +81,8 @@ Whether an approval is requested does not depend on the version number. When
 --approver is set (one or more profile IDs), an approval is requested from
 them instead of publishing immediately, for a minor or a major version.
 Without --approver the draft is published immediately. The approvers become
-the document's default approvers.`,
+the document's default approvers. A major publish without --approver clears
+the default approvers; a minor publish without --approver keeps them.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if flagChangelog == "" {

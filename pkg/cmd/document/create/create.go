@@ -246,12 +246,27 @@ func parseStartingVersion(value string) (int, int, error) {
 		return 0, 0, fmt.Errorf("invalid --starting-version %q: use <major>.<minor>, for example 3.2", value)
 	}
 
-	major, majorErr := strconv.Atoi(majorText)
-	minor, minorErr := strconv.Atoi(minorText)
+	major, majorOK := parseDigits(majorText)
+	minor, minorOK := parseDigits(minorText)
 
-	if majorErr != nil || minorErr != nil || major < 0 || minor < 0 {
+	if !majorOK || !minorOK {
 		return 0, 0, fmt.Errorf("invalid --starting-version %q: use <major>.<minor>, for example 3.2", value)
 	}
 
 	return major, minor, nil
+}
+
+// parseDigits accepts only an unsigned decimal number, so a sign such as
+// "-0" or "+1" is rejected rather than read as a number.
+func parseDigits(text string) (int, bool) {
+	if text == "" || strings.TrimLeft(text, "0123456789") != "" {
+		return 0, false
+	}
+
+	number, err := strconv.Atoi(text)
+	if err != nil {
+		return 0, false
+	}
+
+	return number, true
 }

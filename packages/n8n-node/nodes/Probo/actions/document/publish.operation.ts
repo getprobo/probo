@@ -57,7 +57,7 @@ export const description: INodeProperties[] = [
 			},
 		},
 		default: '',
-		description: 'Comma-separated list of approver profile IDs. Provide IDs to request approval for a minor or a major version; leave empty to publish directly without approval.',
+		description: "Comma-separated list of approver profile IDs. Provide IDs to request approval for a minor or a major version, and they become the document's default approvers. Leave empty to publish directly: a major version then clears the default approvers, while a minor version keeps them.",
 	},
 	{
 		displayName: 'Changelog',

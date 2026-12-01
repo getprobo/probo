@@ -772,35 +772,46 @@ export async function searchDocumentVersions(
 		}
 	`;
 
-	const response = await proboApiRequest.call(this, query, {
-		documentId,
-		first: 50,
-		after: paginationToken,
-	});
-	const data = response.data as IDataObject | undefined;
-	const node = data?.node as IDataObject | undefined;
-	const history = node?.history;
-	const results = connectionEdges(history).flatMap((revision) => {
-		const versions = Array.isArray(revision.versions) ? (revision.versions as IDataObject[]) : [];
-		return versions.flatMap((version) => {
-			if (typeof version.id !== 'string' || !version.id) {
-				return [];
-			}
-			if (statuses && !statuses.includes(version.status as string)) {
-				return [];
-			}
-			const name = versionResultName(version);
-			if (!matchesFilter(name, filter)) {
-				return [];
-			}
-			return [{ name, value: version.id }];
+	const maxPages = 20;
+	const results: INodeListSearchItems[] = [];
+	let after = paginationToken;
+	let pagination: string | undefined;
+
+	for (let page = 0; page < maxPages; page++) {
+		const response = await proboApiRequest.call(this, query, {
+			documentId,
+			first: 50,
+			after,
 		});
-	});
-	const info = pageInfoOf(history);
-	return {
-		results,
-		paginationToken: info.hasNextPage ? info.endCursor : undefined,
-	};
+		const data = response.data as IDataObject | undefined;
+		const node = data?.node as IDataObject | undefined;
+		const history = node?.history;
+		for (const revision of connectionEdges(history)) {
+			const versions = Array.isArray(revision.versions) ? (revision.versions as IDataObject[]) : [];
+			for (const version of versions) {
+				if (typeof version.id !== 'string' || !version.id) {
+					continue;
+				}
+				if (statuses && !statuses.includes(version.status as string)) {
+					continue;
+				}
+				const name = versionResultName(version);
+				if (!matchesFilter(name, filter)) {
+					continue;
+				}
+				results.push({ name, value: version.id });
+			}
+		}
+
+		const info = pageInfoOf(history);
+		pagination = info.hasNextPage ? info.endCursor : undefined;
+		if (!info.hasNextPage || !info.endCursor || results.length > 0) {
+			break;
+		}
+		after = info.endCursor;
+	}
+
+	return { results, paginationToken: pagination };
 }
 
 function organizationSearch(spec: OrganizationSearch) {

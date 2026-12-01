@@ -171,7 +171,7 @@ path without that cache.
 A document has one history, the Automerge change log, and it is the only
 timeline the console, GraphQL, MCP and the CLI expose. Think of git:
 
-- A **revision** is a commit: a run of changes by one actor with less than a
+- A **revision** is a commit: a run of changes by one actor with at most a
   10 minute gap (`pkg/collaboration/history.go`). Its ID is derived from the
   last change hash.
 - A **version** (`document_versions`) is a tag on a revision: a frozen
