@@ -72,6 +72,16 @@ const createDocumentMutation = graphql`
   }
 `;
 
+// Each part is one to four digits, and 0.0 is not a version the first publish can take.
+function isStartingVersion(value: string): boolean {
+  const match = /^(\d{1,4})\.(\d{1,4})$/.exec(value);
+  if (match == null) {
+    return false;
+  }
+
+  return Number(match[1]) + Number(match[2]) > 0;
+}
+
 /**
  * Dialog to create or update a document
  */
@@ -85,7 +95,7 @@ export function CreateDocumentDialog({ trigger, connection }: CreateDocumentDial
     classification: z.enum(["PUBLIC", "INTERNAL", "CONFIDENTIAL", "SECRET"]),
     defaultApproverIds: z.array(z.string()),
     startingVersion: z.string().refine(
-      value => value === "" || /^\d+\.\d+$/.test(value),
+      value => value === "" || isStartingVersion(value),
       t("createDocumentDialog.validation.startingVersionFormat"),
     ),
   });

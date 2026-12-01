@@ -71,7 +71,11 @@ export function PublishDocumentsDialog({
   const toast = useToast();
   const dialogRef = useDialogRef();
   const minorRef = useRef(false);
-  const [requestApproval, setRequestApproval] = useState(true);
+  const [minorSelected, setMinorSelected] = useState(false);
+  // Null until the user changes the checkbox, so the server keeps its default:
+  // a major publish asks the default approvers, a minor publish does not.
+  const [requestApproval, setRequestApproval] = useState<boolean | null>(null);
+  const approvalRequested = requestApproval ?? !minorSelected;
 
   const schema = z.object({
     changelog: z.string().min(1, t("publishDocumentsDialog.validation.changelogRequired")),
@@ -144,13 +148,13 @@ export function PublishDocumentsDialog({
             <div className="flex items-start gap-2 rounded-lg bg-bg-warning/10 border border-border-warning p-3">
               <IconWarning size={16} className="text-txt-warning shrink-0 mt-0.5" />
               <div className="text-sm text-txt-warning space-y-1">
-                {requestApproval && <p>{t("publishDocumentsDialog.warning.approval")}</p>}
+                {approvalRequested && <p>{t("publishDocumentsDialog.warning.approval")}</p>}
                 <p>{t("publishDocumentsDialog.warning.skipped")}</p>
               </div>
             </div>
             <label className="flex items-center gap-2 text-sm text-txt-primary">
               <Checkbox
-                checked={requestApproval}
+                checked={approvalRequested}
                 onChange={setRequestApproval}
                 disabled={isPublishing}
               />
@@ -180,14 +184,20 @@ export function PublishDocumentsDialog({
             variant="secondary"
             icon={IconUpload}
             disabled={isPublishing}
-            onClick={() => { minorRef.current = true; }}
+            onClick={() => {
+              minorRef.current = true;
+              setMinorSelected(true);
+            }}
           >
             {t("publishDocumentsDialog.actions.publishMinor")}
           </Button>
           <Button
             type="submit"
             disabled={isPublishing}
-            onClick={() => { minorRef.current = false; }}
+            onClick={() => {
+              minorRef.current = false;
+              setMinorSelected(false);
+            }}
           >
             {t("publishDocumentsDialog.actions.publish", { count: documentIds.length })}
           </Button>

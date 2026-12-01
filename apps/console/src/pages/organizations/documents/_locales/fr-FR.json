@@ -23,6 +23,7 @@
         "versionMinorDescription": "Une version mineure conserve la version majeure actuelle et les demandes de signature ouvertes sur celle-ci.",
         "approval": "Demander l'approbation",
         "approvalDescription": "Les approbateurs valident la version avant sa publication. Sans approbation, elle est publiée immédiatement.",
+        "approvalClearsDefaults": "Publier une version majeure sans approbation supprime les approbateurs par défaut du document.",
         "approverRequired": "Ajoutez au moins un approbateur, ou désactivez la demande d'approbation.",
         "submit": "Publier",
         "requestApproval": "Demander l'approbation",

@@ -66,13 +66,13 @@ export function DocumentHistoryListItem({ revisionKey, active, onSelect }: Docum
     <button type="button" className={root()} aria-current={active ? "true" : undefined} onClick={onSelect}>
       {revision == null
         ? (
-            <div className={header()}>
+            <span className={header()}>
               <Text size={2} weight="medium">{t("details.history.current")}</Text>
-            </div>
+            </span>
           )
         : (
             <>
-              <div className={header()}>
+              <span className={header()}>
                 <Text size={2} weight="medium" className="truncate">
                   {revision.authorName ?? t("details.history.unknownAuthor")}
                 </Text>
@@ -89,7 +89,7 @@ export function DocumentHistoryListItem({ revisionKey, active, onSelect }: Docum
                     </Fragment>
                   );
                 })}
-              </div>
+              </span>
               <Text size={1} color="faint">
                 {formatDate(revision.endedAt)}
                 {!revision.synthetic && ` · ${t("details.history.changes", { count: revision.changeCount })}`}

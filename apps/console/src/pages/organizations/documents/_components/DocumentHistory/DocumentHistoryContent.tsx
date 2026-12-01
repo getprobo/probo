@@ -22,9 +22,10 @@ import { ErrorBoundary } from "@probo/ui/src/v2/ErrorBoundary/ErrorBoundary";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { Suspense, useEffect, useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
+import { graphql, type PreloadedQuery, useLazyLoadQuery, usePreloadedQuery } from "react-relay";
 
 import type { DocumentHistoryContentQuery } from "#/__generated__/core/DocumentHistoryContentQuery.graphql";
+import type { DocumentHistoryContentSnapshotQuery } from "#/__generated__/core/DocumentHistoryContentSnapshotQuery.graphql";
 import { isNotFoundError } from "#/lib/relay/errors";
 
 import { DocumentReadOnlyContent } from "../DocumentEditor/DocumentReadOnlyContent";
@@ -48,14 +49,28 @@ export const documentHistoryContentQuery = graphql`
             # eslint-disable-next-line relay/must-colocate-fragment-spreads
             ...DocumentPeopleSections_version
           }
+          # The toolbar label reads this query too, to share its request.
+          # eslint-disable-next-line relay/must-colocate-fragment-spreads
+          ...DocumentHistoryLabel_revision
+        }
+      }
+    }
+  }
+`;
+
+// Replaying the document at a revision is costly, so it is read only for a
+// revision no version tags: a tagged revision shows the version content.
+const documentHistoryContentSnapshotQuery = graphql`
+  query DocumentHistoryContentSnapshotQuery($documentId: ID!, $revisionId: ID!) {
+    node(id: $documentId) {
+      __typename
+      ... on Document {
+        revision(id: $revisionId) {
           snapshot {
             content {
               prosemirror
             }
           }
-          # The toolbar label reads this query too, to share its request.
-          # eslint-disable-next-line relay/must-colocate-fragment-spreads
-          ...DocumentHistoryLabel_revision
         }
       }
     }
@@ -67,8 +82,8 @@ interface DocumentHistoryContentProps {
   documentId: string;
   // Must be stable: a new callback rebuilds the editor.
   onPages: (pages: number) => void;
-  // A revision tagged by a version keeps the orientation the version was
-  // published with, which sizes the pages around it.
+  // Reports the orientation of the revision on screen for every revision: the
+  // version that tags it, or the live document when no version does.
   onOrientation: (orientation: string) => void;
   // A revision of another document, or an id the server reports as not
   // found, falls back to the live document.
@@ -105,7 +120,7 @@ function DocumentHistoryContentLoaded({
     : null;
   const revision = document?.revision ?? null;
   const version = revision?.versions.at(-1) ?? null;
-  const orientation = version?.orientation ?? null;
+  const orientation = version?.orientation ?? document?.orientation ?? null;
 
   useLayoutEffect(() => {
     if (orientation != null) {
@@ -117,11 +132,56 @@ function DocumentHistoryContentLoaded({
     return <DocumentHistoryMissing onMissing={onMissing} />;
   }
 
+  if (version == null) {
+    return (
+      <DocumentHistorySnapshot
+        documentId={documentId}
+        revisionId={revision.id}
+        orientation={orientation ?? ""}
+        onPages={onPages}
+        onMissing={onMissing}
+      />
+    );
+  }
+
   return (
     <DocumentReadOnlyContent
       key={revision.id}
-      content={version?.content.prosemirror ?? revision.snapshot.content.prosemirror}
-      orientation={version?.orientation ?? document?.orientation ?? ""}
+      content={version.content.prosemirror}
+      orientation={version.orientation}
+      onPages={onPages}
+    />
+  );
+}
+
+function DocumentHistorySnapshot({
+  documentId,
+  revisionId,
+  orientation,
+  onPages,
+  onMissing,
+}: {
+  documentId: string;
+  revisionId: string;
+  orientation: string;
+  onPages: (pages: number) => void;
+  onMissing: () => void;
+}) {
+  const data = useLazyLoadQuery<DocumentHistoryContentSnapshotQuery>(
+    documentHistoryContentSnapshotQuery,
+    { documentId, revisionId },
+  );
+  const revision = data.node.__typename === "Document" ? data.node.revision : null;
+
+  if (revision == null) {
+    return <DocumentHistoryMissing onMissing={onMissing} />;
+  }
+
+  return (
+    <DocumentReadOnlyContent
+      key={revisionId}
+      content={revision.snapshot.content.prosemirror}
+      orientation={orientation}
       onPages={onPages}
     />
   );

@@ -334,7 +334,7 @@ export const documentHistoryListItem = tv({
       "outline-none transition-colors hover:bg-sand-3",
       "focus-visible:ring-2 focus-visible:ring-sand-8",
     ],
-    header: "flex w-full min-w-0 items-center gap-2",
+    header: "flex w-full min-w-0 flex-wrap items-center gap-2",
     changelog: "line-clamp-2",
   },
   variants: {

@@ -37,7 +37,7 @@ export default function DocumentDetailsPageLoader() {
   const { documentId } = useParams<{ documentId: string }>();
   const [searchParams] = useSearchParams();
   const revisionId = readDocumentRevision(searchParams);
-  useLegacyVersionRedirect(documentId);
+  const resolvingLegacyVersion = useLegacyVersionRedirect(documentId);
   const [queryRef, loadQuery]
     = useQueryLoader<DocumentDetailsPageQuery>(documentDetailsPageQuery);
   const [reviewQueryRef, loadReviewQuery]
@@ -79,7 +79,7 @@ export default function DocumentDetailsPageLoader() {
     ? revisionQueryRef
     : null;
 
-  if (currentQueryRef == null) {
+  if (currentQueryRef == null || resolvingLegacyVersion) {
     return <DocumentDetailsPageSkeleton />;
   }
 

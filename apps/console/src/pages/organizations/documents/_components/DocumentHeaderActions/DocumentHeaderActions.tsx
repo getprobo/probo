@@ -25,10 +25,12 @@ import { DialogPopup } from "@probo/ui/src/v2/Dialog/DialogPopup";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment, useQueryLoader } from "react-relay";
+import { useSearchParams } from "react-router";
 
 import type { DocumentHeaderActions_document$key } from "#/__generated__/core/DocumentHeaderActions_document.graphql";
 import type { DocumentPublishReviewCalloutQuery } from "#/__generated__/core/DocumentPublishReviewCalloutQuery.graphql";
 
+import { legacyDocumentVersionParam } from "../../_lib/documentSearch";
 import { useDocumentSearch } from "../../_lib/useDocumentSearch";
 import { documentHeaderActions } from "../../variants";
 
@@ -72,6 +74,7 @@ export function DocumentHeaderActions({ documentKey }: DocumentHeaderActionsProp
     documentPublishReviewCalloutQuery,
   );
   const { revisionId } = useDocumentSearch();
+  const [searchParams] = useSearchParams();
   const { root } = documentHeaderActions();
   const publishedAt = document.latestPublishedVersion?.publishedAt;
   const hasUnpublishedGeneration = publishedAt == null
@@ -80,7 +83,8 @@ export function DocumentHeaderActions({ documentKey }: DocumentHeaderActionsProp
     && document.pendingApprovalVersion == null
     && document.status !== "ARCHIVED"
     && (document.writeMode !== "GENERATED" || hasUnpublishedGeneration)
-    && revisionId == null;
+    && revisionId == null
+    && searchParams.get(legacyDocumentVersionParam) == null;
 
   return (
     <div className={root()}>

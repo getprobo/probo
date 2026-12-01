@@ -23,6 +23,7 @@
         "versionMinorDescription": "A minor version keeps the current major version and the signature requests open on it.",
         "approval": "Request approval",
         "approvalDescription": "The approvers sign off before the version is published. Without approval it is published right away.",
+        "approvalClearsDefaults": "Publishing a major version without approval clears the document's default approvers.",
         "approverRequired": "Add at least one approver, or turn off the approval request.",
         "submit": "Publish",
         "requestApproval": "Request approval",

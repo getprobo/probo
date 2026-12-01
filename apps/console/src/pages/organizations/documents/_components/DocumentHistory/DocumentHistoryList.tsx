@@ -139,7 +139,9 @@ function DocumentHistoryListContent({
   // A publish from this page changes the document's versions, so the list
   // reloads with the current filter.
   const versionState = documentVersionState(data.latestPublishedVersion?.id, data.pendingApprovalVersion?.id);
-  const loadedVersionState = useRef(versionState);
+  // Starts unset so the first run after mounting reloads the list: the panel
+  // mounts on each opening, and the versions may have changed while it was closed.
+  const loadedVersionState = useRef<string | null>(null);
 
   useEffect(() => {
     if (loadedVersionState.current === versionState) {
@@ -158,7 +160,7 @@ function DocumentHistoryListContent({
     setVersionedOnly(checked);
     refetch(
       { filter: checked ? { versioned: true } : null },
-      { fetchPolicy: "store-and-network" },
+      { fetchPolicy: "network-only" },
     );
   }
 

@@ -156,7 +156,7 @@
     },
     "validation": {
       "titleRequired": "Titel is verplicht",
-      "startingVersionFormat": "Gebruik hoofd.sub, bijvoorbeeld 3.2"
+      "startingVersionFormat": "Gebruik hoofdversie.subversie, bijvoorbeeld 3.2"
     },
     "messages": {
       "successTitle": "Succes",

@@ -199,6 +199,9 @@ export function DocumentPublishForm({ documentKey, reviewQueryRef, onDone }: Doc
               />
             </div>
             <Text size={1} color="faint">{t("details.actions.publish.approvalDescription")}</Text>
+            {!approvalEnabled && !minor && document.defaultApprovers.length > 0 && (
+              <Text size={1} color="faint">{t("details.actions.publish.approvalClearsDefaults")}</Text>
+            )}
           </div>
           {approvalEnabled && (
             <div className={section()}>

@@ -23,6 +23,7 @@
         "versionMinorDescription": "Een subversie behoudt de huidige hoofdversie en de handtekeningaanvragen die erop openstaan.",
         "approval": "Goedkeuring aanvragen",
         "approvalDescription": "De goedkeurders keuren de versie goed voordat ze wordt gepubliceerd. Zonder goedkeuring wordt ze meteen gepubliceerd.",
+        "approvalClearsDefaults": "Een hoofdversie zonder goedkeuring publiceren verwijdert de standaard goedkeurders van het document.",
         "approverRequired": "Voeg minstens één goedkeurder toe of schakel de goedkeuringsaanvraag uit.",
         "submit": "Publiceren",
         "requestApproval": "Goedkeuring aanvragen",
@@ -162,7 +163,7 @@
       "viewingCurrent": "Huidige versie wordt weergegeven",
       "viewingVersion": "Versie <number>{{version}}</number> van {{date}} wordt weergegeven",
       "viewingRevision": "Revisie van {{author}} van {{date}} wordt weergegeven",
-      "showLatest": "Toon laatste",
+      "showLatest": "Laatste tonen",
       "loadMore": "Meer laden",
       "openError": "Kan deze revisie niet openen",
       "status": {
