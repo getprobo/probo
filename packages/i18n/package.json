@@ -4,8 +4,8 @@
   "author": "",
   "main": "./index.ts",
   "devDependencies": {
-    "@types/react": "^19.2.18",
-    "vitest": "^5.0.5"
+    "@types/react": "^19.3.1",
+    "vitest": "^5.1.1"
   },
   "peerDependencies": {
     "react": "^19.0"

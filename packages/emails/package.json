@@ -11,12 +11,12 @@
   "dependencies": {
     "react": "^19.2.7",
     "react-dom": "^19.3.1",
-    "react-email": "^6.11.3"
+    "react-email": "^6.11.16"
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
-    "@types/react": "^19.2.18",
+    "@types/node": "^26.6.7",
+    "@types/react": "^19.3.1",
     "tsx": "^4.23.15",
-    "typescript": "6.0.3"
+    "typescript": "7.0.2"
   }
 }

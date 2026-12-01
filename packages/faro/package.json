@@ -15,20 +15,20 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@grafana/faro-core": "2.11.0",
-    "@grafana/faro-react": "2.11.0",
-    "@grafana/faro-web-sdk": "2.11.0",
-    "@grafana/faro-web-tracing": "2.11.0"
+    "@grafana/faro-core": "2.15.0",
+    "@grafana/faro-react": "2.15.0",
+    "@grafana/faro-web-sdk": "2.15.0",
+    "@grafana/faro-web-tracing": "2.15.0"
   },
   "peerDependencies": {
     "react": "^19.2.7",
-    "react-router": "^8.4.0"
+    "react-router": "^8.5.3"
   },
   "devDependencies": {
-    "@types/node": "^26.6.5",
-    "react-router": "^8.4.0",
-    "typescript": "6.0.3",
-    "vite": "^8.3.5",
-    "vitest": "^5.0.5"
+    "@types/node": "^26.6.7",
+    "react-router": "^8.5.3",
+    "typescript": "7.0.2",
+    "vite": "^8.3.8",
+    "vitest": "^5.1.1"
   }
 }
