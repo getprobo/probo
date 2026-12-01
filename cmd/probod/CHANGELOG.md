@@ -4,6 +4,65 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.361.1] - 2026-12-01
+
+This is a security release. It fixes security vulnerabilities in
+authentication, account recovery, collaboration, task comments, public
+file serving and client IP handling. Upgrade as soon as possible.
+
+### Security fixes
+
+- A password reset link works once, and resetting or changing the
+  password invalidates every link still outstanding
+- Changing the email address keeps the verified address until the link
+  sent to the new one is used. Compliance portal provisioning, NDA
+  signing, access requests and mailing list subscriptions require a
+  verified email address
+- When a magic link, OIDC, SAML or invitation sign-in verifies an
+  address, the password, sessions and OAuth2 credentials set on that
+  identity before verification are dropped
+- Password sign-in into an organization that requires SAML no longer
+  opens an organization session outside the identity provider. The
+  sign-in continues with the SAML step-up
+- Public files are served as attachments with a sandbox
+  Content-Security-Policy, so an uploaded HTML or SVG file can no longer
+  render on the app origin or reach the app's cookies and storage.
+  Compliance portal reference logos are validated as images before they
+  are stored
+- The collaboration socket checks that a change's author is the
+  connected member, and checks the member's access every 30 seconds. A
+  member who was demoted, removed or signed out is disconnected
+- Client IP detection reads `X-Forwarded-For` only, and keeps the
+  rightmost hop that is not a trusted proxy. The compliance portal
+  applies the trusted proxies list, so a visitor can no longer choose
+  the IP stored with an NDA signature or a cookie consent record
+- Cookie consent records are limited to 64 KiB and to a small object of
+  booleans. Existing oversized `consent_data` is blanked by migration
+- Task comment authorship is always the caller's membership profile, so
+  a member can no longer make a comment appear to come from another
+  member
+
+### Changed
+
+- **Breaking**: `ownerId` is removed from the create and update task
+  comment inputs in GraphQL, and `owner_id` from the MCP add and update
+  task comment tools. The `prb` `--owner` flags and the n8n task comment
+  owner options are removed
+- Images in editable rich text, such as task descriptions, open the zoom
+  preview on click
+- Discovered AWS CloudFront, EC2 and RDS resources are recorded on the
+  asset row. A later sync keeps the amount, owner, data types and status
+- Agents pin the Amazon Trust Services root keys for `us.probo.com` and
+  `eu.probo.com`, so a certificate renewal no longer breaks the agent
+  handshake
+
+### Fixed
+
+- Password sign-in on an identity without a password fails as invalid
+  credentials instead of an internal error
+- Regenerating a cookie policy emits `document:updated` after the first
+  save, and a generated cookie policy is left unpublished
+
 ## [0.361.0] - 2026-11-30
 
 ### Added
