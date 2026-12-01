@@ -130,6 +130,8 @@ var (
 		fileCodec{},
 		hardBreakCodec{},
 		mentionCodec{},
+		documentFieldCodec{},
+		organizationLogoCodec{},
 		tableCodec{},
 		tableRowCodec{},
 		tableCellCodec{},

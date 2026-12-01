@@ -895,6 +895,16 @@
       "file": "File",
       "imageUnavailable": "Image unavailable",
       "pageBreak": "Page break",
+      "fields": {
+        "pageNumber": "Page number",
+        "totalPages": "Total pages",
+        "title": "Title",
+        "version": "Version",
+        "classification": "Classification",
+        "publishedAt": "Published date",
+        "organizationLogo": "Organization logo",
+        "unknown": "Unknown field"
+      },
       "resizeImage": "Resize image",
       "enlargeImage": "Enlarge image",
       "enlargeImageNamed": "Enlarge {{name}}",

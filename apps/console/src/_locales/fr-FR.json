@@ -1313,6 +1313,16 @@
       "file": "Fichier",
       "imageUnavailable": "Image indisponible",
       "pageBreak": "Saut de page",
+      "fields": {
+        "pageNumber": "Numéro de page",
+        "totalPages": "Nombre de pages",
+        "title": "Titre",
+        "version": "Version",
+        "classification": "Classification",
+        "publishedAt": "Date de publication",
+        "organizationLogo": "Logo de l'organisation",
+        "unknown": "Champ inconnu"
+      },
       "resizeImage": "Redimensionner l'image",
       "enlargeImage": "Agrandir l'image",
       "enlargeImageNamed": "Agrandir {{name}}",

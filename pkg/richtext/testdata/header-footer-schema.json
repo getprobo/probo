@@ -1,0 +1,24 @@
+{
+  "_comment": "Shared Go HeaderFooterSchema <-> richEditorHeaderFooterExtensions ledger. Drift-guarded by TestHeaderFooterSchemaParity (Go) and headerFooterSchemaParity.test.ts (frontend).",
+  "nodes": [
+    "doc",
+    "documentField",
+    "hardBreak",
+    "image",
+    "organizationLogo",
+    "paragraph",
+    "table",
+    "tableCell",
+    "tableHeader",
+    "tableRow",
+    "text"
+  ],
+  "marks": [
+    "bold",
+    "code",
+    "italic",
+    "link",
+    "strike",
+    "underline"
+  ]
+}

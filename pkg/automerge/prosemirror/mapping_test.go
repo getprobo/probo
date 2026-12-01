@@ -185,9 +185,10 @@ func TestSchemaMappingLedger(t *testing.T) {
 }
 
 // TestCodecsCoverDocumentSchema fails if a node or mark the console editor can
-// produce (richtext.DocumentSchema) has no bridge codec, which would silently
-// drop that content when seeding or rendering a collaboration document. The doc
-// root and the inline text node are structural and never need a codec.
+// produce (richtext.DocumentSchema, and richtext.HeaderFooterSchema for
+// headers and footers) has no bridge codec, which would silently drop that
+// content when seeding or rendering a collaboration document. The doc root and
+// the inline text node are structural and never need a codec.
 func TestCodecsCoverDocumentSchema(t *testing.T) {
 	t.Parallel()
 
@@ -217,6 +218,15 @@ func TestCodecsCoverDocumentSchema(t *testing.T) {
 				_, ok := covered[nodeType]
 				assert.Truef(t, ok, "node %q in DocumentSchema has no codec", nodeType)
 			}
+
+			for _, nodeType := range richtext.HeaderFooterSchema.NodeTypes() {
+				if _, skip := excluded[nodeType]; skip {
+					continue
+				}
+
+				_, ok := covered[nodeType]
+				assert.Truef(t, ok, "node %q in HeaderFooterSchema has no codec", nodeType)
+			}
 		},
 	)
 
@@ -233,6 +243,11 @@ func TestCodecsCoverDocumentSchema(t *testing.T) {
 			for _, markType := range richtext.DocumentSchema.MarkTypes() {
 				_, ok := covered[markType]
 				assert.Truef(t, ok, "mark %q in DocumentSchema has no codec", markType)
+			}
+
+			for _, markType := range richtext.HeaderFooterSchema.MarkTypes() {
+				_, ok := covered[markType]
+				assert.Truef(t, ok, "mark %q in HeaderFooterSchema has no codec", markType)
 			}
 		},
 	)

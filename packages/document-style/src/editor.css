@@ -87,6 +87,40 @@
         vertical-align: baseline;
     }
 
+    .prb-richtext .node-documentField,
+    .prb-richtext .node-organizationLogo {
+        display: inline;
+        vertical-align: baseline;
+    }
+
+    .prb-richtext .document-field {
+        padding: 0 0.25rem;
+        border-radius: 0.1875rem;
+        background-color: var(--prb-doc-subtle-bg);
+        color: var(--prb-doc-text-secondary);
+        white-space: nowrap;
+    }
+
+    .prb-richtext .organization-logo {
+        display: inline-flex;
+        box-sizing: border-box;
+        align-items: center;
+        justify-content: center;
+        min-width: 6em;
+        padding: 0 0.5rem;
+        border: 1px dashed var(--prb-doc-border-strong);
+        border-radius: 0.25rem;
+        color: var(--prb-doc-text-secondary);
+        font-size: 0.75rem;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    .prb-richtext .ProseMirror-selectednode .document-field,
+    .prb-richtext .ProseMirror-selectednode .organization-logo {
+        outline: 2px solid var(--prb-doc-accent-border);
+    }
+
     .prb-richtext .mention-suggestion {
         padding: 0 0.125rem;
         border-radius: 0.1875rem;
