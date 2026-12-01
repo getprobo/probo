@@ -5,6 +5,14 @@ documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- Heartbeats and enrollment to us.probo.com and eu.probo.com no longer
+  depend on the ACM leaf key. The agent pins Amazon Trust Services
+  root public keys, so a renewal that mints a new leaf still matches.
+  A certificate that does not chain to one of those roots is still
+  rejected. Self-hosted servers stay unpinned.
+
 ## [0.11.0] - 2026-12-01
 
 ### Added
