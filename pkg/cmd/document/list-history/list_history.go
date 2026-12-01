@@ -44,7 +44,6 @@ query DocumentListHistory($id: ID!, $first: Int, $after: CursorKey, $orderBy: Do
             endedAt
             changeCount
             heads
-            synthetic
             versions {
               id
               major
@@ -70,7 +69,6 @@ type revision struct {
 	EndedAt     string   `json:"endedAt"`
 	ChangeCount int      `json:"changeCount"`
 	Heads       []string `json:"heads"`
-	Synthetic   bool     `json:"synthetic"`
 	Versions    []struct {
 		ID     string `json:"id"`
 		Major  int    `json:"major"`
@@ -175,9 +173,6 @@ the revision it was taken at. The VERSIONS column shows each tag as
 						tags := make([]string, len(session.Versions))
 						for i, v := range session.Versions {
 							tags[i] = fmt.Sprintf("%d.%d (%s) %s", v.Major, v.Minor, v.Status, v.ID)
-							if session.Synthetic {
-								tags[i] += " *"
-							}
 						}
 
 						return []string{

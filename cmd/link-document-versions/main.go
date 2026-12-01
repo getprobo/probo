@@ -24,7 +24,7 @@
 // A version is a tag on a revision of the document's CRDT history. Versions
 // published before the link existed carry no heads, so each one is matched to
 // the state of the history that reproduces its content. A version that matches
-// no state stays unlinked and stands alone in the history.
+// no state stays unlinked and does not appear in the history.
 package main
 
 import (
@@ -91,7 +91,7 @@ func run() error {
 
 	var (
 		matched   int
-		synthetic int
+		unmatched int
 		failures  int
 	)
 
@@ -112,9 +112,9 @@ func run() error {
 
 		for _, link := range links {
 			if link.Heads == nil {
-				synthetic++
+				unmatched++
 
-				fmt.Printf("synthetic %s %d.%d (document %s)\n", link.VersionID, link.Major, link.Minor, documentID)
+				fmt.Printf("unmatched %s %d.%d (document %s)\n", link.VersionID, link.Major, link.Minor, documentID)
 
 				continue
 			}
@@ -130,7 +130,7 @@ func run() error {
 		}
 	}
 
-	fmt.Printf("done: %d matched, %d synthetic, %d failed\n", matched, synthetic, failures)
+	fmt.Printf("done: %d matched, %d unmatched, %d failed\n", matched, unmatched, failures)
 
 	if failures > 0 {
 		return fmt.Errorf("%d document(s) failed", failures)

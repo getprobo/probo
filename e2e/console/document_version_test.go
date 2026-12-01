@@ -384,10 +384,9 @@ func documentVersionVersionTagsRevision(t *testing.T, actors documentVersionActo
 	updateDocumentContent(t, owner, docID, "Edited after the version")
 
 	type revision struct {
-		ID        string   `json:"id"`
-		Heads     []string `json:"heads"`
-		Synthetic bool     `json:"synthetic"`
-		Versions  []struct {
+		ID       string   `json:"id"`
+		Heads    []string `json:"heads"`
+		Versions []struct {
 			ID     string `json:"id"`
 			Status string `json:"status"`
 			Major  int    `json:"major"`
@@ -416,7 +415,7 @@ func documentVersionVersionTagsRevision(t *testing.T, actors documentVersionActo
 		} `json:"node"`
 	}
 
-	const revisionFields = `id heads synthetic versions { id status major minor }`
+	const revisionFields = `id heads versions { id status major minor }`
 
 	err := owner.Execute(`
 		query($id: ID!) {
@@ -442,7 +441,6 @@ func documentVersionVersionTagsRevision(t *testing.T, actors documentVersionActo
 
 	require.Len(t, result.Node.Versioned.Edges, 1, "only the tagged revision is listed")
 	tagged := result.Node.Versioned.Edges[0].Node
-	assert.False(t, tagged.Synthetic)
 	assert.NotEmpty(t, tagged.Heads)
 	require.Len(t, tagged.Versions, 1)
 	assert.Equal(t, versionID, tagged.Versions[0].ID)

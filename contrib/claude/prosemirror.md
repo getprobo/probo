@@ -189,16 +189,14 @@ Rules that follow from this:
   no separate version list. Use `Document.latestPublishedVersion` and
   `Document.pendingApprovalVersion` when a page only needs those two; `history`
   replays the CRDT and must not back a list page.
-- Every new version stores its heads: `insertSnapshot` refuses to write one
-  without them, so a document must have its collaboration record before it is
-  published. Only legacy versions can lack heads. A version whose heads are no
-  longer part of the change log is also shown as a **synthetic** revision: it has no heads, cannot be
-  restored, and serves the version content as its snapshot. Its revision ID is
-  derived from the version ID with the revision entity type, so clients that
-  cache by ID never merge the two objects.
+- Every new version stores its heads: `insertSnapshot` seeds a missing
+  collaboration record from the stored content and refuses to write a version
+  without heads. Only legacy versions can lack heads. A version without heads,
+  or whose heads are no longer part of the change log, tags no revision and
+  does not appear in the history.
 - `cmd/link-document-versions` backfills `collaboration_heads` for legacy
   versions by matching content against the change log. It is idempotent and
-  has a `-dry-run` flag. Versions it cannot match stay synthetic.
+  has a `-dry-run` flag. Versions it cannot match stay out of the history.
 
 ## Performance rules
 

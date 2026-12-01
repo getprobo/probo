@@ -58,7 +58,7 @@ type (
 // the revision of the history whose content they hold. A version is linked to
 // the state after the change that reproduces its content, the closest one to
 // the time it was created. A version that matches no state is left unlinked
-// and keeps standing alone in the history. With dryRun nothing is written.
+// and stays out of the history. With dryRun nothing is written.
 func (s *Service) LinkVersionHeads(
 	ctx context.Context,
 	scope coredata.Scoper,

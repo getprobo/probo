@@ -57,10 +57,6 @@ type (
 		// VersionIDs are the versions tagging this revision, oldest first.
 		// A published version is a tag on the revision it was taken at.
 		VersionIDs []gid.GID
-		// Synthetic marks a version that predates the link to the history,
-		// or whose revision no longer exists. It stands alone in the
-		// timeline under an ID derived from the version ID and carries no heads.
-		Synthetic bool
 	}
 
 	// DocumentRevisionFilter narrows the history. Versioned keeps only the
@@ -207,7 +203,7 @@ func (s *Service) loadRevisions(
 		return nil, err
 	}
 
-	tags, orphans := resolveVersionTags(versions, changes)
+	tags := resolveVersionTags(versions, changes)
 
 	sessions := groupRevisions(scope.GetTenantID(), changes, actors, tags.splitHashes())
 	for _, session := range sessions {
@@ -223,68 +219,28 @@ func (s *Service) loadRevisions(
 		}
 	}
 
-	synthetic := make([]*DocumentRevision, 0, len(orphans))
-	for _, orphan := range orphans {
-		synthetic = append(synthetic, syntheticRevision(documentID, orphan))
-	}
-
-	slices.SortStableFunc(
-		synthetic,
-		func(a, b *DocumentRevision) int { return b.EndedAt.Compare(a.EndedAt) },
-	)
-
-	return mergeRevisions(sessions, synthetic), nil
-}
-
-// mergeRevisions interleaves the synthetic revisions into the history by time.
-// The real revisions keep the causal order they were chained in, so their
-// previous heads still describe the revision listed after them, even when the
-// clocks that stamped the changes disagree.
-func mergeRevisions(sessions, synthetic []*DocumentRevision) []*DocumentRevision {
-	merged := make([]*DocumentRevision, 0, len(sessions)+len(synthetic))
-
-	i, j := 0, 0
-	for i < len(sessions) && j < len(synthetic) {
-		if synthetic[j].EndedAt.After(sessions[i].EndedAt) {
-			merged = append(merged, synthetic[j])
-			j++
-
-			continue
-		}
-
-		merged = append(merged, sessions[i])
-		i++
-	}
-
-	merged = append(merged, sessions[i:]...)
-
-	return append(merged, synthetic[j:]...)
+	return sessions, nil
 }
 
 type versionTags []versionTag
 
-// resolveVersionTags splits versions into those whose heads are all part of
-// the change history and the orphans that are not: versions that predate the
-// link, and versions whose history was replaced since.
+// resolveVersionTags keeps the versions whose heads are all part of the change
+// history. A version without heads, or whose heads were replaced since, tags no
+// revision and stays out of the history.
 func resolveVersionTags(
 	versions []*coredata.DocumentVersion,
 	changes []automerge.ChangeInfo,
-) (versionTags, []*coredata.DocumentVersion) {
+) versionTags {
 	order := make(map[automerge.Hash]int, len(changes))
 	for i, change := range changes {
 		order[change.Hash] = i
 	}
 
-	var (
-		tags    versionTags
-		orphans []*coredata.DocumentVersion
-	)
+	var tags versionTags
 
 	for _, version := range versions {
 		heads, err := decodeHeads(version.CollaborationHeads)
 		if err != nil || len(heads) == 0 {
-			orphans = append(orphans, version)
-
 			continue
 		}
 
@@ -303,8 +259,6 @@ func resolveVersionTags(
 		}
 
 		if !known {
-			orphans = append(orphans, version)
-
 			continue
 		}
 
@@ -315,7 +269,7 @@ func resolveVersionTags(
 		})
 	}
 
-	return tags, orphans
+	return tags
 }
 
 // splitHashes are the changes after which a new revision must start, so that
@@ -352,25 +306,6 @@ func (t versionTags) attach(sessions []*DocumentRevision) {
 		}
 
 		session.VersionIDs = append(session.VersionIDs, tag.version.ID)
-	}
-}
-
-func syntheticRevision(
-	documentID gid.GID,
-	version *coredata.DocumentVersion,
-) *DocumentRevision {
-	at := version.CreatedAt
-	if version.PublishedAt != nil {
-		at = *version.PublishedAt
-	}
-
-	return &DocumentRevision{
-		ID:         syntheticRevisionID(version.ID),
-		DocumentID: documentID,
-		StartedAt:  at,
-		EndedAt:    at,
-		VersionIDs: []gid.GID{version.ID},
-		Synthetic:  true,
 	}
 }
 
@@ -707,16 +642,6 @@ func groupRevisions(
 	slices.Reverse(sessions)
 
 	return sessions
-}
-
-// syntheticRevisionID derives the revision ID from the version ID. It must
-// differ from the version ID: clients key their caches by ID, and the two
-// objects would otherwise overwrite each other.
-func syntheticRevisionID(versionID gid.GID) gid.GID {
-	id := versionID
-	binary.BigEndian.PutUint16(id[8:10], coredata.DocumentCollaborationSessionEntityType)
-
-	return id
 }
 
 func revisionID(tenantID gid.TenantID, changeHash automerge.Hash) gid.GID {

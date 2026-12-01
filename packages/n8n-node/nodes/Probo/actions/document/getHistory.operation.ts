@@ -102,7 +102,6 @@ export async function execute(
 								startedAt
 								endedAt
 								changeCount
-								synthetic
 								versions {
 									id
 									title

@@ -532,10 +532,6 @@ func (r *documentRevisionResolver) Snapshot(ctx context.Context, obj *types.Docu
 		return nil, err
 	}
 
-	if obj.Synthetic {
-		return r.syntheticRevisionSnapshot(ctx, scope, obj)
-	}
-
 	heads, err := collaboration.ParseAutomergeHashes(obj.Heads)
 	if err != nil {
 		return nil, gqlx.Invalid(ctx, err)

@@ -66,7 +66,6 @@ func NewDocumentRevision(
 		EndedAt:       session.EndedAt,
 		ChangeCount:   session.ChangeCount,
 		Versions:      tags,
-		Synthetic:     session.Synthetic,
 	}
 }
 

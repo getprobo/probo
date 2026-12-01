@@ -10865,7 +10865,6 @@ components:
         - ended_at
         - change_count
         - versions
-        - synthetic
       properties:
         id:
           $ref: "#/components/schemas/GID"
@@ -10908,12 +10907,6 @@ components:
           items:
             $ref: "#/components/schemas/DocumentRevisionVersion"
           description: Versions tagging this revision, oldest first
-        synthetic:
-          type: boolean
-          description: >
-            True for a version that cannot be tied to a revision of the
-            history. It has no heads and cannot be restored; read it with
-            getDocumentVersion.
 
     DocumentHistoryHighlightKind:
       type: string
@@ -22641,7 +22634,7 @@ tools:
       $ref: "#/components/schemas/GetDocumentVersionOutput"
   - name: listDocumentRevisions
     title: List Document Revisions
-    description: List the history of a document, newest first. This is the only history. Each entry is a revision of the live document, except a synthetic entry that stands for a version with no revision behind it. A published version appears as a tag (versions[]) on the revision it was taken at. Set filter.versioned to list only tagged revisions.
+    description: List the history of a document, newest first. This is the only history. Each entry is a revision of the live document. A published version appears as a tag (versions[]) on the revision it was taken at. Set filter.versioned to list only tagged revisions.
     hints:
       readonly: true
       destructive: false

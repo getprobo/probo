@@ -168,7 +168,7 @@ func TestResolveVersionTags(t *testing.T) {
 	unknown := testVersion(tenantID, base, automerge.Hash{0xff})
 	merged := testVersion(tenantID, base, changes[0].Hash, changes[2].Hash)
 
-	tags, orphans := resolveVersionTags(
+	tags := resolveVersionTags(
 		[]*coredata.DocumentVersion{tagged, headless, unknown, merged},
 		changes,
 	)
@@ -178,8 +178,6 @@ func TestResolveVersionTags(t *testing.T) {
 	assert.Equal(t, changes[1].Hash, tags[0].last)
 	assert.Equal(t, merged, tags[1].version)
 	assert.Equal(t, changes[2].Hash, tags[1].last)
-
-	assert.Equal(t, []*coredata.DocumentVersion{headless, unknown}, orphans)
 }
 
 func TestVersionTags_Attach(t *testing.T) {
@@ -193,8 +191,7 @@ func TestVersionTags_Attach(t *testing.T) {
 	second := testVersion(tenantID, base.Add(time.Hour), changes[1].Hash)
 	merged := testVersion(tenantID, base.Add(2*time.Hour), changes[0].Hash, changes[2].Hash)
 
-	tags, orphans := resolveVersionTags([]*coredata.DocumentVersion{first, second, merged}, changes)
-	require.Empty(t, orphans)
+	tags := resolveVersionTags([]*coredata.DocumentVersion{first, second, merged}, changes)
 
 	sessions := groupRevisions(tenantID, changes, nil, tags.splitHashes())
 	tags.attach(sessions)
@@ -208,54 +205,4 @@ func TestVersionTags_Attach(t *testing.T) {
 	assert.Equal(t, []automerge.Hash{changes[1].Hash}, sessions[1].Heads)
 
 	assert.Empty(t, sessions[2].VersionIDs)
-}
-
-func TestSyntheticRevision(t *testing.T) {
-	t.Parallel()
-
-	tenantID := gid.NewTenantID()
-	documentID := gid.New(tenantID, coredata.DocumentEntityType)
-	created := time.Unix(1_000_000, 0).UTC()
-	published := created.Add(time.Hour)
-
-	version := testVersion(tenantID, created)
-	version.PublishedAt = &published
-
-	revision := syntheticRevision(documentID, version)
-
-	assert.True(t, revision.Synthetic)
-	assert.NotEqual(t, version.ID, revision.ID)
-	assert.Equal(t, uint16(coredata.DocumentCollaborationSessionEntityType), revision.ID.EntityType())
-	assert.Equal(t, version.ID.TenantID(), revision.ID.TenantID())
-	assert.Equal(t, []gid.GID{version.ID}, revision.VersionIDs)
-	assert.Empty(t, revision.Heads)
-	assert.Equal(t, published, revision.EndedAt)
-}
-
-func TestMergeRevisionsKeepsCausalOrder(t *testing.T) {
-	t.Parallel()
-
-	at := func(seconds int64) time.Time { return time.Unix(seconds, 0).UTC() }
-	revision := func(endedAt time.Time, id byte) *DocumentRevision {
-		return &DocumentRevision{ID: gid.GID{id}, EndedAt: endedAt}
-	}
-
-	sessions := []*DocumentRevision{
-		revision(at(300), 1),
-		revision(at(100), 2),
-		revision(at(200), 3),
-	}
-	synthetic := []*DocumentRevision{
-		revision(at(250), 4),
-		revision(at(50), 5),
-	}
-
-	merged := mergeRevisions(sessions, synthetic)
-
-	got := make([]byte, 0, len(merged))
-	for _, revision := range merged {
-		got = append(got, revision.ID[0])
-	}
-
-	assert.Equal(t, []byte{1, 4, 2, 3, 5}, got)
 }

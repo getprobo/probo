@@ -343,9 +343,7 @@ type Document implements Node & Taggable {
 
     """
     The single history of the document. Entries are revisions of the live
-    document, except synthetic entries, which stand for a version that has no
-    revision behind it. A published version is a tag on the revision it was
-    taken at.
+    document. A published version is a tag on the revision it was taken at.
     """
     history(
         first: Int
@@ -454,11 +452,6 @@ type DocumentRevision
     The versions tagging this revision, oldest first.
     """
     versions: [DocumentVersion!]! @goField(forceResolver: true)
-    """
-    A version that cannot be tied to a revision of the history, so it stands
-    alone in the timeline. It has no heads and cannot be restored.
-    """
-    synthetic: Boolean!
     snapshot: DocumentHistorySnapshot! @goField(forceResolver: true)
 }
 

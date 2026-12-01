@@ -35,7 +35,6 @@ const documentHistoryListItemFragment = graphql`
     authorName
     endedAt
     changeCount
-    synthetic
     versions {
       id
       status
@@ -92,7 +91,7 @@ export function DocumentHistoryListItem({ revisionKey, active, onSelect }: Docum
               </span>
               <Text size={1} color="faint">
                 {formatDate(revision.endedAt)}
-                {!revision.synthetic && ` · ${t("details.history.changes", { count: revision.changeCount })}`}
+                {` · ${t("details.history.changes", { count: revision.changeCount })}`}
               </Text>
               {versions.map(version => version.changelog !== ""
                 ? (
