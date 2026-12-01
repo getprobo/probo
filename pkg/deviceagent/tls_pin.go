@@ -32,8 +32,8 @@ import (
 const (
 	// Leaf SPKI SHA-256 pins for the current ACM certificates.
 	// A key rotation fails Probo API calls until these are updated.
-	usConsoleLeafSPKI = "bc0eedef1d599ad6a77372303b8cc80b3e849c5142a94e8eaec21e369b07b370"
-	euConsoleLeafSPKI = "8df5e1fd2cf07827d75ad186510f5bb203b438617640ecbfc0543ef81c029dad"
+	usConsoleLeafSPKI = "9a3db12073a525ef2c6e907386fbe2f1c73953943215ad9630433ec0f91a7deb"
+	euConsoleLeafSPKI = "a66f441056d768b8bb8bbf941ea3a4e27ecb898fe1f493e30da2a72412991bc5"
 )
 
 var (

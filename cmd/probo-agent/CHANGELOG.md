@@ -5,6 +5,12 @@ documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- Heartbeats to us.probo.com and eu.probo.com failed after the ACM
+  leaf keys rotated on 2026-12-01. The agent now pins those new
+  public keys.
+
 ## [0.11.0-rc.2] - 2026-11-27
 
 ### Added
