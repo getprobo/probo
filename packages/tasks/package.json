@@ -22,7 +22,7 @@
     "i18next": "^26.4.7",
     "react": "^19.2.7",
     "react-i18next": "^17.0.19",
-    "react-router": "^8.4.0"
+    "react-router": "^8.5.3"
   },
   "devDependencies": {
     "@types/react": "^19.2.18",
