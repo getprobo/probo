@@ -8,6 +8,7 @@
  * the reset-free v2 entry, so it adds its scales without wiping the v1 ones. */
 @import "@probo/ui/src/theme.css";
 @import "@probo/ui/src/v2/theme-tokens.css";
+@import "@probo/ui/src/v2/rich-text.css";
 @import "tw-animate-css";
 @source "../../../packages/ui/src";
 @source "../../../packages/helpers/src";

@@ -1,0 +1,11 @@
+{
+  "name": "@probo/document-style",
+  "version": "1.0.0",
+  "description": "Rich text stylesheets shared by the web editors and the PDF renderer",
+  "private": true,
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "license": "MIT"
+}

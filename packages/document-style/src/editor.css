@@ -1,0 +1,349 @@
+/* Copyright (c) 2026 Probo Inc <hello@probo.com>.
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+/* Editing chrome that only exists in the browser: placeholders, menus,
+ * handles, presence and suggestions. Load it after content.css. */
+
+@layer components {
+    :where(.prb-richtext),
+    .prb-richtext[data-density="document"] {
+        --prb-doc-text-secondary: #63635e;
+        --prb-doc-placeholder: #0f0f0079;
+        --prb-doc-danger: #ce2c31;
+        --prb-doc-border-strong: #bcbbb5;
+        --prb-doc-accent-border: #3e63dd;
+        --prb-doc-handle-bg: #fdfdfc;
+        --prb-doc-shadow:
+            0 0 0 1px #20100010,
+            0 0 0 0.5px rgba(0, 0, 0, 0.05),
+            0 1px 1px 0 #25250007,
+            0 2px 1px -1px rgba(0, 0, 0, 0.05),
+            0 1px 3px 0 rgba(0, 0, 0, 0.05);
+        --prb-doc-mention-suggestion-bg: #f1f0ef;
+        --prb-doc-inserted-bg: #f4fbf6;
+        --prb-doc-deleted-bg: #fff7f7;
+        --prb-doc-deleted-text: #ce2c31;
+    }
+
+    .ProseMirror-focused {
+        outline-width: 0 !important;
+        outline-color: transparent !important;
+        outline-style: none !important;
+    }
+
+    .prb-richtext p.is-empty-focused::before {
+        content: attr(data-placeholder);
+        float: left;
+        height: 0;
+        color: var(--prb-doc-placeholder);
+        pointer-events: none;
+    }
+
+    .prb-richtext p.is-empty-focused.slash-command-active::before {
+        content: none;
+    }
+
+    .prb-richtext .slash-search {
+        padding: 0.125rem 0.375rem;
+        border-radius: 0.25rem;
+        background-color: var(--prb-doc-subtle-bg);
+    }
+
+    .prb-richtext .slash-search[data-empty="true"]::after {
+        content: attr(data-placeholder);
+        color: var(--prb-doc-placeholder);
+    }
+
+    .prb-richtext[contenteditable="false"] ul[data-type="taskList"] > li > label input {
+        pointer-events: none;
+    }
+
+    .prb-richtext.ProseMirror-focused a:not(.rich-file) {
+        cursor: text;
+    }
+
+    .prb-richtext .node-mention,
+    .prb-richtext .node-mention [data-node-view-wrapper] {
+        display: inline;
+        white-space: nowrap;
+        vertical-align: baseline;
+    }
+
+    .prb-richtext .mention-suggestion {
+        padding: 0 0.125rem;
+        border-radius: 0.1875rem;
+        background-color: var(--prb-doc-mention-suggestion-bg);
+    }
+
+    .prb-richtext .tableWrapper {
+        max-height: 70vh;
+        overflow: auto;
+    }
+
+    .prb-richtext .column-resize-handle {
+        position: absolute;
+        top: 0;
+        right: -1px;
+        bottom: 0;
+        z-index: 20;
+        width: 0.125rem;
+        background-color: var(--prb-doc-accent-border);
+        pointer-events: none;
+    }
+
+    .prb-richtext.resize-cursor {
+        cursor: col-resize;
+    }
+
+    .prb-richtext .mermaid-block {
+        transition-property: color, background-color, border-color;
+        transition-duration: 150ms;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .prb-richtext .mermaid-block:hover,
+    .prb-richtext .mermaid-block.editing {
+        border-color: var(--prb-doc-border-mid);
+    }
+
+    .prb-richtext .mermaid-block:not(.editing) {
+        caret-color: transparent;
+    }
+
+    .prb-richtext .mermaid-toolbar {
+        position: absolute;
+        top: 0;
+        right: 0;
+        z-index: 10;
+        display: flex;
+        gap: 0.25rem;
+        padding: 0.375rem;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .prb-richtext .mermaid-block:hover .mermaid-toolbar,
+    .prb-richtext .mermaid-block.editing .mermaid-toolbar {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .prb-richtext .mermaid-toolbar-btn {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 0.25rem;
+        color: var(--prb-doc-text-secondary);
+        font-size: var(--prb-doc-xs);
+        line-height: var(--prb-doc-xs-leading);
+        letter-spacing: var(--prb-doc-xs-tracking);
+        font-weight: 500;
+        cursor: pointer;
+        transition-property: color, background-color, border-color;
+        transition-duration: 150ms;
+        transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .prb-richtext .mermaid-toolbar-btn:hover {
+        background-color: var(--prb-doc-code-bg);
+    }
+
+    .prb-richtext .mermaid-toolbar-btn.active {
+        background-color: var(--prb-doc-code-bg);
+        color: var(--prb-doc-text);
+    }
+
+    .prb-richtext .mermaid-error {
+        padding: 1rem;
+        color: var(--prb-doc-danger);
+        font-family: var(--prb-doc-font-mono);
+        font-size: var(--prb-doc-sm);
+        line-height: var(--prb-doc-sm-leading);
+        letter-spacing: var(--prb-doc-sm-tracking);
+    }
+
+    .prb-richtext .mermaid-empty {
+        padding: 1rem;
+        color: var(--prb-doc-text-muted);
+        font-size: var(--prb-doc-sm);
+        line-height: var(--prb-doc-sm-leading);
+        letter-spacing: var(--prb-doc-sm-tracking);
+        text-align: center;
+    }
+
+    .prb-richtext .rich-image-handle {
+        position: absolute;
+        top: 50%;
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.25rem;
+        height: 2.5rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        opacity: 0;
+        touch-action: none;
+        cursor: ew-resize;
+        translate: 0 -50%;
+        transition: opacity 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .prb-richtext .rich-image-handle::before {
+        content: "";
+        width: 0.375rem;
+        height: 1.5rem;
+        border: 1px solid var(--prb-doc-border-strong);
+        border-radius: 9999px;
+        background-color: var(--prb-doc-handle-bg);
+        box-shadow: var(--prb-doc-shadow);
+    }
+
+    .prb-richtext .rich-image-slot:hover .rich-image-handle,
+    .prb-richtext .ProseMirror-selectednode .rich-image-handle,
+    .prb-richtext .rich-image-handle:focus-visible {
+        opacity: 1;
+    }
+
+    .prb-richtext .rich-image-handle-left {
+        left: 0;
+        translate: -50% -50%;
+    }
+
+    .prb-richtext .rich-image-handle-right {
+        right: 0;
+        translate: 50% -50%;
+    }
+
+    .prb-richtext .rich-image-missing {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0.5rem 0;
+        padding: 0.5rem 0.75rem;
+        border: 1px dashed var(--prb-doc-border);
+        border-radius: 0.5rem;
+        color: var(--prb-doc-text-muted);
+        font-size: var(--prb-doc-sm);
+        line-height: var(--prb-doc-sm-leading);
+        letter-spacing: var(--prb-doc-sm-tracking);
+    }
+
+    .prb-richtext .ProseMirror-selectednode .rich-image-missing {
+        background-color: var(--prb-doc-subtle-bg);
+    }
+
+    .prb-richtext .rich-upload {
+        margin: 0.5rem 0;
+        padding: 0.5rem 0.75rem;
+        border: 1px dashed var(--prb-doc-border);
+        border-radius: 0.5rem;
+        color: var(--prb-doc-text-muted);
+        font-size: var(--prb-doc-sm);
+        line-height: var(--prb-doc-sm-leading);
+        letter-spacing: var(--prb-doc-sm-tracking);
+    }
+
+    .prb-richtext .suggestion-deleted-line::before {
+        content: "¶";
+        margin-right: 0.125rem;
+        color: var(--prb-doc-deleted-text);
+        text-decoration-line: line-through;
+    }
+
+    .prb-richtext .suggestion-inserted-block {
+        background-color: var(--prb-doc-inserted-bg);
+    }
+
+    .prb-richtext .suggestion-deleted-block {
+        background-color: var(--prb-doc-deleted-bg);
+        color: var(--prb-doc-deleted-text);
+        text-decoration-line: line-through;
+    }
+
+    .prb-richtext .presence-selection {
+        background-color: var(--presence-highlight);
+    }
+
+    .prb-richtext .presence-cursor {
+        position: relative;
+        margin-left: -1px;
+        border-left: 2px solid var(--presence-color);
+        pointer-events: none;
+    }
+
+    /* A narrow hit area: hovering the caret shows the name without blocking
+       text selection around it. */
+    .prb-richtext .presence-cursor::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: -4px;
+        width: 8px;
+        pointer-events: auto;
+    }
+
+    /* The name shows for a moment after the caret moves (each move rebuilds
+       the caret and replays the animation), then only on hover. Sizes are
+       divided by --page-scale, set where the document is zoomed to fit, so
+       the flag keeps its screen size. */
+    .prb-richtext .presence-cursor-flag {
+        position: absolute;
+        bottom: 100%;
+        left: -2px;
+        padding: calc(2px / var(--page-scale, 1)) calc(6px / var(--page-scale, 1));
+        border-radius: calc(4px / var(--page-scale, 1));
+        background-color: var(--presence-color);
+        color: #fff;
+        font-size: calc(12px / var(--page-scale, 1));
+        font-weight: 500;
+        line-height: 1.4;
+        white-space: nowrap;
+        pointer-events: none;
+        animation: presence-flag-flash 3s ease-out forwards;
+    }
+
+    .prb-richtext .presence-cursor:hover .presence-cursor-flag {
+        animation: none;
+        opacity: 1;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .prb-richtext .presence-cursor-flag {
+            animation-timing-function: step-end;
+        }
+    }
+}
+
+@keyframes presence-flag-flash {
+    0%,
+    83% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}

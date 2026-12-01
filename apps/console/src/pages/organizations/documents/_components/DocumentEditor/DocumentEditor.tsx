@@ -324,6 +324,7 @@ export function DocumentEditor({
                                   collaborationHandle={handle}
                                   content=""
                                   page={false}
+                                  density="document"
                                   suggesting={controller}
                                   commentAnchorController={commentAnchorController}
                                   pagination={pagination}

@@ -79,6 +79,7 @@ export function DocumentReadOnlyContent({ content, orientation, onPages }: Docum
       className="w-full"
       content={initialContent}
       page={false}
+      density="document"
       disabled
       editorExtensions={extensions}
       onEditor={onEditor}
