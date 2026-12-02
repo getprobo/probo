@@ -27,6 +27,10 @@ export function connectorDetailsPath(organizationId: string, provider: string) {
   return `${integrationListPath(organizationId)}/${slug}`;
 }
 
+export function connectorHealthPath(organizationId: string) {
+  return `${integrationListPath(organizationId)}/health`;
+}
+
 export function marketplacePath(organizationId: string) {
   return `${integrationListPath(organizationId)}/marketplace`;
 }

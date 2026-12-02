@@ -30,6 +30,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -589,6 +590,54 @@ func TestCLI_ListWindow(t *testing.T) {
 	assert.NotContains(t, session.must("connector", "list", "--help"), "--after")
 }
 
+func TestCLI_ConnectorHealth(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	session := newPRBSessionFor(t, owner)
+	connectorID := factory.NewConnector(owner).Create()
+
+	now := time.Now().UTC().Truncate(time.Second)
+	healthyID := factory.SeedConnectorHealthCheck(
+		t,
+		connectorID,
+		coredata.ConnectorHealthCheckStatusConnected,
+		nil,
+		now.Add(-12*time.Hour),
+	)
+	failedID := factory.SeedConnectorHealthCheck(
+		t,
+		connectorID,
+		coredata.ConnectorHealthCheckStatusNotAuthorized,
+		new(coredata.ConnectorHealthCheckFailureReasonPermissionMissing),
+		now.Add(-6*time.Hour),
+	)
+
+	health := session.must("connector", "health", connectorID)
+	assert.Contains(t, health, "NOT_AUTHORIZED (PERMISSION_MISSING)")
+	assert.Contains(t, health, "Failures in a row:")
+
+	var healthJSON struct {
+		LatestCheck struct {
+			ID string `json:"id"`
+		} `json:"latestCheck"`
+		ConsecutiveFailures int `json:"consecutiveFailures"`
+	}
+
+	require.NoError(t, json.Unmarshal([]byte(session.must("connector", "health", connectorID, "--json")), &healthJSON))
+	assert.Equal(t, failedID, healthJSON.LatestCheck.ID)
+	assert.Equal(t, 1, healthJSON.ConsecutiveFailures)
+
+	listArgs := []string{"connector", "health-checks", connectorID, "--limit", "1", "--json"}
+	stdout, stderr, err := session.run(listArgs...)
+	require.NoError(t, err, "stderr:\n%s", stderr)
+	assert.Equal(t, []string{failedID}, decodeListIDs(t, stdout))
+
+	stdout, stderr, err = session.run(append(listArgs, "--after", nextCursor(t, stderr))...)
+	require.NoError(t, err, "stderr:\n%s", stderr)
+	assert.Equal(t, []string{healthyID}, decodeListIDs(t, stdout))
+}
+
 func TestCLI_EmployeePortalDocuments(t *testing.T) {
 	t.Parallel()
 
@@ -748,7 +797,13 @@ type prbSession struct {
 func newPRBSession(t *testing.T) *prbSession {
 	t.Helper()
 
-	owner := testutil.NewClient(t, testutil.RoleOwner)
+	return newPRBSessionFor(t, testutil.NewClient(t, testutil.RoleOwner))
+}
+
+// newPRBSessionFor drives prb as owner, for a test that also sets up
+// records prb cannot create.
+func newPRBSessionFor(t *testing.T, owner *testutil.Client) *prbSession {
+	t.Helper()
 
 	scopes := cliTokenScopes()
 

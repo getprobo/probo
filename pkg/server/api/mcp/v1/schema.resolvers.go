@@ -12791,3 +12791,46 @@ func (r *Resolver) DeleteThirdPartyAgreementTool(ctx context.Context, req *mcp.C
 		DeletedThirdPartyAgreementID: input.ID,
 	}, nil
 }
+
+func (r *Resolver) GetConnectorHealthTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetConnectorHealthInput) (*mcp.CallToolResult, types.GetConnectorHealthOutput, error) {
+	scope, err := r.Authorize(ctx, input.ConnectorID, probo.ActionConnectorGet)
+	if err != nil {
+		return nil, types.GetConnectorHealthOutput{}, err
+	}
+
+	health, err := r.accessReview.ConnectorHealth(ctx, scope, input.ConnectorID)
+	if err != nil {
+		return nil, types.GetConnectorHealthOutput{}, mcpx.MapError(ctx, r.logger, "cannot load connector health", err)
+	}
+
+	return nil, types.GetConnectorHealthOutput{
+		Health: types.NewConnectorHealth(health),
+	}, nil
+}
+
+func (r *Resolver) ListConnectorHealthChecksTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListConnectorHealthChecksInput) (*mcp.CallToolResult, types.ListConnectorHealthChecksOutput, error) {
+	scope, err := r.Authorize(ctx, input.ConnectorID, probo.ActionConnectorGet)
+	if err != nil {
+		return nil, types.ListConnectorHealthChecksOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.ConnectorHealthCheckOrderField]{
+		Field:     coredata.ConnectorHealthCheckOrderFieldStartedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.ConnectorHealthCheckOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	p, err := r.accessReview.ListConnectorHealthChecks(ctx, scope, input.ConnectorID, cursor)
+	if err != nil {
+		return nil, types.ListConnectorHealthChecksOutput{}, mcpx.MapError(ctx, r.logger, "cannot list connector health checks", err)
+	}
+
+	return nil, types.NewListConnectorHealthChecksOutput(p), nil
+}

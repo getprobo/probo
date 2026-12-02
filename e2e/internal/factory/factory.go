@@ -37,6 +37,8 @@ import (
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/e2e/internal/testutil"
 	"go.probo.inc/probo/internal/test"
+	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/riskmanagement"
 )
 
@@ -2354,6 +2356,89 @@ func (b *ConnectorBuilder) WithAWSRoleARN(roleARN string) *ConnectorBuilder {
 
 func (b *ConnectorBuilder) Create() string {
 	return CreateConnector(b.client, b.attrs)
+}
+
+// SeedConnectorHealthCheck writes a finished check the way the connector
+// health check worker would. The worker first checks a connector six hours
+// after it is connected, so tests seed its rows straight into Postgres. The
+// row is removed when the test ends.
+func SeedConnectorHealthCheck(
+	t *testing.T,
+	connectorID string,
+	status coredata.ConnectorHealthCheckStatus,
+	failureReason *coredata.ConnectorHealthCheckFailureReason,
+	startedAt time.Time,
+) string {
+	t.Helper()
+
+	id, err := gid.ParseGID(connectorID)
+	require.NoError(t, err, "cannot parse connector id")
+
+	checkID := gid.New(id.TenantID(), coredata.ConnectorHealthCheckEntityType)
+	client := test.PGClient(t)
+
+	err = client.WithConn(
+		context.Background(),
+		func(ctx context.Context, conn pg.Querier) error {
+			_, err := conn.Exec(
+				ctx,
+				`
+INSERT INTO connector_health_checks (
+	id,
+	tenant_id,
+	organization_id,
+	connector_id,
+	status,
+	failure_reason,
+	started_at,
+	completed_at,
+	created_at,
+	updated_at
+)
+SELECT
+	$1,
+	tenant_id,
+	organization_id,
+	id,
+	$2,
+	$3,
+	$4,
+	$5,
+	$4,
+	$5
+FROM connectors
+WHERE id = $6
+`,
+				checkID,
+				status,
+				failureReason,
+				startedAt,
+				startedAt.Add(2*time.Second),
+				id,
+			)
+
+			return err
+		},
+	)
+	require.NoError(t, err, "test setup: cannot seed connector health check")
+
+	t.Cleanup(
+		func() {
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+
+			_ = client.WithConn(
+				ctx,
+				func(ctx context.Context, conn pg.Querier) error {
+					_, err := conn.Exec(ctx, `DELETE FROM connector_health_checks WHERE id = $1`, checkID)
+
+					return err
+				},
+			)
+		},
+	)
+
+	return checkID.String()
 }
 
 func CreateConnectorAccount(c *testutil.Client, connectorID string, attrs ...Attrs) string {

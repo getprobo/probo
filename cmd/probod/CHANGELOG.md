@@ -4,6 +4,21 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- Connector health. Probo checks each connector credential six hours
+  after it is connected and every six hours after that, with the same
+  probe as `connectionStatus`, and keeps each check for 13 months.
+  Settings > Integrations > Health lists every connector with its last
+  result, when it was last healthy and last failed, the failures in a
+  row and the next check, and shows each connector's check history. A
+  failed check records a fixed reason (credential rejected, permission
+  missing, rate limited, provider unavailable, unexpected response, or
+  check failed when Probo could not run the check); the provider's own
+  error text stays server-side. GraphQL
+  `Connector.health` and `Connector.healthChecks`, and MCP
+  `getConnectorHealth` and `listConnectorHealthChecks`
+
 ## [0.361.1] - 2026-12-01
 
 This is a security release. It fixes security vulnerabilities in
