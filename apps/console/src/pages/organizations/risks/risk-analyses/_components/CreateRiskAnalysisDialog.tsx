@@ -50,6 +50,7 @@ import {
   type RiskAnalysisMatrixSizeOption,
   riskAnalysisMatrixSizeOptions,
 } from "./matrixSize";
+import { ScenarioRequiredField } from "./ScenarioRequiredField";
 import {
   draftScoreLevels,
   type ScoreLevelDraft,
@@ -82,6 +83,7 @@ type FormData = {
   periodEnd: string;
   matrixSize: RiskAnalysisMatrixSizeOption;
   scoreLevels: ScoreLevelDraft[];
+  scenarioRequired: boolean;
 };
 
 function scoreLevelErrorMessage(
@@ -109,6 +111,7 @@ export function CreateRiskAnalysisDialog(props: {
       periodEnd: "",
       matrixSize: "5x5",
       scoreLevels: draftScoreLevels(5, 5),
+      scenarioRequired: true,
     },
   });
   const matrixSize = useWatch({ control, name: "matrixSize" });
@@ -142,6 +145,7 @@ export function CreateRiskAnalysisDialog(props: {
             period,
             matrixSize: matrixSizeFromOption(data.matrixSize),
             scoreLevels: scoreLevelsFromDraft(data.scoreLevels),
+            scenarioRequired: data.scenarioRequired,
           },
           connections: [props.connectionId],
         },
@@ -258,6 +262,17 @@ export function CreateRiskAnalysisDialog(props: {
               type="date"
             />
           </Field>
+          <Controller
+            control={control}
+            name="scenarioRequired"
+            render={({ field }) => (
+              <ScenarioRequiredField
+                checked={field.value}
+                disabled={isCreating}
+                onChange={field.onChange}
+              />
+            )}
+          />
         </DialogContent>
         <DialogFooter>
           <Button type="submit" disabled={isCreating || uploading}>

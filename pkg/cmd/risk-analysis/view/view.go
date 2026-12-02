@@ -52,6 +52,7 @@ query RiskAnalysisView($id: ID!, $asOf: Datetime) {
         level
         minScore
       }
+      scenarioRequired
       matrixCells(asOf: $asOf) {
         type
         likelihood
@@ -83,7 +84,8 @@ type viewResponse struct {
 			Level    string `json:"level"`
 			MinScore int    `json:"minScore"`
 		} `json:"scoreLevels"`
-		MatrixCells []struct {
+		ScenarioRequired bool `json:"scenarioRequired"`
+		MatrixCells      []struct {
 			Type       string `json:"type"`
 			Likelihood int    `json:"likelihood"`
 			Impact     int    `json:"impact"`
@@ -198,6 +200,7 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 
 			_, _ = fmt.Fprintf(out, "%s%d×%d\n", label.Render("Matrix size:"), r.MatrixSize.Rows, r.MatrixSize.Cols)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Score levels:"), formatScoreLevels(r.ScoreLevels))
+			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Scenario required:"), formatYesNo(r.ScenarioRequired))
 
 			if len(r.MatrixCells) > 0 {
 				_, _ = fmt.Fprintf(out, "%s%d occupied cells\n", label.Render("Matrix cells:"), len(r.MatrixCells))
@@ -243,4 +246,12 @@ func formatScoreLevels(levels []struct {
 	}
 
 	return strings.Join(parts, ",")
+}
+
+func formatYesNo(v bool) string {
+	if v {
+		return "yes"
+	}
+
+	return "no"
 }

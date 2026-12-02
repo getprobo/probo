@@ -76,6 +76,7 @@ export async function execute(
 						cols
 					}
 					${scoreLevelsSelection}
+					scenarioRequired
 					matrixCells(asOf: $asOf) {
 						type
 						likelihood

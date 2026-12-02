@@ -84,14 +84,15 @@ type createResponse struct {
 
 func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagOrg         string
-		flagName        string
-		flagDescription string
-		flagPeriodStart string
-		flagPeriodEnd   string
-		flagMatrixRows  int
-		flagMatrixCols  int
-		flagScoreLevels string
+		flagOrg              string
+		flagName             string
+		flagDescription      string
+		flagPeriodStart      string
+		flagPeriodEnd        string
+		flagMatrixRows       int
+		flagMatrixCols       int
+		flagScoreLevels      string
+		flagScenarioRequired bool
 	)
 
 	cmd := &cobra.Command{
@@ -101,7 +102,10 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
   prb risk-analysis create
 
   # Create a risk analysis non-interactively
-  prb risk-analysis create --name "Annual Risk Analysis" --matrix-rows 5 --matrix-cols 5 --period-start 2026-01-01 --period-end 2026-12-31`,
+  prb risk-analysis create --name "Annual Risk Analysis" --matrix-rows 5 --matrix-cols 5 --period-start 2026-01-01 --period-end 2026-12-31
+
+  # Create a risk analysis that plans risks without scenario links
+  prb risk-analysis create --name "Risk Register Review" --scenario-required=false`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := f.Config()
 			if err != nil {
@@ -234,6 +238,10 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 				input["scoreLevels"] = graphqlScoreLevels(levels)
 			}
 
+			if cmd.Flags().Changed("scenario-required") {
+				input["scenarioRequired"] = flagScenarioRequired
+			}
+
 			data, err := client.Do(
 				createMutation,
 				map[string]any{"input": input},
@@ -267,6 +275,7 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().IntVar(&flagMatrixRows, "matrix-rows", 5, "Matrix rows (3, 4, or 5; default 5)")
 	cmd.Flags().IntVar(&flagMatrixCols, "matrix-cols", 5, "Matrix cols (3, 4, or 5; default 5, must match --matrix-rows)")
 	cmd.Flags().StringVar(&flagScoreLevels, "score-levels", "", "Score levels as LEVEL=minimum, for example LOW=1,MEDIUM=5,HIGH=10,CRITICAL=15. Defaults to the current bands for the matrix size")
+	cmd.Flags().BoolVar(&flagScenarioRequired, "scenario-required", true, "Require a scenario link before a risk gets a treatment plan")
 
 	return cmd
 }

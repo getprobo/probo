@@ -61,20 +61,22 @@ type (
 	}
 
 	CreateRiskAnalysisRequest struct {
-		OrganizationID gid.GID
-		Name           string
-		Description    *string
-		Period         *Period
-		MatrixSize     *MatrixSize
-		ScoreLevels    *coredata.ScoreLevels
+		OrganizationID   gid.GID
+		Name             string
+		Description      *string
+		Period           *Period
+		MatrixSize       *MatrixSize
+		ScoreLevels      *coredata.ScoreLevels
+		ScenarioRequired *bool
 	}
 
 	UpdateRiskAnalysisRequest struct {
-		ID          gid.GID
-		Name        *string
-		Description **string
-		Period      *Period
-		ScoreLevels *coredata.ScoreLevels
+		ID               gid.GID
+		Name             *string
+		Description      **string
+		Period           *Period
+		ScoreLevels      *coredata.ScoreLevels
+		ScenarioRequired *bool
 	}
 
 	CreateRiskAnalysisDiagramRequest struct {
@@ -484,17 +486,23 @@ func (s *Service) Create(ctx context.Context, scope coredata.Scoper, req CreateR
 		return nil, fmt.Errorf("cannot sanitize description: %w", err)
 	}
 
+	scenarioRequired := true
+	if req.ScenarioRequired != nil {
+		scenarioRequired = *req.ScenarioRequired
+	}
+
 	now := time.Now()
 	ra := &coredata.RiskAnalysis{
-		ID:             gid.New(scope.GetTenantID(), coredata.RiskAnalysisEntityType),
-		OrganizationID: req.OrganizationID,
-		Name:           req.Name,
-		Description:    description,
-		MatrixRows:     req.MatrixSize.Rows,
-		MatrixCols:     req.MatrixSize.Cols,
-		ScoreLevels:    *req.ScoreLevels,
-		CreatedAt:      now,
-		UpdatedAt:      now,
+		ID:               gid.New(scope.GetTenantID(), coredata.RiskAnalysisEntityType),
+		OrganizationID:   req.OrganizationID,
+		Name:             req.Name,
+		Description:      description,
+		MatrixRows:       req.MatrixSize.Rows,
+		MatrixCols:       req.MatrixSize.Cols,
+		ScoreLevels:      *req.ScoreLevels,
+		ScenarioRequired: scenarioRequired,
+		CreatedAt:        now,
+		UpdatedAt:        now,
 	}
 
 	if req.Period != nil {
@@ -609,6 +617,10 @@ func (s *Service) Update(ctx context.Context, scope coredata.Scoper, req UpdateR
 
 			if req.ScoreLevels != nil {
 				ra.ScoreLevels = *req.ScoreLevels
+			}
+
+			if req.ScenarioRequired != nil {
+				ra.ScenarioRequired = *req.ScenarioRequired
 			}
 
 			v := validator.New()
@@ -2140,6 +2152,27 @@ func (s *Service) ListRisksForRiskAnalysisID(
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
+			analysis := &coredata.RiskAnalysis{}
+			if err := analysis.LoadByID(ctx, conn, scope, analysisID); err != nil {
+				return fmt.Errorf("cannot load risk analysis: %w", err)
+			}
+
+			if !analysis.ScenarioRequired {
+				if err := results.LoadUntreatedByRiskAnalysisID(
+					ctx,
+					conn,
+					scope,
+					analysis.OrganizationID,
+					analysis.ID,
+					cursor,
+					filter,
+				); err != nil {
+					return fmt.Errorf("cannot list untreated risks on analysis: %w", err)
+				}
+
+				return nil
+			}
+
 			riskIDs, err := untreatedScenarioRiskIDs(ctx, conn, scope, analysisID)
 			if err != nil {
 				return err
@@ -2174,12 +2207,33 @@ func (s *Service) CountRisksForRiskAnalysisID(
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) (err error) {
+			analysis := &coredata.RiskAnalysis{}
+			if err := analysis.LoadByID(ctx, conn, scope, analysisID); err != nil {
+				return fmt.Errorf("cannot load risk analysis: %w", err)
+			}
+
+			rs := &coredata.Risks{}
+
+			if !analysis.ScenarioRequired {
+				count, err = rs.CountUntreatedByRiskAnalysisID(
+					ctx,
+					conn,
+					scope,
+					analysis.OrganizationID,
+					analysis.ID,
+					filter,
+				)
+				if err != nil {
+					return fmt.Errorf("cannot count untreated risks on analysis: %w", err)
+				}
+
+				return nil
+			}
+
 			riskIDs, err := untreatedScenarioRiskIDs(ctx, conn, scope, analysisID)
 			if err != nil {
 				return err
 			}
-
-			rs := &coredata.Risks{}
 
 			count, err = rs.CountByRiskIDs(ctx, conn, scope, riskIDs, filter)
 			if err != nil {

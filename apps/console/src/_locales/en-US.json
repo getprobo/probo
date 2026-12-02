@@ -2546,6 +2546,10 @@
     "placeholders": { "sourceNode": "Select source node", "targetNode": "Select target node", "name": "e.g. User → API" },
     "actions": { "add": "Add" }
   },
+  "scenarioRequiredField": {
+    "label": "Require a scenario for each treatment plan",
+    "help": "When off, any risk can be scored in this analysis without being linked to a scenario on a diagram."
+  },
   "scoreLevels": {
     "field": "Levels",
     "minimum": "Minimum",
@@ -2634,6 +2638,8 @@
     "properties": "Properties",
     "hint": "Only risks linked to a scenario on this analysis.",
     "emptyEligible": "Link a risk to a scenario on a diagram first.",
+    "hintWithoutScenario": "Risks without a treatment plan in this analysis.",
+    "emptyEligibleWithoutScenario": "There are no risks without a treatment plan in this analysis.",
     "actions": { "add": "Add treatment plan", "create": "Create treatment plan" }
   },
   "updateTreatmentPlanDialog": {
@@ -2657,9 +2663,12 @@
   "riskAnalysisTreatmentPlansPage": {
     "columns": { "risk": "Risk", "category": "Category", "treatment": "Treatment", "owner": "Owner", "scores": "Inherent / Residual", "progress": "Progress" },
     "empty": "No risks are linked to a scenario on this analysis yet.",
+    "emptyWithoutScenario": "No risks yet. Create risks in All Risks to score them here.",
     "emptyFilter": "No linked risks match this matrix cell.",
     "unplannedWarning_one": "{{count}} linked risk has no treatment plan yet.",
     "unplannedWarning_other": "{{count}} linked risks have no treatment plan yet.",
+    "unplannedWarningWithoutScenario_one": "{{count}} risk has no treatment plan in this analysis yet.",
+    "unplannedWarningWithoutScenario_other": "{{count}} risks have no treatment plan in this analysis yet.",
     "filter": "{{state}} · L{{likelihood}} × I{{impact}}",
     "asOf": "As of",
     "search": "Search risks",

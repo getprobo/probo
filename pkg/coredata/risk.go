@@ -597,6 +597,146 @@ WHERE %s
 	return nil
 }
 
+// CountUntreatedByRiskAnalysisID counts the risks of the organization that
+// have no treatment plan in the risk analysis.
+func (r *Risks) CountUntreatedByRiskAnalysisID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	riskAnalysisID gid.GID,
+	filter *RiskFilter,
+) (int, error) {
+	q := `
+SELECT
+	COUNT(id)
+FROM
+	risks
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND NOT EXISTS (
+		SELECT 1
+		FROM treatment_plans tp
+		WHERE tp.risk_id = risks.id
+			AND tp.risk_analysis_id = @risk_analysis_id
+	)
+	AND %s
+`
+	q = fmt.Sprintf(q, scope.SQLFragment(), filter.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":  organizationID,
+		"risk_analysis_id": riskAnalysisID,
+	}
+	maps.Copy(args, scope.SQLArguments())
+	maps.Copy(args, filter.SQLArguments())
+
+	var count int
+	if err := conn.QueryRow(ctx, q, args).Scan(&count); err != nil {
+		return 0, fmt.Errorf("cannot count untreated risks: %w", err)
+	}
+
+	return count, nil
+}
+
+// LoadUntreatedByRiskAnalysisID loads the risks of the organization that have
+// no treatment plan in the risk analysis.
+func (r *Risks) LoadUntreatedByRiskAnalysisID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	riskAnalysisID gid.GID,
+	cursor *page.Cursor[RiskOrderField],
+	filter *RiskFilter,
+) error {
+	q := `
+WITH rsks AS (
+	SELECT
+		r.id,
+		r.tenant_id,
+		r.organization_id,
+		r.reference_id,
+		r.name,
+		r.description,
+		r.owner_profile_id,
+		p.full_name AS owner_full_name,
+		r.treatment,
+		r.note,
+		r.inherent_likelihood,
+		r.inherent_impact,
+		r.inherent_risk_score,
+		r.residual_likelihood,
+		r.residual_impact,
+		r.residual_risk_score,
+		r.category,
+		r.search_vector,
+		r.created_at,
+		r.updated_at
+	FROM
+		risks r
+	LEFT JOIN
+		iam_membership_profiles p ON r.owner_profile_id = p.id
+	WHERE
+		r.organization_id = @organization_id
+		AND NOT EXISTS (
+			SELECT 1
+			FROM treatment_plans tp
+			WHERE tp.risk_id = r.id
+				AND tp.risk_analysis_id = @risk_analysis_id
+		)
+)
+SELECT
+	id,
+	organization_id,
+	reference_id,
+	name,
+	description,
+	owner_profile_id,
+	owner_full_name,
+	treatment,
+	note,
+	inherent_likelihood,
+	inherent_impact,
+	inherent_risk_score,
+	residual_likelihood,
+	residual_impact,
+	residual_risk_score,
+	category,
+	created_at,
+	updated_at
+FROM
+	rsks
+WHERE %s
+	AND %s
+	AND %s
+`
+	q = fmt.Sprintf(q, scope.SQLFragment(), filter.SQLFragment(), cursor.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":  organizationID,
+		"risk_analysis_id": riskAnalysisID,
+	}
+	maps.Copy(args, scope.SQLArguments())
+	maps.Copy(args, filter.SQLArguments())
+	maps.Copy(args, cursor.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query untreated risks: %w", err)
+	}
+
+	risks, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Risk])
+	if err != nil {
+		return fmt.Errorf("cannot collect untreated risks: %w", err)
+	}
+
+	*r = risks
+
+	return nil
+}
+
 func (r *Risks) CountByRiskIDs(
 	ctx context.Context,
 	conn pg.Querier,
