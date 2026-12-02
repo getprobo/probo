@@ -33,9 +33,13 @@ import (
 	"go.probo.inc/probo/pkg/validator"
 )
 
-// ThirdPartyAgreementMaxFileSize is the largest agreement file the
-// service accepts.
-const ThirdPartyAgreementMaxFileSize = 30 * 1024 * 1024
+const (
+	// ThirdPartyAgreementMaxFileSize is the largest agreement file the
+	// service accepts.
+	ThirdPartyAgreementMaxFileSize = 30 * 1024 * 1024
+
+	ThirdPartyAgreementNoticePeriodMaxDays = 3650
+)
 
 type (
 	ThirdPartyAgreementService struct {
@@ -44,18 +48,22 @@ type (
 	}
 
 	ThirdPartyAgreementCreateRequest struct {
-		File       FileUpload
-		Title      string
-		Type       coredata.ThirdPartyAgreementType
-		ValidFrom  *time.Time
-		ValidUntil *time.Time
+		File             FileUpload
+		Title            string
+		Type             coredata.ThirdPartyAgreementType
+		ValidFrom        *time.Time
+		ValidUntil       *time.Time
+		AutoRenew        bool
+		NoticePeriodDays *int
 	}
 
 	ThirdPartyAgreementUpdateRequest struct {
-		Title      *string
-		Type       *coredata.ThirdPartyAgreementType
-		ValidFrom  **time.Time
-		ValidUntil **time.Time
+		Title            *string
+		Type             *coredata.ThirdPartyAgreementType
+		ValidFrom        **time.Time
+		ValidUntil       **time.Time
+		AutoRenew        *bool
+		NoticePeriodDays **int
 	}
 )
 
@@ -65,6 +73,12 @@ func (r *ThirdPartyAgreementCreateRequest) Validate() error {
 	v.Check(r.Title, "title", validator.Required(), validator.SafeText(TitleMaxLength))
 	v.Check(r.Type, "type", validThirdPartyAgreementType())
 	v.Check(r.ValidUntil, "valid_until", validator.After(r.ValidFrom))
+	v.Check(
+		r.NoticePeriodDays,
+		"notice_period_days",
+		validator.Min(0),
+		validator.Max(ThirdPartyAgreementNoticePeriodMaxDays),
+	)
 
 	return v.Error()
 }
@@ -78,6 +92,15 @@ func (r *ThirdPartyAgreementUpdateRequest) Validate() error {
 
 	if r.Type != nil {
 		v.Check(*r.Type, "type", validThirdPartyAgreementType())
+	}
+
+	if r.NoticePeriodDays != nil {
+		v.Check(
+			*r.NoticePeriodDays,
+			"notice_period_days",
+			validator.Min(0),
+			validator.Max(ThirdPartyAgreementNoticePeriodMaxDays),
+		)
 	}
 
 	return v.Error()
@@ -174,16 +197,18 @@ func (s ThirdPartyAgreementService) Upload(
 
 	now := time.Now()
 	agreement := &coredata.ThirdPartyAgreement{
-		ID:             gid.New(scope.GetTenantID(), coredata.ThirdPartyAgreementEntityType),
-		OrganizationID: thirdParty.OrganizationID,
-		ThirdPartyID:   thirdPartyID,
-		Title:          req.Title,
-		Type:           req.Type,
-		ValidFrom:      req.ValidFrom,
-		ValidUntil:     req.ValidUntil,
-		FileID:         file.ID,
-		CreatedAt:      now,
-		UpdatedAt:      now,
+		ID:               gid.New(scope.GetTenantID(), coredata.ThirdPartyAgreementEntityType),
+		OrganizationID:   thirdParty.OrganizationID,
+		ThirdPartyID:     thirdPartyID,
+		Title:            req.Title,
+		Type:             req.Type,
+		ValidFrom:        req.ValidFrom,
+		ValidUntil:       req.ValidUntil,
+		AutoRenew:        req.AutoRenew,
+		NoticePeriodDays: req.NoticePeriodDays,
+		FileID:           file.ID,
+		CreatedAt:        now,
+		UpdatedAt:        now,
 	}
 
 	err = s.svc.pg.WithTx(
@@ -232,6 +257,14 @@ func (s ThirdPartyAgreementService) Update(
 
 			if req.ValidUntil != nil {
 				agreement.ValidUntil = *req.ValidUntil
+			}
+
+			if req.AutoRenew != nil {
+				agreement.AutoRenew = *req.AutoRenew
+			}
+
+			if req.NoticePeriodDays != nil {
+				agreement.NoticePeriodDays = *req.NoticePeriodDays
 			}
 
 			v := validator.New()

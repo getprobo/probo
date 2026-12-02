@@ -43,6 +43,17 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - Versions published before this change are linked to the history by
   running `link-document-versions`. A version that matches no revision
   stays out of the history
+- Third-party agreements record whether they renew automatically and a
+  notice period in days. The agreements page, GraphQL and MCP show the
+  notice deadline, the valid until date minus the notice period, and
+  agreements can be ordered by valid until date or notice deadline
+- Non-disclosure agreement, order form, service level agreement and
+  statement of work agreement types
+
+### Fixed
+
+- MCP third-party agreement tools accept and return the amendment and
+  annex types
 
 ## [0.362.0] - 2026-12-02
 

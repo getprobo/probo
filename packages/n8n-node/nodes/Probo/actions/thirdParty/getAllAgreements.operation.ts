@@ -63,6 +63,42 @@ export const description: INodeProperties[] = [
 		default: 50,
 		description: 'Max number of results to return',
 	},
+	{
+		displayName: 'Order By',
+		name: 'orderBy',
+		type: 'options',
+		displayOptions: {
+			show: {
+				resource: ['thirdParty'],
+				operation: ['getAllAgreements'],
+			},
+		},
+		options: [
+			{ name: 'Created At', value: 'CREATED_AT' },
+			{ name: 'None', value: '' },
+			{ name: 'Notice Deadline', value: 'NOTICE_DEADLINE' },
+			{ name: 'Valid Until', value: 'VALID_UNTIL' },
+		],
+		default: '',
+		description: 'Field to order agreements by',
+	},
+	{
+		displayName: 'Order Direction',
+		name: 'orderDirection',
+		type: 'options',
+		displayOptions: {
+			show: {
+				resource: ['thirdParty'],
+				operation: ['getAllAgreements'],
+			},
+		},
+		options: [
+			{ name: 'Ascending', value: 'ASC' },
+			{ name: 'Descending', value: 'DESC' },
+		],
+		default: 'DESC',
+		description: 'Sort direction. Used when Order By is set.',
+	},
 ];
 
 export async function execute(
@@ -72,12 +108,14 @@ export async function execute(
 	const thirdPartyId = this.getNodeParameter('thirdPartyId', itemIndex, '', { extractValue: true }) as string;
 	const returnAll = this.getNodeParameter('returnAll', itemIndex) as boolean;
 	const limit = this.getNodeParameter('limit', itemIndex, 50) as number;
+	const orderBy = this.getNodeParameter('orderBy', itemIndex, '') as string;
+	const orderDirection = this.getNodeParameter('orderDirection', itemIndex, 'DESC') as string;
 
 	const query = `
-		query GetThirdPartyAgreements($thirdPartyId: ID!, $first: Int, $after: CursorKey) {
+		query GetThirdPartyAgreements($thirdPartyId: ID!, $first: Int, $after: CursorKey, $orderBy: ThirdPartyAgreementOrder) {
 			node(id: $thirdPartyId) {
 				... on ThirdParty {
-					agreements(first: $first, after: $after) {
+					agreements(first: $first, after: $after, orderBy: $orderBy) {
 						edges {
 							node {
 								id
@@ -87,6 +125,9 @@ export async function execute(
 									start
 									end
 								}
+								autoRenew
+								noticePeriodDays
+								noticeDeadline
 								file {
 									fileName
 									downloadUrl
@@ -105,10 +146,15 @@ export async function execute(
 		}
 	`;
 
+	const variables: IDataObject = { thirdPartyId };
+	if (orderBy) {
+		variables.orderBy = { field: orderBy, direction: orderDirection };
+	}
+
 	const agreements = await proboApiRequestAllItems.call(
 		this,
 		query,
-		{ thirdPartyId },
+		variables,
 		(response) => {
 			const data = response?.data as IDataObject | undefined;
 			const node = data?.node as IDataObject | undefined;

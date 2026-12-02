@@ -74,10 +74,16 @@ components:
     ThirdPartyAgreementType:
       type: string
       enum:
+        - AMENDMENT
+        - ANNEX
         - BUSINESS_ASSOCIATE
         - DATA_PRIVACY
         - MASTER_SERVICE
+        - NON_DISCLOSURE
+        - ORDER_FORM
         - OTHER
+        - SERVICE_LEVEL
+        - STATEMENT_OF_WORK
         - TERMS
       go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ThirdPartyAgreementType
 
@@ -85,6 +91,8 @@ components:
       type: string
       enum:
         - CREATED_AT
+        - VALID_UNTIL
+        - NOTICE_DEADLINE
       go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ThirdPartyAgreementOrderField
 
     ThirdPartyAgreementOrderBy:
@@ -1610,6 +1618,7 @@ components:
         - third_party_id
         - title
         - type
+        - auto_renew
         - file_id
         - created_at
         - updated_at
@@ -1629,6 +1638,20 @@ components:
         validity:
           $ref: "#/components/schemas/Period"
           description: Optional validity period
+        auto_renew:
+          type: boolean
+          description: Whether the agreement renews at the end of its validity period unless notice is given
+        notice_period_days:
+          type:
+            - integer
+            - "null"
+          description: Days of notice needed before the end of the validity period
+        notice_deadline:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Last day to give notice, the end of the validity period minus the notice period
         file_id:
           $ref: "#/components/schemas/GID"
           description: Attached file ID. New uploads are PDF files.
@@ -1662,6 +1685,14 @@ components:
         validity:
           $ref: "#/components/schemas/Period"
           description: Optional validity period
+        auto_renew:
+          type: boolean
+          description: Whether the agreement renews at the end of its validity period unless notice is given. Defaults to false.
+        notice_period_days:
+          type: integer
+          minimum: 0
+          maximum: 3650
+          description: Days of notice needed before the end of the validity period, from 0 to 3650
         file_name:
           type: string
           description: PDF file name, ending in .pdf
@@ -1742,6 +1773,17 @@ components:
         validity:
           $ref: "#/components/schemas/Period"
           description: Validity period. Omit to leave the current dates unchanged. A null start or end clears that date.
+        auto_renew:
+          type: boolean
+          description: Whether the agreement renews at the end of its validity period unless notice is given. Omit to leave it unchanged.
+        notice_period_days:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+          maximum: 3650
+          go.probo.inc/mcpgen/omittable: true
+          description: Days of notice needed before the end of the validity period, from 0 to 3650. Omit to leave it unchanged, or pass null to clear it.
 
     UpdateThirdPartyAgreementOutput:
       type: object

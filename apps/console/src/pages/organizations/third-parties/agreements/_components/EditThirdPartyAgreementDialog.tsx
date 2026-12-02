@@ -21,6 +21,7 @@
 import { formatError } from "@probo/helpers";
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -41,7 +42,10 @@ import type { EditThirdPartyAgreementDialogMutation } from "#/__generated__/core
 import { useFormWithSchema } from "#/hooks/useFormWithSchema";
 import { z } from "#/lib/zod";
 
-import { THIRD_PARTY_AGREEMENT_TYPES } from "./agreementTypes";
+import {
+  THIRD_PARTY_AGREEMENT_NOTICE_PERIOD_MAX_DAYS,
+  THIRD_PARTY_AGREEMENT_TYPES,
+} from "./agreementTypes";
 
 const agreementFragment = graphql`
   fragment EditThirdPartyAgreementDialog_agreement on ThirdPartyAgreement {
@@ -52,6 +56,8 @@ const agreementFragment = graphql`
       start
       end
     }
+    autoRenew
+    noticePeriodDays
   }
 `;
 
@@ -81,6 +87,13 @@ export function EditThirdPartyAgreementDialog({ children, agreementKey }: Props)
     type: z.enum(THIRD_PARTY_AGREEMENT_TYPES),
     validFrom: z.string().optional(),
     validUntil: z.string().optional(),
+    autoRenew: z.boolean(),
+    noticePeriodDays: z.string().refine(
+      value => value === "" || (/^\d+$/.test(value) && Number(value) <= THIRD_PARTY_AGREEMENT_NOTICE_PERIOD_MAX_DAYS),
+      t("editThirdPartyAgreementDialog.validation.noticePeriodDays", {
+        max: THIRD_PARTY_AGREEMENT_NOTICE_PERIOD_MAX_DAYS,
+      }),
+    ),
   });
 
   const {
@@ -108,6 +121,8 @@ export function EditThirdPartyAgreementDialog({ children, agreementKey }: Props)
             start: formatDatetime(data.validFrom),
             end: formatDatetime(data.validUntil),
           },
+          autoRenew: data.autoRenew,
+          noticePeriodDays: data.noticePeriodDays === "" ? null : Number(data.noticePeriodDays),
         },
       },
       onCompleted(_response, errors) {
@@ -197,6 +212,28 @@ export function EditThirdPartyAgreementDialog({ children, agreementKey }: Props)
               <Input {...register("validUntil")} type="date" />
             </Field>
           </div>
+
+          <div className="grid grid-cols-2 gap-4 items-end">
+            <Field
+              label={t("editThirdPartyAgreementDialog.fields.noticePeriodDays")}
+              error={errors.noticePeriodDays?.message}
+            >
+              <Input {...register("noticePeriodDays")} inputMode="numeric" />
+            </Field>
+            <Controller
+              control={control}
+              name="autoRenew"
+              render={({ field }) => (
+                <label className="flex items-center gap-2 h-10 text-sm">
+                  <Checkbox checked={field.value} onChange={field.onChange} />
+                  {t("editThirdPartyAgreementDialog.fields.autoRenew")}
+                </label>
+              )}
+            />
+          </div>
+          <p className="text-xs text-txt-secondary">
+            {t("editThirdPartyAgreementDialog.noticeHelp")}
+          </p>
         </DialogContent>
         <DialogFooter>
           <Button
@@ -216,12 +253,16 @@ function formValues(agreement: {
   title: string;
   type: (typeof THIRD_PARTY_AGREEMENT_TYPES)[number];
   validity: { start?: string | null; end?: string | null } | null | undefined;
+  autoRenew: boolean;
+  noticePeriodDays: number | null | undefined;
 }) {
   return {
     title: agreement.title,
     type: agreement.type,
     validFrom: dateInputValue(agreement.validity?.start),
     validUntil: dateInputValue(agreement.validity?.end),
+    autoRenew: agreement.autoRenew,
+    noticePeriodDays: agreement.noticePeriodDays == null ? "" : String(agreement.noticePeriodDays),
   };
 }
 

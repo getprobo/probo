@@ -41,7 +41,10 @@ type thirdPartyAgreement struct {
 		Start *string `json:"start"`
 		End   *string `json:"end"`
 	} `json:"validity"`
-	FileID string `json:"file_id"`
+	AutoRenew        bool    `json:"auto_renew"`
+	NoticePeriodDays *int    `json:"notice_period_days"`
+	NoticeDeadline   *string `json:"notice_deadline"`
+	FileID           string  `json:"file_id"`
 }
 
 func mcpThirdPartyAgreementInput(thirdPartyID, agreementType, fileName string) map[string]any {
@@ -194,4 +197,197 @@ func TestMCP_ThirdPartyAgreement_UploadRequiresPermission(t *testing.T) {
 		mcpThirdPartyAgreementInput(thirdPartyID, "OTHER", "denied.pdf"),
 	)
 	assert.Contains(t, msg, "permission denied")
+}
+
+func TestMCP_ThirdPartyAgreement_RenewalTerms(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	mc := testutil.NewMCPClient(t, owner)
+	thirdPartyID := factory.CreateThirdParty(owner)
+
+	input := mcpThirdPartyAgreementInput(thirdPartyID, "ORDER_FORM", "order-form.pdf")
+	input["validity"] = map[string]any{"end": "2027-03-31T00:00:00Z"}
+	input["auto_renew"] = true
+	input["notice_period_days"] = 60
+
+	var uploaded struct {
+		ThirdPartyAgreement thirdPartyAgreement `json:"third_party_agreement"`
+	}
+	mc.CallToolInto("uploadThirdPartyAgreement", input, &uploaded)
+
+	agreement := uploaded.ThirdPartyAgreement
+	assert.Equal(t, "ORDER_FORM", agreement.Type)
+	assert.True(t, agreement.AutoRenew)
+	require.NotNil(t, agreement.NoticePeriodDays)
+	assert.Equal(t, 60, *agreement.NoticePeriodDays)
+	require.NotNil(t, agreement.NoticeDeadline)
+	assert.Contains(t, *agreement.NoticeDeadline, "2027-01-30")
+
+	var got struct {
+		ThirdPartyAgreement thirdPartyAgreement `json:"third_party_agreement"`
+	}
+	mc.CallToolInto("getThirdPartyAgreement", map[string]any{"id": agreement.ID}, &got)
+	require.NotNil(t, got.ThirdPartyAgreement.NoticeDeadline)
+	assert.Contains(t, *got.ThirdPartyAgreement.NoticeDeadline, "2027-01-30")
+
+	var updated struct {
+		ThirdPartyAgreement thirdPartyAgreement `json:"third_party_agreement"`
+	}
+	mc.CallToolInto(
+		"updateThirdPartyAgreement",
+		map[string]any{"id": agreement.ID, "auto_renew": false, "notice_period_days": nil},
+		&updated,
+	)
+	assert.False(t, updated.ThirdPartyAgreement.AutoRenew)
+	assert.Nil(t, updated.ThirdPartyAgreement.NoticePeriodDays)
+	assert.Nil(t, updated.ThirdPartyAgreement.NoticeDeadline)
+
+	msg := mc.CallToolExpectToolError(
+		"updateThirdPartyAgreement",
+		map[string]any{"id": agreement.ID, "notice_period_days": -1},
+	)
+	assert.Contains(t, msg, "notice_period_days")
+
+	early := mcpThirdPartyAgreementInput(thirdPartyID, "SERVICE_LEVEL", "sla.pdf")
+	early["validity"] = map[string]any{"end": "2027-02-28T00:00:00Z"}
+	early["notice_period_days"] = 30
+
+	var second struct {
+		ThirdPartyAgreement thirdPartyAgreement `json:"third_party_agreement"`
+	}
+	mc.CallToolInto("uploadThirdPartyAgreement", early, &second)
+
+	var listed struct {
+		ThirdPartyAgreements []thirdPartyAgreement `json:"third_party_agreements"`
+	}
+	mc.CallToolInto(
+		"listThirdPartyAgreements",
+		map[string]any{
+			"third_party_id": thirdPartyID,
+			"order_by":       map[string]any{"field": "VALID_UNTIL", "direction": "ASC"},
+		},
+		&listed,
+	)
+	require.Len(t, listed.ThirdPartyAgreements, 2)
+	assert.Equal(t, second.ThirdPartyAgreement.ID, listed.ThirdPartyAgreements[0].ID)
+	assert.Equal(t, agreement.ID, listed.ThirdPartyAgreements[1].ID)
+}
+
+func TestMCP_ThirdPartyAgreement_AllTypes(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	mc := testutil.NewMCPClient(t, owner)
+	thirdPartyID := factory.CreateThirdParty(owner)
+
+	types := []string{
+		"AMENDMENT",
+		"ANNEX",
+		"BUSINESS_ASSOCIATE",
+		"DATA_PRIVACY",
+		"MASTER_SERVICE",
+		"NON_DISCLOSURE",
+		"ORDER_FORM",
+		"OTHER",
+		"SERVICE_LEVEL",
+		"STATEMENT_OF_WORK",
+		"TERMS",
+	}
+
+	for _, agreementType := range types {
+		var uploaded struct {
+			ThirdPartyAgreement thirdPartyAgreement `json:"third_party_agreement"`
+		}
+		mc.CallToolInto(
+			"uploadThirdPartyAgreement",
+			mcpThirdPartyAgreementInput(thirdPartyID, agreementType, "agreement.pdf"),
+			&uploaded,
+		)
+		assert.Equal(t, agreementType, uploaded.ThirdPartyAgreement.Type)
+	}
+
+	var listed struct {
+		ThirdPartyAgreements []thirdPartyAgreement `json:"third_party_agreements"`
+	}
+	mc.CallToolInto(
+		"listThirdPartyAgreements",
+		map[string]any{"third_party_id": thirdPartyID, "size": 20},
+		&listed,
+	)
+
+	listedTypes := make([]string, 0, len(listed.ThirdPartyAgreements))
+	for _, agreement := range listed.ThirdPartyAgreements {
+		listedTypes = append(listedTypes, agreement.Type)
+	}
+
+	assert.ElementsMatch(t, types, listedTypes)
+}
+
+func TestMCP_ThirdPartyAgreement_GetsConsoleUploadedAnnex(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	mc := testutil.NewMCPClient(t, owner)
+	thirdPartyID := factory.CreateThirdParty(owner)
+
+	const uploadMutation = `
+		mutation UploadThirdPartyAgreement($input: UploadThirdPartyAgreementInput!) {
+			uploadThirdPartyAgreement(input: $input) {
+				thirdPartyAgreementEdge {
+					node { id }
+				}
+			}
+		}
+	`
+
+	var result struct {
+		UploadThirdPartyAgreement struct {
+			ThirdPartyAgreementEdge struct {
+				Node struct {
+					ID string `json:"id"`
+				} `json:"node"`
+			} `json:"thirdPartyAgreementEdge"`
+		} `json:"uploadThirdPartyAgreement"`
+	}
+
+	err := owner.ExecuteWithFile(
+		uploadMutation,
+		map[string]any{
+			"input": map[string]any{
+				"thirdPartyId": thirdPartyID,
+				"title":        "Annex A",
+				"type":         "ANNEX",
+				"file":         nil,
+			},
+		},
+		"input.file",
+		testutil.UploadFile{
+			Filename:    "annex.pdf",
+			ContentType: "application/pdf",
+			Content:     []byte(thirdPartyAgreementPDF),
+		},
+		&result,
+	)
+	require.NoError(t, err)
+
+	agreementID := result.UploadThirdPartyAgreement.ThirdPartyAgreementEdge.Node.ID
+	require.NotEmpty(t, agreementID)
+
+	var got struct {
+		ThirdPartyAgreement thirdPartyAgreement `json:"third_party_agreement"`
+	}
+	mc.CallToolInto("getThirdPartyAgreement", map[string]any{"id": agreementID}, &got)
+	assert.Equal(t, "ANNEX", got.ThirdPartyAgreement.Type)
+
+	var listed struct {
+		ThirdPartyAgreements []thirdPartyAgreement `json:"third_party_agreements"`
+	}
+	mc.CallToolInto(
+		"listThirdPartyAgreements",
+		map[string]any{"third_party_id": thirdPartyID},
+		&listed,
+	)
+	require.Len(t, listed.ThirdPartyAgreements, 1)
+	assert.Equal(t, agreementID, listed.ThirdPartyAgreements[0].ID)
 }

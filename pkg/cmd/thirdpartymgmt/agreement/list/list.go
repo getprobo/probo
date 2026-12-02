@@ -39,6 +39,11 @@ query ThirdPartyAgreementList($id: ID!, $first: Int, $after: CursorKey, $orderBy
             id
             title
             type
+            validity {
+              end
+            }
+            autoRenew
+            noticeDeadline
             createdAt
           }
         }
@@ -53,10 +58,15 @@ query ThirdPartyAgreementList($id: ID!, $first: Int, $after: CursorKey, $orderBy
 `
 
 type agreement struct {
-	ID        string `json:"id"`
-	Title     string `json:"title"`
-	Type      string `json:"type"`
-	CreatedAt string `json:"createdAt"`
+	ID       string `json:"id"`
+	Title    string `json:"title"`
+	Type     string `json:"type"`
+	Validity *struct {
+		End *string `json:"end"`
+	} `json:"validity"`
+	AutoRenew      bool    `json:"autoRenew"`
+	NoticeDeadline *string `json:"noticeDeadline"`
+	CreatedAt      string  `json:"createdAt"`
 }
 
 func NewCmdList(f *cmdutil.Factory) *cobra.Command {
@@ -94,7 +104,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 			}
 
 			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum("order-by", flagOrderBy, []string{"CREATED_AT"}); err != nil {
+				if err := cmdutil.ValidateEnum("order-by", flagOrderBy, []string{"CREATED_AT", "VALID_UNTIL", "NOTICE_DEADLINE"}); err != nil {
 					return err
 				}
 
@@ -125,12 +135,30 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 					Empty:      "No agreements found.",
 					Noun:       "agreements",
 					NextCursor: nextCursor,
-					Headers:    []string{"ID", "TITLE", "TYPE", "CREATED"},
+					Headers:    []string{"ID", "TITLE", "TYPE", "VALID UNTIL", "AUTO-RENEW", "NOTICE BY", "CREATED"},
 					Row: func(item agreement) ([]string, error) {
+						validUntil := ""
+						if item.Validity != nil && item.Validity.End != nil {
+							validUntil = cmdutil.FormatTime(*item.Validity.End)
+						}
+
+						noticeDeadline := ""
+						if item.NoticeDeadline != nil {
+							noticeDeadline = cmdutil.FormatTime(*item.NoticeDeadline)
+						}
+
+						autoRenew := "no"
+						if item.AutoRenew {
+							autoRenew = "yes"
+						}
+
 						return []string{
 							item.ID,
 							item.Title,
 							item.Type,
+							validUntil,
+							autoRenew,
+							noticeDeadline,
 							cmdutil.FormatTime(item.CreatedAt),
 						}, nil
 					},
@@ -143,7 +171,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	_ = cmd.MarkFlagRequired("third-party")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of agreements to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT)")
+	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT, VALID_UNTIL, NOTICE_DEADLINE)")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 

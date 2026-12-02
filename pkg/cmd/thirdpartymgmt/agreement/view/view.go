@@ -23,6 +23,7 @@ package view
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 
 	"github.com/spf13/cobra"
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
@@ -40,6 +41,9 @@ query ThirdPartyAgreementView($id: ID!) {
         start
         end
       }
+      autoRenew
+      noticePeriodDays
+      noticeDeadline
       file {
         id
         fileName
@@ -57,13 +61,16 @@ query ThirdPartyAgreementView($id: ID!) {
 
 type viewResponse struct {
 	Node *struct {
-		Typename   string  `json:"__typename"`
-		ID         string  `json:"id"`
-		Title      string  `json:"title"`
-		Type       string  `json:"type"`
-		Validity   *period `json:"validity"`
-		File       file    `json:"file"`
-		ThirdParty struct {
+		Typename         string  `json:"__typename"`
+		ID               string  `json:"id"`
+		Title            string  `json:"title"`
+		Type             string  `json:"type"`
+		Validity         *period `json:"validity"`
+		AutoRenew        bool    `json:"autoRenew"`
+		NoticePeriodDays *int    `json:"noticePeriodDays"`
+		NoticeDeadline   *string `json:"noticeDeadline"`
+		File             file    `json:"file"`
+		ThirdParty       struct {
 			ID   string `json:"id"`
 			Name string `json:"name"`
 		} `json:"thirdParty"`
@@ -126,6 +133,9 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 			_, _ = fmt.Fprintf(out, "File:         %s\n", agreement.File.FileName)
 			_, _ = fmt.Fprintf(out, "Valid from:   %s\n", formatOptionalTime(agreement.Validity, true))
 			_, _ = fmt.Fprintf(out, "Valid until:  %s\n", formatOptionalTime(agreement.Validity, false))
+			_, _ = fmt.Fprintf(out, "Auto-renew:   %s\n", formatYesNo(agreement.AutoRenew))
+			_, _ = fmt.Fprintf(out, "Notice:       %s\n", formatNoticePeriod(agreement.NoticePeriodDays))
+			_, _ = fmt.Fprintf(out, "Notice by:    %s\n", formatOptionalDatetime(agreement.NoticeDeadline))
 			_, _ = fmt.Fprintf(out, "Created:      %s\n", cmdutil.FormatTime(agreement.CreatedAt))
 			_, _ = fmt.Fprintf(out, "Updated:      %s\n", cmdutil.FormatTime(agreement.UpdatedAt))
 
@@ -148,6 +158,34 @@ func formatOptionalTime(validity *period, start bool) string {
 		value = validity.Start
 	}
 
+	if value == nil || *value == "" {
+		return ""
+	}
+
+	return cmdutil.FormatTime(*value)
+}
+
+func formatYesNo(value bool) string {
+	if value {
+		return "yes"
+	}
+
+	return "no"
+}
+
+func formatNoticePeriod(days *int) string {
+	if days == nil {
+		return ""
+	}
+
+	if *days == 1 {
+		return "1 day"
+	}
+
+	return strconv.Itoa(*days) + " days"
+}
+
+func formatOptionalDatetime(value *string) string {
 	if value == nil || *value == "" {
 		return ""
 	}

@@ -12739,10 +12739,12 @@ func (r *Resolver) UploadThirdPartyAgreementTool(ctx context.Context, req *mcp.C
 				Size:        int64(len(payload)),
 				ContentType: "application/pdf",
 			},
-			Title:      input.Title,
-			Type:       input.Type,
-			ValidFrom:  validFrom,
-			ValidUntil: validUntil,
+			Title:            input.Title,
+			Type:             input.Type,
+			ValidFrom:        validFrom,
+			ValidUntil:       validUntil,
+			AutoRenew:        ref.UnrefOrZero(input.AutoRenew),
+			NoticePeriodDays: input.NoticePeriodDays,
 		},
 	)
 	if err != nil {
@@ -12814,8 +12816,10 @@ func (r *Resolver) UpdateThirdPartyAgreementTool(ctx context.Context, req *mcp.C
 	}
 
 	update := &probo.ThirdPartyAgreementUpdateRequest{
-		Title: input.Title,
-		Type:  input.Type,
+		Title:            input.Title,
+		Type:             input.Type,
+		AutoRenew:        input.AutoRenew,
+		NoticePeriodDays: UnwrapOmittable(input.NoticePeriodDays),
 	}
 	if input.Validity != nil {
 		update.ValidFrom = &input.Validity.Start
@@ -12824,7 +12828,7 @@ func (r *Resolver) UpdateThirdPartyAgreementTool(ctx context.Context, req *mcp.C
 
 	agreement, err := r.proboSvc.ThirdPartyAgreements.Update(ctx, scope, input.ID, update)
 	if err != nil {
-		return nil, types.UpdateThirdPartyAgreementOutput{}, fmt.Errorf("cannot update third party agreement: %w", err)
+		return nil, types.UpdateThirdPartyAgreementOutput{}, mcpx.MapError(ctx, r.logger, "cannot update third party agreement", err)
 	}
 
 	return nil, types.UpdateThirdPartyAgreementOutput{

@@ -167,8 +167,24 @@ enum ThirdPartyAgreementType
         @goEnum(
             value: "go.probo.inc/probo/pkg/coredata.ThirdPartyAgreementTypeMasterService"
         )
+    NON_DISCLOSURE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ThirdPartyAgreementTypeNonDisclosure"
+        )
+    ORDER_FORM
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ThirdPartyAgreementTypeOrderForm"
+        )
     OTHER
         @goEnum(value: "go.probo.inc/probo/pkg/coredata.ThirdPartyAgreementTypeOther")
+    SERVICE_LEVEL
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ThirdPartyAgreementTypeServiceLevel"
+        )
+    STATEMENT_OF_WORK
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ThirdPartyAgreementTypeStatementOfWork"
+        )
     TERMS
         @goEnum(value: "go.probo.inc/probo/pkg/coredata.ThirdPartyAgreementTypeTerms")
 }
@@ -180,6 +196,14 @@ enum ThirdPartyAgreementOrderField
     CREATED_AT
         @goEnum(
             value: "go.probo.inc/probo/pkg/coredata.ThirdPartyAgreementOrderFieldCreatedAt"
+        )
+    VALID_UNTIL
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ThirdPartyAgreementOrderFieldValidUntil"
+        )
+    NOTICE_DEADLINE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ThirdPartyAgreementOrderFieldNoticeDeadline"
         )
 }
 
@@ -399,6 +423,9 @@ type ThirdPartyAgreement implements Node {
     title: String!
     type: ThirdPartyAgreementType!
     validity: Period
+    autoRenew: Boolean!
+    noticePeriodDays: Int
+    noticeDeadline: Datetime
     file: File! @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -673,6 +700,8 @@ input UploadThirdPartyAgreementInput {
     title: String!
     type: ThirdPartyAgreementType!
     validity: PeriodInput
+    autoRenew: Boolean
+    noticePeriodDays: Int
     file: Upload!
 }
 
@@ -681,6 +710,8 @@ input UpdateThirdPartyAgreementInput {
     title: String
     type: ThirdPartyAgreementType
     validity: PeriodInput
+    autoRenew: Boolean
+    noticePeriodDays: Int @goField(omittable: true)
 }
 
 input DeleteThirdPartyAgreementInput {

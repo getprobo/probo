@@ -21,6 +21,7 @@
 import { formatError } from "@probo/helpers";
 import {
   Button,
+  Checkbox,
   Dialog,
   DialogContent,
   DialogFooter,
@@ -44,7 +45,10 @@ import { PDFPreview } from "#/components/documents/PDFPreview";
 import { useFormWithSchema } from "#/hooks/useFormWithSchema";
 import { z } from "#/lib/zod";
 
-import { THIRD_PARTY_AGREEMENT_TYPES } from "./agreementTypes";
+import {
+  THIRD_PARTY_AGREEMENT_NOTICE_PERIOD_MAX_DAYS,
+  THIRD_PARTY_AGREEMENT_TYPES,
+} from "./agreementTypes";
 
 const uploadAgreementMutation = graphql`
   mutation UploadThirdPartyAgreementDialogMutation(
@@ -78,6 +82,13 @@ export function UploadThirdPartyAgreementDialog({
     type: z.enum(THIRD_PARTY_AGREEMENT_TYPES),
     validFrom: z.string().optional(),
     validUntil: z.string().optional(),
+    autoRenew: z.boolean(),
+    noticePeriodDays: z.string().refine(
+      value => value === "" || (/^\d+$/.test(value) && Number(value) <= THIRD_PARTY_AGREEMENT_NOTICE_PERIOD_MAX_DAYS),
+      t("uploadThirdPartyAgreementDialog.validation.noticePeriodDays", {
+        max: THIRD_PARTY_AGREEMENT_NOTICE_PERIOD_MAX_DAYS,
+      }),
+    ),
   });
   const [uploadedFile, setUploadedFile] = useState<File | null>(null);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -108,6 +119,8 @@ export function UploadThirdPartyAgreementDialog({
       type: "OTHER",
       validFrom: "",
       validUntil: "",
+      autoRenew: false,
+      noticePeriodDays: "",
     },
   });
 
@@ -136,6 +149,8 @@ export function UploadThirdPartyAgreementDialog({
             start: formatDatetime(data.validFrom),
             end: formatDatetime(data.validUntil),
           },
+          autoRenew: data.autoRenew,
+          noticePeriodDays: data.noticePeriodDays === "" ? null : Number(data.noticePeriodDays),
           file: null,
         },
         connections: [connectionId],
@@ -278,6 +293,28 @@ export function UploadThirdPartyAgreementDialog({
               <Input {...register("validUntil")} type="date" />
             </Field>
           </div>
+
+          <div className="grid grid-cols-2 gap-4 items-end">
+            <Field
+              label={t("uploadThirdPartyAgreementDialog.fields.noticePeriodDays")}
+              error={errors.noticePeriodDays?.message}
+            >
+              <Input {...register("noticePeriodDays")} inputMode="numeric" />
+            </Field>
+            <Controller
+              control={control}
+              name="autoRenew"
+              render={({ field }) => (
+                <label className="flex items-center gap-2 h-10 text-sm">
+                  <Checkbox checked={field.value} onChange={field.onChange} />
+                  {t("uploadThirdPartyAgreementDialog.fields.autoRenew")}
+                </label>
+              )}
+            />
+          </div>
+          <p className="text-xs text-txt-secondary">
+            {t("uploadThirdPartyAgreementDialog.noticeHelp")}
+          </p>
         </DialogContent>
 
         <DialogFooter>
