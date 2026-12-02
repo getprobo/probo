@@ -9,6 +9,9 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - Publishing a generated register, a statement of applicability or a
   risk analysis while one of its versions is pending approval returns a
   conflict that says so, instead of an internal server error
+- The framework page checks `core:framework:export` before it offers
+  Export. It checked a misspelt action, which only the owner and admin
+  `core:*` grant matched
 
 ## [0.361.1] - 2026-12-01
 
