@@ -21,6 +21,7 @@
     "richEditor": {
       "file": "File",
       "imageUnavailable": "Image unavailable",
+      "pageBreak": "Page break",
       "resizeImage": "Resize image",
       "enlargeImage": "Enlarge image",
       "enlargeImageNamed": "Enlarge {{name}}",
@@ -53,6 +54,7 @@
         "inserts": {
           "mermaid": "Mermaid diagram",
           "divider": "Divider",
+          "pageBreak": "Page break",
           "table": "Table",
           "image": "Image",
           "file": "File"

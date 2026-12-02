@@ -42,6 +42,7 @@ var htmlBlockSanitizePolicy = func() *bluemonday.Policy {
 	// are kept, and the converter stores them as a checked flag rather than HTML.
 	policy.AllowAttrs("type", "checked", "disabled").OnElements("input")
 	policy.AllowAttrs("data-type", "data-checked").OnElements("ul", "ol", "li")
+	policy.AllowAttrs("data-type").Matching(regexp.MustCompile(`^page-break$`)).OnElements("div")
 	// An ordered list may start at zero. Keep that index so a later plain
 	// group in a mixed task list keeps the source numbering.
 	policy.AllowAttrs("start").Matching(bluemonday.Integer).OnElements("ol")
@@ -285,7 +286,13 @@ func (c *htmlBlockConverter) convertBlockElement(n *html.Node) ([]prosemirror.No
 		}
 
 		return []prosemirror.Node{*img}, nil
-	case "div", "section", "article", "aside", "main", "header", "footer", "nav",
+	case "div":
+		if attrVal(n, "data-type") == "page-break" {
+			return []prosemirror.Node{{Type: prosemirror.NodePageBreak}}, nil
+		}
+
+		return c.unwrapBlockElement(n)
+	case "section", "article", "aside", "main", "header", "footer", "nav",
 		"center", "figure", "body", "html", "span":
 		return c.unwrapBlockElement(n)
 	default:

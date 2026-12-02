@@ -18,32 +18,21 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import {
+  computePageBreaks,
+  type PageBlock,
+  type PageBreak,
+  type PageLayout,
+} from "@probo/document-style/src/paginate.js";
 import { Extension } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { type EditorState, Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 
-export type PageLayout = {
-  pageHeight: number;
-  marginTop: number;
-  marginBottom: number;
-  gap: number;
-};
+import { pageBreakNodeName } from "./PageBreakExtension";
 
-// A block in document order. `top` is measured from the top of the first
-// page's content area as if there were no page breaks.
-export type PageBlock = {
-  pos: number;
-  top: number;
-  height: number;
-};
-
-// A break pushes the block at `pos` down by `spacer` pixels so it starts at
-// the top of the next page's content area.
-export type PageBreak = {
-  pos: number;
-  spacer: number;
-};
+export { computePageBreaks };
+export type { PageBlock, PageBreak, PageLayout };
 
 export type PaginationOptions = {
   layout: PageLayout;
@@ -51,6 +40,7 @@ export type PaginationOptions = {
 };
 
 const listTypes = new Set(["bulletList", "orderedList", "taskList"]);
+const tableNodeName = "table";
 
 // The extension does not change heights itself, but a spacer can stop two
 // block margins from collapsing. A difference this small is not a new layout.
@@ -63,50 +53,9 @@ type PaginationState = {
   decorations: DecorationSet;
 };
 
-// computePageBreaks lays blocks out on pages. A block that would cross the
-// bottom of a page starts on the next one, unless it already starts at the
-// top of a page: a block taller than a page keeps running past the end.
-export function computePageBreaks(
-  blocks: ReadonlyArray<PageBlock>,
-  layout: PageLayout,
-): { breaks: PageBreak[]; pages: number } {
-  const contentHeight = layout.pageHeight - layout.marginTop - layout.marginBottom;
-  const stride = layout.pageHeight + layout.gap;
-  const breaks: PageBreak[] = [];
-  let offset = 0;
-  let pageStart = 0;
-  let pages = 1;
-  let bottom = 0;
-
-  for (const block of blocks) {
-    let top = block.top + offset;
-    while (top >= pageStart + contentHeight) {
-      pageStart += stride;
-      pages += 1;
-    }
-    if (top < pageStart) {
-      // A tall block ended in the margin or gap before this page.
-      const spacer = pageStart - top;
-      breaks.push({ pos: block.pos, spacer });
-      offset += spacer;
-      top = pageStart;
-    } else if (top > pageStart && top + block.height > pageStart + contentHeight) {
-      const spacer = pageStart + stride - top;
-      breaks.push({ pos: block.pos, spacer });
-      offset += spacer;
-      pageStart += stride;
-      pages += 1;
-      top = pageStart;
-    }
-    bottom = Math.max(bottom, top + block.height);
-  }
-
-  while (bottom > pageStart + contentHeight) {
-    pageStart += stride;
-    pages += 1;
-  }
-
-  return { breaks, pages };
+// hasPagination reports whether the editor lays its document out on pages.
+export function hasPagination(state: EditorState): boolean {
+  return paginationKey.getState(state) !== undefined;
 }
 
 // createPaginationExtension lays the editor out on pages with spacer widgets
@@ -193,23 +142,27 @@ class PaginationView {
   }
 }
 
-// Breaks fall between top-level blocks and between list items, so a long list
-// can continue on the next page.
+// Breaks fall between top-level blocks, list items and table rows, so a long
+// list or table can continue on the next page. pageBlockElements in
+// @probo/document-style picks the same units in the PDF.
 function measureBlocks(view: EditorView, breaks: ReadonlyArray<PageBreak>): PageBlock[] {
   const origin = layoutTop(view.dom);
-  const candidates: number[] = [];
+  const candidates: Array<{ pos: number; forced: boolean }> = [];
+  let afterPageBreak = false;
   view.state.doc.forEach((node, offset) => {
-    if (listTypes.has(node.type.name)) {
-      node.forEach((_item, itemOffset) => {
-        candidates.push(offset + 1 + itemOffset);
+    const forced = afterPageBreak;
+    afterPageBreak = node.type.name === pageBreakNodeName;
+    if (listTypes.has(node.type.name) || node.type.name === tableNodeName) {
+      node.forEach((_child, childOffset, index) => {
+        candidates.push({ pos: offset + 1 + childOffset, forced: forced && index === 0 });
       });
       return;
     }
-    candidates.push(offset);
+    candidates.push({ pos: offset, forced });
   });
 
   const blocks: PageBlock[] = [];
-  for (const pos of candidates) {
+  for (const { pos, forced } of candidates) {
     const dom = view.nodeDOM(pos);
     if (!(dom instanceof HTMLElement)) continue;
     const spacersAbove = breaks.reduce((sum, item) => (item.pos <= pos ? sum + item.spacer : sum), 0);
@@ -217,6 +170,7 @@ function measureBlocks(view: EditorView, breaks: ReadonlyArray<PageBreak>): Page
       pos,
       top: layoutTop(dom) - origin - spacersAbove,
       height: dom.offsetHeight,
+      forced,
     });
   }
   return blocks;
@@ -235,7 +189,8 @@ function layoutTop(element: HTMLElement): number {
 
 function spacerDecorations(doc: ProseMirrorNode, breaks: ReadonlyArray<PageBreak>): DecorationSet {
   return DecorationSet.create(doc, breaks.map(item => Decoration.widget(item.pos, () => {
-    const spacer = document.createElement("div");
+    const inTable = doc.resolve(item.pos).parent.type.name === tableNodeName;
+    const spacer = inTable ? tableSpacer(item.spacer) : document.createElement("div");
     spacer.className = "pagination-spacer";
     spacer.setAttribute("aria-hidden", "true");
     spacer.contentEditable = "false";
@@ -247,6 +202,16 @@ function spacerDecorations(doc: ProseMirrorNode, breaks: ReadonlyArray<PageBreak
     ignoreSelection: true,
     key: `page-break-${item.pos}-${Math.round(item.spacer)}`,
   })));
+}
+
+// A break between table rows needs a row: a div would be moved out of the
+// table body by the browser.
+function tableSpacer(height: number): HTMLElement {
+  const row = document.createElement("tr");
+  const cell = row.appendChild(document.createElement("td"));
+  cell.colSpan = 1000;
+  cell.style.height = `${height}px`;
+  return row;
 }
 
 function sameBreaks(current: ReadonlyArray<PageBreak>, next: ReadonlyArray<PageBreak>): boolean {

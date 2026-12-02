@@ -114,7 +114,8 @@ GENERATED= pkg/server/api/connect/v1/schema/schema.go \
 EMBEDDED= apps/console/dist/index.html \
 	apps/compliance-portal/dist/index.html \
 	apps/employee-portal/dist/index.html \
-	@probo/emails
+	@probo/emails \
+	@probo/document-style
 
 AUTOMERGE_REFERENCE_DIR=	pkg/automerge/internal/testsupport/reference
 AUTOMERGE_REFERENCE_WASM=	$(AUTOMERGE_REFERENCE_DIR)/reference.wasm
@@ -536,6 +537,10 @@ endif
 @probo/emails:
 	$(NPM) --workspace $@ run build
 
+.PHONY: @probo/document-style
+@probo/document-style:
+	$(NPM) --workspace $@ run build
+
 RELAY_SCHEMAS = \
 	pkg/server/api/connect/v1/schema.graphql \
 	pkg/server/api/console/v1/schema.graphql \
@@ -660,6 +665,7 @@ clean: ## Clean the project (node_modules and build artifacts)
 	$(RM) -rf node_modules
 	$(RM) -rf apps/{console,compliance-portal,employee-portal}/{dist,node_modules}
 	$(RM) -rf packages/emails/{dist,node_modules}
+	$(RM) -rf packages/document-style/assets/{fonts.css,mermaid.min.js} packages/document-style/node_modules
 	$(RM) -rf sbom-docker.json sbom.json
 	$(RM) -rf coverage.out coverage.html coverage-e2e.out coverage-e2e.txt coverage-e2e.html coverage-e2e-core.out coverage-e2e-core.txt coverage-e2e-core.html coverage-e2e-packages.txt coverage-combined.out coverage-combined.html
 	$(RM) -rf coverage/

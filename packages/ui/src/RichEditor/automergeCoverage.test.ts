@@ -21,7 +21,10 @@
 import { getSchema } from "@tiptap/core";
 import { describe, expect, it } from "vitest";
 
-import { richEditorCollaborationExtensions } from "./RichEditor";
+import {
+  richEditorCollaborationExtensions,
+  richEditorHeaderFooterCollaborationExtensions,
+} from "./RichEditor";
 
 // Nodes that round-trip through collaboration without their own block mapping:
 // the document root, the text leaf, and the list containers whose identity is
@@ -65,5 +68,26 @@ describe("automerge mapping coverage", () => {
     });
 
     expect(unmapped).toEqual([]);
+  });
+
+  it("maps every header and footer node and mark onto an extension", () => {
+    const schema = getSchema(richEditorHeaderFooterCollaborationExtensions);
+
+    const unmappedNodes: string[] = [];
+    schema.spec.nodes.forEach((name, spec) => {
+      if (automergeField(spec) === undefined) {
+        unmappedNodes.push(name);
+      }
+    });
+
+    const unmappedMarks: string[] = [];
+    schema.spec.marks.forEach((name, spec) => {
+      if (automergeField(spec) === undefined) {
+        unmappedMarks.push(name);
+      }
+    });
+
+    expect(new Set(unmappedNodes)).toEqual(new Set(["doc", "text"]));
+    expect(unmappedMarks).toEqual([]);
   });
 });

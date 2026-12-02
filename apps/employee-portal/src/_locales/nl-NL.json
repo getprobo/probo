@@ -21,6 +21,7 @@
     "richEditor": {
       "file": "Bestand",
       "imageUnavailable": "Afbeelding niet beschikbaar",
+      "pageBreak": "Pagina-einde",
       "resizeImage": "Afbeelding vergroten of verkleinen",
       "enlargeImage": "Afbeelding vergroten",
       "enlargeImageNamed": "{{name}} vergroten",
@@ -53,6 +54,7 @@
         "inserts": {
           "mermaid": "Mermaid-diagram",
           "divider": "Scheidingslijn",
+          "pageBreak": "Pagina-einde",
           "table": "Tabel",
           "image": "Afbeelding",
           "file": "Bestand"

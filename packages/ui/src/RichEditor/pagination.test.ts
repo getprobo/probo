@@ -74,4 +74,61 @@ describe("computePageBreaks", () => {
       { pos: 0, top: 0, height: 260 },
     ], layout).pages).toBe(3);
   });
+
+  it("starts a forced block on the next page even when it fits", () => {
+    expect(computePageBreaks([
+      { pos: 0, top: 0, height: 20 },
+      { pos: 10, top: 30, height: 20, forced: true },
+    ], layout)).toEqual({
+      breaks: [{ pos: 10, spacer: stride - 30 }],
+      pages: 2,
+    });
+  });
+
+  it("does not add a page for a forced block that lands on a page top", () => {
+    expect(computePageBreaks([
+      { pos: 0, top: 0, height: 100 },
+      { pos: 10, top: 100, height: 20, forced: true },
+    ], layout)).toEqual({
+      breaks: [{ pos: 10, spacer: stride - 100 }],
+      pages: 2,
+    });
+  });
+
+  it("breaks once for two page break markers in a row", () => {
+    expect(computePageBreaks([
+      { pos: 0, top: 0, height: 20 },
+      { pos: 10, top: 30, height: 0 },
+      { pos: 20, top: 30, height: 0, forced: true },
+      { pos: 30, top: 30, height: 20, forced: true },
+    ], layout)).toEqual({
+      breaks: [{ pos: 30, spacer: stride - 30 }],
+      pages: 2,
+    });
+  });
+
+  it("keeps an empty block past the bottom on its page", () => {
+    expect(computePageBreaks([
+      { pos: 0, top: 0, height: 95 },
+      { pos: 10, top: 103, height: 0 },
+      { pos: 20, top: 103, height: 20, forced: true },
+    ], layout)).toEqual({
+      breaks: [{ pos: 20, spacer: stride - 103 }],
+      pages: 2,
+    });
+  });
+
+  it("forces a block after an earlier block moved to a new page", () => {
+    const result = computePageBreaks([
+      { pos: 0, top: 0, height: 70 },
+      { pos: 10, top: 80, height: 40 },
+      { pos: 20, top: 130, height: 20, forced: true },
+    ], layout);
+
+    expect(result.breaks).toEqual([
+      { pos: 10, spacer: stride - 80 },
+      { pos: 20, spacer: stride * 2 - (130 + stride - 80) },
+    ]);
+    expect(result.pages).toBe(3);
+  });
 });

@@ -54,6 +54,7 @@ type (
 const (
 	blockTypeBlockquote        = "blockquote"
 	blockTypeCode              = "code-block"
+	blockTypeDocumentField     = "document-field"
 	blockTypeHardBreak         = "hard-break"
 	blockTypeHeading           = "heading"
 	blockTypeHorizontalRule    = "horizontal-rule"
@@ -61,6 +62,8 @@ const (
 	blockTypeFile              = "file"
 	blockTypeMention           = "mention"
 	blockTypeOrderedListItem   = "ordered-list-item"
+	blockTypeOrganizationLogo  = "organization-logo"
+	blockTypePageBreak         = "page-break"
 	blockTypeParagraph         = "paragraph"
 	blockTypeTable             = "table"
 	blockTypeTableCell         = "table-cell"

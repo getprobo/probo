@@ -56,6 +56,7 @@ function jsonContentHasText(node: JSONContent): boolean {
 function isEmptyBlock(node: JSONContent): boolean {
   switch (node.type) {
     case "horizontalRule":
+    case "pageBreak":
     case "image":
     case "file":
     case "mention":
@@ -150,7 +151,7 @@ function collectPlainText(node: JSONContent): string {
     return typeof node.attrs?.label === "string" ? `@${node.attrs.label}` : "";
   }
 
-  if (node.type === "hardBreak" || node.type === "horizontalRule") {
+  if (node.type === "hardBreak" || node.type === "horizontalRule" || node.type === "pageBreak") {
     return "\n";
   }
 

@@ -32,13 +32,14 @@ import (
 // A mention accepts any GID, matching the current document behavior.
 var DocumentSchema = prosemirror.NewSchema(
 	[]prosemirror.NodeSpec{
-		prosemirror.Doc(),
+		prosemirror.PagedDoc(),
 		prosemirror.Paragraph(),
 		prosemirror.Text(),
 		prosemirror.Heading(),
 		prosemirror.Blockquote(),
 		prosemirror.CodeBlock(),
 		prosemirror.HorizontalRule(),
+		prosemirror.PageBreak(),
 		prosemirror.HardBreak(),
 		attachment.Image(),
 		attachment.File(),

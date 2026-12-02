@@ -18,15 +18,13 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import geometry from "@probo/document-style/src/geometry.json";
 import type { PageLayout } from "@probo/ui/src/RichEditor/pagination";
 
-// Pages match the PDF export: A4 with 2.5 cm margins (pkg/docgen/template.html),
-// in CSS pixels at 96 dpi.
-const pixelsPerCentimeter = 96 / 2.54;
-const a4ShortSide = 794;
-const a4LongSide = 1123;
+// The PDF renderer prints with the same geometry, in CSS pixels at 96 dpi.
+const pixelsPerMillimeter = 96 / 25.4;
 
-export const documentPageMargin = Math.round(2.5 * pixelsPerCentimeter);
+export const documentPageMargin = geometry.marginMm * pixelsPerMillimeter;
 export const documentPageGap = 12;
 
 export type DocumentPageSize = {
@@ -35,9 +33,12 @@ export type DocumentPageSize = {
 };
 
 export function documentPageSize(orientation: string): DocumentPageSize {
+  const width = geometry.pageWidthMm * pixelsPerMillimeter;
+  const height = geometry.pageHeightMm * pixelsPerMillimeter;
+
   return orientation === "LANDSCAPE"
-    ? { width: a4LongSide, height: a4ShortSide }
-    : { width: a4ShortSide, height: a4LongSide };
+    ? { width: height, height: width }
+    : { width, height };
 }
 
 export function documentPageLayout(size: DocumentPageSize): PageLayout {

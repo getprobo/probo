@@ -127,6 +127,8 @@ function withoutContentUploads(node: JSONContent): JSONContent {
   };
 }
 
+export type RichEditorDensity = "compact" | "document";
+
 export type RichEditorProps = ComponentProps<"div"> & {
   content: string;
   disabled?: boolean;
@@ -155,6 +157,9 @@ export type RichEditorProps = ComponentProps<"div"> & {
   // Document page chrome (gutter, paper background, page padding). Comment
   // editors turn this off.
   page?: boolean;
+  // Type scale of the content. Document pages use print sizes and stay light
+  // in dark mode.
+  density?: RichEditorDensity;
   suspendContentChanges?: boolean;
   // Review cards rendered inside the scrollport so they move with the page.
   margin?: ReactNode;
@@ -204,6 +209,7 @@ export function BaseRichEditor(props: BaseRichEditorProps) {
     onEditor,
     autoFocus = false,
     page = true,
+    density = "compact",
     suspendContentChanges = false,
     margin,
     toolbarContainer,
@@ -299,7 +305,8 @@ export function BaseRichEditor(props: BaseRichEditorProps) {
   const editor = useEditor({
     editorProps: {
       attributes: {
-        class: "min-h-full flex-1",
+        "class": "prb-richtext min-h-full flex-1",
+        "data-density": density,
       },
       handleKeyDown(_view, event) {
         return submitOnModEnter(event, onModEnterRef.current);

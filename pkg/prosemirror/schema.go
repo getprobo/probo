@@ -286,10 +286,10 @@ func compileContent(
 	expected := ""
 
 	switch {
-	case len(rule.Types) > 0:
-		expected = string(rule.Types[0])
 	case len(rule.Groups) > 0:
 		expected = groupName(rule.Groups[0])
+	case len(rule.Types) > 0:
+		expected = string(rule.Types[0])
 	}
 
 	return compiledContent{
@@ -316,26 +316,29 @@ func groupName(g Group) string {
 // knownNodeTypes lists every node type the package defines, so validation can
 // tell a type excluded from a schema from a genuinely unknown one.
 var knownNodeTypes = map[NodeType]struct{}{
-	NodeDoc:            {},
-	NodeParagraph:      {},
-	NodeBlockquote:     {},
-	NodeHeading:        {},
-	NodeCodeBlock:      {},
-	NodeHorizontalRule: {},
-	NodeHardBreak:      {},
-	NodeText:           {},
-	NodeImage:          {},
-	NodeFile:           {},
-	NodeBulletList:     {},
-	NodeOrderedList:    {},
-	NodeListItem:       {},
-	NodeTaskList:       {},
-	NodeTaskItem:       {},
-	NodeTable:          {},
-	NodeTableRow:       {},
-	NodeTableCell:      {},
-	NodeTableHeader:    {},
-	NodeMention:        {},
+	NodeDoc:              {},
+	NodeParagraph:        {},
+	NodeBlockquote:       {},
+	NodeHeading:          {},
+	NodeCodeBlock:        {},
+	NodeHorizontalRule:   {},
+	NodePageBreak:        {},
+	NodeHardBreak:        {},
+	NodeText:             {},
+	NodeImage:            {},
+	NodeFile:             {},
+	NodeBulletList:       {},
+	NodeOrderedList:      {},
+	NodeListItem:         {},
+	NodeTaskList:         {},
+	NodeTaskItem:         {},
+	NodeTable:            {},
+	NodeTableRow:         {},
+	NodeTableCell:        {},
+	NodeTableHeader:      {},
+	NodeMention:          {},
+	NodeDocumentField:    {},
+	NodeOrganizationLogo: {},
 }
 
 // NodeIndex returns the dense lookup index for t in this schema.

@@ -10,13 +10,13 @@
       "type": "paragraph",
       "content": [{ "type": "text", "text": "This document contains Transfer Impact Assessments (TIAs) conducted for processing activities involving international transfers of personal data to countries outside the European Economic Area (EEA). TIAs evaluate the legal mechanisms used for transfers, assess risks related to local laws in destination countries, and document supplementary measures implemented to ensure an adequate level of data protection." }]
     },
-    { "type": "horizontalRule" },
+    { "type": "pageBreak" },
     {
       "type": "heading",
       "attrs": { "level": 1 },
       "content": [{ "type": "text", "text": "2. Records" }]
     }{{range $i, $r := .Rows}},
-    {{if $i}}{ "type": "horizontalRule" },{{end}}
+    {{if $i}}{ "type": "pageBreak" },{{end}}
     {
       "type": "heading",
       "attrs": { "level": 2 },
@@ -57,7 +57,7 @@
         { "type": "text", "text": {{json $r.SupplementaryMeasures}} }
       ]
     }{{end}},
-    { "type": "horizontalRule" },
+    { "type": "pageBreak" },
     {
       "type": "heading",
       "attrs": { "level": 1 },

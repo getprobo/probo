@@ -47,11 +47,13 @@ import { AutomergeUnknownBlockExtension } from "./AutomergeUnknownBlockExtension
 import { BaseRichEditor, type RichEditorProps } from "./BaseRichEditor";
 import { CodeBlockExtension } from "./CodeBlockExtension";
 import { ContentUploadExtension } from "./ContentUploadExtension";
+import { DocumentFieldExtension, OrganizationLogoExtension } from "./FieldExtensions";
 import { FileExtension } from "./FileExtension";
 import { ImageExtension } from "./ImageExtension";
 import { LinkExtension } from "./LinkExtension";
 import { MarkdownPasteExtension } from "./MarkdownPasteExtension";
 import { MentionExtension } from "./MentionExtension";
+import { PageBreakExtension, PagedDocumentExtension } from "./PageBreakExtension";
 import { PlaceholderExtension } from "./PlaceholderExtension";
 import { SlashCommandExtension } from "./SlashCommandExtension";
 import { SuggestionDelete, SuggestionInsert } from "./SuggestionExtension";
@@ -61,7 +63,7 @@ import { TaskItemFocusExtension } from "./TaskItemFocusExtension";
 export type { RichEditorProps };
 
 const coreExtensions = [
-  Document,
+  PagedDocumentExtension,
   ParagraphExtension,
   Text,
   HeadingExtension,
@@ -86,6 +88,7 @@ const coreExtensions = [
   TaskItemFocusExtension,
   ListKeymap,
   HorizontalRuleExtension,
+  PageBreakExtension,
   HardBreakExtension,
   Dropcursor.configure({
     color: "#0081f1",
@@ -113,6 +116,37 @@ export const richEditorCollaborationExtensions = [
   ImageExtension,
   FileExtension,
   ContentUploadExtension,
+  AutomergeMappingExtension,
+  AutomergeTableStructureExtension,
+];
+
+// Keep aligned with richtext.HeaderFooterSchema; headerFooterSchemaParity
+// guards the node and mark names.
+export const richEditorHeaderFooterExtensions = [
+  Document,
+  ParagraphExtension,
+  Text,
+  BoldExtension,
+  ItalicExtension,
+  StrikeExtension,
+  UnderlineExtension,
+  CodeExtension,
+  LinkExtension,
+  HardBreakExtension,
+  ImageExtension,
+  DocumentFieldExtension,
+  OrganizationLogoExtension,
+  TableExtension,
+  TableCellExtension,
+  TableHeaderExtension,
+  TableRowExtension,
+  UndoRedo,
+  PlaceholderExtension,
+];
+
+export const richEditorHeaderFooterCollaborationExtensions = [
+  ...richEditorHeaderFooterExtensions,
+  AutomergeUnknownBlockExtension,
   AutomergeMappingExtension,
   AutomergeTableStructureExtension,
 ];

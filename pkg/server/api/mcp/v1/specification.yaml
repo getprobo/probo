@@ -9469,8 +9469,9 @@ components:
             ProseMirror document JSON string. Root is {"type":"doc","content":[...]}.
             Blocks: paragraph, heading (attrs.level 1-6), blockquote, codeBlock,
             horizontalRule, bulletList, orderedList, listItem, table, tableRow,
-            tableCell, tableHeader, image, file. Inline: text, hardBreak. Marks:
-            bold, italic, underline, strike, code, link.
+            tableCell, tableHeader, image, file. pageBreak starts a new page in
+            the PDF and is only allowed directly under doc. Inline: text,
+            hardBreak. Marks: bold, italic, underline, strike, code, link.
         changelog:
           type: string
           description: Changelog
@@ -10656,8 +10657,9 @@ components:
             ProseMirror document JSON string. Root is {"type":"doc","content":[...]}.
             Blocks: paragraph, heading (attrs.level 1-6), blockquote, codeBlock,
             horizontalRule, bulletList, orderedList, listItem, table, tableRow,
-            tableCell, tableHeader, image, file. Inline: text, hardBreak. Marks:
-            bold, italic, underline, strike, code, link.
+            tableCell, tableHeader, image, file. pageBreak starts a new page in
+            the PDF and is only allowed directly under doc. Inline: text,
+            hardBreak. Marks: bold, italic, underline, strike, code, link.
         classification:
           $ref: "#/components/schemas/DocumentClassification"
           description: Document classification

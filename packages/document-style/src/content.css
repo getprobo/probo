@@ -1,0 +1,416 @@
+/* Copyright (c) 2026 Probo Inc <hello@probo.com>.
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+/* Rich text content, shared by the editors and the PDF renderer. Rules do not
+ * rely on a CSS reset, because the PDF template loads none.
+ *
+ * An app maps the --prb-doc-* colors to its theme on .prb-richtext. The
+ * document density keeps the light values and the fonts below whatever the
+ * theme is, so a document page looks like its PDF. The fonts come from
+ * fonts.css in the apps and assets/fonts.css in the PDF. */
+
+@layer components {
+    :root {
+        --prb-doc-paper: #ffffff;
+        --prb-doc-paper-border: #dad9d6;
+    }
+
+    :where(.prb-richtext),
+    .prb-richtext[data-density="document"] {
+        --prb-doc-text: #21201c;
+        --prb-doc-text-muted: #63635e;
+        --prb-doc-link: #00749e;
+        --prb-doc-border: #dad9d6;
+        --prb-doc-border-mid: #dad9d6;
+        --prb-doc-code-bg: #f1f0ef;
+        --prb-doc-subtle-bg: #f1f0ef;
+        --prb-doc-cell-bg: #fdfdfc;
+        --prb-doc-mention-bg: #edf2fe;
+        --prb-doc-mention-text: #3a5bc7;
+        --prb-doc-font-sans: "Inter Variable", sans-serif;
+        --prb-doc-font-mono: "DejaVu Mono", monospace;
+    }
+
+    :where(.prb-richtext) {
+        --prb-doc-xs: 0.75rem;
+        --prb-doc-xs-leading: 1rem;
+        --prb-doc-xs-tracking: 0;
+        --prb-doc-sm: 0.875rem;
+        --prb-doc-sm-leading: 1.25rem;
+        --prb-doc-sm-tracking: 0;
+        --prb-doc-base: 1rem;
+        --prb-doc-base-leading: 1.5rem;
+        --prb-doc-base-tracking: 0;
+        --prb-doc-lg: 1.125rem;
+        --prb-doc-lg-leading: 1.75rem;
+        --prb-doc-lg-tracking: 0;
+        --prb-doc-xl: 1.25rem;
+        --prb-doc-xl-leading: 1.75rem;
+        --prb-doc-xl-tracking: -0.4px;
+        --prb-doc-2xl: 1.5rem;
+        --prb-doc-2xl-leading: 2rem;
+        --prb-doc-2xl-tracking: -0.6px;
+        --prb-doc-3xl: 1.875rem;
+        --prb-doc-3xl-leading: 2.25rem;
+        --prb-doc-3xl-tracking: -1px;
+        --prb-doc-4xl: 2.25rem;
+        --prb-doc-4xl-leading: 2.5rem;
+        --prb-doc-4xl-tracking: -1.2px;
+    }
+
+    .prb-richtext[data-density="document"] {
+        --prb-doc-xs: 9pt;
+        --prb-doc-xs-leading: 15pt;
+        --prb-doc-sm: 10pt;
+        --prb-doc-sm-leading: 15pt;
+        --prb-doc-base: 11pt;
+        --prb-doc-base-leading: 18pt;
+        --prb-doc-lg: 12pt;
+        --prb-doc-lg-leading: 18pt;
+        --prb-doc-xl: 13pt;
+        --prb-doc-xl-leading: 18pt;
+        --prb-doc-xl-tracking: 0;
+        --prb-doc-2xl: 14pt;
+        --prb-doc-2xl-leading: 21pt;
+        --prb-doc-2xl-tracking: 0;
+        --prb-doc-3xl: 15pt;
+        --prb-doc-3xl-leading: 21pt;
+        --prb-doc-3xl-tracking: -0.4px;
+        --prb-doc-4xl: 16pt;
+        --prb-doc-4xl-leading: 21pt;
+        --prb-doc-4xl-tracking: -0.6px;
+
+        color-scheme: light;
+        color: var(--prb-doc-text);
+        font-family: var(--prb-doc-font-sans);
+    }
+
+    .prb-richtext[data-density="document"] p {
+        text-align: justify;
+    }
+
+    .prb-richtext[data-density="document"] :is(td, th) p {
+        text-align: inherit;
+    }
+
+    .prb-richtext p {
+        margin: 0.5rem 0;
+        min-width: 0.125rem;
+        font-size: var(--prb-doc-sm);
+        line-height: var(--prb-doc-sm-leading);
+        letter-spacing: var(--prb-doc-sm-tracking);
+        font-weight: 300;
+    }
+
+    .prb-richtext p code {
+        padding: 0.125rem 0.25rem;
+    }
+
+    .prb-richtext strong {
+        font-weight: 600;
+    }
+
+    .prb-richtext :is(h1, h2, h3, h4, h5, h6) {
+        margin: 0.5rem 0 0;
+        font-weight: 600;
+    }
+
+    .prb-richtext h1 {
+        margin-top: 1rem;
+        font-size: var(--prb-doc-4xl);
+        line-height: var(--prb-doc-4xl-leading);
+        letter-spacing: var(--prb-doc-4xl-tracking);
+    }
+
+    .prb-richtext h2 {
+        margin-top: 0.75rem;
+        font-size: var(--prb-doc-3xl);
+        line-height: var(--prb-doc-3xl-leading);
+        letter-spacing: var(--prb-doc-3xl-tracking);
+    }
+
+    .prb-richtext h3 {
+        font-size: var(--prb-doc-2xl);
+        line-height: var(--prb-doc-2xl-leading);
+        letter-spacing: var(--prb-doc-2xl-tracking);
+    }
+
+    .prb-richtext h4 {
+        font-size: var(--prb-doc-xl);
+        line-height: var(--prb-doc-xl-leading);
+        letter-spacing: var(--prb-doc-xl-tracking);
+    }
+
+    .prb-richtext h5 {
+        font-size: var(--prb-doc-lg);
+        line-height: var(--prb-doc-lg-leading);
+        letter-spacing: var(--prb-doc-lg-tracking);
+    }
+
+    .prb-richtext h6 {
+        font-size: var(--prb-doc-base);
+        line-height: var(--prb-doc-base-leading);
+        letter-spacing: var(--prb-doc-base-tracking);
+    }
+
+    .prb-richtext ul,
+    .prb-richtext ol {
+        margin: 0.5rem 0;
+        padding-left: 1rem;
+        list-style-position: outside;
+    }
+
+    .prb-richtext ul {
+        list-style-type: disc;
+    }
+
+    .prb-richtext ol {
+        list-style-type: decimal;
+    }
+
+    .prb-richtext ul[data-type="taskList"] {
+        margin: 0.5rem 0;
+        padding-left: 0;
+        list-style: none;
+    }
+
+    .prb-richtext ul[data-type="taskList"] > li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+    }
+
+    .prb-richtext ul[data-type="taskList"] > li > label {
+        display: flex;
+        flex-shrink: 0;
+        margin-top: 0.125rem;
+    }
+
+    .prb-richtext ul[data-type="taskList"] > li > label input {
+        width: 1rem;
+        height: 1rem;
+        cursor: pointer;
+    }
+
+    .prb-richtext ul[data-type="taskList"] > li > div {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .prb-richtext ul[data-type="taskList"] > li > div > p {
+        margin: 0;
+    }
+
+    .prb-richtext ul[data-type="taskList"] > li[data-checked="true"] > div > p {
+        color: var(--prb-doc-text-muted);
+        text-decoration-line: line-through;
+    }
+
+    .prb-richtext a {
+        color: var(--prb-doc-link);
+        font-weight: 400;
+        text-decoration-line: underline;
+        cursor: pointer;
+    }
+
+    .prb-richtext blockquote {
+        margin: 0.5rem 0;
+        padding-left: 1rem;
+        border-left: 4px solid var(--prb-doc-border);
+    }
+
+    .prb-richtext blockquote p {
+        margin: 0;
+    }
+
+    .prb-richtext hr {
+        height: 0;
+        margin: 1rem 0;
+        border: 0;
+        border-top: 1px solid var(--prb-doc-border);
+    }
+
+    .prb-richtext pre {
+        margin: 1rem 0;
+        padding: 1rem 1.5rem;
+        border-radius: 0.5rem;
+        background-color: var(--prb-doc-code-bg);
+        font-family: var(--prb-doc-font-mono);
+        font-size: var(--prb-doc-sm);
+        line-height: var(--prb-doc-sm-leading);
+        letter-spacing: var(--prb-doc-sm-tracking);
+        font-weight: 400;
+    }
+
+    .prb-richtext code {
+        border-radius: 0.375rem;
+        background-color: var(--prb-doc-code-bg);
+        color: inherit;
+        font-family: var(--prb-doc-font-mono);
+    }
+
+    .prb-richtext .mention {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.125rem 0.375rem;
+        border-radius: 0.1875rem;
+        background-color: var(--prb-doc-mention-bg);
+        color: var(--prb-doc-mention-text);
+        font-size: 0.75rem;
+        line-height: 1rem;
+        letter-spacing: 0.0025em;
+        font-weight: 500;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    .prb-richtext table {
+        width: max-content;
+        max-width: 100%;
+        border: 1px solid var(--prb-doc-border-mid);
+        border-collapse: collapse;
+    }
+
+    .prb-richtext tbody,
+    .prb-richtext tr {
+        border: 1px solid var(--prb-doc-border-mid);
+    }
+
+    .prb-richtext th,
+    .prb-richtext td {
+        position: relative;
+        padding: 0.375rem 0.5rem;
+        border: 1px solid var(--prb-doc-border-mid);
+        text-align: left;
+    }
+
+    .prb-richtext th {
+        background-color: var(--prb-doc-subtle-bg);
+        font-weight: 600;
+    }
+
+    .prb-richtext td {
+        background-color: var(--prb-doc-cell-bg);
+    }
+
+    .prb-richtext th p,
+    .prb-richtext td p {
+        margin: 0;
+    }
+
+    .prb-richtext th p {
+        font-weight: 500;
+    }
+
+    .prb-richtext .tableWrapper {
+        position: relative;
+        margin: 1rem 0;
+    }
+
+    .prb-richtext .mermaid-block {
+        position: relative;
+        margin: 1rem 0;
+        border: 1px solid transparent;
+        border-radius: 0.5rem;
+    }
+
+    .prb-richtext .mermaid-block pre {
+        margin: 0;
+        border: 0;
+        border-radius: 0.5rem;
+    }
+
+    .prb-richtext .mermaid-preview {
+        display: flex;
+        justify-content: center;
+        min-height: 6rem;
+        padding: 1.5rem;
+    }
+
+    .prb-richtext .mermaid-preview svg {
+        max-width: 100%;
+        height: auto;
+    }
+
+    .prb-richtext[data-density="document"] .mermaid-preview {
+        min-height: 4rem;
+        padding: 0.75rem;
+    }
+
+    .prb-richtext[data-density="document"] .mermaid-preview svg {
+        width: auto;
+        max-height: 20rem;
+    }
+
+    .prb-richtext .rich-image-slot {
+        width: 100%;
+        margin: 0.5rem 0;
+    }
+
+    .prb-richtext .rich-image-frame {
+        position: relative;
+        width: fit-content;
+        max-width: 100%;
+        margin-inline: auto;
+    }
+
+    .prb-richtext .rich-image {
+        display: block;
+        width: 100%;
+        max-width: 100%;
+        height: auto;
+        border-radius: 0.375rem;
+    }
+
+    .prb-richtext .rich-file {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0.5rem 0;
+        padding: 0.5rem 0.75rem;
+        border: 1px solid var(--prb-doc-border);
+        border-radius: 0.5rem;
+        font-size: var(--prb-doc-sm);
+        line-height: var(--prb-doc-sm-leading);
+        letter-spacing: var(--prb-doc-sm-tracking);
+        font-weight: 400;
+        text-decoration-line: none;
+    }
+
+    .prb-richtext .rich-file svg {
+        flex-shrink: 0;
+    }
+
+    .prb-richtext .rich-file-name {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        color: var(--prb-doc-text);
+        font-weight: 400;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .prb-richtext .rich-file-size {
+        flex-shrink: 0;
+        color: var(--prb-doc-text-muted);
+    }
+}

@@ -1,0 +1,51 @@
+/* Copyright (c) 2026 Probo Inc <hello@probo.com>.
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy
+ * of this software and associated documentation files (the "Software"), to deal
+ * in the Software without restriction, including without limitation the rights
+ * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+ * copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in
+ * all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+ * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+ * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+ * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+ * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ * SOFTWARE.
+ */
+
+/* Rich text colors from the v2 kit. */
+@import "@probo/document-style/src/fonts.css";
+@import "@probo/document-style/src/content.css";
+@import "@probo/document-style/src/editor.css";
+
+@layer components {
+    .prb-richtext {
+        --prb-doc-text: var(--color-sand-12);
+        --prb-doc-text-secondary: var(--color-sand-11);
+        --prb-doc-text-muted: var(--color-sand-11);
+        --prb-doc-placeholder: var(--color-sand-a9);
+        --prb-doc-link: var(--color-sky-11);
+        --prb-doc-danger: var(--color-red-11);
+        --prb-doc-border: var(--color-sand-6);
+        --prb-doc-border-mid: var(--color-sand-6);
+        --prb-doc-border-strong: var(--color-sand-8);
+        --prb-doc-accent-border: var(--color-indigo-9);
+        --prb-doc-code-bg: var(--color-sand-3);
+        --prb-doc-subtle-bg: var(--color-sand-3);
+        --prb-doc-cell-bg: var(--color-sand-1);
+        --prb-doc-handle-bg: var(--color-sand-1);
+        --prb-doc-shadow: var(--shadow-2);
+        --prb-doc-mention-bg: var(--color-indigo-3);
+        --prb-doc-mention-text: var(--color-indigo-11);
+        --prb-doc-mention-suggestion-bg: var(--color-sand-3);
+        --prb-doc-inserted-bg: var(--color-green-2);
+        --prb-doc-deleted-bg: var(--color-red-2);
+        --prb-doc-deleted-text: var(--color-red-11);
+    }
+}

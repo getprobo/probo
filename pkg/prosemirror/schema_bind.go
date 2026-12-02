@@ -24,6 +24,8 @@ func checkNodeSpec(spec NodeSpec, n *Node, mode CheckMode) error {
 	switch s := spec.(type) {
 	case docNode:
 		return s.Check(n, mode)
+	case pagedDocNode:
+		return s.Check(n, mode)
 	case paragraphNode:
 		return s.Check(n, mode)
 	case textNode:
@@ -35,6 +37,8 @@ func checkNodeSpec(spec NodeSpec, n *Node, mode CheckMode) error {
 	case codeBlockNode:
 		return s.Check(n, mode)
 	case horizontalRuleNode:
+		return s.Check(n, mode)
+	case pageBreakNode:
 		return s.Check(n, mode)
 	case hardBreakNode:
 		return s.Check(n, mode)

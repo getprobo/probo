@@ -24,6 +24,7 @@ jobs:
         with:
           go: "false"
       - run: "npm --workspace @probo/emails run build"
+      - run: "npm --workspace @probo/document-style run build"
       - run: "make relay"
       - name: "Build console"
         run: |
@@ -45,6 +46,7 @@ jobs:
             apps/compliance-portal/dist/
             apps/employee-portal/dist/
             packages/emails/dist/
+            packages/document-style/assets/
           retention-days: 1
 
   build-binary:

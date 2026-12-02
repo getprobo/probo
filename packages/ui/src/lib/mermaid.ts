@@ -12,9 +12,8 @@
 // OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 // PERFORMANCE OF THIS SOFTWARE.
 
+import { mermaidRenderConfig } from "@probo/document-style/src/mermaidConfig.js";
 import mermaid from "mermaid";
-
-import { mermaidRenderConfig } from "./mermaidConfig";
 
 export const mermaidRenderErrorToast = {
   title: "Unable to render Mermaid diagram",

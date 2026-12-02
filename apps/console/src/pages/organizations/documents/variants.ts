@@ -105,14 +105,12 @@ export const documentEditor = tv({
     stack: "relative",
     // The stack is zoomed to fit, so the border is divided by the zoom to stay
     // one screen pixel, like the toolbar's.
-    page: "pointer-events-none absolute inset-x-0 border-[length:calc(1px/var(--page-scale,1))] border-sand-6 bg-sand-1",
-    // The Mermaid sizes are important because rich-editor.css sits outside
-    // the cascade layers. They apply on this page only.
-    paper: [
-      "relative",
-      "[&_.mermaid-preview]:p-3! [&_.mermaid-preview]:min-h-16!",
-      "[&_.mermaid-preview_svg]:max-h-80! [&_.mermaid-preview_svg]:w-auto!",
+    // Pages stay light in dark mode, like the printed document.
+    page: [
+      "pointer-events-none absolute inset-x-0 border-[calc(1px/var(--page-scale,1))]",
+      "border-(--prb-doc-paper-border) bg-(--prb-doc-paper)",
     ],
+    paper: "relative",
     review: "hidden min-w-0 pr-2 @4xl:block",
     // The view switch is portaled here, over the review column and outside
     // the viewport, so the viewport's fade never covers it.

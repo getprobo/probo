@@ -244,12 +244,14 @@ const structuralLeafNodes = new Set([
   "file",
   "horizontalRule",
   "image",
+  "pageBreak",
 ]);
 
 const structuralLeafBlocks = new Set([
   "file",
   "horizontal-rule",
   "image",
+  "page-break",
 ]);
 
 function spansHaveStructuralLeaf(

@@ -10,7 +10,7 @@
       "type": "paragraph",
       "content": [{ "type": "text", "text": "This document provides a comprehensive register of all thirdParties used by the organization. It captures thirdParty profile information, services consumed, contacts, risk assessments, compliance reports, and contractual agreements (BAA, DPA) for each thirdParty." }]
     },
-    { "type": "horizontalRule" },
+    { "type": "pageBreak" },
     {
       "type": "heading",
       "attrs": { "level": 1 },
@@ -251,7 +251,7 @@
         { "type": "text", "text": {{if $r.DataPrivacyAgreement}}{{json (printf "Yes — From %s until %s" $r.DataPrivacyAgreement.ValidFrom $r.DataPrivacyAgreement.ValidUntil)}}{{else}}"No"{{end}} }
       ]
     },
-    { "type": "horizontalRule" }{{end}},
+    { "type": "pageBreak" }{{end}},
     {
       "type": "heading",
       "attrs": { "level": 1 },

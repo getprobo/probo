@@ -17,7 +17,7 @@ import { EditorFloatingPortal } from "../_lib/EditorFloatingPortal";
 import { MenuButton } from "../MenuButton";
 import { deactivateSlashCommand } from "../SlashCommandExtension";
 
-import { type BlockItem, blockItemLabelKey, blockItems, isPickerItem, runBlockItem } from "./blockItems";
+import { availableBlockItems, type BlockItem, blockItemLabelKey, blockItems, runBlockItem } from "./blockItems";
 import { blockMenuVariants } from "./variants";
 
 const { menu } = blockMenuVariants();
@@ -38,14 +38,14 @@ export function BlockMenuContent({ editor, slashState, onPickFiles }: BlockMenuC
     : 0;
 
   const filteredItems = useMemo(() => {
-    const source = onPickFiles ? blockItems : blockItems.filter(item => !isPickerItem(item));
+    const source = availableBlockItems(blockItems, editor.state, onPickFiles != null);
     if (!slashState.active) return source;
     const q = slashState.query.toLowerCase();
     if (q.length === 0) return source;
     return source.filter(item =>
       [t(blockItemLabelKey(item)), item.label, item.id].some(text => text.toLowerCase().includes(q)),
     );
-  }, [onPickFiles, slashState.active, slashState.query, t]);
+  }, [editor, onPickFiles, slashState.active, slashState.query, t]);
 
   const {
     refs: slashMenuRefs,
