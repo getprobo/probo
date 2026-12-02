@@ -243,6 +243,10 @@ func (r *mutationResolver) PublishAiSystemList(ctx context.Context, input types.
 		input.Minor,
 	)
 	if err != nil {
+		if errPending, ok := errors.AsType[*probo.ErrDocumentVersionPendingApproval](err); ok {
+			return nil, gqlx.Conflict(ctx, errPending)
+		}
+
 		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 			return nil, gqlx.Conflict(ctx, err)
 		}

@@ -4,6 +4,12 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Fixed
+
+- Publishing a generated register, a statement of applicability or a
+  risk analysis while one of its versions is pending approval returns a
+  conflict that says so, instead of an internal server error
+
 ## [0.361.1] - 2026-12-01
 
 This is a security release. It fixes security vulnerabilities in

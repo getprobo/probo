@@ -128,6 +128,10 @@ func (r *mutationResolver) PublishObligationList(ctx context.Context, input type
 		input.Minor,
 	)
 	if err != nil {
+		if errPending, ok := errors.AsType[*probo.ErrDocumentVersionPendingApproval](err); ok {
+			return nil, gqlx.Conflict(ctx, errPending)
+		}
+
 		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 			return nil, gqlx.Conflict(ctx, err)
 		}
