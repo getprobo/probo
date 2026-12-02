@@ -26,7 +26,7 @@ import { dateFieldSkeleton } from "./variants";
 export type DateRangeFieldSkeletonProps
   = Omit<ComponentProps<"span">, "children"> & VariantProps<typeof dateFieldSkeleton>;
 
-// Loading placeholder paired with DateRangeField. Same frame as DateFieldSkeleton
+// FTR: Loading placeholder paired with DateRangeField. Same frame as DateFieldSkeleton
 // so a range control and a single date control share one pulse size.
 export function DateRangeFieldSkeleton(props: DateRangeFieldSkeletonProps) {
   const { size, className, ...rest } = props;

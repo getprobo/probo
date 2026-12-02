@@ -124,7 +124,7 @@ function loadMentionedMember(environment: IEnvironment, organizationId: string, 
       environment,
       mentionMemberQuery,
       { id },
-      // Always re-authorize against the current organization/session rather
+      // FTR: Always re-authorize against the current organization/session rather
       // than reusing a Relay store entry a different context may have
       // populated for this same profile id.
       { fetchPolicy: "network-only" },

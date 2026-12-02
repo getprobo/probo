@@ -48,7 +48,7 @@ import {
 const schema = getSchema(richEditorCollaborationExtensions);
 const suggestionId = "suggestion-1";
 
-// Tiptap types addProseMirrorPlugins with the editor context a live Mark
+// FTR: Tiptap types addProseMirrorPlugins with the editor context a live Mark
 // receives. These tests only read the plugin list, so the mark stands in for
 // that context here.
 function suggestingPlugins(controller: SuggestingController): Plugin[] {

@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Eight-leaf loading indicator (Radix "Spinner"). The root rotates; each spoke
+// FTR: Eight-leaf loading indicator (Radix "Spinner"). The root rotates; each spoke
 // is a radial leaf whose opacity ramps sand-a11 → sand-a4.
 export const spinner = tv({
   slots: {

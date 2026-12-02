@@ -47,7 +47,7 @@ interface DocumentViewerLocked {
   isRequesting: boolean;
   // Whether an access request is already pending for this document.
   requested: boolean;
-  // Localized /nda?continue=… href when the visitor still needs to sign the
+  // FTR: Localized /nda?continue=… href when the visitor still needs to sign the
   // portal NDA; null otherwise.
   ndaHref: string | null;
 }
@@ -55,18 +55,18 @@ interface DocumentViewerLocked {
 interface DocumentViewerProps {
   // The document/file/report display name.
   title: string;
-  // The exported base64 data URI, or null while it is still loading. Omitted
+  // FTR: The exported base64 data URI, or null while it is still loading. Omitted
   // when the viewer is locked.
   dataUri?: string | null;
-  // File name used when downloading. Omitted when the viewer is locked.
+  // FTR: File name used when downloading. Omitted when the viewer is locked.
   downloadName?: string;
-  // When set, the header keeps the title (no toolbar) and the body shows the
+  // FTR: When set, the header keeps the title (no toolbar) and the body shows the
   // locked empty state (Access requested / Sign NDA / Get Access) instead of
   // the file preview.
   locked?: DocumentViewerLocked;
 }
 
-// Full-page document viewer: a header band with the title and a toolbar
+// FTR: Full-page document viewer: a header band with the title and a toolbar
 // (page navigation + zoom for PDFs, copy link, download) above the scrollable
 // body. PDFs render with react-pdf, images inline, and anything else offers a
 // download. Locked visitors keep the title header and see an access CTA in
@@ -79,7 +79,7 @@ export function DocumentViewer({ title, dataUri = null, downloadName = title, lo
   const [numPages, setNumPages] = useState(0);
   const [currentPage, setCurrentPage] = useState(1);
   const [scale, setScale] = useState(1);
-  // The toolbar's page lives here. Drop it with the count when the file
+  // FTR: The toolbar's page lives here. Drop it with the count when the file
   // changes, so a replaced or failed PDF cannot show a stale page over
   // zero pages (for example "4 / 0").
   const [prevDataUri, setPrevDataUri] = useState(dataUri);

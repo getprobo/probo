@@ -46,7 +46,7 @@ interface DocumentVersionLabelProps {
   onShowLatest: () => void;
 }
 
-// Says which version the document shows: the live one, or a previous one
+// FTR: Says which version the document shows: the live one, or a previous one
 // with its number and date and a way back to the live one.
 export function DocumentVersionLabel({ queryRef, onShowLatest }: DocumentVersionLabelProps) {
   const { t } = useTranslation("organizations/documents");

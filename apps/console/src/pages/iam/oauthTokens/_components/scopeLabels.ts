@@ -20,7 +20,7 @@
 
 import type { TFunction } from "i18next";
 
-// Catalog keys are the scope strings themselves (e.g. "v1:itam"). i18next
+// FTR: Catalog keys are the scope strings themselves (e.g. "v1:itam"). i18next
 // treats ":" as a namespace separator by default, so this lookup disables it.
 export function formatAPIScopeLabel(scope: string, t: TFunction): string {
   return t(`oauthScopes.api.${scope}`, {

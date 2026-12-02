@@ -30,11 +30,11 @@ export type ButtonProps
     & {
       iconStart?: ReactNode;
       iconEnd?: ReactNode;
-      // Shows a spinner in place of the leading icon and disables the button.
+      // FTR: Shows a spinner in place of the leading icon and disables the button.
       loading?: boolean;
     };
 
-// Clickable action (Radix "Button"). Renders a <button>; button-styled
+// FTR: Clickable action (Radix "Button"). Renders a <button>; button-styled
 // navigation uses ButtonLink / ButtonAnchor, underlined text uses Link /
 // Anchor. See contrib/claude/ui.md.
 export function Button(props: ButtonProps) {

@@ -133,7 +133,7 @@ export function FindingTasksSection({ findingKey }: FindingTasksSectionProps) {
                   connections: [finding.tasks.__id],
                 },
               }).catch(() => {
-                // The mutation hook already reported the failure.
+                // FTR: The mutation hook already reported the failure.
               });
             }}
           />
@@ -160,7 +160,7 @@ export function FindingTasksSection({ findingKey }: FindingTasksSectionProps) {
                               connections: [finding.tasks.__id],
                             },
                           }).catch(() => {
-                            // The mutation hook already reported the failure.
+                            // FTR: The mutation hook already reported the failure.
                           });
                         }}
                       >

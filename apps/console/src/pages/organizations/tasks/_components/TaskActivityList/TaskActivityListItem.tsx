@@ -252,7 +252,7 @@ function CommentStep({
       setEditing(false);
       setError(undefined);
     } catch {
-      // The mutation already shows an error toast.
+      // FTR: The mutation already shows an error toast.
     }
   }
 

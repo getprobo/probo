@@ -240,7 +240,7 @@ export function CompliancePortalVisualIdentitySection(props: CompliancePortalVis
         </p>
 
         <div className="flex items-center gap-4">
-          {/* Inverse island: a dark logo is drawn for a dark surface. */}
+          {/* FTR: Inverse island: a dark logo is drawn for a dark surface. */}
           {currentDarkLogoUrl
             ? (
                 <div className="dark scheme-dark border border-sand-6 rounded-md p-4 bg-sand-1">

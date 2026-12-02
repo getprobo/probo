@@ -34,7 +34,7 @@ export interface FindingOwnerValue {
 export interface FindingPropertiesOwnerProps {
   owner: FindingOwnerValue | null;
   canUpdate: boolean;
-  // Offers an "Unassigned" choice. A saved finding cannot drop its owner.
+  // FTR: Offers an "Unassigned" choice. A saved finding cannot drop its owner.
   clearable?: boolean;
   disabled?: boolean;
   onChange: (ownerId: string | null) => void;

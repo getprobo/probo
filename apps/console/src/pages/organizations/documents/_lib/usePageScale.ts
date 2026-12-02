@@ -20,7 +20,7 @@
 
 import { useEffect, useState } from "react";
 
-// usePageScale fits pages of `pageWidth` into the attached element. Pages
+// FTR: usePageScale fits pages of `pageWidth` into the attached element. Pages
 // scale down when the element is narrower, and never scale up.
 export function usePageScale(pageWidth: number) {
   const [element, setElement] = useState<HTMLElement | null>(null);

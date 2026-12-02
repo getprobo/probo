@@ -30,7 +30,7 @@ import { renderNotice } from "./variants/notice";
 import { renderOptIn } from "./variants/optin";
 import { renderOptOut } from "./variants/optout";
 
-// ProboThemedBanner is a thin dispatcher: it owns the shadow root and the data
+// FTR: ProboThemedBanner is a thin dispatcher: it owns the shadow root and the data
 // root, then mounts markup once the config is known. A registered layout
 // addon runs first; otherwise the built-in opt-in / opt-out / notice renderer
 // matching the visitor's presentation is used.
@@ -102,7 +102,7 @@ export class ProboThemedBanner extends HTMLElement {
       });
     }
 
-    // Opt-in opens a preference panel; CCPA opt-out reopens Privacy Choices.
+    // FTR: Opt-in opens a preference panel; CCPA opt-out reopens Privacy Choices.
     // Both need scroll-lock while their larger surface is open.
     if (layout.presentation === "OPT_IN") {
       this.wirePanel(root);

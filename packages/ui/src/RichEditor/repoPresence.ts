@@ -20,7 +20,7 @@
 
 import * as Automerge from "@automerge/automerge";
 import type { SchemaAdapter } from "@automerge/prosemirror";
-// These position-mapping helpers are not re-exported from the package index, so
+// FTR: These position-mapping helpers are not re-exported from the package index, so
 // they are imported from the pinned build. They convert between ProseMirror
 // document positions and Automerge text offsets, which is what lets a caret
 // captured in the editor be stored as a stable Automerge cursor and drawn back
@@ -41,7 +41,7 @@ import {
 } from "./repoSelection";
 import { richEditorCollaborationExtensions } from "./RichEditor";
 
-// richEditorPresenceAdapter builds the schema adapter used to map positions
+// FTR: richEditorPresenceAdapter builds the schema adapter used to map positions
 // between ProseMirror and Automerge for presence. It matches the schema the
 // collaborative editor uses, so positions line up.
 export function richEditorPresenceAdapter(): SchemaAdapter {
@@ -59,7 +59,7 @@ export type PmPresenceSelection = {
   headPosition: number;
 };
 
-// presenceFromPmSelection converts a ProseMirror caret/selection into a stable
+// FTR: presenceFromPmSelection converts a ProseMirror caret/selection into a stable
 // Automerge-cursor selection to publish over presence. It returns null when a
 // position cannot be mapped (for example a selection on a structural node), so
 // the caller can skip publishing rather than send a bad selection.
@@ -80,7 +80,7 @@ export function presenceFromPmSelection(
   return textSelection(document, textField, anchorOffset, headOffset);
 }
 
-// pmSelectionFromPresence resolves a presence selection's stable cursors against
+// FTR: pmSelectionFromPresence resolves a presence selection's stable cursors against
 // the current document and maps them back to ProseMirror positions. It returns
 // null when a cursor no longer resolves (for example the surrounding text was
 // deleted).

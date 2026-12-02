@@ -41,7 +41,7 @@ type Props = PropsWithChildren<{
   sidebar?: ReactNode;
 }>;
 
-// Exported because the shell hosting the drawer is no longer always this
+// FTR: Exported because the shell hosting the drawer is no longer always this
 // Layout: apps migrating off the v1 chrome provide the context themselves.
 export const LayoutContext = createContext<{ setDrawer: (v: boolean) => void }>({
   setDrawer: () => {},

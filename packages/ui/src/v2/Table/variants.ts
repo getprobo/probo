@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Semantic table (Radix Themes "Table"). Surface chrome matches List/Card
+// FTR: Semantic table (Radix Themes "Table"). Surface chrome matches List/Card
 // `soft`. Size steps follow Themes (cell padding + type); ghost has no frame.
 export const table = tv({
   slots: {
@@ -60,7 +60,7 @@ export const table = tv({
       },
     },
     variant: {
-      // Same chrome as List / Card `soft`. No thead wash: sand-a2 on sand-1
+      // FTR: Same chrome as List / Card `soft`. No thead wash: sand-a2 on sand-1
       // reconstitutes the page canvas (sand-2) and the header disappears.
       surface: {
         root: "border border-sand-a3 bg-sand-1",
@@ -73,14 +73,14 @@ export const table = tv({
       auto: {
         table: "table-auto",
       },
-      // Clip and wrap at lg+. Below that, min-w-max lets the table exceed
+      // FTR: Clip and wrap at lg+. Below that, min-w-max lets the table exceed
       // the container so the root scroller can reach later columns.
       fixed: {
         root: "overflow-x-auto lg:overflow-x-hidden",
         table: "table-fixed min-w-max lg:min-w-0",
       },
     },
-    // Fluid column under `layout="fixed"`: max-w-0 lets the cell shrink
+    // FTR: Fluid column under `layout="fixed"`: max-w-0 lets the cell shrink
     // below its content so the table stays at container width. At xl+,
     // break wraps; below that, inner content can truncate.
     overflow: {
@@ -116,7 +116,7 @@ export const table = tv({
         cell: "text-end",
       },
     },
-    // Look-only. On the row: containing block + click-through so a TableLink
+    // FTR: Look-only. On the row: containing block + click-through so a TableLink
     // ::after covers padding and sibling cells. On a cell: lift trailing
     // controls above that overlay. See contrib/claude/ui.md.
     interactive: {
@@ -125,7 +125,7 @@ export const table = tv({
           "relative isolate cursor-pointer hover:bg-sand-a2",
           "[&_td]:pointer-events-none [&_th]:pointer-events-none",
         ],
-        // Important: the row's `[&_td]:pointer-events-none` is a descendant
+        // FTR: Important: the row's `[&_td]:pointer-events-none` is a descendant
         // selector and otherwise beats a plain `pointer-events-auto` on the
         // cell, so the overlay steals :hover from trailing controls.
         cell: "relative z-1 pointer-events-auto!",
@@ -151,7 +151,7 @@ export const table = tv({
   },
 });
 
-// Stretched in-row control (TableLink, TableButton). ::after is positioned
+// FTR: Stretched in-row control (TableLink, TableButton). ::after is positioned
 // against the interactive TableRow; do not make this relative or the overlay
 // shrinks to the title. Unstyled text — not the underlined Link recipe.
 export const tableLink = tv({

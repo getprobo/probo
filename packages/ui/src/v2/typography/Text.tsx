@@ -25,7 +25,7 @@ import { text } from "./variants";
 
 export type TextProps = ComponentProps<"span"> & VariantProps<typeof text>;
 
-// Foundational text primitive (Radix "Text"). Renders a single <span>; reach
+// FTR: Foundational text primitive (Radix "Text"). Renders a single <span>; reach
 // for size/weight/align/color/highContrast variants rather than raw type
 // utilities. See contrib/claude/ui.md (typography).
 export function Text(props: TextProps) {

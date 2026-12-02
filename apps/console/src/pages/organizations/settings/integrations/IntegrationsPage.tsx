@@ -57,7 +57,7 @@ export function IntegrationsPage({ queryRef }: IntegrationsPageProps) {
 
   const callbackConnectorId = searchParams.get("connector_id");
   const callbackError = searchParams.get("error");
-  // useToast() returns a new object whenever a toast is added. Listing it
+  // FTR: useToast() returns a new object whenever a toast is added. Listing it
   // in the effect deps re-enters this callback and adds another toast until
   // React hits its maximum update depth.
   const handledOAuthCallback = useRef(false);

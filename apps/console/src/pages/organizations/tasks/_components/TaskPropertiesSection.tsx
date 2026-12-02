@@ -80,7 +80,7 @@ export function TaskPropertiesSection({ taskKey }: TaskPropertiesSectionProps) {
       },
     }, { successMessage: "" });
     void result.catch(() => {
-      // Error toast is already shown by useMutation.
+      // FTR: Error toast is already shown by useMutation.
     });
     return result;
   }

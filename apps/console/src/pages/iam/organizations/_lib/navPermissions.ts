@@ -20,7 +20,7 @@
 
 import { graphql } from "react-relay";
 
-// Consumed by name in NavRail; the rule cannot follow that from this file.
+// FTR: Consumed by name in NavRail; the rule cannot follow that from this file.
 /* eslint-disable relay/unused-fields */
 export const navPermissionsFragment = graphql`
   fragment navPermissions_organization on Organization {

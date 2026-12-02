@@ -59,7 +59,7 @@ function matches(event: KeyboardEvent, key: string) {
   if (event.repeat || event.altKey) {
     return false;
   }
-  // Period is Shift+; on AZERTY, so Command-Period arrives with shiftKey set.
+  // FTR: Period is Shift+; on AZERTY, so Command-Period arrives with shiftKey set.
   if (event.shiftKey && key !== ".") {
     return false;
   }
@@ -74,7 +74,7 @@ function matches(event: KeyboardEvent, key: string) {
 
 function onKeyDown(event: KeyboardEvent) {
   const capture = event.eventPhase === Event.CAPTURING_PHASE;
-  // Several mounts can share one stable callback. Run that function once.
+  // FTR: Several mounts can share one stable callback. Run that function once.
   const seen: { handler: HotkeyHandler; preventDefault: boolean }[] = [];
   for (const slot of slots) {
     if (slot.capture !== capture || !matches(event, slot.key)) {

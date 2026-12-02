@@ -96,7 +96,7 @@ export class ProboSettingsLink extends HTMLElement {
       this.tabIndex = 0;
     }
 
-    // CCPA always uses the statutory Alternative Opt-out Link label + icon,
+    // FTR: CCPA always uses the statutory Alternative Opt-out Link label + icon,
     // even when the integrator provided children (those are for other regs).
     if (root.layout?.settings_link === "ccpa_privacy_choices") {
       this.replaceChildren();
@@ -147,7 +147,7 @@ export class ProboSettingsLink extends HTMLElement {
 
   private hasConsumerChildren(): boolean {
     if (this.hasAttribute(AUTO_ATTR)) return false;
-    // Whitespace-only text nodes (e.g. from a pretty-printed empty element) do
+    // FTR: Whitespace-only text nodes (e.g. from a pretty-printed empty element) do
     // not count as consumer content, so the documented empty-element usage
     // still gets the fallback label.
     return Array.from(this.childNodes).some(
@@ -224,7 +224,7 @@ export class ProboSettingsLink extends HTMLElement {
     if (root && root !== this.root) {
       this.attach(root);
     }
-    // Header/footer links often connect before the banner root exists, and
+    // FTR: Header/footer links often connect before the banner root exists, and
     // the themed host defines this element mid-connectedCallback — before
     // it writes the root into its shadow tree. Re-resolve on click and
     // fall back to the document event the root already listens for. If

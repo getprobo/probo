@@ -298,7 +298,7 @@ export function BusinessFunctionDetailsPage({
           impactTolerance: formData.impactTolerance || null,
           notes: formData.notes || null,
           ownerId: formData.ownerId || null,
-          // Only send dependency IDs when edited so a capped (first: 100) load
+          // FTR: Only send dependency IDs when edited so a capped (first: 100) load
           // cannot wipe relationships beyond the form's initial selection.
           ...(canEditDependencies && formState.dirtyFields.assetIds
             ? { assetIds: formData.assetIds }

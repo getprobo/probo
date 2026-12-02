@@ -20,7 +20,7 @@
 
 import { connectorProviderMatchesSearch } from "#/pages/organizations/settings/integrations/_lib/connectorProviderLabel";
 
-// A connector-name match lists every account. An account-name match lists only
+// FTR: A connector-name match lists every account. An account-name match lists only
 // those accounts. No accounts, or no match, hides the connector.
 export function listedConnectorAccounts<TAccount extends { name: string }>(
   accounts: readonly TAccount[],

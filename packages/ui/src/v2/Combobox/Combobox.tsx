@@ -23,7 +23,7 @@ import { useState } from "react";
 
 import { ComboboxInputNodeProvider } from "./context";
 
-// Root of the combobox (over Base UI). Controlled the same way as Base UI's
+// FTR: Root of the combobox (over Base UI). Controlled the same way as Base UI's
 // Combobox: `value` / `onValueChange`, `multiple`, `items`. Generic over the
 // option value type. `Item` is the leaf row the filter receives (defaults to
 // `Value`); grouped lists still pass groups through `items`.

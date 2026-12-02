@@ -46,7 +46,7 @@ export const internalControlsPage = tv({
     pager: "flex justify-end",
     empty: "flex flex-col items-center gap-3 px-6 py-12 text-center",
     emptyActions: "flex flex-wrap items-center justify-center gap-2",
-    // Fluid column under layout="fixed". max-w-0 keeps the column inside
+    // FTR: Fluid column under layout="fixed". max-w-0 keeps the column inside
     // the leftover width. Two lines, then an ellipsis. anywhere breaks
     // a token that would otherwise run into the next column.
     nameCell: "min-w-0 max-w-0 whitespace-normal [overflow-wrap:anywhere]",

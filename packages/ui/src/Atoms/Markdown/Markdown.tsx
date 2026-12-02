@@ -28,7 +28,7 @@ import { MermaidDiagram } from "./MermaidDiagram";
 type Props = {
   content: string;
   /**
-   * Absolute http(s) image origins allowed in addition to data: URIs, path-
+   * FTR: Absolute http(s) image origins allowed in addition to data: URIs, path-
    * relative srcs, and the page origin ('self'). Align with CSP img-src peers
    * (e.g. AppOrigin, file-storage origin, https://www.google.com).
    */
@@ -45,7 +45,7 @@ export function isAllowedMarkdownImageSrc(
     return true;
   }
 
-  // Path-relative / root-relative — not protocol-relative ("//host/...").
+  // FTR: Path-relative / root-relative — not protocol-relative ("//host/...").
   if (!src.startsWith("//") && !ABSOLUTE_SCHEME_RE.test(src)) {
     return true;
   }

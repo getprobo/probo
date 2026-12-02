@@ -22,7 +22,7 @@ import { TextSkeleton } from "../typography/TextSkeleton";
 
 import { dialog, dialogSkeleton } from "./variants";
 
-// Loading placeholder matching the dialog frame (header + body lines + footer),
+// FTR: Loading placeholder matching the dialog frame (header + body lines + footer),
 // importing only variants and skeleton primitives — never Base UI.
 export function DialogSkeleton() {
   const { header, body, footer } = dialog();

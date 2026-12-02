@@ -384,7 +384,7 @@ function CommentStep({
       setEditing(false);
       setError(undefined);
     } catch {
-      // The mutation already shows an error toast.
+      // FTR: The mutation already shows an error toast.
     }
   }
 
@@ -546,7 +546,7 @@ export function TaskDetailsCommentForm({ taskId }: { taskId: string }) {
         setError(undefined);
       },
       () => {
-        // The mutation already shows an error toast.
+        // FTR: The mutation already shows an error toast.
       },
     );
   }
@@ -647,7 +647,7 @@ function DeleteCommentDialog({
                   onOpenChange(false);
                 },
                 () => {
-                  // The mutation already shows an error toast.
+                  // FTR: The mutation already shows an error toast.
                 },
               );
             }}

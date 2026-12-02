@@ -54,12 +54,12 @@ const exportReportMutation = graphql`
 `;
 
 interface DocumentExportState {
-  // The exported base64 data URI, or null while it is still loading.
+  // FTR: The exported base64 data URI, or null while it is still loading.
   dataUri: string | null;
   isExporting: boolean;
 }
 
-// Exports the aliased node's (watermarked) bytes for the viewer. Fires once per
+// FTR: Exports the aliased node's (watermarked) bytes for the viewer. Fires once per
 // (kind, id) while enabled. Auth / full-name / NDA gates and error toasts are
 // handled by useMutation; this hook only applies the bytes on success. Mutate
 // functions are read from a ref so their identity churn cannot re-trigger the
@@ -82,7 +82,7 @@ export function useDocumentExport(kind: DocumentKind, id: string, enabled: boole
 
   const [dataUri, setDataUri] = useState<string | null>(null);
 
-  // Drop the previous document's bytes as soon as the target changes so a stale
+  // FTR: Drop the previous document's bytes as soon as the target changes so a stale
   // preview is never shown for the new document.
   const [loadedId, setLoadedId] = useState(id);
   if (loadedId !== id) {
@@ -132,7 +132,7 @@ export function useDocumentExport(kind: DocumentKind, id: string, enabled: boole
           setDataUri(data);
         }
       } catch {
-        // Gate redirects and error toasts are handled by useMutation.
+        // FTR: Gate redirects and error toasts are handled by useMutation.
       }
     };
 

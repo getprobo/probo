@@ -30,7 +30,7 @@ import { ResetOnChange } from "../ResetOnChange";
 
 import { DocumentReadOnlyContent } from "./DocumentReadOnlyContent";
 
-// The server renders the live document without its pending suggestions.
+// FTR: The server renders the live document without its pending suggestions.
 export const documentViewContentQuery = graphql`
   query DocumentViewContentQuery($documentId: ID!) {
     node(id: $documentId) {
@@ -47,7 +47,7 @@ export const documentViewContentQuery = graphql`
 
 interface DocumentViewContentProps {
   queryRef: PreloadedQuery<DocumentViewContentQuery>;
-  // Must be stable: a new callback rebuilds the editor.
+  // FTR: Must be stable: a new callback rebuilds the editor.
   onPages: (pages: number) => void;
 }
 

@@ -26,7 +26,7 @@ import { chart } from "./variants";
 export interface ChartBandAxisProps<Scale extends AxisScale> {
   scale: Scale;
   top: number;
-  // Domain values that receive a label. Omit to label every band.
+  // FTR: Domain values that receive a label. Omit to label every band.
   tickValues?: ScaleInput<Scale>[];
   tickLength?: number;
   tickFormat?: TickFormatter<ScaleInput<Scale>>;

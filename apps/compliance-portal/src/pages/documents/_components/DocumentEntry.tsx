@@ -49,12 +49,12 @@ interface DocumentEntryProps {
   isRequesting: boolean;
   // Whether this row is currently part of the multi-selection.
   selected?: boolean;
-  // Toggles this row's membership in the multi-selection. When provided, a
+  // FTR: Toggles this row's membership in the multi-selection. When provided, a
   // leading checkbox is rendered; omit it to render a non-selectable row.
   onSelectedChange?: () => void;
 }
 
-// Presentational row shared by the document / file / report list items: a title
+// FTR: Presentational row shared by the document / file / report list items: a title
 // with accent metadata, a copy-link control, and the trailing access action. On
 // small screens the whole row is the hit target (the trailing icon is a status
 // affordance only).
@@ -73,7 +73,7 @@ export function DocumentEntry({
   const copyDocumentLink = useCopyDocumentLink();
   const slots = documentEntry();
 
-  // Only locked rows (not yet authorized, no pending request) can be requested,
+  // FTR: Only locked rows (not yet authorized, no pending request) can be requested,
   // so only they are selectable — the checkbox is disabled otherwise to avoid a
   // selection that wouldn't contribute to "Request Access".
   const selectable = !isAuthorized && !requested;
@@ -96,7 +96,7 @@ export function DocumentEntry({
       ].filter(Boolean).join(" ")}
     >
       {onSelectedChange != null && (
-        // Sit above the mobile full-row overlay (z-1) so ticking a row never
+        // FTR: Sit above the mobile full-row overlay (z-1) so ticking a row never
         // triggers the row's view / request-access activation.
         <Checkbox
           className="relative z-2"
@@ -137,7 +137,7 @@ export function DocumentEntry({
           />
         </div>
 
-        {/* Mobile: status icon only; the row overlay handles activation.
+        {/* FTR: Mobile: status icon only; the row overlay handles activation.
             Pending (`requested`) rows keep the icon in the a11y tree as status. */}
         <div
           className={slots.accessMobile()}
@@ -154,7 +154,7 @@ export function DocumentEntry({
         </div>
       </div>
 
-      {/* Sit above the row content so title / icon areas are part of the hit target. */}
+      {/* FTR: Sit above the row content so title / icon areas are part of the hit target. */}
       {mobileHitLabel != null && (
         isAuthorized
           ? (

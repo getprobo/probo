@@ -350,7 +350,7 @@ interface CertificationsProps {
 function Certifications(props: CertificationsProps) {
   const categorizedCertifications = Object.values(certifications).flat();
   const { t } = useTranslation();
-  // Only the badge that was just added animates in; `starting:` styles are
+  // FTR: Only the badge that was just added animates in; `starting:` styles are
   // entry-only, so a shared flag would tag every later-mounted badge.
   const [addedCertification, setAddedCertification] = useState<string | null>(null);
   const categories = objectEntries(certifications)

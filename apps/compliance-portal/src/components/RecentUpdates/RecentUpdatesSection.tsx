@@ -31,7 +31,7 @@ import { useLocalizedPath } from "#/lib/i18n/useLocale";
 
 import type { RecentUpdatesSection_compliancePortal$key } from "./__generated__/RecentUpdatesSection_compliancePortal.graphql";
 
-// @throwOnFieldError surfaces a field error at the read below so the section
+// FTR: @throwOnFieldError surfaces a field error at the read below so the section
 // ErrorBoundary contains it. See contrib/claude/error-handling.md.
 const recentUpdatesSectionFragment = graphql`
   fragment RecentUpdatesSection_compliancePortal on CompliancePortal @throwOnFieldError {
@@ -58,7 +58,7 @@ export function RecentUpdatesSection({ compliancePortalKey }: RecentUpdatesSecti
   return (
     <ErrorBoundary
       fallback={(
-        // The data comes from the preloaded HomePageQuery, so there is no local
+        // FTR: The data comes from the preloaded HomePageQuery, so there is no local
         // refetch to clear a field error — reload the page to recover.
         <HomeSection title={t("home.sections.recentUpdates")}>
           <InlineErrorCard onRetry={() => window.location.reload()} />
@@ -94,7 +94,7 @@ function RecentUpdatesSectionContent({ compliancePortalKey }: RecentUpdatesSecti
         <div aria-hidden className="pointer-events-none absolute inset-0 bg-linear-to-r from-sand-1/0 to-sand-1 to-[96px] max-sm:to-[48px]" />
         <div className="relative divide-y divide-sand-a2">
           {updates.map(update => (
-            // Rows share fate (one connection query), so a row's field error
+            // FTR: Rows share fate (one connection query), so a row's field error
             // bubbles to the section boundary above rather than degrading a
             // single, unrecoverable row.
             <MailingListUpdateListItem key={update.id} updateKey={update} />

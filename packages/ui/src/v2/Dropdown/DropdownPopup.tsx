@@ -34,7 +34,7 @@ export type DropdownPopupProps
       size?: 1 | 2;
       variant?: "solid" | "soft";
       highContrast?: boolean;
-      // Mount inside a modal stacking context (a body portal uses z-3, below
+      // FTR: Mount inside a modal stacking context (a body portal uses z-3, below
       // dialogs and drawers at z-5).
       container?: ComponentProps<typeof Menu.Portal>["container"];
       // Positioner placement passthrough.
@@ -55,7 +55,7 @@ export function DropdownPopup(props: DropdownPopupProps) {
 
   return (
     <Menu.Portal container={overlayPortalContainer(container, overlayRoot)}>
-      {/* z-3 on the Positioner so the portaled root wins over in-page z-1. */}
+      {/* FTR: z-3 on the Positioner so the portaled root wins over in-page z-1. */}
       <Menu.Positioner className="z-3" side={side} align={align} sideOffset={sideOffset}>
         <Menu.Popup className={dropdownPopup({ className })} {...popupProps}>
           <DropdownProvider value={{ size, variant, highContrast }}>

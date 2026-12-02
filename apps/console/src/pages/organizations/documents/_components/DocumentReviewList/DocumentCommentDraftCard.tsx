@@ -35,7 +35,7 @@ interface DocumentCommentDraftCardProps {
   documentId: string;
   draft: DocumentCommentDraft;
   threadConnections: DocumentThreadConnections;
-  // Receives the new thread id, or null when the draft is discarded.
+  // FTR: Receives the new thread id, or null when the draft is discarded.
   onDone: (threadId: string | null) => void;
 }
 

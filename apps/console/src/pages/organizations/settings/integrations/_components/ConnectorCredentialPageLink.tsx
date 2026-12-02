@@ -25,7 +25,7 @@ import type { PropsWithChildren } from "react";
 
 type ConnectorCredentialPageLinkProps = PropsWithChildren<{ url: string | null }>;
 
-// A link to the vendor page where the customer creates the credential a
+// FTR: A link to the vendor page where the customer creates the credential a
 // connect dialog asks for, or nothing until that page is known.
 export function ConnectorCredentialPageLink({
   url,

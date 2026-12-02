@@ -56,12 +56,12 @@ export const documentVersionContentQuery = graphql`
 interface DocumentVersionContentProps {
   queryRef: PreloadedQuery<DocumentVersionContentQuery>;
   documentId: string;
-  // Must be stable: a new callback rebuilds the editor.
+  // FTR: Must be stable: a new callback rebuilds the editor.
   onPages: (pages: number) => void;
-  // The version keeps the orientation it was published with, which sizes the
+  // FTR: The version keeps the orientation it was published with, which sizes the
   // pages around it.
   onOrientation: (orientation: string) => void;
-  // A version of another document, or an id the server reports as not found,
+  // FTR: A version of another document, or an id the server reports as not found,
   // falls back to the live document.
   onMissing: () => void;
 }

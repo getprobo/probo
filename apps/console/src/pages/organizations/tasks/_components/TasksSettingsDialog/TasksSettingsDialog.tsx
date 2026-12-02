@@ -251,7 +251,7 @@ export function TasksSettingsDialog({
         errorToast: t("settingsDialog.linear.errors.defaultTeam"),
       });
     } catch {
-      // Error toast is already shown by useMutation.
+      // FTR: Error toast is already shown by useMutation.
     }
   }
 
@@ -269,7 +269,7 @@ export function TasksSettingsDialog({
         errorToast: t("settingsDialog.linear.errors.defaultProject"),
       });
     } catch {
-      // Error toast is already shown by useMutation.
+      // FTR: Error toast is already shown by useMutation.
     }
   }
 
@@ -291,7 +291,7 @@ export function TasksSettingsDialog({
         errorToast: t("settingsDialog.linear.errors.issueImport"),
       });
     } catch {
-      // Error toast is already shown by useMutation.
+      // FTR: Error toast is already shown by useMutation.
     }
   }
 
@@ -337,7 +337,7 @@ export function TasksSettingsDialog({
 
       setConfirmDisconnect(false);
     } catch {
-      // The deleted connector may have owned the default team. Reload so a
+      // FTR: The deleted connector may have owned the default team. Reload so a
       // later failure does not keep that team in the store.
       refetch({}, { fetchPolicy: "network-only" });
     } finally {
@@ -375,7 +375,7 @@ export function TasksSettingsDialog({
         errorToast: t("settingsDialog.asana.errors.defaultProject"),
       });
     } catch {
-      // Error toast is already shown by useMutation.
+      // FTR: Error toast is already shown by useMutation.
     }
   }
 
@@ -397,7 +397,7 @@ export function TasksSettingsDialog({
         errorToast: t("settingsDialog.asana.errors.taskImport"),
       });
     } catch {
-      // Error toast is already shown by useMutation.
+      // FTR: Error toast is already shown by useMutation.
     }
   }
 

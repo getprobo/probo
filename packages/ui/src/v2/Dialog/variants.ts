@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Modal dialog (Radix "Dialog" over Base UI). `placement` pins the popup to the
+// FTR: Modal dialog (Radix "Dialog" over Base UI). `placement` pins the popup to the
 // center or near the top. The popup gets vertical padding + a 16px gap; each
 // region (header, body, footer) carries its own horizontal padding so a
 // full-bleed body slot stays possible.
@@ -45,7 +45,7 @@ export const dialog = tv({
     description: "text-2 text-sand-11",
     body: "px-6",
     footer: "flex flex-wrap items-center justify-end gap-3 px-6 max-sm:flex-col-reverse max-sm:items-stretch",
-    // Fixed to the viewport so absolute menus inside it do not grow the page
+    // FTR: Fixed to the viewport so absolute menus inside it do not grow the page
     // and shift the dialog. Clicks pass through the empty layer.
     overlayRoot: "pointer-events-none fixed inset-0 z-5 [&>*]:pointer-events-auto",
   },
@@ -64,7 +64,7 @@ export const dialog = tv({
         backdrop: "bg-sand-12/40",
         popup: "gap-4 border border-sand-6 py-6",
       },
-      // No solid border: shadow-6 already draws the hairline, and a sand-6
+      // FTR: No solid border: shadow-6 already draws the hairline, and a sand-6
       // stroke around the focused palette reads as a second focus ring.
       palette: {
         backdrop: "bg-sand-12/20 backdrop-blur-sm",
@@ -80,7 +80,7 @@ export const dialog = tv({
   },
 });
 
-// Static frame matching the dialog popup, without the interactive positioning,
+// FTR: Static frame matching the dialog popup, without the interactive positioning,
 // so a placeholder can render before Base UI (and the content) loads.
 export const dialogSkeleton = tv({
   base: [
@@ -89,7 +89,7 @@ export const dialogSkeleton = tv({
   ],
 });
 
-// `chip` adds the filled keycap. Neutral chips sit one step lighter than the
+// FTR: `chip` adds the filled keycap. Neutral chips sit one step lighter than the
 // button, with a border one step darker. Colored chips sit one step darker
 // than the button, and the border stays one step darker than that fill.
 // Hint text uses the button's text color. Soft buttons are step 3. Solid

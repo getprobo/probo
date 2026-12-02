@@ -19,9 +19,9 @@
 // SOFTWARE.
 
 interface LoginRedirectOptions {
-  // Absolute URL returned to after login. Defaults to the current page.
+  // FTR: Absolute URL returned to after login. Defaults to the current page.
   continueUrl?: string;
-  // When set, login can resume an organization session (password / SSO).
+  // FTR: When set, login can resume an organization session (password / SSO).
   organizationId?: string;
 }
 
@@ -35,7 +35,7 @@ export function loginSearch(options: LoginRedirectOptions = {}): URLSearchParams
   return search;
 }
 
-// Full navigation to the console login page. `replace` so Back does not return
+// FTR: Full navigation to the console login page. `replace` so Back does not return
 // to the failing employee-portal page. Never use React Router `Navigate` —
 // the router basename would prefix `/employee-portal`.
 export function redirectToLogin(options: LoginRedirectOptions = {}): void {

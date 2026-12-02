@@ -22,7 +22,7 @@ import { useId } from "react";
 
 import type { IconProps } from "./type";
 
-// Public-domain specification drawing (Wikimedia, Flag of the United
+// FTR: Public-domain specification drawing (Wikimedia, Flag of the United
 // States.svg): 1.9:1, Old Glory red and blue, fifty stars from one path.
 const US_VIEW_WIDTH = 7410;
 const US_VIEW_HEIGHT = 3900;

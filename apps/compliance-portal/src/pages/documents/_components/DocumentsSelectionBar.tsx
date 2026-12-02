@@ -29,12 +29,12 @@ import { useBulkRequestAccess } from "../_lib/useBulkRequestAccess";
 import { selectionBar } from "../variants";
 
 interface DocumentsSelectionBarProps {
-  // Every selectable row on the page, used to resolve the current selection into
+  // FTR: Every selectable row on the page, used to resolve the current selection into
   // concrete entries (kind + lock state) and to power "Select all".
   entries: DocumentSelectionEntry[];
 }
 
-// Bottom action bar shown while rows are selected: the selection count, clear /
+// FTR: Bottom action bar shown while rows are selected: the selection count, clear /
 // select-all shortcuts, and a bulk "Request Access" that acts only on the
 // selected rows still locked.
 export function DocumentsSelectionBar({ entries }: DocumentsSelectionBarProps) {
@@ -42,7 +42,7 @@ export function DocumentsSelectionBar({ entries }: DocumentsSelectionBarProps) {
   const { selectedIds, selectAll, clear } = useDocumentSelection();
   const { requestAccess, isRequesting } = useBulkRequestAccess(clear);
 
-  // Resolve the selection against the live rows so the bar reflects reality even
+  // FTR: Resolve the selection against the live rows so the bar reflects reality even
   // if the selection set still holds stale ids: once a request succeeds Relay
   // flips those rows to a pending state (locked: false), which must drop them
   // from the count immediately rather than waiting on a clear that may not run.

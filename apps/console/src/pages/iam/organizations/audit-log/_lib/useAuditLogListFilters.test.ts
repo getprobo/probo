@@ -26,7 +26,7 @@ import {
 } from "./useAuditLogListFilters";
 
 describe("audit log local day bounds", () => {
-  // UTC midnight and local midnight are the same instant when the
+  // FTR: UTC midnight and local midnight are the same instant when the
   // process zone is UTC, which is how CI runs. Pin a non-UTC zone so a
   // revert to `T00:00:00Z` fails here.
   const previousTz = process.env.TZ;

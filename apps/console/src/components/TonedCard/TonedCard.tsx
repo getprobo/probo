@@ -33,7 +33,7 @@ export type TonedCardProps = ComponentProps<"div"> & {
   stretch?: ReactNode;
 };
 
-// Status-shaped shell: toned frame, header icon + optional lead + control,
+// FTR: Status-shaped shell: toned frame, header icon + optional lead + control,
 // body children. Domain cards keep custom JSX and call `tonedCard` directly.
 export function TonedCard(props: TonedCardProps) {
   const {

@@ -106,7 +106,7 @@ export function AssumeOrganizationSession() {
           window.location.reload();
       }
     }).catch(() => {
-      // UnAuthenticatedError is consumed by useMutation (full redirect).
+      // FTR: UnAuthenticatedError is consumed by useMutation (full redirect).
     });
   }, [employeePortalId, assume, viewer.ssoLoginURL]);
 

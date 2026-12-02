@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Updates list surface: a white card holding divider-separated rows. The card
+// FTR: Updates list surface: a white card holding divider-separated rows. The card
 // dims while a page change is loading. Slots are shared by the list and its
 // skeleton so the loading placeholder matches the real layout.
 export const updatesList = tv({

@@ -49,7 +49,7 @@ import {
 import { generatedPropertyCorpus } from "./prosemirrorPropertyCorpus";
 import { richEditorCollaborationExtensions } from "./RichEditor";
 
-// The Go renderer in pkg/automerge/prosemirror is a second implementation of the
+// FTR: The Go renderer in pkg/automerge/prosemirror is a second implementation of the
 // span -> ProseMirror-document conversion performed by @automerge/prosemirror's
 // pmDocFromSpans. This file is the oracle: for a corpus of realistic documents it
 // records the Automerge document bytes together with the canonical ProseMirror
@@ -405,7 +405,7 @@ const corpus: CorpusEntry[] = [
   ...generatedPropertyCorpus(),
 ];
 
-// runEditor drives an Automerge document through the real collaboration sync
+// FTR: runEditor drives an Automerge document through the real collaboration sync
 // plugin, exactly as the editor does, so the resulting spans reflect arrangements
 // that only arise from editing rather than from loading a clean document.
 function runEditor(
@@ -830,7 +830,7 @@ function canonicalMark(mark: {
   return { type: mark.type };
 }
 
-// canonical projects the official ProseMirror JSON onto the shape the Go renderer
+// FTR: canonical projects the official ProseMirror JSON onto the shape the Go renderer
 // targets: editor-only attributes (isAmgBlock, unknownAttrs, align) and display-only
 // link attributes (target, rel, class) are dropped, and empty content/marks/attrs are
 // omitted to mirror the Go struct's omitempty encoding.
@@ -899,7 +899,7 @@ function entryFromDocument(
       : adapter.schema.nodeFromJSON(sourceJSON),
   );
 
-  // The direct pmNodeToSpans result and the spans materialized after
+  // FTR: The direct pmNodeToSpans result and the spans materialized after
   // updateSpans must describe the same rich text. This is the frontend half of
   // the reverse-direction oracle; the Go test loads the saved document and
   // independently compares its native spans with this committed result.

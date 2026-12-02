@@ -32,7 +32,7 @@ export interface CommitmentCardProps {
   description: ReactNode;
 }
 
-// Commitment card, composing the shared BackdropCard frame over its dotted
+// FTR: Commitment card, composing the shared BackdropCard frame over its dotted
 // backdrop. Region props are placed into the body; the consumer supplies
 // typography (Text). Purely presentational, so it doubles as the layout for its
 // skeleton.

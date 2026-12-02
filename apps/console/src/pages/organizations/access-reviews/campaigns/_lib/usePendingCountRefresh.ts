@@ -32,7 +32,7 @@ import {
 
 /* eslint-disable relay/unused-fields */
 
-// Count only: a refresh landing after a close must not restore the old status.
+// FTR: Count only: a refresh landing after a close must not restore the old status.
 export const pendingCountQuery = graphql`
   query usePendingCountRefreshQuery($campaignId: ID!) {
     node(id: $campaignId) {
@@ -46,7 +46,7 @@ export const pendingCountQuery = graphql`
   }
 `;
 
-// Serial queue: one in-flight refresh, one queued rerun; refreshNow fires once on creation.
+// FTR: Serial queue: one in-flight refresh, one queued rerun; refreshNow fires once on creation.
 export function createPendingCountRefresh(
   environment: IEnvironment,
   campaignId: string,

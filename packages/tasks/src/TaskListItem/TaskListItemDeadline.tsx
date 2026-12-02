@@ -56,7 +56,7 @@ export function TaskListItemDeadline({
   size?: 1 | 2;
   placeholder?: string;
   slots: ReturnType<typeof taskListItem>;
-  // Replaces the deadline calendar when this date is not a due date.
+  // FTR: Replaces the deadline calendar when this date is not a due date.
   icon?: ReactNode;
   onDeadlineChange: (deadline: string | null) => void;
 }): ReactNode {

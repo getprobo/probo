@@ -61,7 +61,7 @@ export const internalControlRoutes = [
         path: "",
         loader: ({ request }) => {
           const url = new URL(request.url);
-          // Keep the list's search so Back returns to the same page.
+          // FTR: Keep the list's search so Back returns to the same page.
           // eslint-disable-next-line
           throw redirect(`evidences${url.search}`);
         },

@@ -38,7 +38,7 @@ type Props = {
   disabled?: boolean;
 };
 
-// Multi-select control matching the subprocessors toolbar trigger size.
+// FTR: Multi-select control matching the subprocessors toolbar trigger size.
 // Empty selection shows the placeholder — there is no synthetic "All" option.
 export function FilterMultiSelect({
   placeholder,

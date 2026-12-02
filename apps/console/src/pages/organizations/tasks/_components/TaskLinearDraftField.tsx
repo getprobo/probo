@@ -46,7 +46,7 @@ export interface LinearIssueDraft {
 export interface LinearDraft {
   teamId: string | null;
   issueId: string | null;
-  // undefined keeps the server default project, null asks for no project.
+  // FTR: undefined keeps the server default project, null asks for no project.
   projectId?: string | null;
 }
 

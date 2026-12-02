@@ -28,11 +28,11 @@ export type IconButtonProps
   = Omit<ComponentProps<"button">, "color">
     & VariantProps<typeof iconButton>
     & {
-      // Shows a spinner in place of the icon and disables the button.
+      // FTR: Shows a spinner in place of the icon and disables the button.
       loading?: boolean;
     };
 
-// Square, icon-only action (Radix "IconButton"). The single icon is passed as
+// FTR: Square, icon-only action (Radix "IconButton"). The single icon is passed as
 // children; always provide an `aria-label`. See contrib/claude/ui.md.
 export function IconButton(props: IconButtonProps) {
   const {

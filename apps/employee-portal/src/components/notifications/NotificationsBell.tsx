@@ -44,7 +44,7 @@ import { useMutation } from "#/lib/relay/useMutation";
 import { notificationsRefreshEvent } from "./requestNotificationRefresh";
 import { notificationsPanel } from "./variants";
 
-// Lives outside pages/iam: that tree compiles against the connect schema, and
+// FTR: Lives outside pages/iam: that tree compiles against the connect schema, and
 // the inbox is on the console API. The top bar wraps this in the core Relay
 // environment.
 const notificationTypes = [

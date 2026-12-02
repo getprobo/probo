@@ -129,7 +129,7 @@ const detachControlMutation = graphql`
   }
 `;
 
-// The unfiltered count decides whether the search shows, and no mutation
+// FTR: The unfiltered count decides whether the search shows, and no mutation
 // payload carries it.
 function adjustControlCount(store: RecordSourceSelectorProxy, documentId: string, delta: number) {
   const allControls = store.get(documentId)?.getLinkedRecord("controls", { first: 0 });
@@ -240,7 +240,7 @@ function DocumentControlsList({
                   },
                   updater: store => adjustControlCount(store, document.id, 1),
                 }).catch(() => {
-                  // Error toast is already shown by useMutation.
+                  // FTR: Error toast is already shown by useMutation.
                 });
               }}
             />
@@ -289,7 +289,7 @@ function DocumentControlsList({
                           },
                           updater: store => adjustControlCount(store, document.id, -1),
                         }).catch(() => {
-                          // Error toast is already shown by useMutation.
+                          // FTR: Error toast is already shown by useMutation.
                         });
                       }}
                     >

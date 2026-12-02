@@ -44,7 +44,7 @@ interface CompliancePortalHeroMetaProps {
   compliancePortalKey: CompliancePortalHeroMeta_compliancePortal$key;
 }
 
-// Shared hero bottom band: contact details and custom links in one row with a
+// FTR: Shared hero bottom band: contact details and custom links in one row with a
 // single top divider. Hidden entirely when both are empty.
 export function CompliancePortalHeroMeta({
   compliancePortalKey,

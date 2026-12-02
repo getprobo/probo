@@ -41,7 +41,7 @@ const emptyAnchors: ReviewAnchors = {
   suggestions: new Map(),
 };
 
-// useReviewAnchors follows where each thread and suggestion sits in the
+// FTR: useReviewAnchors follows where each thread and suggestion sits in the
 // document. Local edits map thread positions through the transaction, and a
 // remote change resolves the cursors again. `threads` must be memoized.
 export function useReviewAnchors(

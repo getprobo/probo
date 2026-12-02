@@ -30,7 +30,7 @@ const MS_PER_MINUTE = MS_PER_SECOND * 60;
 const MS_PER_HOUR = MS_PER_MINUTE * 60;
 const MS_PER_DAY = MS_PER_HOUR * 24;
 
-// Compact elapsed age for dense list cells (e.g. "now", "5s", "20m", "4h", "1d", "1mo", "2y").
+// FTR: Compact elapsed age for dense list cells (e.g. "now", "5s", "20m", "4h", "1d", "1mo", "2y").
 function shortAgeFormat(date: string, now: Date = new Date()): string {
   const elapsedMs = Math.max(0, now.getTime() - parseDate(date).getTime());
   const seconds = Math.floor(elapsedMs / MS_PER_SECOND);
@@ -213,7 +213,7 @@ export function AuthMethodStatus({
   );
 }
 
-// Spelled out rather than a check/cross icon: next to MFA a green check reads as
+// FTR: Spelled out rather than a check/cross icon: next to MFA a green check reads as
 // "compliant", but holding admin rights is the risk signal a reviewer looks for.
 export function AdminStatus({
   isAdmin,

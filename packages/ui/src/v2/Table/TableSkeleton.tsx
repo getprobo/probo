@@ -34,7 +34,7 @@ export type TableSkeletonProps = Omit<ComponentProps<"div">, "children">
     columns?: number;
   };
 
-// Loading placeholder paired with Table: the same frame filled with pulse
+// FTR: Loading placeholder paired with Table: the same frame filled with pulse
 // header and body cells. Imports only variants + TextSkeleton so it stays out
 // of any interactive Table consumer graph.
 export function TableSkeleton(props: TableSkeletonProps) {

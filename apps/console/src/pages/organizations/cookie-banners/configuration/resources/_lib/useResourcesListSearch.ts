@@ -22,7 +22,7 @@ import { useDebouncedSearch } from "#/lib/useDebouncedSearch";
 
 import { useResourcesListFilters } from "./useResourcesListFilters";
 
-// Owns the debounced search input. Mount this in exactly one component (the
+// FTR: Owns the debounced search input. Mount this in exactly one component (the
 // search field) — it is the single writer of the `q` URL param.
 export function useResourcesListSearch(): [string, (value: string) => void] {
   const { query, setQuery } = useResourcesListFilters();

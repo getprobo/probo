@@ -20,7 +20,7 @@
 
 import type { Category } from "./types";
 
-// globMatch follows the server's single-star tracker patterns: each * is one
+// FTR: globMatch follows the server's single-star tracker patterns: each * is one
 // wildcard, and a name without * is exact.
 function globMatch(pattern: string, name: string): boolean {
   const parts = pattern.split("*");
@@ -65,7 +65,7 @@ function fixedLength(pattern: string): number {
   return pattern.split("*").join("").length;
 }
 
-// selectTrackerCategory picks the published pattern for a detected name.
+// FTR: selectTrackerCategory picks the published pattern for a detected name.
 // An exact name wins. Otherwise the matching * glob with the longest fixed
 // text wins, matching FindMatchingPattern.
 export function selectTrackerCategory(

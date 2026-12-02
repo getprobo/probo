@@ -137,7 +137,7 @@ export function runBlockItem(
 
 export type MermaidToolbarTarget = { convert: true } | { convert: false; position: number };
 
-// The toolbar inserts a new diagram, unlike the block menus, which turn their
+// FTR: The toolbar inserts a new diagram, unlike the block menus, which turn their
 // block into one. Only an empty line is turned into the diagram.
 export function mermaidToolbarTarget(state: EditorState): MermaidToolbarTarget {
   const { selection } = state;

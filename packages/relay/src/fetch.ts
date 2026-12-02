@@ -42,7 +42,7 @@ type ErrorResponse = GraphQLResponse & { errors?: GraphQLError[] };
 const hasCode = (code: string) => (error: GraphQLError) =>
   error.extensions?.code === code;
 
-// Session gates attach a resolver path even when they apply to the whole
+// FTR: Session gates attach a resolver path even when they apply to the whole
 // request. Scan every error so the route boundary can still redirect.
 const hasUnauthenticatedError = hasCode("UNAUTHENTICATED");
 const hasFullNameRequiredError = hasCode("FULL_NAME_REQUIRED");
@@ -54,7 +54,7 @@ const hasForbiddenError = hasCode("FORBIDDEN");
 const isPathless = (error: GraphQLError) =>
   error.path === undefined || error.path === null || error.path.length === 0;
 
-// Pathless errors apply to the whole operation. A mutation is a single root
+// FTR: Pathless errors apply to the whole operation. A mutation is a single root
 // field, so a path of length 1 is the whole mutation. Query/subscription
 // field errors (including root @catch fields) stay in the response.
 const isRequestLevel = (error: GraphQLError, operationKind: string) =>
@@ -93,7 +93,7 @@ const checkResponse = (json: ErrorResponse, operationKind: string) => {
     throw new MembershipRequiredError(membershipRequiredError.message);
   }
 
-  // Nested field errors stay in the response so Relay can attach them
+  // FTR: Nested field errors stay in the response so Relay can attach them
   // to the reading field. Pathless errors always throw. Mutation-root
   // errors (path length 1) also throw so ForbiddenError still maps.
   const requestErrors = errors.filter(error =>
@@ -113,7 +113,7 @@ const checkResponse = (json: ErrorResponse, operationKind: string) => {
   return json;
 };
 
-// Only deferred operations ask for an event stream: the SSE transport sends
+// FTR: Only deferred operations ask for an event stream: the SSE transport sends
 // headers before resolvers run, so cookies set by a mutation would be lost.
 const isDeferred = (request: RequestParameters) =>
   request.operationKind !== "mutation"

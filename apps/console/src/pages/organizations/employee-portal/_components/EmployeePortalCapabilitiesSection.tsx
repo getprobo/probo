@@ -95,7 +95,7 @@ export function EmployeePortalCapabilitiesSection({
         },
       },
     }).catch(() => {
-      // Error toast is already shown by useMutation.
+      // FTR: Error toast is already shown by useMutation.
     });
   }
 

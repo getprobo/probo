@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Compliance article list row (Figma "Compliance Article Item"): a leading
+// FTR: Compliance article list row (Figma "Compliance Article Item"): a leading
 // icon, a title (+ optional eyebrow), and meta. Desktop keeps meta on the
 // trailing edge; mobile stacks it under the title with a tight gap. Slots are
 // shared by the row and its skeleton.

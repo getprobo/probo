@@ -21,14 +21,14 @@
 import { useCallback } from "react";
 import { useSearchParams } from "react-router";
 
-// Single source of truth for the tab set. The type, the rendered tab list, and
+// FTR: Single source of truth for the tab set. The type, the rendered tab list, and
 // URL validation all derive from this so a new tab can't be shown/written but
 // read back as the default.
 export const DOCUMENT_TABS = ["all", "public", "restricted"] as const;
 
 export type DocumentTab = (typeof DOCUMENT_TABS)[number];
 
-// The default (no-filter) tab; kept out of the URL by `setTab`.
+// FTR: The default (no-filter) tab; kept out of the URL by `setTab`.
 const DEFAULT_DOCUMENT_TAB: DocumentTab = "all";
 
 function isDocumentTab(value: string | null): value is DocumentTab {
@@ -40,7 +40,7 @@ interface DocumentTabState {
   setTab: (value: DocumentTab) => void;
 }
 
-// Active documents tab (All / Public / Restricted), persisted in the URL so it is
+// FTR: Active documents tab (All / Public / Restricted), persisted in the URL so it is
 // shareable and survives reloads. Pure URL state — no local state or effects —
 // so the loader, page, and toolbar can all read it without racing.
 export function useDocumentTab(): DocumentTabState {

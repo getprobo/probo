@@ -27,7 +27,7 @@ export type ComboboxEmptyProps
   = & Omit<ComponentProps<typeof BaseCombobox.Empty>, "className">
     & { className?: string };
 
-// Shown when `items` is set and the filter matches nothing. Stay mounted;
+// FTR: Shown when `items` is set and the filter matches nothing. Stay mounted;
 // Base UI uses this node for polite announcements.
 export function ComboboxEmpty(props: ComboboxEmptyProps) {
   const { className, ...rest } = props;

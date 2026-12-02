@@ -33,18 +33,18 @@ import { dotPatternStyle } from "#/components/MediaTile/variants";
 import { backdropCard } from "./variants";
 
 interface BackdropCardProps {
-  // Centered content shown above the backdrop (an icon or a logo box). The node
+  // FTR: Centered content shown above the backdrop (an icon or a logo box). The node
   // owns its own sizing/color; position it above the backdrop with `relative
   // z-1`.
   media: ReactNode;
-  // When set, a blurred, magnified copy of this image becomes the backdrop;
+  // FTR: When set, a blurred, magnified copy of this image becomes the backdrop;
   // otherwise a dotted texture is shown.
   backdropSrc?: string;
   // Left-aligned body below the header.
   children: ReactNode;
 }
 
-// Soft Card frame with a decorative-backdrop header above a body. Purely
+// FTR: Soft Card frame with a decorative-backdrop header above a body. Purely
 // presentational, so it doubles as the layout for its consumers' skeletons.
 export function BackdropCard({ media, backdropSrc, children }: BackdropCardProps) {
   const slots = backdropCard();

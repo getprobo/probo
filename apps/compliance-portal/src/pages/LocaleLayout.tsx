@@ -27,7 +27,7 @@ import {
   urlLocaleToLanguage,
 } from "#/lib/i18n/locale";
 
-// Syncs i18next and <html lang> with the `/:lang` route param. Locale validation
+// FTR: Syncs i18next and <html lang> with the `/:lang` route param. Locale validation
 // and unprefixed redirects happen in the route loader before this mounts.
 export function LocaleLayout() {
   const { lang } = useParams();

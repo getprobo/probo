@@ -28,7 +28,7 @@ const DIVISIONS: { amount: number; unit: Intl.RelativeTimeFormatUnit }[] = [
   { amount: Number.POSITIVE_INFINITY, unit: "year" },
 ];
 
-// Locale-aware "x days ago" style formatting via Intl.RelativeTimeFormat. The
+// FTR: Locale-aware "x days ago" style formatting via Intl.RelativeTimeFormat. The
 // locale must be the active i18next language so the output follows the UI.
 export function formatRelativeTime(date: Date | string | number, locale: string): string {
   const target = date instanceof Date ? date : new Date(date);

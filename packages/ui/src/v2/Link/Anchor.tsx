@@ -31,7 +31,7 @@ export type AnchorProps
       iconEnd?: ReactNode;
     };
 
-// Underlined text <a> for external, mailto:, or tel: URLs. For in-app text
+// FTR: Underlined text <a> for external, mailto:, or tel: URLs. For in-app text
 // links use Link; for button-looking <a> use ButtonAnchor. See
 // contrib/claude/ui.md.
 export function Anchor(props: AnchorProps) {

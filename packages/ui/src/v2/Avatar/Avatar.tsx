@@ -30,17 +30,17 @@ export type AvatarProps
     & VariantProps<typeof avatar>
     & {
       className?: string;
-      // Profile image URL. When absent or it fails to load, `fallback` shows.
+      // FTR: Profile image URL. When absent or it fails to load, `fallback` shows.
       src?: string | null;
       alt?: string;
       name?: string;
       email?: string;
-      // Shown until/unless the image loads: user initials (string) or an icon.
+      // FTR: Shown until/unless the image loads: user initials (string) or an icon.
       // Defaults to the first letter of `name` when that is set.
       fallback?: ReactNode;
     };
 
-// Foundational avatar primitive (Radix "Avatar") over Base UI's image-loading
+// FTR: Foundational avatar primitive (Radix "Avatar") over Base UI's image-loading
 // behavior. See contrib/claude/ui.md.
 export function Avatar(props: AvatarProps) {
   const {

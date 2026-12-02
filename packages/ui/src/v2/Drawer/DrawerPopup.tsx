@@ -29,12 +29,12 @@ export type DrawerPopupProps
     & VariantProps<typeof drawer>
     & {
       className?: string;
-      // When false, no dimmed backdrop is rendered. Pair with `modal={false}`
+      // FTR: When false, no dimmed backdrop is rendered. Pair with `modal={false}`
       // on `Drawer` so the rest of the page stays clickable.
       modal?: boolean;
     };
 
-// Portal + edge-aligned popup. Children compose the header / body / footer
+// FTR: Portal + edge-aligned popup. Children compose the header / body / footer
 // regions inside Base UI's Content (swipe-safe text selection). `ref` lands on
 // the Viewport (not the swipe Popup): nested Select/Menu portals must mount on
 // a non-transformed ancestor. The Popup keeps a CSS transform for swipe/enter

@@ -90,7 +90,7 @@ export function TopBarMobileNav({ identityKey, compliancePortalKey }: TopBarMobi
   const [signOut, isSigningOut] = useSignOut();
   const { displayMode, toggleDisplayMode } = useDisplayMode();
   const [open, setOpen] = useState(false);
-  // Select menus portal to body at z-3 by default (under the drawer at z-5).
+  // FTR: Select menus portal to body at z-3 by default (under the drawer at z-5).
   // Mount them on the drawer Viewport — not the swipe Popup, which keeps a CSS
   // transform and would break Base UI's modal inert cutout over the trigger.
   const drawerViewportRef = useRef<HTMLDivElement>(null);

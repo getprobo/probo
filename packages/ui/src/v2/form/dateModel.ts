@@ -154,7 +154,7 @@ export function toIsoDate(date: Date): string {
 
 export type DateDayTone = "day" | "selected" | "within" | "start" | "end" | "single";
 
-// Highlight for one day in a start/end span. `end` may be a hover preview.
+// FTR: Highlight for one day in a start/end span. `end` may be a hover preview.
 // ISO dates sort lexicographically, so an earlier second click swaps the ends.
 export function dateRangeTone(iso: string, start: string, end: string): DateDayTone {
   if (start === "" && end === "") {
@@ -201,7 +201,7 @@ function formatIsoDay(iso: string, locale: string | undefined, withYear: boolean
     : { day: "numeric", month: "short" }).format(date);
 }
 
-// Empty when both ends are blank. A missing end keeps the dash so a
+// FTR: Empty when both ends are blank. A missing end keeps the dash so a
 // half-chosen span still reads as a range.
 export function formatDateRange(from: string, to: string, locale: string | undefined): string {
   if (from !== "" && to !== "") {

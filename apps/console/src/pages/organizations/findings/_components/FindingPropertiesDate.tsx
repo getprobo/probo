@@ -26,7 +26,7 @@ import { findingIdentifiedIcon } from "./variants";
 export interface FindingPropertiesDateProps {
   value?: string | null;
   placeholder: string;
-  // Date identified uses a check calendar. Due date keeps the deadline calendar.
+  // FTR: Date identified uses a check calendar. Due date keeps the deadline calendar.
   identified?: boolean;
   overdue?: boolean;
   canUpdate: boolean;

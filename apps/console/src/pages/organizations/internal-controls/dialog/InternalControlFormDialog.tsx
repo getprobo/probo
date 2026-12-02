@@ -234,7 +234,7 @@ export default function InternalControlFormDialog(props: Props) {
         try {
           await onCreated?.(createdId);
         } catch {
-          // Linking errors are reported by the caller.
+          // FTR: Linking errors are reported by the caller.
         }
       }
       reset();

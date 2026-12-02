@@ -29,7 +29,7 @@ export type PopoverPopupProps
   = & Omit<ComponentProps<typeof BasePopover.Popup>, "className">
     & {
       className?: string;
-      // Mount inside a modal stacking context (a body portal uses z-3, below
+      // FTR: Mount inside a modal stacking context (a body portal uses z-3, below
       // dialogs and drawers at z-5). Use a non-transformed ancestor — a CSS
       // transform on the container re-roots `position: fixed`.
       container?: ComponentProps<typeof BasePopover.Portal>["container"];
@@ -54,7 +54,7 @@ export function PopoverPopup(props: PopoverPopupProps) {
 
   return (
     <BasePopover.Portal container={overlayPortalContainer(container, overlayRoot)}>
-      {/* z-3 on the Positioner so the portaled root wins over in-page z-1. */}
+      {/* FTR: z-3 on the Positioner so the portaled root wins over in-page z-1. */}
       <BasePopover.Positioner
         className="z-3"
         side={side}

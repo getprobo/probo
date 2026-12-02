@@ -56,7 +56,7 @@ const PREFIX_TO_LANGUAGE: Record<string, SupportedLanguage> = {
   zh: "zh-CN",
 };
 
-// Collapse the browser's preferred languages to one of our supported locales
+// FTR: Collapse the browser's preferred languages to one of our supported locales
 // by matching the two-letter language prefix (e.g. any "fr*" tag maps to
 // fr-FR). Returns null when nothing matches — callers that need a guaranteed
 // locale should use resolveLanguage() instead.
@@ -76,7 +76,7 @@ export function matchNavigatorLanguage(): SupportedLanguage | null {
   return null;
 }
 
-// Like matchNavigatorLanguage, but falls back to en-US when nothing matches.
+// FTR: Like matchNavigatorLanguage, but falls back to en-US when nothing matches.
 // Resolving to a canonical supported tag here means i18next is never asked to
 // load an unsupported locale; fallbackLng only has to cover missing keys.
 export function resolveLanguage(): SupportedLanguage {

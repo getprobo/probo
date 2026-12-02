@@ -78,7 +78,7 @@ interface DocumentVersionListProps {
   onClose: () => void;
 }
 
-// Every version of the document, newest first, after the live one. The
+// FTR: Every version of the document, newest first, after the live one. The
 // column never blocks the document: while it loads or after it fails, it
 // stays empty.
 export function DocumentVersionList({ queryRef, ...props }: DocumentVersionListProps) {

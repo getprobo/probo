@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Keep this list aligned with filevalidation.NewAttachmentValidator.
+// FTR: Keep this list aligned with filevalidation.NewAttachmentValidator.
 const attachmentTypes: ReadonlyArray<{ mimeType: string; extensions: readonly string[] }> = [
 	{ mimeType: 'application/pdf', extensions: ['.pdf'] },
 	{ mimeType: 'application/msword', extensions: ['.doc'] },

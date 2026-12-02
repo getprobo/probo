@@ -34,7 +34,7 @@ export type DropdownItemProps
       shortcut?: ReactNode;
     };
 
-// A single actionable menu item. Inherits size/variant/highContrast from the
+// FTR: A single actionable menu item. Inherits size/variant/highContrast from the
 // popup; set `color="error"` for destructive actions, `color="success"` for
 // affirmative status rows (e.g. subscribed), `color="neutral"` for a sand
 // highlight, and `color="linear"` for Linear.

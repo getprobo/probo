@@ -90,7 +90,7 @@ export function signatureListFilter(filters: IDataObject): IDataObject {
 		filter.activeContract = filters.activeContract;
 	}
 
-	// Saved workflows named the signatory account filter `state`.
+	// FTR: Saved workflows named the signatory account filter `state`.
 	const signatoryStatus = stringArray(filters.profileStates);
 	const legacyStatus = stringArray(filters.state);
 	const profileStates = signatoryStatus.length ? signatoryStatus : legacyStatus;

@@ -25,7 +25,7 @@ import type { AddableConnectorAccounts_connector$key } from "#/__generated__/cor
 import type { AddableConnectorAccountsPaginationQuery } from "#/__generated__/core/AddableConnectorAccountsPaginationQuery.graphql";
 import type { ResolvedAddableConnectorCard_account$key } from "#/__generated__/core/ResolvedAddableConnectorCard_account.graphql";
 
-// The account fragment is defined next to the card that reads it. This import
+// FTR: The account fragment is defined next to the card that reads it. This import
 // keeps the spread above colocated with that module for the Relay lint rule.
 import "./ResolvedAddableConnectorCard";
 
@@ -120,7 +120,7 @@ function ConnectorAccountPage({
     AddableConnectorAccountsPaginationQuery,
     AddableConnectorAccounts_connector$key
   >(fragment, connectorKey);
-  // hasNext stays true when a page fails, so a failed load is latched
+  // FTR: hasNext stays true when a page fails, so a failed load is latched
   // to stop the effect from requesting that page again.
   const [failed, setFailed] = useState(false);
 

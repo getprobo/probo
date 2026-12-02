@@ -48,7 +48,7 @@ const typeIcons: Record<ToastType, ReactNode> = {
   info: <InfoIcon weight="fill" />,
 };
 
-// Styled Base UI toast viewport. Mount once at the app root inside a
+// FTR: Styled Base UI toast viewport. Mount once at the app root inside a
 // `Toast.Provider`; queue toasts through `useToast()`. See
 // contrib/claude/ui.md.
 export function Toaster() {

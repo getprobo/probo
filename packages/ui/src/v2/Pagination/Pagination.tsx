@@ -31,20 +31,20 @@ export type PaginationProps = Omit<ComponentProps<"nav">, "onChange"> & {
   hasNext: boolean;
   // Current-position label rendered between the arrows (e.g. "Page 2").
   label?: ReactNode;
-  // Accessible labels for the arrow controls. Also used as visible copy when
+  // FTR: Accessible labels for the arrow controls. Also used as visible copy when
   // `showLabels` is true.
   previousLabel?: string;
   nextLabel?: string;
   // Renders previousLabel / nextLabel as button text next to the carets.
   showLabels?: boolean;
   variant?: ButtonProps["variant"];
-  // Disables both controls, e.g. while a page change is in flight.
+  // FTR: Disables both controls, e.g. while a page change is in flight.
   disabled?: boolean;
   onPrevious: () => void;
   onNext: () => void;
 };
 
-// Prev/Next pager for cursor-paginated lists. Page numbers are intentionally
+// FTR: Prev/Next pager for cursor-paginated lists. Page numbers are intentionally
 // omitted because cursor pagination cannot compute a total page count; an
 // optional current-position label sits between the arrows instead. Each arrow
 // only renders when its page exists, but its slot is always reserved (the

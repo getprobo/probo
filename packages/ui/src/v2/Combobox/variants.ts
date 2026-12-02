@@ -35,7 +35,7 @@ export const comboboxInputGroup = tv({
         "transition-colors",
         "focus-within:ring-2 focus-within:ring-sand-8 focus-within:ring-offset-1 focus-within:ring-offset-sand-1",
       ],
-      // Borderless row for command palettes. The caret is the focus
+      // FTR: Borderless row for command palettes. The caret is the focus
       // indicator: an inset outline fights the dialog's rounded frame.
       plain: "rounded-none border-0 bg-transparent px-4 py-3",
     },
@@ -97,7 +97,7 @@ export const comboboxEmpty = tv({
   base: "px-3 py-2 text-2 text-sand-11",
 });
 
-// Linear pickers only. The field stays the same size. An absolute frame draws
+// FTR: Linear pickers only. The field stays the same size. An absolute frame draws
 // the card around it, and the list continues that card underneath with one
 // shared shadow and no seam.
 export const comboboxJoined = tv({

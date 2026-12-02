@@ -21,7 +21,7 @@
 import { BadgeSkeleton } from "@probo/ui/src/v2/Badge/BadgeSkeleton";
 import { useEffect, useState } from "react";
 
-// A fast probe should not flash a placeholder. Show the gray box only once
+// FTR: A fast probe should not flash a placeholder. Show the gray box only once
 // the wait is long enough to be worth noticing.
 const SHOW_AFTER_MS = 400;
 

@@ -28,7 +28,7 @@ type RichEditorToolbarButtonProps = Omit<IconButtonProps, "aria-label" | "aria-p
   pressed?: boolean;
 };
 
-// An icon-only toolbar control. The tooltip names it, and a pressed control
+// FTR: An icon-only toolbar control. The tooltip names it, and a pressed control
 // shows a filled background.
 export function RichEditorToolbarButton(props: RichEditorToolbarButtonProps) {
   const { label, pressed, children, ...buttonProps } = props;

@@ -20,7 +20,7 @@
 
 import log from "loglevel";
 
-// persist=false: loglevel writes `localStorage[key] = level` (not
+// FTR: persist=false: loglevel writes `localStorage[key] = level` (not
 // setItem). Those assignments happen at module load, before
 // <probo-cookie-banner> connects and StorageDetector wraps Storage, so
 // a persisted setLevel would only ever be seen as PRE_EXISTING.
@@ -49,14 +49,14 @@ export function enableNamedLoggers(): void {
     keys.push(`loglevel:${name}`);
   }
 
-  // Replay through setItem after the StorageDetector wrap is live.
+  // FTR: Replay through setItem after the StorageDetector wrap is live.
   // A failed config load never fires probo-ready, so do not wait for it.
   // Catch per key so one quota failure does not skip the rest.
   for (const key of keys) {
     try {
       localStorage.setItem(key, "DEBUG");
     } catch {
-      // sandboxed frames and quota errors must not abort banner startup
+      // FTR: sandboxed frames and quota errors must not abort banner startup
     }
   }
 }

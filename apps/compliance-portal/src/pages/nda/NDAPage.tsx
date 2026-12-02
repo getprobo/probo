@@ -111,7 +111,7 @@ interface NDAPageProps {
   queryRef: PreloadedQuery<NDAPageQueryType>;
 }
 
-// Non-Disclosure Agreement gate: the user reviews the NDA (rendered in the body)
+// FTR: Non-Disclosure Agreement gate: the user reviews the NDA (rendered in the body)
 // and signs it via the header action. Signing records the consent events, accepts
 // the electronic signature, polls until it is sealed, then returns to the
 // continue URL. A Documents back link dismisses without signing (avoids bouncing
@@ -174,7 +174,7 @@ export function NDAPage({ queryRef }: NDAPageProps) {
     return () => clearInterval(interval);
   }, [isProcessing, refetch]);
 
-  // Record that the document was viewed once, on first render of a pending gate.
+  // FTR: Record that the document was viewed once, on first render of a pending gate.
   // Skip when the full-name gate will redirect — signing mutations reject empty
   // names, and we must not flash a DOCUMENT_VIEWED error redirect race.
   useEffect(() => {
@@ -198,7 +198,7 @@ export function NDAPage({ queryRef }: NDAPageProps) {
       }).catch(() => {});
     }
 
-    // Consent + acceptance are the critical steps: surface failures (via the
+    // FTR: Consent + acceptance are the critical steps: surface failures (via the
     // default mutation error toast) so the user can retry, instead of leaving
     // the sign button apparently inert. The fire-and-forget events above stay
     // silent (errorToast: false on the hook).
@@ -226,7 +226,7 @@ export function NDAPage({ queryRef }: NDAPageProps) {
     return <Navigate to={localizedPath("/")} replace />;
   }
 
-  // Soft entry to /nda (banner / locked CTA) never hits requireCompletedNDA.
+  // FTR: Soft entry to /nda (banner / locked CTA) never hits requireCompletedNDA.
   // Send nameless visitors to the full-name gate first; continue returns here.
   if (!hasFullName) {
     return (
@@ -241,7 +241,7 @@ export function NDAPage({ queryRef }: NDAPageProps) {
     return <Navigate to={localizedPath("/")} replace />;
   }
 
-  // Signature already sealed: the effect above redirects to the continue URL;
+  // FTR: Signature already sealed: the effect above redirects to the continue URL;
   // render nothing meanwhile so we don't flash the sign UI or the home page.
   if (isCompleted) {
     return null;

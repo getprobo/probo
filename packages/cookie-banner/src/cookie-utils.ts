@@ -21,7 +21,7 @@
 import { interpolate } from "./i18n";
 import type { TrackerType } from "./types";
 
-// Tracker types whose data persists until explicitly cleared. When such a
+// FTR: Tracker types whose data persists until explicitly cleared. When such a
 // tracker has no max-age, its lifetime is "persistent" rather than "session"
 // (cookies and session storage are cleared when the session/tab ends).
 const PERSISTENT_TRACKER_TYPES: ReadonlySet<TrackerType> = new Set([
@@ -114,7 +114,7 @@ function getDurationTexts(lang?: string): DurationTexts {
   return durationTextsByLanguage.en;
 }
 
-// [unitSeconds, textKey, snapBuffer]
+// FTR: [unitSeconds, textKey, snapBuffer]
 // snapBuffer: if the remainder is within this many seconds of the next
 // whole unit, round up instead of carrying into smaller units.
 const DURATION_UNITS: [number, string, number][] = [
@@ -172,7 +172,7 @@ export function parseCookieName(raw: string): string {
 
 export function normalizeCookieDomain(raw: string): string | null {
   const trimmed = raw.trim().toLowerCase();
-  // A trailing dot is ignored by cookie parsers, so the cookie is
+  // FTR: A trailing dot is ignored by cookie parsers, so the cookie is
   // host-only. Do not strip it and treat the rest as a Domain.
   if (trimmed === "" || trimmed.endsWith(".")) return null;
 
@@ -180,7 +180,7 @@ export function normalizeCookieDomain(raw: string): string | null {
   return value === "" ? null : value;
 }
 
-// domainAppliesToHost reports whether a Domain attribute would be
+// FTR: domainAppliesToHost reports whether a Domain attribute would be
 // accepted for this host. The browser drops a Domain that is not a
 // suffix of the current hostname (dot-boundary), a single-label
 // domain (e.g. Domain=com), or any Domain on an IP-literal host,
@@ -204,7 +204,7 @@ export interface CookieDomainFields {
   host_only: boolean;
 }
 
-// parseCookieSetDomain reads the Domain= attribute from a document.cookie
+// FTR: parseCookieSetDomain reads the Domain= attribute from a document.cookie
 // assignment. No attribute means the cookie is host-only.
 export function parseCookieSetDomain(raw: string, hostname?: string): CookieDomainFields {
   const parts = raw.split(";").map((s) => s.trim());
@@ -225,7 +225,7 @@ export function parseCookieSetDomain(raw: string, hostname?: string): CookieDoma
   return { host_only: true };
 }
 
-// cookieListItemDomain maps a Cookie Store item. A null domain is
+// FTR: cookieListItemDomain maps a Cookie Store item. A null domain is
 // host-only; a string is the Domain attribute.
 export function cookieListItemDomain(domain: string | null): CookieDomainFields {
   if (domain == null || domain === "") {
@@ -238,7 +238,7 @@ export function cookieListItemDomain(domain: string | null): CookieDomainFields 
   return { cookie_domain: normalized, host_only: false };
 }
 
-// PostgreSQL INTEGER (int4) is the server column. Values above this
+// FTR: PostgreSQL INTEGER (int4) is the server column. Values above this
 // are omitted so a far-future Max-Age cannot fail the report batch.
 const MAX_INT4 = 2_147_483_647;
 
@@ -305,7 +305,7 @@ function getCandidateDomains(hostname: string): string[] {
   if (parts.length <= 1) return [];
 
   const candidates: string[] = [];
-  // Try progressively broader parent domains. The browser silently
+  // FTR: Try progressively broader parent domains. The browser silently
   // ignores attempts to clear cookies on public suffixes, so
   // over-trying is safe and avoids maintaining a TLD list.
   for (let i = 0; i < parts.length - 1; i++) {

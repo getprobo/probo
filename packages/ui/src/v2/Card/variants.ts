@@ -33,7 +33,7 @@ export const card = tv({
       4: "rounded-5",
       5: "rounded-6",
     },
-    // Padding defaults to match `size` (set in Card.tsx); pass `padding="none"`
+    // FTR: Padding defaults to match `size` (set in Card.tsx); pass `padding="none"`
     // for cards whose regions own their own padding (e.g. full-bleed media).
     padding: {
       1: "p-3",
@@ -48,12 +48,12 @@ export const card = tv({
       classic: "border border-sand-6 bg-sand-2 shadow-2",
       // Soft surface: translucent neutral border on the app background.
       soft: "border border-sand-a3 bg-sand-1",
-      // Gold tinted surface for content that asks for attention, such as an
+      // FTR: Gold tinted surface for content that asks for attention, such as an
       // open review comment.
       gold: "border border-gold-5 bg-gold-3",
       ghost: "",
     },
-    // Hover/active affordance for clickable cards, and the containing block
+    // FTR: Hover/active affordance for clickable cards, and the containing block
     // for a CardLink / CardButton ::after. Look only; the card stays a div.
     interactive: {
       true: "relative cursor-pointer transition-colors",
@@ -72,7 +72,7 @@ export const card = tv({
   },
 });
 
-// Negates the card's padding so content bleeds to its edges. The negative
+// FTR: Negates the card's padding so content bleeds to its edges. The negative
 // margin must match the card's resolved padding (1→3, 2→4, 3→5, 4→6, 5→8), so
 // the matrix is keyed on the padding (from context) and side. `padding="none"`
 // has nothing to negate. `overflow-hidden` clips bled media.
@@ -115,7 +115,7 @@ export const cardInset = tv({
   },
 });
 
-// Stretched card hit target (CardLink / CardButton). ::after is positioned
+// FTR: Stretched card hit target (CardLink / CardButton). ::after is positioned
 // against the interactive Card; do not make this relative or the overlay
 // shrinks to the label. Unstyled — not the underlined Link recipe.
 export const cardLink = tv({

@@ -20,7 +20,7 @@
 
 import type { BannerConfig, BannerLayout, BannerText, Presentation } from "./types";
 
-// Strict, GDPR-safe layout used only as a defensive fallback: a config without a
+// FTR: Strict, GDPR-safe layout used only as a defensive fallback: a config without a
 // `layout` means the (self-hosted) Probo backend predates probod v0.246.0, the
 // first release that sends it. We keep the banner functional and compliant
 // rather than crashing, and surface the mismatch so operators know to update.
@@ -35,7 +35,7 @@ const STRICT_LAYOUT: BannerLayout = {
 
 let warnedLayout = false;
 
-// resolveLayout returns the presentation policy the server sends. The SDK and
+// FTR: resolveLayout returns the presentation policy the server sends. The SDK and
 // backend are released together, so `layout` is always present in practice; the
 // only way it can be missing is a self-hosted Probo backend older than
 // v0.246.0, which we flag once and treat as strict opt-in.
@@ -54,7 +54,7 @@ export function resolveLayout(config: BannerConfig): BannerLayout {
   return STRICT_LAYOUT;
 }
 
-// The banner-card text keys each presentation uses. Every presentation falls
+// FTR: The banner-card text keys each presentation uses. Every presentation falls
 // back to the base keys when a customer translation omits the presentation-
 // specific wording.
 const PRESENTATION_TEXT_KEYS: Record<
@@ -80,7 +80,7 @@ const PRESENTATION_TEXT_KEYS: Record<
   },
 };
 
-// resolveBannerText builds the typed banner-card wording for the active
+// FTR: resolveBannerText builds the typed banner-card wording for the active
 // presentation from the flat text keys, so callers never touch presentation-
 // specific key names. The themed renderers use their own keys directly; this is
 // the resolver headless integrators use to render the correct copy.

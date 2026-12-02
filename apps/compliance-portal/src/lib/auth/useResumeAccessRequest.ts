@@ -92,7 +92,7 @@ const requestFileMutation = graphql`
   }
 `;
 
-// After a user signs in through OAuth /initiate, they land back on the page that
+// FTR: After a user signs in through OAuth /initiate, they land back on the page that
 // carried a deferred access marker. This hook fires the matching mutation once
 // (when authenticated) — a single document / report / file requested from a
 // locked row — and clears the marker so a refresh never re-triggers it. Auth
@@ -136,7 +136,7 @@ export function useResumeAccessRequest(isAuthenticated: boolean) {
 
     firedRef.current = true;
 
-    // Drop the marker up front so a reload can't queue a second request. The
+    // FTR: Drop the marker up front so a reload can't queue a second request. The
     // continueUrl passed to the mutation still includes the marker so a further
     // full-name / NDA gate can re-queue the same resume.
     const clear = (param: string) => {

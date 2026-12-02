@@ -33,7 +33,7 @@ export type OptionsMenuFloating = {
 type OptionsMenuProps = {
   editor: Editor;
   compact?: boolean;
-  // When false, the handle only drags blocks. A fixed toolbar owns turn-into.
+  // FTR: When false, the handle only drags blocks. A fixed toolbar owns turn-into.
   menu?: boolean;
 };
 

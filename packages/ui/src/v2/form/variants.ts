@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Text input (Radix "Text Field" over Base UI's Input). A bordered surface on
+// FTR: Text input (Radix "Text Field" over Base UI's Input). A bordered surface on
 // the neutral background with an optional leading icon and trailing suffix.
 export const textField = tv({
   slots: {
@@ -44,7 +44,7 @@ export const textField = tv({
         icon: "size-4 [&_svg]:size-4",
       },
     },
-    // Surface treatment. Only the accent (gold) color ships, matching Figma;
+    // FTR: Surface treatment. Only the accent (gold) color ships, matching Figma;
     // classic adds a recessed inset shadow, soft drops the border for a tint.
     variant: {
       classic: { root: "border border-sand-a5 bg-sand-1 inset-shadow-2" },
@@ -58,7 +58,7 @@ export const textField = tv({
   },
 });
 
-// Multi-line text input, mirroring TextField's bordered surface. Base UI has no
+// FTR: Multi-line text input, mirroring TextField's bordered surface. Base UI has no
 // textarea primitive, so this styles a native <textarea>.
 export const textArea = tv({
   slots: {
@@ -192,7 +192,7 @@ export const dateFieldDay = tv({
       1: "size-6 text-1",
       2: "size-8 text-2",
     },
-    // One background and one radius per tone. lite has no class merge, so a
+    // FTR: One background and one radius per tone. lite has no class merge, so a
     // day must not emit both hover:bg-sand-4 and a selected background.
     tone: {
       day: "rounded-2 hover:bg-sand-4",

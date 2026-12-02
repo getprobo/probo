@@ -27,7 +27,7 @@ import {
 } from "@automerge/automerge-repo/slim";
 import { ProtocolV1 } from "@automerge/automerge-repo-network-websocket";
 
-// The stock adapter gives up after 1s with no peer and the document is
+// FTR: The stock adapter gives up after 1s with no peer and the document is
 // reported unavailable. A far handshake plus a large snapshot needs longer.
 export const repoHandshakeTimeoutMs = 30_000;
 
@@ -50,13 +50,13 @@ function assert(value: unknown, message = "Assertion failed"): asserts value {
   }
 }
 
-// A websocket view of a Uint8Array must not include bytes outside that view.
+// FTR: A websocket view of a Uint8Array must not include bytes outside that view.
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const { buffer, byteOffset, byteLength } = bytes;
   return buffer.slice(byteOffset, byteOffset + byteLength) as ArrayBuffer;
 }
 
-// RepoWebSocketAdapter is the browser side of one collaboration socket.
+// FTR: RepoWebSocketAdapter is the browser side of one collaboration socket.
 // It speaks the automerge-repo websocket protocol and waits
 // repoHandshakeTimeoutMs for the server's peer reply before the network is
 // treated as ready with nobody on it.
@@ -111,7 +111,7 @@ export class RepoWebSocketAdapter extends NetworkAdapter {
       this.socket.removeEventListener("close", this.onClose);
       this.socket.removeEventListener("message", this.onMessage);
       this.socket.removeEventListener("error", this.onError);
-      // A replaced socket that opens later would sit on the server waiting
+      // FTR: A replaced socket that opens later would sit on the server waiting
       // for a join nobody sends.
       this.socket.close();
     }
@@ -129,7 +129,7 @@ export class RepoWebSocketAdapter extends NetworkAdapter {
     this.socket.addEventListener("message", this.onMessage);
     this.socket.addEventListener("error", this.onError);
 
-    // Retries run every few seconds; re-arming here would postpone the
+    // FTR: Retries run every few seconds; re-arming here would postpone the
     // deadline forever while the server is unreachable.
     if (!this.#ready && this.#handshakeTimeoutId === undefined) {
       this.#handshakeTimeoutId = setTimeout(() => {

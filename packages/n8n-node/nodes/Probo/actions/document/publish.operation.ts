@@ -127,7 +127,7 @@ export async function execute(
 
 	const input: Record<string, unknown> = { documentId, minor, changelog };
 	if (!minor) {
-		// A major publish must set approverIds explicitly: an empty list publishes
+		// FTR: A major publish must set approverIds explicitly: an empty list publishes
 		// directly without approval, a non-empty list requests approval. It must be
 		// omitted for a minor publish, which ignores approvers.
 		input.approverIds = approverIdsRaw

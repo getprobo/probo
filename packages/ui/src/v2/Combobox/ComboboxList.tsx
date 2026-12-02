@@ -27,7 +27,7 @@ export type ComboboxListProps<Item = unknown>
       children?: ReactNode | ((item: Item, index: number) => ReactNode);
     };
 
-// Item list. With `items` on the root, children may be a render function.
+// FTR: Item list. With `items` on the root, children may be a render function.
 export function ComboboxList<Item = unknown>(props: ComboboxListProps<Item>) {
   return <BaseCombobox.List {...props} />;
 }

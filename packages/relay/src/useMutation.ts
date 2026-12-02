@@ -46,11 +46,11 @@ export type MutationNotifier = {
 export type MutationFeedback = {
   // Message shown on success. Omit for no success notification.
   successMessage?: string;
-  // Error notification behavior: `true` (default) notifies with the notifier's
+  // FTR: Error notification behavior: `true` (default) notifies with the notifier's
   // default title, a string overrides that title, and `false` disables the
   // automatic notification so the caller handles the rejected promise itself.
   errorToast?: boolean | string;
-  // Absolute URL returned to after an auth-gate redirect. Defaults to the
+  // FTR: Absolute URL returned to after an auth-gate redirect. Defaults to the
   // current page. Pass a marker-bearing URL when a deferred action must resume.
   continueUrl?: string;
 };
@@ -114,7 +114,7 @@ export function createUseMutation(useNotifier: () => MutationNotifier) {
           commit({
             ...config,
             onCompleted: (response, errors) => {
-              // A throwing caller callback must still settle the wrapper promise,
+              // FTR: A throwing caller callback must still settle the wrapper promise,
               // otherwise `await mutate()` would hang forever.
               try {
                 config.onCompleted?.(response, errors);
@@ -144,18 +144,18 @@ export function createUseMutation(useNotifier: () => MutationNotifier) {
               resolve(response);
             },
             onError: (error) => {
-              // Auth / NDA gates are consumed before the caller's onError so
+              // FTR: Auth / NDA gates are consumed before the caller's onError so
               // every mutation redirects consistently without per-call boilerplate.
               if (consumeFailure(error)) {
                 reject(error);
                 return;
               }
-              // Swallow a throwing caller callback so the original mutation error
+              // FTR: Swallow a throwing caller callback so the original mutation error
               // still flows through to the notifier and the rejection.
               try {
                 config.onError?.(error);
               } catch {
-                // Intentionally ignored: the mutation error below is authoritative.
+                // FTR: Intentionally ignored: the mutation error below is authoritative.
               }
               notifyError(error);
               reject(error);

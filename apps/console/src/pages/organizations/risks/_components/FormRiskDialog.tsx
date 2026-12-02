@@ -174,7 +174,7 @@ export function FormRiskDialog({
       reset();
       onSuccess?.();
     } catch {
-      // Error toast is handled by useMutation.
+      // FTR: Error toast is handled by useMutation.
     }
   };
 

@@ -21,7 +21,7 @@
 import { BRANDING, CLOSE_ICON } from "../../html";
 import { CATEGORY_LIST, floatingCard } from "./shared";
 
-// Opt-in (GDPR-style): non-necessary trackers stay blocked until the visitor
+// FTR: Opt-in (GDPR-style): non-necessary trackers stay blocked until the visitor
 // consents. Offers accept / reject / customize and a full preference panel.
 export function renderOptIn(position: string): string {
   const banner = `

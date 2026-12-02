@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// automerge-repo document ids, mirrored byte-for-byte from the Go implementation
+// FTR: automerge-repo document ids, mirrored byte-for-byte from the Go implementation
 // in pkg/automerge/collaboration/documentid.go so a browser tab and a Go agent
 // compute the same id for a document version without coordinating. This is what
 // lets them share sync and, crucially, ephemeral gossip (presence and cursors):
@@ -34,7 +34,7 @@ export const AUTOMERGE_URL_PREFIX = "automerge:";
 /** The length of the binary document id automerge-repo base58check-encodes. */
 export const DOCUMENT_ID_BYTE_LENGTH = 16;
 
-// The Bitcoin base58 alphabet automerge-repo's bs58check uses.
+// FTR: The Bitcoin base58 alphabet automerge-repo's bs58check uses.
 const BASE58_ALPHABET
   = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const BASE58_RADIX = 58n;
@@ -145,7 +145,7 @@ async function checksum(payload: Uint8Array): Promise<Uint8Array> {
 }
 
 async function sha256(data: Uint8Array): Promise<Uint8Array> {
-  // Copy into a fresh ArrayBuffer-backed view so the argument is a plain
+  // FTR: Copy into a fresh ArrayBuffer-backed view so the argument is a plain
   // BufferSource regardless of the input's backing store (SharedArrayBuffer).
   const bytes = new Uint8Array(data.length);
   bytes.set(data);
@@ -167,7 +167,7 @@ function base58Encode(input: Uint8Array): string {
     encoded = BASE58_ALPHABET[Number(remainder)] + encoded;
   }
 
-  // Each leading zero byte is encoded as the alphabet's first character.
+  // FTR: Each leading zero byte is encoded as the alphabet's first character.
   for (const byte of input) {
     if (byte !== 0) {
       break;
@@ -196,7 +196,7 @@ function base58Decode(encoded: string): Uint8Array {
     value = value / 256n;
   }
 
-  // Restore the leading zero bytes the encoder wrote as leading '1's.
+  // FTR: Restore the leading zero bytes the encoder wrote as leading '1's.
   let zeros = 0;
   for (const character of encoded) {
     if (character !== BASE58_ALPHABET[0]) {

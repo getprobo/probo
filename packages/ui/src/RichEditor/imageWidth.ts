@@ -98,7 +98,7 @@ function keyboardImageDelta(side: "left" | "right", key: string): number | null 
   return null;
 }
 
-// A viewBox-only SVG has no intrinsic pixel size. Inside a fit-content
+// FTR: A viewBox-only SVG has no intrinsic pixel size. Inside a fit-content
 // frame its used width can resolve to 0, while an image that declares
 // width and height still paints. The natural width is the browser's
 // default object size for that SVG.

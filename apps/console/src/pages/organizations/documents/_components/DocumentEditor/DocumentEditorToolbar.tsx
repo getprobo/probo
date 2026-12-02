@@ -37,7 +37,7 @@ interface DocumentEditorToolbarProps {
   modes: readonly DocumentMode[];
   onModeChange: (mode: DocumentMode) => void;
   collaborationHandle: RepoCollaborationHandle | null | undefined;
-  // The editor portals its formatting controls here while editing or
+  // FTR: The editor portals its formatting controls here while editing or
   // suggesting. Viewing has no slot, so the editor mounts no controls.
   onControlsElement: (element: HTMLDivElement | null) => void;
   versionsOpen: boolean;

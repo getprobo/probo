@@ -69,7 +69,7 @@ export interface BannerLayout {
   settings_link: SettingsLinkStyle;
 }
 
-// BannerText is the wording for the top banner card, resolved for the active
+// FTR: BannerText is the wording for the top banner card, resolved for the active
 // presentation's text variant. `secondaryButton` is absent when the variant
 // has no secondary action (e.g. the notice presentation).
 export interface BannerText {

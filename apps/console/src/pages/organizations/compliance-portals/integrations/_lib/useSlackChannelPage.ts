@@ -25,7 +25,7 @@ import type { useSlackChannelPageQuery } from "#/__generated__/core/useSlackChan
 
 const slackChannelPollIntervalMs = 5000;
 
-// A page can list no channels and still carry a cursor: the server drops
+// FTR: A page can list no channels and still carry a cursor: the server drops
 // conversations that are not eligible after Slack pages them. Follow those
 // cursors before treating the list as empty.
 const maxEmptyChannelPages = 5;
@@ -124,7 +124,7 @@ export function useSlackChannelPage(organizationId: string, enabled: boolean) {
         if (request.mode === "append") {
           return dedupe([...current, ...collected]);
         }
-        // Later pages were loaded from the previous cursor. A channel
+        // FTR: Later pages were loaded from the previous cursor. A channel
         // that left page 1 is not in this response or in those pages.
         if (pagedBeyondFirst) {
           return dedupe([...collected, ...current]);

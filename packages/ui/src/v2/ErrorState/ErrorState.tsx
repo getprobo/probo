@@ -27,13 +27,13 @@ export type ErrorStateProps
       // Optional status code / label shown above the title (e.g. "404").
       code?: string;
       description?: string;
-      // Action slot (primary / secondary buttons). Left to the caller so the
+      // FTR: Action slot (primary / secondary buttons). Left to the caller so the
       // native Button/Link props stay editable. See contrib/claude/ui.md.
       actions?: ReactNode;
       className?: string;
     };
 
-// Presentational full-page error message (Figma "Error message / Page"). Copy
+// FTR: Presentational full-page error message (Figma "Error message / Page"). Copy
 // and actions come from the caller; this only lays them out.
 export function ErrorState({ code, title, description, actions, fullPage, className }: ErrorStateProps) {
   const slots = errorState({ fullPage });

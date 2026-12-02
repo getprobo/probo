@@ -22,7 +22,7 @@ import { useEffect, useRef, useState } from "react";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-// Keeps a search field responsive while the committed query lags by one
+// FTR: Keeps a search field responsive while the committed query lags by one
 // debounce. `query` / `setQuery` are the page's filter state, usually the `q`
 // URL param. A URL change that this hook did not write updates the field.
 // `blankIfWhitespace` commits an all-whitespace field as an empty query.

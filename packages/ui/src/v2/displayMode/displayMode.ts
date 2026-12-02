@@ -22,7 +22,7 @@ export type DisplayMode = "light" | "dark";
 
 type Listener = () => void;
 
-// Tab-scoped override. Null means follow the OS preference. Never persisted.
+// FTR: Tab-scoped override. Null means follow the OS preference. Never persisted.
 let override: DisplayMode | null = null;
 const listeners = new Set<Listener>();
 let initialized = false;

@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Bordered list surface: a soft sand card of divided rows, with a flexible
+// FTR: Bordered list surface: a soft sand card of divided rows, with a flexible
 // primary column for title + metadata. Border treatment matches Card `soft`.
 export const list = tv({
   slots: {

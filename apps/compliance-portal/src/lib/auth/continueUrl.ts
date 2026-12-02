@@ -26,7 +26,7 @@ import {
 
 import { localizedPath, resolveUrlLocale, type UrlLocale } from "#/lib/i18n/locale";
 
-// Markers appended to a post-auth `continue` URL so the portal fires the pending
+// FTR: Markers appended to a post-auth `continue` URL so the portal fires the pending
 // "request access" mutation once the user lands back authenticated. The
 // per-resource markers carry the id of a single document / report / file whose
 // access was requested from a locked row.
@@ -39,7 +39,7 @@ export const NEW_REQUEST_PARAM = "new-request";
 // Marker that re-opens the "Subscribe to updates" dialog after sign-in.
 export const SUBSCRIBE_PARAM = "subscribe";
 
-// Validates a `continue` target before we navigate to it. Only same-origin URLs
+// FTR: Validates a `continue` target before we navigate to it. Only same-origin URLs
 // are accepted; anything else falls back to the portal home, so a crafted
 // `?continue=` can never bounce the user off-site.
 export function getSafeContinueUrl(param: string | null | undefined): string {
@@ -100,7 +100,7 @@ export function gateRedirectPath(
   continueUrl: string,
   locale: UrlLocale = resolveUrlLocale(),
 ): string | null {
-  // Prefer instanceof; fall back to `name` so a duplicated @probo/relay copy
+  // FTR: Prefer instanceof; fall back to `name` so a duplicated @probo/relay copy
   // (or a wrapped error that preserved the name) still redirects.
   if (isGateError(error, FullNameRequiredError, "FullNameRequiredError")) {
     return `${localizedPath(locale, "/full-name")}?continue=${encodeURIComponent(continueUrl)}`;
@@ -127,7 +127,7 @@ export function redirectToInitiate(continueTo: string): void {
   window.location.href = initiateURL.toString();
 }
 
-// Consumes an auth-gate error from a mutation (or similar async path): redirects
+// FTR: Consumes an auth-gate error from a mutation (or similar async path): redirects
 // to OAuth /initiate, the full-name page, or the NDA page as appropriate.
 // Returns true when the error was a gate and navigation was kicked off, so the
 // caller can skip toasts / local error UI. Used by the portal's useMutation

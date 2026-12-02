@@ -71,7 +71,7 @@ export function CookieBannerSwitcherValue({ fallback, name }: CookieBannerSwitch
   return <NavPanelSwitcherValue>{name ?? fallback}</NavPanelSwitcherValue>;
 }
 
-// A route can name a banner belonging to another organization, in which case
+// FTR: A route can name a banner belonging to another organization, in which case
 // the organization's most recent banner takes over.
 export function cookieBannerFromSwitcherValueQuery(
   data: CookieBannerSwitcherValueQuery$data,

@@ -83,7 +83,7 @@ export function CompliancePortalProfileSection({
     },
   );
 
-  // The mutation rewrites the whole portal record, so overlapping saves would
+  // FTR: The mutation rewrites the whole portal record, so overlapping saves would
   // let an in-flight one discard a field another blur just changed. Failures
   // are absorbed here because useMutation already toasted them.
   const pendingSaveRef = useRef<Promise<unknown>>(Promise.resolve());
@@ -119,7 +119,7 @@ export function CompliancePortalProfileSection({
     patch("entityName", next);
   }
 
-  // Blur-to-save never goes through form submission, so the browser's own
+  // FTR: Blur-to-save never goes through form submission, so the browser's own
   // url/email constraint validation never runs.
   const fieldSchemas: Partial<Record<OptionalProfileField, {
     schema: z.ZodString;

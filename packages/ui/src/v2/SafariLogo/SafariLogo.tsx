@@ -25,7 +25,7 @@ export type SafariLogoProps = Omit<ComponentProps<"svg">, "width" | "height"> & 
   size?: string | number;
 };
 
-// Official Safari compass mark. Fills are Safari's brand palette and do not
+// FTR: Official Safari compass mark. Fills are Safari's brand palette and do not
 // follow currentColor. Size it with `size`, matching Phosphor icons.
 export function SafariLogo({ size = "1em", ...props }: SafariLogoProps) {
   const uid = useId();

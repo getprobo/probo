@@ -21,7 +21,7 @@
 import { useMemo } from "react";
 import { useSearchParams } from "react-router";
 
-// "//evil.example" stays on this origin in the first parse, then becomes scheme-relative.
+// FTR: "//evil.example" stays on this origin in the first parse, then becomes scheme-relative.
 export function safeContinueURL(
   continueURLParam: string | null,
   origin: string,

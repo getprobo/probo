@@ -35,7 +35,7 @@ import { DocumentCommentHistoryItem } from "./DocumentCommentHistoryItem";
 
 const historyPageSize = 20;
 
-// Every thread, open or resolved, including those of suggestions but not of
+// FTR: Every thread, open or resolved, including those of suggestions but not of
 // suggestions rejected automatically, newest first. The filter and order must
 // match documentCommentHistoryConnectionId.
 const documentCommentHistoryListFragment = graphql`
@@ -65,7 +65,7 @@ const documentCommentHistoryListFragment = graphql`
 interface DocumentCommentHistoryListProps {
   documentKey: DocumentCommentHistoryList_document$key;
   threadConnections: DocumentThreadConnections;
-  // Open suggestions that still have redlines in the text.
+  // FTR: Open suggestions that still have redlines in the text.
   liveSuggestions: ReadonlyMap<string, SuggestionAnchor>;
   activeKey: string | null;
   onActivate: (target: ReviewHistoryTarget) => void;

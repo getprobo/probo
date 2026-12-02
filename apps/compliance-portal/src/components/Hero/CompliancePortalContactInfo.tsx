@@ -40,7 +40,7 @@ interface CompliancePortalContactInfoProps {
   compliancePortalKey: CompliancePortalContactInfo_compliancePortal$key;
 }
 
-// Compliance portal contact details (website, email, HQ) rendered as icon +
+// FTR: Compliance portal contact details (website, email, HQ) rendered as icon +
 // label items for the shared hero meta row. The parent band owns the divider.
 export function CompliancePortalContactInfo({ compliancePortalKey }: CompliancePortalContactInfoProps) {
   const compliancePortal = useFragment(compliancePortalContactInfoFragment, compliancePortalKey);

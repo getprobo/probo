@@ -72,7 +72,7 @@ type Props<T extends FieldValues = FieldValues> = {
   error?: string;
   selectedThirdParties?: ThirdParty[];
   /**
-   * Hierarchy level filter. Defaults to 1 (top-level third parties).
+   * FTR: Hierarchy level filter. Defaults to 1 (top-level third parties).
    * Pass null to include nested sub-third-parties as well.
    */
   level?: number | null;

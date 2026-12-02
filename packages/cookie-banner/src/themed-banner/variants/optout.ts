@@ -21,7 +21,7 @@
 import { BRANDING, CLOSE_ICON } from "../../html";
 import { floatingCard } from "./shared";
 
-// Opt-out (CCPA-style): trackers fire immediately; the visitor acknowledges or
+// FTR: Opt-out (CCPA-style): trackers fire immediately; the visitor acknowledges or
 // opts out. Compact banner for first paint / non-CCPA reopen; Privacy Choices
 // panel for CCPA's Alternative Opt-out Link (layout.reopen_state). The statutory
 // "Your Privacy Choices" link is handled by <probo-settings-link>.

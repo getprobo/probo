@@ -29,7 +29,7 @@ export type SelectPopupProps
   = & Omit<ComponentProps<typeof BaseSelect.Popup>, "className">
     & {
       className?: string;
-      // Mount inside a modal/drawer stacking context (body portal uses z-3,
+      // FTR: Mount inside a modal/drawer stacking context (body portal uses z-3,
       // below drawers at z-5). Use a non-transformed ancestor — a CSS
       // transform on the container re-roots `position: fixed` and breaks
       // Base UI's modal inert cutout over the trigger.
@@ -51,7 +51,7 @@ export function SelectPopup(props: SelectPopupProps) {
 
   return (
     <BaseSelect.Portal container={overlayPortalContainer(container, overlayRoot)}>
-      {/* z-3 on the Positioner so the portaled root wins over in-page z-1. */}
+      {/* FTR: z-3 on the Positioner so the portaled root wins over in-page z-1. */}
       <BaseSelect.Positioner className="z-3" side={side} align={align} sideOffset={sideOffset}>
         <BaseSelect.Popup className={selectPopup({ className })} {...popupProps}>
           {children}

@@ -29,11 +29,11 @@ export interface ComplianceArticleItemProps {
   title: ReactNode;
   // Optional accent sub-label below the title.
   eyebrow?: ReactNode;
-  // Trailing metadata on desktop; stacks under the title on small screens.
+  // FTR: Trailing metadata on desktop; stacks under the title on small screens.
   meta?: ReactNode;
 }
 
-// A single row of a compliance article list. Encodes the row typography so
+// FTR: A single row of a compliance article list. Encodes the row typography so
 // callers pass plain content; wrap rows in a bordered list container.
 export function ComplianceArticleItem({ icon, title, eyebrow, meta }: ComplianceArticleItemProps) {
   const slots = complianceArticleItem();

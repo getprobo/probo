@@ -140,7 +140,7 @@ export function InlineOrgSelect({
         </div>
       );
     }
-    // The provider has no picker: its organization was captured during the
+    // FTR: The provider has no picker: its organization was captured during the
     // OAuth callback. An empty list is expected here, so do not warn about a
     // connection that is perfectly healthy — but do not offer an input either.
     // No provider in this branch implements SetOrganizationSettings, so
@@ -173,7 +173,7 @@ export function InlineOrgSelect({
           onSubmit={onSelect}
         />
       );
-    // UNAVAILABLE, plus the impossible case of a node that is not an
+    // FTR: UNAVAILABLE, plus the impossible case of a node that is not an
     // AccessReviewSource: either way the list could not be read.
     default: {
       const issue = connectionIssue(connectionStatus, canReconnect, "UNAVAILABLE");

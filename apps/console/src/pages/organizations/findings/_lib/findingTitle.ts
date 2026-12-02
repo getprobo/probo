@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The server limits titles to 1000 UTF-8 bytes, not 1000 characters.
+// FTR: The server limits titles to 1000 UTF-8 bytes, not 1000 characters.
 const findingTitleMaxBytes = 1000;
 
 const encoder = new TextEncoder();

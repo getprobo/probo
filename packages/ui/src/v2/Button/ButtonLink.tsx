@@ -32,7 +32,7 @@ export type ButtonLinkProps
       iconEnd?: ReactNode;
     };
 
-// In-app navigation that looks like a Button. Renders a react-router Link; for
+// FTR: In-app navigation that looks like a Button. Renders a react-router Link; for
 // a button-styled <a> use ButtonAnchor, for underlined text use Link/Anchor.
 // Set `active` for the selected nav state. See contrib/claude/ui.md.
 export function ButtonLink(props: ButtonLinkProps) {

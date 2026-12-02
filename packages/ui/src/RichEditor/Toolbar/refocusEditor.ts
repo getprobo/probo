@@ -20,7 +20,7 @@
 
 import type { Editor } from "@tiptap/react";
 
-// Used as a popup's finalFocus: closing a toolbar menu puts the caret back
+// FTR: Used as a popup's finalFocus: closing a toolbar menu puts the caret back
 // in the text, with the selection it had, instead of on the trigger. An
 // outside click that already moved focus elsewhere keeps it there. Popups
 // mark themselves with data-rich-editor-toolbar-popup.

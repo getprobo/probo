@@ -179,7 +179,7 @@ function findUpload(doc: PmNode, id: string) {
   return found.value;
 }
 
-// Insert at the caret. ProseMirror splits the surrounding block, so a file
+// FTR: Insert at the caret. ProseMirror splits the surrounding block, so a file
 // dropped in a list item or quote stays next to that caret.
 function blockInsertPos(doc: PmNode, pos: number) {
   return Math.max(0, Math.min(pos, doc.content.size));

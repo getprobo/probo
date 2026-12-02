@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Generates byte-exact automerge-repo protocol fixtures for the Go collaboration
+// FTR: Generates byte-exact automerge-repo protocol fixtures for the Go collaboration
 // codec, using the pinned packages' own CBOR encoder so the bytes match what the
 // JavaScript client puts on the wire. Run via
 // `make generate-automerge-collaboration-fixtures`.
@@ -27,7 +27,7 @@ import { cbor } from "@automerge/automerge-repo";
 import { Buffer } from "node:buffer";
 import process from "node:process";
 
-// The presence envelope marker key (PRESENCE_MESSAGE_MARKER in the upstream
+// FTR: The presence envelope marker key (PRESENCE_MESSAGE_MARKER in the upstream
 // source). It is a stable protocol constant; the package does not export the
 // constants module, so it is inlined here and documented in PROTOCOL.md.
 const PRESENCE_MESSAGE_MARKER = "__presence";
@@ -49,7 +49,7 @@ mkdirSync(outputDir, { recursive: true });
 
 const base64 = value => Buffer.from(value).toString("base64");
 
-// Each presence message, wrapped in the __presence envelope exactly as
+// FTR: Each presence message, wrapped in the __presence envelope exactly as
 // Presence.broadcast does before DocHandle.broadcast CBOR-encodes it.
 const presenceMessages = {
   update: { type: "update", channel: "cursor", value: { anchor: "a", head: "b" } },
@@ -109,7 +109,7 @@ fixtures["presence-roundtrip"] = (() => {
   };
 })();
 
-// Transport-layer frames, encoded with the same repo CBOR helper the WebSocket
+// FTR: Transport-layer frames, encoded with the same repo CBOR helper the WebSocket
 // adapter uses for every frame. Each frame is one CBOR-encoded message.
 const peerMetadata = { isEphemeral: false };
 

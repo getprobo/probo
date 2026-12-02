@@ -20,7 +20,7 @@
 
 import { tv, type VariantProps } from "tailwind-variants/lite";
 
-// Ghost Card has no chrome; the frame owns border + fill so tone can swap hue
+// FTR: Ghost Card has no chrome; the frame owns border + fill so tone can swap hue
 // without fighting Card's sand-a3 (tv/lite has no merge).
 export const tonedCard = tv({
   slots: {
@@ -34,7 +34,7 @@ export const tonedCard = tv({
     body: "flex flex-1 flex-col px-5 pb-4",
   },
   variants: {
-    // Match the height of a sibling in a row. Off when the card should hug its content.
+    // FTR: Match the height of a sibling in a row. Off when the card should hug its content.
     fill: {
       true: {
         frame: "h-full",
@@ -69,7 +69,7 @@ export const tonedCard = tv({
         icon: "bg-transparent text-red-11",
       },
     },
-    // tv/lite does not drop an earlier utility, so gap, type, and glyph size
+    // FTR: tv/lite does not drop an earlier utility, so gap, type, and glyph size
     // live only in this variant.
     size: {
       1: {

@@ -20,7 +20,7 @@
 
 import { graphql } from "react-relay";
 
-// Lives under src/components so Relay compiles it against the console schema
+// FTR: Lives under src/components so Relay compiles it against the console schema
 // (core project). NavSpotlight itself is under pages/iam (connect schema).
 export const navSpotlightSearchQuery = graphql`
   query navSpotlightSearchQuery($organizationId: ID!, $query: String!) {

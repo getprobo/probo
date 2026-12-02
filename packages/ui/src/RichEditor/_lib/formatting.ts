@@ -38,13 +38,13 @@ const toggles: Record<FormattingStyle, (editor: Editor) => void> = {
   code: editor => editor.chain().focus().toggleCode().run(),
 };
 
-// `destroy()` nulls `schema`, so render paths must check it before reading marks.
+// FTR: `destroy()` nulls `schema`, so render paths must check it before reading marks.
 export function hasStyleMark(editor: Editor, style: FormattingStyle): boolean {
   const schema: Schema | null = editor.schema;
   return schema != null && schema.marks[style] != null;
 }
 
-// Suggesting mode records the change as a format suggestion. Otherwise the
+// FTR: Suggesting mode records the change as a format suggestion. Otherwise the
 // mark is toggled directly.
 export function toggleStyle(editor: Editor, style: FormattingStyle) {
   if (editor.isDestroyed) return;

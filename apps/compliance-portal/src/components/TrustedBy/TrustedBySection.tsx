@@ -28,7 +28,7 @@ import { HomeSection } from "#/components/HomeSection/HomeSection";
 import type { TrustedBySection_compliancePortal$key } from "./__generated__/TrustedBySection_compliancePortal.graphql";
 import { CompliancePortalReferenceListItem } from "./CompliancePortalReferenceListItem";
 
-// @throwOnFieldError surfaces a field error at the read below so the section
+// FTR: @throwOnFieldError surfaces a field error at the read below so the section
 // ErrorBoundary contains it. See contrib/claude/error-handling.md.
 const trustedBySectionFragment = graphql`
   fragment TrustedBySection_compliancePortal on CompliancePortal @throwOnFieldError {
@@ -55,7 +55,7 @@ export function TrustedBySection({ compliancePortalKey }: TrustedBySectionProps)
   return (
     <ErrorBoundary
       fallback={(
-        // The data comes from the preloaded HomePageQuery, so there is no local
+        // FTR: The data comes from the preloaded HomePageQuery, so there is no local
         // refetch to clear a field error — reload the page to recover.
         <HomeSection title={t("home.sections.trustedBy")}>
           <InlineErrorCard onRetry={() => window.location.reload()} />

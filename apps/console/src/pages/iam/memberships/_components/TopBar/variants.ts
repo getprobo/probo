@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Viewer-layout top bar. Slots are shared by the live header and its
+// FTR: Viewer-layout top bar. Slots are shared by the live header and its
 // skeleton so the loading placeholder is structurally identical. Inner
 // width matches the memberships page content column (1024px / max-w-5xl).
 export const topBar = tv({
@@ -33,7 +33,7 @@ export const topBar = tv({
   },
 });
 
-// User-menu trigger. Radius matches v2 Button size 2 and Avatar `small`.
+// FTR: User-menu trigger. Radius matches v2 Button size 2 and Avatar `small`.
 export const topBarUserMenuTrigger = tv({
   base: [
     "flex h-8 items-center gap-2 rounded-2 py-1 pr-2.5 pl-1",

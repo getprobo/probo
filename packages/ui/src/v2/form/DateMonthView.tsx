@@ -47,12 +47,12 @@ import { dateField, dateFieldDay } from "./variants";
 export interface DateMonthRange {
   start: string;
   end: string;
-  // Hovered ISO day while the end is still open. Ignored once `end` is set.
+  // FTR: Hovered ISO day while the end is still open. Ignored once `end` is set.
   preview?: string;
 }
 
 export interface DateMonthViewProps {
-  // Selected ISO `YYYY-MM-DD`, or `""` when empty. Ignored for highlighting
+  // FTR: Selected ISO `YYYY-MM-DD`, or `""` when empty. Ignored for highlighting
   // when `range` is set; still chooses the month the grid opens on.
   value: string;
   locale?: string;
@@ -60,15 +60,15 @@ export interface DateMonthViewProps {
   max?: string;
   disabled?: boolean;
   size?: 1 | 2;
-  // When this changes, snap the visible month back to `value` (or today).
+  // FTR: When this changes, snap the visible month back to `value` (or today).
   resetKey?: string | number | boolean;
-  // Start/end highlighting. Omit for a single-day picker.
+  // FTR: Start/end highlighting. Omit for a single-day picker.
   range?: DateMonthRange;
   onDaySelect?: (iso: string) => void;
   onDayHover?: (iso: string) => void;
 }
 
-// Month/year header and day grid shared by DateField, DateCalendar, and DateRangeField.
+// FTR: Month/year header and day grid shared by DateField, DateCalendar, and DateRangeField.
 export function DateMonthView(props: DateMonthViewProps) {
   const {
     value,

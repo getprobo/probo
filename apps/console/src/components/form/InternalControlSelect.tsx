@@ -375,7 +375,7 @@ function MultipleInternalControlSelect({
   const selectedKey = value.map(option => `${option.id}:${option.name}`).join("\n");
   const selected = useMemo(
     () => [...value],
-    // The joined key tracks id and name changes without retriggering on a new array.
+    // FTR: The joined key tracks id and name changes without retriggering on a new array.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [selectedKey],
   );

@@ -14,7 +14,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Localized inline error for section / card / list / row load failures (Figma
+// FTR: Localized inline error for section / card / list / row load failures (Figma
 // "Error message / Inline").
 //   vertical    centered column for contained spaces (sections, cards, panels)
 //   horizontal  compact row for list / table rows

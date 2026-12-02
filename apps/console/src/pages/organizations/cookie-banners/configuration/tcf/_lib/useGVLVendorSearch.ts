@@ -24,7 +24,7 @@ import { useGVLVendorFilters } from "./useGVLVendorFilters";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-// Owns the debounced search input. Mount this in exactly one component (the
+// FTR: Owns the debounced search input. Mount this in exactly one component (the
 // search field) — it is the single writer of the `q` URL param.
 export function useGVLVendorSearch(): [string, (value: string) => void] {
   const { query, membership, setQuery } = useGVLVendorFilters();

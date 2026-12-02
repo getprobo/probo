@@ -20,7 +20,7 @@
 
 import type { PopoverProps } from "../Popover/Popover";
 
-// Month and year selects inside the calendar portal their listbox to the body.
+// FTR: Month and year selects inside the calendar portal their listbox to the body.
 // That press is outside the date popover, but it belongs to the same control.
 export function isNestedSelectDismiss(
   eventDetails: Parameters<NonNullable<PopoverProps["onOpenChange"]>>[1],

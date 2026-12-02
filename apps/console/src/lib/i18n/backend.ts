@@ -21,19 +21,19 @@
 import { registerTasksCatalogs } from "@probo/tasks";
 import type { BackendModule, ReadCallback, ResourceKey } from "i18next";
 
-// The default namespace for app-wide chrome strings, sourced from src/_locales/.
+// FTR: The default namespace for app-wide chrome strings, sourced from src/_locales/.
 export const DEFAULT_NAMESPACE = "app";
 
 type CatalogModule = { default: ResourceKey };
 
-// Vite turns each translation JSON into its own lazily-imported chunk. The keys
+// FTR: Vite turns each translation JSON into its own lazily-imported chunk. The keys
 // are project-root-absolute paths, e.g.
 // "/src/pages/organizations/internal-controls/_locales/en-US.json".
 const catalogs = import.meta.glob<CatalogModule>("/src/**/_locales/*.json");
 
 const CATALOG_PATH = /^\/src\/(.*)_locales\/([^/]+)\.json$/;
 
-// Map "<namespace>\u0000<language>" -> lazy importer for that catalog chunk.
+// FTR: Map "<namespace>\u0000<language>" -> lazy importer for that catalog chunk.
 function buildLookup(): Map<string, () => Promise<CatalogModule>> {
   const lookup = new Map<string, () => Promise<CatalogModule>>();
 
@@ -44,7 +44,7 @@ function buildLookup(): Map<string, () => Promise<CatalogModule>> {
     }
 
     const [, prefix, language] = match;
-    // prefix is the path between "src/" and "_locales/", e.g. "pages/foo/".
+    // FTR: prefix is the path between "src/" and "_locales/", e.g. "pages/foo/".
     // Drop the leading "pages/" and trailing slash; an empty prefix (src/_locales)
     // is the app-wide default namespace.
     const namespace
@@ -64,7 +64,7 @@ function catalogKey(namespace: string, language: string): string {
 
 const lookup = buildLookup();
 
-// Custom i18next backend that resolves a (language, namespace) pair to its lazy
+// FTR: Custom i18next backend that resolves a (language, namespace) pair to its lazy
 // JSON chunk. A missing catalog resolves to an empty resource so i18next falls
 // through to fallbackLng rather than treating it as a hard load error.
 export const globBackend: BackendModule = {

@@ -66,11 +66,11 @@ interface DocumentReviewThreadProps {
   threadKey: DocumentReviewThread_thread$key;
   threadConnections: DocumentThreadConnections;
   expanded: boolean;
-  // The first comment is the card's title. Off when the thread sits under a
+  // FTR: The first comment is the card's title. Off when the thread sits under a
   // suggestion, whose author row is the title instead.
   titled?: boolean;
   firstActions?: ReactNode;
-  // Off for a resolved thread, which takes no new replies.
+  // FTR: Off for a resolved thread, which takes no new replies.
   allowReply?: boolean;
 }
 
@@ -132,7 +132,7 @@ export function DocumentReviewThread({
             thread.id,
             content,
             commentsConnectionId,
-            // Comments load oldest first, so a reply belongs after pages not
+            // FTR: Comments load oldest first, so a reply belongs after pages not
             // loaded yet; the last page brings it in.
             hasNext ? [] : [commentsConnectionId],
           )}

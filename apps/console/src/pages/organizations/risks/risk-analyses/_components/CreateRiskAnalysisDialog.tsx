@@ -151,7 +151,7 @@ export function CreateRiskAnalysisDialog(props: {
       setEditorKey(key => key + 1);
       dialogRef.current?.close();
     } catch {
-      // Error toast is handled by useMutation.
+      // FTR: Error toast is handled by useMutation.
     }
   };
 

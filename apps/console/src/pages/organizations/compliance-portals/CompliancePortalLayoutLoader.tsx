@@ -37,7 +37,7 @@ export default function CompliancePortalLayoutLoader() {
     }
   }, [loadQuery, compliancePortalId]);
 
-  // loadQuery runs in an effect, so right after a portal-to-portal navigation
+  // FTR: loadQuery runs in an effect, so right after a portal-to-portal navigation
   // the ref still describes the previous portal. Rendering it would resolve the
   // landing redirect from the old portal's permissions.
   const currentQueryRef = queryRef != null

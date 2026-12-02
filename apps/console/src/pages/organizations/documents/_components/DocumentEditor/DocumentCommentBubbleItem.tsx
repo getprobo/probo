@@ -45,7 +45,7 @@ export function DocumentCommentBubbleItem({
     if (draft == null) {
       return;
     }
-    // The draft highlight marks the text from here. A selection left in
+    // FTR: The draft highlight marks the text from here. A selection left in
     // place would bring the bubble back once the composer closes.
     editor.commands.setTextSelection(editor.state.selection.to);
     onComment(draft);

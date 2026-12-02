@@ -283,7 +283,7 @@ export function useTrackersListFilters(): TrackersListFilters {
   const type = isTrackerType(rawType) ? rawType : null;
   const category = isCategoryLockedView(view) || rawCategory === "" ? null : rawCategory;
   const party = rawParty === "" ? null : rawParty;
-  // Key only the observer params. The full search string also changes
+  // FTR: Key only the observer params. The full search string also changes
   // when the page cursor changes, and a new observer list would make
   // pagination look like a filter change.
   const observedByKey = searchParams.getAll("observedBy").join(",");

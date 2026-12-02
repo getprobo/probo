@@ -20,7 +20,7 @@
 
 import type { CSSProperties, PointerEvent } from "react";
 
-// Max backdrop translate (px) at the tracking surface edge. Negated against the
+// FTR: Max backdrop translate (px) at the tracking surface edge. Negated against the
 // pointer so the blur moves opposite the cursor, symmetric about center.
 const BACKDROP_PARALLAX_PX = 12;
 
@@ -30,7 +30,7 @@ const BACKDROP_EASE = `transform ${BACKDROP_EASE_MS}ms ease-out`;
 // Set on the tracking surface while the pointer is over it.
 const PARALLAX_ACTIVE = "data-backdrop-parallax";
 
-// Kept until pointer movement has been idle for BACKDROP_EASE_MS after enter
+// FTR: Kept until pointer movement has been idle for BACKDROP_EASE_MS after enter
 // (and after each move during that window) so transition is not flipped to
 // none while a retargeted ease is still interpolating.
 const PARALLAX_EASING = "data-backdrop-parallax-easing";
@@ -48,7 +48,7 @@ function clearEaseEnd(surface: HTMLElement) {
   surface.removeAttribute(PARALLAX_EASING);
 }
 
-// (Re)start the idle timer that ends eased tracking. Call on enter and on every
+// FTR: (Re)start the idle timer that ends eased tracking. Call on enter and on every
 // move while still easing so a late retarget can finish before transition:none.
 function scheduleEaseEnd(surface: HTMLElement) {
   surface.setAttribute(PARALLAX_EASING, "");
@@ -65,19 +65,19 @@ function scheduleEaseEnd(surface: HTMLElement) {
   );
 }
 
-// Per-surface Figma specs. Both use a width-based square centered on the frame
+// FTR: Per-surface Figma specs. Both use a width-based square centered on the frame
 // (top/left 50% + translate -50%). Logo Tile overflows (~inset -42px on a
 // ~157px media → scale 1.53); Subprocessor Card fills the header width at 1×.
 export type BlurBackdropVariant = "logoTile" | "card";
 
 const blurBackdropByVariant = {
-  // Figma "Logo Card" Background Image: opacity 6%, blur 8px, inset ≈ -42px.
+  // FTR: Figma "Logo Card" Background Image: opacity 6%, blur 8px, inset ≈ -42px.
   logoTile: {
     className:
       "pointer-events-none absolute top-1/2 left-1/2 aspect-square w-full object-cover opacity-[0.06] blur-[8px]",
     scale: 1.53,
   },
-  // Figma "Subprocessor Card" Background Image: opacity 10%, blur 14px, width square.
+  // FTR: Figma "Subprocessor Card" Background Image: opacity 10%, blur 14px, width square.
   card: {
     className:
       "pointer-events-none absolute top-1/2 left-1/2 aspect-square w-full object-cover opacity-10 blur-[14px]",
@@ -140,7 +140,7 @@ function backdropTransform(x: number, y: number, scale: number): string {
   return scale === 1 ? translate : `${translate} scale(${scale})`;
 }
 
-// Drive the blur from pointer position over the tracking surface (the whole
+// FTR: Drive the blur from pointer position over the tracking surface (the whole
 // card). X and Y are independent axes against that surface's bounds, so a
 // left→right swipe at the top matches one at the bottom, and top→bottom gets
 // a full vertical range. Attach listeners to the card; mark the blur's frame
@@ -175,7 +175,7 @@ export function onBackdropPointerMove(event: PointerEvent<HTMLElement>) {
   surface.setAttribute(PARALLAX_ACTIVE, "");
 
   if (easing) {
-    // Apply transition before changing transform so the browser interpolates
+    // FTR: Apply transition before changing transform so the browser interpolates
     // from the frozen pose (same-frame transition+transform often snaps).
     image.style.transition = BACKDROP_EASE;
     if (entering) {
@@ -189,7 +189,7 @@ export function onBackdropPointerMove(event: PointerEvent<HTMLElement>) {
   image.style.transform = nextTransform;
 }
 
-// Freeze the blur at its visible pose. Clearing flags alone is not enough:
+// FTR: Freeze the blur at its visible pose. Clearing flags alone is not enough:
 // during enter-ease, transition is still 150ms toward the last target, so the
 // image would keep sliding after leave unless we capture the computed
 // transform and disable the transition.

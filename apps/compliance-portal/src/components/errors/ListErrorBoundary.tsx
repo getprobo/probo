@@ -18,14 +18,14 @@ import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 interface ListErrorBoundaryProps {
-  // Refetch the list from the network, calling `done` once the request settles.
+  // FTR: Refetch the list from the network, calling `done` once the request settles.
   // The caller owns the refetch (it holds the refetchable fragment); this keeps
   // that function above the boundary so it survives the child's error.
   onRetry: (done: () => void) => void;
   children: ReactNode;
 }
 
-// Contains a list field error to an inline fallback with a working retry. A
+// FTR: Contains a list field error to an inline fallback with a working retry. A
 // standalone list page has no section framing, so the fallback is a bare
 // InlineError (no card). The boundary only resets *after* the caller's refetch
 // settles (via the `done` callback bumping its key), so remounting reads the

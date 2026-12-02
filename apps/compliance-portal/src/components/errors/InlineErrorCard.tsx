@@ -17,11 +17,11 @@ import { InlineError } from "@probo/ui/src/v2/InlineError/InlineError";
 import { useTranslation } from "react-i18next";
 
 interface InlineErrorCardProps {
-  // Retry handler. When omitted, the retry action is hidden.
+  // FTR: Retry handler. When omitted, the retry action is hidden.
   onRetry?: () => void;
 }
 
-// The standard section/list error fallback: the vertical InlineError on a soft
+// FTR: The standard section/list error fallback: the vertical InlineError on a soft
 // card surface, so a failed region reads as intentional content rather than
 // floating text. Row-level failures use the bare horizontal InlineError.
 export function InlineErrorCard({ onRetry }: InlineErrorCardProps) {

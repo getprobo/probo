@@ -61,7 +61,7 @@ function graphqlBodyOrThrow(
 	return parsed.body as IDataObject;
 }
 
-// Send the operation name so server logs and traces can name the request.
+// FTR: Send the operation name so server logs and traces can name the request.
 // Only a single named operation is safe: several names used to be rejected,
 // and picking the first would run that one while the rest stay unused.
 function graphqlOperationName(query: string): string | undefined {

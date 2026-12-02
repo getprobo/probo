@@ -126,7 +126,7 @@ export function SCIMProviderSettingsDrawer({
       setNewUser("");
       setEmailError(null);
     }).catch(() => {
-      // Error toast is already shown by useMutation.
+      // FTR: Error toast is already shown by useMutation.
     });
   }
 
@@ -225,7 +225,7 @@ export function SCIMProviderSettingsDrawer({
                             void saveExcludedUserNames(
                               excludedUserNames.filter(name => name !== user),
                             ).catch(() => {
-                              // Error toast is already shown by useMutation.
+                              // FTR: Error toast is already shown by useMutation.
                             });
                           }}
                         >

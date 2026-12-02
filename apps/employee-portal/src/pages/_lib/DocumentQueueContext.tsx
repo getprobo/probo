@@ -70,7 +70,7 @@ function clearQueueDirection(): void {
   delete document.documentElement.dataset.queueDirection;
 }
 
-// Router wraps the location commit in startViewTransition. Calling
+// FTR: Router wraps the location commit in startViewTransition. Calling
 // document.startViewTransition around navigate() ourselves captures no
 // DOM change — navigate is async.
 const queueNavigateOpts = {
@@ -92,10 +92,10 @@ export function DocumentQueueProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      // Drop a snapshot left by the previous sessionStorage-backed queue.
+      // FTR: Drop a snapshot left by the previous sessionStorage-backed queue.
       sessionStorage.removeItem("employee-portal:document-queue");
     } catch {
-      // Ignore: private mode / quota.
+      // FTR: Ignore: private mode / quota.
     }
   }, []);
 
@@ -289,7 +289,7 @@ export function useOptionalDocumentQueue(): DocumentQueueContextValue | null {
   return useContext(DocumentQueueContext);
 }
 
-// Reads the queue snapshot and navigation helpers. Must be used under
+// FTR: Reads the queue snapshot and navigation helpers. Must be used under
 // DocumentQueueProvider.
 export function useDocumentQueue(): DocumentQueueContextValue {
   const value = useOptionalDocumentQueue();
@@ -315,7 +315,7 @@ type SyncDocumentQueueOptions = {
   pendingPage: DocumentQueuePage;
 };
 
-// Enters queue mode when the opened document is pending (or already in the
+// FTR: Enters queue mode when the opened document is pending (or already in the
 // snapshot) and leaves it when opening a history document.
 export function useSyncDocumentQueue({
   kind,
@@ -342,7 +342,7 @@ export function useSyncDocumentQueue({
   }, [documentId, enter, isPending, kind, leave, markDone, pendingPage, snapshot]);
 }
 
-// List pages drop the snapshot so a later visit captures a fresh pending count.
+// FTR: List pages drop the snapshot so a later visit captures a fresh pending count.
 export function useClearDocumentQueueOnMount(): void {
   const { leave } = useDocumentQueue();
 

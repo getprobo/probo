@@ -97,7 +97,7 @@ export type SuggestingController = {
   request: Promise<string | null> | null;
   onStartSuggesting: () => Promise<string | null>;
   ownsSuggestion?: (id: string) => boolean;
-  // claimSuggestion reports whether an existing suggestion id belongs to the
+  // FTR: claimSuggestion reports whether an existing suggestion id belongs to the
   // current user. The editor asks once, when a toggle finds an id it does not
   // know yet, and remembers the answer on the controller's owner set.
   claimSuggestion?: (id: string) => Promise<boolean>;
@@ -126,7 +126,7 @@ const suggestionMark = {
   },
 };
 
-// suggestionAutomergeMapping stores each suggestion mark in Automerge as a
+// FTR: suggestionAutomergeMapping stores each suggestion mark in Automerge as a
 // JSON object carrying its suggestion id. Kebab-case mark names are the write
 // format; the legacy camelCase aliases are added by the collaboration adapter.
 function suggestionAutomergeMapping(markName: string): () => AutomergeMarkMapping {
@@ -180,7 +180,7 @@ export function createSuggestingExtension(
 ) {
   return Mark.create<unknown, SuggestingStorage>({
     name: suggestingExtensionName,
-    // Paste/key handlers must run before MarkdownPaste (and the base keymap),
+    // FTR: Paste/key handlers must run before MarkdownPaste (and the base keymap),
     // otherwise those extensions edit the document untracked while suggesting.
     priority: 1_000,
     addStorage() {
@@ -194,7 +194,7 @@ export function createSuggestingExtension(
             init: () => controller.current,
             apply: () => controller.current,
           },
-          // Menus and commands that change the document structure (tables,
+          // FTR: Menus and commands that change the document structure (tables,
           // images, lists) bypass the text handlers. Unless they were tracked,
           // drop them rather than let an untracked edit through.
           filterTransaction(transaction) {
@@ -274,7 +274,7 @@ export function isSuggesting(editor: SuggestingEditor): boolean {
   return suggestingController(editor)?.current.enabled === true;
 }
 
-// suggestingChangeId allocates the suggestion a structural edit should use.
+// FTR: suggestingChangeId allocates the suggestion a structural edit should use.
 // fresh starts a new card instead of extending the text the user is typing.
 export function suggestingChangeId(state: EditorState, fresh: boolean): string | null {
   const controller = suggestingPluginKey.getState(state);
@@ -291,7 +291,7 @@ export function suggestingChangeId(state: EditorState, fresh: boolean): string |
   return id;
 }
 
-// applySuggestingStructure runs a structural edit as a suggestion when the
+// FTR: applySuggestingStructure runs a structural edit as a suggestion when the
 // editor is suggesting. It returns false when the editor is not suggesting,
 // so the caller runs the plain command instead.
 export function applySuggestingStructure(
@@ -307,7 +307,7 @@ export function applySuggestingStructure(
     current.onBlocked?.();
     return true;
   }
-  // A heading or list is its own card. Reusing the open text burst would
+  // FTR: A heading or list is its own card. Reusing the open text burst would
   // merge that card with the words typed just before it.
   let id: string | null = null;
   if (options?.fresh) {
@@ -397,7 +397,7 @@ function suggestionFocusPlugin() {
   });
 }
 
-// The focused suggestion's text gets a stronger fill and an outline drawn as
+// FTR: The focused suggestion's text gets a stronger fill and an outline drawn as
 // an inset ring, which takes no space, so nothing reflows. A bottom line would
 // read as a suggested underline. Each wrapped line gets its own closed box.
 // Whole blocks get an outline. The block fills are important because
@@ -472,7 +472,7 @@ export function suggestingControllerFrom(editor: { storage: object }): Suggestin
   return storage.documentSuggesting?.controller?.current ?? null;
 }
 
-// applySuggestingStyle turns a bold, italic, or other style toggle into a
+// FTR: applySuggestingStyle turns a bold, italic, or other style toggle into a
 // suggestion. An empty selection returns false so the stored mark still
 // applies to the next typed character.
 export function applySuggestingStyle(
@@ -485,13 +485,13 @@ export function applySuggestingStyle(
   );
 }
 
-// applySuggestingLink suggests adding or removing a link. A null href removes it.
+// FTR: applySuggestingLink suggests adding or removing a link. A null href removes it.
 export function applySuggestingLink(
   view: EditorView,
   controller: SuggestingController,
   href: string | null,
 ): boolean {
-  // Only suggesting mode owns this refusal. A direct edit falls through so
+  // FTR: Only suggesting mode owns this refusal. A direct edit falls through so
   // the bubble menu can apply the link the way it did before suggestions.
   if (controller.enabled && href !== null && !suggestedLinkAllowed(href)) {
     controller.onBlocked?.();
@@ -518,7 +518,7 @@ type FormatChange = (
   owns: (id: string) => boolean,
 ) => Transaction | null;
 
-// The open burst counts as owned so a toggle can undo the suggestion that is
+// FTR: The open burst counts as owned so a toggle can undo the suggestion that is
 // still being typed. Loaded suggestions are owned only after a claim.
 function formatOwner(controller: SuggestingController): (id: string) => boolean {
   return candidate =>
@@ -553,7 +553,7 @@ function applyFormatChange(
         const selection = view.state.selection;
         if (selection.from !== from || selection.to !== to) return;
         if (!view.state.doc.slice(from, to).eq(content)) return;
-        // A rejected claim leaves its id unowned, so that text is skipped
+        // FTR: A rejected claim leaves its id unowned, so that text is skipped
         // rather than claimed again.
         applyOwnedFormatChange(view, controller, style, change);
       })
@@ -574,7 +574,7 @@ function applyOwnedFormatChange(
   change: FormatChange,
 ): boolean {
   const owns = formatOwner(controller);
-  // A new id is only for text that has no suggestion of this style. Slices
+  // FTR: A new id is only for text that has no suggestion of this style. Slices
   // that already carry one keep that id, so a later toggle cannot collide.
   let fallback: string | null = null;
   if (styleToggleNeedsFallback(view.state, style, owns)) {
@@ -674,7 +674,7 @@ function applySuggestingKey(
   if (event.key === "Enter" && !event.shiftKey) {
     return applySuggestingEnter(view, controller);
   }
-  // A hard break cannot be tracked as a suggestion, so reject it rather than
+  // FTR: A hard break cannot be tracked as a suggestion, so reject it rather than
   // let the default handler insert one untracked.
   if (event.key === "Enter" && event.shiftKey) return true;
   if (event.key !== "Backspace" && event.key !== "Delete") return false;
@@ -731,7 +731,7 @@ function applySuggestingKey(
   return true;
 }
 
-// Backspace or Delete at a paragraph boundary suggests removing that line
+// FTR: Backspace or Delete at a paragraph boundary suggests removing that line
 // break. The paragraphs stay apart until the suggestion is accepted.
 function applySuggestingLineBreak(
   view: EditorView,
@@ -825,7 +825,7 @@ function deleteBesideDeletedLine(
   );
 }
 
-// Empty or fully deleted paragraphs keep walking: mark the next break for this
+// FTR: Empty or fully deleted paragraphs keep walking: mark the next break for this
 // suggestion, or move onto a break this suggestion already owns.
 function continueDeletedLine(
   view: EditorView,
@@ -941,7 +941,7 @@ function applySuggestingEnter(
   return true;
 }
 
-// A keystroke next to this user's own suggestion continues it. A click, or
+// FTR: A keystroke next to this user's own suggestion continues it. A click, or
 // typing beside someone else's suggestion, still starts a new one.
 function suggestionIdForInput(
   state: EditorState,
@@ -964,7 +964,7 @@ function applySuggestingText(
   if (!controller.enabled) return false;
   let id = suggestionIdForInput(view.state, controller);
   if (!id) {
-    // A reload does not retain the previous burst's controller id. If the
+    // FTR: A reload does not retain the previous burst's controller id. If the
     // incoming text exactly follows a deletion, restore that deletion rather
     // than opening a second suggestion for the same character.
     if (restoresDeletedText(view.state.doc, from, to, text)) {
@@ -992,7 +992,7 @@ function applySuggestingText(
   return true;
 }
 
-// Typing over text this suggestion deleted restores that text. A different
+// FTR: Typing over text this suggestion deleted restores that text. A different
 // character is inserted in front of the remaining deletion, as in Docs.
 export function suggestionInputTransaction(
   state: EditorState,
@@ -1061,7 +1061,7 @@ function replaceSelection(
   const singleCharacter = Array.from(text);
   const { prefix, suffix } = sharedEdges(before, text);
   const tr = state.tr;
-  // Browsers report a replacement as one text-input event per keystroke. When
+  // FTR: Browsers report a replacement as one text-input event per keystroke. When
   // the first key appears later in the selected text, restore it in place so
   // subsequent matching keys continue through that existing deletion.
   if (singleCharacter.length === 1) {
@@ -1216,7 +1216,7 @@ function markLineDeletion(tr: Transaction, pos: number, id: string) {
   });
 }
 
-// An upload can finish after the server has renamed or dropped its local id.
+// FTR: An upload can finish after the server has renamed or dropped its local id.
 // Only ids an upload is still waiting on are kept, and they are dropped once
 // that upload settles.
 const settledSuggestionIds = new Map<string, string | null>();
@@ -1494,7 +1494,7 @@ export const suggestionTargetSelector = suggestionTargetAttributes
   .map(attribute => `[${attribute}]`)
   .join(",");
 
-// The clicked element names its suggestion exactly, even for a single letter
+// FTR: The clicked element names its suggestion exactly, even for a single letter
 // where the click position falls on either side of it.
 function suggestionIdFromTarget(target: EventTarget | null): string | null {
   if (!target || !("closest" in target)) return null;
@@ -1507,7 +1507,7 @@ function suggestionIdFromTarget(target: EventTarget | null): string | null {
   return null;
 }
 
-// Suggestion marks are not inclusive, so a position at either edge of a run
+// FTR: Suggestion marks are not inclusive, so a position at either edge of a run
 // reports no mark. The characters on each side still carry it.
 function suggestionIdAt(view: EditorView, pos: number): string | null {
   const $pos = view.state.doc.resolve(pos);

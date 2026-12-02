@@ -119,7 +119,7 @@ export function Confirm() {
   );
 }
 
-// Shown over a simulated backdrop, matching how the dialog actually appears —
+// FTR: Shown over a simulated backdrop, matching how the dialog actually appears —
 // the frame's elevation only reads correctly against the dimmed overlay.
 export function Skeleton() {
   return (

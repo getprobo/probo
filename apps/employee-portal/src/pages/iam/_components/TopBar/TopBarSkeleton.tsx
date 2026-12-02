@@ -24,7 +24,7 @@ import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
 import { useTopBarWide } from "./useTopBarWide";
 import { topBar, topBarUserMenuTrigger } from "./variants";
 
-// Loading placeholder paired with TopBar: reuses the same layout slots with
+// FTR: Loading placeholder paired with TopBar: reuses the same layout slots with
 // skeleton primitives. Imports no Relay / Base UI, so it renders instantly.
 export function TopBarSkeleton() {
   const slots = topBar({ wide: useTopBarWide() });

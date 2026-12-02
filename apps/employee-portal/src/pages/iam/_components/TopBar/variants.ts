@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Employee Portal top bar. Slots are shared by the live TopBar and its
+// FTR: Employee Portal top bar. Slots are shared by the live TopBar and its
 // skeleton so the loading placeholder is structurally identical. Inner
 // width matches the page content column (1024px / max-w-5xl) unless the
 // document viewer is open, then it stretches to the full-bleed pane.
@@ -55,7 +55,7 @@ export const topBar = tv({
   },
 });
 
-// User-menu trigger. Radius matches v2 Button size 2 and Avatar `small`.
+// FTR: User-menu trigger. Radius matches v2 Button size 2 and Avatar `small`.
 export const topBarUserMenuTrigger = tv({
   base: [
     "flex h-8 items-center gap-2 rounded-2 py-1 pr-2.5 pl-1",

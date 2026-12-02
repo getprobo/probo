@@ -69,7 +69,7 @@ export interface ComboboxPagedProps<TItem> {
 
 const skeletonWidths = ["w-28", "w-36", "w-24"] as const;
 
-// A single-select combobox whose options arrive in pages. The caller owns
+// FTR: A single-select combobox whose options arrive in pages. The caller owns
 // the search string and the page request. This component only draws the field.
 export function ComboboxPaged<TItem>(props: ComboboxPagedProps<TItem>) {
   const {

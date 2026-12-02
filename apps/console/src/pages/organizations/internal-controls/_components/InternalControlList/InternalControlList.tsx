@@ -138,7 +138,7 @@ export function InternalControlList(props: InternalControlListProps) {
     onTotalCount(organization.internalControls.totalCount);
   }, [onTotalCount, organization.internalControls.totalCount]);
 
-  // Opening from an effect lets the dialog mount (or remount for another
+  // FTR: Opening from an effect lets the dialog mount (or remount for another
   // control) before it opens, and keeps it closed when its row comes back
   // into view after paging.
   useEffect(() => {

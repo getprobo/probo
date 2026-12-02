@@ -23,7 +23,7 @@ import type { RichEditorPresence, TextSelection } from "@probo/ui";
 export type PresenceEntry = {
   presence: RichEditorPresence;
   at: number;
-  // Stable cursors for this caret, kept so a later document change can move it
+  // FTR: Stable cursors for this caret, kept so a later document change can move it
   // onto text that had not synced when the caret first arrived.
   selection?: TextSelection;
 };
@@ -33,7 +33,7 @@ export type ResolvedPresencePosition = {
   headPosition: number;
 };
 
-// Move stored carets when their stable cursors now resolve somewhere else.
+// FTR: Move stored carets when their stable cursors now resolve somewhere else.
 // A caret broadcast ahead of its edit resolves one edit behind; the same
 // cursors land on that edit once it is in the document.
 export function syncPresenceSelections(
@@ -75,7 +75,7 @@ export type PresencePerson = {
   active: boolean;
 };
 
-// Drop peers that have gone quiet past the TTL. A heartbeat refreshes `at`, so
+// FTR: Drop peers that have gone quiet past the TTL. A heartbeat refreshes `at`, so
 // an idle-but-connected person stays listed until they leave.
 export function pruneStalePresences(
   entries: Iterable<PresenceEntry>,
@@ -90,7 +90,7 @@ export function pruneStalePresences(
   return presences;
 }
 
-// Collapse one-or-more connections for the same person into a single facepile
+// FTR: Collapse one-or-more connections for the same person into a single facepile
 // entry. Any active connection keeps the person active; name and avatar prefer
 // an active connection when both exist.
 export function groupPresencesByIdentity(

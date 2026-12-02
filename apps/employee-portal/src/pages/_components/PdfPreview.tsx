@@ -24,7 +24,7 @@ import "react-pdf/dist/Page/TextLayer.css";
 import { SpinnerGapIcon } from "@phosphor-icons/react";
 import { times } from "@probo/helpers";
 import { ErrorBoundary } from "@probo/ui/src/v2/ErrorBoundary/ErrorBoundary";
-// Vite `?url` import resolves to the bundled worker URL (string); the import-x
+// FTR: Vite `?url` import resolves to the bundled worker URL (string); the import-x
 // resolver doesn't understand the suffix, and `vite/client` types cover it.
 // eslint-disable-next-line import-x/default
 import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -36,7 +36,7 @@ import { InlineErrorCard } from "#/components/errors/InlineErrorCard";
 
 import { pdfPreview } from "./variants";
 
-// Bundle the pdf.js worker with the app (via Vite's `?url`) instead of loading
+// FTR: Bundle the pdf.js worker with the app (via Vite's `?url`) instead of loading
 // it from a CDN, so the viewer works under a strict employee-portal CSP.
 // apps/vite/pdfjsDistDir.ts aliases `pdfjs-dist` to react-pdf's own copy.
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -74,7 +74,7 @@ export interface PdfPreviewHandle {
 interface PdfPreviewProps {
   // Base64 data URI of the PDF to render.
   file: string;
-  // Zoom factor applied on top of fit-to-width sizing.
+  // FTR: Zoom factor applied on top of fit-to-width sizing.
   scale: number;
   // Handle exposing imperative page navigation to the toolbar.
   ref?: Ref<PdfPreviewHandle>;
@@ -84,14 +84,14 @@ interface PdfPreviewProps {
   onVisiblePageChange: (page: number) => void;
 }
 
-// Scrollable react-pdf renderer. Pages fit the stage width, then `scale`
+// FTR: Scrollable react-pdf renderer. Pages fit the stage width, then `scale`
 // multiplies that width. Reports page count and the visible page.
 export function PdfPreview({ file, scale, ref, onNumPages, onVisiblePageChange }: PdfPreviewProps) {
   const [numPages, setNumPages] = useState(0);
   const [loadError, setLoadError] = useState(false);
   const [pageWidth, setPageWidth] = useState<number | null>(null);
   const [boundaryKey, setBoundaryKey] = useState(0);
-  // Clear the previous document's error, pages, and caught render error when
+  // FTR: Clear the previous document's error, pages, and caught render error when
   // the file changes. Adjusting state during render avoids an effect and the
   // extra commit.
   const [prevFile, setPrevFile] = useState(file);
@@ -174,7 +174,7 @@ export function PdfPreview({ file, scale, ref, onNumPages, onVisiblePageChange }
     </div>
   );
 
-  // Stay mounted on error so the width observer is not left on a detached node.
+  // FTR: Stay mounted on error so the width observer is not left on a detached node.
   return (
     <div ref={wrapperRef} onScrollEnd={resolveVisiblePage} className={slots.viewport()}>
       <ErrorBoundary key={boundaryKey} fallback={errorFallback}>

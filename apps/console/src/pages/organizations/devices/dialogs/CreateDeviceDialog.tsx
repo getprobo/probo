@@ -69,7 +69,7 @@ export function CreateDeviceDialog({
   const [prevOpen, setPrevOpen] = useState(open);
   const [createDevice, isCreating] = useMutation<CreateDeviceDialogMutation>(createDeviceMutation);
 
-  // Reset on the next open. Clearing the token while the dialog closes
+  // FTR: Reset on the next open. Clearing the token while the dialog closes
   // replaces Close with the form's submit button and creates another device.
   if (open && !prevOpen) {
     setPrevOpen(true);

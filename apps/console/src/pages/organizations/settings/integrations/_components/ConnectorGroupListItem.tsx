@@ -95,14 +95,14 @@ const connectorGroupListItemFragment = graphql`
 
 interface ConnectorGroupListItemProps {
   connectorKeys: ConnectorGroupListItem_connector$key;
-  // The same connectors, read through a fragment the list spreads with @defer.
+  // FTR: The same connectors, read through a fragment the list spreads with @defer.
   statusKeys: useConnectorStatuses_connector$key;
   organizationKey: ConnectorGroupListItem_organization$key;
   providerKey?: ConnectorGroupListItem_provider$key | null;
 }
 
 export function ConnectorGroupListItem(props: ConnectorGroupListItemProps) {
-  // Owned here so an open delete dialog survives the statuses arriving.
+  // FTR: Owned here so an open delete dialog survives the statuses arriving.
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (

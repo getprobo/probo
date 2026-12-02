@@ -662,7 +662,7 @@ function controllerFor(onBlocked?: () => void): SuggestingController {
   return controller;
 }
 
-// Tiptap types addProseMirrorPlugins with the editor context a live Mark
+// FTR: Tiptap types addProseMirrorPlugins with the editor context a live Mark
 // receives. These tests only read the plugin list, so the mark stands in for
 // that context here.
 function suggestingState(content: object, onBlocked: () => void) {
@@ -743,7 +743,7 @@ function collaborativeEditor(content: object) {
     apply(transaction: Transaction) {
       state = state.apply(transaction);
     },
-    // decide plays a server decision from another peer: every block whose
+    // FTR: decide plays a server decision from another peer: every block whose
     // attrs match is removed with its text, the way a subtree drop lands.
     decide(matches: (attrs: Record<string, unknown>) => boolean) {
       const before = document;
@@ -767,7 +767,7 @@ function collaborativeEditor(content: object) {
       document = after;
       listener?.({ doc: after, patches, patchInfo: { before } });
     },
-    // settle plays an accepted insertion from another peer: matching blocks
+    // FTR: settle plays an accepted insertion from another peer: matching blocks
     // keep their place and lose their split attrs, or move to renamedTo.
     settle(matches: (attrs: Record<string, unknown>) => boolean, renamedTo?: string) {
       const before = document;
@@ -816,7 +816,7 @@ function blockSpans(document: Automerge.Doc<RichEditorAutomergeDocument>) {
   );
 }
 
-// rolledBack mirrors the server's normalizeSuggestionSpans: suggested blocks
+// FTR: rolledBack mirrors the server's normalizeSuggestionSpans: suggested blocks
 // and insertions vanish, deletion splits and delete marks drop.
 function rolledBack(spans: ReturnType<typeof Automerge.spans>): unknown[] {
   const result: Array<{ type: string; value: unknown; marks?: Record<string, unknown> }> = [];

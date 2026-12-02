@@ -25,23 +25,23 @@ import { field } from "./variants";
 export type FieldProps = {
   // Text shown above the control, associated with it via `htmlFor`/`id`.
   label?: ReactNode;
-  // Appends a language-neutral asterisk after the label and injects `required`
+  // FTR: Appends a language-neutral asterisk after the label and injects `required`
   // plus `aria-required` onto the control so the mark is not the only signal.
   // Native `required` covers inputs and Base UI Select; `aria-required` covers
   // controls that only forward ARIA. `*` is the usual marker in our locales.
   required?: boolean;
-  // Validation / server error shown below the control and linked to it via
+  // FTR: Validation / server error shown below the control and linked to it via
   // `aria-describedby` so assistive technology announces it.
   error?: ReactNode;
   className?: string;
-  // A single form control (TextField, Textarea, Select, …). It receives an
+  // FTR: A single form control (TextField, Textarea, Select, …). It receives an
   // injected `id`, plus `aria-invalid` and a merged `aria-describedby` when
   // an error is present (existing description IDs are kept). When `required`
   // is set, it also receives `required` and `aria-required`.
   children: ReactNode;
 };
 
-// Vertical label + control + error grouping for form dialogs. Unlike a raw
+// FTR: Vertical label + control + error grouping for form dialogs. Unlike a raw
 // <label> wrapper, the label associates with the control by id, so controls
 // whose root is a <div> (and multi-element controls) remain valid and clicks
 // never activate an unintended descendant.
@@ -62,7 +62,7 @@ export function Field(props: FieldProps) {
     = typeof child?.props["aria-describedby"] === "string"
       ? child.props["aria-describedby"].trim() || undefined
       : undefined;
-  // Append the error id without dropping hint / help description ids the
+  // FTR: Append the error id without dropping hint / help description ids the
   // control already exposes. Omit the prop when there is no error so an
   // existing value is not wiped by cloneElement.
   const describedBy = error != null

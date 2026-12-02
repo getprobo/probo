@@ -22,13 +22,13 @@ import { describe, expect, it } from "vitest";
 
 import { ignoredErrorPatterns } from "./ignore";
 
-// Faro matches ignoreErrors against message, name, and stack joined by spaces.
+// FTR: Faro matches ignoreErrors against message, name, and stack joined by spaces.
 // A non-Error rejection is reported with this message prefix.
 const safeLinksReport
   = "Non-Error promise rejection captured with value: "
     + "Object Not Found Matching Id:8, MethodName:update, ParamCount:4";
 
-// message, name, and stack, in the order Faro joins them.
+// FTR: message, name, and stack, in the order Faro joins them.
 const ethereumReport
   = "Cannot redefine property: ethereum TypeError "
     + "TypeError: Cannot redefine property: ethereum\n"

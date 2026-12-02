@@ -100,7 +100,7 @@ export function DeleteWorkspaceDialog({
         window.location.replace(new URL("/", window.location.origin));
       },
       () => {
-        // Error toast is already shown by useMutation.
+        // FTR: Error toast is already shown by useMutation.
       },
     );
   }

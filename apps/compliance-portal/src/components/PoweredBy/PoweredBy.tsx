@@ -27,7 +27,7 @@ import { dotPatternStyle } from "#/components/MediaTile/variants";
 import { poweredBy } from "./variants";
 
 export interface PoweredByProps {
-  // Localized "Powered by" label. Defaults to the English string.
+  // FTR: Localized "Powered by" label. Defaults to the English string.
   label?: ReactNode;
   // Destination for the Probo logo link.
   href?: string;

@@ -49,14 +49,14 @@ interface AuditReportListItemProps {
   auditKey: AuditReportListItem_audit$key;
 }
 
-// A single audit report entry: the framework name, the report file name, and an
+// FTR: A single audit report entry: the framework name, the report file name, and an
 // access action linking to the viewer when authorized. Renders nothing when the
 // audit has no report file.
 export function AuditReportListItem({ auditKey }: AuditReportListItemProps) {
   const localizedPath = useLocalizedPath();
   const audit = useFragment(auditReportListItemFragment, auditKey);
   const report = audit.reportFile;
-  // Hook must run unconditionally; the empty id is never used when there is no
+  // FTR: Hook must run unconditionally; the empty id is never used when there is no
   // report file (the component returns null below).
   const { requestAccess, isRequesting } = useRequestReportAccess(report?.id ?? "");
   const { isSelected, toggle } = useDocumentSelection();

@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Square, icon-only sibling of Button (Radix "IconButton"). The variant × color
+// FTR: Square, icon-only sibling of Button (Radix "IconButton"). The variant × color
 // surface treatment mirrors Button's matrix; only the sizing differs (square,
 // no text padding).
 export const iconButton = tv({
@@ -31,7 +31,7 @@ export const iconButton = tv({
     "disabled:pointer-events-none disabled:opacity-50",
   ],
   variants: {
-    // Corner radius is bound to size (per the Figma, radius is global/theme,
+    // FTR: Corner radius is bound to size (per the Figma, radius is global/theme,
     // not a per-instance prop).
     size: {
       1: "size-6 rounded-2 [&_svg]:size-4",
@@ -62,7 +62,7 @@ export const iconButton = tv({
     },
   },
   compoundVariants: [
-    // solid / classic
+    // FTR: solid / classic
     // Gated on highContrast:false so the high-contrast rules below don't also
     // apply (tailwind-variants/lite has no merge — both would emit and a static
     // text-white would win, breaking dark mode).

@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// A real automerge-repo client used as the interop oracle for the Go gateway.
+// FTR: A real automerge-repo client used as the interop oracle for the Go gateway.
 // It connects to a Go WebSocket server that speaks the repo protocol, finds a
 // document by URL, and prints the materialized document as JSON. It is driven by
 // the Go test in pkg/automerge/collaboration.

@@ -24,7 +24,7 @@ import type { reviewHistoryTarget_thread$key } from "#/__generated__/core/review
 
 import type { SuggestionAnchor, ThreadAnchorSource } from "./reviewAnchors";
 
-// Where an entry of the history points: an open suggestion is found by its
+// FTR: Where an entry of the history points: an open suggestion is found by its
 // redlines; a comment thread or a decided suggestion by stored cursors.
 export type ReviewHistoryTarget
   = | { kind: "suggestion"; id: string }
@@ -44,12 +44,12 @@ const reviewHistoryTargetFragment = graphql`
   }
 `;
 
-// The active key of a history entry, shared with the cards of the open view.
+// FTR: The active key of a history entry, shared with the cards of the open view.
 export function reviewHistoryKey(target: ReviewHistoryTarget): string {
   return target.kind === "suggestion" ? target.id : target.anchor.id;
 }
 
-// Null for an open suggestion whose redlines were all undone: nothing is left
+// FTR: Null for an open suggestion whose redlines were all undone: nothing is left
 // to review, so it stays out of the list until the server rejects it.
 export function reviewHistoryTarget(
   threadKey: reviewHistoryTarget_thread$key,

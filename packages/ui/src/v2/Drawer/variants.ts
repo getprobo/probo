@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Edge drawer over Base UI. Positioning lives in CSS (`side`); pass the matching
+// FTR: Edge drawer over Base UI. Positioning lives in CSS (`side`); pass the matching
 // `swipeDirection` on `Drawer` (right↔right, left↔left, bottom↔down, top↔up).
 export const drawer = tv({
   slots: {
@@ -29,14 +29,14 @@ export const drawer = tv({
       "transition-opacity duration-200",
       "data-starting-style:opacity-0 data-ending-style:opacity-0",
     ],
-    // Full-screen viewport must not eat clicks (backdrop or page is underneath).
+    // FTR: Full-screen viewport must not eat clicks (backdrop or page is underneath).
     // Direct children stay clickable, including menus portaled onto the viewport.
     viewport: "pointer-events-none *:pointer-events-auto fixed inset-0 z-5 flex",
     popup: [
       "pointer-events-auto relative flex flex-col bg-sand-1 shadow-6 outline-none",
       "transition-transform duration-200",
     ],
-    // The body scrolls. The header and footer stay outside that scroll, so a
+    // FTR: The body scrolls. The header and footer stay outside that scroll, so a
     // footer can sit over the body instead of scrolling away under the list.
     content: "relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-4",
     header: "flex items-center justify-between gap-3",
@@ -80,7 +80,7 @@ export const drawer = tv({
         ],
       },
     },
-    // Width lives here, not on `side`. tv/lite keeps both utilities if they
+    // FTR: Width lives here, not on `side`. tv/lite keeps both utilities if they
     // are set in two places, so only one width class may apply.
     size: {
       1: {},
@@ -99,7 +99,7 @@ export const drawer = tv({
   },
 });
 
-// Static frame matching the drawer popup, without Base UI positioning, so a
+// FTR: Static frame matching the drawer popup, without Base UI positioning, so a
 // placeholder can render before the interactive drawer loads.
 export const drawerSkeleton = tv({
   base: [

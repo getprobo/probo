@@ -27,7 +27,7 @@ export type TabsIndicatorProps = Omit<ComponentProps<typeof BaseTabs.Indicator>,
   className?: string;
 };
 
-// The sliding underline tracking the active tab, positioned from Base UI's
+// FTR: The sliding underline tracking the active tab, positioned from Base UI's
 // `--active-tab-left` / `--active-tab-width` CSS variables.
 export function TabsIndicator(props: TabsIndicatorProps) {
   const { className, ...rest } = props;

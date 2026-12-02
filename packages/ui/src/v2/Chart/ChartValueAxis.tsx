@@ -27,7 +27,7 @@ export interface ChartValueAxisProps<Scale extends AxisScale> {
   scale: Scale;
   numTicks?: number;
   tickFormat?: TickFormatter<number>;
-  // Domain values that receive a label. Omit to let the scale choose.
+  // FTR: Domain values that receive a label. Omit to let the scale choose.
   tickValues?: ScaleInput<Scale>[];
 }
 

@@ -71,7 +71,7 @@ export function ThirdPartySwitcher({ queryRef }: ThirdPartySwitcherProps) {
     void navigate(thirdPartyHref(organizationId, id));
   }, [navigate, organizationId]);
 
-  // The parent loads the query in an effect, so on a direct third-party to
+  // FTR: The parent loads the query in an effect, so on a direct third-party to
   // third-party navigation the ref still points at the previous one.
   const currentQueryRef = queryRef?.variables.thirdPartyId === thirdPartyId
     ? queryRef

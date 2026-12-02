@@ -111,7 +111,7 @@ export function DocumentReviewComment({
       await updateDocumentComment(comment.id, draft);
       setEditing(false);
     } catch {
-      // The mutation already shows an error toast.
+      // FTR: The mutation already shows an error toast.
     }
   }
 

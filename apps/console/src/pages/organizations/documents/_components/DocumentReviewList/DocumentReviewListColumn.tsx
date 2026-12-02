@@ -26,14 +26,14 @@ import { documentReviewList } from "../../variants";
 
 interface DocumentReviewListColumnProps {
   editor: Editor | null;
-  // Must be memoized: each change measures the cards again.
+  // FTR: Must be memoized: each change measures the cards again.
   anchors: ReadonlyArray<ReviewCardAnchor>;
   activeKey: string | null;
   renderCard: (key: string) => ReactNode;
   onPressInside: () => void;
 }
 
-// Places each card beside the text it belongs to. The panel decides which
+// FTR: Places each card beside the text it belongs to. The panel decides which
 // cards exist and renders them; this column only measures and positions.
 export function DocumentReviewListColumn({
   editor,
@@ -44,7 +44,7 @@ export function DocumentReviewListColumn({
 }: DocumentReviewListColumnProps) {
   const { columnRef, bindCard, tops, height } = useReviewCardTops(editor, anchors, activeKey);
   const [settled, setSettled] = useState<ReadonlySet<string>>(() => new Set());
-  // A frame later, once a card's first placement has been styled without a
+  // FTR: A frame later, once a card's first placement has been styled without a
   // transition. Sooner, the browser would animate it from top 0.
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {

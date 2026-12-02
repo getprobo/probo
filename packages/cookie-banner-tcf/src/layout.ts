@@ -622,7 +622,7 @@ function httpUrl(value: string | undefined): string | undefined {
       return url.href;
     }
   } catch {
-    // Vendor-declared URLs that are not http(s) stay off the page.
+    // FTR: Vendor-declared URLs that are not http(s) stay off the page.
   }
 
   return undefined;
@@ -905,7 +905,7 @@ function applyLastTC(host: ParentNode): void {
       }
     }
   } catch {
-    // Leave the panel at its default (all off) if the stored string is unreadable.
+    // FTR: Leave the panel at its default (all off) if the stored string is unreadable.
   }
 }
 

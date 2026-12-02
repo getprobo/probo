@@ -25,13 +25,13 @@ import { linkEditorPluginKey, openLink } from "../LinkExtension";
 
 import { applyLink } from "./formatting";
 
-// useLinkEditor holds the link field's state. It opens when asked, or when a
+// FTR: useLinkEditor holds the link field's state. It opens when asked, or when a
 // link in the text is clicked while editing: the link extension then selects
 // it and posts an editor request.
 export function useLinkEditor(editor: Editor) {
   const [open, setOpenState] = useState(false);
   const [url, setUrl] = useState("");
-  // Closing without submitting moves focus out of the field, and its blur
+  // FTR: Closing without submitting moves focus out of the field, and its blur
   // handler submits. This makes that submit a no-op.
   const discarded = useRef(false);
   const state = useEditorState({
@@ -73,7 +73,7 @@ export function useLinkEditor(editor: Editor) {
     setOpenState(next);
   }
 
-  // Closes the field and reports whether a new address was applied.
+  // FTR: Closes the field and reports whether a new address was applied.
   function submit(): boolean {
     const next = url.trim();
     setOpenState(false);

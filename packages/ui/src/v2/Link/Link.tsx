@@ -32,7 +32,7 @@ export type LinkProps
       iconEnd?: ReactNode;
     };
 
-// Underlined in-app text link (react-router). For external/mailto use Anchor;
+// FTR: Underlined in-app text link (react-router). For external/mailto use Anchor;
 // for button-looking navigation use ButtonLink. See contrib/claude/ui.md.
 export function Link(props: LinkProps) {
   const {

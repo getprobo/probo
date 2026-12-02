@@ -51,7 +51,7 @@ export function useResolveDocumentThread() {
     { errorToast: t("details.review.errors.resolve") },
   );
 
-  // A resolved thread leaves the open threads but stays in the history, where
+  // FTR: A resolved thread leaves the open threads but stays in the history, where
   // its resolvedAt updates in place.
   async function resolveDocumentThread(threadId: string, threadConnections: DocumentThreadConnections) {
     await commit({

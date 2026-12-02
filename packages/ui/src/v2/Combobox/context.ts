@@ -20,7 +20,7 @@
 
 import { createContext, useContext } from "react";
 
-// The search input, used as the popup anchor so the menu sits under the caret
+// FTR: The search input, used as the popup anchor so the menu sits under the caret
 // instead of stretching to the whole chip group.
 export type ComboboxInputNodeContextValue = {
   inputNode: HTMLInputElement | null;
@@ -35,7 +35,7 @@ export function useComboboxInputNode() {
   return useContext(ComboboxInputNodeContext);
 }
 
-// The joined frame around a field, so the popup can match its width before open.
+// FTR: The joined frame around a field, so the popup can match its width before open.
 export type ComboboxJoinedContextValue = {
   anchor: HTMLDivElement | null;
   width: number;

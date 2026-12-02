@@ -87,14 +87,14 @@ interface RequestsPageProps {
   queryRef: PreloadedQuery<RequestsPageQuery>;
 }
 
-// Privacy Requests page: the viewer's own data subject requests, with a "New
+// FTR: Privacy Requests page: the viewer's own data subject requests, with a "New
 // Privacy Request" flow gated behind sign-in for guests. Submission and the
 // personal list are scoped to the verified viewer's email server-side.
 export function RequestsPage({ queryRef }: RequestsPageProps) {
   const data = usePreloadedQuery<RequestsPageQuery>(requestsPageQuery, queryRef);
   const { currentCompliancePortal, viewer } = data;
 
-  // Disabled capability → explicit 404 before the list fragment is read (the
+  // FTR: Disabled capability → explicit 404 before the list fragment is read (the
   // API returns NOT_FOUND for myRightsRequests, which would otherwise surface
   // as Relay's opaque field-error message).
   if (!currentCompliancePortal.capabilities.rightsRequests) {
@@ -122,7 +122,7 @@ function RequestsPageContent({ queryKey, viewer }: RequestsPageContentProps) {
   const requests = data.myRightsRequests?.edges?.map(edge => edge.node) ?? [];
   const connectionId = data.myRightsRequests?.__id ?? "";
 
-  // After a guest signs in to submit, they land back here with the new-request
+  // FTR: After a guest signs in to submit, they land back here with the new-request
   // marker; open the dialog once and drop the marker so a reload can't re-open.
   const resumed = useRef(false);
   useEffect(() => {

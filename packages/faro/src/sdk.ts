@@ -67,7 +67,7 @@ export function initFaro(options: InitFaroOptions): void {
     ],
   });
 
-  // Faro types the v6 data router; React Router 8 exposes the same surface.
+  // FTR: Faro types the v6 data router; React Router 8 exposes the same surface.
   withFaroRouterInstrumentation(
     router as unknown as Parameters<typeof withFaroRouterInstrumentation>[0],
   );
@@ -84,7 +84,7 @@ function traceHeaderCorsUrls(apiURL: string | undefined): RegExp[] {
     try {
       origins.add(new URL(formatted).origin);
     } catch {
-      // A malformed API URL still leaves same-origin requests instrumented.
+      // FTR: A malformed API URL still leaves same-origin requests instrumented.
     }
   }
 

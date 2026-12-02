@@ -55,7 +55,7 @@ export function CompliancePortalDocumentAccessBulkDialog({
         setOpen(false);
       },
       () => {
-        // Error toast is already shown by useMutation.
+        // FTR: Error toast is already shown by useMutation.
       },
     );
   }

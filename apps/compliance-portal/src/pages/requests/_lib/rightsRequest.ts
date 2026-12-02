@@ -33,7 +33,7 @@ import { createElement, type ReactNode } from "react";
 type BadgeColor = "neutral" | "gold" | "red" | "green" | "amber" | "sky";
 type BadgeVariant = "solid" | "soft" | "surface" | "outline";
 
-// Types the portal lets a data subject submit. PORTABILITY is intentionally
+// FTR: Types the portal lets a data subject submit. PORTABILITY is intentionally
 // excluded pending a dedicated export/transfer flow, but still renders in the
 // list (via the metadata below) when created from the console.
 export const submittableRightsRequestTypes = [
@@ -46,7 +46,7 @@ export const submittableRightsRequestTypes = [
 
 export type SubmittableRightsRequestType = (typeof submittableRightsRequestTypes)[number];
 
-// Icon element per type, covering all six so console-created rows (e.g.
+// FTR: Icon element per type, covering all six so console-created rows (e.g.
 // PORTABILITY) still render a glyph in the list. Elements are created once at
 // module scope so consumers render them without creating components per render.
 const rightsRequestTypeIcons: Record<RightsRequestType, ReactNode> = {
@@ -81,7 +81,7 @@ export function getRightsRequestStatusBadge(
   }
 }
 
-// Per-type dialog form configuration. The details field's label/placeholder are
+// FTR: Per-type dialog form configuration. The details field's label/placeholder are
 // type-specific; the deletion warning callout only shows for DELETION, and the
 // name is optional for an abuse report (COMPLAINT).
 export const rightsRequestFormConfig: Record<
@@ -95,10 +95,10 @@ export const rightsRequestFormConfig: Record<
   COMPLAINT: { showDeletionWarning: false, nameOptional: true },
 };
 
-// Human-facing reference derived from the created year and a short suffix of the
+// FTR: Human-facing reference derived from the created year and a short suffix of the
 // opaque id (display-only; not a stored sequential number).
 export function formatRightsRequestReference(id: string, createdAt: string): string {
-  // Use UTC so the reference year is stable regardless of the viewer's timezone.
+  // FTR: Use UTC so the reference year is stable regardless of the viewer's timezone.
   const year = new Date(createdAt).getUTCFullYear();
   const suffix = id.replace(/[^a-zA-Z0-9]/g, "").slice(-6).toUpperCase();
   return `REQ-${year}-${suffix}`;

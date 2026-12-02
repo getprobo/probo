@@ -21,7 +21,7 @@
 import { getConsent } from "../consent";
 import { registerCookieBanner } from "./index";
 
-// IIFE-only: classic scripts expose document.currentScript. ES-module
+// FTR: IIFE-only: classic scripts expose document.currentScript. ES-module
 // callers must declare <probo-cookie-banner> after registerCookieBanner().
 export function bootFromCurrentScript(): void {
   const w = window as unknown as Record<string, unknown>;
@@ -73,7 +73,7 @@ export function bootFromCurrentScript(): void {
   }
 }
 
-// Registers the themed element and, for the classic IIFE only, mounts
+// FTR: Registers the themed element and, for the classic IIFE only, mounts
 // it from the current script's data-* attributes. Module integrations
 // should call registerCookieBanner() and declare <probo-cookie-banner>.
 export function bootCookieBanner(): void {

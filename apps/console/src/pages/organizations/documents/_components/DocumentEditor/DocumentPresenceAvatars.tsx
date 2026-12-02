@@ -41,7 +41,7 @@ interface DocumentPresenceAvatarsProps {
   collaborationHandle: RichEditorCollaborationHandle;
 }
 
-// The people connected to the document, one avatar per person across their
+// FTR: The people connected to the document, one avatar per person across their
 // tabs. Each avatar ring matches the color of that person's caret. The
 // separator before the mode select comes with the stack, so it never shows
 // alone.

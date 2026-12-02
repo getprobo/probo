@@ -45,7 +45,7 @@ describe("repo presence mapping", () => {
     const adapter = createSchemaAdapter(richEditorCollaborationExtensions);
     const document = seededDocument("hello world");
 
-    // In a single paragraph, ProseMirror position 1 is the start of the text, so
+    // FTR: In a single paragraph, ProseMirror position 1 is the start of the text, so
     // the "w" of "world" (text offset 6) is at position 7.
     const selection = presenceFromPmSelection(adapter, document, 7, 7);
     expect(selection).not.toBeNull();
@@ -64,7 +64,7 @@ describe("repo presence mapping", () => {
       Automerge.splice(draft, ["body"], 3, 0, "X");
     });
 
-    // Caret sits after the inserted "X" in "helXlo" (text offset 4, position 5).
+    // FTR: Caret sits after the inserted "X" in "helXlo" (text offset 4, position 5).
     const selection = presenceFromPmSelection(adapter, edited, 5, 5);
     expect(selection).not.toBeNull();
     expect(pmSelectionFromPresence(adapter, edited, selection!)).toEqual({
@@ -72,7 +72,7 @@ describe("repo presence mapping", () => {
       headPosition: 5,
     });
 
-    // Resolved against the document that does not contain "X" yet, the same
+    // FTR: Resolved against the document that does not contain "X" yet, the same
     // cursor sits where the caret was before that edit.
     expect(pmSelectionFromPresence(adapter, before, selection!)).toEqual({
       anchorPosition: 4,
@@ -131,7 +131,7 @@ describe("repo presence mapping", () => {
     const adapter = createSchemaAdapter(richEditorCollaborationExtensions);
     const document = seededDocument("hello world");
 
-    // "hello" spans text offsets 0..5, i.e. ProseMirror positions 1..6.
+    // FTR: "hello" spans text offsets 0..5, i.e. ProseMirror positions 1..6.
     const selection = presenceFromPmSelection(adapter, document, 1, 6);
     expect(selection).not.toBeNull();
 

@@ -117,12 +117,12 @@ export function IdentityAvatarDialog({
           variables: { input: { file: null } },
           uploadables: { "input.file": file },
         }).catch(() => {
-          // errorToast already handles user-facing feedback.
+          // FTR: errorToast already handles user-facing feedback.
         });
       }}
       onRemove={() => {
         void deleteAvatar({ variables: {} }).catch(() => {
-          // errorToast already handles user-facing feedback.
+          // FTR: errorToast already handles user-facing feedback.
         });
       }}
     />

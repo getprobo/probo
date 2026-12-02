@@ -28,7 +28,7 @@ export type ConsentMode = BannerConfig["consent_mode"];
 export type ExplicitConsentStatus = "granted" | "denied" | "pending";
 
 /**
- * Fallback category slug to gate PostHog when the banner config does not flag
+ * FTR: Fallback category slug to gate PostHog when the banner config does not flag
  * any category with `posthog_consent: true`. Most Probo banners ship with an
  * "analytics" category, hence this default.
  */
@@ -58,7 +58,7 @@ export interface PosthogStatus {
   featureFlagEnabled: boolean;
 }
 
-// Cached snapshot. `useSyncExternalStore` compares references with `Object.is`,
+// FTR: Cached snapshot. `useSyncExternalStore` compares references with `Object.is`,
 // so `getPosthogStatus()` must return a stable reference until something
 // actually changes — otherwise React loops itself into a stack overflow.
 let cachedStatus: PosthogStatus = {
@@ -180,7 +180,7 @@ function syncCapturing(data: ConsentData): void {
     posthog.identify(demoDistinctId());
     identified = true;
   } else {
-    // reset() clears stored consent back to the init default — call it
+    // FTR: reset() clears stored consent back to the init default — call it
     // before opt_out so a boot with analytics already allowed does not
     // leave capturing on after revoke.
     posthog.reset();

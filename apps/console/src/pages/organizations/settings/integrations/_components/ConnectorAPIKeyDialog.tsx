@@ -100,7 +100,7 @@ export function ConnectorAPIKeyDialog({
       return false;
     }
 
-    // MatchString allows text after the match. An HTML pattern would not.
+    // FTR: MatchString allows text after the match. An HTML pattern would not.
     try {
       return !new RegExp(pattern).test(value);
     } catch {
@@ -142,7 +142,7 @@ export function ConnectorAPIKeyDialog({
       });
       handleOpenChange(false);
     } catch {
-      // useMutation has already shown the refusal.
+      // FTR: useMutation has already shown the refusal.
     }
   }
 

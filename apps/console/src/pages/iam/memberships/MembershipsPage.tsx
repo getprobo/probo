@@ -87,7 +87,7 @@ export function MembershipsPage({ queryRef, onAccepted }: MembershipsPageProps) 
     },
   } = usePreloadedQuery<MembershipsPageQuery>(membershipsPageQuery, queryRef);
 
-  // Mirrors the server rule: with signup disabled, only owners of an existing
+  // FTR: Mirrors the server rule: with signup disabled, only owners of an existing
   // organization may create another one.
   const canCreateOrganization
     = signUpEnabled

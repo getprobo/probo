@@ -25,7 +25,7 @@ const taskCheckboxSelector = "ul[data-type=\"taskList\"] input[type=\"checkbox\"
 
 type CheckboxContainer = Pick<HTMLElement, "querySelectorAll">;
 
-// Browsers keep native <input> elements in the tab order even inside a
+// FTR: Browsers keep native <input> elements in the tab order even inside a
 // contenteditable="false" container, so the pointer-events rule in
 // rich-editor.css (which only blocks mouse interaction) is not enough to
 // keep a read-only document's checkboxes from being tabbed to and toggled
@@ -39,7 +39,7 @@ export function syncTaskCheckboxFocusability(
   );
   const tabIndex = editable ? 0 : -1;
   checkboxes.forEach((checkbox) => {
-    // Assigning tabIndex marks the checkbox DOM dirty. ProseMirror treats that
+    // FTR: Assigning tabIndex marks the checkbox DOM dirty. ProseMirror treats that
     // as a new document change and calls this again, so only write a new value.
     if (checkbox.tabIndex !== tabIndex) {
       checkbox.tabIndex = tabIndex;

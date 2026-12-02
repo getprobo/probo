@@ -37,14 +37,14 @@ import { useSubscribeToMailingList } from "#/lib/mailingList/useSubscribeToMaili
 interface SubscribeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // Relay store id of the current trust center (for the subscribe updater).
+  // FTR: Relay store id of the current trust center (for the subscribe updater).
   compliancePortalId: string;
-  // Verified viewer email, shown read-only (server attributes the subscription).
+  // FTR: Verified viewer email, shown read-only (server attributes the subscription).
   viewerEmail: string;
   organizationName: string;
 }
 
-// Auth-gated mailing-list subscribe confirmation. The form only mounts while
+// FTR: Auth-gated mailing-list subscribe confirmation. The form only mounts while
 // open so each open starts clean without a reset effect. Dismiss is blocked
 // while the mutation is in flight so a Cancel/Escape cannot race a reopen.
 export function SubscribeDialog({
@@ -125,7 +125,7 @@ function SubscribeForm({
         onClose();
       }
     } catch {
-      // Errors are surfaced by the mutation notifier; keep the form open.
+      // FTR: Errors are surfaced by the mutation notifier; keep the form open.
     }
   };
 

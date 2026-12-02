@@ -25,13 +25,13 @@ import type { BlockTypeId } from "../BlockMenu/blockItems";
 
 const wrapperTypes = new Set<string>(["bulletList", "orderedList", "taskList", "blockquote"]);
 
-// currentBlockType names the block the selection starts in, as the toolbar's
+// FTR: currentBlockType names the block the selection starts in, as the toolbar's
 // turn-into menu lists it. The innermost list or blockquote wins over the
 // text block inside it. Blocks the menu cannot produce, such as a Mermaid
 // diagram or a fifth-level heading, return null.
 export function currentBlockType(state: EditorState): BlockTypeId | null {
   const { selection } = state;
-  // A dragged block is node-selected, and $from then sits in its container.
+  // FTR: A dragged block is node-selected, and $from then sits in its container.
   if (selection instanceof NodeSelection) {
     const { node } = selection;
     if (wrapperTypes.has(node.type.name)) {

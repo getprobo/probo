@@ -39,7 +39,7 @@ export interface CursorPaginationVariables {
 
 type CursorRefetch = (variables: CursorPaginationVariables) => void;
 
-// Prev/Next pagination for a Relay cursor connection. Drives the refetch inside
+// FTR: Prev/Next pagination for a Relay cursor connection. Drives the refetch inside
 // a transition so the current page stays mounted (dimmed) while the next one
 // loads; Prev/Next availability comes from the server `pageInfo`, so it stays
 // correct however the page is reached. There is no page-number counter: cursor
@@ -66,7 +66,7 @@ export function useCursorPagination(
       return;
     }
     startTransition(() => {
-      // first stays null on purpose. Relay still sends the fragment's
+      // FTR: first stays null on purpose. Relay still sends the fragment's
       // default first; the server ignores it when before is set.
       refetch({ first: null, after: null, last: pageSize, before: pageInfo.startCursor });
     });

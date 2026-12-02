@@ -44,7 +44,7 @@ import { richEditorToolbar } from "./variants";
 type RichEditorToolbarInsertProps = {
   editor: Editor;
   disabled: boolean;
-  // Image and file entries only show when uploads are allowed.
+  // FTR: Image and file entries only show when uploads are allowed.
   onPickFiles?: (kind: "image" | "file") => void;
 };
 
@@ -52,7 +52,7 @@ export function RichEditorToolbarInsert({ editor, disabled, onPickFiles }: RichE
   const { t } = useTranslation();
   const items = onPickFiles ? insertItems : insertItems.filter(item => !isPickerItem(item));
   const { triggerLabel, triggerCaret } = richEditorToolbar();
-  // Until the user places the caret, the selection sits at the start of the
+  // FTR: Until the user places the caret, the selection sits at the start of the
   // document. Inserting there would change the first block. Focusing the
   // editor alone does not move it, and neither does a collaborator's edit.
   const hadCaret = useRef(!editor.state.selection.eq(Selection.atStart(editor.state.doc)));

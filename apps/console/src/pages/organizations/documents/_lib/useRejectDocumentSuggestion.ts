@@ -58,7 +58,7 @@ export function useRejectDocumentSuggestion() {
     { errorToast: t("details.review.errors.reject") },
   );
 
-  // The decision resolves the suggestion's thread: it leaves the open threads
+  // FTR: The decision resolves the suggestion's thread: it leaves the open threads
   // and stays in the history.
   async function rejectDocumentSuggestion(suggestionId: string, threadConnections: DocumentThreadConnections) {
     await commit({

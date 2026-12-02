@@ -37,12 +37,12 @@ export type MediaTileProps = VariantProps<typeof mediaTile> & {
   media: ReactNode;
   // Caption below the media (pass a Text primitive).
   label: ReactNode;
-  // For the "logo" variant: the image URL rendered as a blurred, magnified
+  // FTR: For the "logo" variant: the image URL rendered as a blurred, magnified
   // backdrop behind the media. When omitted, the dotted texture is shown.
   backdropSrc?: string;
 };
 
-// Captioned media tile, composing the soft Card surface. The "icon" variant
+// FTR: Captioned media tile, composing the soft Card surface. The "icon" variant
 // shows a dotted backdrop; the "logo" variant shows a blurred, magnified copy of
 // the logo (via backdropSrc). Purely presentational, so it doubles as the layout
 // for its skeleton.

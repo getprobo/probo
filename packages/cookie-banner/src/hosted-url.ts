@@ -23,7 +23,7 @@ const LEGACY_CONSOLE_HOSTS: Record<string, string> = {
   "us.console.getprobo.com": "us.probo.com",
 };
 
-// Snippets copied while the console lived on *.console.getprobo.com still
+// FTR: Snippets copied while the console lived on *.console.getprobo.com still
 // pass that host as baseUrl. Rewrite so API calls hit the current hosted
 // domains; self-hosted and already-migrated URLs are left alone.
 export function rewriteLegacyConsoleHost(url: URL): URL {

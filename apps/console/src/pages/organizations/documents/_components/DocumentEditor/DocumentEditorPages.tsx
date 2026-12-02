@@ -26,13 +26,13 @@ interface DocumentEditorPagesProps {
   size: DocumentPageSize;
 }
 
-// The sheets sit behind the editor, which stays one editable flow across them.
+// FTR: The sheets sit behind the editor, which stays one editable flow across them.
 export function DocumentEditorPages({ count, size }: DocumentEditorPagesProps) {
   const { page } = documentEditor();
 
   return Array.from({ length: count }, (_, index) => (
     <div
-      // Pages are positional: page N is always at the same offset.
+      // FTR: Pages are positional: page N is always at the same offset.
       key={index}
       aria-hidden
       className={page()}

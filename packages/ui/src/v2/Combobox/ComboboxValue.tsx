@@ -27,7 +27,7 @@ export type ComboboxValueProps<Value = unknown>
       children?: ReactNode | ((selectedValue: Value | null) => ReactNode);
     };
 
-// Current selection. Pass a function to render chips (or a label) from the
+// FTR: Current selection. Pass a function to render chips (or a label) from the
 // selected value.
 export function ComboboxValue<Value = unknown>(props: ComboboxValueProps<Value>) {
   return <BaseCombobox.Value {...props} />;

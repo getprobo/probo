@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// The label stays in flow. The hint is painted over it, so a button with no
+// FTR: The label stays in flow. The hint is painted over it, so a button with no
 // icon keeps its width when the modifier is held.
 export const shortcutLabelSwap = tv({
   slots: {

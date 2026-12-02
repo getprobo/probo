@@ -62,7 +62,7 @@ export type RecordedSuggestionChange = NonNullable<suggestionChanges_suggestion$
 
 type RecordedBlockLabel = NonNullable<RecordedSuggestionChange["before"]>;
 
-// The changes recorded when a suggestion was decided. None are recorded while
+// FTR: The changes recorded when a suggestion was decided. None are recorded while
 // it is open.
 export function recordedSuggestionChanges(suggestionKey: suggestionChanges_suggestion$key): {
   changes: SuggestionChange[];
@@ -73,7 +73,7 @@ export function recordedSuggestionChanges(suggestionKey: suggestionChanges_sugge
   return { changes, changeCount: suggestion.changeCount ?? changes.length };
 }
 
-// A change the client cannot draw, such as one of a kind added to the API
+// FTR: A change the client cannot draw, such as one of a kind added to the API
 // later, is left out.
 export function suggestionChanges(changes: readonly RecordedSuggestionChange[]): SuggestionChange[] {
   return changes.flatMap((change) => {

@@ -64,7 +64,7 @@ export function MainLayout({ queryRef }: MainLayoutProps) {
   // First signed-in visit: seed Identity.locale from the URL when still null.
   useEnsureViewerLocale(data.viewer ?? null);
 
-  // Document viewer fills the viewport under the TopBar and scrolls its own
+  // FTR: Document viewer fills the viewport under the TopBar and scrolls its own
   // stage; every other page uses normal document flow so the footer sits after
   // content (and at the bottom of short pages via flex-1 main).
   return (

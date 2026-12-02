@@ -86,7 +86,7 @@ export function DeleteTrackerResourceDialog({
         onRemoved();
       },
       () => {
-        // Error toast is already shown by useMutation.
+        // FTR: Error toast is already shown by useMutation.
       },
     );
   }

@@ -107,7 +107,7 @@ function toPage(connection: {
   };
 }
 
-// Loads a pending-ID page for the frozen queue (first page when after is
+// FTR: Loads a pending-ID page for the frozen queue (first page when after is
 // omitted). Uses the core environment because DocumentQueueProvider sits
 // above RelayProvider.
 export async function fetchDocumentQueuePage(

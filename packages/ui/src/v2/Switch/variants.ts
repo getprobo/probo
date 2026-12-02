@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Toggle track (Radix "Switch"). Checked / hover / active / disabled resolve
+// FTR: Toggle track (Radix "Switch"). Checked / hover / active / disabled resolve
 // off Base UI's data-* attributes. Figma ships accent (gold) only; extra hues
 // are the same compounds with the hue swapped (per the Switch docs page).
 export const switchRoot = tv({
@@ -200,7 +200,7 @@ export const switchThumb = tv({
     "data-[checked]:border-black/20",
   ],
   variants: {
-    // Inner track = outer size − 2×1px border − 2×1px padding. Thumb must
+    // FTR: Inner track = outer size − 2×1px border − 2×1px padding. Thumb must
     // fit that box; travel = inner width − thumb. justify-end cannot
     // interpolate; translate is what makes the thumb slide.
     size: {

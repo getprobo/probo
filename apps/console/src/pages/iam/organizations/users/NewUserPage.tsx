@@ -138,7 +138,7 @@ export function NewUserPage({ queryRef }: NewUserPageProps) {
         }
       },
     }).catch(() => {
-      // Field errors are mapped in onCompleted; other failures toast.
+      // FTR: Field errors are mapped in onCompleted; other failures toast.
     });
   }
 

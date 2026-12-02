@@ -45,7 +45,7 @@ const documentReviewAuthorFragment = graphql`
 interface DocumentReviewAuthorProps {
   profileKey: DocumentReviewAuthor_profile$key;
   createdAt: string;
-  // The card's title row: its author name is the card's stretched button.
+  // FTR: The card's title row: its author name is the card's stretched button.
   primary?: boolean;
   trailing?: ReactNode;
 }
@@ -70,7 +70,7 @@ interface DocumentReviewAuthorViewProps {
   fullName: string;
   emailAddress: string;
   avatarUrl: string | null;
-  // Without it, the time line is left out.
+  // FTR: Without it, the time line is left out.
   createdAt?: string;
   primary?: boolean;
   trailing?: ReactNode;

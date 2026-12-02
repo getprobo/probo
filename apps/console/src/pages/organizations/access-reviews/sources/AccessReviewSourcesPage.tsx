@@ -136,7 +136,7 @@ export function AccessReviewSourcesPage({ queryRef }: AccessReviewSourcesPagePro
 
   const normalizedSearch = searchQuery.trim().toLowerCase();
   const isSearching = normalizedSearch !== "";
-  // accessReviewSources has no server-side filter, so the search matches only
+  // FTR: accessReviewSources has no server-side filter, so the search matches only
   // the pages already in the store. Pull the remaining ones while a search is
   // active, otherwise a source past the first page is reported as absent.
   // hasNext stays true when a page fails to load, so the failing term is
@@ -173,13 +173,13 @@ export function AccessReviewSourcesPage({ queryRef }: AccessReviewSourcesPagePro
     }),
     [accessReviewSources.edges, normalizedSearch],
   );
-  // Server total, not adjusted after create or delete. A search count
+  // FTR: Server total, not adjusted after create or delete. A search count
   // waits until every page has loaded.
   const connectedCount = isSearching
     ? (hasNext ? null : filteredSources.length)
     : accessReviewSources.totalCount;
   const callbackError = searchParams.get("error");
-  // useToast() returns a new object whenever a toast is added. Listing it
+  // FTR: useToast() returns a new object whenever a toast is added. Listing it
   // in the effect deps re-enters this callback and adds another toast until
   // React hits its maximum update depth.
   const handledOAuthCallback = useRef(false);

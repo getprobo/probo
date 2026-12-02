@@ -89,7 +89,7 @@ export const FileExtension = Node.create({
     return [
       {
         tag: "a[data-file-id]",
-        // Link matches a[href] first at the default priority, so a copied file
+        // FTR: Link matches a[href] first at the default priority, so a copied file
         // anchor would paste as a hyperlink.
         priority: 60,
         getAttrs: fileAttrsFromHTML,
@@ -123,7 +123,7 @@ function fileAttrsFromHTML(element: string | { getAttribute(name: string): strin
   }
 
   const fileId = fileIdFromHTML(element);
-  // Drop a blank id. A file node needs a file id to save.
+  // FTR: Drop a blank id. A file node needs a file id to save.
   if (fileId === null) {
     return false;
   }

@@ -25,14 +25,14 @@ import { tv } from "tailwind-variants/lite";
 export const badge = tv({
   base: "inline-flex w-fit items-center justify-center border font-medium whitespace-nowrap align-middle",
   variants: {
-    // Corner radius is bound to size (per the Figma, radius is global/theme,
+    // FTR: Corner radius is bound to size (per the Figma, radius is global/theme,
     // not a per-instance prop).
     size: {
       1: "gap-1 rounded-1 px-1.5 py-0.5 [&_svg]:size-3",
       2: "gap-1 rounded-2 px-2 py-0.5 [&_svg]:size-4",
       3: "gap-1.5 rounded-2 px-2.5 py-1 [&_svg]:size-4",
     },
-    // Type scale is independent of chrome size so a size-3 badge can carry
+    // FTR: Type scale is independent of chrome size so a size-3 badge can carry
     // text-2 (or any other step) without fighting size's text-* class.
     textSize: {
       1: "text-1",
@@ -60,7 +60,7 @@ export const badge = tv({
     },
   },
   compoundVariants: [
-    // solid: filled step-9 background, white text (dark for light hues)
+    // FTR: solid: filled step-9 background, white text (dark for light hues)
     // Gated on highContrast:false so the high-contrast rules below don't also
     // apply (tailwind-variants/lite has no merge — both would emit and a static
     // text-white would win, breaking dark mode).

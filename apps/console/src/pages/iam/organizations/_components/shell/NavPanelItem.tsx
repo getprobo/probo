@@ -27,7 +27,7 @@ export interface NavPanelItemProps {
   label: string;
   to: string;
   exact?: boolean;
-  // Extra route prefixes that belong to this section but are not nested under
+  // FTR: Extra route prefixes that belong to this section but are not nested under
   // `to` in the route tree, such as sibling detail pages.
   alsoActiveFor?: readonly string[];
 }

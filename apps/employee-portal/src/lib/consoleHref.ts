@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Site-root path. The employee-portal router basename would prefix a
+// FTR: Site-root path. The employee-portal router basename would prefix a
 // react-router Link, so callers render a plain anchor.
 export function consoleOrganizationHref(organizationId: string): string {
   const url = new URL(window.location.origin);

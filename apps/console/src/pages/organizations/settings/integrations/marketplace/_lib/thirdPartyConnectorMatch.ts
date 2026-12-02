@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Names that do not normalize to the connector display name.
+// FTR: Names that do not normalize to the connector display name.
 const connectorProviderAliases: Record<string, readonly string[]> = {
   AWS: ["Amazon Web Services", "AWS"],
   GCP: ["Google Cloud", "Google Cloud Platform", "GCP"],

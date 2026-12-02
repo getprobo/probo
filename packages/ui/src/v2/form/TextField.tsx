@@ -26,7 +26,7 @@ import { textField } from "./variants";
 export type TextFieldProps
   = & Omit<ComponentProps<typeof Input>, "className">
     & {
-      // Applied to the bordered container (the top-level element).
+      // FTR: Applied to the bordered container (the top-level element).
       className?: string;
       size?: 1 | 2;
       // Surface treatment (defaults to "surface").
@@ -37,7 +37,7 @@ export type TextFieldProps
       suffix?: ReactNode;
     };
 
-// Single-line text input on a bordered surface. The container is the top-level
+// FTR: Single-line text input on a bordered surface. The container is the top-level
 // node; all native input props spread onto the inner control. Controlled with
 // Base UI's `value` / `onValueChange` (or native `value` / `onChange`).
 export function TextField(props: TextFieldProps) {

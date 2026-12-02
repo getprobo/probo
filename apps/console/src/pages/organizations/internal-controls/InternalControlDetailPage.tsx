@@ -216,7 +216,7 @@ export default function InternalControlDetailPage(props: Props) {
               connections: [connectionId],
             },
             onSuccess() {
-              // The cursor may point at the deleted row or leave an empty
+              // FTR: The cursor may point at the deleted row or leave an empty
               // page, so return to the first page with the same filters.
               const search = new URLSearchParams(location.search);
               search.delete("after");

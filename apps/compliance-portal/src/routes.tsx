@@ -45,15 +45,15 @@ const routes = [
     ErrorBoundary: RootErrorBoundary,
     children: [
       {
-        // Pathless: MainLayout wraps portal pages under /:lang without adding a
+        // FTR: Pathless: MainLayout wraps portal pages under /:lang without adding a
         // segment. (A child path of "/" would be absolute and bypass /:lang.)
         Fallback: MainLayoutSkeleton,
         Component: lazy(() => import("#/pages/MainLayoutLoader")),
-        // A layout failure takes down the shell, so it shows a standalone full page.
+        // FTR: A layout failure takes down the shell, so it shows a standalone full page.
         ErrorBoundary: RootErrorBoundary,
         children: [
           {
-            // Pathless layout route: page failures bubble here and render inside the
+            // FTR: Pathless layout route: page failures bubble here and render inside the
             // MainLayout Outlet, keeping the TopBar and footer chrome.
             ErrorBoundary: PageErrorBoundary,
             children: [
@@ -62,7 +62,7 @@ const routes = [
                 Fallback: HomePageSkeleton,
                 Component: lazy(() => import("#/pages/HomePageLoader")),
               },
-              // Legacy trust-app URL; home now lives at the index route.
+              // FTR: Legacy trust-app URL; home now lives at the index route.
               {
                 path: "overview",
                 loader: ({ params }) => {
@@ -99,5 +99,5 @@ const routes = [
   },
 ] satisfies AppRoute[];
 
-// Host-routed portal (slug subdomain / custom domain); paths are site-root.
+// FTR: Host-routed portal (slug subdomain / custom domain); paths are site-root.
 export const router = createBrowserRouter(routes.map(routeFromAppRoute));

@@ -20,7 +20,7 @@
 
 import { Role } from "@probo/helpers";
 
-// Mirrors the console organization home: employees are sent back to this
+// FTR: Mirrors the console organization home: employees are sent back to this
 // portal, and every other membership role lands in the console.
 export function hasConsoleHome(role: string | null | undefined): boolean {
   return role != null && role !== Role.EMPLOYEE;

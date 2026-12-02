@@ -86,7 +86,7 @@ export function MagicLinkForm() {
           return;
         }
       } catch {
-        // No unique SAML config (or the lookup failed): send a magic link.
+        // FTR: No unique SAML config (or the lookup failed): send a magic link.
       }
 
       const body = new URLSearchParams();

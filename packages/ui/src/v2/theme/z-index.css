@@ -19,7 +19,7 @@
  * SOFTWARE.
  */
 
-/* ---------------------------------------------------------------------------
+/* FTR: ---------------------------------------------------------------------------
  * Z-index — stacking scale by UI layer (steps 1–6)
  *
  * Numbered like color / type / radius / shadow. Each step is a layer role, not

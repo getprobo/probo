@@ -25,7 +25,7 @@ import { textSkeleton } from "./variants";
 
 export type TextSkeletonProps = Omit<ComponentProps<"span">, "children"> & VariantProps<typeof textSkeleton>;
 
-// Loading placeholder paired with Text: a pulse block matching a line of text
+// FTR: Loading placeholder paired with Text: a pulse block matching a line of text
 // at the given size. Supply a width class (e.g. w-24, or w-full for a full
 // line); with none the block collapses to its content.
 export function TextSkeleton(props: TextSkeletonProps) {

@@ -171,7 +171,7 @@ export function AccessEntrySection({
         : null}
       {count > 0
         ? children
-        // A footer means more pages are still coming, so "no entries" would be
+        // FTR: A footer means more pages are still coming, so "no entries" would be
         // premature.
         : error || statusMessage || footer
           ? null

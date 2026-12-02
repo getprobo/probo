@@ -81,7 +81,7 @@ export function connectMethods({
   return connectMethodPreference.filter(method => supportedMethods.has(method));
 }
 
-// Client credentials is stored as OAUTH2. It is the OAuth2 connection that
+// FTR: Client credentials is stored as OAUTH2. It is the OAuth2 connection that
 // cannot reconnect; an authorization-code connection can.
 export function connectMethodFromConnector(
   protocol: ConnectorProtocol,

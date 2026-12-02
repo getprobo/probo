@@ -38,11 +38,11 @@ const cspTemplatePath = fileURLToPath(
   new URL("./content-security-policy.txt.tmpl", import.meta.url),
 );
 
-// Process-lifetime nonce for Vite serve: pairs with html.cspNonce so the
+// FTR: Process-lifetime nonce for Vite serve: pairs with html.cspNonce so the
 // React Fast Refresh inline preamble is allowed without unsafe-inline.
 const viteDevCspNonce = randomBytes(16).toString("base64");
 
-// Production policy (apps/console/csp.go), plus a script nonce for Fast
+// FTR: Production policy (apps/console/csp.go), plus a script nonce for Fast
 // Refresh and ws:/wss: for Vite HMR. Omits the Faro collector origin: the
 // dev index.html never renders the Faro meta tags.
 function consoleContentSecurityPolicy(
@@ -51,7 +51,7 @@ function consoleContentSecurityPolicy(
   scriptNonce: string,
 ): string {
   const template = readFileSync(cspTemplatePath, "utf8");
-  // Collapse newlines: Node rejects CR/LF in header values (Vite setHeader).
+  // FTR: Collapse newlines: Node rejects CR/LF in header values (Vite setHeader).
   return omitFaroCollectorOrigin(template)
     .replaceAll("{{.AppOrigin}}", appOrigin)
     .replaceAll("{{.FileStorageOrigin}}", fileStorageOrigin)
@@ -148,7 +148,7 @@ function originFromURL(value: string): string {
 const defaultFileOrigin = "http://localhost:8080";
 const defaultDevFileStorageOrigin = "http://127.0.0.1:8333";
 
-// Local downloadUrl hosts are minted on localhost:8080. VITE_API_URL
+// FTR: Local downloadUrl hosts are minted on localhost:8080. VITE_API_URL
 // can point elsewhere (a leftover Lima IP), so img-src/connect-src
 // must allow both.
 function appOriginFromEnv(env: Record<string, string>): string {
@@ -196,7 +196,7 @@ function validHostLabel(label: string): boolean {
   return /^[0-9A-Za-z-]+$/.test(label);
 }
 
-// Node's URL.hostname keeps IPv6 brackets ([::1]); isIP requires the bare form.
+// FTR: Node's URL.hostname keeps IPv6 brackets ([::1]); isIP requires the bare form.
 function hostnameIsIP(hostname: string): boolean {
   const bare
     = hostname.startsWith("[") && hostname.endsWith("]")
@@ -206,7 +206,7 @@ function hostnameIsIP(hostname: string): boolean {
   return isIP(bare) !== 0;
 }
 
-// Mirrors pkg/awsconfig.bucketIsVirtualHostable / aws-sdk-go-v2 rules.
+// FTR: Mirrors pkg/awsconfig.bucketIsVirtualHostable / aws-sdk-go-v2 rules.
 function bucketIsVirtualHostable(bucket: string, https: boolean): boolean {
   if (isIP(bucket) !== 0) {
     return false;
@@ -230,7 +230,7 @@ function bucketIsVirtualHostable(bucket: string, https: boolean): boolean {
   return true;
 }
 
-// Origin after private /api/files/v1/{id} 307s — mirrors
+// FTR: Origin after private /api/files/v1/{id} 307s — mirrors
 // pkg/awsconfig.CSPFileStorageOrigin from PROBOD_AWS_*.
 function fileStorageOriginFromEnv(env: Record<string, string>): string {
   const endpoint = env.PROBOD_AWS_ENDPOINT?.trim() ?? "";
@@ -268,7 +268,7 @@ function fileStorageOriginFromEnv(env: Record<string, string>): string {
   return `${parsed.protocol}//${bucket}.${parsed.host}`;
 }
 
-// @vitejs/plugin-react@6 (Vite 8) no longer runs Babel, so the Relay tagged
+// FTR: @vitejs/plugin-react@6 (Vite 8) no longer runs Babel, so the Relay tagged
 // template transform is applied via @rolldown/plugin-babel instead. The iam
 // pages and the rest of the app compile against separate artifact directories.
 const iamFiles = /src[/\\]pages[/\\]iam[/\\]/;
@@ -276,7 +276,7 @@ const iamFiles = /src[/\\]pages[/\\]iam[/\\]/;
 // https://vite.dev/config/
 export default defineConfig(({ mode, command }) => {
   const envDir = fileURLToPath(new URL(".", import.meta.url));
-  // Empty prefix: load non-VITE_ vars too (CSP app origin is Node-only).
+  // FTR: Empty prefix: load non-VITE_ vars too (CSP app origin is Node-only).
   const env = loadEnv(mode, envDir, "");
   const appOrigin = appOriginFromEnv(env);
   const configuredFileStorageOrigin = fileStorageOriginFromEnv(env);
@@ -285,7 +285,7 @@ export default defineConfig(({ mode, command }) => {
       || (command === "serve" ? defaultDevFileStorageOrigin : "");
 
   return {
-    // Expose CSP peer origins to the client for Markdown img allowlisting.
+    // FTR: Expose CSP peer origins to the client for Markdown img allowlisting.
     define: {
       "import.meta.env.VITE_APP_ORIGIN": JSON.stringify(appOrigin),
       "import.meta.env.VITE_FILE_STORAGE_ORIGIN": JSON.stringify(
@@ -321,7 +321,7 @@ export default defineConfig(({ mode, command }) => {
       }),
       tailwindcss(),
     ],
-    // Dev-only: Vite stamps scripts (incl. React Fast Refresh preamble) with
+    // FTR: Dev-only: Vite stamps scripts (incl. React Fast Refresh preamble) with
     // this nonce; production Go CSP does not use nonces.
     html: command === "serve" ? { cspNonce: viteDevCspNonce } : undefined,
     build: {
@@ -347,13 +347,13 @@ export default defineConfig(({ mode, command }) => {
                 fileStorageProxyTo(fileStorageOrigin),
             }
           : {}),
-        // Employee-portal Vite on 5175. Same-origin /employee-portal hrefs
+        // FTR: Employee-portal Vite on 5175. Same-origin /employee-portal hrefs
         // then load that SPA's /employee-portal/@vite and assets from this
         // origin. Inverse of employee-portal proxying /auth and /me here.
         "/employee-portal": proxyTo("http://localhost:5175"),
       },
     },
-    // Dev only. `vite build` emits Automerge's wasm as its own asset,
+    // FTR: Dev only. `vite build` emits Automerge's wasm as its own asset,
     // which Chrome loads. The base64 entry avoids the dev server's wasm
     // loader (it throws WebAssembly.Exception) but would inline the
     // module into production bundles.
@@ -385,7 +385,7 @@ export default defineConfig(({ mode, command }) => {
           find: "mermaid",
           replacement: require.resolve("mermaid/dist/mermaid.esm.min.mjs"),
         },
-        // cbor-x (via @automerge/automerge-repo) probes `new Function('')` at
+        // FTR: cbor-x (via @automerge/automerge-repo) probes `new Function('')` at
         // load time, which CSP reports as a script-src violation. The
         // no-eval build never touches Function.
         {

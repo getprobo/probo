@@ -167,7 +167,7 @@ export class ProboCookieBannerRoot extends ProboElement implements ProboRootElem
       return;
     }
 
-    // Element was disconnected while load() was in-flight.
+    // FTR: Element was disconnected while load() was in-flight.
     if (!this._client) return;
 
     if (!this._client.loaded) return;

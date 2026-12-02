@@ -146,7 +146,7 @@ export function FindingAuditsSection({ findingKey }: FindingAuditsSectionProps) 
       setPending(null);
       setReferenceId("");
     } catch {
-      // The mutation hook already reported the failure.
+      // FTR: The mutation hook already reported the failure.
     }
   }
 
@@ -227,7 +227,7 @@ export function FindingAuditsSection({ findingKey }: FindingAuditsSectionProps) 
                               connections: [finding.audits.__id],
                             },
                           }).catch(() => {
-                            // The mutation hook already reported the failure.
+                            // FTR: The mutation hook already reported the failure.
                           });
                         }}
                       >

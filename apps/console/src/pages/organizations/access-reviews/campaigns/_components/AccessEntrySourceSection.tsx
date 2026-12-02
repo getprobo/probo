@@ -92,7 +92,7 @@ export type EntryFilters = {
   active: ReadonlyArray<string>;
 };
 
-// What the section contributes to the page-wide selection: the entries it
+// FTR: What the section contributes to the page-wide selection: the entries it
 // currently shows, plus whether more pages could still add to them.
 export type SourceMatches = {
   entryIds: ReadonlyArray<string>;
@@ -161,7 +161,7 @@ interface AccessEntrySourceSectionProps {
   onMatchesChange: (sourceId: string, matches: SourceMatches) => void;
 }
 
-// Owns one connector's entries connection: paginates it, applies the toolbar
+// FTR: Owns one connector's entries connection: paginates it, applies the toolbar
 // filters to the pages loaded so far, and reports the surviving entries up so
 // the page can drive select-all and range selection across every connector.
 export function AccessEntrySourceSection({
@@ -192,7 +192,7 @@ export function AccessEntrySourceSection({
   const isExcluded = isSourceExcluded(filters, {
     provider: source.source?.connector?.provider ?? null,
   });
-  // The provider filter picks whole sections, so only the per-entry filters
+  // FTR: The provider filter picks whole sections, so only the per-entry filters
   // make the loaded count diverge from the connector's real total.
   const hasEntryFilters = filters.email !== ""
     || filters.mfa.length > 0
@@ -211,7 +211,7 @@ export function AccessEntrySourceSection({
     [matchedEntries],
   );
 
-  // An excluded source contributes nothing and must not keep paginating in
+  // FTR: An excluded source contributes nothing and must not keep paginating in
   // the background looking for matches it would never show.
   const contributedIds = isExcluded ? EMPTY_IDS : matchedIds;
   const isPending = !isExcluded && hasNext;
@@ -220,7 +220,7 @@ export function AccessEntrySourceSection({
     onMatchesChange(sourceId, { entryIds: contributedIds, hasNext: isPending });
   }, [sourceId, contributedIds, isPending, onMatchesChange]);
 
-  // Reloading only the first page would drop the pages a reviewer already
+  // FTR: Reloading only the first page would drop the pages a reviewer already
   // scrolled through, so the refresh asks for every entry loaded so far.
   const loadedCount = source.entries.edges.length;
   const loadedCountRef = useRef(loadedCount);
@@ -228,7 +228,7 @@ export function AccessEntrySourceSection({
     loadedCountRef.current = loadedCount;
   }, [loadedCount]);
 
-  // A connector writes its entries when its fetch attempt commits, so the
+  // FTR: A connector writes its entries when its fetch attempt commits, so the
   // section reloads its own connection once the attempt settles. Polling
   // samples statuses every few seconds and can miss the QUEUED and FETCHING
   // states of a quick attempt, and a retry settles on the same status as the
@@ -246,7 +246,7 @@ export function AccessEntrySourceSection({
     if (previous === attemptKey || !isAttemptSettled) {
       return;
     }
-    // A transition keeps the section on screen instead of suspending it while
+    // FTR: A transition keeps the section on screen instead of suspending it while
     // the refreshed pages are in flight.
     startTransition(() => {
       refetch(
@@ -264,7 +264,7 @@ export function AccessEntrySourceSection({
     return null;
   }
 
-  // Filters run over loaded pages only, so an empty section still means "keep
+  // FTR: Filters run over loaded pages only, so an empty section still means "keep
   // looking" until the connection is exhausted. A source that is still fetching
   // or that failed keeps its section too, so filters cannot hide its progress
   // or its error.

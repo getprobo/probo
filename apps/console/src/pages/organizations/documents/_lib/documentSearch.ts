@@ -20,13 +20,13 @@
 
 import type { DocumentMode } from "./useDocumentModes";
 
-// The document page shows a previous version while this param holds its id,
+// FTR: The document page shows a previous version while this param holds its id,
 // and the live document otherwise.
 export const documentVersionParam = "version";
 export const documentModeParam = "mode";
 export const documentColumnParam = "view";
 
-// The column beside the document: the open comments, the comment history, or
+// FTR: The column beside the document: the open comments, the comment history, or
 // the versions.
 export type DocumentColumn = "open" | "all" | "versions";
 
@@ -38,7 +38,7 @@ export function readDocumentVersion(params: URLSearchParams): string | null {
   return params.get(documentVersionParam);
 }
 
-// Past versions are read only, so a version takes precedence over the mode.
+// FTR: Past versions are read only, so a version takes precedence over the mode.
 export function readDocumentMode(params: URLSearchParams): DocumentMode {
   if (params.has(documentVersionParam)) {
     return "viewing";
@@ -47,7 +47,7 @@ export function readDocumentMode(params: URLSearchParams): DocumentMode {
   return mode === "editing" || mode === "suggesting" ? mode : "viewing";
 }
 
-// A link to a version opens the versions beside it unless it names a column.
+// FTR: A link to a version opens the versions beside it unless it names a column.
 function defaultDocumentColumn(params: URLSearchParams): DocumentColumn {
   return params.has(documentVersionParam) ? "versions" : "open";
 }
@@ -73,7 +73,7 @@ function writeDocumentColumn(params: URLSearchParams, column: DocumentColumn) {
   }
 }
 
-// Edits apply to the live document, so editing or suggesting leaves the
+// FTR: Edits apply to the live document, so editing or suggesting leaves the
 // version and its list.
 export function withDocumentMode(params: URLSearchParams, mode: DocumentMode): URLSearchParams {
   const next = new URLSearchParams(params);
@@ -105,7 +105,7 @@ export function withDocumentColumn(params: URLSearchParams, column: DocumentColu
   return next;
 }
 
-// Drops what the page does not show: a mode the viewer may not use, a mode
+// FTR: Drops what the page does not show: a mode the viewer may not use, a mode
 // beside a version, and values that restate a default.
 export function normalizeDocumentSearch(
   params: URLSearchParams,
@@ -118,7 +118,7 @@ export function normalizeDocumentSearch(
   return next;
 }
 
-// The document list keeps its filters in the search the details page was
+// FTR: The document list keeps its filters in the search the details page was
 // opened with. The version, mode, and column belong to the details page only.
 export function documentListSearch(search: string): string {
   const params = new URLSearchParams(search);

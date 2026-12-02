@@ -34,7 +34,7 @@ interface ErrorContent {
   descriptionKey: string;
 }
 
-// Map a caught error to the page-level copy. Recognizes the portal error
+// FTR: Map a caught error to the page-level copy. Recognizes the portal error
 // classes first, then falls back to the code embedded in generic Error messages
 // (thrown request-level by @probo/relay makeFetchQuery).
 function resolveContent(error: unknown): ErrorContent {

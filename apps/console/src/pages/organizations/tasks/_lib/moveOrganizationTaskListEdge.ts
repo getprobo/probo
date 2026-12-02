@@ -142,7 +142,7 @@ function readMembership(
   };
 }
 
-// null means the control link is not loaded, so membership cannot be proved.
+// FTR: null means the control link is not loaded, so membership cannot be proved.
 function matchesOrganizationListFilter(
   membership: TaskListMembership,
   filter: OrganizationTaskListFilter,
@@ -254,7 +254,7 @@ function readRank(node: TaskRecord) {
   return typeof rank === "number" ? rank : null;
 }
 
-// UpdateRank shifts every other task in the same state and priority whose
+// FTR: UpdateRank shifts every other task in the same state and priority whose
 // rank sits between the old and new values. The mutation payload only returns
 // the dragged task, so the list has to apply that shift itself.
 function shiftRanksAtOrAfter(

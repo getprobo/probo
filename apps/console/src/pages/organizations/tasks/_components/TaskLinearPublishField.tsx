@@ -231,7 +231,7 @@ export function TaskLinearPublishField({
               onCompleted?.();
             },
             () => {
-              // The Linear toast already explains the failure.
+              // FTR: The Linear toast already explains the failure.
             },
           );
         }}

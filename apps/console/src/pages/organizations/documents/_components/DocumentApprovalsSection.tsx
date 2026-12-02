@@ -139,7 +139,7 @@ type DecisionState = DocumentApprovalsSectionDecisions_quorum$data[
 
 interface DocumentApprovalsSectionProps {
   documentKey: DocumentApprovalsSection_document$key;
-  // A previous version on screen: its own approvers, read only, in place of
+  // FTR: A previous version on screen: its own approvers, read only, in place of
   // the document's default ones.
   versionKey?: DocumentApprovalsSectionVersion_version$key | null;
 }
@@ -255,7 +255,7 @@ export function DocumentApprovalsSection({ documentKey, versionKey }: DocumentAp
                     void save([...approverIds, approverId]).then(() => {
                       setVisibleCount(approverIds.length + 1);
                     }).catch(() => {
-                      // Error toast is already shown by useMutation.
+                      // FTR: Error toast is already shown by useMutation.
                     });
                   }}
                 />
@@ -298,7 +298,7 @@ export function DocumentApprovalsSection({ documentKey, versionKey }: DocumentAp
                                   aria-label={t("details.approvals.remove", { name: person.fullName })}
                                   onClick={() => {
                                     void save(approverIds.filter(id => id !== person.id)).catch(() => {
-                                      // Error toast is already shown by useMutation.
+                                      // FTR: Error toast is already shown by useMutation.
                                     });
                                   }}
                                 >
@@ -340,7 +340,7 @@ function DocumentApprovalDecisions({
   reviewHref,
 }: {
   quorumKey: DocumentApprovalsSectionDecisions_quorum$key;
-  // The viewer approves or rejects in the employee portal; null when the
+  // FTR: The viewer approves or rejects in the employee portal; null when the
   // organization has none.
   reviewHref: string | null;
 }) {

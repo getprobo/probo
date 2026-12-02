@@ -40,7 +40,7 @@ type Story = StoryObj<typeof Pagination>;
 
 export const Playground: Story = {};
 
-// Each arrow only shows when its page exists, but its slot stays reserved so a
+// FTR: Each arrow only shows when its page exists, but its slot stays reserved so a
 // lone arrow sits in the same position as when both are present.
 export const States: Story = {
   render: () => (

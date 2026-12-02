@@ -103,7 +103,7 @@ interface DocumentsPageProps {
   queryRef: PreloadedQuery<DocumentsPageQuery>;
 }
 
-// Compliance Portal documents page: a unified list of published documents, uploaded
+// FTR: Compliance Portal documents page: a unified list of published documents, uploaded
 // files, and audit reports, grouped into category sections. The All/Public/
 // Private tabs are backed by a server-side visibility filter.
 export function DocumentsPage({ queryRef }: DocumentsPageProps) {
@@ -117,7 +117,7 @@ export function DocumentsPage({ queryRef }: DocumentsPageProps) {
   const { tab } = useDocumentTab();
   const [isRefetching, startTransition] = useTransition();
 
-  // Keep the displayed slice in sync with the active tab. Seed from the tab the
+  // FTR: Keep the displayed slice in sync with the active tab. Seed from the tab the
   // preloaded query actually loaded with (`queryRef.variables`) instead of
   // assuming the first render matches the URL: if the tab changed while the
   // initial preload was in flight, this reconciles by refetching rather than
@@ -141,11 +141,11 @@ export function DocumentsPage({ queryRef }: DocumentsPageProps) {
         fetchPolicy: "store-or-network",
         onComplete: (error) => {
           if (requestedVisibility.current !== target) {
-            // A newer tab was requested; ignore this stale settle.
+            // FTR: A newer tab was requested; ignore this stale settle.
             return;
           }
           if (error) {
-            // Allow re-selecting this tab to retry after a failed refetch.
+            // FTR: Allow re-selecting this tab to retry after a failed refetch.
             requestedVisibility.current = loadedVisibility.current;
             return;
           }
@@ -164,7 +164,7 @@ export function DocumentsPage({ queryRef }: DocumentsPageProps) {
 
   const total = documentNodes.length + fileNodes.length + auditNodes.length;
 
-  // A row is "locked" (a bulk access request would actually do something) only
+  // FTR: A row is "locked" (a bulk access request would actually do something) only
   // when the viewer is not authorized and no access record exists yet. The
   // backend skips any id that already has a record — REQUESTED, GRANTED,
   // REJECTED, or REVOKED — so those rows are treated as non-requestable to keep

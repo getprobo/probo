@@ -20,7 +20,7 @@
 
 import type { IconProps } from "./type";
 
-// Pantone reproduction (Wikimedia, Flag of Canada (Pantone).svg). The leaf
+// FTR: Pantone reproduction (Wikimedia, Flag of Canada (Pantone).svg). The leaf
 // geometry comes from the Canadian Heritage construction sheet, and the red
 // is the red the Government of Canada recommends.
 const CA_VIEW_WIDTH = 9600;

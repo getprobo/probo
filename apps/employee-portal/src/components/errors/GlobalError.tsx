@@ -43,7 +43,7 @@ interface ErrorContent {
 
 const SUPPORT_HREF = "mailto:support@probo.com";
 
-// Map a caught error to the page-level copy. Recognizes the typed error
+// FTR: Map a caught error to the page-level copy. Recognizes the typed error
 // classes first, then falls back to the code embedded in generic Error
 // messages.
 function resolveContent(error: unknown): ErrorContent {
@@ -92,7 +92,7 @@ interface GlobalErrorProps {
   error: unknown;
   // When provided, a "Try again" action is available (500 / generic).
   onRetry?: () => void;
-  // Full viewport (standalone) vs inside the app chrome (in-shell).
+  // FTR: Full viewport (standalone) vs inside the app chrome (in-shell).
   fullPage?: boolean;
 }
 

@@ -47,7 +47,7 @@ function matchesRoute<TQuery extends OperationType>(
     && queryRef.variables.documentId === documentId;
 }
 
-// Loads a queue document page query for the current route. Returns null when
+// FTR: Loads a queue document page query for the current route. Returns null when
 // the loader still holds a leftover ref for the previous document so the
 // caller can show its skeleton as the incoming swipe pane. Shared by the
 // signature and approval loaders.

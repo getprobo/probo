@@ -26,12 +26,12 @@ import { heading } from "./variants";
 type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
 export type HeadingProps = ComponentProps<"h1"> & VariantProps<typeof heading> & {
-  // The rendered heading element (h1–h6), driving document outline. Decoupled
+  // FTR: The rendered heading element (h1–h6), driving document outline. Decoupled
   // from `size`, which controls the visual scale. Defaults to h1.
   level?: HeadingLevel;
 };
 
-// Foundational heading primitive (Radix "Heading"). Renders the semantic
+// FTR: Foundational heading primitive (Radix "Heading"). Renders the semantic
 // h1–h6 chosen by `level`; tune the visual scale with `size`. See
 // contrib/claude/ui.md (typography).
 export function Heading(props: HeadingProps) {

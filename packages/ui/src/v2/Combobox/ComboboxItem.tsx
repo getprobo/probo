@@ -28,7 +28,7 @@ export type ComboboxItemProps
   = & Omit<ComponentProps<typeof BaseCombobox.Item>, "className">
     & {
       className?: string;
-      // When false, the trailing selected check is omitted (command palettes).
+      // FTR: When false, the trailing selected check is omitted (command palettes).
       indicator?: boolean;
     };
 

@@ -102,7 +102,7 @@ interface SignatoryOption {
 export interface DocumentSignatoryMenuProps {
   documentVersionId: string;
   connectionId: string;
-  // Only covers the signatures loaded so far. Requesting someone who already
+  // FTR: Only covers the signatures loaded so far. Requesting someone who already
   // has a signature is a no-op on the server.
   signatoryIds: ReadonlySet<string>;
   disabled?: boolean;
@@ -209,7 +209,7 @@ export function DocumentSignatoryMenu({
                       connections: [connectionId],
                     },
                   }).catch(() => {
-                    // Error toast is already shown by useMutation.
+                    // FTR: Error toast is already shown by useMutation.
                   });
                 }}
               >

@@ -50,7 +50,7 @@ export const countries = [
 
 export type CountryCode = typeof countries[number];
 
-// Pseudo-regions accepted by our CountryCode enum but not by Intl.DisplayNames.
+// FTR: Pseudo-regions accepted by our CountryCode enum but not by Intl.DisplayNames.
 const pseudoRegionNames: Partial<Record<CountryCode, string>> = {
     GLOBAL: "Global",
 };

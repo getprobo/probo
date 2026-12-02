@@ -72,7 +72,7 @@ export function DeviceDeleteDialog({
         onOpenChange(false);
         onDeleted?.();
       } catch {
-        // useMutation already reported the failure.
+        // FTR: useMutation already reported the failure.
       }
     })();
   }

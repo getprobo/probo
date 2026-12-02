@@ -208,7 +208,7 @@ const routes = [
             },
           },
 
-          // Features are grouped under a product segment, mirroring the rail.
+          // FTR: Features are grouped under a product segment, mirroring the rail.
           // NAV_GROUPS in _lib/navigation.ts must agree with these segments —
           // it is what builds the links.
           {

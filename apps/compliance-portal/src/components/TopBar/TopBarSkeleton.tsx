@@ -24,7 +24,7 @@ import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
 
 import { topBar } from "./variants";
 
-// Width per nav item, sized to its English label so the placeholder row reads
+// FTR: Width per nav item, sized to its English label so the placeholder row reads
 // like the real nav. See .cursor/rules/skeleton-width-sync.mdc.
 const NAV_ITEMS = [
   { key: "documents", width: "w-16" },
@@ -33,7 +33,7 @@ const NAV_ITEMS = [
   { key: "requests", width: "w-28" },
 ] as const;
 
-// Loading placeholder paired with TopBar: reuses the same layout slots with
+// FTR: Loading placeholder paired with TopBar: reuses the same layout slots with
 // skeleton primitives. Imports no Relay / Base UI, so it renders instantly.
 export function TopBarSkeleton() {
   const slots = topBar();

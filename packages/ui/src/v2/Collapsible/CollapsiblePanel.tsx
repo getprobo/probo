@@ -29,7 +29,7 @@ export type CollapsiblePanelProps
       className?: string;
     };
 
-// Height-animated panel. Unmounted while closed unless `keepMounted` is set.
+// FTR: Height-animated panel. Unmounted while closed unless `keepMounted` is set.
 export function CollapsiblePanel(props: CollapsiblePanelProps) {
   const { className, ...rest } = props;
   const { panel } = collapsible();

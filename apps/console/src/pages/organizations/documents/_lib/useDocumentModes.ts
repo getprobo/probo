@@ -60,7 +60,7 @@ export function useDocumentModes(documentKey: useDocumentModes_document$key) {
   }, [canEdit, canSuggest]);
   const mode = modes.includes(requested) ? requested : "viewing";
 
-  // A link can ask for a mode the viewer may not use, and permissions can
+  // FTR: A link can ask for a mode the viewer may not use, and permissions can
   // change while a mode is selected, for example when an approval starts.
   // The page falls back to viewing, and the URL follows.
   useEffect(() => {

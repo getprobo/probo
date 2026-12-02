@@ -115,7 +115,7 @@ function resolveNode(node: DocumentViewerPageQuery["response"]["aliasedNode"]): 
   }
 }
 
-// Full-page viewer for a single document/file/report resolved by its alias. It
+// FTR: Full-page viewer for a single document/file/report resolved by its alias. It
 // exports the (watermarked) bytes and renders them; unauthorized visitors keep
 // the title header and see a locked empty state in place of the preview.
 export function DocumentViewerPage({ queryRef }: DocumentViewerPageProps) {

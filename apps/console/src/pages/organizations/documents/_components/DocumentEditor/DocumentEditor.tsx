@@ -74,7 +74,7 @@ const documentEditorFragment = graphql`
 interface DocumentEditorProps {
   documentKey: DocumentEditor_document$key;
   reviewQueryRef: PreloadedQuery<DocumentReviewListQuery> | null;
-  // Set while a previous version replaces the live document, in viewing only.
+  // FTR: Set while a previous version replaces the live document, in viewing only.
   versionId: string | null;
   versionQueryRef: PreloadedQuery<DocumentVersionContentQuery> | null;
   onVersionChange: (versionId: string | null) => void;
@@ -102,7 +102,7 @@ export function DocumentEditor({
     setDraftMode(mode);
     setCommentDraft(null);
   }
-  // Opening another card drops the comment being written.
+  // FTR: Opening another card drops the comment being written.
   const activate = useCallback((key: string | null) => {
     setActiveKey(key);
     if (key != null) {
@@ -115,7 +115,7 @@ export function DocumentEditor({
     [update],
   );
   const reviewView: DocumentReviewView = column === "all" ? "all" : "open";
-  // Comment and suggestion cards being written only show in the open view.
+  // FTR: Comment and suggestion cards being written only show in the open view.
   const showOpenReview = useCallback(
     () => update(params => withDocumentColumn(params, "open"), { replace: true }),
     [update],
@@ -133,7 +133,7 @@ export function DocumentEditor({
     mode,
     document.status !== "ARCHIVED",
   );
-  // A card opened under its local id stays open once the real id replaces it.
+  // FTR: A card opened under its local id stays open once the real id replaces it.
   const settleActiveSuggestion = useCallback((localId: string, id: string) => {
     setActiveKey(current => (current === localId ? id : current));
   }, []);
@@ -169,7 +169,7 @@ export function DocumentEditor({
   const [viewQueryRef, loadView, disposeView]
     = useQueryLoader<DocumentViewContentQuery>(documentViewContentQuery);
   const viewingLive = viewing && versionId == null;
-  // The server persists a change after peers receive it, so the refetch
+  // FTR: The server persists a change after peers receive it, so the refetch
   // trails the last change instead of following each one.
   useEffect(() => {
     if (!viewingLive) {
@@ -196,7 +196,7 @@ export function DocumentEditor({
     showingVersion && versionOrientation != null ? versionOrientation : document.orientation,
   );
   const { ref: pagesRef, scale } = usePageScale(pageSize.width);
-  // Caps the review history, which scrolls on its own within the frame.
+  // FTR: Caps the review history, which scrolls on its own within the frame.
   const { ref: viewportRef, height: viewportHeight } = useElementHeight();
   const pagination = useMemo(
     () => ({
@@ -212,7 +212,7 @@ export function DocumentEditor({
     reviewSwitch, reviewSwitchTarget, scrollbar, thumb,
   } = documentEditor({ review: collaborating || showVersions });
 
-  // The switch sits on the frame, so it follows the review column's box
+  // FTR: The switch sits on the frame, so it follows the review column's box
   // instead of scrolling inside the faded viewport.
   useEffect(() => {
     const frameElement = frameRef.current;

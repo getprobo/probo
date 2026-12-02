@@ -31,7 +31,7 @@ import { richEditorToolbar } from "./variants";
 
 type RichEditorToolbarProps = {
   editor: Editor;
-  // Viewing mode keeps the row in place with every control disabled.
+  // FTR: Viewing mode keeps the row in place with every control disabled.
   disabled: boolean;
   onPickFiles?: (kind: "image" | "file") => void;
 };

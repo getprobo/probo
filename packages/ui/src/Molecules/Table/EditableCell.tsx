@@ -57,7 +57,7 @@ export function EditableCell(props: {
   const [padding, setPadding] = useState("12px");
   const td = useRef<HTMLTableCellElement>(null);
 
-  // When opening the popover, remember the height and padding of the cell
+  // FTR: When opening the popover, remember the height and padding of the cell
   const onOpenChange = (open: boolean) => {
     if (open) {
       setHeight(td.current?.offsetHeight ?? undefined);
@@ -98,7 +98,7 @@ export function EditableCell(props: {
     <Popover.Root onOpenChange={onOpenChange} open={isOpen}>
       <Popover.Trigger asChild>
         <Cell ref={td} asChild>
-          {/* Keep the height of the cell when the popover is open, so that the popover doesn't jump when it opens/closes. */}
+          {/* FTR: Keep the height of the cell when the popover is open, so that the popover doesn't jump when it opens/closes. */}
           <button
             onKeyDown={onKeyDown}
             className="flex flex-row justify-start hover:bg-level-2 flex-wrap gap-1 items-center relative"

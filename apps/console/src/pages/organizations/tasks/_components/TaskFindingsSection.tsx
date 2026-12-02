@@ -228,7 +228,7 @@ function TaskFindingsList({ taskKey }: { taskKey: TaskFindingsSectionList_task$k
                             taskConnections: [findingTasksConnectionId(finding.id)],
                           },
                         }).catch(() => {
-                          // The mutation hook already reported the failure.
+                          // FTR: The mutation hook already reported the failure.
                         });
                       }}
                     >
@@ -264,7 +264,7 @@ function TaskFindingsList({ taskKey }: { taskKey: TaskFindingsSectionList_task$k
                     taskConnections: [findingTasksConnectionId(finding.id)],
                   },
                 }).catch(() => {
-                  // The mutation hook already reported the failure.
+                  // FTR: The mutation hook already reported the failure.
                 });
               }}
             />

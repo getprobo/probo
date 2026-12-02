@@ -251,7 +251,7 @@ export const TaskListItem = memo(function TaskListItem(props: TaskListItemProps)
         }
       },
     }).catch(() => {
-      // Error feedback is handled by useMutation.
+      // FTR: Error feedback is handled by useMutation.
     });
   }
 

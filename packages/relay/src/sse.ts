@@ -35,7 +35,7 @@ export type SSEPush = {
   completed: boolean;
 };
 
-// Relay only completes an operation with deferred payloads when the last
+// FTR: Relay only completes an operation with deferred payloads when the last
 // incremental payload carries is_final; gqlgen signals the end with hasNext.
 const markRelayFinal = (payload: GraphQLSSEPayload): GraphQLSSEPayload => {
   if (

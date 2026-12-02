@@ -22,7 +22,7 @@ import type { ComponentProps } from "react";
 
 export type MicrosoftLogoProps = ComponentProps<"svg">;
 
-// Official Microsoft four-square mark. Fills are Microsoft's brand palette
+// FTR: Official Microsoft four-square mark. Fills are Microsoft's brand palette
 // and do not follow currentColor — size it with width/height or a size class.
 export function MicrosoftLogo(props: MicrosoftLogoProps) {
   return (

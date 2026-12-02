@@ -37,13 +37,13 @@ interface DocumentWorkspaceProps {
   request: ReactNode;
   // Version history under the request panel.
   history?: ReactNode;
-  // Document title used as the PDF download name.
+  // FTR: Document title used as the PDF download name.
   title: string;
-  // Exported PDF data URI, or null while it is still loading.
+  // FTR: Exported PDF data URI, or null while it is still loading.
   dataUri: string | null;
 }
 
-// Split document view: request column on the left, PDF stage on the right.
+// FTR: Split document view: request column on the left, PDF stage on the right.
 // Named for view transitions so the queue top bar stays put while the pane
 // swipes between documents.
 export function DocumentWorkspace({

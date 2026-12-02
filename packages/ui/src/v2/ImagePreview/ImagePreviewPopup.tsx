@@ -28,12 +28,12 @@ import { imagePreview } from "./variants";
 export interface ImagePreviewPopupProps {
   src: string;
   alt: string;
-  // Accessible name of the dialog. The image keeps `alt` separately.
+  // FTR: Accessible name of the dialog. The image keeps `alt` separately.
   label: string;
   closeLabel: string;
 }
 
-// Dimmed backdrop, the image at viewport size, and a close control. Escape and
+// FTR: Dimmed backdrop, the image at viewport size, and a close control. Escape and
 // a click on the backdrop also dismiss it, via the dialog root.
 export function ImagePreviewPopup(props: ImagePreviewPopupProps) {
   const { src, alt, label, closeLabel } = props;

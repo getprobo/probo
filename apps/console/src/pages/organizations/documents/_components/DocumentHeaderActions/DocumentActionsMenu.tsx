@@ -73,7 +73,7 @@ interface DocumentActionsMenuProps {
   documentKey: DocumentActionsMenu_document$key;
 }
 
-// Downloading needs a published version. Archiving asks first, while
+// FTR: Downloading needs a published version. Archiving asks first, while
 // unarchiving runs straight from the menu.
 export function DocumentActionsMenu({ documentKey }: DocumentActionsMenuProps) {
   const document = useFragment(documentActionsMenuFragment, documentKey);
@@ -89,7 +89,7 @@ export function DocumentActionsMenu({ documentKey }: DocumentActionsMenuProps) {
     void unarchiveDocument({
       variables: { input: { documentId: document.id } },
     }).catch(() => {
-      // Error toast is already shown by useMutation.
+      // FTR: Error toast is already shown by useMutation.
     });
   }
 

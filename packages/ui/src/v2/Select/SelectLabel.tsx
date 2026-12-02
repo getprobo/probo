@@ -27,7 +27,7 @@ export type SelectLabelProps
   = & Omit<ComponentProps<typeof BaseSelect.Label>, "className">
     & { className?: string };
 
-// Visible label associated with the select trigger via the primitive (focus on
+// FTR: Visible label associated with the select trigger via the primitive (focus on
 // click, `aria-labelledby` on the trigger). Renders a `<div>`.
 export function SelectLabel(props: SelectLabelProps) {
   const { className, ...rest } = props;

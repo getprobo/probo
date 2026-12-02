@@ -69,13 +69,13 @@ type HistorySuggestion = NonNullable<DocumentCommentHistoryItem_thread$data["sug
 interface DocumentCommentHistoryItemProps {
   threadKey: DocumentCommentHistoryItem_thread$key;
   threadConnections: DocumentThreadConnections;
-  // The redlines of an open suggestion, read from the text.
+  // FTR: The redlines of an open suggestion, read from the text.
   liveAnchor?: SuggestionAnchor;
   active: boolean;
   onActivate: () => void;
 }
 
-// A thread in the history: the text it was left on, the comments, and
+// FTR: A thread in the history: the text it was left on, the comments, and
 // whether it was resolved. Resolved threads take no new replies. A
 // suggestion's thread shows the suggestion instead and is settled by
 // accepting or rejecting it.
@@ -202,7 +202,7 @@ function CommentHistoryItem({
             loading={isResolving}
             onClick={() => {
               void resolveDocumentThread(thread.id, threadConnections).catch(() => {
-                // The mutation already shows an error toast.
+                // FTR: The mutation already shows an error toast.
               });
             }}
           >

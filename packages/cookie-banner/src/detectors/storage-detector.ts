@@ -26,7 +26,7 @@ import type { DetectedStorageEntry, StorageSource } from "./types";
 
 const OWN_KEY_PREFIX = "probo_consent:";
 
-// Web IDL DOMString: Symbol throws; everything else is ToString.
+// FTR: Web IDL DOMString: Symbol throws; everything else is ToString.
 function toStorageDOMString(value: unknown): string {
   if (typeof value === "symbol") {
     throw new TypeError("Cannot convert a Symbol value to a string");
@@ -91,7 +91,7 @@ export class StorageDetector implements Detector {
           Reflect.deleteProperty(window, hook.name);
         }
       } catch {
-        // The accessor may be non-configurable on this window.
+        // FTR: The accessor may be non-configurable on this window.
       }
     }
     this.storageWindowHooks = [];
@@ -112,12 +112,12 @@ export class StorageDetector implements Detector {
     const self = this;
 
     Storage.prototype.setItem = function (key: string, value: string) {
-      // Convert the key once. A second ToString in getItem would
+      // FTR: Convert the key once. A second ToString in getItem would
       // miss (or throw) when toString / toPrimitive is stateful.
       const storedKey = toStorageDOMString(key);
       originalSetItem.call(this, storedKey, value);
 
-      // Native setItem converts the value to DOMString (and throws
+      // FTR: Native setItem converts the value to DOMString (and throws
       // on Symbol). Report the stored string so value_size is not
       // NaN / a throw for null, numbers, and other non-strings.
       const stored = originalGetItem.call(this, storedKey);
@@ -129,7 +129,7 @@ export class StorageDetector implements Detector {
       self.onStorageWrite(storedKey, stored, storageType);
     };
 
-    // Named writes (`localStorage.foo = "bar"`) go through the Storage
+    // FTR: Named writes (`localStorage.foo = "bar"`) go through the Storage
     // IDL setter, not Storage.prototype.setItem — the same class of
     // miss as the instance document.cookie hook. Expose a proxy so
     // those assignments still hit the wrapped setItem.
@@ -179,7 +179,7 @@ export class StorageDetector implements Detector {
       });
       this.storageWindowHooks.push({ name, hadOwn, ownDescriptor });
     } catch {
-      // window.localStorage is not configurable in some embeddings.
+      // FTR: window.localStorage is not configurable in some embeddings.
     }
   }
 
@@ -252,7 +252,7 @@ export class StorageDetector implements Detector {
     });
   }
 
-  // scanCacheStorage enumerates pre-existing cache buckets created
+  // FTR: scanCacheStorage enumerates pre-existing cache buckets created
   // before the SDK loaded. Service workers commonly create their
   // caches eagerly on `install`, so without this scan we would miss
   // any cache bucket whose creation predates the banner script.
@@ -266,7 +266,7 @@ export class StorageDetector implements Detector {
         }
       })
       .catch(() => {
-        // Insecure context or storage partition errors -- ignore.
+        // FTR: Insecure context or storage partition errors -- ignore.
       });
   }
 

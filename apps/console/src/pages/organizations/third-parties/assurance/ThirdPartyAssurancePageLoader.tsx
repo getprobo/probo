@@ -38,7 +38,7 @@ export default function ThirdPartyAssurancePageLoader() {
     }
   }, [loadQuery, thirdPartyId]);
 
-  // loadQuery runs in an effect, so right after a third-party switch the ref
+  // FTR: loadQuery runs in an effect, so right after a third-party switch the ref
   // still describes the previous one. Falling back to the skeleton also
   // unmounts the page, dropping autosaves pending on the previous record.
   const currentQueryRef = queryRef != null

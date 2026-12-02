@@ -21,7 +21,7 @@
 import { Menu } from "@base-ui/react/menu";
 import type { ComponentProps } from "react";
 
-// Wraps a nested menu. Place a DropdownSubmenuTrigger and a DropdownPopup
+// FTR: Wraps a nested menu. Place a DropdownSubmenuTrigger and a DropdownPopup
 // inside. Mirrors Base UI's SubmenuRoot.
 export type DropdownSubmenuProps = ComponentProps<typeof Menu.SubmenuRoot>;
 

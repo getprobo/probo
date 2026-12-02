@@ -36,7 +36,7 @@ const subscribeToMailingListMutation = graphql`
   }
 `;
 
-// Subscribes the authenticated viewer to the compliance portal mailing list and
+// FTR: Subscribes the authenticated viewer to the compliance portal mailing list and
 // links the new subscriber onto currentCompliancePortal.viewerSubscription.
 export function useSubscribeToMailingList(compliancePortalId: string) {
   const { t } = useTranslation("updates");

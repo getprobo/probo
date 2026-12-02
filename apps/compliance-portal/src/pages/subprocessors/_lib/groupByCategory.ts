@@ -25,7 +25,7 @@ export interface CategoryGroup<T> {
   nodes: T[];
 }
 
-// Groups subprocessor nodes into their (non-empty) categories, ordered by the
+// FTR: Groups subprocessor nodes into their (non-empty) categories, ordered by the
 // localized category label. Bucketing uses the shared `groupBy` primitive; the
 // category labeling/sorting is the subprocessor-specific part kept here.
 // Presentational only — filtering happens server-side.

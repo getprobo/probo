@@ -30,17 +30,17 @@ export type ComboboxPopupProps
   = & Omit<ComponentProps<typeof BaseCombobox.Popup>, "className">
     & {
       className?: string;
-      // Mount inside a modal/drawer stacking context (body portal uses z-3,
+      // FTR: Mount inside a modal/drawer stacking context (body portal uses z-3,
       // below drawers at z-5).
       container?: ComponentProps<typeof BaseCombobox.Portal>["container"];
       // Positioner placement passthrough.
       side?: ComponentProps<typeof BaseCombobox.Positioner>["side"];
       align?: ComponentProps<typeof BaseCombobox.Positioner>["align"];
       sideOffset?: ComponentProps<typeof BaseCombobox.Positioner>["sideOffset"];
-      // Override the default input anchor. Used when the list should stick to
+      // FTR: Override the default input anchor. Used when the list should stick to
       // the whole field, not the text caret.
       anchor?: ComponentProps<typeof BaseCombobox.Positioner>["anchor"];
-      // Joined chrome for the Linear pickers. Leaves the default popup unchanged.
+      // FTR: Joined chrome for the Linear pickers. Leaves the default popup unchanged.
       joined?: boolean;
     };
 
@@ -62,7 +62,7 @@ export function ComboboxPopup(props: ComboboxPopupProps) {
 
   return (
     <BaseCombobox.Portal container={overlayPortalContainer(container, overlayRoot)}>
-      {/* z-3 on the Positioner so the portaled root wins over in-page z-1.
+      {/* FTR: z-3 on the Positioner so the portaled root wins over in-page z-1.
           Anchor the input (caret), not the chip group; flip start/end when
           the preferred side runs out of horizontal room. */}
       <BaseCombobox.Positioner

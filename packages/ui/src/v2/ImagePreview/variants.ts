@@ -20,10 +20,10 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Present on the trigger so a parent editor can ignore clicks meant for the preview.
+// FTR: Present on the trigger so a parent editor can ignore clicks meant for the preview.
 export const imagePreviewTriggerSelector = "[data-image-preview-trigger]";
 
-// Auto margins center the popup without a transform, so the close control can
+// FTR: Auto margins center the popup without a transform, so the close control can
 // stay position:fixed to the viewport and still live inside the focus trap.
 export const imagePreview = tv({
   slots: {

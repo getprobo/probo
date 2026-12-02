@@ -26,7 +26,7 @@ import { table } from "./variants";
 export type TableRowProps = ComponentProps<"tr">
   & Pick<VariantProps<typeof table>, "align" | "interactive">;
 
-// One row of cells (Radix "Table.Row"). Renders a <tr>. Set `interactive`
+// FTR: One row of cells (Radix "Table.Row"). Renders a <tr>. Set `interactive`
 // when a TableLink in the row should stretch across padding and sibling cells.
 export function TableRow(props: TableRowProps) {
   const { align, interactive, className, ...rest } = props;

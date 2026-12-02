@@ -26,7 +26,7 @@ import { table } from "./variants";
 
 export type TableProps = ComponentProps<"div"> & Pick<VariantProps<typeof table>, "size" | "variant" | "layout">;
 
-// Scroll wrapper around a semantic <table> (Radix "Table.Root"). Size and
+// FTR: Scroll wrapper around a semantic <table> (Radix "Table.Root"). Size and
 // variant live here so cells inherit padding; pair with TableHeader / TableBody
 // / TableRow / TableCell. Use TableSkeleton while loading.
 export function Table(props: TableProps) {

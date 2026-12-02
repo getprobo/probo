@@ -22,7 +22,7 @@ import type { ComponentProps } from "react";
 
 export type SlackLogoProps = ComponentProps<"svg">;
 
-// Official Slack brand mark. Fills are Slack's four-color palette and do not
+// FTR: Official Slack brand mark. Fills are Slack's four-color palette and do not
 // follow currentColor — size it with width/height or a size class.
 export function SlackLogo(props: SlackLogoProps) {
   return (

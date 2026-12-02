@@ -29,7 +29,7 @@ import { consumeAuthGate } from "#/lib/auth/continueUrl";
 import { useLocale } from "#/lib/i18n/useLocale";
 
 /**
- * Binds the shared awaitable useMutation (`@probo/relay`) to this app's
+ * FTR: Binds the shared awaitable useMutation (`@probo/relay`) to this app's
  * feedback stack: Base UI toasts, i18next titles, `formatError` descriptions,
  * and auth-gate redirects (sign-in / full-name / NDA). This is the only place
  * those opinions are wired — every mutation gets gate handling for free.

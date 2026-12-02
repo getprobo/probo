@@ -20,7 +20,7 @@
 
 import * as Automerge from "@automerge/automerge";
 
-// A collaborator's caret or selection carried in automerge-repo presence,
+// FTR: A collaborator's caret or selection carried in automerge-repo presence,
 // expressed with stable Automerge text cursors rather than integer offsets. An
 // offset is invalidated by any concurrent edit before it, so a remote caret
 // drawn from an offset drifts onto the wrong character; a cursor resolves to the
@@ -38,19 +38,19 @@ export type TextSelection = {
   field: string;
   // The stable cursor for the fixed end of the selection.
   anchor: Automerge.Cursor;
-  // The stable cursor for the moving end (the caret). When it equals the anchor
+  // FTR: The stable cursor for the moving end (the caret). When it equals the anchor
   // the selection is a collapsed caret.
   head: Automerge.Cursor;
 };
 
-// A selection resolved back to UTF-16 offsets in the current document, ready for
+// FTR: A selection resolved back to UTF-16 offsets in the current document, ready for
 // ProseMirror decorations.
 export type ResolvedSelection = {
   anchor: number;
   head: number;
 };
 
-// textSelection builds a stable selection from the current caret offsets in a
+// FTR: textSelection builds a stable selection from the current caret offsets in a
 // text field. move controls which side of a character a collapsed caret anchors
 // to; "before" keeps it in front of the following character, matching a caret
 // that stays put as text is inserted after it.

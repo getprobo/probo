@@ -365,7 +365,7 @@ export function NewTaskPage({ queryRef }: NewTaskPageProps) {
       state,
       priority,
       internalControlIds: internalControls.map(control => control.id),
-      // Explicit null skips the server's default-team and default-project publish.
+      // FTR: Explicit null skips the server's default-team and default-project publish.
       linearTeamId: null,
       asanaProjectId: null,
       assignedToId: assignee?.id,
@@ -422,7 +422,7 @@ export function NewTaskPage({ queryRef }: NewTaskPageProps) {
             }
           }
         } catch {
-          // The task exists; the sync toast already explains the failure.
+          // FTR: The task exists; the sync toast already explains the failure.
         }
         void navigate({
           pathname: taskDetailsPath(organizationId, taskId),

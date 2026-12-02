@@ -27,23 +27,23 @@ import { dateCalendar } from "./variants";
 export interface DateCalendarProps {
   // Applied to the panel (the top-level element).
   "className"?: string;
-  // Forwards onto the typed input so Field can associate its label.
+  // FTR: Forwards onto the typed input so Field can associate its label.
   "id"?: string;
-  // Native form field name; written to a hidden input.
+  // FTR: Native form field name; written to a hidden input.
   "name"?: string;
   // ISO `YYYY-MM-DD`, or `""` when empty.
   "value": string;
-  // `Intl` locale for typed mask, month names, and weekdays.
+  // FTR: `Intl` locale for typed mask, month names, and weekdays.
   "locale"?: string;
-  // Shown on the input when empty. Defaults to the locale mask (`mm/dd/yyyy`).
+  // FTR: Shown on the input when empty. Defaults to the locale mask (`mm/dd/yyyy`).
   "placeholder"?: string;
   "size"?: 1 | 2;
   // Surface treatment of the typed input (defaults to "surface").
   "variant"?: "classic" | "surface";
   "disabled"?: boolean;
-  // Inclusive ISO bound; days before this are not selectable.
+  // FTR: Inclusive ISO bound; days before this are not selectable.
   "min"?: string;
-  // Inclusive ISO bound; days after this are not selectable.
+  // FTR: Inclusive ISO bound; days after this are not selectable.
   "max"?: string;
   // When true, a clear control appears while a date is selected.
   "nullable"?: boolean;
@@ -54,7 +54,7 @@ export interface DateCalendarProps {
   "onValueChange"?: (value: string) => void;
 }
 
-// Calendar panel with a typed input above the month grid. Value is always an
+// FTR: Calendar panel with a typed input above the month grid. Value is always an
 // ISO date string. No popover — the calendar is always visible.
 export function DateCalendar(props: DateCalendarProps) {
   const {

@@ -22,7 +22,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { type RecordedSuggestionChange, suggestionChange, suggestionChanges } from "./suggestionChanges";
 
-// Vitest has no Relay Babel transform, and these tests never read the fragment.
+// FTR: Vitest has no Relay Babel transform, and these tests never read the fragment.
 vi.mock("relay-runtime", async importOriginal => ({
   ...await importOriginal<typeof import("relay-runtime")>(),
   graphql: () => null,

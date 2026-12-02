@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// Full-bleed portal banner under the TopBar: message row + actions, stacking on
+// FTR: Full-bleed portal banner under the TopBar: message row + actions, stacking on
 // small screens. Content column matches TopBar / page layout (px-8 + centered
 // max-w-5xl). Color tints the band and leading icon (sky = info, amber = warning).
 export const banner = tv({
@@ -32,7 +32,7 @@ export const banner = tv({
     icon: "inline-flex shrink-0 [&_svg]:size-4",
     message: "min-w-0 flex-1",
     dismissMobile: "md:hidden",
-    // Full-width CTAs on small screens; leave the trailing dismiss control alone.
+    // FTR: Full-width CTAs on small screens; leave the trailing dismiss control alone.
     actions:
       "flex shrink-0 items-center gap-2 max-md:flex-col max-md:items-stretch [&>*:not(:last-child)]:max-md:w-full",
     dismissDesktop: "max-md:hidden",

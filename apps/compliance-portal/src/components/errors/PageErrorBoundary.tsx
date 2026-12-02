@@ -18,12 +18,12 @@ import { gateRedirectPath } from "#/lib/auth/continueUrl";
 
 import { GlobalError } from "./GlobalError";
 
-// Child-route boundary: a page failure is contained to the layout's Outlet, so
+// FTR: Child-route boundary: a page failure is contained to the layout's Outlet, so
 // the error renders inside the app chrome (TopBar + footer survive).
 export function PageErrorBoundary() {
   const error = useRouteError();
 
-  // Full-name / NDA gates are recoverable: send the user to the gate page and
+  // FTR: Full-name / NDA gates are recoverable: send the user to the gate page and
   // return them here afterwards, instead of showing an error.
   const gateRedirect = gateRedirectPath(error, window.location.href);
   if (gateRedirect) {

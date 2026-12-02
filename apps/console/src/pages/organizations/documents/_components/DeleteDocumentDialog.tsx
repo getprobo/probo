@@ -71,7 +71,7 @@ export const DeleteDocumentDialog = forwardRef<
       dialogRef.current?.close();
       onSuccess?.();
     } catch {
-      // The mutation helper already displays the error toast.
+      // FTR: The mutation helper already displays the error toast.
     }
   };
 
@@ -139,7 +139,7 @@ export const DeleteDocumentsDialog = forwardRef<
       dialogRef.current?.close();
       onSuccess?.();
     } catch {
-      // The mutation helper already displays the error toast.
+      // FTR: The mutation helper already displays the error toast.
     }
   };
 

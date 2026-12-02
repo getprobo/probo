@@ -21,7 +21,7 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-// Resolves a trust-center CountryCode to a localized display name. ISO 3166
+// FTR: Resolves a trust-center CountryCode to a localized display name. ISO 3166
 // alpha-2 codes go through Intl.DisplayNames (locale-aware); the schema's two
 // pseudo-regions (GLOBAL, EU) fall back to translated labels.
 export function useCountryLabel(): (code: string) => string {

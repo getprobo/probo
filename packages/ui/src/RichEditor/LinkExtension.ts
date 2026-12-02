@@ -22,7 +22,7 @@ export const linkEditorPluginKey = new PluginKey<LinkEditorRequest | null>(
 
 function isAbsoluteHref(href: string): boolean {
   const scheme = /^[a-z][a-z0-9+.-]*:/i.exec(href)?.[0];
-  // host:port matches the URI-scheme grammar because "." is allowed in schemes.
+  // FTR: host:port matches the URI-scheme grammar because "." is allowed in schemes.
   return Boolean(scheme && !/^\d/.test(href.slice(scheme.length)));
 }
 
@@ -126,7 +126,7 @@ export const LinkExtension = Link.extend({
                 return false;
               }
 
-              // Not editing: swallow the event so following a link never moves
+              // FTR: Not editing: swallow the event so following a link never moves
               // the caret into the content. ProseMirror then skips its own
               // click handling, so the link is opened from `click` below.
               event.preventDefault();

@@ -37,7 +37,7 @@ export const SUPPORTED_LANGUAGES = [
 
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 
-// Maps a two-letter language prefix (lowercased) to its canonical supported
+// FTR: Maps a two-letter language prefix (lowercased) to its canonical supported
 // tag, e.g. any "de*" browser tag resolves to "de-DE".
 const PREFIX_TO_LANGUAGE: Record<string, SupportedLanguage> = {
   en: "en-US",
@@ -56,7 +56,7 @@ const PREFIX_TO_LANGUAGE: Record<string, SupportedLanguage> = {
   zh: "zh-CN",
 };
 
-// Collapse the browser's preferred languages to one of our supported locales
+// FTR: Collapse the browser's preferred languages to one of our supported locales
 // by matching the two-letter language prefix (e.g. any "fr*" tag maps to
 // fr-FR). en-US is the ultimate fallback when nothing matches. Resolving to a
 // canonical supported tag here means i18next is never asked to load an

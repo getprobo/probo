@@ -29,18 +29,18 @@ interface DocumentReadOnlyContentProps {
   // ProseMirror JSON.
   content: string;
   orientation: string;
-  // Must be stable: a new callback rebuilds the editor.
+  // FTR: Must be stable: a new callback rebuilds the editor.
   onPages: (pages: number) => void;
 }
 
-// A read-only document body laid out on pages like the live editor. New
+// FTR: A read-only document body laid out on pages like the live editor. New
 // content replaces the shown one in place, so a refetch neither remounts the
 // editor nor moves the scroll.
 export function DocumentReadOnlyContent({ content, orientation, onPages }: DocumentReadOnlyContentProps) {
   const [initialContent] = useState(content);
   const [initialDocument] = useState(() => parseContent(content));
   const contentRef = useRef(initialDocument);
-  // TipTap reports its editor asynchronously, possibly before this component
+  // FTR: TipTap reports its editor asynchronously, possibly before this component
   // mounts, so the editor is held in a ref rather than in state.
   const editorRef = useRef<Editor | null>(null);
   const extensions = useMemo(
@@ -54,7 +54,7 @@ export function DocumentReadOnlyContent({ content, orientation, onPages }: Docum
     [onPages, orientation],
   );
 
-  // A rebuilt editor starts from the initial content, so it catches up too.
+  // FTR: A rebuilt editor starts from the initial content, so it catches up too.
   const onEditor = useCallback((next: Editor | null) => {
     editorRef.current = next;
     if (next != null && contentRef.current != null) {
@@ -62,7 +62,7 @@ export function DocumentReadOnlyContent({ content, orientation, onPages }: Docum
     }
   }, []);
 
-  // Malformed content keeps the last good one on screen.
+  // FTR: Malformed content keeps the last good one on screen.
   useEffect(() => {
     const parsed = parseContent(content);
     if (parsed == null) {

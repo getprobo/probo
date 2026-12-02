@@ -19,7 +19,7 @@
 // SOFTWARE.
 
 function trimViteEnv(key: string): string {
-  // import.meta.env is loosely typed (and vite `define` injects these keys as
+  // FTR: import.meta.env is loosely typed (and vite `define` injects these keys as
   // any); re-read through Record<string, unknown> before narrowing.
   const env: Record<string, unknown> = import.meta.env;
   const value = env[key];

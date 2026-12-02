@@ -45,7 +45,7 @@ function clamp(value: number, min: number, max: number): number {
 }
 
 interface DocumentViewerToolbarProps {
-  // Whether PDF page/zoom controls are shown (only for PDF previews).
+  // FTR: Whether PDF page/zoom controls are shown (only for PDF previews).
   isPdf: boolean;
   currentPage: number;
   numPages: number;

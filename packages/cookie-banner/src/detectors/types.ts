@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The string-literal unions below mirror the server's enum values
+// FTR: The string-literal unions below mirror the server's enum values
 // accepted by `POST /{bannerID}/report` in
 // pkg/server/api/cookiebanner/v1/handler.go. Any change here must be
 // matched server-side or the request will be rejected.

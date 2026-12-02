@@ -61,7 +61,7 @@ export function TaskCommentDeleteDialog({
         onOpenChange(false);
       },
       () => {
-        // Error toast is already shown by useMutation.
+        // FTR: Error toast is already shown by useMutation.
       },
     );
   }

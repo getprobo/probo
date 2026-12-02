@@ -166,7 +166,7 @@ export function NewFindingPage({ queryRef }: NewFindingPageProps) {
         });
       }
     } catch {
-      // The mutation hook already reported the failure.
+      // FTR: The mutation hook already reported the failure.
     }
   }
 

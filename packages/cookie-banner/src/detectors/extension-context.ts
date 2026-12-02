@@ -26,7 +26,7 @@ const EXTENSION_PROTOCOLS = new Set([
   "safari-web-extension:",
 ]);
 
-// extensionContext is evaluated once at module load. We capture
+// FTR: extensionContext is evaluated once at module load. We capture
 // `document.currentScript?.src` here because that reference only
 // resolves while the loading script is still executing -- by the time
 // a detector's `start()` is called, currentScript will typically be
@@ -44,7 +44,7 @@ const extensionContext: boolean = (() => {
   return false;
 })();
 
-// isExtensionContext reports whether the SDK itself is being executed
+// FTR: isExtensionContext reports whether the SDK itself is being executed
 // from inside a browser extension (either an extension page, or a
 // script loaded via an extension URL). Detectors use this to skip
 // pre-existing-state scans that have no caller stack to inspect and

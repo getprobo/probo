@@ -32,7 +32,7 @@ function normalize(raw: string): string | null {
   }
 }
 
-// selfResourceUrls is computed once at module load. It holds the
+// FTR: selfResourceUrls is computed once at module load. It holds the
 // normalized `origin + pathname` URL(s) of the SDK bundle itself so the
 // detectors never attribute a tracker -- or report the bundle as a
 // resource -- to our own served script.
@@ -68,7 +68,7 @@ const selfResourceUrls: ReadonlySet<string> = (() => {
   return urls;
 })();
 
-// getSelfResourceUrls returns the normalized `origin + pathname` URL(s)
+// FTR: getSelfResourceUrls returns the normalized `origin + pathname` URL(s)
 // of the SDK bundle itself. The set is empty when nothing is resolvable,
 // in which case callers behave exactly as before.
 export function getSelfResourceUrls(): ReadonlySet<string> {

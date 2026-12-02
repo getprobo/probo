@@ -20,7 +20,7 @@
 
 import { useCallback, useRef } from "react";
 
-// Runs saves one after another so a slow request cannot land after a newer one.
+// FTR: Runs saves one after another so a slow request cannot land after a newer one.
 export function useSaveQueue() {
   const tail = useRef<Promise<unknown>>(Promise.resolve());
 

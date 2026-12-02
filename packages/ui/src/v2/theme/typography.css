@@ -19,10 +19,10 @@
  * SOFTWARE.
  */
 
-/* Inter — self-hosted variable font (family name: "Inter Variable") */
+/* FTR: Inter — self-hosted variable font (family name: "Inter Variable") */
 @import "@fontsource-variable/inter/index.css";
 
-/* ---------------------------------------------------------------------------
+/* FTR: ---------------------------------------------------------------------------
  * Typography — Radix Themes type scale (sizes 1–9)
  *
  * Sourced from the "Probo Radix UI" Figma file (Text component). Like the
@@ -52,7 +52,7 @@
 @theme {
     --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
-    /* Code/mono — Radix-style system stack. The design specifies Menlo, an
+    /* FTR: Code/mono — Radix-style system stack. The design specifies Menlo, an
      * Apple system font that is not self-hostable, so fall back per OS. */
     --font-mono: "Menlo", "Consolas", "Liberation Mono", "Monaco", monospace;
 
@@ -99,7 +99,7 @@
     --font-weight-bold: 700;
 }
 
-/* ---------------------------------------------------------------------------
+/* FTR: ---------------------------------------------------------------------------
  * Base text rendering
  *
  * Global polish mirroring Radix's root defaults. The body font itself is not

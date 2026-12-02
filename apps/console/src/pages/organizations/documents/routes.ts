@@ -28,7 +28,7 @@ import { detailLayout } from "#/pages/iam/organizations/_lib/shellLayout";
 
 import { DocumentDetailsPageSkeleton } from "./DocumentDetailsPageSkeleton";
 
-// Old document subpaths (tabs and versions/:versionId/...) are no longer
+// FTR: Old document subpaths (tabs and versions/:versionId/...) are no longer
 // generated, but bookmarks to them should land on the document page.
 function redirectOldDocumentPath({ params }: LoaderFunctionArgs) {
   const { organizationId = "", documentId = "" } = params;

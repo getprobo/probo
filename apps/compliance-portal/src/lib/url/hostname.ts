@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Prepend https:// when a URL carries no http(s) scheme, so a protocol-less
+// FTR: Prepend https:// when a URL carries no http(s) scheme, so a protocol-less
 // value (e.g. "blaxel.ai") parses as absolute instead of being treated as a
 // relative path.
 function withHttpScheme(url: string): string {

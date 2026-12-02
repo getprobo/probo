@@ -20,7 +20,7 @@
 
 import type { DocumentVersionStatus } from "#/__generated__/core/DocumentVersionListItem_version.graphql";
 
-// The badge a version carries in lists. Published versions are the norm and
+// FTR: The badge a version carries in lists. Published versions are the norm and
 // carry none.
 export function documentVersionStatus(status: DocumentVersionStatus) {
   switch (status) {

@@ -28,11 +28,11 @@ import { DocumentSuggestionChange } from "./DocumentSuggestionChange";
 
 interface DocumentSuggestionChangeSummaryProps {
   changes: readonly SuggestionChange[];
-  // Every change of the suggestion, including those left out of `changes`.
+  // FTR: Every change of the suggestion, including those left out of `changes`.
   changeCount: number;
 }
 
-// The first changes of a suggestion, then how many more there are. Open
+// FTR: The first changes of a suggestion, then how many more there are. Open
 // suggestions read them from the text, decided ones from what was recorded.
 export function DocumentSuggestionChangeSummary({ changes, changeCount }: DocumentSuggestionChangeSummaryProps) {
   const { t } = useTranslation("organizations/documents");
@@ -46,7 +46,7 @@ export function DocumentSuggestionChangeSummary({ changes, changeCount }: Docume
   return (
     <div className={changesClass()}>
       {changes.map((change, index) => (
-        // The changes have no stable identity beyond their order.
+        // FTR: The changes have no stable identity beyond their order.
         <DocumentSuggestionChange key={index} change={change} />
       ))}
       {hidden > 0 && (

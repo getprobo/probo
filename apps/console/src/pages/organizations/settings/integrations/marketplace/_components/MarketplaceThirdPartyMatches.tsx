@@ -112,7 +112,7 @@ export function MarketplaceThirdPartyMatches({
   }
 
   return (
-    // Best effort. A failed query shows no matches and leaves the page up.
+    // FTR: Best effort. A failed query shows no matches and leaves the page up.
     <ErrorBoundary
       fallback={null}
       onError={() => {

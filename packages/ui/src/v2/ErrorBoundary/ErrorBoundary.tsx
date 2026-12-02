@@ -16,20 +16,20 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 
 export interface ErrorBoundaryProps {
   children: ReactNode;
-  // A node, or a render function that receives the caught value + a reset fn.
+  // FTR: A node, or a render function that receives the caught value + a reset fn.
   // The value is `unknown` because anything can be thrown, not just an Error.
   fallback?: ReactNode | ((error: unknown, reset: () => void) => ReactNode);
   onError?: (error: unknown, info: ErrorInfo) => void;
 }
 
 interface ErrorBoundaryState {
-  // Tracked separately from `error` so a falsy thrown value (null, 0, "") still
+  // FTR: Tracked separately from `error` so a falsy thrown value (null, 0, "") still
   // renders the fallback instead of looping back into the failing subtree.
   hasError: boolean;
   error: unknown;
 }
 
-// The single reusable error boundary primitive (the sanctioned use of a class).
+// FTR: The single reusable error boundary primitive (the sanctioned use of a class).
 // Generic — works at bootstrap, route, section, or component level; only the
 // placement and the `fallback` differ. See contrib/claude/error-handling.md.
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {

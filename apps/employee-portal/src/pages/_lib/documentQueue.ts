@@ -37,7 +37,7 @@ export type DocumentQueueSnapshot = {
   doneIds: string[];
 } & DocumentQueuePage;
 
-// Builds the snapshot ID list from the live pending connection, ensuring the
+// FTR: Builds the snapshot ID list from the live pending connection, ensuring the
 // document the employee opened is present even if it fell past the first page.
 export function snapshotQueueIds(pendingIds: readonly string[], documentId: string): string[] {
   if (pendingIds.includes(documentId)) {
@@ -46,7 +46,7 @@ export function snapshotQueueIds(pendingIds: readonly string[], documentId: stri
   return [documentId, ...pendingIds];
 }
 
-// First-page snapshot: freeze totalCount, keep the page cursor, prepend the
+// FTR: First-page snapshot: freeze totalCount, keep the page cursor, prepend the
 // opened document when it is not in the first page.
 export function enterQueueSnapshot(
   kind: DocumentQueueKind,
@@ -66,7 +66,7 @@ export function enterQueueSnapshot(
   };
 }
 
-// Appends a later page. Skips ids already in the snapshot. totalCount only
+// FTR: Appends a later page. Skips ids already in the snapshot. totalCount only
 // rises (older doc assigned mid-queue); signing never lowers it.
 export function appendQueuePage(
   snapshot: DocumentQueueSnapshot,
@@ -120,7 +120,7 @@ function firstUndone(
   return null;
 }
 
-// Next leftover pending id after the current one. Wraps to an earlier leftover
+// FTR: Next leftover pending id after the current one. Wraps to an earlier leftover
 // only once the snapshot has no further page to load.
 export function nextForwardId(
   snapshot: DocumentQueueSnapshot,

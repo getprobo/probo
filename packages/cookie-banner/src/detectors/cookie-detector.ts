@@ -60,7 +60,7 @@ export class CookieDetector implements Detector {
     if (this.started) return;
     this.started = true;
 
-    // Another SDK instance may already own the prototype hook. Still
+    // FTR: Another SDK instance may already own the prototype hook. Still
     // observe cookieStore so this instance reports HTTP-source
     // changes.
     this.installPrototypeHooks();
@@ -80,7 +80,7 @@ export class CookieDetector implements Detector {
     this.started = false;
   }
 
-  // Chrome ignores an instance override of the cookie IDL attribute
+  // FTR: Chrome ignores an instance override of the cookie IDL attribute
   // and keeps calling Document.prototype. A document.cookie write
   // then only shows up on cookieStore "change" and is classified as
   // HTTP. Hook the prototypes the browser actually uses.
@@ -153,7 +153,7 @@ export class CookieDetector implements Detector {
   scanExisting(): void {
     if (!this.started) return;
 
-    // Queue names from document.cookie immediately so a tab close
+    // FTR: Queue names from document.cookie immediately so a tab close
     // during getAll() still reports pre-existing cookies. getAll is
     // an enrichment pass that re-sends the same names with a domain.
     this.scanDocumentCookie();
@@ -170,7 +170,7 @@ export class CookieDetector implements Detector {
         }
       })
       .catch(() => {
-        // document.cookie already ran; a rejected getAll must not
+        // FTR: document.cookie already ran; a rejected getAll must not
         // drop those names or scan them twice.
       });
   }

@@ -32,7 +32,7 @@ type RelayNetworkError = Error & {
   };
 };
 
-// Relay throws when a non-null root field such as `node` fails, and keeps the
+// FTR: Relay throws when a non-null root field such as `node` fails, and keeps the
 // GraphQL errors on `source`.
 export function isNotFoundError(error: unknown): boolean {
   if (error instanceof NotFoundError) {

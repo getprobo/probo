@@ -141,7 +141,7 @@ export function CategoryCreateDialog({
         handleOpenChange(false);
       },
       () => {
-        // Field errors are mapped in onCompleted; other failures toast.
+        // FTR: Field errors are mapped in onCompleted; other failures toast.
       },
     );
   }

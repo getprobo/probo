@@ -24,7 +24,7 @@ import { graphql } from "relay-runtime";
 import type { usePublishDocumentMutation } from "#/__generated__/core/usePublishDocumentMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 
-// The document comes back with every field the details page reads, so a new
+// FTR: The document comes back with every field the details page reads, so a new
 // version or approval request shows in place: a pending approval also locks
 // the editing modes.
 const publishDocumentMutation = graphql`

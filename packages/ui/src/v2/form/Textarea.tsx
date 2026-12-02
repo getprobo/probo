@@ -25,13 +25,13 @@ import { textArea } from "./variants";
 export type TextareaProps
   = & Omit<ComponentProps<"textarea">, "className">
     & {
-      // Applied to the bordered container (the top-level element).
+      // FTR: Applied to the bordered container (the top-level element).
       className?: string;
       // Surface treatment (defaults to "surface").
       variant?: "classic" | "surface" | "soft";
     };
 
-// Multi-line text input on a bordered surface mirroring TextField. The container
+// FTR: Multi-line text input on a bordered surface mirroring TextField. The container
 // is the top-level node; all native textarea props spread onto the inner control.
 export function Textarea(props: TextareaProps) {
   const { className, variant, rows = 4, ...textareaProps } = props;

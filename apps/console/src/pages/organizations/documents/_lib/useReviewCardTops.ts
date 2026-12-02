@@ -25,7 +25,7 @@ import { placeReviewCards, type ReviewCardSize } from "./reviewCardLayout";
 
 export type ReviewCardAnchor = {
   key: string;
-  // The column element the card renders in, when it differs from the key. A
+  // FTR: The column element the card renders in, when it differs from the key. A
   // card whose key changes keeps its element, place, and height this way.
   slot?: string;
   pos: number;
@@ -38,14 +38,14 @@ type ReviewCardLayout = {
 
 const emptyLayout: ReviewCardLayout = { tops: {}, height: 0 };
 
-// An unmeasured card still needs a height so the cards below it can be placed.
+// FTR: An unmeasured card still needs a height so the cards below it can be placed.
 const estimatedCardHeight = 96;
 
 export function reviewCardSlot(anchor: ReviewCardAnchor): string {
   return anchor.slot ?? anchor.key;
 }
 
-// Tops are keyed by slot. A card without a measured height yet is placed with
+// FTR: Tops are keyed by slot. A card without a measured height yet is placed with
 // an estimate.
 export function layoutReviewCards(
   anchors: ReadonlyArray<ReviewCardAnchor>,
@@ -67,7 +67,7 @@ export function layoutReviewCards(
   return { tops, height };
 }
 
-// useReviewCardTops places each card beside its anchor. The column must share
+// FTR: useReviewCardTops places each card beside its anchor. The column must share
 // the scroll container with the text, so tops never change on scroll and only
 // a document, card height, or width change measures again. `anchors` must be
 // memoized. Each card element carries its slot in `data-review-card`.
@@ -97,7 +97,7 @@ export function useReviewCardTops(
 
     const measure = () => {
       frame = 0;
-      // Before the editor is in the page, every anchor measures as zero.
+      // FTR: Before the editor is in the page, every anchor measures as zero.
       if (editor.isDestroyed || !editorDom(editor)?.isConnected) return;
       const { anchors, activeKey } = inputs.current;
       const origin = column.getBoundingClientRect().top;
@@ -114,7 +114,7 @@ export function useReviewCardTops(
       if (frame === 0) frame = window.requestAnimationFrame(measure);
     };
 
-    // The text can reflow without the column changing size: the editor fills
+    // FTR: The text can reflow without the column changing size: the editor fills
     // in after mount, and the web font swaps in late.
     const observer = new ResizeObserver(schedule);
     observer.observe(column);

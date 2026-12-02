@@ -35,7 +35,7 @@ export interface ChartLegendItemProps extends Pick<ComponentProps<"li">, "onMous
   swatchClassName?: string;
   swatchSize?: "sm" | "md";
   itemAlign?: "center" | "stretch";
-  // Replaces the color swatch. Used when the mark is a logo on a circle.
+  // FTR: Replaces the color swatch. Used when the mark is a logo on a circle.
   mark?: ReactNode;
   label: ReactNode;
   value?: ReactNode;

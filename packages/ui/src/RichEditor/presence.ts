@@ -31,7 +31,7 @@ export type RichEditorPresence = {
   identityID: string;
   displayName?: string;
   avatarURL?: string;
-  // False when the peer is still connected but idle or in a hidden tab — the
+  // FTR: False when the peer is still connected but idle or in a hidden tab — the
   // facepile dims them; the caret still draws so every open tab stays visible.
   active: boolean;
   anchorPosition: number;
@@ -98,7 +98,7 @@ export function decorationsForPresences(
     const head = clamp(presence.headPosition, 0, documentSize);
     const from = Math.min(anchor, head);
     const to = Math.max(anchor, head);
-    // One color per person, so every tab's caret matches their avatar ring.
+    // FTR: One color per person, so every tab's caret matches their avatar ring.
     const seed = presence.identityID || presence.connectionID;
 
     if (from !== to) {
@@ -136,10 +136,10 @@ export function decorationsForPresences(
           return cursor;
         },
         {
-          // The caret is rebuilt only when it moves, which replays the name
+          // FTR: The caret is rebuilt only when it moves, which replays the name
           // flag's flash. A heartbeat in place keeps the same DOM.
           key: `${presence.connectionID}:${anchor}:${head}`,
-          // Negative side keeps the caret before text inserted at this position,
+          // FTR: Negative side keeps the caret before text inserted at this position,
           // matching the Automerge cursor's move: "before".
           side: -1,
         },
@@ -162,7 +162,7 @@ export function presenceColor(seed: string): string {
   return `hsl(${presenceHue(seed)} 70% 45%)`;
 }
 
-// Translucent fill for a remote selection range. Must stay a valid CSS color —
+// FTR: Translucent fill for a remote selection range. Must stay a valid CSS color —
 // appending a hex alpha to hsl() is invalid and browsers drop the highlight.
 export function presenceHighlightColor(seed: string): string {
   return `hsl(${presenceHue(seed)} 70% 45% / 0.28)`;

@@ -51,7 +51,7 @@ export const organizationSwitcher = tv({
 
 export const navRail = tv({
   slots: {
-    // `root` holds the collapsed width in the flex row and the rail is absolute
+    // FTR: `root` holds the collapsed width in the flex row and the rail is absolute
     // inside it, so expanding overlays the panel instead of shoving the page.
     root: "relative w-14 shrink-0",
     rail: [
@@ -64,7 +64,7 @@ export const navRail = tv({
       "hover:bg-sand-3 hover:text-sand-12",
       "focus-visible:ring-2 focus-visible:ring-sand-8",
     ],
-    // overflow-x is pinned because `overflow-y-auto` alone would compute the
+    // FTR: overflow-x is pinned because `overflow-y-auto` alone would compute the
     // other axis to `auto` too, and items are wider than the collapsed rail.
     items: "flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto",
     icon: "flex size-10 shrink-0 items-center justify-center",
@@ -81,7 +81,7 @@ export const navRail = tv({
       "group-hover:opacity-100 group-has-focus-visible:opacity-100",
       "group-has-data-popup-open:opacity-100",
     ],
-    // Collapsed, the keycap replaces the compass while the modifier is held.
+    // FTR: Collapsed, the keycap replaces the compass while the modifier is held.
     // Open, the compass stays put and the keycap sits after the label.
     spotlight: [
       "flex h-10 w-full cursor-pointer items-center justify-start rounded-3 text-sand-11 outline-none transition-colors",
@@ -116,7 +116,7 @@ export const navRail = tv({
         spotlightKeycap: "opacity-0",
       },
     },
-    // data-popup-open keeps the rail open while a menu portaled out of it has
+    // FTR: data-popup-open keeps the rail open while a menu portaled out of it has
     // focus. focus-visible rather than focus-within: closing a menu restores
     // focus to its in-rail trigger, which would leave the rail stuck open.
     expandable: {
@@ -153,7 +153,7 @@ export const navSpotlight = tv({
     field: "border-b border-sand-a3",
     list: [
       "flex max-h-80 flex-col overflow-y-auto px-2 pb-2",
-      // Hide the app-wide 7px scrollbar; the list still scrolls with the wheel
+      // FTR: Hide the app-wide 7px scrollbar; the list still scrolls with the wheel
       // and arrow keys.
       "[scrollbar-width:none]",
       "[&::-webkit-scrollbar]:hidden",

@@ -32,7 +32,7 @@ export const notificationPreferenceList = tv({
 
 export const notificationPreferenceRow = tv({
   slots: {
-    // The select trigger is full width, so the row owns the control's width.
+    // FTR: The select trigger is full width, so the row owns the control's width.
     control: "w-44 shrink-0",
   },
 });

@@ -31,7 +31,7 @@ type CollaborationState = {
   failed?: boolean;
 };
 
-// A document that is not enabled opens no room. Archived documents are only
+// FTR: A document that is not enabled opens no room. Archived documents are only
 // viewed, and legacy ones have no collaboration document to open.
 export function useDocumentCollaboration(documentId: string, mode: DocumentMode, enabled: boolean) {
   const { t } = useTranslation("organizations/documents");
@@ -39,7 +39,7 @@ export function useDocumentCollaboration(documentId: string, mode: DocumentMode,
   const addToast = toast.add;
   const attemptRef = useRef(0);
   const [state, setState] = useState<CollaborationState>();
-  // The server fixes a socket's access when it connects and drops every change
+  // FTR: The server fixes a socket's access when it connects and drops every change
   // from a viewing one. It grants editing and suggesting the same access, so
   // switching between those two keeps the socket.
   const access = mode === "viewing" ? "viewing" : "editing";

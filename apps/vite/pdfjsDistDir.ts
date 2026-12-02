@@ -23,7 +23,7 @@ import { dirname } from "node:path";
 
 import type { Alias } from "vite";
 
-// Hoisted pdfjs-dist (pdf-parse) differs from react-pdf's copy, and its modern
+// FTR: Hoisted pdfjs-dist (pdf-parse) differs from react-pdf's copy, and its modern
 // build calls Promise.try with no polyfill. Resolve to react-pdf's legacy build.
 export function pdfjsDistDir(importMetaUrl: string): string {
   const reactPdfRequire = createRequire(
@@ -41,5 +41,5 @@ export function pdfjsAliases(importMetaUrl: string): Alias[] {
   ];
 }
 
-// Dev dep optimization prebundles this import and drops the `?url` default export.
+// FTR: Dev dep optimization prebundles this import and drops the `?url` default export.
 export const pdfjsWorkerUrlId = "pdfjs-dist/build/pdf.worker.min.mjs?url";

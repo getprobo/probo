@@ -30,7 +30,7 @@ export type PageLayout = {
   gap: number;
 };
 
-// A block in document order. `top` is measured from the top of the first
+// FTR: A block in document order. `top` is measured from the top of the first
 // page's content area as if there were no page breaks.
 export type PageBlock = {
   pos: number;
@@ -38,7 +38,7 @@ export type PageBlock = {
   height: number;
 };
 
-// A break pushes the block at `pos` down by `spacer` pixels so it starts at
+// FTR: A break pushes the block at `pos` down by `spacer` pixels so it starts at
 // the top of the next page's content area.
 export type PageBreak = {
   pos: number;
@@ -52,7 +52,7 @@ export type PaginationOptions = {
 
 const listTypes = new Set(["bulletList", "orderedList", "taskList"]);
 
-// The extension does not change heights itself, but a spacer can stop two
+// FTR: The extension does not change heights itself, but a spacer can stop two
 // block margins from collapsing. A difference this small is not a new layout.
 const breakTolerance = 2;
 
@@ -63,7 +63,7 @@ type PaginationState = {
   decorations: DecorationSet;
 };
 
-// computePageBreaks lays blocks out on pages. A block that would cross the
+// FTR: computePageBreaks lays blocks out on pages. A block that would cross the
 // bottom of a page starts on the next one, unless it already starts at the
 // top of a page: a block taller than a page keeps running past the end.
 export function computePageBreaks(
@@ -85,7 +85,7 @@ export function computePageBreaks(
       pages += 1;
     }
     if (top < pageStart) {
-      // A tall block ended in the margin or gap before this page.
+      // FTR: A tall block ended in the margin or gap before this page.
       const spacer = pageStart - top;
       breaks.push({ pos: block.pos, spacer });
       offset += spacer;
@@ -109,7 +109,7 @@ export function computePageBreaks(
   return { breaks, pages };
 }
 
-// createPaginationExtension lays the editor out on pages with spacer widgets
+// FTR: createPaginationExtension lays the editor out on pages with spacer widgets
 // at each break. The spacers are decorations, so the document never changes.
 export function createPaginationExtension(options: PaginationOptions) {
   return Extension.create({
@@ -193,7 +193,7 @@ class PaginationView {
   }
 }
 
-// Breaks fall between top-level blocks and between list items, so a long list
+// FTR: Breaks fall between top-level blocks and between list items, so a long list
 // can continue on the next page.
 function measureBlocks(view: EditorView, breaks: ReadonlyArray<PageBreak>): PageBlock[] {
   const origin = layoutTop(view.dom);
@@ -222,7 +222,7 @@ function measureBlocks(view: EditorView, breaks: ReadonlyArray<PageBreak>): Page
   return blocks;
 }
 
-// Offsets are layout pixels, so CSS zoom on an ancestor does not skew them.
+// FTR: Offsets are layout pixels, so CSS zoom on an ancestor does not skew them.
 function layoutTop(element: HTMLElement): number {
   let top = 0;
   let current: HTMLElement | null = element;

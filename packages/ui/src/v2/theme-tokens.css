@@ -20,7 +20,7 @@
  */
 
 /*
- * v2 tokens without the namespace resets, for an app migrating one zone at a
+ * FTR: v2 tokens without the namespace resets, for an app migrating one zone at a
  * time (the console): importing this after another theme registers the v2
  * scales without wiping that theme's tokens. A pure v2 app imports ./theme.css.
  *

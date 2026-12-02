@@ -22,7 +22,7 @@ import { graphql, useFragment } from "react-relay";
 
 import type { useConnectorStatuses_connector$key } from "#/__generated__/core/useConnectorStatuses_connector.graphql";
 
-// Both fields probe the vendor on every read. List pages spread this
+// FTR: Both fields probe the vendor on every read. List pages spread this
 // fragment once with @defer, so the page renders before the probes finish
 // and reading it suspends until they do.
 const connectorStatusesFragment = graphql`

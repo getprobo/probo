@@ -24,7 +24,7 @@ import type { ProboCookieBannerRoot } from "./cookie-banner-root";
 
 const REQUIRED_CHILDREN = ["probo-reject-button"] as const;
 
-// ProboPrivacyChoices is the CCPA Alternative Opt-out Link surface (11 CCR
+// FTR: ProboPrivacyChoices is the CCPA Alternative Opt-out Link surface (11 CCR
 // § 7015): sale/sharing opt-out plus a description of the right to limit
 // sensitive personal information. Visible only when state is privacy_choices.
 export class ProboPrivacyChoices extends ProboElement {

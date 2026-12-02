@@ -31,7 +31,7 @@ const ensureViewerLocaleFragment = graphql`
   }
 `;
 
-// Seeds Identity.locale once when it is still null, using the current URL
+// FTR: Seeds Identity.locale once when it is still null, using the current URL
 // locale. Never overwrites an existing preference (shared-link safe).
 export function useEnsureViewerLocale(
   identityKey: useEnsureViewerLocale_identity$key | null,
@@ -48,7 +48,7 @@ export function useEnsureViewerLocale(
 
     firedRef.current = true;
     void updateLocale(urlLocale, { errorToast: false }).catch(() => {
-      // Allow a later mount / navigation to retry if the seed failed.
+      // FTR: Allow a later mount / navigation to retry if the seed failed.
       firedRef.current = false;
     });
   }, [identity, updateLocale, urlLocale]);

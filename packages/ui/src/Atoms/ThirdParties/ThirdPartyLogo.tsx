@@ -190,7 +190,7 @@ const thirdParties: Record<string, FC<ComponentProps<"svg">>> = {
 };
 
 type ThirdPartyLogoProps = ComponentProps<"svg"> & {
-  /** The thirdParty/brand name (case-insensitive, supports enum values like GOOGLE_WORKSPACE). */
+  /** FTR: The thirdParty/brand name (case-insensitive, supports enum values like GOOGLE_WORKSPACE). */
   thirdParty: string;
   /** When true, renders the SVG in monochrome, adapting to the current theme. */
   tint?: boolean;

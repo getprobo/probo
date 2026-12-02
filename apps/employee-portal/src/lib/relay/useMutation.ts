@@ -28,7 +28,7 @@ import { redirectToLogin } from "#/lib/auth/redirectToLogin";
 import { useOptionalEmployeePortalRoute } from "#/pages/iam/_lib/EmployeePortalRouteContext";
 
 /**
- * Binds the shared awaitable useMutation (`@probo/relay`) to this app's
+ * FTR: Binds the shared awaitable useMutation (`@probo/relay`) to this app's
  * feedback stack: Base UI toasts, i18next titles, `formatError` descriptions,
  * and an unauthenticated redirect to `/auth/login`. This is the only place
  * those opinions are wired — every mutation gets gate handling for free.

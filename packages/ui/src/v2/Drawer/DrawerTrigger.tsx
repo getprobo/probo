@@ -21,7 +21,7 @@
 import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
 import type { ComponentProps } from "react";
 
-// Opens the drawer. Pass `render` to use an existing control (e.g. an
+// FTR: Opens the drawer. Pass `render` to use an existing control (e.g. an
 // IconButton) as the trigger, per Base UI's polymorphism.
 export type DrawerTriggerProps = ComponentProps<typeof BaseDrawer.Trigger>;
 

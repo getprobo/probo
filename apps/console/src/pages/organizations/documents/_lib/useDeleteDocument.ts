@@ -24,7 +24,7 @@ import { graphql } from "relay-runtime";
 import type { useDeleteDocumentMutation } from "#/__generated__/core/useDeleteDocumentMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 
-// The caller leaves the page on success. The documents list refetches when it
+// FTR: The caller leaves the page on success. The documents list refetches when it
 // mounts, so its connection needs no edit here.
 const deleteDocumentMutation = graphql`
   mutation useDeleteDocumentMutation($input: DeleteDocumentInput!) {

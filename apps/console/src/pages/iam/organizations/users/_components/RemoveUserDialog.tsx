@@ -89,7 +89,7 @@ export function RemoveUserDialog({
         onRemoved();
       },
       () => {
-        // Error toast is already shown by useMutation.
+        // FTR: Error toast is already shown by useMutation.
       },
     );
   }

@@ -245,7 +245,7 @@ export function WorkspaceIdentitySection({ organizationKey }: WorkspaceIdentityS
         setClearOpen(false);
       },
       () => {
-        // Error toast is already shown by useMutation.
+        // FTR: Error toast is already shown by useMutation.
       },
     );
   }
@@ -281,7 +281,7 @@ export function WorkspaceIdentitySection({ organizationKey }: WorkspaceIdentityS
         setErrors({});
       },
       () => {
-        // Field errors are mapped in onCompleted; other failures toast.
+        // FTR: Field errors are mapped in onCompleted; other failures toast.
       },
     );
   }

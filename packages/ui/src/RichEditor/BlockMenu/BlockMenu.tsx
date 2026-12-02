@@ -13,7 +13,7 @@ import { BlockMenuTrigger } from "./BlockMenuTrigger";
 type BlockMenuProps = {
   editor: Editor;
   compact?: boolean;
-  // When false, the plus handle is not mounted. The slash menu still opens.
+  // FTR: When false, the plus handle is not mounted. The slash menu still opens.
   handles?: boolean;
   onPickFiles?: (kind: "image" | "file") => void;
 };

@@ -30,7 +30,7 @@ import { flagGroups } from "../../_components/accessReviewHelpers";
 import { FilterMultiSelect } from "./FilterMultiSelect";
 import { accessEntriesSelectionBar } from "./variants";
 
-// Radix Select reserves "" — use a sentinel for the clear-decision option.
+// FTR: Radix Select reserves "" — use a sentinel for the clear-decision option.
 const NO_DECISION_VALUE = "__none__";
 
 interface AccessEntriesSelectionBarProps {

@@ -83,7 +83,7 @@ export function SubprocessorsPage({ queryRef }: SubprocessorsPageProps) {
   const { query, category, country } = filters;
   const [isRefetching, startTransition] = useTransition();
 
-  // The initial query already loaded with the URL's filter values; only refetch
+  // FTR: The initial query already loaded with the URL's filter values; only refetch
   // on subsequent filter changes. Refetch inside a transition so the toolbar and
   // current results stay mounted (no whole-page Suspense fallback) while the
   // filtered results load — the results are just dimmed via `isRefetching`.

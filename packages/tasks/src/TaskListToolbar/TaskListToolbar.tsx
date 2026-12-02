@@ -40,7 +40,7 @@ export interface TaskListToolbarProps {
   onStateChange: (value: TaskState | null) => void;
   due: TaskDueFilter | null;
   onDueChange: (value: TaskDueFilter | null) => void;
-  // Replaces the default search field. The toolbar keeps the search slot width.
+  // FTR: Replaces the default search field. The toolbar keeps the search slot width.
   renderSearch?: (props: TaskListToolbarSearchProps) => ReactNode;
   children?: ReactNode;
 }

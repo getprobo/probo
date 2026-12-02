@@ -28,7 +28,7 @@ export type CalloutProps
   = Omit<ComponentProps<"div">, "color">
     & VariantProps<typeof callout>
     & {
-      // Leading icon. Defaults to an info icon; pass `null` to omit it.
+      // FTR: Leading icon. Defaults to an info icon; pass `null` to omit it.
       icon?: ReactNode;
     };
 

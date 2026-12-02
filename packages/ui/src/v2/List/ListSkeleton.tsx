@@ -28,7 +28,7 @@ export type ListSkeletonProps = Omit<ComponentProps<"ul">, "children"> & {
   count?: number;
 };
 
-// Loading placeholder paired with List: the bordered surface filled with
+// FTR: Loading placeholder paired with List: the bordered surface filled with
 // ListItemSkeleton rows. Imports only variants + ListItemSkeleton so it stays
 // out of any interactive List consumer graph.
 export function ListSkeleton(props: ListSkeletonProps) {
