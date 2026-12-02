@@ -46,6 +46,10 @@ type (
 		BatchTimeout  int    `json:"batch-timeout"`
 		ExportTimeout int    `json:"export-timeout"`
 		MaxQueueSize  int    `json:"max-queue-size"`
+		// SamplingRatio is set only to turn tracing off. The unit starts its
+		// trace exporter whatever the configuration, so a ratio of 0 is what
+		// keeps it from recording and exporting spans.
+		SamplingRatio *float64 `json:"sampling-ratio,omitempty"`
 	}
 
 	// ESignConfig contains electronic signature configuration.

@@ -4,6 +4,15 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- `probo.tracing.enabled: false`, the default, sets
+  `PROBOD_TRACING_ENABLED=false`. probod no longer sends traces to
+  `localhost:4318` and logs an export error every few seconds when no
+  collector runs
+- The `probo.tracing.addr` comment and the production example use the
+  OTLP/HTTP port 4318: probod exports traces over HTTP, not gRPC
+
 ## [0.34.0] - 2026-11-24
 
 ### Added

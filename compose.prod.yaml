@@ -37,7 +37,10 @@ services:
 
       # Observability - Metrics & Tracing
       PROBOD_METRICS_ADDR: "probo:8081"
-      PROBOD_TRACING_ADDR: ""
+      # No OpenTelemetry collector runs here, so tracing is off. To send
+      # traces, set PROBOD_TRACING_ENABLED to "true" and PROBOD_TRACING_ADDR
+      # to the collector's OTLP/HTTP host:port (for example "tempo:4318").
+      PROBOD_TRACING_ENABLED: "false"
 
       # Email notifications
       PROBOD_SMTP_ADDR: "your.smtp.server:587"

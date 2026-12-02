@@ -58,6 +58,9 @@ spec:
               value: {{ .Values.probo.tracing.exportTimeout | quote }}
             - name: PROBOD_TRACING_MAX_QUEUE_SIZE
               value: {{ .Values.probo.tracing.maxQueueSize | quote }}
+            {{- else }}
+            - name: PROBOD_TRACING_ENABLED
+              value: "false"
             {{- end }}
             {{- if .Values.probo.faro.enabled }}
             - name: PROBOD_FARO_ENABLED

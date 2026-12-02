@@ -30,6 +30,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/unit"
 	"go.probo.inc/probo/pkg/probodconfig"
 	"sigs.k8s.io/yaml"
 )
@@ -439,6 +440,51 @@ func TestWriteConfig_RateLimitBudgetRoundTrips(t *testing.T) {
 	var loaded probodconfig.GraphQLRateLimitConfig
 	require.NoError(t, yaml.Unmarshal(data, &loaded))
 	assert.Equal(t, cfg, loaded)
+}
+
+func TestWriteConfig_TracingSamplingRatio(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name          string
+		enabled       string
+		samplingRatio float64
+	}{
+		{name: "enabled keeps the unit sampler", enabled: "true", samplingRatio: 1},
+		{name: "disabled samples no span", enabled: "false", samplingRatio: 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				env := requiredEnv()
+				env["PROBOD_TRACING_ENABLED"] = tt.enabled
+
+				cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+				require.NoError(t, err)
+
+				configPath := filepath.Join(t.TempDir(), "probod.yml")
+				require.NoError(t, WriteConfig(cfg, configPath, FormatYAML))
+
+				data, err := os.ReadFile(configPath)
+				require.NoError(t, err)
+
+				// The unit decodes its section over its own defaults, and
+				// its default sampling ratio is 1.
+				var loaded struct {
+					Unit unit.Config `json:"unit"`
+				}
+
+				loaded.Unit.Tracing.SamplingRatio = 1
+
+				require.NoError(t, yaml.Unmarshal(data, &loaded))
+				assert.Equal(t, tt.samplingRatio, loaded.Unit.Tracing.SamplingRatio)
+			},
+		)
+	}
 }
 
 func TestWriteConfig_UnsupportedFormat(t *testing.T) {

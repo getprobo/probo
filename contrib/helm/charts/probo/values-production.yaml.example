@@ -340,7 +340,7 @@ probo:
   # OpenTelemetry tracing (optional)
   tracing:
     enabled: true
-    addr: "tempo.monitoring:4317"
+    addr: "tempo.monitoring:4318"
     maxBatchSize: 1000
     batchTimeout: 10
     exportTimeout: 30

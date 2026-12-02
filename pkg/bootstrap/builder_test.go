@@ -355,6 +355,7 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Equal(t, 5, cfg.Unit.Tracing.BatchTimeout)
 	assert.Equal(t, 30, cfg.Unit.Tracing.ExportTimeout)
 	assert.Equal(t, 2048, cfg.Unit.Tracing.MaxQueueSize)
+	assert.Nil(t, cfg.Unit.Tracing.SamplingRatio)
 
 	// Probod base config
 	assert.Empty(t, cfg.Probod.BaseURL)
@@ -524,6 +525,38 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 
 	// No connectors by default
 	assert.Empty(t, cfg.Probod.Connectors)
+}
+
+func TestBuilder_Build_TracingEnabled(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name          string
+		enabled       string
+		samplingRatio *float64
+	}{
+		{name: "unset keeps the unit sampler", enabled: "", samplingRatio: nil},
+		{name: "true keeps the unit sampler", enabled: "true", samplingRatio: nil},
+		{name: "false samples no span", enabled: "false", samplingRatio: new(0.0)},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				env := requiredEnv()
+				env["PROBOD_TRACING_ENABLED"] = tt.enabled
+
+				cfg, err := NewBuilder(NewResolver(mockEnv(env))).Build()
+				require.NoError(t, err)
+
+				assert.Equal(t, "localhost:4318", cfg.Unit.Tracing.Addr)
+				assert.Equal(t, tt.samplingRatio, cfg.Unit.Tracing.SamplingRatio)
+			},
+		)
+	}
 }
 
 func TestBuilder_Build_CustomValues(t *testing.T) {

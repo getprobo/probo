@@ -118,6 +118,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 				BatchTimeout:  b.resolver.getEnvIntOrDefault("PROBOD_TRACING_BATCH_TIMEOUT", 5),
 				ExportTimeout: b.resolver.getEnvIntOrDefault("PROBOD_TRACING_EXPORT_TIMEOUT", 30),
 				MaxQueueSize:  b.resolver.getEnvIntOrDefault("PROBOD_TRACING_MAX_QUEUE_SIZE", 2048),
+				SamplingRatio: b.tracingSamplingRatio(),
 			},
 		},
 		Probod: probodconfig.Config{
@@ -1037,6 +1038,17 @@ func (b *Builder) getPgCACertBundle() string {
 	}
 
 	return b.resolver.getEnv("PROBOD_PG_CA_BUNDLE")
+}
+
+// tracingSamplingRatio returns nil to keep the unit's sampler, or 0 when
+// PROBOD_TRACING_ENABLED is false. Leaving the tracing section out is not
+// enough: the unit then exports to its own default address.
+func (b *Builder) tracingSamplingRatio() *float64 {
+	if b.resolver.getEnvBoolOrDefault("PROBOD_TRACING_ENABLED", true) {
+		return nil
+	}
+
+	return new(0.0)
 }
 
 func (b *Builder) buildLLMProviders() map[string]probodconfig.LLMProviderConfig {

@@ -4,6 +4,12 @@ All notable changes to `probod-bootstrap` will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `PROBOD_TRACING_ENABLED`, true by default. When it is false, the
+  generated configuration sets `unit.tracing.sampling-ratio` to 0, so
+  probod records and exports no spans
+
 ## [0.4.4] - 2026-11-20
 
 ### Fixed

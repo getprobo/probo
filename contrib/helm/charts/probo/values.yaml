@@ -209,10 +209,11 @@ probo:
     # Creating custom domains is unsupported and leaves them pending.
     tlsMode: "direct"
 
-  # OpenTelemetry tracing configuration
+  # OpenTelemetry tracing configuration. When disabled, probod records and
+  # exports no traces.
   tracing:
     enabled: false
-    # OTLP gRPC endpoint (e.g., tempo:4317)
+    # OTLP/HTTP endpoint as host:port (e.g., tempo:4318)
     addr: ""
     maxBatchSize: 512
     batchTimeout: 5

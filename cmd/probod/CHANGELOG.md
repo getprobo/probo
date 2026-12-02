@@ -4,6 +4,15 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Fixed
+
+- Tracing can be turned off when the configuration is generated from
+  the environment: set `PROBOD_TRACING_ENABLED=false`.
+  `compose.prod.yaml` sets it, so a deployment without an OpenTelemetry
+  collector no longer logs an export error every few seconds. An empty
+  `PROBOD_TRACING_ADDR` never turned tracing off: it selects the
+  default address, `localhost:4318`
+
 ## [0.361.1] - 2026-12-01
 
 This is a security release. It fixes security vulnerabilities in
