@@ -93,13 +93,18 @@ func (r *mutationResolver) CreateTask(ctx context.Context, input types.CreateTas
 		publishScope = updateScope
 	}
 
+	content, err := optionalRichTextContent(ctx, "content", input.Content, input.ContentFormat)
+	if err != nil {
+		return nil, err
+	}
+
 	created, err := r.task.Create(
 		ctx, scope,
 		task.CreateTaskRequest{
 			InternalControlIDs: input.InternalControlIds,
 			OrganizationID:     input.OrganizationID,
 			Name:               input.Name,
-			Content:            input.Content,
+			Content:            content,
 			State:              input.State,
 			Priority:           input.Priority,
 			TimeEstimate:       input.TimeEstimate,
@@ -167,13 +172,23 @@ func (r *mutationResolver) UpdateTask(ctx context.Context, input types.UpdateTas
 
 	identity := authn.IdentityFromContext(ctx)
 
+	content, err := omittableRichTextContent(
+		ctx,
+		"content",
+		gqlx.UnwrapOmittable(input.Content),
+		input.ContentFormat,
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	updated, err := r.task.Update(
 		ctx,
 		scope,
 		task.UpdateTaskRequest{
 			TaskID:             input.TaskID,
 			Name:               input.Name,
-			Content:            gqlx.UnwrapOmittable(input.Content),
+			Content:            content,
 			State:              input.State,
 			Priority:           input.Priority,
 			Rank:               input.Rank,

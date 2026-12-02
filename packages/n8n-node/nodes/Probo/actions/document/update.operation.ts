@@ -21,6 +21,7 @@
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { organizationLocator, documentLocator } from '../../locators';
 import { proboApiRequest } from '../../GenericFunctions';
+import { richTextFormatField, richTextFormatInput, type RichTextFormat } from '../../richTextFormat';
 
 export const description: INodeProperties[] = [
 	organizationLocator({
@@ -68,8 +69,13 @@ export const description: INodeProperties[] = [
 					rows: 6,
 				},
 				default: '',
-				description: 'The body of the document as a ProseMirror document JSON string. An image node sets fileId from an attachment upload. A file node sets fileId, fileName, mimeType, and size. Updating it edits the current draft version, creating one from the latest published version if none exists.',
+				description: 'The body of the document in the Content Format. As ProseMirror JSON, an image node sets fileId from an attachment upload and a file node sets fileId, fileName, mimeType, and size. Updating it edits the current draft version, creating one from the latest published version if none exists.',
 			},
+			richTextFormatField({
+				name: 'contentFormat',
+				displayName: 'Content Format',
+				default: 'PROSEMIRROR_JSON',
+			}),
 			{
 				displayName: 'Default Approver IDs',
 				name: 'defaultApproverIds',
@@ -114,6 +120,7 @@ export async function execute(
 	const updateFields = this.getNodeParameter('updateFields', itemIndex, {}) as {
 		title?: string;
 		content?: string;
+		contentFormat?: RichTextFormat;
 		classification?: string;
 		documentType?: string;
 		defaultApproverIds?: string;
@@ -153,7 +160,10 @@ export async function execute(
 
 	const input: Record<string, unknown> = { id: documentId };
 	if (updateFields.title !== undefined && updateFields.title !== '') input.title = updateFields.title;
-	if (updateFields.content !== undefined && updateFields.content !== '') input.content = updateFields.content;
+	if (updateFields.content !== undefined && updateFields.content !== '') {
+		input.content = updateFields.content;
+		Object.assign(input, richTextFormatInput('contentFormat', updateFields.contentFormat ?? 'PROSEMIRROR_JSON'));
+	}
 	if (updateFields.classification !== undefined) input.classification = updateFields.classification;
 	if (updateFields.documentType !== undefined) input.documentType = updateFields.documentType;
 	if (updateFields.defaultApproverIds !== undefined && updateFields.defaultApproverIds !== '') {

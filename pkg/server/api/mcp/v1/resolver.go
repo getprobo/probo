@@ -24,7 +24,6 @@ package mcp_v1
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -107,18 +106,14 @@ type Resolver struct {
 	feedbackClient        *http.Client
 }
 
-func markdownToProseMirrorJSON(markdown string) (string, error) {
-	node, err := richtext.ParseMarkdown(markdown)
-	if err != nil {
-		return "", fmt.Errorf("cannot parse markdown: %w", err)
+// richTextContent converts content sent in format into ProseMirror JSON. A
+// nil format means fallback, the format the tool took before content_format.
+func richTextContent(content string, format *richtext.Format, fallback richtext.Format) (string, error) {
+	if format != nil {
+		fallback = *format
 	}
 
-	out, err := json.Marshal(node)
-	if err != nil {
-		return "", fmt.Errorf("cannot marshal prosemirror node: %w", err)
-	}
-
-	return string(out), nil
+	return richtext.ToProseMirrorJSON(content, fallback)
 }
 
 func optionalMarkdownToProseMirrorJSON(markdown *string) (*string, error) {
@@ -126,7 +121,7 @@ func optionalMarkdownToProseMirrorJSON(markdown *string) (*string, error) {
 		return nil, nil
 	}
 
-	converted, err := markdownToProseMirrorJSON(*markdown)
+	converted, err := richtext.FromMarkdown(*markdown)
 	if err != nil {
 		return nil, err
 	}
@@ -145,7 +140,7 @@ func omittableMarkdownToProseMirrorJSON(field **string) (**string, error) {
 		return &cleared, nil
 	}
 
-	converted, err := markdownToProseMirrorJSON(**field)
+	converted, err := richtext.FromMarkdown(**field)
 	if err != nil {
 		return nil, err
 	}

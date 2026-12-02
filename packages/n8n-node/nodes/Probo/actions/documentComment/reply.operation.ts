@@ -19,8 +19,8 @@
 // SOFTWARE.
 
 import type { IExecuteFunctions, INodeExecutionData, INodeProperties } from 'n8n-workflow';
-import { fromPlainText } from '../../fromPlainText';
 import { proboApiRequest } from '../../GenericFunctions';
+import { commentContentInput, richTextFormatField, type RichTextFormat } from '../../richTextFormat';
 
 export const description: INodeProperties[] = [
 	{
@@ -40,11 +40,19 @@ export const description: INodeProperties[] = [
 		default: '',
 		displayOptions: { show: { resource: ['documentComment'], operation: ['reply'] } },
 	},
+	richTextFormatField({
+		name: 'contentFormat',
+		displayName: 'Content Format',
+		default: 'PLAIN_TEXT',
+		resource: ['documentComment'],
+		operation: ['reply'],
+	}),
 ];
 
 export async function execute(this: IExecuteFunctions, itemIndex: number): Promise<INodeExecutionData> {
 	const threadId = this.getNodeParameter('threadId', itemIndex) as string;
 	const content = this.getNodeParameter('content', itemIndex) as string;
+	const contentFormat = this.getNodeParameter('contentFormat', itemIndex, 'PLAIN_TEXT') as RichTextFormat;
 	const query = `
 		mutation ReplyDocumentComment($input: CreateDocumentCommentInput!) {
 			createDocumentComment(input: $input) {
@@ -53,7 +61,7 @@ export async function execute(this: IExecuteFunctions, itemIndex: number): Promi
 		}
 	`;
 	const responseData = await proboApiRequest.call(this, query, {
-		input: { threadId, content: fromPlainText(content) },
+		input: { threadId, ...commentContentInput(content, contentFormat) },
 	});
 	return { json: responseData, pairedItem: { item: itemIndex } };
 }

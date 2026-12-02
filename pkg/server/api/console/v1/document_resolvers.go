@@ -1174,6 +1174,11 @@ func (r *mutationResolver) CreateDocument(ctx context.Context, input types.Creat
 		content = *input.Content
 	}
 
+	content, err = richTextContent(ctx, "content", content, input.ContentFormat)
+	if err != nil {
+		return nil, err
+	}
+
 	document, err := r.probo.Documents.Create(
 		ctx, scope,
 		probo.CreateDocumentRequest{
@@ -1218,12 +1223,17 @@ func (r *mutationResolver) UpdateDocument(ctx context.Context, input types.Updat
 		defaultApproverIDs = &input.DefaultApproverIds
 	}
 
+	content, err := optionalRichTextContent(ctx, "content", input.Content, input.ContentFormat)
+	if err != nil {
+		return nil, err
+	}
+
 	document, err := r.probo.Documents.Update(
 		ctx, scope,
 		probo.UpdateDocumentRequest{
 			DocumentID:         input.ID,
 			Title:              input.Title,
-			Content:            input.Content,
+			Content:            content,
 			Classification:     input.Classification,
 			DocumentType:       input.DocumentType,
 			DefaultApproverIDs: defaultApproverIDs,

@@ -613,6 +613,8 @@ input CreateRiskAnalysisInput {
     organizationId: ID!
     name: String!
     description: String
+    "Format of description. Defaults to PROSEMIRROR_JSON."
+    descriptionFormat: RichTextFormat
     period: PeriodInput
     matrixSize: MatrixSizeInput!
     scoreLevels: [RiskScoreLevelMappingInput!]
@@ -622,6 +624,8 @@ input UpdateRiskAnalysisInput {
     id: ID!
     name: String
     description: String @goField(omittable: true)
+    "Format of description. Defaults to PROSEMIRROR_JSON."
+    descriptionFormat: RichTextFormat
     period: PeriodInput
     scoreLevels: [RiskScoreLevelMappingInput!]
 }
@@ -646,6 +650,8 @@ input ForkRiskAnalysisInput {
     riskAnalysisId: ID!
     name: String!
     description: String
+    "Format of description. Defaults to PROSEMIRROR_JSON."
+    descriptionFormat: RichTextFormat
     period: PeriodInput
 }
 

@@ -9732,6 +9732,19 @@ components:
         - SUGGEST
       go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/probo.DocumentChangeMode
 
+    RichTextFormat:
+      type: string
+      description: >
+        Format of rich text content. PROSEMIRROR_JSON is a ProseMirror document
+        JSON string. MARKDOWN keeps images and links to /api/files/v1/{id}.
+        PLAIN_TEXT turns each line into a paragraph. Content is stored as
+        ProseMirror JSON.
+      enum:
+        - PROSEMIRROR_JSON
+        - MARKDOWN
+        - PLAIN_TEXT
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/richtext.Format
+
     DocumentBlockOperation:
       type: string
       enum:
@@ -10174,7 +10187,11 @@ components:
           description: Document ID
         content:
           type: string
-          description: First comment text
+          description: First comment text, in content_format
+        content_format:
+          $ref: "#/components/schemas/RichTextFormat"
+          description: Format of content (defaults to PLAIN_TEXT if not specified). Comments allow paragraphs, lists, quotes, bold, italic, strike, code, and links
+          default: PLAIN_TEXT
         quote:
           type: string
           description: Text to anchor when cursors are not supplied
@@ -10207,7 +10224,11 @@ components:
           description: Comment thread ID
         content:
           type: string
-          description: Reply text
+          description: Reply text, in content_format
+        content_format:
+          $ref: "#/components/schemas/RichTextFormat"
+          description: Format of content (defaults to PLAIN_TEXT if not specified). Comments allow paragraphs, lists, quotes, bold, italic, strike, code, and links
+          default: PLAIN_TEXT
 
     CreateDocumentCommentOutput:
       type: object
@@ -10228,7 +10249,11 @@ components:
           description: Comment ID
         content:
           type: string
-          description: Replacement comment text
+          description: Replacement comment text, in content_format
+        content_format:
+          $ref: "#/components/schemas/RichTextFormat"
+          description: Format of content (defaults to PLAIN_TEXT if not specified). Comments allow paragraphs, lists, quotes, bold, italic, strike, code, and links
+          default: PLAIN_TEXT
 
     UpdateDocumentCommentOutput:
       type: object
@@ -10634,11 +10659,16 @@ components:
         content:
           type: string
           description: >
-            ProseMirror document JSON string. Root is {"type":"doc","content":[...]}.
+            Document content in content_format. As PROSEMIRROR_JSON, a ProseMirror
+            document JSON string. Root is {"type":"doc","content":[...]}.
             Blocks: paragraph, heading (attrs.level 1-6), blockquote, codeBlock,
             horizontalRule, bulletList, orderedList, listItem, table, tableRow,
             tableCell, tableHeader, image, file. Inline: text, hardBreak. Marks:
             bold, italic, underline, strike, code, link.
+        content_format:
+          $ref: "#/components/schemas/RichTextFormat"
+          description: Format of content (defaults to PROSEMIRROR_JSON if not specified). Use MARKDOWN to send headings, lists, tables, and links as markdown
+          default: PROSEMIRROR_JSON
         classification:
           $ref: "#/components/schemas/DocumentClassification"
           description: Document classification
@@ -22574,7 +22604,7 @@ tools:
       $ref: "#/components/schemas/RejectDocumentSuggestionOutput"
   - name: addDocument
     title: Add Document
-    description: Add a new document to the organization
+    description: Add a new document to the organization. Send content as ProseMirror JSON, or set content_format to MARKDOWN or PLAIN_TEXT
     hints:
       readonly: false
       destructive: false

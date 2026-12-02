@@ -16,6 +16,13 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 - Document Get History returns the history of a document. A version is a
   tag on a revision, listed under `versions`, and `Only Versioned` keeps
   the tagged revisions
+- Document, Task and Task Comment Create and Update, and Risk Analysis
+  Create, Update and Fork take a Content Format (Description Format on
+  risk analyses) to send Markdown or plain text instead of ProseMirror
+  JSON
+- Document Comment Create, Reply and Update, and Document Suggestion
+  Reply take a Content Format to send Markdown or ProseMirror JSON.
+  Plain text stays the default
 
 ### Removed
 

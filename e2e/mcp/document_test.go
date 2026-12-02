@@ -29,6 +29,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/e2e/internal/factory"
 	"go.probo.inc/probo/e2e/internal/testutil"
+	"go.probo.inc/probo/pkg/prosemirror"
 )
 
 func proseMirrorDoc(paragraphs ...string) string {
@@ -535,4 +536,117 @@ func TestMCP_Document_StartingVersion(t *testing.T) {
 	assert.Equal(t, "PUBLISHED", published.DocumentVersion.Status)
 	assert.Equal(t, 3, published.DocumentVersion.Major)
 	assert.Equal(t, 2, published.DocumentVersion.Minor)
+}
+
+func proseMirrorBlocks(t *testing.T, content string) []prosemirror.NodeType {
+	t.Helper()
+
+	node, err := prosemirror.Parse(content)
+	require.NoError(t, err)
+
+	blocks := make([]prosemirror.NodeType, 0, len(node.Content))
+	for _, block := range node.Content {
+		blocks = append(blocks, block.Type)
+	}
+
+	return blocks
+}
+
+func TestMCP_Document_ContentFormat(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	mc := testutil.NewMCPClient(t, owner)
+	orgID := owner.GetOrganizationID().String()
+
+	var markdownDoc struct {
+		Document struct {
+			ID      string `json:"id"`
+			Content string `json:"content"`
+		} `json:"document"`
+	}
+	mc.CallToolInto(
+		"addDocument",
+		map[string]any{
+			"organization_id": orgID,
+			"title":           factory.SafeName("Markdown Doc"),
+			"content":         "# Access policy\n\n| Role | Review |\n| --- | --- |\n| Admin | Quarterly |\n",
+			"content_format":  "MARKDOWN",
+			"classification":  "INTERNAL",
+			"document_type":   "POLICY",
+		},
+		&markdownDoc,
+	)
+	require.NotEmpty(t, markdownDoc.Document.ID)
+	assert.Equal(
+		t,
+		[]prosemirror.NodeType{prosemirror.NodeHeading, prosemirror.NodeTable},
+		proseMirrorBlocks(t, markdownDoc.Document.Content),
+	)
+	assert.Contains(t, markdownDoc.Document.Content, "Quarterly")
+
+	var commentDoc struct {
+		Document struct {
+			ID string `json:"id"`
+		} `json:"document"`
+	}
+	mc.CallToolInto(
+		"addDocument",
+		map[string]any{
+			"organization_id": orgID,
+			"title":           factory.SafeName("Comment Doc"),
+			"content":         "Keep this sentence.",
+			"content_format":  "PLAIN_TEXT",
+			"classification":  "INTERNAL",
+			"document_type":   "POLICY",
+		},
+		&commentDoc,
+	)
+	require.NotEmpty(t, commentDoc.Document.ID)
+
+	type commentResult struct {
+		Comment struct {
+			ID      string `json:"id"`
+			Content string `json:"content"`
+		} `json:"comment"`
+	}
+
+	var markdownComment commentResult
+	mc.CallToolInto(
+		"createDocumentCommentThread",
+		map[string]any{
+			"document_id":    commentDoc.Document.ID,
+			"quote":          "Keep this sentence.",
+			"content":        "See [the standard](https://example.com/standard)\n\n- first\n- second\n",
+			"content_format": "MARKDOWN",
+		},
+		&markdownComment,
+	)
+	assert.Equal(
+		t,
+		[]prosemirror.NodeType{prosemirror.NodeParagraph, prosemirror.NodeBulletList},
+		proseMirrorBlocks(t, markdownComment.Comment.Content),
+	)
+	assert.Contains(t, markdownComment.Comment.Content, "https://example.com/standard")
+
+	var plainComment commentResult
+	mc.CallToolInto(
+		"createDocumentCommentThread",
+		map[string]any{
+			"document_id": commentDoc.Document.ID,
+			"quote":       "Keep this sentence.",
+			"content":     "- kept as text",
+		},
+		&plainComment,
+	)
+	assert.JSONEq(t, factory.ProseMirrorPlainText("- kept as text"), plainComment.Comment.Content)
+
+	headingErr := mc.CallToolExpectToolError(
+		"updateDocumentComment",
+		map[string]any{
+			"id":             markdownComment.Comment.ID,
+			"content":        "# Heading",
+			"content_format": "MARKDOWN",
+		},
+	)
+	assert.Contains(t, headingErr, `node type "heading" is not allowed in comments`)
 }

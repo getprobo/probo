@@ -21,6 +21,7 @@
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { organizationLocator, internalControlLocator, personLocator } from '../../locators';
 import { proboApiRequest } from '../../GenericFunctions';
+import { richTextFormatField, richTextFormatInput, type RichTextFormat } from '../../richTextFormat';
 
 export const description: INodeProperties[] = [
 	organizationLocator({
@@ -61,8 +62,15 @@ export const description: INodeProperties[] = [
 			},
 		},
 		default: '',
-		description: 'The content of the task as a ProseMirror document JSON string. An image node sets fileId from an attachment upload. A file node sets fileId, fileName, mimeType, and size',
+		description: 'The content of the task in the Content Format. As ProseMirror JSON, an image node sets fileId from an attachment upload and a file node sets fileId, fileName, mimeType, and size.',
 	},
+	richTextFormatField({
+		name: 'contentFormat',
+		displayName: 'Content Format',
+		default: 'PROSEMIRROR_JSON',
+		resource: ['task'],
+		operation: ['create'],
+	}),
 	{
 		displayName: 'State',
 		name: 'state',
@@ -215,6 +223,7 @@ export async function execute(
 	const internalControlId = this.getNodeParameter('internalControlId', itemIndex, '', { extractValue: true }) as string;
 	const name = this.getNodeParameter('name', itemIndex) as string;
 	const content = this.getNodeParameter('content', itemIndex, '') as string;
+	const contentFormat = this.getNodeParameter('contentFormat', itemIndex, 'PROSEMIRROR_JSON') as RichTextFormat;
 	const state = this.getNodeParameter('state', itemIndex, '') as string;
 	const priority = this.getNodeParameter('priority', itemIndex, '') as string;
 	const timeEstimate = this.getNodeParameter('timeEstimate', itemIndex, '') as string;
@@ -250,7 +259,7 @@ export async function execute(
 			organizationId,
 			name,
 			...(internalControlId && { internalControlId }),
-			...(content && { content }),
+			...(content && { content, ...richTextFormatInput('contentFormat', contentFormat) }),
 			...(state && { state }),
 			...(priority && { priority }),
 			...(timeEstimate && { timeEstimate }),

@@ -2513,7 +2513,12 @@ func (r *Resolver) AddDocumentTool(ctx context.Context, req *mcp.CallToolRequest
 		return nil, types.AddDocumentOutput{}, err
 	}
 
-	if err := validateMCPDocumentContent(input.Content); err != nil {
+	content, err := richTextContent(input.Content, input.ContentFormat, richtext.FormatProseMirrorJSON)
+	if err != nil {
+		return nil, types.AddDocumentOutput{}, fmt.Errorf("invalid document content: %w", err)
+	}
+
+	if err := validateMCPDocumentContent(content); err != nil {
 		return nil, types.AddDocumentOutput{}, err
 	}
 
@@ -2524,7 +2529,7 @@ func (r *Resolver) AddDocumentTool(ctx context.Context, req *mcp.CallToolRequest
 		probo.CreateDocumentRequest{
 			OrganizationID:     input.OrganizationID,
 			Title:              input.Title,
-			Content:            input.Content,
+			Content:            content,
 			Classification:     input.Classification,
 			DocumentType:       input.DocumentType,
 			DefaultApproverIDs: input.DefaultApproverIds,
@@ -10045,7 +10050,7 @@ func (r *Resolver) AddTaskCommentTool(ctx context.Context, req *mcp.CallToolRequ
 
 	identity := authn.IdentityFromContext(ctx)
 
-	content, err := markdownToProseMirrorJSON(input.Content)
+	content, err := richtext.FromMarkdown(input.Content)
 	if err != nil {
 		panic(fmt.Errorf("cannot convert markdown to prosemirror: %w", err))
 	}
@@ -11799,9 +11804,9 @@ func (r *Resolver) CreateDocumentCommentThreadTool(ctx context.Context, req *mcp
 
 	identity := authn.IdentityFromContext(ctx)
 
-	content, err := richtext.FromPlainText(input.Content)
+	content, err := richTextContent(input.Content, input.ContentFormat, richtext.FormatPlainText)
 	if err != nil {
-		return nil, types.CreateDocumentCommentThreadOutput{}, err
+		return nil, types.CreateDocumentCommentThreadOutput{}, fmt.Errorf("invalid comment content: %w", err)
 	}
 
 	thread, comment, err := r.proboSvc.Documents.CreateCommentThread(
@@ -11834,9 +11839,9 @@ func (r *Resolver) CreateDocumentCommentTool(ctx context.Context, req *mcp.CallT
 
 	identity := authn.IdentityFromContext(ctx)
 
-	content, err := richtext.FromPlainText(input.Content)
+	content, err := richTextContent(input.Content, input.ContentFormat, richtext.FormatPlainText)
 	if err != nil {
-		return nil, types.CreateDocumentCommentOutput{}, err
+		return nil, types.CreateDocumentCommentOutput{}, fmt.Errorf("invalid comment content: %w", err)
 	}
 
 	comment, err := r.proboSvc.Documents.CreateComment(
@@ -11863,9 +11868,9 @@ func (r *Resolver) UpdateDocumentCommentTool(ctx context.Context, req *mcp.CallT
 
 	identity := authn.IdentityFromContext(ctx)
 
-	content, err := richtext.FromPlainText(input.Content)
+	content, err := richTextContent(input.Content, input.ContentFormat, richtext.FormatPlainText)
 	if err != nil {
-		return nil, types.UpdateDocumentCommentOutput{}, err
+		return nil, types.UpdateDocumentCommentOutput{}, fmt.Errorf("invalid comment content: %w", err)
 	}
 
 	comment, err := r.proboSvc.Documents.UpdateComment(

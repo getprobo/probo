@@ -91,6 +91,24 @@ enum OrderDirection
     DESC @goEnum(value: "go.probo.inc/probo/pkg/page.OrderDirectionDesc")
 }
 
+"""
+Format of rich text sent in a mutation. Rich text is stored and returned as
+ProseMirror JSON.
+"""
+enum RichTextFormat @goModel(model: "go.probo.inc/probo/pkg/richtext.Format") {
+    "ProseMirror document JSON, as the console editor sends it."
+    PROSEMIRROR_JSON
+        @goEnum(value: "go.probo.inc/probo/pkg/richtext.FormatProseMirrorJSON")
+    """
+    Markdown. Images and links to /api/files/v1/{id} become image and file
+    nodes.
+    """
+    MARKDOWN @goEnum(value: "go.probo.inc/probo/pkg/richtext.FormatMarkdown")
+    "Plain text. Each line becomes a paragraph."
+    PLAIN_TEXT
+        @goEnum(value: "go.probo.inc/probo/pkg/richtext.FormatPlainText")
+}
+
 enum CountryCode
     @goModel(model: "go.probo.inc/probo/pkg/coredata.CountryCode") {
     GLOBAL @goEnum(value: "go.probo.inc/probo/pkg/coredata.CountryCodeGlobal")
