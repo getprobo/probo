@@ -42,6 +42,7 @@ query DocumentList($id: ID!, $first: Int, $after: CursorKey, $orderBy: DocumentO
             status
             documentType
             classification
+            nextReviewDate
           }
         }
         pageInfo {
@@ -55,27 +56,29 @@ query DocumentList($id: ID!, $first: Int, $after: CursorKey, $orderBy: DocumentO
 `
 
 type document struct {
-	ID             string `json:"id"`
-	Title          string `json:"title"`
-	Status         string `json:"status"`
-	DocumentType   string `json:"documentType"`
-	Classification string `json:"classification"`
+	ID             string  `json:"id"`
+	Title          string  `json:"title"`
+	Status         string  `json:"status"`
+	DocumentType   string  `json:"documentType"`
+	Classification string  `json:"classification"`
+	NextReviewDate *string `json:"nextReviewDate"`
 }
 
 func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagOrg            string
-		flagLimit          int
-		flagAfter          string
-		flagOrderBy        string
-		flagOrderDir       string
-		flagQuery          string
-		flagWriteMode      string
-		flagDocumentType   string
-		flagClassification string
-		flagStatus         string
-		flagPublished      bool
-		flagOutput         *string
+		flagOrg              string
+		flagLimit            int
+		flagAfter            string
+		flagOrderBy          string
+		flagOrderDir         string
+		flagQuery            string
+		flagWriteMode        string
+		flagDocumentType     string
+		flagClassification   string
+		flagStatus           string
+		flagPublished        bool
+		flagNextReviewBefore string
+		flagOutput           *string
 	)
 
 	cmd := &cobra.Command{
@@ -178,6 +181,15 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				filter["published"] = flagPublished
 			}
 
+			if flagNextReviewBefore != "" {
+				nextReviewBefore, err := cmdutil.NormalizeDay(flagNextReviewBefore)
+				if err != nil {
+					return fmt.Errorf("invalid --next-review-before: %w", err)
+				}
+
+				filter["nextReviewBefore"] = nextReviewBefore
+			}
+
 			if len(filter) > 0 {
 				variables["filter"] = filter
 			}
@@ -203,14 +215,20 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 					Empty:      "No documents found.",
 					Noun:       "documents",
 					NextCursor: nextCursor,
-					Headers:    []string{"ID", "TITLE", "TYPE", "CLASSIFICATION", "STATUS"},
+					Headers:    []string{"ID", "TITLE", "TYPE", "CLASSIFICATION", "STATUS", "NEXT REVIEW"},
 					Row: func(doc document) ([]string, error) {
+						nextReview := ""
+						if doc.NextReviewDate != nil {
+							nextReview = cmdutil.FormatUTCDay(*doc.NextReviewDate)
+						}
+
 						return []string{
 							doc.ID,
 							doc.Title,
 							doc.DocumentType,
 							doc.Classification,
 							doc.Status,
+							nextReview,
 						}, nil
 					},
 				},
@@ -229,6 +247,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagClassification, "classification", "", "Filter by classification (PUBLIC, INTERNAL, CONFIDENTIAL, SECRET)")
 	cmd.Flags().StringVar(&flagStatus, "status", "", "Filter by status (ACTIVE, ARCHIVED)")
 	cmd.Flags().BoolVar(&flagPublished, "published", false, "Filter by whether a document has a published version")
+	cmd.Flags().StringVar(&flagNextReviewBefore, "next-review-before", "", "Filter by documents whose next review is before this date (YYYY-MM-DD or RFC3339)")
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 
 	return cmd

@@ -210,6 +210,28 @@ export const documentProperties = tv({
   },
 });
 
+export const documentReviewCycle = tv({
+  slots: {
+    root: "flex w-full flex-col items-stretch gap-3",
+    title: "flex min-w-0 items-center justify-between gap-2",
+    titleLead: "flex min-w-0 items-center gap-2",
+    titleIcon: "size-4 shrink-0 text-sand-a9",
+    field: "flex flex-col gap-1",
+    value: "px-1.5",
+    owner: "self-start",
+  },
+});
+
+export const markDocumentReviewedDialog = tv({
+  slots: {
+    form: "flex flex-col gap-4",
+    body: "flex flex-col gap-4",
+    outcome: "flex flex-col gap-2",
+    history: "flex flex-col gap-2",
+    historyRow: "grid grid-cols-[7rem_minmax(0,1fr)_3rem_minmax(0,9rem)] items-baseline gap-2",
+  },
+});
+
 export const documentApprovals = tv({
   slots: {
     root: "flex w-full flex-col items-stretch gap-3",

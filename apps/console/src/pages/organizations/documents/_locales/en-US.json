@@ -96,6 +96,48 @@
       "addApprover": "Add approver",
       "removeApprover": "Remove {{name}}"
     },
+    "reviewCycle": {
+      "title": "Review",
+      "frequency": "Review frequency",
+      "noCycle": "No review cycle",
+      "everyMonths_one": "Every month",
+      "everyMonths_other": "Every {{count}} months",
+      "owner": "Review owner",
+      "defaultApprovers": "Default approvers",
+      "nextReview": "Next review",
+      "none": "None",
+      "lastReviewed": "Last reviewed",
+      "never": "Never",
+      "lastReviewedBy": "{{date}} by {{name}}",
+      "lastReviewedOnPublication": "{{date}}, at publication",
+      "publication": "Publication",
+      "overdue": "Review overdue",
+      "dueSoon": "Review due soon",
+      "markReviewed": "Mark as reviewed",
+      "marked": "Document marked as reviewed",
+      "versionLabel": "Version {{version}}",
+      "outcomes": {
+        "NO_CHANGES": "No changes needed",
+        "UPDATED": "Updated",
+        "CHANGES_NEEDED": "Changes needed"
+      },
+      "dialog": {
+        "title": "Mark as reviewed",
+        "description": "Confirm that the published version is still accurate. No new version is created, and approvals and signatures stay as they are.",
+        "version": "Reviewed version",
+        "outcome": "Outcome",
+        "outcomeHelp": {
+          "NO_CHANGES": "Records the review and moves the next review date.",
+          "CHANGES_NEEDED": "Records the review and keeps the next review date until a new version is published."
+        },
+        "comment": "Comment",
+        "history": "Review history",
+        "cancel": "Cancel"
+      },
+      "errors": {
+        "mark": "Cannot mark the document as reviewed"
+      }
+    },
     "controls": {
       "title": "Controls",
       "search": "Search linked controls",

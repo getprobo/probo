@@ -19,8 +19,9 @@
 // SOFTWARE.
 
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
-import { organizationLocator, documentLocator } from '../../locators';
+import { organizationLocator, documentLocator, personLocator } from '../../locators';
 import { proboApiRequest } from '../../GenericFunctions';
+import { reviewDateInput } from '../../output';
 
 export const description: INodeProperties[] = [
 	organizationLocator({
@@ -96,6 +97,27 @@ export const description: INodeProperties[] = [
 				description: 'The type of the document. Updating it edits the current draft version, creating one from the latest published version if none exists.',
 			},
 			{
+				displayName: 'Next Review Date',
+				name: 'nextReviewDate',
+				type: 'dateTime',
+				default: '',
+				description: 'The date the next periodic review is due. Leave empty to clear it.',
+			},
+			{
+				displayName: 'Review Frequency',
+				name: 'reviewFrequency',
+				type: 'string',
+				default: '',
+				placeholder: 'P1Y',
+				description: 'Time between periodic reviews as an ISO-8601 duration, such as P6M or P1Y. Leave empty to remove the review cycle.',
+			},
+			personLocator({
+				name: 'reviewOwnerId',
+				displayName: 'Review Owner',
+				required: false,
+				description: 'The member who reviews the document. Leave empty to let the default approvers review it.',
+			}),
+			{
 				displayName: 'Title',
 				name: 'title',
 				type: 'string',
@@ -117,6 +139,9 @@ export async function execute(
 		classification?: string;
 		documentType?: string;
 		defaultApproverIds?: string;
+		reviewFrequency?: string;
+		reviewOwnerId?: unknown;
+		nextReviewDate?: string;
 	};
 
 	const query = `
@@ -127,6 +152,13 @@ export async function execute(
 					status
 					currentPublishedMajor
 					currentPublishedMinor
+					reviewFrequency
+					nextReviewDate
+					reviewOwner {
+						id
+						fullName
+						emailAddress
+					}
 					archivedAt
 					createdAt
 					updatedAt
@@ -158,6 +190,22 @@ export async function execute(
 	if (updateFields.documentType !== undefined) input.documentType = updateFields.documentType;
 	if (updateFields.defaultApproverIds !== undefined && updateFields.defaultApproverIds !== '') {
 		input.defaultApproverIds = updateFields.defaultApproverIds.split(',').map(id => id.trim()).filter(Boolean);
+	}
+	if (updateFields.reviewFrequency !== undefined) {
+		const reviewFrequency = String(updateFields.reviewFrequency).trim();
+		input.reviewFrequency = reviewFrequency === '' ? null : reviewFrequency;
+	}
+	if (updateFields.reviewOwnerId !== undefined) {
+		const reviewOwnerId = this.getNodeParameter('updateFields.reviewOwnerId', itemIndex, '', {
+			extractValue: true,
+		}) as string;
+		input.reviewOwnerId = reviewOwnerId === '' ? null : reviewOwnerId;
+	}
+	if (updateFields.nextReviewDate !== undefined) {
+		input.nextReviewDate =
+			updateFields.nextReviewDate === ''
+				? null
+				: reviewDateInput(String(updateFields.nextReviewDate), 'Next Review Date');
 	}
 
 	const responseData = await proboApiRequest.call(this, query, { input });

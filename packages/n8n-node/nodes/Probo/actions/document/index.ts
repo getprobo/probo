@@ -41,6 +41,8 @@ import * as getApprovalDecisionOp from './getApprovalDecision.operation';
 import * as getAllApprovalDecisionsOp from './getAllApprovalDecisions.operation';
 import * as getPendingApprovalsOp from './getPendingApprovals.operation';
 import * as getPendingSignaturesOp from './getPendingSignatures.operation';
+import * as markReviewedOp from './markReviewed.operation';
+import * as getAllReviewsOp from './getAllReviews.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -127,6 +129,12 @@ export const description: INodeProperties[] = [
 				action: 'Get many approval quorums',
 			},
 			{
+				name: 'Get Many Reviews',
+				value: 'getAllReviews',
+				description: 'Get many periodic reviews of a document, the most recent first',
+				action: 'Get many document reviews',
+			},
+			{
 				name: 'Get Many Signatures',
 				value: 'getAllSignatures',
 				description: 'Get many signatures for a document version',
@@ -155,6 +163,12 @@ export const description: INodeProperties[] = [
 				value: 'getVersion',
 				description: 'Get a document version',
 				action: 'Get a document version',
+			},
+			{
+				name: 'Mark Reviewed',
+				value: 'markReviewed',
+				description: 'Record that the published version of a document was reviewed',
+				action: 'Mark a document as reviewed',
 			},
 			{
 				name: 'Publish',
@@ -211,6 +225,8 @@ export const description: INodeProperties[] = [
 	...getAllApprovalDecisionsOp.description,
 	...getPendingApprovalsOp.description,
 	...getPendingSignaturesOp.description,
+	...markReviewedOp.description,
+	...getAllReviewsOp.description,
 ];
 
 export {
@@ -236,4 +252,6 @@ export {
 	getAllApprovalDecisionsOp as getAllApprovalDecisions,
 	getPendingApprovalsOp as getPendingApprovals,
 	getPendingSignaturesOp as getPendingSignatures,
+	markReviewedOp as markReviewed,
+	getAllReviewsOp as getAllReviews,
 };

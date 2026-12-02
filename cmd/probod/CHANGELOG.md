@@ -43,6 +43,15 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - Versions published before this change are linked to the history by
   running `link-document-versions`. A version that matches no revision
   stays out of the history
+- Documents have an optional periodic review cycle: a review frequency,
+  a review owner and a next review date. Marking a document as reviewed
+  records who confirmed its published version, when, the outcome and a
+  comment. It creates no version and leaves approvals and signatures as
+  they are. A document needs a published version to be reviewed.
+  Publishing a version also records a review and moves the next review
+  date. The documents list shows the next review date with Overdue and
+  Due soon badges and can filter on it. GraphQL, MCP, the CLI and n8n
+  read and record reviews
 
 ## [0.362.0] - 2026-12-02
 

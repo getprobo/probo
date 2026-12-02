@@ -150,7 +150,7 @@
     "actions": { "delete": "Delete" }
   },
   "documentList": {
-    "filters": { "searchPlaceholder": "Search documents by title...", "allSources": "All sources", "allTypes": "All types", "allClassifications": "All classifications" },
+    "filters": { "searchPlaceholder": "Search documents by title...", "allSources": "All sources", "allTypes": "All types", "allClassifications": "All classifications", "allReviews": "All reviews", "reviewOverdue": "Review overdue", "reviewDueSoon": "Review due in 30 days" },
     "writeModes": { "authored": "Authored", "generated": "Generated" },
     "documentTypes": {
       "other": "Other",
@@ -165,7 +165,7 @@
       "statement_of_applicability": "Statement of applicability"
     },
     "classifications": { "public": "Public", "internal": "Internal", "confidential": "Confidential", "secret": "Secret" },
-    "columns": { "name": "Name", "status": "Status", "version": "Version", "type": "Type", "classification": "Classification", "approvers": "Approvers", "lastUpdate": "Last update", "signatures": "Signatures" },
+    "columns": { "name": "Name", "status": "Status", "version": "Version", "type": "Type", "classification": "Classification", "approvers": "Approvers", "nextReview": "Next review", "lastUpdate": "Last update", "signatures": "Signatures" },
     "selected_one": "{{count}} document selected",
     "selected_other": "{{count}} documents selected",
     "messages": { "archived": "Documents archived successfully.", "unarchived": "Documents unarchived successfully." },
@@ -175,6 +175,7 @@
   },
   "documentListItem": {
     "status": { "draft": "Draft", "pendingApproval": "Pending approval", "published": "Published", "rejected": "Rejected" },
+    "review": { "overdue": "Overdue", "dueSoon": "Due soon" },
     "documentTypes": { "other": "Other", "governance": "Governance", "policy": "Policy", "procedure": "Procedure", "plan": "Plan", "register": "Register", "record": "Record", "report": "Report", "template": "Template", "statement_of_applicability": "Statement of applicability" },
     "classifications": { "public": "Public", "internal": "Internal", "confidential": "Confidential", "secret": "Secret" },
     "messages": { "successTitle": "Success", "archived": "Document archived successfully.", "unarchived": "Document unarchived successfully." },

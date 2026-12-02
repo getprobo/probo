@@ -96,6 +96,48 @@
       "addApprover": "Ajouter un approbateur",
       "removeApprover": "Retirer {{name}}"
     },
+    "reviewCycle": {
+      "title": "Revue",
+      "frequency": "Fréquence de revue",
+      "noCycle": "Pas de cycle de revue",
+      "everyMonths_one": "Tous les mois",
+      "everyMonths_other": "Tous les {{count}} mois",
+      "owner": "Responsable de la revue",
+      "defaultApprovers": "Approbateurs par défaut",
+      "nextReview": "Prochaine revue",
+      "none": "Aucune",
+      "lastReviewed": "Dernière revue",
+      "never": "Jamais",
+      "lastReviewedBy": "{{date}} par {{name}}",
+      "lastReviewedOnPublication": "{{date}}, à la publication",
+      "publication": "Publication",
+      "overdue": "Revue en retard",
+      "dueSoon": "Échéance de revue proche",
+      "markReviewed": "Marquer comme revu",
+      "marked": "Document marqué comme revu",
+      "versionLabel": "Version {{version}}",
+      "outcomes": {
+        "NO_CHANGES": "Aucune modification",
+        "UPDATED": "Mis à jour",
+        "CHANGES_NEEDED": "Modifications nécessaires"
+      },
+      "dialog": {
+        "title": "Marquer comme revu",
+        "description": "Confirmez que la version publiée est toujours exacte. Aucune nouvelle version n'est créée, et les approbations et signatures restent inchangées.",
+        "version": "Version revue",
+        "outcome": "Résultat",
+        "outcomeHelp": {
+          "NO_CHANGES": "Enregistre la revue et décale la date de la prochaine revue.",
+          "CHANGES_NEEDED": "Enregistre la revue et garde la date de la prochaine revue jusqu'à la publication d'une nouvelle version."
+        },
+        "comment": "Commentaire",
+        "history": "Historique des revues",
+        "cancel": "Annuler"
+      },
+      "errors": {
+        "mark": "Impossible de marquer le document comme revu"
+      }
+    },
     "controls": {
       "title": "Contrôles",
       "search": "Rechercher les contrôles liés",

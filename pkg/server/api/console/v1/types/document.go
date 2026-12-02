@@ -70,7 +70,7 @@ func NewDocumentEdge(document *coredata.Document, orderBy coredata.DocumentOrder
 }
 
 func NewDocument(document *coredata.Document) *Document {
-	return &Document{
+	node := &Document{
 		ID: document.ID,
 		Organization: &Organization{
 			ID: document.OrganizationID,
@@ -84,7 +84,15 @@ func NewDocument(document *coredata.Document) *Document {
 		WriteMode:             document.WriteMode,
 		Status:                document.Status,
 		ArchivedAt:            document.ArchivedAt,
+		ReviewFrequency:       document.ReviewFrequency,
+		NextReviewDate:        document.NextReviewDate,
 		CreatedAt:             document.CreatedAt,
 		UpdatedAt:             document.UpdatedAt,
 	}
+
+	if document.ReviewOwnerProfileID != nil {
+		node.ReviewOwner = &Profile{ID: *document.ReviewOwnerProfileID}
+	}
+
+	return node
 }

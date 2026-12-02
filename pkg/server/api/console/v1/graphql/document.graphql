@@ -238,6 +238,8 @@ input DocumentFilter {
     classifications: [DocumentClassification!]
     status: [DocumentStatus!]
     published: Boolean
+    "Documents whose next review date is before this date."
+    nextReviewBefore: Datetime
 }
 
 input EmployeeDocumentFilter
@@ -292,6 +294,20 @@ type Document implements Node & Taggable {
     content: DocumentContent! @goField(forceResolver: true)
     currentPublishedMajor: Int
     currentPublishedMinor: Int
+    "Time between periodic reviews, such as P12M. Null when the document has no review cycle."
+    reviewFrequency: TimeSpan
+    "Member who reviews the document. When null, the default approvers review it."
+    reviewOwner: Profile @goField(forceResolver: true)
+    "Date the next periodic review is due."
+    nextReviewDate: Datetime
+    "Periodic reviews, the most recent first by default."
+    reviews(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: DocumentReviewOrder
+    ): DocumentReviewConnection! @goField(forceResolver: true)
     alias: String @goField(forceResolver: true)
     organization: Organization! @goField(forceResolver: true)
     compliancePortalDocument(
@@ -762,6 +778,20 @@ input UpdateDocumentInput {
     classification: DocumentClassification
     documentType: DocumentType
     defaultApproverIds: [ID!]
+    """
+    Time between periodic reviews, such as P12M. Null removes the review
+    cycle and, unless nextReviewDate is set too, the next review date.
+    """
+    reviewFrequency: TimeSpan @goField(omittable: true)
+    reviewOwnerId: ID @goField(omittable: true)
+    """
+    Date the next periodic review is due. Null removes the date. When a
+    review frequency is set and this field is omitted, a document without a
+    date gets one period after its last review, or after its latest
+    publication when it has no review, or after today when it was never
+    published.
+    """
+    nextReviewDate: Datetime @goField(omittable: true)
 }
 
 input ArchiveDocumentInput {

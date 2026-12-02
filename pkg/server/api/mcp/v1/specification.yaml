@@ -9394,6 +9394,24 @@ components:
             - "null"
           format: date-time
           description: Archive timestamp
+        review_frequency:
+          anyOf:
+            - $ref: "#/components/schemas/TimeSpan"
+            - type: "null"
+              description: No review cycle
+          description: Time between periodic reviews, such as P12M
+        review_owner_id:
+          anyOf:
+            - $ref: "#/components/schemas/GID"
+            - type: "null"
+              description: The default approvers review the document
+          description: Profile ID of the member who reviews the document
+        next_review_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Date the next periodic review is due
         created_at:
           type: string
           format: date-time
@@ -9402,6 +9420,132 @@ components:
           type: string
           format: date-time
           description: Update timestamp
+
+    DocumentReviewOutcome:
+      type: string
+      enum:
+        - NO_CHANGES
+        - UPDATED
+        - CHANGES_NEEDED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.DocumentReviewOutcome
+
+    DocumentReview:
+      type: object
+      required:
+        - id
+        - document_id
+        - outcome
+        - reviewed_at
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Document review ID
+        document_id:
+          $ref: "#/components/schemas/GID"
+          description: Document ID
+        document_version_id:
+          anyOf:
+            - $ref: "#/components/schemas/GID"
+            - type: "null"
+          description: Published version that was reviewed
+        reviewer_id:
+          anyOf:
+            - $ref: "#/components/schemas/GID"
+            - type: "null"
+              description: Recorded by a publication
+          description: Profile ID of the reviewer
+        outcome:
+          $ref: "#/components/schemas/DocumentReviewOutcome"
+          description: Review outcome. Publishing a version records UPDATED
+        comment:
+          type:
+            - string
+            - "null"
+          description: Reviewer comment
+        reviewed_at:
+          type: string
+          format: date-time
+          description: Review timestamp
+        next_review_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Next review date set by this review
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Update timestamp
+
+    MarkDocumentReviewedInput:
+      type: object
+      required:
+        - document_id
+        - outcome
+      properties:
+        document_id:
+          $ref: "#/components/schemas/GID"
+          description: Document ID
+        outcome:
+          type: string
+          enum:
+            - NO_CHANGES
+            - CHANGES_NEEDED
+          description: NO_CHANGES confirms the published version; CHANGES_NEEDED records that a new version is needed
+          go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.DocumentReviewOutcome
+        comment:
+          type: string
+          description: Reviewer comment
+        next_review_date:
+          type: string
+          format: date-time
+          description: Date the next review is due. Defaults to now plus the review frequency for NO_CHANGES, and to the current next review date for CHANGES_NEEDED
+
+    MarkDocumentReviewedOutput:
+      type: object
+      required:
+        - review
+        - document
+      properties:
+        review:
+          $ref: "#/components/schemas/DocumentReview"
+        document:
+          $ref: "#/components/schemas/Document"
+
+    ListDocumentReviewsInput:
+      type: object
+      required:
+        - document_id
+      properties:
+        document_id:
+          $ref: "#/components/schemas/GID"
+          description: Document ID
+        size:
+          type: integer
+          description: Page size
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+
+    ListDocumentReviewsOutput:
+      type: object
+      required:
+        - reviews
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentReview"
+          description: Reviews, the most recent first
 
     DocumentVersion:
       type: object
@@ -9642,6 +9786,10 @@ components:
             published:
               type: boolean
               description: Filter by whether a document has a published version
+            next_review_before:
+              type: string
+              format: date-time
+              description: Documents whose next review date is before this date
 
     ListDocumentsOutput:
       type: object
@@ -10725,6 +10873,28 @@ components:
           items:
             $ref: "#/components/schemas/GID"
           description: Default approver profile IDs
+        review_frequency:
+          anyOf:
+            - $ref: "#/components/schemas/TimeSpan"
+            - type: "null"
+              description: Remove the review cycle and, unless next_review_date is set too, the next review date
+          description: Time between periodic reviews, such as P12M
+          go.probo.inc/mcpgen/omittable: true
+        review_owner_id:
+          anyOf:
+            - $ref: "#/components/schemas/GID"
+            - type: "null"
+              description: The default approvers review the document
+          description: Profile ID of the member who reviews the document
+          go.probo.inc/mcpgen/omittable: true
+        next_review_date:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+              description: Remove the review date
+          description: Date the next periodic review is due. When a review frequency is set and this field is omitted, a document without a date gets one period after its last review, or after its latest publication when it has no review, or after today when it was never published
+          go.probo.inc/mcpgen/omittable: true
 
     UpdateDocumentOutput:
       type: object
@@ -22344,6 +22514,30 @@ tools:
       $ref: "#/components/schemas/GetDocumentInput"
     outputSchema:
       $ref: "#/components/schemas/GetDocumentOutput"
+  - name: markDocumentReviewed
+    title: Mark Document Reviewed
+    description: Record that the current published version of a document was reviewed. No version is created, and approvals and signatures stay as they are.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/MarkDocumentReviewedInput"
+    outputSchema:
+      $ref: "#/components/schemas/MarkDocumentReviewedOutput"
+  - name: listDocumentReviews
+    title: List Document Reviews
+    description: List the periodic reviews of a document, the most recent first. Publishing a version records a review with the UPDATED outcome.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListDocumentReviewsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListDocumentReviewsOutput"
   - name: listDocumentCommentThreads
     title: List Document Comment Threads
     description: List comment threads on a live document. Pass resolved to show only open or only resolved threads.

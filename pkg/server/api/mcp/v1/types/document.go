@@ -81,8 +81,42 @@ func NewDocument(d *coredata.Document) *Document {
 		WriteMode:             d.WriteMode,
 		Status:                d.Status,
 		ArchivedAt:            d.ArchivedAt,
+		ReviewFrequency:       d.ReviewFrequency,
+		ReviewOwnerID:         d.ReviewOwnerProfileID,
+		NextReviewDate:        d.NextReviewDate,
 		CreatedAt:             d.CreatedAt,
 		UpdatedAt:             d.UpdatedAt,
+	}
+}
+
+func NewDocumentReview(r *coredata.DocumentReview) *DocumentReview {
+	return &DocumentReview{
+		ID:                r.ID,
+		DocumentID:        r.DocumentID,
+		DocumentVersionID: r.DocumentVersionID,
+		ReviewerID:        r.ReviewerProfileID,
+		Outcome:           r.Outcome,
+		Comment:           r.Comment,
+		ReviewedAt:        r.ReviewedAt,
+		NextReviewDate:    r.NextReviewDate,
+		CreatedAt:         r.CreatedAt,
+		UpdatedAt:         r.UpdatedAt,
+	}
+}
+
+func NewListDocumentReviewsOutput(
+	reviewPage *page.Page[*coredata.DocumentReview, coredata.DocumentReviewOrderField],
+) ListDocumentReviewsOutput {
+	reviews := make([]*DocumentReview, 0, len(reviewPage.Data))
+	for _, review := range reviewPage.Data {
+		reviews = append(reviews, NewDocumentReview(review))
+	}
+
+	return ListDocumentReviewsOutput{
+		NextCursor: nextCursor(reviewPage.Info.HasNext, reviewPage.Data, func(review *coredata.DocumentReview) page.CursorKey {
+			return review.CursorKey(reviewPage.Cursor.OrderBy.Field)
+		}),
+		Reviews: reviews,
 	}
 }
 

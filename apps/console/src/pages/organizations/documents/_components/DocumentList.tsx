@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { documentClassifications, documentTypes, documentWriteModes } from "@probo/helpers";
+import { documentClassifications, documentTypes, documentWriteModes, formatDatetime } from "@probo/helpers";
 import { useList } from "@probo/hooks";
 import { Button, Card, Checkbox, IconArchive, IconArrowDown, IconCrossLargeX, IconSignature, IconTrashCan, IconUpload, Option, Select, Tbody, Th, Thead, Tr } from "@probo/ui";
 import { type ComponentProps, use, useEffect, useRef, useState, useTransition } from "react";
@@ -38,6 +38,7 @@ import { useMutationWithToasts } from "#/hooks/useMutationWithToasts";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { CurrentUser } from "#/providers/CurrentUser";
 
+import { documentReviewDueSoonDays, todayUTCDateInput } from "../_lib/documentReviewCycle";
 import { useDocumentListFilters } from "../_lib/useDocumentListFilters";
 import { useDocumentListSearch } from "../_lib/useDocumentListSearch";
 
@@ -63,6 +64,7 @@ const fragment = graphql`
     classifications: { type: "[DocumentClassification!]", defaultValue: null }
     writeModes: { type: "[DocumentWriteMode!]", defaultValue: null }
     query: { type: "String", defaultValue: null }
+    nextReviewBefore: { type: "Datetime", defaultValue: null }
   ) {
     documents(
       first: $first
@@ -70,7 +72,7 @@ const fragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-      filter: { status: $status documentTypes: $documentTypes classifications: $classifications writeModes: $writeModes query: $query }
+      filter: { status: $status documentTypes: $documentTypes classifications: $classifications writeModes: $writeModes query: $query nextReviewBefore: $nextReviewBefore }
     ) @connection(key: "DocumentsListQuery_documents" filters: ["orderBy", "filter"]) {
       __id
       edges {
@@ -120,6 +122,25 @@ const bulkUnarchiveMutation = graphql`
   }
 `;
 
+type ReviewFilter = "ALL" | "OVERDUE" | "DUE_SOON";
+
+// The documents whose next review date falls before the returned date:
+// today for overdue reviews, and the day after the due-soon window for
+// reviews due soon (overdue ones included).
+function reviewFilterBefore(filter: ReviewFilter): string | null {
+  switch (filter) {
+    case "OVERDUE":
+      return formatDatetime(todayUTCDateInput()) ?? null;
+    case "DUE_SOON": {
+      const end = new Date(`${todayUTCDateInput()}T00:00:00Z`);
+      end.setUTCDate(end.getUTCDate() + documentReviewDueSoonDays + 1);
+      return end.toISOString();
+    }
+    default:
+      return null;
+  }
+}
+
 export function DocumentList(props: {
   fKey: DocumentListFragment$key;
   onConnectionIdChange: (connectionId: string) => void;
@@ -141,6 +162,8 @@ export function DocumentList(props: {
   const [documentTypeFilter, setDocumentTypeFilter] = useState<DocumentType | null>(null);
   const [classificationFilter, setClassificationFilter] = useState<DocumentClassification | null>(null);
   const [writeModeFilter, setWriteModeFilter] = useState<DocumentWriteMode | null>(null);
+  const [reviewFilter, setReviewFilter] = useState<ReviewFilter>("ALL");
+  const nextReviewBefore = reviewFilterBefore(reviewFilter);
   const { query } = useDocumentListFilters();
   const [queryInput, setQueryInput] = useDocumentListSearch();
   const queryFilter = query || null;
@@ -156,11 +179,12 @@ export function DocumentList(props: {
           classifications: classificationFilter ? [classificationFilter] : null,
           writeModes: writeModeFilter ? [writeModeFilter] : null,
           query: queryFilter,
+          nextReviewBefore,
         },
         { fetchPolicy: "store-and-network" },
       );
     });
-  }, [tab, refetch, documentTypeFilter, classificationFilter, writeModeFilter, queryFilter]);
+  }, [tab, refetch, documentTypeFilter, classificationFilter, writeModeFilter, queryFilter, nextReviewBefore]);
 
   const documents = pagination.data.documents.edges.map(({ node }) => node);
   const connectionId = pagination.data.documents.__id;
@@ -203,6 +227,7 @@ export function DocumentList(props: {
             classifications: classificationFilter ? [classificationFilter] : null,
             writeModes: writeModeFilter ? [writeModeFilter] : null,
             query: queryFilter,
+            nextReviewBefore,
           },
         },
       ),
@@ -225,6 +250,7 @@ export function DocumentList(props: {
             classifications: newClassification ? [newClassification] : null,
             writeModes: writeModeFilter ? [writeModeFilter] : null,
             query: queryFilter,
+            nextReviewBefore,
           },
         },
       ),
@@ -247,6 +273,30 @@ export function DocumentList(props: {
             classifications: classificationFilter ? [classificationFilter] : null,
             writeModes: newWriteMode ? [newWriteMode] : null,
             query: queryFilter,
+            nextReviewBefore,
+          },
+        },
+      ),
+    );
+  };
+
+  const handleReviewFilterChange = (value: string) => {
+    const newReviewFilter = value as ReviewFilter;
+    clear();
+    setReviewFilter(newReviewFilter);
+    onConnectionIdChange(
+      ConnectionHandler.getConnectionID(
+        organizationId,
+        "DocumentsListQuery_documents",
+        {
+          orderBy: { direction: "ASC", field: "TITLE" },
+          filter: {
+            status: [tab],
+            documentTypes: documentTypeFilter ? [documentTypeFilter] : null,
+            classifications: classificationFilter ? [classificationFilter] : null,
+            writeModes: writeModeFilter ? [writeModeFilter] : null,
+            query: queryFilter,
+            nextReviewBefore: reviewFilterBefore(newReviewFilter),
           },
         },
       ),
@@ -311,6 +361,7 @@ export function DocumentList(props: {
             classifications: classificationFilter ? [classificationFilter] : null,
             writeModes: writeModeFilter ? [writeModeFilter] : null,
             query: queryFilter,
+            nextReviewBefore,
           },
         },
       ),
@@ -325,6 +376,7 @@ export function DocumentList(props: {
       classifications: classificationFilter ? [classificationFilter] : null,
       writeModes: writeModeFilter ? [writeModeFilter] : null,
       query: queryFilter,
+      nextReviewBefore,
     });
   };
 
@@ -376,6 +428,14 @@ export function DocumentList(props: {
             </Option>
           ))}
         </Select>
+        <Select
+          value={reviewFilter}
+          onValueChange={handleReviewFilterChange}
+        >
+          <Option value="ALL">{t("documentList.filters.allReviews")}</Option>
+          <Option value="OVERDUE">{t("documentList.filters.reviewOverdue")}</Option>
+          <Option value="DUE_SOON">{t("documentList.filters.reviewDueSoon")}</Option>
+        </Select>
       </div>
       <div className={isPending ? "opacity-50 pointer-events-none transition-opacity" : ""}>
         {documents.length > 0
@@ -404,6 +464,7 @@ export function DocumentList(props: {
                           </SortableTh>
                           <Th className="w-32">{t("documentList.columns.classification")}</Th>
                           <Th className="w-60">{t("documentList.columns.approvers")}</Th>
+                          <Th className="w-40">{t("documentList.columns.nextReview")}</Th>
                           <Th className="w-40">{t("documentList.columns.lastUpdate")}</Th>
                           <Th className="w-20">{t("documentList.columns.signatures")}</Th>
                           {hasAnyAction && <Th className="w-18"></Th>}
@@ -411,7 +472,7 @@ export function DocumentList(props: {
                       )
                     : (
                         <Tr>
-                          <Th colspan={hasAnyAction ? 10 : 9} compact>
+                          <Th colspan={hasAnyAction ? 11 : 10} compact>
                             <div className="flex justify-between items-center h-8">
                               <div className="flex gap-2 items-center">
                                 {t("documentList.selected", { count: selection.length })}

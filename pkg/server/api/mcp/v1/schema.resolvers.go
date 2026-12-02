@@ -2469,7 +2469,8 @@ func (r *Resolver) ListDocumentsTool(ctx context.Context, req *mcp.CallToolReque
 			WithDocumentTypes(input.Filter.DocumentTypes).
 			WithClassifications(input.Filter.Classifications).
 			WithStatus(input.Filter.Status).
-			WithPublished(input.Filter.Published)
+			WithPublished(input.Filter.Published).
+			WithNextReviewBefore(input.Filter.NextReviewBefore)
 
 		if len(input.Filter.Status) == 0 {
 			documentFilter = documentFilter.WithStatus([]coredata.DocumentStatus{coredata.DocumentStatusActive})
@@ -2634,14 +2635,21 @@ func (r *Resolver) UpdateDocumentTool(ctx context.Context, req *mcp.CallToolRequ
 	document, err = svc.Documents.Update(
 		ctx, scope,
 		probo.UpdateDocumentRequest{
-			DocumentID:         input.ID,
-			Title:              input.Title,
-			Classification:     input.Classification,
-			DocumentType:       input.DocumentType,
-			DefaultApproverIDs: defaultApproverIDs,
+			DocumentID:           input.ID,
+			Title:                input.Title,
+			Classification:       input.Classification,
+			DocumentType:         input.DocumentType,
+			DefaultApproverIDs:   defaultApproverIDs,
+			ReviewFrequency:      UnwrapOmittable(input.ReviewFrequency),
+			ReviewOwnerProfileID: UnwrapOmittable(input.ReviewOwnerID),
+			NextReviewDate:       UnwrapOmittable(input.NextReviewDate),
 		},
 	)
 	if err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, types.UpdateDocumentOutput{}, validationErrors
+		}
+
 		panic(fmt.Errorf("cannot update document: %w", err))
 	}
 
@@ -12897,4 +12905,65 @@ func (r *Resolver) GetAssetChangeEventTool(ctx context.Context, req *mcp.CallToo
 	return nil, types.GetAssetChangeEventOutput{
 		AssetChangeEvent: types.NewAssetChangeEvent(event),
 	}, nil
+}
+
+func (r *Resolver) MarkDocumentReviewedTool(ctx context.Context, req *mcp.CallToolRequest, input *types.MarkDocumentReviewedInput) (*mcp.CallToolResult, types.MarkDocumentReviewedOutput, error) {
+	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentMarkReviewed)
+	if err != nil {
+		return nil, types.MarkDocumentReviewedOutput{}, err
+	}
+
+	identity := authn.IdentityFromContext(ctx)
+
+	review, document, err := r.proboSvc.Documents.MarkReviewed(
+		ctx,
+		scope,
+		probo.MarkDocumentReviewedRequest{
+			DocumentID:     input.DocumentID,
+			IdentityID:     identity.ID,
+			Outcome:        coredata.DocumentReviewOutcome(input.Outcome),
+			Comment:        input.Comment,
+			NextReviewDate: input.NextReviewDate,
+		},
+	)
+	if err != nil {
+		if errors.Is(err, probo.ErrDocumentNotPublished) {
+			return nil, types.MarkDocumentReviewedOutput{}, probo.ErrDocumentNotPublished
+		}
+
+		if _, ok := errors.AsType[*collaboration.ErrDocumentArchived](err); ok {
+			return nil, types.MarkDocumentReviewedOutput{}, fmt.Errorf("cannot mark document reviewed: %w", err)
+		}
+
+		return nil, types.MarkDocumentReviewedOutput{}, mcpx.MapError(ctx, r.logger, "cannot mark document reviewed", err)
+	}
+
+	return nil, types.MarkDocumentReviewedOutput{
+		Review:   types.NewDocumentReview(review),
+		Document: types.NewDocument(document),
+	}, nil
+}
+
+func (r *Resolver) ListDocumentReviewsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListDocumentReviewsInput) (*mcp.CallToolResult, types.ListDocumentReviewsOutput, error) {
+	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentGet)
+	if err != nil {
+		return nil, types.ListDocumentReviewsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.DocumentReviewOrderField]{
+		Field:     coredata.DocumentReviewOrderFieldReviewedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	reviews, err := r.proboSvc.Documents.ListReviews(
+		ctx,
+		scope,
+		input.DocumentID,
+		types.NewCursor(input.Size, input.Cursor, pageOrderBy),
+	)
+	if err != nil {
+		return nil, types.ListDocumentReviewsOutput{}, mcpx.MapError(ctx, r.logger, "cannot list document reviews", err)
+	}
+
+	return nil, types.NewListDocumentReviewsOutput(reviews), nil
 }

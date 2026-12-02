@@ -42,6 +42,12 @@ query DocumentView($id: ID!) {
       classification
       currentPublishedMajor
       currentPublishedMinor
+      reviewFrequency
+      reviewOwner {
+        id
+        fullName
+      }
+      nextReviewDate
       pendingApprovalVersion {
         major
         minor
@@ -55,14 +61,20 @@ query DocumentView($id: ID!) {
 
 type viewResponse struct {
 	Node *struct {
-		Typename               string `json:"__typename"`
-		ID                     string `json:"id"`
-		Title                  string `json:"title"`
-		Status                 string `json:"status"`
-		DocumentType           string `json:"documentType"`
-		Classification         string `json:"classification"`
-		CurrentPublishedMajor  *int   `json:"currentPublishedMajor"`
-		CurrentPublishedMinor  *int   `json:"currentPublishedMinor"`
+		Typename              string  `json:"__typename"`
+		ID                    string  `json:"id"`
+		Title                 string  `json:"title"`
+		Status                string  `json:"status"`
+		DocumentType          string  `json:"documentType"`
+		Classification        string  `json:"classification"`
+		CurrentPublishedMajor *int    `json:"currentPublishedMajor"`
+		CurrentPublishedMinor *int    `json:"currentPublishedMinor"`
+		ReviewFrequency       *string `json:"reviewFrequency"`
+		ReviewOwner           *struct {
+			ID       string `json:"id"`
+			FullName string `json:"fullName"`
+		} `json:"reviewOwner"`
+		NextReviewDate         *string `json:"nextReviewDate"`
 		PendingApprovalVersion *struct {
 			Major int `json:"major"`
 			Minor int `json:"minor"`
@@ -146,6 +158,18 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 
 			if doc.PendingApprovalVersion != nil {
 				_, _ = fmt.Fprintf(out, "%s%d.%d\n", label.Render("Pending Approval:"), doc.PendingApprovalVersion.Major, doc.PendingApprovalVersion.Minor)
+			}
+
+			if doc.ReviewFrequency != nil {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Review Frequency:"), *doc.ReviewFrequency)
+			}
+
+			if doc.ReviewOwner != nil {
+				_, _ = fmt.Fprintf(out, "%s%s (%s)\n", label.Render("Review Owner:"), doc.ReviewOwner.FullName, doc.ReviewOwner.ID)
+			}
+
+			if doc.NextReviewDate != nil {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Next Review:"), cmdutil.FormatUTCDay(*doc.NextReviewDate))
 			}
 
 			_, _ = fmt.Fprintln(out)
