@@ -41,7 +41,7 @@ import (
 // organization selected.
 const GitHubOrganizationNotSelected = "github_organization_not_selected"
 
-// GitHub REST path segments joined onto the driver's base URL. They are
+// FTR: GitHub REST path segments joined onto the driver's base URL. They are
 // single segments rather than whole paths because every GitHub endpoint the
 // driver calls interleaves them with an escaped org or login.
 const (
@@ -54,12 +54,12 @@ const (
 	githubPersonalAccessTokensSegment     = "personal-access-tokens"
 	githubCredentialAuthorizationsSegment = "credential-authorizations"
 
-	// Whole paths: the picker's endpoint and GraphQL interleave no
+	// FTR: Whole paths: the picker's endpoint and GraphQL interleave no
 	// org or login.
 	githubUserOrgsPath = "user/orgs"
 	githubGraphqlPath  = "graphql"
 
-	// githubAuditLogMaxPages bounds how far we walk the org audit log
+	// FTR: githubAuditLogMaxPages bounds how far we walk the org audit log
 	// looking for each member's latest event. The log can span years;
 	// scanning it to completion starves the member and service-account
 	// fetches inside the campaign timeout. Ten pages is the 1_000 most
@@ -70,7 +70,7 @@ const (
 	githubAuditLogTimeout = 10 * time.Second
 )
 
-// githubDefaultBaseURL is the GitHub REST API root. It backs only the
+// FTR: githubDefaultBaseURL is the GitHub REST API root. It backs only the
 // exported ListGitHubOrganizations, and only when its caller resolves no
 // APIBase for the provider (unregistered, or registered without one).
 // Every other path goes through the injected baseURL instead.
@@ -163,7 +163,7 @@ type (
 	}
 )
 
-// githubVerifiedDomainEmailsQuery is the same field GitHub's org-admin
+// FTR: githubVerifiedDomainEmailsQuery is the same field GitHub's org-admin
 // members page uses. REST GET /users/{login} only returns a public
 // profile email, which most people hide.
 const githubVerifiedDomainEmailsQuery = `
@@ -202,12 +202,12 @@ func (d *GitHubDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error
 
 	no2FASet, err := d.fetchAll2FADisabledLogins(ctx)
 	if err != nil {
-		// If the 2FA list fetch fails (e.g. insufficient permissions),
+		// FTR: If the 2FA list fetch fails (e.g. insufficient permissions),
 		// we still proceed but mark MFA as Unknown for all members.
 		no2FASet = nil
 	}
 
-	// Verified-domain emails are what org admins see in GitHub's
+	// FTR: Verified-domain emails are what org admins see in GitHub's
 	// members UI. The query needs a verified domain (and typically
 	// Enterprise Cloud); if it fails we still list members with
 	// whatever public profile email exists.
@@ -228,7 +228,7 @@ func (d *GitHubDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error
 		records = append(records, d.memberRecord(ctx, m, no2FASet, verifiedEmails))
 	}
 
-	// Latest audit-log event per member is the closest GitHub gives us
+	// FTR: Latest audit-log event per member is the closest GitHub gives us
 	// to last activity. Cap time and pages so a long log cannot eat the
 	// campaign fetch budget and drop members. Team orgs and tokens
 	// without audit-log access 403 here; keep listing members with

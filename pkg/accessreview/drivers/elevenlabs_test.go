@@ -35,7 +35,7 @@ import (
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
 )
 
-// sanitizeElevenLabsMembers replaces member identity in a recorded response
+// FTR: sanitizeElevenLabsMembers replaces member identity in a recorded response
 // with synthetic values.
 //
 // It edits the decoded JSON in place rather than re-marshalling
@@ -50,7 +50,7 @@ func sanitizeElevenLabsMembers(i *cassette.Interaction) error {
 		return fmt.Errorf("refusing to sanitize elevenlabs response with status %d", i.Response.Code)
 	}
 
-	// The endpoint answers with a bare array, not an envelope.
+	// FTR: The endpoint answers with a bare array, not an envelope.
 	var members []map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(i.Response.Body), &members); err != nil {
 		return fmt.Errorf("cannot decode recorded elevenlabs response: %w", err)
@@ -61,7 +61,7 @@ func sanitizeElevenLabsMembers(i *cassette.Interaction) error {
 	}
 
 	for idx, member := range members {
-		// Decoded rather than merely present: replacing a user_id that came
+		// FTR: Decoded rather than merely present: replacing a user_id that came
 		// back as null or a number would paper over the struct mismatch this
 		// cassette exists to expose.
 		for _, field := range []string{"user_id", "email"} {
@@ -76,7 +76,7 @@ func sanitizeElevenLabsMembers(i *cassette.Interaction) error {
 			}
 		}
 
-		// first_name is nullable, so it is checked separately: a member who
+		// FTR: first_name is nullable, so it is checked separately: a member who
 		// never set one records as null, and demanding a string there would
 		// abort the save on the very workspace most worth re-recording against.
 		raw, ok := member["first_name"]
@@ -135,7 +135,7 @@ func TestElevenLabsDriver(t *testing.T) {
 func TestElevenLabsRoles(t *testing.T) {
 	t.Parallel()
 
-	// Ownership is a privilege held on top of a seat, so it is its own entry.
+	// FTR: Ownership is a privilege held on top of a seat, so it is its own entry.
 	assert.Equal(
 		t,
 		[]string{"Owner", "Workspace Admin"},
@@ -153,7 +153,7 @@ func TestElevenLabsRoles(t *testing.T) {
 	)
 	// An unrecognised future seat is preserved rather than dropped.
 	assert.Equal(t, []string{"workspace_owner_plus"}, elevenLabsRoles(elevenLabsMember{SeatType: "workspace_owner_plus"}))
-	// No seat at all is no role, never a nil slice.
+	// FTR: No seat at all is no role, never a nil slice.
 	assert.Equal(t, []string{}, elevenLabsRoles(elevenLabsMember{}))
 }
 
@@ -171,7 +171,7 @@ func TestElevenLabsIsAdmin(t *testing.T) {
 func TestElevenLabsRecord(t *testing.T) {
 	t.Parallel()
 
-	// A locked member keeps their seat and their history, so they stay in the
+	// FTR: A locked member keeps their seat and their history, so they stay in the
 	// review marked inactive. Dropping them would hide exactly the access a
 	// campaign exists to revoke.
 	locked := elevenLabsRecord(elevenLabsMember{

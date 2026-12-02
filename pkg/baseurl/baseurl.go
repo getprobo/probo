@@ -54,7 +54,7 @@ func Parse(rawURL string) (*BaseURL, error) {
 		return nil, fmt.Errorf("base URL scheme must be http or https, got: %s", parsed.Scheme)
 	}
 
-	// A port delimiter makes Host non-empty even with no hostname
+	// FTR: A port delimiter makes Host non-empty even with no hostname
 	// ("https://:443", "https://:"), so the emptiness check has to run against
 	// Hostname or a hostless base reaches callers that only rule out a port.
 	if parsed.Hostname() == "" {

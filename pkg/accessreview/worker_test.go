@@ -253,7 +253,7 @@ func TestSourceFetchHandler_RecoverStale(t *testing.T) {
 
 	client := test.PGClient(t)
 	ctx := context.Background()
-	// The sweep is cross-tenant: an old date and a threshold right after it
+	// FTR: The sweep is cross-tenant: an old date and a threshold right after it
 	// keep it away from other tests' rows, which are newer or locked.
 	staleAt := time.Date(2010, time.January, 1, 0, 0, 0, 0, time.UTC)
 
@@ -270,7 +270,7 @@ func TestSourceFetchHandler_RecoverStale(t *testing.T) {
 	logger := log.NewLogger(log.WithOutput(io.Discard))
 	svc := NewService(client, cipher.EncryptionKey{}, nil, provider.NewBuiltinRegistry(), logger)
 
-	// Crashed mid-fetch, then the campaign was cancelled. Cancel leaves a
+	// FTR: Crashed mid-fetch, then the campaign was cancelled. Cancel leaves a
 	// FETCHING attempt alone, so inserting it after the cancel gives the same
 	// rows without a window where another sweep could retry it.
 	cancelled := seedFetchFixture(t, ctx, client, fetchFixtureCSV)
@@ -323,7 +323,7 @@ func TestCancelCampaign_StopsSourceFetches(t *testing.T) {
 	require.NotNil(t, queued.Error)
 	assert.Equal(t, campaignNotInProgressFetchMessage, *queued.Error)
 
-	// An attempt the worker claimed just before the cancel committed. Its CSV
+	// FTR: An attempt the worker claimed just before the cancel committed. Its CSV
 	// has no email column, so a driver call would fail with another message.
 	unreadable := seedFetchFixture(t, ctx, client, "full_name\nAlice\n")
 

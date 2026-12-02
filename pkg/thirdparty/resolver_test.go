@@ -77,7 +77,7 @@ func seedCatalogThirdParty(
 	return party
 }
 
-// seedCatalogThirdPartyAt inserts a catalog third party with an explicit
+// FTR: seedCatalogThirdPartyAt inserts a catalog third party with an explicit
 // creation timestamp, so a test can pin which of two same-named rows is
 // the oldest.
 func seedCatalogThirdPartyAt(
@@ -203,7 +203,7 @@ func TestResolveOrCreateCommonThirdParty_ReturnsOldestRowWhenNameDuplicated(t *t
 	name := "Doubled " + token
 	now := time.Now().UTC().Truncate(time.Microsecond)
 
-	// Two rows sharing a name but not a slug: only slug is unique, so
+	// FTR: Two rows sharing a name but not a slug: only slug is unique, so
 	// this is a state the catalog can genuinely reach.
 	//
 	// The newer row is inserted FIRST so it comes earlier in heap order.
@@ -213,7 +213,7 @@ func TestResolveOrCreateCommonThirdParty_ReturnsOldestRowWhenNameDuplicated(t *t
 	oldest := seedCatalogThirdPartyAt(t, ctx, client, name, slug.Make(name), now.Add(-48*time.Hour))
 	require.NotEqual(t, oldest.ID, newest.ID)
 
-	// Resolve twice: the point is stability across calls, not just that
+	// FTR: Resolve twice: the point is stability across calls, not just that
 	// one call happens to land on the older row.
 	for range 2 {
 		var got *gid.GID
@@ -236,7 +236,7 @@ func TestResolveOrCreateCommonThirdParty_ReturnsOldestRowWhenNameDuplicated(t *t
 	}
 }
 
-// countCatalogRowsBySlugPrefix counts catalog rows whose slug starts with
+// FTR: countCatalogRowsBySlugPrefix counts catalog rows whose slug starts with
 // the given prefix, so a test can assert that resolving a name variant
 // reused a row instead of adding one.
 func countCatalogRowsBySlugPrefix(

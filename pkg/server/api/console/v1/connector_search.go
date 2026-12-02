@@ -27,7 +27,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// connectorSearchProviders returns providers whose display name or
+// FTR: connectorSearchProviders returns providers whose display name or
 // underscore-spaced enum contains query. Display names are not a column:
 // "Amazon" matches AWS, which the enum text does not.
 func connectorSearchProviders(registry *provider.Registry, query string) []coredata.ConnectorProvider {

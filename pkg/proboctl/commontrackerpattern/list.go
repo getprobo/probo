@@ -275,7 +275,7 @@ func renderPatternTable(cmd *cobra.Command, f *cmdutil.Factory, patterns coredat
 	return nil
 }
 
-// parseOrderBy maps the --sort/--order flags to a page.OrderBy. When
+// FTR: parseOrderBy maps the --sort/--order flags to a page.OrderBy. When
 // --order is empty it defaults to descending for the time/score fields
 // and ascending for pattern.
 func parseOrderBy(sort, order string) (page.OrderBy[coredata.CommonTrackerPatternOrderField], error) {

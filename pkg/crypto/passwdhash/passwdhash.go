@@ -80,7 +80,7 @@ func (hp Profile) HashPassword(password []byte) ([]byte, error) {
 	pepperedPassword := hp.applyPepper([]byte(password))
 	hash := pbkdf2.Key(pepperedPassword, salt, int(hp.iterations), int(hp.keyLength), sha256.New)
 
-	// Binary format:
+	// FTR: Binary format:
 	// [1B version][1B algorithm][4B iterations][1B salt length][salt bytes][hash bytes]
 	binaryHash := make([]byte, 0, 7+hp.saltLength+hp.keyLength)
 

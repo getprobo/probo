@@ -66,13 +66,13 @@ type (
 		issuerValidator   func(string) bool
 		enterpriseChecker func(*idTokenClaims) bool
 
-		// trustProviderEmail indicates that the provider's directory
+		// FTR: trustProviderEmail indicates that the provider's directory
 		// guarantees email verification for enterprise accounts, so
 		// the email_verified claim does not need to be present in
 		// the ID token.
 		trustProviderEmail bool
 
-		// requireEmailDomainOwnerVerified requires the "xms_edov"
+		// FTR: requireEmailDomainOwnerVerified requires the "xms_edov"
 		// claim (nOAuth mitigation).
 		requireEmailDomainOwnerVerified bool
 	}
@@ -240,7 +240,7 @@ func NewService(
 				return iss == "https://accounts.google.com"
 			},
 			enterpriseChecker: func(claims *idTokenClaims) bool {
-				// The "hd" (hosted domain) claim is only present for
+				// FTR: The "hd" (hosted domain) claim is only present for
 				// Google Workspace accounts. Personal gmail.com accounts
 				// do not have this claim.
 				return claims.HostedDomain != ""
@@ -258,7 +258,7 @@ func NewService(
 				Scopes:       []string{"openid", "email", "profile"},
 			},
 			jwksURL: microsoftJWKSURL,
-			// Microsoft never emits email_verified; nOAuth is
+			// FTR: Microsoft never emits email_verified; nOAuth is
 			// mitigated by the required xms_edov claim below.
 			trustProviderEmail:              true,
 			requireEmailDomainOwnerVerified: true,
@@ -267,7 +267,7 @@ func NewService(
 					strings.HasSuffix(iss, "/v2.0")
 			},
 			enterpriseChecker: func(claims *idTokenClaims) bool {
-				// Personal Microsoft accounts (live.com, outlook.com,
+				// FTR: Personal Microsoft accounts (live.com, outlook.com,
 				// hotmail.com) use the consumer tenant ID. Reject them.
 				return !strings.Contains(
 					claims.Issuer,
@@ -723,7 +723,7 @@ func verifySignature(alg string, key crypto.PublicKey, signedContent []byte, sig
 			return fmt.Errorf("cannot verify ES256 signature: expected ECDSA public key")
 		}
 
-		// JWS (RFC 7515) encodes ECDSA signatures as raw R||S
+		// FTR: JWS (RFC 7515) encodes ECDSA signatures as raw R||S
 		// concatenation (2x32 bytes for P-256), not ASN.1 DER.
 		// Convert to ASN.1 for ecdsa.VerifyASN1.
 		keySize := (ecKey.Curve.Params().BitSize + 7) / 8
@@ -752,7 +752,7 @@ func verifySignature(alg string, key crypto.PublicKey, signedContent []byte, sig
 	}
 }
 
-// A browser-nonce mismatch leaves the row in place.
+// FTR: A browser-nonce mismatch leaves the row in place.
 func (s *Service) consumeOIDCState(
 	ctx context.Context,
 	provider coredata.OIDCProvider,

@@ -121,7 +121,7 @@ func TestCommonThirdPartyUpsert_PreservesReview(t *testing.T) {
 		)
 	}))
 
-	// What proboctl upsert does: load the row, patch a field, write it back.
+	// FTR: What proboctl upsert does: load the row, patch a field, write it back.
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		loaded := coredata.CommonThirdParty{}
 		if err := loaded.LoadBySlug(ctx, tx, party.Slug); err != nil {
@@ -150,7 +150,7 @@ func TestCommonThirdPartyUpsert_PreservesReview(t *testing.T) {
 	assert.Equal(t, coredata.ThirdPartyCategoryEngineering, after.Category,
 		"the patch itself must still land")
 
-	// And a receiver that asserts curation promotes the row, which is the
+	// FTR: And a receiver that asserts curation promotes the row, which is the
 	// seed's path on a second run.
 	validated := coredata.CommonThirdPartyReviewValidated
 
@@ -206,7 +206,7 @@ func TestCommonThirdPartyUpsert_NilReviewPreservesStoredVerdict(t *testing.T) {
 		)
 	}))
 
-	// What an auto-create does: fresh id, no review asserted, same slug.
+	// FTR: What an auto-create does: fresh id, no review asserted, same slug.
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		autoCreated := coredata.CommonThirdParty{
 			ID:             gid.New(gid.NilTenant, coredata.CommonThirdPartyEntityType),

@@ -32,7 +32,7 @@ import (
 	llmopenai "go.probo.inc/probo/pkg/llm/openai"
 )
 
-// buildLLMClient creates an LLM client for the given provider config.
+// FTR: buildLLMClient creates an LLM client for the given provider config.
 // httpOpts let tests trust an httptest server certificate.
 func (impl *Implm) buildLLMClient(
 	cfg LLMProviderConfig,

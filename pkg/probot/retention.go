@@ -224,7 +224,7 @@ func (h *retentionHandler) Run(ctx context.Context) error {
 			name: "agent_executions",
 			err:  "cannot clean agent executions and anchors",
 			run: func(ctx context.Context, tx pg.Tx) (int64, error) {
-				// Agent executions own their provider anchors.
+				// FTR: Agent executions own their provider anchors.
 				// Deleting an idle/dead execution cascades its anchors
 				// and remaining inputs.
 				return coredata.DeleteRetiredAgentExecutionsBefore(

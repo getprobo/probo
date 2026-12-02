@@ -37,7 +37,7 @@ const (
 	planetScaleOrganizationsPath = "/organizations"
 	planetScaleMembersSegment    = "members"
 
-	// The members endpoint caps per_page at 100.
+	// FTR: The members endpoint caps per_page at 100.
 	planetScalePageSize = 100
 
 	planetScaleRoleAdmin = "admin"
@@ -224,7 +224,7 @@ func planetScaleIsAdmin(role string) *bool {
 	return new(strings.EqualFold(role, planetScaleRoleAdmin))
 }
 
-// planetScaleMFAStatus reports unknown under SSO, where the flag says nothing about the IdP login.
+// FTR: planetScaleMFAStatus reports unknown under SSO, where the flag says nothing about the IdP login.
 func planetScaleMFAStatus(configured *bool, orgSSO bool) coredata.MFAStatus {
 	switch {
 	case configured == nil:
@@ -258,7 +258,7 @@ func planetScalePageURL(baseURL string, page, perPage int, segments ...string) (
 	return parsed.String(), nil
 }
 
-// planetScaleGet decodes a 2xx body into v and returns any other status
+// FTR: planetScaleGet decodes a 2xx body into v and returns any other status
 // without an error, for the caller to classify.
 func planetScaleGet(ctx context.Context, httpClient *http.Client, endpoint, what string, v any) (int, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)

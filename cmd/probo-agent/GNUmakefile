@@ -72,7 +72,7 @@ ARCHIVE_PATH=		$(RELEASE_DIR)/$(ARCHIVE_NAME)
 STAGING_DIR=		$(CACHE_ROOT)/staging/$(AGENT_DIR)
 BUILD_BINARY=		$(STAGING_DIR)/probo-agent
 
-# Fat binary required by installer/macos/build.sh (arm64 + x86_64).
+# FTR: Fat binary required by installer/macos/build.sh (arm64 + x86_64).
 FAT_BINARY=		$(REPO_ROOT)/dist/probo-agent_fat
 THIN_ARM64=		$(REPO_ROOT)/dist/probo-agent_arm64
 THIN_AMD64=		$(REPO_ROOT)/dist/probo-agent_amd64

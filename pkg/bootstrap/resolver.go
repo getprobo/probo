@@ -61,7 +61,7 @@ type Resolver struct {
 
 func NewResolver(lookup EnvGetter) *Resolver {
 	if lookup == nil {
-		// nil means "use the real process environment": give the resolver
+		// FTR: nil means "use the real process environment": give the resolver
 		// both the single-key getter and, for free, the enumerator that lets
 		// buildConnectorEndpoints scan for a typo'd override key.
 		return &Resolver{lookup: os.Getenv, enumerate: os.Environ}
@@ -79,7 +79,7 @@ func (r *Resolver) SetEnumerator(e EnvEnumerator) {
 	r.enumerate = e
 }
 
-// keys returns every environment variable name visible to r, or nil if no
+// FTR: keys returns every environment variable name visible to r, or nil if no
 // enumerator is configured.
 func (r *Resolver) keys() []string {
 	if r.enumerate == nil {

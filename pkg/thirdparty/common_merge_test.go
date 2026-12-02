@@ -37,7 +37,7 @@ import (
 	"go.probo.inc/probo/pkg/thirdparty"
 )
 
-// seedCatalogParty inserts a global catalog third party with a collision-free
+// FTR: seedCatalogParty inserts a global catalog third party with a collision-free
 // name and slug. The catalog is not tenant-scoped and is uniquely indexed on
 // slug, so parallel tests must namespace their rows.
 func seedCatalogParty(t *testing.T, ctx context.Context, client *pg.Client) coredata.CommonThirdParty {
@@ -110,7 +110,7 @@ func loadCatalogPattern(
 	return reloaded
 }
 
-// seedMergeTestOrganization inserts a placeholder organization in its own
+// FTR: seedMergeTestOrganization inserts a placeholder organization in its own
 // tenant, which both org third parties and files require.
 func seedMergeTestOrganization(
 	t *testing.T,
@@ -143,7 +143,7 @@ func seedMergeTestOrganization(
 	return organizationID
 }
 
-// seedFile inserts a file row so a catalog logo reference has a valid
+// FTR: seedFile inserts a file row so a catalog logo reference has a valid
 // target. The logo foreign key has no ON DELETE action, so the row must
 // really exist.
 func seedFile(
@@ -244,7 +244,7 @@ func seedCommonThirdPartyDomain(
 	return d
 }
 
-// loadCommonThirdPartyDomains returns a party's domains, lowercased and
+// FTR: loadCommonThirdPartyDomains returns a party's domains, lowercased and
 // sorted, so a test can assert on the resulting set.
 func loadCommonThirdPartyDomains(
 	t *testing.T,
@@ -282,7 +282,7 @@ func loadCommonThirdPartyDomains(
 	return domains
 }
 
-// seedOrgThirdParty inserts an organization (in its own tenant unless an
+// FTR: seedOrgThirdParty inserts an organization (in its own tenant unless an
 // existing organization is reused) and one third party inside it, linked to
 // the given catalog row. It returns the organization and third party ids.
 func seedOrgThirdParty(
@@ -296,7 +296,7 @@ func seedOrgThirdParty(
 
 	now := time.Now().UTC().Truncate(time.Microsecond)
 
-	// Only mint an organization when the caller did not supply one, so reusing
+	// FTR: Only mint an organization when the caller did not supply one, so reusing
 	// an organization does not leave a throwaway org and tenant behind.
 	var organizationID gid.GID
 
@@ -397,7 +397,7 @@ func TestMergeCatalog_MovesDomainsAndDropsCollisions(t *testing.T) {
 	unique := "unique-" + loser.Slug + ".fr"
 
 	seedCommonThirdPartyDomain(t, ctx, client, winner.ID, shared)
-	// Mixed case on purpose: domain is CITEXT, so this is the same domain
+	// FTR: Mixed case on purpose: domain is CITEXT, so this is the same domain
 	// as the winner's and must be dropped rather than collide.
 	seedCommonThirdPartyDomain(t, ctx, client, loser.ID, strings.ToUpper(shared))
 	seedCommonThirdPartyDomain(t, ctx, client, loser.ID, unique)
@@ -407,7 +407,7 @@ func TestMergeCatalog_MovesDomainsAndDropsCollisions(t *testing.T) {
 	assert.Equal(t, int64(1), result.DomainsMoved)
 	assert.Equal(t, int64(1), result.DomainsDroppedAsDup)
 
-	// Compared lowercased: the loader folds case because domain is CITEXT,
+	// FTR: Compared lowercased: the loader folds case because domain is CITEXT,
 	// and these fixtures embed a mixed-case GID.
 	assert.Equal(
 		t,
@@ -575,7 +575,7 @@ func TestMergeCatalog_SkipsSameOrgCollision(t *testing.T) {
 	require.NotNil(t, stillWinner)
 	assert.Equal(t, winner.ID, *stillWinner, "the pre-existing winner link must be untouched")
 
-	// The skipped row loses its link when the loser row is deleted, which
+	// FTR: The skipped row loses its link when the loser row is deleted, which
 	// is the state the operator is told to follow up on.
 	assert.Nil(t, loadThirdPartyCommonID(t, ctx, client, tpLoser))
 }
@@ -698,7 +698,7 @@ func TestCountByCommonThirdPartyID_AggregatesReferences(t *testing.T) {
 		})
 	}
 
-	// Two organizations in different tenants, so the count must cross them.
+	// FTR: Two organizations in different tenants, so the count must cross them.
 	seedOrgThirdParty(t, ctx, client, nil, busy.ID)
 	seedOrgThirdParty(t, ctx, client, nil, busy.ID)
 	seedOrgThirdParty(t, ctx, client, nil, quiet.ID)

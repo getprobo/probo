@@ -33,12 +33,12 @@ import (
 )
 
 const (
-	// expectedSignerIssuer is the OIDC issuer Fulcio embeds in the
+	// FTR: expectedSignerIssuer is the OIDC issuer Fulcio embeds in the
 	// signing certificate when the workflow uses GitHub Actions'
 	// OIDC token. This is the public-good Sigstore configuration.
 	expectedSignerIssuer = "https://token.actions.githubusercontent.com"
 
-	// expectedWorkflowPath is the path of the release workflow that
+	// FTR: expectedWorkflowPath is the path of the release workflow that
 	// is allowed to produce signed probo-agent artifacts. Anything
 	// signed by a different workflow (or a workflow run outside of
 	// a tagged commit) is rejected.

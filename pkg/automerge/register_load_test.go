@@ -28,7 +28,7 @@ import (
 	productionautomerge "go.probo.inc/probo/pkg/automerge"
 )
 
-// registerLoadEntries sizes the fixture past a quarter of a million
+// FTR: registerLoadEntries sizes the fixture past a quarter of a million
 // operations, the scale of a generated register for a large organization.
 const registerLoadEntries = 130
 

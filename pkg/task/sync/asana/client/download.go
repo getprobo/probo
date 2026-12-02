@@ -31,7 +31,7 @@ import (
 
 const maxDownloadRedirects = 3
 
-// Exact buckets from Asana's hostname allowlist and the export API example.
+// FTR: Exact buckets from Asana's hostname allowlist and the export API example.
 // https://help.asana.com/s/article/asana-ip-address-ranges-and-hostnames
 // https://developers.asana.com/reference/exports
 var asanaUploadBuckets = map[string]struct{}{

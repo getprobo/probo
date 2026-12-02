@@ -98,7 +98,7 @@ func restoreSlackbotNotificationChannel(
 	writtenChannelID string,
 	previous *coredata.BotDeliveryDestination,
 ) error {
-	// Conditional restore/clear: only mutates when the destination still equals
+	// FTR: Conditional restore/clear: only mutates when the destination still equals
 	// writtenChannelID (the value this operation wrote). A concurrent replace or
 	// clear makes the CAS a no-op.
 	if _, err := destinations.RestoreDestination(

@@ -32,7 +32,7 @@ import (
 	"go.probo.inc/probo/pkg/server/gqlx"
 )
 
-// connectorConnectionStatus reports whether the connector's credential is
+// FTR: connectorConnectionStatus reports whether the connector's credential is
 // usable right now, by probing the provider and comparing the granted OAuth
 // scopes against the current registration.
 //
@@ -50,19 +50,19 @@ func (r *Resolver) connectorConnectionStatus(
 			return "", err
 		}
 
-		// A code, not the error: probe errors wrap provider-controlled text
+		// FTR: A code, not the error: probe errors wrap provider-controlled text
 		// and customer-chosen hosts, which logging.md keeps out of the logs.
 		field := log.String("connector_id", connectorID.String())
 
 		if probeErr, ok := errors.AsType[*accessreview.ProbeError](err); ok && probeErr != nil {
-			// The provider took the credential and refused the operation: the
+			// FTR: The provider took the credential and refused the operation: the
 			// customer has a plan or a role to fix, not a key to re-paste.
 			status := types.ConnectorConnectionStatusDisconnected
 			if accessreview.IsProbeOperationRefused(err) {
 				status = types.ConnectorConnectionStatusNotAuthorized
 			}
 
-			// Not Probo's failure, so not in the error budget. The status is
+			// FTR: Not Probo's failure, so not in the error budget. The status is
 			// logged rather than spelled into the message, which would then
 			// have to agree with what is returned below.
 			r.logger.WarnCtx(
@@ -77,7 +77,7 @@ func (r *Resolver) connectorConnectionStatus(
 			return status, nil
 		}
 
-		// A database read, a decrypt, a deployment without identity
+		// FTR: A database read, a decrypt, a deployment without identity
 		// federation: ours, so it keeps its message in the logs.
 		r.logger.ErrorCtx(
 			ctx,

@@ -37,7 +37,7 @@ import (
 const (
 	// openRouterMembersPath is joined onto the driver's base URL.
 	openRouterMembersPath = "organization/members"
-	// openRouterPageSize is the maximum page size GET /organization/members
+	// FTR: openRouterPageSize is the maximum page size GET /organization/members
 	// accepts (limit must be between 1 and 100).
 	openRouterPageSize = 100
 )
@@ -153,7 +153,7 @@ func (d *OpenRouterDriver) fetchMembersPage(ctx context.Context, offset int) (*o
 	return &resp, nil
 }
 
-// openRouterRoles maps OpenRouter's organization role enum
+// FTR: openRouterRoles maps OpenRouter's organization role enum
 // (org:admin / org:member) to a display label, preserving any unknown
 // future role verbatim.
 func openRouterRoles(role string) []string {
@@ -173,7 +173,7 @@ func openRouterRoles(role string) []string {
 	}
 }
 
-// openRouterIsAdmin maps the documented organization roles to an admin flag.
+// FTR: openRouterIsAdmin maps the documented organization roles to an admin flag.
 // Unknown roles remain unclassified so future role additions are not
 // incorrectly treated as non-admin.
 func openRouterIsAdmin(role string) *bool {

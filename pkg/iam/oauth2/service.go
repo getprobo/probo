@@ -54,9 +54,9 @@ const (
 	tokenTypeBearer           = "Bearer"
 	oauthGrantAccessTokenName = "OAuth grant"
 
-	// CreateManualAccessToken only. Grant-flow tokens use accessTokenDuration.
+	// FTR: CreateManualAccessToken only. Grant-flow tokens use accessTokenDuration.
 	manualAccessTokenMaxLifetime = 180 * 24 * time.Hour
-	// A client clock a few minutes fast can still request the maximum.
+	// FTR: A client clock a few minutes fast can still request the maximum.
 	manualAccessTokenExpirySkew = 5 * time.Minute
 
 	// userCodeAlphabet excludes ambiguous characters: 0/O, 1/I/L.
@@ -329,7 +329,7 @@ func (s *Service) ExchangeAuthorizationCode(
 				return fmt.Errorf("cannot load authorization code: %w", err)
 			}
 
-			// RFC 6819 §5.2.1.1: if the code was already redeemed, this is
+			// FTR: RFC 6819 §5.2.1.1: if the code was already redeemed, this is
 			// a replay attack. Revoke all tokens derived from this code.
 			if code.RedeemedAt != nil {
 				s.logger.WarnCtx(
@@ -618,14 +618,14 @@ func (s *Service) RefreshToken(
 	if err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			// Password reset locks the identity row, then revokes refresh tokens.
+			// FTR: Password reset locks the identity row, then revokes refresh tokens.
 			// Take that lock first so its revoke starts after this transaction
 			// commits and sees any pair inserted below.
 			if err := identity.LoadByIDForUpdate(ctx, tx, previousRefreshToken.IdentityID); err != nil {
 				return fmt.Errorf("cannot lock identity: %w", err)
 			}
 
-			// Revoke updates a row only while revoked_at is null. Zero rows
+			// FTR: Revoke updates a row only while revoked_at is null. Zero rows
 			// means password reset or another refresh already revoked it.
 			revoked, err := previousRefreshToken.Revoke(ctx, tx, now)
 			if err != nil {
@@ -636,7 +636,7 @@ func (s *Service) RefreshToken(
 				return fmt.Errorf("refresh token already revoked")
 			}
 
-			// Attempt to delete the previous (legacy) access token.
+			// FTR: Attempt to delete the previous (legacy) access token.
 			// If this fails, ignore the error; access tokens are short-lived and already
 			// unlinked from refresh tokens.
 			legacyAccessToken := coredata.OAuth2AccessToken{ID: previousRefreshToken.AccessTokenID}
@@ -744,7 +744,7 @@ func (s *Service) CreateDeviceCode(
 				)
 			}
 
-			// Try up to 3 times to generate a unique user code, retrying if we detect a collision on insertion.
+			// FTR: Try up to 3 times to generate a unique user code, retrying if we detect a collision on insertion.
 			// This minimizes the (rare) chance of user code collisions due to the limited keyspace.
 			for range 3 {
 				userCode := rand.MustStringFromAlphabet(userCodeAlphabet, 8)
@@ -843,7 +843,7 @@ func (s *Service) PollDeviceCode(
 				)
 			}
 
-			// Ensure code is deleted whehever what is happening next the code must not be used again.
+			// FTR: Ensure code is deleted whehever what is happening next the code must not be used again.
 			if deviceCode.Status == coredata.OAuth2DeviceCodeStatusAuthorized {
 				if err := deviceCode.Delete(ctx, tx); err != nil {
 					return fmt.Errorf("cannot delete device code: %w", err)
@@ -1016,7 +1016,7 @@ func (s *Service) AuthorizeDevice(
 				return err
 			}
 
-			// RFC 6819 §5.2.3.2 / §5.2.4.1: public clients must always
+			// FTR: RFC 6819 §5.2.3.2 / §5.2.4.1: public clients must always
 			// require explicit user consent since they cannot be strongly
 			// authenticated.
 			if client.TokenEndpointAuthMethod != coredata.OAuth2ClientTokenEndpointAuthMethodNone {
@@ -1073,7 +1073,7 @@ func (s *Service) RegisterClient(
 	ctx context.Context,
 	req *RegisterClientRequest,
 ) (gid.GID, string, error) {
-	// Public skips the organization check, so dynamic registration cannot set it.
+	// FTR: Public skips the organization check, so dynamic registration cannot set it.
 	if req.Visibility != coredata.OAuth2ClientVisibilityPrivate {
 		return gid.Nil,
 			"",
@@ -1497,7 +1497,7 @@ func (s *Service) RevokeToken(
 	)
 }
 
-// requirePrivateClientMembership limits a private client to active members of
+// FTR: requirePrivateClientMembership limits a private client to active members of
 // its organization. Public clients, such as the CLI and CIMD clients, have no
 // organization and stay reachable by any signed-in user.
 func (s *Service) requirePrivateClientMembership(
@@ -1607,7 +1607,7 @@ func (s *Service) Authorize(
 			skipConsent := false
 
 			if client.TokenEndpointAuthMethod == coredata.OAuth2ClientTokenEndpointAuthMethodNone {
-				// RFC 6819 §5.2.3.2 / §5.2.4.1: public clients must always
+				// FTR: RFC 6819 §5.2.3.2 / §5.2.4.1: public clients must always
 				// require explicit user consent since they cannot be strongly
 				// authenticated. The only exception is verified compliance
 				// portal CIMD clients requesting identity scopes only
@@ -1936,7 +1936,7 @@ func (s *Service) supportedResources(values []string) ([]uri.URI, error) {
 			)
 		}
 
-		// RFC 3986 section 6.2.3: for http and https an empty path and "/"
+		// FTR: RFC 3986 section 6.2.3: for http and https an empty path and "/"
 		// identify the same resource. A client that round-trips the advertised
 		// identifier through a URL library gets the "/" spelling back, so
 		// comparing raw bytes rejects a resource this server itself
@@ -1959,7 +1959,7 @@ func (s *Service) supportedResources(values []string) ([]uri.URI, error) {
 	return resources, nil
 }
 
-// matchResource reports which supported resource the requested one denotes,
+// FTR: matchResource reports which supported resource the requested one denotes,
 // comparing both under scheme-based normalization. The returned value is the
 // supported entry as configured, not the requested spelling.
 func matchResource(supported []uri.URI, requested uri.URI) (uri.URI, bool) {
@@ -1974,7 +1974,7 @@ func matchResource(supported []uri.URI, requested uri.URI) (uri.URI, bool) {
 	return "", false
 }
 
-// normalizeResource applies RFC 3986 section 6.2.3 scheme-based normalization
+// FTR: normalizeResource applies RFC 3986 section 6.2.3 scheme-based normalization
 // to a resource identifier: for an http(s) URI a bare "/" path is equivalent to
 // no path at all. Non-http(s) resources and a trailing slash on any longer
 // path are left alone, so this widens nothing beyond the http(s) root case.

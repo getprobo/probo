@@ -69,7 +69,7 @@ func MustParseGID(encoded string) GID {
 func New(tenantID TenantID, entityType uint16) GID {
 	id, err := NewGID(tenantID, entityType)
 	if err != nil {
-		// This should never happen with a valid random source
+		// FTR: This should never happen with a valid random source
 		panic(fmt.Sprintf("cannot generate GID: %v", err))
 	}
 

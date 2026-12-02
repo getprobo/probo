@@ -295,7 +295,7 @@ const (
 	maxInitiatorURLLength        = 1024
 )
 
-// sanitizeInitiatorURL validates and normalises a script URL captured
+// FTR: sanitizeInitiatorURL validates and normalises a script URL captured
 // in the customer page's stack trace. It drops the value when it does
 // not parse as an http(s) URL with a host, or when it exceeds the
 // length cap. Returns nil for missing or invalid input.
@@ -325,7 +325,7 @@ func sanitizeInitiatorURL(raw *string) *string {
 	return &s
 }
 
-// sanitizeCookieDomain lowercases and strips a leading dot, then
+// FTR: sanitizeCookieDomain lowercases and strips a leading dot, then
 // accepts the value only when it is a hostname. A trailing-dot Domain
 // is ignored by cookie parsers, so it is dropped. A missing or invalid
 // domain is dropped so one bad report cannot fail the batch.
@@ -351,7 +351,7 @@ func sanitizeCookieDomain(raw *string) *string {
 	return &s
 }
 
-// sanitizeCookieDomainFields keeps a hostname Domain attribute or a
+// FTR: sanitizeCookieDomainFields keeps a hostname Domain attribute or a
 // confirmed host-only flag. A Domain value that is not a hostname is
 // dropped, and host_only is cleared with it so a false (Domain-seen)
 // flag cannot land without a domain.
@@ -366,7 +366,7 @@ func sanitizeCookieDomainFields(rawDomain *string, hostOnly *bool) (*string, *bo
 		hostOnly = &notHostOnly
 	}
 
-	// host_only=false means a Domain attribute was seen. Without a
+	// FTR: host_only=false means a Domain attribute was seen. Without a
 	// hostname that claim is incomplete and must not wipe a stored
 	// domain on upsert.
 	if domain == nil && hostOnly != nil && !*hostOnly {
@@ -380,7 +380,7 @@ func sanitizeCookieDomainFields(rawDomain *string, hostOnly *bool) (*string, *bo
 	return domain, hostOnly
 }
 
-// sanitizeInt4 drops a value that cannot be stored as PostgreSQL
+// FTR: sanitizeInt4 drops a value that cannot be stored as PostgreSQL
 // INTEGER. A cookie Max-Age of 251610986978 otherwise decodes into
 // Go's 64-bit int and fails the upsert for every item in the batch.
 func sanitizeInt4(raw *int) *int {
@@ -515,7 +515,7 @@ type reportDetectedTrackersBody struct {
 
 const maxDetectedTrackersPerRequest = 100
 
-// reportConsentAction accepts any string so an unknown consent_action
+// FTR: reportConsentAction accepts any string so an unknown consent_action
 // does not fail JSON decode of the whole report. Invalid values are dropped.
 func reportConsentAction(raw *string) *coredata.CookieConsentAction {
 	if raw == nil {
@@ -538,7 +538,7 @@ func (h *Handler) handleReportDetectedTrackers(w http.ResponseWriter, r *http.Re
 	}
 
 	var body reportDetectedTrackersBody
-	// The unload-safe Beacon transport sends JSON bytes as text/plain so
+	// FTR: The unload-safe Beacon transport sends JSON bytes as text/plain so
 	// cross-origin reports remain CORS-safelisted and avoid a preflight.
 	// Decode the body independently of Content-Type to preserve that contract.
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
@@ -676,7 +676,7 @@ func (h *Handler) handleReportDetectedTrackers(w http.ResponseWriter, r *http.Re
 	}
 
 	for _, res := range body.Resources {
-		// The URI type validates scheme+host on UnmarshalText, so a
+		// FTR: The URI type validates scheme+host on UnmarshalText, so a
 		// non-empty value here is guaranteed to be a valid URL. We
 		// still need to reject the zero value, which occurs when the
 		// `url` JSON field is missing.

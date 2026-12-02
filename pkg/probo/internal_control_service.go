@@ -696,7 +696,7 @@ func (s InternalControlService) Import(
 							return fmt.Errorf("cannot upsert evidence: %w", err)
 						}
 
-						// A non-REQUESTED row is left unchanged, so index the persisted text.
+						// FTR: A non-REQUESTED row is left unchanged, so index the persisted text.
 						persisted := &coredata.Evidence{}
 						if err := persisted.LoadByID(ctx, tx, scope, evidence.ID); err != nil {
 							return fmt.Errorf("cannot load evidence: %w", err)
@@ -1412,7 +1412,7 @@ func applyInternalControlUpdate(req *UpdateInternalControlRequest, internalContr
 	setOmittable(&internalControl.OwnerID, req.OwnerID)
 	setOmittable(&internalControl.ReviewerID, req.ReviewerID)
 
-	// Resending the current status must not rewrite a legacy state such as
+	// FTR: Resending the current status must not rewrite a legacy state such as
 	// NOT_STARTED. A real status change wins over a state sent in the same
 	// request, because operating controls share the implemented state.
 	if req.ImplementationStatus != nil && internalControl.ImplementationStatus != *req.ImplementationStatus {

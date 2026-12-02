@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The tests in this file reproduce the transaction rollback behaviors from the
+// FTR: The tests in this file reproduce the transaction rollback behaviors from the
 // upstream Rust owned-transaction suite (rust/automerge/src/transaction/
 // owned_transaction.rs), asserting the native Go and Rust/WASM reference engines
 // agree on the number of discarded operations and the resulting state.

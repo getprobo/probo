@@ -109,7 +109,7 @@ func (d *PagerDutyDriver) ListAccounts(ctx context.Context) ([]AccountRecord, er
 				ExternalID:  u.ID,
 			}
 
-			// invitation_sent=true means the invitation is still pending,
+			// FTR: invitation_sent=true means the invitation is still pending,
 			// so the account is not yet active. Once accepted the field
 			// flips to false; we cannot tell active-vs-deactivated apart
 			// in that case and leave Active nil.
@@ -184,7 +184,7 @@ func (d *PagerDutyDriver) queryUsers(ctx context.Context, offset, limit int) (*p
 	return &page, nil
 }
 
-// pagerdutyNameResolver returns the PagerDuty subdomain stored in connector
+// FTR: pagerdutyNameResolver returns the PagerDuty subdomain stored in connector
 // settings. The subdomain is captured during the OAuth callback (see
 // handleConnectorComplete) so no HTTP call is required.
 type pagerdutyNameResolver struct {

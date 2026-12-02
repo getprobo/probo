@@ -60,7 +60,7 @@ const (
 	maxSSERequestBytes       = 1 * 1024 * 1024
 )
 
-// eventStreamTransport delivers @defer payloads one SSE event at a time.
+// FTR: eventStreamTransport delivers @defer payloads one SSE event at a time.
 // It only answers requests that accept text/event-stream; everyone else
 // stays on the single-response POST transport.
 type eventStreamTransport struct {
@@ -70,7 +70,7 @@ type eventStreamTransport struct {
 }
 
 func (t eventStreamTransport) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecutor) {
-	// SSE flushes headers before resolvers run, so a Set-Cookie written by a
+	// FTR: SSE flushes headers before resolvers run, so a Set-Cookie written by a
 	// mutation such as signIn would never reach the client.
 	isMutation, err := t.isMutation(w, r)
 	if err != nil {
@@ -84,13 +84,13 @@ func (t eventStreamTransport) Do(w http.ResponseWriter, r *http.Request, exec gr
 		return
 	}
 
-	// Reverse proxies buffer the body until the handler returns unless told
+	// FTR: Reverse proxies buffer the body until the handler returns unless told
 	// otherwise, which would hold the first payload until the last probe.
 	w.Header().Set("X-Accel-Buffering", "no")
 	t.SSE.Do(w, r, exec)
 }
 
-// isMutation peeks at the body and restores it, so whichever transport runs
+// FTR: isMutation peeks at the body and restores it, so whichever transport runs
 // next reads it in full. Anything it cannot parse goes to SSE, which reports
 // the error itself.
 func (t eventStreamTransport) isMutation(w http.ResponseWriter, r *http.Request) (bool, error) {
@@ -143,7 +143,7 @@ var (
 func NewHandler[S graphql.ExecutableSchema](executableSchema S, logger *log.Logger, limits Limits) *Handler {
 	handler := handler.New(executableSchema)
 
-	// The first transport whose Supports matches wins, and SSE and POST both
+	// FTR: The first transport whose Supports matches wins, and SSE and POST both
 	// accept application/json bodies, so SSE must be registered first.
 	handler.AddTransport(
 		eventStreamTransport{

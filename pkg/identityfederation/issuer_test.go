@@ -45,7 +45,7 @@ import (
 )
 
 const (
-	// fixtureOrganizationID is the organization GID used throughout CONTEXT.md
+	// FTR: fixtureOrganizationID is the organization GID used throughout CONTEXT.md
 	// and in the discovery golden file.
 	fixtureOrganizationID = "e5IaD7ibAAEAAAAAAZZ9aR_Oq_Npymhg"
 
@@ -54,7 +54,7 @@ const (
 	selfHostedIssuerBase = "http://localhost:8080/federation"
 )
 
-// rsaTestKeys generates the RSA keys shared by every test in this file. Key
+// FTR: rsaTestKeys generates the RSA keys shared by every test in this file. Key
 // generation dominates the runtime of this package, and jose rejects a modulus
 // below 2048 bits, so the keys are generated once and reused.
 var rsaTestKeys = sync.OnceValue(
@@ -261,7 +261,7 @@ func TestIssuer_Token_Claims(t *testing.T) {
 
 	claims := decodeTokenPayload(t, token, issuer)
 
-	// The claim set is closed: a future contributor must not be able to add a
+	// FTR: The claim set is closed: a future contributor must not be able to add a
 	// claim without this test failing.
 	assert.Len(t, claims, 7)
 
@@ -295,7 +295,7 @@ func TestIssuer_Token_SelfVerification(t *testing.T) {
 	token, err := issuer.Token(context.Background(), organizationID, identityfederation.AudienceAWS)
 	require.NoError(t, err)
 
-	// This is the round trip AWS performs: fetch the published key set, find the
+	// FTR: This is the round trip AWS performs: fetch the published key set, find the
 	// key named by the header, verify the signature. A kid or JWKS wiring bug
 	// surfaces in production as an opaque AccessDenied, so it is checked here.
 	payload, err := jose.VerifyJWTWithJWKS(token, issuer.JWKS())
@@ -377,7 +377,7 @@ func TestIssuer_JWKS_KeyRotation(t *testing.T) {
 	organizationID := fixtureOrganizationGID(t)
 	keys := rsaTestKeys()
 
-	// Key "a" was retired but stays published, which is what lets a token
+	// FTR: Key "a" was retired but stays published, which is what lets a token
 	// already minted with it keep verifying while AWS holds a cached key set.
 	issuer := testIssuer(t, saasIssuerBase, false, true)
 
@@ -437,7 +437,7 @@ func TestIssuer_Metadata_GoldenFile(t *testing.T) {
 	want, err := os.ReadFile("testdata/discovery.json")
 	require.NoError(t, err)
 
-	// AWS rejects an OIDC provider whose discovery document omits any of the
+	// FTR: AWS rejects an OIDC provider whose discovery document omits any of the
 	// five fields, so the whole document is pinned.
 	assert.Equal(t, strings.TrimSpace(string(want)), string(encoded))
 }
@@ -505,7 +505,7 @@ func TestResolveIssuerBaseURL(t *testing.T) {
 			wantErr:    "port is not allowed",
 		},
 		{
-			// The colon leaves Host non-empty while Port stays empty, so the
+			// FTR: The colon leaves Host non-empty while Port stays empty, so the
 			// AWS port rule alone would advertise an unreachable issuer.
 			name:       "hostless base is refused",
 			configured: "https://:/federation",
@@ -525,7 +525,7 @@ func TestResolveIssuerBaseURL(t *testing.T) {
 			wantErr:    "query string is not allowed",
 		},
 		{
-			// A bare "?" leaves RawQuery empty, so only ForceQuery reveals it.
+			// FTR: A bare "?" leaves RawQuery empty, so only ForceQuery reveals it.
 			// It survives into the minted issuer if it is not refused here.
 			name:       "empty query marker is refused",
 			configured: "https://proboidentity.com?",
@@ -539,7 +539,7 @@ func TestResolveIssuerBaseURL(t *testing.T) {
 			wantErr:    "query string is not allowed",
 		},
 		{
-			// The issuer is a public identifier a customer registers with their
+			// FTR: The issuer is a public identifier a customer registers with their
 			// cloud provider, and probod logs it at startup, so credentials must
 			// never survive into it.
 			name:       "userinfo is refused",
@@ -548,7 +548,7 @@ func TestResolveIssuerBaseURL(t *testing.T) {
 			wantErr:    "userinfo is not allowed",
 		},
 		{
-			// url.JoinPath keeps the userinfo of the application base URL, so
+			// FTR: url.JoinPath keeps the userinfo of the application base URL, so
 			// the derived issuer carries it too.
 			name:       "userinfo on the derived base is refused",
 			configured: "",
@@ -556,7 +556,7 @@ func TestResolveIssuerBaseURL(t *testing.T) {
 			wantErr:    "userinfo is not allowed",
 		},
 		{
-			// A root path would be served the OAuth2 server's discovery document.
+			// FTR: A root path would be served the OAuth2 server's discovery document.
 			name:       "root path on the application host is refused",
 			configured: "https://app.probo.com",
 			appBaseURL: "https://app.probo.com",
@@ -569,7 +569,7 @@ func TestResolveIssuerBaseURL(t *testing.T) {
 			wantErr:    `must use the "/federation" path`,
 		},
 		{
-			// Any other path on that host serves documents nothing answers for.
+			// FTR: Any other path on that host serves documents nothing answers for.
 			name:       "unserved path on the application host is refused",
 			configured: "https://app.probo.com/oidc",
 			appBaseURL: "https://app.probo.com",
@@ -594,7 +594,7 @@ func TestResolveIssuerBaseURL(t *testing.T) {
 			want:       "https://app.probo.com/federation/",
 		},
 		{
-			// The route tree sits beneath the application base URL's own path.
+			// FTR: The route tree sits beneath the application base URL's own path.
 			name:       "application base URL with a path derives beneath it",
 			configured: "",
 			appBaseURL: "https://app.probo.com/probo",
@@ -607,7 +607,7 @@ func TestResolveIssuerBaseURL(t *testing.T) {
 			wantErr:    `must use the "/probo/federation" path`,
 		},
 		{
-			// Another host arrives through an edge rewrite, so its path is free.
+			// FTR: Another host arrives through an edge rewrite, so its path is free.
 			name:       "a different host may use any path",
 			configured: "https://proboidentity.com/anything",
 			appBaseURL: "https://app.probo.com",
@@ -620,7 +620,7 @@ func TestResolveIssuerBaseURL(t *testing.T) {
 			wantErr:    "maximum is 255",
 		},
 		{
-			// Percent-encoding expands the path, so the raw length of the base
+			// FTR: Percent-encoding expands the path, so the raw length of the base
 			// understates the issuer a customer registers: 50 U+00E9 characters
 			// are 100 UTF-8 bytes, the configured URL is 126 bytes, and the
 			// escaped per-organization issuer serializes to 363 characters.
@@ -630,7 +630,7 @@ func TestResolveIssuerBaseURL(t *testing.T) {
 			wantErr:    "maximum is 255",
 		},
 		{
-			// url.JoinPath collapses the trailing slash, so this base serializes
+			// FTR: url.JoinPath collapses the trailing slash, so this base serializes
 			// to exactly 255 characters and must be accepted. Summing the raw
 			// parts would count the slash twice and reject it at 256.
 			name:       "trailing slash does not consume the budget",
@@ -697,7 +697,7 @@ func TestValidateConfig(t *testing.T) {
 			issuerBaseURL: "https://compliance.acme.com/federation",
 		},
 		{
-			// Never registered, so they stay quiet.
+			// FTR: Never registered, so they stay quiet.
 			name:          "loopback host is not reported",
 			issuerBaseURL: selfHostedIssuerBase,
 		},
@@ -758,7 +758,7 @@ func TestResolveIssuerBaseURL_SaasIssuerHasHeadroom(t *testing.T) {
 	issuerURL, err := issuer.IssuerURL(fixtureOrganizationGID(t))
 	require.NoError(t, err)
 
-	// AWS caps an OIDC provider URL at 255 characters. Assert the headroom
+	// FTR: AWS caps an OIDC provider URL at 255 characters. Assert the headroom
 	// rather than an exact length, so that changing the apex cannot break a
 	// test whose subject is the limit.
 	const maxAWSIssuerURLLength = 255

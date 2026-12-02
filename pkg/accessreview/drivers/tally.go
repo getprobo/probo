@@ -97,7 +97,7 @@ func GetTallyCurrentUser(ctx context.Context, httpClient *http.Client, baseURL s
 		return nil, ErrTallyUnauthorized
 	}
 
-	// nameStatusError keeps the name worker's terminal-versus-retryable
+	// FTR: nameStatusError keeps the name worker's terminal-versus-retryable
 	// classification: permanent client errors (400, 404) must not re-enqueue
 	// the source forever, while 5xx stays retryable.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
@@ -272,7 +272,7 @@ func tallyRoles() []string {
 	return []string{"Invited"}
 }
 
-// tallyNameResolver labels the source from the current-user profile. Tally
+// FTR: tallyNameResolver labels the source from the current-user profile. Tally
 // has no organization-name API (organizations are unnamed in its model), so
 // the closest stable label is the organization owner's identity, falling
 // back to the key's user.
@@ -298,7 +298,7 @@ func (r *tallyNameResolver) ResolveInstanceName(ctx context.Context) (string, er
 		return "", err
 	}
 
-	// Prefer the owner's identity entirely (name, then email) before
+	// FTR: Prefer the owner's identity entirely (name, then email) before
 	// falling back to the key's user, so a non-owner key still labels
 	// the source with the owner.
 	if user.OrganizationOwner != nil {

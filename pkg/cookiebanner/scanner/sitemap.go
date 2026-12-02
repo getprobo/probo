@@ -156,7 +156,7 @@ func (s *scan) collectSitemapGroups(
 	}
 }
 
-// arrangeSitemapURLs round-robins child sitemaps into cap so the first
+// FTR: arrangeSitemapURLs round-robins child sitemaps into cap so the first
 // file cannot fill it.
 func arrangeSitemapURLs(groups [][]string, cap int) []string {
 	var (
@@ -222,7 +222,7 @@ func sitemapLocations(body string) ([]string, bool) {
 	}
 }
 
-// sameSiteClient follows a redirect only when the target is the same
+// FTR: sameSiteClient follows a redirect only when the target is the same
 // site as the request. The crawl already treats www and the apex as
 // one origin, but the SSRF client refuses any host change, including
 // that one. The dial check still rejects a redirect to a private address.

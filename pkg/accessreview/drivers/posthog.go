@@ -50,7 +50,7 @@ const (
 	posthogMembersPath     = "/api/organizations/@current/members/"
 	posthogMembersPageSize = 100
 
-	// PostHog Cloud regional data hosts. OAuth connections carry no region
+	// FTR: PostHog Cloud regional data hosts. OAuth connections carry no region
 	// (empty baseURL): the region-agnostic oauth.posthog.com gateway used
 	// for the OAuth handshake does NOT serve the data API, so the driver
 	// discovers the region by probing these hosts with the connection's
@@ -102,7 +102,7 @@ func NewPostHogDriver(httpClient *http.Client, baseURL string) *PostHogDriver {
 	return &PostHogDriver{httpClient: httpClient, baseURL: baseURL}
 }
 
-// resolveBaseURL ensures the driver has a concrete data host. Explicit hosts
+// FTR: resolveBaseURL ensures the driver has a concrete data host. Explicit hosts
 // (API-key region / self-hosted) are used as-is; an empty baseURL (cloud
 // OAuth) is resolved by probing the PostHog Cloud regions with the
 // connection's token, since the oauth.posthog.com gateway does not serve /api.
@@ -182,7 +182,7 @@ func (d *PostHogDriver) membersURL() (string, error) {
 }
 
 func (d *PostHogDriver) resolveNextURL(next string) (string, error) {
-	// Resolve against the members endpoint so a relative `next` keeps its
+	// FTR: Resolve against the members endpoint so a relative `next` keeps its
 	// path context, and let sameHostNextPageURL pin the result to the data
 	// host. Both share one host, so checking against the members endpoint is
 	// equivalent to checking against d.baseURL.
@@ -242,7 +242,7 @@ func ResolvePostHogRegion(ctx context.Context, client *http.Client) (string, err
 
 		resp, err := client.Do(req)
 		if err != nil {
-			// Surface a cancelled/expired context as the real cause rather
+			// FTR: Surface a cancelled/expired context as the real cause rather
 			// than masking it behind "no region accepted the connection".
 			if ctx.Err() != nil {
 				return "", fmt.Errorf("cannot resolve posthog region: %w", ctx.Err())
@@ -261,7 +261,7 @@ func ResolvePostHogRegion(ctx context.Context, client *http.Client) (string, err
 			return host, nil
 		}
 
-		// Only 401/403 is a credential rejection; a 5xx/429 is transient and
+		// FTR: Only 401/403 is a credential rejection; a 5xx/429 is transient and
 		// leaves the verdict inconclusive rather than rejected.
 		if status != http.StatusUnauthorized && status != http.StatusForbidden {
 			allRejected = false
@@ -384,7 +384,7 @@ func (r *posthogNameResolver) ResolveInstanceName(ctx context.Context) (string, 
 	if baseURL == "" {
 		host, err := ResolvePostHogRegion(ctx, r.httpClient)
 		if err != nil {
-			// Terminal: cannot determine the region (e.g. revoked token).
+			// FTR: Terminal: cannot determine the region (e.g. revoked token).
 			// Keep the generic source name rather than making the
 			// source-name worker retry forever.
 			return "", nil
@@ -417,7 +417,7 @@ func (r *posthogNameResolver) ResolveInstanceName(ctx context.Context) (string, 
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// Best-effort: a non-2xx (e.g. a revoked key) must not make the
+	// FTR: Best-effort: a non-2xx (e.g. a revoked key) must not make the
 	// source-name worker retry forever. Give up gracefully and keep the
 	// generic source name; a dead key surfaces on the next ListAccounts.
 	if httpResp.StatusCode < http.StatusOK || httpResp.StatusCode >= http.StatusMultipleChoices {

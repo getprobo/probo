@@ -36,7 +36,7 @@ import (
 func TestResolveAPIKeyConnectorCredential(t *testing.T) {
 	t.Parallel()
 
-	// NewBuiltinRegistry registers Crisp as a ManagedAPIKey provider; the
+	// FTR: NewBuiltinRegistry registers Crisp as a ManagedAPIKey provider; the
 	// managed key must then be set for it to count as configured.
 	configuredReg := provider.NewBuiltinRegistry()
 	configuredReg.SetManagedAPIKey(coredata.ConnectorProviderCrisp, "identifier:secret")
@@ -70,7 +70,7 @@ func TestResolveAPIKeyConnectorCredential(t *testing.T) {
 		require.Error(t, err)
 	})
 
-	// Sentry declares no key shape, so it is what exercises the pass-through
+	// FTR: Sentry declares no key shape, so it is what exercises the pass-through
 	// branch: anything non-empty is the customer's to get wrong. Giving Sentry
 	// a shape one day fails these two, which is where to look.
 	t.Run("non-managed requires a key", func(t *testing.T) {
@@ -91,7 +91,7 @@ func TestResolveAPIKeyConnectorCredential(t *testing.T) {
 		assert.Equal(t, "customer-key", key)
 	})
 
-	// A key is copied out of a provider's UI, so it arrives with whatever the
+	// FTR: A key is copied out of a provider's UI, so it arrives with whatever the
 	// clipboard picked up. The trim is what catches that, and only the trim:
 	// a shape pattern cannot, because [^:] matches a newline and Go's $ is
 	// end-of-text, so "pk-lf-a:sk-lf-b\n" satisfies Langfuse's own pattern.
@@ -114,7 +114,7 @@ func TestResolveAPIKeyConnectorCredential(t *testing.T) {
 		require.EqualError(t, err, "apiKey is required")
 	})
 
-	// The trim runs before the shape check, which is what lets a pasted key
+	// FTR: The trim runs before the shape check, which is what lets a pasted key
 	// with a trailing newline reach the provider at all.
 	t.Run("a key of the wrong shape is refused", func(t *testing.T) {
 		t.Parallel()

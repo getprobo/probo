@@ -51,12 +51,12 @@ import (
 type Registry struct {
 	mu        sync.RWMutex
 	providers map[coredata.ConnectorProvider]*Registration
-	// managedAPIKeys holds the Probo-supplied API key for providers with
+	// FTR: managedAPIKeys holds the Probo-supplied API key for providers with
 	// ManagedAPIKey registrations (e.g. Crisp's marketplace plugin token).
 	// Populated by probod from bootstrap config via SetManagedAPIKey; empty
 	// until the operator configures the credential.
 	managedAPIKeys map[coredata.ConnectorProvider]string
-	// managedResourceIDs holds an optional Probo-supplied resource identifier
+	// FTR: managedResourceIDs holds an optional Probo-supplied resource identifier
 	// for a ManagedAPIKey provider, distinct from the credential. Crisp needs
 	// it: the plugin token's Basic identifier is not the plugin ID, yet the
 	// per-website plugin API (used for ownership verification) requires the
@@ -65,7 +65,7 @@ type Registry struct {
 	managedResourceIDs map[coredata.ConnectorProvider]string
 }
 
-// installAppIDPlaceholder is what Endpoints.Install carries in place of this
+// FTR: installAppIDPlaceholder is what Endpoints.Install carries in place of this
 // deployment's app id. It is substituted literally rather than formatted, so a
 // vendor URL containing a percent-encoded literal survives intact.
 const installAppIDPlaceholder = "%s"
@@ -99,7 +99,7 @@ func (r *Registry) Register(reg *Registration) error {
 		return fmt.Errorf("cannot register connector provider %q: missing DisplayName", reg.Provider)
 	}
 
-	// The auth mode is a single value, so the four presentations it replaces can
+	// FTR: The auth mode is a single value, so the four presentations it replaces can
 	// no longer be set together. What is left to check is that the mode and its
 	// payload agree: a Name on a mode that ignores it is silently dead, and a
 	// mode that needs one without it would send a header with no name.
@@ -118,7 +118,7 @@ func (r *Registry) Register(reg *Registration) error {
 		}
 	}
 
-	// A key format describes what the customer pastes, so a Probo-held key has
+	// FTR: A key format describes what the customer pastes, so a Probo-held key has
 	// nothing to describe; a pattern not written with a leading ^ would pass a
 	// key with anything in front of it, since ValidateAPIKey matches
 	// unanchored; and an example its own pattern rejects would tell the
@@ -133,7 +133,7 @@ func (r *Registry) Register(reg *Registration) error {
 			return fmt.Errorf("cannot register connector provider %q: KeyFormat needs both a Pattern and an Example", reg.Provider)
 		}
 
-		// The pattern's source, not its language: an anchored pattern can
+		// FTR: The pattern's source, not its language: an anchored pattern can
 		// still absorb what precedes it, as ClickHouse's separator-only shape
 		// does. What this catches is the omission that matters, and it rules
 		// out \A along with it, which the browser cannot read.
@@ -146,7 +146,7 @@ func (r *Registry) Register(reg *Registration) error {
 		}
 	}
 
-	// Only a Probe closure can refuse a setting, so a settings check on any
+	// FTR: Only a Probe closure can refuse a setting, so a settings check on any
 	// other probe would hold every create open for a verdict it cannot give.
 	if reg.APIKey != nil && reg.APIKey.CheckSettings && (reg.Probe == nil || len(reg.APIKey.ExtraSettings) == 0) {
 		return fmt.Errorf("cannot register connector provider %q: CheckSettings needs a Probe closure and ExtraSettings", reg.Provider)
@@ -164,7 +164,7 @@ func (r *Registry) Register(reg *Registration) error {
 		return fmt.Errorf("cannot register connector provider %q: invalid client-credentials credential page: %w", reg.Provider, err)
 	}
 
-	// A Probo-held key ignores any customer credential, so pairing it with the
+	// FTR: A Probo-held key ignores any customer credential, so pairing it with the
 	// client-credentials path would advertise a credential field whose value is
 	// silently discarded. Its former conflict with a customer-supplied API key
 	// is now unrepresentable: Managed is a variant of the one API-key path.
@@ -172,7 +172,7 @@ func (r *Registry) Register(reg *Registration) error {
 		return fmt.Errorf("cannot register connector provider %q: a managed API key is mutually exclusive with ClientCredentials", reg.Provider)
 	}
 
-	// The two driver factories take different credentials, and resolveDriver
+	// FTR: The two driver factories take different credentials, and resolveDriver
 	// picks between them from the connector's own connection type. A provider
 	// declaring both claims to speak two protocols whose connectors it has no
 	// way to create, so one factory would simply never run.
@@ -180,7 +180,7 @@ func (r *Registry) Register(reg *Registration) error {
 		return fmt.Errorf("cannot register connector provider %q: NewDriver and WorkloadIdentity are mutually exclusive", reg.Provider)
 	}
 
-	// A workload identity provider holds no credential, so the customer never
+	// FTR: A workload identity provider holds no credential, so the customer never
 	// supplies one and Probo never injects one. Pairing it with a
 	// credential-bearing path would advertise a credential field the driver
 	// cannot reach — the same silent-winner class rejected above.
@@ -192,14 +192,14 @@ func (r *Registry) Register(reg *Registration) error {
 		return fmt.Errorf("cannot register connector provider %q: a workload identity provider cannot also declare APIKey or ClientCredentials", reg.Provider)
 	}
 
-	// Neither closure is usable alone: without a session there is nothing to
+	// FTR: Neither closure is usable alone: without a session there is nothing to
 	// build a driver from, and without a driver nothing ever opens a session.
 	// Grouping them already makes a dangling Probe unrepresentable.
 	if wi := reg.WorkloadIdentity; wi != nil && (wi.NewSession == nil || wi.NewDriver == nil) {
 		return fmt.Errorf("cannot register connector provider %q: WorkloadIdentity requires both NewSession and NewDriver", reg.Provider)
 	}
 
-	// A Probe on a different host from APIBase (or Identity) would let a
+	// FTR: A Probe on a different host from APIBase (or Identity) would let a
 	// deployment move the driver to another host while the connection check
 	// keeps hitting the real provider — a half-migrated connector that
 	// reports healthy. All three describe the same provider's API or identity
@@ -237,7 +237,7 @@ func (r *Registry) Register(reg *Registration) error {
 		}
 	}
 
-	// An OAuth2 provider is one that can produce an authorization URL, whether
+	// FTR: An OAuth2 provider is one that can produce an authorization URL, whether
 	// static or built per flow. Requiring the block in exactly that case is
 	// what lets every reader treat a nil OAuth2 as "no OAuth2 path" instead of
 	// "no metadata beyond the defaults", which would silently drop a provider's
@@ -253,7 +253,7 @@ func (r *Registry) Register(reg *Registration) error {
 			return fmt.Errorf("cannot register connector provider %q: OAuth2 requires Endpoints.Auth, BuildAuthURL or BuildAuthURLForSite", reg.Provider)
 		}
 
-		// BuildTokenURLForDomain and BuildTokenURLForSite both build the token
+		// FTR: BuildTokenURLForDomain and BuildTokenURLForSite both build the token
 		// endpoint host, but from different sources (a callback param vs. the
 		// signed state). CompleteWithState checks them in order, so setting
 		// both is a programmer error with a silent winner. Reject it at startup.
@@ -262,7 +262,7 @@ func (r *Registry) Register(reg *Registration) error {
 		}
 	}
 
-	// The same pairing rule as OAuth2 and Endpoints.Auth, for the same reason:
+	// FTR: The same pairing rule as OAuth2 and Endpoints.Auth, for the same reason:
 	// a nil Install must mean "no install path" rather than "an install path
 	// whose metadata took its defaults", or a provider added without the block
 	// would ship a redirect nothing can verify.
@@ -279,7 +279,7 @@ func (r *Registry) Register(reg *Registration) error {
 			return fmt.Errorf("cannot register connector provider %q: Install requires Verify, StateParam and SettingsResourceKey", reg.Provider)
 		}
 
-		// The template is the one endpoint that is not a URL until it is
+		// FTR: The template is the one endpoint that is not a URL until it is
 		// expanded, so nothing else would catch a missing or doubled
 		// placeholder: InstallURL would silently redirect the customer to a
 		// vendor page with no app id, or with a literal one left in. Expand it
@@ -300,7 +300,7 @@ func (r *Registry) Register(reg *Registration) error {
 			return fmt.Errorf("cannot register connector provider %q: Endpoints.Install is not a URL once expanded: %w", reg.Provider, err)
 		}
 
-		// url.Parse accepts a relative reference and any scheme, so parsing
+		// FTR: url.Parse accepts a relative reference and any scheme, so parsing
 		// alone would let a hostless or javascript: template through and the
 		// initiate handler would redirect the customer to Probo's own origin,
 		// or worse. The destination is a vendor's install page; it is always
@@ -313,14 +313,14 @@ func (r *Registry) Register(reg *Registration) error {
 			)
 		}
 
-		// The install redirect is the only way in, so an extra-settings list
+		// FTR: The install redirect is the only way in, so an extra-settings list
 		// here would render nowhere and CompleteInstall would persist only the
 		// resource id — the customer's values dropped without a word.
 		if len(reg.APIKeyExtraSettings()) > 0 {
 			return fmt.Errorf("cannot register connector provider %q: Install has no dialog to collect APIKey.ExtraSettings", reg.Provider)
 		}
 
-		// The ceremony yields a tenant id bound to Probo's own app credential,
+		// FTR: The ceremony yields a tenant id bound to Probo's own app credential,
 		// so the provider must hold a Probo-supplied key and the app id the
 		// initiate URL interpolates. A customer-pasted key would have nothing
 		// to verify against, and the console would offer both a redirect and a
@@ -330,7 +330,7 @@ func (r *Registry) Register(reg *Registration) error {
 		}
 	}
 
-	// A settings list for a path the provider does not offer is now
+	// FTR: A settings list for a path the provider does not offer is now
 	// unrepresentable: each list lives inside the block that offers it.
 	//
 	// The console keys both its form state and its submitted values by setting
@@ -368,7 +368,7 @@ func (r *Registry) Register(reg *Registration) error {
 		}
 	}
 
-	// The token endpoint receives the customer's client secret, so the
+	// FTR: The token endpoint receives the customer's client secret, so the
 	// registration names it, pinned or derived from the connector's settings;
 	// the customer never types it.
 	pinned := reg.Endpoints.Token != ""
@@ -416,7 +416,7 @@ func validateCredentialPage(page *CredentialPage, settings []ExtraSetting) error
 		return fmt.Errorf("BaseSetting %q is not an extra setting of this connect path", page.BaseSetting)
 	}
 
-	// The browser resolves the path against the customer's instance: without a
+	// FTR: The browser resolves the path against the customer's instance: without a
 	// path it lands on the instance root, a leading slash would drop the path
 	// of an instance served under one, a dot-dot segment would climb out of it,
 	// and a backslash reads as a slash there though not here.
@@ -432,7 +432,7 @@ func validateCredentialPage(page *CredentialPage, settings []ExtraSetting) error
 	return nil
 }
 
-// isAbsoluteHTTPS reports whether u is an https URL naming a host. Hostname(),
+// FTR: isAbsoluteHTTPS reports whether u is an https URL naming a host. Hostname(),
 // not Host: a port-only authority ("https://:8080/") has a non-empty Host and
 // no host at all.
 func isAbsoluteHTTPS(u *url.URL) bool {
@@ -522,7 +522,7 @@ func (r *Registry) NewAPIKeyConnection(
 	case APIKeyAuthScheme:
 		conn.Scheme = auth.Name
 	case APIKeyAuthBearer:
-		// The connection's zero value already means Bearer.
+		// FTR: The connection's zero value already means Bearer.
 	}
 
 	return conn
@@ -548,7 +548,7 @@ func (r *Registry) InstallURL(p coredata.ConnectorProvider, state string) (strin
 		return "", fmt.Errorf("cannot build install URL: connector provider %q has no managed resource id configured", p)
 	}
 
-	// Endpoints.Install is a %s template, so it only becomes parseable here.
+	// FTR: Endpoints.Install is a %s template, so it only becomes parseable here.
 	//
 	// Substituted, not formatted: a vendor URL may legitimately carry a
 	// percent-encoded literal, which fmt.Sprintf would read as a verb and
@@ -683,7 +683,7 @@ func (r *Registry) ManagedConnectorReady(p coredata.ConnectorProvider) bool {
 // or for non-access-review providers.
 func (r *Registry) ProviderOAuth2Scopes(p coredata.ConnectorProvider) []string {
 	if reg, ok := r.Get(p); ok && reg.OAuth2 != nil {
-		// Return a copy so callers cannot mutate the shared, concurrently
+		// FTR: Return a copy so callers cannot mutate the shared, concurrently
 		// read registration slice held by this long-lived registry.
 		return slices.Clone(reg.OAuth2.Scopes)
 	}

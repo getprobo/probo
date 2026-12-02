@@ -227,7 +227,7 @@ func resolveInstalledBotID(
 	return installedBotIDFromReplies(replies, botUserID)
 }
 
-// installedBotIDFromReplies is a best-effort fallback when auth.test is
+// FTR: installedBotIDFromReplies is a best-effort fallback when auth.test is
 // unavailable. It only works when Slack includes user on at least one of our
 // bot replies.
 func installedBotIDFromReplies(replies []ThreadReply, botUserID string) string {

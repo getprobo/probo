@@ -40,7 +40,7 @@ import (
 )
 
 const (
-	// identityCenterLoginLookback is CloudTrail Event History's retention.
+	// FTR: identityCenterLoginLookback is CloudTrail Event History's retention.
 	// Older Identity Center sign-ins are invisible, not absent.
 	identityCenterLoginLookback = 90 * 24 * time.Hour
 
@@ -303,7 +303,7 @@ func applyIdentityCenterActivity(
 	}
 }
 
-// listMfaDevicesForUser retargets DescribeUser: same IdentityStoreId and
+// FTR: listMfaDevicesForUser retargets DescribeUser: same IdentityStoreId and
 // UserId body, no public MFA API, so the identitystore client still signs.
 func listMfaDevicesForUser(
 	ctx context.Context,

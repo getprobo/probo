@@ -1037,7 +1037,7 @@ func deleteOrganizationDependencies(
 	scope coredata.Scoper,
 	organizationID gid.GID,
 ) error {
-	// These tables restrict deleting a membership profile that still owns
+	// FTR: These tables restrict deleting a membership profile that still owns
 	// them, a risk that is still linked to a scenario or internal control, or a
 	// document that is still linked from a mapping table. They must be
 	// removed before organizations cascade-deletes those rows.
@@ -1121,7 +1121,7 @@ func deleteOrganizationDependencies(
 		return fmt.Errorf("cannot delete task comments: %w", err)
 	}
 
-	// files.organization_id has no foreign key, so they cannot cascade
+	// FTR: files.organization_id has no foreign key, so they cannot cascade
 	// from the organization delete.
 	if err := new(coredata.Files).SoftDeleteByOrganizationID(ctx, tx, scope, organizationID); err != nil {
 		return fmt.Errorf("cannot soft delete files: %w", err)
@@ -1172,7 +1172,7 @@ func (s *OrganizationService) CreateUser(ctx context.Context, scope coredata.Sco
 				Kind:                     req.Kind,
 				AdditionalEmailAddresses: req.AdditionalEmailAddresses,
 				Position:                 req.Position,
-				// User is pending until they accept an invitation.
+				// FTR: User is pending until they accept an invitation.
 				State:     coredata.ProfileStatePending,
 				CreatedAt: now,
 				UpdatedAt: now,
@@ -1898,7 +1898,7 @@ func (s OrganizationService) CreateSCIMConfiguration(
 	return config, bridge, token, nil
 }
 
-// connectorAuditSourceCount is the audit modules that must not share a
+// FTR: connectorAuditSourceCount is the audit modules that must not share a
 // connector with SCIM. Access review is the only one today; a later asset
 // or security source adds its count here.
 func connectorAuditSourceCount(
@@ -1929,7 +1929,7 @@ func (s OrganizationService) DeleteSCIMConfiguration(
 		func(ctx context.Context, tx pg.Tx) error {
 			config := &coredata.SCIMConfiguration{}
 
-			// A concurrent bridge insert FK-blocks on this row lock, so
+			// FTR: A concurrent bridge insert FK-blocks on this row lock, so
 			// the lookup below sees every bridge this delete must remove.
 			err := config.LoadByIDForUpdate(ctx, tx, scope, configID)
 			if err != nil {
@@ -2090,7 +2090,7 @@ func (s OrganizationService) ReactivateSCIMBridge(
 			bridge.ConsecutiveFailures = 0
 			bridge.SyncError = nil
 
-			// The runner claims ACTIVE and FAILED bridges, plus stale SYNCING
+			// FTR: The runner claims ACTIVE and FAILED bridges, plus stale SYNCING
 			// rows. DISABLED and PENDING are never selected, so any other
 			// state is returned to ACTIVE with the next sync due immediately.
 			if bridge.State != coredata.SCIMBridgeStateActive {

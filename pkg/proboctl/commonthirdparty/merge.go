@@ -112,7 +112,7 @@ func newCmdMerge(f *cmdutil.Factory) *cobra.Command {
 			return nil
 		}
 
-		// A seeded slug is recreated by the next seed run, so merging one
+		// FTR: A seeded slug is recreated by the next seed run, so merging one
 		// away silently reintroduces the duplicate on the following deploy.
 		// That is a hard error rather than a warning: in a scripted run a
 		// warning goes unread, and the failure resurfaces long after.
@@ -183,7 +183,7 @@ func newCmdMerge(f *cmdutil.Factory) *cobra.Command {
 			}
 		}
 
-		// Only when something actually merged: re-arming after a total failure
+		// FTR: Only when something actually merged: re-arming after a total failure
 		// would queue expensive agent work for a winner that absorbed nothing.
 		if flagReenrichWinner && failed < len(losers) {
 			var requeued int64
@@ -214,7 +214,7 @@ func newCmdMerge(f *cmdutil.Factory) *cobra.Command {
 	return cmd
 }
 
-// resolveMergeLosers resolves the loser references, rejecting the winner
+// FTR: resolveMergeLosers resolves the loser references, rejecting the winner
 // among them and de-duplicating repeats so a slug passed twice is merged
 // once.
 func resolveMergeLosers(
@@ -251,7 +251,7 @@ func resolveMergeLosers(
 	return losers, nil
 }
 
-// previewMerges runs the real merge sequence in a rollback-only transaction.
+// FTR: previewMerges runs the real merge sequence in a rollback-only transaction.
 // Each loser therefore sees the winner left by the preceding merges, while
 // reusing the apply path rather than maintaining a second merge model.
 func previewMerges(
@@ -296,7 +296,7 @@ func previewMerges(
 	return err
 }
 
-// printMergeResult renders one merge's per-table account. The skipped
+// FTR: printMergeResult renders one merge's per-table account. The skipped
 // organization third parties are named because they are the one outcome
 // needing follow-up: they end up unlinked rather than moved.
 func printMergeResult(
@@ -354,7 +354,7 @@ func printMergeResult(
 	_, _ = fmt.Fprintf(out, "  logo:               %s\n", logo)
 }
 
-// formatGIDs renders ids for an operator, capped so a wide blast radius
+// FTR: formatGIDs renders ids for an operator, capped so a wide blast radius
 // stays readable while still reporting the true total.
 func formatGIDs(ids []gid.GID) string {
 	const sampleSize = 10

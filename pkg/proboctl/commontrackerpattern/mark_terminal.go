@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/proboctl/cmdutil"
 )
 
-// newCmdMarkFirstParty records the terminal FIRST_PARTY verdict: the artifact
+// FTR: newCmdMarkFirstParty records the terminal FIRST_PARTY verdict: the artifact
 // belongs to the site operator.
 func newCmdMarkFirstParty(f *cmdutil.Factory) *cobra.Command {
 	return newCmdMarkTerminal(
@@ -44,7 +44,7 @@ func newCmdMarkFirstParty(f *cmdutil.Factory) *cobra.Command {
 	)
 }
 
-// newCmdMarkNotAttributable records the terminal NOT_ATTRIBUTABLE verdict: real
+// FTR: newCmdMarkNotAttributable records the terminal NOT_ATTRIBUTABLE verdict: real
 // software belonging to neither the operator nor a vendor they engaged.
 func newCmdMarkNotAttributable(f *cmdutil.Factory) *cobra.Command {
 	return newCmdMarkTerminal(

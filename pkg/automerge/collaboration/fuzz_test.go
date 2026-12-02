@@ -41,7 +41,7 @@ func FuzzDecodePresence(f *testing.F) {
 				return
 			}
 
-			// A returned message must satisfy the type invariants, and re-encoding it
+			// FTR: A returned message must satisfy the type invariants, and re-encoding it
 			// must succeed and decode back to the same type.
 			if err := message.validate(); err != nil {
 				t.Fatalf("decoded presence message is invalid: %v", err)

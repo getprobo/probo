@@ -72,7 +72,7 @@ func (s *Service) Persist(
 
 		if persisted {
 			if reviewChanged {
-				// Delivery is best effort and NotifyReview logs its failures.
+				// FTR: Delivery is best effort and NotifyReview logs its failures.
 				_ = s.NotifyReview(ctx, documentID)
 			}
 
@@ -83,7 +83,7 @@ func (s *Service) Persist(
 			return revision, nil
 		}
 
-		// Another writer advanced the canonical document. Catch up with no
+		// FTR: Another writer advanced the canonical document. Catch up with no
 		// lock held, then try again.
 		if err := s.catchUp(ctx, scope, documentID, document); err != nil {
 			return 0, err
@@ -93,7 +93,7 @@ func (s *Service) Persist(
 	return 0, errCollaborationPersistContended
 }
 
-// appendLiveChanges persists a live document that already contains everything
+// FTR: appendLiveChanges persists a live document that already contains everything
 // the canonical document has. The merged state is then the live document
 // itself, so nothing is loaded while the row is locked: the lock only covers
 // SQL and reads of the in-memory document. It reports false, and writes
@@ -137,7 +137,7 @@ func (s *Service) appendLiveChanges(
 				return fmt.Errorf("cannot decode canonical collaboration heads: %w", err)
 			}
 
-			// Holding every canonical head means holding the whole canonical
+			// FTR: Holding every canonical head means holding the whole canonical
 			// history, so the live document is the merged document.
 			covered, err := document.HasHeads(canonicalHeads)
 			if err != nil {
@@ -161,7 +161,7 @@ func (s *Service) appendLiveChanges(
 			revision = doc.Revision
 
 			if len(changes) == 0 {
-				// A compaction that failed earlier is retried even though
+				// FTR: A compaction that failed earlier is retried even though
 				// this persist has nothing to append.
 				if doc.ChangeRevision-doc.SnapshotRevision >= compactionChanges {
 					compactAt = heads
@@ -247,7 +247,7 @@ func (s *Service) appendLiveChanges(
 	return revision, compactAt, persisted, reviewChanged, nil
 }
 
-// reconcileSuggestions settles open suggestions against the persisted text: a
+// FTR: reconcileSuggestions settles open suggestions against the persisted text: a
 // suggestion whose marks were persisted once and are all gone amounts to no
 // change and is rejected; one rejected that way whose marks are back is
 // reopened. It reports whether any suggestion changed status.
@@ -286,7 +286,7 @@ func reconcileSuggestions(
 	return len(rejected) > 0 || len(reopened) > 0, nil
 }
 
-// readStableChanges returns the changes the live document has on top of
+// FTR: readStableChanges returns the changes the live document has on top of
 // canonicalHeads together with the heads those changes lead to. Peers edit the
 // document concurrently, so the read is accepted only when the heads did not
 // move around it.
@@ -318,7 +318,7 @@ func readStableChanges(
 	return nil, nil, false, nil
 }
 
-// compact replaces the canonical snapshot with a save of the live document
+// FTR: compact replaces the canonical snapshot with a save of the live document
 // and drops the change log it covers. The document is saved before the row is
 // locked, so the lock only covers SQL. The save is used only when both the
 // live and the canonical document still sit at heads. Otherwise compaction
@@ -372,7 +372,7 @@ func (s *Service) compact(
 				return fmt.Errorf("cannot decode canonical collaboration heads: %w", err)
 			}
 
-			// Another writer moved the canonical document, or compacted it.
+			// FTR: Another writer moved the canonical document, or compacted it.
 			if !slices.Equal(canonicalHeads, heads) ||
 				doc.ChangeRevision-doc.SnapshotRevision < compactionChanges {
 				return nil
@@ -439,7 +439,7 @@ type RefreshDelta struct {
 
 	heads   []automerge.Hash
 	changes []automerge.Change
-	// canonical is set instead of changes when the change log no longer
+	// FTR: canonical is set instead of changes when the change log no longer
 	// covers the known position, after compaction or on a first fetch.
 	canonical *automerge.Document
 }
@@ -544,7 +544,7 @@ func (d *RefreshDelta) Apply(document *automerge.Document) (bool, error) {
 		return changed, fmt.Errorf("cannot inspect local collaboration heads: %w", err)
 	}
 
-	// The document can move even when the delta leaves it short of the
+	// FTR: The document can move even when the delta leaves it short of the
 	// canonical heads, so the movement is reported alongside the error.
 	if !covered {
 		return changed, ErrRefreshIncomplete
@@ -560,7 +560,7 @@ func (d *RefreshDelta) Close() {
 	}
 }
 
-// catchUp brings a live document up to the canonical document. It takes no
+// FTR: catchUp brings a live document up to the canonical document. It takes no
 // row lock: the canonical state is read consistently outside any transaction.
 // The live document usually holds the snapshot already, so applying the
 // change log is enough. Only when the change log no longer covers it, after a
@@ -909,7 +909,7 @@ func (s *Service) collectChanges(
 
 var errCollaborationViewMoved = errors.New("collaboration snapshot moved")
 
-// readConsistentCollaboration reads the snapshot and the change log in one
+// FTR: readConsistentCollaboration reads the snapshot and the change log in one
 // transaction and retries once when compaction commits between the two reads.
 func (s *Service) readConsistentCollaboration(
 	ctx context.Context,
@@ -921,7 +921,7 @@ func (s *Service) readConsistentCollaboration(
 	return doc, changes, err
 }
 
-// readCanonicalSince reads the canonical row and the change log rows after
+// FTR: readCanonicalSince reads the canonical row and the change log rows after
 // known, consistently. It reports incremental when known still lies within the
 // change log, so the rows read are exactly the ones after known. Otherwise, or
 // for the zero Position, it reads every row after the snapshot. When the

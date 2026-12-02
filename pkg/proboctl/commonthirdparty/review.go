@@ -165,7 +165,7 @@ func parseReview(raw string) (coredata.CommonThirdPartyReview, error) {
 	)
 }
 
-// parseRejectedVerdict pairs the verdict with the review state. A rejection
+// FTR: parseRejectedVerdict pairs the verdict with the review state. A rejection
 // without one would leave the mapping pipeline with nothing to apply, and a
 // verdict on any other state would claim a terminal attribution for a row
 // that still resolves to a vendor.

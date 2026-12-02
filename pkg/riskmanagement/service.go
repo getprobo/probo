@@ -2264,7 +2264,7 @@ func (s *Service) assertBoundaryInDiagram(
 		}}
 	}
 
-	// A boundary in a different diagram is reported identically to a missing
+	// FTR: A boundary in a different diagram is reported identically to a missing
 	// one so the error does not reveal that the resource exists elsewhere.
 	if boundary.RiskAnalysisDiagramID != diagramID {
 		return validator.ValidationErrors{{
@@ -2277,7 +2277,7 @@ func (s *Service) assertBoundaryInDiagram(
 	return nil
 }
 
-// assertNoBoundaryCycle walks the ancestor chain starting from the proposed
+// FTR: assertNoBoundaryCycle walks the ancestor chain starting from the proposed
 // parent. If it reaches the boundary being updated, the new parent would make
 // the boundary an ancestor of itself (a cycle), which is rejected. A visited
 // set guards against any pre-existing cycle in stored data.
@@ -2354,7 +2354,7 @@ func clearRiskAnalysisSearch(
 	scope coredata.Scoper,
 	riskAnalysisID gid.GID,
 ) error {
-	// The row lock blocks child inserts, which take a key-share lock on the
+	// FTR: The row lock blocks child inserts, which take a key-share lock on the
 	// parent through their foreign key, until this deletion commits.
 	if err := coredata.LockID(ctx, conn, scope, "risk_analyses", riskAnalysisID); err != nil {
 		return err

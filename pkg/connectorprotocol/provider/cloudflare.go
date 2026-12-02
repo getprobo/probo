@@ -44,7 +44,7 @@ func cloudflareRegistration() *Registration {
 		DisplayName:      "Cloudflare",
 		DocumentationURL: accessReviewDocsURL("cloudflare"),
 		Endpoints: Endpoints{
-			// Kept so an APIBase/Probe override moves this check with the
+			// FTR: Kept so an APIBase/Probe override moves this check with the
 			// driver. probeCloudflare reads it; a plain GET would treat
 			// Cloudflare's 400 (a malformed token) and a 200 whose token is
 			// not active as connected.
@@ -82,7 +82,7 @@ func cloudflareRegistration() *Registration {
 	}
 }
 
-// probeCloudflare checks the token verify endpoint and reads whether the
+// FTR: probeCloudflare checks the token verify endpoint and reads whether the
 // token is active.
 //
 // A plain GET is not enough. Cloudflare answers a malformed Authorization
@@ -119,7 +119,7 @@ func probeCloudflare(
 		_ = resp.Body.Close()
 	}()
 
-	// 400 is the malformed-token answer. 401 is a well-formed dead token.
+	// FTR: 400 is the malformed-token answer. 401 is a well-formed dead token.
 	// 403 means Cloudflare accepted the credential and refused the call.
 	if resp.StatusCode == http.StatusBadRequest ||
 		resp.StatusCode == http.StatusUnauthorized ||
@@ -127,7 +127,7 @@ func probeCloudflare(
 		return newCredentialRejected(resp.StatusCode)
 	}
 
-	// Any other non-2xx keeps the default probe contract: it is not a
+	// FTR: Any other non-2xx keeps the default probe contract: it is not a
 	// credential verdict, so it counts as connected. A 2xx still has to say
 	// the token is active.
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {

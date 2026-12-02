@@ -35,7 +35,7 @@ const (
 	neonOrganizationsPath = "organizations"
 	neonMembersPath       = "members"
 
-	// neonMembersPageLimit is the largest page size the Neon
+	// FTR: neonMembersPageLimit is the largest page size the Neon
 	// list-members endpoint documents (limit: 1..500).
 	neonMembersPageLimit = "500"
 )
@@ -98,7 +98,7 @@ func (d *NeonDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error) 
 
 			records = append(records, AccountRecord{
 				Email: m.User.Email,
-				// The members endpoint exposes no display name;
+				// FTR: The members endpoint exposes no display name;
 				// fall back to the email.
 				FullName: m.User.Email,
 				Roles:    neonRoles(m.Member.Role),
@@ -209,7 +209,7 @@ func neonMFAStatus(hasMFA *bool) coredata.MFAStatus {
 	}
 }
 
-// neonExternalID prefers the stable Neon account UUID over the
+// FTR: neonExternalID prefers the stable Neon account UUID over the
 // membership ID.
 func neonExternalID(m neonOrgMember) string {
 	if m.Member.UserID != "" {
@@ -257,7 +257,7 @@ func (r *neonNameResolver) ResolveInstanceName(ctx context.Context) (string, err
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// Best-effort: a non-2xx (revoked key, deleted org, stale ID) must not
+	// FTR: Best-effort: a non-2xx (revoked key, deleted org, stale ID) must not
 	// make the source-name worker retry forever. Give up gracefully and keep
 	// the generic source name; a dead key surfaces on the next ListAccounts.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {

@@ -104,7 +104,7 @@ func NewAccountService(svc *Service) *AccountService {
 func (req ChangeEmailRequest) Validate() error {
 	v := validator.New()
 
-	v.Check(req.Password, "password", validator.NotEmpty(), validator.MaxLen(255)) // We cannot use PasswordValidator here because legacy password may not be aligned with the current password policy, therefore we at least enforce a maximum length to mitigate DDoS attacks.
+	v.Check(req.Password, "password", validator.NotEmpty(), validator.MaxLen(255)) // FTR: We cannot use PasswordValidator here because legacy password may not be aligned with the current password policy, therefore we at least enforce a maximum length to mitigate DDoS attacks.
 
 	return v.Error()
 }
@@ -191,7 +191,7 @@ func (s AccountService) ChangeEmail(ctx context.Context, identityID gid.GID, req
 				return NewInvalidPasswordError("invalid password")
 			}
 
-			// An address that already belongs to an identity can never be
+			// FTR: An address that already belongs to an identity can never be
 			// confirmed. Send nothing, and report success so the response
 			// does not reveal which addresses have an account.
 			owner := &coredata.Identity{}
@@ -310,7 +310,7 @@ func (s AccountService) confirmEmail(ctx context.Context, data EmailConfirmation
 	return identity, newlyVerified, nil
 }
 
-// confirmEmailChange applies the change once: the token is deleted with the
+// FTR: confirmEmailChange applies the change once: the token is deleted with the
 // change. It also requires the identity to still have the address the token
 // was issued for, so a token from an earlier change cannot apply after a
 // later one.
@@ -380,14 +380,14 @@ func (s AccountService) ResendVerificationEmail(ctx context.Context, email mail.
 			identity := &coredata.Identity{}
 			if err := identity.LoadByEmail(ctx, tx, email); err != nil {
 				if err == coredata.ErrResourceNotFound {
-					return nil // Don't leak information about non-existent identities
+					return nil // FTR: Don't leak information about non-existent identities
 				}
 
 				return fmt.Errorf("cannot load identity: %w", err)
 			}
 
 			if identity.EmailAddressVerified {
-				return nil // Don't leak information about already-verified identities
+				return nil // FTR: Don't leak information about already-verified identities
 			}
 
 			confirmationToken, err := statelesstoken.NewToken(
@@ -806,7 +806,7 @@ func (s AccountService) DeleteAvatar(
 				return fmt.Errorf("cannot load identity: %w", err)
 			}
 
-			// Forget the directory photo so the next SCIM sync sends it again.
+			// FTR: Forget the directory photo so the next SCIM sync sends it again.
 			scimPhoto := &coredata.SCIMProfilePhoto{}
 			if err := scimPhoto.DeleteByIdentityID(ctx, tx, identityID); err != nil {
 				return fmt.Errorf("cannot reset scim profile photos: %w", err)

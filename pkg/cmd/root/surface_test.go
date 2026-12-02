@@ -49,7 +49,7 @@ func TestCommandSurface(t *testing.T) {
 	var walk func(*cobra.Command)
 
 	walk = func(c *cobra.Command) {
-		// LocalFlags merges parent persistent flags into the shared tree.
+		// FTR: LocalFlags merges parent persistent flags into the shared tree.
 		// Keep the walk sequential so parallel subtests cannot race pflag.
 		t.Run(c.CommandPath(), func(t *testing.T) {
 			name := c.Name()

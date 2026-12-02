@@ -32,13 +32,13 @@ import (
 func TestDocuSignDriver(t *testing.T) {
 	t.Parallel()
 
-	// Account UUID matches the userinfo cassette: the driver resolves the
+	// FTR: Account UUID matches the userinfo cassette: the driver resolves the
 	// selected account's data-center base URI before listing its users.
 	const accountID = "a1a1a1a1-1111-4111-8111-111111111111"
 
 	rec := newRecorder(t, "testdata/docusign", "DOCUSIGN_TOKEN")
 	client := newVCRClient(rec, bearerAuth(os.Getenv("DOCUSIGN_TOKEN")))
-	// The literal matches the cassette's recorded host and the registration's
+	// FTR: The literal matches the cassette's recorded host and the registration's
 	// compiled Endpoints.Identity default (pkg/connectorprotocol/provider/docusign.go)
 	// byte-for-byte; drivers cannot import the provider package to reference
 	// it (provider imports drivers, not the reverse).

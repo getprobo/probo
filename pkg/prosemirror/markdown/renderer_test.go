@@ -220,7 +220,7 @@ func TestRenderMarkdown_InlineCodeWithBacktick(t *testing.T) {
 func TestRenderMarkdown_InlineCodeWithDoubleBacktickRun(t *testing.T) {
 	t.Parallel()
 
-	// Two consecutive backticks in content need a 3+ backtick fence.
+	// FTR: Two consecutive backticks in content need a 3+ backtick fence.
 	raw := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","marks":[{"type":"code"}],"text":"` + "``" + `x"}]}]}`
 
 	var n prosemirror.Node

@@ -50,7 +50,7 @@ type duplicateEntryJSON struct {
 	Reason          string  `json:"reason,omitempty"`
 }
 
-// duplicateClusterJSON is one cluster in the JSON report, shaped so a
+// FTR: duplicateClusterJSON is one cluster in the JSON report, shaped so a
 // consumer can build a merge invocation from it directly.
 type duplicateClusterJSON struct {
 	Winner duplicateEntryJSON   `json:"winner"`
@@ -96,7 +96,7 @@ func newCmdFindDuplicates(f *cmdutil.Factory) *cobra.Command {
 			return err
 		}
 
-		// Bounded to the range the scoring actually uses. Below the floor
+		// FTR: Bounded to the range the scoring actually uses. Below the floor
 		// nothing scores lower, so a smaller value only misleads; and NaN
 		// would pass every comparison in the threshold check, turning
 		// zero-score pairs into clusters.
@@ -185,7 +185,7 @@ func newCmdFindDuplicates(f *cmdutil.Factory) *cobra.Command {
 	return cmd
 }
 
-// loadCatalogEntries assembles the whole catalog with the reference counts
+// FTR: loadCatalogEntries assembles the whole catalog with the reference counts
 // and domains duplicate detection ranks on.
 //
 // The reference counts are fetched as two histograms rather than per row:
@@ -266,7 +266,7 @@ func loadCatalogEntries(
 	return entries, nil
 }
 
-// filterSeededClusters keeps only clusters touching a curated entry, which
+// FTR: filterSeededClusters keeps only clusters touching a curated entry, which
 // is where merging is both safest and most valuable: the curated row is the
 // one the next seed run recreates.
 func filterSeededClusters(clusters []thirdparty.DuplicateCluster) []thirdparty.DuplicateCluster {

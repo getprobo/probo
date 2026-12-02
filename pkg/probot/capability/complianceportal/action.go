@@ -153,7 +153,7 @@ func (c *Capability) execute(
 		)
 	}
 
-	// Re-render the originating notification from current domain state so Slack
+	// FTR: Re-render the originating notification from current domain state so Slack
 	// (and any other channel) shows the new statuses and controls in place.
 	if err := c.notifications.UpdateAccessRequest(
 		ctx,

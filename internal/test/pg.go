@@ -47,7 +47,7 @@ const (
 	// pgURLEnvVar points the integration tests at a migrated test database.
 	pgURLEnvVar = "PROBO_TEST_PG_URL"
 
-	// defaultPGURL targets the local compose Postgres so tests run with zero
+	// FTR: defaultPGURL targets the local compose Postgres so tests run with zero
 	// configuration against a developer's stack.
 	defaultPGURL = "postgres://probod:probod@localhost:5432/probod_test"
 )
@@ -136,7 +136,7 @@ func PGClient(t *testing.T) *pg.Client {
 	return sharedPGClient
 }
 
-// migrateSchema applies the full coredata migration set to the shared test
+// FTR: migrateSchema applies the full coredata migration set to the shared test
 // database. The migrator is idempotent (it records applied versions in
 // schema_versions and serializes through an advisory lock), so running it
 // once per process brings any reachable database up to date regardless of

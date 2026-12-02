@@ -31,7 +31,7 @@ import (
 )
 
 func bitbucketRegistration() *Registration {
-	// Bitbucket scopes are pinned on the OAuth consumer at registration
+	// FTR: Bitbucket scopes are pinned on the OAuth consumer at registration
 	// time (`account` for workspace membership). They are not passed in
 	// the authorize URL.
 	return &Registration{
@@ -46,7 +46,7 @@ func bitbucketRegistration() *Registration {
 			Auth:  "https://bitbucket.org/site/oauth2/authorize",
 			Token: "https://bitbucket.org/site/oauth2/access_token",
 			Probe: "https://api.bitbucket.org/2.0/user",
-			// Every data endpoint the driver calls shares the /2.0 prefix,
+			// FTR: Every data endpoint the driver calls shares the /2.0 prefix,
 			// so the version segment stays in APIBase.
 			APIBase: "https://api.bitbucket.org/2.0",
 		},

@@ -35,7 +35,7 @@ import (
 
 const (
 	mercuryUsersPath = "/users"
-	// mercuryUsersPageSize is the page size requested from GET /api/v1/users.
+	// FTR: mercuryUsersPageSize is the page size requested from GET /api/v1/users.
 	// The API caps `limit` at 1000; 500 keeps responses small while still
 	// returning every member of typical organizations in one page.
 	mercuryUsersPageSize = 500
@@ -153,7 +153,7 @@ func (d *MercuryDriver) fetchUsersPage(ctx context.Context, startAfter string) (
 	return &resp, nil
 }
 
-// mercuryRoles maps Mercury's organizationRole enum
+// FTR: mercuryRoles maps Mercury's organizationRole enum
 // (administrator/bookkeeper/customUser/cardOnlyUser/employee) to a stable
 // display label, preserving unknown future roles verbatim.
 func mercuryRoles(role string) []string {

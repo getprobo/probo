@@ -1991,7 +1991,7 @@ func (r *trackerPatternResolver) Attribution(ctx context.Context, obj *types.Tra
 		return nil, nil
 	}
 
-	// Same catalog row, same gate as the sibling commonThirdParty resolver:
+	// FTR: Same catalog row, same gate as the sibling commonThirdParty resolver:
 	// the verdict is global catalog data, so a role denied it there must not
 	// be able to read it here instead.
 	identity := authn.IdentityFromContext(ctx)

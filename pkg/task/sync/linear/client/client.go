@@ -40,7 +40,7 @@ type (
 		endpoint             string
 		uploadHTTP           *http.Client
 		connectionGeneration string
-		// allowedAssetHost overrides the Linear upload host. Tests set it so
+		// FTR: allowedAssetHost overrides the Linear upload host. Tests set it so
 		// httptest can stand in for uploads.linear.app.
 		allowedAssetHost string
 	}
@@ -595,7 +595,7 @@ mutation TaskSyncLinearIssueArchive($id: String!) {
 }
 
 func (c *Client) LinkAttachment(ctx context.Context, issueID, url, title string) (string, error) {
-	// attachmentLinkURL fetches the page and rejects auth-gated task URLs
+	// FTR: attachmentLinkURL fetches the page and rejects auth-gated task URLs
 	// with "Unable to create issue attachment". attachmentCreate stores the link.
 	const query = `
 mutation TaskSyncLinearAttachmentCreate($input: AttachmentCreateInput!) {
@@ -1307,7 +1307,7 @@ query TaskSyncLinearIssue($id: String!) {
 	return issue, nil
 }
 
-// issueDocumentMarkdown reads the issue description derived from Linear's
+// FTR: issueDocumentMarkdown reads the issue description derived from Linear's
 // document state. A failure leaves the markdown description in place.
 func (c *Client) issueDocumentMarkdown(ctx context.Context, issueID string) string {
 	const request = `

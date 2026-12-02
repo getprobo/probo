@@ -38,13 +38,13 @@ func TestOVHcloudRegistration(t *testing.T) {
 	assert.Equal(t, "OVHcloud", reg.DisplayName)
 	assert.Equal(t, "https://www.probo.com/docs/product/access-review/ovhcloud", reg.DocumentationURL)
 
-	// Both connect paths are offered: OAuth2 for one-click onboarding, client
+	// FTR: Both connect paths are offered: OAuth2 for one-click onboarding, client
 	// credentials for customers who need to hold (and be able to revoke) the
 	// credential themselves.
 	require.NotNil(t, reg.OAuth2)
 	assert.True(t, reg.SupportsClientCredentials())
 
-	// account/all is the narrowest scope reaching every route the driver reads.
+	// FTR: account/all is the narrowest scope reaching every route the driver reads.
 	// The bare "all" spans every product the customer owns.
 	assert.Equal(t, []string{"account/all"}, reg.OAuth2.Scopes)
 	assert.True(t, reg.OAuth2.RequiresPKCE)

@@ -35,13 +35,13 @@ import (
 const (
 	defaultEnrichmentStaleAfter = 10 * time.Minute
 
-	// defaultEnrichmentMaxAttempts caps how many times a row is retried
+	// FTR: defaultEnrichmentMaxAttempts caps how many times a row is retried
 	// before stale recovery leaves it alone, so a permanently failing row
 	// does not loop forever.
 	defaultEnrichmentMaxAttempts = 3
 )
 
-// commonPatternEnrichmentHandler is the queue poller for common tracker
+// FTR: commonPatternEnrichmentHandler is the queue poller for common tracker
 // pattern enrichment. It owns only the claim/dequeue and stale-recovery
 // mechanics; the enrichment work itself lives in CommonPatternEnricher so
 // it can also run synchronously from operator tooling.

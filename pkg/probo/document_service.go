@@ -190,7 +190,7 @@ func (req *PublishDocumentRequest) Validate() error {
 	})
 	v.Check(req.Changelog, "changelog", validator.Required(), validator.SafeText(5000))
 
-	// approver_ids must be an explicit choice for a major publish (an empty list
+	// FTR: approver_ids must be an explicit choice for a major publish (an empty list
 	// publishes directly without approval, a non-empty list requests approval)
 	// and must be omitted for a minor publish, which ignores approvers.
 	if req.Minor && req.ApproverIDs != nil {
@@ -523,7 +523,7 @@ func (s *DocumentService) publish(
 
 	result := &PublishDocumentResult{}
 
-	// Lock the collaboration document for the whole publish so the snapshot
+	// FTR: Lock the collaboration document for the whole publish so the snapshot
 	// materializes one revision; a concurrent persist blocks on the same row.
 	// Open suggestions do not block: the snapshot leaves them out.
 	collabDocument := &coredata.CollaborationDocument{}
@@ -1056,7 +1056,7 @@ func (s *DocumentService) createSignatureRequestInTx(
 		return nil, false, fmt.Errorf("cannot load signatory: %w", err)
 	}
 
-	// A signature applies to the whole major version: minor publishes keep it
+	// FTR: A signature applies to the whole major version: minor publishes keep it
 	// and the export unions signatures across every minor of the major, so a
 	// signatory must have at most one signature per major. If one already
 	// exists anywhere in this major (requested or signed), reuse it instead of
@@ -1575,7 +1575,7 @@ func (s *DocumentService) deleteDocumentEntityMappings(
 	return nil
 }
 
-// clearDocumentReferences nullifies references to the given document IDs in
+// FTR: clearDocumentReferences nullifies references to the given document IDs in
 // generated_documents, statements_of_applicability, and risk_analyses. This must be called
 // inside a transaction before soft-deleting or archiving documents, because
 // those operations are UPDATEs and do not trigger ON DELETE SET NULL.
@@ -3369,7 +3369,7 @@ func (s *DocumentService) finalizePublish(
 	return nil
 }
 
-// publishMajor publishes the document's draft as a new major version
+// FTR: publishMajor publishes the document's draft as a new major version
 // (currentMajor+1.0) and emits the version-published webhook. ignoreExisting is
 // set by bulk publish to treat an already-published version as an idempotent
 // no-op.
@@ -3536,7 +3536,7 @@ func (s *DocumentService) cancelPreviousMajorSignatureRequestsInTx(
 		return fmt.Errorf("cannot cancel signature requests from previous major versions: %w", err)
 	}
 
-	// The inbox row is per document. A removed request stops reminders
+	// FTR: The inbox row is per document. A removed request stops reminders
 	// unless this recipient still has another open request.
 	seen := make(map[gid.GID]struct{}, len(deleted))
 	for _, signature := range deleted {
@@ -3561,7 +3561,7 @@ func (s *DocumentService) cancelPreviousMajorSignatureRequestsInTx(
 	return nil
 }
 
-// publishMinor publishes the document's draft as a minor version and emits the
+// FTR: publishMinor publishes the document's draft as a minor version and emits the
 // version-published webhook. ignoreExisting is set by bulk publish to treat an
 // already-published version as an idempotent no-op.
 func (s *DocumentService) publishMinor(

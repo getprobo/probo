@@ -32,7 +32,7 @@ import (
 	"go.probo.inc/probo/pkg/llm"
 )
 
-// blockingProvider holds the ChatCompletion call until a release
+// FTR: blockingProvider holds the ChatCompletion call until a release
 // channel fires, so a test can race ctx cancellation against an
 // in-flight LLM call.
 type blockingProvider struct {
@@ -101,7 +101,7 @@ func TestRun_CtxCancelGracefulSuspend(t *testing.T) {
 			require.ErrorAs(t, err, &se)
 			assert.Equal(t, 0, provider.calls, "LLM must not be invoked when ctx was already cancelled at entry")
 
-			// When a checkpointer is configured, the persistent store
+			// FTR: When a checkpointer is configured, the persistent store
 			// is the source of truth — the error itself doesn't carry a
 			// Checkpoint. Load from the store to verify.
 			cp, loadErr := store.Load(context.Background(), "run-cancel")
@@ -121,7 +121,7 @@ func TestRun_CtxCancelGracefulSuspend(t *testing.T) {
 
 			provider := &mockProvider{
 				responses: []*llm.ChatCompletionResponse{
-					// First turn completes a tool call; the tool body
+					// FTR: First turn completes a tool call; the tool body
 					// then cancels ctx so the next turn-boundary check
 					// in coreLoop observes the cancellation.
 					{
@@ -170,7 +170,7 @@ func TestRun_CtxCancelGracefulSuspend(t *testing.T) {
 			require.NoError(t, loadErr)
 			require.NotNil(t, cp)
 			assert.Equal(t, agent.AgentStatusSuspended, cp.Status)
-			// The first LLM call completed; its output and the tool
+			// FTR: The first LLM call completed; its output and the tool
 			// reply must be in the checkpointed messages so a Restore
 			// can resume from the next turn.
 			assert.Equal(t, 1, cp.Turns)
@@ -183,7 +183,7 @@ func TestRun_CtxCancelGracefulSuspend(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			// First response is a tool call so the loop iterates back
+			// FTR: First response is a tool call so the loop iterates back
 			// to its turn-boundary cancel check after the LLM returns.
 			provider := &blockingProvider{
 				ready:   make(chan struct{}),

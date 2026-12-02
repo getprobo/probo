@@ -40,7 +40,7 @@ import (
 // from under itself and run a second time.
 const InstallStateStaleAfter = 2 * time.Minute
 
-// Two ledgers, deliberately.
+// FTR: Two ledgers, deliberately.
 //
 // connectorInstallStateClaimTable is THE table for connector app installs:
 // every provider with an Install block claims and burns here, so a new one
@@ -63,7 +63,7 @@ const (
 // fresh nonce, so two browser tabs are two claims and both succeed. Serializing
 // two first installs of the same tenant is LockConnectorInstallResource's job.
 type InstallStateClaim struct {
-	// table and subject are all that separate the connector ledger from the
+	// FTR: table and subject are all that separate the connector ledger from the
 	// slackbot one; the mechanism is identical.
 	table   string
 	subject string

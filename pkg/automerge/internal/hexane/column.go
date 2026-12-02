@@ -663,7 +663,7 @@ func (c *Column[T]) insertedRope(inserted *Column[T]) *ropeNode[Value[T]] {
 		return inserted.root
 	}
 
-	// A foreign codec caches its own wire bytes, so re-encode with this codec.
+	// FTR: A foreign codec caches its own wire bytes, so re-encode with this codec.
 	return ropeFrom(
 		inserted.Values(),
 		c.chunkSize,
@@ -689,7 +689,7 @@ func sameCodec[T any](left, right Codec[T]) bool {
 	return comparableCodec(left, right)
 }
 
-// Codec implementations may contain functions, which cannot be compared.
+// FTR: Codec implementations may contain functions, which cannot be compared.
 func comparableCodec[T any](left, right Codec[T]) (equal bool) {
 	defer func() {
 		_ = recover()
@@ -698,7 +698,7 @@ func comparableCodec[T any](left, right Codec[T]) (equal bool) {
 	return left == right
 }
 
-// closurePointer identifies a function value together with its captured state.
+// FTR: closurePointer identifies a function value together with its captured state.
 // The code address alone is shared by closures with the same body.
 func closurePointer(function any) unsafe.Pointer {
 	type iface struct {

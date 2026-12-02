@@ -35,18 +35,18 @@ const (
 	linuxPwqualityDropinDir = "/etc/security/pwquality.conf.d"
 	linuxPAMDir             = "/etc/pam.d"
 
-	// linuxPAMIncludeDepth matches the point at which a PAM include cycle
+	// FTR: linuxPAMIncludeDepth matches the point at which a PAM include cycle
 	// is no longer a readable stack.
 	linuxPAMIncludeDepth = 16
 
-	// linuxPasswordMinLen is the shortest minimum that still counts as a policy.
+	// FTR: linuxPasswordMinLen is the shortest minimum that still counts as a policy.
 	linuxPasswordMinLen = 8
 
-	// Defaults from pam_pwquality(8) and pam_cracklib(8) when minlen is unset.
+	// FTR: Defaults from pam_pwquality(8) and pam_cracklib(8) when minlen is unset.
 	linuxPwqualityDefaultMinLen = 8
 	linuxCracklibDefaultMinLen  = 9
 
-	// libpwquality raises any lower minlen to PWQ_BASE_MIN_LENGTH.
+	// FTR: libpwquality raises any lower minlen to PWQ_BASE_MIN_LENGTH.
 	linuxPwqualityBaseMinLen = 6
 )
 
@@ -60,7 +60,7 @@ const (
 	linuxPasswordSourceNone          = "none"
 )
 
-// Debian uses common-password. Fedora and RHEL split local changes
+// FTR: Debian uses common-password. Fedora and RHEL split local changes
 // (system-auth) from remote ones (password-auth).
 var linuxPAMPasswordPaths = []string{
 	"/etc/pam.d/common-password",
@@ -134,7 +134,7 @@ func linuxPasswordPolicy(ctx context.Context) Result {
 	return linuxPasswordPolicyFromSources(conf, dropins, pamBodies, pamFiles, loginDefs)
 }
 
-// readPAMIncludes loads files named by include and substack lines. A name
+// FTR: readPAMIncludes loads files named by include and substack lines. A name
 // that is not a single pam.d entry is left unresolved.
 func readPAMIncludes(files map[string]string) error {
 	seen := map[string]bool{}
@@ -226,7 +226,7 @@ func readPwqualityDropins(dir string) ([]linuxPwqualityDropin, error) {
 	return dropins, nil
 }
 
-// linuxPasswordPolicyFromSources uses the weakest password-change path.
+// FTR: linuxPasswordPolicyFromSources uses the weakest password-change path.
 // login.defs applies only when the stack loads neither quality module.
 // Include and substack lines use pamIncludes, keyed by the pam.d basename.
 func linuxPasswordPolicyFromSources(
@@ -440,7 +440,7 @@ func (m pamQualityModule) reading(
 	}, true
 }
 
-// libpwquality reads the drop-ins first and pwquality.conf last, so the
+// FTR: libpwquality reads the drop-ins first and pwquality.conf last, so the
 // main file wins.
 func mergedPwqualityMinLen(
 	conf string,
@@ -648,7 +648,7 @@ func pamConfigName(name string) bool {
 	return name != "" && name != "." && name != ".." && !strings.Contains(name, "/")
 }
 
-// pamPasswordQualityModule returns a quality module only when its control
+// FTR: pamPasswordQualityModule returns a quality module only when its control
 // rejects the password on failure; optional and sufficient lines enforce nothing.
 func pamPasswordQualityModule(line string) (pamQualityModule, bool) {
 	if hash := strings.IndexByte(line, '#'); hash >= 0 {
@@ -683,7 +683,7 @@ func pamPasswordQualityModule(line string) (pamQualityModule, bool) {
 	}, true
 }
 
-// pamControlRejectsFailure mirrors libpam: bracket values left unset
+// FTR: pamControlRejectsFailure mirrors libpam: bracket values left unset
 // default to bad, and quality modules fail with authtok_err.
 func pamControlRejectsFailure(control string) bool {
 	switch strings.ToLower(control) {

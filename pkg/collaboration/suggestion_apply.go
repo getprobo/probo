@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// An applied edit is painted with a throwaway suggestion id and accepted
+// FTR: An applied edit is painted with a throwaway suggestion id and accepted
 // before the commit, so the stored document has the change and no redline.
 // Other open suggestions stay where they are. The painters already refuse a
 // quote that covers one of them.
@@ -75,7 +75,7 @@ func ApplyDirectText(
 		},
 	)
 
-	// An edit that only adds a line break leaves no marked text to accept.
+	// FTR: An edit that only adds a line break leaves no marked text to accept.
 	if split && errors.Is(err, ErrSuggestionUnchanged) {
 		return nil
 	}
@@ -101,7 +101,7 @@ func ApplyDirectTable(document *automerge.Document, change TableSuggestion) erro
 		return err
 	}
 
-	// The quote is only an anchor, but the row, column, or table built from
+	// FTR: The quote is only an anchor, but the row, column, or table built from
 	// it is what changes. A quote that already belongs to a suggestion would
 	// let this edit rewrite that redline.
 	if err := quoteCoveredBySuggestion(spans, change.Quote, change.Occurrence); err != nil {
@@ -116,7 +116,7 @@ func ApplyDirectTable(document *automerge.Document, change TableSuggestion) erro
 	)
 }
 
-// quoteCoveredBySuggestion reports whether quote, or a block that contains
+// FTR: quoteCoveredBySuggestion reports whether quote, or a block that contains
 // it, already carries a suggestion. A missing quote is left for the painter,
 // which reports that error itself.
 func quoteCoveredBySuggestion(spans []automerge.Span, quote string, occurrence int) error {
@@ -330,7 +330,7 @@ func applyThenAccept(document *automerge.Document, paint func(id string) error) 
 	return nil
 }
 
-// splitHardBreaks turns the newlines this edit spliced as characters into
+// FTR: splitHardBreaks turns the newlines this edit spliced as characters into
 // hard-break embeds. Only text carrying the edit's own insertion mark is
 // split, so the same text elsewhere in the document is left alone.
 func splitHardBreaks(document *automerge.Document, id string) (bool, error) {

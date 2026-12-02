@@ -28,7 +28,7 @@ import (
 	"syscall"
 )
 
-// hupLog reopens the log on SIGHUP and drops this process's PID on close.
+// FTR: hupLog reopens the log on SIGHUP and drops this process's PID on close.
 type hupLog struct {
 	file    *reopenFile
 	signals chan os.Signal
@@ -43,7 +43,7 @@ func OpenRunLog() (io.WriteCloser, error) {
 		return nil, err
 	}
 
-	// Install the handler before the PID file exists. newsyslog signals
+	// FTR: Install the handler before the PID file exists. newsyslog signals
 	// that PID, and SIGHUP's default action is to terminate.
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGHUP)

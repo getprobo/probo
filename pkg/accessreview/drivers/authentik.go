@@ -45,7 +45,7 @@ type AuthentikDriver struct {
 var _ Driver = (*AuthentikDriver)(nil)
 
 type (
-	// Next is a page NUMBER, 0 when exhausted -- not a URL to follow.
+	// FTR: Next is a page NUMBER, 0 when exhausted -- not a URL to follow.
 	authentikPagination struct {
 		Next       int `json:"next"`
 		TotalPages int `json:"total_pages"`
@@ -84,7 +84,7 @@ type (
 
 const authentikPageSize = "100"
 
-// `static` is excluded: those are recovery codes, not a login factor.
+// FTR: `static` is excluded: those are recovery codes, not a login factor.
 var authentikFactorPaths = []string{"totp", "webauthn", "duo", "sms"}
 
 func NewAuthentikDriver(httpClient *http.Client, baseURL string) *AuthentikDriver {
@@ -139,7 +139,7 @@ func (d *AuthentikDriver) ListAccounts(ctx context.Context) ([]AccountRecord, er
 	return records, nil
 }
 
-// listUsersWithFactor returns the users holding a second factor, and whether
+// FTR: listUsersWithFactor returns the users holding a second factor, and whether
 // every factor kind was readable -- a missing stage answers 404 and a token
 // lacking the device permission 403, either of which hides a factor. The typed
 // endpoints are used because /authenticators/admin/all/ serializes no user.
@@ -183,7 +183,7 @@ func fetchAuthentikPages[T any](
 		return nil, fmt.Errorf("cannot parse authentik base URL: %w", err)
 	}
 
-	// A slash-less collection path costs a 301 on every page.
+	// FTR: A slash-less collection path costs a 301 on every page.
 	segments := append([]string{"api", "v3"}, pathSegments...)
 	segments[len(segments)-1] += "/"
 
@@ -289,7 +289,7 @@ func authentikAuthMethod(serviceAccount bool) coredata.AccessReviewEntryAuthMeth
 	return coredata.AccessReviewEntryAuthMethodUnknown
 }
 
-// A service account holds no factor by construction, so DISABLED there would
+// FTR: A service account holds no factor by construction, so DISABLED there would
 // be a finding no reviewer can action.
 func authentikMFAStatus(u authentikUser, usersWithFactor map[int64]bool, factorsComplete bool) coredata.MFAStatus {
 	if usersWithFactor[u.PK] {
@@ -315,7 +315,7 @@ func authentikRoles(u authentikUser) []string {
 	return roles
 }
 
-// A non-2xx yields no name rather than an error: a token may list users
+// FTR: A non-2xx yields no name rather than an error: a token may list users
 // without being able to read brands.
 type authentikNameResolver struct {
 	httpClient *http.Client

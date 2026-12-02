@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// daytonaRegistration wires Daytona. An API key belongs to one organization,
+// FTR: daytonaRegistration wires Daytona. An API key belongs to one organization,
 // which the driver reads from the key itself, so there is nothing to pick.
 // No NewNameResolver: an API key cannot read the organization name.
 func daytonaRegistration() *Registration {

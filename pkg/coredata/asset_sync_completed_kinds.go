@@ -75,7 +75,7 @@ func (kinds *AssetSyncCompletedKinds) Scan(value any) error {
 	}
 }
 
-// scanFromBinary reads the PostgreSQL binary array layout. text[] is
+// FTR: scanFromBinary reads the PostgreSQL binary array layout. text[] is
 // delivered in that layout, while a text-format value uses braces.
 func (kinds *AssetSyncCompletedKinds) scanFromBinary(src []byte) error {
 	if len(src) < 12 {

@@ -108,7 +108,7 @@ func (r *viewerResolver) listEmployeeDocuments(
 		}
 	}
 
-	// ListByOrganizationID already ran NewPage (trim + HasNext/HasPrev).
+	// FTR: ListByOrganizationID already ran NewPage (trim + HasNext/HasPrev).
 	// Rebuilding the page from the trimmed slice would drop those flags.
 	employeePage := &page.Page[*types.EmployeeDocument, coredata.DocumentOrderField]{
 		Data:   employeeDocuments,

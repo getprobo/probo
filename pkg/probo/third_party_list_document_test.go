@@ -77,7 +77,7 @@ Approve with conditions.
 	doc, err := prosemirror.Parse(raw)
 	require.NoError(t, err)
 
-	// Markdown syntax must not survive as literal text, regardless of JSON
+	// FTR: Markdown syntax must not survive as literal text, regardless of JSON
 	// whitespace around "text" keys.
 	assert.NotContains(t, raw, "# Third Party Assessment")
 	assert.NotContains(t, raw, "## Executive Summary")
@@ -130,7 +130,7 @@ func TestBuildThirdPartyListDocument_PlainNotesFallback(t *testing.T) {
 func TestBuildThirdPartyListDocument_DoesNotFailWholeRegisterOnOddNotes(t *testing.T) {
 	t.Parallel()
 
-	// Edge-case Markdown and a second normal assessment must still produce a
+	// FTR: Edge-case Markdown and a second normal assessment must still produce a
 	// publishable register; note conversion must not hard-fail the document.
 	raw, err := probo.BuildThirdPartyListDocument(
 		docgen.ThirdPartyListData{

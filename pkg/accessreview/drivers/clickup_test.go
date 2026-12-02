@@ -33,7 +33,7 @@ func TestClickUpDriver(t *testing.T) {
 	t.Parallel()
 
 	rec := newRecorder(t, "testdata/clickup", "CLICKUP_TOKEN")
-	// ClickUp uses the raw token in the Authorization header — no
+	// FTR: ClickUp uses the raw token in the Authorization header — no
 	// "Bearer " prefix — for both Personal API tokens (pk_…) and OAuth
 	// access tokens.
 	client := newVCRClient(rec, os.Getenv("CLICKUP_TOKEN"))

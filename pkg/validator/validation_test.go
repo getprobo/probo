@@ -51,7 +51,7 @@ func TestValidator_Validate(t *testing.T) {
 		}
 
 		errors := v.Error().(ValidationErrors)
-		// email: 1 error (Required), password: 1 error (MinLen - Required passes because it's not empty)
+		// FTR: email: 1 error (Required), password: 1 error (MinLen - Required passes because it's not empty)
 		if len(errors) != 2 {
 			t.Errorf("expected 2 errors, got %d: %v", len(errors), errors)
 		}

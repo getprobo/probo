@@ -42,11 +42,11 @@ func githubRegistration() *Registration {
 			Auth:  "https://github.com/login/oauth/authorize",
 			Token: "https://github.com/login/oauth/access_token",
 			Probe: "https://api.github.com/user",
-			// The REST API carries no version path segment; the version is
+			// FTR: The REST API carries no version path segment; the version is
 			// negotiated through the Accept header instead.
 			APIBase: "https://api.github.com",
 		},
-		// read:audit_log is Enterprise Cloud only, so it cannot be a
+		// FTR: read:audit_log is Enterprise Cloud only, so it cannot be a
 		// universal requirement for GitHub.com organizations. The driver
 		// treats audit-log access as optional and leaves LastLogin nil when
 		// GitHub rejects that request.

@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The tests in this file reproduce the cross-engine block behaviors from the
+// FTR: The tests in this file reproduce the cross-engine block behaviors from the
 // upstream JavaScript suite (javascript/test/block_test.ts). Each runs on the
 // native Go engine and the Rust/WASM reference engine and asserts they agree.
 

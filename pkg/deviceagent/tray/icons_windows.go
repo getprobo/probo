@@ -28,7 +28,7 @@ import (
 	"fyne.io/systray"
 )
 
-// icon_color.png is the AppIcon / Windows tray / exe / MSI mark.
+// FTR: icon_color.png is the AppIcon / Windows tray / exe / MSI mark.
 // Corners must stay fully transparent so macOS .icns compositing
 // does not draw a square frame.
 

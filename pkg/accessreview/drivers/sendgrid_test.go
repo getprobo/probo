@@ -44,7 +44,7 @@ func TestSendGridDriver(t *testing.T) {
 	// empty email is skipped.
 	require.Len(t, records, 2)
 
-	// The owner record is the real recording. The list endpoint carries no
+	// FTR: The owner record is the real recording. The list endpoint carries no
 	// scopes, so the driver fetches the teammate detail to read them.
 	owner := records[0]
 	assert.Equal(t, "owner@example.com", owner.Email)
@@ -55,12 +55,12 @@ func TestSendGridDriver(t *testing.T) {
 	assert.Equal(t, coredata.AccessReviewEntryAccountTypeUser, owner.AccountType)
 	// is_sso=false on the owner -> authenticates with SendGrid credentials.
 	assert.Equal(t, coredata.AccessReviewEntryAuthMethodPassword, owner.AuthMethod)
-	// The owner is a full-access user whose scope catalog contains BOTH
+	// FTR: The owner is a full-access user whose scope catalog contains BOTH
 	// 2fa_exempt and 2fa_required, so the MFA signal is ambiguous and the
 	// driver reports Unknown rather than guessing from scope ordering.
 	assert.Equal(t, coredata.MFAStatusUnknown, owner.MFAStatus)
 
-	// A restricted teammate, synthetic (the trial account has only the owner)
+	// FTR: A restricted teammate, synthetic (the trial account has only the owner)
 	// but modelled on the real detail shape: a BARE object whose scopes carry
 	// a single 2fa flag. This makes the N+1 detail fetch load-bearing — an
 	// Enabled MFA here is reachable ONLY by correctly decoding the detail
@@ -70,7 +70,7 @@ func TestSendGridDriver(t *testing.T) {
 	assert.Equal(t, "Taylor Teammate", teammate.FullName)
 	assert.Equal(t, []string{"Teammate"}, teammate.Roles)
 	assert.Equal(t, new(false), teammate.IsAdmin)
-	// Non-unified teammate: username is a handle distinct from the email.
+	// FTR: Non-unified teammate: username is a handle distinct from the email.
 	assert.Equal(t, "taylor-teammate", teammate.ExternalID)
 	assert.Equal(t, coredata.AccessReviewEntryAuthMethodSSO, teammate.AuthMethod)
 	assert.Equal(t, coredata.MFAStatusEnabled, teammate.MFAStatus)

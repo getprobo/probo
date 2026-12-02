@@ -34,16 +34,16 @@ import (
 )
 
 const (
-	// retoolCloudHost is the shared gateway every Retool Cloud organization is
+	// FTR: retoolCloudHost is the shared gateway every Retool Cloud organization is
 	// reached through; the API token selects the organization.
 	retoolCloudHost = "https://api.retool.com"
 
-	// retoolAPIPath is the path every Retool API v2 base URL ends in, on the
+	// FTR: retoolAPIPath is the path every Retool API v2 base URL ends in, on the
 	// cloud gateway and on a self-hosted instance alike.
 	retoolAPIPath = "/api/v2"
 )
 
-// retoolRegistration wires the Retool access-review connector.
+// FTR: retoolRegistration wires the Retool access-review connector.
 //
 // Retool authenticates with an API token presented as Authorization: Bearer,
 // the default scheme, and the token is bound to one organization, so there is
@@ -73,7 +73,7 @@ func retoolRegistration() *Registration {
 			ExtraSettings: []ExtraSetting{
 				{Key: "baseUrl", Label: "Base URL (leave empty for Retool Cloud)", Required: false},
 			},
-			// No KeyFormat: Retool's tokens carry a retool_ prefix in
+			// FTR: No KeyFormat: Retool's tokens carry a retool_ prefix in
 			// practice, but neither its API reference nor its authentication
 			// guide documents one, and a shape inferred from a sample would
 			// reject valid keys the day it mints a different one.
@@ -93,7 +93,7 @@ func retoolRegistration() *Registration {
 	}
 }
 
-// retoolAPIBase resolves the API root a connector points at: the customer's
+// FTR: retoolAPIBase resolves the API root a connector points at: the customer's
 // self-hosted instance when they named one, and the cloud gateway in
 // ep.APIBase otherwise.
 //
@@ -120,7 +120,7 @@ func retoolAPIBase(conn *coredata.Connector, ep Endpoints) (string, error) {
 		return "", fmt.Errorf("cannot resolve retool base URL: %w", err)
 	}
 
-	// Reduce to the origin plus a clean path before deciding anything about
+	// FTR: Reduce to the origin plus a clean path before deciding anything about
 	// the suffix. Comparing against the raw path instead lets shapes a person
 	// really does paste slip past: a "/api/v2/." keeps the prefix and gets a
 	// second one appended, and a bare "/?" survives as ForceQuery and swallows
@@ -135,7 +135,7 @@ func retoolAPIBase(conn *coredata.Connector, ep Endpoints) (string, error) {
 		cleaned = ""
 	}
 
-	// Retool's own docs write the base URL as https://retool.example.com/api/v2,
+	// FTR: Retool's own docs write the base URL as https://retool.example.com/api/v2,
 	// so a self-hosted admin copying it lands here with the prefix already on.
 	// Appending unconditionally would build /api/v2/api/v2/users, which answers
 	// 404 and reads as an unreachable instance rather than a mistyped setting.

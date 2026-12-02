@@ -77,7 +77,7 @@ func localizedPageURL(pageBaseURL, locale, rest string) string {
 	return joined
 }
 
-// rewriteContinueURLLocale swaps the leading locale segment of continueURL's
+// FTR: rewriteContinueURLLocale swaps the leading locale segment of continueURL's
 // path for locale (a supported short tag). Relative and absolute URLs are
 // accepted; query and fragment are preserved. Unprefixed paths get the locale
 // prepended. Returns continueURL unchanged when locale is unsupported or the

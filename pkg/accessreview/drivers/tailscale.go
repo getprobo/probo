@@ -33,7 +33,7 @@ import (
 )
 
 const (
-	// tailscaleDefaultTailnet is the "-" shorthand Tailscale accepts in the
+	// FTR: tailscaleDefaultTailnet is the "-" shorthand Tailscale accepts in the
 	// tailnet path segment; it resolves to the access token's own tailnet, so
 	// the connector never needs to know the organization name up front.
 	tailscaleDefaultTailnet = "-"
@@ -106,7 +106,7 @@ func (d *TailscaleDriver) ListAccounts(ctx context.Context) ([]AccountRecord, er
 			IsAdmin:    new(tailscaleUserIsAdmin(role)),
 			ExternalID: u.ID,
 			MFAStatus:  coredata.MFAStatusUnknown,
-			// Tailscale has no local credentials; it always delegates
+			// FTR: Tailscale has no local credentials; it always delegates
 			// authentication to an upstream identity provider, so every
 			// account is SSO regardless of which IdP backs the tailnet.
 			AuthMethod:  coredata.AccessReviewEntryAuthMethodSSO,
@@ -158,7 +158,7 @@ func (d *TailscaleDriver) fetchUsers(ctx context.Context) ([]tailscaleUser, erro
 		_ = httpResp.Body.Close()
 	}()
 
-	// Classify the status so the source-name worker (which reuses this via
+	// FTR: Classify the status so the source-name worker (which reuses this via
 	// tailscaleNameResolver) treats an auth/not-found 4xx as terminal instead
 	// of hot-looping. The sentinel is inert on the ListAccounts sync path,
 	// which does not inspect it.
@@ -194,7 +194,7 @@ func tailscaleUserIsAdmin(role string) bool {
 	}
 }
 
-// tailscaleNameResolver derives the tailnet name from the email domain shared
+// FTR: tailscaleNameResolver derives the tailnet name from the email domain shared
 // by the tailnet's users. Tailscale exposes no API endpoint that returns the
 // tailnet/organization name directly, and the connector targets the "-"
 // default tailnet so the identifier is never captured up front. For tailnets
@@ -215,7 +215,7 @@ func NewTailscaleNameResolver(httpClient *http.Client, baseURL string) NameResol
 }
 
 func (r *tailscaleNameResolver) ResolveInstanceName(ctx context.Context) (string, error) {
-	// Constructed rather than composite-literalled so the driver always
+	// FTR: Constructed rather than composite-literalled so the driver always
 	// carries the resolver's base URL.
 	driver := NewTailscaleDriver(r.httpClient, r.baseURL)
 

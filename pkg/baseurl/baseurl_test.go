@@ -68,7 +68,7 @@ func TestParse(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			// The colon leaves Host non-empty, so only Hostname reveals that
+			// FTR: The colon leaves Host non-empty, so only Hostname reveals that
 			// there is no host to reach.
 			name:    "port delimiter without host",
 			input:   "https://:/federation",

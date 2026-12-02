@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The tests in this file reproduce upstream Rust update_text tests from
+// FTR: The tests in this file reproduce upstream Rust update_text tests from
 // automerge 0.11 (rust/automerge/tests/text.rs). update_text computes a minimal
 // grapheme-aware diff so concurrent edits to disjoint regions merge cleanly.
 // Each scenario runs identically on the native Go engine and the Rust/WASM

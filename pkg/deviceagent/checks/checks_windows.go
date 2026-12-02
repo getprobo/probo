@@ -83,7 +83,7 @@ func windowsDiskEncryption(ctx context.Context) Result {
 	return fail(ev)
 }
 
-// windowsScreenLockMachineScript reads every machine-wide lock source in one
+// FTR: windowsScreenLockMachineScript reads every machine-wide lock source in one
 // invocation. Three separate calls would cost up to 3m against a 150s
 // per-check budget. Each source applies to all users and needs no loaded user
 // hive.
@@ -104,7 +104,7 @@ const windowsScreenLockUsersScript = `Get-ChildItem 'Registry::HKEY_USERS' | ` +
 	`}`
 
 func windowsScreenLock(ctx context.Context) Result {
-	// HKCU resolves to the SYSTEM hive when the agent runs as LocalSystem, so we
+	// FTR: HKCU resolves to the SYSTEM hive when the agent runs as LocalSystem, so we
 	// exhaust machine-wide policy before enumerating loaded interactive hives.
 	machine := powershell(ctx, windowsScreenLockMachineScript)
 	if machine.Err == nil {
@@ -157,7 +157,7 @@ func windowsScreenLock(ctx context.Context) Result {
 	return fail(ev)
 }
 
-// windowsFirewallCOMScript reads the effective profile state through
+// FTR: windowsFirewallCOMScript reads the effective profile state through
 // INetFwPolicy2, whose profile constants are 1 domain, 2 private and 4 public.
 // It needs no NetSecurity module load and returns booleans rather than the
 // localized prose that `netsh advfirewall` prints.
@@ -354,7 +354,7 @@ func windowsAutoUpdate(ctx context.Context) Result {
 	return fail(ev)
 }
 
-// ADSI MinPasswordLength is an IADsDomain property; WinNT://$COMPUTERNAME
+// FTR: ADSI MinPasswordLength is an IADsDomain property; WinNT://$COMPUTERNAME
 // throws DISP_E_UNKNOWNNAME on domain- and Entra-joined hosts.
 const windowsPasswordPolicyScript = `` +
 	`$d = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\DeviceLock' -ErrorAction SilentlyContinue; ` +

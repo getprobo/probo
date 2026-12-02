@@ -103,7 +103,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 			}
 		}
 
-		// max_age_seconds is part of the natural key, so an unset flag means
+		// FTR: max_age_seconds is part of the natural key, so an unset flag means
 		// "the row with no max age" rather than "leave it untouched".
 		var maxAge *int
 		if cmd.Flags().Changed("max-age-seconds") {
@@ -165,7 +165,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 					if flagCommonThirdParty == "" {
 						pattern.CommonThirdPartyID = nil
 
-						// Removing the vendor invalidates a THIRD_PARTY
+						// FTR: Removing the vendor invalidates a THIRD_PARTY
 						// verdict, which by definition carries one. When the
 						// operator did not set an explicit --attribution,
 						// downgrade the now-stale verdict to UNDETERMINED so
@@ -184,7 +184,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 
 						pattern.CommonThirdPartyID = &thirdPartyID
 
-						// A vendor-linked row is, by definition, attributed to
+						// FTR: A vendor-linked row is, by definition, attributed to
 						// a third party. When the operator did not set an
 						// explicit --attribution, normalize the verdict to
 						// THIRD_PARTY so the row never persists with an
@@ -207,7 +207,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 					return fmt.Errorf("cannot upsert common tracker pattern: %w", err)
 				}
 
-				// Arm enrichment explicitly rather than via the receiver:
+				// FTR: Arm enrichment explicitly rather than via the receiver:
 				// Upsert only queues a description-less row on insert and
 				// otherwise leaves the enrichment columns untouched, so this
 				// is the only path that re-arms an existing row uniformly. It

@@ -132,7 +132,7 @@ func TestInterpretEnrichmentAttribution(t *testing.T) {
 			expectedRejection: attributionRejectedAggregator,
 		},
 		{
-			// A catalog pattern has no scanned site, so the scanned-site
+			// FTR: A catalog pattern has no scanned site, so the scanned-site
 			// backstop cannot fire and a vendor whose name resembles some
 			// domain is still attributed.
 			name:              "scanned-site backstop cannot fire on a catalog pattern",
@@ -187,7 +187,7 @@ func TestPersistTerminalVerdict_DoesNotRequeue(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	requested := now.Add(-time.Hour)
 
-	// Stage a claimed row: an attempt recorded, a vendor still linked, and
+	// FTR: Stage a claimed row: an attempt recorded, a vendor still linked, and
 	// a description that names it. All three must be undone.
 	cp := coredata.CommonTrackerPattern{
 		ID:                      gid.New(gid.NilTenant, coredata.CommonTrackerPatternEntityType),
@@ -241,7 +241,7 @@ func TestPersistTerminalVerdict_DoesNotRequeue(t *testing.T) {
 	assert.Nil(t, stored.EnrichmentRequestedAt)
 	require.NotEmpty(t, stored.Enrichment, "the payload is what stops the stale sweep re-queueing")
 
-	// Back-date the attempt clock well past the staleness window used
+	// FTR: Back-date the attempt clock well past the staleness window used
 	// below, so the sweep's eligibility does not hinge on clock skew
 	// between this process and the database.
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
@@ -254,7 +254,7 @@ func TestPersistTerminalVerdict_DoesNotRequeue(t *testing.T) {
 		return err
 	}))
 
-	// The fence: this sweep re-queues every claimed row that carries no
+	// FTR: The fence: this sweep re-queues every claimed row that carries no
 	// payload, so a first-party verdict that skipped the payload would be
 	// re-armed here and loop forever.
 	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
@@ -271,7 +271,7 @@ func TestPersistTerminalVerdict_DoesNotRequeue(t *testing.T) {
 	assert.Equal(t, coredata.CommonTrackerPatternAttributionFirstParty, afterSweep.Attribution)
 }
 
-// seedEnricherCommonThirdParty inserts a catalog vendor with a
+// FTR: seedEnricherCommonThirdParty inserts a catalog vendor with a
 // collision-free name and slug. The catalog is global and uniquely indexed
 // on slug, so parallel tests must namespace their rows.
 func seedEnricherCommonThirdParty(

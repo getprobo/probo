@@ -216,7 +216,7 @@ func filesFromMarkdown(markdown string) []descriptionFile {
 	return files
 }
 
-// uploadURLTrailing is punctuation that can follow a bare upload URL in
+// FTR: uploadURLTrailing is punctuation that can follow a bare upload URL in
 // markdown. It is not a scan stop: dots also appear inside the host and the
 // file extension.
 const uploadURLTrailing = ".,;:!?_*~"

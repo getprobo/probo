@@ -90,13 +90,13 @@ func (d *SendGridDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 				continue
 			}
 
-			// The teammate list carries no scopes, so MFA must be read from
+			// FTR: The teammate list carries no scopes, so MFA must be read from
 			// the per-teammate detail endpoint (N+1).
 			mfaStatus := sendGridMFAStatus(teammate.Scopes)
 			if mfaStatus == coredata.MFAStatusUnknown && teammate.Username != "" {
 				detailedTeammate, err := d.fetchTeammate(ctx, teammate.Username)
 				if err != nil {
-					// Best-effort: a failed detail fetch leaves MFA Unknown
+					// FTR: Best-effort: a failed detail fetch leaves MFA Unknown
 					// rather than dropping the account. Log it (PII-free) so a
 					// wholesale detail-endpoint outage is observable.
 					d.logger.WarnCtx(
@@ -114,7 +114,7 @@ func (d *SendGridDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 				FullName: sendGridFullName(teammate.FirstName, teammate.LastName),
 				Roles:    sendGridRoles(teammate.UserType, teammate.IsAdmin),
 				IsAdmin:  new(teammate.IsAdmin),
-				// SendGrid exposes no UUID for teammates; the username is the
+				// FTR: SendGrid exposes no UUID for teammates; the username is the
 				// only stable handle. For unified accounts it equals the email.
 				ExternalID:  strings.TrimSpace(teammate.Username),
 				MFAStatus:   mfaStatus,
@@ -201,7 +201,7 @@ func (d *SendGridDriver) fetchTeammate(ctx context.Context, username string) (*s
 		return nil, fmt.Errorf("cannot fetch sendgrid teammate details: unexpected status %d", httpResp.StatusCode)
 	}
 
-	// The teammate detail endpoint returns a bare teammate object, NOT a
+	// FTR: The teammate detail endpoint returns a bare teammate object, NOT a
 	// {"result": {...}} envelope (the list endpoint is the wrapped one).
 	var resp sendGridTeammate
 	if err := json.NewDecoder(httpResp.Body).Decode(&resp); err != nil {
@@ -242,7 +242,7 @@ func sendGridRoles(userType string, isAdmin bool) []string {
 	}
 }
 
-// sendGridAuthMethod maps SendGrid's SSO flags to an auth method. A teammate
+// FTR: sendGridAuthMethod maps SendGrid's SSO flags to an auth method. A teammate
 // authenticated through SSO (native or partner) is SSO; otherwise they sign in
 // with SendGrid's own credentials. Both flags are always present on the
 // teammate payload, so this is a definitive signal.
@@ -254,7 +254,7 @@ func sendGridAuthMethod(t sendGridTeammate) coredata.AccessReviewEntryAuthMethod
 	return coredata.AccessReviewEntryAuthMethodPassword
 }
 
-// sendGridMFAStatus derives a teammate's MFA status from the auto-set 2fa
+// FTR: sendGridMFAStatus derives a teammate's MFA status from the auto-set 2fa
 // scopes SendGrid attaches to the teammate detail. A restricted teammate
 // carries exactly one of them to reflect their real status. Full-access
 // users (the account owner and full-access teammates) are the exception:
@@ -320,7 +320,7 @@ func (r *sendGridNameResolver) ResolveInstanceName(ctx context.Context) (string,
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// Best-effort: a non-2xx (revoked key, or a key without the
+	// FTR: Best-effort: a non-2xx (revoked key, or a key without the
 	// user.profile.read scope) must not make the source-name worker retry
 	// forever. Give up gracefully and keep the generic source name; a dead
 	// key surfaces on the next ListAccounts.

@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// nameSyncEpoch backdates the fixtures far enough that they sort ahead of any
+// FTR: nameSyncEpoch backdates the fixtures far enough that they sort ahead of any
 // row another test leaves behind. LoadNextUnsyncedNameForUpdateSkipLocked is
 // deliberately cross-tenant and ordered by created_at, and only five of the
 // packages sharing this database hold the global queue lock, so these tests
@@ -43,7 +43,7 @@ import (
 // package is running alongside.
 var nameSyncEpoch = time.Date(1991, time.August, 6, 0, 0, 0, 0, time.UTC)
 
-// seedNameSyncAccount inserts an organization, a connector and one account
+// FTR: seedNameSyncAccount inserts an organization, a connector and one account
 // whose name is unresolved, which is the state the name worker claims from.
 func seedNameSyncAccount(
 	t *testing.T,
@@ -76,7 +76,7 @@ func seedNameSyncAccount(
 		return err
 	}))
 
-	// A backdated unsynced row left behind would be claimed ahead of every
+	// FTR: A backdated unsynced row left behind would be claimed ahead of every
 	// later test's fixture, so it must not outlive this one.
 	t.Cleanup(func() {
 		err := client.WithTx(context.Background(), func(ctx context.Context, tx pg.Tx) error {
@@ -136,7 +136,7 @@ func TestRecordNameSyncAttemptHoldsSourceOutOfQueue(t *testing.T) {
 	assert.Equal(t, 1, reloaded.NameSyncAttempts)
 	require.NotNil(t, reloaded.NameSyncNextAttemptAt)
 
-	// The deadline is computed from the database clock, so it has to be read
+	// FTR: The deadline is computed from the database clock, so it has to be read
 	// against that same clock: comparing it to the host's would flake on any
 	// skew between the two rather than on a regression.
 	var dbNow time.Time
@@ -158,7 +158,7 @@ func TestNameSyncClaimYieldsToOtherSources(t *testing.T) {
 	olderScope, older, _ := seedNameSyncAccount(t, ctx, client, nameSyncEpoch)
 	_, newer, _ := seedNameSyncAccount(t, ctx, client, nameSyncEpoch.Add(time.Hour))
 
-	// Charge the older source, which is the one the failing provider owns.
+	// FTR: Charge the older source, which is the one the failing provider owns.
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		return older.RecordNameSyncAttempt(ctx, tx, olderScope, time.Hour)
 	}))
@@ -208,7 +208,7 @@ func TestMarkNameSyncedYieldsToConcurrentReset(t *testing.T) {
 		return sources.ResetNameSyncByConnectorID(ctx, tx, scope, connectorID)
 	}))
 
-	// The worker finishes and writes the name it resolved against the old
+	// FTR: The worker finishes and writes the name it resolved against the old
 	// connector. It must not land.
 	stale := *source
 	stale.Name = "Stale Instance"
@@ -346,7 +346,7 @@ func TestNameSyncBudgetIsSpentOverFiveAttempts(t *testing.T) {
 		require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 			var claimed coredata.ConnectorAccount
 
-			// Each attempt starts from a claim, so the row must still be
+			// FTR: Each attempt starts from a claim, so the row must still be
 			// visible to the queue at every step below the ceiling.
 			if err := claimed.LoadNextUnsyncedNameForUpdateSkipLocked(ctx, tx); err != nil {
 				return err
@@ -355,7 +355,7 @@ func TestNameSyncBudgetIsSpentOverFiveAttempts(t *testing.T) {
 			require.Equal(t, source.ID, claimed.ID)
 			require.Equal(t, attempt, claimed.NameSyncAttempts)
 
-			// Charge with the deadline already elapsed, so the next iteration
+			// FTR: Charge with the deadline already elapsed, so the next iteration
 			// can claim without waiting out the real backoff.
 			return claimed.RecordNameSyncAttempt(ctx, tx, scope, -backoff)
 		}))
@@ -367,12 +367,12 @@ func TestNameSyncBudgetIsSpentOverFiveAttempts(t *testing.T) {
 		return reloaded.LoadByID(ctx, tx, scope, source.ID)
 	}))
 
-	// Five charges, which is the point at which the worker keeps the generic
+	// FTR: Five charges, which is the point at which the worker keeps the generic
 	// name instead of asking the provider again.
 	assert.Equal(t, len(backoffs), reloaded.NameSyncAttempts)
 	assert.Nil(t, reloaded.NameSyncedAt, "the budget alone must not retire the row; the worker does that")
 
-	// Retiring it at the exhausted count is what takes it out of the queue.
+	// FTR: Retiring it at the exhausted count is what takes it out of the queue.
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		_, err := reloaded.MarkNameSynced(ctx, tx, scope, time.Now().UTC())
 

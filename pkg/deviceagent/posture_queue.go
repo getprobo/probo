@@ -74,7 +74,7 @@ func loadPostureQueues(dir string) (map[string][]pendingPostureBatch, error) {
 		return nil, fmt.Errorf("cannot read pending postures: %w", err)
 	}
 
-	// A leading '[' is the v0.8.0 queue, a JSON array with no device id.
+	// FTR: A leading '[' is the v0.8.0 queue, a JSON array with no device id.
 	// Those batches are dropped; the next posture run starts clean.
 	trimmed := strings.TrimSpace(string(data))
 	if len(trimmed) > 0 && trimmed[0] == '[' {

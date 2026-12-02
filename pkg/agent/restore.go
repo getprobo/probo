@@ -58,7 +58,7 @@ func Restore(
 	return restoreCheckpoint(ctx, agent, cp, store, runID, registry)
 }
 
-// applyCheckpointConfig returns a clone of agent with the bounds from
+// FTR: applyCheckpointConfig returns a clone of agent with the bounds from
 // the checkpoint snapshot overriding the live values. Zero values in
 // cfg fall through to the live agent so older checkpoints written
 // before the Config field existed, or test-constructed Checkpoint
@@ -145,7 +145,7 @@ func restoreNestedSuspended(
 	runID string,
 	registry AgentRegistry,
 ) (*Result, error) {
-	// saveCtx survives an outer cancel so partial restore progress
+	// FTR: saveCtx survives an outer cancel so partial restore progress
 	// is persisted before SuspendedError surfaces.
 	saveCtx := context.WithoutCancel(ctx)
 

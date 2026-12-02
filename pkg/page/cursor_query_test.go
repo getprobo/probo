@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// These tests run the keyset SQL against Postgres. The expected rows are the
+// FTR: These tests run the keyset SQL against Postgres. The expected rows are the
 // page a caller sees: nulls after every real value, ties broken by id, and a
 // cursor resumed from the raw stored value. A single-argument function is
 // applied to that raw value, so section titles sort by the padded key rather
@@ -114,7 +114,7 @@ func TestCursor_QueryText(t *testing.T) {
 func TestCursor_QueryFunction(t *testing.T) {
 	t.Parallel()
 
-	// A.2 sorts before A.10. Comparing the raw titles would put A.10 first.
+	// FTR: A.2 sorts before A.10. Comparing the raw titles would put A.10 first.
 	ascending, descending := titleRows(t)
 
 	tests := []struct {
@@ -168,7 +168,7 @@ func TestCursor_QueryFunction(t *testing.T) {
 func TestCursor_QueryLeast(t *testing.T) {
 	t.Parallel()
 
-	// jan/1 has a March evidence date and a January test date. The page
+	// FTR: jan/1 has a March evidence date and a January test date. The page
 	// follows the earlier of the two, so it sorts with the other January row.
 	inserts, ascending, descending := dueRows(t)
 
@@ -254,7 +254,7 @@ func assertCursorPages(
 		return queryPage(t, ctx, tx, cursor, index)
 	}
 
-	// One page holds the whole table. Head and tail both come back in
+	// FTR: One page holds the whole table. Head and tail both come back in
 	// display order: tail scans backward, and NewPage reverses it.
 	pageSize := len(want)
 	if pageSize == 0 {

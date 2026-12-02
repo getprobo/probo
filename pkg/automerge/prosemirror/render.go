@@ -205,7 +205,7 @@ func appendNormalizedBlock(blocks []block, next block) []block {
 	return append(blocks, next)
 }
 
-// hoistNodes prepares already-rendered children for a context that is not the one
+// FTR: hoistNodes prepares already-rendered children for a context that is not the one
 // they were rendered under. Table parts only mean anything inside a table, so they
 // are unwrapped into their own content rather than lifted verbatim.
 func hoistNodes(values []node) []node {
@@ -362,7 +362,7 @@ func renderMarks(values map[string]any) ([]mark, error) {
 
 	for name := range values {
 		if _, known := markRenderOrder[name]; !known {
-			// Unknown marks are dropped rather than aborting the render, mirroring
+			// FTR: Unknown marks are dropped rather than aborting the render, mirroring
 			// the frontend's tolerance for schema drift: the formatting is lost but
 			// the text survives and downstream renderers only see known marks.
 			continue

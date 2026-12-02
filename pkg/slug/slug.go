@@ -55,7 +55,7 @@ func MakeWithEntropy(s string) string {
 		return suffix
 	}
 
-	// DNS labels are capped at 63 octets. Keep the entropy suffix and
+	// FTR: DNS labels are capped at 63 octets. Keep the entropy suffix and
 	// truncate the name-derived prefix so hostnames stay provisionable.
 	maxBase := maxDNSLabel - 1 - len(suffix)
 	if maxBase < 1 {

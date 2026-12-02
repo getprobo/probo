@@ -35,7 +35,7 @@ import (
 
 const (
 	incidentIOUsersPath = "/users"
-	// incidentIOPageSize is the page size requested from GET /v2/users (the
+	// FTR: incidentIOPageSize is the page size requested from GET /v2/users (the
 	// API defaults to 25 and accepts up to 10000).
 	incidentIOPageSize = 100
 )
@@ -107,7 +107,7 @@ func (d *IncidentIODriver) ListAccounts(ctx context.Context) ([]AccountRecord, e
 			})
 		}
 
-		// The `after` cursor is the authoritative end-of-results signal: stop
+		// FTR: The `after` cursor is the authoritative end-of-results signal: stop
 		// when it is empty. A short page is NOT treated as the end (incident.io
 		// may return fewer than page_size rows while more pages remain). The
 		// empty-page guard is only a backstop against an API that never clears
@@ -165,7 +165,7 @@ func (d *IncidentIODriver) fetchUsersPage(ctx context.Context, after string) (*i
 	return &resp, nil
 }
 
-// incidentIORoles returns the user's roles, preferring the live RBAC roles
+// FTR: incidentIORoles returns the user's roles, preferring the live RBAC roles
 // (base_role + custom_roles) and falling back to the deprecated `role` enum
 // only when no RBAC role is present.
 func incidentIORoles(u incidentIOUser) []string {

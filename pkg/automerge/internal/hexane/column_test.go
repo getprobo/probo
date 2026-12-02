@@ -58,7 +58,7 @@ func TestColumn_BoundaryEditsAndWireEncoding(t *testing.T) {
 		t.Fatalf("Bytes() error = %v", err)
 	}
 
-	// One literal 1, a repeated run of three 2s, and one literal 3.
+	// FTR: One literal 1, a repeated run of three 2s, and one literal 3.
 	wantWire := []byte{0x7f, 0x01, 0x03, 0x02, 0x7f, 0x03}
 	if !bytes.Equal(data, wantWire) {
 		t.Errorf("Bytes() = %x, want %x", data, wantWire)

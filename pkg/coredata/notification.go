@@ -250,7 +250,7 @@ func (n *Notifications) MarkAllRead(
 	types []NotificationType,
 	readAt time.Time,
 ) error {
-	// A nil list marks every type. An empty list marks none, matching
+	// FTR: A nil list marks every type. An empty list marks none, matching
 	// NewNotificationFilter. pgx sends a nil slice as NULL.
 	var typeFilter []string
 

@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The tests in this file reproduce individual upstream Rust integration tests
+// FTR: The tests in this file reproduce individual upstream Rust integration tests
 // from automerge 0.11 (rust/automerge/tests/test.rs) against both the native
 // Go engine and the Rust/WASM reference engine. Every scenario runs identically
 // on both engines and asserts that the observable materialized state, causal
@@ -279,7 +279,7 @@ func TestRust_AssignmentConflictsOfDifferentTypes(t *testing.T) {
 		_, err = doc1.Merge(doc3)
 		require.NoError(t, err)
 
-		// The highest-actor operation wins; actor(3) created a map.
+		// FTR: The highest-actor operation wins; actor(3) created a map.
 		winner, err := doc1.Root().Object("field")
 		require.NoError(t, err)
 		assert.Equal(t, automerge.ObjectTypeMap, winner.Type)
@@ -494,7 +494,7 @@ func TestRust_ConcurrentlyAssignedNestedMapsShouldNotMerge(t *testing.T) {
 		_, err = doc1.Merge(doc2)
 		require.NoError(t, err)
 
-		// The two maps do not merge; the winning map keeps exactly one key.
+		// FTR: The two maps do not merge; the winning map keeps exactly one key.
 		winner, err := doc1.Root().Object("config")
 		require.NoError(t, err)
 		keys, err := winner.Keys()
@@ -639,7 +639,7 @@ func TestRust_ConcurrentUpdatesAtDifferentLevels(t *testing.T) {
 		_, err = doc1.Merge(doc2)
 		require.NoError(t, err)
 
-		// birds was deleted concurrently; only mammals remains under animals.
+		// FTR: birds was deleted concurrently; only mammals remains under animals.
 		mergedAnimals, err := doc1.Root().Object("animals")
 		require.NoError(t, err)
 		keys, err := mergedAnimals.Keys()
@@ -713,7 +713,7 @@ func TestRust_ConcurrentUpdatesOfConcurrentlyDeletedObjects(t *testing.T) {
 		_, err = doc1.Merge(doc2)
 		require.NoError(t, err)
 
-		// The deletion wins; birds becomes an empty map.
+		// FTR: The deletion wins; birds becomes an empty map.
 		mergedBirds, err := doc1.Root().Object("birds")
 		require.NoError(t, err)
 		length, err := mergedBirds.Len()

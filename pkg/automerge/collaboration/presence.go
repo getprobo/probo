@@ -63,7 +63,7 @@ type PresenceMessage struct {
 	State   cbor.RawMessage
 }
 
-// presenceEnvelope is the CBOR shape on the wire: a single-key map whose key is
+// FTR: presenceEnvelope is the CBOR shape on the wire: a single-key map whose key is
 // the presence marker.
 type presenceEnvelope struct {
 	Presence *presenceBody `cbor:"__presence"`
@@ -133,7 +133,7 @@ func DecodePresence(data []byte) (PresenceMessage, error) {
 	return message, nil
 }
 
-// validate enforces that only the fields meaningful for a type are set, so a
+// FTR: validate enforces that only the fields meaningful for a type are set, so a
 // malformed cross-type payload (an update with no channel, a heartbeat carrying
 // state) is rejected on both encode and decode.
 func (m PresenceMessage) validate() error {

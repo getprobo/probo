@@ -246,7 +246,7 @@ func (c *ClientConn) Ephemeral(sessionID string, count uint64, payload []byte) (
 	)
 }
 
-// drainSync generates sync frames until the client is up to date. The first
+// FTR: drainSync generates sync frames until the client is up to date. The first
 // outbound message is a request when the local document started empty, matching
 // the repo synchronizer; every later message is a sync.
 func (c *ClientConn) drainSync() ([][]byte, error) {

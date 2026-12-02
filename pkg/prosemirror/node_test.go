@@ -291,7 +291,7 @@ func TestMarshalRoundtrip(t *testing.T) {
 	var roundtripped Node
 	require.NoError(t, json.Unmarshal(marshaled, &roundtripped))
 
-	// Re-marshal both to compact JSON for comparison, since the original
+	// FTR: Re-marshal both to compact JSON for comparison, since the original
 	// testdata file is pretty-printed and RawMessage preserves whitespace.
 	expected, err := json.Marshal(roundtripped)
 	require.NoError(t, err)
@@ -550,7 +550,7 @@ func TestNodeWithNoAttrs(t *testing.T) {
 func TestAttrs_SchemaDefaults(t *testing.T) {
 	t.Parallel()
 
-	// The renderer only emits colspan/rowspan above 1, so nothing else in the
+	// FTR: The renderer only emits colspan/rowspan above 1, so nothing else in the
 	// tree tells a defaulted cell from a zero-valued one.
 	for _, tc := range []struct {
 		name  string

@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// planetscaleRegistration wires PlanetScale. One grant can cover several
+// FTR: planetscaleRegistration wires PlanetScale. One grant can cover several
 // organizations, so the user picks one.
 func planetscaleRegistration() *Registration {
 	return &Registration{
@@ -49,7 +49,7 @@ func planetscaleRegistration() *Registration {
 			APIBase: "https://api.planetscale.com/v1",
 		},
 		OAuth2: &OAuth2Config{
-			// PlanetScale ignores this parameter and grants the scopes configured
+			// FTR: PlanetScale ignores this parameter and grants the scopes configured
 			// on the OAuth application, which must match this list.
 			Scopes: []string{
 				"read_organizations",
@@ -61,7 +61,7 @@ func planetscaleRegistration() *Registration {
 			RefreshScopes: []string{"read_organizations", "read_user"},
 			RequiresPKCE:  true,
 		},
-		// No NewNameResolver: the organization name is the identifier, so the
+		// FTR: No NewNameResolver: the organization name is the identifier, so the
 		// initial account already carries it.
 		NewDriver: func(_ context.Context, c *http.Client, conn *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {
 			s, err := coredata.ConnectorSettings[coredata.PlanetScaleConnectorSettings](conn)

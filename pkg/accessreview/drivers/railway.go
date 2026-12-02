@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// railwayMembersQuery fetches the authenticated account and the members of all
+// FTR: railwayMembersQuery fetches the authenticated account and the members of all
 // its workspaces. members/workspaces are plain lists (not Relay connections),
 // so a single request returns everyone; the same user id recurs across
 // workspaces and is deduplicated by the driver.
@@ -87,7 +87,7 @@ type railwayMeResponse struct {
 	} `json:"errors"`
 }
 
-// railwayAggregate accumulates a single human's appearances across workspaces:
+// FTR: railwayAggregate accumulates a single human's appearances across workspaces:
 // roles are unioned, IsAdmin is true if any workspace lists them as ADMIN, and
 // MFA is enabled if any workspace reports it (with a separate signal flag so an
 // all-null result stays Unknown rather than Disabled).
@@ -108,7 +108,7 @@ func (d *RailwayDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 	return railwayRecords(me), nil
 }
 
-// railwayRecords aggregates the members of every workspace into one record per
+// FTR: railwayRecords aggregates the members of every workspace into one record per
 // human, deduplicated by member id: roles are unioned, IsAdmin is true if any
 // workspace lists them as ADMIN, and MFA is enabled if any workspace reports it
 // (an all-null twoFactorAuthEnabled stays Unknown).
@@ -182,7 +182,7 @@ func railwayRecords(me *railwayMe) []AccountRecord {
 		records = append(records, agg.record)
 	}
 
-	// Railway does not guarantee a stable member ordering across calls, so sort
+	// FTR: Railway does not guarantee a stable member ordering across calls, so sort
 	// by email (external id as tiebreak) for deterministic output, mirroring the
 	// per-record role sort above.
 	sort.Slice(records, func(i, j int) bool {
@@ -213,7 +213,7 @@ func (d *RailwayDriver) queryMe(ctx context.Context) (*railwayMe, error) {
 		return nil, fmt.Errorf("cannot decode railway members response: %w", err)
 	}
 
-	// Railway returns HTTP 200 with a populated errors array (and data.me null)
+	// FTR: Railway returns HTTP 200 with a populated errors array (and data.me null)
 	// for a rejected token, so the status alone cannot be trusted. Provider
 	// messages may carry identifiers — never embed them in the returned error.
 	if len(resp.Errors) > 0 {
@@ -227,7 +227,7 @@ func (d *RailwayDriver) queryMe(ctx context.Context) (*railwayMe, error) {
 	return resp.Data.Me, nil
 }
 
-// railwayPost issues a GraphQL POST carrying query to endpoint, Railway's
+// FTR: railwayPost issues a GraphQL POST carrying query to endpoint, Railway's
 // GraphQL API, setting the Content-Type and Accept headers; the Bearer
 // credential is attached by the connection transport. The caller owns status
 // handling and must close the returned response body. label names the request
@@ -260,7 +260,7 @@ func railwayPost(ctx context.Context, httpClient *http.Client, endpoint, label, 
 	return httpResp, nil
 }
 
-// railwayRoles maps Railway's TeamRole enum to a display label. The enum is
+// FTR: railwayRoles maps Railway's TeamRole enum to a display label. The enum is
 // ADMIN/MEMBER/VIEWER; an unknown future value is passed through verbatim and
 // no role yields an empty slice.
 func railwayRoles(role string) []string {
@@ -292,7 +292,7 @@ func railwayMFAStatus(hasSignal, enabled bool) coredata.MFAStatus {
 	return coredata.MFAStatusDisabled
 }
 
-// railwayNameResolver resolves the Railway workspace name via GraphQL, for the
+// FTR: railwayNameResolver resolves the Railway workspace name via GraphQL, for the
 // AccessReviewSource title. With a single workspace it uses that workspace's
 // name; with several it falls back to the account holder's name, since the
 // source spans all of the account's workspaces.
@@ -315,7 +315,7 @@ func (r *railwayNameResolver) ResolveInstanceName(ctx context.Context) (string, 
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// Best-effort: a non-2xx must not make the source-name worker retry forever
+	// FTR: Best-effort: a non-2xx must not make the source-name worker retry forever
 	// — keep the generic name. (Railway also signals auth failure with a 200 +
 	// errors body, handled below.)
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
@@ -343,7 +343,7 @@ func (r *railwayNameResolver) ResolveInstanceName(ctx context.Context) (string, 
 		return "", nil
 	}
 
-	// A single workspace names the source directly; with several (or none) fall
+	// FTR: A single workspace names the source directly; with several (or none) fall
 	// back to the account holder's display name. Never the email — a terminal
 	// empty result keeps the generic source name, which the worker tolerates.
 	me := resp.Data.Me

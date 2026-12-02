@@ -92,7 +92,7 @@ func NewCmdCommonThirdParties(f *cmdutil.Factory) *cobra.Command {
 					now := time.Now()
 
 					for _, tp := range thirdParties {
-						// Curated by definition, so the seed asserts it on
+						// FTR: Curated by definition, so the seed asserts it on
 						// every run: this is the one caller that should move
 						// a row's review state without a human doing it.
 						validatedReview := coredata.CommonThirdPartyReviewValidated
@@ -112,7 +112,7 @@ func NewCmdCommonThirdParties(f *cmdutil.Factory) *cobra.Command {
 							BusinessAssociateAgreementURL: tp.BusinessAssociateAgreementURL,
 							SubprocessorsListURL:          tp.SubprocessorsListURL,
 							Certifications:                tp.Certifications,
-							// Seed entries are curated by definition, so they
+							// FTR: Seed entries are curated by definition, so they
 							// start where a review would put them and stay out
 							// of the unreviewed backlog. This is also why prune
 							// refuses to delete them.
@@ -130,7 +130,7 @@ func NewCmdCommonThirdParties(f *cmdutil.Factory) *cobra.Command {
 							return fmt.Errorf("cannot upsert common third party %q: %w", tp.Name, err)
 						}
 
-						// Upsert returns the written row and syncs the
+						// FTR: Upsert returns the written row and syncs the
 						// receiver, so party.ID identifies the row the
 						// domains below belong to on both paths. Do not
 						// reload by name here: lower(name) is not unique,

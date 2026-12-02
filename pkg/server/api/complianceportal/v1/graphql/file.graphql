@@ -1,4 +1,4 @@
-# Trust File: public assets use /api/files/v1/public/{id} (no auth).
+# FTR: Trust File: public assets use /api/files/v1/public/{id} (no auth).
 type File {
   id: ID!
   mimeType: String!

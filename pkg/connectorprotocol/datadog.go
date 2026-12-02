@@ -27,14 +27,14 @@ import (
 
 const DatadogProvider = "DATADOG"
 
-// datadogSite describes one Datadog site's web (authorization) host and its
+// FTR: datadogSite describes one Datadog site's web (authorization) host and its
 // API domain. The API/token host is always api.<apiDomain>.
 type datadogSite struct {
 	appHost   string
 	apiDomain string
 }
 
-// datadogSites is the fixed, exhaustive allow-list of Datadog sites. Every
+// FTR: datadogSites is the fixed, exhaustive allow-list of Datadog sites. Every
 // site/domain that reaches URL construction MUST be validated against this
 // table — `site` (operator-influenced, at initiate and on the API-key form)
 // and `domain` (provider-supplied on the callback) feed URL hosts, so an

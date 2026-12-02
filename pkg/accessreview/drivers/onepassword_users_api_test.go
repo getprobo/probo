@@ -31,7 +31,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// serveOnePasswordUsers answers the list-users endpoint of ACCOUNT123 with the
+// FTR: serveOnePasswordUsers answers the list-users endpoint of ACCOUNT123 with the
 // page each page_token names, and 404s anything else.
 func serveOnePasswordUsers(t *testing.T, pages map[string]string) *httptest.Server {
 	t.Helper()
@@ -95,7 +95,7 @@ func TestOnePasswordUsersAPIDriver_ListAccounts(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			// A page with no users is an empty object, with no results key.
+			// FTR: A page with no users is an empty object, with no results key.
 			server := serveOnePasswordUsers(t, map[string]string{"": `{}`})
 
 			driver := NewOnePasswordUsersAPIDriver(server.Client(), server.URL, "ACCOUNT123")

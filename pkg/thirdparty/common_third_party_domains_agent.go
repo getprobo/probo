@@ -51,7 +51,7 @@ type (
 	}
 )
 
-// buildCommonThirdPartyDomainsAgent builds Agent C. extraTools carries
+// FTR: buildCommonThirdPartyDomainsAgent builds Agent C. extraTools carries
 // the browser read-only toolset when a headless Chrome endpoint is
 // configured; it is empty otherwise, in which case the agent relies on
 // web_search alone.
@@ -91,7 +91,7 @@ func buildCommonThirdPartyDomainsAgent(
 	return agent.New("common-third-party-domains", cfg.LLMClient, opts...)
 }
 
-// buildCommonThirdPartyDomainsPrompt renders the per-row input for Agent
+// FTR: buildCommonThirdPartyDomainsPrompt renders the per-row input for Agent
 // C, seeding it with the vendor name and the website resolved by Agent A
 // so it can anchor ownership to the vendor's own domain.
 func buildCommonThirdPartyDomainsPrompt(name, websiteURL string) string {

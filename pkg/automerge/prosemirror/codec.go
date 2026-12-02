@@ -25,41 +25,41 @@ import (
 	"go.probo.inc/probo/pkg/prosemirror"
 )
 
-// blockRole classifies how a node codec participates in the shared parse and
+// FTR: blockRole classifies how a node codec participates in the shared parse and
 // render traversals. The role, not a per-node switch, decides whether a block
 // holds inline content, folds a leading paragraph, nests block children, or
 // stands alone as a leaf.
 type blockRole int
 
 const (
-	// roleWrapper is a transparent list wrapper (bulletList, orderedList,
+	// FTR: roleWrapper is a transparent list wrapper (bulletList, orderedList,
 	// taskList). It owns no Automerge block of its own; only its items become
 	// blocks, and the renderer recreates it from an item's Outer wrapper.
 	roleWrapper blockRole = iota
 
-	// roleTextblock holds inline content directly (paragraph, heading, code
+	// FTR: roleTextblock holds inline content directly (paragraph, heading, code
 	// block).
 	roleTextblock
 
-	// roleContainer folds a leading paragraph into its own inline content and
+	// FTR: roleContainer folds a leading paragraph into its own inline content and
 	// nests any remaining children as blocks (blockquote, list items, table
 	// cells).
 	roleContainer
 
-	// roleStructural nests only block children (table, table row).
+	// FTR: roleStructural nests only block children (table, table row).
 	roleStructural
 
-	// roleEmbed is a block-level leaf with no inline content (horizontal rule,
+	// FTR: roleEmbed is a block-level leaf with no inline content (horizontal rule,
 	// image, file).
 	roleEmbed
 
-	// roleInlineEmbed is an inline leaf emitted inside a text block (hard
+	// FTR: roleInlineEmbed is an inline leaf emitted inside a text block (hard
 	// break, mention).
 	roleInlineEmbed
 )
 
 type (
-	// nodeCodec converts one ProseMirror node type to and from its Automerge
+	// FTR: nodeCodec converts one ProseMirror node type to and from its Automerge
 	// block representation. Codecs live here, not on prosemirror.NodeSpec, so
 	// the schema package never depends on the Automerge bridge.
 	nodeCodec interface {
@@ -112,7 +112,7 @@ type (
 	}
 )
 
-// nodeCodecs is the authoritative set of node codecs. markCodecs is ordered by
+// FTR: nodeCodecs is the authoritative set of node codecs. markCodecs is ordered by
 // ProseMirror schema rank because ProseMirror stores marks in that order and the
 // renderer must emit them the same way for byte-identical documents.
 var (
@@ -147,7 +147,7 @@ var (
 
 // Lookup tables derived from the codec registry in init().
 var (
-	// parseCodecs maps a ProseMirror node type to its codec for the forward
+	// FTR: parseCodecs maps a ProseMirror node type to its codec for the forward
 	// traversal. List items are absent because they are reached through their
 	// wrapper, not directly.
 	parseCodecs = map[prosemirror.NodeType]nodeCodec{}
@@ -155,17 +155,17 @@ var (
 	// outerCodecs maps a list wrapper node type to the item codec it contains.
 	outerCodecs = map[prosemirror.NodeType]nodeCodec{}
 
-	// renderCodecs maps an Automerge block type to its codec for the reverse
+	// FTR: renderCodecs maps an Automerge block type to its codec for the reverse
 	// traversal. Inline embeds and wrappers are absent: inline embeds are
 	// handled while collecting blocks, and wrappers are recreated from item
 	// codecs.
 	renderCodecs = map[string]nodeCodec{}
 
-	// inlineEmbedCodecs maps a ProseMirror node type to its inline-embed codec
+	// FTR: inlineEmbedCodecs maps a ProseMirror node type to its inline-embed codec
 	// for the forward traversal (emitInline).
 	inlineEmbedCodecs = map[prosemirror.NodeType]nodeCodec{}
 
-	// inlineEmbedByBlock maps an Automerge block type to its inline-embed codec
+	// FTR: inlineEmbedByBlock maps an Automerge block type to its inline-embed codec
 	// for the reverse traversal (collectBlocks).
 	inlineEmbedByBlock = map[string]nodeCodec{}
 

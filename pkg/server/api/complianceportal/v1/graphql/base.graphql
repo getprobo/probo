@@ -29,7 +29,7 @@ type Query {
     @goField(forceResolver: true)
     @authentication(required: OPTIONAL)
 
-  # The current viewer's own data subject requests for this compliance portal,
+  # FTR: The current viewer's own data subject requests for this compliance portal,
   # scoped by their verified email. Returns an empty connection for guests so
   # the portal can still render its empty state.
   myRightsRequests(
@@ -52,7 +52,7 @@ type Identity implements Node {
   email: EmailAddr!
   fullName: String!
   emailVerified: Boolean!
-  # Preferred UI locale as a short URL tag (en, fr, de, …). Null until the
+  # FTR: Preferred UI locale as a short URL tag (en, fr, de, …). Null until the
   # viewer explicitly chooses a language in the portal.
   locale: String
   createdAt: Datetime!

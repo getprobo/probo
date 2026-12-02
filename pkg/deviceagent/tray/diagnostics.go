@@ -48,7 +48,7 @@ func diagnosticsArgs(runDir string) ([]string, error) {
 	}, nil
 }
 
-// saveSupportBundle runs diagnostics as the current user. The tray does
+// FTR: saveSupportBundle runs diagnostics as the current user. The tray does
 // not write the file and does not elevate.
 func saveSupportBundle(opts Options) (string, error) {
 	if opts.ExePath == "" {

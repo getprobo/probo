@@ -30,7 +30,7 @@ import (
 )
 
 const (
-	// Amazon Trust Services root SPKI SHA-256 values. ACM rotates the
+	// FTR: Amazon Trust Services root SPKI SHA-256 values. ACM rotates the
 	// leaf key on renewal, so the pin is the trust anchor.
 	amazonRootCA1SPKI              = "fbe3018031f9586bcbf41727e417b7d1c45c2f47f93be372a17b96b50757d5a2"
 	amazonRootCA2SPKI              = "7f4296fc5b6a4e3b35d3c369623e364ab1af381d8fa7121533c9d6c633ea2461"

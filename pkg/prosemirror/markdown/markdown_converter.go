@@ -60,7 +60,7 @@ func Parse(src string) (prosemirror.Node, error) {
 	}, nil
 }
 
-// normalizeCodeBlockContent strips one trailing newline when it is only the
+// FTR: normalizeCodeBlockContent strips one trailing newline when it is only the
 // line terminator goldmark attaches to the last content line. That avoids an
 // extra visible blank line in editors (e.g. TipTap) while preserving a
 // trailing blank line in the source, which ends with two newlines.
@@ -96,7 +96,7 @@ func (c *converter) convertChildren(n ast.Node) ([]prosemirror.Node, error) {
 	return nodes, nil
 }
 
-// convertInlineChildren walks inline content and merges adjacent RawHTML + Text
+// FTR: convertInlineChildren walks inline content and merges adjacent RawHTML + Text
 // segments so tags split by goldmark (e.g. <strong>, b, </strong>) form one HTML
 // fragment for sanitization and conversion.
 func (c *converter) convertInlineChildren(n ast.Node) ([]prosemirror.Node, error) {

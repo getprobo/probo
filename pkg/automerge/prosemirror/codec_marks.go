@@ -27,7 +27,7 @@ import (
 	"go.probo.inc/probo/pkg/prosemirror"
 )
 
-// boolMarkCodec handles a formatting mark whose presence is its only payload:
+// FTR: boolMarkCodec handles a formatting mark whose presence is its only payload:
 // the Automerge value is always the boolean true and the ProseMirror mark
 // carries no attributes.
 type boolMarkCodec struct {
@@ -47,7 +47,7 @@ func (c boolMarkCodec) FromScalar(any) (mark, bool) {
 	return mark{Type: string(c.mark)}, true
 }
 
-// linkCodec encodes a link as a JSON object string carrying its href and
+// FTR: linkCodec encodes a link as a JSON object string carrying its href and
 // optional title, matching the frontend adapter.
 type linkCodec struct{}
 

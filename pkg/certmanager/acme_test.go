@@ -40,7 +40,7 @@ func TestNewMetrics_SharedRegistererDoesNotPanic(t *testing.T) {
 	first := newMetrics(registerer)
 	require.NotNil(t, first)
 
-	// A second ACMEService sharing the registerer re-registers fixed-name
+	// FTR: A second ACMEService sharing the registerer re-registers fixed-name
 	// collectors; this must reuse the existing ones instead of panicking.
 	var second *metrics
 
@@ -100,7 +100,7 @@ func TestNewACMEError_RateLimitedRetryAfterZero(t *testing.T) {
 
 	require.NotNil(t, err)
 	assert.ErrorIs(t, err, ErrACMERateLimited)
-	// An explicit Retry-After: 0 permits an immediate retry and must not be
+	// FTR: An explicit Retry-After: 0 permits an immediate retry and must not be
 	// promoted to the one-hour default cooldown.
 	assert.Equal(t, time.Duration(0), err.RetryAfter())
 }

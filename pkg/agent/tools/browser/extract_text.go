@@ -62,7 +62,7 @@ func ExtractPageTextTool(b *Browser) agent.Tool {
 			tabCtx, cancel := b.NewTab(ctx)
 			defer cancel()
 
-			// Cap the JS-side slice at 4 code units per rune so the
+			// FTR: Cap the JS-side slice at 4 code units per rune so the
 			// DevTools transfer stays bounded even for huge pages;
 			// the Go-side rune truncation below then produces the
 			// final exact-length output.
@@ -76,7 +76,7 @@ func ExtractPageTextTool(b *Browser) agent.Tool {
 				tabCtx,
 				chromedp.Navigate(p.URL),
 				waitForPage(),
-				// Scroll to bottom to trigger lazy-loaded content,
+				// FTR: Scroll to bottom to trigger lazy-loaded content,
 				// then back to top and wait briefly for rendering.
 				chromedp.Evaluate[chromedp.Void](`window.scrollTo(0, document.body.scrollHeight)`),
 				chromedp.Sleep(500*time.Millisecond),

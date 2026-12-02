@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/mcp/v1/types"
 )
 
-// mcpgen comments out Resolver methods in schema.resolvers.go that the spec does not name.
+// FTR: mcpgen comments out Resolver methods in schema.resolvers.go that the spec does not name.
 
 func auditIDs(audits []*coredata.Audit) []gid.GID {
 	ids := make([]gid.GID, 0, len(audits))

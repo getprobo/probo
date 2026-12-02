@@ -25,7 +25,7 @@ final class Helper: NSObject, ProboAgentHelperProtocol, NSXPCListenerDelegate {
     ) {
         let trimmedServer = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedToken = enrollmentToken.trimmingCharacters(in: .whitespacesAndNewlines)
-        // configDir stays on the XPC protocol for ABI compatibility; the helper
+        // FTR: configDir stays on the XPC protocol for ABI compatibility; the helper
         // always pins --dir (see below) and never honors the caller's value.
         _ = configDir
 
@@ -34,7 +34,7 @@ final class Helper: NSObject, ProboAgentHelperProtocol, NSXPCListenerDelegate {
             return
         }
 
-        // Pass the token via env rather than argv so it does not show up in
+        // FTR: Pass the token via env rather than argv so it does not show up in
         // process listings (ps / Activity Monitor). Install already accepts
         // PROBO_ENROLLMENT_TOKEN when --enrollment-token is omitted.
         // Pin --dir so a replaced preflight binary cannot choose the state tree.

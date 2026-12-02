@@ -101,7 +101,7 @@ func TestConnectionCapabilities(t *testing.T) {
 			assert.Equal(t, tt.wantScopeGrant, connectorprotocol.SupportsScopeGrantCheck(tt.conn))
 			assert.Equal(t, tt.wantReconnect, connectorprotocol.SupportsReconnect(tt.conn))
 
-			// Whether a credential rides on HTTP is answered by the type, not
+			// FTR: Whether a credential rides on HTTP is answered by the type, not
 			// by a capability method: only an HTTPConnection has a Client.
 			_, isHTTP := tt.conn.(connectorprotocol.HTTPConnection)
 			assert.Equal(t, tt.wantHTTP, isHTTP)

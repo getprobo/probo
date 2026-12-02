@@ -84,7 +84,7 @@ func writeLockedPID(path string) error {
 	return nil
 }
 
-// removeOwnPIDFile deletes path when it still names this process.
+// FTR: removeOwnPIDFile deletes path when it still names this process.
 // A crash cannot run this; the next start overwrites the file under
 // the same lock. An older process does not delete a newer file.
 func removeOwnPIDFile(path string) error {

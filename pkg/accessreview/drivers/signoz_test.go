@@ -84,20 +84,20 @@ func TestSigNozDriver(t *testing.T) {
 	assert.True(t, *records[1].Active)
 	require.NotNil(t, records[1].LastLogin)
 
-	// A newer key never used does not hide the older key's last use.
+	// FTR: A newer key never used does not hide the older key's last use.
 	assert.Equal(t, []string{"Viewer"}, records[2].Roles)
 	assert.Equal(t, new(false), records[2].IsAdmin)
 	assert.True(t, *records[2].Active)
 	require.NotNil(t, records[2].LastLogin)
 	assert.Equal(t, time.Date(2026, 9, 25, 6, 37, 42, 222431000, time.UTC), *records[2].LastLogin)
 
-	// A key never used carries its creation stamp -> no last use.
+	// FTR: A key never used carries its creation stamp -> no last use.
 	assert.Equal(t, []string{"Editor"}, records[3].Roles)
 	assert.Equal(t, new(false), records[3].IsAdmin)
 	assert.True(t, *records[3].Active)
 	assert.Nil(t, records[3].LastLogin)
 
-	// Deleted: inactive, roles kept for audit, keys revoked.
+	// FTR: Deleted: inactive, roles kept for audit, keys revoked.
 	assert.Equal(t, []string{"Admin"}, records[4].Roles)
 	assert.Equal(t, new(true), records[4].IsAdmin)
 	assert.False(t, *records[4].Active)
@@ -113,7 +113,7 @@ const (
 	sigNozCassetteOrgID = "00000000-0000-4000-8000-0000000000aa"
 )
 
-// sigNozCassetteSanitizer replaces tenant identity in bodies and URLs. It relies
+// FTR: sigNozCassetteSanitizer replaces tenant identity in bodies and URLs. It relies
 // on each listing being saved before the roles and keys requests that address
 // its accounts.
 type sigNozCassetteSanitizer struct {
@@ -325,7 +325,7 @@ func (s *sigNozCassetteSanitizer) sanitize(i *cassette.Interaction) error {
 	return nil
 }
 
-// register replaces a non-blank string field, keeping its recorded value for
+// FTR: register replaces a non-blank string field, keeping its recorded value for
 // the leak check and, for an id, for the URL rewrite.
 func (s *sigNozCassetteSanitizer) register(object map[string]any, field, replacement string, id bool) error {
 	raw, ok := object[field]
@@ -412,7 +412,7 @@ func TestSigNozDriverRoleStatusMatrix(t *testing.T) {
 
 	records, err := NewSigNozDriver(srv.Client(), srv.URL).ListAccounts(context.Background())
 	require.NoError(t, err)
-	require.Len(t, records, 8) // users with no email or no id are skipped, their roles never fetched
+	require.Len(t, records, 8) // FTR: users with no email or no id are skipped, their roles never fetched
 
 	// signoz-admin role -> admin.
 	assert.Equal(t, "admin@example.com", records[0].Email)
@@ -444,12 +444,12 @@ func TestSigNozDriverRoleStatusMatrix(t *testing.T) {
 	assert.Empty(t, records[5].Roles)
 	assert.Equal(t, new(false), records[5].IsAdmin)
 
-	// A custom role named "admin" is not the managed admin role; duplicates
+	// FTR: A custom role named "admin" is not the managed admin role; duplicates
 	// collapse.
 	assert.Equal(t, []string{"admin", "Viewer"}, records[6].Roles)
 	assert.Equal(t, new(false), records[6].IsAdmin)
 
-	// Roles route answers 404 (user deleted since the listing) -> kept, no roles.
+	// FTR: Roles route answers 404 (user deleted since the listing) -> kept, no roles.
 	assert.Equal(t, "gone@example.com", records[7].Email)
 	assert.Empty(t, records[7].Roles)
 	assert.Equal(t, new(false), records[7].IsAdmin)
@@ -648,7 +648,7 @@ func TestSigNozDriverServiceAccountMatrix(t *testing.T) {
 		assert.Equal(t, coredata.MFAStatusUnknown, record.MFAStatus)
 	}
 
-	// signoz-admin role -> admin; last use is the latest across its keys, and a
+	// FTR: signoz-admin role -> admin; last use is the latest across its keys, and a
 	// newer key never used does not count.
 	assert.Equal(t, "ci-deployer@example.com", records[0].Email)
 	assert.Equal(t, "ci-deployer", records[0].FullName)
@@ -661,30 +661,30 @@ func TestSigNozDriverServiceAccountMatrix(t *testing.T) {
 	require.NotNil(t, records[0].LastLogin)
 	assert.Equal(t, time.Date(2026, 9, 20, 8, 0, 0, 0, time.UTC), *records[0].LastLogin)
 
-	// A key still carrying its creation stamp was never used -> no last use.
+	// FTR: A key still carrying its creation stamp was never used -> no last use.
 	assert.Equal(t, []string{"Viewer"}, records[1].Roles)
 	assert.Equal(t, new(false), records[1].IsAdmin)
 	assert.Nil(t, records[1].LastLogin)
 
-	// deleted -> inactive; SigNoz keeps its role mappings for audit.
+	// FTR: deleted -> inactive; SigNoz keeps its role mappings for audit.
 	assert.Equal(t, []string{"Admin"}, records[2].Roles)
 	assert.Equal(t, new(true), records[2].IsAdmin)
 	require.NotNil(t, records[2].Active)
 	assert.False(t, *records[2].Active)
 	assert.Nil(t, records[2].LastLogin)
 
-	// A custom role named "admin" is not the managed admin role.
+	// FTR: A custom role named "admin" is not the managed admin role.
 	assert.Equal(t, []string{"admin", "Editor"}, records[3].Roles)
 	assert.Equal(t, new(false), records[3].IsAdmin)
 	assert.Nil(t, records[3].LastLogin)
 
-	// Roles and keys routes answer 404 (deleted since the listing) -> kept.
+	// FTR: Roles and keys routes answer 404 (deleted since the listing) -> kept.
 	assert.Equal(t, "gone@example.com", records[4].Email)
 	assert.Empty(t, records[4].Roles)
 	assert.Equal(t, new(false), records[4].IsAdmin)
 	assert.Nil(t, records[4].LastLogin)
 
-	// No email is kept; an unexpected status is unknown, not inactive.
+	// FTR: No email is kept; an unexpected status is unknown, not inactive.
 	assert.Empty(t, records[5].Email)
 	assert.Equal(t, "unlabelled", records[5].FullName)
 	assert.Nil(t, records[5].Active)

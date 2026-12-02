@@ -37,7 +37,7 @@ type CursorDriver struct {
 
 var _ Driver = (*CursorDriver)(nil)
 
-// cursorMembersPath lists every member of the team the admin API key
+// FTR: cursorMembersPath lists every member of the team the admin API key
 // belongs to. Cursor's Admin API authenticates with the key as the HTTP
 // Basic auth username (handled by the connection transport) and exposes
 // no pagination on this endpoint, so a single GET returns the full team.
@@ -100,7 +100,7 @@ func (d *CursorDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error
 			continue
 		}
 
-		// Cursor exposes two removal signals that are not always
+		// FTR: Cursor exposes two removal signals that are not always
 		// consistent: the isRemoved soft-delete flag and a role of
 		// "removed". Either one marks the member inactive, so Active is
 		// always populated (never nil): a removed member is reported
@@ -123,7 +123,7 @@ func (d *CursorDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error
 	return records, nil
 }
 
-// cursorIsAdmin reports whether a Cursor team role carries team
+// FTR: cursorIsAdmin reports whether a Cursor team role carries team
 // administration rights. Both paid ("owner") and free-tier
 // ("free-owner") owners administer the team.
 func cursorIsAdmin(role string) bool {

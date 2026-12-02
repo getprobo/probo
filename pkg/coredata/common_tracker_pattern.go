@@ -238,7 +238,7 @@ func (p *CommonTrackerPattern) Upsert(
 	ctx context.Context,
 	conn pg.Tx,
 ) (inserted bool, err error) {
-	// On insert, a description-less non-terminal row is immediately queued
+	// FTR: On insert, a description-less non-terminal row is immediately queued
 	// for the enrichment worker (enrichment_requested_at = NOW()). A
 	// terminal insert is not: there is no vendor to research. On conflict
 	// the enrichment columns are otherwise left untouched, and an empty
@@ -402,7 +402,7 @@ RETURNING
 		"attribution":           p.Attribution,
 		"created_at":            p.CreatedAt,
 		"updated_at":            p.UpdatedAt,
-		// A terminal verdict is never overwritten by a later mapping-side
+		// FTR: A terminal verdict is never overwritten by a later mapping-side
 		// upsert. Passed as a set rather than compared against one value, so
 		// adding a terminal verdict does not silently make it re-probeable.
 		"terminal_attributions": terminalAttributions(),

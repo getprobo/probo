@@ -64,7 +64,7 @@ func WithAWSAPIEndpoint(endpoint string) Option {
 	}
 }
 
-// applyEndpointOverride returns reg's endpoints with o's non-empty fields
+// FTR: applyEndpointOverride returns reg's endpoints with o's non-empty fields
 // substituted, rejecting any override that would not take effect, that would
 // weaken the connection, or that would move only part of the provider's
 // traffic.
@@ -116,7 +116,7 @@ func applyEndpointOverride(p coredata.ConnectorProvider, unsupportedReason strin
 		current  *string
 		original string
 		override string
-		// isBase marks APIBase and Identity: both are the root a driver
+		// FTR: isBase marks APIBase and Identity: both are the root a driver
 		// resolves further data or identity from — APIBase via
 		// url.JoinPath, Identity via whatever the provider's response
 		// carries (DocuSign's per-account base_uri) — rather than a complete
@@ -138,7 +138,7 @@ func applyEndpointOverride(p coredata.ConnectorProvider, unsupportedReason strin
 		case f.override == "" && f.original == "":
 			// Neither compiled nor overridden: nothing to move.
 		case f.override == "":
-			// Compiled but left out of the override: collected so the
+			// FTR: Compiled but left out of the override: collected so the
 			// atomicity check below can name every field the operator still
 			// needs to set, not just the first one found.
 			missing = append(missing, f.name)
@@ -157,7 +157,7 @@ func applyEndpointOverride(p coredata.ConnectorProvider, unsupportedReason strin
 		return Endpoints{}, fmt.Errorf("cannot override endpoints for connector provider %q: also override %s: an override must move every endpoint the provider has a static value for, or the field left behind keeps pointing at production", p, strings.Join(missing, ", "))
 	}
 
-	// A Probe override is only safe when the data path can move with it. If
+	// FTR: A Probe override is only safe when the data path can move with it. If
 	// neither APIBase nor Identity is set, the driver has no field for the
 	// override to carry it to: the health check would move to the override
 	// host while every data call stayed on the real provider, turning the
@@ -173,7 +173,7 @@ func applyEndpointOverride(p coredata.ConnectorProvider, unsupportedReason strin
 	return base, nil
 }
 
-// validateEndpointOverride rejects a value that is not an absolute https URL.
+// FTR: validateEndpointOverride rejects a value that is not an absolute https URL.
 // The endpoints reach outbound requests that carry the connection's
 // credentials, so an operator typo must not become a plaintext request or a
 // request to a host derived from a relative path.
@@ -190,7 +190,7 @@ func applyEndpointOverride(p coredata.ConnectorProvider, unsupportedReason strin
 func validateEndpointOverride(raw string, isBase bool) error {
 	u, err := url.Parse(raw)
 	if err != nil {
-		// url.Error embeds the URL it failed on, so wrapping it verbatim
+		// FTR: url.Error embeds the URL it failed on, so wrapping it verbatim
 		// would put the override back in the message. Unwrap to the cause.
 		if urlErr, ok := errors.AsType[*url.Error](err); ok {
 			return fmt.Errorf("cannot parse endpoint override: %w", urlErr.Err)
@@ -199,7 +199,7 @@ func validateEndpointOverride(raw string, isBase bool) error {
 		return fmt.Errorf("cannot parse endpoint override: %w", err)
 	}
 
-	// Every message below reports the override back to the operator, and this
+	// FTR: Every message below reports the override back to the operator, and this
 	// error is what probod prints when it refuses to boot. An override that
 	// embeds credentials must not put them in that log line, and the
 	// credentials check is not the branch that fires first — a bad scheme on a
@@ -210,7 +210,7 @@ func validateEndpointOverride(raw string, isBase bool) error {
 		return fmt.Errorf("must be an https URL, got %q", safe)
 	}
 
-	// A port makes Host non-empty even with no hostname ("https://:443"), so
+	// FTR: A port makes Host non-empty even with no hostname ("https://:443"), so
 	// the emptiness check has to run against Hostname or a hostless override
 	// boots and fails later on connector traffic instead.
 	if u.Host == "" || u.Hostname() == "" {
@@ -222,7 +222,7 @@ func validateEndpointOverride(raw string, isBase bool) error {
 	}
 
 	if isBase {
-		// ForceQuery covers a bare "?": it leaves RawQuery empty but still
+		// FTR: ForceQuery covers a bare "?": it leaves RawQuery empty but still
 		// rides along into every path joined from this base.
 		if u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
 			return fmt.Errorf("must not carry a query string or fragment when used as a base, got %q", safe)

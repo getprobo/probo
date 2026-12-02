@@ -37,7 +37,7 @@ const (
 	// VercelTeamMissing is the code for a connector saved without a team.
 	VercelTeamMissing = "vercel_team_missing"
 
-	// Vercel path elements joined onto the driver's base URL. The members
+	// FTR: Vercel path elements joined onto the driver's base URL. The members
 	// prefix/suffix pair is concatenated rather than joined because the team
 	// ID between them must reach url.URL.String() unescaped; see queryMembers.
 	vercelTeamMembersPathPrefix = "/v3/teams/"
@@ -92,7 +92,7 @@ type vercelMember struct {
 	} `json:"joinedFrom"`
 }
 
-// Vercel's documented pagination shape returns `next` as a Unix-millis
+// FTR: Vercel's documented pagination shape returns `next` as a Unix-millis
 // cursor (number) or null on the last page; modelling it as `*int64`
 // matches both. Decoding as a string would fail in production.
 type vercelMembersPage struct {
@@ -165,7 +165,7 @@ func (d *VercelDriver) queryMembers(ctx context.Context, cursor string) (*vercel
 		return nil, fmt.Errorf("cannot parse vercel base URL: %w", err)
 	}
 
-	// The team ID is concatenated, not url.PathEscape'd: url.URL.String()
+	// FTR: The team ID is concatenated, not url.PathEscape'd: url.URL.String()
 	// escapes the assembled Path on its own, and escaping here first would
 	// change the emitted URL.
 	u := url.URL{
@@ -201,7 +201,7 @@ func (d *VercelDriver) queryMembers(ctx context.Context, cursor string) (*vercel
 	return &page, nil
 }
 
-// vercelNameResolver resolves the Vercel team name. When the captured
+// FTR: vercelNameResolver resolves the Vercel team name. When the captured
 // TeamID is a personal-account UID, the v2 teams endpoint returns 404;
 // the resolver falls back to /v2/user and uses `username` (or `name`)
 // as the display name.
@@ -261,7 +261,7 @@ func (r *vercelNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 		return "", nameStatusError("vercel team", teamResp.StatusCode)
 	}
 
-	// Personal-account fallback: /v2/teams/<uid> returns 404, but
+	// FTR: Personal-account fallback: /v2/teams/<uid> returns 404, but
 	// /v2/user works with the same Bearer token.
 	user, err := connectorprotocol.FetchVercelUser(ctx, r.httpClient, r.baseURL)
 	if err != nil {

@@ -47,7 +47,7 @@ func NewMiddleware(trusted []string) (func(http.Handler) http.Handler, error) {
 
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// A client can send Forwarded. Proxies we trust append
+			// FTR: A client can send Forwarded. Proxies we trust append
 			// X-Forwarded-For, so this header is never a client address.
 			r.Header.Del("Forwarded")
 
@@ -70,7 +70,7 @@ func NewMiddleware(trusted []string) (func(http.Handler) http.Handler, error) {
 	}, nil
 }
 
-// clientFromForwardedFor walks hops from the right, skipping trusted
+// FTR: clientFromForwardedFor walks hops from the right, skipping trusted
 // proxies, and returns the first address that is not one of them.
 func clientFromForwardedFor(values []string, ips []net.IP, nets []*net.IPNet) string {
 	if len(values) == 0 {
@@ -86,7 +86,7 @@ func clientFromForwardedFor(values []string, ips []net.IP, nets []*net.IPNet) st
 
 		hop := parseHop(raw)
 		if hop == nil {
-			// An unparseable hop was not appended by a proxy we trust.
+			// FTR: An unparseable hop was not appended by a proxy we trust.
 			// Anything to its left is client-controlled.
 			return ""
 		}

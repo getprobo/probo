@@ -77,7 +77,7 @@ func rewriteThirdPartyRegisterNotesNodes(nodes []prosemirror.Node) ([]prosemirro
 
 		blocks, err := markdownNotesToProseMirrorNodes(notes)
 		if err != nil {
-			// Leave the legacy paragraph in place so one unparseable note
+			// FTR: Leave the legacy paragraph in place so one unparseable note
 			// does not abort repairing the rest of the document.
 			out = append(out, node)
 			continue
@@ -106,7 +106,7 @@ func notesLabelParagraph() prosemirror.Node {
 	}
 }
 
-// rawMarkdownNotesFromParagraph detects the legacy register shape:
+// FTR: rawMarkdownNotesFromParagraph detects the legacy register shape:
 // a paragraph with bold "Notes: " followed by a single Markdown text blob.
 func rawMarkdownNotesFromParagraph(node prosemirror.Node) (string, bool) {
 	if node.Type != prosemirror.NodeParagraph || len(node.Content) < 2 {
@@ -178,7 +178,7 @@ func looksLikeMarkdownNotes(s string) bool {
 	return false
 }
 
-// proseMirrorBlocksFromMarkdownNotes converts markdown risk-assessment notes
+// FTR: proseMirrorBlocksFromMarkdownNotes converts markdown risk-assessment notes
 // into a comma-separated sequence of ProseMirror block nodes for splicing
 // into the third-party register JSON template. Headings are demoted so they
 // nest under the register's h3 "Risk Assessments" sections (h1→h4, …).

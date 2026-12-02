@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// suggestionUnit is one UTF-16 code unit of the text a reviewer can quote.
+// FTR: suggestionUnit is one UTF-16 code unit of the text a reviewer can quote.
 // A newline between blocks points at that block marker. Engine is the index
 // Splice and Mark use, which counts each block as one unit. Marked means the
 // unit already belongs to a suggestion, so another redline must not cover it.
@@ -210,7 +210,7 @@ func ApplySuggestionEdit(
 		return ErrSuggestionUnchanged
 	}
 
-	// Shared edges stay unmarked, but the quote itself must not sit on a
+	// FTR: Shared edges stay unmarked, but the quote itself must not sit on a
 	// redline. An append such as "opening" to "opening!" would otherwise
 	// pass when only the inserted edge is checked.
 	if suggestionRangeMarked(units, start, quoteEnd) || suggestionRangeMarked(units, deleteStart, deleteEnd) {
@@ -370,7 +370,7 @@ func quoteRange(visible string, quote string, occurrence int) (uint32, uint32, e
 	return start, start + utf16Len(quote), nil
 }
 
-// sharedUTF16Edges matches the editor's sharedEdges: the longest common
+// FTR: sharedUTF16Edges matches the editor's sharedEdges: the longest common
 // prefix and suffix, measured in UTF-16 code units so an emoji counts as two.
 func sharedUTF16Edges(before string, after string) (uint32, uint32) {
 	oldChars := []rune(before)

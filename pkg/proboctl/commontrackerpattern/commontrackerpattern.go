@@ -56,7 +56,7 @@ func NewCmdCommonTrackerPattern(f *cmdutil.Factory) *cobra.Command {
 	return cmd
 }
 
-// enrichmentState classifies a pattern's position in the enrichment
+// FTR: enrichmentState classifies a pattern's position in the enrichment
 // lifecycle for display. A row that has been through the workflow (it
 // carries an enrichment payload) reads "enriched" only when every field
 // the last run recorded an outcome for resolved a value; otherwise it
@@ -77,7 +77,7 @@ func enrichmentState(p *coredata.CommonTrackerPattern) string {
 	}
 }
 
-// resolvedFieldStatuses are the per-field enrichment statuses that carry a
+// FTR: resolvedFieldStatuses are the per-field enrichment statuses that carry a
 // value, as opposed to not_found. first_party is a settled answer — the
 // artifact has no third party and therefore no vendor-informed description
 // — so it counts as resolved rather than reading as an empty result.
@@ -116,7 +116,7 @@ func enrichmentCompleteness(p *coredata.CommonTrackerPattern) (resolved, total i
 	return resolved, total
 }
 
-// resolveCommonThirdPartyID accepts either a common third party GID or a
+// FTR: resolveCommonThirdPartyID accepts either a common third party GID or a
 // slug and returns the corresponding id.
 func resolveCommonThirdPartyID(ctx context.Context, conn pg.Querier, value string) (gid.GID, error) {
 	if id, err := gid.ParseGID(value); err == nil {
@@ -135,7 +135,7 @@ func resolveCommonThirdPartyID(ctx context.Context, conn pg.Querier, value strin
 	return party.ID, nil
 }
 
-// thirdPartyNamesByID loads display names for the given common third
+// FTR: thirdPartyNamesByID loads display names for the given common third
 // party ids, skipping nil/empty inputs. It is used to render the linked
 // vendor column without per-row queries.
 func thirdPartyNamesByID(ctx context.Context, conn pg.Querier, ids []gid.GID) (map[gid.GID]string, error) {

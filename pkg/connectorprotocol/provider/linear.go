@@ -36,17 +36,17 @@ func linearRegistration() *Registration {
 		Endpoints: Endpoints{
 			Auth:  "https://linear.app/oauth/authorize",
 			Token: "https://api.linear.app/oauth/token",
-			// Linear's data API is a single GraphQL endpoint, so APIBase is
+			// FTR: Linear's data API is a single GraphQL endpoint, so APIBase is
 			// that endpoint: the driver, name resolver and probe POST to it
 			// verbatim rather than joining a path onto it.
 			APIBase: "https://api.linear.app/graphql",
 		},
 		Probe: probeLinear,
 		OAuth2: &OAuth2Config{
-			// Access review only lists Linear users. Issue write scopes
+			// FTR: Access review only lists Linear users. Issue write scopes
 			// live on LINEAR_SYNC.
 			Scopes: []string{"read"},
-			// Linear's authorize endpoint requires a comma-separated scope
+			// FTR: Linear's authorize endpoint requires a comma-separated scope
 			// list. A space-separated string is treated as a single unknown
 			// scope and Linear falls back to read.
 			ScopeSeparator: ",",

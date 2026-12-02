@@ -34,7 +34,7 @@ func (r *mutationResolver) CreateOrganization(ctx context.Context, input types.C
 	// 	return nil, nil
 	// }
 
-	// On an instance with signup disabled, an identity created through a
+	// FTR: On an instance with signup disabled, an identity created through a
 	// self-service magic-link or OIDC sign-in must not be able to bootstrap
 	// itself into the console by creating an organization. Existing members
 	// may still create another organization, but only as owners.

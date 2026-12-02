@@ -37,7 +37,7 @@ func TestGetBuildInfo(t *testing.T) {
 
 	assert.NotEmpty(t, info.Version, "Version should not be empty")
 
-	// Commit and BuildDate may be "unknown" in test environment
+	// FTR: Commit and BuildDate may be "unknown" in test environment
 	assert.NotEmpty(t, info.Commit, "Commit should not be empty")
 	assert.NotEmpty(t, info.BuildDate, "BuildDate should not be empty")
 }

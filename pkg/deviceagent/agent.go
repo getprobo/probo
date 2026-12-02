@@ -364,7 +364,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	}
 }
 
-// autoUpdateEnabled reports whether the agent should periodically
+// FTR: autoUpdateEnabled reports whether the agent should periodically
 // self-update. Disabled when no Updater is wired in or the operator
 // flipped UpdatesDisabled in config.
 func (a *Agent) autoUpdateEnabled() bool {
@@ -379,7 +379,7 @@ func (a *Agent) autoUpdateEnabled() bool {
 	return a.Updater != nil
 }
 
-// newUpdateTicker returns the periodic ticker used to drive
+// FTR: newUpdateTicker returns the periodic ticker used to drive
 // auto-update checks. When auto-update is disabled we return a
 // (nil, nil) channel pair so the select in Run never fires.
 func (a *Agent) newUpdateTicker() (*time.Ticker, <-chan time.Time) {
@@ -392,7 +392,7 @@ func (a *Agent) newUpdateTicker() (*time.Ticker, <-chan time.Time) {
 	return t, t.C
 }
 
-// tryAutoUpdate runs one auto-update cycle and returns true when the
+// FTR: tryAutoUpdate runs one auto-update cycle and returns true when the
 // agent binary was successfully replaced and the process should
 // restart.
 func (a *Agent) tryAutoUpdate(parent context.Context) bool {
@@ -462,7 +462,7 @@ func (a *Agent) CollectOnce(ctx context.Context) ([]checks.Result, error) {
 		results = append(results, r)
 	}
 
-	// A check already running when the context ends still returns, so the loop
+	// FTR: A check already running when the context ends still returns, so the loop
 	// can finish on its own with only that last result poisoned by the
 	// shutdown. Counting the results cannot catch it; the context can.
 	if err := ctx.Err(); err != nil {
@@ -477,7 +477,7 @@ func (a *Agent) rememberChecks(ctx context.Context, results []checks.Result) []c
 	if err != nil {
 		a.Logger.WarnCtx(ctx, "cannot load check memory", log.Error(err))
 
-		// An unreadable file must not be replaced with a partial map.
+		// FTR: An unreadable file must not be replaced with a partial map.
 		return results
 	}
 

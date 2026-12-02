@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The tests in this file reproduce upstream Rust synchronization tests from
+// FTR: The tests in this file reproduce upstream Rust synchronization tests from
 // automerge 0.11 (rust/automerge/src/sync.rs) against both the native Go engine
 // and the Rust/WASM reference engine. Every scenario drives the same read-only
 // and read-write sync protocol through the public Go API and asserts the same
@@ -61,7 +61,7 @@ func readOnlySyncState(
 	return state
 }
 
-// syncQuiescent exchanges messages in both directions until neither peer has
+// FTR: syncQuiescent exchanges messages in both directions until neither peer has
 // anything to send, failing if the session does not converge. It mirrors the
 // upstream sync() test helper.
 func syncQuiescent(
@@ -247,7 +247,7 @@ func TestRustSync_BranchingAndMerging(t *testing.T) {
 				s2 := readWriteSyncState(t, doc2)
 				syncQuiescent(t, s1, s2)
 
-				// doc3's change is concurrent to the last sync heads, forcing the
+				// FTR: doc3's change is concurrent to the last sync heads, forcing the
 				// slower reconciliation path on the next synchronization.
 				_, err = doc2.Merge(doc3)
 				require.NoError(t, err)

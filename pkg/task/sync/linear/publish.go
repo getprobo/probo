@@ -150,7 +150,7 @@ func (s *Service) PublishToLinear(
 		issue = issueFromExternalLink(reused)
 		files = attachmentsFromMetadata(reused.Metadata)
 	} else {
-		// Resolved after the claim so an already linked task reports that
+		// FTR: Resolved after the claim so an already linked task reports that
 		// first, and before any upload so a failure leaves no orphan assets.
 		issueProjectID, err = s.projectForPublish(
 			ctx,
@@ -245,7 +245,7 @@ func (s *Service) PublishToLinear(
 	return link, nil
 }
 
-// projectForPublish resolves the Linear project a published issue is created
+// FTR: projectForPublish resolves the Linear project a published issue is created
 // in. A nil requested project selects the default project, a blank one
 // selects no project, and any other value must be a project of the team.
 func (s *Service) projectForPublish(
@@ -277,7 +277,7 @@ func (s *Service) projectForPublish(
 	return project.ID, nil
 }
 
-// defaultProjectForPublish returns the default project when teamID is the
+// FTR: defaultProjectForPublish returns the default project when teamID is the
 // default team and the project still exists in Linear, and "" otherwise.
 func (s *Service) defaultProjectForPublish(
 	ctx context.Context,

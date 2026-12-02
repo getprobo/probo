@@ -548,14 +548,14 @@ func handleConnectorCallbackError(
 	safeRedirect.Redirect(w, r, parsedURL.String(), "/", http.StatusSeeOther)
 }
 
-// vercelCallbackTeamID returns the team identifier from Vercel's OAuth
+// FTR: vercelCallbackTeamID returns the team identifier from Vercel's OAuth
 // callback. Vercel uses the camelCase `teamId` query param (not snake_case
 // `team_id`); the name is pinned by a test so it cannot silently regress.
 func vercelCallbackTeamID(query url.Values) string {
 	return query.Get("teamId")
 }
 
-// isValidPagerDutySubdomain reports whether s is a single DNS label
+// FTR: isValidPagerDutySubdomain reports whether s is a single DNS label
 // (RFC 1035 §2.3.1). PagerDuty subdomains are tenant identifiers that
 // will be embedded in API URLs; the OAuth callback is the only place
 // where a malformed value can enter the system.

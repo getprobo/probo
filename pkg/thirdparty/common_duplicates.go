@@ -58,7 +58,7 @@ const (
 	DefaultDuplicateMinScore = 0.9
 )
 
-// A short token prefixes a large share of any catalog ("Go", "In"), so the
+// FTR: A short token prefixes a large share of any catalog ("Go", "In"), so the
 // prefix signal requires the shorter side to be multi-token or long enough to
 // be distinctive alone.
 const (
@@ -66,7 +66,7 @@ const (
 	minBrandPrefixRunes  = 5
 )
 
-// parentheticalSuffix matches a trailing parenthesised group. Any content
+// FTR: parentheticalSuffix matches a trailing parenthesised group. Any content
 // counts: "(UK)", "(EU)", and "(legacy)" are all the same kind of
 // disambiguating noise appended to make a second row for one vendor.
 var parentheticalSuffix = regexp.MustCompile(`\s*\([^)]*\)\s*$`)
@@ -108,7 +108,7 @@ type (
 	}
 )
 
-// normalized is an entry with its comparison keys precomputed. Normalizing
+// FTR: normalized is an entry with its comparison keys precomputed. Normalizing
 // costs two regexes and two suffix scans, so it is done once per entry
 // rather than once per pair.
 type normalized struct {
@@ -120,7 +120,7 @@ type normalized struct {
 	domains    map[string]struct{}
 }
 
-// normalizeCatalogName lowercases a name and removes a trailing parenthesised
+// FTR: normalizeCatalogName lowercases a name and removes a trailing parenthesised
 // group and legal form, neither of which carries identity. Legal-form removal
 // runs twice because the parentheses can hide one behind them: "Hotjar Ltd
 // (UK)".
@@ -150,7 +150,7 @@ func normalizeCatalogName(name string) string {
 //
 // Pure function: deterministic on its inputs, no I/O.
 func FindDuplicates(entries []*CatalogEntry, minScore float64) []DuplicateCluster {
-	// NaN fails every comparison, so `score < minScore` would be false for
+	// FTR: NaN fails every comparison, so `score < minScore` would be false for
 	// zero-score pairs and report them as duplicates. Treated as unset.
 	if math.IsNaN(minScore) || minScore <= 0 {
 		minScore = DefaultDuplicateMinScore
@@ -196,7 +196,7 @@ func catalogItems(entries []*CatalogEntry) []normalized {
 	return items
 }
 
-// candidateBuckets groups entries by the signals that can be indexed in
+// FTR: candidateBuckets groups entries by the signals that can be indexed in
 // one pass. value is the part that may be empty; key carries a prefix so
 // the three bucket kinds cannot collide. Guarding on value matters: an
 // empty normalized name or slug is shared by every such row, so bucketing
@@ -226,7 +226,7 @@ func candidateBuckets(items []normalized) map[string][]int {
 	return buckets
 }
 
-// scorePairs returns every pair scoring at least minScore.
+// FTR: scorePairs returns every pair scoring at least minScore.
 //
 // Candidates come from three buckets — normalized name, normalized slug,
 // and each domain — so the exact, normalized, slug, and domain signals cost
@@ -273,7 +273,7 @@ func scorePairs(items []normalized, minScore float64) []DuplicatePair {
 		}
 	}
 
-	// The bare prefix signal is the only one the buckets above cannot index,
+	// FTR: The bare prefix signal is the only one the buckets above cannot index,
 	// and it scores below the default threshold, so this pass only happens
 	// when the operator lowered the threshold far enough to see it.
 	if minScore <= DuplicateScoreBrandPrefix {
@@ -337,7 +337,7 @@ func scorePair(a, b normalized) (float64, string) {
 	}
 }
 
-// isBrandPrefix reports whether the shorter token sequence is a leading
+// FTR: isBrandPrefix reports whether the shorter token sequence is a leading
 // whole-token prefix of the longer one, e.g. ["google"] against
 // ["google","analytics"]. Whole tokens only, so "Goo" does not prefix
 // "Google", and the shorter side must clear the distinctiveness bounds.
@@ -448,7 +448,7 @@ func buildClusters(items []normalized, pairs []DuplicatePair) []DuplicateCluster
 	return clusters
 }
 
-// preferAsWinner reports whether a should absorb b, in the tier order below.
+// FTR: preferAsWinner reports whether a should absorb b, in the tier order below.
 //
 // Seeded wins decisively: the next seed run recreates that slug, so merging it
 // away guarantees the duplicate returns. Organization links rank above pattern
@@ -473,7 +473,7 @@ func preferAsWinner(a, b *CatalogEntry) bool {
 		return ra > rb
 	}
 
-	// Between rows that are otherwise equal, prefer the cleaner name. A
+	// FTR: Between rows that are otherwise equal, prefer the cleaner name. A
 	// trailing parenthetical is disambiguating noise someone appended to get a
 	// second row past the unique slug, so the bare name is the better survivor
 	// — and suggesting a merge *into* the parenthesised one reads as a bug even
@@ -489,7 +489,7 @@ func preferAsWinner(a, b *CatalogEntry) bool {
 	return a.Party.ID.String() < b.Party.ID.String()
 }
 
-// nameNoise scores how much disambiguating clutter a name carries, lower being
+// FTR: nameNoise scores how much disambiguating clutter a name carries, lower being
 // cleaner. It only breaks ties between rows the reference counts could not
 // separate, so it never overrides how widely an entry is actually used.
 func nameNoise(name string) int {
@@ -499,18 +499,18 @@ func nameNoise(name string) int {
 		noise += 2
 	}
 
-	// A slash joins two brands into one row ("WooCommerce / Jetpack"), which is
+	// FTR: A slash joins two brands into one row ("WooCommerce / Jetpack"), which is
 	// the same kind of clutter as a parenthetical.
 	if strings.Contains(name, "/") {
 		noise += 2
 	}
 
-	// Length breaks the remaining ties, so "h265ify" beats a longer variant
+	// FTR: Length breaks the remaining ties, so "h265ify" beats a longer variant
 	// that carries no parentheses either.
 	return noise*100 + len(name)
 }
 
-// enrichmentResolvedFields counts how many fields the last enrichment run
+// FTR: enrichmentResolvedFields counts how many fields the last enrichment run
 // actually resolved, so a row that filled ten of them outranks one that filled
 // one. Reading the run-level status instead would score both merely "partial"
 // and let the emptier row win a tie.
@@ -528,7 +528,7 @@ func enrichmentResolvedFields(e *CatalogEntry) int {
 	return resolved
 }
 
-// enrichmentFieldResolved reports whether a per-field status carries a value,
+// FTR: enrichmentFieldResolved reports whether a per-field status carries a value,
 // as opposed to recording that the enricher looked and found nothing.
 func enrichmentFieldResolved(status string) bool {
 	switch status {
@@ -541,7 +541,7 @@ func enrichmentFieldResolved(status string) bool {
 	}
 }
 
-// corporateSuffixes are the legal-form noise words stripped when
+// FTR: corporateSuffixes are the legal-form noise words stripped when
 // comparing third-party names. The list is intentionally short and
 // conservative: matching "Foo Inc" to "Foo" is safe, but stripping
 // "Group" or "Services" would over-match unrelated entries.
@@ -576,7 +576,7 @@ var corporateSuffixes = []string{
 	" bv",
 }
 
-// stripCorporateSuffixes removes a single trailing legal-form suffix
+// FTR: stripCorporateSuffixes removes a single trailing legal-form suffix
 // from a lowercased name. Only one suffix is stripped to avoid
 // mangling names that happen to end in two stop-words (e.g. "Foo Inc
 // LLC" → "Foo Inc", not "Foo").

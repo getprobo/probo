@@ -37,7 +37,7 @@ func ptrEqual[T comparable](a, b *T) bool {
 	return *a == *b
 }
 
-// jsonEqual reports whether two JSON blobs are semantically identical after
+// FTR: jsonEqual reports whether two JSON blobs are semantically identical after
 // normalising whitespace and key ordering. Array element order is preserved
 // as significant.
 func jsonEqual(a, b json.RawMessage) (bool, error) {

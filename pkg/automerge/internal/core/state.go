@@ -32,7 +32,7 @@ import (
 
 type (
 	State struct {
-		// columns is authoritative for committed operations, changes, and heads
+		// FTR: columns is authoritative for committed operations, changes, and heads
 		// in Engine-managed states. The maps below stage an open local or remote
 		// mutation and are cleared atomically when columns are published.
 		// Standalone State values retain the maps as their complete authority for
@@ -41,24 +41,24 @@ type (
 		changes       map[opset.ChangeHash]*opset.Change
 		actorSequence map[opset.ActorID]uint64
 		operations    map[opset.OpID]opset.Operation
-		// overlayObjects groups the overlay's operation IDs by the object they
+		// FTR: overlayObjects groups the overlay's operation IDs by the object they
 		// address. An open transaction can stage a whole document, and reading
 		// one object must not walk everything staged for the others.
 		overlayObjects map[opset.ObjectID][]opset.OpID
-		// operationIDs is a semantic membership/indexing cache spanning columns
+		// FTR: operationIDs is a semantic membership/indexing cache spanning columns
 		// and the overlay. It is not operation storage.
 		operationIDs map[opset.OpID]struct{}
 		superseded   map[opset.OpID]struct{}
 		heads        map[opset.ChangeHash]struct{}
 		removedHeads map[opset.ChangeHash]struct{}
 
-		// sequenceIndexes are built lazily per object. Their immutable chunks
+		// FTR: sequenceIndexes are built lazily per object. Their immutable chunks
 		// carry RGA positions, visible winners, and UTF-16 prefix widths; local
 		// edits replace only touched chunks, while unsafe merged changes and
 		// rollbacks discard the object entry for a full rebuild.
 		sequenceIndexes map[opset.OpID]*sequenceIndex
 
-		// insertOrderCache holds, per sequence object, the RGA-ordered list of
+		// FTR: insertOrderCache holds, per sequence object, the RGA-ordered list of
 		// insertion operation IDs (including tombstones and marks). The
 		// order depends only on insertion operations and their anchors, so it is
 		// maintained incrementally: local inserts (whose IDs are always the
@@ -68,13 +68,13 @@ type (
 
 		sequenceTailCache map[opset.OpID]sequenceTail
 
-		// insertOrderPositionCache maps each insert-order operation to its index,
+		// FTR: insertOrderPositionCache maps each insert-order operation to its index,
 		// so an insertion anchor resolves in constant time instead of scanning
 		// the order. Insert order only ever grows, so a length guard is enough to
 		// detect staleness.
 		insertOrderPositionCache map[opset.OpID]map[opset.OpID]int
 
-		// mapKeyIndex groups operation IDs by the map property they address so
+		// FTR: mapKeyIndex groups operation IDs by the map property they address so
 		// reading a key does not scan the whole operation set. It is built on
 		// first use and then maintained as operations are applied.
 		mapKeyIndex      map[opset.ObjectID]map[string][]opset.OpID
@@ -134,7 +134,7 @@ func newStateFromDocument(
 ) (*State, error) {
 	state := NewState()
 
-	// Presize the operation and change maps so loading a large document does not
+	// FTR: Presize the operation and change maps so loading a large document does not
 	// rehash them repeatedly as it inserts every operation.
 	operationCount := 0
 	for i := range document.Changes {
@@ -226,7 +226,7 @@ func newStateFromDocument(
 		return state, nil
 	}
 
-	// The recorded frontier references a change the document does not carry, so
+	// FTR: The recorded frontier references a change the document does not carry, so
 	// it cannot be trusted. Rebuild the frontier from the change graph instead:
 	// a present change is a head when no other present change depends on it. This
 	// keeps Heads() consistent with changes so incremental reads never break.
@@ -263,7 +263,7 @@ func (s *State) validateMarkOrder() error {
 
 		var orderErr error
 
-		// The sequence index carries the same RGA order as insertOrder and is
+		// FTR: The sequence index carries the same RGA order as insertOrder and is
 		// what the first read or edit of the object builds anyway, so walking
 		// it here validates without materializing a second copy of the order.
 		s.sequenceIndex(object).eachRaw(0, func(entry sequenceIndexEntry) bool {
@@ -535,7 +535,7 @@ func isCounterOperation(operation opset.Operation) bool {
 		operation.Value.Type == opset.ScalarCounter
 }
 
-// supersedePredecessors marks the predecessors overwritten by operation. A
+// FTR: supersedePredecessors marks the predecessors overwritten by operation. A
 // regular operation supersedes all of its predecessors. An increment supersedes
 // only its non-counter predecessors: incrementing a counter keeps it visible,
 // but an increment that also references a conflicting non-counter value deletes
@@ -613,7 +613,7 @@ func (s *State) mapKeyOperationIDs(object opset.ObjectID, property string) []ops
 	return properties[property]
 }
 
-// indexMapKeyOperation records an operation under the map property it
+// FTR: indexMapKeyOperation records an operation under the map property it
 // addresses. It is a no-op until the index has been built, because the pending
 // build will pick the operation up from the operation set.
 func (s *State) indexMapKeyOperation(operation opset.Operation) {
@@ -764,7 +764,7 @@ func (s *State) applyPending(operations []opset.Operation) error {
 	return nil
 }
 
-// undoPending removes operations in reverse transaction order. Removing the
+// FTR: undoPending removes operations in reverse transaction order. Removing the
 // newest operation first mirrors Rust's transaction rollback and lets each
 // predecessor become visible again as soon as its last superseding operation is
 // removed.
@@ -808,7 +808,7 @@ func (s *State) undoPending(operations []opset.Operation) {
 	}
 }
 
-// stageOperation adds an operation to the overlay. Callers have already
+// FTR: stageOperation adds an operation to the overlay. Callers have already
 // rejected an identifier the overlay holds.
 func (s *State) stageOperation(operation opset.Operation) {
 	s.operations[operation.ID] = operation
@@ -818,7 +818,7 @@ func (s *State) stageOperation(operation opset.Operation) {
 	)
 }
 
-// unstageOperation removes an operation from the overlay. Rollback removes the
+// FTR: unstageOperation removes an operation from the overlay. Rollback removes the
 // newest operation first, so the search runs from the end of the object's list.
 func (s *State) unstageOperation(operation opset.Operation) {
 	delete(s.operations, operation.ID)
@@ -1010,7 +1010,7 @@ func (s *State) hasDependencies(change *opset.Change) bool {
 	return true
 }
 
-// changesSince returns the changes reachable from the current frontier that the
+// FTR: changesSince returns the changes reachable from the current frontier that the
 // baseline heads do not already cover, in dependency order, ready to replay.
 //
 // The result is always a consistent prefix: a change is emitted only once every
@@ -1042,13 +1042,13 @@ func (s *State) changesSince(heads []opset.ChangeHash) ([]*opset.Change, bool) {
 
 	visit = func(hash opset.ChangeHash) bool {
 		if state, ok := status[hash]; ok {
-			// A change still on the stack cannot be depended upon to be complete
+			// FTR: A change still on the stack cannot be depended upon to be complete
 			// yet, but treating the cycle edge as reachable avoids excluding the
 			// whole branch over a graph that should never contain a cycle anyway.
 			return state != unreachable
 		}
 
-		// The baseline closure is transitively closed, so everything below a change
+		// FTR: The baseline closure is transitively closed, so everything below a change
 		// the peer already holds is also held and need not be walked.
 		if _, ok := known[hash]; ok {
 			status[hash] = reachable
@@ -1073,7 +1073,7 @@ func (s *State) changesSince(heads []opset.ChangeHash) ([]*opset.Change, bool) {
 			}
 		}
 
-		// A change is emittable only when every ancestor is, so the result stays a
+		// FTR: A change is emittable only when every ancestor is, so the result stays a
 		// replayable prefix, and only when its bytes exist to be returned.
 		if !complete || len(change.Raw) == 0 {
 			status[hash] = unreachable
@@ -1211,7 +1211,7 @@ func (s *State) at(heads []opset.ChangeHash) (*State, bool) {
 	return target, true
 }
 
-// changeClosure returns every change reachable from the given baseline heads.
+// FTR: changeClosure returns every change reachable from the given baseline heads.
 // A head whose change is not present is skipped rather than failing: it excludes
 // nothing from the result, so an incremental computation over-approximates (it
 // may resend changes the peer already has, which is safe) instead of aborting.

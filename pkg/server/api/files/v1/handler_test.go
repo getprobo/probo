@@ -116,7 +116,7 @@ func TestHandleGetStaticFile(t *testing.T) {
 func TestHandleGetFile_UnauthenticatedReturns401(t *testing.T) {
 	t.Parallel()
 
-	// NewMux with nil services — safe because auth middleware returns 401
+	// FTR: NewMux with nil services — safe because auth middleware returns 401
 	// before any service is called when no credentials are present.
 	mux := NewMux(
 		log.NewLogger(log.WithOutput(io.Discard)),

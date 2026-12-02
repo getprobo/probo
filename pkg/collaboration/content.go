@@ -153,7 +153,7 @@ func (s *Service) PutContent(
 		return err
 	}
 
-	// A collaboration document created just above has no heads and no body
+	// FTR: A collaboration document created just above has no heads and no body
 	// text object yet.
 	fresh := len(doc.Heads) == 0
 
@@ -196,7 +196,7 @@ func (s *Service) PutContent(
 		return err
 	}
 
-	// Rewriting a document with the content it already has produces no
+	// FTR: Rewriting a document with the content it already has produces no
 	// operations. That is a successful replace: the live CRDT already matches.
 	if _, err := automergeDocument.Commit("Set document content", time.Now()); err != nil {
 		if errors.Is(err, automerge.ErrNoOperations) && !fresh {
@@ -233,7 +233,7 @@ func (s *Service) PutContent(
 	now := time.Now()
 	doc.Snapshot = snapshot
 	doc.Heads = encodeHeads(heads)
-	// The change log offset stays monotonic across the replacement: a live
+	// FTR: The change log offset stays monotonic across the replacement: a live
 	// room still positioned in the old log must not mistake its offset for a
 	// row of the new one. The bump past the deleted rows puts the new
 	// snapshot, which holds a change no row carries, after every old offset.

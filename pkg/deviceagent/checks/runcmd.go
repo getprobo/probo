@@ -76,7 +76,7 @@ func RunCommand(ctx context.Context, name string, args ...string) CmdResult {
 		return result
 	}
 
-	// A killed process only reports a non-zero exit status, so the context is
+	// FTR: A killed process only reports a non-zero exit status, so the context is
 	// the sole witness to whether we stopped it and why.
 	switch {
 	case errors.Is(ctx.Err(), context.Canceled):

@@ -43,45 +43,45 @@ import (
 )
 
 const (
-	// defaultEnrichmentAgentTimeout caps a single enrichment agent run.
+	// FTR: defaultEnrichmentAgentTimeout caps a single enrichment agent run.
 	// It is generous because Agent B browses several pages on top of the
 	// LLM round-trips.
 	defaultEnrichmentAgentTimeout = 90 * time.Second
 
-	// defaultEnrichmentMaxTurns bounds an agent's reasoning loop (LLM
+	// FTR: defaultEnrichmentMaxTurns bounds an agent's reasoning loop (LLM
 	// call plus tool round-trips). Agent B may navigate the site footer
 	// and trust portal across several turns before synthesizing.
 	defaultEnrichmentMaxTurns = 12
 
-	// defaultEnrichmentMaxTokens caps agent output. The structured
+	// FTR: defaultEnrichmentMaxTokens caps agent output. The structured
 	// output is moderate; the budget leaves headroom for reasoning
 	// models whose reasoning tokens count against max_tokens.
 	defaultEnrichmentMaxTokens = 8192
 
-	// defaultEnrichmentConfidenceThreshold is the floor a resolved value
+	// FTR: defaultEnrichmentConfidenceThreshold is the floor a resolved value
 	// must clear before it is written to its column. Values below it are
 	// recorded in the enrichment metadata but not promoted.
 	defaultEnrichmentConfidenceThreshold = 0.7
 
-	// defaultEnrichmentDomainConfidenceThreshold is the ownership-confidence
+	// FTR: defaultEnrichmentDomainConfidenceThreshold is the ownership-confidence
 	// floor a discovered domain must clear before it is written to
 	// common_third_party_domains. It is stricter than the field threshold
 	// because a domain feeds cross-tenant tracker attribution: a wrong
 	// domain mis-attributes every tracker served from it.
 	defaultEnrichmentDomainConfidenceThreshold = 0.85
 
-	// defaultEnrichmentStaleAfter is the idle window after which a
+	// FTR: defaultEnrichmentStaleAfter is the idle window after which a
 	// claimed-but-unfinished enrichment is re-armed.
 	defaultEnrichmentStaleAfter = 15 * time.Minute
 
-	// defaultEnrichmentMaxAttempts caps how many times a row is retried
+	// FTR: defaultEnrichmentMaxAttempts caps how many times a row is retried
 	// before stale recovery leaves it alone, so a permanently failing
 	// row does not loop forever.
 	defaultEnrichmentMaxAttempts = 3
 
 	enrichmentLogoUserAgent = "Probo-Enricher/1.0"
 
-	// maxEnrichmentErrorLen bounds the per-agent error text persisted in
+	// FTR: maxEnrichmentErrorLen bounds the per-agent error text persisted in
 	// enrichment metadata so a verbose or hostile agent/tool error cannot
 	// leak unbounded internal detail into the column.
 	maxEnrichmentErrorLen = 500
@@ -242,7 +242,7 @@ func (h *enrichmentHandler) Process(ctx context.Context, party coredata.CommonTh
 		anySuccess bool
 	)
 
-	// Agent A first: it resolves website_url, which Agent B and the logo
+	// FTR: Agent A first: it resolves website_url, which Agent B and the logo
 	// step depend on.
 	company, err := h.runCompanyProfile(ctx, party)
 	if err != nil {
@@ -256,7 +256,7 @@ func (h *enrichmentHandler) Process(ctx context.Context, party coredata.CommonTh
 
 	meta := make(map[string]EnrichmentFieldMeta)
 
-	// Website is the hard precondition: Agent B and the logo step both
+	// FTR: Website is the hard precondition: Agent B and the logo step both
 	// depend on it, and an Agent B run without a domain scope produces
 	// inconsistent cross-domain results. When no website is resolved,
 	// persist what Agent A found and stop here rather than running Agent
@@ -284,7 +284,7 @@ func (h *enrichmentHandler) Process(ctx context.Context, party coredata.CommonTh
 
 	legalName := effectiveLegalName(party, company, h.cfg.ConfidenceThreshold)
 
-	// Agent B (compliance docs), Agent C (owned domains), and the
+	// FTR: Agent B (compliance docs), Agent C (owned domains), and the
 	// deterministic logo step all depend only on the resolved website
 	// (Agent B also on the legal name) and are independent of each other.
 	// Run them concurrently so wall time is the slowest of the three
@@ -326,7 +326,7 @@ func (h *enrichmentHandler) Process(ctx context.Context, party coredata.CommonTh
 		anySuccess = true
 	}
 
-	// Agent C: domains the vendor owns and operates. Anchored on the
+	// FTR: Agent C: domains the vendor owns and operates. Anchored on the
 	// resolved website, so it runs only on this website-resolved path.
 	var owned []ownedDomain
 
@@ -386,7 +386,7 @@ func (h *enrichmentHandler) Process(ctx context.Context, party coredata.CommonTh
 	return h.persist(ctx, party, payload, logoFile, domainRows, now)
 }
 
-// persist marshals the enrichment payload onto the row and writes it in a
+// FTR: persist marshals the enrichment payload onto the row and writes it in a
 // single transaction, inserting the logo File row and linking it when one
 // was prepared and upserting the discovered owned domains. It always
 // writes an enrichment payload, even on a no-result run, so stale
@@ -444,7 +444,7 @@ func (h *enrichmentHandler) persist(
 				}
 			}
 
-			// A newly-discovered owned domain can resolve org tracker
+			// FTR: A newly-discovered owned domain can resolve org tracker
 			// patterns that were detected and left unmapped before the
 			// domain was known. Re-arm those still-unmapped patterns so
 			// the mapping worker re-resolves them via its domain-overlap
@@ -494,7 +494,7 @@ func (h *enrichmentHandler) RecoverStale(ctx context.Context) error {
 	)
 }
 
-// runCompanyProfile builds Agent A with a per-run browser when a Chrome
+// FTR: runCompanyProfile builds Agent A with a per-run browser when a Chrome
 // endpoint is configured, then runs it. The browser is closed when the
 // run returns. It is not pinned to a domain so the agent can follow a
 // product site to the legal entity's corporate domain (where the legal
@@ -537,7 +537,7 @@ func (h *enrichmentHandler) runCompanyProfile(
 	return result.Output, nil
 }
 
-// runComplianceDocs builds Agent B with a per-run browser when a Chrome
+// FTR: runComplianceDocs builds Agent B with a per-run browser when a Chrome
 // endpoint is configured, then runs it. The browser is closed when the
 // run returns. The browser is intentionally not pinned to the vendor
 // domain so the agent can follow links to hosted trust portals (Vanta,
@@ -581,7 +581,7 @@ func (h *enrichmentHandler) runComplianceDocs(
 	return result.Output, nil
 }
 
-// runDomains builds Agent C with a per-run browser when a Chrome endpoint
+// FTR: runDomains builds Agent C with a per-run browser when a Chrome endpoint
 // is configured, then runs it. The browser is closed when the run
 // returns. It is not pinned to the vendor domain so the agent can follow
 // links to the vendor's other owned domains; SSRF protection still blocks
@@ -624,7 +624,7 @@ func (h *enrichmentHandler) runDomains(
 	return result.Output, nil
 }
 
-// effectiveWebsiteURL is the website passed to Agent B and the logo step.
+// FTR: effectiveWebsiteURL is the website passed to Agent B and the logo step.
 // A curated value already on the row wins (seed data and human edits are
 // trusted); otherwise Agent A's value is used when it clears the
 // confidence threshold.
@@ -646,7 +646,7 @@ func effectiveWebsiteURL(
 	return ""
 }
 
-// effectiveLegalName is the legal name hint passed to Agent B, resolved
+// FTR: effectiveLegalName is the legal name hint passed to Agent B, resolved
 // the same way as effectiveWebsiteURL.
 func effectiveLegalName(
 	party coredata.CommonThirdParty,

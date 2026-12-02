@@ -45,7 +45,7 @@ import (
 const (
 	asanaAccountCursorPrefix = "asana-accounts:"
 
-	// asanaNamedPageLimit matches the Asana client's default page size.
+	// FTR: asanaNamedPageLimit matches the Asana client's default page size.
 	asanaNamedPageLimit = 50
 )
 
@@ -268,7 +268,7 @@ func (s *Service) listAsanaNamed(
 	return page, nil
 }
 
-// A non-positive limit uses the Asana client's default page size.
+// FTR: A non-positive limit uses the Asana client's default page size.
 func asanaPageBudget(limit int) int {
 	if limit <= 0 {
 		return asanaNamedPageLimit
@@ -756,7 +756,7 @@ func (s *Service) applyRemoteTask(
 	task.Content = content
 	task.Deadline = deadline
 
-	// A link replaces the Probo task. A later sync keeps an unmapped local state.
+	// FTR: A link replaces the Probo task. A later sync keeps an unmapped local state.
 	if replace {
 		task.State = inboundStateFromSection(sectionGID, remote.Completed, task.State, mapping)
 	} else {

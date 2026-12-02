@@ -43,7 +43,7 @@ func (c *Client) CheckCAA(ctx context.Context, hostname, permittedIssuer string)
 		msg := &dns.Msg{ID: dns.ID(), RecursionDesired: true}
 		msg.Question = []dns.RR{&dns.CAA{Hdr: dns.Header{Name: fqdn, Class: dns.ClassINET}}}
 
-		// Each label gets its own exchange budget so a slow empty answer at a
+		// FTR: Each label gets its own exchange budget so a slow empty answer at a
 		// child name cannot starve the parent lookup that holds the policy.
 		queryCtx, cancel := c.withExchangeTimeout(ctx)
 		resp, err := c.query(queryCtx, msg)
@@ -92,7 +92,7 @@ func caaRecordsOwnedBy(resp *dns.Msg, owner string) []*dns.CAA {
 	return records
 }
 
-// caaPermitsIssuer reports whether a non-empty CAA RRset permits ordinary
+// FTR: caaPermitsIssuer reports whether a non-empty CAA RRset permits ordinary
 // (non-wildcard) issuance by permittedIssuer per RFC 8659.
 //
 // Relevant rules for non-wildcard requests:
@@ -111,7 +111,7 @@ func caaPermitsIssuer(records []*dns.CAA, permittedIssuer string) bool {
 		case strings.EqualFold(caa.Tag, "issue"):
 			issueValues = append(issueValues, caa.Value)
 		case strings.EqualFold(caa.Tag, "issuewild"):
-			// issuewild applies only to wildcard issuance.
+			// FTR: issuewild applies only to wildcard issuance.
 		default:
 			if caa.Flag&1 != 0 {
 				return false
@@ -137,7 +137,7 @@ func caaPermitsIssuer(records []*dns.CAA, permittedIssuer string) bool {
 	return false
 }
 
-// parseCAAIssueValue parses an RFC 8659 issue / issuewild property value.
+// FTR: parseCAAIssueValue parses an RFC 8659 issue / issuewild property value.
 // Malformed values return ok=false and must be treated like an empty
 // issuer-domain-name (no authorization from that property).
 func parseCAAIssueValue(value string) (issuer string, ok bool) {
@@ -195,7 +195,7 @@ func consumeCAAParameters(s string) bool {
 
 		s = trimCAALeadingWSP(s[1:])
 		if s == "" {
-			// Trailing ";" with no following parameter is not in the ABNF.
+			// FTR: Trailing ";" with no following parameter is not in the ABNF.
 			return false
 		}
 	}
@@ -272,7 +272,7 @@ func isCAAIssuerLabel(label string) bool {
 }
 
 func isCAAParameterValueByte(b byte) bool {
-	// value = *(%x21-3A / %x3C-7E) — printable ASCII except space and ";".
+	// FTR: value = *(%x21-3A / %x3C-7E) — printable ASCII except space and ";".
 	return (b >= 0x21 && b <= 0x3A) || (b >= 0x3C && b <= 0x7E)
 }
 

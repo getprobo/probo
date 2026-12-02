@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// This file corresponds to observe_counter_change_application
+// FTR: This file corresponds to observe_counter_change_application
 // (rust/automerge/src/automerge/tests.rs). The upstream test applies a change
 // that creates and then increments a counter and expects diff_incremental to
 // replay per-operation patches (a put of the base value followed by two
@@ -94,7 +94,7 @@ func TestRustAutomerge_ObserveCounterChangeApplication(t *testing.T) {
 
 	reference := result["reference"]
 
-	// The reference collapses the create-and-increment sequence into a single
+	// FTR: The reference collapses the create-and-increment sequence into a single
 	// put of the counter's materialized value; native reproduces it exactly.
 	require.Len(t, reference, 1)
 	assert.Equal(t, automerge.PatchPutMap, reference[0].Action)

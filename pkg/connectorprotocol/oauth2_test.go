@@ -243,7 +243,7 @@ func TestClientCredentialsClient(t *testing.T) {
 		TokenURL:     server.URL,
 	}
 
-	// httptest binds to loopback, which the SSRF-protected default
+	// FTR: httptest binds to loopback, which the SSRF-protected default
 	// transport refuses; relax just for this test.
 	client, err := conn.clientCredentialsClient(context.Background(), httpclient.WithSSRFAllowLoopback())
 	require.NoError(t, err)
@@ -302,7 +302,7 @@ func TestClientWithOptions_ClientCredentialsMintsToken(t *testing.T) {
 				TokenURL:     server.URL + "/token",
 			}
 
-			// httptest binds to loopback, which the SSRF-protected default transport
+			// FTR: httptest binds to loopback, which the SSRF-protected default transport
 			// refuses; relax just for this test.
 			client, err := conn.ClientWithOptions(context.Background(), httpclient.WithSSRFAllowLoopback())
 			require.NoError(t, err)
@@ -439,7 +439,7 @@ func TestClientCredentialsClient_ReusesValidToken(t *testing.T) {
 		ExpiresAt:   time.Now().Add(1 * time.Hour),
 	}
 
-	// No test server -- calling clientCredentialsClient should not make any HTTP request
+	// FTR: No test server -- calling clientCredentialsClient should not make any HTTP request
 	// because the token is still valid.
 	client, err := conn.clientCredentialsClient(context.Background())
 	require.NoError(t, err)
@@ -617,7 +617,7 @@ func TestInitiateWithState_Scopes(t *testing.T) {
 
 		orgID := gid.New(gid.NewTenantID(), 0)
 
-		// A stale RequestedScopes in the caller's state must not survive:
+		// FTR: A stale RequestedScopes in the caller's state must not survive:
 		// the callback falls back to it when the token response omits
 		// `scope`, so it has to match what the authorize request carried.
 		u, err := c.InitiateWithState(
@@ -646,7 +646,7 @@ func TestInitiateWithState_Scopes(t *testing.T) {
 	t.Run("exclusive scopes drop the earlier grant from the request", func(t *testing.T) {
 		t.Parallel()
 
-		// Asana rejects the whole authorize request when it carries a scope
+		// FTR: Asana rejects the whole authorize request when it carries a scope
 		// its app registration no longer offers, so a reconnect must ask for
 		// exactly the registered set.
 		c := &OAuth2Connector{
@@ -866,7 +866,7 @@ func TestInitiateWithState_Scopes(t *testing.T) {
 func TestCompleteWithState_ScopeFallback(t *testing.T) {
 	t.Parallel()
 
-	// Fake provider token endpoint: returns a valid token response
+	// FTR: Fake provider token endpoint: returns a valid token response
 	// with NO `scope` field, matching RFC 6749 §5.1 "identical to
 	// requested" shape.
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -882,7 +882,7 @@ func TestCompleteWithState_ScopeFallback(t *testing.T) {
 		RedirectURI:  "https://example.com/cb",
 		AuthURL:      "https://provider.example.com/authorize",
 		TokenURL:     server.URL,
-		// httptest binds to loopback, which the SSRF-protected
+		// FTR: httptest binds to loopback, which the SSRF-protected
 		// default client refuses; inject a permissive client.
 		HTTPClient: httpclient.DefaultClient(httpclient.WithSSRFProtection(), httpclient.WithSSRFAllowLoopback()),
 	}
@@ -907,7 +907,7 @@ func TestCompleteWithState_ScopeFallback(t *testing.T) {
 	require.True(t, ok, "expected *OAuth2Connection, got %T", conn)
 
 	assert.Equal(t, "live-token", oauth2Conn.AccessToken)
-	// The provider omitted scope, so CompleteWithState must fall back
+	// FTR: The provider omitted scope, so CompleteWithState must fall back
 	// to the RequestedScopes carried in the state token, formatted as
 	// a space-separated RFC 6749 §3.3 scope string (sorted).
 	assert.Equal(t, "read:user write:user", oauth2Conn.Scope)
@@ -1049,7 +1049,7 @@ func TestInitiateWithState_PKCE(t *testing.T) {
 		require.NotEmpty(t, challenge, "code_challenge must be present when RequiresPKCE=true")
 		assert.Equal(t, "S256", parsed.Query().Get("code_challenge_method"))
 
-		// Only a nonce is persisted in the state token; the verifier is
+		// FTR: Only a nonce is persisted in the state token; the verifier is
 		// derived server-side from the state salt + nonce and must never
 		// appear in the (signed-but-unencrypted) state. Re-deriving it
 		// must reproduce the published challenge.
@@ -1226,7 +1226,7 @@ func TestCompleteWithState_PerDomainTokenURL(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	// Build a token-URL closure that targets the httptest server,
+	// FTR: Build a token-URL closure that targets the httptest server,
 	// mirroring DatadogTokenURL's shape (validate then build).
 	c := &OAuth2Connector{
 		ClientID:     "cid",
@@ -1454,7 +1454,7 @@ func TestRefreshableClient_PrefersConnectionTokenURL(t *testing.T) {
 		TokenURL:     srv.URL, // per-connection (Datadog-style)
 	}
 
-	// cfg.TokenURL is empty (multi-site providers carry no static token URL).
+	// FTR: cfg.TokenURL is empty (multi-site providers carry no static token URL).
 	_, err := conn.RefreshableClient(context.Background(), OAuth2RefreshConfig{
 		ClientID: "cid", ClientSecret: "secret",
 	}, httpclient.WithSSRFAllowLoopback())
@@ -1486,7 +1486,7 @@ func TestGeneratePKCENonce(t *testing.T) {
 	assert.LessOrEqual(t, len(v1), 128, "nonce must be at most 128 chars")
 	assert.NotEqual(t, v1, v2, "nonce must be unpredictable across calls")
 
-	// Charset: base64url unreserved (RFC 4648 §5) — A-Z a-z 0-9 - _.
+	// FTR: Charset: base64url unreserved (RFC 4648 §5) — A-Z a-z 0-9 - _.
 	for _, c := range v1 {
 		switch {
 		case c >= 'A' && c <= 'Z':
@@ -1892,7 +1892,7 @@ func TestCompleteWithState_PKCEMismatch(t *testing.T) {
 	t.Parallel()
 
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// The provider is supposed to validate the verifier; emulate a
+		// FTR: The provider is supposed to validate the verifier; emulate a
 		// reject so we can observe the failure path.
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusBadRequest)

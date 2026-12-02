@@ -119,7 +119,7 @@ func (s *Service) RecordDecisions(
 				return fmt.Errorf("cannot load access entry campaigns: %w", err)
 			}
 
-			// Lock in a fixed order so batches spanning the same campaigns cannot deadlock.
+			// FTR: Lock in a fixed order so batches spanning the same campaigns cannot deadlock.
 			slices.SortFunc(campaignIDs, func(a, b gid.GID) int { return bytes.Compare(a[:], b[:]) })
 
 			for _, campaignID := range campaignIDs {

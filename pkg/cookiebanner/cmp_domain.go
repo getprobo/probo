@@ -62,7 +62,7 @@ func hostOfOrigin(origin string) string {
 	return strings.ToLower(parsed.Hostname())
 }
 
-// cookieDomainCoversHost reports whether a cookie set for cookieDomain is
+// FTR: cookieDomainCoversHost reports whether a cookie set for cookieDomain is
 // sent to host. A public suffix never covers a host.
 func cookieDomainCoversHost(cookieDomain, host string) bool {
 	cookieDomain = strings.ToLower(strings.TrimPrefix(strings.TrimSpace(cookieDomain), "."))
@@ -205,7 +205,7 @@ func (s *Service) recordDiscoveredSurfaces(
 		recorded = append(recorded, origin)
 	}
 
-	// Sibling scans share these rows. Upsert the capped set in one order
+	// FTR: Sibling scans share these rows. Upsert the capped set in one order
 	// so two scans cannot deadlock on cmp_domain_surfaces.
 	slices.Sort(recorded)
 
@@ -233,7 +233,7 @@ type siblingSourceCandidate struct {
 	source    coredata.CookieSource
 }
 
-// cookieDomainSet is the pre-existing detections of one pattern. A nil
+// FTR: cookieDomainSet is the pre-existing detections of one pattern. A nil
 // cookie domain matches every sibling domain.
 type cookieDomainSet struct {
 	anyDomain bool

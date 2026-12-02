@@ -38,7 +38,7 @@ func NewCursor[O page.OrderField](
 	before *page.CursorKey,
 	orderBy page.OrderBy[O],
 ) *page.Cursor[O] {
-	// Relay's getOperationVariables keeps a fragment default when the
+	// FTR: Relay's getOperationVariables keeps a fragment default when the
 	// refetch passes null. A Previous click therefore arrives as
 	// first=<default>, after=null, last=<page size>, before=<start cursor>.
 	// before must win over that leaked first, or Previous reloads page one.

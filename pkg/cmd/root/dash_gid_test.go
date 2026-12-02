@@ -47,7 +47,7 @@ func TestAcceptDashPrefixedIDs(t *testing.T) {
 	require.False(t, strings.HasPrefix(plain, "-"))
 	require.True(t, strings.HasPrefix(long, "--"))
 
-	// Ids from failing runs. Each starts with a shorthand ('-u', '-m').
+	// FTR: Ids from failing runs. Each starts with a shorthand ('-u', '-m').
 	const (
 		reported         = "-uF05HEMAGsAAQAAAaGMWaDZxr42mOTc"
 		reportedDownload = "-moh-17gAAEAGQAAAaHl6p43StpYd7PR"

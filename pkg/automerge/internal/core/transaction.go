@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/automerge/internal/storage"
 )
 
-// changeDependencies computes the dependency set for a new change authored by
+// FTR: changeDependencies computes the dependency set for a new change authored by
 // this backend's actor at the given sequence number. The dependencies are the
 // current heads plus, matching upstream Rust, the actor's own previous change
 // hash when it is not already a head (so that direct causal succession from the
@@ -79,7 +79,7 @@ func (b *Engine) Isolate(heads [][32]byte) error {
 
 	nativeHeads := nativeHashes(heads)
 
-	// Record the move before the pinned view replaces Heads. patch_to reads the
+	// FTR: Record the move before the pinned view replaces Heads. patch_to reads the
 	// heads we are leaving.
 	if err := b.patchTo(nativeToArrayHeads(nativeHeads)); err != nil {
 		return err
@@ -101,7 +101,7 @@ func (b *Engine) Isolate(heads [][32]byte) error {
 	b.baseActor = baseActor
 	b.state = pinned
 	b.actor = isolationActor(full, pinned, baseActor)
-	// Isolated operations take counters after the full history, matching Rust's
+	// FTR: Isolated operations take counters after the full history, matching Rust's
 	// transaction start_op. Using the pinned max would reuse counters that the
 	// hidden history already owns and lose the conflict to the older value.
 	b.nextOp = full.maxOpGlobal() + 1
@@ -134,7 +134,7 @@ func (b *Engine) Integrate() error {
 		}
 	}
 
-	// patch_to runs while Heads still returns the isolation frontier. The
+	// FTR: patch_to runs while Heads still returns the isolation frontier. The
 	// destination is the full document, which integrate is about to restore.
 	if err := b.patchTo(b.fullDocumentHeads()); err != nil {
 		return err
@@ -151,7 +151,7 @@ func (b *Engine) Integrate() error {
 	return nil
 }
 
-// isolationActor selects the actor for isolated writes: the base actor when all
+// FTR: isolationActor selects the actor for isolated writes: the base actor when all
 // of its operations are already covered by the isolation heads, otherwise the
 // lowest-level derived concurrency actor whose operations are covered, matching
 // Rust's isolate_actor.
@@ -210,7 +210,7 @@ func (b *Engine) Commit(
 		)
 	}
 
-	// While isolated, the pinned view holds the change for subsequent reads, but
+	// FTR: While isolated, the pinned view holds the change for subsequent reads, but
 	// the full history must also record it so integration sees every isolated
 	// change alongside merges. Changes and raw bytes are immutable after encode,
 	// while State copies operation values into its own mutable query indexes.
@@ -448,7 +448,7 @@ func (b *Engine) applyDirectIsolationCommit(
 		return nil, nil, false, err
 	}
 
-	// The pinned batch must remain rollback-safe until the full-history plan
+	// FTR: The pinned batch must remain rollback-safe until the full-history plan
 	// succeeds. The full columns have no later recoverable failure and can use
 	// their prepared operation capacity.
 	fullBatch.reuseOperations = true

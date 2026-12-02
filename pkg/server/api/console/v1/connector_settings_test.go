@@ -139,7 +139,7 @@ func TestApiKeyConnectorSettings_OnePasswordSCIMBridgeURL(t *testing.T) {
 	require.NoError(t, json.Unmarshal(raw, &settings))
 	assert.Equal(t, scimBridgeURL, settings.SCIMBridgeURL)
 
-	// The old shared settings list made this dialog collect Account ID and
+	// FTR: The old shared settings list made this dialog collect Account ID and
 	// Region instead, which CreateAPIKeyConnectorInput has no fields for at
 	// all: whatever the customer typed was dropped and the create failed here.
 	_, err = apiKeyConnectorSettings(types.CreateAPIKeyConnectorInput{
@@ -182,7 +182,7 @@ func TestClientCredentialsConnectorSettings_OnePassword(t *testing.T) {
 	assert.Equal(t, "WX52YXL2MVEPBK43P3R4XMWKXI", settings.AccountID)
 	assert.Equal(t, "ENT", settings.Region)
 
-	// The account name or sign-in address is the likely mistake: the Users API
+	// FTR: The account name or sign-in address is the likely mistake: the Users API
 	// would answer 400 on every sync.
 	name := "acme"
 	_, err = clientCredentialsConnectorSettings(types.CreateClientCredentialsConnectorInput{
@@ -245,7 +245,7 @@ func TestClientCredentialsTokenURL(t *testing.T) {
 		)
 	}
 
-	// 1Password's token endpoint shares the host of the Users API the
+	// FTR: 1Password's token endpoint shares the host of the Users API the
 	// customer's region names.
 	for _, tc := range []struct {
 		region string
@@ -316,7 +316,7 @@ func TestPinnedClientCredentialsTokenURL(t *testing.T) {
 	require.True(t, ok)
 	assert.Empty(t, pinnedClientCredentialsTokenURL(onePassword))
 
-	// A provider with no client-credentials path pins nothing, whatever its
+	// FTR: A provider with no client-credentials path pins nothing, whatever its
 	// registration happens to declare.
 	slack, ok := registry.Get(coredata.ConnectorProviderSlack)
 	require.True(t, ok)
@@ -438,7 +438,7 @@ func TestClientCredentialsScope(t *testing.T) {
 	t.Run("a provider that declares scopes wins over client input", func(t *testing.T) {
 		t.Parallel()
 
-		// OVHcloud's token endpoint refuses a grant with no scope, so the
+		// FTR: OVHcloud's token endpoint refuses a grant with no scope, so the
 		// registration has to reach the exchange whatever the dialog sent.
 		got := clientCredentialsScope(registry, coredata.ConnectorProviderOVHcloud, supplied("account/read"))
 		assert.Equal(t, "account/all", got)
@@ -453,7 +453,7 @@ func TestClientCredentialsScope(t *testing.T) {
 	t.Run("a provider that declares none falls back to the supplied value", func(t *testing.T) {
 		t.Parallel()
 
-		// MongoDB Atlas offers client credentials without an OAuth2 block, so
+		// FTR: MongoDB Atlas offers client credentials without an OAuth2 block, so
 		// nothing is pinned and the customer's value is authoritative.
 		got := clientCredentialsScope(registry, coredata.ConnectorProviderMongoDBAtlas, supplied("  read:users  "))
 		assert.Equal(t, "read:users", got, "the supplied value is trimmed")
@@ -465,7 +465,7 @@ func TestClientCredentialsScope(t *testing.T) {
 		assert.Empty(t, clientCredentialsScope(registry, coredata.ConnectorProviderMongoDBAtlas, nil))
 	})
 
-	// 1Password's token endpoint takes no scope: the app's own scopes ride on
+	// FTR: 1Password's token endpoint takes no scope: the app's own scopes ride on
 	// every token it issues.
 	t.Run("a provider that derives its token endpoint sends no scope", func(t *testing.T) {
 		t.Parallel()

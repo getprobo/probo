@@ -46,7 +46,7 @@ func (r *queryResolver) Viewer(ctx context.Context) (*types.Identity, error) {
 func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error) {
 	compliancePortal := complianceportal.CompliancePortalFromContext(ctx)
 
-	// Scope from the visited portal, not from the requested ID: a scope derived
+	// FTR: Scope from the visited portal, not from the requested ID: a scope derived
 	// from a caller-supplied GID always matches that GID's own tenant and so
 	// constrains nothing.
 	scope := coredata.NewScopeFromObjectID(compliancePortal.ID)
@@ -128,7 +128,7 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 		return types.NewSubprocessor(thirdParty), nil
 
 	case coredata.CompliancePortalEntityType:
-		// An organization can run several portals; a visitor only ever sees the
+		// FTR: An organization can run several portals; a visitor only ever sees the
 		// one they are visiting.
 		if id != compliancePortal.ID {
 			return nil, gqlx.NotFoundf(ctx, "node %q not found", id)

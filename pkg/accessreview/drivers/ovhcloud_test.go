@@ -52,7 +52,7 @@ func TestOVHcloudRoles(t *testing.T) {
 			want: []string{"DEFAULT", "billing"},
 		},
 		{
-			// auth.User carries both; `group` is only the main one, so it is
+			// FTR: auth.User carries both; `group` is only the main one, so it is
 			// the fallback rather than the source of truth.
 			name: "falls back to group when groups is empty",
 			user: ovhcloudUser{Group: "ADMIN"},
@@ -142,7 +142,7 @@ func TestOVHcloudServiceAccountRecord(t *testing.T) {
 	assert.Nil(t, got.IsAdmin)
 	assert.Empty(t, got.Email)
 
-	// With no identity URN the client id is the only stable handle.
+	// FTR: With no identity URN the client id is the only stable handle.
 	got = ovhcloudServiceAccountRecord(ovhcloudOAuth2Client{ClientID: "EU.2222", Flow: "CLIENT_CREDENTIALS"})
 	assert.Equal(t, "EU.2222", got.ExternalID)
 }
@@ -200,7 +200,7 @@ func TestOVHcloudURL(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://eu.api.ovh.com/1.0/me/identity/user", endpoint)
 
-	// A login is operator-controlled and reaches the path verbatim, so it must
+	// FTR: A login is operator-controlled and reaches the path verbatim, so it must
 	// not be able to climb out of the collection.
 	endpoint, err = ovhcloudURL(base, "me", "identity", "user", "../../../me")
 	require.NoError(t, err)
@@ -290,7 +290,7 @@ func TestOVHcloudUserRecord(t *testing.T) {
 func TestOVHcloudOwnerRecord(t *testing.T) {
 	t.Parallel()
 
-	// The owner is a root identity that /me/identity/user never lists, so the
+	// FTR: The owner is a root identity that /me/identity/user never lists, so the
 	// record is synthesised from /me and is always an active admin.
 	got := ovhcloudOwnerRecord(ovhcloudAccount{
 		Nichandle: "ab1234-ovh",
@@ -323,7 +323,7 @@ func TestOVHcloudDriver(t *testing.T) {
 	records, err := driver.ListAccounts(context.Background())
 	require.NoError(t, err)
 
-	// The fixture account holds the owner, one client-credentials service
+	// FTR: The fixture account holds the owner, one client-credentials service
 	// account and one classic API credential. Its two authorization-code
 	// clients are deliberately absent: they bind to no identity and act as
 	// whoever authorises them.
@@ -339,7 +339,7 @@ func TestOVHcloudDriver(t *testing.T) {
 	require.NotNil(t, owner.IsAdmin)
 	assert.True(t, *owner.IsAdmin)
 	assert.Equal(t, coredata.AccessReviewEntryAccountTypeUser, owner.AccountType)
-	// The recorded audit log holds a real owner sign-in, so the reduction and
+	// FTR: The recorded audit log holds a real owner sign-in, so the reduction and
 	// the MFA mapping are exercised against wire data rather than a fixture.
 	require.NotNil(t, owner.LastLogin)
 	assert.Equal(t, coredata.MFAStatusEnabled, owner.MFAStatus)
@@ -349,11 +349,11 @@ func TestOVHcloudDriver(t *testing.T) {
 	assert.Equal(t, coredata.AccessReviewEntryAccountTypeServiceAccount, service.AccountType)
 	assert.Equal(t, coredata.AccessReviewEntryAuthMethodServiceAccount, service.AuthMethod)
 	assert.Empty(t, service.Email)
-	// Its privilege lives in IAM policy the API does not expose per client.
+	// FTR: Its privilege lives in IAM policy the API does not expose per client.
 	assert.Nil(t, service.IsAdmin)
 	assert.NotEmpty(t, service.ExternalID)
 
-	// A classic API credential: standing access that appears in no identity
+	// FTR: A classic API credential: standing access that appears in no identity
 	// endpoint, named after the application it belongs to and described by the
 	// access rules it was granted.
 	credential := records[2]
@@ -362,7 +362,7 @@ func TestOVHcloudDriver(t *testing.T) {
 	assert.Equal(t, []string{"GET", "PUT"}, credential.Roles)
 	assert.Equal(t, coredata.AccessReviewEntryAuthMethodAPIKey, credential.AuthMethod)
 	assert.Equal(t, coredata.AccessReviewEntryAccountTypeServiceAccount, credential.AccountType)
-	// The recorded credential's expiry has passed, so it replays as inactive
+	// FTR: The recorded credential's expiry has passed, so it replays as inactive
 	// whatever the clock says. TestOVHcloudAPICredentialRecord pins a clock and
 	// owns the rules for a credential that has not expired yet.
 	require.NotNil(t, credential.Active)
@@ -383,18 +383,18 @@ func TestOVHcloudNameResolver(t *testing.T) {
 	assert.Equal(t, "ab1234-ovh", name)
 }
 
-// sanitizeOVHcloud scrubs the account holder's real identity from a recorded
+// FTR: sanitizeOVHcloud scrubs the account holder's real identity from a recorded
 // cassette. GET /me answers with the owner's full billing record — name,
 // address, customer code — and every response can embed the account handle or
 // the recording credential's client id inside a URN. The structure is left
 // exactly as OVHcloud returned it so the cassette still proves the decoding;
 // only the values change.
 func sanitizeOVHcloud(i *cassette.Interaction) error {
-	// Client ids are addressed by URL, so scrubbing only the body would still
+	// FTR: Client ids are addressed by URL, so scrubbing only the body would still
 	// commit them.
 	i.Request.URL = rewriteOVHcloudIdentifiers(i.Request.URL)
 
-	// X-Iplb-Request-Id opens with the caller's public IP in hex, so the body
+	// FTR: X-Iplb-Request-Id opens with the caller's public IP in hex, so the body
 	// sanitiser scrubbing the decimal form is not enough. These headers carry
 	// nothing a replay needs.
 	for _, header := range []string{"X-Iplb-Request-Id", "X-Iplb-Instance", "X-Ovh-Queryid"} {
@@ -408,7 +408,7 @@ func sanitizeOVHcloud(i *cassette.Interaction) error {
 	return assertNoRealOVHcloudIdentifiers(i)
 }
 
-// rewriteOVHcloudBody substitutes identifiers inside a JSON body and scrubs the
+// FTR: rewriteOVHcloudBody substitutes identifiers inside a JSON body and scrubs the
 // account holder's billing record. A non-JSON body is left alone, but it is
 // still verified by the caller.
 func rewriteOVHcloudBody(i *cassette.Interaction) error {
@@ -417,11 +417,11 @@ func rewriteOVHcloudBody(i *cassette.Interaction) error {
 		return nil //nolint:nilerr // not JSON: nothing to rewrite, still verified below
 	}
 
-	// Identifiers leak through free-form strings (URNs above all), so they are
+	// FTR: Identifiers leak through free-form strings (URNs above all), so they are
 	// rewritten wherever they appear rather than key by key.
 	body = replaceOVHcloudIdentifiers(body)
 
-	// The billing record is scrubbed only at the top level of /me. Doing it at
+	// FTR: The billing record is scrubbed only at the top level of /me. Doing it at
 	// any depth would rewrite unrelated fields that happen to share a key —
 	// an IAM policy's own "name", for instance.
 	if account, ok := body.(map[string]any); ok {
@@ -456,7 +456,7 @@ func rewriteOVHcloudBody(i *cassette.Interaction) error {
 	return nil
 }
 
-// assertNoRealOVHcloudIdentifiers refuses to save an interaction still carrying
+// FTR: assertNoRealOVHcloudIdentifiers refuses to save an interaction still carrying
 // a real identifier, on every path including a non-JSON body. The rewrite map
 // alone is not enough — it is hand-maintained and an identifier minted later
 // passes through — so shapes are matched structurally too.
@@ -487,13 +487,13 @@ func assertNoRealOVHcloudIdentifiers(i *cassette.Interaction) error {
 	return nil
 }
 
-// ovhcloudIPFields matches the audit log's own ip field. It captures the whole
+// FTR: ovhcloudIPFields matches the audit log's own ip field. It captures the whole
 // value rather than an address shape, so an IPv6 caller is caught too, and the
 // shape regexp below can go on leaving bare IPv4 alone. This is what keeps a
 // caller IP from being saved when OVHCLOUD_CASSETTE_IP misses one.
 var ovhcloudIPFields = regexp.MustCompile(`"ip":"([^"]*)"`)
 
-// The synthetic identifiers the committed cassettes carry. The real values
+// FTR: The synthetic identifiers the committed cassettes carry. The real values
 // they stand in for are supplied at record time, never stored here: committing
 // the mapping would publish exactly what sanitizing removes.
 const (
@@ -508,7 +508,7 @@ var ovhcloudStandInClientIDs = []string{
 	"EU.3333333333333333",
 }
 
-// ovhcloudCassetteRewrites maps the fixture account's real identifiers onto the
+// FTR: ovhcloudCassetteRewrites maps the fixture account's real identifiers onto the
 // stand-ins above. It is read from the environment and is empty on replay.
 //
 // To re-record, set these alongside OVHCLOUD_TOKEN:
@@ -548,14 +548,14 @@ func loadOVHcloudCassetteRewrites() map[string]string {
 	return rewrites
 }
 
-// ovhcloudIdentifierShapes matches the identifier formats OVHcloud mints that
+// FTR: ovhcloudIdentifierShapes matches the identifier formats OVHcloud mints that
 // would identify a real account: an OAuth2 client id and a NIC handle.
 // A bare 16-hex run matches an application key; an IPv4 pattern is deliberately
 // NOT matched, because a browser version string ("Chrome/152.0.0.0") in a
 // recorded user agent looks identical and would fail every save.
 var ovhcloudIdentifierShapes = regexp.MustCompile(`EU\.[0-9a-f]{16}|[a-z]{2}[0-9]{1,8}-ovh|\b[0-9a-f]{16}\b`)
 
-// ovhcloudSyntheticIdentifier reports whether a matched identifier is one of
+// FTR: ovhcloudSyntheticIdentifier reports whether a matched identifier is one of
 // the stand-ins rather than a real value. It reads the stand-ins and not the
 // rewrite map, which is empty unless we are recording.
 func ovhcloudSyntheticIdentifier(v string) bool {
@@ -611,7 +611,7 @@ func TestOVHcloudDriverPopulatedAccount(t *testing.T) {
 	records, err := NewOVHcloudDriver(client, "https://eu.api.ovh.com/1.0").ListAccounts(context.Background())
 	require.NoError(t, err)
 
-	// owner + three local users + one client-credentials client + two classic
+	// FTR: owner + three local users + one client-credentials client + two classic
 	// API credentials + two federated. The authorization-code client is
 	// excluded: it binds to no identity.
 	require.Len(t, records, 9)
@@ -621,7 +621,7 @@ func TestOVHcloudDriverPopulatedAccount(t *testing.T) {
 		byID[r.ExternalID] = r
 	}
 
-	// The owner's sign-in is keyed by kind rather than login, because an
+	// FTR: The owner's sign-in is keyed by kind rather than login, because an
 	// ACCOUNT audit entry carries a null user. The reduction must keep the
 	// most recent of the two owner sign-ins, not the first one seen.
 	owner := byID["ab1234-ovh"]
@@ -640,7 +640,7 @@ func TestOVHcloudDriverPopulatedAccount(t *testing.T) {
 	assert.Equal(t, coredata.MFAStatusDisabled, alice.MFAStatus)
 	require.NotNil(t, alice.LastLogin)
 
-	// PASSWORD_CHANGE_REQUIRED still authenticates, and no sign-in was
+	// FTR: PASSWORD_CHANGE_REQUIRED still authenticates, and no sign-in was
 	// recorded for bob, so there is no evidence either way about MFA.
 	bob := byID["urn:v1:eu:identity:user:ab1234-ovh/bob"]
 	require.NotNil(t, bob.Active)
@@ -651,7 +651,7 @@ func TestOVHcloudDriverPopulatedAccount(t *testing.T) {
 	assert.Nil(t, bob.LastLogin)
 	assert.Equal(t, coredata.AccessReviewEntryAuthMethodUnknown, bob.AuthMethod)
 
-	// carol is in a group the group listing does not resolve, so her privilege
+	// FTR: carol is in a group the group listing does not resolve, so her privilege
 	// is unknown rather than denied.
 	carol := byID["urn:v1:eu:identity:user:ab1234-ovh/carol"]
 	require.NotNil(t, carol.Active)
@@ -673,13 +673,13 @@ func TestOVHcloudDriverPopulatedAccount(t *testing.T) {
 	assert.Nil(t, dave.Active)
 	assert.Nil(t, dave.IsAdmin)
 
-	// A federated subject that is not an email is still an identity, but Probo
+	// FTR: A federated subject that is not an email is still an identity, but Probo
 	// must not invent an email address for it.
 	erin := byID["CORP\\erin"]
 	assert.Empty(t, erin.Email)
 	assert.Equal(t, coredata.AccessReviewEntryAuthMethodSSO, erin.AuthMethod)
 
-	// An expired classic API credential stays in the roster so a reviewer sees
+	// FTR: An expired classic API credential stays in the roster so a reviewer sees
 	// it existed, but it can no longer call the API.
 	expired := byID["900001"]
 	assert.Equal(t, "terraform", expired.FullName)
@@ -689,14 +689,14 @@ func TestOVHcloudDriverPopulatedAccount(t *testing.T) {
 	assert.False(t, *expired.Active)
 	require.NotNil(t, expired.LastLogin)
 
-	// A live credential OVHcloud's own support team created. The reviewer has
+	// FTR: A live credential OVHcloud's own support team created. The reviewer has
 	// to see that the customer did not create this one, so it leads the roles.
 	support := byID["900002"]
 	require.NotNil(t, support.Active)
 	assert.True(t, *support.Active)
 	assert.Equal(t, []string{"Created by OVHcloud support", "GET /*", "POST /*"}, support.Roles)
 
-	// Federated records are sorted, so the roster does not reorder per sync.
+	// FTR: Federated records are sorted, so the roster does not reorder per sync.
 	assert.Equal(t, "CORP\\erin", records[7].ExternalID)
 	assert.Equal(t, "dave@corp.example.com", records[8].ExternalID)
 }
@@ -704,7 +704,7 @@ func TestOVHcloudDriverPopulatedAccount(t *testing.T) {
 func TestOVHcloudAuditLogin(t *testing.T) {
 	t.Parallel()
 
-	// auth.User.login is the login SUFFIX, and a local user signs in as
+	// FTR: auth.User.login is the login SUFFIX, and a local user signs in as
 	// "<nichandle>/<suffix>", so the audit log may name either form. The join
 	// has to land on the suffix whichever arrives.
 	for _, tt := range []struct {
@@ -779,7 +779,7 @@ func TestOVHcloudAPICredentialRecord(t *testing.T) {
 	t.Run("an unresolved application still names the row", func(t *testing.T) {
 		t.Parallel()
 
-		// A consumer key granted to somebody else's application: the reviewer
+		// FTR: A consumer key granted to somebody else's application: the reviewer
 		// must see which application rather than a blank the console renders
 		// as "N/A".
 		got := ovhcloudAPICredentialRecord(ovhcloudAPICredential{

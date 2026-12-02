@@ -37,7 +37,7 @@ func deepgramRegistration() *Registration {
 		APIKey: &APIKeyConfig{
 			Auth: APIKeyAuth{Mode: APIKeyAuthScheme, Name: "Token"},
 		},
-		// Deepgram authenticates with an API key under the `Token` scheme
+		// FTR: Deepgram authenticates with an API key under the `Token` scheme
 		// (`Authorization: Token <key>`), not Bearer. APIKeyAuthScheme makes
 		// the APIKeyConnection use that scheme. There is no third-party
 		// OAuth2 flow; the customer supplies an owner/admin key bound to one
@@ -45,13 +45,12 @@ func deepgramRegistration() *Registration {
 		// struct, no picker.
 		Endpoints: Endpoints{
 			APIBase: "https://api.deepgram.com/v1",
-			// ProbeURL lets the connection-status check confirm the key with a
+			// FTR: ProbeURL lets the connection-status check confirm the key with a
 			// lightweight GET; the transport attaches the `Token` credential and
 			// a dead key returns 401/403.
 			Probe: "https://api.deepgram.com/v1/projects",
 		},
-		//
-		// No NewNameResolver: an account may span several projects, so there
+		// FTR: No NewNameResolver: an account may span several projects, so there
 		// is no single instance name; the source keeps its generic name.
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {
 			return drivers.NewDeepgramDriver(c, ep.APIBase), nil

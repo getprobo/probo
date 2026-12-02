@@ -660,7 +660,7 @@ func (s ThirdPartyService) Create(
 				}
 
 				thirdParty.ParentThirdPartyID = &parent.ID
-				// The level always follows the parent chain; ignore any
+				// FTR: The level always follows the parent chain; ignore any
 				// client-supplied level so it cannot desync from the hierarchy.
 				thirdParty.Level = parent.Level + 1
 			}

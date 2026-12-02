@@ -33,7 +33,7 @@ import (
 )
 
 const (
-	// herokuPersonalAccountSlug is the reserved org-picker slug for a
+	// FTR: herokuPersonalAccountSlug is the reserved org-picker slug for a
 	// personal Heroku account (one with no Team). Heroku Teams are an
 	// opt-in paid construct, so a solo account has nothing in GET /teams;
 	// selecting this entry runs the driver in personal mode (app owner +
@@ -51,7 +51,7 @@ const (
 	herokuCollaboratorsSegment = "collaborators"
 )
 
-// herokuDefaultBaseURL is the Heroku Platform API root. It backs only the
+// FTR: herokuDefaultBaseURL is the Heroku Platform API root. It backs only the
 // exported ListHerokuOrganizations, and only when its caller resolves no
 // APIBase for the provider (unregistered, or registered without one). Every
 // driver path goes through the injected baseURL instead.
@@ -206,13 +206,13 @@ func (d *HerokuDriver) listTeamMembers(ctx context.Context) ([]AccountRecord, er
 	return records, nil
 }
 
-// listPersonalAccounts enumerates the people with access to a personal
+// FTR: listPersonalAccounts enumerates the people with access to a personal
 // (non-team) Heroku account: the owner of each personal app plus every
 // collaborator on it, deduplicated by Heroku user ID. Personal accounts
 // have no Team, so there are no team members to list; access is granted
 // per-app via collaborators.
 func (d *HerokuDriver) listPersonalAccounts(ctx context.Context) ([]AccountRecord, error) {
-	// GET /apps returns every app the token can see, both owned and
+	// FTR: GET /apps returns every app the token can see, both owned and
 	// collaborated-on. We skip team-owned apps below (those belong to a
 	// team-scoped review); the remaining personal apps are the account
 	// under review. Scoping strictly to apps the connector owns would need
@@ -230,7 +230,7 @@ func (d *HerokuDriver) listPersonalAccounts(ctx context.Context) ([]AccountRecor
 
 	var records []AccountRecord
 
-	// Dedupe by Heroku user ID across all apps: a user collaborating on
+	// FTR: Dedupe by Heroku user ID across all apps: a user collaborating on
 	// several apps is one account in the review. An admin grant on any
 	// app wins.
 	seen := make(map[string]int)
@@ -258,12 +258,12 @@ func (d *HerokuDriver) listPersonalAccounts(ctx context.Context) ([]AccountRecor
 	}
 
 	for _, app := range apps {
-		// Skip team-owned apps; those belong to a team-scoped review.
+		// FTR: Skip team-owned apps; those belong to a team-scoped review.
 		if app.Team != nil {
 			continue
 		}
 
-		// The owner always has access, whether or not they also appear in
+		// FTR: The owner always has access, whether or not they also appear in
 		// the collaborators list.
 		upsert(herokuPersonalRecord(app.Owner.ID, app.Owner.Email, "owner", true))
 
@@ -293,7 +293,7 @@ func (d *HerokuDriver) listPersonalAccounts(ctx context.Context) ([]AccountRecor
 	return records, nil
 }
 
-// herokuPersonalRecord builds an AccountRecord for a person with access to a
+// FTR: herokuPersonalRecord builds an AccountRecord for a person with access to a
 // personal Heroku app. These endpoints expose no display name or MFA signal,
 // so the email doubles as the full name and MFA is left unknown.
 func herokuPersonalRecord(externalID, email, role string, isAdmin bool) AccountRecord {
@@ -316,7 +316,7 @@ func herokuPersonalRecord(externalID, email, role string, isAdmin bool) AccountR
 	}
 }
 
-// herokuListAll fetches every page of a Heroku collection endpoint,
+// FTR: herokuListAll fetches every page of a Heroku collection endpoint,
 // following the Range / Next-Range pagination header pair, and decodes each
 // page into T. label names the resource in error messages (e.g. "members").
 func herokuListAll[T any](ctx context.Context, client *http.Client, endpoint, label string) ([]T, error) {
@@ -341,7 +341,7 @@ func herokuListAll[T any](ctx context.Context, client *http.Client, endpoint, la
 			return nil, fmt.Errorf("cannot execute heroku %s request: %w", label, err)
 		}
 
-		// Heroku returns 206 Partial Content for ranged responses with more
+		// FTR: Heroku returns 206 Partial Content for ranged responses with more
 		// pages, and 200 OK for the final/only page.
 		if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
 			_ = httpResp.Body.Close()
@@ -386,7 +386,7 @@ func (r *herokuNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 		return "", nil
 	}
 
-	// A personal account has no Team to name; short-circuit before hitting
+	// FTR: A personal account has no Team to name; short-circuit before hitting
 	// GET /teams/@personal, which 404s and would loop the source-name worker.
 	if r.teamID == herokuPersonalAccountSlug {
 		return herokuPersonalAccountDisplayName, nil

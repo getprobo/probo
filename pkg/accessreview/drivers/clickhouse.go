@@ -180,7 +180,7 @@ func (d *ClickHouseDriver) getJSON(ctx context.Context, endpoint, what string, o
 	return nil
 }
 
-// clickhouseRoles prefers the custom/system roles in assignedRoles (the live
+// FTR: clickhouseRoles prefers the custom/system roles in assignedRoles (the live
 // source of truth) and falls back to the deprecated `role` field, which is
 // frozen for organizations migrated to custom roles.
 func clickhouseRoles(m clickhouseMember) []string {
@@ -211,7 +211,7 @@ func clickhouseRoles(m clickhouseMember) []string {
 }
 
 func clickhouseIsAdmin(m clickhouseMember) bool {
-	// assignedRoles is the live source of truth. The deprecated role field is
+	// FTR: assignedRoles is the live source of truth. The deprecated role field is
 	// frozen at its pre-migration value for organizations that moved to custom
 	// roles, so consult it only when there are no assigned roles — otherwise a
 	// stale "admin" could misclassify a since-demoted member.

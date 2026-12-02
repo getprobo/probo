@@ -47,7 +47,7 @@ type remoteTextFixture struct {
 	changes   []byte
 }
 
-// newRemoteTextFixture builds the local writer and the remote change for run.
+// FTR: newRemoteTextFixture builds the local writer and the remote change for run.
 // Typing the base text in one splice anchors every character on the previous
 // one, so the text is a single insertion chain as deep as it is long. Placing
 // each character of a remote run deep in that chain used to walk the chain
@@ -82,12 +82,12 @@ func newRemoteTextFixture(
 
 	defer func() { _ = remote.Close() }()
 
-	// Start the remote writer's incremental save after the shared base, so it
+	// FTR: Start the remote writer's incremental save after the shared base, so it
 	// carries only the concurrent edit.
 	_, err = remote.SaveIncremental()
 	require.NoError(tb, err)
 
-	// A live document has been read before remote changes arrive, which builds
+	// FTR: A live document has been read before remote changes arrive, which builds
 	// the text's sequence index that placing a remote insertion goes through.
 	localBody, err := local.Text("body")
 	require.NoError(tb, err)

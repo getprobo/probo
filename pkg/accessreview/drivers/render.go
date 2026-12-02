@@ -44,7 +44,7 @@ type RenderDriver struct {
 
 var _ Driver = (*RenderDriver)(nil)
 
-// renderMember mirrors one element of the flat array returned by
+// FTR: renderMember mirrors one element of the flat array returned by
 // GET /v1/owners/{ownerId}/members. The endpoint takes no query parameters
 // and is not paginated: it returns every workspace member (active and
 // inactive) in a single response.
@@ -133,7 +133,7 @@ func renderFullName(member renderMember) string {
 	return member.Email
 }
 
-// renderRoles maps Render's uppercase role enum to a human-readable label.
+// FTR: renderRoles maps Render's uppercase role enum to a human-readable label.
 // Render documents ADMIN, DEVELOPER, WORKSPACE_CONTRIBUTOR,
 // WORKSPACE_BILLING, and WORKSPACE_VIEWER; unknown future roles fall through
 // to the raw value.
@@ -158,7 +158,7 @@ func renderRoles(role string) []string {
 	}
 }
 
-// renderIsAdmin reports whether a Render role grants workspace
+// FTR: renderIsAdmin reports whether a Render role grants workspace
 // administration. Only ADMIN does (it also covers the workspace owner, who
 // is reported with the ADMIN role).
 func renderIsAdmin(role string) bool {
@@ -173,7 +173,7 @@ func renderMFAStatus(enabled bool) coredata.MFAStatus {
 	return coredata.MFAStatusDisabled
 }
 
-// renderActive maps Render's documented status enum to the three-valued
+// FTR: renderActive maps Render's documented status enum to the three-valued
 // Active signal. Only the documented "active"/"inactive" values are an
 // explicit signal; an empty or unrecognized status leaves Active nil
 // (unknown) rather than fabricating a deactivated state, per the
@@ -191,7 +191,7 @@ func renderActive(status string) *bool {
 	}
 }
 
-// renderNameResolver resolves the Render workspace (owner) name from
+// FTR: renderNameResolver resolves the Render workspace (owner) name from
 // GET /v1/owners/{ownerId}, used to title the AccessReviewSource "Render <name>".
 type renderNameResolver struct {
 	httpClient *http.Client
@@ -231,7 +231,7 @@ func (r *renderNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// Best-effort: a non-2xx (revoked token, deleted workspace, stale ID) must
+	// FTR: Best-effort: a non-2xx (revoked token, deleted workspace, stale ID) must
 	// not make the source-name worker retry forever. Give up gracefully and
 	// keep the generic source name; a dead token surfaces on the next
 	// ListAccounts.

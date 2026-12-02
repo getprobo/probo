@@ -45,7 +45,7 @@ type SigNozDriver struct {
 
 var _ Driver = (*SigNozDriver)(nil)
 
-// sigNozEnvelope is the standard SigNoz REST response wrapper:
+// FTR: sigNozEnvelope is the standard SigNoz REST response wrapper:
 // {"status":"success","data": <payload>}.
 type sigNozEnvelope struct {
 	Data json.RawMessage `json:"data"`
@@ -208,7 +208,7 @@ func (d *SigNozDriver) listServiceAccounts(ctx context.Context, baseURL *url.URL
 	return records, nil
 }
 
-// getRoles reads an account's roles; an account deleted since the listing
+// FTR: getRoles reads an account's roles; an account deleted since the listing
 // answers 404 and has none.
 func (d *SigNozDriver) getRoles(ctx context.Context, endpoint *url.URL) ([]string, bool, error) {
 	var assigned []sigNozRole
@@ -233,7 +233,7 @@ func (d *SigNozDriver) getRoles(ctx context.Context, endpoint *url.URL) ([]strin
 	return roles, isAdmin, nil
 }
 
-// getLastKeyUse returns the latest use of any of a service account's keys.
+// FTR: getLastKeyUse returns the latest use of any of a service account's keys.
 // SigNoz stamps lastObservedAt when it creates a key, so a key still carrying
 // its creation time was never used.
 func (d *SigNozDriver) getLastKeyUse(ctx context.Context, endpoint *url.URL) (*time.Time, error) {
@@ -272,7 +272,7 @@ func (e *sigNozStatusError) Error() string {
 	return fmt.Sprintf("unexpected status %d", e.StatusCode)
 }
 
-// getData decodes the envelope's data into out, leaving out untouched when
+// FTR: getData decodes the envelope's data into out, leaving out untouched when
 // data is null.
 func (d *SigNozDriver) getData(ctx context.Context, endpoint *url.URL, out any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint.String(), nil)
@@ -325,7 +325,7 @@ func normalizeSigNozRole(role string) string {
 	}
 }
 
-// sigNozActiveStatus maps the SigNoz user and service account status. SigNoz
+// FTR: sigNozActiveStatus maps the SigNoz user and service account status. SigNoz
 // emits exactly "active", "pending_invite" and "deleted" for users, and
 // "active" and "deleted" for service accounts; anything else is treated as an
 // unknown signal (nil) rather than fabricated.
@@ -358,7 +358,7 @@ func parseSigNozTimestamp(value string) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-// signozNameResolver resolves the SigNoz organization display name via
+// FTR: signozNameResolver resolves the SigNoz organization display name via
 // GET /api/v2/orgs/me on the configured instance. The organization is derived
 // from the API key's claims, so no identifier is needed in the path.
 type signozNameResolver struct {
@@ -399,7 +399,7 @@ func (r *signozNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 		_ = httpResp.Body.Close()
 	}()
 
-	// Best-effort: a non-2xx (revoked key, or an older SigNoz without this
+	// FTR: Best-effort: a non-2xx (revoked key, or an older SigNoz without this
 	// route) must not make the source-name worker retry forever. Keep the
 	// generic source name; a dead key surfaces on the next ListAccounts.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {

@@ -77,7 +77,7 @@ const (
 	ConsentModeOptOut = "OPT_OUT"
 )
 
-// usPrivacyRegulationBySubdivision maps ISO 3166-2 US subdivisions with
+// FTR: usPrivacyRegulationBySubdivision maps ISO 3166-2 US subdivisions with
 // comprehensive state privacy laws to their regulation identifier.
 //
 // Arkansas is intentionally omitted: the proposed Consumer Data Protection Act
@@ -110,7 +110,7 @@ var usPrivacyRegulationBySubdivision = map[coredata.SubdivisionCode]Regulation{
 	"US-RI": RegulationRIDTPPA,
 }
 
-// caPrivacyRegulationBySubdivision maps ISO 3166-2 Canadian subdivisions to
+// FTR: caPrivacyRegulationBySubdivision maps ISO 3166-2 Canadian subdivisions to
 // their applicable private-sector privacy regulation.
 //
 // Quebec Law 25 requires opt-in consent for cookies/tracking. Alberta and
@@ -402,7 +402,7 @@ func applyUSStatePrivacyBannerTexts(config *BannerConfig) {
 	}
 }
 
-// applyCanadianPrivacyBannerTexts selects Canadian-specific opt-out copy for
+// FTR: applyCanadianPrivacyBannerTexts selects Canadian-specific opt-out copy for
 // PIPEDA and provincial PIPA regulations (excluding Quebec Law 25).
 func applyCanadianPrivacyBannerTexts(config *BannerConfig) {
 	if config == nil || config.Texts == nil {
@@ -418,7 +418,7 @@ func applyCanadianPrivacyBannerTexts(config *BannerConfig) {
 	}
 }
 
-// applyCCPABannerTexts selects CCPA statutory opt-out copy for California.
+// FTR: applyCCPABannerTexts selects CCPA statutory opt-out copy for California.
 // button_opt_out holds the generic CTA; button_opt_out_ccpa holds the
 // 11 CCR § 7015 "Do Not Sell or Share…" wording and is folded into the
 // canonical key only for California. Privacy Choices keys are stored with a

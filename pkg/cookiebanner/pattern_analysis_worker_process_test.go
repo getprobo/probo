@@ -37,7 +37,7 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
-// workerFixture bootstraps the parent rows the worker's transaction
+// FTR: workerFixture bootstraps the parent rows the worker's transaction
 // needs: an organization, a cookie banner, an uncategorised category,
 // and a normal category. Patterns/detected trackers are seeded
 // per-test.

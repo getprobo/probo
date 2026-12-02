@@ -87,7 +87,7 @@ func newCmdRename(f *cmdutil.Factory) *cobra.Command {
 					return err
 				}
 
-				// The enrichment worker resolved this row's profile from its
+				// FTR: The enrichment worker resolved this row's profile from its
 				// old name, so a correction leaves URLs, address and logo
 				// describing the wrong company until the row is re-enriched.
 				// Same transaction as the rename so a queue failure rolls

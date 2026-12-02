@@ -22,7 +22,7 @@ import (
 func (r *mutationResolver) CreateRightsRequest(ctx context.Context, input types.CreateRightsRequestInput) (*types.CreateRightsRequestPayload, error) {
 	identity := authn.IdentityFromContext(ctx)
 	if identity == nil || !identity.EmailAddressVerified {
-		// The request is attributed to the viewer's email, so the email must be
+		// FTR: The request is attributed to the viewer's email, so the email must be
 		// verified — an authenticated-but-unverified identity is not enough.
 		return nil, gqlx.Unauthenticatedf(ctx, "a verified email is required to submit a request")
 	}

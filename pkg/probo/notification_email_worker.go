@@ -81,7 +81,7 @@ const (
 
 	notificationDigestItemLimit = 50
 
-	// A failed Each or Reminders send stays due. Skip that group for this
+	// FTR: A failed Each or Reminders send stays due. Skip that group for this
 	// long so it does not stay at the head of every poll.
 	notificationEmailGroupBackoff = 15 * time.Minute
 )
@@ -224,7 +224,7 @@ func (h *notificationEmailHandler) claimReminder(
 				return nil
 			}
 
-			// The schedule advance commits with the email row. A failed send
+			// FTR: The schedule advance commits with the email row. A failed send
 			// rolls both back, so Each and Reminders stay due. That group is
 			// skipped until the backoff passes, and other groups still send.
 			if err := h.processReminder(ctx, tx, notifications); err != nil {
@@ -303,7 +303,7 @@ func (h *notificationEmailHandler) deferNotificationEmailGroup(key notificationE
 	h.deferredGroups[key] = now.Add(notificationEmailGroupBackoff)
 }
 
-// claimWeekly commits one recipient before sending. A failed send keeps that
+// FTR: claimWeekly commits one recipient before sending. A failed send keeps that
 // claim and moves on, so a broken profile does not sit at the front of the
 // queue for the rest of the week.
 func (h *notificationEmailHandler) claimWeekly(ctx context.Context, now time.Time) (notificationEmailTask, error) {

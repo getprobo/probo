@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The tests in this file reproduce the text-and-mark scenarios from upstream
+// FTR: The tests in this file reproduce the text-and-mark scenarios from upstream
 // Rust automerge 0.11 (rust/automerge/tests/diff_marks.rs). Each scenario runs
 // update_spans identically on the native Go engine and the Rust/WASM reference
 // engine and asserts their materialized spans agree. Block-valued scenarios are

@@ -31,7 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// devicePostureValueCase is one evidence fixture and the value it must yield.
+// FTR: devicePostureValueCase is one evidence fixture and the value it must yield.
 // Fixtures are copied from real command output on each platform, since the
 // parser dispatches on the tool that produced them.
 type devicePostureValueCase struct {
@@ -909,7 +909,7 @@ func TestParseDevicePostureValue_MalwareProtection(t *testing.T) {
 	)
 }
 
-// devicePostureAgreementCase pairs evidence with the status the agent itself
+// FTR: devicePostureAgreementCase pairs evidence with the status the agent itself
 // derived from it, copied from the branch in pkg/deviceagent/checks that emits
 // that evidence.
 type devicePostureAgreementCase struct {
@@ -919,7 +919,7 @@ type devicePostureAgreementCase struct {
 	agentStatus coredata.DevicePostureStatus
 }
 
-// passingKindByCheckKey is the state a passing check observed. Remote login is
+// FTR: passingKindByCheckKey is the state a passing check observed. Remote login is
 // the inverted one: a reachable SSH server is the finding, so PASS means OFF.
 // SCREEN_LOCK is absent on purpose: a passing macOS host reports a delay rather
 // than ON, so its value has no single passing kind to compare against.

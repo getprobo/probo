@@ -113,7 +113,7 @@ func beforeRenewalWindow(cert *tls.Certificate) bool {
 	return cert.Leaf != nil && time.Until(cert.Leaf.NotAfter) > RenewalWindow
 }
 
-// checkRoutable reports whether domain is still a routable custom domain
+// FTR: checkRoutable reports whether domain is still a routable custom domain
 // with an active certificate. It is used to revalidate memory-cache hits so
 // certificates for deleted or de-provisioned domains stop being served
 // without waiting for process restart.

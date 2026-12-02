@@ -265,7 +265,7 @@ func NewMux(
 		)
 	})
 
-	// Public in the sense that the vendor top-level-redirects the customer's
+	// FTR: Public in the sense that the vendor top-level-redirects the customer's
 	// browser here carrying no Probo credentials of its own, so the full auth
 	// group above -- session, OAuth2 access token, identity presence,
 	// and membership -- cannot gate it. NewSessionMiddleware is mounted alone
@@ -309,7 +309,7 @@ func NewMux(
 		),
 	)
 
-	// Public, unauthenticated: the OAuth Client ID Metadata Document (CIMD)
+	// FTR: Public, unauthenticated: the OAuth Client ID Metadata Document (CIMD)
 	// is fetched server-to-server by public-client providers (PostHog)
 	// during authorization, with no Probo credentials. Mounted outside the
 	// auth group above.

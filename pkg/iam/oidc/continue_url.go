@@ -35,7 +35,7 @@ const (
 	signInSourceCompliancePortal = "compliance-portal"
 )
 
-// portalAuthorizeStateID returns the authorize `state` when continueURL is a
+// FTR: portalAuthorizeStateID returns the authorize `state` when continueURL is a
 // Connect authorize request for a CIMD client stamped as a compliance-portal
 // sign-in. Console paths, GID clients, and connector CIMD clients fail.
 func portalAuthorizeStateID(continueURL string) (string, bool) {
@@ -65,7 +65,7 @@ func portalAuthorizeStateID(continueURL string) (string, bool) {
 	return stateID, true
 }
 
-// allowsPersonalAccounts reports whether this OIDC login is finishing a
+// FTR: allowsPersonalAccounts reports whether this OIDC login is finishing a
 // compliance-portal authorize. The continue URL must look like a portal
 // authorize request and its `state` must be a COMPLIANCE_PORTAL oidc state
 // (created by portal /initiate), so a crafted console `continue` query

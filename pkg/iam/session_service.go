@@ -757,7 +757,7 @@ func (s SessionService) AssumeOrganizationSession(
 	return childSession, membership, nil
 }
 
-// enforceOrganizationAuthPolicy rejects a root session that does not satisfy
+// FTR: enforceOrganizationAuthPolicy rejects a root session that does not satisfy
 // the organization's SAML enforcement policy for the identity's email domain.
 // Both organization-session paths run it so they cannot diverge: a REQUIRED
 // policy refuses any non-SAML root session, and an organization with no SAML
@@ -790,7 +790,7 @@ func (s SessionService) enforceOrganizationAuthPolicy(
 				return NewSAMLAuthenticationRequiredError("policy_requirement")
 			}
 		case coredata.SAMLEnforcementPolicyOptional:
-			// SAML is optional: any password-equivalent (PASSWORD, OIDC,
+			// FTR: SAML is optional: any password-equivalent (PASSWORD, OIDC,
 			// MAGIC_LINK) or SAML root session is allowed.
 		}
 
@@ -801,13 +801,13 @@ func (s SessionService) enforceOrganizationAuthPolicy(
 	case coredata.AuthMethodPassword,
 		coredata.AuthMethodOIDC,
 		coredata.AuthMethodMagicLink:
-		// No SAML configuration for this org+domain: any password-equivalent
+		// FTR: No SAML configuration for this org+domain: any password-equivalent
 		// root session is allowed. OIDC (Google / Microsoft) and magic-link
 		// logins are treated as password logins because the user has
 		// authenticated against the platform itself rather than a third-party
 		// IdP federated with this organization.
 	case coredata.AuthMethodSAML:
-		// SAML root sessions are bound to a different organization's IdP, so
+		// FTR: SAML root sessions are bound to a different organization's IdP, so
 		// they cannot be used to access an organization that does not federate
 		// with that IdP. Force re-authentication with a password-equivalent
 		// method.

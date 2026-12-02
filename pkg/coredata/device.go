@@ -1186,7 +1186,7 @@ func (d *Device) DeleteOrphans(
 		return 0, nil
 	}
 
-	// Tag attach locks this same key before inserting an assignment.
+	// FTR: Tag attach locks this same key before inserting an assignment.
 	// Take it before the cleanup so that insert cannot land after the delete.
 	sorted := slices.Clone(doomed)
 	slices.SortFunc(sorted, func(a, b gid.GID) int {

@@ -26,7 +26,7 @@ import (
 	"strings"
 )
 
-// blocksFromInlines splits images out of inline content. An image is a block,
+// FTR: blocksFromInlines splits images out of inline content. An image is a block,
 // so "hello ![alt](url) world" becomes a paragraph, an image, and a paragraph.
 func blocksFromInlines(blockType prosemirror.NodeType, attrs json.RawMessage, inlines []prosemirror.Node) []prosemirror.Node {
 	if len(inlines) == 0 {
@@ -37,7 +37,7 @@ func blocksFromInlines(blockType prosemirror.NodeType, attrs json.RawMessage, in
 
 	var buf []prosemirror.Node
 
-	// Only the text before the first image keeps the heading. Later runs are
+	// FTR: Only the text before the first image keeps the heading. Later runs are
 	// paragraphs, so one image does not turn the rest of the line into another heading.
 	flushedHeading := false
 	flushedText := false
@@ -77,7 +77,7 @@ func blocksFromInlines(blockType prosemirror.NodeType, attrs json.RawMessage, in
 
 			flush()
 
-			// The image consumes the heading, so text after it is a paragraph.
+			// FTR: The image consumes the heading, so text after it is a paragraph.
 			if blockType == prosemirror.NodeHeading {
 				flushedHeading = true
 			}
@@ -96,7 +96,7 @@ func blocksFromInlines(blockType prosemirror.NodeType, attrs json.RawMessage, in
 		return []prosemirror.Node{{Type: blockType, Attrs: attrs}}
 	}
 
-	// Text after an opening image is a paragraph, and an empty heading in
+	// FTR: Text after an opening image is a paragraph, and an empty heading in
 	// front of it keeps the level. An image with no text run is the whole block.
 	if blockType == prosemirror.NodeHeading && flushedText {
 		for _, n := range out {
@@ -111,7 +111,7 @@ func blocksFromInlines(blockType prosemirror.NodeType, attrs json.RawMessage, in
 	return out
 }
 
-// ensureLeadingParagraph gives a list item the paragraph the schema requires.
+// FTR: ensureLeadingParagraph gives a list item the paragraph the schema requires.
 func ensureLeadingParagraph(nodes []prosemirror.Node) []prosemirror.Node {
 	if len(nodes) == 0 {
 		return []prosemirror.Node{{Type: prosemirror.NodeParagraph}}
@@ -124,7 +124,7 @@ func ensureLeadingParagraph(nodes []prosemirror.Node) []prosemirror.Node {
 	return append([]prosemirror.Node{{Type: prosemirror.NodeParagraph}}, nodes...)
 }
 
-// consecutiveGroups splits items into runs whose key stays the same.
+// FTR: consecutiveGroups splits items into runs whose key stays the same.
 // A list can mix plain items and checkboxes, and one ProseMirror list
 // can hold only one of those item types.
 func consecutiveGroups[T any, K comparable](items []T, key func(T) K) [][]T {
@@ -144,7 +144,7 @@ func consecutiveGroups[T any, K comparable](items []T, key func(T) K) [][]T {
 	return groups
 }
 
-// whitespaceOnlyInlines reports a run of unmarked spaces. A space between two
+// FTR: whitespaceOnlyInlines reports a run of unmarked spaces. A space between two
 // images would otherwise flush as its own paragraph.
 func whitespaceOnlyInlines(nodes []prosemirror.Node) bool {
 	for _, n := range nodes {

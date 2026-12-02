@@ -38,11 +38,11 @@ func openrouterRegistration() *Registration {
 			CredentialPage: &CredentialPage{URL: "https://openrouter.ai/settings/management-keys"},
 		},
 		Endpoints: Endpoints{
-			// Every endpoint the driver calls shares the /api/v1 prefix, so
+			// FTR: Every endpoint the driver calls shares the /api/v1 prefix, so
 			// the version segment stays in APIBase.
 			APIBase: "https://openrouter.ai/api/v1",
 		},
-		// OpenRouter authenticates with an organization management
+		// FTR: OpenRouter authenticates with an organization management
 		// (provisioning) API key presented as Authorization: Bearer, the
 		// default APIKeyConnection scheme. The key is bound to one
 		// organization, so there is nothing to pick (Pattern 3): no settings
@@ -54,8 +54,7 @@ func openrouterRegistration() *Registration {
 		// but personal (non-organization) key returns — so a key that cannot
 		// list members shows as not-connected rather than failing later.
 		Probe: probeOpenRouter,
-		//
-		// No NewNameResolver: the members endpoint carries no organization
+		// FTR: No NewNameResolver: the members endpoint carries no organization
 		// name, so the source keeps its generic name.
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {
 			return drivers.NewOpenRouterDriver(c, ep.APIBase), nil

@@ -939,7 +939,7 @@ func TestAgentTool_Execute_SuspendAndRestoreSingleLevel(t *testing.T) {
 		func(ctx context.Context, _ struct{}) (agent.ToolResult, error) {
 			readyOnce.Do(func() { close(toolReady) })
 
-			// Release only once the graceful-suspend signal has
+			// FTR: Release only once the graceful-suspend signal has
 			// reached this inner agent, so the post-tool turn
 			// boundary deterministically observes cancellation and
 			// checkpoints instead of completing the run.
@@ -1062,7 +1062,7 @@ func TestAgentTool_Execute_SuspendAndRestoreMultiLevel(t *testing.T) {
 		func(ctx context.Context, _ struct{}) (agent.ToolResult, error) {
 			readyOnce.Do(func() { close(toolReady) })
 
-			// Release only once the graceful-suspend signal has
+			// FTR: Release only once the graceful-suspend signal has
 			// propagated down to this grandchild agent, so the
 			// post-tool turn boundary deterministically observes
 			// cancellation and checkpoints instead of completing.

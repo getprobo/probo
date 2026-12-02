@@ -25,7 +25,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// ovhcloudUSRegistration is OVHcloud in the US region. The US identity
+// FTR: ovhcloudUSRegistration is OVHcloud in the US region. The US identity
 // service does not know an app or a credential registered in another region.
 func ovhcloudUSRegistration() *Registration {
 	return ovhcloudRegistrationFor(

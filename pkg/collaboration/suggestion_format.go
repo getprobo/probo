@@ -514,7 +514,7 @@ func decideFormatMarks(marks map[string]any, suggestionID string, accept bool) (
 	return marks, changed
 }
 
-// revertFormatMarks drops every open format suggestion, which is the document
+// FTR: revertFormatMarks drops every open format suggestion, which is the document
 // readers see and the baseline a comment-only edit must preserve.
 func revertFormatMarks(marks map[string]any) map[string]any {
 	for _, spec := range formatStyles {

@@ -85,7 +85,7 @@ func NewCmdListLinearTeams(f *cmdutil.Factory) *cobra.Command {
 				variables["query"] = flagQuery
 			}
 
-			// LinearTeamConnection has no totalCount; Linear's team search
+			// FTR: LinearTeamConnection has no totalCount; Linear's team search
 			// does not report one. Pass len(teams) as the total so the
 			// "Showing N of M" line never prints and only Next cursor does.
 			teams, _, nextCursor, err := api.Paginate(

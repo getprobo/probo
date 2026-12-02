@@ -715,7 +715,7 @@ func (r *documentVersionApprovalDecisionResolver) Approver(ctx context.Context, 
 
 // Permission is the resolver for the permission field.
 func (r *documentVersionApprovalDecisionResolver) Permission(ctx context.Context, obj *types.DocumentVersionApprovalDecision, action string) (bool, error) {
-	// Approve and reject actions are only allowed for the viewer's own decision.
+	// FTR: Approve and reject actions are only allowed for the viewer's own decision.
 	if action == probo.ActionDocumentVersionApprove || action == probo.ActionDocumentVersionReject {
 		identity := authn.IdentityFromContext(ctx)
 

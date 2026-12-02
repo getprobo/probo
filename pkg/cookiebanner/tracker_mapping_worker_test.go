@@ -35,7 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// promotionFixture extends workerFixture with a CommonThirdParty and a
+// FTR: promotionFixture extends workerFixture with a CommonThirdParty and a
 // CommonTrackerPattern linking the catalog to the test pattern. It is
 // catalog scaffolding for mapping-worker tests, not org-promotion setup.
 type promotionFixture struct {
@@ -52,7 +52,7 @@ func seedPromotionFixture(t *testing.T, ctx context.Context, client *pg.Client) 
 	fx := seedWorkerFixture(t, ctx, client)
 	now := time.Now().UTC().Truncate(time.Microsecond)
 
-	// common_third_parties (name/slug) and common_tracker_patterns
+	// FTR: common_third_parties (name/slug) and common_tracker_patterns
 	// (tracker_type, pattern, max_age_seconds) are global, NOT
 	// tenant-scoped, and both carry unique indexes. Tests run in
 	// parallel, so the catalog rows must be unique per fixture or
@@ -283,7 +283,7 @@ func TestProcess_UnlinkedExtensionPatternStaysUnlinked(t *testing.T) {
 	source := coredata.CookieSourceExtension
 	patternName := "ext_unlinked_" + fx.scope.GetTenantID().String()
 
-	// A catalog row with the same name would be linked if Process
+	// FTR: A catalog row with the same name would be linked if Process
 	// ran deterministic matching. The early return must skip it.
 	seedCommonTrackerPattern(t, ctx, client, patternName)
 
@@ -352,7 +352,7 @@ func TestMatchBySiblingOrigin_SiblingWithCatalogVendor(t *testing.T) {
 		UpdatedAt:        now,
 	}
 
-	// Detected trackers store the eTLD+1 (uri.ExtractDomain), so the
+	// FTR: Detected trackers store the eTLD+1 (uri.ExtractDomain), so the
 	// sibling lookup matches on that exact value. Use a vendor-specific
 	// domain rather than shared infrastructure (e.g. googletagmanager.com),
 	// which resolveDeterministic strips before sibling grouping.
@@ -880,7 +880,7 @@ func TestProcess_BackfillsCommonThirdPartyFromSibling(t *testing.T) {
 		UpdatedAt:              now,
 	}
 
-	// A vendor-specific initiator domain: resolveDeterministic strips
+	// FTR: A vendor-specific initiator domain: resolveDeterministic strips
 	// shared infrastructure (e.g. googletagmanager.com) before sibling
 	// grouping, so the backfill must be driven by a real vendor domain.
 	initiatorDomain := "google-analytics.com"
@@ -1015,7 +1015,7 @@ func TestProcess_SiblingPromotionOnFirstPartyOrigin(t *testing.T) {
 		UpdatedAt:              now,
 	}
 
-	// The banner origin in seedWorkerFixture is an *.example.com host, so
+	// FTR: The banner origin in seedWorkerFixture is an *.example.com host, so
 	// its eTLD+1 (the first-party domain) is "example.com". Detecting both
 	// patterns on that domain means uri.FilterFirstPartyDomains would strip
 	// it — the regression this test guards against.
@@ -1456,7 +1456,7 @@ func TestProcess_FirstPartyVerdictIsTerminal(t *testing.T) {
 		UpdatedAt:   now,
 	}
 
-	// An org pattern with no catalog link yet, so matchByPattern resolves
+	// FTR: An org pattern with no catalog link yet, so matchByPattern resolves
 	// the FIRST_PARTY row by (tracker_type, pattern, max_age).
 	target := coredata.TrackerPattern{
 		ID:               gid.New(fx.scope.GetTenantID(), coredata.TrackerPatternEntityType),
@@ -1538,7 +1538,7 @@ func TestProcess_LowConfidenceCatalogVendorNotAdopted(t *testing.T) {
 		UpdatedAt:      now,
 	}
 
-	// Agent-tier (0.8) attribution: below the 0.9 trusted bar.
+	// FTR: Agent-tier (0.8) attribution: below the 0.9 trusted bar.
 	lowConfCommon := coredata.CommonTrackerPattern{
 		ID:                 gid.New(gid.NilTenant, coredata.CommonTrackerPatternEntityType),
 		CommonThirdPartyID: &commonThirdPartyID,
@@ -1600,7 +1600,7 @@ func TestProcess_LowConfidenceCatalogVendorNotAdopted(t *testing.T) {
 	require.NotNil(t, reloaded.CommonTrackerPatternID, "the pattern must still be linked to the catalog row")
 	assert.Equal(t, lowConfCommon.ID, *reloaded.CommonTrackerPatternID)
 
-	// The catalog row is untouched: its low-confidence vendor remains for
+	// FTR: The catalog row is untouched: its low-confidence vendor remains for
 	// a later evidence-backed corroboration.
 	reloadedCommon := coredata.CommonTrackerPattern{}
 

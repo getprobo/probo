@@ -89,7 +89,7 @@ func NewDomainMiddleware(
 				return
 			}
 
-			// Redirect secondary domains to the canonical host so a compliance
+			// FTR: Redirect secondary domains to the canonical host so a compliance
 			// page is only ever served under a single origin. ACME HTTP-01
 			// challenges are handled upstream and never reach this middleware.
 			if !strings.HasPrefix(r.URL.Path, "/.well-known/") {
@@ -130,7 +130,7 @@ func NewDomainMiddleware(
 				}
 			}
 
-			// Origin only — consumers append their own paths (SEO, sitemap,
+			// FTR: Origin only — consumers append their own paths (SEO, sitemap,
 			// robots, brand assets, OAuth). Including r.URL.Path here would
 			// duplicate the route (e.g. /fr/documents/fr/documents).
 			baseURL := (&url.URL{
@@ -181,7 +181,7 @@ func compliancePortalRequest(r *http.Request, externallyTerminatedTLS bool) (str
 		return "", "", false
 	}
 
-	// External mode establishes the reverse proxy as the TLS and host trust
+	// FTR: External mode establishes the reverse proxy as the TLS and host trust
 	// boundary. Deployments must prevent direct access to this listener and use
 	// a proxy that overwrites these forwarded headers rather than appending to
 	// client-supplied values.

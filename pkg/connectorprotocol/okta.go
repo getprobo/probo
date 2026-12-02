@@ -28,7 +28,7 @@ import (
 	"strings"
 )
 
-// oktaDomainRe matches a dotted DNS hostname (at least two labels; each
+// FTR: oktaDomainRe matches a dotted DNS hostname (at least two labels; each
 // label 1-63 chars of [a-z0-9-], not starting or ending with a hyphen).
 // Okta supports both *.okta.com / *.oktapreview.com orgs and fully custom
 // domains, so the suffix is intentionally unrestricted — the host shape and
@@ -49,7 +49,7 @@ func NormalizeOktaDomain(raw string) (string, error) {
 		return "", fmt.Errorf("cannot normalize okta domain: empty")
 	}
 
-	// url.Parse needs a scheme to populate Host; add a placeholder for bare
+	// FTR: url.Parse needs a scheme to populate Host; add a placeholder for bare
 	// hosts. The scheme itself is discarded — only the hostname is kept.
 	if !strings.Contains(s, "://") {
 		s = "https://" + s
@@ -81,7 +81,7 @@ func IsValidOktaDomain(host string) bool {
 		return false
 	}
 
-	// Reject IP literals: an Okta org is always a DNS name, and an IP host
+	// FTR: Reject IP literals: an Okta org is always a DNS name, and an IP host
 	// would sidestep the hostname shape check below.
 	if net.ParseIP(host) != nil {
 		return false

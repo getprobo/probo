@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/cookiebanner"
 )
 
-// buildTrackerAgents wires the tracker agents from the probod config,
+// FTR: buildTrackerAgents wires the tracker agents from the probod config,
 // each with its own LLM client and tuning: the tracker-mapping agent
 // (catalog identification) and the common-pattern enrichment agent
 // (description research). Both are opt-in: when

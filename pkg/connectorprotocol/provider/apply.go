@@ -51,7 +51,7 @@ func (r *Registry) ApplyOAuth2Defaults(p string, redirectURI string, c *connecto
 	c.AuthURL = reg.Endpoints.Auth
 	c.TokenURL = reg.Endpoints.Token
 
-	// A provider with no OAuth2 path has no metadata to apply; the endpoints
+	// FTR: A provider with no OAuth2 path has no metadata to apply; the endpoints
 	// above are all an OAuth2Connector can take from it.
 	oauth2 := reg.OAuth2
 	if oauth2 == nil {
@@ -70,7 +70,7 @@ func (r *Registry) ApplyOAuth2Defaults(p string, redirectURI string, c *connecto
 	c.BuildTokenURLForDomain = oauth2.BuildTokenURLForDomain
 	c.BuildTokenURLForSite = oauth2.BuildTokenURLForSite
 
-	// Deep copy ExtraAuthParams so per-connector mutations (e.g.
+	// FTR: Deep copy ExtraAuthParams so per-connector mutations (e.g.
 	// incremental auth, scope overrides) cannot alias back into the
 	// shared registry map.
 	if len(oauth2.ExtraAuthParams) > 0 {

@@ -31,7 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// loadAllItem is a minimal Paginable used to exercise LoadAll without a
+// FTR: loadAllItem is a minimal Paginable used to exercise LoadAll without a
 // database. Values are unique so ordering is fully determined by value and
 // the id tiebreak is never decisive.
 type loadAllItem struct {
@@ -55,7 +55,7 @@ func newLoadAllStore(n int) []*loadAllItem {
 	return store
 }
 
-// keysetPage mimics the SQL a coredata LoadBy* method runs for a forward
+// FTR: keysetPage mimics the SQL a coredata LoadBy* method runs for a forward
 // (ascending, Head) cursor: it returns the over-fetched window the cursor
 // asks for (Size+1 rows with no key, Size+2 once a key is set, including the
 // boundary row) so NewPage can trim it exactly as it would in production.
@@ -164,7 +164,7 @@ func TestLoadAllPropagatesFetchError(t *testing.T) {
 func TestLoadAllRefusesUnboundedResultSet(t *testing.T) {
 	t.Parallel()
 
-	// One row past MaxLoadAllPages full pages keeps HasNext true after the
+	// FTR: One row past MaxLoadAllPages full pages keeps HasNext true after the
 	// last allowed page, so LoadAll must bail instead of looping forever.
 	store := newLoadAllStore(MaxLoadAllPages*MaxCursorSize + 1)
 

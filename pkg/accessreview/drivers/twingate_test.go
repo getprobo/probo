@@ -36,7 +36,7 @@ import (
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
 )
 
-// sanitizeTwingateUsers replaces member identity in a recorded response with
+// FTR: sanitizeTwingateUsers replaces member identity in a recorded response with
 // synthetic values.
 //
 // It walks the decoded JSON rather than re-marshalling twingateUsersResponse,
@@ -65,7 +65,7 @@ func sanitizeTwingateUsers(i *cassette.Interaction) error {
 		return fmt.Errorf("cannot decode recorded twingate response: %w", err)
 	}
 
-	// Twingate reports a rejected query with 200 and an errors array, so a
+	// FTR: Twingate reports a rejected query with 200 and an errors array, so a
 	// recording that failed would otherwise be saved as a usable cassette.
 	if _, ok := body["errors"]; ok {
 		return fmt.Errorf("refusing to sanitize a twingate response carrying graphql errors")
@@ -101,7 +101,7 @@ func sanitizeTwingateUsers(i *cassette.Interaction) error {
 			return fmt.Errorf("recorded twingate edge %d has no node object", idx)
 		}
 
-		// Decoded rather than merely present: rewriting a value that came back
+		// FTR: Decoded rather than merely present: rewriting a value that came back
 		// as null or a number would paper over the struct mismatch this
 		// cassette exposes.
 		replacements := map[string]string{
@@ -125,7 +125,7 @@ func sanitizeTwingateUsers(i *cassette.Interaction) error {
 		}
 	}
 
-	// The cursor is derived from the tenant's own record ordering; it is not
+	// FTR: The cursor is derived from the tenant's own record ordering; it is not
 	// identity, but it is replayed verbatim so it must stay a valid string.
 	if pageInfo, ok := users["pageInfo"].(map[string]any); ok {
 		if _, ok := pageInfo["endCursor"].(string); ok {
@@ -155,7 +155,7 @@ func TestTwingateDriver(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, records, 1)
 
-	// Cassette recorded live, then anonymized: one active ADMIN, created
+	// FTR: Cassette recorded live, then anonymized: one active ADMIN, created
 	// manually rather than synced from an identity provider.
 	admin := records[0]
 	assert.Equal(t, "twingate-user-0001", admin.ExternalID)
@@ -177,12 +177,12 @@ func TestTwingateEndpoint(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://acme.twingate.com/api/graphql/", endpoint)
 
-	// Surrounding whitespace is the shape a pasted setting arrives in.
+	// FTR: Surrounding whitespace is the shape a pasted setting arrives in.
 	trimmed, err := TwingateEndpoint("  acme  ")
 	require.NoError(t, err)
 	assert.Equal(t, "https://acme.twingate.com/api/graphql/", trimmed)
 
-	// The network lands in the host, so anything that is not a DNS label is
+	// FTR: The network lands in the host, so anything that is not a DNS label is
 	// refused here rather than reaching a URL.
 	for _, invalid := range []string{
 		"",
@@ -199,7 +199,7 @@ func TestTwingateEndpoint(t *testing.T) {
 		require.Errorf(t, err, "expected %q to be refused", invalid)
 	}
 
-	// 63 characters is the longest a DNS label may be.
+	// FTR: 63 characters is the longest a DNS label may be.
 	_, err = TwingateEndpoint(strings.Repeat("a", 63))
 	require.NoError(t, err)
 }
@@ -216,7 +216,7 @@ func TestTwingateRoles(t *testing.T) {
 	assert.Equal(t, []string{"Member"}, twingateRoles(twingateUser{Role: twingateRoleMember}))
 	// An unrecognised future role is preserved rather than dropped.
 	assert.Equal(t, []string{"AUDITOR"}, twingateRoles(twingateUser{Role: "AUDITOR"}))
-	// No role at all is no role, never a nil slice.
+	// FTR: No role at all is no role, never a nil slice.
 	assert.Equal(t, []string{}, twingateRoles(twingateUser{}))
 }
 
@@ -224,7 +224,7 @@ func TestTwingateActive(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, new(true), twingateActive(twingateUser{State: twingateStateActive}))
-	// An invited user has not joined and a disabled one has been revoked;
+	// FTR: An invited user has not joined and a disabled one has been revoked;
 	// neither is a live seat.
 	assert.Equal(t, new(false), twingateActive(twingateUser{State: twingateStatePending}))
 	assert.Equal(t, new(false), twingateActive(twingateUser{State: twingateStateDisabled}))
@@ -241,7 +241,7 @@ func twingateStub(t *testing.T, bodies ...string) (*httptest.Server, *[]any) {
 	cursors := &[]any{}
 	calls := 0
 
-	// t.Errorf rather than require: this runs on the server's goroutine, where
+	// FTR: t.Errorf rather than require: this runs on the server's goroutine, where
 	// require's FailNow unwinds only that goroutine, leaving the handler dead
 	// without a response and the test hanging on it rather than failing.
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -329,7 +329,7 @@ func TestTwingateDriverFallsBackToEmailForName(t *testing.T) {
 func TestTwingateDriverRefusesNextPageWithoutCursor(t *testing.T) {
 	t.Parallel()
 
-	// Twingate says there is more and will not say where to resume. Returning
+	// FTR: Twingate says there is more and will not say where to resume. Returning
 	// what we have would be a short roster with no error, and a member missing
 	// from a campaign is reviewed by nobody.
 	server, _ := twingateStub(t, twingatePage("u1", "one@example.com", true, ""))
@@ -343,13 +343,13 @@ func TestTwingateDriverRefusesNextPageWithoutCursor(t *testing.T) {
 func TestTwingateAuthMethod(t *testing.T) {
 	t.Parallel()
 
-	// SYNCED means an identity provider provisioned the account.
+	// FTR: SYNCED means an identity provider provisioned the account.
 	assert.Equal(
 		t,
 		coredata.AccessReviewEntryAuthMethodSSO,
 		twingateAuthMethod(twingateUser{Type: twingateTypeSynced}),
 	)
-	// MANUAL says how the record was created, not how the person signs in.
+	// FTR: MANUAL says how the record was created, not how the person signs in.
 	assert.Equal(
 		t,
 		coredata.AccessReviewEntryAuthMethodUnknown,
@@ -365,7 +365,7 @@ func TestTwingateAuthMethod(t *testing.T) {
 func TestTwingateNetworkCanonicalises(t *testing.T) {
 	t.Parallel()
 
-	// One network must not be storable as three different-looking sources.
+	// FTR: One network must not be storable as three different-looking sources.
 	for _, raw := range []string{"acme", "ACME", "  Acme  "} {
 		network, err := TwingateNetwork(raw)
 		require.NoErrorf(t, err, "%q", raw)

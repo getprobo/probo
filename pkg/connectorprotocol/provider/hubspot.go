@@ -38,7 +38,7 @@ func hubspotRegistration() *Registration {
 			Auth:  "https://app.hubspot.com/oauth/authorize",
 			Token: "https://api.hubapi.com/oauth/v1/token",
 			Probe: "https://api.hubapi.com/account-info/v3/details",
-			// The users and account-info endpoints carry different version
+			// FTR: The users and account-info endpoints carry different version
 			// segments (settings/v3 vs account-info/v3), so the base stops at
 			// the host.
 			APIBase: "https://api.hubapi.com",

@@ -37,25 +37,25 @@ import (
 	"go.probo.inc/probo/pkg/iam/scim/bridge/provider"
 )
 
-// graphBaseURL is the Microsoft Graph v1.0 endpoint. The bridge uses raw
+// FTR: graphBaseURL is the Microsoft Graph v1.0 endpoint. The bridge uses raw
 // HTTP rather than the official SDK because the SDK pulls in a large
 // dependency tree for what is a small set of read-only calls.
 const graphBaseURL = "https://graph.microsoft.com/v1.0"
 
-// graphUserSelect is the projection used when listing users. Limiting the
+// FTR: graphUserSelect is the projection used when listing users. Limiting the
 // response to only the fields we map keeps payloads small and avoids the
 // extra permission scopes some properties would otherwise require.
 const graphUserSelect = "id,userPrincipalName,mail,displayName,givenName,surname,accountEnabled,jobTitle,department,companyName,employeeId,preferredLanguage,usageLocation"
 
-// graphPageSize is the maximum page size for /users. Microsoft Graph
+// FTR: graphPageSize is the maximum page size for /users. Microsoft Graph
 // caps /users at 999.
 const graphPageSize = 999
 
-// graphMaxPages bounds pagination to prevent unbounded loops if the
+// FTR: graphMaxPages bounds pagination to prevent unbounded loops if the
 // API misbehaves.
 const graphMaxPages = 1000
 
-// graphMemberFilter restricts /users to home-tenant members and
+// FTR: graphMemberFilter restricts /users to home-tenant members and
 // excludes B2B guest users invited from external tenants — those guests
 // should not be provisioned into the connected organization.
 const graphMemberFilter = "userType eq 'Member'"
@@ -95,7 +95,7 @@ func (p *Provider) isExcluded(email string) bool {
 	return false
 }
 
-// graphUser is the subset of the Microsoft Graph user resource the
+// FTR: graphUser is the subset of the Microsoft Graph user resource the
 // bridge consumes. Managers are intentionally not fetched here: the
 // /users endpoint does not return them and per-user lookups would
 // multiply the call volume by the directory size. Manager data can be

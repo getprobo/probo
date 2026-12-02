@@ -34,7 +34,7 @@ func TestDeepgramDriver(t *testing.T) {
 	t.Parallel()
 
 	rec := newRecorder(t, "testdata/deepgram", "DEEPGRAM_API_KEY")
-	// Deepgram authenticates with the `Token` scheme. The matcher ignores
+	// FTR: Deepgram authenticates with the `Token` scheme. The matcher ignores
 	// Authorization, so replay needs no auth; the value matters only when
 	// re-recording.
 	auth := ""
@@ -50,7 +50,7 @@ func TestDeepgramDriver(t *testing.T) {
 	// owner@example.com appears in both projects and must be deduped.
 	require.Len(t, records, 3)
 
-	// owner@example.com is first seen with only ["member"] in project-1 and
+	// FTR: owner@example.com is first seen with only ["member"] in project-1 and
 	// gains ["owner"] in project-2. The Owner role / admin flag therefore
 	// depend on the cross-project scope union actually taking effect.
 	owner := records[0]

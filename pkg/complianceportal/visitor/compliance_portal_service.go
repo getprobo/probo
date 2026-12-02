@@ -265,7 +265,7 @@ func (s *Service) fetchDocumentIDs(
 		resourceIDs = append(resourceIDs, id)
 	}
 
-	// The sitemap is served to unauthenticated crawlers: only resources
+	// FTR: The sitemap is served to unauthenticated crawlers: only resources
 	// published publicly on this portal may be enumerated.
 	documentFilter := coredata.NewDocumentCompliancePortalFilter().
 		WithCompliancePortalVisibilities(coredata.CompliancePortalVisibilityPublic)
@@ -456,7 +456,7 @@ func (s *Service) fetchDocuments(
 ) ([]compliancePageDocument, error) {
 	var docs []compliancePageDocument
 
-	// The markdown rendition is served unauthenticated: only documents
+	// FTR: The markdown rendition is served unauthenticated: only documents
 	// published publicly on this portal may be listed.
 	filter := coredata.NewDocumentCompliancePortalFilter().
 		WithCompliancePortalVisibilities(coredata.CompliancePortalVisibilityPublic)
@@ -507,7 +507,7 @@ func (s *Service) fetchAudits(
 ) ([]compliancePageAudit, error) {
 	var audits []compliancePageAudit
 
-	// The markdown rendition is served unauthenticated: only audits published
+	// FTR: The markdown rendition is served unauthenticated: only audits published
 	// publicly on this portal may be listed.
 	filter := coredata.NewAuditCompliancePortalFilter().
 		WithCompliancePortalVisibilities(coredata.CompliancePortalVisibilityPublic)

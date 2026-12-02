@@ -458,7 +458,7 @@ func TestApplyTableSuggestion_LastRowCountsPendingDeletions(t *testing.T) {
 func TestApplySuggestionEdit_QuoteAcrossCellsKeepsTheTable(t *testing.T) {
 	t.Parallel()
 
-	// The quoted text writes one newline per block marker, so crossing into a
+	// FTR: The quoted text writes one newline per block marker, so crossing into a
 	// row passes the row and cell markers.
 	cases := []struct {
 		name  string
@@ -626,7 +626,7 @@ type tableTestNode struct {
 	Content []tableTestNode `json:"content"`
 }
 
-// tableGrid lists the first table's cells row by row. Header cells carry an
+// FTR: tableGrid lists the first table's cells row by row. Header cells carry an
 // "H:" prefix and a cell's paragraphs are joined with a newline.
 func tableGrid(t *testing.T, content string) [][]string {
 	t.Helper()

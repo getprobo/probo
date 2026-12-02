@@ -50,7 +50,7 @@ var _ Driver = (*ClickUpDriver)(nil)
 
 const clickupTeamSegment = "team"
 
-// clickupDefaultBaseURL is the ClickUp API root. It backs only the exported
+// FTR: clickupDefaultBaseURL is the ClickUp API root. It backs only the exported
 // ListClickUpOrganizations, and only when its caller resolves no APIBase for
 // the provider (unregistered, or registered without one). Every other path
 // goes through the injected baseURL instead.
@@ -139,7 +139,7 @@ func (d *ClickUpDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 		}
 
 		if m.User.LastActive != "" {
-			// ClickUp emits last_active as a Unix-millis string; fall
+			// FTR: ClickUp emits last_active as a Unix-millis string; fall
 			// back to RFC3339 if a future API change switches format.
 			if t, err := parseClickUpTime(m.User.LastActive); err == nil {
 				record.LastLogin = &t
@@ -152,7 +152,7 @@ func (d *ClickUpDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 	return records, nil
 }
 
-// clickupRoles maps ClickUp numeric role codes to human-readable
+// FTR: clickupRoles maps ClickUp numeric role codes to human-readable
 // labels. Source: https://clickup.com/api (Team Members endpoint).
 func clickupRoles(role int) []string {
 	switch role {
@@ -169,14 +169,14 @@ func clickupRoles(role int) []string {
 	}
 }
 
-// parseClickUpTime accepts both ClickUp's Unix-millis-as-string format
+// FTR: parseClickUpTime accepts both ClickUp's Unix-millis-as-string format
 // and RFC3339 timestamps so the driver remains forward-compatible.
 func parseClickUpTime(raw string) (time.Time, error) {
 	if t, err := time.Parse(time.RFC3339, raw); err == nil {
 		return t, nil
 	}
 
-	// strconv.ParseInt rejects trailing non-digit garbage that fmt.Sscanf
+	// FTR: strconv.ParseInt rejects trailing non-digit garbage that fmt.Sscanf
 	// would silently truncate (e.g. "123abc" → 123).
 	ms, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil {

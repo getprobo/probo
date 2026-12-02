@@ -32,7 +32,7 @@ import (
 	"go.probo.inc/probo/pkg/validator"
 )
 
-// mapNDASigningValidationError maps esign full-name validation failures to
+// FTR: mapNDASigningValidationError maps esign full-name validation failures to
 // FULL_NAME_REQUIRED so the portal gate redirect keeps working. Other
 // validation errors become InvalidValidationErrors. Returns nil when err is
 // not a ValidationErrors value.
@@ -50,7 +50,7 @@ func mapNDASigningValidationError(ctx context.Context, err error) error {
 	return gqlx.InvalidValidationErrors(ctx, validationErrors)
 }
 
-// requireCompletedNDA enforces portal NDA completion for the signed-in identity.
+// FTR: requireCompletedNDA enforces portal NDA completion for the signed-in identity.
 // No-ops when there is no viewer or the portal membership has no NDA signature.
 // Call from protected (non-PUBLIC) export resolvers after authentication.
 // Access-request mutations must not call this — requesting is allowed before signing.
@@ -84,7 +84,7 @@ func (r *Resolver) requireCompletedNDA(ctx context.Context) error {
 		return gqlx.Internal(ctx)
 	}
 
-	// Full name before NDA so export paths send users to /full-name first.
+	// FTR: Full name before NDA so export paths send users to /full-name first.
 	// Accept maps esign signer_full_name validation to the same gate code.
 	if identity.FullName == "" {
 		return gqlx.FullNameRequiredf(ctx, "full name is required")

@@ -69,7 +69,7 @@ func FormatScopeString(scopes []string) string {
 	return strings.Join(sorted, " ")
 }
 
-// microsoftGraphScopePrefix is stripped when comparing scopes so that
+// FTR: microsoftGraphScopePrefix is stripped when comparing scopes so that
 // Microsoft's short permission names (User.Read.All) match the full
 // resource URIs we request (https://graph.microsoft.com/User.Read.All).
 const microsoftGraphScopePrefix = "https://graph.microsoft.com/"

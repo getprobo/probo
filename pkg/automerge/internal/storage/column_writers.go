@@ -20,7 +20,7 @@
 
 package storage
 
-// The writers below encode a column one item at a time. They produce exactly
+// FTR: The writers below encode a column one item at a time. They produce exactly
 // the bytes of the slice encoders (encodeRLE, encodeDelta, encodeStrings and
 // encodeBooleans) without first holding the column as one entry per item,
 // which is what encoding a change otherwise costs for every one of its
@@ -29,18 +29,18 @@ package storage
 type (
 	rleWriterState uint8
 
-	// rleWriter encodes a run-length column. It keeps the reference encoder's
+	// FTR: rleWriter encodes a run-length column. It keeps the reference encoder's
 	// canonical grouping, because change hashes cover the encoded bytes: a
 	// maximal run of nulls, a maximal run of two or more equal values, or a
 	// literal run that stops before a value that repeats.
 	rleWriter[T comparable] struct {
 		appendValue func([]byte, T) []byte
 		data        []byte
-		// An open literal run is written in place behind a one-byte slot for
+		// FTR: An open literal run is written in place behind a one-byte slot for
 		// its length, which is only known when the run ends.
 		literalStart int
 		literalCount int64
-		// last is the lone or run value, or a literal run's newest value. It
+		// FTR: last is the lone or run value, or a literal run's newest value. It
 		// stays unwritten until the next item shows it does not repeat.
 		last  T
 		count int64
@@ -55,7 +55,7 @@ type (
 		previous int64
 	}
 
-	// booleanWriter encodes a column as alternating run lengths, starting
+	// FTR: booleanWriter encodes a column as alternating run lengths, starting
 	// with a run of false.
 	booleanWriter struct {
 		data    []byte
@@ -142,7 +142,7 @@ func (w *rleWriter[T]) append(value T) {
 		w.last = value
 	case rleWriterLiteral:
 		if value == w.last {
-			// The newest literal value repeats, so it opens a run instead
+			// FTR: The newest literal value repeats, so it opens a run instead
 			// and the literal run ends before it.
 			w.flushLiteral()
 			w.state = rleWriterRun
@@ -186,7 +186,7 @@ func (w *rleWriter[T]) appendLiteral(value T) {
 	w.literalCount++
 }
 
-// flushLiteral closes the open literal run by writing its length into the
+// FTR: flushLiteral closes the open literal run by writing its length into the
 // slot reserved for it. A length that needs more than the one reserved byte
 // moves the run's values up to make room.
 func (w *rleWriter[T]) flushLiteral() {
@@ -207,7 +207,7 @@ func (w *rleWriter[T]) flushLiteral() {
 	w.literalCount = 0
 }
 
-// finish returns the encoded column, which is empty when every item was null.
+// FTR: finish returns the encoded column, which is empty when every item was null.
 // The writer must not be used afterwards.
 func (w *rleWriter[T]) finish() []byte {
 	if !w.valid {

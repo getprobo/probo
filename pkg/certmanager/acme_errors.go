@@ -162,7 +162,7 @@ func formatACMESubproblems(subproblems []acme.Subproblem) string {
 	return strings.Join(parts, "; ")
 }
 
-// formatACMESubproblem mirrors acme.Subproblem.String but also includes
+// FTR: formatACMESubproblem mirrors acme.Subproblem.String but also includes
 // Instance, which String omits.
 func formatACMESubproblem(subproblem acme.Subproblem) string {
 	formatted := subproblem.String()
@@ -173,7 +173,7 @@ func formatACMESubproblem(subproblem acme.Subproblem) string {
 	return formatted + " (instance: " + subproblem.Instance + ")"
 }
 
-// parseRetryAfter reports the Retry-After delay and whether the header was
+// FTR: parseRetryAfter reports the Retry-After delay and whether the header was
 // present and parseable. It mirrors the delta-seconds and HTTP-date forms the
 // ACME client understands. An absent or unparseable value returns ok=false so
 // callers can apply their own fallback.
@@ -187,7 +187,7 @@ func parseRetryAfter(header http.Header) (time.Duration, bool) {
 		return 0, false
 	}
 
-	// The delta-seconds form is an unsigned decimal integer (RFC 9110 §10.2.3).
+	// FTR: The delta-seconds form is an unsigned decimal integer (RFC 9110 §10.2.3).
 	// Parse as signed 64-bit to match time.Duration's underlying type and avoid
 	// unsigned-to-signed narrowing conversions. Negative or malformed values are
 	// treated as unparseable so callers can apply their default cooldown. A value

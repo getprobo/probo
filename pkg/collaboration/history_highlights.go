@@ -33,16 +33,16 @@ const originalBlockMarker uint32 = 1 << 16
 type (
 	highlightSegmentKind uint8
 
-	// highlightSegment is a run of the document while a diff replays. Patch
+	// FTR: highlightSegment is a run of the document while a diff replays. Patch
 	// indexes are sequential, so each one addresses the document as the
 	// previous patches left it.
 	highlightSegment struct {
 		kind highlightSegmentKind
-		// start is the first element of an original run in the before document.
+		// FTR: start is the first element of an original run in the before document.
 		start int
-		// length is the live width of the run. Deleted runs have no width.
+		// FTR: length is the live width of the run. Deleted runs have no width.
 		length int
-		// text holds the units of an inserted text run. It is nil when the
+		// FTR: text holds the units of an inserted text run. It is nil when the
 		// run inserts blocks.
 		text []uint16
 		// deleted is the original text a deleted run removed.
@@ -137,7 +137,7 @@ func historyHighlights(
 	return highlightsFromSegments(segments), nil
 }
 
-// insertedRuns groups the values of an insert patch into runs of text and runs
+// FTR: insertedRuns groups the values of an insert patch into runs of text and runs
 // of other elements, which are block markers.
 func insertedRuns(values []automerge.InsertedValue) []highlightSegment {
 	runs := make([]highlightSegment, 0, 1)
@@ -259,7 +259,7 @@ func highlightsFromSegments(segments []highlightSegment) []DocumentHistoryHighli
 	return highlights
 }
 
-// insertSegment places inserted at the live index, after any deleted run that
+// FTR: insertSegment places inserted at the live index, after any deleted run that
 // already sits there so a replacement reads as deletion then insertion.
 func insertSegment(
 	segments []highlightSegment,
@@ -272,7 +272,7 @@ func insertSegment(
 	return slices.Insert(segments, position, inserted)
 }
 
-// livePosition returns the position in segments of the run that starts at the
+// FTR: livePosition returns the position in segments of the run that starts at the
 // live index, or the end when the index is past the document. Deleted runs at
 // the boundary stay before it.
 func livePosition(segments []highlightSegment, index int) int {
@@ -343,7 +343,7 @@ func deleteSegments(
 	return next
 }
 
-// splitSegmentLive cuts the run that strictly contains the live index so a
+// FTR: splitSegmentLive cuts the run that strictly contains the live index so a
 // range edit can address whole runs.
 func splitSegmentLive(segments []highlightSegment, index int) []highlightSegment {
 	offset := 0

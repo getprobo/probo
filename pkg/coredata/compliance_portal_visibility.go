@@ -45,7 +45,7 @@ func CompliancePortalVisibilities() []CompliancePortalVisibility {
 	}
 }
 
-// compliancePortalVisibilityStrings renders visibilities for a
+// FTR: compliancePortalVisibilityStrings renders visibilities for a
 // compliance_portal_visibility[] bind. It returns nil for an empty slice so queries
 // can treat NULL as "no visibility restriction".
 func compliancePortalVisibilityStrings(visibilities []CompliancePortalVisibility) []string {

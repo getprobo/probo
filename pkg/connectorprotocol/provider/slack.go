@@ -41,7 +41,7 @@ func slackRegistration() *Registration {
 			Token:   "https://slack.com/api/oauth.v2.access",
 			APIBase: "https://slack.com/api",
 		},
-		// has_2fa is only returned to an admin or owner caller, which a bot
+		// FTR: has_2fa is only returned to an admin or owner caller, which a bot
 		// never is, so the connector asks for a user token alone. Exclusive
 		// so a reconnect never replays a bot-only scope as a user scope.
 		OAuth2: &OAuth2Config{
@@ -51,13 +51,13 @@ func slackRegistration() *Registration {
 			ExclusiveScopes: true,
 		},
 		Probe: func(ctx context.Context, c *http.Client, dbConnector *coredata.Connector, ep Endpoints) error {
-			// This token posts legacy messages and may lack users:read, so
+			// FTR: This token posts legacy messages and may lack users:read, so
 			// only a dead token, which cannot post either, is reported.
 			if slackLegacyMessaging(dbConnector) {
 				return slackProbeVerdict(drivers.CheckSlackTokenAlive(ctx, c, ep.APIBase))
 			}
 
-			// A bot token is never an admin, so only check that it still works.
+			// FTR: A bot token is never an admin, so only check that it still works.
 			if slackBotToken(dbConnector) {
 				return slackProbeVerdict(drivers.CheckSlackToken(ctx, c, ep.APIBase))
 			}
@@ -77,7 +77,7 @@ func slackRegistration() *Registration {
 	}
 }
 
-// slackBotToken reports a connection made before the connector asked for a
+// FTR: slackBotToken reports a connection made before the connector asked for a
 // user token.
 func slackBotToken(dbConnector *coredata.Connector) bool {
 	conn, ok := dbConnector.Connection.(*connectorprotocol.SlackConnection)
@@ -85,7 +85,7 @@ func slackBotToken(dbConnector *coredata.Connector) bool {
 	return ok && !conn.IsUserToken()
 }
 
-// slackLegacyMessaging reports a bot-token connection that still posts
+// FTR: slackLegacyMessaging reports a bot-token connection that still posts
 // legacy Slack messages: a user token has no chat:write, so it must keep its
 // token.
 func slackLegacyMessaging(dbConnector *coredata.Connector) bool {
@@ -94,7 +94,7 @@ func slackLegacyMessaging(dbConnector *coredata.Connector) bool {
 	return ok && !conn.IsUserToken() && conn.Settings.ChannelID != ""
 }
 
-// slackNeedsReconnect asks bot-token connections to reconnect, except one
+// FTR: slackNeedsReconnect asks bot-token connections to reconnect, except one
 // that still posts legacy Slack messages, whatever scopes it misses.
 func slackNeedsReconnect(dbConnector *coredata.Connector, missingScopes []string) bool {
 	if slackLegacyMessaging(dbConnector) {
@@ -108,7 +108,7 @@ func slackNeedsReconnect(dbConnector *coredata.Connector, missingScopes []string
 	return len(missingScopes) > 0
 }
 
-// slackProbeVerdict maps a Slack check onto the probe's verdicts. Slack
+// FTR: slackProbeVerdict maps a Slack check onto the probe's verdicts. Slack
 // answers a dead token with HTTP 200 and ok=false. Any other failure, such as
 // throttling, an outage or a workspace migration, stays inconclusive, as it
 // is for the plain GET probe.

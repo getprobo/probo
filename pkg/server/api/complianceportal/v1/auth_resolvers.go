@@ -94,7 +94,7 @@ func (r *mutationResolver) SignOut(ctx context.Context) (*types.SignOutPayload, 
 			return nil, gqlx.Internal(ctx)
 		}
 
-		// Already closed or missing — still clear the cookie so the browser
+		// FTR: Already closed or missing — still clear the cookie so the browser
 		// drops the stale session on concurrent / retried logout.
 	}
 

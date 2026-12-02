@@ -250,11 +250,11 @@ type EmployeeDeviceEdge
 
 type CreateDevicePayload {
     device: Device!
-    # enrollmentToken is shown ONCE; exchange via agent REST /enroll.
+    # FTR: enrollmentToken is shown ONCE; exchange via agent REST /enroll.
     enrollmentToken: String!
-    # serverUrl is the public API origin for agent --server / deep-link server=.
+    # FTR: serverUrl is the public API origin for agent --server / deep-link server=.
     serverUrl: String!
-    # enrollmentUrl is probo://enroll?server=...&token=... for the desktop agent.
+    # FTR: enrollmentUrl is probo://enroll?server=...&token=... for the desktop agent.
     enrollmentUrl: String!
 }
 

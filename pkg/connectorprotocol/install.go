@@ -37,7 +37,7 @@ const (
 	// does not match the route it arrived on.
 	TokenTypeConnectorInstall = "probo/connector/install"
 
-	// installStateTTL is the house window for a redirect the customer walks
+	// FTR: installStateTTL is the house window for a redirect the customer walks
 	// through by hand, the same one OAuth2 state and the Slack install use.
 	installStateTTL = 10 * time.Minute
 )

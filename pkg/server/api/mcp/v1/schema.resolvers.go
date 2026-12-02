@@ -4018,7 +4018,7 @@ func (r *Resolver) RecordAccessReviewEntryDecisionsTool(ctx context.Context, req
 		return nil, types.RecordAccessReviewEntryDecisionsOutput{}, fmt.Errorf("cannot record decisions: batch size %d exceeds maximum of %d", len(input.Decisions), maxBatchSize)
 	}
 
-	// Authorize each entry individually to prevent cross-org bypass.
+	// FTR: Authorize each entry individually to prevent cross-org bypass.
 	var scope *coredata.Scope
 
 	for i, d := range input.Decisions {
@@ -4176,7 +4176,7 @@ func (r *Resolver) UpdateAccessReviewSourceTool(ctx context.Context, req *mcp.Ca
 		return nil, types.UpdateAccessReviewSourceOutput{}, fmt.Errorf("cannot update access source: %w", err)
 	}
 
-	// A connector was just (re)linked: default its org so the source is
+	// FTR: A connector was just (re)linked: default its org so the source is
 	// usable right away. Matches the GraphQL surface; skipped on name/CSV-only
 	// updates to avoid a needless provider round-trip.
 	if connectorSet {
@@ -10383,7 +10383,7 @@ func (r *Resolver) ListCommonGVLVendorsTool(ctx context.Context, req *mcp.CallTo
 
 		cdFilter = cdFilter.WithMembership(input.Filter.CookieBannerID, input.Filter.Membership)
 	} else if input.Filter != nil && input.Filter.CookieBannerID != nil {
-		// cookie_banner_id only means anything alongside membership. Reject the
+		// FTR: cookie_banner_id only means anything alongside membership. Reject the
 		// lone value rather than silently dropping it and returning the
 		// unfiltered global catalog, which reads as a successful filter.
 		return nil, types.ListCommonGVLVendorsOutput{}, fmt.Errorf("membership is required when filtering by cookie_banner_id")
@@ -11134,7 +11134,7 @@ func (r *Resolver) CreateAccessReviewSourcesTool(ctx context.Context, req *mcp.C
 
 	results := make([]*types.CreateAccessReviewSourceResultMCPOutput, len(ensured))
 	for i, item := range ensured {
-		// An existing source retries defaulting: a failed listing leaves it
+		// FTR: An existing source retries defaulting: a failed listing leaves it
 		// unconfigured, and a later add returns Created=false.
 		r.accessReview.AutoSelectDefaultOrganization(ctx, scope, item.Source)
 
@@ -11492,7 +11492,7 @@ func (r *Resolver) DeleteEmployeePortalDocumentTool(ctx context.Context, req *mc
 
 	scope, err := r.Authorize(ctx, input.ID, employeeportalmgmt.ActionEmployeePortalUpdate)
 	if err != nil {
-		// Authorize turns a missing row into this string and drops the sentinel.
+		// FTR: Authorize turns a missing row into this string and drops the sentinel.
 		if err.Error() == "resource not found" {
 			return nil, types.DeleteEmployeePortalDocumentOutput{
 				DeletedEmployeePortalDocumentID: input.ID,

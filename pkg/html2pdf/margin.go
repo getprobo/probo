@@ -92,7 +92,7 @@ func ParseMargin(margin string) Margin {
 			return NewMarginPoints(val)
 		}
 	} else {
-		// Try to parse as plain number (assume inches)
+		// FTR: Try to parse as plain number (assume inches)
 		if val, err := strconv.ParseFloat(margin, 64); err == nil {
 			return NewMarginInches(val)
 		}

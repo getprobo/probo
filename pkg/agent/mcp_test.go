@@ -307,7 +307,7 @@ func TestMCPTool_Execute(t *testing.T) {
 
 			tool := &mcpTool{name: "my_tool"}
 
-			// Execute expects a JSON object, not an array.
+			// FTR: Execute expects a JSON object, not an array.
 			result, err := tool.Execute(context.Background(), `[1,2,3]`)
 			require.NoError(t, err)
 			assert.True(t, result.IsError)

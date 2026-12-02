@@ -33,7 +33,7 @@ import (
 	"go.gearno.de/kit/log"
 )
 
-// Slack Web API methods, joined onto the API base the caller supplies. They
+// FTR: Slack Web API methods, joined onto the API base the caller supplies. They
 // are paths rather than absolute URLs because the notification client talks to
 // the workspace the SLACK connector row was minted against: its access token
 // comes from that connector's Endpoints.Token, so a deployment that repoints
@@ -45,7 +45,7 @@ const (
 	methodConversationJoin = "conversations.join"
 )
 
-// slackWebhookHost is an inbound host CHECK, not an outbound endpoint.
+// FTR: slackWebhookHost is an inbound host CHECK, not an outbound endpoint.
 // UpdateInteractiveMessage posts to the response_url carried in the
 // interaction payload Slack sends us, so this is the guard that stops a forged
 // payload from making Probo POST to an attacker-chosen host. It is
@@ -57,7 +57,7 @@ const slackWebhookHost = "hooks.slack.com"
 type (
 	Client struct {
 		httpClient *http.Client
-		// apiBaseURL is the Slack Web API root (the SLACK registration's
+		// FTR: apiBaseURL is the Slack Web API root (the SLACK registration's
 		// Endpoints.APIBase), scheme-ful and without a trailing slash.
 		apiBaseURL string
 	}
@@ -83,7 +83,7 @@ type (
 func NewClient(apiBaseURL string, logger *log.Logger) *Client {
 	httpClientOpts := []httpclient.Option{
 		httpclient.WithLogger(logger),
-		// The base is deployment configuration now, not a compiled constant,
+		// FTR: The base is deployment configuration now, not a compiled constant,
 		// and endpoint validation only requires absolute HTTPS — a host
 		// resolving into the private network would otherwise make this worker
 		// POST notification bodies and the workspace token to an internal
@@ -200,7 +200,7 @@ func (c *Client) UpdateInteractiveMessage(ctx context.Context, responseURL strin
 		return fmt.Errorf("unexpected status code: %d, response body: %s", resp.StatusCode, string(responseBody))
 	}
 
-	// Slack can return either plain text "ok" or JSON {"ok":true}
+	// FTR: Slack can return either plain text "ok" or JSON {"ok":true}
 	bodyStr := string(responseBody)
 	if bodyStr == "ok" || bodyStr == "" {
 		return nil

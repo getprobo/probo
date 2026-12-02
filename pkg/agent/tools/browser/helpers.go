@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/agent"
 )
 
-// waitForPage returns chromedp actions that wait for the page to fully load,
+// FTR: waitForPage returns chromedp actions that wait for the page to fully load,
 // including SPA content rendered by JavaScript. It first waits for the body to
 // be ready, then polls until the page content stabilizes (innerText stops
 // changing) with a short debounce. After stabilization, it attempts to dismiss
@@ -41,7 +41,7 @@ func waitForPage() chromedp.Action[chromedp.Void] {
 			return err
 		}
 
-		// Wait for SPA content to stabilize by checking if innerText
+		// FTR: Wait for SPA content to stabilize by checking if innerText
 		// length stops changing over a 500ms window. Gives up after 5s.
 		if _, err := chromedp.Evaluate[chromedp.Void](`
 			new Promise((resolve) => {
@@ -69,7 +69,7 @@ func waitForPage() chromedp.Action[chromedp.Void] {
 			return err
 		}
 
-		// Dismiss common cookie consent banners. This is best-effort;
+		// FTR: Dismiss common cookie consent banners. This is best-effort;
 		// failures are silently ignored because not every page has a
 		// banner and the selectors may not match.
 		_, err := chromedp.Evaluate[chromedp.Void](`
@@ -107,7 +107,7 @@ func waitForPage() chromedp.Action[chromedp.Void] {
 	})
 }
 
-// checkPDF returns an error tool result if the URL points to a PDF file,
+// FTR: checkPDF returns an error tool result if the URL points to a PDF file,
 // which cannot be rendered by the headless browser.
 func checkPDF(rawURL string) *agent.ToolResult {
 	if strings.HasSuffix(strings.ToLower(rawURL), ".pdf") {

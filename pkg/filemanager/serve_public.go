@@ -35,7 +35,7 @@ import (
 
 var ErrPublicFileNotFound = errors.New("public file not found")
 
-// publicFileContentSecurityPolicy stops script in a public file opened
+// FTR: publicFileContentSecurityPolicy stops script in a public file opened
 // directly, since public files share the app origin. Inline styles stay
 // allowed so SVG logos render.
 const publicFileContentSecurityPolicy = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
@@ -107,7 +107,7 @@ func (s *Service) ServePublicFile(
 	}
 
 	if _, err := io.Copy(w, obj.Body); err != nil {
-		// The response status and headers are already written at this point,
+		// FTR: The response status and headers are already written at this point,
 		// so returning the error would make the caller render a JSON 500
 		// body into an already-started (and possibly partial) response.
 		// Log it and stop instead.

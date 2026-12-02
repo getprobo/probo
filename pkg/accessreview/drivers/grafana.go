@@ -114,7 +114,7 @@ func (d *GrafanaDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 	return records, nil
 }
 
-// queryOrgUsers fetches the whole organization in one request:
+// FTR: queryOrgUsers fetches the whole organization in one request:
 // /api/org/users ignores page and perpage.
 func (d *GrafanaDriver) queryOrgUsers(ctx context.Context) ([]grafanaOrgUser, error) {
 	u, err := url.Parse(d.baseURL)

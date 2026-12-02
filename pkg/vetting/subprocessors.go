@@ -29,7 +29,7 @@ import (
 
 const extractSubprocessorsToolName = "extract_subprocessors"
 
-// subprocessorsFromOrchestratorMessages collects sub-processors from every
+// FTR: subprocessorsFromOrchestratorMessages collects sub-processors from every
 // extract_subprocessors sub-agent tool result in the orchestrator transcript.
 // Later tool calls win when the same name appears more than once.
 func subprocessorsFromOrchestratorMessages(messages []llm.Message) []Subprocessor {
@@ -83,7 +83,7 @@ func subprocessorsFromOrchestratorMessages(messages []llm.Message) []Subprocesso
 	return subs
 }
 
-// mergeSubprocessors prefers entries from primary (tool output). Names only
+// FTR: mergeSubprocessors prefers entries from primary (tool output). Names only
 // present in secondary (markdown extraction) are appended afterward.
 func mergeSubprocessors(primary, secondary []Subprocessor) []Subprocessor {
 	if len(primary) == 0 {

@@ -101,7 +101,7 @@ func operationSpliceRuns(
 	return runs, true
 }
 
-// planObjectBatch computes canonical order only for objects touched by an
+// FTR: planObjectBatch computes canonical order only for objects touched by an
 // incoming batch. Object-creation batches retain the checked global-order
 // fallback until their new spans can be inserted atomically.
 func (c *columnarState) planObjectBatch(
@@ -156,7 +156,7 @@ func (c *columnarState) planObjectBatch(
 			return nil, nil, false
 		}
 
-		// Partial/orphan query indexes cannot account for every retained row.
+		// FTR: Partial/orphan query indexes cannot account for every retained row.
 		// Detect them without rebuilding global operation order.
 		if len(order) != span.end-span.start+incomingRows[object] {
 			runtimeMetrics.queryIndexRescues.Add(1)

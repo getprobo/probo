@@ -67,7 +67,7 @@ func TestNewClientConn_NilSyncPanicsOnUse(t *testing.T) {
 	)
 }
 
-// pump exchanges frames until neither side produces more, starting from the
+// FTR: pump exchanges frames until neither side produces more, starting from the
 // client's join. It bounds the rounds so a protocol bug fails instead of hangs.
 func (h *clientServerHarness) pump() {
 	h.t.Helper()
@@ -298,7 +298,7 @@ func TestClientConn_FirstMessageIsRequestWhenEmpty(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	// Complete the handshake with a peer frame so the client emits its first sync.
+	// FTR: Complete the handshake with a peer frame so the client emits its first sync.
 	peer, err := collaboration.EncodePeerFrame(
 		collaboration.PeerFrame{
 			Type: collaboration.FramePeer, SenderID: "server", TargetID: "agent",

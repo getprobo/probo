@@ -33,7 +33,7 @@ import (
 // risking a failed NOTIFY.
 const MaxCollaborationEphemeralBytes = 7000
 
-// ephemeralKind marks a collaboration-changed NOTIFY payload as an ephemeral
+// FTR: ephemeralKind marks a collaboration-changed NOTIFY payload as an ephemeral
 // envelope rather than the bare document id that signals a persisted change.
 // A bare id is not valid JSON, so the two never collide.
 const ephemeralKind = "ephemeral"
@@ -88,7 +88,7 @@ func EncodeCollaborationEphemeral(event CollaborationEphemeral) (string, error) 
 // or any payload that is not a well-formed ephemeral envelope, so callers can
 // treat the two payload kinds apart.
 func DecodeCollaborationEphemeral(payload string) (CollaborationEphemeral, bool) {
-	// A bare document id is base64url and never starts with '{', so this
+	// FTR: A bare document id is base64url and never starts with '{', so this
 	// keeps the change-signal path free of a JSON decode.
 	if len(payload) == 0 || payload[0] != '{' {
 		return CollaborationEphemeral{}, false

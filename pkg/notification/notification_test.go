@@ -36,7 +36,7 @@ import (
 	"go.probo.inc/probo/pkg/notification"
 )
 
-// mentionFixture seeds two organizations (in the same tenant) with one
+// FTR: mentionFixture seeds two organizations (in the same tenant) with one
 // membership (and matching profile) each, plus a deactivated profile, so
 // tests can exercise every branch of InsertTaskMentions against a real
 // database instead of relying on the GraphQL API being able to observe
@@ -281,7 +281,7 @@ func TestInsertTaskMentions(t *testing.T) {
 		)
 	})
 
-	// This is the case the e2e black-box suite cannot exercise: a leaked
+	// FTR: This is the case the e2e black-box suite cannot exercise: a leaked
 	// cross-organization notification would carry organization_id = the
 	// task's organization and recipient_profile_id = a profile that only
 	// exists in a different organization. No GraphQL caller can ever list

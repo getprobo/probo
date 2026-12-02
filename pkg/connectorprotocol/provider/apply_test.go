@@ -84,7 +84,7 @@ func TestApplyOAuth2Defaults_AuthURLFromSlug(t *testing.T) {
 
 		require.NoError(t, r.ApplyOAuth2Defaults("VERCEL", "https://example.com/cb", c))
 
-		// Vercel has no static AuthURL; without a slug there is nothing
+		// FTR: Vercel has no static AuthURL; without a slug there is nothing
 		// to build, so the misconfiguration surfaces at the
 		// authorization step rather than being silently masked.
 		assert.Empty(t, c.AuthURL)

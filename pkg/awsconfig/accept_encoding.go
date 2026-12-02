@@ -30,17 +30,17 @@ import (
 
 const acceptEncodingHeader = "Accept-Encoding"
 
-// signingMiddlewareID is the ID every AWS SDK v2 service client registers for
+// FTR: signingMiddlewareID is the ID every AWS SDK v2 service client registers for
 // its SigV4/SigV4a signing middleware in the Finalize step. The strip/restore
 // pair below is positioned relative to it by name so the ordering is explicit
 // rather than a consequence of registration order.
 const signingMiddlewareID = "Signing"
 
-// acceptEncodingValueKey carries the stripped header value from the middleware
+// FTR: acceptEncodingValueKey carries the stripped header value from the middleware
 // that runs before signing to the one that runs after it.
 type acceptEncodingValueKey struct{}
 
-// unsignedAcceptEncoding keeps Accept-Encoding out of the SigV4 SignedHeaders list
+// FTR: unsignedAcceptEncoding keeps Accept-Encoding out of the SigV4 SignedHeaders list
 // while still sending it on the wire.
 //
 // aws-sdk-go-v2 sets "Accept-Encoding: identity" from a Finalize middleware
@@ -62,7 +62,7 @@ type acceptEncodingValueKey struct{}
 // against real S3 and is applied unconditionally rather than only for custom
 // endpoints.
 func unsignedAcceptEncoding(stack *middleware.Stack) error {
-	// Presigning swaps the signing middleware out for a presigner and drops the
+	// FTR: Presigning swaps the signing middleware out for a presigner and drops the
 	// DisableGzip middleware that sets Accept-Encoding in the first place, so on
 	// those stacks there is nothing to strip and nothing to anchor to. Inserting
 	// relative to a middleware that is gone fails the whole operation.

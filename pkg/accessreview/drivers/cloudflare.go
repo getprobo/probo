@@ -46,7 +46,7 @@ const (
 	cloudflareMembersSegment = "members"
 )
 
-// cloudflareDefaultBaseURL is the Cloudflare API root. It backs only the
+// FTR: cloudflareDefaultBaseURL is the Cloudflare API root. It backs only the
 // exported ListCloudflareOrganizations, and only when its caller resolves no
 // APIBase for the provider (unregistered, or registered without one). Every
 // other path goes through the injected baseURL instead.
@@ -306,7 +306,7 @@ func queryCloudflareAccounts(
 
 	q := parsed.Query()
 	q.Set("page", strconv.Itoa(page))
-	// Cloudflare requires per_page in the range 5..50; per_page=1 is rejected
+	// FTR: Cloudflare requires per_page in the range 5..50; per_page=1 is rejected
 	// with a 400 (which, before terminal classification, caused a 400 storm).
 	// Do not "optimize" this back down to 1.
 	q.Set("per_page", "50")

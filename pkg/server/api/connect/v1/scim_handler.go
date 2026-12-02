@@ -58,7 +58,7 @@ type (
 		handler *SCIMHandler
 	}
 
-	// scimEventRecorder collects the parts of a SCIM audit event that only the
+	// FTR: scimEventRecorder collects the parts of a SCIM audit event that only the
 	// resource handler knows about. The event itself is written by
 	// EventLoggingMiddleware once the response has been served.
 	scimEventRecorder struct {
@@ -67,7 +67,7 @@ type (
 		errorMessage *string
 	}
 
-	// scimResponseRecorder captures the status code and body served to the
+	// FTR: scimResponseRecorder captures the status code and body served to the
 	// provisioning client so the audit event stores the exact response.
 	scimResponseRecorder struct {
 		http.ResponseWriter
@@ -101,7 +101,7 @@ func scimEventRecorderFromContext(ctx context.Context) *scimEventRecorder {
 	return recorder
 }
 
-// markHandled flags the request as one of our resource operations, which is what
+// FTR: markHandled flags the request as one of our resource operations, which is what
 // makes it eligible for a SCIM audit event. Discovery endpoints served directly
 // by the SCIM server never reach a resource handler and stay unlogged.
 func (rec *scimEventRecorder) markHandled() {
@@ -259,7 +259,7 @@ func (h *SCIMHandler) EventLoggingMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// recordError turns a service error into the error returned to the provisioning
+// FTR: recordError turns a service error into the error returned to the provisioning
 // client, and records its detail on the audit event. Unexpected errors are
 // logged and reported as an opaque internal error.
 func (h *scimResourceHandler) recordError(
@@ -316,7 +316,7 @@ func bodyOrNil(body []byte) *string {
 	return &s
 }
 
-// redactSCIMCredentials strips credentials and photos from a captured SCIM
+// FTR: redactSCIMCredentials strips credentials and photos from a captured SCIM
 // body. The core User schema defines a write-only "password" attribute that
 // provisioning clients may send even though SCIM-managed profiles never carry
 // one, and a stored credential would turn the audit trail into a breach. The
@@ -331,14 +331,14 @@ func redactSCIMCredentials(body []byte) []byte {
 		return body
 	}
 
-	// UseNumber keeps numeric attributes as their literal representation;
+	// FTR: UseNumber keeps numeric attributes as their literal representation;
 	// decoding into float64 would silently round large integers.
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.UseNumber()
 
 	var payload any
 	if err := decoder.Decode(&payload); err != nil {
-		// A body we cannot parse cannot be redacted structurally, so fall back
+		// FTR: A body we cannot parse cannot be redacted structurally, so fall back
 		// to dropping it when it looks like it mentions a credential at all.
 		if bytes.Contains(bytes.ToLower(body), []byte(scimPasswordAttribute)) {
 			return nil
@@ -365,7 +365,7 @@ func redactSCIMCredentials(body []byte) []byte {
 func redactSCIMValue(value any, redacted *bool) any {
 	switch v := value.(type) {
 	case map[string]any:
-		// A PATCH op names its target in "path" and carries "value"; clients
+		// FTR: A PATCH op names its target in "path" and carries "value"; clients
 		// send those keys in either case.
 		var sensitivePath bool
 
@@ -399,7 +399,7 @@ func redactSCIMValue(value any, redacted *bool) any {
 	}
 }
 
-// scimPathTargetsPhoto reports whether an attribute name or PATCH path
+// FTR: scimPathTargetsPhoto reports whether an attribute name or PATCH path
 // addresses photos, ignoring "[" filters and schema URN prefixes.
 func scimPathTargetsPhoto(path string) bool {
 	attr := path
@@ -418,7 +418,7 @@ func scimPathTargetsPhoto(path string) bool {
 	return strings.EqualFold(strings.TrimSpace(attr), "photos")
 }
 
-// isSCIMPasswordAttribute reports whether an attribute name or PATCH path
+// FTR: isSCIMPasswordAttribute reports whether an attribute name or PATCH path
 // targets the password. SCIM attributes may be qualified by their schema URN
 // (urn:ietf:params:scim:schemas:core:2.0:User:password), so only the trailing
 // segment identifies the attribute.

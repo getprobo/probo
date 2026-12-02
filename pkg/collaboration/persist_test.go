@@ -37,7 +37,7 @@ const (
 	persistTestLast = `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Acme, Beta and Gamma"}]}]}`
 )
 
-// newPersistTestDocuments returns a canonical document and a live document
+// FTR: newPersistTestDocuments returns a canonical document and a live document
 // loaded from the canonical snapshot, the state a room is in after Open.
 func newPersistTestDocuments(t *testing.T) (*automerge.Document, *automerge.Document) {
 	t.Helper()
@@ -98,7 +98,7 @@ func TestReadStableChanges_MatchesMerge(t *testing.T) {
 	fastContent, err := materializeAtHeads(live, heads)
 	require.NoError(t, err)
 
-	// Replaying the fast-path changes on the canonical document must land on
+	// FTR: Replaying the fast-path changes on the canonical document must land on
 	// the same heads and content as the merge the slow path performs.
 	require.NoError(t, canonical.ApplyChanges(changes))
 
@@ -132,7 +132,7 @@ func TestMergeCanonical_CatchesUpLiveDocument(t *testing.T) {
 
 	canonical, live := newPersistTestDocuments(t)
 
-	// Another instance advanced the canonical document while this one made
+	// FTR: Another instance advanced the canonical document while this one made
 	// its own edit. The live document does not hold the canonical heads,
 	// which is what makes persist catch up before it appends.
 	commitPersistTestContent(t, canonical, persistTestEdit)
@@ -164,7 +164,7 @@ func TestMergeCanonical_CatchesUpLiveDocument(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, covered)
 
-	// Only the local edit is left to append, and replaying it on the
+	// FTR: Only the local edit is left to append, and replaying it on the
 	// canonical document converges both sides.
 	heads, changes, stable, err := readStableChanges(live, canonicalHeads)
 	require.NoError(t, err)
@@ -182,7 +182,7 @@ func TestMergeCanonical_CatchesUpLiveDocument(t *testing.T) {
 	assert.Contains(t, content, "Beta")
 }
 
-// newRefreshTestDelta returns a delta carrying the changes canonical gained
+// FTR: newRefreshTestDelta returns a delta carrying the changes canonical gained
 // over live, the incremental delta a room fetches after another instance
 // persisted.
 func newRefreshTestDelta(
@@ -260,7 +260,7 @@ func TestRefreshDelta_Apply(t *testing.T) {
 			commitPersistTestContent(t, canonical, persistTestEdit)
 			delta := newRefreshTestDelta(t, canonical, live)
 
-			// The room persisted these changes itself, so its next refresh
+			// FTR: The room persisted these changes itself, so its next refresh
 			// reads them back.
 			require.NoError(t, live.ApplyChanges(delta.changes))
 
@@ -281,7 +281,7 @@ func TestRefreshDelta_Apply(t *testing.T) {
 			delta := newRefreshTestDelta(t, canonical, live)
 			require.Len(t, delta.changes, 2)
 
-			// Compaction dropped the first change from the log.
+			// FTR: Compaction dropped the first change from the log.
 			delta.changes = delta.changes[1:]
 
 			_, err := delta.Apply(live)
@@ -298,7 +298,7 @@ func TestRefreshDelta_Apply(t *testing.T) {
 			commitPersistTestContent(t, canonical, persistTestEdit)
 			delta := newRefreshTestDelta(t, canonical, live)
 
-			// The canonical heads hold a change the delta does not carry, so
+			// FTR: The canonical heads hold a change the delta does not carry, so
 			// the delta merges its own changes and still falls short.
 			delta.heads = append(delta.heads, automerge.Hash{0xff})
 
@@ -350,7 +350,7 @@ func TestMaterializeAtHeads_PinsOlderHeads(t *testing.T) {
 	pinned, err := live.Heads()
 	require.NoError(t, err)
 
-	// An edit landing after the heads were read must not leak into the
+	// FTR: An edit landing after the heads were read must not leak into the
 	// content written for those heads.
 	commitPersistTestContent(t, live, persistTestLast)
 

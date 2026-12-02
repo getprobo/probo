@@ -148,7 +148,7 @@ func (d *DatadogDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 				Active:    &active,
 				IsAdmin:   new(isAdmin),
 				MFAStatus: mfaStatus,
-				// Datadog's /api/v2/users does not expose the login method
+				// FTR: Datadog's /api/v2/users does not expose the login method
 				// used (no allowed_login_methods in the schema), so the
 				// auth method is unknown.
 				AuthMethod:  coredata.AccessReviewEntryAuthMethodUnknown,
@@ -204,7 +204,7 @@ func (d *DatadogDriver) queryUsers(ctx context.Context, page int) (*datadogUsers
 	return &out, nil
 }
 
-// datadogNameResolver returns the Datadog site/region label (e.g. "US3")
+// FTR: datadogNameResolver returns the Datadog site/region label (e.g. "US3")
 // stored in connector settings at connect time. No
 // HTTP call is required; the AccessReviewSource title becomes "Datadog <region>".
 // Org-name resolution is intentionally omitted to keep scopes to

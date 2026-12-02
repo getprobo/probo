@@ -140,7 +140,7 @@ type fakeReleaseServer struct {
 	prerelease bool
 	draft      bool
 
-	// listed, when non-empty, replaces the single default release
+	// FTR: listed, when non-empty, replaces the single default release
 	// in the GitHub API response.
 	listed []listedRelease
 
@@ -333,7 +333,7 @@ func newTestUpdater(server *fakeReleaseServer, currentVersion, exePath, goos, go
 				httpclient.WithSSRFAllowLoopback(),
 			),
 		},
-		// Tests bypass the cosign verifier; production code wires
+		// FTR: Tests bypass the cosign verifier; production code wires
 		// CosignVerifier in via Updater.SigstoreCacheDir.
 		Verifier: AllowAllVerifier{},
 		GOOS:     goos,

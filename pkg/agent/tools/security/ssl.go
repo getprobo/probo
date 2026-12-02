@@ -80,7 +80,7 @@ func CheckSSLCertificateTool() agent.Tool {
 				), nil
 			}
 
-			// This is a certificate inspection tool: we intentionally
+			// FTR: This is a certificate inspection tool: we intentionally
 			// connect to servers whose certificates may be expired,
 			// self-signed, or otherwise invalid, because the whole
 			// point is to report back on the certificate state.
@@ -130,7 +130,7 @@ func CheckSSLCertificateTool() agent.Tool {
 			cert := state.PeerCertificates[0]
 			now := time.Now()
 
-			// Manually verify the certificate since we connected
+			// FTR: Manually verify the certificate since we connected
 			// with InsecureSkipVerify to retrieve cert details
 			// even for expired/invalid certificates.
 			valid := now.Before(cert.NotAfter) && now.After(cert.NotBefore)

@@ -271,7 +271,7 @@ func buildMessages(messages []llm.Message) []anthropic.MessageParam {
 			for _, p := range msg.Parts {
 				switch part := p.(type) {
 				case llm.ThinkingPart:
-					// Anthropic cannot verify another provider's thinking.
+					// FTR: Anthropic cannot verify another provider's thinking.
 					if part.Provider != "" && part.Provider != thinkingProvider {
 						continue
 					}
@@ -432,7 +432,7 @@ func mapStopReason(reason anthropic.StopReason) llm.FinishReason {
 }
 
 func mapError(err error) error {
-	// The Anthropic SDK refuses non-streaming requests client-side when
+	// FTR: The Anthropic SDK refuses non-streaming requests client-side when
 	// the expected response time exceeds 10 minutes (large max_tokens or
 	// model-specific non-streaming token limits). It returns a plain
 	// fmt.Errorf, not an *anthropic.Error, so we must match on the

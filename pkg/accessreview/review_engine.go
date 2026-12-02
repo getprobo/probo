@@ -35,7 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// sourceFetchTimeout is the budget for one driver's ListAccounts call.
+// FTR: sourceFetchTimeout is the budget for one driver's ListAccounts call.
 // GitHub paginates members, then several best-effort APIs (audit log,
 // apps, tokens, deploy keys); 30s was enough to list members but not to
 // also walk a long audit log.
@@ -55,7 +55,7 @@ func (s *Service) FetchSource(
 ) (int, error) {
 	fetchedCount := 0
 
-	// Best effort: a cancel committing after this check is caught by the
+	// FTR: Best effort: a cancel committing after this check is caught by the
 	// share-locked status check before the entries are written.
 	if campaign.Status != coredata.AccessReviewCampaignStatusInProgress {
 		return 0, errCampaignNotInProgress
@@ -67,7 +67,7 @@ func (s *Service) FetchSource(
 
 	sourceID := *campaignSource.AccessReviewSourceID
 
-	// Resolve the driver outside the write transaction so that external HTTP
+	// FTR: Resolve the driver outside the write transaction so that external HTTP
 	// calls do not hold a database connection.
 	var (
 		source *coredata.AccessReviewSource
@@ -86,7 +86,7 @@ func (s *Service) FetchSource(
 
 			driver, err = s.resolveDriver(ctx, tx, scope, source)
 			if err != nil {
-				// Commit a refreshed token anyway: rotated refresh tokens are single-use.
+				// FTR: Commit a refreshed token anyway: rotated refresh tokens are single-use.
 				return pg.NoRollback(fmt.Errorf("cannot resolve driver for source %s: %w", source.Name, err))
 			}
 
@@ -111,7 +111,7 @@ func (s *Service) FetchSource(
 	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			// A share lock orders this write against CancelCampaign without
+			// FTR: A share lock orders this write against CancelCampaign without
 			// serializing the other sources' writes.
 			current := &coredata.AccessReviewCampaign{ID: campaign.ID}
 			if err := current.LockForShare(ctx, conn, scope); err != nil {
@@ -182,7 +182,7 @@ func normalizeAccountKey(email, externalID string) string {
 	return emailKey
 }
 
-// resolveDriver creates a Driver for the given AccessReviewSource based on
+// FTR: resolveDriver creates a Driver for the given AccessReviewSource based on
 // connector_account_id (null = CSV or built-in, set = connector-backed).
 func (s *Service) resolveDriver(
 	ctx context.Context,
@@ -213,7 +213,7 @@ func (s *Service) resolveDriver(
 		return nil, fmt.Errorf("cannot resolve driver: provider %q is not registered", dbConnector.Provider)
 	}
 
-	// The connection decides which credential the driver can be built from, so
+	// FTR: The connection decides which credential the driver can be built from, so
 	// it decides which factory runs. A protocol added later without a factory
 	// lands in the default arm and fails loudly rather than fetching nothing.
 	switch dbConnector.Connection.(type) {
@@ -247,7 +247,7 @@ func (s *Service) newCloudDriver(
 	return reg.WorkloadIdentity.NewDriver(ctx, session, dbConnector, s.logger)
 }
 
-// newHTTPDriver builds the driver for a connector whose credential rides on an
+// FTR: newHTTPDriver builds the driver for a connector whose credential rides on an
 // HTTP client, refreshing and persisting an OAuth2 token on the way.
 func (s *Service) newHTTPDriver(
 	ctx context.Context,
@@ -277,7 +277,7 @@ func (s *Service) newHTTPDriver(
 		return nil, fmt.Errorf("cannot create HTTP client for %s connector: %w", reg.Provider, err)
 	}
 
-	// Persist the refreshed token back to the database so subsequent
+	// FTR: Persist the refreshed token back to the database so subsequent
 	// calls (and other workers) use the updated credentials. Providers
 	// that rotate refresh tokens (HubSpot, DocuSign, Slack) will fail on the
 	// next poll if the old refresh token is reused.

@@ -278,7 +278,7 @@ func (c *Converter) GeneratePDF(ctx context.Context, htmlDocument []byte, cfg Re
 				}
 
 				if cfg.HeaderTemplate != "" || cfg.FooterTemplate != "" {
-					// Chrome draws a default date and title header when the
+					// FTR: Chrome draws a default date and title header when the
 					// template string is empty.
 					headerTemplate := cfg.HeaderTemplate
 					if headerTemplate == "" {

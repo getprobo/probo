@@ -54,7 +54,7 @@ func TestYousignDriver(t *testing.T) {
 	assert.NotNil(t, admin.CreatedAt)
 	assert.Equal(t, coredata.AccessReviewEntryAccountTypeUser, admin.AccountType)
 
-	// An invited (is_active=false) member is inactive regardless of onboarding
+	// FTR: An invited (is_active=false) member is inactive regardless of onboarding
 	// status.
 	member := records[1]
 	assert.Equal(t, "b2f4e1c8-6d3a-4e2b-8f1a-9d5c7e8a0b3f", member.ExternalID)
@@ -68,7 +68,7 @@ func TestYousignDriver(t *testing.T) {
 func TestYousignIsAdmin(t *testing.T) {
 	t.Parallel()
 
-	// owner is strictly more privileged than admin, so both are admins; the
+	// FTR: owner is strictly more privileged than admin, so both are admins; the
 	// match is exact and case-insensitive, never a substring.
 	assert.True(t, yousignIsAdmin("admin"))
 	assert.True(t, yousignIsAdmin("owner"))

@@ -87,7 +87,7 @@ func NewCmdListAsanaTasks(f *cmdutil.Factory) *cobra.Command {
 				variables["query"] = flagQuery
 			}
 
-			// AsanaTaskConnection has no totalCount. Pass len(tasks) as
+			// FTR: AsanaTaskConnection has no totalCount. Pass len(tasks) as
 			// the total so the "Showing N of M" line never prints and
 			// only Next cursor does.
 			tasks, _, nextCursor, err := api.Paginate(

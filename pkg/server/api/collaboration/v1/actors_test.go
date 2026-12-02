@@ -181,7 +181,7 @@ type actorStore struct {
 	owned   map[string]string
 	claimed [][]byte
 	claims  int
-	// onClaim runs inside every claim, while the room is not locked.
+	// FTR: onClaim runs inside every claim, while the room is not locked.
 	onClaim func(claim int)
 }
 
@@ -218,7 +218,7 @@ func (c *actorStore) snapshot() ([][]byte, int) {
 	return c.claimed, c.claims
 }
 
-// editOverSocket returns the server's close status, or -1 when the socket
+// FTR: editOverSocket returns the server's close status, or -1 when the socket
 // stays open.
 func editOverSocket(
 	t *testing.T,
@@ -487,7 +487,7 @@ func TestServeRepoCollaboration_ActorAttribution(t *testing.T) {
 			store := newStore()
 			server, room, documentID := newServer(t, store)
 
-			// The owner's connection applies the change the relayer is about
+			// FTR: The owner's connection applies the change the relayer is about
 			// to send, between the relayer's claim and its apply.
 			landed := editAs(t, room, ownerActor, "!")
 			store.onClaim = func(claim int) {

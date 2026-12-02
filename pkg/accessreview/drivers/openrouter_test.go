@@ -41,7 +41,7 @@ func TestOpenRouterDriver(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, records, 1)
 
-	// Cassette recorded live against an OpenRouter organization (single admin
+	// FTR: Cassette recorded live against an OpenRouter organization (single admin
 	// member), then anonymized.
 	admin := records[0]
 	assert.Equal(t, "user_000000000000000000000admin", admin.ExternalID)
@@ -50,7 +50,7 @@ func TestOpenRouterDriver(t *testing.T) {
 	assert.Equal(t, []string{"Admin"}, admin.Roles)
 	assert.Equal(t, new(true), admin.IsAdmin)
 	assert.Equal(t, coredata.AccessReviewEntryAccountTypeUser, admin.AccountType)
-	// The members endpoint carries no account-status field, so Active stays nil.
+	// FTR: The members endpoint carries no account-status field, so Active stays nil.
 	assert.Nil(t, admin.Active)
 }
 

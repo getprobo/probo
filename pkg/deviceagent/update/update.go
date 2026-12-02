@@ -226,7 +226,7 @@ func (u *Updater) CheckLatest(ctx context.Context) (*Release, error) {
 			continue
 		}
 
-		// Skip anything that is not strictly newer than the running
+		// FTR: Skip anything that is not strictly newer than the running
 		// version. When running a dev build (`current` is empty)
 		// every published release is considered newer.
 		if current != "" && semver.Compare(normalizeSemver(ver), current) <= 0 {
@@ -398,7 +398,7 @@ func (u *Updater) apply(ctx context.Context, rel *Release, replaceConsole bool) 
 		return fmt.Errorf("cannot download sigstore bundle: %w", err)
 	}
 
-	// Anchor the trust chain: verify that the bundle attests
+	// FTR: Anchor the trust chain: verify that the bundle attests
 	// checksums.txt was signed by the pinned release workflow,
 	// before reading anything from checksums.txt.
 	if err := verifier.Verify(ctx, checksumPath, bundlePath); err != nil {
@@ -457,7 +457,7 @@ func (u *Updater) apply(ctx context.Context, rel *Release, replaceConsole bool) 
 	return nil
 }
 
-// resolveVerifier returns a non-nil Verifier, lazily building the
+// FTR: resolveVerifier returns a non-nil Verifier, lazily building the
 // default cosign-backed verifier when none was injected.
 func (u *Updater) resolveVerifier() (Verifier, error) {
 	if u.Verifier != nil {
@@ -631,7 +631,7 @@ func parseTag(tag, prefix string) (string, bool) {
 	return v, true
 }
 
-// normalizeSemver returns the canonical form expected by golang.org/x/mod/semver
+// FTR: normalizeSemver returns the canonical form expected by golang.org/x/mod/semver
 // (a "v" prefix), or "" when the input is empty / invalid.
 func normalizeSemver(v string) string {
 	v = strings.TrimSpace(v)
@@ -706,7 +706,7 @@ func readChecksum(path, archiveName string) (string, error) {
 			continue
 		}
 
-		// `sha256sum` output is `<hex>  <name>`; the GNU tool also
+		// FTR: `sha256sum` output is `<hex>  <name>`; the GNU tool also
 		// supports a single-space separator and a leading `*` flag
 		// for binary mode. Handle both.
 		fields := strings.Fields(line)

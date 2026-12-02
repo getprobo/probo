@@ -108,7 +108,7 @@ func FetchRobotsTxtTool() agent.Tool {
 			for scanner.Scan() {
 				line := strings.TrimSpace(scanner.Text())
 
-				// Directive names are case-insensitive but values
+				// FTR: Directive names are case-insensitive but values
 				// (URLs, paths) are case-sensitive, so extract the
 				// original-case suffix from the raw line rather than
 				// reading it off the lowercased copy.

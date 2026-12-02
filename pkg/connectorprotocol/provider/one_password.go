@@ -37,7 +37,7 @@ func onePasswordRegistration() *Registration {
 		DisplayName:        "1Password",
 		InitialAccountFunc: onePasswordInitialAccount,
 		DocumentationURL:   accessReviewDocsURL("one-password"),
-		// Endpoints is deliberately empty: every 1Password host is chosen per
+		// FTR: Endpoints is deliberately empty: every 1Password host is chosen per
 		// connection. The API-key path reaches the customer's own SCIM bridge,
 		// and the client-credentials path one of the regional Users API hosts
 		// its Region setting names (drivers.OnePasswordUsersAPIBaseURL), which
@@ -62,7 +62,7 @@ func onePasswordRegistration() *Registration {
 			CredentialPage: &CredentialPage{URL: "https://start.1password.com/integrations/directory"},
 			TokenURL:       onePasswordTokenURL,
 		},
-		// Two settings shapes, one per connect path, because a different
+		// FTR: Two settings shapes, one per connect path, because a different
 		// driver sits behind each:
 		//  - API key:            SCIMBridgeURL      (SCIM-bridge driver).
 		//  - Client credentials: AccountID + Region (Users API driver).
@@ -90,7 +90,7 @@ func onePasswordRegistration() *Registration {
 	}
 }
 
-// isOnePasswordUsersAPI reports whether the connector is a client-credentials
+// FTR: isOnePasswordUsersAPI reports whether the connector is a client-credentials
 // one, served by the Users API. Everything else is the API-key connection to a
 // SCIM bridge, whose *APIKeyConnection makes GrantType() return "". 1Password
 // declares no authorization endpoint, so there is no third kind.

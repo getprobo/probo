@@ -38,7 +38,7 @@ var errDirectColumnsUnsupported = errors.New(
 
 const directTextWireRunGap = 32
 
-// columnMutationBatch is a transaction prepared from the pending semantic
+// FTR: columnMutationBatch is a transaction prepared from the pending semantic
 // overlay. It owns every mutable value needed to advance canonical columns,
 // so applying it cannot partially publish a new history.
 type columnMutationBatch struct {
@@ -71,7 +71,7 @@ func newColumnMutationBatch(
 	nextRows := make(map[opset.ChangeHash]int, len(columns.changeRows)+len(changes))
 	maps.Copy(nextRows, columns.changeRows)
 
-	// Valid applied histories only add topologically ordered changes: the
+	// FTR: Valid applied histories only add topologically ordered changes: the
 	// remote queue orders dependencies before children and local commits depend
 	// on the current heads. Replacing or inserting before an existing change
 	// row cannot occur here; duplicate hashes are rejected below and remain a
@@ -104,7 +104,7 @@ func newColumnMutationBatch(
 		)
 	}
 
-	// incoming groups the rows each touched object gains. Grouping once keeps
+	// FTR: incoming groups the rows each touched object gains. Grouping once keeps
 	// a commit that touches many objects from rescanning every change per object.
 	incoming := make(map[opset.ObjectID][]opset.OpID)
 
@@ -142,7 +142,7 @@ func newColumnMutationBatch(
 		if tailPlanned {
 			batch.operationSplices = append(batch.operationSplices, splice)
 			batch.touchedObjects[objects[0]] = boundary
-			// A strict end append cannot overwrite rows visible through the
+			// FTR: A strict end append cannot overwrite rows visible through the
 			// current column view. Reuse its spare capacity when the view is
 			// unshared; apply still copies forked snapshots below.
 			batch.reuseOperations = true
@@ -242,7 +242,7 @@ type directTextRowMutation struct {
 	replacement *opset.Operation
 }
 
-// directTextOverlay turns a transaction's final chunked RGA order into one
+// FTR: directTextOverlay turns a transaction's final chunked RGA order into one
 // ordered set of wire-row insertions and successor replacements. Existing text
 // rows are never materialized or copied into a replacement object span.
 func directTextOverlay(
@@ -481,7 +481,7 @@ func directTailInsertion(
 	}, boundary, true
 }
 
-// directDivergedSequenceInsertion inserts one incoming RGA branch without
+// FTR: directDivergedSequenceInsertion inserts one incoming RGA branch without
 // materializing the containing object's order. Starting at the retained anchor
 // row, it walks only sibling subtrees that can sort before the new branch.
 func directDivergedSequenceInsertion(
@@ -590,7 +590,7 @@ func directDivergedSequenceInsertion(
 	}, true
 }
 
-// sequenceBranchWalk finds, for the insertions that follow an incoming
+// FTR: sequenceBranchWalk finds, for the insertions that follow an incoming
 // insertion's anchor in document order, the branch of the anchor each one
 // belongs to. A branch is a direct child of the anchor together with its
 // descendants.
@@ -610,7 +610,7 @@ func newSequenceBranchWalk(incoming opset.Operation) *sequenceBranchWalk {
 	return &sequenceBranchWalk{incoming: incoming}
 }
 
-// branch returns the ID of the anchor's direct child that candidate descends
+// FTR: branch returns the ID of the anchor's direct child that candidate descends
 // from, and false once candidate lies outside the anchor's subtree. Candidates
 // must be passed in document order, starting with the row after the anchor.
 func (w *sequenceBranchWalk) branch(candidate opset.Operation) (opset.OpID, bool) {
@@ -652,7 +652,7 @@ func coalesceDirectInsertions(
 	coalesced := make([]storage.SnapshotOperationSplice, 0, len(splices))
 
 	for start := 0; start < len(splices); {
-		// A run is an insertion followed by further insertions at the same
+		// FTR: A run is an insertion followed by further insertions at the same
 		// row. Each later insertion lands ahead of the earlier ones, so the
 		// merged rows are the run's operations in reverse splice order.
 		end := start + 1
@@ -672,7 +672,7 @@ func coalesceDirectInsertions(
 				total += len(splice.Operations)
 			}
 
-			// Sizing the run once keeps a seed that inserts thousands of
+			// FTR: Sizing the run once keeps a seed that inserts thousands of
 			// objects at one row from re-copying the rows gathered so far for
 			// every object.
 			operations := make([]opset.Operation, 0, total)
@@ -730,7 +730,7 @@ func directObjectInsertionRow(
 	return len(columns.operations)
 }
 
-// directObjectReplacement treats retained map rows as canonical input instead
+// FTR: directObjectReplacement treats retained map rows as canonical input instead
 // of trusting the lazily-built map key index. Applied histories can therefore
 // mutate an object even when that query index only contains incoming rows.
 func directObjectReplacement(
@@ -1011,7 +1011,7 @@ func (b *columnMutationBatch) apply(columns *columnarState) (*columnarState, err
 	next.nonCanonicalOperations = columns.nonCanonicalOperations
 	clonedNonCanonicalOperations := false
 
-	// ownedObjects names the objects whose non-canonical list this batch has
+	// FTR: ownedObjects names the objects whose non-canonical list this batch has
 	// already copied, and may therefore append to in place.
 	var ownedObjects map[opset.ObjectID]struct{}
 
@@ -1040,7 +1040,7 @@ func (b *columnMutationBatch) apply(columns *columnarState) (*columnarState, err
 			if _, exists := next.nonCanonicalOperations[operation.ID]; !exists {
 				identifiers := next.nonCanonicalObjects[operation.Object]
 
-				// The previous columns still read the list they hold, so it
+				// FTR: The previous columns still read the list they hold, so it
 				// is copied before the first append of the batch. Later
 				// appends to the same object extend that copy.
 				if _, owned := ownedObjects[operation.Object]; !owned {

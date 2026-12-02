@@ -59,7 +59,7 @@ func TestDaytonaDriver(t *testing.T) {
 	assert.Equal(t, "member1@example.com", owner.Email)
 	assert.Equal(t, "Member 1", owner.FullName)
 	assert.Equal(t, daytonaFixtureUserID, owner.ExternalID)
-	// An owner holds every permission, so Daytona lists no assignments.
+	// FTR: An owner holds every permission, so Daytona lists no assignments.
 	assert.Equal(t, []string{"Owner"}, owner.Roles)
 	assert.Equal(t, new(true), owner.IsAdmin)
 	assert.Equal(t, coredata.MFAStatusUnknown, owner.MFAStatus)
@@ -68,7 +68,7 @@ func TestDaytonaDriver(t *testing.T) {
 	require.NotNil(t, owner.CreatedAt)
 	assert.False(t, owner.CreatedAt.IsZero())
 
-	// Membership carries no status, and Daytona exposes no sign-in time.
+	// FTR: Membership carries no status, and Daytona exposes no sign-in time.
 	assert.Nil(t, owner.Active)
 	assert.Nil(t, owner.LastLogin)
 }
@@ -193,7 +193,7 @@ func TestSanitizeDaytonaMembers(t *testing.T) {
 	)
 }
 
-// sanitizeDaytona rewrites recorded identity on save and refuses any endpoint
+// FTR: sanitizeDaytona rewrites recorded identity on save and refuses any endpoint
 // it has no rewriter for. Re-record, then rerun without DAYTONA_TOKEN.
 func sanitizeDaytona(i *cassette.Interaction) error {
 	if i.Response.Code != http.StatusOK {
@@ -211,7 +211,7 @@ func sanitizeDaytona(i *cassette.Interaction) error {
 	case len(segments) == 2 && segments[0] == "api-keys" && segments[1] == "current":
 		return sanitizeDaytonaAPIKey(i)
 	case len(segments) == 3 && segments[0] == "organizations" && segments[2] == daytonaUsersSegment:
-		// The organization id is a path segment, so the request URL is rewritten too.
+		// FTR: The organization id is a path segment, so the request URL is rewritten too.
 		u.Path = "/api/organizations/" + daytonaFixtureOrganizationID + "/users"
 		i.Request.URL = u.String()
 
@@ -284,7 +284,7 @@ func sanitizeDaytonaMembers(i *cassette.Interaction, organizationID string) erro
 	return replaceDaytonaBody(i, members, recorded)
 }
 
-// sanitizeDaytonaAssignedRoles keeps Daytona's built-in roles and rewrites
+// FTR: sanitizeDaytonaAssignedRoles keeps Daytona's built-in roles and rewrites
 // the custom ones, whose name and description the customer writes.
 func sanitizeDaytonaAssignedRoles(member map[string]json.RawMessage) ([]string, error) {
 	var roles []map[string]json.RawMessage
@@ -331,7 +331,7 @@ func sanitizeDaytonaAssignedRoles(member map[string]json.RawMessage) ([]string, 
 	return recorded, nil
 }
 
-// sanitizeDaytonaObject replaces identity fields in place and refuses a field
+// FTR: sanitizeDaytonaObject replaces identity fields in place and refuses a field
 // nobody has reviewed. It returns the recorded values it replaced.
 func sanitizeDaytonaObject(
 	obj map[string]json.RawMessage,

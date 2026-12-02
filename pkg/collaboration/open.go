@@ -87,7 +87,7 @@ func lockCollaborationDocument(
 	return doc, nil
 }
 
-// lockOrCreateCollaborationDocument returns the locked collaboration document
+// FTR: lockOrCreateCollaborationDocument returns the locked collaboration document
 // of a document, creating an empty one when the document has none yet. The
 // caller writes the first content in the same transaction.
 func lockOrCreateCollaborationDocument(
@@ -141,7 +141,7 @@ func lockOrCreateCollaborationDocument(
 		return nil, fmt.Errorf("cannot create collaboration document: %w", err)
 	}
 
-	// Re-read under the row lock so a concurrent creator's row wins
+	// FTR: Re-read under the row lock so a concurrent creator's row wins
 	// consistently instead of this transaction working from stale values.
 	if err := doc.LoadByDocumentIDForUpdate(ctx, tx, scope, documentID); err != nil {
 		return nil, fmt.Errorf("cannot lock created collaboration document: %w", err)

@@ -28,7 +28,7 @@ import (
 	"go.probo.inc/probo/pkg/vetting"
 )
 
-// buildThirdPartyVetter wires the third-party vetting agent. Unset
+// FTR: buildThirdPartyVetter wires the third-party vetting agent. Unset
 // third-party-vetter fields inherit from the default agent config
 // (AGENT_DEFAULT_*), same as evidence-describer and probo.
 func (impl *Implm) buildThirdPartyVetter(

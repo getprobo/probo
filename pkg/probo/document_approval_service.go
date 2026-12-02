@@ -115,7 +115,7 @@ func (s *DocumentApprovalService) RequestApproval(
 		return nil, fmt.Errorf("cannot create approval decisions: %w", err)
 	}
 
-	// The notification email worker sends these from the inbox rows.
+	// FTR: The notification email worker sends these from the inbox rows.
 
 	return quorum, nil
 }
@@ -345,7 +345,7 @@ func (s *DocumentApprovalService) Approve(
 				return fmt.Errorf("cannot create electronic signature: %w", err)
 			}
 
-			// Snapshot the quorum before mutating it, but only when a
+			// FTR: Snapshot the quorum before mutating it, but only when a
 			// subscriber can actually receive the resulting
 			// `...:updated` event. Otherwise the emitter short-circuits
 			// on the same subscription check and this extra load would

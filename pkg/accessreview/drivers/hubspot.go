@@ -149,7 +149,7 @@ func (d *HubSpotDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 		return nil, err
 	}
 
-	// Owners archived=true is HubSpot's authoritative deactivated-user list.
+	// FTR: Owners archived=true is HubSpot's authoritative deactivated-user list.
 	// Settings Users has no status field; without this call every account
 	// would be stored as active via COALESCE(@active, TRUE) on upsert.
 	archivedOwners, err := d.fetchAllOwners(ctx, true)
@@ -187,14 +187,14 @@ func (d *HubSpotDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 
 		seen.mark(u.ID, u.Email)
 
-		// If we matched an archived owner by email only, also mark its
+		// FTR: If we matched an archived owner by email only, also mark its
 		// settings user ID so the archived-only pass cannot emit a duplicate.
 		if inactive {
 			seen.mark(hubspotOwnerUserID(owner), owner.Email)
 		}
 	}
 
-	// Settings Users does not always list deactivated accounts. Surface
+	// FTR: Settings Users does not always list deactivated accounts. Surface
 	// archived owners that never appeared above so reviews still see them.
 	for _, owner := range archivedOwners {
 		if !hubspotOwnerIsPerson(owner) {
@@ -233,7 +233,7 @@ func (d *HubSpotDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 		seen.mark(userID, owner.Email)
 	}
 
-	// Last login is best-effort: missing account-info.security.read (or a
+	// FTR: Last login is best-effort: missing account-info.security.read (or a
 	// private app without that scope) must not abort the users/owners merge.
 	lastByUserID, lastByEmail, _ := d.fetchLastLogins(ctx)
 	hubspotApplyLastLogins(records, lastByUserID, lastByEmail)
@@ -541,7 +541,7 @@ func hubspotParseTime(value string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 
-	// HubSpot emits fractional seconds (e.g. 2025-02-07T14:12:13.544Z).
+	// FTR: HubSpot emits fractional seconds (e.g. 2025-02-07T14:12:13.544Z).
 	for _, layout := range []string{time.RFC3339Nano, time.RFC3339} {
 		if t, err := time.Parse(layout, value); err == nil {
 			return t, true
@@ -660,7 +660,7 @@ func hubspotOwnerIsPerson(owner hubspotOwner) bool {
 	return owner.Type == "" || strings.EqualFold(owner.Type, "PERSON")
 }
 
-// hubspotOwnerUserID returns the Settings Users ID for an owner. Archived
+// FTR: hubspotOwnerUserID returns the Settings Users ID for an owner. Archived
 // owners leave userId null and expose the ID only on userIdIncludingInactive.
 func hubspotOwnerUserID(owner hubspotOwner) string {
 	if owner.UserIDIncludingInactive != nil && *owner.UserIDIncludingInactive != 0 {

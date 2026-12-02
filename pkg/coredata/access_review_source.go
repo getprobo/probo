@@ -333,7 +333,7 @@ func (as *AccessReviewSource) Update(
 	conn pg.Tx,
 	scope Scoper,
 ) error {
-	// connector_id is a leftover foreign key. Clear it so a relink does not
+	// FTR: connector_id is a leftover foreign key. Clear it so a relink does not
 	// keep the previous connector referenced.
 	q := `
 UPDATE access_review_sources

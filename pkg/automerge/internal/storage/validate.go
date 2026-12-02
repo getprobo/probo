@@ -519,7 +519,7 @@ func collectUnknown(
 	return result, nil
 }
 
-// changeDependencyMaximums returns, for every change, the highest operation
+// FTR: changeDependencyMaximums returns, for every change, the highest operation
 // counter among the changes it transitively depends on. It rejects a
 // dependency index outside the table and a dependency cycle.
 func changeDependencyMaximums(
@@ -601,7 +601,7 @@ func changeDependencyMaximums(
 				return nil, fmt.Errorf("change %d start operation overflows uint64", frame.index)
 			}
 
-			// StartOp is the first operation this change actually contains.
+			// FTR: StartOp is the first operation this change actually contains.
 			// An isolated change depends on an earlier frontier but takes its
 			// counter from the document-wide maximum, so the counters between
 			// the dependency maximum and this change belong to other actors.
@@ -771,7 +771,7 @@ func assignOperations(
 	return nil
 }
 
-// orderChangeOperations sorts a change's operations by counter when they fill
+// FTR: orderChangeOperations sorts a change's operations by counter when they fill
 // the change's counter range exactly, which is every well-formed change. Each
 // operation then has one slot, so it is placed directly instead of compared.
 // It reports false for any other shape, and the caller falls back to a
@@ -793,7 +793,7 @@ func orderChangeOperations(change *opset.Change) bool {
 		}
 	}
 
-	// Follow each displacement cycle, so every operation moves at most once
+	// FTR: Follow each displacement cycle, so every operation moves at most once
 	// and no second table is allocated.
 	for i := range operations {
 		for {
@@ -803,7 +803,7 @@ func orderChangeOperations(change *opset.Change) bool {
 			}
 
 			if operations[slot].ID.Counter == operations[i].ID.Counter {
-				// Two operations claim one counter. Leave the rest to the
+				// FTR: Two operations claim one counter. Leave the rest to the
 				// comparison sort; the count check rejects nothing here, so
 				// later validation reports the duplicate.
 				return false
@@ -816,7 +816,7 @@ func orderChangeOperations(change *opset.Change) bool {
 	return true
 }
 
-// assignChangeStartOps sets each change's StartOp to the first counter that
+// FTR: assignChangeStartOps sets each change's StartOp to the first counter that
 // change actually wrote. Counters are global, so a change can depend on a
 // frontier whose maximum is below its own first counter; the counters in
 // between belong to other changes.
@@ -873,14 +873,14 @@ func assignChangeStartOps(
 			return fmt.Errorf("change %d start operation overflows uint64", index)
 		}
 
-		// This actor wrote nothing in the gap, so the change is empty.
+		// FTR: This actor wrote nothing in the gap, so the change is empty.
 		changes[index].StartOp = changes[index].MaxOp + 1
 	}
 
 	return nil
 }
 
-// validateSnapshotMarkOrder checks that, in every object carrying marks, each
+// FTR: validateSnapshotMarkOrder checks that, in every object carrying marks, each
 // mark end follows its begin in RGA order. With rootOnly it checks the root
 // object alone, for a caller that validates sequence objects itself.
 // Insertions are linked by their row in the decoded operation table, so
@@ -894,7 +894,7 @@ func validateSnapshotMarkOrder(operations []opset.Operation, rootOnly bool) erro
 		return fmt.Errorf("snapshot holds %d operations, more than can be ordered", len(operations))
 	}
 
-	// heads maps each marked object to the first row of its head-anchored
+	// FTR: heads maps each marked object to the first row of its head-anchored
 	// insertions.
 	heads := make(map[opset.ObjectID]int32)
 	begins := make(map[opset.OpID]opset.ObjectID)
@@ -916,7 +916,7 @@ func validateSnapshotMarkOrder(operations []opset.Operation, rootOnly bool) erro
 		}
 	}
 
-	// Only objects that carry marks have an order to validate, so the
+	// FTR: Only objects that carry marks have an order to validate, so the
 	// insertion tree is built for those alone.
 	if len(heads) == 0 {
 		return nil
@@ -959,7 +959,7 @@ func validateSnapshotMarkOrder(operations []opset.Operation, rootOnly bool) erro
 			nextSibling[i] = head
 			heads[operation.Object] = int32(i)
 		case operation.Key.Element != nil:
-			// An insertion anchored on an element the object does not hold is
+			// FTR: An insertion anchored on an element the object does not hold is
 			// unreachable from the head and has no place in the order.
 			parent, ok := rows[*operation.Key.Element]
 			if !ok || operations[parent].Object != operation.Object {
@@ -976,7 +976,7 @@ func validateSnapshotMarkOrder(operations []opset.Operation, rootOnly bool) erro
 		siblings []int32
 	)
 
-	// pushSiblings stacks a sibling list so the highest operation ID is taken
+	// FTR: pushSiblings stacks a sibling list so the highest operation ID is taken
 	// first, which is the RGA order among insertions sharing an anchor.
 	pushSiblings := func(first int32) {
 		siblings = siblings[:0]
@@ -1037,7 +1037,7 @@ func validateSnapshotMarkSeen(
 		Counter: operation.ID.Counter - 1,
 	}
 
-	// An end only has an order to respect when the operation before it is a
+	// FTR: An end only has an order to respect when the operation before it is a
 	// mark begin on the same object.
 	if object, ok := begins[beginID]; !ok || object != operation.Object {
 		return nil
@@ -1357,7 +1357,7 @@ func validateChangeChunksAfterSnapshot(
 	known := make(map[opset.ChangeHash]struct{})
 	dependedOn := make(map[opset.ChangeHash]struct{})
 
-	// A change may legitimately appear both inside the snapshot and as a trailing
+	// FTR: A change may legitimately appear both inside the snapshot and as a trailing
 	// change chunk, so repeats identify the same change rather than a conflict.
 	for _, change := range document.Changes {
 		if change.Hash != nil {

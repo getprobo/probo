@@ -149,7 +149,7 @@ func (d *ApolloDriver) fetchUsersPage(ctx context.Context, page int) (*apolloUse
 	return &resp, nil
 }
 
-// apolloRole extracts a role label from Apollo's `role` field, which is
+// FTR: apolloRole extracts a role label from Apollo's `role` field, which is
 // normally a plain string. It also tolerates a `{"name": ...}` object and a
 // null/absent value so an unexpected shape on some plans yields an empty
 // role rather than failing the whole page decode.
@@ -183,7 +183,7 @@ func apolloRoles(role string) []string {
 	return []string{role}
 }
 
-// apolloIsAdmin maps a permission-profile name to Apollo's built-in
+// FTR: apolloIsAdmin maps a permission-profile name to Apollo's built-in
 // super-admin profile ("Admin"). An absent or unreadable role remains
 // unclassified. Apollo lets customers name custom profiles freely, so a known
 // non-empty profile is false unless it exactly matches Admin case-insensitively.

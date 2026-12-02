@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// frontRegistration wires Front. Every credential is bound to one company, so
+// FTR: frontRegistration wires Front. Every credential is bound to one company, so
 // there is nothing to pick and nothing to capture (Pattern 3).
 //
 // The probe is the teammates endpoint, not /me: /me needs no scope and answers
@@ -46,11 +46,11 @@ func frontRegistration() *Registration {
 			APIBase: "https://api2.frontapp.com",
 		},
 		OAuth2: &OAuth2Config{
-			// Front takes the grant (teammates:read) from the app's
+			// FTR: Front takes the grant (teammates:read) from the app's
 			// configuration; the authorize request has no scope parameter.
 			TokenEndpointAuth: "basic-form",
 		},
-		// A company API token presented as a bearer token. No KeyFormat:
+		// FTR: A company API token presented as a bearer token. No KeyFormat:
 		// Front documents no prefix.
 		APIKey: &APIKeyConfig{
 			CredentialPage: &CredentialPage{URL: "https://app.frontapp.com/settings/developers/tokens/new"},

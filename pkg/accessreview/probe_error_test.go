@@ -49,7 +49,7 @@ func TestProbeErrorCarriesProvider(t *testing.T) {
 	probeErr, ok := errors.AsType[*accessreview.ProbeError](err)
 	require.True(t, ok)
 	assert.Equal(t, coredata.ConnectorProviderLangfuse, probeErr.Provider)
-	// Unwrap keeps errors.Is working through the wrapper, which the resolver
+	// FTR: Unwrap keeps errors.Is working through the wrapper, which the resolver
 	// relies on to still recognise a missing connector.
 	assert.ErrorIs(t, err, cause)
 }
@@ -57,7 +57,7 @@ func TestProbeErrorCarriesProvider(t *testing.T) {
 func TestProbeFailureCodeIsSafeToLog(t *testing.T) {
 	t.Parallel()
 
-	// A provider that refuses the credential is the one case worth reporting
+	// FTR: A provider that refuses the credential is the one case worth reporting
 	// precisely, because the status tells an operator whether to reconnect.
 	rejected := accessreview.NewProbeError(
 		coredata.ConnectorProviderLangfuse,
@@ -65,7 +65,7 @@ func TestProbeFailureCodeIsSafeToLog(t *testing.T) {
 	)
 	assert.Equal(t, "credential_rejected_403", accessreview.ProbeFailureCode(rejected))
 
-	// A base URL that reaches a page instead of an API is the customer's
+	// FTR: A base URL that reaches a page instead of an API is the customer's
 	// configuration, and the status is what separates it from a credential
 	// they need to reconnect. The page itself is theirs and never quoted.
 	notAPI := accessreview.NewProbeError(
@@ -74,7 +74,7 @@ func TestProbeFailureCodeIsSafeToLog(t *testing.T) {
 	)
 	assert.Equal(t, "not_an_api_endpoint_200", accessreview.ProbeFailureCode(notAPI))
 
-	// A transport error embeds the customer's self-hosted host, so only the
+	// FTR: A transport error embeds the customer's self-hosted host, so only the
 	// classification survives.
 	transport := accessreview.NewProbeError(
 		coredata.ConnectorProviderLangfuse,
@@ -88,7 +88,7 @@ func TestProbeFailureCodeIsSafeToLog(t *testing.T) {
 	assert.Equal(t, "transport_error", code)
 	assert.NotContains(t, code, "customer.example")
 
-	// Anything unrecognised degrades to its type, which names the failure
+	// FTR: Anything unrecognised degrades to its type, which names the failure
 	// without quoting provider-controlled text.
 	opaque := accessreview.NewProbeError(
 		coredata.ConnectorProviderLangfuse,
@@ -98,7 +98,7 @@ func TestProbeFailureCodeIsSafeToLog(t *testing.T) {
 	assert.NotContains(t, opaqueCode, "ada@example.com")
 	assert.NotContains(t, opaqueCode, "invalid_grant")
 
-	// An AWS error code is a fixed identifier, so it is reported; the message
+	// FTR: An AWS error code is a fixed identifier, so it is reported; the message
 	// around it, which can name a role ARN, is not.
 	awsCode := accessreview.ProbeFailureCode(
 		fmt.Errorf("cannot reach aws account: %w", &smithy.GenericAPIError{
@@ -109,7 +109,7 @@ func TestProbeFailureCodeIsSafeToLog(t *testing.T) {
 	assert.Equal(t, "aws_AccessDenied", awsCode)
 	assert.NotContains(t, awsCode, "123456789012")
 
-	// A GCP status and reason are fixed identifiers, so they are reported;
+	// FTR: A GCP status and reason are fixed identifiers, so they are reported;
 	// the message around them, which can name a service-account email, is not.
 	gcpCode := accessreview.ProbeFailureCode(
 		gcpImpersonationDenied(http.StatusForbidden, "forbidden"),
@@ -119,7 +119,7 @@ func TestProbeFailureCodeIsSafeToLog(t *testing.T) {
 	assert.Equal(t, "gcp_403", accessreview.ProbeFailureCode(gcpImpersonationDenied(http.StatusForbidden, "")))
 }
 
-// nilMatchingError reports a match while assigning a nil value, which is what
+// FTR: nilMatchingError reports a match while assigning a nil value, which is what
 // a custom As is free to do. errors.AsType then returns ok with a nil pointer,
 // so the classifiers guard the dereference that follows.
 type nilMatchingError struct{}
@@ -147,7 +147,7 @@ func TestIsProviderVerdictGuardsANilMatch(t *testing.T) {
 func TestIsProviderVerdictExcludesCancellationJoinedWithAVerdict(t *testing.T) {
 	t.Parallel()
 
-	// Our deadline expiring is never the provider's answer, so it wins over a
+	// FTR: Our deadline expiring is never the provider's answer, so it wins over a
 	// rejection sharing the same chain rather than losing on check order.
 	joined := errors.Join(
 		&provider.CredentialRejectedError{StatusCode: 403},
@@ -160,7 +160,7 @@ func TestIsProviderVerdictExcludesCancellationJoinedWithAVerdict(t *testing.T) {
 func TestIsProviderVerdictStillClassifiesAnErrorWrappingNothing(t *testing.T) {
 	t.Parallel()
 
-	// A real error whose Unwrap returns nil must not be mistaken for a nil
+	// FTR: A real error whose Unwrap returns nil must not be mistaken for a nil
 	// one, or the screen would suppress the classification it exists to guard.
 	verdict := accessreview.NewProbeError(coredata.ConnectorProviderLangfuse, nil)
 
@@ -176,7 +176,7 @@ func TestIsProviderVerdictStillClassifiesAnErrorWrappingNothing(t *testing.T) {
 func TestProbeFailureCodeSurvivesTypedNil(t *testing.T) {
 	t.Parallel()
 
-	// ProbeFailureCode runs while logging a failure, so a malformed error must
+	// FTR: ProbeFailureCode runs while logging a failure, so a malformed error must
 	// not turn a degraded connector into a panicking resolver.
 	var rejected *provider.CredentialRejectedError
 
@@ -193,21 +193,21 @@ func TestIsProviderVerdict(t *testing.T) {
 	assert.True(t, accessreview.IsProviderVerdict(&provider.NotAnAPIEndpointError{StatusCode: 200}))
 	assert.True(t, accessreview.IsProviderVerdict(&url.Error{Op: "Get", URL: "https://x.example", Err: errors.New("refused")}))
 	assert.True(t, accessreview.IsProviderVerdict(&oauth2.RetrieveError{ErrorCode: "invalid_grant"}))
-	// A workload identity connector is answered by STS through the SDK, so an
+	// FTR: A workload identity connector is answered by STS through the SDK, so an
 	// AWS API error is the provider's verdict, not a Probo failure.
 	assert.True(t, accessreview.IsProviderVerdict(fmt.Errorf("cannot reach aws account: %w", &smithy.GenericAPIError{Code: "AccessDenied", Message: "not authorized"})))
 	assert.True(t, accessreview.IsProviderVerdict(gcpImpersonationDenied(http.StatusForbidden, "forbidden")))
 	assert.True(t, accessreview.IsProviderVerdict(gcpImpersonationDenied(http.StatusBadRequest, "")))
 	assert.False(t, accessreview.IsProviderVerdict(gcpImpersonationDenied(http.StatusInternalServerError, "")))
 
-	// Probo never got as far as asking. Defaulting these to "ours" keeps a
+	// FTR: Probo never got as far as asking. Defaulting these to "ours" keeps a
 	// settings decode or a request we could not build in the error budget,
 	// with its message, instead of being blamed on the customer's credential.
 	assert.False(t, accessreview.IsProviderVerdict(errors.New("cannot read crisp connector settings: unexpected end of JSON input")))
 	assert.False(t, accessreview.IsProviderVerdict(fmt.Errorf("cannot build probe URL: %w", errors.New("missing crisp website_id"))))
 	assert.False(t, accessreview.IsProviderVerdict(errors.New("cannot persist refreshed token: connection reset")))
 
-	// http.Client reports a cancelled or timed-out request as a *url.Error,
+	// FTR: http.Client reports a cancelled or timed-out request as a *url.Error,
 	// but our deadline expiring is not the provider answering.
 	assert.False(t, accessreview.IsProviderVerdict(
 		&url.Error{Op: "Get", URL: "https://x.example", Err: context.Canceled},
@@ -216,7 +216,7 @@ func TestIsProviderVerdict(t *testing.T) {
 		&url.Error{Op: "Get", URL: "https://x.example", Err: context.DeadlineExceeded},
 	))
 
-	// A URL we could not parse never left the process.
+	// FTR: A URL we could not parse never left the process.
 	assert.False(t, accessreview.IsProviderVerdict(
 		&url.Error{Op: "parse", URL: "://bad", Err: errors.New("missing protocol scheme")},
 	))

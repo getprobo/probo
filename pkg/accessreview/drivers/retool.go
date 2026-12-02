@@ -37,7 +37,7 @@ import (
 const (
 	retoolUsersSegment = "users"
 
-	// retoolUsersPageSize is the page size requested from GET /users. The
+	// FTR: retoolUsersPageSize is the page size requested from GET /users. The
 	// endpoint returns every user when `limit` is omitted, but an explicit
 	// page size keeps one response bounded on large organizations.
 	retoolUsersPageSize = 100
@@ -139,7 +139,7 @@ func (d *RetoolDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error
 			return records, nil
 		}
 
-		// Retool says there is more but will not say where to resume. Returning
+		// FTR: Retool says there is more but will not say where to resume. Returning
 		// what we have would be a short roster with no error, and a member
 		// missing from a campaign is reviewed by nobody. Erroring also stops
 		// the loop replaying page one forever.
@@ -196,7 +196,7 @@ func (d *RetoolDriver) fetchUsersPage(ctx context.Context, nextToken string) (*r
 	return &body, nil
 }
 
-// retoolMFAStatus reads Retool's own per-user two-factor flag. Retool reports
+// FTR: retoolMFAStatus reads Retool's own per-user two-factor flag. Retool reports
 // it for every user, so the status is never unknown.
 func retoolMFAStatus(u retoolUser) coredata.MFAStatus {
 	if u.TwoFactorAuthEnabled {
@@ -206,7 +206,7 @@ func retoolMFAStatus(u retoolUser) coredata.MFAStatus {
 	return coredata.MFAStatusDisabled
 }
 
-// retoolRoles combines the three independent things Retool records about a
+// FTR: retoolRoles combines the three independent things Retool records about a
 // user's standing: whether they administer the organization, which seat they
 // hold (what they may build), and which kind of account they are. Each is
 // appended separately rather than folded into one label, since a reviewer
@@ -240,7 +240,7 @@ func retoolRoles(u retoolUser) []string {
 	case retoolUserTypeEmbed:
 		roles = append(roles, "Embed")
 	case retoolUserTypeDefault:
-		// The ordinary account kind carries no privilege of its own.
+		// FTR: The ordinary account kind carries no privilege of its own.
 	default:
 		if kind := strings.TrimSpace(u.UserType); kind != "" {
 			roles = append(roles, kind)

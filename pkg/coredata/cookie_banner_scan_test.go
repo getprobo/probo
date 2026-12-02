@@ -349,7 +349,7 @@ func TestCountRunningCookieBannerScans_CountsOnlyRunningAcrossTenants(t *testing
 	firstScan := newPendingCookieBannerScan(first)
 	secondScan := newPendingCookieBannerScan(second)
 
-	// Repeatable read freezes the baseline, so a scan another test
+	// FTR: Repeatable read freezes the baseline, so a scan another test
 	// commits while this one runs cannot change the deltas.
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		if _, err := tx.Exec(ctx, `SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`); err != nil {

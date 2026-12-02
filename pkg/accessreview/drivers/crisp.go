@@ -62,7 +62,7 @@ func (e *CrispStatusError) Error() string {
 	return fmt.Sprintf("cannot fetch crisp %s: unexpected status %d", e.Operation, e.Code)
 }
 
-// crispSubscriptionResponse is the envelope of
+// FTR: crispSubscriptionResponse is the envelope of
 // GET /v1/plugins/subscription/{website_id}/{plugin_id}/settings. Despite the
 // path, data is the subscription itself (ids, secret token, JSONSchema,
 // form/callback URLs); the schema-defined per-website configuration sits one
@@ -73,7 +73,7 @@ type crispSubscriptionResponse struct {
 }
 
 const (
-	// crispTierHeader selects the token tier on every Crisp request. A Probo
+	// FTR: crispTierHeader selects the token tier on every Crisp request. A Probo
 	// connection uses a plugin token, so the value is always "plugin". This is
 	// not authentication (the Basic credential is attached by the transport),
 	// so the driver, probe and name resolver each set it explicitly.
@@ -81,7 +81,7 @@ const (
 	crispTierValue  = "plugin"
 )
 
-// crispDefaultBaseURL is the Crisp REST API root. It backs only the exported
+// FTR: crispDefaultBaseURL is the Crisp REST API root. It backs only the exported
 // GetCrispSubscription, which the install callback calls with no registration —
 // and therefore no Endpoints — in scope. The driver and the name resolver go
 // through their injected baseURL instead.
@@ -99,7 +99,7 @@ type CrispDriver struct {
 
 var _ Driver = (*CrispDriver)(nil)
 
-// crispMemberTypeOperator is the only operators/list member type that is a
+// FTR: crispMemberTypeOperator is the only operators/list member type that is a
 // human holding access today. Crisp also returns "invite" (invited but not
 // joined, and carrying no user_id to key an entry on) and "sandbox" (a Crisp
 // Marketplace plugin developer, not a workspace member) from the same
@@ -126,7 +126,7 @@ type crispOperatorDetails struct {
 	HasToken *bool `json:"has_token"`
 }
 
-// crispMFAStatus maps Crisp's has_token flag onto an MFA status. Crisp
+// FTR: crispMFAStatus maps Crisp's has_token flag onto an MFA status. Crisp
 // documents the field for operator members only, so a missing value means the
 // endpoint told us nothing rather than that the factor is off.
 func crispMFAStatus(hasToken *bool) coredata.MFAStatus {
@@ -250,7 +250,7 @@ func GetCrispSubscription(
 	return &resp.Data, nil
 }
 
-// crispGet issues an authenticated GET against the Crisp API for the given path
+// FTR: crispGet issues an authenticated GET against the Crisp API for the given path
 // segments (joined onto baseURL), setting the Accept and X-Crisp-Tier headers
 // every Crisp request needs; the Basic plugin credential is attached by the
 // connection transport. The caller owns status-code handling and must close the
@@ -285,7 +285,7 @@ func crispFullName(details crispOperatorDetails, fallback string) string {
 	return fallback
 }
 
-// crispNameResolver resolves the Crisp website name via GET /v1/website/{id},
+// FTR: crispNameResolver resolves the Crisp website name via GET /v1/website/{id},
 // for the AccessReviewSource title. Like the driver it sends the X-Crisp-Tier
 // header; the Basic credential is supplied by the connection transport.
 type crispNameResolver struct {
@@ -312,7 +312,7 @@ func (r *crispNameResolver) ResolveInstanceName(ctx context.Context) (string, er
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// Best-effort: a non-2xx (revoked token, stale website id) must not make the
+	// FTR: Best-effort: a non-2xx (revoked token, stale website id) must not make the
 	// source-name worker retry forever — keep the generic name.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
 		return "", nil

@@ -45,7 +45,7 @@ func TestPruneSkipsReviewedRows(t *testing.T) {
 	insert := func(review coredata.CommonThirdPartyReview, verdict *coredata.CommonTrackerPatternAttribution) coredata.CommonThirdParty {
 		t.Helper()
 
-		// Older than the 24h guard so age is not what keeps it.
+		// FTR: Older than the 24h guard so age is not what keeps it.
 		created := time.Now().Add(-72 * time.Hour)
 		id := gid.New(gid.NilTenant, coredata.CommonThirdPartyEntityType)
 		party := coredata.CommonThirdParty{
@@ -80,7 +80,7 @@ func TestPruneSkipsReviewedRows(t *testing.T) {
 	rejected := insert(coredata.CommonThirdPartyReviewRejected, &firstParty)
 	unreviewed := insert(coredata.CommonThirdPartyReviewUnreviewed, nil)
 
-	// LoadAllUnreferencedIDs is what prune selects from; all three qualify,
+	// FTR: LoadAllUnreferencedIDs is what prune selects from; all three qualify,
 	// so the review check is the only thing that can separate them.
 	var ids []gid.GID
 

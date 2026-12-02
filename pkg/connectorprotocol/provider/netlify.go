@@ -31,7 +31,7 @@ import (
 )
 
 func netlifyRegistration() *Registration {
-	// Netlify OAuth flow has no scope granularity, so OAuth2Scopes is empty.
+	// FTR: Netlify OAuth flow has no scope granularity, so OAuth2Scopes is empty.
 	return &Registration{
 		Provider: coredata.ConnectorProviderNetlify,
 		InitialAccountFunc: initialAccount(
@@ -44,7 +44,7 @@ func netlifyRegistration() *Registration {
 			Auth:  "https://app.netlify.com/authorize",
 			Token: "https://api.netlify.com/oauth/token",
 			Probe: "https://api.netlify.com/api/v1/user",
-			// Every data endpoint the driver calls shares the /api/v1
+			// FTR: Every data endpoint the driver calls shares the /api/v1
 			// prefix, so the version segment stays in APIBase.
 			APIBase: "https://api.netlify.com/api/v1",
 		},

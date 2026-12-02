@@ -134,7 +134,7 @@ INSERT INTO device_postures (
 	return nil
 }
 
-// normalizeObservedAt bounds client-supplied observation times before
+// FTR: normalizeObservedAt bounds client-supplied observation times before
 // persistence. Zero timestamps default to now; values beyond the clock-skew
 // allowance are clamped to now so a far-future observed_at cannot remain the
 // latest result indefinitely.

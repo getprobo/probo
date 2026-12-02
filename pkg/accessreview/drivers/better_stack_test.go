@@ -117,7 +117,7 @@ func TestBetterStackDriverListAccountsError(t *testing.T) {
 func TestBetterStackDriverUnknownTeam(t *testing.T) {
 	t.Parallel()
 
-	// Record with a global token: a team token ignores team_name.
+	// FTR: Record with a global token: a team token ignores team_name.
 	rec := newRecorder(t, "testdata/better_stack_unknown_team", "BETTER_STACK_TOKEN", dropResponseHeaders("Set-Cookie", "Reporting-Endpoints", "Report-To", "Nel"))
 	client := newVCRClient(rec, bearerAuth(os.Getenv("BETTER_STACK_TOKEN")))
 

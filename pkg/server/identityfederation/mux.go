@@ -60,7 +60,7 @@ func NewMux(
 
 	router := chi.NewRouter()
 
-	// Registered before the organization wildcard so the static prefix is not
+	// FTR: Registered before the organization wildcard so the static prefix is not
 	// captured as an organization id. The document is built from configuration,
 	// so this URL and the appended form return the same issuer and jwks_uri.
 	router.Get("/.well-known/openid-configuration/{organizationID}", h.discovery)

@@ -248,14 +248,14 @@ func TestGenerateSchema_RequiredVsOptional(t *testing.T) {
 	var schema map[string]any
 	require.NoError(t, json.Unmarshal(raw, &schema))
 
-	// All properties must appear in required (OpenAI requirement).
+	// FTR: All properties must appear in required (OpenAI requirement).
 	required := schema["required"].([]any)
 	assert.Contains(t, required, "required")
 	assert.Contains(t, required, "also_needed")
 	assert.Contains(t, required, "optional")
 	assert.Contains(t, required, "omit_empty")
 
-	// Optional properties must be nullable so the model can pass null.
+	// FTR: Optional properties must be nullable so the model can pass null.
 	props := schema["properties"].(map[string]any)
 
 	optionalType := props["optional"].(map[string]any)["type"].([]any)

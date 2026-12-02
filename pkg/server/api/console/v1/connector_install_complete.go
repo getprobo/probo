@@ -43,7 +43,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/authz"
 )
 
-// The install callback is reachable without credentials, and
+// FTR: The install callback is reachable without credentials, and
 // httpserver.RenderError serializes err.Error() into the response body, so every
 // branch below answers with one of these sentinels and sends the real cause to
 // the logger. They are deliberately coarse: which check failed is exactly what a
@@ -56,7 +56,7 @@ var (
 	errInstallInternal             = errors.New("internal error")
 )
 
-// Once the caller is known and authorized, the browser is mid-top-level
+// FTR: Once the caller is known and authorized, the browser is mid-top-level
 // navigation and a JSON body is the wrong answer: these go back as an `error`
 // query param on the connections page, which already toasts it. They say what
 // the customer can do and nothing about which check failed.
@@ -68,7 +68,7 @@ const (
 	installMessageInternal     = "Something went wrong while finishing the installation. Please try again."
 )
 
-// installAuthorizationDenied reports whether the authorizer refused the caller,
+// FTR: installAuthorizationDenied reports whether the authorizer refused the caller,
 // as opposed to failing to reach a decision at all. Authorize returns both
 // through the same error, and they deserve opposite answers: a refusal is the
 // caller's answer, while a Postgres failure reported as 403 would hide an
@@ -121,7 +121,7 @@ func installAuthorizationFailure(err error) (int, error) {
 	return http.StatusInternalServerError, errInstallInternal
 }
 
-// installClaimedWorkTimeout bounds EVERYTHING done while the single-use claim
+// FTR: installClaimedWorkTimeout bounds EVERYTHING done while the single-use claim
 // is held — the vendor call, the second authorization and the write — not just
 // the vendor call. A claim untouched for longer than
 // coredata.InstallStateStaleAfter is reclaimable by the next request, so any
@@ -132,7 +132,7 @@ func installAuthorizationFailure(err error) (int, error) {
 // Pinned by TestInstallClaimedWorkFitsClaimWindow.
 const installClaimedWorkTimeout = 30 * time.Second
 
-// handleConnectorInstallComplete finishes an app-install ceremony: the vendor
+// FTR: handleConnectorInstallComplete finishes an app-install ceremony: the vendor
 // top-level-redirects the customer's browser here with Probo's signed state and
 // its own proof of the installed tenant.
 //
@@ -178,7 +178,7 @@ func handleConnectorInstallComplete(
 
 		payload, err := connectorprotocol.ValidateInstallState(installStateKey, state)
 		if err != nil {
-			// Warn, not Error: an expired state is an ordinary customer outcome.
+			// FTR: Warn, not Error: an expired state is an ordinary customer outcome.
 			// The query carries the state and the vendor's proof, so only the
 			// path is logged.
 			logger.WarnCtx(
@@ -192,7 +192,7 @@ func handleConnectorInstallComplete(
 			return
 		}
 
-		// A state minted for one vendor cannot be spent at another's callback.
+		// FTR: A state minted for one vendor cannot be spent at another's callback.
 		if payload.Data.Provider != string(p) {
 			logger.WarnCtx(
 				ctx,
@@ -208,7 +208,7 @@ func handleConnectorInstallComplete(
 		organizationID := payload.Data.OrganizationID
 		scope := coredata.NewScopeFromObjectID(organizationID)
 
-		// The state is spendable only by the human it was minted for. Verifying
+		// FTR: The state is spendable only by the human it was minted for. Verifying
 		// the vendor's proof establishes that the browser came from a real
 		// install of that tenant; it says nothing about which Probo organization
 		// the tenant belongs in. Without this, anyone holding
@@ -231,7 +231,7 @@ func handleConnectorInstallComplete(
 			return
 		}
 
-		// A valid session is not a live permission: nothing tears a session down
+		// FTR: A valid session is not a live permission: nothing tears a session down
 		// when a membership role changes, so the decision the initiate leg took
 		// minutes ago is taken again here rather than trusted.
 		session := authn.SessionFromContext(ctx)
@@ -250,7 +250,7 @@ func handleConnectorInstallComplete(
 				Request:   authz.RequestMetadataFromHTTP(r),
 			},
 		); err != nil {
-			// The authorizer's own error is logged and never rendered: this
+			// FTR: The authorizer's own error is logged and never rendered: this
 			// route is public, and the reason a decision went against the
 			// caller is not a public fact.
 			status, rendered := installAuthorizationFailure(err)
@@ -267,7 +267,7 @@ func handleConnectorInstallComplete(
 			return
 		}
 
-		// Claimed before the outbound call, so a refresh or a link-preview
+		// FTR: Claimed before the outbound call, so a refresh or a link-preview
 		// prefetch cannot run a second verification in parallel with this one.
 		processingToken, err := proboSvc.Connectors.ClaimInstallState(ctx, scope, organizationID, state)
 		if err != nil {
@@ -282,7 +282,7 @@ func handleConnectorInstallComplete(
 			return
 		}
 
-		// From here the claim is held, and every exit has to say what becomes
+		// FTR: From here the claim is held, and every exit has to say what becomes
 		// of it: burn what a retry cannot fix, release what it can. Returning
 		// with it still held would answer the customer's own retry with
 		// "already completed", which is the one thing that is definitely false.
@@ -297,7 +297,7 @@ func handleConnectorInstallComplete(
 		claimedCtx, cancelClaimed := context.WithTimeout(ctx, installClaimedWorkTimeout)
 		defer cancelClaimed()
 
-		// Verify with the same credential the persisted connector will use, so
+		// FTR: Verify with the same credential the persisted connector will use, so
 		// what the ceremony proves is what the driver can later do.
 		managedKey, _ := providerRegistry.ManagedAPIKey(p)
 
@@ -314,7 +314,7 @@ func handleConnectorInstallComplete(
 
 		resourceID, err := reg.Install.Verify(claimedCtx, httpClient, appID, r.URL.Query())
 		if err != nil {
-			// Transient failures release the claim so the customer's remaining
+			// FTR: Transient failures release the claim so the customer's remaining
 			// window still works; everything else burns it, so a forged proof
 			// gets exactly one attempt. The classification is the provider's,
 			// taken on the vendor's status and never on an error string.
@@ -343,7 +343,7 @@ func handleConnectorInstallComplete(
 			return
 		}
 
-		// Authorized a second time, after the vendor answered. The first check
+		// FTR: Authorized a second time, after the vendor answered. The first check
 		// guards the claim; this one guards the write. Nothing tears a session
 		// down when a membership is revoked, so a decision taken before a
 		// network round-trip is not the decision that should authorize an
@@ -359,7 +359,7 @@ func handleConnectorInstallComplete(
 				Request:   authz.RequestMetadataFromHTTP(r),
 			},
 		); err != nil {
-			// A denial is final for this state; a storage failure is not, and
+			// FTR: A denial is final for this state; a storage failure is not, and
 			// burning on one would cost the customer a ceremony they completed
 			// correctly.
 			message := installMessageNotPermitted
@@ -384,7 +384,7 @@ func handleConnectorInstallComplete(
 			return
 		}
 
-		// The key is empty by design: (*provider.Registry).APIKeyFor substitutes
+		// FTR: The key is empty by design: (*provider.Registry).APIKeyFor substitutes
 		// the Probo-held key at every use, so anything stored here is discarded.
 		cnnctr, err := proboSvc.Connectors.CompleteInstall(
 			claimedCtx,
@@ -401,7 +401,7 @@ func handleConnectorInstallComplete(
 			},
 		)
 		if err != nil {
-			// The burn lives inside that transaction, so it rolled back with
+			// FTR: The burn lives inside that transaction, so it rolled back with
 			// it: the claim is still held and a retry is the right answer.
 			releaseInstallState(ctx, logger, proboSvc, scope, organizationID, state, processingToken)
 			logger.ErrorCtx(ctx, "cannot complete connector install", log.Error(err))
@@ -410,7 +410,7 @@ func handleConnectorInstallComplete(
 			return
 		}
 
-		// Rebuilt server-side from the state's organization rather than copied
+		// FTR: Rebuilt server-side from the state's organization rather than copied
 		// from a callback parameter: this flow has one entry point, so there is
 		// no continue URL to honour and none to validate.
 		redirectURL, err := baseURL.
@@ -429,7 +429,7 @@ func handleConnectorInstallComplete(
 	}
 }
 
-// redirectInstallOutcome sends an authorized customer back to Settings
+// FTR: redirectInstallOutcome sends an authorized customer back to Settings
 // carrying a human-readable failure, rather than answering a top-level
 // browser navigation with a JSON error body. It is only reachable once the
 // identity and the organization are established; the pre-authorization branches
@@ -458,7 +458,7 @@ func redirectInstallOutcome(
 	safeRedirect.Redirect(w, r, redirectURL, "/", http.StatusSeeOther)
 }
 
-// releaseInstallState hands the claim back for a failure a retry could fix.
+// FTR: releaseInstallState hands the claim back for a failure a retry could fix.
 //
 // context.WithoutCancel: the ledger transition must outlive a browser that hung
 // up mid-flight, and outlive the verification timeout that may have caused it.

@@ -101,7 +101,7 @@ func TestNameResolversTerminalOnClientError(t *testing.T) {
 	}
 }
 
-// hostRewriter redirects requests to the configured target host so that
+// FTR: hostRewriter redirects requests to the configured target host so that
 // resolvers with hardcoded production URLs (api.notion.com, etc.) can be
 // pointed at an httptest server.
 type hostRewriter struct {
@@ -797,7 +797,7 @@ func TestCrispNameResolver(t *testing.T) {
 	}
 }
 
-// roundTripperFunc adapts a function into an http.RoundTripper, useful for
+// FTR: roundTripperFunc adapts a function into an http.RoundTripper, useful for
 // asserting that a resolver short-circuits before making any HTTP call.
 type roundTripperFunc func(*http.Request) (*http.Response, error)
 
@@ -958,11 +958,11 @@ func TestSegmentNameResolver(t *testing.T) {
 		name, err := NewSegmentNameResolver(srv.Client(), srv.URL).ResolveInstanceName(context.Background())
 		require.NoError(t, err)
 		assert.Equal(t, "Acme Prod", name)
-		// Get Workspace is the API root, not /workspace or /workspaces/{id}.
+		// FTR: Get Workspace is the API root, not /workspace or /workspaces/{id}.
 		assert.Equal(t, "/", gotPath)
 	})
 
-	// A revoked token must not make the source-name worker retry forever.
+	// FTR: A revoked token must not make the source-name worker retry forever.
 	t.Run("a client error is terminal", func(t *testing.T) {
 		t.Parallel()
 
@@ -1038,7 +1038,7 @@ func TestSegmentDriverUsesInlinePermissions(t *testing.T) {
 	assert.Equal(t, new(true), records[0].IsAdmin)
 	assert.Equal(t, []string{"Workspace Owner"}, records[0].Roles)
 
-	// An empty (but present) permissions array is authoritative: the user
+	// FTR: An empty (but present) permissions array is authoritative: the user
 	// genuinely has no roles, so it must not be mistaken for "not populated".
 	assert.Equal(t, "bob@example.com", records[1].Email)
 	assert.Equal(t, new(false), records[1].IsAdmin)

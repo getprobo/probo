@@ -84,7 +84,7 @@ type (
 	}
 )
 
-// emitBlock dispatches a ProseMirror node to its codec and emits the Automerge
+// FTR: emitBlock dispatches a ProseMirror node to its codec and emits the Automerge
 // spans for that node and its descendants. A list wrapper is reached through its
 // Outer codec; every other node through its parse codec by node type. Unknown
 // nodes are dropped rather than aborting, mirroring the renderer.
@@ -98,7 +98,7 @@ func emitBlock(spans []automerge.SpanInput, n pmNode, parents []string) []autome
 			}
 
 			spans = append(spans, blockSpan(codec.Block(), parents, codec.ToAttrs(item.Attrs)))
-			// A list item always renders exactly one leading paragraph from its
+			// FTR: A list item always renders exactly one leading paragraph from its
 			// own content, so its first paragraph is always folded in.
 			spans = emitContainerChildren(spans, item.Content, childPath(parents, codec.Block()), true)
 		}
@@ -121,7 +121,7 @@ func emitBlock(spans []automerge.SpanInput, n pmNode, parents []string) []autome
 	case roleContainer:
 		spans = append(spans, blockSpan(blockType, parents, codec.ToAttrs(n.Attrs)))
 
-		// A container only renders a leading paragraph from its own content when
+		// FTR: A container only renders a leading paragraph from its own content when
 		// it is non-empty (or it has no other children), so an empty first
 		// paragraph with siblings must stay an explicit block.
 		return emitContainerChildren(spans, n.Content, childPath(parents, blockType), false)
@@ -141,7 +141,7 @@ func emitBlock(spans []automerge.SpanInput, n pmNode, parents []string) []autome
 	}
 }
 
-// emitContainerChildren writes the children of a container block. A container's
+// FTR: emitContainerChildren writes the children of a container block. A container's
 // first paragraph may be folded into the container's own inline content (no
 // separate block marker), which is how list items, blockquotes, and table cells
 // carry their first line; any remaining children become nested blocks.

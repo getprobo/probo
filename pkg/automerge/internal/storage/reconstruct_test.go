@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/automerge/internal/opset"
 )
 
-// reconstructionChain builds a linear history of single-operation changes and
+// FTR: reconstructionChain builds a linear history of single-operation changes and
 // lays it out in the given order, so position[i] is the row holding the i-th
 // change of the chain.
 func reconstructionChain(t *testing.T, position []int) []opset.Change {
@@ -150,7 +150,7 @@ func TestReconstructSnapshotChanges(t *testing.T) {
 				want += uint64(len(changes[i].Raw))
 			}
 
-			// The encoder reservation is several kilobytes per change; none
+			// FTR: The encoder reservation is several kilobytes per change; none
 			// of it may outlive the change it was taken for.
 			assert.Equal(t, want, budget.used)
 		},

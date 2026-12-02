@@ -63,7 +63,7 @@ func TestOutputType_SchemaGeneration(t *testing.T) {
 	}
 }
 
-// assertSchema creates an OutputType for T and verifies that the
+// FTR: assertSchema creates an OutputType for T and verifies that the
 // generated JSON Schema has the expected shape: an object type with a
 // non-empty properties map. This catches struct tags that silently
 // produce empty or malformed schemas.

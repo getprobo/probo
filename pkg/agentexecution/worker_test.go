@@ -154,7 +154,7 @@ func TestWorker_StopAndResume(t *testing.T) {
 		t.Fatal("timed out waiting for worker shutdown broadcast")
 	}
 
-	// The broadcast only means shutdown was requested: the run context is
+	// FTR: The broadcast only means shutdown was requested: the run context is
 	// cancelled asynchronously. Releasing the tool before that lands lets
 	// the loop start another turn and complete instead of suspending.
 	select {
@@ -165,7 +165,7 @@ func TestWorker_StopAndResume(t *testing.T) {
 
 	close(toolRelease)
 
-	// Graceful shutdown must park the run in SUSPENDED (with its
+	// FTR: Graceful shutdown must park the run in SUSPENDED (with its
 	// checkpoint intact) so another worker resumes it. Nothing relies on
 	// a lease timeout to requeue it.
 	require.Eventually(
@@ -194,7 +194,7 @@ func TestWorker_StopAndResume(t *testing.T) {
 	require.NotNil(t, cp)
 	assert.Equal(t, agent.AgentStatusSuspended, cp.Status)
 
-	// No manual reset: the run is already SUSPENDED from the graceful
+	// FTR: No manual reset: the run is already SUSPENDED from the graceful
 	// shutdown, so a fresh worker must pick it up and resume on its own.
 	runWorker2 := newTestWorker(
 		client,
@@ -288,7 +288,7 @@ func TestWorker_AwaitsApprovalDoesNotFail(t *testing.T) {
 	require.Len(t, cp.PendingApprovals, 1)
 	assert.Equal(t, "danger", cp.PendingApprovals[0].Function.Name)
 
-	// The run must stay parked: only one mock response exists, so a
+	// FTR: The run must stay parked: only one mock response exists, so a
 	// re-claim would error with "no more mock responses" and flip it to
 	// FAILED. Confirm it holds AWAITING_APPROVAL.
 	time.Sleep(time.Second)
@@ -546,7 +546,7 @@ func TestWorker_StopAndResumeAcrossHandoff(t *testing.T) {
 		t.Fatal("timed out waiting for worker shutdown broadcast")
 	}
 
-	// The broadcast only means shutdown was requested: the run context is
+	// FTR: The broadcast only means shutdown was requested: the run context is
 	// cancelled asynchronously. Releasing the tool before that lands lets
 	// the child branch start another turn and complete instead of
 	// suspending.
@@ -1071,7 +1071,7 @@ func TestWorker_SIGTERM(t *testing.T) {
 		return
 	}
 
-	// Skip when the test database is unreachable so the parent does not
+	// FTR: Skip when the test database is unreachable so the parent does not
 	// wait on a subprocess that skips itself for the same reason and never
 	// prints READY.
 	test.PGClient(t)
@@ -1180,7 +1180,7 @@ func runSIGTERMSubprocess(t *testing.T) {
 
 	time.Sleep(300 * time.Millisecond)
 
-	// The in-flight run may checkpoint or be recovered later depending on
+	// FTR: The in-flight run may checkpoint or be recovered later depending on
 	// timing, but it must still be queryable after graceful shutdown.
 	_, err := tryLoadAgentExecution(client, run.ID)
 	require.NoError(t, err)

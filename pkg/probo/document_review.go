@@ -520,7 +520,7 @@ func (s *DocumentService) CreateCommentThread(
 	return thread, comment, nil
 }
 
-// commentOnSuggestion adds the comment to the thread the suggestion owns.
+// FTR: commentOnSuggestion adds the comment to the thread the suggestion owns.
 // The suggestion's marks locate it, so the thread keeps no anchor.
 func (s *DocumentService) commentOnSuggestion(
 	ctx context.Context,
@@ -545,7 +545,7 @@ func (s *DocumentService) commentOnSuggestion(
 				return err
 			}
 
-			// Lock the suggestion so a concurrent decision cannot resolve its
+			// FTR: Lock the suggestion so a concurrent decision cannot resolve its
 			// thread while this comment lands.
 			suggestion := &coredata.DocumentSuggestion{}
 			if err := suggestion.LoadByIDForUpdate(ctx, tx, scope, suggestionID); err != nil {
@@ -772,7 +772,7 @@ func (s *DocumentService) DeleteComment(
 				return fmt.Errorf("cannot count document comments: %w", err)
 			}
 
-			// A suggestion's thread lives as long as the suggestion, with or
+			// FTR: A suggestion's thread lives as long as the suggestion, with or
 			// without comments.
 			if remaining == 0 && thread.SuggestionID == nil {
 				if err := thread.Delete(ctx, tx, scope); err != nil {
@@ -1446,7 +1446,7 @@ func (s *DocumentService) AddSuggestionTableChange(
 	return suggestion, nil
 }
 
-// openSuggestionForChange loads an open suggestion the caller wrote. Only its
+// FTR: openSuggestionForChange loads an open suggestion the caller wrote. Only its
 // author may add redlines, matching the editor where the suggestion id lives
 // in the author's own controller.
 func (s *DocumentService) openSuggestionForChange(
@@ -1531,7 +1531,7 @@ func (s *DocumentService) persistSuggestionChange(
 				return nil
 			}
 
-			// A decision can commit while this redline is being painted. Apply
+			// FTR: A decision can commit while this redline is being painted. Apply
 			// that decision again so the body matches the closed suggestion.
 			if err := s.applySuggestionDecision(
 				ctx,
@@ -1554,7 +1554,7 @@ func (s *DocumentService) persistSuggestionChange(
 	return nil
 }
 
-// abandonSuggestion rejects a suggestion whose body or comment did not finish.
+// FTR: abandonSuggestion rejects a suggestion whose body or comment did not finish.
 // Reject drops any marks already stored and closes the row, so a retry does
 // not leave an open redline behind the error. Nobody decided it, so it is
 // recorded as rejected automatically.
@@ -1628,7 +1628,7 @@ func (s *DocumentService) DecideSuggestion(
 	return suggestion, nil
 }
 
-// decideSuggestion closes a suggestion loaded for update and applies the
+// FTR: decideSuggestion closes a suggestion loaded for update and applies the
 // decision to the body. A nil resolvedBy records the decision as an automatic
 // rejection: nobody resolved it and nothing is snapshotted.
 func (s *DocumentService) decideSuggestion(
@@ -1640,7 +1640,7 @@ func (s *DocumentService) decideSuggestion(
 	resolvedBy *gid.GID,
 ) error {
 	if suggestion.Status != coredata.DocumentSuggestionStatusOpen {
-		// Already decided: reconcile the body with the stored decision in
+		// FTR: Already decided: reconcile the body with the stored decision in
 		// case an earlier attempt committed metadata but not the body.
 		if err := s.applySuggestionDecision(ctx, scope, suggestion, suggestion.Status == coredata.DocumentSuggestionStatusAccepted); err != nil &&
 			!errors.Is(err, collaboration.ErrSuggestionNotInDocument) {
@@ -1664,7 +1664,7 @@ func (s *DocumentService) decideSuggestion(
 	if resolvedBy == nil {
 		suggestion.AutoRejectedAt = &now
 	} else {
-		// The marks locate a suggestion while it is open and go away with the
+		// FTR: The marks locate a suggestion while it is open and go away with the
 		// decision, so keep where it was and what it changed.
 		start, end, changes, err := s.decisionSnapshot(ctx, scope, suggestion.DocumentID, suggestion.ID.String(), accept)
 		if err != nil {
@@ -1693,7 +1693,7 @@ func (s *DocumentService) decideSuggestion(
 		return err
 	}
 
-	// Mutate the collaborative body last: authorization and metadata
+	// FTR: Mutate the collaborative body last: authorization and metadata
 	// failures roll back the transaction before the body is touched. A
 	// body already matching the decision is tolerated for recovery.
 	if err := s.applySuggestionDecision(ctx, scope, suggestion, accept); err != nil &&
@@ -1815,7 +1815,7 @@ func (s *DocumentService) reviewProfile(
 	return profile, nil
 }
 
-// decisionSnapshot reads, before a decision applies, where the suggestion's
+// FTR: decisionSnapshot reads, before a decision applies, where the suggestion's
 // kept text is and what the suggestion changes. The cursors are nil when no
 // text of the suggestion is left to locate, as for a block retype alone.
 func (s *DocumentService) decisionSnapshot(

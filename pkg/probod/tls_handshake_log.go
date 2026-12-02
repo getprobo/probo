@@ -26,7 +26,7 @@ import (
 	"go.gearno.de/kit/log"
 )
 
-// noisyTLSHandshakeFragments are client handshake failures. Scanners emit
+// FTR: noisyTLSHandshakeFragments are client handshake failures. Scanners emit
 // them constantly, and they do not describe a fault in this server.
 var noisyTLSHandshakeFragments = []string{
 	"tls: no certificates configured",

@@ -148,7 +148,7 @@ func TestAccessReviewCampaigns_LoadWithStaleFetchAttemptsForUpdateSkipLocked(t *
 	client := test.PGClient(t)
 	ctx := context.Background()
 	fx := seedAccessReviewEntryFixture(t, ctx, client)
-	// The old date keeps this sweep away from other tests' rows.
+	// FTR: The old date keeps this sweep away from other tests' rows.
 	staleAt := time.Date(2000, time.January, 1, 0, 0, 0, 0, time.UTC)
 	staleThreshold := staleAt.Add(time.Hour)
 
@@ -160,7 +160,7 @@ func TestAccessReviewCampaigns_LoadWithStaleFetchAttemptsForUpdateSkipLocked(t *
 		ownLocked coredata.AccessReviewCampaigns
 	)
 
-	// Holds the campaign lock the way DeleteCampaign does before its cascade.
+	// FTR: Holds the campaign lock the way DeleteCampaign does before its cascade.
 	go func() {
 		done <- client.WithTx(
 			ctx,
@@ -184,7 +184,7 @@ func TestAccessReviewCampaigns_LoadWithStaleFetchAttemptsForUpdateSkipLocked(t *
 	require.NoError(t, <-locked)
 	t.Cleanup(release)
 
-	// Inserted under the lock so no concurrent sweep can take it first.
+	// FTR: Inserted under the lock so no concurrent sweep can take it first.
 	insertFetchAttempt(t, ctx, client, fx, coredata.AccessReviewCampaignSourceFetchStatusFetching, staleAt)
 
 	sweepCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -212,7 +212,7 @@ func TestAccessReviewCampaigns_LoadWithStaleFetchAttemptsForUpdateSkipLocked_Lim
 
 	client := test.PGClient(t)
 	ctx := context.Background()
-	// Older than every other stale test and never committed, so no sweep but this one sees these rows.
+	// FTR: Older than every other stale test and never committed, so no sweep but this one sees these rows.
 	staleAt := time.Date(1990, time.January, 1, 0, 0, 0, 0, time.UTC)
 	fixtures := []accessEntryFixture{
 		seedAccessReviewEntryFixture(t, ctx, client),

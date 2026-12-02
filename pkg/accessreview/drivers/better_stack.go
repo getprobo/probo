@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// betterStackTeamMembersPath is the Better Stack Uptime API team-members
+// FTR: betterStackTeamMembersPath is the Better Stack Uptime API team-members
 // resource. The team-members reference documents an apex-host base and returns
 // its pagination links on the same host, so the driver pins every page request
 // to the configured base (instead of following the response's `next` URL) to
@@ -114,7 +114,7 @@ func (d *BetterStackDriver) ListAccounts(ctx context.Context) ([]AccountRecord, 
 			if t, ok := parseBetterStackTimestamp(member.Attributes.CreatedAt); ok {
 				record.CreatedAt = &t
 			} else if t, ok := parseBetterStackTimestamp(member.Attributes.InvitedAt); ok {
-				// Invitations carry invited_at but no created_at; keep the
+				// FTR: Invitations carry invited_at but no created_at; keep the
 				// first-seen timestamp in CreatedAt for review context.
 				record.CreatedAt = &t
 			}
@@ -211,7 +211,7 @@ func BetterStackTeamMembersRejection(resp *http.Response) *SettingRejectedError 
 	}
 }
 
-// betterStackRoles maps a Better Stack role token to a human-readable label.
+// FTR: betterStackRoles maps a Better Stack role token to a human-readable label.
 // Unknown roles (including the Enterprise "custom" roles) are passed through
 // unchanged so the reviewer still sees the source value.
 func betterStackRoles(role string) []string {
@@ -235,14 +235,14 @@ func betterStackRoles(role string) []string {
 	}
 }
 
-// betterStackIsAdmin flags roles with administrative control over team access:
+// FTR: betterStackIsAdmin flags roles with administrative control over team access:
 // admin (full control) and team_lead (can manage team members and roles).
 // billing_admin is billing-only, so it is not flagged.
 func betterStackIsAdmin(role string) bool {
 	return role == "admin" || role == "team_lead"
 }
 
-// betterStackActive maps the member record type to an explicit active signal:
+// FTR: betterStackActive maps the member record type to an explicit active signal:
 // confirmed members are active, pending invitations are not, and unknown
 // types leave the signal nil rather than fabricate one.
 func betterStackActive(memberType string) *bool {
@@ -261,7 +261,7 @@ func parseBetterStackTimestamp(value string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 
-	// time.Parse accepts a fractional second even when the layout omits it,
+	// FTR: time.Parse accepts a fractional second even when the layout omits it,
 	// so RFC3339 covers Better Stack's ".000Z" timestamps too.
 	t, err := time.Parse(time.RFC3339, value)
 	if err != nil {
@@ -271,7 +271,7 @@ func parseBetterStackTimestamp(value string) (time.Time, bool) {
 	return t, true
 }
 
-// betterStackNameResolver returns the Better Stack team name captured when
+// FTR: betterStackNameResolver returns the Better Stack team name captured when
 // the API-key connector was created. The team name is the human-readable
 // instance identifier, so no HTTP call is required.
 type betterStackNameResolver struct {

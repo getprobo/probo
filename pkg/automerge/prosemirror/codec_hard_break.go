@@ -22,7 +22,7 @@ package prosemirror
 
 import "go.probo.inc/probo/pkg/prosemirror"
 
-// hardBreakCodec is an inline embed: a hard break never becomes a standalone
+// FTR: hardBreakCodec is an inline embed: a hard break never becomes a standalone
 // block. The forward traversal emits it from within a text block (see
 // emitInline) and the reverse traversal appends it to the current block while
 // collecting spans (see collectBlocks), so Render is never consulted.

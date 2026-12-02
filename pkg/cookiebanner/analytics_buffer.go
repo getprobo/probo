@@ -64,7 +64,7 @@ func (s *Service) addPatternHit(key patternHitKey) {
 	actual.(*atomic.Int64).Add(1)
 }
 
-// pageLoadGranted reports whether non-necessary trackers may fire on a view
+// FTR: pageLoadGranted reports whether non-necessary trackers may fire on a view
 // with this presentation and consent action. An empty presentation is a
 // legacy discovery bucket and counts as granted.
 func pageLoadGranted(presentation coredata.CookieBannerPresentation, action *coredata.CookieConsentAction) bool {
@@ -88,7 +88,7 @@ func pageLoadGranted(presentation coredata.CookieBannerPresentation, action *cor
 	}
 }
 
-// categoryGrantedForHit reports whether this hit's category was allowed to
+// FTR: categoryGrantedForHit reports whether this hit's category was allowed to
 // fire. CUSTOMIZE uses the SDK flag. A missing flag on a customize view is
 // not granted. Every other action is derived from the presentation.
 func categoryGrantedForHit(

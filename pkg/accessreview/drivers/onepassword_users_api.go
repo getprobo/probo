@@ -32,7 +32,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// 1Password serves each region from its own host, and the OAuth token
+// FTR: 1Password serves each region from its own host, and the OAuth token
 // endpoint sits on the same host as the Users API: a token one region issues
 // is refused by the others.
 const (
@@ -48,7 +48,7 @@ const (
 
 	onePasswordTokenPath = "/v1/oauth/token"
 
-	// onePasswordUsersPageSize is the largest page the Users API serves; every
+	// FTR: onePasswordUsersPageSize is the largest page the Users API serves; every
 	// page counts against its limit of 100 requests a minute per account.
 	onePasswordUsersPageSize = 1000
 )
@@ -144,7 +144,7 @@ func OnePasswordUsersURL(baseURL string, accountID string) (*url.URL, error) {
 	return base.JoinPath("v1", "accounts", url.PathEscape(accountID), "users"), nil
 }
 
-// onePasswordHost maps the connector's Region setting to its host. The region
+// FTR: onePasswordHost maps the connector's Region setting to its host. The region
 // was free text before it became a fixed choice, and those rows have always
 // reached the US host, so anything unrecognised still does.
 func onePasswordHost(region string) string {
@@ -171,7 +171,7 @@ func onePasswordRegionHost(region string) (string, bool) {
 	}
 }
 
-// onePasswordUserActive maps a user's state. 1Password lists only ACTIVE and
+// FTR: onePasswordUserActive maps a user's state. 1Password lists only ACTIVE and
 // SUSPENDED users but may add states, so anything else is unknown rather than
 // inactive.
 func onePasswordUserActive(state string) *bool {

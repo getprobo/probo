@@ -41,7 +41,7 @@ func (h *outboundHandler) handleAsana(ctx context.Context, item *coredata.TaskSy
 		return fmt.Errorf("cannot load Asana connector: %w", err)
 	}
 
-	// A failed registration is only logged. The next outbound job retries it.
+	// FTR: A failed registration is only logged. The next outbound job retries it.
 	if payload.TeamID != "" {
 		h.svc.ensureAsanaWebhook(ctx, scope, payload.ConnectorID, payload.TeamID)
 	}

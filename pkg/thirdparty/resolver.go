@@ -55,7 +55,7 @@ func ResolveOrCreateCommonThirdParty(
 	name string,
 	category coredata.ThirdPartyCategory,
 ) (*gid.GID, error) {
-	// Trimmed here rather than trusting callers: the mapping worker forwards
+	// FTR: Trimmed here rather than trusting callers: the mapping worker forwards
 	// the agent's output verbatim.
 	name = strings.TrimSpace(name)
 
@@ -77,7 +77,7 @@ func ResolveOrCreateCommonThirdParty(
 		return nil, fmt.Errorf("cannot load common third party by slug: %w", err)
 	}
 
-	// Third rung: the slug with the legal form removed, so "Hotjar Ltd" and
+	// FTR: Third rung: the slug with the legal form removed, so "Hotjar Ltd" and
 	// "Hotjar" do not become two rows. The curated catalog already follows
 	// that convention, storing the brand name and the legal entity separately.
 	// Only the incoming candidate is reduced, never the stored name, so a
@@ -105,13 +105,13 @@ func ResolveOrCreateCommonThirdParty(
 		Slug:           partySlug,
 		Category:       category,
 		Certifications: []string{},
-		// Left nil to assert no review: Insert supplies UNREVIEWED in the
+		// FTR: Left nil to assert no review: Insert supplies UNREVIEWED in the
 		// statement, so this lands in the backlog without the caller naming
 		// a state it has no basis for. Nothing here can overwrite an
 		// existing verdict — on a slug race the savepoint below reloads the
 		// winning row rather than writing over it.
 		Review: nil,
-		// Request enrichment at creation: a freshly resolved catalog row
+		// FTR: Request enrichment at creation: a freshly resolved catalog row
 		// carries only name/slug/category, so the enrichment worker fills
 		// the rest (URLs, address, certifications, logo). Curated seed
 		// rows are inserted via Upsert without this flag, so a full
@@ -121,7 +121,7 @@ func ResolveOrCreateCommonThirdParty(
 		UpdatedAt:             now,
 	}
 
-	// Insert inside a savepoint so a concurrent transaction that created
+	// FTR: Insert inside a savepoint so a concurrent transaction that created
 	// the same slug between our lookup and write does not abort the
 	// caller's transaction. On the unique-violation race, reload the
 	// winning row and return it instead of failing.

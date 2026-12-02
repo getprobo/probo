@@ -111,7 +111,7 @@ func unsubscribePostHandler(mailmanSvc *mailman.Service, tokenSecret string) htt
 			}
 		}
 
-		// Also success when already unsubscribed — unsubscribe is idempotent
+		// FTR: Also success when already unsubscribed — unsubscribe is idempotent
 		// per RFC 8058.
 		renderPage(
 			w,

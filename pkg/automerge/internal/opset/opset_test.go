@@ -55,7 +55,7 @@ func TestActorID_Identity(t *testing.T) {
 	first, err := opset.NewActorID(raw)
 	require.NoError(t, err)
 
-	// The identifier must not alias the caller's buffer.
+	// FTR: The identifier must not alias the caller's buffer.
 	second := opset.MakeActorID(string(raw))
 	raw[0] = 0x01
 
@@ -68,7 +68,7 @@ func TestActorID_Identity(t *testing.T) {
 	assert.Equal(t, "00ff107f", first.String())
 	assert.NotEqual(t, first, opset.MakeActorID("\x00\xff\x10"))
 
-	// An operation identifier is a map key across the engine; two identifiers
+	// FTR: An operation identifier is a map key across the engine; two identifiers
 	// built separately from the same bytes must be the same key.
 	index := map[opset.OpID]int{{Actor: first, Counter: 7}: 1}
 	assert.Equal(t, 1, index[opset.OpID{Actor: second, Counter: 7}])
@@ -113,7 +113,7 @@ func TestActorID_Compare(t *testing.T) {
 func TestOpID_Compare(t *testing.T) {
 	t.Parallel()
 
-	// Actors are interned in an order unrelated to their byte order, so the
+	// FTR: Actors are interned in an order unrelated to their byte order, so the
 	// comparison must come from the actor bytes and never from the handles.
 	high := opset.MakeActorID("\xfe-compare-high")
 	low := opset.MakeActorID("\x01-compare-low")

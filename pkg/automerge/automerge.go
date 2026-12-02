@@ -70,13 +70,13 @@ type (
 		handle   uint32
 		closed   bool
 
-		// pendingMessages holds the tail of a sync message that was split so
+		// FTR: pendingMessages holds the tail of a sync message that was split so
 		// each repo frame stays within the collaboration byte budget.
 		pendingMessages [][]byte
 	}
 )
 
-// maxSyncFrameChangeBytes is the change-byte budget for one generated sync
+// FTR: maxSyncFrameChangeBytes is the change-byte budget for one generated sync
 // message. The collaboration frame allows one 64 MiB Automerge chunk plus a
 // 64 KiB envelope, so several legal changes must not share one message when
 // their bytes sum past 64 MiB.
@@ -165,7 +165,7 @@ func Load(
 	return document, nil
 }
 
-// convertStringsToText replaces every string scalar reachable from the root in
+// FTR: convertStringsToText replaces every string scalar reachable from the root in
 // a map or list with a text object holding that string, then commits the
 // conversion when anything changed. It backs the string-to-text load migration.
 func (d *Document) convertStringsToText() error {
@@ -806,7 +806,7 @@ func (d *Document) Merge(other *Document) ([]Hash, error) {
 		return nil, ErrClosed
 	}
 
-	// Isolation can start after the unlocked mode check above.
+	// FTR: Isolation can start after the unlocked mode check above.
 	if !other.engine.CanDirectMerge() {
 		other.mu.Unlock()
 		return d.mergeSnapshot(other)
@@ -840,7 +840,7 @@ func (d *Document) Merge(other *Document) ([]Hash, error) {
 	return hashesFromEngine(engineHeads), nil
 }
 
-// mergeSnapshot applies other's saved history. It locks other, then d, and
+// FTR: mergeSnapshot applies other's saved history. It locks other, then d, and
 // never holds both, matching Merge's lock order.
 func (d *Document) mergeSnapshot(other *Document) ([]Hash, error) {
 	otherData, err := other.Save()
@@ -1089,7 +1089,7 @@ func (s *SyncState) GenerateMessage() ([]byte, bool, error) {
 	return first, true, nil
 }
 
-// splitOversizedSyncMessage keeps each emitted sync message's changes inside
+// FTR: splitOversizedSyncMessage keeps each emitted sync message's changes inside
 // the collaboration frame budget. One change is never split: a single chunk is
 // already capped at 64 MiB, which the frame's 64 KiB envelope can carry.
 func splitOversizedSyncMessage(data []byte) ([]byte, [][]byte, error) {
@@ -1157,7 +1157,7 @@ func batchSyncChanges(changes [][]byte, budget int) [][][]byte {
 	return batches
 }
 
-// continuationSyncFlags repeats capability flags and clears the reset bit.
+// FTR: continuationSyncFlags repeats capability flags and clears the reset bit.
 // The engine writes flags as {length, marker|bits}; reset is bit 0 of that
 // flag byte. A later batch must not reset the peer again.
 func continuationSyncFlags(flags []byte) []byte {

@@ -153,7 +153,7 @@ func IsCIMDClientID(raw string) bool {
 }
 
 func newCIMDFetcher(logger *log.Logger) *cimdFetcher {
-	// CIMD URLs are allowlisted in resolveClient before fetch runs.
+	// FTR: CIMD URLs are allowlisted in resolveClient before fetch runs.
 	return &cimdFetcher{
 		httpClient: httpclient.DefaultClient(
 			httpclient.WithLogger(logger),

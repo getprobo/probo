@@ -37,10 +37,10 @@ const (
 	RDSDBInstanceKind          = "aws.rds.db_instance"
 	RDSDBInstanceSchemaVersion = 1
 
-	// CloudFront's control plane answers in us-east-1.
+	// FTR: CloudFront's control plane answers in us-east-1.
 	cloudFrontRegion = "us-east-1"
 
-	// maxAssetListPages is the same cap as
+	// FTR: maxAssetListPages is the same cap as
 	// accessreview/drivers.maxPaginationPages. That constant is unexported.
 	maxAssetListPages = 500
 )

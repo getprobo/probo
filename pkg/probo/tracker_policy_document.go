@@ -50,7 +50,7 @@ var (
 			ParseFS(Templates, "templates/tracker_policy.md.tmpl"),
 	)
 
-	// errTrackerPolicyStale means the banner label or published snapshot
+	// FTR: errTrackerPolicyStale means the banner label or published snapshot
 	// changed while the policy was rendered. Generation is re-armed and this
 	// render is dropped so it cannot become the latest version.
 	errTrackerPolicyStale = errors.New("tracker policy inputs changed during generation")
@@ -89,7 +89,7 @@ func (s *GeneratedDocumentService) PublishTrackerPolicy(
 	scope coredata.Scoper,
 	cookieBannerID gid.GID,
 ) error {
-	// Phase 1: collect data and render the prosemirror document outside any
+	// FTR: Phase 1: collect data and render the prosemirror document outside any
 	// write transaction. Template rendering, markdown parsing, and JSON
 	// marshaling are CPU work that should not hold a write transaction open.
 	var (
@@ -131,7 +131,7 @@ func (s *GeneratedDocumentService) PublishTrackerPolicy(
 		return fmt.Errorf("cannot build prosemirror document: %w", err)
 	}
 
-	// Phase 2: persist the document and version in a write transaction.
+	// FTR: Phase 2: persist the document and version in a write transaction.
 	// Drop the render when the banner label or published snapshot changed
 	// after phase 1. A newer generation (for example after enabling corsless)
 	// may already have committed, and publishing this older render would make
@@ -293,7 +293,7 @@ func (s *GeneratedDocumentService) buildTrackerPolicyDocumentData(
 	}, version.ID, nil
 }
 
-// trackerPolicyInputsChanged reports whether a rendered policy no longer
+// FTR: trackerPolicyInputsChanged reports whether a rendered policy no longer
 // matches the banner. The website label covers corsless and renames; the
 // published version id covers a newer banner snapshot.
 func trackerPolicyInputsChanged(
@@ -325,7 +325,7 @@ func (s *GeneratedDocumentService) buildTrackerPolicyThirdParties(
 		return nil, nil
 	}
 
-	// Category is live state. A published tracker may already be uncategorised.
+	// FTR: Category is live state. A published tracker may already be uncategorised.
 	filter := coredata.NewTrackerPatternFilter(nil, nil, new(false))
 
 	seen := make(map[gid.GID]struct{})
@@ -425,7 +425,7 @@ func snapshotTrackerKeys(
 	return keys
 }
 
-// Excluded and extension-sourced patterns are not attributed vendors.
+// FTR: Excluded and extension-sourced patterns are not attributed vendors.
 func commonPatternIDsForSnapshotTrackers(
 	patterns coredata.TrackerPatterns,
 	snapshot coredata.CookieBannerVersionSnapshot,
@@ -480,7 +480,7 @@ func appendCommonPatternIDs(
 	return ids
 }
 
-// collapseTrackerPolicyThirdParties folds catalog vendors that share a
+// FTR: collapseTrackerPolicyThirdParties folds catalog vendors that share a
 // display name into one policy row. LoadByIDs has no ORDER BY, so the
 // input is sorted by ID first. First-wins (and empty-URL backfill) then
 // keeps the same name casing and privacy-policy link on every

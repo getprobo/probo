@@ -536,7 +536,7 @@ func TestRestore(t *testing.T) {
 				},
 			}
 
-			// Agent registered at restore time has a bound tighter
+			// FTR: Agent registered at restore time has a bound tighter
 			// than the count of turns already taken. Without the
 			// checkpoint config snapshot, coreLoop would immediately
 			// trip MaxTurnsExceededError on its first iteration.
@@ -592,7 +592,7 @@ func TestRestore(t *testing.T) {
 				newTestClient(&mockProvider{}),
 				agent.WithModel("test-model"),
 			)
-			// done-agent resolves and completes on restore; its
+			// FTR: done-agent resolves and completes on restore; its
 			// progress must be persisted even though inner-agent
 			// (below) cannot be resolved.
 			doneAgent := agent.New(
@@ -673,7 +673,7 @@ func TestRestore(t *testing.T) {
 			// The unresolved tool call is retained for a future retry.
 			require.Contains(t, cp.InnerCheckpoints, "tc_missing")
 
-			// The resolved tool call's progress was persisted: its
+			// FTR: The resolved tool call's progress was persisted: its
 			// inner checkpoint is dropped and its result recorded as a
 			// completed call, so a later retry does not re-run it.
 			require.NotContains(t, cp.InnerCheckpoints, "tc_done")

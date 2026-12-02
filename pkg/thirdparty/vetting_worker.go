@@ -166,7 +166,7 @@ func (h *vettingHandler) processThirdParty(
 		WebsiteURL:     *thirdParty.VettingWebsiteURL,
 	}
 
-	// Assessment runs outside any database transaction. Persistence tools
+	// FTR: Assessment runs outside any database transaction. Persistence tools
 	// are not passed in so the agent cannot open DB transactions during
 	// the long LLM/browser phase; results are written afterward.
 	result, err := h.vetter.Assess(

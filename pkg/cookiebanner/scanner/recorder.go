@@ -912,7 +912,7 @@ func limitBytes(s string, n int) string {
 	return s[:n]
 }
 
-// acceptedDomain keeps a Domain attribute only when it is a dotted
+// FTR: acceptedDomain keeps a Domain attribute only when it is a dotted
 // suffix of the host that set it. Anything else, including an IP host,
 // stays host-only.
 func acceptedDomain(host, domain string) (string, bool) {

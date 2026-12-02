@@ -78,7 +78,7 @@ func cspOriginFromURL(u *url.URL) (string, error) {
 		return "", fmt.Errorf("CSP origin must include a host")
 	}
 
-	// CSP sources are space-separated; ';' starts a new directive. Quotes and
+	// FTR: CSP sources are space-separated; ';' starts a new directive. Quotes and
 	// wildcards must not appear in an application origin either.
 	if strings.ContainsAny(host, " \t\r\n;,\"'\\*") {
 		return "", fmt.Errorf("CSP origin host contains invalid characters")

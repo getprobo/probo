@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
-// trackerPatternFixture bootstraps the parent rows that a tracker
+// FTR: trackerPatternFixture bootstraps the parent rows that a tracker
 // pattern's FKs require: organization, cookie banner, and a normal
 // cookie category.
 type trackerPatternFixture struct {
@@ -376,7 +376,7 @@ func TestRequestMappingForUnmappedByInitiatorDomains(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	maxAge := 3600
 
-	// Cascade-deletes from the fixture's cookie_banner / organization
+	// FTR: Cascade-deletes from the fixture's cookie_banner / organization
 	// drops cleanup take care of detected_trackers and third_parties; run
 	// these first (LIFO) so nothing is stranded if a FK lacks the cascade.
 	t.Cleanup(func() {

@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// seedCommonThirdParty inserts a global catalog third party with a
+// FTR: seedCommonThirdParty inserts a global catalog third party with a
 // collision-free name/slug. The catalog is not tenant-scoped and carries
 // unique indexes, so parallel tests must namespace their rows.
 func seedCommonThirdParty(t *testing.T, ctx context.Context, client *pg.Client) coredata.CommonThirdParty {
@@ -68,7 +68,7 @@ func seedCommonThirdParty(t *testing.T, ctx context.Context, client *pg.Client) 
 	return party
 }
 
-// insertCommonTrackerPattern inserts a catalog pattern row verbatim
+// FTR: insertCommonTrackerPattern inserts a catalog pattern row verbatim
 // (Insert, not Upsert) so a test can stage an exact enrichment state.
 func insertCommonTrackerPattern(
 	t *testing.T,
@@ -144,7 +144,7 @@ func TestCommonTrackerPattern_UpdateEnrichment_AllowsEmptyDescription(t *testing
 	assert.NotEmpty(t, reloaded.Enrichment, "blank row must still record an enrichment payload")
 	assert.Nil(t, reloaded.EnrichmentRequestedAt, "enriched row must leave the queue")
 
-	// A blank but enriched row must NOT be re-queued by stale recovery:
+	// FTR: A blank but enriched row must NOT be re-queued by stale recovery:
 	// the enrichment payload is present, so the stale sweep skips it.
 	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
 		return coredata.ResetStaleEnrichments(ctx, conn, 0, 3)
@@ -333,7 +333,7 @@ func TestCommonTrackerPattern_Upsert_RequeuesBlankRowOnThirdPartyLink(t *testing
 	assert.Equal(t, 0, reloaded.EnrichmentAttempts, "re-queued row must get a fresh retry budget")
 	assert.Empty(t, reloaded.Enrichment, "re-armed row must drop the prior payload so it reads as not yet completed")
 
-	// The prior payload must be cleared so a crash between the worker's
+	// FTR: The prior payload must be cleared so a crash between the worker's
 	// claim and persist stays recoverable. Simulate the claim (which bumps
 	// attempts past zero and stamps the idle clock) without completing, then
 	// confirm the stale sweep re-queues the row — it only catches rows whose
@@ -342,7 +342,7 @@ func TestCommonTrackerPattern_Upsert_RequeuesBlankRowOnThirdPartyLink(t *testing
 		return reloaded.ClearEnrichmentRequestedAt(ctx, tx)
 	}))
 
-	// Back-date the attempt clock past the staleness window below. The
+	// FTR: Back-date the attempt clock past the staleness window below. The
 	// window is compared against a timestamp taken in this process while
 	// the claim stamps the database's own clock, so a zero window would
 	// make eligibility depend on the skew between the two.
@@ -687,7 +687,7 @@ func TestCommonTrackerPattern_Upsert_PreservesTerminalVerdict(t *testing.T) {
 	client := test.PGClient(t)
 	ctx := context.Background()
 
-	// Every terminal verdict must resist a later mapping-side upsert, not just
+	// FTR: Every terminal verdict must resist a later mapping-side upsert, not just
 	// FIRST_PARTY. The SQL tests membership of a set for that reason, so adding
 	// a verdict cannot silently make it re-attributable.
 	for _, verdict := range []coredata.CommonTrackerPatternAttribution{

@@ -515,7 +515,7 @@ func (r *accessReviewSourceResolver) ProviderOrganizations(ctx context.Context, 
 		return nil, err
 	}
 
-	// EMPTY means the provider answered and owns no organization, and the
+	// FTR: EMPTY means the provider answered and owns no organization, and the
 	// console renders it as "the organization may not have approved Probo's
 	// access". With no connector, or one whose row is gone, no call was made
 	// at all — reporting that as EMPTY blames the provider for a source-side
@@ -554,7 +554,7 @@ func (r *accessReviewSourceResolver) ProviderOrganizations(ctx context.Context, 
 		}, nil
 	}
 
-	// A provider with no picker returns an empty list for a reason that is not
+	// FTR: A provider with no picker returns an empty list for a reason that is not
 	// a problem: its organization is captured during the OAuth callback, not
 	// chosen by the user. Reporting that as EMPTY would warn a perfectly
 	// healthy source that its organization may not have approved Probo.
@@ -803,7 +803,7 @@ func (r *mutationResolver) CreateAccessReviewSources(ctx context.Context, input 
 
 	results := make([]*types.CreateAccessReviewSourceResult, len(ensured))
 	for i, item := range ensured {
-		// An existing source retries defaulting: a failed listing leaves it
+		// FTR: An existing source retries defaulting: a failed listing leaves it
 		// unconfigured, and a later add returns Created=false.
 		r.accessReview.AutoSelectDefaultOrganization(ctx, scope, item.Source)
 
@@ -851,7 +851,7 @@ func (r *mutationResolver) UpdateAccessReviewSource(ctx context.Context, input t
 		return nil, gqlx.Internal(ctx)
 	}
 
-	// A connector was just (re)linked: default its org so the source is usable
+	// FTR: A connector was just (re)linked: default its org so the source is usable
 	// right away. Skipped on name/CSV-only updates to avoid a needless
 	// provider round-trip.
 	if input.ConnectorID.IsSet() {
@@ -1249,7 +1249,7 @@ func (r *mutationResolver) RecordAccessReviewEntryDecisions(ctx context.Context,
 		)
 	}
 
-	// Authorize each entry individually to prevent cross-org bypass.
+	// FTR: Authorize each entry individually to prevent cross-org bypass.
 	for _, d := range input.Decisions {
 		_, err := r.authorize(ctx, d.AccessReviewEntryID, accessreview.ActionEntryDecide)
 		if err != nil {

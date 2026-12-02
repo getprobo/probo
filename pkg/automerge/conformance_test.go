@@ -511,7 +511,7 @@ func TestConformance_NativeConcurrentChangesConverge(t *testing.T) {
 	saved, err := backend.Save(true, true)
 	require.NoError(t, err)
 
-	// Save now writes a compacted document rather than embedding change bytes, so
+	// FTR: Save now writes a compacted document rather than embedding change bytes, so
 	// the guarantee is that reloading it reproduces the same frontier.
 	reloaded, err := core.LoadEngine(saved)
 	require.NoError(t, err)

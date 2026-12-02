@@ -165,7 +165,7 @@ func yousignFullName(u yousignUser, fallback string) string {
 	return fallback
 }
 
-// yousignRoles maps Yousign's single role string to a display label. Documented
+// FTR: yousignRoles maps Yousign's single role string to a display label. Documented
 // roles are admin/member, with owner reserved for the org owner; an unknown
 // future value is passed through verbatim and no role yields an empty slice.
 func yousignRoles(role string) []string {
@@ -185,7 +185,7 @@ func yousignRoles(role string) []string {
 	}
 }
 
-// yousignIsAdmin reports whether a Yousign role grants administration. Owner is
+// FTR: yousignIsAdmin reports whether a Yousign role grants administration. Owner is
 // strictly more privileged than admin, so both qualify; the match is exact, not
 // a substring.
 func yousignIsAdmin(role string) bool {

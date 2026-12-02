@@ -68,7 +68,7 @@ func (g *SensitiveDataGuardrail) Check(_ context.Context, message llm.Message) (
 		"sk-ant-",  // Anthropic
 
 		// JWT tokens
-		"eyj", // base64-encoded JSON header
+		"eyj", // FTR: base64-encoded JSON header
 
 		// Authorization headers
 		"bearer ",

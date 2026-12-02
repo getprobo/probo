@@ -31,7 +31,7 @@ import (
 )
 
 func clickupRegistration() *Registration {
-	// ClickUp OAuth flow has no scope granularity, so OAuth2Scopes is empty.
+	// FTR: ClickUp OAuth flow has no scope granularity, so OAuth2Scopes is empty.
 	return &Registration{
 		Provider: coredata.ConnectorProviderClickUp,
 		InitialAccountFunc: initialAccount(
@@ -44,7 +44,7 @@ func clickupRegistration() *Registration {
 			Auth:  "https://app.clickup.com/api",
 			Token: "https://api.clickup.com/api/v2/oauth/token",
 			Probe: "https://api.clickup.com/api/v2/user",
-			// Every data endpoint the driver calls shares the /api/v2
+			// FTR: Every data endpoint the driver calls shares the /api/v2
 			// prefix, so the version segment stays in APIBase. The Auth
 			// endpoint lives on app.clickup.com and is unrelated.
 			APIBase: "https://api.clickup.com/api/v2",

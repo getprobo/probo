@@ -118,7 +118,7 @@ func NewMux(
 		feedbackClient:        feedback.client(logger),
 	}
 
-	// Tools are registered once for this process, so clients should not
+	// FTR: Tools are registered once for this process, so clients should not
 	// listen for list changes. Logging is omitted because it is deprecated,
 	// and a non-nil Capabilities value replaces the SDK default that would
 	// advertise it.
@@ -174,7 +174,7 @@ func UnwrapOmittable[T any](field mcpgenmcp.Omittable[T]) *T {
 	return &value
 }
 
-// replaceInternalControlIDs turns an omittable nullable internal control list
+// FTR: replaceInternalControlIDs turns an omittable nullable internal control list
 // into the task service's replace-or-omit pointer. An unset field leaves links
 // unchanged. A null or empty list clears them.
 func replaceInternalControlIDs(ids **[]gid.GID) *[]gid.GID {

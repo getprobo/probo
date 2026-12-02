@@ -42,18 +42,18 @@ var (
 )
 
 const (
-	// orchestratorMaxTurns bounds the orchestrator loop. Each turn typically
+	// FTR: orchestratorMaxTurns bounds the orchestrator loop. Each turn typically
 	// dispatches one sub-agent in parallel; with 16 sub-agents and a few
 	// retries we need ~140 turns of headroom before timing out.
 	orchestratorMaxTurns = 140
 
-	// orchestratorThinkingBudget is the extended-thinking budget for the
+	// FTR: orchestratorThinkingBudget is the extended-thinking budget for the
 	// orchestrator. It is high because the orchestrator must reason over
 	// the outputs of all 16 sub-agents to produce the final report.
 	orchestratorThinkingBudget = 40000
 )
 
-// subAgentEntry binds a sub-agent's LLM-facing name and description to
+// FTR: subAgentEntry binds a sub-agent's LLM-facing name and description to
 // the tools it needs and a typed builder. The orchestrator iterates over
 // a slice of these and turns each into an agent + AsTool wrapper.
 type subAgentEntry struct {
@@ -76,7 +76,7 @@ func newOrchestratorAgent(
 ) (*agent.Agent, error) {
 	readOnlyBrowserTools := browser.NewReadOnlyToolset(webBrowser).Tools()
 
-	// Interactive browser tools for sub-agents that follow links off the
+	// FTR: Interactive browser tools for sub-agents that follow links off the
 	// vendor site (subprocessor lists on OneTrust/Transcend, research).
 	unrestrictedBrowserTools := browser.NewInteractiveToolset(webBrowser).Tools()
 
@@ -96,7 +96,7 @@ func newOrchestratorAgent(
 
 	hasFirecrawl := firecrawlAPIKey != ""
 
-	// Subprocessor agent benefits from web search when available so it can
+	// FTR: Subprocessor agent benefits from web search when available so it can
 	// find subprocessor pages hosted on third-party platforms.
 	subprocessorTools := unrestrictedBrowserTools
 	if hasFirecrawl {
@@ -188,7 +188,7 @@ func newOrchestratorAgent(
 		waybackTool := search.CheckWaybackTool()
 		diffTool := search.DiffDocumentsTool()
 
-		// withResearchTools returns a fresh slice combining the supplied
+		// FTR: withResearchTools returns a fresh slice combining the supplied
 		// extra tools with the research browser tools. The fresh
 		// allocation is required so the four sub-agent tool slices do
 		// not share a backing array.

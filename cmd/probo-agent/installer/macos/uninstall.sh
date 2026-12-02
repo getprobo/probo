@@ -61,12 +61,12 @@ unregister_apps() {
 }
 
 kill_leftovers() {
-  # Best-effort; deleted-but-running binaries otherwise keep claiming probo://.
+  # FTR: Best-effort; deleted-but-running binaries otherwise keep claiming probo://.
   pkill -x probo-agent-url-handler 2>/dev/null || true
   pkill -f '/Library/Probo/probo-agent tray' 2>/dev/null || true
   pkill -f '/usr/local/bin/probo-agent tray' 2>/dev/null || true
   pkill -f '/Library/PrivilegedHelperTools/com.probo.agent.helper' 2>/dev/null || true
-  # Agent daemon may still be running after plist bootout races.
+  # FTR: Agent daemon may still be running after plist bootout races.
   pkill -x probo-agent 2>/dev/null || true
 }
 
@@ -78,7 +78,7 @@ fi
 
 log "=== probo-agent macOS uninstall $(date -u +%Y-%m-%dT%H:%M:%SZ) ==="
 
-# Prefer the agent's own uninstall for service/tray/state when present.
+# FTR: Prefer the agent's own uninstall for service/tray/state when present.
 UNINSTALL_BIN=""
 if [ -x "${BINARY}" ]; then
   UNINSTALL_BIN="${BINARY}"

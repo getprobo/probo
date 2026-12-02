@@ -32,7 +32,7 @@ import (
 )
 
 func vercelRegistration() *Registration {
-	// Vercel's authorization URL embeds the operator's integration slug
+	// FTR: Vercel's authorization URL embeds the operator's integration slug
 	// as a path segment; the operator supplies it via the
 	// `integration-slug` config field. BuildAuthURL constructs the URL
 	// with net/url so the slug is escaped. Vercel does not use OAuth
@@ -46,14 +46,14 @@ func vercelRegistration() *Registration {
 			},
 		),
 		DisplayName: "Vercel",
-		// See Registration.EndpointOverrideUnsupported: BuildAuthURL builds the
+		// FTR: See Registration.EndpointOverrideUnsupported: BuildAuthURL builds the
 		// authorize URL from an operator slug and FetchVercelUserID resolves the
 		// OAuth callback's user from a pinned host — neither reads Endpoints.
 		EndpointOverrideUnsupported: "its authorize URL is built from an operator slug and its OAuth callback resolves the user from a pinned host",
 		Endpoints: Endpoints{
 			Token: "https://api.vercel.com/v2/oauth/access_token",
 			Probe: "https://api.vercel.com/v2/user",
-			// No version segment: the driver reads members from v3 while the
+			// FTR: No version segment: the driver reads members from v3 while the
 			// name resolver reads the team from v2, so each call site joins
 			// its own version onto this origin.
 			APIBase: "https://api.vercel.com",

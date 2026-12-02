@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The tests in this file reproduce upstream Rust orphan-change tests from
+// FTR: The tests in this file reproduce upstream Rust orphan-change tests from
 // automerge 0.11 (rust/automerge/tests/test_save_load_orphans.rs) against both
 // the native Go engine and the Rust/WASM reference engine.
 

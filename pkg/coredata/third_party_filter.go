@@ -27,7 +27,7 @@ import (
 
 type (
 	ThirdPartyFilter struct {
-		// The portal fields are never caller-supplied: LoadByCompliancePortalID
+		// FTR: The portal fields are never caller-supplied: LoadByCompliancePortalID
 		// sets them so that a filter coming from an API layer can only narrow a
 		// portal's published set, never widen it.
 		compliancePortalID *gid.GID

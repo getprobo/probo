@@ -32,7 +32,7 @@ import (
 )
 
 const (
-	// awsAdministratorAccess is the AWS-managed policy that grants unrestricted
+	// FTR: awsAdministratorAccess is the AWS-managed policy that grants unrestricted
 	// access. Its presence is an explicit admin signal; its absence proves
 	// nothing, since a custom policy can grant just as much.
 	awsAdministratorAccess = "AdministratorAccess"
@@ -94,7 +94,7 @@ func (d *AWSDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error) {
 	return records, nil
 }
 
-// iamUserRecord maps one IAM user.
+// FTR: iamUserRecord maps one IAM user.
 //
 // Email is empty for IAM users: they have no email attribute, and inventing
 // one from the user name would match the wrong human during reconciliation.
@@ -119,7 +119,7 @@ func iamUserRecord(user iamUser) AccountRecord {
 	}
 }
 
-// awsActive reports whether the identity can still sign in. IAM has no
+// FTR: awsActive reports whether the identity can still sign in. IAM has no
 // enabled or disabled flag; a console password or an active access key is the
 // usable-account signal. Both fields nil means the credential report was
 // missing, so there is no signal.
@@ -134,7 +134,7 @@ func awsActive(user iamUser) *bool {
 	return new(console || keys)
 }
 
-// awsIsAdmin reports admin when a grant says so outright, or when the identity
+// FTR: awsIsAdmin reports admin when a grant says so outright, or when the identity
 // is the account root. Root is unconditionally privileged and is not an IAM
 // principal, so it never carries AdministratorAccess.
 //
@@ -150,7 +150,7 @@ func awsIsAdmin(user iamUser, grants []string) *bool {
 	return nil
 }
 
-// awsIsRoot reports the account root. Its name is the credential-report
+// FTR: awsIsRoot reports the account root. Its name is the credential-report
 // sentinel, and its ARN resource is "root" (not "user/root").
 func awsIsRoot(user iamUser) bool {
 	return user.Name == rootUser || strings.HasSuffix(user.ARN, ":root")
@@ -168,7 +168,7 @@ func awsMFAStatus(enabled *bool) coredata.MFAStatus {
 	return coredata.MFAStatusDisabled
 }
 
-// iamAuthMethod reports how the user actually signs in. A console password is
+// FTR: iamAuthMethod reports how the user actually signs in. A console password is
 // the human path and takes precedence; an access key alone is a programmatic
 // identity.
 func iamAuthMethod(user iamUser) coredata.AccessReviewEntryAuthMethod {
@@ -182,7 +182,7 @@ func iamAuthMethod(user iamUser) coredata.AccessReviewEntryAuthMethod {
 	}
 }
 
-// iamAccountType classifies a user with keys but no console password as a
+// FTR: iamAccountType classifies a user with keys but no console password as a
 // service account. That combination is what an application credential looks
 // like, and it is the only signal IAM offers — the enum has no unknown member,
 // so everything else is reported as a user.

@@ -35,7 +35,7 @@ import (
 func TestParseCredentialReport_ReadsColumnsByHeaderName(t *testing.T) {
 	t.Parallel()
 
-	// Extra columns sit between the ones we read so a positional parser would
+	// FTR: Extra columns sit between the ones we read so a positional parser would
 	// pick the wrong fields.
 	csv := "" +
 		"user,arn,extra,mfa_active,password_enabled,password_last_used," +

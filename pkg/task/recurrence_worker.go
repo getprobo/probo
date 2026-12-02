@@ -93,7 +93,7 @@ func (h *recurrenceHandler) claimNext(ctx context.Context) (coredata.Task, bool,
 
 			cloned, err := repeatLockedRecurringTask(ctx, tx, &source, now)
 			if err != nil {
-				// This deadline can never move forward, and it stays first
+				// FTR: This deadline can never move forward, and it stays first
 				// in the queue. Drop the interval so the next row can run.
 				if !errors.Is(err, errRecurrenceCannotAdvance) {
 					return err

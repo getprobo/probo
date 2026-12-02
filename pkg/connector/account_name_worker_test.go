@@ -30,7 +30,7 @@ import (
 func TestNameSyncBackoff(t *testing.T) {
 	t.Parallel()
 
-	// The schedule an account walks as it fails: doubling from one minute, so
+	// FTR: The schedule an account walks as it fails: doubling from one minute, so
 	// the budget of maxNameSyncAttempts spans tens of minutes rather than the
 	// milliseconds an ungated claim would take. Every delay must exceed the
 	// worker's 10s poll interval, or a backed-off row is claimed again on the
@@ -55,7 +55,7 @@ func TestNameSyncBackoff(t *testing.T) {
 func TestNameSyncBackoffIsBounded(t *testing.T) {
 	t.Parallel()
 
-	// The budget caps attempts long before these, but the schedule must stay
+	// FTR: The budget caps attempts long before these, but the schedule must stay
 	// sane rather than overflow into a negative duration if it ever does not.
 	assert.Equal(t, nameSyncMaxBackoff, nameSyncBackoff(100))
 	assert.Equal(t, nameSyncMaxBackoff, nameSyncBackoff(1_000_000))

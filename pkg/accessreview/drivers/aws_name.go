@@ -31,7 +31,7 @@ import (
 	cloudaws "go.probo.inc/probo/pkg/cloud/aws"
 )
 
-// awsNameResolver names the connected account for the source-name worker.
+// FTR: awsNameResolver names the connected account for the source-name worker.
 // The official account name is preferred, then the IAM sign-in alias, then
 // the 12-digit account ID so two sources in one organization still differ.
 type awsNameResolver struct {

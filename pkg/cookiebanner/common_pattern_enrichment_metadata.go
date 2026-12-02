@@ -27,7 +27,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// Per-field outcomes recorded in the common tracker pattern enrichment
+// FTR: Per-field outcomes recorded in the common tracker pattern enrichment
 // payload. They mirror the common-third-party enrichment provenance so the
 // proboctl display can compute the same "X/Y resolved" completeness across
 // both catalogs.
@@ -36,7 +36,7 @@ const (
 	commonPatternFieldStatusNotFound = "not_found"
 	commonPatternFieldStatusExternal = "exists_external"
 
-	// commonPatternFieldStatusTerminal records that the artifact was
+	// FTR: commonPatternFieldStatusTerminal records that the artifact was
 	// determined to have no third party behind it, whichever terminal verdict
 	// applied. It is a definitive answer, not a missing one, so it counts as
 	// resolved: such a row would otherwise report no_result forever despite
@@ -97,7 +97,7 @@ type (
 	}
 )
 
-// buildCommonPatternEnrichmentMetadata assembles the per-run provenance for
+// FTR: buildCommonPatternEnrichmentMetadata assembles the per-run provenance for
 // one common tracker pattern. It records an outcome for both enrichment
 // targets — the description and the third-party attribution — so the
 // display can report "X/Y resolved". alreadyLinked marks a vendor the
@@ -157,7 +157,7 @@ func buildCommonPatternEnrichmentMetadata(
 	return meta
 }
 
-// buildCommonPatternTerminalMetadata assembles the provenance for a run that
+// FTR: buildCommonPatternTerminalMetadata assembles the provenance for a run that
 // ended in a terminal verdict. Both enrichment targets are recorded as
 // resolved rather than not_found: the artifact has no vendor to name and
 // therefore no vendor-informed description to write, so the run answered both

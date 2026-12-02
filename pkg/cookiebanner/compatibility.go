@@ -27,7 +27,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// This file isolates the SDK-version-based backward-compatibility logic for the
+// FTR: This file isolates the SDK-version-based backward-compatibility logic for the
 // served banner config, so the rest of the service stays free of shims.
 //
 // There are three eras of client, keyed off the SDK version:
@@ -39,7 +39,7 @@ import (
 //   - >=0.11 ("layout-aware"): understand the structured layout and select
 //     their own wording from layout.presentation; they receive the raw keys.
 
-// applyBannerTextCompat adapts the config's text keys for clients that cannot
+// FTR: applyBannerTextCompat adapts the config's text keys for clients that cannot
 // consume the structured layout. Layout-aware and pre-remap clients receive the
 // config untouched; only remap-shim clients get the presentation's wording
 // folded onto the generic keys.
@@ -50,7 +50,7 @@ func applyBannerTextCompat(config *BannerConfig, sdkVersion string) {
 
 	presentation := config.Layout.Presentation
 
-	// Remap-shim clients cannot render the notice presentation, so degrade it
+	// FTR: Remap-shim clients cannot render the notice presentation, so degrade it
 	// to opt-out: it matches the notice firing model (cookies fire immediately)
 	// and renders coherently with their fixed button set.
 	if presentation == coredata.CookieBannerPresentationNotice {
@@ -60,7 +60,7 @@ func applyBannerTextCompat(config *BannerConfig, sdkVersion string) {
 	remapTextsForPresentation(config.Texts, presentation)
 }
 
-// supportsLayout reports whether the SDK version understands the structured
+// FTR: supportsLayout reports whether the SDK version understands the structured
 // layout / presentation fields, which shipped in 0.11. Empty or unparseable
 // versions are treated as current (and therefore layout-aware).
 func supportsLayout(version string) bool {
@@ -80,7 +80,7 @@ func supportsLayout(version string) bool {
 	return minor >= 11
 }
 
-// supportsTextRemap reports whether the SDK version relies on the server folding
+// FTR: supportsTextRemap reports whether the SDK version relies on the server folding
 // variant wording onto the generic text keys, which began in 0.3. Clients older
 // than that (<=0.2) render text on their own and must receive the raw keys
 // untouched. Empty or unparseable versions are treated as current.
@@ -101,7 +101,7 @@ func supportsTextRemap(version string) bool {
 	return minor >= 3
 }
 
-// remapTextsForPresentation overrides the generic banner text keys with the
+// FTR: remapTextsForPresentation overrides the generic banner text keys with the
 // presentation-specific wording so remap-shim clients, which infer their UI from
 // the generic keys, render the appropriate copy without presentation awareness.
 //

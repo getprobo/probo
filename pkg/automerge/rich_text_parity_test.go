@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The tests in this file reproduce upstream Rust rich-text tests from automerge
+// FTR: The tests in this file reproduce upstream Rust rich-text tests from automerge
 // 0.10 (rust/automerge/tests/block_tests.rs and text.rs) that assert on the
 // materialized span stream after mark, splice, and block operations. Each
 // scenario runs identically on the native Go engine and the Rust/WASM reference

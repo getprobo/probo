@@ -43,7 +43,7 @@ const (
 	anthropicOrganizationsSegment = "organizations"
 	anthropicUsersSegment         = "users"
 	anthropicMeSegment            = "me"
-	// anthropicAPIVersion is the required anthropic-version header value
+	// FTR: anthropicAPIVersion is the required anthropic-version header value
 	// sent on every Admin API request. Shared with the name resolver.
 	anthropicAPIVersion = "2023-06-01"
 )
@@ -93,7 +93,7 @@ func (d *AnthropicDriver) ListAccounts(ctx context.Context) ([]AccountRecord, er
 				AccountType: coredata.AccessReviewEntryAccountTypeUser,
 			}
 
-			// added_at is an RFC 3339 datetime string; ignore parse
+			// FTR: added_at is an RFC 3339 datetime string; ignore parse
 			// failures rather than dropping the record.
 			if u.AddedAt != "" {
 				if t, err := time.Parse(time.RFC3339, u.AddedAt); err == nil {
@@ -181,7 +181,7 @@ func anthropicRoles(role string) []string {
 	}
 }
 
-// anthropicNameResolver resolves the Anthropic organization name via the
+// FTR: anthropicNameResolver resolves the Anthropic organization name via the
 // Admin API /v1/organizations/me endpoint, which returns the org an
 // admin key belongs to.
 type anthropicNameResolver struct {
@@ -216,7 +216,7 @@ func (r *anthropicNameResolver) ResolveInstanceName(ctx context.Context) (string
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// Best-effort: a non-2xx (e.g. a revoked admin key) must not make the
+	// FTR: Best-effort: a non-2xx (e.g. a revoked admin key) must not make the
 	// source-name worker retry forever. Give up gracefully and keep the
 	// generic source name; a dead key surfaces on the next ListAccounts.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {

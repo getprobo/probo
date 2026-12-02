@@ -80,7 +80,7 @@ func (d *DeepgramDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 		return nil, err
 	}
 
-	// Aggregate members across projects, preserving first-seen order and
+	// FTR: Aggregate members across projects, preserving first-seen order and
 	// unioning the scopes a member holds in each project.
 	order := make([]string, 0)
 	merged := make(map[string]*deepgramMember)
@@ -217,7 +217,7 @@ func deepgramUnionScopes(a, b []string) []string {
 	return out
 }
 
-// deepgramRoles derives a role label from a member's scopes. Deepgram has no
+// FTR: deepgramRoles derives a role label from a member's scopes. Deepgram has no
 // dedicated role field; ownership/administration is expressed through the
 // scope list. Unknown scope sets fall back to "Member".
 func deepgramRoles(scopes []string) []string {

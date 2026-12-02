@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// This file reproduces the upstream Bloom false-positive recovery tests
+// FTR: This file reproduces the upstream Bloom false-positive recovery tests
 // (should_handle_false_positive_head and should_handle_chains_of_false_positives
 // in rust/automerge/src/sync.rs). A Bloom false positive causes a peer to
 // wrongly believe the other already has a change and withhold it; the V2 sync
@@ -42,7 +42,7 @@ import (
 	automerge "go.probo.inc/probo/pkg/automerge/internal/testsupport"
 )
 
-// bloomOracle returns a reference document used only to evaluate Bloom filter
+// FTR: bloomOracle returns a reference document used only to evaluate Bloom filter
 // membership. Change hashes are engine-independent, so the same oracle locates
 // the false positive for both the native and reference runs.
 func bloomOracle(t *testing.T) *automerge.Document {

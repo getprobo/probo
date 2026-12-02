@@ -129,7 +129,7 @@ func (d *UpCloudDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 	unreadable := 0
 
 	for _, a := range resp.Accounts.Account {
-		// The username is the account's only stable identifier. Dropping a
+		// FTR: The username is the account's only stable identifier. Dropping a
 		// blank row would hide an account the source still exposes and mark
 		// it removed on the next review, so a malformed list fails the sync.
 		username := strings.TrimSpace(a.Username)
@@ -137,7 +137,7 @@ func (d *UpCloudDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 			return nil, fmt.Errorf("cannot list upcloud accounts: account with an empty username")
 		}
 
-		// The review keys accounts on email plus external ID, so a detail
+		// FTR: The review keys accounts on email plus external ID, so a detail
 		// fetch that fails for a transient reason must abort rather than
 		// yield a record with a blank email: that record would land under a
 		// different key and read as one account removed and another added.
@@ -196,7 +196,7 @@ func (d *UpCloudDriver) fetchAccountDetails(ctx context.Context, username string
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// 403 ACCOUNT_FORBIDDEN (out of the token's reach) and 404 (gone) are
+	// FTR: 403 ACCOUNT_FORBIDDEN (out of the token's reach) and 404 (gone) are
 	// stable answers, not failures: the list call already proved the
 	// credential, and both give the same blank email on every run, so the
 	// account keeps a consistent key across campaigns.
@@ -216,7 +216,7 @@ func (d *UpCloudDriver) fetchAccountDetails(ctx context.Context, username string
 	return &resp.Account, nil
 }
 
-// upcloudRoles copies the account's role list, mapping a missing/empty role
+// FTR: upcloudRoles copies the account's role list, mapping a missing/empty role
 // list to an empty (non-nil) slice rather than nil.
 func upcloudRoles(roles []string) []string {
 	out := make([]string, 0, len(roles))
@@ -225,7 +225,7 @@ func upcloudRoles(roles []string) []string {
 	return out
 }
 
-// upcloudIsMainAccount reports whether the account is the contract's primary
+// FTR: upcloudIsMainAccount reports whether the account is the contract's primary
 // account, which holds full administrative access. The docs call it "mymain"
 // and the live API "main", so classify off "sub" — the only other kind, and
 // the one both agree on.
@@ -233,7 +233,7 @@ func upcloudIsMainAccount(accountType string) bool {
 	return !strings.EqualFold(strings.TrimSpace(accountType), "sub")
 }
 
-// upcloudNameResolver names the source after the username the API token
+// FTR: upcloudNameResolver names the source after the username the API token
 // belongs to, via GET /1.3/account. UpCloud exposes no organisation or
 // workspace name, and account/list carries no marker for which of its rows
 // the token authenticated as.

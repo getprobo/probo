@@ -32,7 +32,7 @@ import (
 )
 
 func zendeskRegistration() *Registration {
-	// Zendesk is multi-tenant via per-customer subdomain
+	// FTR: Zendesk is multi-tenant via per-customer subdomain
 	// (<subdomain>.zendesk.com). The subdomain is collected at initiate (the
 	// customer types it; it drives the authorize host) and rides the signed
 	// OAuth state to the callback, where it builds the token host and is
@@ -63,7 +63,7 @@ func zendeskRegistration() *Registration {
 				return nil, fmt.Errorf("cannot read zendesk connector settings: %w", err)
 			}
 
-			// Re-validate the stored subdomain at the construction site
+			// FTR: Re-validate the stored subdomain at the construction site
 			// (defense-in-depth). The OAuth callback validates on write, but
 			// pinning the SSRF invariant here keeps the driver safe regardless
 			// of how the connector row was populated. An empty subdomain also

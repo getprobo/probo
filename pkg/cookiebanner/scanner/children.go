@@ -353,7 +353,7 @@ func childTargetType(typ string) bool {
 	}
 }
 
-// browserWebsocket resolves the Chrome debugger address. The host is the
+// FTR: browserWebsocket resolves the Chrome debugger address. The host is the
 // browser this scan already drives, so the lookup is not customer traffic.
 func browserWebsocket(ctx context.Context, raw string) (string, error) {
 	if strings.Contains(raw, "/devtools/browser/") {

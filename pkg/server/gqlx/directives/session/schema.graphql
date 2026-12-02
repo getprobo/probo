@@ -1,4 +1,4 @@
-# sessionOnly directive for GraphQL APIs
+# FTR: sessionOnly directive for GraphQL APIs
 # Include this schema in your gqlgen configuration to restrict a field to
 # session authentication.
 #

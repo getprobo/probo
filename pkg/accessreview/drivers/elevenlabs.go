@@ -51,7 +51,7 @@ type ElevenLabsDriver struct {
 
 var _ Driver = (*ElevenLabsDriver)(nil)
 
-// elevenLabsMember is one entry of GET /v1/workspace/members, which answers
+// FTR: elevenLabsMember is one entry of GET /v1/workspace/members, which answers
 // with a bare JSON array rather than an envelope. The endpoint takes no
 // pagination parameters and returns the whole workspace in one response,
 // locked members included.
@@ -123,7 +123,7 @@ func (d *ElevenLabsDriver) fetchMembers(ctx context.Context) ([]elevenLabsMember
 		_ = resp.Body.Close()
 	}()
 
-	// ElevenLabs answers a rejected key with 400 and an authentication_error
+	// FTR: ElevenLabs answers a rejected key with 400 and an authentication_error
 	// body rather than 401, so a non-2xx here carries no more meaning than
 	// "the call failed"; the connection probe is what tells the customer
 	// their key is the problem.
@@ -139,10 +139,10 @@ func (d *ElevenLabsDriver) fetchMembers(ctx context.Context) ([]elevenLabsMember
 	return members, nil
 }
 
-// elevenLabsRecord maps one member onto the review record. It is a function of
+// FTR: elevenLabsRecord maps one member onto the review record. It is a function of
 // its own so the locked-seat rule below can be asserted without a cassette.
 func elevenLabsRecord(m elevenLabsMember, email string) AccountRecord {
-	// is_locked is the workspace's own deactivation: a locked member keeps
+	// FTR: is_locked is the workspace's own deactivation: a locked member keeps
 	// their seat and their history but cannot use the workspace, so they are
 	// reported inactive rather than dropped from the review.
 	active := !m.IsLocked
@@ -160,7 +160,7 @@ func elevenLabsRecord(m elevenLabsMember, email string) AccountRecord {
 	}
 }
 
-// elevenLabsIsAdmin reports the two ways a member administers the workspace:
+// FTR: elevenLabsIsAdmin reports the two ways a member administers the workspace:
 // the owner, and anyone holding the workspace_admin seat. Both are matched
 // exactly — a future seat type reports no admin signal rather than a false
 // one.
@@ -168,7 +168,7 @@ func elevenLabsIsAdmin(m elevenLabsMember) bool {
 	return m.IsOwner || m.SeatType == elevenLabsSeatAdmin
 }
 
-// elevenLabsRoles maps the seat type to a display label and adds Owner
+// FTR: elevenLabsRoles maps the seat type to a display label and adds Owner
 // alongside it, since ownership is a separate privilege a member holds on top
 // of their seat. An unrecognised seat type is preserved verbatim.
 func elevenLabsRoles(m elevenLabsMember) []string {

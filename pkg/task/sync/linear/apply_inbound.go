@@ -673,7 +673,7 @@ func touchInboundLink(
 	return nil
 }
 
-// inboundContentUnchanged reports whether an inbound issue update is a
+// FTR: inboundContentUnchanged reports whether an inbound issue update is a
 // no-op: the canonical markdown hash matches the one already stored. A
 // plain @Name that this update just resolved to a real mention chip
 // renders the same markdown as before, so mentionsStructureChanged must
@@ -865,7 +865,7 @@ func inboundActivityActorID(
 	return &profile.ID, nil
 }
 
-// linearActorIdentityID is the identity of the Linear user when their email
+// FTR: linearActorIdentityID is the identity of the Linear user when their email
 // matches one active member.
 func linearActorIdentityID(
 	ctx context.Context,

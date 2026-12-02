@@ -136,7 +136,7 @@ func TestUnsignedAcceptEncoding(t *testing.T) {
 				"signing Accept-Encoding makes GCS reject the request with SignatureDoesNotMatch",
 			)
 
-			// The header must still reach the wire: the SDK sets it to disable gzip so
+			// FTR: The header must still reach the wire: the SDK sets it to disable gzip so
 			// that Content-Length and Content-Range survive for ranged downloads.
 			assert.Equal(
 				t,

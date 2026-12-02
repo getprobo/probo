@@ -37,12 +37,12 @@ func brexRegistration() *Registration {
 		Endpoints: Endpoints{
 			Auth:  "https://accounts-api.brex.com/oauth2/default/v1/authorize",
 			Token: "https://accounts-api.brex.com/oauth2/default/v1/token",
-			// Auth/Token live on accounts-api.brex.com (Brex's separate
+			// FTR: Auth/Token live on accounts-api.brex.com (Brex's separate
 			// identity host); the data API below is on platform.brexapis.com.
 			APIBase: "https://platform.brexapis.com",
 			Probe:   "https://platform.brexapis.com/v2/users/me",
 		},
-		// companies.readonly is required by the name resolver's GET /v2/company
+		// FTR: companies.readonly is required by the name resolver's GET /v2/company
 		// call; without it Brex 403s that endpoint (users.readonly covers only
 		// /v2/users, which the driver uses). Existing Brex connectors must
 		// reconnect to re-consent to the added scope.

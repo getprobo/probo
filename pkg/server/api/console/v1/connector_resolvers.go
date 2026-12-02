@@ -220,7 +220,7 @@ func (r *connectorResolver) DiscoveredAccounts(ctx context.Context, obj *types.C
 		return nil, err
 	}
 
-	// A failed listing and a missing permission stay an empty list so this
+	// FTR: A failed listing and a missing permission stay an empty list so this
 	// field does not fail connector creation. accountDiscovery has the status.
 	if discovery.Status == types.AccountDiscoveryStatusUnavailable ||
 		discovery.Status == types.AccountDiscoveryStatusNotPermitted {
@@ -234,7 +234,7 @@ func (r *connectorResolver) DiscoveredAccounts(ctx context.Context, obj *types.C
 func (r *connectorResolver) AccountDiscovery(ctx context.Context, obj *types.Connector) (*types.AccountDiscovery, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorDiscover)
 	if err != nil {
-		// The field sits on Connector next to data the caller can already
+		// FTR: The field sits on Connector next to data the caller can already
 		// read. A missing permission must not fail that query. Skip the probe.
 		if gqlx.IsForbidden(err) {
 			return &types.AccountDiscovery{
@@ -252,7 +252,7 @@ func (r *connectorResolver) AccountDiscovery(ctx context.Context, obj *types.Con
 			return nil, gqlx.NotFound(ctx, err)
 		}
 
-		// A failed listing must not fail connector creation, which selects this
+		// FTR: A failed listing must not fail connector creation, which selects this
 		// field on the new connector. Not-found still errors.
 		r.logger.WarnCtx(
 			ctx,
@@ -444,7 +444,7 @@ func (r *mutationResolver) CreateAPIKeyConnector(ctx context.Context, input type
 		return nil, err
 	}
 
-	// A provider connected by installing Probo's app at the vendor is bound by
+	// FTR: A provider connected by installing Probo's app at the vendor is bound by
 	// the ceremony, which proves control of the vendor tenant server-side AND
 	// binds the result to the identity that started it. Accepting a tenant id
 	// here instead would let any member holding ActionConnectorCreate bind any
@@ -477,7 +477,7 @@ func (r *mutationResolver) CreateAPIKeyConnector(ctx context.Context, input type
 		return nil, gqlx.Invalid(ctx, err)
 	}
 
-	// Tally has no settings input: the key itself is validated against
+	// FTR: Tally has no settings input: the key itself is validated against
 	// GET /users/me and the organization id it returns becomes the
 	// persisted settings. Runs before any write, so a rejected key
 	// leaves no row.
@@ -798,7 +798,7 @@ func (r *mutationResolver) UpdateAPIKeyConnector(ctx context.Context, input type
 	conn := r.newAPIKeyConnection(cnnctr.Provider, apiKey)
 	raw := json.RawMessage(cnnctr.RawSettings)
 
-	// Tally's organization is the one the key belongs to, so a replacement
+	// FTR: Tally's organization is the one the key belongs to, so a replacement
 	// key has to be checked against that organization rather than the one
 	// stored for the previous key.
 	if cnnctr.Provider == coredata.ConnectorProviderTally {

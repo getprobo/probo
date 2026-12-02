@@ -36,7 +36,7 @@ import (
 
 var (
 	operationLead = regexp.MustCompile(`^(?:query|mutation|subscription)\b`)
-	// Source templates may contain %s or ${...}, so this is not a parser.
+	// FTR: Source templates may contain %s or ${...}, so this is not a parser.
 	// Without multiline mode, only the leading operation can satisfy it.
 	namedOperationLead = regexp.MustCompile(
 		`^\s*(?:query|mutation|subscription)\s+[_A-Za-z][_0-9A-Za-z]*\b`,

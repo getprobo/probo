@@ -68,7 +68,7 @@ const (
 	microsoft365MaxPaginationOK      = maxPaginationPages
 )
 
-// adminRoleDisplayNames lists the directory role display names that the
+// FTR: adminRoleDisplayNames lists the directory role display names that the
 // driver treats as administrative. Microsoft splits administration across
 // many roles; matching by display name keeps the driver readable.
 var adminRoleDisplayNames = map[string]bool{
@@ -198,7 +198,7 @@ func (d *Microsoft365Driver) ListAccounts(ctx context.Context) ([]AccountRecord,
 		return nil, fmt.Errorf("cannot list users: %w", err)
 	}
 
-	// MFA registration details require AuditLog.Read.All. A failure here
+	// FTR: MFA registration details require AuditLog.Read.All. A failure here
 	// must not abort the account fetch — leave MFA unknown so the campaign
 	// can still proceed. Context cancel/deadline still fail the fetch so a
 	// timed-out source does not commit an incomplete result as success.
@@ -220,7 +220,7 @@ func (d *Microsoft365Driver) ListAccounts(ctx context.Context) ([]AccountRecord,
 			email = u.UserPrincipalName
 		}
 
-		// Skip accounts without any usable identifier so the access
+		// FTR: Skip accounts without any usable identifier so the access
 		// review only lists real members, matching the SCIM bridge.
 		if email == "" {
 			continue
@@ -259,7 +259,7 @@ func (d *Microsoft365Driver) ListAccounts(ctx context.Context) ([]AccountRecord,
 	return records, nil
 }
 
-// microsoft365IsAdmin leaves roles outside adminRoleDisplayNames unknown:
+// FTR: microsoft365IsAdmin leaves roles outside adminRoleDisplayNames unknown:
 // the allowlist is not an exhaustive map of privileged roles.
 func microsoft365IsAdmin(roles []string) *bool {
 	if len(roles) == 0 {
@@ -329,7 +329,7 @@ func (d *Microsoft365Driver) listUsers(ctx context.Context) ([]microsoft365User,
 	return nil, fmt.Errorf("cannot list all microsoft 365 users: %w", ErrPaginationLimitReached)
 }
 
-// nextPageURL guards the @odata.nextLink Graph hands back: every Graph
+// FTR: nextPageURL guards the @odata.nextLink Graph hands back: every Graph
 // collection the driver reads pages through an absolute URL, and the tenant's
 // bearer token rides along on each one.
 func (d *Microsoft365Driver) nextPageURL(next string) (string, error) {

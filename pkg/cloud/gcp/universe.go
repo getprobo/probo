@@ -34,7 +34,7 @@ const (
 	// {service}.s3nsapis.fr.
 	S3NSUniverse = "s3nsapis.fr"
 
-	// iamHost is the FRN host in JWT and STS audiences. S3NS keeps
+	// FTR: iamHost is the FRN host in JWT and STS audiences. S3NS keeps
 	// iam.googleapis.com in resource names; only HTTP API hosts change.
 	iamHost = "iam.googleapis.com"
 
@@ -49,7 +49,7 @@ var (
 	// host other than commercial IAM or S3NS IAM.
 	errUnsupportedUniverse = errors.New("workloadIdentityProvider is not a supported GCP universe")
 
-	// errUniverseMismatch is returned when the provider host is S3NS but the
+	// FTR: errUniverseMismatch is returned when the provider host is S3NS but the
 	// service account email is commercial. The reverse is allowed: S3NS FRNs
 	// still use iam.googleapis.com.
 	errUniverseMismatch = errors.New("workloadIdentityProvider and serviceAccountEmail name different GCP universes")
@@ -94,7 +94,7 @@ func ProjectIDFromServiceAccountEmail(email string) (string, bool) {
 	return projectID, ok
 }
 
-// inferUniverse picks the Google Cloud universe from the service-account
+// FTR: inferUniverse picks the Google Cloud universe from the service-account
 // email. A pasted iam.googleapis.com host is not a commercial signal: S3NS
 // full resource names keep that host. A pasted iam.s3nsapis.fr host with a
 // commercial email is a mismatch.

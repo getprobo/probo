@@ -115,7 +115,7 @@ func (d *BrevoDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error)
 
 		records = append(records, AccountRecord{
 			Email: email,
-			// Brevo's invited-users API exposes no display name.
+			// FTR: Brevo's invited-users API exposes no display name.
 			FullName:    email,
 			Roles:       brevoRoles(u.FeatureAccess),
 			Active:      activeFromStatus(u.Status),
@@ -130,7 +130,7 @@ func (d *BrevoDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error)
 	return records, nil
 }
 
-// brevoExternalID prefers Brevo's stable user id, falling back to the email
+// FTR: brevoExternalID prefers Brevo's stable user id, falling back to the email
 // (the only other durable identifier) when an account has none.
 func brevoExternalID(u brevoInvitedUser, email string) string {
 	if id := strings.TrimSpace(u.ID); id != "" {
@@ -140,7 +140,7 @@ func brevoExternalID(u brevoInvitedUser, email string) string {
 	return email
 }
 
-// brevoIsOwner reads the account-owner flag, tolerating both the JSON boolean
+// FTR: brevoIsOwner reads the account-owner flag, tolerating both the JSON boolean
 // the live API returns and the string ("true"/"false") shown in older
 // docs/SDK.
 func brevoIsOwner(raw json.RawMessage) bool {
@@ -161,7 +161,7 @@ func brevoIsOwner(raw json.RawMessage) bool {
 	return false
 }
 
-// brevoRoles summarises an invited user's per-feature access levels
+// FTR: brevoRoles summarises an invited user's per-feature access levels
 // (marketing / crm / conversations) into a de-duplicated, sorted set of role
 // labels. Each feature_access value is normally a string such as "owner";
 // the "none" level and any non-string shape are skipped so the result holds

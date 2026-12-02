@@ -24,13 +24,13 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// Risk analyses and treatment plans share the existing v1:risk OAuth2
+// FTR: Risk analyses and treatment plans share the existing v1:risk OAuth2
 // namespace. Do not introduce a new scope pair.
 const (
 	scopeV1RiskRead coredata.OAuth2Scope = "v1:risk:read"
 	scopeV1Risk     coredata.OAuth2Scope = "v1:risk"
 
-	// actionFileGet is probo.ActionFileGet. A risk token that can read an
+	// FTR: actionFileGet is probo.ActionFileGet. A risk token that can read an
 	// analysis downloads the private files in its description through the
 	// existing file handler. actionFileUpload is probo.ActionFileUpload.
 	actionFileGet    = "core:file:get"

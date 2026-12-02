@@ -141,7 +141,7 @@ func TestDocument_InvalidChangesDoNotMutateState(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, headsBefore, headsAfter)
 
-	// An unknown baseline head excludes nothing, matching Rust's get_changes,
+	// FTR: An unknown baseline head excludes nothing, matching Rust's get_changes,
 	// which takes have_deps by value and never errors: the whole history is
 	// returned rather than failing. This is what keeps collaboration persistence
 	// working when a frontier references a change that is no longer retrievable.

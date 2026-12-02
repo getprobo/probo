@@ -201,7 +201,7 @@ func withSyncedLinearState(
 	return encoded, nil
 }
 
-// outboundStateAction reports whether an issue update should write Linear's
+// FTR: outboundStateAction reports whether an issue update should write Linear's
 // status, and which Probo status to take from Linear instead.
 // Several Linear statuses share one Probo state, so a sync of another field
 // must leave a status Probo did not change. A newer Linear status is adopted.
@@ -334,7 +334,7 @@ func ContentToMarkdown(content string) (string, error) {
 		return "", fmt.Errorf("cannot parse prosemirror json: %w", err)
 	}
 
-	// Linear renders a markdown image and shows an HTML img tag as text.
+	// FTR: Linear renders a markdown image and shows an HTML img tag as text.
 	// Width has no markdown syntax Linear accepts, so the description omits it.
 	omitImageWidth(&node)
 
@@ -374,7 +374,7 @@ func MarkdownToContent(markdown string) (string, error) {
 		return "", fmt.Errorf("cannot parse markdown: %w", err)
 	}
 
-	// Linear descriptions can contain nodes the task editor cannot store.
+	// FTR: Linear descriptions can contain nodes the task editor cannot store.
 	// Keep the rest of the description. Images are hoisted to blocks first,
 	// and uploaded images and files are restored from their file URLs.
 	node = dropUnsupportedLinearContent(node)

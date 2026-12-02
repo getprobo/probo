@@ -100,7 +100,7 @@ func TestEveryProviderRegistered(t *testing.T) {
 			require.Equalf(t, p, reg.Provider, "provider %q has mismatching Registration.Provider", p)
 			assert.NotEmptyf(t, reg.DisplayName, "provider %q has empty DisplayName", p)
 
-			// A workload identity provider builds its driver from a cloud
+			// FTR: A workload identity provider builds its driver from a cloud
 			// session rather than an *http.Client, so it wires the factory
 			// inside its connect path and leaves NewDriver nil — Register
 			// rejects a provider that sets both.
@@ -110,7 +110,7 @@ func TestEveryProviderRegistered(t *testing.T) {
 				return
 			}
 
-			// LINEAR_SYNC is an OAuth app for task issue write.
+			// FTR: LINEAR_SYNC is an OAuth app for task issue write.
 			// ConnectorProviders skips a nil NewDriver, so this factory
 			// must stay unset.
 			if p == coredata.ConnectorProviderLinearSync {
@@ -320,7 +320,7 @@ func TestRegistry_Register(t *testing.T) {
 		}
 	})
 
-	// A KeyFormat is a promise to the customer, shown as the field's
+	// FTR: A KeyFormat is a promise to the customer, shown as the field's
 	// placeholder and echoed in the rejection: Register refuses every way that
 	// promise can be a lie.
 	t.Run("KeyFormat rules", func(t *testing.T) {
@@ -580,7 +580,7 @@ func TestRegistry_Register(t *testing.T) {
 		assert.Contains(t, err.Error(), "mutually exclusive")
 	})
 
-	// The OAuth2 block and an authorization URL imply each other, so that a nil
+	// FTR: The OAuth2 block and an authorization URL imply each other, so that a nil
 	// block reliably means "no OAuth2 path" rather than "no metadata".
 	t.Run("OAuth2 block and Endpoints.Auth imply each other", func(t *testing.T) {
 		t.Parallel()
@@ -610,7 +610,7 @@ func TestRegistry_Register(t *testing.T) {
 		})
 	})
 
-	// Same pairing rule as OAuth2/Endpoints.Auth above, plus the two things an
+	// FTR: Same pairing rule as OAuth2/Endpoints.Auth above, plus the two things an
 	// install ceremony cannot work without: something to verify the vendor's
 	// proof against, and Probo's own app credential to verify it with.
 	t.Run("Install block and Endpoints.Install imply each other", func(t *testing.T) {
@@ -657,7 +657,7 @@ func TestRegistry_Register(t *testing.T) {
 			assert.Contains(t, err.Error(), "Install requires Endpoints.Install")
 		})
 
-		// Each of these leaves the callback with nothing to do: no proof to
+		// FTR: Each of these leaves the callback with nothing to do: no proof to
 		// check, no parameter to find the state in, or no key to file the
 		// verified tenant id under.
 		for name, mutate := range map[string]func(*provider.InstallConfig){
@@ -683,7 +683,7 @@ func TestRegistry_Register(t *testing.T) {
 			})
 		}
 
-		// Endpoints.Install is the one endpoint that is not a URL until it is
+		// FTR: Endpoints.Install is the one endpoint that is not a URL until it is
 		// expanded, so nothing downstream would catch a bad template: the
 		// customer would simply land on a vendor page with no app id, or with
 		// a literal placeholder left in.
@@ -706,13 +706,13 @@ func TestRegistry_Register(t *testing.T) {
 			})
 		}
 
-		// url.Parse accepts a relative reference and any scheme, so parsing
+		// FTR: url.Parse accepts a relative reference and any scheme, so parsing
 		// alone is not enough: a hostless template would send the customer
 		// back into Probo's own origin rather than out to the vendor.
 		for name, template := range map[string]string{
 			"a relative reference": "/initiate/plugin/%s/",
 			"no host":              "https:///initiate/plugin/%s/",
-			// A port-only authority has a non-empty Host and no host at all.
+			// FTR: A port-only authority has a non-empty Host and no host at all.
 			"a port with no host": "https://:8080/initiate/plugin/%s/",
 			"plain http":          "http://app.crisp.chat/initiate/plugin/%s/",
 			"a javascript scheme": "javascript:alert(%s)",
@@ -732,7 +732,7 @@ func TestRegistry_Register(t *testing.T) {
 			})
 		}
 
-		// The redirect is the only way in, so these would render nowhere and
+		// FTR: The redirect is the only way in, so these would render nowhere and
 		// the completion path would persist only the resource id — the
 		// customer's values dropped without a word.
 		t.Run("extra settings with no dialog to collect them", func(t *testing.T) {
@@ -754,7 +754,7 @@ func TestRegistry_Register(t *testing.T) {
 			assert.Contains(t, err.Error(), "no dialog to collect")
 		})
 
-		// A customer-pasted key has nothing to verify the vendor's proof
+		// FTR: A customer-pasted key has nothing to verify the vendor's proof
 		// against, and no app id for the redirect to interpolate.
 		for name, apiKey := range map[string]*provider.APIKeyConfig{
 			"no API-key block at all": nil,
@@ -800,7 +800,7 @@ func TestRegistry_Register(t *testing.T) {
 		assert.Contains(t, err.Error(), `APIKey.ExtraSettings declares duplicate setting key "region"`)
 	})
 
-	// One setting more than one dialog needs is declared in each of those
+	// FTR: One setting more than one dialog needs is declared in each of those
 	// lists; that is not a duplicate, because each list keys a separate form.
 	t.Run("setting key repeated across lists", func(t *testing.T) {
 		t.Parallel()
@@ -986,7 +986,7 @@ func TestRegistry_Register(t *testing.T) {
 		}
 	})
 
-	// Grouping the closures makes a dangling Probe unrepresentable, so the only
+	// FTR: Grouping the closures makes a dangling Probe unrepresentable, so the only
 	// half-configured shape left to reject is a missing required closure.
 	t.Run("WorkloadIdentity requires both closures", func(t *testing.T) {
 		t.Parallel()
@@ -1009,7 +1009,7 @@ func TestRegistry_Register(t *testing.T) {
 		}
 	})
 
-	// SupportsWorkloadIdentity is derived from the connect path rather than
+	// FTR: SupportsWorkloadIdentity is derived from the connect path rather than
 	// declared, so the two can never disagree.
 	t.Run("workload identity Registration round-trips", func(t *testing.T) {
 		t.Parallel()
@@ -1158,7 +1158,7 @@ func TestCrispIsManagedAPIKey(t *testing.T) {
 	reg, ok := r.Get(coredata.ConnectorProviderCrisp)
 	require.True(t, ok)
 
-	// Managed and customer-supplied are the two variants of the one API-key
+	// FTR: Managed and customer-supplied are the two variants of the one API-key
 	// path, so these two predicates read the same field in opposite directions
 	// and can never both be true.
 	assert.True(t, reg.IsManagedAPIKey())
@@ -1241,12 +1241,12 @@ func TestRegistry_InstallURL(t *testing.T) {
 		assert.Equal(t, "app.crisp.chat", u.Host)
 		assert.Equal(t, "/initiate/plugin/plugin-id/", u.Path)
 
-		// Crisp echoes this parameter back byte-identically; the callback finds
+		// FTR: Crisp echoes this parameter back byte-identically; the callback finds
 		// the state under the same name.
 		assert.Equal(t, "signed.state", u.Query().Get("payload"))
 	})
 
-	// Without the app id there is no URL to build: Endpoints.Install is a %s
+	// FTR: Without the app id there is no URL to build: Endpoints.Install is a %s
 	// template, so the deployment's plugin id is what makes it a real address.
 	t.Run("refuses a provider with no managed resource id", func(t *testing.T) {
 		t.Parallel()

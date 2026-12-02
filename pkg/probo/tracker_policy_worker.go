@@ -89,7 +89,7 @@ func (h *trackerPolicyHandler) Process(ctx context.Context, banner coredata.Cook
 	scope := coredata.NewScopeFromObjectID(banner.ID)
 
 	if err := h.generatedDocuments.PublishTrackerPolicy(ctx, scope, banner.ID); err != nil {
-		// A banner can lose its published version between the publish that
+		// FTR: A banner can lose its published version between the publish that
 		// armed the flag and this run (e.g. it was deleted). There is nothing
 		// to generate in that case, so skip rather than fail the task.
 		if errors.Is(err, coredata.ErrResourceNotFound) {

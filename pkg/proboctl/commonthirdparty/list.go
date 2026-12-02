@@ -170,7 +170,7 @@ func newCmdList(f *cmdutil.Factory) *cobra.Command {
 			return nil
 		}
 
-		// The pattern keys are what a review is judged on, so with
+		// FTR: The pattern keys are what a review is judged on, so with
 		// --with-patterns they replace the enrichment columns rather than
 		// widening an already wide table. One grouped query serves the whole
 		// page: per-row lookups are what make reading the evidence slower
@@ -251,7 +251,7 @@ func optionalString(s string) *string {
 	return &s
 }
 
-// summarisePatterns renders the few keys that decide a verdict. Highest
+// FTR: summarisePatterns renders the few keys that decide a verdict. Highest
 // confidence first (the loader orders them), capped because a handful is
 // enough to classify a row and a shared-library namespace runs to dozens.
 func summarisePatterns(summaries []coredata.PatternSummary) string {
@@ -275,7 +275,7 @@ func summarisePatterns(summaries []coredata.PatternSummary) string {
 	return strings.Join(parts, ", ")
 }
 
-// storageAbbrev keeps the storage kind visible without the column dominating
+// FTR: storageAbbrev keeps the storage kind visible without the column dominating
 // the row: where a key lives distinguishes a cookie sent to a vendor from
 // local state that never leaves the browser.
 func storageAbbrev(trackerType coredata.TrackerType) string {

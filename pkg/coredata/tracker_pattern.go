@@ -1158,7 +1158,7 @@ func (tps *TrackerPatterns) RequestMappingForUnmappedSiblings(
 		return 0, nil
 	}
 
-	// The target rows are locked through an ORDER BY id ... FOR UPDATE
+	// FTR: The target rows are locked through an ORDER BY id ... FOR UPDATE
 	// subquery so concurrent re-enqueues over overlapping sibling sets
 	// always acquire their row locks in the same ascending id order. Two
 	// workers mapping sibling patterns on the same banner would otherwise
@@ -1205,7 +1205,7 @@ WHERE id IN (
 		"cookie_banner_id":   cookieBannerID,
 		"exclude_pattern_id": excludePatternID,
 		"extension_source":   CookieSourceExtension,
-		// A terminal catalog verdict suppresses the cascade the same way a
+		// FTR: A terminal catalog verdict suppresses the cascade the same way a
 		// resolved vendor does: the question is settled either way.
 		"terminal_attributions": terminalAttributions(),
 		"domains":               domains,

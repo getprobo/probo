@@ -78,7 +78,7 @@ func removeManagedPath(path string) error {
 	return nil
 }
 
-// removePrivilegedHelper boots out and deletes the PKG-installed XPC helper.
+// FTR: removePrivilegedHelper boots out and deletes the PKG-installed XPC helper.
 // Missing artifacts are treated as success so uninstall stays idempotent.
 func removePrivilegedHelper() error {
 	_ = exec.Command("launchctl", "bootout", "system/"+helperLabel).Run()
@@ -161,7 +161,7 @@ func Restart(cfg Config) error {
 }
 
 func reloadNow() error {
-	// `bootout` first keeps install idempotent.
+	// FTR: `bootout` first keeps install idempotent.
 	_ = exec.Command("launchctl", "bootout", "system", plistPath).Run()
 	if out, err := exec.Command("launchctl", "bootstrap", "system", plistPath).CombinedOutput(); err != nil {
 		return fmt.Errorf("cannot run launchctl bootstrap: %w: %s", err, strings.TrimSpace(string(out)))

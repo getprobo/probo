@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/prosemirror"
 )
 
-// Asana rejects unsupported tags, including p, and rejects attributes on
+// FTR: Asana rejects unsupported tags, including p, and rejects attributes on
 // every tag except a. Paragraphs are separate lines. Headings below h2
 // become h2, which is the lowest heading a task accepts.
 func renderAsanaBlocks(
@@ -159,7 +159,7 @@ func renderAsanaList(
 	return buf.String(), nil
 }
 
-// Asana numbers every plain ol from 1 and rejects a start attribute.
+// FTR: Asana numbers every plain ol from 1 and rejects a start attribute.
 // A non-default start is a ul whose items carry that numbering.
 func renderAsanaOrderedList(
 	node prosemirror.Node,

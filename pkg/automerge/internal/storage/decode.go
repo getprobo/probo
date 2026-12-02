@@ -164,7 +164,7 @@ func decode(
 				return nil, fmt.Errorf("only the first chunk may be a document chunk")
 			}
 
-			// A change chunk after the snapshot sends the whole stream down the
+			// FTR: A change chunk after the snapshot sends the whole stream down the
 			// replay path, which reads every change's operations.
 			if err := decodeDocumentChunk(
 				document,
@@ -176,7 +176,7 @@ func decode(
 				return nil, fmt.Errorf("cannot decode document chunk: %w", err)
 			}
 		case opset.ChunkChange, opset.ChunkCompressedChange:
-			// A trailing change extends the document beyond the snapshot roots.
+			// FTR: A trailing change extends the document beyond the snapshot roots.
 			// The combined stream must use the explicit replay/rebuild path.
 			document.Canonical = nil
 			document.OperationOrder = nil
@@ -398,7 +398,7 @@ func decodeDocumentChunk(
 
 	canonicalOperations := operations
 
-	// Every writer produces a snapshot whose changes can be told apart by
+	// FTR: Every writer produces a snapshot whose changes can be told apart by
 	// counter range alone, which needs no second copy of the operations. Any
 	// other snapshot takes the general path below.
 	var index *ChangeOperationIndex
@@ -420,7 +420,7 @@ func decodeDocumentChunk(
 		}
 	}
 
-	// A delete is neither a mark nor an insertion, so the rows alone carry
+	// FTR: A delete is neither a mark nor an insertion, so the rows alone carry
 	// the order whether or not the deletes follow them.
 	if validateMarks != markOrderUnchecked {
 		if err := validateSnapshotMarkOrder(
@@ -543,7 +543,7 @@ func snapshotRawColumns(
 	return raw
 }
 
-// restoreChangeOperations turns a snapshot's operation view back into the one a
+// FTR: restoreChangeOperations turns a snapshot's operation view back into the one a
 // change carries. A snapshot records, for every surviving operation, the
 // operations that superseded it, and it drops delete operations entirely because
 // they survive only as those successor entries. A change instead names each
@@ -643,7 +643,7 @@ func restoreChangeOperations(
 			continue
 		}
 
-		// Only a delete leaves no operation of its own behind, and every operation
+		// FTR: Only a delete leaves no operation of its own behind, and every operation
 		// it removed shares the object and key it targeted.
 		source := operationByID(operations, superseded[0])
 		if source == nil {
@@ -676,7 +676,7 @@ func restoreChangeOperations(
 	return result, nil
 }
 
-// supersededKey names the location an operation occupies, which is what an
+// FTR: supersededKey names the location an operation occupies, which is what an
 // operation superseding it addresses. A map operation is addressed by its
 // property, while a sequence operation is addressed by the element identifier:
 // an insertion creates the element it is named by, and any later operation on
@@ -701,7 +701,7 @@ func operationByID(operations []opset.Operation, identifier opset.OpID) *opset.O
 	return nil
 }
 
-// reconstructSnapshotChanges restores the change-chunk identity of every change
+// FTR: reconstructSnapshotChanges restores the change-chunk identity of every change
 // in a document chunk. Snapshots store the frontier hashes only and reference
 // ancestry by column index, so every non-head change decodes without a hash and
 // without its original bytes. Re-encoding each change once its dependencies are
@@ -729,7 +729,7 @@ func reconstructSnapshotChanges(
 		return err
 	}
 
-	// Each change is rebuilt once, as soon as its last dependency has been.
+	// FTR: Each change is rebuilt once, as soon as its last dependency has been.
 	// The tables below list, per change, the changes waiting on it, so the
 	// order is found in one pass however the snapshot happens to store them.
 	if err := chargeDecoded[int](
@@ -788,7 +788,7 @@ func reconstructSnapshotChanges(
 		recorded := change.Hash
 		change.Hash = nil
 
-		// The reservation bounds the encoder's working memory, which is gone
+		// FTR: The reservation bounds the encoder's working memory, which is gone
 		// once the change is rebuilt. Only the rebuilt bytes stay charged, so
 		// a long history is not billed for every change's scratch at once.
 		reservedFrom := budgetUsed(budget)
@@ -814,7 +814,7 @@ func reconstructSnapshotChanges(
 			return fmt.Errorf("cannot retain snapshot change %d: %w", i, err)
 		}
 
-		// A recorded hash only exists for frontier changes. Disagreeing with it
+		// FTR: A recorded hash only exists for frontier changes. Disagreeing with it
 		// means the rebuilt bytes are not the ones the writer hashed, so the
 		// whole graph would be keyed by identifiers no peer shares.
 		if recorded != nil && *recorded != *change.Hash {
@@ -841,7 +841,7 @@ func reconstructSnapshotChanges(
 	return nil
 }
 
-// reserveChangeReconstruction charges an upper bound on what encoding a
+// FTR: reserveChangeReconstruction charges an upper bound on what encoding a
 // change allocates. The encoder writes each column as its operations arrive,
 // so its memory follows the encoded size: a change built to defeat run-length
 // encoding (random objects, keys and actions on every row) allocates under
@@ -1275,7 +1275,7 @@ func decodeOperations(
 		return nil, nil, err
 	}
 
-	// The identifier, object and key columns decoded next are only read while
+	// FTR: The identifier, object and key columns decoded next are only read while
 	// operations are assembled below, so their charge is handed back once the
 	// operations exist.
 	scratchFrom := budgetUsed(budget)
@@ -1374,7 +1374,7 @@ func decodeOperations(
 		return nil, nil, err
 	}
 
-	// The two boolean columns are likewise only read while the operations
+	// FTR: The two boolean columns are likewise only read while the operations
 	// are assembled.
 	insertsFrom := budgetUsed(budget)
 
@@ -1430,7 +1430,7 @@ func decodeOperations(
 
 	markExpandFrom := budgetUsed(budget)
 
-	// A nil slice means the column is absent and no operation carries the flag.
+	// FTR: A nil slice means the column is absent and no operation carries the flag.
 	var markExpand []bool
 	if markExpandData := optionalColumn(columns, 148); markExpandData != nil {
 		markExpand, err = decodeBooleanColumnWithBudget(markExpandData, count, budget)
@@ -1459,7 +1459,7 @@ func decodeOperations(
 		return nil, nil, err
 	}
 
-	// A document chunk's rows become the engine's operation table, which
+	// FTR: A document chunk's rows become the engine's operation table, which
 	// appends in place, so they are allocated with its spare capacity up front
 	// instead of being copied to gain it.
 	spare := 0
@@ -1473,7 +1473,7 @@ func decodeOperations(
 
 	operations := make([]opset.Operation, count, count+spare)
 	for i := range operations {
-		// Every column advances once per operation, whatever the operation
+		// FTR: Every column advances once per operation, whatever the operation
 		// turns out to need from it.
 		action := actions.next()
 		markName := markNames.next()
@@ -1525,7 +1525,7 @@ func decodeOperations(
 			}
 		}
 
-		// Expand is a property of a mark, and its column is dense because booleans
+		// FTR: Expand is a property of a mark, and its column is dense because booleans
 		// cannot be null. A document chunk shares one column across every change,
 		// so keeping the flag on ordinary operations would make a change that never
 		// carried an expand column re-encode with one and hash differently.

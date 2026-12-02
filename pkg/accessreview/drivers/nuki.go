@@ -39,7 +39,7 @@ const (
 	nukiUserSegment      = "user"
 	nukiSmartlockSegment = "smartlock"
 	nukiAuthSegment      = "auth"
-	// Nuki clamps limit to an undocumented maximum, so pagination must not
+	// FTR: Nuki clamps limit to an undocumented maximum, so pagination must not
 	// treat a short page as the end of the collection.
 	nukiAccountUsersPageSize   = 100
 	nukiAuthsPageSize          = 100
@@ -76,7 +76,7 @@ type (
 		UpdateDate    string `json:"updateDate"`
 	}
 
-	// Enabled and RemoteAllowed are pointers: Nuki omits defaults, and a bare
+	// FTR: Enabled and RemoteAllowed are pointers: Nuki omits defaults, and a bare
 	// bool would treat "missing" as false.
 	nukiSmartlockAuth struct {
 		ID               string `json:"id"`
@@ -120,7 +120,7 @@ func NewNukiDriver(httpClient *http.Client, baseURL string) *NukiDriver {
 }
 
 func (d *NukiDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error) {
-	// Best-effort: needs smartlock.readOnly, which existing tokens may lack.
+	// FTR: Best-effort: needs smartlock.readOnly, which existing tokens may lack.
 	lockNames, _ := d.fetchSmartlockNames(ctx)
 
 	auths, err := d.fetchAllAuths(ctx)
@@ -487,7 +487,7 @@ func nukiAuthTypeLabel(authType int) string {
 	}
 }
 
-// nukiActiveFromAuths returns nil when there are no grants (no signal on the
+// FTR: nukiActiveFromAuths returns nil when there are no grants (no signal on the
 // account-user row alone); otherwise whether any grant is currently usable.
 func nukiActiveFromAuths(auths []nukiSmartlockAuth, now time.Time) *bool {
 	if len(auths) == 0 {
@@ -561,7 +561,7 @@ func (r *nukiNameResolver) ResolveInstanceName(ctx context.Context) (string, err
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// Soft-fail: keep the generic source name rather than retrying forever.
+	// FTR: Soft-fail: keep the generic source name rather than retrying forever.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
 		return "", nil
 	}
@@ -573,6 +573,6 @@ func (r *nukiNameResolver) ResolveInstanceName(ctx context.Context) (string, err
 		return "", fmt.Errorf("cannot decode nuki account response: %w", err)
 	}
 
-	// Do not fall back to the account email; it is shown to every reviewer.
+	// FTR: Do not fall back to the account email; it is shown to every reviewer.
 	return resp.Name, nil
 }

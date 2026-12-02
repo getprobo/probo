@@ -189,7 +189,7 @@ func ICANNRegistrableDomain(host string) string {
 	return prefix + "." + suffix
 }
 
-// icannPublicSuffix returns the longest ICANN public suffix of host. When
+// FTR: icannPublicSuffix returns the longest ICANN public suffix of host. When
 // the prevailing rule is private, it walks to the next shorter suffix until
 // that suffix itself is an ICANN public suffix. A shorter match is not
 // enough: PublicSuffix can report an ICANN bit for a private rule's parent.
@@ -267,7 +267,7 @@ func FilterFirstPartyDomains(domains []string, siteOrigin string) []string {
 	return filtered
 }
 
-// sharedInfrastructureDomains are eTLD+1 hosts that deliver trackers on
+// FTR: sharedInfrastructureDomains are eTLD+1 hosts that deliver trackers on
 // behalf of many unrelated vendors: tag managers, customer-data
 // platforms, and generic CDNs / static-asset / app-hosting domains. A
 // tracker whose initiator domain is one of these tells us nothing about

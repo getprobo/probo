@@ -28,7 +28,7 @@ import (
 	automergedm "go.probo.inc/probo/pkg/automerge/prosemirror"
 )
 
-// writePreservingSuggestions replaces the body with content and keeps every
+// FTR: writePreservingSuggestions replaces the body with content and keeps every
 // open suggestion whose block was not part of the edit. A block that still
 // carries a suggestion and whose accepted text changed is refused.
 func writePreservingSuggestions(document *automerge.Document, content string) error {
@@ -77,7 +77,7 @@ func mergePreservingSuggestions(before []automerge.Span, after []automerge.SpanI
 
 	for _, step := range alignment {
 		switch {
-		// The incoming content of a suggested block is its reader projection,
+		// FTR: The incoming content of a suggested block is its reader projection,
 		// which drops the redline, so an unchanged suggested block keeps its
 		// stored spans. Every other block takes the new content, including
 		// type, mark, and embed changes that leave the text alone.

@@ -90,7 +90,7 @@ func (s *Service) linearClientForConnector(
 	return api, dbConnector, nil
 }
 
-// linearConnectionGenerationKey identifies the OAuth grant that uploaded
+// FTR: linearConnectionGenerationKey identifies the OAuth grant that uploaded
 // cached Linear assets. Refresh rotates the access token and keeps this key.
 func linearConnectionGenerationKey(conn *connectorprotocol.OAuth2Connection) string {
 	if conn == nil {

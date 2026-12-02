@@ -59,7 +59,7 @@ func (c *Client) CheckCNAME(ctx context.Context, hostname, expectedTarget string
 			return cnameChainStopError(resp, hostname, owner, current, target)
 		}
 
-		// Resolvers disagree on QTYPE=CNAME: some answer with the first hop
+		// FTR: Resolvers disagree on QTYPE=CNAME: some answer with the first hop
 		// only, others chase and return every hop, so consume the hops this
 		// answer already carries before spending another lookup.
 		for {

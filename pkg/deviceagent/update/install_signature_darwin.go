@@ -31,7 +31,7 @@ import (
 	"go.gearno.de/kit/log"
 )
 
-// ensureSignatureCompatible refuses an update that would replace a
+// FTR: ensureSignatureCompatible refuses an update that would replace a
 // Developer ID-signed agent with a binary that lacks the same Apple
 // Team ID and code-signing Identifier. A mismatch on either field
 // creates a fresh Background Task Management identity.
@@ -78,7 +78,7 @@ func readCodeSigningIdentity(path string) (codeSigningIdentity, error) {
 		return identity, nil
 	}
 
-	// Unsigned and ad-hoc binaries exit non-zero and report no Team ID.
+	// FTR: Unsigned and ad-hoc binaries exit non-zero and report no Team ID.
 	// Treat those as empty rather than failing the update path.
 	if err != nil && !isUnsignedCodesignOutput(output) {
 		return codeSigningIdentity{}, fmt.Errorf(

@@ -22,7 +22,7 @@ package vetting
 
 import _ "embed"
 
-// Specs for every vetting sub-agent. The orchestrator passes each spec
+// FTR: Specs for every vetting sub-agent. The orchestrator passes each spec
 // to newSubAgent[T] together with the structured output type and the
 // tool set the agent should use.
 //
@@ -216,7 +216,7 @@ var (
 	}
 )
 
-// Per-output-type builders. Defining them here lets the orchestrator hold
+// FTR: Per-output-type builders. Defining them here lets the orchestrator hold
 // a slice of (toolName, description, tools, builder) entries instead of
 // embedding a closure with an explicit type parameter at every call site.
 var (

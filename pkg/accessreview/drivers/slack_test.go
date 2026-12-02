@@ -37,7 +37,7 @@ import (
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
 )
 
-// sanitizeSlackUsers replaces member identity in a recorded users.list page
+// FTR: sanitizeSlackUsers replaces member identity in a recorded users.list page
 // with synthetic values. The profile is replaced wholesale: it carries phone
 // numbers, avatars and status text, none of which the driver reads.
 //
@@ -160,7 +160,7 @@ func TestSlackDriverMFAStatus(t *testing.T) {
 
 	assert.Equal(t, coredata.MFAStatusEnabled, records[0].MFAStatus)
 	assert.Equal(t, coredata.MFAStatusDisabled, records[1].MFAStatus)
-	// Slack only returns has_2fa to an admin caller; a bot token never sees it.
+	// FTR: Slack only returns has_2fa to an admin caller; a bot token never sees it.
 	assert.Equal(t, coredata.MFAStatusUnknown, records[2].MFAStatus)
 }
 

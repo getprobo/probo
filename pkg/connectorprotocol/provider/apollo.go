@@ -38,7 +38,7 @@ func apolloRegistration() *Registration {
 			Auth:           APIKeyAuth{Mode: APIKeyAuthHeader, Name: "x-api-key"},
 			CredentialPage: &CredentialPage{URL: "https://developer.apollo.io/#/keys"},
 		},
-		// Apollo's REST API authenticates with a master API key in the
+		// FTR: Apollo's REST API authenticates with a master API key in the
 		// x-api-key header; it rejects Authorization: Bearer (and, since
 		// Sept 2024, query/body key params). APIKeyHeader makes the
 		// APIKeyConnection send x-api-key instead of Bearer. There is no
@@ -47,13 +47,12 @@ func apolloRegistration() *Registration {
 		// (Pattern 3): no settings struct, no picker.
 		Endpoints: Endpoints{
 			APIBase: "https://api.apollo.io/api/v1",
-			// ProbeURL lets the connection-status check confirm the key with a
+			// FTR: ProbeURL lets the connection-status check confirm the key with a
 			// lightweight GET; the transport attaches x-api-key, and a missing,
 			// dead, or non-master key returns 401/403.
 			Probe: "https://api.apollo.io/api/v1/users/search?page=1&per_page=1",
 		},
-		//
-		// No NewNameResolver: Apollo exposes no stable account-name
+		// FTR: No NewNameResolver: Apollo exposes no stable account-name
 		// endpoint reachable with the master key, so the source keeps its
 		// generic name.
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {

@@ -140,7 +140,7 @@ func (s *Service) openHTTP(
 		return nil, fmt.Errorf("cannot open %s connector account: empty HTTP client", dbConnector.Provider)
 	}
 
-	// The provider has already consumed the old refresh token. The load
+	// FTR: The provider has already consumed the old refresh token. The load
 	// connection is already released, so this commit does not wait for a
 	// pool connection while another transaction is held.
 	if before.changed(oauth2Conn) {

@@ -57,13 +57,13 @@ func TestWaveRegistrationMetadata(t *testing.T) {
 			name:        "elevenlabs",
 			provider:    coredata.ConnectorProviderElevenLabs,
 			displayName: "ElevenLabs",
-			// ElevenLabs does not read Authorization at all.
+			// FTR: ElevenLabs does not read Authorization at all.
 			mode:   provider.APIKeyAuthHeader,
 			header: "xi-api-key",
-			// The key names the workspace, so the dialog asks for nothing else.
+			// FTR: The key names the workspace, so the dialog asks for nothing else.
 			extras:  nil,
 			apiBase: "https://api.elevenlabs.io/v1",
-			// Nothing an API key reaches carries the workspace name.
+			// FTR: Nothing an API key reaches carries the workspace name.
 			nameResolve: false,
 		},
 		{
@@ -72,10 +72,10 @@ func TestWaveRegistrationMetadata(t *testing.T) {
 			displayName: "New Relic",
 			mode:        provider.APIKeyAuthHeader,
 			header:      "API-Key",
-			// The region cannot be discovered from the key: the other region's
+			// FTR: The region cannot be discovered from the key: the other region's
 			// endpoint answers 403.
 			extras: []extra{{key: "region", required: true}},
-			// Per-region host, so there is no compile-time API base.
+			// FTR: Per-region host, so there is no compile-time API base.
 			apiBase:     "",
 			nameResolve: true,
 		},
@@ -85,7 +85,7 @@ func TestWaveRegistrationMetadata(t *testing.T) {
 			displayName: "Retool",
 			mode:        provider.APIKeyAuthBearer,
 			header:      "",
-			// Optional: a cloud token selects its own organization, so only a
+			// FTR: Optional: a cloud token selects its own organization, so only a
 			// self-hosted customer has a URL to give.
 			extras:  []extra{{key: "baseUrl", required: false}},
 			apiBase: "https://api.retool.com/api/v2",
@@ -99,7 +99,7 @@ func TestWaveRegistrationMetadata(t *testing.T) {
 			mode:        provider.APIKeyAuthHeader,
 			header:      "X-API-KEY",
 			extras:      []extra{{key: "network", required: true}},
-			// Per-network host, so there is no compile-time API base.
+			// FTR: Per-network host, so there is no compile-time API base.
 			apiBase:     "",
 			nameResolve: true,
 		},
@@ -116,7 +116,7 @@ func TestWaveRegistrationMetadata(t *testing.T) {
 			assert.Equal(t, tt.header, reg.APIKey.Auth.Name)
 			assert.Equal(t, tt.apiBase, reg.Endpoints.APIBase)
 
-			// None of the four declares a key shape: only New Relic's keys
+			// FTR: None of the four declares a key shape: only New Relic's keys
 			// carry a documented prefix, and the keys it migrated from did not.
 			assert.Nil(t, reg.APIKey.KeyFormat)
 
@@ -134,7 +134,7 @@ func TestWaveRegistrationMetadata(t *testing.T) {
 			assert.NotNil(t, reg.NewDriver)
 			assert.Equal(t, tt.nameResolve, reg.NewNameResolver != nil)
 
-			// Every one of the four checks its connection with a closure or a
+			// FTR: Every one of the four checks its connection with a closure or a
 			// builder rather than a static URL, because each needs something a
 			// plain authenticated GET cannot express.
 			assert.True(t, reg.Probe != nil || reg.BuildProbeURL != nil)

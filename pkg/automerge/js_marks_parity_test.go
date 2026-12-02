@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The tests in this file reproduce the mark-in-patch behaviors from the upstream
+// FTR: The tests in this file reproduce the mark-in-patch behaviors from the upstream
 // JavaScript mark suite (javascript/test/marks.ts), asserting the native Go and
 // Rust/WASM reference engines report identical Mark patches through the diff
 // cursor.

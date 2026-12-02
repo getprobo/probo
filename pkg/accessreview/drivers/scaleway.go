@@ -182,7 +182,7 @@ func scalewayFullName(u scalewayUser, fallback string) string {
 	return fallback
 }
 
-// scalewayActive maps the Scaleway user status to the three-valued Active
+// FTR: scalewayActive maps the Scaleway user status to the three-valued Active
 // signal. A locked account is always inactive; otherwise only the documented
 // "activated"/"invitation_pending" values are an explicit signal and any other
 // or missing status leaves Active nil (no signal). The literal live value is
@@ -208,7 +208,7 @@ func scalewayActive(status string, locked bool) *bool {
 	}
 }
 
-// scalewayMFAStatus reads the two-factor state, preferring the newer
+// FTR: scalewayMFAStatus reads the two-factor state, preferring the newer
 // two_factor_enabled pointer when present and otherwise the always-present mfa
 // boolean.
 func scalewayMFAStatus(u scalewayUser) coredata.MFAStatus {

@@ -31,7 +31,7 @@ type attributionContext struct {
 	SiteOrigin *string
 }
 
-// attributionRejection names the guard that discarded an attribution, or
+// FTR: attributionRejection names the guard that discarded an attribution, or
 // attributionAccepted when all passed. Named rather than a bool so both call
 // sites log one reason vocabulary and tests assert which guard fired.
 type attributionRejection string
@@ -43,13 +43,13 @@ const (
 	attributionRejectedScannedSite attributionRejection = "scanned_site_as_third_party"
 	attributionRejectedAggregator  attributionRejection = "cookie_database_aggregator"
 
-	// attributionRejectedTerminalVerdict is returned when the agent named a
+	// FTR: attributionRejectedTerminalVerdict is returned when the agent named a
 	// vendor but also declared the artifact terminal. The terminal verdict
 	// wins, so the vendor must not be recorded.
 	attributionRejectedTerminalVerdict attributionRejection = "terminal_verdict"
 )
 
-// rejectVendorAttribution is the single acceptance bar for creating a common
+// FTR: rejectVendorAttribution is the single acceptance bar for creating a common
 // third party. Both the tracker mapping worker and the common pattern
 // enricher call it, so an attribution one would discard can no longer enter
 // the global catalog through the other.
@@ -70,7 +70,7 @@ func rejectVendorAttribution(
 	identification TrackerMappingAgentResult,
 	actx attributionContext,
 ) attributionRejection {
-	// Trimmed here so both call sites agree on what an empty name is: the
+	// FTR: Trimmed here so both call sites agree on what an empty name is: the
 	// mapping worker forwards the agent's output verbatim.
 	// A terminal verdict settles the artifact, so it outranks any vendor the
 	// same response proposed. Checked first: every guard below only decides
@@ -86,7 +86,7 @@ func rejectVendorAttribution(
 		return attributionRejectedConfidence
 	}
 
-	// No evidence source means the agent named a vendor from general
+	// FTR: No evidence source means the agent named a vendor from general
 	// knowledge, so a wrong precedent never enters the catalog.
 	if !evidenceSupportsAttribution(identification.EvidenceSource) {
 		return attributionRejectedNoEvidence

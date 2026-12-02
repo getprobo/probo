@@ -65,7 +65,7 @@ type AccountRecord struct {
 	ExternalID  string // system-specific user ID
 }
 
-// maxPaginationPages is the upper bound on the number of pages a driver will
+// FTR: maxPaginationPages is the upper bound on the number of pages a driver will
 // fetch from an external API. This prevents infinite loops if an API returns
 // a non-empty cursor on every response.
 const maxPaginationPages = 500
@@ -84,7 +84,7 @@ func (e *InstallRejectedError) Error() string {
 	return "connection rejected: " + e.Message
 }
 
-// sameHostNextPageURL pins a server-supplied next-page URL to the host the
+// FTR: sameHostNextPageURL pins a server-supplied next-page URL to the host the
 // driver was configured with, returning it unchanged when it is safe to
 // follow. The connection's bearer token is attached to every request, so an
 // absolute `next` pointing at a different host — a compromised or spoofed API
@@ -117,7 +117,7 @@ func sameHostNextPageURL(provider, baseURL, next string) (string, error) {
 		return "", fmt.Errorf("cannot follow %s next page URL: cross-host pagination is not allowed", provider)
 	}
 
-	// Pinning the host is not enough: "../../oauth2/token" resolves to the same
+	// FTR: Pinning the host is not enough: "../../oauth2/token" resolves to the same
 	// host and would send the connection's bearer token to an endpoint that is
 	// not the collection being paged. Requiring the resolved path to stay under
 	// the base also stops a relative reference from silently re-rooting — a
@@ -131,7 +131,7 @@ func sameHostNextPageURL(provider, baseURL, next string) (string, error) {
 		}
 	}
 
-	// Resolving normalizes only literal dot segments, so percent-encoded ones
+	// FTR: Resolving normalizes only literal dot segments, so percent-encoded ones
 	// ("%2e%2e", "..%2f") survive with the base prefix intact and pass the
 	// check above — then reach the wire still encoded, where a server that
 	// decodes before routing lands the bearer token on the path that check just
@@ -143,7 +143,7 @@ func sameHostNextPageURL(provider, baseURL, next string) (string, error) {
 		return "", fmt.Errorf("cannot follow %s next page URL: it leaves the collection path", provider)
 	}
 
-	// Credentials embedded in the reference would reach http.NewRequest and, on
+	// FTR: Credentials embedded in the reference would reach http.NewRequest and, on
 	// some transports, take precedence over the Authorization header the
 	// connection sets. Drop them; the host is already pinned to the base.
 	resolved.User = nil
@@ -157,7 +157,7 @@ func isPathSeparator(r rune) bool {
 	return r == '/' || r == '\\'
 }
 
-// isDotSegment reports whether a path segment would climb the tree on some
+// FTR: isDotSegment reports whether a path segment would climb the tree on some
 // server, which is broader than being exactly "." or "..".
 //
 // Two decorations survive url.Parse and are discarded again by common
@@ -189,7 +189,7 @@ type Driver interface {
 	ListAccounts(ctx context.Context) ([]AccountRecord, error)
 }
 
-// parseRFC3339Ptr parses an RFC 3339 timestamp into a *time.Time, returning
+// FTR: parseRFC3339Ptr parses an RFC 3339 timestamp into a *time.Time, returning
 // nil for an empty or unparseable value. Drivers use it for best-effort
 // timestamp fields (created_at, last_login_at) that an API may omit.
 func parseRFC3339Ptr(s string) *time.Time {
@@ -209,7 +209,7 @@ func joinName(first, last string) string {
 	return strings.TrimSpace(strings.TrimSpace(first) + " " + strings.TrimSpace(last))
 }
 
-// activeFromStatus maps a provider status string to the three-valued Active
+// FTR: activeFromStatus maps a provider status string to the three-valued Active
 // signal for providers whose only "live" state is the literal "active" and
 // whose remaining status enum is not otherwise enumerated: "active" → active,
 // an empty status → nil (no signal), and any other non-empty status →
@@ -231,7 +231,7 @@ func activeFromStatus(status string) *bool {
 	}
 }
 
-// ownerMemberRoles maps a provider role to a display label for providers whose
+// FTR: ownerMemberRoles maps a provider role to a display label for providers whose
 // role model is exactly owner/member (e.g. Crisp operators, Scaleway org user
 // types): "owner" → Owner, "member" → Member. An unknown future value is passed
 // through verbatim and no role yields an empty slice.
@@ -250,13 +250,13 @@ func ownerMemberRoles(role string) []string {
 	}
 }
 
-// isOwnerRole reports whether a provider role is the owner, the only role in the
+// FTR: isOwnerRole reports whether a provider role is the owner, the only role in the
 // owner/member model that grants administrative access.
 func isOwnerRole(role string) bool {
 	return strings.EqualFold(strings.TrimSpace(role), "owner")
 }
 
-// retryRoundTripper retries 429 and 5xx responses with exponential backoff.
+// FTR: retryRoundTripper retries 429 and 5xx responses with exponential backoff.
 //
 // The retry budget is bounded by what can still produce a useful answer: a
 // fetch runs under a per-source deadline, so a sleep that outlives the
@@ -271,7 +271,7 @@ type retryRoundTripper struct {
 const (
 	// retryBaseBackoff is the first backoff step; it doubles per attempt.
 	retryBaseBackoff = 250 * time.Millisecond
-	// maxRetryWait caps a single wait. A provider asking for longer (via
+	// FTR: maxRetryWait caps a single wait. A provider asking for longer (via
 	// Retry-After) cannot be accommodated inside a per-source budget, so the
 	// throttled response is returned instead and the caller reports it.
 	maxRetryWait = 5 * time.Second
@@ -286,7 +286,7 @@ func (rt *retryRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 	var lastResp *http.Response
 
 	for attempt := range rt.maxRetries {
-		// The previous attempt read the body to the end, so a POST resent as
+		// FTR: The previous attempt read the body to the end, so a POST resent as
 		// it stands carries nothing: the provider answers 400 and the retry
 		// turns a recoverable 5xx into a failed sync. Rewind onto a clone,
 		// which also keeps this transport from mutating its caller's request.
@@ -315,21 +315,21 @@ func (rt *retryRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 			return resp, nil
 		}
 
-		// Buffer and re-attach the body so the caller can still read it
+		// FTR: Buffer and re-attach the body so the caller can still read it
 		// if this turns out to be the final (retry-exhausted) response.
 		body, _ := io.ReadAll(resp.Body)
 		_ = resp.Body.Close()
 		resp.Body = io.NopCloser(bytes.NewReader(body))
 		lastResp = resp
 
-		// Nothing follows the last attempt, so waiting here would burn the
+		// FTR: Nothing follows the last attempt, so waiting here would burn the
 		// caller's deadline to return the response it already has.
 		if attempt == rt.maxRetries-1 {
 			break
 		}
 
 		wait := retryBaseBackoff << attempt
-		// Retry-After is authoritative on 429: retrying sooner just earns
+		// FTR: Retry-After is authoritative on 429: retrying sooner just earns
 		// another 429 and spends an attempt doing it.
 		if after, ok := retryAfter(resp); ok {
 			wait = after
@@ -339,7 +339,7 @@ func (rt *retryRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 			break
 		}
 
-		// Sleeping past the deadline guarantees a context error that hides
+		// FTR: Sleeping past the deadline guarantees a context error that hides
 		// the provider's actual status from the caller.
 		if deadline, ok := req.Context().Deadline(); ok && time.Until(deadline) <= wait {
 			break
@@ -359,7 +359,7 @@ func (rt *retryRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 	return lastResp, nil
 }
 
-// retryAfter reads a Retry-After header in either documented form —
+// FTR: retryAfter reads a Retry-After header in either documented form —
 // delta-seconds or an HTTP-date. The bool reports whether the header was
 // present and parseable; a date already in the past yields a zero wait.
 func retryAfter(resp *http.Response) (time.Duration, bool) {

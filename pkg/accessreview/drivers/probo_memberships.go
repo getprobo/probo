@@ -130,7 +130,7 @@ func (d *ProboMembershipsDriver) ListAccounts(ctx context.Context) ([]AccountRec
 		return nil, fmt.Errorf("cannot list probo membership accounts: %w", err)
 	}
 
-	// A membership without a profile is still a grant on record, so it
+	// FTR: A membership without a profile is still a grant on record, so it
 	// is reviewed as inactive (the authorizer denies it) rather than hidden.
 	for _, membership := range memberships {
 		if _, ok := membershipsByIdentity[membership.IdentityID]; ok {

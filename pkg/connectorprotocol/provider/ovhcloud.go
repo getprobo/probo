@@ -31,7 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// ovhcloudRegistration is OVHcloud in the EU region.
+// FTR: ovhcloudRegistration is OVHcloud in the EU region.
 //
 // Two connect paths, both single-tenant: an OVHcloud credential is bound to
 // exactly one account, so there is no organisation to pick. US is a
@@ -51,7 +51,7 @@ func ovhcloudRegistrationFor(provider coredata.ConnectorProvider, displayName, r
 		DocumentationURL: accessReviewDocsURL("ovhcloud"),
 		Endpoints:        ovhcloudEndpoints(region),
 		OAuth2: &OAuth2Config{
-			// "account/all" is the narrowest scope reaching every route the
+			// FTR: "account/all" is the narrowest scope reaching every route the
 			// driver reads; the bare "all" spans every product the customer
 			// owns. There is no read-only level: "account/read" is rejected as
 			// invalid_request.

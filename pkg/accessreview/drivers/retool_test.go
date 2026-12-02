@@ -53,7 +53,7 @@ func TestRetoolDriver(t *testing.T) {
 	t.Parallel()
 
 	rec := newRecorder(t, "testdata/retool", "RETOOL_API_KEY")
-	// The key is only consulted when RETOOL_API_KEY is set, which is also what
+	// FTR: The key is only consulted when RETOOL_API_KEY is set, which is also what
 	// puts the recorder in record mode: passing "" here would make a re-record
 	// capture an authentication failure instead of the roster.
 	client := newVCRClient(rec, os.Getenv("RETOOL_API_KEY"))
@@ -61,7 +61,7 @@ func TestRetoolDriver(t *testing.T) {
 	driver := NewRetoolDriver(client, "https://api.retool.com/api/v2")
 	records, err := driver.ListAccounts(context.Background())
 	require.NoError(t, err)
-	// Two records means the driver forwarded next_token and read page two;
+	// FTR: Two records means the driver forwarded next_token and read page two;
 	// stopping early would return one.
 	require.Len(t, records, 2)
 
@@ -74,7 +74,7 @@ func TestRetoolDriver(t *testing.T) {
 	assert.Equal(t, new(true), admin.IsAdmin)
 	require.NotNil(t, admin.Active)
 	assert.True(t, *admin.Active)
-	// Retool reports the flag for every user, so the status is never unknown.
+	// FTR: Retool reports the flag for every user, so the status is never unknown.
 	assert.Equal(t, coredata.MFAStatusEnabled, admin.MFAStatus)
 	require.NotNil(t, admin.LastLogin)
 	assert.Equal(t, time.Date(2026, 9, 1, 8, 30, 0, 0, time.UTC), admin.LastLogin.UTC())
@@ -93,7 +93,7 @@ func TestRetoolDriver(t *testing.T) {
 	require.NotNil(t, external.Active)
 	assert.False(t, *external.Active)
 	assert.Equal(t, coredata.MFAStatusDisabled, external.MFAStatus)
-	// A null last_active is no signal, not the zero time.
+	// FTR: A null last_active is no signal, not the zero time.
 	assert.Nil(t, external.LastLogin)
 }
 
@@ -105,7 +105,7 @@ func TestRetoolRoles(t *testing.T) {
 	external := "externalUser"
 	unknown := "seatOfTheFuture"
 
-	// Administering, the seat, and the account kind are three separate things
+	// FTR: Administering, the seat, and the account kind are three separate things
 	// a reviewer acts on differently, so each is its own entry.
 	assert.Equal(
 		t,
@@ -133,7 +133,7 @@ func TestRetoolRoles(t *testing.T) {
 		[]string{"seatOfTheFuture", "kiosk"},
 		retoolRoles(retoolUser{SeatType: &unknown, UserType: "kiosk"}),
 	)
-	// A seatless default user has no role, and never a nil slice.
+	// FTR: A seatless default user has no role, and never a nil slice.
 	assert.Equal(t, []string{}, retoolRoles(retoolUser{UserType: retoolUserTypeDefault}))
 	assert.Equal(t, []string{}, retoolRoles(retoolUser{}))
 }
@@ -142,7 +142,7 @@ func TestRetoolMFAStatus(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, coredata.MFAStatusEnabled, retoolMFAStatus(retoolUser{TwoFactorAuthEnabled: true}))
-	// Retool reports the flag for every user, so false means disabled rather
+	// FTR: Retool reports the flag for every user, so false means disabled rather
 	// than unknown — this is one of the few rosters that can say so.
 	assert.Equal(t, coredata.MFAStatusDisabled, retoolMFAStatus(retoolUser{}))
 }

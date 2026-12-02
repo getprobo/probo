@@ -176,7 +176,7 @@ func dotfileRoles(role string) []string {
 	return []string{}
 }
 
-// dotfileIsAdmin reports whether the role grants administrative access. Dotfile
+// FTR: dotfileIsAdmin reports whether the role grants administrative access. Dotfile
 // has two system admin roles — owner (can delete the workspace) and admin (can
 // change settings / invite) — while member and custom roles do not.
 func dotfileIsAdmin(role string) bool {

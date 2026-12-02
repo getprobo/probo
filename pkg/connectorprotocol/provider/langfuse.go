@@ -52,7 +52,7 @@ func langfuseRegistration() *Registration {
 				Example: "pk-lf-…:sk-lf-…",
 			},
 		},
-		// Langfuse's organization-scoped public API authenticates with HTTP
+		// FTR: Langfuse's organization-scoped public API authenticates with HTTP
 		// Basic auth where the credential is publicKey:secretKey.
 		// APIKeyBasicAuthUserPass base64s the verbatim "publicKey:secretKey" the
 		// operator pastes (the empty-password APIKeyBasicAuth cannot carry
@@ -65,8 +65,7 @@ func langfuseRegistration() *Registration {
 		// and a dead key returns 401/403, which ClassifyRejection tells apart.
 		BuildProbeURL:     buildLangfuseProbeURL,
 		ClassifyRejection: classifyLangfuseRejection,
-		//
-		// No NewNameResolver: the memberships endpoint carries no
+		// FTR: No NewNameResolver: the memberships endpoint carries no
 		// organization name, so the source keeps its generic name.
 		NewDriver: func(_ context.Context, c *http.Client, conn *coredata.Connector, _ *log.Logger, _ Endpoints) (drivers.Driver, error) {
 			settings, err := coredata.ConnectorSettings[coredata.LangfuseConnectorSettings](conn)
@@ -84,11 +83,11 @@ func langfuseRegistration() *Registration {
 	}
 }
 
-// langfuseOrganizationKeyRequired is how Langfuse refuses a key that
+// FTR: langfuseOrganizationKeyRequired is how Langfuse refuses a key that
 // authenticates but is scoped to a project rather than to the organization.
 const langfuseOrganizationKeyRequired = "Organization-scoped API key required"
 
-// classifyLangfuseRejection tells Langfuse's two 403s apart. The memberships
+// FTR: classifyLangfuseRejection tells Langfuse's two 403s apart. The memberships
 // endpoint checks the key's scope before the plan, so a wrong-scope key is
 // reported as the credential problem it is; anything else it refuses is the
 // plan gate, which no credential can satisfy.
@@ -96,7 +95,7 @@ func classifyLangfuseRejection(body []byte) bool {
 	return !bytes.Contains(body, []byte(langfuseOrganizationKeyRequired))
 }
 
-// langfuseKeyPattern is the colon-joined pair the Basic transport needs. Both
+// FTR: langfuseKeyPattern is the colon-joined pair the Basic transport needs. Both
 // scopes carry these same prefixes, so it says nothing about whether the key
 // is organization-scoped.
 var langfuseKeyPattern = regexp.MustCompile(`^pk-lf-[^:]+:sk-lf-[^:]+$`)

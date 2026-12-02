@@ -43,11 +43,11 @@ func asanaRegistration() *Registration {
 			Auth:  "https://app.asana.com/-/oauth_authorize",
 			Token: "https://app.asana.com/-/oauth_token",
 			Probe: "https://app.asana.com/api/1.0/users/me",
-			// Every data endpoint the driver calls shares the /api/1.0
+			// FTR: Every data endpoint the driver calls shares the /api/1.0
 			// prefix, so the version segment stays in APIBase.
 			APIBase: "https://app.asana.com/api/1.0",
 		},
-		// Asana publishes no granular scope for workspace_memberships, the
+		// FTR: Asana publishes no granular scope for workspace_memberships, the
 		// only endpoint exposing admin/guest/view-only status, and answers a
 		// granular token with 403 "Full permissions are required to use this
 		// endpoint". Requesting "default" is the documented opt-out, and
@@ -57,7 +57,7 @@ func asanaRegistration() *Registration {
 			Scopes:          []string{"default"},
 			ExclusiveScopes: true,
 		},
-		// Asana rejects the whole authorize request when it carries a scope
+		// FTR: Asana rejects the whole authorize request when it carries a scope
 		// the app no longer offers, so a reconnect must not replay the
 		// granular grant these connectors were created with.
 		NewDriver: func(_ context.Context, c *http.Client, conn *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {

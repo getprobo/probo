@@ -179,7 +179,7 @@ func (c *GitHubAppConnector) Initiate(
 		return "", fmt.Errorf("cannot create github app state token: %w", err)
 	}
 
-	// Authorize first, not /apps/{slug}/installations/new. GitHub only
+	// FTR: Authorize first, not /apps/{slug}/installations/new. GitHub only
 	// redirects to the setup URL after a new install; if the app is already
 	// installed it sends the user to the configure page and never comes
 	// back, so we never create a connector. The OAuth authorize URL always

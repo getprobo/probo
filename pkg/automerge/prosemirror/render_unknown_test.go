@@ -31,7 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/richtext"
 )
 
-// assertCanonicalRenderable proves the rendered JSON only contains node and mark
+// FTR: assertCanonicalRenderable proves the rendered JSON only contains node and mark
 // types the canonical downstream renderers understand. Those renderers error on
 // unknown types, so surviving both is what guarantees an unfamiliar block or mark
 // can never abort persistence or publishing.

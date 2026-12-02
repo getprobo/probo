@@ -143,7 +143,7 @@ func TestNextRecurrenceDeadline(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			// One cycle is one month plus 2148 days, about six years, so the
+			// FTR: One cycle is one month plus 2148 days, about six years, so the
 			// due cycle still fits in int32. This deadline caps the catch-up
 			// bound at 1,000,000, and 2148 days times that bound overflows.
 			deadline := time.Date(-84000, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -164,7 +164,7 @@ func TestNextRecurrenceDeadline(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			// Six million years needs more cycles than int32 days can scale,
+			// FTR: Six million years needs more cycles than int32 days can scale,
 			// and every representable cycle is still before now.
 			deadline := time.Date(-6000000, 1, 31, 0, 0, 0, 0, time.UTC)
 			now := time.Date(2026, 6, 1, 0, 0, 0, 0, time.UTC)
@@ -229,7 +229,7 @@ func TestRepeatLockedRecurringTask(t *testing.T) {
 			require.NotNil(t, cloned.Recurrence)
 			assert.Equal(t, mustInterval(t, "P21D"), *cloned.Recurrence)
 			require.NotNil(t, cloned.Deadline)
-			// Day intervals keep the local wall time, so a 21-day step that
+			// FTR: Day intervals keep the local wall time, so a 21-day step that
 			// crosses a daylight-saving change is not 21*24h.
 			assert.True(t, cloned.Deadline.Equal(stored.Deadline.AddDate(0, 0, 21)))
 			assert.Equal(t, 1, countTaskActivities(t, client, cloned.ID, coredata.TaskActivityTypeCreated))

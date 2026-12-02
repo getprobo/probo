@@ -153,7 +153,7 @@ func TestFunctionTool_Definition(t *testing.T) {
 			var schema map[string]any
 			require.NoError(t, json.Unmarshal(tool.Definition().Parameters, &schema))
 
-			// OpenAI requires all properties to be in required; optional
+			// FTR: OpenAI requires all properties to be in required; optional
 			// fields are represented as nullable.
 			required := schema["required"].([]any)
 			assert.Contains(t, required, "title")

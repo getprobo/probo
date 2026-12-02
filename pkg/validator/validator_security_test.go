@@ -714,7 +714,7 @@ func TestPrintableText(t *testing.T) {
 	})
 
 	t.Run("UTF-8 position counting", func(t *testing.T) {
-		// Test that position is counted correctly with UTF-8 characters
+		// FTR: Test that position is counted correctly with UTF-8 characters
 		// The range loop in Go iterates by runes, so position will be rune index
 		str := "abc\x00"
 

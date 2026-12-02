@@ -152,7 +152,7 @@ func NewMux(
 	r.Get("/magic-link/verify", magicLinkHandler.ConfirmRedirectHandler)
 	r.Post("/magic-link/verify", magicLinkHandler.VerifyHandler)
 
-	// SCIM 2.0 endpoints - these use their own bearer token authentication
+	// FTR: SCIM 2.0 endpoints - these use their own bearer token authentication
 	scimServer := NewSCIMServer(scimHandler)
 	r.Mount(
 		"/scim/2.0",
@@ -216,7 +216,7 @@ func (r *Resolver) SSOLoginURL(samlConfigID gid.GID) string {
 	return r.baseURL.WithPath("/api/connect/v1/saml/2.0/" + samlConfigID.String()).MustString()
 }
 
-// No enabled configuration is an absent URL, not a GraphQL error.
+// FTR: No enabled configuration is an absent URL, not a GraphQL error.
 func (r *Resolver) samlLoginURL(ctx context.Context, email mail.Addr) (*string, error) {
 	count, err := r.iam.AccountService.CountSAMLConfigurationsForEmail(ctx, email)
 	if err != nil {

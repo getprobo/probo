@@ -34,7 +34,7 @@ import (
 // console the key cannot reach against.
 const unifiConsoleIDSetting = "consoleId"
 
-// unifiRegistration wires the UniFi access-review connector. A Site Manager API
+// FTR: unifiRegistration wires the UniFi access-review connector. A Site Manager API
 // key reaches a console through the api.ui.com cloud connector, the only route
 // Probo can take: a console's own address is on the customer's LAN. No
 // KeyFormat: Ubiquiti documents no prefix.

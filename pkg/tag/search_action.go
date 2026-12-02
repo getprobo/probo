@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/task"
 )
 
-// searchableActions is the permission Query.node uses to load each indexed type.
+// FTR: searchableActions is the permission Query.node uses to load each indexed type.
 var searchableActions = map[uint16]iam.Action{
 	coredata.AiSystemEntityType:                       probo.ActionAiSystemList,
 	coredata.AssetEntityType:                          probo.ActionAssetList,

@@ -49,12 +49,12 @@ const (
 	bitbucketWorkspacesSegment = "workspaces"
 	bitbucketMembersSegment    = "members"
 
-	// Whole path, unlike the segments above: the picker's endpoint
+	// FTR: Whole path, unlike the segments above: the picker's endpoint
 	// interleaves no workspace.
 	bitbucketUserWorkspacesPath = "user/workspaces"
 )
 
-// bitbucketDefaultBaseURL is the Bitbucket Cloud API root. It backs only
+// FTR: bitbucketDefaultBaseURL is the Bitbucket Cloud API root. It backs only
 // the exported ListBitbucketOrganizations, and only when its caller
 // resolves no APIBase for the provider (unregistered, or registered
 // without one). Every other path goes through the injected baseURL.
@@ -273,7 +273,7 @@ func ListBitbucketOrganizations(ctx context.Context, httpClient *http.Client, ba
 			return nil, fmt.Errorf("cannot fetch bitbucket organizations: unexpected status %d", resp.StatusCode)
 		}
 
-		// We tolerate both shapes (flat and nested under `workspace`) since
+		// FTR: We tolerate both shapes (flat and nested under `workspace`) since
 		// Atlassian has shipped variants of similar endpoints with both.
 		var body struct {
 			Values []struct {

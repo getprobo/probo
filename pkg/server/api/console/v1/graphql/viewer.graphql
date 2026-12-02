@@ -44,7 +44,7 @@ type Viewer {
         filter: TaskFilter
     ): TaskConnection! @goField(forceResolver: true)
 
-    # Own-device read for self-enrollment status polling before org assumption.
+    # FTR: Own-device read for self-enrollment status polling before org assumption.
     enrolledDevice(id: ID!): Device @goField(forceResolver: true)
 
     probotIdentityBindings: [ProbotIdentityBinding!]!

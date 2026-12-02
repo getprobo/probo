@@ -72,7 +72,7 @@ type (
 	CookieCategories []*CookieCategory
 )
 
-// cookieDurationUnits mirrors DURATION_UNITS in
+// FTR: cookieDurationUnits mirrors DURATION_UNITS in
 // packages/cookie-banner/src/cookie-utils.ts (and the snap table used by the
 // pattern-analysis worker) so durations rendered server-side match exactly what
 // visitors see in the consent banner. snap is the per-unit buffer: when the

@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/proboctl/cmdutil"
 )
 
-// manualEnrichmentPayload builds the enrichment provenance written when an
+// FTR: manualEnrichmentPayload builds the enrichment provenance written when an
 // operator sets a description by hand. It records only the description
 // outcome (resolved), so the row reads "enriched" and the enrichment
 // worker leaves it alone, while marking the source as manual for audit.

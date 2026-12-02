@@ -43,7 +43,7 @@ const (
 	unifiLegacyOK = "ok"
 )
 
-// unifiConsoleIDPattern is a Site Manager host ID, a hex hardware part and a
+// FTR: unifiConsoleIDPattern is a Site Manager host ID, a hex hardware part and a
 // number, as it appears in unifi.ui.com/consoles/<id>/. It becomes a path
 // segment on api.ui.com.
 var unifiConsoleIDPattern = regexp.MustCompile(`^[0-9A-F]+:[0-9]+$`)
@@ -62,20 +62,20 @@ type (
 		hostURL    string
 	}
 
-	// unifiStatusError carries the status of a non-2xx response so the name
+	// FTR: unifiStatusError carries the status of a non-2xx response so the name
 	// resolver can classify it while the driver reports it plainly.
 	unifiStatusError struct {
 		what string
 		code int
 	}
 
-	// unifiConnectorError is the envelope Site Manager answers with when the
+	// FTR: unifiConnectorError is the envelope Site Manager answers with when the
 	// connector itself refuses a request, before it reaches the console.
 	unifiConnectorError struct {
 		HTTPStatusCode int `json:"httpStatusCode"`
 	}
 
-	// unifiLegacyResponse is the legacy API envelope, which can carry an error
+	// FTR: unifiLegacyResponse is the legacy API envelope, which can carry an error
 	// flag on a 200.
 	unifiLegacyResponse[T any] struct {
 		Meta struct {
@@ -105,7 +105,7 @@ type (
 		Name string `json:"name"`
 	}
 
-	// unifiRadiusAccount leaves x_password undecoded: the endpoint returns the
+	// FTR: unifiRadiusAccount leaves x_password undecoded: the endpoint returns the
 	// account's password in plaintext.
 	unifiRadiusAccount struct {
 		ID   string          `json:"_id"`
@@ -301,7 +301,7 @@ func (d *UniFiDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error)
 	return records, nil
 }
 
-// unifiGetLegacy reads a legacy API list, which is never paginated.
+// FTR: unifiGetLegacy reads a legacy API list, which is never paginated.
 func unifiGetLegacy[T any](ctx context.Context, httpClient *http.Client, endpoint, what string) ([]T, error) {
 	var resp unifiLegacyResponse[T]
 	if err := unifiGetJSON(ctx, httpClient, endpoint, what, &resp); err != nil {
@@ -312,7 +312,7 @@ func unifiGetLegacy[T any](ctx context.Context, httpClient *http.Client, endpoin
 		return nil, fmt.Errorf("cannot list unifi %s: the network application refused the request", what)
 	}
 
-	// A missing or null list is not an empty one: reading it as empty would
+	// FTR: A missing or null list is not an empty one: reading it as empty would
 	// mark every account removed.
 	if resp.Data == nil {
 		return nil, fmt.Errorf("cannot list unifi %s: the network application returned no list", what)
@@ -387,7 +387,7 @@ func unifiAdminRecord(a unifiAdmin) (AccountRecord, error) {
 	return record, nil
 }
 
-// unifiAdminRoles names the console-wide role first, then each site role once.
+// FTR: unifiAdminRoles names the console-wide role first, then each site role once.
 func unifiAdminRoles(a unifiAdmin) []string {
 	roles := []string{}
 

@@ -266,7 +266,7 @@ func (s *Service) Update(
 	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			// The row lock blocks concurrent attaches until the vectors are refreshed.
+			// FTR: The row lock blocks concurrent attaches until the vectors are refreshed.
 			if err := coredata.LockID(ctx, conn, scope, "tags", req.ID); err != nil {
 				return fmt.Errorf("cannot lock tag: %w", err)
 			}
@@ -327,7 +327,7 @@ func (s *Service) Delete(
 	return s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			// The row lock blocks concurrent attaches until the vectors are refreshed.
+			// FTR: The row lock blocks concurrent attaches until the vectors are refreshed.
 			if err := coredata.LockID(ctx, conn, scope, "tags", tagID); err != nil {
 				return fmt.Errorf("cannot lock tag: %w", err)
 			}
@@ -556,7 +556,7 @@ type SearchRequest struct {
 	ListableEntityTypes []uint16
 }
 
-// entityTypesForSearch intersects the query's type filter with the types the
+// FTR: entityTypesForSearch intersects the query's type filter with the types the
 // caller may list. An empty query filter means every listable type. An empty
 // listable set matches nothing, because the SQL filter treats an empty type
 // list as every type.

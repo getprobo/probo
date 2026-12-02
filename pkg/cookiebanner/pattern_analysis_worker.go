@@ -39,7 +39,7 @@ import (
 const (
 	patternMergeThreshold = 3
 
-	// primarySeparators are the structural delimiters that always
+	// FTR: primarySeparators are the structural delimiters that always
 	// start a new token in splitTokens. `-` is intentionally excluded
 	// because it appears inside UUIDs, which splitTokens preserves as a
 	// single token; a value like "done:ecdd43d7-0193-4d24-b6ed-..."
@@ -49,7 +49,7 @@ const (
 	primarySeparators = "_:./"
 )
 
-// durationUnits mirrors the snap table from cookie-utils.ts. The same
+// FTR: durationUnits mirrors the snap table from cookie-utils.ts. The same
 // tracker observed across different clients can have jitter in its
 // max-age (e.g. an "Expires" header computed from Date.now() yields
 // slightly different seconds each time). Snapping to the nearest
@@ -214,7 +214,7 @@ func (h *patternAnalysisHandler) Process(ctx context.Context, banner coredata.Co
 					}
 
 					if globPattern.MatchType != coredata.TrackerPatternMatchTypeGlob || globPattern.CookieCategoryID != key.categoryID {
-						// The slot is occupied by an exact pattern or
+						// FTR: The slot is occupied by an exact pattern or
 						// a user-recategorised glob. Skip the relink
 						// here so we don't overwrite the user's
 						// categorisation; the exact patterns in
@@ -234,7 +234,7 @@ func (h *patternAnalysisHandler) Process(ctx context.Context, banner coredata.Co
 							return fmt.Errorf("cannot promote source on glob pattern %q: %w", key.template, err)
 						}
 
-						// A stronger source can unblock mapping (a fresh
+						// FTR: A stronger source can unblock mapping (a fresh
 						// initiator domain lets matchByDomain/
 						// matchBySiblingOrigin resolve a vendor), so
 						// re-arm mapping on the existing glob.
@@ -274,7 +274,7 @@ func (h *patternAnalysisHandler) Process(ctx context.Context, banner coredata.Co
 				return fmt.Errorf("cannot adopt uncategorised patterns: %w", err)
 			}
 
-			// Merging exact patterns into a glob in the same category
+			// FTR: Merging exact patterns into a glob in the same category
 			// does not change visitor consent for those identifiers
 			// (findMergeGroups keys on category, so every member of a
 			// group is already under key.categoryID). Adoption is the
@@ -361,7 +361,7 @@ func findMergeGroups(
 		}
 	}
 
-	// Sort: heuristic first, then descending specificity (more fixed
+	// FTR: Sort: heuristic first, then descending specificity (more fixed
 	// characters), then descending coverage, then template name for a
 	// fully deterministic order.
 	sort.Slice(
@@ -419,7 +419,7 @@ func heuristicTemplate(name string) (string, bool) {
 		return "", false
 	}
 
-	// Trim leading empty tokens (e.g. "__Secure-..." yields ["", "", ...]).
+	// FTR: Trim leading empty tokens (e.g. "__Secure-..." yields ["", "", ...]).
 	var prefix strings.Builder
 	for len(tokens) > 1 && tokens[0] == "" {
 		prefix.WriteString(string(seps[0]))
@@ -483,7 +483,7 @@ func templateCandidates(name string) []string {
 
 	for i, ch := range name {
 		if ch == '_' || ch == '-' {
-			// Only a final segment looksVariable already accepts. A
+			// FTR: Only a final segment looksVariable already accepts. A
 			// short project id (ABC123) is stable on one site, and a
 			// tail that still contains a separator is another name.
 			suffix := name[i+1:]
@@ -622,7 +622,7 @@ func splitTokens(name string) ([]string, []byte) {
 	return tokens, seps
 }
 
-// collapseHyphenUUIDRuns joins a consecutive 8-4-4-4-12 hex run back
+// FTR: collapseHyphenUUIDRuns joins a consecutive 8-4-4-4-12 hex run back
 // into one token. Hyphen is both a name delimiter and the UUID
 // delimiter, so splitTokens cannot isolate an embedded UUID the way
 // "_" / ":" / "." / "/" can. Without this, community-form-<uuid>-creation
@@ -669,7 +669,7 @@ func isHexLen(s string, n int) bool {
 	return true
 }
 
-// splitOnAny splits s on every byte found in separators, returning the
+// FTR: splitOnAny splits s on every byte found in separators, returning the
 // parts and the separator byte that preceded each part after the first.
 // len(seps) == len(parts)-1.
 func splitOnAny(s, separators string) ([]string, []byte) {
@@ -706,7 +706,7 @@ func joinTokens(tokens []string, seps []byte) string {
 	return b.String()
 }
 
-// templateHasFixedAnchor reports whether tmpl contains at least one
+// FTR: templateHasFixedAnchor reports whether tmpl contains at least one
 // character beyond separators and wildcards. Templates like "_*",
 // "__*", "-*", "--*", "__*__" would merge unrelated third parties
 // (e.g. __support__, __darkreader__wasEnabledForHost,
@@ -756,7 +756,7 @@ func globMatch(pattern, name string) bool {
 	return true
 }
 
-// sourceRank converts a CookieSource into a comparable rank that
+// FTR: sourceRank converts a CookieSource into a comparable rank that
 // reflects signal strength: SCRIPT > EXTENSION > HTTP > PRE_EXISTING.
 // SCRIPT is a real page tracker observed being written by page JS.
 // EXTENSION is a confirmed page-world extension write; HTTP must sit
@@ -782,7 +782,7 @@ func sourceRank(s *coredata.CookieSource) int {
 	}
 }
 
-// shouldPromoteSource reports whether candidate represents a stronger
+// FTR: shouldPromoteSource reports whether candidate represents a stronger
 // signal than existing under the SCRIPT > EXTENSION > HTTP >
 // PRE_EXISTING precedence used across the cookie-banner pipeline. Equal
 // ranks do not promote so we avoid pointless writes.
@@ -790,7 +790,7 @@ func shouldPromoteSource(existing, candidate *coredata.CookieSource) bool {
 	return sourceRank(candidate) > sourceRank(existing)
 }
 
-// bestSource rolls up the source values of a group of exact patterns
+// FTR: bestSource rolls up the source values of a group of exact patterns
 // being merged into a single glob. Precedence is SCRIPT > EXTENSION >
 // HTTP > PRE_EXISTING, mirroring sourceRank: SCRIPT is high-confidence
 // page evidence, EXTENSION is a confirmed extension write, HTTP is a
@@ -906,7 +906,7 @@ func (h *patternAnalysisHandler) adoptUncategorisedPatterns(
 			return false, fmt.Errorf("cannot relink detected trackers from pattern %q: %w", ep.Pattern, err)
 		}
 
-		// Promote the glob's source if this exact carries a
+		// FTR: Promote the glob's source if this exact carries a
 		// stronger signal. The merge loop already handles
 		// promotion when the glob shares the exact's category,
 		// but adoption is the only path that can lift a glob
@@ -927,7 +927,7 @@ func (h *patternAnalysisHandler) adoptUncategorisedPatterns(
 				return false, fmt.Errorf("cannot promote source on glob pattern %q: %w", match.Pattern, err)
 			}
 
-			// A stronger source can unblock mapping (a fresh
+			// FTR: A stronger source can unblock mapping (a fresh
 			// initiator domain lets matchByDomain/matchBySiblingOrigin
 			// resolve a vendor), so re-arm mapping on the adopted glob.
 			if err := match.SetMappingRequested(ctx, tx); err != nil {

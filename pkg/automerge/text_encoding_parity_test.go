@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// The tests in this file reproduce upstream Rust text-encoding tests from
+// FTR: The tests in this file reproduce upstream Rust text-encoding tests from
 // automerge 0.11 (rust/automerge/tests/text_encoding.rs). The reference backend
 // is built with the utf16-indexing feature, so every text index is expressed in
 // UTF-16 code units. Each scenario runs identically on the native Go engine and

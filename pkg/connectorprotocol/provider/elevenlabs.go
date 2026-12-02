@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// elevenLabsRegistration wires the ElevenLabs access-review connector.
+// FTR: elevenLabsRegistration wires the ElevenLabs access-review connector.
 //
 // ElevenLabs authenticates with a workspace API key in its own xi-api-key
 // header — it does not read Authorization — and the key is bound to one
@@ -48,14 +48,14 @@ func elevenLabsRegistration() *Registration {
 		APIKey: &APIKeyConfig{
 			Auth:           APIKeyAuth{Mode: APIKeyAuthHeader, Name: "xi-api-key"},
 			CredentialPage: &CredentialPage{URL: "https://elevenlabs.io/app/developers/api-keys"},
-			// No KeyFormat: ElevenLabs documents no prefix for its keys, and a
+			// FTR: No KeyFormat: ElevenLabs documents no prefix for its keys, and a
 			// shape inferred from a sample would reject valid keys the day it
 			// mints a different one. probeElevenLabs names a bad key instead,
 			// off the provider's own answer.
 		},
 		Endpoints: Endpoints{
 			APIBase: "https://api.elevenlabs.io/v1",
-			// No static Probe: ElevenLabs rejects a key with 400 rather than
+			// FTR: No static Probe: ElevenLabs rejects a key with 400 rather than
 			// 401, which a plain GET would read as connected, so the check is
 			// the probeElevenLabs closure.
 		},

@@ -70,7 +70,7 @@ func (f langfuseRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, error
 func TestLangfuseProbeClassifiesRejection(t *testing.T) {
 	t.Parallel()
 
-	// The bodies are Langfuse's own, from
+	// FTR: The bodies are Langfuse's own, from
 	// web/src/pages/api/public/organizations/memberships/index.ts. It checks
 	// the key's scope before the organization's plan, and a plan without the
 	// admin-api entitlement hides the organization API-keys tab altogether —

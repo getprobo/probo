@@ -54,11 +54,11 @@ var (
 
 func init() {
 	decoder, err := cbor.DecOptions{
-		// Reject streaming payloads: every length must be known up front.
+		// FTR: Reject streaming payloads: every length must be known up front.
 		IndefLength: cbor.IndefLengthForbidden,
-		// A repeated map key is a malformed or hostile payload, not a merge.
+		// FTR: A repeated map key is a malformed or hostile payload, not a merge.
 		DupMapKey: cbor.DupMapKeyEnforcedAPF,
-		// The presence and repo protocols use no CBOR tags; cbor-x emits none
+		// FTR: The presence and repo protocols use no CBOR tags; cbor-x emits none
 		// because it is configured with tagUint8Array:false, so any tag is
 		// unexpected and rejected.
 		TagsMd:           cbor.TagsForbidden,
@@ -70,7 +70,7 @@ func init() {
 		panic(fmt.Sprintf("collaboration: invalid CBOR decode options: %v", err))
 	}
 
-	// Deterministic core encoding: shortest-form integers and sorted map keys,
+	// FTR: Deterministic core encoding: shortest-form integers and sorted map keys,
 	// so our output is stable and reproducible. cbor-x decodes it regardless of
 	// key order.
 	encoder, err := cbor.CoreDetEncOptions().EncMode()

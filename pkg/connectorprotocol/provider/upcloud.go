@@ -39,10 +39,10 @@ func upcloudRegistration() *Registration {
 			CredentialPage: &CredentialPage{URL: "https://hub.upcloud.com/account/api-tokens"},
 		},
 		Endpoints: Endpoints{
-			// Every endpoint the driver calls lives under the same /1.3
+			// FTR: Every endpoint the driver calls lives under the same /1.3
 			// prefix, so the version segment stays in APIBase.
 			APIBase: "https://api.upcloud.com/1.3",
-			// UpCloud API tokens ("ucat_...", created under Account > API
+			// FTR: UpCloud API tokens ("ucat_...", created under Account > API
 			// tokens) authenticate as a standard Bearer token, so the default
 			// APIKeyConnection mode applies; no Header/Scheme/BasicAuth
 			// override is needed. There is no OAuth2 flow, and account/list
@@ -59,7 +59,7 @@ func upcloudRegistration() *Registration {
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, logger *log.Logger, ep Endpoints) (drivers.Driver, error) {
 			return drivers.NewUpCloudDriver(c, logger.Named("upcloud"), ep.APIBase), nil
 		},
-		// GET /1.3/account names the source after the token's own account.
+		// FTR: GET /1.3/account names the source after the token's own account.
 		NewNameResolver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) drivers.NameResolver {
 			return drivers.NewUpCloudNameResolver(c, ep.APIBase)
 		},

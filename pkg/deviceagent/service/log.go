@@ -45,7 +45,7 @@ const (
 	freebsdSyslogPIDPath = "/var/run/syslog.pid"
 )
 
-// reopenFile appends to a log file and can open the path again after
+// FTR: reopenFile appends to a log file and can open the path again after
 // newsyslog renames it.
 type reopenFile struct {
 	path   string
@@ -150,7 +150,7 @@ func (r *reopenFile) Close() error {
 	return nil
 }
 
-// watchHUP reopens the log when signals receives SIGHUP. A closed stop
+// FTR: watchHUP reopens the log when signals receives SIGHUP. A closed stop
 // wins over a signal already sitting in the buffer, so shutdown does not
 // create the file again.
 func (r *reopenFile) watchHUP(signals <-chan os.Signal, done chan<- struct{}) {

@@ -117,14 +117,14 @@ func NewIssuer(
 		logger:   logger,
 	}
 
-	// probod cannot verify that the configured apex actually reaches it, so the
+	// FTR: probod cannot verify that the configured apex actually reaches it, so the
 	// effective value is logged for the startup record and covered by a canary.
 	logger.Info(
 		"identity federation issuer configured",
 		log.String("issuer_base_url", issuer.BaseURL()),
 	)
 
-	// A derived issuer is not held to the provider rules, so localhost and CI
+	// FTR: A derived issuer is not held to the provider rules, so localhost and CI
 	// still start. Warn instead of failing, rather than staying silent.
 	if err := ValidateConfig(issuerBaseURL); err != nil {
 		logger.Warn(
@@ -149,7 +149,7 @@ func (i *Issuer) IssuerURL(organizationID gid.GID) (string, error) {
 	return issuerURL(i.baseURL, organizationID)
 }
 
-// issuerURL builds the per-organization issuer. Startup validation measures its
+// FTR: issuerURL builds the per-organization issuer. Startup validation measures its
 // output, so the length ceiling cannot drift from what customers register.
 func issuerURL(baseURL *baseurl.BaseURL, organizationID gid.GID) (string, error) {
 	joined, err := url.JoinPath(
@@ -268,7 +268,7 @@ func (i *Issuer) JWKS() *jose.JWKS {
 	return i.keyRing.JWKS()
 }
 
-// tokenFields describes a minted assertion for the debug log. Claims are the
+// FTR: tokenFields describes a minted assertion for the debug log. Claims are the
 // values that were signed. alg, typ, and kid are read from the token header.
 // The compact token also supplies the segment lengths, and the published key
 // set checks the signature. The signature and the raw token are never returned.

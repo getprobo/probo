@@ -179,7 +179,7 @@ func orderedObjectsInState(state *State) []opset.ObjectID {
 			return true
 		}
 
-		// A composite object concurrently assigned to the same key or list element
+		// FTR: A composite object concurrently assigned to the same key or list element
 		// as another object is a conflict alternative. Only the winning value is
 		// materialized; the loser is surfaced through the conflict flag or action.
 		if !operation.Insert && operation.Key.Property != nil {
@@ -230,7 +230,7 @@ func sequenceElementWinners(
 
 	winners := make(map[opset.OpID]opset.Operation, len(values))
 	for _, value := range values {
-		// Sequence order: the first visible value for an element wins.
+		// FTR: Sequence order: the first visible value for an element wins.
 		if _, seen := winners[value.Element]; seen {
 			continue
 		}
@@ -529,7 +529,7 @@ func (b *Engine) DiffIncremental() ([]byte, error) {
 	return data, nil
 }
 
-// incrementalDiffPatches computes the incremental patches from the diff cursor
+// FTR: incrementalDiffPatches computes the incremental patches from the diff cursor
 // to the current heads. When the patch log is live and the target is the full
 // document heads, Rust returns the log (including isolation transitions)
 // instead of a direct comparison. A target that is only an isolation frontier
@@ -546,7 +546,7 @@ func (b *Engine) incrementalDiffPatches(heads [][32]byte) ([]patchOut, error) {
 	return b.diffPatches(b.diffCursor, heads, false)
 }
 
-// resetPatchLog matches AutoCommit::update_diff_cursor. Empty heads leave the
+// FTR: resetPatchLog matches AutoCommit::update_diff_cursor. Empty heads leave the
 // log alone; a real frontier activates it and drops everything recorded so far.
 func (b *Engine) resetPatchLog(heads [][32]byte) {
 	b.diffCursor = append([][32]byte(nil), heads...)
@@ -561,7 +561,7 @@ func (b *Engine) resetPatchLog(heads [][32]byte) {
 	b.patchLogHeads = append([][32]byte(nil), heads...)
 }
 
-// patchTo records the patches that move the current view to after, matching
+// FTR: patchTo records the patches that move the current view to after, matching
 // AutoCommit::patch_to. Ops committed since the log was last caught up are
 // frozen first, then the frontier change itself is appended.
 func (b *Engine) patchTo(after [][32]byte) error {
@@ -588,7 +588,7 @@ func (b *Engine) patchTo(after [][32]byte) error {
 	return nil
 }
 
-// flushPatchLog appends the state difference between the log's frontier and
+// FTR: flushPatchLog appends the state difference between the log's frontier and
 // the heads of the current view. That is the commit half of the patch log:
 // Rust records those operations as they happen, and the next patch_to or
 // incremental diff has to see them before the frontier moves.
@@ -645,7 +645,7 @@ func (b *Engine) diffPatches(
 	afterHeads [][32]byte,
 	conflictAction bool,
 ) ([]patchOut, error) {
-	// Diffs address the full history. While isolated, the pinned view omits
+	// FTR: Diffs address the full history. While isolated, the pinned view omits
 	// changes outside its frontier, but a cursor or historical head can still
 	// name those changes.
 	history := b.state
@@ -718,7 +718,7 @@ func diffObjectPatches(
 	}
 }
 
-// mergeTextMarkPatches folds the mark differences between the source and target
+// FTR: mergeTextMarkPatches folds the mark differences between the source and target
 // states into the ordered sequence patches for a text object. Added or changed
 // marks carry their new value; removed marks carry a null value. The reference
 // emits a single mark patch positioned by the smallest affected index, so the
@@ -730,7 +730,7 @@ func mergeTextMarkPatches(
 	identifier string,
 	patches []patchOut,
 ) ([]patchOut, error) {
-	// The reference derives mark patches from the mark operations applied in the
+	// FTR: The reference derives mark patches from the mark operations applied in the
 	// window, not from state comparison, so a mark range that merely grew because
 	// text was spliced into an expanding mark produces no mark patch (the marks
 	// ride on the splice patch instead), and a partial unmark reports the literal
@@ -784,7 +784,7 @@ func mapConflict(state *State, object opset.ObjectID, key string) bool {
 	return len(state.visibleMapObjectOperations(object, key)) > 1
 }
 
-// uncoveredMarkPatches drops mark operations already carried by a splice that
+// FTR: uncoveredMarkPatches drops mark operations already carried by a splice that
 // covers their range. A mark applied to text inserted in the same diff rides on
 // that splice and is not repeated as a mark patch.
 func uncoveredMarkPatches(marks []markPatchOut, patches []patchOut) []markPatchOut {
@@ -894,7 +894,7 @@ type textRun struct {
 	marks []markPatchOut
 }
 
-// textRunsWithMarks splits a run of text starting at the given UTF-16 position
+// FTR: textRunsWithMarks splits a run of text starting at the given UTF-16 position
 // into maximal sub-runs that share the same active mark set, attaching those
 // marks (sorted by name) to each sub-run. It mirrors the reference, which emits
 // one splice_text patch per mark run.
@@ -1095,7 +1095,7 @@ func diffSequencePatches(
 		targetElements[value.Element] = struct{}{}
 	}
 
-	// Text objects report positions in UTF-16 code units; other sequences use
+	// FTR: Text objects report positions in UTF-16 code units; other sequences use
 	// one unit per element.
 	width := func(value sequenceValue) uint64 {
 		if objectType == "text" {
@@ -1163,7 +1163,7 @@ func diffSequencePatches(
 				continue
 			}
 
-			// Same element, different winning value. Text replacements become a
+			// FTR: Same element, different winning value. Text replacements become a
 			// deletion of the old UTF-16 width followed by a splice. A non-string
 			// winner is the object-replacement character. Lists use put_seq.
 			replacement := targetValues[j].Operation
@@ -1379,7 +1379,7 @@ func diffSequencePatches(
 	return patches, nil
 }
 
-// exposeIntroducedObjects materializes an object that a put or insert just
+// FTR: exposeIntroducedObjects materializes an object that a put or insert just
 // made the visible value when that object has no patches of its own. Rust's
 // patch log exposes the object's current contents at that moment, so a view
 // that replaces the value can rebuild the text or children. A conflicted put

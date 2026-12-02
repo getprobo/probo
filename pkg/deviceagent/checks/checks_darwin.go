@@ -216,7 +216,7 @@ func darwinFirewallResult(state, plist CmdResult) Result {
 	return fail(ev)
 }
 
-// darwinReadScreenSaverDefault prefers console-user settings when running as root.
+// FTR: darwinReadScreenSaverDefault prefers console-user settings when running as root.
 func darwinReadScreenSaverDefault(ctx context.Context, key string) (CmdResult, string) {
 	consoleUser := darwinConsoleUser(ctx)
 	if os.Geteuid() == 0 && consoleUser != "" {
@@ -400,7 +400,7 @@ const (
 	darwinPrefSourceDefault = "default"
 )
 
-// darwinSoftwareUpdateKeys must all stay enabled for AUTO_UPDATE to pass. They
+// FTR: darwinSoftwareUpdateKeys must all stay enabled for AUTO_UPDATE to pass. They
 // map to the System Settings toggles for checking, downloading and installing
 // macOS updates, security responses and system data files. App Store app
 // updates are out of scope, matching the Windows and Linux implementations.
@@ -412,7 +412,7 @@ var darwinSoftwareUpdateKeys = []string{
 	"ConfigDataInstall",
 }
 
-// darwinSoftwareUpdatePref is one Software Update preference resolved across
+// FTR: darwinSoftwareUpdatePref is one Software Update preference resolved across
 // the CFPreferences layers. An empty value with source default means macOS
 // falls back to its own default, which is enabled for every key we read.
 type darwinSoftwareUpdatePref struct {
@@ -431,7 +431,7 @@ func darwinAutoUpdate(ctx context.Context) Result {
 	return darwinSoftwareUpdateResult(prefs)
 }
 
-// darwinReadSoftwareUpdatePref resolves one key with MDM precedence: a value
+// FTR: darwinReadSoftwareUpdatePref resolves one key with MDM precedence: a value
 // forced by a configuration profile wins over the local system preference
 // because the user cannot override it.
 func darwinReadSoftwareUpdatePref(ctx context.Context, key string) darwinSoftwareUpdatePref {

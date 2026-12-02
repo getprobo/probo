@@ -38,7 +38,7 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
-// jsonRawMessageOrNull is a json.RawMessage that scans NULL as an empty
+// FTR: jsonRawMessageOrNull is a json.RawMessage that scans NULL as an empty
 // slice and serialises an empty/nil value as SQL NULL.  This avoids the
 // need for *json.RawMessage and keeps the zero-value useful.
 type jsonRawMessageOrNull json.RawMessage
@@ -434,7 +434,7 @@ func LockConnectorInstallResource(
 	provider ConnectorProvider,
 	resourceID string,
 ) error {
-	// hashtext is int4, so unrelated keys can collide; a collision costs two
+	// FTR: hashtext is int4, so unrelated keys can collide; a collision costs two
 	// installs a serialization, never correctness. The namespace prefix keeps
 	// this key space clear of BusinessFunction.Insert's, which hashes a bare
 	// organization id.

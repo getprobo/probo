@@ -50,7 +50,7 @@ func TestMondayDriver(t *testing.T) {
 	assert.True(t, *r.Active)
 	require.NotNil(t, r.LastLogin)
 
-	// Pending users should surface as Active=false even when enabled.
+	// FTR: Pending users should surface as Active=false even when enabled.
 	require.Len(t, records, 2)
 	require.NotNil(t, records[1].Active)
 	assert.False(t, *records[1].Active)

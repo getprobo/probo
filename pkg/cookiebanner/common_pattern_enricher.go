@@ -111,7 +111,7 @@ func (e *CommonPatternEnricher) EnrichPattern(ctx context.Context, cp coredata.C
 		return err
 	}
 
-	// Build one per-run browser shared by both agent sub-runs when a
+	// FTR: Build one per-run browser shared by both agent sub-runs when a
 	// Chrome endpoint is configured. The browser lets the agents open
 	// cookie-database and cookie-policy pages to read the true setter and
 	// ground a description; it is closed when this run returns.
@@ -124,7 +124,7 @@ func (e *CommonPatternEnricher) EnrichPattern(ctx context.Context, cp coredata.C
 		browserTools = browser.NewReadOnlyToolset(webBrowser).Tools()
 	}
 
-	// Map before enriching: an unlinked pattern is run through the
+	// FTR: Map before enriching: an unlinked pattern is run through the
 	// mapping agent first so a confident vendor both seeds the enrichment
 	// prompt and gets linked. Attribution stays the mapping pipeline's
 	// job; the enricher only reuses it. An already-linked pattern skips
@@ -144,7 +144,7 @@ func (e *CommonPatternEnricher) EnrichPattern(ctx context.Context, cp coredata.C
 
 	firstParty := attribution != nil && attribution.firstParty
 
-	// A first-party verdict discards the description, so researching one
+	// FTR: A first-party verdict discards the description, so researching one
 	// would burn an agent run and its web searches for nothing.
 	var description string
 
@@ -164,7 +164,7 @@ func (e *CommonPatternEnricher) EnrichPattern(ctx context.Context, cp coredata.C
 	return e.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			// Resolve or create the catalog vendor only for an unlinked
+			// FTR: Resolve or create the catalog vendor only for an unlinked
 			// pattern; the mapping pipeline owns creation, so we reuse its
 			// name+slug dedup and never create a duplicate or override an
 			// existing link.
@@ -230,7 +230,7 @@ func (e *CommonPatternEnricher) EnrichPattern(ctx context.Context, cp coredata.C
 	)
 }
 
-// persistTerminalVerdict records a no-vendor verdict, clears the
+// FTR: persistTerminalVerdict records a no-vendor verdict, clears the
 // vendor-naming description, and re-queues linked org patterns. The
 // enrichment payload is still written so the stale-recovery sweep does
 // not re-queue the row.
@@ -267,7 +267,7 @@ func (e *CommonPatternEnricher) persistTerminalVerdict(
 				return fmt.Errorf("cannot record terminal verdict: %w", err)
 			}
 
-			// Blank the description and write the payload in one statement.
+			// FTR: Blank the description and write the payload in one statement.
 			// SetAttributionByIDs already nulled the vendor link, and the
 			// nil third party here leaves that null in place.
 			if err := cp.UpdateEnrichment(ctx, tx, "", nil, payload); err != nil {
@@ -361,7 +361,7 @@ func (e *CommonPatternEnricher) research(
 	return strings.TrimSpace(result.Output.Description), nil
 }
 
-// identifyThirdParty reuses the tracker-mapping agent to judge an unlinked
+// FTR: identifyThirdParty reuses the tracker-mapping agent to judge an unlinked
 // catalog pattern. It performs no DB writes: it returns a guard-accepted
 // vendor attribution, a terminal first-party verdict, or nil when the
 // agent is unsure, leaving the caller to persist. A failed agent run is
@@ -421,7 +421,7 @@ func (e *CommonPatternEnricher) identifyThirdParty(
 	return ident, nil
 }
 
-// interpretEnrichmentAttribution applies the shared catalog acceptance bar to
+// FTR: interpretEnrichmentAttribution applies the shared catalog acceptance bar to
 // a mapping-agent output and returns a vendor attribution, a terminal
 // first-party verdict, or nil. Applying the same bar as the mapping worker is
 // what stops an attribution the worker would discard entering the catalog

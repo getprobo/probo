@@ -58,7 +58,7 @@ func newTenantGenerator() *tenantGenerator {
 	}
 
 	if _, err := rand.Read(g.machineID[:]); err != nil {
-		// Fallback if random source fails
+		// FTR: Fallback if random source fails
 		hostname, _ := os.Hostname()
 		copy(g.machineID[:], []byte(hostname))
 
@@ -81,7 +81,7 @@ func (g *tenantGenerator) NewTenantID() TenantID {
 
 	copy(id[0:3], g.machineID[:])
 
-	// 2. Add timestamp (next 3 bytes) - Unix time in seconds (truncated)
+	// FTR: 2. Add timestamp (next 3 bytes) - Unix time in seconds (truncated)
 	// Using seconds instead of milliseconds gives us until year 2286
 	now := uint32(time.Now().Unix())
 	id[3] = byte(now >> 16)

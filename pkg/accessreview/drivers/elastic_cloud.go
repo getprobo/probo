@@ -52,7 +52,7 @@ const (
 )
 
 var (
-	// elasticCloudRoleLabels carries the names the Cloud console shows.
+	// FTR: elasticCloudRoleLabels carries the names the Cloud console shows.
 	// Anything absent is humanized from its identifier.
 	elasticCloudRoleLabels = map[string]string{
 		"organization-admin": "Organization owner",
@@ -62,7 +62,7 @@ var (
 		"deployment-viewer":  "Deployment viewer",
 	}
 
-	// elasticCloudScopeOrder lists role labels by how far a scope reaches. A
+	// FTR: elasticCloudScopeOrder lists role labels by how far a scope reaches. A
 	// scope Elastic adds later sorts after these, by name.
 	elasticCloudScopeOrder = []string{
 		elasticCloudScopeOrganization,
@@ -71,7 +71,7 @@ var (
 		elasticCloudScopePlatform,
 	}
 
-	// errElasticCloudNoSoleOrg marks a key that does not resolve to exactly
+	// FTR: errElasticCloudNoSoleOrg marks a key that does not resolve to exactly
 	// one organization. Retrying cannot change what a key belongs to.
 	errElasticCloudNoSoleOrg = errors.New("elastic cloud api key does not resolve to exactly one organization")
 )
@@ -85,7 +85,7 @@ type (
 		now        func() time.Time
 	}
 
-	// elasticCloudStatusError carries the status of a non-2xx response so the
+	// FTR: elasticCloudStatusError carries the status of a non-2xx response so the
 	// name resolver can classify it while the driver reports it plainly.
 	elasticCloudStatusError struct {
 		what string
@@ -127,7 +127,7 @@ type (
 		NextPage string               `json:"next_page"`
 	}
 
-	// elasticCloudRoleAssignment is the union of every scope's assignment
+	// FTR: elasticCloudRoleAssignment is the union of every scope's assignment
 	// shape: organization, deployment and the project types share role_id and
 	// application_roles, and the resource scopes add all and their own ids.
 	elasticCloudRoleAssignment struct {
@@ -138,7 +138,7 @@ type (
 		ApplicationRoles []string `json:"application_roles"`
 	}
 
-	// elasticCloudGrant is one role with one set of application roles in one
+	// FTR: elasticCloudGrant is one role with one set of application roles in one
 	// scope, merged across every assignment of it. scope is "organization",
 	// "deployment", "project.elasticsearch", and so on.
 	elasticCloudGrant struct {
@@ -205,7 +205,7 @@ func (d *ElasticCloudDriver) ListAccounts(ctx context.Context) ([]AccountRecord,
 		records = append(records, record)
 	}
 
-	// An organization always keeps an Organization owner, so a roster without
+	// FTR: An organization always keeps an Organization owner, so a roster without
 	// one comes from a key that cannot see role assignments.
 	if !ownerSeen {
 		return nil, &SettingRejectedError{
@@ -244,7 +244,7 @@ func elasticCloudFetchOrganization(
 		return elasticCloudOrganization{}, fmt.Errorf("cannot build elastic cloud organizations URL: %w", err)
 	}
 
-	// The first page carries a cursor even when it holds the only
+	// FTR: The first page carries a cursor even when it holds the only
 	// organization; the page it leads to is empty.
 	var orgs []elasticCloudOrganization
 
@@ -287,7 +287,7 @@ func elasticCloudFetchOrganization(
 	return org, nil
 }
 
-// listMembers fetches the whole roster in one request: the endpoint takes no
+// FTR: listMembers fetches the whole roster in one request: the endpoint takes no
 // pagination parameters.
 func (d *ElasticCloudDriver) listMembers(ctx context.Context, orgID string) ([]elasticCloudMember, error) {
 	endpoint, err := url.JoinPath(
@@ -337,7 +337,7 @@ func (d *ElasticCloudDriver) listAPIKeys(ctx context.Context) ([]elasticCloudAPI
 	return keys, nil
 }
 
-// elasticCloudFollowCursor fetches endpoint, then each next_page cursor the
+// FTR: elasticCloudFollowCursor fetches endpoint, then each next_page cursor the
 // previous page returned, until a page returns none. The cursor is an opaque
 // token passed back as a query parameter rather than a URL, so it can never
 // move the request off the configured host.
@@ -414,7 +414,7 @@ func elasticCloudMemberRecord(m elasticCloudMember) (AccountRecord, error) {
 		Email:    strings.TrimSpace(m.Email),
 		FullName: strings.TrimSpace(m.Name),
 		Roles:    elasticCloudGrantLabels(grants),
-		// No status, last login or MFA on the members API.
+		// FTR: No status, last login or MFA on the members API.
 		Active:      nil,
 		IsAdmin:     &isAdmin,
 		MFAStatus:   coredata.MFAStatusUnknown,
@@ -425,7 +425,7 @@ func elasticCloudMemberRecord(m elasticCloudMember) (AccountRecord, error) {
 	}, nil
 }
 
-// elasticCloudAPIKeyRecord maps an organization API key. A revoked key leaves
+// FTR: elasticCloudAPIKeyRecord maps an organization API key. A revoked key leaves
 // the list and the console drops an expired one, so a key still listed past
 // its expiration date is what Active false records.
 func elasticCloudAPIKeyRecord(k elasticCloudAPIKey, now time.Time) (AccountRecord, error) {
@@ -454,7 +454,7 @@ func elasticCloudAPIKeyRecord(k elasticCloudAPIKey, now time.Time) (AccountRecor
 	}, nil
 }
 
-// elasticCloudGrants flattens role_assignments into grants. Every scope is
+// FTR: elasticCloudGrants flattens role_assignments into grants. Every scope is
 // decoded, including ones the API does not document, so none drops out.
 func elasticCloudGrants(raw map[string]json.RawMessage) ([]elasticCloudGrant, error) {
 	scopes := make([]string, 0, len(raw))
@@ -512,7 +512,7 @@ func elasticCloudCompareScopes(a, b string) int {
 	}
 }
 
-// elasticCloudMergeGrants folds assignments into grants. The same role
+// FTR: elasticCloudMergeGrants folds assignments into grants. The same role
 // assigned twice in one scope is shown once, with the union of what it
 // reaches, but only when both grant the same application roles: those are
 // bound to the assignment's own resources.
@@ -584,7 +584,7 @@ func elasticCloudGrantLabels(grants []elasticCloudGrant) []string {
 	return labels
 }
 
-// elasticCloudGrantLabel names a role and how far it reaches:
+// FTR: elasticCloudGrantLabel names a role and how far it reaches:
 // "Deployment admin (all deployments)", "Elasticsearch admin (2 projects)".
 // Resource ids are counted rather than listed; they are opaque hashes.
 func elasticCloudGrantLabel(g elasticCloudGrant) string {
@@ -628,7 +628,7 @@ func elasticCloudGrantLabel(g elasticCloudGrant) string {
 	return name + " (" + strings.Join(details, "; ") + ")"
 }
 
-// elasticCloudQualifiedRoleID puts the scope in front of a role id that does
+// FTR: elasticCloudQualifiedRoleID puts the scope in front of a role id that does
 // not already start with it, so a bare "admin" on Security projects reads as
 // "Security admin" and not as an administrator of everything.
 func elasticCloudQualifiedRoleID(scope, roleID string) string {
@@ -677,7 +677,7 @@ func (r *elasticCloudNameResolver) ResolveInstanceName(ctx context.Context) (str
 			return "", nameStatusError("elastic cloud "+statusErr.what, statusErr.code)
 		}
 
-		// A key reaching any number of organizations other than one keeps the
+		// FTR: A key reaching any number of organizations other than one keeps the
 		// generic title; retrying cannot change its scope.
 		if errors.Is(err, errElasticCloudNoSoleOrg) {
 			return "", nil

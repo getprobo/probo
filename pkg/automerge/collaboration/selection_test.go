@@ -88,14 +88,14 @@ func TestTextSelectionValue_SurvivesConcurrentInsert(t *testing.T) {
 	_, err = document.Commit("insert", commitTime())
 	require.NoError(t, err)
 
-	// The very same cursor bytes now resolve three positions later: the caret
+	// FTR: The very same cursor bytes now resolve three positions later: the caret
 	// stayed anchored to "w". A stored integer offset of 6 would now point at
 	// the wrong character.
 	positionAfter, err := text.CursorPosition(automerge.Cursor(decoded.Head))
 	require.NoError(t, err)
 	assert.Equal(t, positionBefore+3, positionAfter)
 
-	// The text is ASCII, so the UTF-16 position equals the byte index.
+	// FTR: The text is ASCII, so the UTF-16 position equals the byte index.
 	value, err := text.String()
 	require.NoError(t, err)
 	require.GreaterOrEqual(t, len(value), int(positionAfter)+1)

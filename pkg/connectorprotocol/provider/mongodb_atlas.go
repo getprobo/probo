@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// mongoDBAtlasRegistration describes the MongoDB Atlas access-review
+// FTR: mongoDBAtlasRegistration describes the MongoDB Atlas access-review
 // connector: OAuth2 client credentials from a service account the customer
 // creates in their own organization.
 //
@@ -45,7 +45,7 @@ func mongoDBAtlasRegistration() *Registration {
 			Token:   "https://cloud.mongodb.com/api/oauth/token",
 			APIBase: "https://cloud.mongodb.com/api/atlas/v2",
 		},
-		// A closure rather than Endpoints.Probe: the check must send Atlas's
+		// FTR: A closure rather than Endpoints.Probe: the check must send Atlas's
 		// versioned Accept header.
 		Probe: probeMongoDBAtlas,
 		ClientCredentials: &ClientCredentialsConfig{

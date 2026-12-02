@@ -35,7 +35,7 @@ import (
 )
 
 const (
-	// The three data regions New Relic runs NerdGraph in. A user key belongs to
+	// FTR: The three data regions New Relic runs NerdGraph in. A user key belongs to
 	// exactly one of them and the others answer it with 403 "not authorized for
 	// account region", so the region cannot be discovered from the credential
 	// — the customer names it.
@@ -47,7 +47,7 @@ const (
 	newRelicEUEndpoint = "https://api.eu.newrelic.com/graphql"
 	newRelicJPEndpoint = "https://api.jp.newrelic.com/graphql"
 
-	// newRelicAdminGroup is the display name of New Relic's built-in
+	// FTR: newRelicAdminGroup is the display name of New Relic's built-in
 	// administrator group. It is matched exactly: a custom group can grant the
 	// same authority under any name, so anything else reports no admin signal
 	// rather than a false one.
@@ -145,7 +145,7 @@ type newRelicDomainCollection struct {
 	AuthenticationDomains []newRelicDomain `json:"authenticationDomains"`
 }
 
-// newRelicResponse is the one envelope every query in this file decodes into.
+// FTR: newRelicResponse is the one envelope every query in this file decodes into.
 // The targeted queries fill a subset of it, which is why each collection is a
 // value rather than a pointer: an absent collection reads as empty.
 type newRelicResponse struct {
@@ -357,7 +357,7 @@ func (d *NewRelicDriver) drainGroupMembers(
 	return fmt.Errorf("cannot list all new relic members of a group: %w", ErrPaginationLimitReached)
 }
 
-// newRelicFindDomain picks the requested domain out of a targeted response
+// FTR: newRelicFindDomain picks the requested domain out of a targeted response
 // rather than trusting its position, so a provider that ignores the id filter
 // cannot silently graft another domain's page onto this one.
 //
@@ -422,14 +422,14 @@ func newRelicRecords(users []newRelicUser, groupsByUser map[string][]string) []A
 	return records
 }
 
-// newRelicIsAdminGroup matches New Relic's built-in Admin group by its exact
+// FTR: newRelicIsAdminGroup matches New Relic's built-in Admin group by its exact
 // name. A customer is free to create a group called "admin" that grants
 // nothing, so case is a real distinction here rather than noise.
 func newRelicIsAdminGroup(group string) bool {
 	return group == newRelicAdminGroup
 }
 
-// newRelicRoles reports the groups a user belongs to, which is where New Relic
+// FTR: newRelicRoles reports the groups a user belongs to, which is where New Relic
 // keeps what a user may do.
 //
 // The user type is deliberately left out. New Relic documents it as a billing
@@ -484,7 +484,7 @@ func (d *NewRelicDriver) query(
 		return nil, fmt.Errorf("cannot decode new relic response: %w", err)
 	}
 
-	// NerdGraph answers a rejected query with 200 and an errors array, so the
+	// FTR: NerdGraph answers a rejected query with 200 and an errors array, so the
 	// status alone never reports failure. Provider-supplied messages may carry
 	// account identifiers or query fragments — never embed them.
 	if len(resp.Errors) > 0 {
@@ -494,12 +494,12 @@ func (d *NewRelicDriver) query(
 	return &resp, nil
 }
 
-// errNewRelicGraphQL reports a query NerdGraph answered with 200 and an errors
+// FTR: errNewRelicGraphQL reports a query NerdGraph answered with 200 and an errors
 // array. It carries no provider text: those messages can name accounts and
 // echo the query back.
 var errNewRelicGraphQL = errors.New("cannot query new relic: graphql error")
 
-// newRelicStatusError carries the status of a refused NerdGraph call so the
+// FTR: newRelicStatusError carries the status of a refused NerdGraph call so the
 // name resolver can hand it to nameStatusError, the package's shared
 // permanent-versus-transient table. The driver only propagates it.
 type newRelicStatusError struct {
@@ -528,7 +528,7 @@ func NewNewRelicNameResolver(httpClient *http.Client, endpoint string) NameResol
 func (r *newRelicNameResolver) ResolveInstanceName(ctx context.Context) (string, error) {
 	resp, err := r.driver.query(ctx, newRelicOrganizationQuery, nil)
 	if err != nil {
-		// Retryable is the default, because most of what can go wrong here is
+		// FTR: Retryable is the default, because most of what can go wrong here is
 		// a blip: a reset, a decode failure, the worker's own deadline. Only a
 		// refusal that answers the same way every time is worth retiring on
 		// the first attempt.
@@ -536,7 +536,7 @@ func (r *newRelicNameResolver) ResolveInstanceName(ctx context.Context) (string,
 			return "", nameStatusError("new relic organization", statusErr.statusCode)
 		}
 
-		// A GraphQL errors array stays retryable. NerdGraph reports execution
+		// FTR: A GraphQL errors array stays retryable. NerdGraph reports execution
 		// failures that way as well as refusals, and the two are not
 		// distinguishable without reading provider text this driver refuses to
 		// read. The worker's attempt budget bounds a genuine refusal anyway,

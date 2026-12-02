@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// This file reproduces the isolate/integrate transaction-view tests
+// FTR: This file reproduces the isolate/integrate transaction-view tests
 // (can_isolate and can_transaction_at from rust/automerge/tests/test.rs and
 // update_text_change_at from rust/automerge/tests/text.rs). Isolation pins reads
 // and writes to a historical frontier while committed changes still accumulate
@@ -348,7 +348,7 @@ func TestRustTest_CanIsolate(t *testing.T) {
 
 	require.Equal(t, reference, native)
 
-	// Anchor the reference observations to the upstream expectations so the
+	// FTR: Anchor the reference observations to the upstream expectations so the
 	// differential is also an absolute correctness check.
 	require.Equal(t, "aaabbbccc", reference.pinnedText)
 	require.Equal(t, int64(100), reference.pinnedSize)

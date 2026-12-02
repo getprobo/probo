@@ -37,7 +37,7 @@ import (
 	"go.probo.inc/probo/pkg/probodconfig"
 )
 
-// connectorEndpointFields are the field segments buildConnectorEndpoints reads
+// FTR: connectorEndpointFields are the field segments buildConnectorEndpoints reads
 // off PROBOD_CONNECTOR_<PROVIDER>_ENDPOINT_<FIELD>. checkConnectorEndpointEnvTypos
 // keys off the same list so the two never drift apart.
 var connectorEndpointFields = []string{"AUTH", "TOKEN", "PROBE", "IDENTITY", "API_BASE"}
@@ -333,7 +333,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 					TrackerMapping: probodconfig.LLMAgentConfig{
 						Provider:  b.resolver.getEnvOrDefault("PROBOD_AGENT_TRACKER_MAPPING_PROVIDER", ""),
 						ModelName: b.resolver.getEnvOrDefault("PROBOD_AGENT_TRACKER_MAPPING_MODEL_NAME", ""),
-						// The tracker agents emit tiny structured JSON, but
+						// FTR: The tracker agents emit tiny structured JSON, but
 						// the budget must leave headroom for reasoning
 						// models whose reasoning tokens count against
 						// max_tokens; too small a budget truncates the JSON.
@@ -343,7 +343,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 					TrackerEnrichment: probodconfig.LLMAgentConfig{
 						Provider:  b.resolver.getEnvOrDefault("PROBOD_AGENT_TRACKER_ENRICHMENT_PROVIDER", ""),
 						ModelName: b.resolver.getEnvOrDefault("PROBOD_AGENT_TRACKER_ENRICHMENT_MODEL_NAME", ""),
-						// See the tracker-mapping note: keep ample headroom so
+						// FTR: See the tracker-mapping note: keep ample headroom so
 						// reasoning models do not truncate the structured JSON.
 						Temperature: b.resolver.getEnvFloatPtr("PROBOD_AGENT_TRACKER_ENRICHMENT_TEMPERATURE"),
 						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_TRACKER_ENRICHMENT_MAX_TOKENS", 4096)),
@@ -351,7 +351,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 					CommonThirdPartyEnrichment: probodconfig.LLMAgentConfig{
 						Provider:  b.resolver.getEnvOrDefault("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_PROVIDER", ""),
 						ModelName: b.resolver.getEnvOrDefault("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_MODEL_NAME", ""),
-						// Agent B browses pages and emits a moderate structured
+						// FTR: Agent B browses pages and emits a moderate structured
 						// output; the budget must leave headroom for reasoning
 						// models whose reasoning tokens count against max_tokens.
 						Temperature: b.resolver.getEnvFloatPtr("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_TEMPERATURE"),
@@ -685,7 +685,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		)
 	}
 
-	// Crisp is a ManagedAPIKey (Model B) connector: Probo holds one
+	// FTR: Crisp is a ManagedAPIKey (Model B) connector: Probo holds one
 	// Marketplace plugin token (the verbatim "identifier:key" pair) shared
 	// across all customer connections, and each connection carries only a
 	// Website ID. The plugin ID is a separate value (the token's Basic
@@ -750,7 +750,7 @@ func (b *Builder) validateRequired() error {
 		missing = append(missing, "PROBOD_OAUTH2_SERVER_SIGNING_KEY")
 	}
 
-	// The identity federation issuer is opt-in, so its key is only required once an
+	// FTR: The identity federation issuer is opt-in, so its key is only required once an
 	// operator turns it on. A deployment that never federates to a cloud
 	// provider needs no second key.
 	if b.resolver.getEnvBoolOrDefault("PROBOD_IDENTITY_FEDERATION_ENABLED", false) &&
@@ -960,7 +960,7 @@ func (b *Builder) getOAuth2SigningKey() (probodconfig.RSAPrivateKey, error) {
 	return probodconfig.ParseRSAPrivateKey(keyPEM)
 }
 
-// buildIdentityFederationSigningKeys returns the keys published in the identity
+// FTR: buildIdentityFederationSigningKeys returns the keys published in the identity
 // federation JWKS. The previous key is optional and never signs: it stays
 // published across a rotation so that a cloud provider holding a cached key set
 // can still verify a token minted before the swap.
@@ -999,7 +999,7 @@ func (b *Builder) buildIdentityFederationSigningKeys(
 		return nil, fmt.Errorf("cannot build identity federation signing keys: PROBOD_IDENTITY_FEDERATION_PREVIOUS_SIGNING_KEY is required when PROBOD_IDENTITY_FEDERATION_PREVIOUS_SIGNING_KEY_KID is set")
 	}
 
-	// A verifier selects the retired key by its own kid, so it cannot be
+	// FTR: A verifier selects the retired key by its own kid, so it cannot be
 	// defaulted: "default" is what an operator who never named a key already
 	// signs with.
 	if previousKID == "" {
@@ -1085,7 +1085,7 @@ func (b *Builder) parseOriginsList(s string) []string {
 	return result
 }
 
-// buildConnectorEndpoints collects per-provider endpoint overrides from
+// FTR: buildConnectorEndpoints collects per-provider endpoint overrides from
 // PROBOD_CONNECTOR_<PROVIDER>_ENDPOINT_{AUTH,TOKEN,PROBE,IDENTITY,API_BASE},
 // letting a deployment point a connector at a vendor sandbox without a code
 // change.
@@ -1145,7 +1145,7 @@ func (b *Builder) buildConnectorEndpoints() (map[string]probodconfig.ConnectorEn
 	return endpoints, nil
 }
 
-// checkConnectorEndpointEnvTypos scans the environment (when the resolver has
+// FTR: checkConnectorEndpointEnvTypos scans the environment (when the resolver has
 // an enumerator — production always does, via NewResolver(nil)) for
 // PROBOD_CONNECTOR_*_ENDPOINT_* keys and rejects any whose provider segment is
 // not in known or whose field segment is not one of connectorEndpointFields.

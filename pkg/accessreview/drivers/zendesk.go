@@ -72,7 +72,7 @@ type zendeskUser struct {
 	CreatedAt            string  `json:"created_at"`
 }
 
-// zendeskUsersResponse is the GET /api/v2/users.json payload. Zendesk uses
+// FTR: zendeskUsersResponse is the GET /api/v2/users.json payload. Zendesk uses
 // cursor pagination: meta.has_more signals more pages and meta.after_cursor is
 // the token for the next page.
 type zendeskUsersResponse struct {
@@ -96,7 +96,7 @@ func (d *ZendeskDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 		}
 
 		for _, u := range resp.Users {
-			// The query already filters to agents + admins, but guard here
+			// FTR: The query already filters to agents + admins, but guard here
 			// too: end-users are ticket submitters, not staff with access.
 			if u.Role == "end-user" {
 				continue
@@ -119,7 +119,7 @@ func zendeskRecord(u zendeskUser) AccountRecord {
 	active := u.Active && !u.Suspended
 	isAdmin := u.Role == "admin"
 
-	// Zendesk reports 2FA per user; map it to the MFA status. A null value
+	// FTR: Zendesk reports 2FA per user; map it to the MFA status. A null value
 	// (absent on some plans) stays unknown rather than asserting "disabled".
 	mfaStatus := coredata.MFAStatusUnknown
 
@@ -150,7 +150,7 @@ func zendeskRecord(u zendeskUser) AccountRecord {
 		Active:    &active,
 		IsAdmin:   new(isAdmin),
 		MFAStatus: mfaStatus,
-		// Zendesk's users API does not expose the sign-in method
+		// FTR: Zendesk's users API does not expose the sign-in method
 		// (password / SSO / social), so the auth method is unknown.
 		AuthMethod:  coredata.AccessReviewEntryAuthMethodUnknown,
 		AccountType: coredata.AccessReviewEntryAccountTypeUser,
@@ -204,7 +204,7 @@ func (d *ZendeskDriver) queryUsers(ctx context.Context, afterCursor string) (*ze
 	return &out, nil
 }
 
-// zendeskNameResolver returns the Zendesk subdomain stored in connector
+// FTR: zendeskNameResolver returns the Zendesk subdomain stored in connector
 // settings (e.g. "acme" for acme.zendesk.com), captured at connect time. No
 // HTTP call is required; the AccessReviewSource title becomes "Zendesk <subdomain>".
 // Account-name resolution is intentionally omitted to keep the scope to

@@ -36,7 +36,7 @@ const (
 	attioSelfPath             = "/self"
 )
 
-// access_level carries both privilege and account status: a suspended member
+// FTR: access_level carries both privilege and account status: a suspended member
 // reports "suspended" in place of the role they held.
 const (
 	attioAccessLevelAdmin     = "admin"
@@ -136,7 +136,7 @@ func (d *AttioDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error)
 	return records, nil
 }
 
-// attioRoles maps the access level onto the role list. Suspension is a status,
+// FTR: attioRoles maps the access level onto the role list. Suspension is a status,
 // not a privilege, so a suspended member carries no role: Attio has already
 // overwritten whatever level they held, and Active reports the suspension.
 func attioRoles(accessLevel string) []string {
@@ -156,7 +156,7 @@ func attioNormalizeAccessLevel(accessLevel string) string {
 	return strings.ToLower(strings.TrimSpace(accessLevel))
 }
 
-// attioAccountStatus derives Active and IsAdmin from the access level. An
+// FTR: attioAccountStatus derives Active and IsAdmin from the access level. An
 // unrecognised level leaves both nil rather than guessing.
 func attioAccountStatus(accessLevel string) (active *bool, isAdmin *bool) {
 	switch attioNormalizeAccessLevel(accessLevel) {
@@ -218,14 +218,14 @@ func (r *attioNameResolver) ResolveInstanceName(ctx context.Context) (string, er
 		return "", fmt.Errorf("cannot decode attio self response: %w", err)
 	}
 
-	// Attio answers 200 with {"active": false} for a revoked, deleted or
+	// FTR: Attio answers 200 with {"active": false} for a revoked, deleted or
 	// unknown token instead of a 4xx, so the status alone never retires this
 	// resolver and the terminal marker has to come from the body.
 	if !resp.Active {
 		return "", fmt.Errorf("cannot fetch attio self: token is not active: %w", ErrTerminalNameResolution)
 	}
 
-	// An active token whose response omits the name leaves the source on its
+	// FTR: An active token whose response omits the name leaves the source on its
 	// generic title; retrying cannot help, since the token already answered.
 	return strings.TrimSpace(resp.WorkspaceName), nil
 }

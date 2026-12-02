@@ -342,7 +342,7 @@ func (r *tagAssignmentConnectionResolver) TotalCount(ctx context.Context, obj *t
 func (r *tagAssignmentEdgeResolver) Node(ctx context.Context, obj *types.TagAssignmentEdge) (types.Node, error) {
 	node, err := (&queryResolver{r.Resolver}).Node(ctx, obj.ResourceID)
 	if err != nil {
-		// Assignments outlive deleted resources until those deletions clean
+		// FTR: Assignments outlive deleted resources until those deletions clean
 		// them up, so a missing resource is expected rather than an error.
 		if gqlx.IsNotFound(err) {
 			return nil, nil

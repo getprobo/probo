@@ -399,7 +399,7 @@ func (s *Service) HandleAssertion(
 				}
 			}
 
-			// Expire pending invitations for user (in case source switched to SAML)
+			// FTR: Expire pending invitations for user (in case source switched to SAML)
 			invitations := &coredata.Invitations{}
 
 			onlyPending := coredata.NewInvitationFilter([]coredata.InvitationStatus{coredata.InvitationStatusPending})

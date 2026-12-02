@@ -41,11 +41,11 @@ import (
 )
 
 const (
-	// maxRunningScans caps scans in flight on one database. Every probod
+	// FTR: maxRunningScans caps scans in flight on one database. Every probod
 	// on that database shares one Chrome, so the cap is not per process.
 	maxRunningScans = 1
 
-	// scanHeartbeatInterval keeps updated_at moving between pages. A page
+	// FTR: scanHeartbeatInterval keeps updated_at moving between pages. A page
 	// that never finishes would otherwise look stale and get paused while
 	// this process is still scanning it.
 	scanHeartbeatInterval = 30 * time.Second
@@ -92,7 +92,7 @@ func NewCookieBannerScanWorker(
 		now:               time.Now,
 	}
 
-	// MaxConcurrency stays 1 even when opts try to raise it: one process
+	// FTR: MaxConcurrency stays 1 even when opts try to raise it: one process
 	// must not hold two browser contexts, and the cluster cap is enforced
 	// again in Claim. Copy opts first so append cannot overwrite the
 	// caller's slice.
@@ -328,7 +328,7 @@ func (h *cookieBannerScanHandler) record(
 }
 
 func (h *cookieBannerScanHandler) execute(ctx context.Context, in scanner.Input) (*scanner.Result, error) {
-	// The allocator outlives scan cancellation so a pause can close the
+	// FTR: The allocator outlives scan cancellation so a pause can close the
 	// tab itself. Cancelling it here would look like a browser failure.
 	allocCtx, cancel := remote.NewAllocator(context.WithoutCancel(ctx), h.chromeAddr)
 	defer cancel()
@@ -394,7 +394,7 @@ func (h *cookieBannerScanHandler) acceptPage(
 		return err
 	}
 
-	// The scanner returns no result when ingestion fails, so MarkFailed
+	// FTR: The scanner returns no result when ingestion fails, so MarkFailed
 	// persists whatever frontier is on the scan. Keep the previous one
 	// until this page is stored, or a failed page shows up as visited.
 	previous := scan.Checkpoint
@@ -429,7 +429,7 @@ func (h *cookieBannerScanHandler) acceptPage(
 		return err
 	}
 
-	// The scanner returns no result when a later page fails to ingest, so
+	// FTR: The scanner returns no result when a later page fails to ingest, so
 	// MarkFailed can only keep the progress recorded on the scan itself.
 	scan.PagesScanned = checkpoint.PagesScanned
 

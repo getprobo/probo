@@ -39,7 +39,7 @@ type strictFunctionTool[P any] struct {
 	requiredFields []string
 }
 
-// jsonSchemaForTool builds an OpenAI strict-mode JSON schema for vetting tools
+// FTR: jsonSchemaForTool builds an OpenAI strict-mode JSON schema for vetting tools
 // and structured outputs. OpenAI requires every property in required and
 // additionalProperties=false; the shared agent schema generator does not.
 func jsonSchemaForTool[T any]() (json.RawMessage, error) {

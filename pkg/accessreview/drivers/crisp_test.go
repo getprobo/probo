@@ -35,7 +35,7 @@ import (
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
 )
 
-// crispCassetteWebsiteID is the website the sanitized cassette is keyed on.
+// FTR: crispCassetteWebsiteID is the website the sanitized cassette is keyed on.
 // Recording talks to the real workspace named by CRISP_WEBSITE_ID and
 // sanitizeCrispOperators rewrites it to this value in both the URL and the
 // body, so replay matches without the real identifier reaching the repo.
@@ -45,7 +45,7 @@ func TestCrispDriver(t *testing.T) {
 	t.Parallel()
 
 	rec := newRecorder(t, "testdata/crisp", "CRISP_API_KEY", sanitizeCrispOperators)
-	// Crisp authenticates with HTTP Basic over the "identifier:key" plugin
+	// FTR: Crisp authenticates with HTTP Basic over the "identifier:key" plugin
 	// token. The matcher ignores Authorization, so replay needs no credential.
 	client := newVCRClient(rec, basicAuthUserPass(os.Getenv("CRISP_API_KEY")))
 
@@ -58,7 +58,7 @@ func TestCrispDriver(t *testing.T) {
 	records, err := driver.ListAccounts(context.Background())
 	require.NoError(t, err)
 
-	// The cassette holds an operator and a sandbox member; only the operator is
+	// FTR: The cassette holds an operator and a sandbox member; only the operator is
 	// a human with access, and dropping the other is the point of this fixture.
 	// No "invite" member is covered: the recorded workspace had no pending
 	// invitation and inventing one is what made the previous cassette useless.
@@ -71,13 +71,13 @@ func TestCrispDriver(t *testing.T) {
 	assert.Equal(t, []string{"Owner"}, owner.Roles)
 	assert.Equal(t, new(true), owner.IsAdmin)
 	assert.Equal(t, coredata.AccessReviewEntryAccountTypeUser, owner.AccountType)
-	// The recorded operator has has_token:false, which Crisp documents as
+	// FTR: The recorded operator has has_token:false, which Crisp documents as
 	// two-factor being off. An absent flag would map to Unknown instead.
 	assert.Equal(t, coredata.MFAStatusDisabled, owner.MFAStatus)
-	// operators/list carries no account-status signal, so Active stays nil.
+	// FTR: operators/list carries no account-status signal, so Active stays nil.
 	assert.Nil(t, owner.Active)
 
-	// Regression: "sandbox" is the Marketplace plugin developer (Probo itself),
+	// FTR: Regression: "sandbox" is the Marketplace plugin developer (Probo itself),
 	// not a workspace member. It repeats the operator's email under its own
 	// user_id, so before the type filter it landed as a second account for the
 	// same human in every Crisp review.
@@ -86,7 +86,7 @@ func TestCrispDriver(t *testing.T) {
 	}
 }
 
-// sanitizeCrispOperators rewrites the recorded operators/list response so the
+// FTR: sanitizeCrispOperators rewrites the recorded operators/list response so the
 // committed cassette carries no real identity, while preserving the member
 // "type" of every entry: that field is exactly what the driver now filters on,
 // so a sanitizer that dropped or normalised it would erase the regression this
@@ -120,7 +120,7 @@ func sanitizeCrispOperators(i *cassette.Interaction) error {
 	var recorded []string
 
 	for idx, member := range members {
-		// Decoded rather than merely present: a type that came back as null or
+		// FTR: Decoded rather than merely present: a type that came back as null or
 		// absent would silently disable the filter this cassette pins down.
 		rawType, ok := member["type"]
 		if !ok {
@@ -154,7 +154,7 @@ func sanitizeCrispOperators(i *cassette.Interaction) error {
 		}
 
 		for field, replacement := range replacements {
-			// Absent fields are left absent: "user_id" is documented as
+			// FTR: Absent fields are left absent: "user_id" is documented as
 			// operator/sandbox only and "role" as operator/invite only, so
 			// materialising them would record a shape Crisp never sends.
 			value, present, err := crispFieldCarriesIdentity(details, field, idx)
@@ -196,7 +196,7 @@ func sanitizeCrispOperators(i *cassette.Interaction) error {
 		return fmt.Errorf("cannot re-encode crisp response: %w", err)
 	}
 
-	// Aborting here writes no cassette, which is the right way to fail: a
+	// FTR: Aborting here writes no cassette, which is the right way to fail: a
 	// spurious abort costs a re-record, a miss commits a real address.
 	for _, value := range recorded {
 		if strings.Contains(string(sanitized), value) {
@@ -208,7 +208,7 @@ func sanitizeCrispOperators(i *cassette.Interaction) error {
 	i.Response.ContentLength = int64(len(sanitized))
 	i.Response.Headers.Set("Content-Length", fmt.Sprintf("%d", len(sanitized)))
 
-	// The real website id keys the request URL, so replay would miss it unless
+	// FTR: The real website id keys the request URL, so replay would miss it unless
 	// it is rewritten to match the id the test uses when the env var is unset.
 	// Crisp also echoes the id back in X-Crisp-Ray, so the headers are swept
 	// too rather than just the URL.
@@ -229,7 +229,7 @@ func sanitizeCrispOperators(i *cassette.Interaction) error {
 	return nil
 }
 
-// crispFieldCarriesIdentity reports whether details holds field as a non-empty
+// FTR: crispFieldCarriesIdentity reports whether details holds field as a non-empty
 // string. Crisp omits most detail fields for non-operator members, so absence
 // is normal and only a present-but-wrong-shape value is an error.
 func crispFieldCarriesIdentity(
@@ -244,7 +244,7 @@ func crispFieldCarriesIdentity(
 
 	var value string
 	if err := json.Unmarshal(raw, &value); err != nil {
-		// null is legitimate (Crisp sends it for avatar/title); anything else
+		// FTR: null is legitimate (Crisp sends it for avatar/title); anything else
 		// present but non-string is a shape change worth failing on.
 		if string(raw) == "null" {
 			return "", false, nil

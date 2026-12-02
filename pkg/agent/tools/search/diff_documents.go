@@ -111,7 +111,7 @@ func computeDiff(linesA, linesB []string, labelA, labelB string) diffOutput {
 	// Simple line-by-line LCS-based diff.
 	m, n := len(linesA), len(linesB)
 
-	// Build LCS table (bounded to prevent excessive memory for very large docs).
+	// FTR: Build LCS table (bounded to prevent excessive memory for very large docs).
 	if m > 5000 || n > 5000 {
 		return diffOutput{
 			output:   "documents too large for detailed diff (limit 5000 lines per side)",

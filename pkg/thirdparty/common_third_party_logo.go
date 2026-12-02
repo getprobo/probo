@@ -37,11 +37,11 @@ import (
 	"go.probo.inc/probo/pkg/webinspect"
 )
 
-// maxLogoSize caps a downloaded logo image. Logos are small; the cap
+// FTR: maxLogoSize caps a downloaded logo image. Logos are small; the cap
 // guards against an oversized or malicious response.
 const maxLogoSize = 5 << 20
 
-// prepareLogo discovers and uploads a vendor logo to S3, returning a
+// FTR: prepareLogo discovers and uploads a vendor logo to S3, returning a
 // fully-populated (but not yet inserted) File record for the caller to
 // persist in its transaction. It is deterministic and best-effort: any
 // failure logs and returns (nil, nil) so a missing logo never fails the
@@ -127,7 +127,7 @@ func (h *enrichmentHandler) prepareLogo(
 	return fileRecord
 }
 
-// fetchCommonThirdPartyLogo finds the best logo for a website and
+// FTR: fetchCommonThirdPartyLogo finds the best logo for a website and
 // downloads it. It first parses the page's <head> for icon links
 // (webinspect), then falls back to well-known icon paths on the same
 // host. The supplied client must enforce SSRF protection.

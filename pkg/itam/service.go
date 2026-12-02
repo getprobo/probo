@@ -1157,7 +1157,7 @@ func (s *Service) RecordHeartbeat(
 	return device, nil
 }
 
-// discardPendingHardwareConflict clears the API key, then revokes and
+// FTR: discardPendingHardwareConflict clears the API key, then revokes and
 // soft-deletes a pending device whose activation lost the per-organization
 // hardware UUID slot. The conflicting active device is left in place. The
 // exchange transaction has already stored an API key, so this runs in its

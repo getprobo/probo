@@ -38,7 +38,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// Non-URL request metadata the probe closures need. Every host-bearing URL a
+// FTR: Non-URL request metadata the probe closures need. Every host-bearing URL a
 // probe emits comes from the registration's Endpoints or from the connector's
 // own settings, never from a literal here, so an APIBase override moves the
 // connection check along with the driver.
@@ -81,7 +81,7 @@ func (r *Registry) ProbeConnection(
 	return classifyRejection(reg, probeGET(ctx, httpClient, probeURL))
 }
 
-// classifyRejection lets a registration read the provider's own explanation of
+// FTR: classifyRejection lets a registration read the provider's own explanation of
 // a rejection the status alone cannot settle. Only a 403 is ambiguous: 401 is
 // always the credential, and an extra status a provider rejects on is one it
 // chose precisely because it is unambiguous. The error is refined in place so
@@ -211,7 +211,7 @@ type CredentialRejectedError struct {
 	StatusCode       int
 	OperationRefused bool
 
-	// body is the provider's own explanation, held only until ProbeConnection
+	// FTR: body is the provider's own explanation, held only until ProbeConnection
 	// has run the registration's ClassifyRejection over it. Provider-controlled
 	// text, so it stays unexported and out of Error().
 	body []byte
@@ -221,7 +221,7 @@ func (e *CredentialRejectedError) Error() string {
 	return fmt.Sprintf("credential rejected: status %d", e.StatusCode)
 }
 
-// newCredentialRejected builds the rejection a status implies, so that the
+// FTR: newCredentialRejected builds the rejection a status implies, so that the
 // "403 is the authorization, everything else is the credential" rule lives in
 // one place rather than at each site that answers a provider's refusal.
 func newCredentialRejected(statusCode int) *CredentialRejectedError {
@@ -258,12 +258,12 @@ func (e *NotAnAPIEndpointError) Error() string {
 	)
 }
 
-// rejectionBodyLimit caps what a provider's explanation of a rejection can
+// FTR: rejectionBodyLimit caps what a provider's explanation of a rejection can
 // cost: enough for the one-line JSON error a rejection carries, never enough
 // for a page.
 const rejectionBodyLimit = 4 << 10
 
-// doProbeRequest executes a probe request and maps the status to a verdict:
+// FTR: doProbeRequest executes a probe request and maps the status to a verdict:
 // 401/403 always mean the credential is rejected, any 2xx/other status means
 // connected. extraReject lets a provider add statuses that also mean a hard
 // rejection (e.g. OpenRouter's 404 for a non-organization key); pass none for
@@ -309,7 +309,7 @@ func probeVerdict(resp *http.Response, extraReject ...int) error {
 		slices.Contains(extraReject, resp.StatusCode) {
 		rejected := newCredentialRejected(resp.StatusCode)
 
-		// Only a 403 is ever reclassified, so only a 403 body is worth keeping.
+		// FTR: Only a 403 is ever reclassified, so only a 403 body is worth keeping.
 		if resp.StatusCode == http.StatusForbidden {
 			rejected.body, _ = io.ReadAll(io.LimitReader(resp.Body, rejectionBodyLimit))
 		}
@@ -324,7 +324,7 @@ func probeVerdict(resp *http.Response, extraReject ...int) error {
 	return nil
 }
 
-// respondsWithHTML reports whether the body opens an HTML document. It matches
+// FTR: respondsWithHTML reports whether the body opens an HTML document. It matches
 // HTML specifically rather than any '<': an XML API is a legitimate thing for a
 // probe to reach, and a false positive here retires a working connector.
 //
@@ -354,7 +354,7 @@ func respondsWithHTML(body io.Reader) bool {
 			scanned = bytes.TrimLeft(bytes.TrimPrefix(scanned, []byte(utf8BOM)), " \t\r\n\v\f")
 		}
 
-		// Keep reading only while everything seen so far is whitespace; the
+		// FTR: Keep reading only while everything seen so far is whitespace; the
 		// longest prefix below decides how much is enough to classify.
 		if len(scanned) >= 9 || err != nil {
 			break
@@ -466,7 +466,7 @@ func buildNeonProbeURL(conn *coredata.Connector, ep Endpoints) (string, error) {
 	return endpoint + "?" + q.Encode(), nil
 }
 
-// probeSupabase asks for the configured organization's members, as the driver
+// FTR: probeSupabase asks for the configured organization's members, as the driver
 // does. A refused slug is blamed on the slug; an organization the token cannot
 // reach is left unassigned, for the key.
 func probeSupabase(
@@ -555,7 +555,7 @@ func probeBetterStack(
 	)
 }
 
-// probeUniFi reads the console's Network administrators, the list the driver
+// FTR: probeUniFi reads the console's Network administrators, the list the driver
 // reads first. The connector refuses a console the key cannot reach with its
 // own 403 or 400, which the check blames on the Console ID.
 func probeUniFi(
@@ -594,7 +594,7 @@ func probeUniFi(
 				return rejected
 			}
 
-			// The console's own 400 fails the sync just as the connector's does.
+			// FTR: The console's own 400 fails the sync just as the connector's does.
 			if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 				return probeVerdict(resp, http.StatusBadRequest)
 			}
@@ -608,7 +608,7 @@ func probeUniFi(
 				return &NotAnAPIEndpointError{StatusCode: resp.StatusCode}
 			}
 
-			// The legacy API can refuse with a 200, and the sync needs its ok flag and list.
+			// FTR: The legacy API can refuse with a 200, and the sync needs its ok flag and list.
 			if drivers.UniFiLegacyRefused(body) {
 				return newCredentialRejected(http.StatusForbidden)
 			}
@@ -832,7 +832,7 @@ func probeMonday(
 	)
 }
 
-// probeRailway verifies a Railway account token. Railway returns HTTP 200 with
+// FTR: probeRailway verifies a Railway account token. Railway returns HTTP 200 with
 // a populated errors array (and data.me null) for a rejected token rather than
 // 401/403, so the generic probe would falsely pass — this closure inspects the
 // response body instead.
@@ -869,7 +869,7 @@ func probeRailway(
 		return newCredentialRejected(resp.StatusCode)
 	}
 
-	// The errors-array rule below is Railway's documented rejection, and it
+	// FTR: The errors-array rule below is Railway's documented rejection, and it
 	// only means that on a 2xx. Checked before the decode so an outage that
 	// answers with an HTML error page reports its status rather than a
 	// decode failure.
@@ -889,7 +889,7 @@ func probeRailway(
 		return fmt.Errorf("cannot decode railway probe response: %w", err)
 	}
 
-	// Railway answers 200 with an errors array rather than a 401, so this is
+	// FTR: Railway answers 200 with an errors array rather than a 401, so this is
 	// a rejection too and must classify the same way.
 	if len(parsed.Errors) > 0 || parsed.Data.Me == nil {
 		return newCredentialRejected(resp.StatusCode)
@@ -898,7 +898,7 @@ func probeRailway(
 	return nil
 }
 
-// probeCrisp verifies a Crisp plugin token against the configured website.
+// FTR: probeCrisp verifies a Crisp plugin token against the configured website.
 // Every Crisp request needs the non-auth X-Crisp-Tier header, which the default
 // probeGET does not set, so this closure builds the request itself; the Basic
 // credential is attached by the connection transport. Beyond the usual 401/403,
@@ -961,7 +961,7 @@ func probeAnthropic(
 	return doProbeRequest(httpClient, req)
 }
 
-// probeMongoDBAtlas lists the organizations the service account reaches, the
+// FTR: probeMongoDBAtlas lists the organizations the service account reaches, the
 // same call the driver and the name resolver open with.
 //
 // The closure exists for the versioned Accept header. Without it Atlas answers
@@ -1006,7 +1006,7 @@ func probeHeroku(
 		return fmt.Errorf("cannot create probe request: %w", err)
 	}
 
-	// Heroku negotiates the API version through the Accept media type; the
+	// FTR: Heroku negotiates the API version through the Accept media type; the
 	// generic "application/json" the default probe sends yields 400 (not
 	// 401/403), which doProbeRequest would read as "connected" and mask a
 	// dead token. Send the versioned Accept so a revoked token surfaces as
@@ -1016,7 +1016,7 @@ func probeHeroku(
 	return doProbeRequest(httpClient, req)
 }
 
-// probeOpenRouter verifies an OpenRouter management key. Beyond the usual
+// FTR: probeOpenRouter verifies an OpenRouter management key. Beyond the usual
 // 401/403, it treats 404 as a rejection too: a personal (non-organization)
 // key authenticates but the members endpoint returns 404 "This endpoint is
 // only available for organization accounts" (verified live) — a permanent,
@@ -1045,7 +1045,7 @@ func probeOpenRouter(
 	return doProbeRequest(httpClient, req, http.StatusNotFound)
 }
 
-// probePostHog ignores Endpoints because PostHog's APIBase is deliberately
+// FTR: probePostHog ignores Endpoints because PostHog's APIBase is deliberately
 // empty: the data host is per-connection (an API-key region or a self-hosted
 // instance URL) or discovered at runtime, so it comes from the connector
 // settings below, never from the registration.
@@ -1065,7 +1065,7 @@ func probePostHog(
 		return probeGET(ctx, httpClient, probeURL)
 	}
 
-	// Cloud OAuth (empty BaseURL): reuse the driver's region resolver so the
+	// FTR: Cloud OAuth (empty BaseURL): reuse the driver's region resolver so the
 	// probe and the campaign never drift. Only a credential every region
 	// rejected is disconnected; a transient failure on the token's own region
 	// stays connected rather than flapping the badge.
@@ -1080,7 +1080,7 @@ func probePostHog(
 	return nil
 }
 
-// buildSegmentProbeURL builds the Segment users probe URL from the connector's
+// FTR: buildSegmentProbeURL builds the Segment users probe URL from the connector's
 // stored base URL (the region-resolved host). GET /users returns 401 on a dead
 // or under-scoped Public API token.
 func buildSegmentProbeURL(conn *coredata.Connector, _ Endpoints) (string, error) {
@@ -1107,7 +1107,7 @@ func buildSegmentProbeURL(conn *coredata.Connector, _ Endpoints) (string, error)
 	return u.String(), nil
 }
 
-// buildGoogleAnalyticsProbeURL targets the selected account's accessBindings,
+// FTR: buildGoogleAnalyticsProbeURL targets the selected account's accessBindings,
 // the driver's first call, so the probe fails for a connection that can list
 // accounts but cannot read access bindings.
 func buildGoogleAnalyticsProbeURL(conn *coredata.Connector, ep Endpoints) (string, error) {
@@ -1123,7 +1123,7 @@ func buildGoogleAnalyticsProbeURL(conn *coredata.Connector, ep Endpoints) (strin
 	return drivers.GoogleAnalyticsAccountBindingsProbeURL(s.AccountID, ep.APIBase)
 }
 
-// probeSquare checks a Square credential (OAuth Bearer token or Personal Access
+// FTR: probeSquare checks a Square credential (OAuth Bearer token or Personal Access
 // Token) with a GET /v2/merchants/me, sending the required Square-Version
 // header. The endpoint returns 401 on a dead token and works for both OAuth and
 // PAT connections, which are always scoped to a single merchant.
@@ -1172,7 +1172,7 @@ func probeGitHub(
 	return probeGET(ctx, httpClient, probeURL)
 }
 
-// probeElevenLabs checks the workspace-members endpoint, and treats 400 as a
+// FTR: probeElevenLabs checks the workspace-members endpoint, and treats 400 as a
 // rejected credential on top of the usual 401/403.
 //
 // ElevenLabs answers a key it will not accept with 400 and an
@@ -1202,7 +1202,7 @@ func probeElevenLabs(
 	return doProbeRequest(httpClient, req, http.StatusBadRequest)
 }
 
-// probeNewRelic checks the access the roster actually needs, against the region
+// FTR: probeNewRelic checks the access the roster actually needs, against the region
 // the connector names.
 //
 // Two things could each pass a lazier check and fail every campaign afterwards.
@@ -1257,7 +1257,7 @@ func probeNewRelic(
 		return newCredentialRejected(resp.StatusCode)
 	}
 
-	// The errors-array rule below is NerdGraph's own rejection and only means
+	// FTR: The errors-array rule below is NerdGraph's own rejection and only means
 	// that on a 2xx. Checked before the decode so an outage answering with a
 	// page reports its status rather than a decode failure.
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -1271,7 +1271,7 @@ func probeNewRelic(
 		return fmt.Errorf("cannot decode new relic probe response: %w", err)
 	}
 
-	// The key is live — it reached a 200 — but it may not read the roster.
+	// FTR: The key is live — it reached a 200 — but it may not read the roster.
 	// That is the operation being refused, not the credential being dead, and
 	// the customer fixes it by granting the role rather than rotating the key.
 	if len(parsed.Errors) > 0 {
@@ -1284,7 +1284,7 @@ func probeNewRelic(
 	return nil
 }
 
-// probeTwingate runs the cheapest authenticated query against the network the
+// FTR: probeTwingate runs the cheapest authenticated query against the network the
 // connector names.
 //
 // It rejects 404 on top of the usual 401/403. The network name is the one thing
@@ -1310,7 +1310,7 @@ func probeTwingate(
 		return fmt.Errorf("cannot build twingate probe URL: %w", err)
 	}
 
-	// The same shape the driver reads, so the check cannot pass on a field the
+	// FTR: The same shape the driver reads, so the check cannot pass on a field the
 	// roster never asks for.
 	payload, err := json.Marshal(map[string]string{
 		"query": "{ users(first: 1) { edges { node { id } } } }",
@@ -1341,7 +1341,7 @@ func probeTwingate(
 		return newCredentialRejected(resp.StatusCode)
 	}
 
-	// A 404 here is the network name, not the token: Twingate serves every
+	// FTR: A 404 here is the network name, not the token: Twingate serves every
 	// tenant its own host and answers "unable to find shard for domain" when no
 	// network owns it. Reporting it as a rejected credential would send the
 	// customer to rotate a token that is fine.
@@ -1363,7 +1363,7 @@ func probeTwingate(
 		return fmt.Errorf("cannot decode twingate probe response: %w", err)
 	}
 
-	// Twingate answers a refused query with 200 and an errors array, which the
+	// FTR: Twingate answers a refused query with 200 and an errors array, which the
 	// status alone cannot show. A token that authenticates but may not read the
 	// roster is the operation being refused, not a dead credential.
 	if len(parsed.Errors) > 0 {
@@ -1376,7 +1376,7 @@ func probeTwingate(
 	return nil
 }
 
-// buildRetoolProbeURL derives the users endpoint from whichever Retool the
+// FTR: buildRetoolProbeURL derives the users endpoint from whichever Retool the
 // connector points at: a self-hosted instance when the customer named one, and
 // otherwise the shared cloud gateway in ep.APIBase, which the token routes to
 // its own organization by itself.
@@ -1398,7 +1398,7 @@ func buildRetoolProbeURL(conn *coredata.Connector, ep Endpoints) (string, error)
 	return endpoint + "?" + url.Values{"limit": {"1"}}.Encode(), nil
 }
 
-// buildOnePasswordProbeURL asks for one user wherever the connector reads its
+// FTR: buildOnePasswordProbeURL asks for one user wherever the connector reads its
 // roster: the Users API of its region for client credentials, the customer's
 // own SCIM bridge for an API key.
 func buildOnePasswordProbeURL(conn *coredata.Connector) (string, error) {
@@ -1438,7 +1438,7 @@ func buildOnePasswordProbeURL(conn *coredata.Connector) (string, error) {
 	return endpoint.String(), nil
 }
 
-// probeOnePassword sends the probe with the media type the driver asks for, so
+// FTR: probeOnePassword sends the probe with the media type the driver asks for, so
 // a SCIM bridge that refuses plain JSON answers 406 to both or to neither.
 func probeOnePassword(
 	ctx context.Context,

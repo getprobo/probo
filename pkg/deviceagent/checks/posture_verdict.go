@@ -24,7 +24,7 @@ import (
 	"strings"
 )
 
-// A delay is a reading, not a failed check. Only an off lock is a failure.
+// FTR: A delay is a reading, not a failed check. Only an off lock is a failure.
 func darwinScreenLockModeStatus(mode string) Status {
 	if mode == "off" {
 		return StatusFail
@@ -33,7 +33,7 @@ func darwinScreenLockModeStatus(mode string) Status {
 	return StatusPass
 }
 
-// A minimum of linuxPasswordMinLen or more is a policy. Shorter settings
+// FTR: A minimum of linuxPasswordMinLen or more is a policy. Shorter settings
 // and an explicit zero are failures. An unread length stays unknown.
 func linuxPasswordPolicyVerdict(length int, known bool) Status {
 	if !known || length < 0 {
@@ -60,7 +60,7 @@ func linuxRemoteLoginStatus(state string) Status {
 	}
 }
 
-// A recorded length is a reading, including zero. An unread length stays unknown.
+// FTR: A recorded length is a reading, including zero. An unread length stays unknown.
 func windowsPasswordPolicyVerdict(minLen int, known bool) Status {
 	if !known || minLen < 0 {
 		return StatusUnknown

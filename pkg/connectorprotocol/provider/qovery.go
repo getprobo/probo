@@ -31,7 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// qoveryKeyPattern covers both organization token classes, which ride the
+// FTR: qoveryKeyPattern covers both organization token classes, which ride the
 // same Token scheme: a regular API token and a policy token. What it turns
 // away is the Console's own JWT, which the API takes only as a Bearer.
 var qoveryKeyPattern = regexp.MustCompile(`^(?:qov_|sk-qov-)[\s\S]`)
@@ -58,7 +58,7 @@ func qoveryRegistration() *Registration {
 		},
 		BuildProbeURL: buildQoveryProbeURL,
 		Endpoints: Endpoints{
-			// Qovery's API is unversioned in the path; the driver joins the
+			// FTR: Qovery's API is unversioned in the path; the driver joins the
 			// resource segments onto this origin.
 			APIBase: "https://api.qovery.com",
 		},

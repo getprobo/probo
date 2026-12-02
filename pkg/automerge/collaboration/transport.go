@@ -140,7 +140,7 @@ func EncodeErrorFrame(frame ErrorFrame) ([]byte, error) {
 	return marshal(frame)
 }
 
-// frameType peeks only the discriminator so a reader can route a frame to the
+// FTR: frameType peeks only the discriminator so a reader can route a frame to the
 // right decoder without decoding it twice into the wrong shape.
 type frameType struct {
 	Type string `cbor:"type"`

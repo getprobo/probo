@@ -44,7 +44,7 @@ type CompanyProfileResult struct {
 	WebsiteURL         EnrichedField `json:"website_url" jsonschema:"The vendor's canonical primary marketing website URL (https scheme, no tracking query parameters, no trailing path)."`
 }
 
-// buildCompanyProfileAgent builds Agent A. extraTools carries the
+// FTR: buildCompanyProfileAgent builds Agent A. extraTools carries the
 // browser read-only toolset when a headless Chrome endpoint is
 // configured; it is empty otherwise, in which case the agent relies on
 // web_search alone. The browser lets it read footer/imprint/about/legal
@@ -85,7 +85,7 @@ func buildCompanyProfileAgent(
 	return agent.New("common-third-party-company-profile", cfg.LLMClient, opts...)
 }
 
-// buildCompanyProfilePrompt renders the per-row input for Agent A. Any
+// FTR: buildCompanyProfilePrompt renders the per-row input for Agent A. Any
 // values already on the row are passed as hints so the agent confirms or
 // corrects them rather than starting cold.
 func buildCompanyProfilePrompt(party coredata.CommonThirdParty) string {

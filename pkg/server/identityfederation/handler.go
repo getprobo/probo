@@ -36,7 +36,7 @@ import (
 	"go.probo.inc/probo/pkg/server/jsonx"
 )
 
-// documentCacheMaxAge lets the CDN and the cloud provider absorb the traffic, so
+// FTR: documentCacheMaxAge lets the CDN and the cloud provider absorb the traffic, so
 // these unauthenticated database reads stay near zero.
 const documentCacheMaxAge = 1 * time.Hour
 
@@ -55,7 +55,7 @@ func (h *handler) discovery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// A mistyped identifier must fail here, when the customer registers the
+	// FTR: A mistyped identifier must fail here, when the customer registers the
 	// provider, rather than register a provider that can never work.
 	exists, err := h.organizations.Exists(r.Context(), coredata.NewNoScope(), organizationID)
 	if err != nil {
@@ -94,7 +94,7 @@ func (h *handler) discovery(w http.ResponseWriter, r *http.Request) {
 	httpserver.RenderJSON(w, http.StatusOK, metadata)
 }
 
-// jwks serves the published key set. The database is not consulted: the key set
+// FTR: jwks serves the published key set. The database is not consulted: the key set
 // is identical for every organization, and serving it under a well-formed but
 // unknown path discloses nothing. A non-organization identifier is still
 // rejected so the path cannot advertise a connector or framework as an issuer.

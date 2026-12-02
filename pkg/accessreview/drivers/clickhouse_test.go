@@ -34,7 +34,7 @@ func TestClickHouseDriver(t *testing.T) {
 	t.Parallel()
 
 	rec := newRecorder(t, "testdata/clickhouse", "CLICKHOUSE_API_KEY")
-	// ClickHouse Cloud authenticates with HTTP Basic (keyId:keySecret). The
+	// FTR: ClickHouse Cloud authenticates with HTTP Basic (keyId:keySecret). The
 	// matcher ignores Authorization, so replay needs no auth.
 	client := newVCRClient(rec, basicAuthUserPass(os.Getenv("CLICKHOUSE_API_KEY")))
 
@@ -56,7 +56,7 @@ func TestClickHouseDriver(t *testing.T) {
 	assert.Equal(t, []string{"Developer"}, dev.Roles)
 	assert.Equal(t, new(false), dev.IsAdmin)
 
-	// assignedRoles wins over the deprecated role field; a custom role
+	// FTR: assignedRoles wins over the deprecated role field; a custom role
 	// merely containing "Admin" is not promoted to admin.
 	custom := records[2]
 	assert.Equal(t, "custom@example.com", custom.FullName)

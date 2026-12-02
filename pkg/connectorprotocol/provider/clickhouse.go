@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// clickhouseKeyPattern asserts the separator and nothing else: neither half
+// FTR: clickhouseKeyPattern asserts the separator and nothing else: neither half
 // carries a prefix, so what the check can catch is a customer who pasted the
 // key ID or the secret on its own, which the Basic transport would encode as a
 // credential with no password and no way to tell from a dead key.
@@ -48,7 +48,7 @@ func clickhouseRegistration() *Registration {
 				Example: "keyId:keySecret",
 			},
 		},
-		// ClickHouse Cloud's control-plane API authenticates with HTTP Basic
+		// FTR: ClickHouse Cloud's control-plane API authenticates with HTTP Basic
 		// auth where the credential is keyId:keySecret. APIKeyBasicAuthUserPass
 		// makes the APIKeyConnection base64 the verbatim "keyId:keySecret"
 		// the operator pastes (the empty-password APIKeyBasicAuth cannot
@@ -57,16 +57,15 @@ func clickhouseRegistration() *Registration {
 		// GET /v1/organizations, so there is nothing to pick or configure
 		// (Pattern 3): no settings struct, no picker.
 		Endpoints: Endpoints{
-			// Every control-plane endpoint the driver calls lives under the
+			// FTR: Every control-plane endpoint the driver calls lives under the
 			// same /v1 prefix, so the version segment stays in APIBase.
 			APIBase: "https://api.clickhouse.cloud/v1",
-			// ProbeURL lets the connection-status check confirm the key/secret
+			// FTR: ProbeURL lets the connection-status check confirm the key/secret
 			// with a lightweight GET; the transport attaches the Basic
 			// credential and a dead key/secret returns 401/403.
 			Probe: "https://api.clickhouse.cloud/v1/organizations",
 		},
-		//
-		// No NewNameResolver: the organization name is available but would
+		// FTR: No NewNameResolver: the organization name is available but would
 		// duplicate the driver's discovery call; the source keeps its
 		// generic name.
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {

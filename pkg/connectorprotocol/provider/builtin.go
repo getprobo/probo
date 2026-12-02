@@ -161,7 +161,7 @@ func NewBuiltinRegistryWith(opts ...Option) (*Registry, error) {
 		}
 	}
 
-	// An override naming a provider that does not exist — a typo, or a provider
+	// FTR: An override naming a provider that does not exist — a typo, or a provider
 	// removed since the config was written — would sit in the config doing
 	// nothing while the operator believed the connector was repointed.
 	for p := range options.endpoints {

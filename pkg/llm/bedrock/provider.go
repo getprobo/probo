@@ -269,7 +269,7 @@ func buildToolChoice(tc *llm.ToolChoice) types.ToolChoice {
 			},
 		}
 	case llm.ToolChoiceNone:
-		// Bedrock doesn't have a "none" tool choice; omit tools instead.
+		// FTR: Bedrock doesn't have a "none" tool choice; omit tools instead.
 		return nil
 	default:
 		return nil

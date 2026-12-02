@@ -37,12 +37,12 @@ import (
 )
 
 const (
-	// gcpActivityLookback is Cloud Audit Logs Admin Activity retention
+	// FTR: gcpActivityLookback is Cloud Audit Logs Admin Activity retention
 	// that this driver will walk. Older project actions are invisible,
 	// not absent.
 	gcpActivityLookback = 90 * 24 * time.Hour
 
-	// Each phase is capped on its own clock so a long Logging walk cannot
+	// FTR: Each phase is capped on its own clock so a long Logging walk cannot
 	// starve MFA or spend the campaign fetch.
 	gcpActivityTimeout = 20 * time.Second
 	gcpMFATimeout      = 20 * time.Second

@@ -47,7 +47,7 @@ const (
 	slackMethodUpdateMessage        = "chat.update"
 	slackMethodUsersConversations   = "users.conversations"
 
-	// users.conversations has no name query. The picker pages 50
+	// FTR: users.conversations has no name query. The picker pages 50
 	// channels. Lookup scans with a larger page so finding one
 	// channel stays a short walk.
 	conversationPickerPageSize = 50

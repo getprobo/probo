@@ -41,7 +41,7 @@ type CommonPatternEnrichmentResult struct {
 	Description string `json:"description" jsonschema:"A concise, factual, compliance-grade description of what this tracker stores or does and its purpose. One or two sentences. Name the operating company when known. Empty when the purpose cannot be substantiated from evidence."`
 }
 
-// buildCommonPatternEnrichmentAgent builds the common-pattern enrichment
+// FTR: buildCommonPatternEnrichmentAgent builds the common-pattern enrichment
 // agent. extraTools carries the browser read-only toolset when a headless
 // Chrome endpoint is configured; it is empty otherwise, in which case the
 // agent relies on the DB search tool and web search alone. The browser
@@ -90,7 +90,7 @@ func buildCommonPatternEnrichmentAgent(
 	return agent.New("common-pattern-enrichment", cfg.LLMClient, opts...)
 }
 
-// buildCommonPatternIdentificationPrompt builds the mapping-agent input
+// FTR: buildCommonPatternIdentificationPrompt builds the mapping-agent input
 // for a global catalog pattern. Catalog rows carry no observed domains,
 // so the prompt omits the <observed_domains> signal and relies on the
 // pattern name, type, and naming conventions. It lets the enrichment

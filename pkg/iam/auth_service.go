@@ -118,7 +118,7 @@ func (req ResetPasswordRequest) Validate() error {
 func (req ChangePasswordRequest) Validate() error {
 	v := validator.New()
 
-	// We cannot use PasswordValidator here because legacy password may not be aligned with the current password
+	// FTR: We cannot use PasswordValidator here because legacy password may not be aligned with the current password
 	// policy, therefore we at least enforce a maximum length to mitigate DDoS attacks.
 	v.Check(req.CurrentPassword, "currentPassword", validator.NotEmpty(), validator.MaxLen(255))
 
@@ -447,7 +447,7 @@ func profileVerifiedByProvisioner(source coredata.ProfileSource) bool {
 	}
 }
 
-// passwordFingerprint identifies the password a reset link was issued
+// FTR: passwordFingerprint identifies the password a reset link was issued
 // against. The token payload is readable, so it carries this keyed digest and
 // never the password hash itself.
 func passwordFingerprint(secret string, hashedPassword []byte) string {
@@ -479,7 +479,7 @@ func (s AuthService) ResetPassword(
 		return fmt.Errorf("cannot hash password: %w", err)
 	}
 
-	// A stale link is consumed (the transaction commits the token deletion)
+	// FTR: A stale link is consumed (the transaction commits the token deletion)
 	// and then reported as invalid.
 	stale := false
 
@@ -504,7 +504,7 @@ func (s AuthService) ResetPassword(
 			err := identity.LoadByIDForUpdate(ctx, tx, payload.Data.IdentityID)
 			if err != nil {
 				if err == coredata.ErrResourceNotFound {
-					return nil // Don't leak information about non-existent identities
+					return nil // FTR: Don't leak information about non-existent identities
 				}
 
 				return fmt.Errorf("cannot load identity: %w", err)
@@ -551,7 +551,7 @@ func (s AuthService) SendPasswordResetInstructionByEmail(
 			identity := &coredata.Identity{}
 			if err := identity.LoadByEmail(ctx, tx, email); err != nil {
 				if err == coredata.ErrResourceNotFound {
-					return nil // Don't leak information about non-existent identities
+					return nil // FTR: Don't leak information about non-existent identities
 				}
 
 				return fmt.Errorf("cannot load identity: %w", err)
@@ -767,13 +767,13 @@ func (s AuthService) CheckCredentials(
 		func(ctx context.Context, conn pg.Tx) error {
 			err := identity.LoadByEmail(ctx, conn, email)
 			if err != nil {
-				// Do not leak information about non-existent identities
+				// FTR: Do not leak information about non-existent identities
 				if err != coredata.ErrResourceNotFound {
 					return fmt.Errorf("cannot load identity by email: %w", err)
 				}
 			}
 
-			// Perform a password comparison even when the identity does not exist to mitigate timing attacks
+			// FTR: Perform a password comparison even when the identity does not exist to mitigate timing attacks
 			// and prevent revealing account existence.
 			// An identity without a password (magic link or SSO only) fails
 			// like a wrong password, without revealing that it has none.

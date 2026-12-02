@@ -134,14 +134,14 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 				err := existing.LoadBySlug(ctx, tx, partySlug)
 				switch {
 				case err == nil:
-					// The load settles it: the row exists, so this is an
+					// FTR: The load settles it: the row exists, so this is an
 					// update. Upsert cannot report that here — the receiver
 					// carries the loaded row's own id, so its id comparison
 					// always reads as an insert.
 					party = existing
 					loaded = true
 				case errors.Is(err, coredata.ErrResourceNotFound):
-					// A fresh id is minted below, so Upsert's comparison is
+					// FTR: A fresh id is minted below, so Upsert's comparison is
 					// meaningful on this path and is used instead of assuming
 					// an insert: a concurrent create would take the
 					// ON CONFLICT branch and must be reported as an update.
@@ -149,7 +149,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 						ID:             gid.New(gid.NilTenant, coredata.CommonThirdPartyEntityType),
 						Slug:           partySlug,
 						Certifications: []string{},
-						// Left nil to assert no review: Upsert writes
+						// FTR: Left nil to assert no review: Upsert writes
 						// UNREVIEWED on insert and keeps the stored value on
 						// conflict, so a concurrent create's verdict
 						// survives. The column itself is NOT NULL with no
@@ -198,7 +198,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 
 				inserted = !loaded && written
 
-				// Arm enrichment explicitly rather than via the receiver:
+				// FTR: Arm enrichment explicitly rather than via the receiver:
 				// Upsert sets enrichment_requested_at from the receiver only
 				// on insert and leaves it untouched on conflict, so this is
 				// the only path that re-arms an existing row uniformly. It
@@ -240,7 +240,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 	return cmd
 }
 
-// applyFlag overrides target with value when the named flag was passed.
+// FTR: applyFlag overrides target with value when the named flag was passed.
 // An empty value clears the column; an unset flag leaves it untouched, so
 // an upsert can update one field without blanking the rest of the row.
 func applyFlag(cmd *cobra.Command, name string, target **string, value string) {

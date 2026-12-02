@@ -160,7 +160,7 @@ func (r *Resolver) changeDocumentParts(
 	return document, r.changedDocumentSuggestion(ctx, scope, result.Suggestion), nil
 }
 
-// changedDocumentSuggestion runs after the change has committed. A failed
+// FTR: changedDocumentSuggestion runs after the change has committed. A failed
 // thread lookup must not fail the tool, or a client retry would apply the
 // change twice, so the thread id is left empty instead.
 func (r *Resolver) changedDocumentSuggestion(

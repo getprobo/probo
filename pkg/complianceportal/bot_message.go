@@ -172,7 +172,7 @@ func (r *Renderer) RenderMessage(
 	}, nil
 }
 
-// resourceItem gives a status only to decided resources: on a pending row the
+// FTR: resourceItem gives a status only to decided resources: on a pending row the
 // review menu already carries that meaning, and repeating it on every row of a
 // long request is noise.
 func resourceItem(

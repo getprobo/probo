@@ -427,7 +427,7 @@ func (s *Service) UpdateSource(
 						return err
 					}
 
-					// Unique on connector_account_id. This pre-check only
+					// FTR: Unique on connector_account_id. This pre-check only
 					// produces a clearer error than the index 23505.
 					other := &coredata.AccessReviewSource{}
 
@@ -443,7 +443,7 @@ func (s *Service) UpdateSource(
 					source.ConnectorAccountID = nil
 				}
 
-				// A (re)linked account may resolve to a different instance
+				// FTR: A (re)linked account may resolve to a different instance
 				// name; clear its synced flag so the name worker re-resolves
 				// it, with a fresh retry budget.
 				if source.ConnectorAccountID != nil {
@@ -537,7 +537,7 @@ func (s *Service) CountSourcesForOrganizationID(
 	return count, nil
 }
 
-// loadConfiguredConnector loads a connector by ID with its connection decrypted
+// FTR: loadConfiguredConnector loads a connector by ID with its connection decrypted
 // and the deployment's runtime configuration injected. The raw
 // ErrResourceNotFound is propagated so callers can decide how to treat a missing
 // connector.
@@ -586,7 +586,7 @@ func (s *Service) BuildHTTPClient(
 	return httpClient, dbConnector, nil
 }
 
-// httpClientFor builds the client for an already-loaded HTTP connection,
+// FTR: httpClientFor builds the client for an already-loaded HTTP connection,
 // persisting an OAuth2 access token the refresh replaced so later calls and
 // other workers use it.
 func (s *Service) httpClientFor(
@@ -663,7 +663,7 @@ func (s *Service) ConfigureAccessReviewSource(
 				return fmt.Errorf("cannot load connector: %w", err)
 			}
 
-			// TOCTOU guard for the auto-default path: if the org was set (e.g.
+			// FTR: TOCTOU guard for the auto-default path: if the org was set (e.g.
 			// by a concurrent user pick) after the caller observed it as unset,
 			// leave the existing selection untouched.
 			if req.OnlyIfUnset {
@@ -700,7 +700,7 @@ func (s *Service) ConfigureAccessReviewSource(
 				return err
 			}
 
-			// The selected org changed, so the resolvable instance name may
+			// FTR: The selected org changed, so the resolvable instance name may
 			// have too; clear the synced flag so the name worker
 			// re-resolves the display name, with a fresh retry budget.
 			accounts := &coredata.ConnectorAccounts{}
@@ -718,7 +718,7 @@ func (s *Service) ConfigureAccessReviewSource(
 	return source, nil
 }
 
-// loadConnectorMetadata loads a connector's metadata (provider, settings)
+// FTR: loadConnectorMetadata loads a connector's metadata (provider, settings)
 // without decrypting the connection. The raw ErrResourceNotFound is
 // propagated so callers can decide how to treat a missing connector.
 func (s *Service) loadConnectorMetadata(
@@ -757,7 +757,7 @@ func (s *Service) ProbeConnector(
 		return err
 	}
 
-	// Only a ProbeError means the credential or the provider is at fault;
+	// FTR: Only a ProbeError means the credential or the provider is at fault;
 	// everything else returned here is Probo's own.
 	switch dbConnector.Connection.(type) {
 	case *connectorprotocol.WorkloadIdentityConnection:
@@ -777,7 +777,7 @@ func (s *Service) ProbeConnector(
 		return nil
 
 	case connectorprotocol.HTTPConnection:
-		// The eager token refresh runs here, so a revoked grant fails the
+		// FTR: The eager token refresh runs here, so a revoked grant fails the
 		// probe before any request is made.
 		httpClient, err := s.httpClientFor(ctx, scope, dbConnector)
 		if err != nil {
@@ -889,7 +889,7 @@ func (s *Service) probeHTTPConnector(
 	return nil
 }
 
-// withoutRequestURL drops the request URL a *url.Error prints, since it
+// FTR: withoutRequestURL drops the request URL a *url.Error prints, since it
 // carries connector settings, and keeps its cause.
 func withoutRequestURL(err error) error {
 	urlErr, ok := errors.AsType[*url.Error](err)
@@ -938,7 +938,7 @@ func (s *Service) ProviderOrganizations(
 	scope coredata.Scoper,
 	connectorID gid.GID,
 ) ([]drivers.Organization, error) {
-	// Resolve the picker from cheap metadata first. Only a provider that has one
+	// FTR: Resolve the picker from cheap metadata first. Only a provider that has one
 	// should pay for the connector decrypt, token refresh, and HTTP-client build
 	// below — and a workload identity connector, which has no picker and no HTTP
 	// credential, must not reach them at all.
@@ -973,7 +973,7 @@ func (s *Service) ProviderOrganizations(
 	return orgs, nil
 }
 
-// providerListBaseURL returns the base URL a picker's ListOrgs call should
+// FTR: providerListBaseURL returns the base URL a picker's ListOrgs call should
 // target: the provider registration's static API root (Endpoints.APIBase),
 // falling back to Endpoints.Identity when the provider has no static data
 // root of its own. DocuSign is that case — it declares no APIBase, but its
@@ -1140,7 +1140,7 @@ func (s *Service) loadConnector(
 	return &dbConnector, nil
 }
 
-// missingOAuthScopesForConnector returns scopes in required that are absent
+// FTR: missingOAuthScopesForConnector returns scopes in required that are absent
 // from the connector's stored OAuth grant. Connections that do not support
 // scope-grant checks (API key, install-scoped apps, …) and empty required
 // lists yield an empty result. A nil Connection falls back to the protocol
@@ -1165,7 +1165,7 @@ func missingOAuthScopesForConnector(
 		granted = dbConnector.Connection.Scopes()
 	}
 
-	// Microsoft (and similar OIDC providers) omit offline_access from the
+	// FTR: Microsoft (and similar OIDC providers) omit offline_access from the
 	// token scope echo even when a refresh token was issued. Treat a
 	// refresh token as proof of that grant for missing-scope checks only —
 	// never synthesize it into Connection.Scopes(), which reconnect uses
@@ -1290,7 +1290,7 @@ func (s *Service) SetConnectorOrganization(
 	return nil
 }
 
-// applyOrganizationSlug stores slug on the connector and rewrites its single
+// FTR: applyOrganizationSlug stores slug on the connector and rewrites its single
 // account row. A slug that arrived while the list was in flight is left as-is.
 func (s *Service) applyOrganizationSlug(
 	ctx context.Context,
@@ -1373,12 +1373,12 @@ func (s *Service) AutoSelectDefaultOrganization(
 		return
 	}
 
-	// Resolve the provider from cheap metadata first: only picker providers
+	// FTR: Resolve the provider from cheap metadata first: only picker providers
 	// that still need defaulting should pay for the connector decrypt, token
 	// refresh, and HTTP-client build below (all ~50 other providers skip it).
 	dbMeta, err := s.loadConnectorMetadata(ctx, scope, *connectorID)
 	if err != nil {
-		// A missing connector is not worth logging: the picker simply never
+		// FTR: A missing connector is not worth logging: the picker simply never
 		// surfaces a default.
 		if !errors.Is(err, coredata.ErrResourceNotFound) {
 			s.logger.WarnCtx(ctx, "cannot load connector metadata for default organization", log.Error(err))
@@ -1406,7 +1406,7 @@ func (s *Service) AutoSelectDefaultOrganization(
 		return
 	}
 
-	// Bound the outbound provider call so a hung provider cannot stall the
+	// FTR: Bound the outbound provider call so a hung provider cannot stall the
 	// create/update mutation that triggered the defaulting.
 	listCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -1427,7 +1427,7 @@ func (s *Service) AutoSelectDefaultOrganization(
 		return
 	}
 
-	// OnlyIfUnset guards against a user picking an org while ListOrgs was in
+	// FTR: OnlyIfUnset guards against a user picking an org while ListOrgs was in
 	// flight: the configure re-checks inside its tx and does not overwrite.
 	if _, err := s.ConfigureAccessReviewSource(
 		ctx,

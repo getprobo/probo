@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// posthogRegistration is PostHog — Cloud (US + EU) and self-hosted, under one
+// FTR: posthogRegistration is PostHog — Cloud (US + EU) and self-hosted, under one
 // provider. OAuth (CIMD public client) is the preferred path for Cloud: the
 // region-agnostic oauth.posthog.com gateway handles the handshake for both
 // regions, after which the driver resolves the data region (us/eu) itself,
@@ -49,7 +49,7 @@ func posthogRegistration() *Registration {
 		),
 		DisplayName: "PostHog",
 
-		// PublicClient: PostHog OAuth uses the CIMD flow — no client_secret,
+		// FTR: PublicClient: PostHog OAuth uses the CIMD flow — no client_secret,
 		// authenticated by PKCE. probod auto-registers this connector with
 		// the deployment's hosted CIMD client_id; no operator OAuth app or
 		// credentials are required.
@@ -60,7 +60,7 @@ func posthogRegistration() *Registration {
 			Scopes:            []string{"organization:read", "organization_member:read"},
 			ExtraAuthParams:   map[string]string{"required_access_level": "organization"},
 		},
-		// See Registration.EndpointOverrideUnsupported: cloud region discovery
+		// FTR: See Registration.EndpointOverrideUnsupported: cloud region discovery
 		// (resolveBaseURL) probes us.posthog.com / eu.posthog.com directly, never
 		// Endpoints, so no override can move the data host it resolves.
 		EndpointOverrideUnsupported: "its Cloud region discovery is hardcoded to us.posthog.com and eu.posthog.com, never Endpoints",
@@ -68,7 +68,7 @@ func posthogRegistration() *Registration {
 			Auth:  "https://oauth.posthog.com/oauth/authorize/",
 			Token: "https://oauth.posthog.com/oauth/token/",
 		},
-		// required_access_level=organization makes consent org-scoped so
+		// FTR: required_access_level=organization makes consent org-scoped so
 		// organization_member:read applies org-wide and the org endpoints
 		// resolve @current to the granted organization.
 		Probe: probePostHog,
@@ -77,14 +77,14 @@ func posthogRegistration() *Registration {
 				{Key: "region", Label: "Region"},
 				{Key: "instanceUrl", Label: "Instance URL"},
 			},
-			// Only a self-hosted instance yields a link: a Cloud region is not
+			// FTR: Only a self-hosted instance yields a link: a Cloud region is not
 			// a URL, and the same page on the wrong region's host is a login.
 			CredentialPage: &CredentialPage{
 				URL:         "settings/user-api-keys",
 				BaseSetting: "instanceUrl",
 			},
 		},
-		// API-key connections are either PostHog Cloud (a region, us/eu) or
+		// FTR: API-key connections are either PostHog Cloud (a region, us/eu) or
 		// self-hosted (an instance URL). The two are mutually exclusive, so
 		// neither is individually Required; apiKeyConnectorSettings enforces
 		// that exactly one is supplied.
@@ -95,7 +95,7 @@ func posthogRegistration() *Registration {
 				return nil, fmt.Errorf("cannot read posthog connector settings: %w", err)
 			}
 
-			// BaseURL is empty for cloud OAuth connections; the driver then
+			// FTR: BaseURL is empty for cloud OAuth connections; the driver then
 			// discovers the region (us/eu) lazily by probing, since the
 			// oauth.posthog.com gateway does not serve the data API.
 			return drivers.NewPostHogDriver(c, s.BaseURL), nil

@@ -104,7 +104,7 @@ func (uar *UpdateAuditRequest) Validate() error {
 	return v.Error()
 }
 
-// validateStoredAuditDates checks the dates Update would persist. A one-sided
+// FTR: validateStoredAuditDates checks the dates Update would persist. A one-sided
 // update leaves the other request date nil, and AfterOrEqual skips that side.
 func (uar *UpdateAuditRequest) validateStoredAuditDates(storedStart, storedEnd *time.Time) error {
 	if uar.AuditStartDate == nil && uar.AuditEndDate == nil {

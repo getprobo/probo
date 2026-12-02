@@ -95,7 +95,7 @@ func (b *Engine) PutScalar(
 	if existing, ok := b.state.visibleMapObjectValue(objectID, key); ok {
 		existingValue, scalar := b.state.scalarValue(existing)
 		if scalar && scalarValuesEqual(existingValue, value) {
-			// Assigning the value the winning operation already holds changes
+			// FTR: Assigning the value the winning operation already holds changes
 			// nothing, so an unconflicted key records no operation. A conflicted
 			// key still has to collapse: the reference deletes the losing
 			// siblings and keeps the winner rather than writing the value again.
@@ -360,7 +360,7 @@ func (b *Engine) PutScalarAt(
 		return err
 	}
 
-	// Assigning the value the winning operation already holds changes nothing,
+	// FTR: Assigning the value the winning operation already holds changes nothing,
 	// so an unconflicted element records no operation. A conflicted element
 	// still has to collapse: the reference deletes the losing siblings and keeps
 	// the winner rather than writing the same value again.

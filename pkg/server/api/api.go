@@ -223,32 +223,32 @@ func NewServer(cfg Config) (*Server, error) {
 		}
 	}
 
-	// The SAML Assertion Consumer Service endpoint receives cross-origin
+	// FTR: The SAML Assertion Consumer Service endpoint receives cross-origin
 	// POSTs from external identity providers by design.
 	csrf.AddInsecureBypassPattern("POST /connect/v1/saml/2.0/consume")
 
-	// Linear webhooks are signed POSTs from Linear's servers. Authentication
+	// FTR: Linear webhooks are signed POSTs from Linear's servers. Authentication
 	// is HMAC, not cookies, so CSRF does not apply.
 	csrf.AddInsecureBypassPattern("POST /linear/v1/webhooks")
 
-	// Asana webhooks are signed POSTs from Asana's servers. The handshake
+	// FTR: Asana webhooks are signed POSTs from Asana's servers. The handshake
 	// echoes X-Hook-Secret and later requests carry X-Hook-Signature.
 	csrf.AddInsecureBypassPattern("POST /asana/v1/webhooks/{rest...}")
 
-	// The cookie banner API is called cross-origin from customer websites
+	// FTR: The cookie banner API is called cross-origin from customer websites
 	// by the JS SDK. CORS is handled by the cookie banner middleware.
 	// GET and OPTIONS are safe methods (always allowed), but we bypass
 	// POST explicitly since it comes from customer origins.
 	csrf.AddInsecureBypassPattern("POST /cookie-banner/v1/{rest...}")
 
-	// OAuth2 token, introspection, revocation, and device authorization
+	// FTR: OAuth2 token, introspection, revocation, and device authorization
 	// endpoints receive cross-origin POSTs from external clients.
 	csrf.AddInsecureBypassPattern("POST /connect/v1/oauth2/token")
 	csrf.AddInsecureBypassPattern("POST /connect/v1/oauth2/introspect")
 	csrf.AddInsecureBypassPattern("POST /connect/v1/oauth2/revoke")
 	csrf.AddInsecureBypassPattern("POST /connect/v1/oauth2/device")
 
-	// MCP is a bearer-token API called by external clients (ChatGPT, Claude,
+	// FTR: MCP is a bearer-token API called by external clients (ChatGPT, Claude,
 	// Composio, IDEs). Authentication is the Authorization header, not
 	// cookies, so CSRF does not apply. Clients send Sec-Fetch-Site:
 	// cross-site by design.
@@ -436,7 +436,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		AllowedHeaders:     []string{"content-type", "traceparent", "authorization"},
 		ExposedHeaders:     []string{"x-request-id"},
 		AllowCredentials:   true,
-		MaxAge:             600, // 10 minutes (chrome >= 76 maximum value c.f. https://source.chromium.org/chromium/chromium/src/+/main:services/network/public/cpp/cors/preflight_result.cc;drc=52002151773d8cd9ffc5f557cd7cc880fddcae3e;l=36)
+		MaxAge:             600, // FTR: 10 minutes (chrome >= 76 maximum value c.f. https://source.chromium.org/chromium/chromium/src/+/main:services/network/public/cpp/cors/preflight_result.cc;drc=52002151773d8cd9ffc5f557cd7cc880fddcae3e;l=36)
 		OptionsPassthrough: false,
 		Debug:              false,
 	}
@@ -452,13 +452,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	router.MethodNotAllowed(methodNotAllowed)
 	router.NotFound(notFound)
 
-	// Cookie banner has its own per-banner CORS middleware; mount it
+	// FTR: Cookie banner has its own per-banner CORS middleware; mount it
 	// outside the global CORS handler so OPTIONS preflights from
 	// customer websites are not swallowed by the stricter AllowedOrigins
 	// list that applies to console/connect routes.
 	router.Mount("/cookie-banner/v1", http.StripPrefix("/cookie-banner/v1", s.cookieBannerHandler))
 
-	// Agent API should never be called from a browser; mount it outside
+	// FTR: Agent API should never be called from a browser; mount it outside
 	// to avoid CORS headers being set on it.
 	router.Mount("/agent/v1", http.StripPrefix("/agent/v1", s.agentHandler))
 

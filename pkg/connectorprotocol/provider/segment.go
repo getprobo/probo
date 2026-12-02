@@ -46,7 +46,7 @@ func segmentRegistration() *Registration {
 				{Key: "region", Label: "Region", Required: true},
 			},
 		},
-		// Segment authenticates with a Public API token as the default
+		// FTR: Segment authenticates with a Public API token as the default
 		// Authorization: Bearer scheme, so no APIKeyHeader. The token is bound
 		// to one workspace, but the workspace's region selects the API host
 		// (US vs EU) and is not discoverable from the token, so it is captured

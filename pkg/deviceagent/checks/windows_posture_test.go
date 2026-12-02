@@ -123,7 +123,7 @@ func TestWindowsScreenLockOn(t *testing.T) {
 		expectedKnown  bool
 	}{
 		{
-			// "Do not display the lock screen" swaps the glance screen for the
+			// FTR: "Do not display the lock screen" swaps the glance screen for the
 			// credential prompt; it must not veto a host that does lock.
 			name:           "a hidden lock screen does not override the inactivity limit",
 			values:         map[string]string{"NoLockScreen": "1", "InactivityTimeoutSecs": "900"},

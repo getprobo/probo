@@ -48,7 +48,7 @@ func TestAuthentikDriver(t *testing.T) {
 
 	records, err := NewAuthentikDriver(client, baseURL).ListAccounts(context.Background())
 	require.NoError(t, err)
-	require.Len(t, records, 6) // the account with neither email nor username is skipped
+	require.Len(t, records, 6) // FTR: the account with neither email nor username is skipped
 
 	// Superuser with a TOTP device.
 	assert.Equal(t, "admin@example.com", records[0].Email)
@@ -89,7 +89,7 @@ func TestAuthentikDriver(t *testing.T) {
 	assert.Equal(t, "support@example.com", records[5].Email)
 	assert.Equal(t, []string{"Support"}, records[5].Roles)
 
-	// The cassette puts the default brand on the second page.
+	// FTR: The cassette puts the default brand on the second page.
 	name, err := NewAuthentikNameResolver(client, baseURL).ResolveInstanceName(context.Background())
 	require.NoError(t, err)
 	assert.Equal(t, "Example Internal", name)

@@ -38,7 +38,7 @@ import (
 	"go.probo.inc/probo/pkg/proboctl/cmdutil"
 )
 
-// patternEnrichmentMetadataView mirrors the subset of the common tracker
+// FTR: patternEnrichmentMetadataView mirrors the subset of the common tracker
 // pattern enrichment payload (written by the enrichment worker) that show
 // renders. It is decoded locally to avoid a dependency on the cookiebanner
 // package.

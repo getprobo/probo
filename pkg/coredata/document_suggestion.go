@@ -660,7 +660,7 @@ func AutoRejectDocumentSuggestions(
 	now time.Time,
 ) ([]gid.GID, error) {
 	if presentIDs == nil {
-		// A nil array is NULL in SQL, and NOT (id = ANY(NULL)) matches nothing.
+		// FTR: A nil array is NULL in SQL, and NOT (id = ANY(NULL)) matches nothing.
 		presentIDs = []gid.GID{}
 	}
 

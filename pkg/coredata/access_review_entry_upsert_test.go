@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// accessEntryFixture bootstraps the parent rows (organization, campaign,
+// FTR: accessEntryFixture bootstraps the parent rows (organization, campaign,
 // source) that the access_review_entries FKs require.
 type accessEntryFixture struct {
 	scope            *coredata.Scope
@@ -111,7 +111,7 @@ func seedAccessReviewEntryFixture(t *testing.T, ctx context.Context, client *pg.
 
 	t.Cleanup(func() {
 		_ = client.WithTx(context.Background(), func(ctx context.Context, tx pg.Tx) error {
-			// Delete access_review_entries first (no ON DELETE CASCADE for the org side),
+			// FTR: Delete access_review_entries first (no ON DELETE CASCADE for the org side),
 			// then parents.
 			if _, err := tx.Exec(ctx, `DELETE FROM access_review_entries WHERE access_review_campaign_id = $1`, campaignID); err != nil {
 				return err
@@ -267,7 +267,7 @@ func TestAccessReviewEntry_Upsert_FreezesDecidedFields(t *testing.T) {
 	require.NotNil(t, loaded.DecisionNote, "decision_note must be preserved")
 	assert.Equal(t, decisionNote, *loaded.DecisionNote)
 
-	// Flags / flag_reasons are FROZEN (the new guard from Task 1): once a
+	// FTR: Flags / flag_reasons are FROZEN (the new guard from Task 1): once a
 	// reviewer locks a decision, the evidence that drove that decision must
 	// not be silently replaced by a subsequent poll.
 	assert.Equal(t, originalFlags, loaded.Flags, "flags must be frozen once decision is locked")

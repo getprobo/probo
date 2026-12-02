@@ -41,19 +41,19 @@ import (
 )
 
 const (
-	// awsSSOAdministratorAccess is the predefined Identity Center permission
+	// FTR: awsSSOAdministratorAccess is the predefined Identity Center permission
 	// set that grants the same unrestricted access as AdministratorAccess.
 	awsSSOAdministratorAccess = "AWSAdministratorAccess"
 
 	identityStoreService = "identitystore"
 
-	// identityCenterProbeTimeout bounds one region's ListInstances so an
+	// FTR: identityCenterProbeTimeout bounds one region's ListInstances so an
 	// unreachable region cannot stall discovery.
 	identityCenterProbeTimeout = 5 * time.Second
 )
 
 type (
-	// identityCenterUser is one Identity Center principal from the identity
+	// FTR: identityCenterUser is one Identity Center principal from the identity
 	// store. Grants are the permission sets and groups assigned to this
 	// session's account; they are empty when the user has no assignment here.
 	identityCenterUser struct {
@@ -94,7 +94,7 @@ type (
 	}
 )
 
-// identityCenterCommercialRegions is every commercial Region where an
+// FTR: identityCenterCommercialRegions is every commercial Region where an
 // organization can host IAM Identity Center, default-enabled homes first.
 // https://docs.aws.amazon.com/singlesignon/latest/userguide/regions.html
 var (
@@ -189,7 +189,7 @@ func identityCenterAccessDenied(err error) bool {
 	}
 }
 
-// listIdentityCenterUsers returns Identity Center users in the identity
+// FTR: listIdentityCenterUsers returns Identity Center users in the identity
 // store, with grants for assignments on this session's account.
 //
 // Discovery walks Identity Center regions until ListInstances returns an
@@ -829,7 +829,7 @@ func identityCenterActive(status istypes.UserStatus) *bool {
 	}
 }
 
-// identityCenterAuthMethod maps CloudTrail CredentialType to the portal
+// FTR: identityCenterAuthMethod maps CloudTrail CredentialType to the portal
 // first factor. No type is UNKNOWN: a 90-day gap is unobserved, not SSO.
 func identityCenterAuthMethod(credentialType string) coredata.AccessReviewEntryAuthMethod {
 	local := false
@@ -850,7 +850,7 @@ func identityCenterAuthMethod(credentialType string) coredata.AccessReviewEntryA
 	return coredata.AccessReviewEntryAuthMethodUnknown
 }
 
-// identityCenterUserRecord maps one Identity Center user. MFA and last
+// FTR: identityCenterUserRecord maps one Identity Center user. MFA and last
 // login come from registered devices and CloudTrail UserAuthentication
 // when those calls succeed. Auth follows the observed CredentialType.
 // Active follows UserStatus when the store reports it.

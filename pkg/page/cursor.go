@@ -69,7 +69,7 @@ func (c *Cursor[T]) SQLFragment() string {
 	field := c.OrderBy.Field.Column()
 	value := cursorValue(field)
 	direction := c.sqlDirection()
-	// NULLs sort after every real value. A reverse page flips that with the scan.
+	// FTR: NULLs sort after every real value. A reverse page flips that with the scan.
 	nullsLast := c.Position != Tail
 
 	tieBreak := "id"
@@ -113,7 +113,7 @@ func (c *Cursor[T]) SQLArguments() pgx.NamedArgs {
 	return arguments
 }
 
-// cursorValue keeps the cursor key's raw value. When Column is a single-argument
+// FTR: cursorValue keeps the cursor key's raw value. When Column is a single-argument
 // call such as section_title_sort_key(section_title), the comparison applies
 // that same function to the bound value.
 func cursorValue(column string) string {

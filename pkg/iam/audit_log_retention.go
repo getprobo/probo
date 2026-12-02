@@ -138,7 +138,7 @@ func (h *auditLogRetentionHandler) deleteBefore(
 
 		total += deleted
 
-		// A short batch can mean another replica deleted part of these
+		// FTR: A short batch can mean another replica deleted part of these
 		// rows. Stop only when a batch finds nothing left to delete.
 		if deleted == 0 {
 			return total, nil

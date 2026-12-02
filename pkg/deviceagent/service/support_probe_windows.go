@@ -28,7 +28,7 @@ import (
 	"strings"
 )
 
-// windowsServiceNotFound is the sc.exe exit for ERROR_SERVICE_DOES_NOT_EXIST.
+// FTR: windowsServiceNotFound is the sc.exe exit for ERROR_SERVICE_DOES_NOT_EXIST.
 const windowsServiceNotFound = 1060
 
 // DescribeInstalledUnit records whether the Windows service is installed.

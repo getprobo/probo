@@ -34,7 +34,7 @@ func TestDotfileDriver(t *testing.T) {
 	t.Parallel()
 
 	rec := newRecorder(t, "testdata/dotfile", "DOTFILE_API_KEY")
-	// Dotfile authenticates via the X-DOTFILE-API-KEY header, not Authorization.
+	// FTR: Dotfile authenticates via the X-DOTFILE-API-KEY header, not Authorization.
 	client := newVCRClientWithHeader(rec, "X-DOTFILE-API-KEY", os.Getenv("DOTFILE_API_KEY"))
 
 	driver := NewDotfileDriver(client, "https://api.dotfile.com/v1")
@@ -51,7 +51,7 @@ func TestDotfileDriver(t *testing.T) {
 	require.NotNil(t, owner.Active)
 	assert.True(t, *owner.Active)
 	assert.Equal(t, []string{"owner"}, owner.Roles)
-	// parseRFC3339Ptr nils on any format mismatch, so pin the parsed instant:
+	// FTR: parseRFC3339Ptr nils on any format mismatch, so pin the parsed instant:
 	// a silently dropped created_at would otherwise look like a clean pass.
 	require.NotNil(t, owner.CreatedAt)
 	assert.Equal(t, "2023-01-31T13:30:00Z", owner.CreatedAt.UTC().Format(time.RFC3339))

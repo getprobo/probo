@@ -30,7 +30,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// recordingRoundTripper captures the last request it sees and returns a
+// FTR: recordingRoundTripper captures the last request it sees and returns a
 // canned 200 response without touching the network, so transport
 // behaviour can be asserted without tripping SSRF protection.
 type recordingRoundTripper struct {
@@ -93,7 +93,7 @@ func TestBasicAuthUserPassTransport_RoundTrip(t *testing.T) {
 	require.NoError(t, err)
 
 	require.NotNil(t, rec.lastRequest)
-	// The stored credential already carries username:password, so it is
+	// FTR: The stored credential already carries username:password, so it is
 	// base64-encoded verbatim and the password survives the round-trip.
 	user, pass, ok := rec.lastRequest.BasicAuth()
 	require.True(t, ok, "expected a Basic auth header")

@@ -103,7 +103,7 @@ func TestCommonTrackerPatternFilter_PatternKeywordIgnoresDescription(t *testing.
 			}
 
 			for _, r := range rows {
-				// The catalog is global, so restrict to this test's rows.
+				// FTR: The catalog is global, so restrict to this test's rows.
 				if strings.Contains(r.Pattern, token) {
 					patterns = append(patterns, r.Pattern)
 				}
@@ -165,7 +165,7 @@ func TestCommonTrackerPatternFilter_PatternKeywordTreatsWildcardsLiterally(t *te
 	client := test.PGClient(t)
 	ctx := context.Background()
 
-	// GIDs are base64url and can contain '_'. Strip it so the unique suffix
+	// FTR: GIDs are base64url and can contain '_'. Strip it so the unique suffix
 	// cannot make every row match a literal underscore search.
 	token := strings.ReplaceAll(
 		gid.New(gid.NilTenant, coredata.CommonTrackerPatternEntityType).String(),
@@ -192,7 +192,7 @@ func TestCommonTrackerPatternFilter_PatternKeywordTreatsWildcardsLiterally(t *te
 		return pattern
 	}
 
-	// The decoy has none of the metacharacters. Unescaped, "%" matches
+	// FTR: The decoy has none of the metacharacters. Unescaped, "%" matches
 	// every row and "_" matches every non-empty row; those regressions
 	// would include this pattern.
 	decoy := insert("plain" + token)

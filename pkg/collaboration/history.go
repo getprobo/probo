@@ -269,7 +269,7 @@ func (s *Service) RestoreHistory(
 		return 0, err
 	}
 
-	// A fresh actor keeps the restore off the editor actor's clock and session.
+	// FTR: A fresh actor keeps the restore off the editor actor's clock and session.
 	actorID, err := automerge.NewActorID()
 	if err != nil {
 		return 0, fmt.Errorf("cannot create collaboration restore actor: %w", err)
@@ -295,7 +295,7 @@ func (s *Service) RestoreHistory(
 		return 0, fmt.Errorf("collaboration history restore heads are unknown")
 	}
 
-	// Record the restore actor only after validation so a rejected restore
+	// FTR: Record the restore actor only after validation so a rejected restore
 	// leaves no actor attribution behind.
 	if err := s.RecordActors(
 		ctx,

@@ -40,18 +40,18 @@ import (
 )
 
 const (
-	// credentialReportWait bounds how long a caller waits for IAM to build a
+	// FTR: credentialReportWait bounds how long a caller waits for IAM to build a
 	// credential report. The report is a per-account snapshot IAM regenerates
 	// on request, and a caller runs inside an access-review fetch budget, so
 	// waiting is capped and the credential signals degrade to unknown rather
 	// than spending the whole budget here.
 	credentialReportWait = 5 * time.Second
 
-	// credentialReportPoll is how often the report is re-requested while it
+	// FTR: credentialReportPoll is how often the report is re-requested while it
 	// builds. IAM typically has one within a few seconds.
 	credentialReportPoll = 500 * time.Millisecond
 
-	// rootUser is the credential report's row for the account root. It is not
+	// FTR: rootUser is the credential report's row for the account root. It is not
 	// an IAM user and has no ARN-addressable identity, so it is reported under
 	// its own name rather than dropped: root having an active access key is
 	// exactly what a reviewer needs to see.
@@ -59,7 +59,7 @@ const (
 )
 
 type (
-	// iamUser is one IAM identity of a single AWS account, joined from the
+	// FTR: iamUser is one IAM identity of a single AWS account, joined from the
 	// account's authorization details and its credential report.
 	iamUser struct {
 		ARN              string
@@ -79,7 +79,7 @@ type (
 		LastActiveAt    *time.Time
 	}
 
-	// credentialReportRow is the subset of the credential report CSV this
+	// FTR: credentialReportRow is the subset of the credential report CSV this
 	// driver reads. The report carries far more columns; the ones left out are
 	// certificate and key-rotation details no reviewer field maps to.
 	credentialReportRow struct {
@@ -91,7 +91,7 @@ type (
 	}
 )
 
-// listIAMUsers returns every IAM identity of this session's account.
+// FTR: listIAMUsers returns every IAM identity of this session's account.
 //
 // Two calls per account, not five per user: iam:GetAccountAuthorizationDetails
 // returns every user with its groups and policies in one paginated walk, and
@@ -108,7 +108,7 @@ func listIAMUsers(ctx context.Context, session *cloudaws.Session, logger *log.Lo
 
 	report, err := credentialReport(ctx, client)
 	if err != nil {
-		// A canceled fetch must not commit a partial list. The report's own
+		// FTR: A canceled fetch must not commit a partial list. The report's own
 		// 5s wait is a child timeout, so a report still building degrades
 		// rather than failing the account.
 		if ctx.Err() != nil {
@@ -134,7 +134,7 @@ func listIAMUsers(ctx context.Context, session *cloudaws.Session, logger *log.Lo
 		users[i].LastActiveAt = latest(row.passwordLastUsed, row.accessKeyLastUse)
 	}
 
-	// Root is not an IAM user. Listing it from the session keeps the most
+	// FTR: Root is not an IAM user. Listing it from the session keeps the most
 	// privileged identity visible when the report is missing.
 	root, ok := rootUserFromReport(session.Partition(), session.AccountID(), report)
 	if !ok {
@@ -159,7 +159,7 @@ func listIAMUsers(ctx context.Context, session *cloudaws.Session, logger *log.Lo
 	return append(users, root), nil
 }
 
-// accountEmail is the Organizations email of this session's account, which
+// FTR: accountEmail is the Organizations email of this session's account, which
 // is the root sign-in address. A standalone account, or a member role that
 // cannot call Organizations, has no email to report.
 func accountEmail(ctx context.Context, session *cloudaws.Session) (string, error) {
@@ -180,7 +180,7 @@ func accountEmail(ctx context.Context, session *cloudaws.Session) (string, error
 	return aws.ToString(out.Account.Email), nil
 }
 
-// listAuthorizationDetails walks iam:GetAccountAuthorizationDetails, filtered
+// FTR: listAuthorizationDetails walks iam:GetAccountAuthorizationDetails, filtered
 // to users.
 //
 // Group grants are resolved from the same response: a user's group membership
@@ -262,7 +262,7 @@ func joinGroupPolicies(
 			user.InlinePolicies = append(user.InlinePolicies, aws.ToString(policy.PolicyName))
 		}
 
-		// A policy reached through a group is as real a grant as one attached
+		// FTR: A policy reached through a group is as real a grant as one attached
 		// directly, and a reviewer cannot see it from the group name alone.
 		for _, group := range detail.GroupList {
 			user.AttachedPolicies = append(user.AttachedPolicies, groupPolicies[group]...)
@@ -276,7 +276,7 @@ func joinGroupPolicies(
 	return users
 }
 
-// credentialReport requests the account's credential report and parses it.
+// FTR: credentialReport requests the account's credential report and parses it.
 //
 // IAM builds the report asynchronously and answers
 // CredentialReportNotReadyException until it is done, so the request is retried
@@ -314,7 +314,7 @@ func credentialReport(ctx context.Context, client *iam.Client) (map[string]crede
 	}
 }
 
-// credentialReportAlreadyGenerated reports whether GenerateCredentialReport
+// FTR: credentialReportAlreadyGenerated reports whether GenerateCredentialReport
 // refused because IAM already holds a recent report, or is already generating
 // one. Either way GetCredentialReport is the next call.
 func credentialReportAlreadyGenerated(err error) bool {
@@ -327,7 +327,7 @@ func credentialReportAlreadyGenerated(err error) bool {
 	return ok
 }
 
-// credentialReportBuilding reports whether IAM is still producing the report.
+// FTR: credentialReportBuilding reports whether IAM is still producing the report.
 //
 // Both answers are transient immediately after GenerateCredentialReport: "in
 // progress" is the documented one, and "not present" is what a report that has
@@ -343,7 +343,7 @@ func credentialReportBuilding(err error) bool {
 	return ok
 }
 
-// parseCredentialReport reads the report CSV, keyed by user name.
+// FTR: parseCredentialReport reads the report CSV, keyed by user name.
 //
 // Columns are located by header name rather than by position: AWS has appended
 // columns to this report before, and a positional read would silently shift.
@@ -402,7 +402,7 @@ func parseCredentialReport(content []byte) (map[string]credentialReportRow, erro
 	}
 }
 
-// rootIdentity is the account root without credential signals. The root is
+// FTR: rootIdentity is the account root without credential signals. The root is
 // not an IAM user, so it is listed from the session even when the report
 // is missing.
 func rootIdentity(partition string, accountID string) iamUser {
@@ -412,7 +412,7 @@ func rootIdentity(partition string, accountID string) iamUser {
 	}
 }
 
-// rootUserFromReport builds the account root's entry from the credential
+// FTR: rootUserFromReport builds the account root's entry from the credential
 // report.
 //
 // The root is not an IAM user, so GetAccountAuthorizationDetails never lists it
@@ -440,7 +440,7 @@ func rootUserFromReport(
 	return root, true
 }
 
-// parseCredentialReportTime reads a report timestamp. The report writes
+// FTR: parseCredentialReportTime reads a report timestamp. The report writes
 // "N/A" and "not_supported" for a credential that was never used, both of
 // which mean "no timestamp" rather than a parse failure.
 func parseCredentialReportTime(value string) *time.Time {

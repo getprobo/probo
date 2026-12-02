@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Productbuild distribution definition for the Probo device posture
+  FTR: Productbuild distribution definition for the Probo device posture
   agent.
 
   Placeholders are substituted by build.sh:
@@ -15,7 +15,7 @@
     <title>Probo Device Posture Agent @@VERSION@@</title>
 
     <!--
-      Single-pane install. Customization is disabled because the agent
+      FTR: Single-pane install. Customization is disabled because the agent
       is a single component and we do not want users to opt out of the
       postinstall script.
     -->
@@ -25,7 +25,7 @@
              hostArchitectures="arm64,x86_64"/>
 
     <!--
-      Refuse installation on macOS older than 11 (Big Sur). The agent
+      FTR: Refuse installation on macOS older than 11 (Big Sur). The agent
       relies on launchd bootstrap/bootout semantics and the modern
       `system_profiler` output that earlier releases do not provide.
     -->

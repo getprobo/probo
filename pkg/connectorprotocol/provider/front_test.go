@@ -41,11 +41,11 @@ func TestFrontRegistration(t *testing.T) {
 	assert.Nil(t, reg.APIKey.KeyFormat)
 	assert.Nil(t, reg.SetOrganizationSettings)
 
-	// /me needs no scope, so it would pass a credential that cannot list
+	// FTR: /me needs no scope, so it would pass a credential that cannot list
 	// teammates.
 	assert.Equal(t, "https://api2.frontapp.com/teammates", reg.Endpoints.Probe)
 
-	// Front requires HTTP Basic client authentication on the token endpoint.
+	// FTR: Front requires HTTP Basic client authentication on the token endpoint.
 	assert.Equal(t, "basic-form", reg.OAuth2.TokenEndpointAuth)
 	assert.Empty(t, reg.OAuth2.Scopes)
 

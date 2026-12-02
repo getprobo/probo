@@ -1244,7 +1244,7 @@ func (r *mutationResolver) RequestAccesses(ctx context.Context, input types.Requ
 		return nil, gqlx.Invalidf(ctx, "at least one document, report, or file id is required")
 	}
 
-	// Load and validate every target before requesting so a foreign, invisible,
+	// FTR: Load and validate every target before requesting so a foreign, invisible,
 	// or public GID is handled before any access row is written (mirrors the
 	// per-resource resolvers, which load and guard ahead of the request). Only
 	// the resolved, non-public ids are forwarded to RequestPortalAccess.
@@ -1275,7 +1275,7 @@ func (r *mutationResolver) RequestAccesses(ctx context.Context, input types.Requ
 			return nil, gqlx.Internal(ctx)
 		}
 
-		// Public resources are already accessible; skip them so no needless
+		// FTR: Public resources are already accessible; skip them so no needless
 		// REQUESTED row is created (mirrors the per-resource resolver's guard).
 		if portalDocument.Visibility == coredata.CompliancePortalVisibilityPublic {
 			continue

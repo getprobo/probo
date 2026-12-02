@@ -47,7 +47,7 @@ type DocuSignDriver struct {
 
 var _ Driver = (*DocuSignDriver)(nil)
 
-// errDocuSignUserInfoStatus marks a non-2xx userinfo response (typically a
+// FTR: errDocuSignUserInfoStatus marks a non-2xx userinfo response (typically a
 // revoked or expired token). Callers that treat a dead token as terminal —
 // the name resolver — branch on it via errors.Is; the driver and picker
 // surface it as an ordinary failure.
@@ -61,7 +61,7 @@ type docusignAccount struct {
 	BaseURI     string `json:"base_uri"`
 }
 
-// fetchDocuSignAccounts returns the DocuSign accounts the access token can
+// FTR: fetchDocuSignAccounts returns the DocuSign accounts the access token can
 // reach, from the OAuth2 userinfo endpoint at userInfoURL. userInfoURL is the
 // registration's Endpoints.Identity, threaded in by every caller (the driver,
 // the name resolver, and the org picker) rather than hardcoded, so a
@@ -202,7 +202,7 @@ func (d *DocuSignDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 	return nil, fmt.Errorf("cannot list all docusign accounts: %w", ErrPaginationLimitReached)
 }
 
-// discoverBaseURI resolves the data-center base URI (e.g.
+// FTR: discoverBaseURI resolves the data-center base URI (e.g.
 // https://na3.docusign.net) for the configured account from the OAuth2
 // userinfo endpoint. DocuSign issues account-specific base URIs, so the
 // eSignature REST host cannot be hardcoded.
@@ -281,7 +281,7 @@ func NewDocuSignNameResolver(httpClient *http.Client, accountID string, userInfo
 func (r *docusignNameResolver) ResolveInstanceName(ctx context.Context) (string, error) {
 	accounts, err := fetchDocuSignAccounts(ctx, r.httpClient, r.userInfoURL)
 	if err != nil {
-		// A dead token (non-2xx) is terminal: the source-name worker marks
+		// FTR: A dead token (non-2xx) is terminal: the source-name worker marks
 		// the source synced on ("", nil), so it stops retrying. Transient and
 		// decode failures stay errors so the worker retries.
 		if errors.Is(err, errDocuSignUserInfoStatus) {

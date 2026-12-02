@@ -137,7 +137,7 @@ func TestRedirectInstallOutcome(t *testing.T) {
 	)
 	assert.Equal(t, installMessageAlreadyUsed, location.Query().Get("error"))
 
-	// No connector_id: there is no connector to select, and the page uses its
+	// FTR: No connector_id: there is no connector to select, and the page uses its
 	// absence to decide between toasting and adopting the result.
 	assert.Empty(t, location.Query().Get("connector_id"))
 }

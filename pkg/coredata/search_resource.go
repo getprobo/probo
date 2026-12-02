@@ -158,7 +158,7 @@ func DeleteSearchResources(
 		return nil
 	}
 
-	// Concurrent bulk deletes must take advisory locks in the same order.
+	// FTR: Concurrent bulk deletes must take advisory locks in the same order.
 	sorted := slices.Clone(ids)
 	slices.SortFunc(sorted, func(a, b gid.GID) int {
 		return bytes.Compare(a[:], b[:])

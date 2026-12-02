@@ -47,19 +47,19 @@ func scalewayRegistration() *Registration {
 			},
 			CredentialPage: &CredentialPage{URL: "https://console.scaleway.com/iam/api-keys"},
 		},
-		// Scaleway authenticates with the secret key in the X-Auth-Token header
+		// FTR: Scaleway authenticates with the secret key in the X-Auth-Token header
 		// rather than Authorization: Bearer. APIKeyHeader makes the
 		// APIKeyConnection send that header and omit Authorization. The key is
 		// bound to one Organization, but GET /iam/v1alpha1/users requires the
 		// organization_id explicitly, so it is captured via APIKeyExtraSettings
 		// rather than discovered — hence no picker and a BuildProbeURL.
 		Endpoints: Endpoints{
-			// Every endpoint the driver calls lives under the same
+			// FTR: Every endpoint the driver calls lives under the same
 			// /iam/v1alpha1 prefix, so the version segment stays in APIBase.
 			APIBase: "https://api.scaleway.com/iam/v1alpha1",
 		},
 		BuildProbeURL: buildScalewayProbeURL,
-		// No NewNameResolver: Scaleway exposes no read-only endpoint that maps
+		// FTR: No NewNameResolver: Scaleway exposes no read-only endpoint that maps
 		// an Organization UUID to its display name, so the source keeps its
 		// generic name.
 		NewDriver: func(_ context.Context, c *http.Client, conn *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {

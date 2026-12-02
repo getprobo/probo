@@ -121,7 +121,7 @@ func TestCookieBannerScanHandler_Claim_TakesTheLeastRecentlyRunScan(t *testing.T
 	pausedBanner := seedWorkerFixture(t, ctx, client)
 	pendingBanner := seedWorkerFixture(t, ctx, client)
 
-	// Year 2000 sorts ahead of any scan another test creates with the
+	// FTR: Year 2000 sorts ahead of any scan another test creates with the
 	// current time, so these claims take our rows and not theirs. The
 	// paused scan was requested first but ran after the pending one was
 	// requested, so it waits its turn.
@@ -166,7 +166,7 @@ func TestCookieBannerScanHandler_Claim_TakesTheLeastRecentlyRunScan(t *testing.T
 	}))
 
 	worker := newScanWorker(t, client)
-	// Other tests may already hold a running scan. Raising the cap keeps
+	// FTR: Other tests may already hold a running scan. Raising the cap keeps
 	// these claims on the ordering rule instead of the cluster limit.
 	worker.handler.maxRunning = 1000
 
@@ -463,7 +463,7 @@ func TestCookieBannerScanHandler_Process_KeepsCheckpointWhenIngestFails(t *testi
 		cancel,
 	))
 
-	// An unknown tracker type fails the insert after the frontier for
+	// FTR: An unknown tracker type fails the insert after the frontier for
 	// this page was assigned. A missing category would look like a lost
 	// scan, which acceptPage treats as success.
 	require.Error(t, w.handler.acceptPage(

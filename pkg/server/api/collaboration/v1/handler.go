@@ -57,7 +57,7 @@ const (
 	// stay under the browser's 180s initialization budget. It also bounds
 	// the initial sync response as a whole, not just one of its frames.
 	WriteTimeoutCeiling = 150 * time.Second
-	// minWriteBytesPerSecond budgets a long-haul transfer. Snapshot sync
+	// FTR: minWriteBytesPerSecond budgets a long-haul transfer. Snapshot sync
 	// frames reach 8 MiB, and a short fixed deadline closes the socket
 	// before a distant peer can read them.
 	minWriteBytesPerSecond = 64 << 10
@@ -123,7 +123,7 @@ type (
 	}
 )
 
-// collaborationAccess is the write access for this socket. Viewing is the
+// FTR: collaborationAccess is the write access for this socket. Viewing is the
 // default. A generated or archived document stays in that mode.
 func collaborationAccess(
 	mode string,
@@ -187,7 +187,7 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// Upgrade before loading the collaboration row. Until hijack, net/http
+	// FTR: Upgrade before loading the collaboration row. Until hijack, net/http
 	// cancels the request when the client drops, and that aborts the SELECT.
 	connection, err := websocket.Accept(
 		w,
@@ -312,7 +312,7 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// authorize returns the identity's document access. A dry run writes no audit
+// FTR: authorize returns the identity's document access. A dry run writes no audit
 // log entry, for checks the identity did not ask for.
 func (h *Handler) authorize(
 	ctx context.Context,
@@ -393,7 +393,7 @@ func (h *Handler) reauthorize(
 	return canUpdate, canComment, nil
 }
 
-// verifyCredential checks the session or access token that opened the socket.
+// FTR: verifyCredential checks the session or access token that opened the socket.
 // Authorize checks only the organization session, so a root session that was
 // signed out or revoked must be checked here.
 func (h *Handler) verifyCredential(ctx context.Context) error {
@@ -416,7 +416,7 @@ func (h *Handler) verifyCredential(ctx context.Context) error {
 	return ErrAccessRevoked
 }
 
-// classifyReauthorizeError wraps the errors that mean the identity lost access
+// FTR: classifyReauthorizeError wraps the errors that mean the identity lost access
 // in ErrAccessRevoked. Other errors are transient.
 func classifyReauthorizeError(err error) error {
 	if errors.Is(err, ErrAccessRevoked) {
@@ -443,13 +443,13 @@ func classifyReauthorizeError(err error) error {
 	return fmt.Errorf("%w: %w", ErrAccessRevoked, err)
 }
 
-// accessReduced reports whether the socket lost update or comment access.
+// FTR: accessReduced reports whether the socket lost update or comment access.
 // Gained access is ignored: the socket keeps the access it opened with.
 func accessReduced(canUpdate, canComment, nextCanUpdate, nextCanComment bool) bool {
 	return (canUpdate && !nextCanUpdate) || (canComment && !nextCanComment)
 }
 
-// reauthorizeDelay spreads checks so sockets that opened together, as after a
+// FTR: reauthorizeDelay spreads checks so sockets that opened together, as after a
 // deploy, do not check together. The upgrade just authorized the socket, so
 // the first check falls in the second half of the interval.
 func reauthorizeDelay(interval time.Duration, first bool) time.Duration {
@@ -524,7 +524,7 @@ func (h *Handler) closeOpenError(
 	_ = connection.Close(websocket.StatusInternalError, "collaboration failed")
 }
 
-// collaborationOpenUnavailable reports whether a room could not be opened
+// FTR: collaborationOpenUnavailable reports whether a room could not be opened
 // because the document has no collaboration document, as generated documents
 // do not.
 func collaborationOpenUnavailable(err error) bool {
@@ -669,7 +669,7 @@ func announceCollaborationDeparture(
 	}
 }
 
-// acceptRepoJoin writes the peer reply before the document is opened.
+// FTR: acceptRepoJoin writes the peer reply before the document is opened.
 // A far client treats a quiet socket as a missing document, and opening a
 // large snapshot takes longer than that wait.
 func acceptRepoJoin(
@@ -729,7 +729,7 @@ func ServeRepoCollaboration(
 	syncState *automerge.SyncState,
 	config RepoConfig,
 ) error {
-	// Viewers apply nothing, including changes outside the body, and do not persist.
+	// FTR: Viewers apply nothing, including changes outside the body, and do not persist.
 	readOnly := !config.CanUpdate && !config.CanComment
 	if readOnly {
 		if err := syncState.SetReadOnly(true); err != nil {
@@ -761,7 +761,7 @@ func ServeRepoCollaboration(
 
 	initialSyncPending := true
 
-	// An actor never changes owner, so a claimed one skips the database.
+	// FTR: An actor never changes owner, so a claimed one skips the database.
 	claimedActors := map[string]struct{}{}
 
 	var (
@@ -910,7 +910,7 @@ func ServeRepoCollaboration(
 				return err
 			}
 		case <-lease.WakeCh:
-			// The room document changed, through another peer here or a
+			// FTR: The room document changed, through another peer here or a
 			// refresh the room ran for changes persisted elsewhere.
 			if !readOnly {
 				if err := lease.PersistError(); err != nil {
@@ -930,7 +930,7 @@ func ServeRepoCollaboration(
 	}
 }
 
-// reauthorizeRepo re-checks the socket's access and closes the socket when
+// FTR: reauthorizeRepo re-checks the socket's access and closes the socket when
 // access was revoked or reduced: the client reconnects and the upgrade grants
 // the current access. It reports whether the socket is done.
 func reauthorizeRepo(
@@ -983,7 +983,7 @@ func reauthorizeRepo(
 	return false
 }
 
-// applyRepoFrame applies one inbound frame to the shared room document under the
+// FTR: applyRepoFrame applies one inbound frame to the shared room document under the
 // room document lock so the comment-only snapshot/validate/restore is atomic
 // with every other connection's mutation. Without the lock a concurrent editor
 // update on another socket can land between the before and after snapshots and
@@ -1001,7 +1001,7 @@ func applyRepoFrame(
 	return applyLockedRepoFrame(ctx, conn, lease, config, data)
 }
 
-// reclaimAndApplyRepoFrame repeats the actor claim under the room lock before
+// FTR: reclaimAndApplyRepoFrame repeats the actor claim under the room lock before
 // applying. A change that looked new outside the lock may have landed since,
 // through another connection; under the lock the answer is final.
 func reclaimAndApplyRepoFrame(
@@ -1136,7 +1136,7 @@ func repoReadResult(err error) error {
 	}
 }
 
-// A joined rollback is ignored when the operation itself was canceled.
+// FTR: A joined rollback is ignored when the operation itself was canceled.
 func requestCanceled(err error) bool {
 	for err != nil {
 		type joined interface{ Unwrap() []error }
@@ -1169,7 +1169,7 @@ func writeRepoFrames(ctx context.Context, connection *websocket.Conn, frames [][
 	return nil
 }
 
-// writeRepoReply writes a response to an inbound client frame. The first
+// FTR: writeRepoReply writes a response to an inbound client frame. The first
 // response carries the initial document snapshot, which can span multiple
 // frames; give that sequence one shared deadline so it cannot exceed the
 // browser's 180-second initialization budget by receiving a full allowance per
@@ -1194,7 +1194,7 @@ func repoReplyContext(ctx context.Context, initial bool) (context.Context, conte
 	return context.WithTimeout(ctx, WriteTimeoutCeiling)
 }
 
-// claimFrameActors binds the actors of the frame's new changes to the
+// FTR: claimFrameActors binds the actors of the frame's new changes to the
 // connection's identity before the frame is applied: another connection can
 // read a change as soon as it is applied, so its actor must already be owned.
 // It runs outside the room lock, because a change the room holds is a no-op to
@@ -1247,7 +1247,7 @@ func claimFrameActors(
 	return nil
 }
 
-// newChangeActors skips changes document already holds: they are relays of
+// FTR: newChangeActors skips changes document already holds: they are relays of
 // earlier edits and keep their recorded author.
 func newChangeActors(document *automerge.Document, frame []byte) ([][]byte, error) {
 	kind, err := collabpkg.FrameKind(frame)

@@ -39,7 +39,7 @@ func docusignRegistration() *Registration {
 			},
 		),
 		DisplayName: "DocuSign",
-		// APIBase is deliberately empty. account.docusign.com above is the
+		// FTR: APIBase is deliberately empty. account.docusign.com above is the
 		// identity host only; the eSignature data host is per account,
 		// discovered at runtime from the `base_uri` field of the userinfo
 		// response (drivers.DocuSignDriver.discoverBaseURI). Recording the
@@ -62,7 +62,7 @@ func docusignRegistration() *Registration {
 			Scopes:            []string{"signature", "extended"},
 			RequiresPKCE:      true,
 		},
-		// signature grants the eSignature REST API (the userinfo probe and
+		// FTR: signature grants the eSignature REST API (the userinfo probe and
 		// the account users list). extended rolls the 30-day refresh-token
 		// window on every refresh so the connection survives long-term — the
 		// review engine persists the rotated token on each poll. Without it

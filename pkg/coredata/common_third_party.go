@@ -681,7 +681,7 @@ WHERE
 	return nil
 }
 
-// defaultCommonThirdPartyLoadAllLimit caps an unpaginated catalog lookup.
+// FTR: defaultCommonThirdPartyLoadAllLimit caps an unpaginated catalog lookup.
 // LoadAll is a name-search convenience, not a full scan: callers that need
 // every row page through Load instead.
 const defaultCommonThirdPartyLoadAllLimit = 20

@@ -52,7 +52,7 @@ func OpenSession(
 		)
 	}
 
-	// The initial account's own id is empty too: AWS would assume the member
+	// FTR: The initial account's own id is empty too: AWS would assume the member
 	// role instead of the configured RoleARN.
 	if accountID != "" {
 		initialID, _, err := reg.ResolveInitialAccount(dbConnector)
@@ -141,7 +141,7 @@ func HTTPClient(
 	return prepared.Client(ctx)
 }
 
-// alignClientCredentials points a client-credentials connection at the token
+// FTR: alignClientCredentials points a client-credentials connection at the token
 // endpoint its registration derives from the connector's settings, and drops
 // any stored scope. A row stored with another endpoint also loses its access
 // token, which that endpoint issued; the caller persists the replacement.

@@ -188,7 +188,7 @@ func (s *Service) RequestPortalAccess(
 				existingCompliancePortalAuditIDs,
 			)
 			newCompliancePortalFileIDs := filterExistingIDs(req.CompliancePortalFileIDs, existingCompliancePortalFileIDs)
-			// IDs that already have a row: REJECTED/REVOKED retries need a status
+			// FTR: IDs that already have a row: REJECTED/REVOKED retries need a status
 			// reset and a requested_at stamp (BulkInsert skips them via ON CONFLICT).
 			rerequestCompliancePortalDocumentIDs := filterPresentIDs(
 				req.CompliancePortalDocumentIDs,

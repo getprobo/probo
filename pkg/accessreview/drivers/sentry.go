@@ -34,11 +34,11 @@ import (
 	"go.probo.inc/probo/pkg/rfc5988"
 )
 
-// errSentryOrgNotAccessible signals a 404 scoped under an organization
+// FTR: errSentryOrgNotAccessible signals a 404 scoped under an organization
 // slug; Sentry uses 404 (not 403) so this also covers revoked memberships.
 var errSentryOrgNotAccessible = errors.New("sentry organization is not accessible by this connector's token")
 
-// Sentry path elements joined onto the driver's base URL. Both carry a
+// FTR: Sentry path elements joined onto the driver's base URL. Both carry a
 // trailing slash because Sentry's API only routes slashed paths and answers
 // 404 (without redirecting) otherwise; url.JoinPath keeps the slash only
 // when the LAST element carries it, so every join must end on one of these.
@@ -47,7 +47,7 @@ const (
 	sentryMembersPath       = "members/"
 )
 
-// sentryDefaultBaseURL is the Sentry SaaS API root. It backs only the
+// FTR: sentryDefaultBaseURL is the Sentry SaaS API root. It backs only the
 // exported ListSentryOrganizations, and only when its caller resolves no
 // APIBase for the provider (unregistered, or registered without one).
 // Every driver path goes through the injected baseURL instead.
@@ -282,7 +282,7 @@ func (r *sentryNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 		return "", nil
 	}
 
-	// Trailing slash required; see the sentryOrganizationsPath const.
+	// FTR: Trailing slash required; see the sentryOrganizationsPath const.
 	endpoint, err := url.JoinPath(r.baseURL, sentryOrganizationsPath, url.PathEscape(r.orgSlug)+"/")
 	if err != nil {
 		return "", fmt.Errorf("cannot build sentry organization URL: %w", err)
@@ -302,7 +302,7 @@ func (r *sentryNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// 404 means the stored slug is no longer visible to this token.
+	// FTR: 404 means the stored slug is no longer visible to this token.
 	// Treat as terminal so the worker stops looping; other non-2xx
 	// stay retryable for token refresh / transient outages.
 	if httpResp.StatusCode == http.StatusNotFound {

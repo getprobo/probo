@@ -79,7 +79,7 @@ func newAccountNameWorker(
 	)
 }
 
-// Name resolution is best-effort display metadata, so its retry budget is
+// FTR: Name resolution is best-effort display metadata, so its retry budget is
 // small: a briefly unreachable provider gets a few spaced retries, and
 // anything still failing keeps the placeholder name until a reconnect resets
 // the budget. See LoadNextUnsyncedNameForUpdateSkipLocked for why the budget,
@@ -111,7 +111,7 @@ func (h *accountNameHandler) Claim(ctx context.Context) (coredata.ConnectorAccou
 				return fmt.Errorf("cannot claim next unsynced account name: %w", err)
 			}
 
-			// Charging the attempt here, rather than after Process, is what
+			// FTR: Charging the attempt here, rather than after Process, is what
 			// bounds the claim: nothing else transitions the predicate.
 			return account.RecordNameSyncAttempt(
 				ctx,
@@ -151,7 +151,7 @@ func (h *accountNameHandler) Process(ctx context.Context, account coredata.Conne
 				return fmt.Errorf("cannot load connector %s: %w", account.ConnectorID, err)
 			}
 
-			// The connection decides which credential the resolver can be
+			// FTR: The connection decides which credential the resolver can be
 			// built from. A protocol without a factory lands in the default
 			// arm rather than falling through to the other kind.
 			switch dbConnector.Connection.(type) {
@@ -184,7 +184,7 @@ func (h *accountNameHandler) Process(ctx context.Context, account coredata.Conne
 		},
 	)
 	if err != nil {
-		// Resolver setup failed (missing connector, undecryptable credential,
+		// FTR: Resolver setup failed (missing connector, undecryptable credential,
 		// or an eager refresh on a revoked token). Mark the account synced
 		// rather than returning nil: an unsynced row is re-claimed every poll
 		// with no backoff and hot-loops the vendor. A reconnect clears it.
@@ -211,7 +211,7 @@ func (h *accountNameHandler) Process(ctx context.Context, account coredata.Conne
 		return h.markNameSynced(ctx, &account, "")
 	}
 
-	// The budget is charged at claim time, so a crash between the charge and
+	// FTR: The budget is charged at claim time, so a crash between the charge and
 	// the resolve leaves the row already over it. Retire it here rather than
 	// spending another request the budget did not authorise.
 	if account.NameSyncAttempts > maxNameSyncAttempts {
@@ -230,7 +230,7 @@ func (h *accountNameHandler) Process(ctx context.Context, account coredata.Conne
 
 	instanceName, err := resolver.ResolveInstanceName(resolveCtx)
 	if err != nil {
-		// Retiring a known-permanent failure on its first attempt spares the
+		// FTR: Retiring a known-permanent failure on its first attempt spares the
 		// budget four pointless requests. It is only that shortcut: the
 		// budget below, not this branch, is what bounds the claim.
 		if errors.Is(err, drivers.ErrTerminalNameResolution) {

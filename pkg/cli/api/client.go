@@ -40,7 +40,7 @@ import (
 )
 
 const (
-	// Refresh slightly early so a command started on the expiry boundary
+	// FTR: Refresh slightly early so a command started on the expiry boundary
 	// does not send a token the server is about to reject.
 	accessTokenRefreshSkew = time.Minute
 )
@@ -319,7 +319,7 @@ func (c *Client) doUploadRequest(
 		return nil, fmt.Errorf("cannot write map field: %w", err)
 	}
 
-	// CreateFormFile forces application/octet-stream, which evidence upload rejects.
+	// FTR: CreateFormFile forces application/octet-stream, which evidence upload rejects.
 	header, err := filePartHeader("0", filename)
 	if err != nil {
 		return nil, fmt.Errorf("cannot build file part: %w", err)
@@ -368,7 +368,7 @@ func (c *Client) doUploadRequest(
 
 	if resp.StatusCode == http.StatusUnauthorized && c.refresher != nil {
 		if refreshErr := c.tryRefreshToken(); refreshErr == nil {
-			// Retry — but we can't re-read the file, so return the original error.
+			// FTR: Retry — but we can't re-read the file, so return the original error.
 			return nil, fmt.Errorf("authentication failed (HTTP 401): token was refreshed, please retry the command")
 		}
 	}

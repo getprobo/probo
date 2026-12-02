@@ -435,7 +435,7 @@ func (s *ACMEService) fetchOrderCertificateAfterFinalize(
 	}
 
 	if refreshed.Status != acme.StatusValid {
-		// Keep finalizeErr in the chain so a rate-limited finalize still reaches
+		// FTR: Keep finalizeErr in the chain so a rate-limited finalize still reaches
 		// handleError and triggers the ACME cooldown.
 		return nil, fmt.Errorf(
 			"%w: order status %q after finalize: %w",
@@ -494,7 +494,7 @@ func (s *ACMEService) refreshOrderCertificateURL(
 			return nil, fmt.Errorf("%w: order left valid state while waiting for certificate URL", ErrOrderNotReady)
 		}
 
-		// Order is VALID but CertURL not published yet; keep polling within this
+		// FTR: Order is VALID but CertURL not published yet; keep polling within this
 		// tick so we fetch the certificate while we still hold the key that
 		// finalized it, rather than abandoning the order next tick.
 		select {

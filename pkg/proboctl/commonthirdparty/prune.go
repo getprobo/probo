@@ -34,7 +34,7 @@ import (
 	seed "go.probo.inc/probo/pkg/proboctl/seed/common-third-parties"
 )
 
-// defaultPruneMinAge keeps entries that may still be in flight. An entry is
+// FTR: defaultPruneMinAge keeps entries that may still be in flight. An entry is
 // created before enrichment fills it in and before the pattern that
 // triggered it is linked, so a young entry with no references is normal
 // rather than garbage.
@@ -85,7 +85,7 @@ func newCmdPrune(f *cmdutil.Factory) *cobra.Command {
 			return fmt.Errorf("invalid --older-than value %s: must not be negative", flagOlderThan)
 		}
 
-		// A negative limit would fall through the cap below and delete every
+		// FTR: A negative limit would fall through the cap below and delete every
 		// candidate, the opposite of what a maximum means.
 		if flagLimit < 0 {
 			return fmt.Errorf("invalid --limit value %d: must not be negative (0 means no limit)", flagLimit)
@@ -130,13 +130,13 @@ func newCmdPrune(f *cmdutil.Factory) *cobra.Command {
 						return fmt.Errorf("cannot load common third party %s: %w", id, err)
 					}
 
-					// Curated entries are never pruned: the seed recreates
+					// FTR: Curated entries are never pruned: the seed recreates
 					// them, so deleting one is churn at best.
 					if _, seeded := seededSlugs[party.Slug]; seeded {
 						continue
 					}
 
-					// A reviewed row carries a human decision, which is the
+					// FTR: A reviewed row carries a human decision, which is the
 					// thing worth keeping even when nothing references it.
 					// Deleting a rejected row loses the verdict the mapping
 					// pipeline reads, so the next matching pattern is
@@ -152,7 +152,7 @@ func newCmdPrune(f *cmdutil.Factory) *cobra.Command {
 					candidates = append(candidates, party)
 				}
 
-				// Reported in the preview so deleting a row's domains with it
+				// FTR: Reported in the preview so deleting a row's domains with it
 				// is visible rather than a silent side effect.
 				var domains coredata.CommonThirdPartyDomains
 
@@ -207,7 +207,7 @@ func newCmdPrune(f *cmdutil.Factory) *cobra.Command {
 			failed  int
 		)
 
-		// One transaction per row so a single failure does not roll back the
+		// FTR: One transaction per row so a single failure does not roll back the
 		// rows already pruned. The delete re-checks the selection predicates,
 		// so an entry that gained a reference, completed enrichment under
 		// --unenriched-only, or disappeared since the selection is left alone.

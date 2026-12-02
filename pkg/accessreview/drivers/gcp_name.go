@@ -30,7 +30,7 @@ import (
 	cloudresourcemanager "google.golang.org/api/cloudresourcemanager/v1"
 )
 
-// gcpNameResolver names the connected project for the source-name worker.
+// FTR: gcpNameResolver names the connected project for the source-name worker.
 // The official display name is preferred, then the connected project's
 // project ID, then the project ID from the impersonated service-account
 // email, then the project number so two sources in one organization still

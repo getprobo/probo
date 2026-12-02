@@ -44,7 +44,7 @@ type (
 	}
 )
 
-// searchThirdPartiesSearchLimit caps how many catalog matches the agent
+// FTR: searchThirdPartiesSearchLimit caps how many catalog matches the agent
 // sees. It is deliberately above the default LoadAll cap: results are
 // ordered by name, so a narrow cap on a broad fragment can hide the
 // specific entry the agent needs behind alphabetically earlier ones, and a
@@ -65,7 +65,7 @@ func searchThirdPartiesTool(pgClient *pg.Client) agent.Tool {
 			if err := pgClient.WithConn(
 				ctx,
 				func(ctx context.Context, conn pg.Querier) error {
-					// Rejected rows are excluded: a human already ruled
+					// FTR: Rejected rows are excluded: a human already ruled
 					// that the name does not denote an engageable entity,
 					// so offering it here would have the agent re-propose
 					// the vendor the review exists to rule out.

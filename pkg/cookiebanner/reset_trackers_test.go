@@ -97,7 +97,7 @@ func TestResetBannerTrackers_FullRebuild(t *testing.T) {
 	require.Equal(t, 2, result.ExactsCreated)
 	require.Equal(t, 2, result.DetectionsRelinked)
 	require.True(t, result.AnalysisRequested)
-	// linked_cookie + _ga_ABC + _ga_DEF (excluded and categorised are untouched).
+	// FTR: linked_cookie + _ga_ABC + _ga_DEF (excluded and categorised are untouched).
 	require.Equal(t, int64(3), result.PatternsReset)
 
 	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {

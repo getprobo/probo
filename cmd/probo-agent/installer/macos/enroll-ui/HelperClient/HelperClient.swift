@@ -24,7 +24,7 @@ public enum HelperClientError: LocalizedError {
     }
 }
 
-/// Once-only sync bridge for an in-flight XPC call. Reply and proxy error
+/// FTR: Once-only sync bridge for an in-flight XPC call. Reply and proxy error
 /// handlers both finish here so disconnects unblock waiters immediately.
 private final class XPCCallCompletion: @unchecked Sendable {
     private let lock = NSLock()
@@ -49,7 +49,7 @@ private final class XPCCallCompletion: @unchecked Sendable {
         semaphore.signal()
     }
 
-    /// Waits for succeed/fail. Throws the stored error, or `timedOut` on timeout.
+    /// FTR: Waits for succeed/fail. Throws the stored error, or `timedOut` on timeout.
     func wait(timeout: TimeInterval, timedOut: @autoclosure () -> Error) throws {
         if semaphore.wait(timeout: .now() + timeout) == .timedOut {
             throw timedOut()
@@ -59,7 +59,7 @@ private final class XPCCallCompletion: @unchecked Sendable {
         }
     }
 
-    /// Waits for succeed/fail. Returns `false` on timeout; throws the stored error.
+    /// FTR: Waits for succeed/fail. Returns `false` on timeout; throws the stored error.
     func wait(timeout: TimeInterval) throws -> Bool {
         if semaphore.wait(timeout: .now() + timeout) == .timedOut {
             return false
@@ -74,7 +74,7 @@ private final class XPCCallCompletion: @unchecked Sendable {
 final public class HelperClient {
     public static let shared = HelperClient()
 
-    /// Serializes public install within this process so privileged helper
+    /// FTR: Serializes public install within this process so privileged helper
     /// work never overlaps. Does not coordinate across processes.
     private let operationLock = NSLock()
 
@@ -102,7 +102,7 @@ final public class HelperClient {
                 }
             }
 
-            // Headroom over probo-agent install's 60s deadline plus local
+            // FTR: Headroom over probo-agent install's 60s deadline plus local
             // service/tray setup so we report the command's real outcome.
             try completion.wait(
                 timeout: 120,
@@ -112,7 +112,7 @@ final public class HelperClient {
         }
     }
 
-    /// The helper is installed by the PKG postinstall (as root). Enrollment
+    /// FTR: The helper is installed by the PKG postinstall (as root). Enrollment
     /// never calls SMJobBless — no admin prompt on the browser path.
     private func ensureHelperReady() throws {
         guard isHelperInstalled() else {
@@ -180,7 +180,7 @@ final public class HelperClient {
         }
     }
 
-    /// Creates a dedicated XPC connection for the duration of `body`, then
+    /// FTR: Creates a dedicated XPC connection for the duration of `body`, then
     /// invalidates it. Callers must finish waiting for replies inside `body`
     /// so the connection outlives the reply.
     private func withRemoteProxy<T>(

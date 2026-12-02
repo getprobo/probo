@@ -172,7 +172,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 								return nil, fmt.Errorf("cannot format description: %w", err)
 							}
 
-							// Hard breaks render as "\\\n"; strip that marker before
+							// FTR: Hard breaks render as "\\\n"; strip that marker before
 							// flattening remaining newlines into a single table cell.
 							desc = strings.ReplaceAll(formatted, "\\\n", " ")
 							desc = strings.ReplaceAll(desc, "\n", " ")

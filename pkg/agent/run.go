@@ -37,7 +37,7 @@ import (
 const (
 	tracerName = "go.probo.inc/probo/pkg/agent"
 
-	// synthesisNudge is the static user message appended after tool
+	// FTR: synthesisNudge is the static user message appended after tool
 	// exploration completes, asking the model to produce the final
 	// structured output on the next (synthesis) turn.
 	synthesisNudge = "Based on everything you have gathered, produce the final structured output now."
@@ -134,7 +134,7 @@ func blockingCallLLM(ctx context.Context, agent *Agent, req *llm.ChatCompletionR
 		return resp, nil
 	}
 
-	// Some providers (e.g. Anthropic) require streaming for large
+	// FTR: Some providers (e.g. Anthropic) require streaming for large
 	// max_tokens or when thinking is enabled. Fall back to streaming
 	// transparently when the blocking call returns ErrStreamingRequired.
 	if _, ok := errors.AsType[*llm.ErrStreamingRequired](err); !ok {
@@ -324,7 +324,7 @@ func (s *loopState) applyHandoff(ctx context.Context, handoffTarget *Handoff) er
 }
 
 func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Message, opts runOpts) (*Result, error) {
-	// outerCtx keeps the cancel signal for turn-boundary checkpointing;
+	// FTR: outerCtx keeps the cancel signal for turn-boundary checkpointing;
 	// ctx survives cancellation so every downstream call (LLM, tools,
 	// hooks, save) carries through to completion once a checkpoint is
 	// requested.
@@ -407,7 +407,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 
 	emptyOutputRetries := 0
 
-	// forcedSynthesis records that the turn budget was exhausted while
+	// FTR: forcedSynthesis records that the turn budget was exhausted while
 	// the agent was still exploring with a pending structured output, so
 	// the last turn was spent forcing the schema rather than failing
 	// outright. It guards against looping past the cap more than once.
@@ -415,7 +415,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 
 	structuredFormat := resolveStructuredFormat(s.agent)
 
-	// When the agent has both tools and a structured output request,
+	// FTR: When the agent has both tools and a structured output request,
 	// we delay structured output enforcement until a dedicated
 	// synthesis turn. Enforcing the schema during tool exploration
 	// causes models with extended thinking to stuff planning prose
@@ -452,7 +452,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		}
 
 		if s.turns >= s.agent.maxTurns {
-			// The turn budget is exhausted. If the agent is still
+			// FTR: The turn budget is exhausted. If the agent is still
 			// exploring with tools and owes a structured output, spend
 			// one final turn forcing the schema (ToolChoice=none) so it
 			// emits the best answer it can from what it has gathered,
@@ -494,7 +494,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		}
 
 		if !exploring && structuredFormat != nil && len(s.toolDefs) > 0 {
-			// On the synthesis turn, forbid further tool calls so the
+			// FTR: On the synthesis turn, forbid further tool calls so the
 			// model is forced to convert what it has into JSON.
 			none := llm.ToolChoice{Type: llm.ToolChoiceNone}
 			toolChoice = &none
@@ -543,7 +543,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 
 		switch resp.FinishReason {
 		case llm.FinishReasonStop, llm.FinishReasonLength:
-			// Model signalled it has nothing more to do with tools.
+			// FTR: Model signalled it has nothing more to do with tools.
 			// If we have a structured output request but haven't
 			// enforced the schema yet, promote this turn to the
 			// synthesis turn: the next iteration runs with
@@ -581,7 +581,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 				continue
 			}
 
-			// Anthropic extended-thinking models can return a synthesis turn
+			// FTR: Anthropic extended-thinking models can return a synthesis turn
 			// that contains only thinking blocks and no text part, leaving us
 			// with no structured output to validate. Retry the same turn a
 			// bounded number of times so the model gets another chance to
@@ -1648,7 +1648,7 @@ func emitAgentHook(agent *Agent, fn func(AgentHooks)) {
 	}
 }
 
-// resolveStructuredFormat returns the structured output request the
+// FTR: resolveStructuredFormat returns the structured output request the
 // agent wants enforced on its final turn, or nil if none. An agent can
 // declare structured output through either WithOutputType (typed
 // sub-agents) or a directly-set responseFormat (the RunTyped

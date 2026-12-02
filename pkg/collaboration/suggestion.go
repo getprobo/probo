@@ -488,7 +488,7 @@ func decideSuggestionSpans(
 			if id == suggestionID {
 				changed = true
 
-				// A table, row, or cell owns every block after it until the
+				// FTR: A table, row, or cell owns every block after it until the
 				// path leaves it. Removing only its marker would graft its
 				// children onto the previous sibling.
 				if isTableStructure(span) &&
@@ -688,7 +688,7 @@ func copyMap(value map[string]any) map[string]any {
 	return next
 }
 
-// normalizeSuggestionSpans reduces spans to the document readers see with every
+// FTR: normalizeSuggestionSpans reduces spans to the document readers see with every
 // open suggestion rolled back: suggested insertions vanish, suggestion marks
 // drop, and suggestion split markers collapse so adding a split (an Enter in a
 // suggestion) is treated as metadata rather than a structural edit.
@@ -722,7 +722,7 @@ func normalizeSuggestionSpans(spans []automerge.Span) []automerge.Span {
 	return normalized
 }
 
-// appendMergingText coalesces adjacent text runs that share marks. Dropping a
+// FTR: appendMergingText coalesces adjacent text runs that share marks. Dropping a
 // split marker leaves the surrounding text runs adjacent, so merging keeps the
 // normalized form equal to the un-split baseline.
 func appendMergingText(spans []automerge.Span, span automerge.Span) []automerge.Span {
@@ -815,7 +815,7 @@ func splitMarkerIDs(spans []automerge.Span) map[string]bool {
 	return ids
 }
 
-// splitMarkersPreserved rejects a sync that removes a split marker a prior
+// FTR: splitMarkersPreserved rejects a sync that removes a split marker a prior
 // suggestion created; a comment-only peer may add splits but not merge away an
 // existing one.
 func splitMarkersPreserved(before []automerge.Span, after []automerge.Span) bool {
@@ -830,7 +830,7 @@ func splitMarkersPreserved(before []automerge.Span, after []automerge.Span) bool
 	return true
 }
 
-// newSuggestionsTracked rejects suggestion ids that appear in the sync but were
+// FTR: newSuggestionsTracked rejects suggestion ids that appear in the sync but were
 // not already in the document and do not match an open suggestion row.
 func newSuggestionsTracked(
 	before []automerge.Span,
@@ -904,7 +904,7 @@ func spansEqual(left []automerge.Span, right []automerge.Span) bool {
 	return true
 }
 
-// comparableBlock treats a block without attrs and one with empty attrs as
+// FTR: comparableBlock treats a block without attrs and one with empty attrs as
 // the same block, since clearing a split leaves the empty map behind.
 func comparableBlock(block map[string]any) map[string]any {
 	attrs, ok := block["attrs"].(map[string]any)
@@ -1025,7 +1025,7 @@ type visibleOffset struct {
 	absolute uint32
 }
 
-// findQuote returns the byte index of the occurrence-th match. The loop
+// FTR: findQuote returns the byte index of the occurrence-th match. The loop
 // counts down so occurrence == MaxInt cannot overflow into a negative range.
 func findQuote(visible string, quote string, occurrence int) (int, error) {
 	if quote == "" || occurrence < 0 {
@@ -1056,7 +1056,7 @@ func findQuote(visible string, quote string, occurrence int) (int, error) {
 	}
 }
 
-// visibleText joins block text with a newline so a quote spanning paragraphs
+// FTR: visibleText joins block text with a newline so a quote spanning paragraphs
 // resolves. The separator is visible-only; it maps to the block boundary's
 // absolute position, which absoluteUTF16 clamps to.
 func visibleText(spans []automerge.Span) (string, []visibleOffset) {
@@ -1162,7 +1162,7 @@ func textCursor(text *automerge.Text, index uint32) ([]byte, error) {
 	return append([]byte(nil), cursor...), nil
 }
 
-// reviewEphemeralFrame tells every open editor to refetch the margin.
+// FTR: reviewEphemeralFrame tells every open editor to refetch the margin.
 // The protocol document id is the bare id. An automerge: URL is a different
 // handle, so the tab that already has the redline never hears the notice.
 func reviewEphemeralFrame(documentID gid.GID) ([]byte, error) {

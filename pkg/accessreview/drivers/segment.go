@@ -36,7 +36,7 @@ import (
 
 const (
 	segmentPageSize = 200
-	// segmentWorkspaceOwnerRole is the only Segment role that grants
+	// FTR: segmentWorkspaceOwnerRole is the only Segment role that grants
 	// workspace-wide administrative access; the resource-scoped *Admin roles
 	// (Source Admin, Warehouse Admin, …) administer a single resource, not the
 	// workspace.
@@ -144,7 +144,7 @@ func (d *SegmentDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 
 		roles, isAdmin := segmentRolesAndAdmin(perms)
 
-		// Segment's user API exposes no active/suspended status field, so
+		// FTR: Segment's user API exposes no active/suspended status field, so
 		// leave Active nil (unknown) rather than fabricate a value, per the
 		// AccountRecord contract.
 		records = append(records, AccountRecord{
@@ -171,14 +171,14 @@ func (d *SegmentDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 			continue
 		}
 
-		// An invite that has already been accepted can still be listed; the
+		// FTR: An invite that has already been accepted can still be listed; the
 		// member record above is the authoritative one, so skip the duplicate
 		// rather than emit two rows for the same person.
 		if _, ok := seen[strings.ToLower(email)]; ok {
 			continue
 		}
 
-		// A pending invite carries no role and no stable id at the workspace
+		// FTR: A pending invite carries no role and no stable id at the workspace
 		// level, so it is surfaced as an inactive member keyed by email.
 		active := false
 
@@ -339,7 +339,7 @@ func segmentRolesAndAdmin(perms []segmentPermission) ([]string, bool) {
 	return roles, isAdmin
 }
 
-// segmentNameResolver resolves the Segment workspace name. The Public API
+// FTR: segmentNameResolver resolves the Segment workspace name. The Public API
 // binds a token to exactly one workspace and exposes it at the API root, so
 // the base URL (which already encodes the US/EU region) is the whole request.
 type segmentNameResolver struct {

@@ -31,7 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// oktaRegistration wires the Okta access-review connector. Okta is a
+// FTR: oktaRegistration wires the Okta access-review connector. Okta is a
 // per-tenant IdP with no central API gateway, so a one-click OAuth flow is not
 // possible — it authenticates with a read-only API token presented under the
 // `SSWS` Authorization scheme (APIKeyAuthScheme), plus the customer's org
@@ -60,7 +60,7 @@ func oktaRegistration() *Registration {
 				return nil, fmt.Errorf("cannot read okta connector settings: %w", err)
 			}
 
-			// Re-validate the stored domain at the construction site
+			// FTR: Re-validate the stored domain at the construction site
 			// (defense-in-depth): the create-connector resolver validates on
 			// write, but pinning the host invariant here keeps the driver safe
 			// regardless of how the connector row was populated. An empty

@@ -65,7 +65,7 @@ func (a *Assets) ServeAssets(w http.ResponseWriter, r *http.Request, name string
 	http.ServeFileFS(w, r, a.fs, name)
 }
 
-// mustComputeAssetETags precomputes content-hash ETags for every embedded
+// FTR: mustComputeAssetETags precomputes content-hash ETags for every embedded
 // brand asset, mirroring the MD5 walk used by the SPA static handler. It panics
 // on error because the assets are embedded at build time and a failure here is
 // a programming error, not a runtime condition.

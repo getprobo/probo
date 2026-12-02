@@ -25,7 +25,7 @@ import (
 	"strings"
 )
 
-// One parser per posture check. Each dispatches on the tool the agent used, and
+// FTR: One parser per posture check. Each dispatches on the tool the agent used, and
 // the tools are enumerated in pkg/deviceagent/checks — read those alongside
 // these branches, since they define what each backend's output means.
 
@@ -41,7 +41,7 @@ func parseOSVersionValue(ev map[string]any) DevicePostureValue {
 
 	kernelVersion := parseLinuxKernelVersion(stringEvidence(ev, "kernel_version"))
 
-	// Only the Linux agent reports kernel_version, so only append it when it is
+	// FTR: Only the Linux agent reports kernel_version, so only append it when it is
 	// non-empty.
 	switch {
 	case distroVersion != "" && kernelVersion != "":
@@ -53,7 +53,7 @@ func parseOSVersionValue(ev map[string]any) DevicePostureValue {
 	}
 }
 
-// parseLinuxKernelVersion keeps major.minor.patch, dropping distro suffixes such as
+// FTR: parseLinuxKernelVersion keeps major.minor.patch, dropping distro suffixes such as
 // "-45-generic" or "-200.fc44.x86_64". Unparseable input is returned as-is.
 func parseLinuxKernelVersion(release string) string {
 	version := release
@@ -80,7 +80,7 @@ func parseLinuxKernelVersion(release string) string {
 }
 
 func parseDiskEncryptionValue(ev map[string]any) DevicePostureValue {
-	// Linux is the only platform reporting crypttab, so the key doubles as the
+	// FTR: Linux is the only platform reporting crypttab, so the key doubles as the
 	// platform discriminator.
 	if present, ok := boolEvidence(ev, "crypttab_present"); ok {
 		return parseLinuxDiskEncryptionValue(ev, present)
@@ -99,7 +99,7 @@ func parseDiskEncryptionValue(ev map[string]any) DevicePostureValue {
 	case strings.Contains(raw, "filevault is off"):
 		return onOffValue(false)
 	case strings.Contains(raw, "components"):
-		// FreeBSD geli prints a "Name Status Components" table with one row per
+		// FTR: FreeBSD geli prints a "Name Status Components" table with one row per
 		// encrypted provider; ACTIVE is the only status meaning attached.
 		return onOffValue(strings.Contains(raw, "active"))
 	}
@@ -114,7 +114,7 @@ func parseWindowsBitLockerValue(ev map[string]any) DevicePostureValue {
 
 	allOn, any := allValuesMatch(stringMapEvidence(ev, "volumes"), "on")
 	if !any {
-		// No OS volumes, or the BitLocker cmdlet is missing (Home).
+		// FTR: No OS volumes, or the BitLocker cmdlet is missing (Home).
 		return onOffValue(false)
 	}
 
@@ -136,7 +136,7 @@ func parseLinuxDiskEncryptionValue(
 	return unknownValue()
 }
 
-// lsblkHasCryptDevice reports whether `lsblk -o NAME,TYPE,... -r` listed a
+// FTR: lsblkHasCryptDevice reports whether `lsblk -o NAME,TYPE,... -r` listed a
 // device of type crypt, which is how a LUKS mapping appears.
 func lsblkHasCryptDevice(raw string) bool {
 	for line := range strings.SplitSeq(raw, "\n") {
@@ -154,7 +154,7 @@ func lsblkHasCryptDevice(raw string) bool {
 }
 
 func parseScreenLockValue(ev map[string]any) DevicePostureValue {
-	// Windows resolves a layered policy where the deciding source varies per
+	// FTR: Windows resolves a layered policy where the deciding source varies per
 	// host, so the agent states the outcome rather than the server guessing
 	// which key to read. Agents before 0.6.5 set no such key.
 	if enforced, ok := boolEvidence(ev, "screen_lock_enforced"); ok {
@@ -178,7 +178,7 @@ func parseScreenLockValue(ev map[string]any) DevicePostureValue {
 		return parseWindowsUserScreenLockValue(ev)
 	}
 
-	// macOS falls back to the com.apple.screensaver defaults, which set no
+	// FTR: macOS falls back to the com.apple.screensaver defaults, which set no
 	// backend key.
 	if ask, ok := boolEvidence(ev, "ask_for_password"); ok {
 		if !ask {
@@ -263,11 +263,11 @@ func parseFirewallValue(ev map[string]any) DevicePostureValue {
 	case "get-netfirewallprofile", "hnetcfg.fwpolicy2":
 		return parseWindowsFirewallProfilesValue(ev)
 	case "netsh":
-		// Sent by agents before 0.6.5, which fell back to localized netsh output.
+		// FTR: Sent by agents before 0.6.5, which fell back to localized netsh output.
 		return parseNetshFirewallValue(ev)
 	}
 
-	// FreeBSD pfctl sets no backend key.
+	// FTR: FreeBSD pfctl sets no backend key.
 	raw := lowerStringEvidence(ev, "raw")
 	switch {
 	case strings.Contains(raw, "status: enabled"):
@@ -279,7 +279,7 @@ func parseFirewallValue(ev map[string]any) DevicePostureValue {
 	return unknownValue()
 }
 
-// parseDarwinFirewallStateValue reads com.apple.alf globalstate, where 1 blocks
+// FTR: parseDarwinFirewallStateValue reads com.apple.alf globalstate, where 1 blocks
 // incoming connections and 2 blocks all but essential services.
 func parseDarwinFirewallStateValue(ev map[string]any) DevicePostureValue {
 	switch stringEvidence(ev, "global_state") {
@@ -306,7 +306,7 @@ func parseSocketFilterFWValue(ev map[string]any) DevicePostureValue {
 	return unknownValue()
 }
 
-// parseUFWValue reads `ufw status`. The whole "status: <state>" phrase has to
+// FTR: parseUFWValue reads `ufw status`. The whole "status: <state>" phrase has to
 // match: "inactive" contains "active", so a bare substring test reads a
 // disabled firewall as enabled.
 func parseUFWValue(ev map[string]any) DevicePostureValue {
@@ -321,7 +321,7 @@ func parseUFWValue(ev map[string]any) DevicePostureValue {
 	return unknownValue()
 }
 
-// parseFirewalldValue reads `firewall-cmd --state`, which prints "running" or
+// FTR: parseFirewalldValue reads `firewall-cmd --state`, which prints "running" or
 // "not running" — so the negative has to be tested first.
 func parseFirewalldValue(ev map[string]any) DevicePostureValue {
 	raw := lowerStringEvidence(ev, "raw")
@@ -348,7 +348,7 @@ func parseNftablesValue(ev map[string]any) DevicePostureValue {
 	return onOffValue(strings.Contains(excerpt, "chain "))
 }
 
-// parseIptablesValue reads the INPUT chain default policy. An ACCEPT policy
+// FTR: parseIptablesValue reads the INPUT chain default policy. An ACCEPT policy
 // carrying rules cannot be classified without modelling the whole chain, which
 // is what the agent declines to do as well.
 func parseIptablesValue(ev map[string]any) DevicePostureValue {
@@ -418,7 +418,7 @@ func parseTimeSyncValue(ev map[string]any) DevicePostureValue {
 	return unknownValue()
 }
 
-// parseWindowsTimeSyncStartValue reads the W32Time service Start value, where 2
+// FTR: parseWindowsTimeSyncStartValue reads the W32Time service Start value, where 2
 // is automatic and 3 is manual with a start trigger.
 func parseWindowsTimeSyncStartValue(serviceStart, typ string) DevicePostureValue {
 	switch strings.TrimSpace(serviceStart) {
@@ -430,7 +430,7 @@ func parseWindowsTimeSyncStartValue(serviceStart, typ string) DevicePostureValue
 	return windowsTimeSyncTypeValue(typ)
 }
 
-// parseWindowsTimeSyncValue reads the transient service status sent by agents
+// FTR: parseWindowsTimeSyncValue reads the transient service status sent by agents
 // before 0.6.4, which report the Start value under w32time_service_start.
 func parseWindowsTimeSyncValue(status, typ string) DevicePostureValue {
 	if !strings.EqualFold(status, "Running") {
@@ -454,12 +454,12 @@ func parseAutoUpdateValue(ev map[string]any) DevicePostureValue {
 	case "defaults":
 		return parseDarwinSoftwareUpdateValue(ev)
 	case "unattended-upgrades":
-		// Each APT periodic task is enabled with a quoted "1".
+		// FTR: Each APT periodic task is enabled with a quoted "1".
 		return onOffValue(strings.Contains(stringEvidence(ev, "raw"), `"1"`))
 	case "dnf-automatic":
 		return unitStateValue(stringEvidence(ev, "state"))
 	case "ninjaone":
-		// NinjaOne patches the host and often turns Windows Update off.
+		// FTR: NinjaOne patches the host and often turns Windows Update off.
 		return onOffValue(true)
 	}
 
@@ -471,7 +471,7 @@ func parseAutoUpdateValue(ev map[string]any) DevicePostureValue {
 	return unknownValue()
 }
 
-// parseDarwinSoftwareUpdateValue collapses the five Software Update preferences
+// FTR: parseDarwinSoftwareUpdateValue collapses the five Software Update preferences
 // into one value: any preference off makes automatic updates off.
 func parseDarwinSoftwareUpdateValue(ev map[string]any) DevicePostureValue {
 	if len(stringSliceEvidence(ev, "disabled_keys")) > 0 {
@@ -494,7 +494,7 @@ func parseWindowsAutoUpdateValue(ev map[string]any) DevicePostureValue {
 		return onOffValue(false)
 	}
 
-	// AUOptions: 2 notifies only, 3 downloads, 4 downloads and installs, 5
+	// FTR: AUOptions: 2 notifies only, 3 downloads, 4 downloads and installs, 5
 	// delegates to local administrators.
 	switch stringEvidence(ev, "au_options") {
 	case "3", "4", "5":
@@ -503,7 +503,7 @@ func parseWindowsAutoUpdateValue(ev map[string]any) DevicePostureValue {
 		return onOffValue(false)
 	}
 
-	// Agents before 0.6.4 reported whether the Windows Update service happened
+	// FTR: Agents before 0.6.4 reported whether the Windows Update service happened
 	// to be running rather than its Start configuration.
 	switch stringEvidence(ev, "wuauserv") {
 	case "running":
@@ -515,7 +515,7 @@ func parseWindowsAutoUpdateValue(ev map[string]any) DevicePostureValue {
 	return unknownValue()
 }
 
-// parseWindowsAutoUpdateStartValue mirrors the agent ordering: a disabled
+// FTR: parseWindowsAutoUpdateStartValue mirrors the agent ordering: a disabled
 // wuauserv (Start 4) beats any policy, then NoAutoUpdate, then AUOptions, where
 // an unset AUOptions leaves the OS default of automatic install in place.
 func parseWindowsAutoUpdateStartValue(
@@ -545,7 +545,7 @@ func parseWindowsAutoUpdateStartValue(
 }
 
 func parsePasswordPolicyValue(ev map[string]any) DevicePostureValue {
-	// Linux reports the enforced minimum as pass_min_len_value. The source
+	// FTR: Linux reports the enforced minimum as pass_min_len_value. The source
 	// may be pwquality, a PAM argument, or login.defs. A negative is not a length.
 	if minLen, ok := numberEvidence(ev, "pass_min_len_value"); ok && minLen >= 0 {
 		return minPasswordLengthValue(minLen)
@@ -555,7 +555,7 @@ func parsePasswordPolicyValue(ev map[string]any) DevicePostureValue {
 		return minPasswordLengthValue(minLen)
 	}
 
-	// Windows reports the stricter of secedit and MDM DeviceLock as
+	// FTR: Windows reports the stricter of secedit and MDM DeviceLock as
 	// min_password_length. Older agents sent that key with no backend.
 	if minLen, ok := numberEvidence(ev, "min_password_length"); ok && minLen >= 0 {
 		return minPasswordLengthValue(minLen)
@@ -582,7 +582,7 @@ func parsePasswordPolicyValue(ev map[string]any) DevicePostureValue {
 		return noneValue()
 	}
 
-	// macOS pwpolicy returns the policy plist, which has no single figure.
+	// FTR: macOS pwpolicy returns the policy plist, which has no single figure.
 	if _, ok := ev["raw_truncated"]; ok {
 		raw := lowerStringEvidence(ev, "raw_truncated")
 		if raw == "" || strings.Contains(raw, "no account policies") {
@@ -595,10 +595,10 @@ func parsePasswordPolicyValue(ev map[string]any) DevicePostureValue {
 	return unknownValue()
 }
 
-// parseRemoteLoginValue reports whether remote login is reachable, so On is the
+// FTR: parseRemoteLoginValue reports whether remote login is reachable, so On is the
 // insecure observation here.
 func parseRemoteLoginValue(ev map[string]any) DevicePostureValue {
-	// Windows: fDenyTSConnections=1 refuses Terminal Server connections.
+	// FTR: Windows: fDenyTSConnections=1 refuses Terminal Server connections.
 	if deny, ok := boolEvidence(ev, "fdeny_ts_connections"); ok {
 		return onOffValue(!deny)
 	}
@@ -632,7 +632,7 @@ func parseMalwareProtectionValue(ev map[string]any) DevicePostureValue {
 		return onOffValue(antivirus && (realtime || service))
 	}
 
-	// macOS XProtect. The plist path is never surfaced.
+	// FTR: macOS XProtect. The plist path is never surfaced.
 	if engine := stringEvidence(ev, "engine"); engine != "" {
 		if strings.Contains(lowerStringEvidence(ev, "note"), "not found") {
 			return noneValue()
@@ -645,7 +645,7 @@ func parseMalwareProtectionValue(ev map[string]any) DevicePostureValue {
 		return textValue(engine)
 	}
 
-	// Linux endpoint agents. Running agents are the value; agents installed but
+	// FTR: Linux endpoint agents. Running agents are the value; agents installed but
 	// not running mean the protection is off.
 	if _, ok := ev["active"]; ok {
 		if active := stringSliceEvidence(ev, "active"); len(active) > 0 {

@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// providerOrgConfig binds a connector provider to its picker-UI behavior.
+// FTR: providerOrgConfig binds a connector provider to its picker-UI behavior.
 //
 // ListOrgs returns the orgs/workspaces/teams the authenticated user can
 // scope the connector to (nil for Pattern 2-auto providers like
@@ -50,7 +50,7 @@ type providerOrgConfig struct {
 	SelectionOptional bool
 }
 
-// providerOrgConfigs is the single source of truth that the access-source
+// FTR: providerOrgConfigs is the single source of truth that the access-source
 // picker paths dispatch through: the console/MCP picker resolvers
 // (ProviderOrganizations, SelectedOrganization, NeedsConfiguration) and the
 // AutoSelectDefaultOrganization defaulting run on create/update. Adding a
@@ -135,7 +135,7 @@ var providerOrgConfigs = map[coredata.ConnectorProvider]providerOrgConfig{
 			return s.Organization
 		},
 	},
-	// DocuSign declares no APIBase, but its Identity host is exactly what
+	// FTR: DocuSign declares no APIBase, but its Identity host is exactly what
 	// ListDocuSignOrganizations calls, so ListOrgs takes the baseURL
 	// providerListBaseURL resolves directly — an Identity override must
 	// reach the picker the same way it reaches the driver and name resolver.
@@ -146,7 +146,7 @@ var providerOrgConfigs = map[coredata.ConnectorProvider]providerOrgConfig{
 			return s.AccountID
 		},
 	},
-	// Pattern 2-auto: identifier is captured during the OAuth callback
+	// FTR: Pattern 2-auto: identifier is captured during the OAuth callback
 	// (subdomain for PagerDuty, teamId or fallback /v2/user.id for
 	// Vercel). No picker UI. Install-scoped connections (GitHub App)
 	// share a provider entry that has ListOrgs for OAuth; the
@@ -163,7 +163,7 @@ var providerOrgConfigs = map[coredata.ConnectorProvider]providerOrgConfig{
 			return s.TeamID
 		},
 	},
-	// Pattern 2-auto: the API domain comes from Datadog's `domain` callback
+	// FTR: Pattern 2-auto: the API domain comes from Datadog's `domain` callback
 	// parameter, or from the site picked on the API-key form; no picker UI.
 	coredata.ConnectorProviderDatadog: {
 		SelectedSlug: func(c *coredata.Connector) string {
@@ -171,7 +171,7 @@ var providerOrgConfigs = map[coredata.ConnectorProvider]providerOrgConfig{
 			return s.Domain
 		},
 	},
-	// Pattern 2-auto: the subdomain is collected at initiate and persisted
+	// FTR: Pattern 2-auto: the subdomain is collected at initiate and persisted
 	// from the signed OAuth state on the callback; no picker UI.
 	coredata.ConnectorProviderZendesk: {
 		SelectedSlug: func(c *coredata.Connector) string {

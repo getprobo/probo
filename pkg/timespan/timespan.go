@@ -368,7 +368,7 @@ func (ts TimeSpan) AddTo(t time.Time) time.Time {
 	)
 }
 
-// addMicroseconds adds microseconds to t without wrapping Duration.
+// FTR: addMicroseconds adds microseconds to t without wrapping Duration.
 // `Duration(us) * time.Microsecond` overflows when |us| > MaxInt64/1000;
 // normalizeClock can leave such a value when folding it into days would
 // overflow int32. A day is 8.64e13 us, so the leftover always fits.
@@ -563,7 +563,7 @@ func (ts *TimeSpan) ScanInterval(v pgtype.Interval) error {
 	return nil
 }
 
-// normalizeClock borrows between days and microseconds so the clock fields
+// FTR: normalizeClock borrows between days and microseconds so the clock fields
 // share a sign and |microseconds| < 24 hours. Months are left untouched: a
 // calendar month is not a fixed number of days.
 func (ts TimeSpan) normalizeClock() TimeSpan {

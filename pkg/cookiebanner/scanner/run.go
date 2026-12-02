@@ -250,7 +250,7 @@ func (s *scan) loop() (stopCause, error) {
 			return causeTruncated, nil
 		}
 
-		// A scan that has not loaded a page keeps going, so a site that
+		// FTR: A scan that has not loaded a page keeps going, so a site that
 		// never loads fails in one run instead of pausing forever. After
 		// the run budget, that is a single full navigation.
 		if s.pages > 0 && (visits >= limits.PagesPerRun || s.runExpired()) {
@@ -355,12 +355,12 @@ func (s *scan) loop() (stopCause, error) {
 	}
 }
 
-// confirmRenderedBanner reads a banner id the script-tag and npm installs
+// FTR: confirmRenderedBanner reads a banner id the script-tag and npm installs
 // add only after JavaScript runs. The static probe cannot see it.
 func (s *scan) confirmRenderedBanner() (bool, error) {
 	deadline := time.Now().Add(s.in.Limits.NavigationTimeout + s.in.Limits.HomepageDwell)
 
-	// Events from this load can arrive after the check returns. Hold them
+	// FTR: Events from this load can arrive after the check returns. Hold them
 	// until visit opens the page.
 	s.rec.beginPage()
 
@@ -458,7 +458,7 @@ func (s *scan) renderedBannerID(deadline time.Time) (string, error) {
 		return "", context.DeadlineExceeded
 	}
 
-	// Stay under the tab context so chromedp can find the target, and
+	// FTR: Stay under the tab context so chromedp can find the target, and
 	// cancel when the run deadline passes.
 	ctx, cancel := context.WithCancel(s.tabCtx)
 	defer cancel()
@@ -755,7 +755,7 @@ func (s *scan) warn(ctx context.Context, msg string, err error) {
 	s.in.Logger.WarnCtx(ctx, msg, log.Error(withoutRequestURL(err)))
 }
 
-// withoutRequestURL drops the URL a *url.Error prints. That URL is the
+// FTR: withoutRequestURL drops the URL a *url.Error prints. That URL is the
 // request that failed, including a redirect target, and its query can
 // carry a token.
 func withoutRequestURL(err error) error {

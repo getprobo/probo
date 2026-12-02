@@ -34,13 +34,13 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// installStateClaimStaleAfter is the PRODUCTION window, not a test-local one:
+// FTR: installStateClaimStaleAfter is the PRODUCTION window, not a test-local one:
 // binding to it is what makes a future tuning of the constant show up here
 // rather than pass silently against a window nothing runs under. The offsets
 // below are derived from it for the same reason.
 const installStateClaimStaleAfter = coredata.InstallStateStaleAfter
 
-// installStateClaimLedgers is every ledger the shared primitive writes to. The
+// FTR: installStateClaimLedgers is every ledger the shared primitive writes to. The
 // two differ only by table, so the contract below is asserted against both
 // rather than against whichever one a change happened to touch.
 func installStateClaimLedgers() map[string]func(gid.GID, string) *coredata.InstallStateClaim {
@@ -130,7 +130,7 @@ func TestInstallStateClaim_ProcessingLifecycle(t *testing.T) {
 			)
 			assert.True(t, claimed, "first claim must succeed")
 
-			// A second request landing inside the stale window - a refresh, or
+			// FTR: A second request landing inside the stale window - a refresh, or
 			// a link-preview prefetch - gets nothing.
 			competing := newClaim(organization.ID, state)
 
@@ -156,7 +156,7 @@ func TestInstallStateClaim_ProcessingLifecycle(t *testing.T) {
 			)
 			assert.False(t, claimed, "a live claim must not be stealable")
 
-			// Past the stale window the claim is reclaimable, so a crashed
+			// FTR: Past the stale window the claim is reclaimable, so a crashed
 			// process does not cost the customer their window.
 			require.NoError(
 				t,
@@ -321,7 +321,7 @@ func TestInstallStateClaim_RejectsForeignTenant(t *testing.T) {
 			)
 			require.True(t, claimed)
 
-			// The attack shape: the intruder names the OWNER's organization —
+			// FTR: The attack shape: the intruder names the OWNER's organization —
 			// so the organization guard matches — while scoping the write to
 			// their own tenant. Only the tenant guard separates the two, which
 			// is why the organization id here is the owner's and not the
@@ -338,7 +338,7 @@ func TestInstallStateClaim_RejectsForeignTenant(t *testing.T) {
 							tx,
 							intruderScope,
 							"00000000-0000-7000-8000-00000000000b",
-							// Well past the stale window: staleness must not be
+							// FTR: Well past the stale window: staleness must not be
 							// what saves us here.
 							now.Add(10*installStateClaimStaleAfter),
 							installStateClaimStaleAfter,
@@ -350,7 +350,7 @@ func TestInstallStateClaim_RejectsForeignTenant(t *testing.T) {
 			)
 			assert.False(t, claimed, "a foreign tenant must never take the claim")
 
-			// And the mirror image: the intruder's OWN organization under the
+			// FTR: And the mirror image: the intruder's OWN organization under the
 			// owner's tenant, which the organization guard alone must refuse.
 			require.NoError(
 				t,

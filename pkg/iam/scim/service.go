@@ -238,7 +238,7 @@ func (s *Service) CreateUser(
 				return fmt.Errorf("cannot load profile: %w", err)
 			}
 
-			// Profile not found by identity. Try by external ID to
+			// FTR: Profile not found by identity. Try by external ID to
 			// handle email renames in identity providers (e.g. Google
 			// Workspace) where the external ID stays the same but the
 			// email changes. If found, update it to point to the new
@@ -254,7 +254,7 @@ func (s *Service) CreateUser(
 					snapshot := *profile
 					previousProfile = &snapshot
 
-					// Migrate the existing membership to the new identity
+					// FTR: Migrate the existing membership to the new identity
 					// so the user's role is preserved.
 					oldIdentityID := profile.IdentityID
 
@@ -468,7 +468,7 @@ func (s *Service) ListUsers(
 		return nil, 0, err
 	}
 
-	// Only return SCIM-managed users. This ensures that:
+	// FTR: Only return SCIM-managed users. This ensures that:
 	// 1. Users created through other means (manual, SAML) are not deactivated
 	//    when they don't exist in the identity provider.
 	// 2. When a manual user exists in the identity provider but not in the

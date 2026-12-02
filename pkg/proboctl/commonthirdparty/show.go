@@ -37,7 +37,7 @@ import (
 	"go.probo.inc/probo/pkg/proboctl/cmdutil"
 )
 
-// enrichmentMetadataView mirrors the subset of the enrichment payload
+// FTR: enrichmentMetadataView mirrors the subset of the enrichment payload
 // (written by the common-third-party enrichment worker) that show
 // renders. It is decoded locally to avoid a dependency on the thirdparty
 // package.
@@ -234,7 +234,7 @@ func printEnrichmentDetails(out io.Writer, label lipgloss.Style, party coredata.
 	}
 }
 
-// reviewSummary renders the review state, appending the terminal verdict a
+// FTR: reviewSummary renders the review state, appending the terminal verdict a
 // rejection carries: the state alone does not say what patterns resolving to
 // this row will be attributed, which is the reason to look.
 func reviewSummary(party *coredata.CommonThirdParty) string {

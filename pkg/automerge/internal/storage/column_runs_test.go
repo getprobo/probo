@@ -58,7 +58,7 @@ func randomOptionalColumn[T any](
 			item = some(value())
 		}
 
-		// Mixing repeated, null and one-off items exercises every run kind
+		// FTR: Mixing repeated, null and one-off items exercises every run kind
 		// the encoder can emit.
 		if random.IntN(3) == 0 {
 			run = 1

@@ -110,7 +110,7 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 				return nil, err
 			}
 
-			// Only a browser session opening the task page resolves the
+			// FTR: Only a browser session opening the task page resolves the
 			// viewer's rows. An API token read, and any other task query,
 			// leaves them pending.
 			if authn.SessionFromContext(ctx) != nil &&
@@ -1006,7 +1006,7 @@ func (r *queryResolver) ConnectorProviders(ctx context.Context) ([]*types.Connec
 		apiKeySupported := reg.SupportsAPIKey()
 		clientCredentialsSupported := reg.SupportsClientCredentials()
 
-		// ManagedAPIKey (Model B, e.g. Crisp) providers are connectable only
+		// FTR: ManagedAPIKey (Model B, e.g. Crisp) providers are connectable only
 		// once the operator configures the Probo-held key (and any required
 		// resource ID, e.g. Crisp's plugin ID); until then they stay hidden, so
 		// such a provider ships deactivated. Gating on full readiness keeps a
@@ -1018,7 +1018,7 @@ func (r *queryResolver) ConnectorProviders(ctx context.Context) ([]*types.Connec
 		installReady := reg.SupportsInstall() && r.providerRegistry.ManagedConnectorReady(provider)
 		apiKeyManaged := reg.OffersAPIKeyForm() && r.providerRegistry.ManagedConnectorReady(provider)
 
-		// WIF is a connect path only when this deployment can mint federation
+		// FTR: WIF is a connect path only when this deployment can mint federation
 		// tokens. AWS has no other path, so it stays hidden until then.
 		workloadIdentityReady := reg.SupportsWorkloadIdentity() && r.identityFederation != nil
 
@@ -1041,13 +1041,13 @@ func (r *queryResolver) ConnectorProviders(ctx context.Context) ([]*types.Connec
 			documentationURL = new(reg.DocumentationURL)
 		}
 
-		// Null unless the provider pins its token endpoint.
+		// FTR: Null unless the provider pins its token endpoint.
 		var clientCredentialsTokenURL *string
 		if pinned := pinnedClientCredentialsTokenURL(reg); pinned != "" {
 			clientCredentialsTokenURL = new(pinned)
 		}
 
-		// The two settings lists are surfaced separately, never merged: a
+		// FTR: The two settings lists are surfaced separately, never merged: a
 		// provider offering both connect paths (1Password) needs different
 		// fields on each, so a client that saw one flat list would render the
 		// wrong fields on one of the two dialogs.

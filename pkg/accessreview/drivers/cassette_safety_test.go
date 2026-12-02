@@ -42,7 +42,7 @@ func TestCassettesUseSyntheticEmails(t *testing.T) {
 
 	emailRe := regexp.MustCompile(`[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}`)
 
-	// allowedDomainSuffixes lists trailing domain fragments that are safe
+	// FTR: allowedDomainSuffixes lists trailing domain fragments that are safe
 	// for synthetic test data. RFC 2606 reserves *.example.com / .org /
 	// .net / .test / .invalid / .localhost. The allowlist is intentionally
 	// narrow — adding to it should require maintainer review.
@@ -59,7 +59,7 @@ func TestCassettesUseSyntheticEmails(t *testing.T) {
 		".my-project.iam.gserviceaccount.com",
 	}
 
-	// allowedExactDomains lists individual domains that pre-date this
+	// FTR: allowedExactDomains lists individual domains that pre-date this
 	// guard and were intentionally kept (synthetic OAuth bot identifiers
 	// recorded against fixture tenants). Do not extend without review.
 	allowedExactDomains := map[string]bool{
@@ -109,7 +109,7 @@ func TestCassettesUseSyntheticEmails(t *testing.T) {
 					}
 				}
 
-				// A failed assertion lands in CI logs. Keep both the
+				// FTR: A failed assertion lands in CI logs. Keep both the
 				// local-part AND the domain out of the message — together
 				// they form a complete PII tuple, which is exactly what
 				// this guard exists to prevent. Operators can grep the

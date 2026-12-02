@@ -36,7 +36,7 @@ import (
 const (
 	pylonUsersPath     = "/users"
 	pylonUserRolesPath = "/user-roles"
-	// pylonPageSize is the page size requested from the cursor-paginated
+	// FTR: pylonPageSize is the page size requested from the cursor-paginated
 	// list endpoints. Pylon caps `limit` at 999 (it must be > 0 and < 1000);
 	// 100 returns every member of typical organizations in one page.
 	pylonPageSize = 100
@@ -135,7 +135,7 @@ func (d *PylonDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error)
 	return nil, fmt.Errorf("cannot list all pylon users: %w", ErrPaginationLimitReached)
 }
 
-// fetchRoles loads the organization's role catalogue once, keyed by role ID,
+// FTR: fetchRoles loads the organization's role catalogue once, keyed by role ID,
 // so each user's opaque role_id can be resolved to a role name and admin
 // classification.
 func (d *PylonDriver) fetchRoles(ctx context.Context) (map[string]pylonRole, error) {
@@ -247,7 +247,7 @@ func pylonRoles(role pylonRole) []string {
 	return []string{}
 }
 
-// pylonIsAdmin reports whether the resolved role is Pylon's built-in Admin
+// FTR: pylonIsAdmin reports whether the resolved role is Pylon's built-in Admin
 // role. Pylon ships two default roles (Member and Admin); the match is on
 // the stable slug, falling back to an exact (case-insensitive) name match,
 // so a custom role merely containing "admin" is not auto-classified.

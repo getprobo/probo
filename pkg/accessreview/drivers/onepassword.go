@@ -125,7 +125,7 @@ func (d *OnePasswordDriver) ListAccounts(ctx context.Context) ([]AccountRecord, 
 				}
 			}
 
-			// Note: SCIM Meta.LastModified is the profile update time, not
+			// FTR: Note: SCIM Meta.LastModified is the profile update time, not
 			// the last login time, so we intentionally do not map it.
 
 			if email != "" {

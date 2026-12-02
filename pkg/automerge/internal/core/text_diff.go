@@ -55,7 +55,7 @@ func (b *Engine) UpdateText(handle uint32, value string) error {
 	return hook.err
 }
 
-// graphemeClusters splits a string into UAX #29 extended grapheme clusters so
+// FTR: graphemeClusters splits a string into UAX #29 extended grapheme clusters so
 // that diffing operates on user-perceived characters (e.g. emoji ZWJ sequences)
 // rather than code points, matching Rust's unicode-segmentation based diff.
 func graphemeClusters(text string) []string {
@@ -148,7 +148,7 @@ func (h *textDiffHook) insert(_ int, newIndex, newLen int) {
 	h.idx += utf16Width(chars)
 }
 
-// diffSink receives the edit script produced by the Myers diff. Text and block
+// FTR: diffSink receives the edit script produced by the Myers diff. Text and block
 // reconciliation implement it over their respective element sequences.
 type diffSink interface {
 	equal(oldIndex, newIndex, length int)
@@ -157,7 +157,7 @@ type diffSink interface {
 	failed() bool
 }
 
-// myersDiff computes the difference between old and new using Myers' O((N+M)D)
+// FTR: myersDiff computes the difference between old and new using Myers' O((N+M)D)
 // algorithm and reports edits to the hook. It is a direct port of the reference
 // Rust implementation (copied there from the similar crate) so the emitted
 // edit script—and therefore the resulting change—matches byte for byte.

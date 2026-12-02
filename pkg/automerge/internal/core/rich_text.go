@@ -140,7 +140,7 @@ func (b *Engine) SpliceText(
 		}
 	}
 
-	// Resolve every local text edit through the chunked overlay. Mark boundaries
+	// FTR: Resolve every local text edit through the chunked overlay. Mark boundaries
 	// and concurrent branches are represented in raw RGA order by the same
 	// index, while visible UTF-16 summaries skip their zero-width entries.
 	editRange, err := b.state.sequenceIndex(object.OpID).rangeAt(
@@ -154,7 +154,7 @@ func (b *Engine) SpliceText(
 	targets := editRange.targets
 	previous := editRange.previous
 
-	// The reference resolves the insertion anchor and inserts before deleting,
+	// FTR: The reference resolves the insertion anchor and inserts before deleting,
 	// so replacement text is positioned against the pre-deletion sequence. That
 	// ordering decides whether text replacing a marked run sits inside or
 	// outside an expanding mark, so it must be preserved here.
@@ -167,7 +167,7 @@ func (b *Engine) SpliceText(
 			key.Element = new(*previous)
 		}
 
-		// Only the first character resolves its anchor against neighbouring
+		// FTR: Only the first character resolves its anchor against neighbouring
 		// mark boundaries; the rest chain onto the character before them.
 		if offset == 0 {
 			key = b.state.insertAnchorKey(object.OpID, key)
@@ -293,7 +293,7 @@ func (item blockOrGrapheme) width() int {
 	return utf16Width(item.grapheme)
 }
 
-// blockTokens renders each unit to a comparison token so the grapheme-based
+// FTR: blockTokens renders each unit to a comparison token so the grapheme-based
 // Myers diff can compare blocks by their attributes and text by its clusters.
 func blockTokens(items []blockOrGrapheme) []string {
 	tokens := make([]string, len(items))
@@ -312,7 +312,7 @@ func blockTokens(items []blockOrGrapheme) []string {
 	return tokens
 }
 
-// blockForComparison drops null-valued entries of the block attrs map. The
+// FTR: blockForComparison drops null-valued entries of the block attrs map. The
 // editor writes those nulls explicitly (colwidth, language) where this side
 // omits the key. Nested values are kept, so a real nested change still differs.
 func blockForComparison(value any) any {
@@ -555,7 +555,7 @@ func desiredMarks(spans []updateSpanInput) ([]desiredMark, error) {
 	return marks, nil
 }
 
-// reconcileMarks removes marks that are not desired and adds the ones that are
+// FTR: reconcileMarks removes marks that are not desired and adds the ones that are
 // missing, matching the two-phase reconciliation upstream performs.
 func (b *Engine) reconcileMarks(
 	handle uint32,
@@ -751,7 +751,7 @@ func (b *Engine) insertListValue(
 	}
 }
 
-// hydrateScalar maps a decoded JSON scalar to an Automerge scalar, treating
+// FTR: hydrateScalar maps a decoded JSON scalar to an Automerge scalar, treating
 // integral numbers as integers to match the reference block hydration.
 func hydrateScalar(value any) (opset.Scalar, error) {
 	switch typed := value.(type) {
@@ -835,7 +835,7 @@ func (b *Engine) MarkText(
 		return err
 	}
 
-	// Mark boundaries are inserted like any other element, so they resolve their
+	// FTR: Mark boundaries are inserted like any other element, so they resolve their
 	// anchors through the same query. The end anchor is resolved after the begin
 	// operation exists, matching the reference, because the begin can itself
 	// offer a position that the end must take into account.
@@ -895,7 +895,7 @@ func (b *Engine) SplitBlock(
 		key.Element = new(*previous)
 	}
 
-	// A block marker shares the unified rich-text sequence with text, so it must
+	// FTR: A block marker shares the unified rich-text sequence with text, so it must
 	// resolve its anchor against neighbouring mark boundaries the same way a text
 	// insertion does. Without this, a block inserted next to a mark boundary lands
 	// on the wrong side of it, which then misplaces later insertions and makes the

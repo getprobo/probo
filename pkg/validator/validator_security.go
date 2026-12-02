@@ -104,7 +104,7 @@ func PrintableText() ValidatorFunc {
 				return newValidationError(ErrorCodeInvalidFormat, fmt.Sprintf("contains invalid control character at position %d", i))
 			}
 
-			// Reject Unicode direction override and formatting characters
+			// FTR: Reject Unicode direction override and formatting characters
 			// U+200E LEFT-TO-RIGHT MARK (LRM)
 			// U+200F RIGHT-TO-LEFT MARK (RLM)
 			// U+202A LEFT-TO-RIGHT EMBEDDING (LRE)
@@ -120,7 +120,7 @@ func PrintableText() ValidatorFunc {
 				return newValidationError(ErrorCodeInvalidFormat, fmt.Sprintf("contains bidirectional override character at position %d", i))
 			}
 
-			// Reject zero-width characters
+			// FTR: Reject zero-width characters
 			// U+200B ZERO WIDTH SPACE (ZWSP)
 			// U+200C ZERO WIDTH NON-JOINER (ZWNJ)
 			// U+200D ZERO WIDTH JOINER (ZWJ)
@@ -129,7 +129,7 @@ func PrintableText() ValidatorFunc {
 				return newValidationError(ErrorCodeInvalidFormat, fmt.Sprintf("contains zero-width character at position %d", i))
 			}
 
-			// Reject other format characters (Cf category)
+			// FTR: Reject other format characters (Cf category)
 			// U+00AD SOFT HYPHEN
 			// U+2060 WORD JOINER
 			// U+180E MONGOLIAN VOWEL SEPARATOR (deprecated but still problematic)
@@ -137,7 +137,7 @@ func PrintableText() ValidatorFunc {
 				return newValidationError(ErrorCodeInvalidFormat, fmt.Sprintf("contains invisible formatting character at position %d", i))
 			}
 
-			// Reject private use area characters (often used for exploits)
+			// FTR: Reject private use area characters (often used for exploits)
 			// U+E000-U+F8FF Private Use Area
 			// U+F0000-U+FFFFD Supplementary Private Use Area-A
 			// U+100000-U+10FFFD Supplementary Private Use Area-B
@@ -145,7 +145,7 @@ func PrintableText() ValidatorFunc {
 				return newValidationError(ErrorCodeInvalidFormat, fmt.Sprintf("contains private use character at position %d", i))
 			}
 
-			// Reject replacement character (often indicates encoding issues)
+			// FTR: Reject replacement character (often indicates encoding issues)
 			if r == 0xFFFD {
 				return newValidationError(ErrorCodeInvalidFormat, fmt.Sprintf("contains replacement character at position %d", i))
 			}

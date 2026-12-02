@@ -42,7 +42,7 @@ import (
 )
 
 type (
-	// linearAssetCache keeps a Linear asset URL until the task link stores it.
+	// FTR: linearAssetCache keeps a Linear asset URL until the task link stores it.
 	// A failed save leaves the URL here so a retry does not upload the file
 	// again. A successful save removes it. Each key includes the connector's
 	// connection generation, so an in-place reconnect cannot reuse an asset
@@ -55,7 +55,7 @@ type (
 
 const linearAttachmentsKey = "attachments"
 
-// embedLinearDescription loads the task's Linear asset URLs, replaces file
+// FTR: embedLinearDescription loads the task's Linear asset URLs, replaces file
 // paths in markdown, and stores any newly uploaded URLs on the task link.
 // changed reports that the stored map gained an entry. A file that cannot be
 // uploaded stays in the markdown, and that error is a partial failure.
@@ -89,7 +89,7 @@ func (s *Service) embedLinearDescription(
 	)
 }
 
-// embedKnownLinearDescription embeds files using an attachment map already
+// FTR: embedKnownLinearDescription embeds files using an attachment map already
 // loaded for this task. known may be nil when the task link has no assets.
 func (s *Service) embedKnownLinearDescription(
 	ctx context.Context,
@@ -162,7 +162,7 @@ func isPartialLinearEmbed(err error) bool {
 	return errors.As(err, &partial)
 }
 
-// embedLinearFiles replaces stored file URLs in markdown with Linear asset
+// FTR: embedLinearFiles replaces stored file URLs in markdown with Linear asset
 // URLs. known maps a file id to an asset URL already stored for this task.
 // The returned map includes known entries plus any file uploaded by this call.
 // changed reports that the map gained an entry.
@@ -335,7 +335,7 @@ func (s *Service) saveLinearAttachments(
 				return fmt.Errorf("cannot load task external link: %w", err)
 			}
 
-			// The task can be unlinked and linked again while files upload.
+			// FTR: The task can be unlinked and linked again while files upload.
 			// Those asset URLs belong to the connection that uploaded them.
 			if link.ConnectorID != connectorID || link.ExternalID != externalID {
 				return nil
@@ -420,7 +420,7 @@ func mergeAttachments(metadata json.RawMessage, files map[string]string) (json.R
 	return encoded, nil
 }
 
-// restoreLinearFiles rewrites Linear asset URLs back to stored file paths so
+// FTR: restoreLinearFiles rewrites Linear asset URLs back to stored file paths so
 // an unchanged echo keeps the file id.
 func restoreLinearFiles(markdown string, files map[string]string) string {
 	if len(files) == 0 || markdown == "" {
@@ -509,7 +509,7 @@ func (s *Service) forgetLinearAssets(connectorID gid.GID, files map[string]strin
 	}
 }
 
-// dropStaleLinearAssets removes URLs uploaded for another connection of the
+// FTR: dropStaleLinearAssets removes URLs uploaded for another connection of the
 // same connector. Caller holds linearAssets.mu.
 func (s *Service) dropStaleLinearAssets(connectorID gid.GID, generation string) {
 	prefix := connectorID.String() + "\x00"
@@ -530,7 +530,7 @@ func linearAssetPrefix(connectorID gid.GID, generation string) string {
 	return connectorID.String() + "\x00" + generation + "\x00"
 }
 
-// linearAssetGeneration identifies the Linear OAuth grant that uploaded an
+// FTR: linearAssetGeneration identifies the Linear OAuth grant that uploaded an
 // asset. Callers pass a stable grant identity. The access token rotates on
 // refresh and must not be used, because cached asset URLs would miss.
 func linearAssetGeneration(connectionKey string) string {

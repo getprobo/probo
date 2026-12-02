@@ -71,7 +71,7 @@ type messageWire struct {
 	Count      *uint64     `cbor:"count,omitempty"`
 }
 
-// validate checks that a message carries exactly the fields its type requires,
+// FTR: validate checks that a message carries exactly the fields its type requires,
 // which guards both directions of the codec.
 func (m Message) validate() error {
 	if m.SenderID == "" {

@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// twingateRegistration wires the Twingate access-review connector.
+// FTR: twingateRegistration wires the Twingate access-review connector.
 //
 // Twingate authenticates with an API token in its own X-API-KEY header and
 // gives every tenant its own host, <network>.twingate.com, so the network name
@@ -54,7 +54,7 @@ func twingateRegistration() *Registration {
 			ExtraSettings: []ExtraSetting{
 				{Key: "network", Label: "Network name", Required: true},
 			},
-			// No KeyFormat: a Twingate API token is an opaque string with no
+			// FTR: No KeyFormat: a Twingate API token is an opaque string with no
 			// documented prefix, so there is no shape to assert.
 		},
 		Probe: probeTwingate,

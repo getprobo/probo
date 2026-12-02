@@ -96,7 +96,7 @@ if [ -z "${BINARY}" ] || [ ! -x "${BINARY}" ]; then
   exit 2
 fi
 
-# Distribution.xml advertises hostArchitectures=arm64,x86_64. Refuse a
+# FTR: Distribution.xml advertises hostArchitectures=arm64,x86_64. Refuse a
 # binary that lacks either slice so Installer cannot install on a CPU
 # the agent cannot run on.
 if ! command -v lipo >/dev/null 2>&1; then
@@ -124,7 +124,7 @@ if ! [[ "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
   echo "error: version must look like X.Y.Z or X.Y.Z-rc.N (got '${VERSION}')" >&2
   exit 2
 fi
-# pkgbuild / CFBundleVersion require period-separated integers.
+# FTR: pkgbuild / CFBundleVersion require period-separated integers.
 INSTALLER_VERSION="${VERSION%%-*}"
 if [ -z "${OUTPUT}" ]; then
   mkdir -p "${REPO_ROOT}/dist"
@@ -181,7 +181,7 @@ team_id_option() {
   printf '"%s"' "${APPLE_TEAM_ID}"
 }
 
-# Build AppIcon.icns from the single committed color mark
+# FTR: Build AppIcon.icns from the single committed color mark
 # (pkg/deviceagent/tray/icon_color.png), matching auditor-mode's
 # pad-then-resize pipeline. Writes under STAGE; does not touch the
 # source tree.
@@ -202,12 +202,12 @@ generate_app_icon_icns() {
   rm -rf "${icon_dir}"
   mkdir -p "${iconset}"
 
-  # 10% padding on all sides (960 content inside 1200 canvas).
+  # FTR: 10% padding on all sides (960 content inside 1200 canvas).
   sips -z 960 960 "${icon_original}" --out "${tmp}" >/dev/null
   sips --padToHeightWidth 1200 1200 "${tmp}" --out "${padded}" >/dev/null
   rm -f "${tmp}"
 
-  # Write through temp names: sips mishandles @2x suffixes in --out paths.
+  # FTR: Write through temp names: sips mishandles @2x suffixes in --out paths.
   sips -z 16 16 "${padded}" --out "${icon_dir}/16.png" >/dev/null
   sips -z 32 32 "${padded}" --out "${icon_dir}/32.png" >/dev/null
   sips -z 64 64 "${padded}" --out "${icon_dir}/64.png" >/dev/null
@@ -216,7 +216,7 @@ generate_app_icon_icns() {
   sips -z 512 512 "${padded}" --out "${icon_dir}/512.png" >/dev/null
   sips -z 1024 1024 "${padded}" --out "${icon_dir}/1024.png" >/dev/null
 
-  # Build @2x names via concatenation so the shell never treats @ as a
+  # FTR: Build @2x names via concatenation so the shell never treats @ as a
   # glob qualifier (and sips is never asked to write those paths).
   local at2x
   at2x='@2x.png'
@@ -234,7 +234,7 @@ generate_app_icon_icns() {
   iconutil -c icns "${iconset}" -o "${icns_out}"
 }
 
-# Build Probo Agent.app (URL handler + embedded privileged helper) into
+# FTR: Build Probo Agent.app (URL handler + embedded privileged helper) into
 # parent_dir. Signs nested Mach-Os then the .app bundle (bottom-up).
 build_probo_agent_app() {
   local parent_dir="$1"
@@ -323,10 +323,10 @@ build_probo_agent_app() {
   install -m 0644 "${helper_launchd_plist}" "${embedded_launchd}"
   ditto --norsrc --noextattr "${app_icon_icns}" "${resources}/AppIcon.icns"
 
-  # Sign helper before writing Info.plist so SMPrivilegedExecutables
+  # FTR: Sign helper before writing Info.plist so SMPrivilegedExecutables
   # can embed the helper's designated requirement.
   codesign_runtime "${embedded_helper}"
-  # codesign prints "Executable=…" on stderr and either
+  # FTR: codesign prints "Executable=…" on stderr and either
   # "# designated => …" (modern) or "designated => …" (older) on stdout.
   helper_requirement="$(
     codesign -d -r- "${embedded_helper}" 2>&1 \
@@ -367,7 +367,7 @@ notarytool_submit() {
     --wait
 }
 
-# pkgbuild records protected com.apple.provenance xattrs as empty
+# FTR: pkgbuild records protected com.apple.provenance xattrs as empty
 # AppleDouble (._*) Bom entries. Rewrite the Bom with mkbom so the
 # installer does not lay down those stubs next to real files.
 rewrite_component_bom() {
@@ -413,7 +413,7 @@ build_probo_agent_app "${PAYLOAD}/Applications"
 APP_PATH="${PAYLOAD}/Applications/${APP_NAME}"
 
 if [ "${notarize_enabled}" = true ]; then
-  # Password appears on argv only for this short-lived store. Submits
+  # FTR: Password appears on argv only for this short-lived store. Submits
   # use --keychain-profile so concurrent processes cannot read it.
   xcrun notarytool store-credentials "${NOTARYTOOL_KEYCHAIN_PROFILE}" \
     --apple-id "${APPLE_ID}" \
@@ -427,7 +427,7 @@ if [ "${notarize_enabled}" = true ]; then
   xcrun stapler staple "${APP_PATH}"
 fi
 
-# AppleDouble / xattr hygiene: COPYFILE_DISABLE + ditto --norsrc/--noextattr
+# FTR: AppleDouble / xattr hygiene: COPYFILE_DISABLE + ditto --norsrc/--noextattr
 # avoid forks on copy; xattr -cr / find '._*' strip anything codesign
 # reattached; rewrite_component_bom drops provenance stubs from the Bom.
 export COPYFILE_DISABLE=1

@@ -42,7 +42,7 @@ import (
 
 const mongoDBAtlasTestBaseURL = "https://cloud.mongodb.com/api/atlas/v2"
 
-// Synthetic identity the sanitizer writes over the recorded organization, and
+// FTR: Synthetic identity the sanitizer writes over the recorded organization, and
 // which the replay assertions below then read back. The organization id is
 // rewritten in request URLs as well as response bodies: the driver discovers
 // it from GET /orgs and then builds every later URL from it, so a cassette
@@ -89,13 +89,13 @@ func TestMongoDBAtlasDriver(t *testing.T) {
 	require.NotNil(t, owner.LastLogin)
 	require.NotNil(t, owner.CreatedAt)
 
-	// Atlas exposes no MFA or authentication-method signal anywhere on this
+	// FTR: Atlas exposes no MFA or authentication-method signal anywhere on this
 	// API, on any version date. Asserting it keeps a future mapping change
 	// from quietly inventing one.
 	assert.Equal(t, coredata.MFAStatusUnknown, owner.MFAStatus)
 	assert.Equal(t, coredata.AccessReviewEntryAuthMethodUnknown, owner.AuthMethod)
 
-	// The service account is a non-human principal holding organization roles.
+	// FTR: The service account is a non-human principal holding organization roles.
 	// Listing only the human members would hide it from the review entirely.
 	serviceAccount := records[1]
 	assert.Equal(t, mongoDBAtlasFixtureSAClientID, serviceAccount.ExternalID)
@@ -105,13 +105,13 @@ func TestMongoDBAtlasDriver(t *testing.T) {
 	assert.Equal(t, coredata.AccessReviewEntryAccountTypeServiceAccount, serviceAccount.AccountType)
 	assert.Equal(t, coredata.AccessReviewEntryAuthMethodServiceAccount, serviceAccount.AuthMethod)
 
-	// Atlas states no enabled/disabled status for a service account, so Active
+	// FTR: Atlas states no enabled/disabled status for a service account, so Active
 	// stays unknown rather than being inferred from secret expiry.
 	assert.Nil(t, serviceAccount.Active)
 	require.NotNil(t, serviceAccount.IsAdmin)
 	assert.False(t, *serviceAccount.IsAdmin)
 
-	// The most recent secret use is the only activity signal a service account
+	// FTR: The most recent secret use is the only activity signal a service account
 	// has; it stands in for a last login.
 	require.NotNil(t, serviceAccount.LastLogin)
 	assert.Equal(t, mongoDBAtlasFixtureSALastUsedAt, serviceAccount.LastLogin.UTC().Format(time.RFC3339))
@@ -120,7 +120,7 @@ func TestMongoDBAtlasDriver(t *testing.T) {
 func TestMongoDBAtlasNameResolver(t *testing.T) {
 	t.Parallel()
 
-	// A cassette of its own, not the driver's: two recorders writing one path
+	// FTR: A cassette of its own, not the driver's: two recorders writing one path
 	// race and silently drop interactions when the package is re-recorded.
 	rec := newRecorder(t, "testdata/mongodb_atlas_name", "MONGODB_ATLAS_TOKEN", sanitizeMongoDBAtlas)
 	client := newVCRClient(rec, bearerAuth(os.Getenv("MONGODB_ATLAS_TOKEN")))
@@ -164,7 +164,7 @@ func TestMongoDBAtlasUserMapping(t *testing.T) {
 			wantCreatedAt: "2026-01-01T00:00:00Z",
 		},
 		{
-			// A member who owns a project holds far more access than the
+			// FTR: A member who owns a project holds far more access than the
 			// organization role alone shows, so the project role is listed
 			// too — but it does not make them an organization admin.
 			name: "member owning a project",
@@ -178,7 +178,7 @@ func TestMongoDBAtlasUserMapping(t *testing.T) {
 			wantRoles:   []string{"Organization Member", "Project Owner"},
 		},
 		{
-			// PENDING selects the other payload variant: no name, no
+			// FTR: PENDING selects the other payload variant: no name, no
 			// createdAt, and invitationCreatedAt in its place.
 			name: "pending invitation",
 			user: mongoDBAtlasUser{
@@ -193,7 +193,7 @@ func TestMongoDBAtlasUserMapping(t *testing.T) {
 			wantCreatedAt: "2026-02-03T04:05:06Z",
 		},
 		{
-			// The driver asks for ACTIVE and PENDING only, so no other status
+			// FTR: The driver asks for ACTIVE and PENDING only, so no other status
 			// should arrive. If one ever does — a new Atlas status, or a change
 			// to mongoDBAtlasReviewedStatuses — only ACTIVE may read as active.
 			name: "any other status is inactive",
@@ -209,7 +209,7 @@ func TestMongoDBAtlasUserMapping(t *testing.T) {
 			wantCreatedAt: "2026-02-03T04:05:06Z",
 		},
 		{
-			// A role Atlas ships after this map was written still has to read
+			// FTR: A role Atlas ships after this map was written still has to read
 			// as something: the console already offers an Organization Model
 			// Owner the 2025-02-19 schema does not list.
 			name: "unmapped role is humanized, not dropped",
@@ -290,7 +290,7 @@ func TestMongoDBAtlasCollectionURL(t *testing.T) {
 	)
 	require.NoError(t, err)
 
-	// The reviewed population is stated on the wire rather than left to the
+	// FTR: The reviewed population is stated on the wire rather than left to the
 	// endpoint's default, which MongoDB is free to change under us.
 	assert.Equal(
 		t,
@@ -339,13 +339,13 @@ func TestMongoDBAtlasAPIKeyMapping(t *testing.T) {
 	require.NotNil(t, owner.IsAdmin)
 	assert.True(t, *owner.IsAdmin)
 
-	// Atlas states no enabled flag, no creation date and no last use for a
+	// FTR: Atlas states no enabled flag, no creation date and no last use for a
 	// programmatic API key.
 	assert.Nil(t, owner.Active)
 	assert.Nil(t, owner.CreatedAt)
 	assert.Nil(t, owner.LastLogin)
 
-	// A key with no description is identified by its public half rather than
+	// FTR: A key with no description is identified by its public half rather than
 	// showing a blank row.
 	unnamed := mongoDBAtlasAPIKeyRecord(mongoDBAtlasAPIKey{ID: "x", PublicKey: "abcdefgh"})
 	assert.Equal(t, "abcdefgh", unnamed.FullName)
@@ -387,13 +387,13 @@ func TestSanitizeMongoDBAtlasFailsClosed(t *testing.T) {
 			body: `{"results":[]}`,
 		},
 		{
-			// A substring match would have treated this as the roster.
+			// FTR: A substring match would have treated this as the roster.
 			name: "unrelated path whose query mentions a known collection",
 			url:  "https://cloud.mongodb.com/api/atlas/v2/orgs/" + mongoDBAtlasFixtureOrgID + "/invoices?next=/users",
 			body: `{"results":[]}`,
 		},
 		{
-			// A suffix match would have accepted this.
+			// FTR: A suffix match would have accepted this.
 			name: "known collection path behind an unrelated prefix",
 			url:  "https://evil.example/proxy/api/atlas/v2/orgs/" + mongoDBAtlasFixtureOrgID + "/users",
 			body: `{"results":[]}`,
@@ -456,13 +456,13 @@ func TestSanitizeMongoDBAtlasRewritesIdentity(t *testing.T) {
 	assert.Contains(t, i.Response.Body, mongoDBAtlasFixtureUserEmail)
 }
 
-// mongoDBAtlasOrgIDInURL matches the organization id Atlas puts in a path. The
+// FTR: mongoDBAtlasOrgIDInURL matches the organization id Atlas puts in a path. The
 // driver reads that id out of one response and builds the next request from it,
 // so it is rewritten in URLs as well as bodies or the cassette stops matching
 // its own recorded requests.
 var mongoDBAtlasOrgIDInURL = regexp.MustCompile(`/orgs/[0-9a-fA-F]{24}`)
 
-// sanitizeMongoDBAtlas rewrites the recorded organization's identity into the
+// FTR: sanitizeMongoDBAtlas rewrites the recorded organization's identity into the
 // synthetic fixture above.
 //
 // It is fail-closed, the way sanitizeAttio is: an unrecognised interaction or
@@ -482,7 +482,7 @@ func sanitizeMongoDBAtlas(i *cassette.Interaction) error {
 		"/orgs/"+mongoDBAtlasFixtureOrgID,
 	)
 
-	// Dispatch on the whole parsed path, not on a substring of the URL and not
+	// FTR: Dispatch on the whole parsed path, not on a substring of the URL and not
 	// on a suffix of it: a query value mentioning "/users", and equally a
 	// longer path ending in one, must not be taken for the roster.
 	parsed, err := url.Parse(i.Request.URL)
@@ -521,7 +521,7 @@ func mongoDBAtlasCollectionPath(collection string) string {
 	return path.Join(mongoDBAtlasOrgsListPath(), mongoDBAtlasFixtureOrgID, collection)
 }
 
-// sanitizeMongoDBAtlasBody decodes the recorded envelope into a raw field map,
+// FTR: sanitizeMongoDBAtlasBody decodes the recorded envelope into a raw field map,
 // hands each result to the endpoint's rewriter, and writes it back. It edits
 // the decoded JSON rather than re-marshalling the driver's own structs, which
 // would drop whatever the driver does not model — the drift this cassette
@@ -550,7 +550,7 @@ func sanitizeMongoDBAtlasBody(
 		}
 	}
 
-	// An empty page is expected: the driver's pagination ends on one.
+	// FTR: An empty page is expected: the driver's pagination ends on one.
 	recorded, err := rewrite(results)
 	if err != nil {
 		return err
@@ -570,11 +570,11 @@ func sanitizeMongoDBAtlasBody(
 		return fmt.Errorf("cannot re-encode mongodb atlas response: %w", err)
 	}
 
-	// Atlas echoes the requested URL back in links[].href, organization id and
+	// FTR: Atlas echoes the requested URL back in links[].href, organization id and
 	// all.
 	out := mongoDBAtlasOrgIDInURL.ReplaceAllString(string(sanitized), "/orgs/"+mongoDBAtlasFixtureOrgID)
 
-	// A second guard behind the declared-field check, for identity rewritten in
+	// FTR: A second guard behind the declared-field check, for identity rewritten in
 	// one place and repeated somewhere the rewriter does not treat as identity.
 	for _, value := range recorded {
 		if value != "" && strings.Contains(out, value) {
@@ -614,7 +614,7 @@ func sanitizeMongoDBAtlasUsers(users []map[string]json.RawMessage) ([]string, er
 	var recorded []string
 
 	for _, user := range users {
-		// A self-link carries the resource's real id, which the org-id rewrite
+		// FTR: A self-link carries the resource's real id, which the org-id rewrite
 		// does not touch and the post-rewrite guard does not look for. The
 		// driver never reads them, so they go rather than get patched.
 		delete(user, "links")
@@ -641,12 +641,12 @@ func sanitizeMongoDBAtlasUsers(users []map[string]json.RawMessage) ([]string, er
 		mongoDBAtlasSetIfPresent(user, "lastName", "One")
 		mongoDBAtlasSetIfPresent(user, "inviterUsername", "inviter@example.com")
 
-		// Personal contact details the driver never reads. Blanked rather than
+		// FTR: Personal contact details the driver never reads. Blanked rather than
 		// faked: an obviously empty value cannot be mistaken for real data.
 		mongoDBAtlasSetIfPresent(user, "country", "")
 		mongoDBAtlasSetIfPresent(user, "mobileNumber", "")
 
-		// Team ids name real teams in the recorded organization.
+		// FTR: Team ids name real teams in the recorded organization.
 		if _, ok := user["teamIds"]; ok {
 			user["teamIds"] = json.RawMessage(`[]`)
 		}
@@ -659,7 +659,7 @@ func sanitizeMongoDBAtlasUsers(users []map[string]json.RawMessage) ([]string, er
 	return recorded, nil
 }
 
-// mongoDBAtlasSanitizeRoleAssignments rewrites the project ids inside a user's
+// FTR: mongoDBAtlasSanitizeRoleAssignments rewrites the project ids inside a user's
 // roles. The driver reads only groupRoles, so the ids cost the fixture nothing.
 func mongoDBAtlasSanitizeRoleAssignments(user map[string]json.RawMessage) error {
 	raw, ok := user["roles"]
@@ -739,13 +739,13 @@ func sanitizeMongoDBAtlasServiceAccounts(serviceAccounts []map[string]json.RawMe
 		mongoDBAtlasSet(sa, "clientId", mongoDBAtlasFixtureSAClientID)
 		mongoDBAtlasSet(sa, "name", mongoDBAtlasFixtureSAName)
 
-		// The whole timeline is made synthetic so it stays self-consistent: a
+		// FTR: The whole timeline is made synthetic so it stays self-consistent: a
 		// recorded createdAt with a fixture lastUsedAt would put the last use
 		// before the account existed.
 		mongoDBAtlasSetIfPresent(sa, "createdAt", mongoDBAtlasFixtureSACreatedAt)
 		mongoDBAtlasSetIfPresent(sa, "description", "Example service account")
 
-		// owner is null in the recording, and an object carrying the creating
+		// FTR: owner is null in the recording, and an object carrying the creating
 		// user's identity when it is not.
 		if _, ok := sa["owner"]; ok {
 			sa["owner"] = json.RawMessage(`null`)
@@ -783,10 +783,10 @@ func mongoDBAtlasSanitizeSecrets(sa map[string]json.RawMessage) error {
 		mongoDBAtlasSetIfPresent(secret, "createdAt", mongoDBAtlasFixtureSACreatedAt)
 		mongoDBAtlasSetIfPresent(secret, "expiresAt", mongoDBAtlasFixtureSAExpiresAt)
 
-		// maskedSecretValue carries the live secret's trailing characters.
+		// FTR: maskedSecretValue carries the live secret's trailing characters.
 		mongoDBAtlasSetIfPresent(secret, "maskedSecretValue", "mdb_sa_sk_...0000")
 
-		// Rewritten only when Atlas actually sent it, so the LastLogin
+		// FTR: Rewritten only when Atlas actually sent it, so the LastLogin
 		// assertion tests the provider's payload rather than this sanitizer.
 		mongoDBAtlasSetIfPresent(secret, "lastUsedAt", mongoDBAtlasFixtureSALastUsedAt)
 	}
@@ -864,7 +864,7 @@ func mongoDBAtlasSanitizeAPIKeyRoles(key map[string]json.RawMessage) error {
 	return nil
 }
 
-// mongoDBAtlasRejectUnknownFields fails the recording when the provider sends a
+// FTR: mongoDBAtlasRejectUnknownFields fails the recording when the provider sends a
 // field this sanitizer has not been taught about, so a new identity-bearing
 // field cannot reach a committed cassette unreviewed.
 func mongoDBAtlasRejectUnknownFields(
@@ -881,7 +881,7 @@ func mongoDBAtlasRejectUnknownFields(
 	return nil
 }
 
-// mongoDBAtlasRecorded collects the string values about to be overwritten, for
+// FTR: mongoDBAtlasRecorded collects the string values about to be overwritten, for
 // the post-rewrite check that none of them survived elsewhere in the body.
 func mongoDBAtlasRecorded(object map[string]json.RawMessage, fields ...string) []string {
 	var values []string

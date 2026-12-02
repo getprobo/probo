@@ -20,7 +20,7 @@
 
 package coredata
 
-// Statements backing a catalog third party merge, one per affected table.
+// FTR: Statements backing a catalog third party merge, one per affected table.
 //
 // The ordering these must be applied in, and the reporting of what moved,
 // belong to the caller that orchestrates them: see thirdparty.MergeCatalog.
@@ -77,7 +77,7 @@ WHERE
 		return 0, 0, fmt.Errorf("cannot move common third party domains: %w", err)
 	}
 
-	// Delete explicitly instead of relying on ON DELETE CASCADE: the count
+	// FTR: Delete explicitly instead of relying on ON DELETE CASCADE: the count
 	// of dropped duplicates is part of the operator's account of the merge,
 	// and a cascade would discard it silently.
 	deleteQuery := `

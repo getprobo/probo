@@ -82,7 +82,7 @@ func TestAsanaRoles(t *testing.T) {
 		{name: "admin wins over guest", isAdmin: new(true), isGuest: new(true), isViewOnly: new(false), want: []string{"Admin"}},
 		// A set flag classifies even when another is missing.
 		{name: "partial signal still classifies", isAdmin: new(false), isGuest: new(true), want: []string{"Guest"}},
-		// "Member" means none of the three, so a withheld flag blocks it:
+		// FTR: "Member" means none of the three, so a withheld flag blocks it:
 		// the account may be exactly the thing Asana did not report.
 		{name: "member unreachable without is_admin", isGuest: new(false), isViewOnly: new(false), want: nil},
 		{name: "member unreachable without is_guest", isAdmin: new(false), isViewOnly: new(false), want: nil},

@@ -43,7 +43,7 @@ const (
 	hostUnknown
 )
 
-// requestPolicy decides which paused requests the browser may send.
+// FTR: requestPolicy decides which paused requests the browser may send.
 //
 // Requests from other targets, and WebSockets, are not paused here. The
 // Chrome host's egress rules are what stops those from reaching a private

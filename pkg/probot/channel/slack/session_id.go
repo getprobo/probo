@@ -20,7 +20,7 @@
 
 package slack
 
-// sessionIDFor builds a workspace-scoped conversation key so agents cannot
+// FTR: sessionIDFor builds a workspace-scoped conversation key so agents cannot
 // collide across teams or channels. Channel threads share one agent.
 //
 // Formats:

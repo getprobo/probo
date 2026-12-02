@@ -198,7 +198,7 @@ func (r *sCIMBridgeResolver) Connector(ctx context.Context, obj *types.SCIMBridg
 		return nil, nil
 	}
 
-	// Authorize based on the SCIM configuration (connector accessed via bridge is a sub-resource)
+	// FTR: Authorize based on the SCIM configuration (connector accessed via bridge is a sub-resource)
 	if _, err := r.authorize(ctx, obj.ScimConfiguration.ID, iam.ActionSCIMConfigurationGet); err != nil {
 		return nil, err
 	}
@@ -209,7 +209,7 @@ func (r *sCIMBridgeResolver) Connector(ctx context.Context, obj *types.SCIMBridg
 		}, nil
 	}
 
-	// Use metadata-only loading since we don't need the encrypted connection data
+	// FTR: Use metadata-only loading since we don't need the encrypted connection data
 	connector, err := r.iam.OrganizationService.GetConnectorMetadataByID(ctx, obj.Connector.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot get connector", log.Error(err))

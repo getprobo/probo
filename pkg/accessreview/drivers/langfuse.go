@@ -119,7 +119,7 @@ func (d *LangfuseDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 	return records, nil
 }
 
-// langfuseRoles maps the Langfuse organization MembershipRole
+// FTR: langfuseRoles maps the Langfuse organization MembershipRole
 // (OWNER/ADMIN/MEMBER/VIEWER, and the RBAC NONE) to a stable display label,
 // preserving unknown future roles verbatim.
 func langfuseRoles(role string) []string {

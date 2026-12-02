@@ -31,7 +31,7 @@ func linearSyncRegistration() *Registration {
 		Endpoints: Endpoints{
 			Auth:  "https://linear.app/oauth/authorize",
 			Token: "https://api.linear.app/oauth/token",
-			// Same GraphQL host as LINEAR. Task sync follows this
+			// FTR: Same GraphQL host as LINEAR. Task sync follows this
 			// registration's APIBase so a LINEAR_SYNC override moves
 			// issue write calls with the OAuth app that mints the token.
 			APIBase: "https://api.linear.app/graphql",
@@ -39,7 +39,7 @@ func linearSyncRegistration() *Registration {
 		Probe: probeLinear,
 		OAuth2: &OAuth2Config{
 			Scopes: []string{"read", "write", "issues:create"},
-			// Linear's authorize endpoint requires a comma-separated scope
+			// FTR: Linear's authorize endpoint requires a comma-separated scope
 			// list. A space-separated string is treated as a single unknown
 			// scope and Linear falls back to read.
 			ScopeSeparator: ",",

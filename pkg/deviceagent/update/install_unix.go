@@ -27,7 +27,7 @@ import (
 	"os"
 )
 
-// replaceBinary replaces the file at dst with src.
+// FTR: replaceBinary replaces the file at dst with src.
 //
 // On Unix the rename is atomic: the kernel keeps the running
 // executable mapped via its inode, while the destination path now

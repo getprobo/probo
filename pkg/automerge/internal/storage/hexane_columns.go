@@ -759,7 +759,7 @@ func (c *hexaneOperationColumns) Splice(
 func (c *hexaneOperationColumns) BatchSplice(
 	splices []hexaneOperationSplice,
 ) error {
-	// Two splices can name the same row when one only inserts there and the
+	// FTR: Two splices can name the same row when one only inserts there and the
 	// other replaces rows starting there: a commit that appends to the end of
 	// one object and rewrites the first row of the next. The insertion comes
 	// first, since its rows land before the ones being replaced. Ordered the

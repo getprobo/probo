@@ -29,7 +29,7 @@ type Service struct {
 	pg                 *pg.Client
 	logger             *log.Logger
 	slackSigningSecret string
-	// slackAPIBaseURL is the SLACK provider registration's Endpoints.APIBase,
+	// FTR: slackAPIBaseURL is the SLACK provider registration's Endpoints.APIBase,
 	// threaded in by probod so a deployment that repoints the Slack connector
 	// moves these calls too. See NewClient.
 	slackAPIBaseURL string

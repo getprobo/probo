@@ -90,7 +90,7 @@ func TestHTTPClient_SlackUserToken(t *testing.T) {
 func TestHTTPClient_DerivedClientCredentialsTokenURL(t *testing.T) {
 	t.Parallel()
 
-	// Loopback, which the exchange refuses to dial: a failed exchange proves
+	// FTR: Loopback, which the exchange refuses to dial: a failed exchange proves
 	// the client went to the derived endpoint instead of reusing the token.
 	const derived = "https://127.0.0.1:1/v1/oauth/token"
 

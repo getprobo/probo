@@ -33,7 +33,7 @@ func googleWorkspaceRegistration() *Registration {
 	return &Registration{
 		Provider:    coredata.ConnectorProviderGoogleWorkspace,
 		DisplayName: "Google Workspace",
-		// APIBase is deliberately empty. Unlike every other provider here, the
+		// FTR: APIBase is deliberately empty. Unlike every other provider here, the
 		// Admin Directory host is not a Probo literal: it lives in the Google
 		// SDK's generated basePath, which admin.NewService picks up (see
 		// drivers.GoogleWorkspaceDriver). Honouring an override would mean

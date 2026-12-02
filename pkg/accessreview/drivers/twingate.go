@@ -36,14 +36,14 @@ import (
 )
 
 const (
-	// twingateUsersPageSize is the page size requested from the users
+	// FTR: twingateUsersPageSize is the page size requested from the users
 	// connection, and it is the largest Twingate's cursor pagination is
 	// documented to serve.
 	//
 	// Twingate rate-limits reads to 60 a minute per account.
 	twingateUsersPageSize = 100
 
-	// twingatePageInterval keeps a long roster inside that budget: at one page
+	// FTR: twingatePageInterval keeps a long roster inside that budget: at one page
 	// a second the driver cannot exceed 60 reads in a minute however many pages
 	// it needs. It is waited only BETWEEN pages, so the common single-page
 	// network pays nothing.
@@ -63,7 +63,7 @@ const (
 	twingateStatePending  = "PENDING"
 	twingateStateDisabled = "DISABLED"
 
-	// The seven values of Twingate's UserRole enum, confirmed by introspecting
+	// FTR: The seven values of Twingate's UserRole enum, confirmed by introspecting
 	// a live network. An unrecognised eighth is preserved verbatim rather than
 	// dropped, but naming these keeps a reviewer from reading SCREAMING_CASE.
 	twingateRoleAdmin          = "ADMIN"
@@ -84,7 +84,7 @@ const (
 }`
 )
 
-// twingateNetworkPattern is the shape of a Twingate network name: it is a DNS
+// FTR: twingateNetworkPattern is the shape of a Twingate network name: it is a DNS
 // label in <network>.twingate.com, so it is what a hostname label may hold and
 // no longer. Validating it here is what keeps a settings value out of the
 // host position of a URL.
@@ -112,7 +112,7 @@ func TwingateEndpoint(network string) (string, error) {
 		return "", err
 	}
 
-	// Built through net/url rather than concatenated: the label is the one part
+	// FTR: Built through net/url rather than concatenated: the label is the one part
 	// of this URL a customer supplies, so it goes into the Host field instead
 	// of into a string that happens to look like a URL.
 	endpoint := url.URL{
@@ -187,7 +187,7 @@ func (d *TwingateDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 	)
 
 	for range maxPaginationPages {
-		// Spaced by when the previous request STARTED, not by when it
+		// FTR: Spaced by when the previous request STARTED, not by when it
 		// finished, so the time Twingate spent answering counts toward the
 		// interval instead of being added to it. A sync that waits a flat
 		// second on top of every round trip runs out of the source deadline
@@ -235,7 +235,7 @@ func (d *TwingateDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 			return records, nil
 		}
 
-		// Twingate says there is more but will not say where to resume. Ending
+		// FTR: Twingate says there is more but will not say where to resume. Ending
 		// here would hand back a short roster with no error, and a member
 		// missing from a campaign is reviewed by nobody.
 		if page.Data.Users.PageInfo.EndCursor == "" {
@@ -288,7 +288,7 @@ func (d *TwingateDriver) queryUsers(ctx context.Context, after string) (*twingat
 		return nil, fmt.Errorf("cannot decode twingate users response: %w", err)
 	}
 
-	// Twingate answers a rejected query with 200 and an errors array. Provider
+	// FTR: Twingate answers a rejected query with 200 and an errors array. Provider
 	// messages may carry tenant identifiers — never embed them.
 	if len(resp.Errors) > 0 {
 		return nil, fmt.Errorf("cannot fetch twingate users: graphql error")
@@ -297,7 +297,7 @@ func (d *TwingateDriver) queryUsers(ctx context.Context, after string) (*twingat
 	return &resp, nil
 }
 
-// twingateActive reads Twingate's own lifecycle state. PENDING is an invited
+// FTR: twingateActive reads Twingate's own lifecycle state. PENDING is an invited
 // user who has not joined yet and DISABLED is a revoked one; both are reported
 // inactive, and an unrecognised future state reports no signal rather than
 // guessing that it means active.
@@ -312,7 +312,7 @@ func twingateActive(u twingateUser) *bool {
 	}
 }
 
-// twingateAuthMethod reads how the account came to exist. SYNCED means an
+// FTR: twingateAuthMethod reads how the account came to exist. SYNCED means an
 // identity provider provisioned it, which is the SSO case. MANUAL means an
 // admin typed it in, which says nothing about how that person then signs in —
 // they may still use the network's SSO — so it reports no signal rather than
@@ -325,7 +325,7 @@ func twingateAuthMethod(u twingateUser) coredata.AccessReviewEntryAuthMethod {
 	return coredata.AccessReviewEntryAuthMethodUnknown
 }
 
-// twingateRoles maps the user's network role to a display label. isAdmin is
+// FTR: twingateRoles maps the user's network role to a display label. isAdmin is
 // reported separately on the record rather than folded in here: Twingate sets
 // it for ADMIN and DEVOPS alike, so it answers "can this person change the
 // network" while role answers "as what".
@@ -354,7 +354,7 @@ func twingateRoles(u twingateUser) []string {
 	}
 }
 
-// twingateNameResolver names the source after the customer's Twingate network.
+// FTR: twingateNameResolver names the source after the customer's Twingate network.
 // The network is the tenant's own subdomain and is already in connector
 // settings, so no request is needed — and none would be better: Twingate's
 // schema exposes no account-name field.

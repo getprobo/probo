@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/automerge/internal/opset"
 )
 
-// assembleChunk frames a chunk body: the magic bytes, the first four bytes of
+// FTR: assembleChunk frames a chunk body: the magic bytes, the first four bytes of
 // the digest covering the typed and length-prefixed body, then that body.
 func assembleChunk(kind opset.ChunkType, body []byte) []byte {
 	length := appendULEB(nil, uint64(len(body)))
@@ -175,7 +175,7 @@ func encodeDocument(
 		body = append(body, head[:]...)
 	}
 
-	// Both column sets are described before either is written, so the metadata
+	// FTR: Both column sets are described before either is written, so the metadata
 	// has to be laid out ahead of the data it measures.
 	body = appendColumnMetadata(body, changeColumns)
 	body = appendColumnMetadata(body, operationColumns)
@@ -267,7 +267,7 @@ func validateSnapshotEncodeDomain(document *opset.Document) error {
 	return nil
 }
 
-// Prepared rows skip the change-set scan, so their counters are checked here.
+// FTR: Prepared rows skip the change-set scan, so their counters are checked here.
 func validatePreparedOperations(operations []opset.Operation) error {
 	for i, operation := range operations {
 		if operation.ID.Counter > math.MaxUint32 {
@@ -311,7 +311,7 @@ func validatePreparedOperations(operations []opset.Operation) error {
 	return nil
 }
 
-// documentChangeOrder returns the changes in dependency order. A snapshot may
+// FTR: documentChangeOrder returns the changes in dependency order. A snapshot may
 // legally store them in any order, but writing ancestors first keeps the index
 // references pointing backwards, which is what every other implementation emits
 // and what makes the result readable in one pass.
@@ -389,7 +389,7 @@ func documentChangeOrder(document *opset.Document) ([]*opset.Change, error) {
 	return ordered, nil
 }
 
-// documentOperations collects the operations to store, in the given order, with
+// FTR: documentOperations collects the operations to store, in the given order, with
 // each one's successors derived from the predecessors recorded across the whole
 // history. Deletes are dropped: they exist in the result only as the successor
 // entries they contribute.
@@ -618,7 +618,7 @@ func encodeDocumentChangeColumns(
 	return withData(columns), nil
 }
 
-// changeExtra reports the change's extra payload as the scalar a snapshot
+// FTR: changeExtra reports the change's extra payload as the scalar a snapshot
 // stores. A change chunk keeps the payload as trailing bytes, so the two forms
 // have to be reconciled in whichever direction carries the value.
 func changeExtra(change *opset.Change) *opset.Scalar {
@@ -630,7 +630,7 @@ func changeExtra(change *opset.Change) *opset.Scalar {
 		return &opset.Scalar{Type: opset.ScalarBytes, Bytes: change.ExtraBytes}
 	}
 
-	// The payload is a byte string even when a change carries none, so an absent
+	// FTR: The payload is a byte string even when a change carries none, so an absent
 	// one is empty rather than null.
 	return &opset.Scalar{Type: opset.ScalarBytes}
 }
@@ -721,7 +721,7 @@ func encodeDocumentOperationColumns(
 			successorCounter = append(successorCounter, some(int64(successor.Counter)))
 		}
 
-		// Expand only means anything on a mark, and an all-false column is left
+		// FTR: Expand only means anything on a mark, and an all-false column is left
 		// out, so the flag is written only where it is actually set.
 		if operation.MarkExpand != nil && *operation.MarkExpand {
 			markExpands[i] = true
@@ -767,7 +767,7 @@ var (
 	}
 )
 
-// retainedColumns returns the columns a previous reader did not understand but
+// FTR: retainedColumns returns the columns a previous reader did not understand but
 // kept, so writing a history back does not quietly drop what a newer version of
 // the format put there. Each retained column is matched to the table it came
 // from by its specification.
@@ -799,7 +799,7 @@ func retainedColumns(document *opset.Document, known []uint32) []encodedColumn {
 	return retained
 }
 
-// sortColumns puts columns in the strictly ascending order a reader requires,
+// FTR: sortColumns puts columns in the strictly ascending order a reader requires,
 // which both the metadata and the data must follow. Ordering is by the
 // normalized specification so a column keeps its place whether or not it carries
 // the compressed bit.
@@ -824,15 +824,15 @@ func sortColumns(columns []encodedColumn) []encodedColumn {
 	return columns
 }
 
-// compressedColumnBit marks a column whose data is DEFLATE-compressed. A reader
+// FTR: compressedColumnBit marks a column whose data is DEFLATE-compressed. A reader
 // strips it to recover the logical specification and inflates the data.
 const compressedColumnBit = 8
 
-// columnDeflateMinSize is the smallest column worth compressing, matching the
+// FTR: columnDeflateMinSize is the smallest column worth compressing, matching the
 // change-chunk threshold. Below it, compression tends to grow the data.
 const columnDeflateMinSize = 250
 
-// compressColumns DEFLATEs each column whose data is large enough to benefit,
+// FTR: compressColumns DEFLATEs each column whose data is large enough to benefit,
 // marking it with the compressed bit. A column that is already compressed (a
 // retained unknown column) or that does not shrink is left untouched, so the
 // result is never larger than the input.

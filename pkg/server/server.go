@@ -300,7 +300,7 @@ func NewServer(cfg Config) (*Server, error) {
 }
 
 func (s *Server) setupRoutes() {
-	// OIDC Discovery 1.0 §4 and RFC 8414 §3 both require the metadata
+	// FTR: OIDC Discovery 1.0 §4 and RFC 8414 §3 both require the metadata
 	// document at the issuer root under well-known paths.
 	s.router.Get("/.well-known/openid-configuration", s.oidcDiscoveryHandler)
 	s.router.Get("/.well-known/oauth-authorization-server", s.oidcDiscoveryHandler)
@@ -313,7 +313,7 @@ func (s *Server) setupRoutes() {
 	s.router.Mount("/api", http.StripPrefix("/api", s.apiServer))
 	s.router.Mount("/mail-actions", http.StripPrefix("/mail-actions", s.mailActionsHandler))
 
-	// The identity federation route tree is mounted at the same prefix in every
+	// FTR: The identity federation route tree is mounted at the same prefix in every
 	// deployment; only the advertised issuer differs, and it comes from
 	// configuration. The SaaS edge maps its public apex onto this prefix.
 	if s.identityFederationHandler != nil {

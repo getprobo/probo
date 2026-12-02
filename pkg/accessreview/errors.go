@@ -285,7 +285,7 @@ func (e *ProbeError) Unwrap() error {
 // Walks the error chain, so a typed nil in it would panic. No caller can build
 // one, and guarding it cost more than it saved.
 func IsProviderVerdict(err error) bool {
-	// Checked before any verdict: our own deadline expiring is never the
+	// FTR: Checked before any verdict: our own deadline expiring is never the
 	// provider's answer, even when it is joined with one.
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return false
@@ -299,20 +299,20 @@ func IsProviderVerdict(err error) bool {
 		return true
 	}
 
-	// The server answered, just not with its API: the URL the customer gave
+	// FTR: The server answered, just not with its API: the URL the customer gave
 	// points somewhere else. That is their configuration, not our failure.
 	if notAPI, ok := errors.AsType[*provider.NotAnAPIEndpointError](err); ok && notAPI != nil {
 		return true
 	}
 
-	// ok can be true with a nil value when a custom As assigns one, so the
+	// FTR: ok can be true with a nil value when a custom As assigns one, so the
 	// dereference below needs its own guard.
 	if urlErr, ok := errors.AsType[*url.Error](err); ok {
 		if urlErr == nil {
 			return false
 		}
 
-		// url.Parse failures arrive as a *url.Error too, with nothing sent.
+		// FTR: url.Parse failures arrive as a *url.Error too, with nothing sent.
 		return urlErr.Op != "parse"
 	}
 
@@ -320,13 +320,13 @@ func IsProviderVerdict(err error) bool {
 		return true
 	}
 
-	// A workload identity connector never makes an HTTP request of its own:
+	// FTR: A workload identity connector never makes an HTTP request of its own:
 	// STS answers through the AWS SDK, so its API errors are the verdict.
 	if _, ok := errors.AsType[smithy.APIError](err); ok {
 		return true
 	}
 
-	// STS rejects an assertion with 400. The probe's only Google clients
+	// FTR: STS rejects an assertion with 400. The probe's only Google clients
 	// are STS Token and IAM GenerateAccessToken, so 400 is their answer.
 	if apiErr, ok := errors.AsType[*googleapi.Error](err); ok && apiErr != nil {
 		switch apiErr.Code {
@@ -349,7 +349,7 @@ func IsProbeOperationRefused(err error) bool {
 		return true
 	}
 
-	// A refused setting comes after the credential was accepted.
+	// FTR: A refused setting comes after the credential was accepted.
 	if setting, ok := errors.AsType[*drivers.SettingRejectedError](err); ok && setting != nil {
 		return true
 	}
@@ -367,7 +367,7 @@ func IsProbeOperationRefused(err error) bool {
 // degrades to its Go type rather than being quoted. Walks the chain on the
 // same terms as IsProviderVerdict.
 func ProbeFailureCode(err error) string {
-	// Guarded against a typed nil: this runs on a logging path, where a panic
+	// FTR: Guarded against a typed nil: this runs on a logging path, where a panic
 	// would cost more than the lost detail.
 	if rejected, ok := errors.AsType[*provider.CredentialRejectedError](err); ok && rejected != nil {
 		return fmt.Sprintf("credential_rejected_%d", rejected.StatusCode)
@@ -385,13 +385,13 @@ func ProbeFailureCode(err error) string {
 		return "transport_error"
 	}
 
-	// An AWS error code is a fixed identifier such as AccessDenied, so it is
+	// FTR: An AWS error code is a fixed identifier such as AccessDenied, so it is
 	// safe to report where the surrounding message is not.
 	if apiErr, ok := errors.AsType[smithy.APIError](err); ok && apiErr != nil {
 		return fmt.Sprintf("aws_%s", apiErr.ErrorCode())
 	}
 
-	// Status and reason are fixed identifiers; Message and Body can name a
+	// FTR: Status and reason are fixed identifiers; Message and Body can name a
 	// service-account email, so they stay out of the token.
 	if apiErr, ok := errors.AsType[*googleapi.Error](err); ok && apiErr != nil {
 		if len(apiErr.Errors) > 0 && apiErr.Errors[0].Reason != "" {
