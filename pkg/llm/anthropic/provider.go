@@ -29,7 +29,6 @@ import (
 	"maps"
 	"net/http"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -58,6 +57,9 @@ type (
 const (
 	anthropicThinkingMinBudgetTokens    = 1024
 	anthropicThinkingOutputTokenReserve = 1024
+
+	// statusOverloaded is Anthropic's non-standard "overloaded" status.
+	statusOverloaded = 529
 
 	// ProviderName keys this provider's entry in
 	// llm.ChatCompletionRequest.ProviderOptions.
@@ -468,32 +470,29 @@ func mapError(err error) error {
 		return err
 	}
 
-	switch apiErr.StatusCode {
-	case http.StatusTooManyRequests:
-		retryAfter := parseRetryAfter(apiErr.Response)
-		return &llm.ErrRateLimit{RetryAfter: retryAfter, Err: err}
-	case http.StatusUnauthorized:
+	// An error event inside a stream arrives after HTTP 200, so the
+	// error type in its body is the only sign of what failed.
+	errType := apiErr.Type()
+
+	switch {
+	case apiErr.StatusCode == http.StatusTooManyRequests || errType == anthropic.ErrorTypeRateLimitError:
+		return &llm.ErrRateLimit{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
+	case apiErr.StatusCode == http.StatusUnauthorized:
 		return &llm.ErrAuthentication{Err: err}
+	case apiErr.StatusCode == statusOverloaded ||
+		apiErr.StatusCode == http.StatusServiceUnavailable ||
+		errType == anthropic.ErrorTypeOverloadedError:
+		return &llm.ErrOverloaded{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
+	case apiErr.StatusCode >= http.StatusInternalServerError ||
+		apiErr.StatusCode == http.StatusRequestTimeout ||
+		apiErr.StatusCode == http.StatusConflict ||
+		errType == anthropic.ErrorTypeAPIError:
+		// 408 and 409 (a lock conflict) are transient too: the SDK
+		// retries them when its own retries are on.
+		return &llm.ErrServer{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
 	default:
 		return err
 	}
-}
-
-func parseRetryAfter(resp *http.Response) time.Duration {
-	if resp == nil {
-		return 0
-	}
-
-	h := resp.Header.Get("Retry-After")
-	if h == "" {
-		return 0
-	}
-
-	if secs, err := strconv.Atoi(h); err == nil {
-		return time.Duration(secs) * time.Second
-	}
-
-	return 0
 }
 
 // anthropicStream adapts an Anthropic SSE stream to our ChatCompletionStream interface.

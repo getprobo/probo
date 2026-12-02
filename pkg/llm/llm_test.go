@@ -253,6 +253,26 @@ func TestErrors(t *testing.T) {
 		assert.Contains(t, e.Error(), "authentication failed")
 		assert.ErrorIs(t, e, inner)
 	})
+
+	t.Run("ErrOverloaded", func(t *testing.T) {
+		t.Parallel()
+
+		e := &llm.ErrOverloaded{Err: inner}
+		assert.Contains(t, e.Error(), "provider overloaded")
+		assert.NotContains(t, e.Error(), "retry after")
+		assert.ErrorIs(t, e, inner)
+		assert.Contains(t, (&llm.ErrOverloaded{RetryAfter: 2 * time.Second, Err: inner}).Error(), "retry after 2s")
+	})
+
+	t.Run("ErrServer", func(t *testing.T) {
+		t.Parallel()
+
+		e := &llm.ErrServer{Err: inner}
+		assert.Contains(t, e.Error(), "provider server error")
+		assert.NotContains(t, e.Error(), "retry after")
+		assert.ErrorIs(t, e, inner)
+		assert.Contains(t, (&llm.ErrServer{RetryAfter: 2 * time.Second, Err: inner}).Error(), "retry after 2s")
+	})
 }
 
 // ---------------------------------------------------------------------------

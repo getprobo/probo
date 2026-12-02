@@ -27,7 +27,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/stretchr/testify/assert"
@@ -327,4 +329,204 @@ func TestProvider_SendsProviderOptions(t *testing.T) {
 			},
 		)
 	}
+}
+
+func TestProvider_TypesErrors(t *testing.T) {
+	t.Parallel()
+
+	request := func() *llm.ChatCompletionRequest {
+		maxTokens := 1024
+
+		return &llm.ChatCompletionRequest{
+			Model:     "claude-test",
+			Messages:  []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+			MaxTokens: &maxTokens,
+		}
+	}
+
+	tests := []struct {
+		name      string
+		status    int
+		errorType string
+		check     func(t *testing.T, err error)
+	}{
+		{
+			name:      "529 is an overload",
+			status:    529,
+			errorType: "overloaded_error",
+			check: func(t *testing.T, err error) {
+				e, ok := errors.AsType[*llm.ErrOverloaded](err)
+				require.True(t, ok, "got %v", err)
+				assert.Equal(t, 3*time.Second, e.RetryAfter)
+			},
+		},
+		{
+			name:      "500 is a server error",
+			status:    http.StatusInternalServerError,
+			errorType: "api_error",
+			check: func(t *testing.T, err error) {
+				_, ok := errors.AsType[*llm.ErrServer](err)
+				assert.True(t, ok, "got %v", err)
+			},
+		},
+		{
+			name:      "408 is a server error",
+			status:    http.StatusRequestTimeout,
+			errorType: "timeout_error",
+			check: func(t *testing.T, err error) {
+				_, ok := errors.AsType[*llm.ErrServer](err)
+				assert.True(t, ok, "got %v", err)
+			},
+		},
+		{
+			name:      "409 is a server error",
+			status:    http.StatusConflict,
+			errorType: "conflict_error",
+			check: func(t *testing.T, err error) {
+				_, ok := errors.AsType[*llm.ErrServer](err)
+				assert.True(t, ok, "got %v", err)
+			},
+		},
+		{
+			name:      "429 is a rate limit",
+			status:    http.StatusTooManyRequests,
+			errorType: "rate_limit_error",
+			check: func(t *testing.T, err error) {
+				e, ok := errors.AsType[*llm.ErrRateLimit](err)
+				require.True(t, ok, "got %v", err)
+				assert.Equal(t, 3*time.Second, e.RetryAfter)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				server := httptest.NewServer(
+					http.HandlerFunc(
+						func(w http.ResponseWriter, _ *http.Request) {
+							w.Header().Set("Content-Type", "application/json")
+							w.Header().Set("Retry-After", "3")
+							w.WriteHeader(tt.status)
+							_, err := fmt.Fprintf(w, `{"type": "error", "error": {"type": %q, "message": "failed"}}`, tt.errorType)
+							assert.NoError(t, err)
+						},
+					),
+				)
+				t.Cleanup(server.Close)
+
+				provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
+
+				_, err := provider.ChatCompletion(context.Background(), request())
+
+				tt.check(t, err)
+			},
+		)
+	}
+
+	t.Run(
+		"an overload inside a stream is an overload",
+		func(t *testing.T) {
+			t.Parallel()
+
+			server := httptest.NewServer(
+				http.HandlerFunc(
+					func(w http.ResponseWriter, _ *http.Request) {
+						w.Header().Set("Content-Type", "text/event-stream")
+						_, err := fmt.Fprint(
+							w,
+							"event: error\n"+
+								`data: {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}`+
+								"\n\n",
+						)
+						assert.NoError(t, err)
+					},
+				),
+			)
+			t.Cleanup(server.Close)
+
+			provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
+
+			stream, err := provider.ChatCompletionStream(context.Background(), request())
+			require.NoError(t, err)
+
+			defer func() { _ = stream.Close() }()
+
+			assert.False(t, stream.Next())
+
+			_, ok := errors.AsType[*llm.ErrOverloaded](stream.Err())
+			assert.True(t, ok, "got %v", stream.Err())
+		},
+	)
+}
+
+func TestProvider_RetriesAnOverloadAfterMessageStart(t *testing.T) {
+	t.Parallel()
+
+	const (
+		messageStart = "event: message_start\n" +
+			`data: {"type": "message_start", "message": {"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-test", "content": [], "stop_reason": null, "usage": {"input_tokens": 1, "output_tokens": 0}}}` + "\n\n"
+		overloaded = "event: ping\ndata: {\"type\": \"ping\"}\n\n" +
+			"event: error\n" +
+			`data: {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}` + "\n\n"
+		answer = "event: content_block_start\n" +
+			`data: {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}` + "\n\n" +
+			"event: content_block_delta\n" +
+			`data: {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "done"}}` + "\n\n" +
+			"event: content_block_stop\n" +
+			`data: {"type": "content_block_stop", "index": 0}` + "\n\n" +
+			"event: message_delta\n" +
+			`data: {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 1}}` + "\n\n" +
+			"event: message_stop\n" +
+			`data: {"type": "message_stop"}` + "\n\n"
+	)
+
+	var hits atomic.Int32
+
+	// The API reports an overload after message_start, as it does in
+	// production: the first stream fails, the second answers.
+	server := httptest.NewServer(
+		http.HandlerFunc(
+			func(w http.ResponseWriter, _ *http.Request) {
+				body := messageStart + overloaded
+				if hits.Add(1) > 1 {
+					body = messageStart + answer
+				}
+
+				w.Header().Set("Content-Type", "text/event-stream")
+				_, err := fmt.Fprint(w, body)
+				assert.NoError(t, err)
+			},
+		),
+	)
+	t.Cleanup(server.Close)
+
+	maxTokens := 1024
+	provider := llm.RetryProvider(
+		NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0)),
+		llm.RetryPolicy{InitialDelay: time.Millisecond},
+	)
+
+	stream, err := provider.ChatCompletionStream(
+		context.Background(),
+		&llm.ChatCompletionRequest{
+			Model:     "claude-test",
+			Messages:  []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+			MaxTokens: &maxTokens,
+		},
+	)
+	require.NoError(t, err)
+
+	defer func() { _ = stream.Close() }()
+
+	acc := llm.NewStreamAccumulator(stream)
+	for acc.Next() {
+	}
+
+	require.NoError(t, acc.Err())
+	assert.Equal(t, "done", acc.Response().Message.Text())
+	assert.Equal(t, int32(2), hits.Load())
 }

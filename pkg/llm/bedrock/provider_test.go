@@ -23,6 +23,7 @@ package bedrock
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -30,6 +31,8 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/types"
+	smithyhttp "github.com/aws/smithy-go/transport/http"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/llm"
@@ -163,4 +166,34 @@ func TestProvider_SendsAdditionalModelRequestFields(t *testing.T) {
 			},
 		)
 	}
+}
+
+func TestMapError_TypesRetryableErrors(t *testing.T) {
+	t.Parallel()
+
+	responseError := func(status int) error {
+		return &smithyhttp.ResponseError{
+			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: status}},
+			Err:      errors.New("failed"),
+		}
+	}
+
+	_, overloaded := errors.AsType[*llm.ErrOverloaded](mapError(responseError(http.StatusServiceUnavailable)))
+	assert.True(t, overloaded, "503 is an overload")
+
+	_, server := errors.AsType[*llm.ErrServer](mapError(responseError(http.StatusInternalServerError)))
+	assert.True(t, server, "500 is a server error")
+
+	// A stream reports its failures as bare exceptions.
+	_, throttled := errors.AsType[*llm.ErrRateLimit](mapError(&types.ThrottlingException{}))
+	assert.True(t, throttled, "a throttling exception is a rate limit")
+
+	_, unavailable := errors.AsType[*llm.ErrOverloaded](mapError(&types.ServiceUnavailableException{}))
+	assert.True(t, unavailable, "a service unavailable exception is an overload")
+
+	_, internal := errors.AsType[*llm.ErrServer](mapError(&types.InternalServerException{}))
+	assert.True(t, internal, "an internal server exception is a server error")
+
+	_, streamErr := errors.AsType[*llm.ErrServer](mapError(&types.ModelStreamErrorException{}))
+	assert.True(t, streamErr, "a model stream exception is a server error")
 }

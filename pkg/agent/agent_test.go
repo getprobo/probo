@@ -309,6 +309,31 @@ func TestRun(t *testing.T) {
 	)
 
 	t.Run(
+		"returns the streaming error when the streaming fallback fails",
+		func(t *testing.T) {
+			t.Parallel()
+
+			provider := &llmtest.Provider{
+				Errors: []error{
+					&llm.ErrStreamingRequired{Err: errors.New("too long to answer without streaming")},
+					&llm.ErrOverloaded{Err: errors.New("overloaded")},
+				},
+			}
+
+			ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"))
+
+			_, err := ag.Run(
+				context.Background(),
+				[]llm.Message{userMessage("Hi")},
+			)
+
+			_, ok := errors.AsType[*llm.ErrOverloaded](err)
+			assert.True(t, ok, "got %v", err)
+			assert.Equal(t, 2, provider.Calls())
+		},
+	)
+
+	t.Run(
 		"tool call",
 		func(t *testing.T) {
 			t.Parallel()

@@ -368,6 +368,24 @@ func mapStopReason(reason types.StopReason) llm.FinishReason {
 }
 
 func mapError(err error) error {
+	// A stream reports its failures as bare exceptions, with no HTTP
+	// response to read a status from.
+	if _, ok := errors.AsType[*types.ThrottlingException](err); ok {
+		return &llm.ErrRateLimit{Err: err}
+	}
+
+	if _, ok := errors.AsType[*types.ServiceUnavailableException](err); ok {
+		return &llm.ErrOverloaded{Err: err}
+	}
+
+	if _, ok := errors.AsType[*types.InternalServerException](err); ok {
+		return &llm.ErrServer{Err: err}
+	}
+
+	if _, ok := errors.AsType[*types.ModelStreamErrorException](err); ok {
+		return &llm.ErrServer{Err: err}
+	}
+
 	respErr, ok := errors.AsType[*smithyhttp.ResponseError](err)
 	if !ok {
 		msg := err.Error()
@@ -383,6 +401,8 @@ func mapError(err error) error {
 		return &llm.ErrRateLimit{Err: err}
 	case 401, 403:
 		return &llm.ErrAuthentication{Err: err}
+	case 503:
+		return &llm.ErrOverloaded{RetryAfter: llm.ParseRetryAfter(respErr.Response.Response), Err: err}
 	case 400:
 		msg := err.Error()
 		if strings.Contains(msg, "context") || strings.Contains(msg, "token") {
@@ -391,6 +411,10 @@ func mapError(err error) error {
 
 		return err
 	default:
+		if respErr.HTTPStatusCode() >= 500 {
+			return &llm.ErrServer{RetryAfter: llm.ParseRetryAfter(respErr.Response.Response), Err: err}
+		}
+
 		return err
 	}
 }

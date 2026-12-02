@@ -22,6 +22,7 @@ package llmtest_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"testing"
@@ -56,6 +57,27 @@ func TestProvider_Script(t *testing.T) {
 			assert.Contains(t, err.Error(), "call 2 has no scripted response")
 			assert.Equal(t, 2, provider.Calls())
 			assert.Equal(t, []*llm.ChatCompletionRequest{firstReq, secondReq}, provider.Requests())
+		},
+	)
+
+	t.Run(
+		"fails the scripted calls without using up responses",
+		func(t *testing.T) {
+			t.Parallel()
+
+			failure := errors.New("overloaded")
+			answer := llmtest.StopResponse("done")
+			provider := &llmtest.Provider{
+				Errors:    []error{failure, nil},
+				Responses: []*llm.ChatCompletionResponse{answer},
+			}
+
+			_, err := provider.ChatCompletion(context.Background(), &llm.ChatCompletionRequest{})
+			assert.Same(t, failure, err)
+
+			resp, err := provider.ChatCompletion(context.Background(), &llm.ChatCompletionRequest{})
+			require.NoError(t, err)
+			assert.Same(t, answer, resp)
 		},
 	)
 

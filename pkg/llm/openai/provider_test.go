@@ -28,7 +28,9 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	"github.com/openai/openai-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/llm"
@@ -622,12 +624,12 @@ func TestProvider_StreamStopsOnError(t *testing.T) {
 		{
 			name:    "error event",
 			event:   `{"type":"error","sequence_number":1,"code":"server_error","message":"boom","param":null}`,
-			wantErr: "cannot stream OpenAI response: boom",
+			wantErr: "provider server error: cannot stream OpenAI response: boom",
 		},
 		{
 			name:    "failed response",
 			event:   `{"type":"response.failed","sequence_number":1,"response":{"status":"failed","error":{"code":"server_error","message":"failed"}}}`,
-			wantErr: "cannot stream OpenAI response: failed",
+			wantErr: "provider server error: cannot stream OpenAI response: failed",
 		},
 	}
 
@@ -668,6 +670,9 @@ func TestProvider_StreamStopsOnError(t *testing.T) {
 				assert.False(t, stream.Next())
 				assert.False(t, stream.Next())
 				assert.EqualError(t, stream.Err(), tt.wantErr)
+
+				_, retryable := errors.AsType[*llm.ErrServer](stream.Err())
+				assert.True(t, retryable, "a server_error is a server error")
 			},
 		)
 	}
@@ -886,4 +891,70 @@ func TestNewProvider_ClipsSharedRequestOptions(t *testing.T) {
 
 	opts := provider.client.Responses.Options
 	assert.Equal(t, len(opts), cap(opts))
+}
+
+func TestMapError_TypesRetryableErrors(t *testing.T) {
+	t.Parallel()
+
+	apiError := func(status int, code string) *openai.Error {
+		return &openai.Error{
+			StatusCode: status,
+			Code:       code,
+			Response:   &http.Response{Header: http.Header{"Retry-After-Ms": {"250"}}},
+		}
+	}
+
+	t.Run(
+		"429 is a rate limit",
+		func(t *testing.T) {
+			t.Parallel()
+
+			e, ok := errors.AsType[*llm.ErrRateLimit](mapError(apiError(http.StatusTooManyRequests, "")))
+			require.True(t, ok)
+			assert.Equal(t, 250*time.Millisecond, e.RetryAfter)
+		},
+	)
+
+	t.Run(
+		"an exhausted quota is not a rate limit",
+		func(t *testing.T) {
+			t.Parallel()
+
+			err := apiError(http.StatusTooManyRequests, "insufficient_quota")
+
+			assert.Same(t, err, mapError(err))
+		},
+	)
+
+	t.Run(
+		"503 is an overload",
+		func(t *testing.T) {
+			t.Parallel()
+
+			_, ok := errors.AsType[*llm.ErrOverloaded](mapError(apiError(http.StatusServiceUnavailable, "")))
+			assert.True(t, ok)
+		},
+	)
+
+	t.Run(
+		"408 and 409 are server errors",
+		func(t *testing.T) {
+			t.Parallel()
+
+			for _, status := range []int{http.StatusRequestTimeout, http.StatusConflict} {
+				_, ok := errors.AsType[*llm.ErrServer](mapError(apiError(status, "")))
+				assert.True(t, ok, "status %d", status)
+			}
+		},
+	)
+
+	t.Run(
+		"502 is a server error",
+		func(t *testing.T) {
+			t.Parallel()
+
+			_, ok := errors.AsType[*llm.ErrServer](mapError(apiError(http.StatusBadGateway, "")))
+			assert.True(t, ok)
+		},
+	)
 }

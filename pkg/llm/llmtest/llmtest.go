@@ -40,6 +40,10 @@ type (
 		// Streams answer ChatCompletionStream calls, in order. Each
 		// entry holds the events of one stream.
 		Streams [][]llm.ChatCompletionStreamEvent
+		// Errors fail calls of either kind, by call number: call n fails
+		// with Errors[n-1] when that entry is set, and uses up no
+		// response or stream.
+		Errors []error
 
 		mu        sync.Mutex
 		requests  []*llm.ChatCompletionRequest
@@ -63,10 +67,13 @@ func (p *Provider) ChatCompletion(_ context.Context, req *llm.ChatCompletionRequ
 	defer p.mu.Unlock()
 
 	p.requests = append(p.requests, req)
+	if err := p.scriptedError(); err != nil {
+		return nil, err
+	}
 
 	p.responses++
 	if p.responses > len(p.Responses) {
-		return nil, fmt.Errorf("cannot complete chat: call %d has no scripted response", p.responses)
+		return nil, fmt.Errorf("cannot complete chat: call %d has no scripted response", len(p.requests))
 	}
 
 	return p.Responses[p.responses-1], nil
@@ -77,13 +84,24 @@ func (p *Provider) ChatCompletionStream(_ context.Context, req *llm.ChatCompleti
 	defer p.mu.Unlock()
 
 	p.requests = append(p.requests, req)
+	if err := p.scriptedError(); err != nil {
+		return nil, err
+	}
 
 	p.streams++
 	if p.streams > len(p.Streams) {
-		return nil, fmt.Errorf("cannot stream chat: call %d has no scripted stream", p.streams)
+		return nil, fmt.Errorf("cannot stream chat: call %d has no scripted stream", len(p.requests))
 	}
 
 	return &stream{events: p.Streams[p.streams-1]}, nil
+}
+
+func (p *Provider) scriptedError() error {
+	if n := len(p.requests); n <= len(p.Errors) {
+		return p.Errors[n-1]
+	}
+
+	return nil
 }
 
 // Calls returns how many times the provider was called, including calls

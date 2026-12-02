@@ -30,7 +30,6 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 
@@ -152,7 +151,10 @@ func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRe
 	}
 
 	if response.Status == responses.ResponseStatusFailed {
-		return nil, fmt.Errorf("cannot complete OpenAI response: %s", response.Error.Message)
+		return nil, typeResponseError(
+			response.Error.Code,
+			fmt.Errorf("cannot complete OpenAI response: %s", response.Error.Message),
+		)
 	}
 
 	return mapResponse(response), nil
@@ -637,8 +639,13 @@ func mapError(err error) error {
 
 	switch apiErr.StatusCode {
 	case http.StatusTooManyRequests:
-		retryAfter := parseRetryAfter(apiErr.Response)
-		return &llm.ErrRateLimit{RetryAfter: retryAfter, Err: err}
+		// An exhausted quota also answers 429, but waiting does not
+		// refill it.
+		if apiErr.Code == "insufficient_quota" {
+			return err
+		}
+
+		return &llm.ErrRateLimit{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
 	case http.StatusUnauthorized:
 		return &llm.ErrAuthentication{Err: err}
 	case http.StatusBadRequest:
@@ -651,26 +658,19 @@ func mapError(err error) error {
 		}
 
 		return err
+	case http.StatusServiceUnavailable:
+		return &llm.ErrOverloaded{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
+	case http.StatusRequestTimeout, http.StatusConflict:
+		// Transient too: the SDK retries them when its own retries are
+		// on.
+		return &llm.ErrServer{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
 	default:
+		if apiErr.StatusCode >= http.StatusInternalServerError {
+			return &llm.ErrServer{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
+		}
+
 		return err
 	}
-}
-
-func parseRetryAfter(resp *http.Response) time.Duration {
-	if resp == nil {
-		return 0
-	}
-
-	h := resp.Header.Get("Retry-After")
-	if h == "" {
-		return 0
-	}
-
-	if secs, err := strconv.Atoi(h); err == nil {
-		return time.Duration(secs) * time.Second
-	}
-
-	return 0
 }
 
 type openaiStream struct {
@@ -774,13 +774,34 @@ func (s *openaiStream) mapEvent(raw responses.ResponseStreamEventUnion) (llm.Cha
 	case responses.ResponseIncompleteEvent:
 		return finalStreamEvent(&event.Response), true
 	case responses.ResponseErrorEvent:
-		s.err = fmt.Errorf("cannot stream OpenAI response: %s", event.Message)
+		s.err = typeResponseError(
+			responses.ResponseErrorCode(event.Code),
+			fmt.Errorf("cannot stream OpenAI response: %s", event.Message),
+		)
+
 		return llm.ChatCompletionStreamEvent{}, false
 	case responses.ResponseFailedEvent:
-		s.err = fmt.Errorf("cannot stream OpenAI response: %s", event.Response.Error.Message)
+		s.err = typeResponseError(
+			event.Response.Error.Code,
+			fmt.Errorf("cannot stream OpenAI response: %s", event.Response.Error.Message),
+		)
+
 		return llm.ChatCompletionStreamEvent{}, false
 	default:
 		return llm.ChatCompletionStreamEvent{}, false
+	}
+}
+
+// typeResponseError types err by the code of a failure reported inside a
+// response or stream, where no HTTP status tells what failed.
+func typeResponseError(code responses.ResponseErrorCode, err error) error {
+	switch code {
+	case responses.ResponseErrorCodeServerError:
+		return &llm.ErrServer{Err: err}
+	case responses.ResponseErrorCodeRateLimitExceeded:
+		return &llm.ErrRateLimit{Err: err}
+	default:
+		return err
 	}
 }
 

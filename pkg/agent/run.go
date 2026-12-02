@@ -138,12 +138,14 @@ func blockingCallLLM(ctx context.Context, agent *Agent, req *llm.ChatCompletionR
 	// max_tokens or when thinking is enabled. Fall back to streaming
 	// transparently when the blocking call returns ErrStreamingRequired.
 	if _, ok := errors.AsType[*llm.ErrStreamingRequired](err); !ok {
-		return nil, err
+		return nil, fmt.Errorf("cannot complete chat: %w", err)
 	}
 
-	stream, sErr := agent.client.ChatCompletionStream(ctx, req)
-	if sErr != nil {
-		return nil, err // return the original error
+	// The streaming error is the real failure: return it so its type
+	// (rate limit, overload) reaches the caller.
+	stream, err := agent.client.ChatCompletionStream(ctx, req)
+	if err != nil {
+		return nil, fmt.Errorf("cannot open streaming fallback: %w", err)
 	}
 
 	defer func() { _ = stream.Close() }()
@@ -152,8 +154,8 @@ func blockingCallLLM(ctx context.Context, agent *Agent, req *llm.ChatCompletionR
 	for acc.Next() {
 	}
 
-	if sErr := acc.Err(); sErr != nil {
-		return nil, sErr
+	if err := acc.Err(); err != nil {
+		return nil, fmt.Errorf("cannot read streaming fallback: %w", err)
 	}
 
 	return acc.Response(), nil
