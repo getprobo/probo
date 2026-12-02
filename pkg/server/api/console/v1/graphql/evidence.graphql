@@ -35,7 +35,6 @@ type Evidence implements Node & Taggable {
     ): TagConnection! @goField(forceResolver: true)
 
     id: ID!
-    size: Int!
     state: EvidenceState!
     type: EvidenceType!
     file: File @goField(forceResolver: true)

@@ -4,6 +4,11 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Removed
+
+- **Breaking**: the `Evidence.size` console GraphQL field, which always
+  returned 0. Read the file size from `Evidence.file.size` instead
+
 ### Fixed
 
 - Publishing a generated register, a statement of applicability or a

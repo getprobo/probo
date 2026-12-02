@@ -4,6 +4,11 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Removed
+
+- **Breaking**: `evidence view --json` no longer prints `size`, which
+  was always 0
+
 ## [0.277.0] - 2026-11-25
 
 ### Added
