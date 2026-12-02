@@ -43,11 +43,9 @@ spec:
           env:
             - name: CONFIG_FILE
               value: "/data/probod/config.yml"
-            # Observability - Metrics
             - name: PROBOD_METRICS_ADDR
               value: "0.0.0.0:{{ .Values.probo.metrics.port }}"
             {{- if .Values.probo.tracing.enabled }}
-            # Observability - Tracing
             - name: PROBOD_TRACING_ADDR
               value: {{ .Values.probo.tracing.addr | quote }}
             - name: PROBOD_TRACING_MAX_BATCH_SIZE
@@ -70,7 +68,6 @@ spec:
                   name: {{ include "probo.fullname" . }}
                   key: faro-api-key
             {{- end }}
-            # Application Configuration
             - name: PROBOD_BASE_URL
               value: {{ printf "https://%s" .Values.probo.baseUrl | quote }}
             - name: PROBOD_ENCRYPTION_KEY
@@ -86,7 +83,6 @@ spec:
               value: {{ .Values.probo.cookieBanner.tcfCmpId | default 4095 | quote }}
             - name: PROBOD_TRUST_CENTER_TLS_MODE
               value: {{ .Values.probo.trustCenter.tlsMode | quote }}
-            # API Configuration
             - name: PROBOD_API_ADDR
               value: ":{{ .Values.service.port }}"
             - name: PROBOD_API_CORS_ALLOWED_ORIGINS
@@ -103,7 +99,6 @@ spec:
             - name: PROBOD_API_GRAPHQL_RATE_LIMIT
               value: {{ .Values.probo.graphql.rateLimit | toJson | quote }}
             {{- end }}
-            # PostgreSQL Database
             - name: PROBOD_PG_ADDR
               value: {{ printf "%s:%v" (include "probo.postgresql.host" .) (include "probo.postgresql.port" .) | quote }}
             - name: PROBOD_PG_USERNAME
@@ -137,7 +132,6 @@ spec:
             - name: PROBOD_PG_CA_BUNDLE_PATH
               value: {{ .Values.postgresql.caBundlePath | quote }}
             {{- end }}
-            # Authentication
             - name: PROBOD_AUTH_DISABLE_SIGNUP
               value: {{ .Values.probo.auth.disableSignup | quote }}
             - name: PROBOD_AUTH_INVITATION_TOKEN_VALIDITY
@@ -172,7 +166,6 @@ spec:
               value: {{ join "," .Values.probo.oauth2.cimdAllowedClientIds | quote }}
             {{- end }}
             {{- if .Values.probo.identityFederation.enabled }}
-            # Identity federation issuer
             - name: PROBOD_IDENTITY_FEDERATION_ENABLED
               value: "true"
             {{- if .Values.probo.identityFederation.issuerBaseUrl }}
@@ -219,7 +212,6 @@ spec:
             - name: PROBOD_ITAM_DEVICE_ENROLLMENT_TOKEN_VALIDITY
               value: {{ .Values.probo.itam.deviceEnrollmentTokenValidity | quote }}
             {{- if .Values.probo.saml.enabled }}
-            # SAML Authentication
             - name: PROBOD_SAML_SESSION_DURATION
               value: {{ .Values.probo.saml.sessionDuration | quote }}
             - name: PROBOD_SAML_CLEANUP_INTERVAL_SECONDS
@@ -239,7 +231,6 @@ spec:
                   key: saml-private-key
             {{- end }}
             {{- end }}
-            # Trust Center Authentication
             - name: PROBOD_TRUST_AUTH_COOKIE_NAME
               value: {{ .Values.probo.trustAuth.cookieName | quote }}
             - name: PROBOD_TRUST_AUTH_COOKIE_DOMAIN
@@ -259,7 +250,6 @@ spec:
               value: {{ .Values.probo.trustAuth.scope | quote }}
             - name: PROBOD_TRUST_AUTH_TOKEN_TYPE
               value: {{ .Values.probo.trustAuth.tokenType | quote }}
-            # AWS / S3 Storage
             - name: PROBOD_AWS_REGION
               value: {{ .Values.s3.region | quote }}
             - name: PROBOD_AWS_BUCKET
@@ -283,7 +273,6 @@ spec:
             - name: PROBOD_AWS_USE_PATH_STYLE
               value: "true"
             {{- end }}
-            # Email (SMTP)
             - name: PROBOD_MAILER_SENDER_NAME
               value: {{ .Values.probo.mailer.senderName | quote }}
             - name: PROBOD_MAILER_SENDER_EMAIL
@@ -310,20 +299,16 @@ spec:
             - name: PROBOD_SMTP_HELLO_NAME
               value: {{ .Values.probo.mailer.smtp.helloName | quote }}
             {{- end }}
-            # Recurring tasks
             - name: PROBOD_TASK_RECURRENCE_INTERVAL
               value: {{ .Values.probo.taskRecurrence.interval | quote }}
-            # Audit log retention
             - name: PROBOD_AUDIT_LOG_RETENTION_INTERVAL
               value: {{ .Values.probo.auditLogRetention.interval | quote }}
             - name: PROBOD_AUDIT_LOG_RETENTION
               value: {{ .Values.probo.auditLogRetention.retention | quote }}
-            # Weekly notification digest
             - name: PROBOD_NOTIFICATION_WEEKLY_WEEKDAY
               value: {{ .Values.probo.notificationWeekly.weekday | quote }}
             - name: PROBOD_NOTIFICATION_WEEKLY_HOUR
               value: {{ .Values.probo.notificationWeekly.hour | quote }}
-            # Outbound Webhooks
             - name: PROBOD_WEBHOOK_SENDER_INTERVAL
               value: {{ .Values.probo.webhook.senderInterval | quote }}
             - name: PROBOD_WEBHOOK_REQUEST_TIMEOUT
@@ -338,7 +323,6 @@ spec:
               value: {{ .Values.probo.webhook.retryMax | quote }}
             - name: PROBOD_WEBHOOK_MAX_CONCURRENCY
               value: {{ .Values.probo.webhook.maxConcurrency | quote }}
-            # OpenAI Integration
             {{- if .Values.probo.openai.apiKey }}
             - name: PROBOD_OPENAI_API_KEY
               valueFrom:
@@ -367,7 +351,6 @@ spec:
               value: {{ .Values.probo.anthropic.baseUrl | quote }}
             {{- end }}
             {{- end }}
-            # Agent Tools
             {{- if .Values.probo.agentTools.firecrawlApiKey }}
             - name: PROBOD_FIRECRAWL_API_KEY
               valueFrom:
@@ -375,7 +358,6 @@ spec:
                   name: {{ include "probo.fullname" . }}
                   key: firecrawl-api-key
             {{- end }}
-            # Third-Party Vetter Agent
             {{- if .Values.probo.thirdPartyVetter.provider }}
             - name: PROBOD_AGENT_THIRD_PARTY_VETTER_PROVIDER
               value: {{ .Values.probo.thirdPartyVetter.provider | quote }}
@@ -392,7 +374,6 @@ spec:
             - name: PROBOD_AGENT_THIRD_PARTY_VETTER_MAX_TOKENS
               value: {{ .Values.probo.thirdPartyVetter.maxTokens | quote }}
             {{- end }}
-            # Third-Party Vetting Worker
             {{- if .Values.probo.thirdPartyVettingWorker.interval }}
             - name: PROBOD_THIRD_PARTY_VETTING_INTERVAL
               value: {{ .Values.probo.thirdPartyVettingWorker.interval | quote }}
@@ -405,7 +386,6 @@ spec:
             - name: PROBOD_THIRD_PARTY_VETTING_STALE_AFTER
               value: {{ .Values.probo.thirdPartyVettingWorker.staleAfter | quote }}
             {{- end }}
-            # Tracker Mapping Agent
             {{- if .Values.probo.trackerMapping.provider }}
             - name: PROBOD_AGENT_TRACKER_MAPPING_PROVIDER
               value: {{ .Values.probo.trackerMapping.provider | quote }}
@@ -422,7 +402,6 @@ spec:
             - name: PROBOD_AGENT_TRACKER_MAPPING_MAX_TOKENS
               value: {{ .Values.probo.trackerMapping.maxTokens | quote }}
             {{- end }}
-            # Tracker Enrichment Agent
             {{- if .Values.probo.trackerEnrichment.provider }}
             - name: PROBOD_AGENT_TRACKER_ENRICHMENT_PROVIDER
               value: {{ .Values.probo.trackerEnrichment.provider | quote }}
@@ -439,7 +418,6 @@ spec:
             - name: PROBOD_AGENT_TRACKER_ENRICHMENT_MAX_TOKENS
               value: {{ .Values.probo.trackerEnrichment.maxTokens | quote }}
             {{- end }}
-            # Tracker Mapping Worker
             {{- if .Values.probo.trackerMappingWorker.interval }}
             - name: PROBOD_TRACKER_MAPPING_INTERVAL
               value: {{ .Values.probo.trackerMappingWorker.interval | quote }}
@@ -460,7 +438,6 @@ spec:
             - name: PROBOD_TRACKER_MAPPING_AGENT_MAX_TURNS
               value: {{ .Values.probo.trackerMappingWorker.agentMaxTurns | quote }}
             {{- end }}
-            # Common Pattern Enrichment Worker
             {{- if .Values.probo.commonPatternEnrichmentWorker.interval }}
             - name: PROBOD_COMMON_PATTERN_ENRICHMENT_INTERVAL
               value: {{ .Values.probo.commonPatternEnrichmentWorker.interval | quote }}
@@ -481,7 +458,6 @@ spec:
             - name: PROBOD_COMMON_PATTERN_ENRICHMENT_AGENT_MAX_TURNS
               value: {{ .Values.probo.commonPatternEnrichmentWorker.agentMaxTurns | quote }}
             {{- end }}
-            # Common Third Party Enrichment Agent
             {{- if .Values.probo.commonThirdPartyEnrichment.provider }}
             - name: PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_PROVIDER
               value: {{ .Values.probo.commonThirdPartyEnrichment.provider | quote }}
@@ -498,7 +474,6 @@ spec:
             - name: PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_MAX_TOKENS
               value: {{ .Values.probo.commonThirdPartyEnrichment.maxTokens | quote }}
             {{- end }}
-            # Common Third Party Enrichment Worker
             {{- if .Values.probo.commonThirdPartyEnrichmentWorker.interval }}
             - name: PROBOD_COMMON_THIRD_PARTY_ENRICHMENT_INTERVAL
               value: {{ .Values.probo.commonThirdPartyEnrichmentWorker.interval | quote }}
@@ -527,7 +502,6 @@ spec:
             - name: PROBOD_COMMON_THIRD_PARTY_ENRICHMENT_MAX_ATTEMPTS
               value: {{ .Values.probo.commonThirdPartyEnrichmentWorker.maxAttempts | quote }}
             {{- end }}
-            # Custom Domains
             {{- if and .Values.probo.customDomains.enabled (ne .Values.probo.trustCenter.tlsMode "external") }}
             - name: PROBOD_CUSTOM_DOMAINS_RENEWAL_INTERVAL
               value: {{ .Values.probo.customDomains.renewalInterval | quote }}
@@ -549,7 +523,6 @@ spec:
                   key: acme-account-key
             {{- end }}
             {{- end }}
-            # Slackbot assistant
             {{- if .Values.probo.slackbot.enabled }}
             {{- if eq .Values.probo.slackbot.provider "openai" }}
             {{- $_ := required "probo.openai.apiKey is required when Slackbot uses the OpenAI provider" .Values.probo.openai.apiKey }}
@@ -596,7 +569,6 @@ spec:
                   name: {{ include "probo.fullname" . }}
                   key: feedback-url
             {{- end }}
-            # Connectors
             {{- range .Values.probo.connectors }}
             {{- if eq .name "slack" }}
             - name: PROBOD_CONNECTOR_SLACK_CLIENT_ID

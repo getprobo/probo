@@ -14,7 +14,6 @@ data:
   # Format: "<port>": "<namespace>/<service>:<port>"
   "80": "{{ .Release.Namespace }}/{{ include "probo.fullname" . }}:{{ .Values.service.httpPort }}"
 
-  # TCP passthrough for port 443 (HTTPS)
   "443": "{{ .Release.Namespace }}/{{ include "probo.fullname" . }}:{{ .Values.service.httpsPort }}"
 {{- end }}
 {{- end }}
