@@ -1,6 +1,6 @@
 ---
-description: Comments — rare, only for surprising behavior or context not in the code
-globs: "**/*.{go,ts,tsx,js,jsx}"
+description: Comments — rare, only for surprising behavior or context not in the code; tag them FTR: or FIX:
+globs: "**/*.{go,ts,tsx,js,jsx,mjs,sql,yaml,yml,sh,graphql,css,tf,tmpl,tpl}"
 alwaysApply: false
 ---
 
@@ -22,11 +22,30 @@ code probably needs restructuring instead.
 Do **not** write comments that merely restate what the code does. Prefer fixing
 unclear code (better names, smaller functions) over explaining it with a comment.
 
-This rule targets **inline explanatory comments**. It does **not** apply to:
+## Tags
 
-- Structured API documentation (Go doc comments on exported symbols, JSDoc/TSDoc,
-  and equivalents) — follow the usual documentation conventions there.
+Every comment you keep starts with one of two tags, in the comment syntax of
+the language (`// FTR: ...`, `# FIX: ...`, `-- FTR: ...`, `/* FTR: ... */`):
+
+- `FTR:` — a decision record: the why, a trade-off, an invariant, an external
+  constraint.
+- `FIX:` — a known shortcut to remove later. Use it instead of `TODO`,
+  `FIXME`, `HACK` or `NOTE`.
+
+A comment that is neither restates the code: delete it. `make lint-comments`
+and the ESLint `probo/comment-tag` rule reject new untagged comments; see the
+[`delete-comment` skill](../../.claude/skills/delete-comment/SKILL.md).
+
+This rule targets **inline explanatory comments**. It does **not** apply to,
+and these are never tagged:
+
+- Structured API documentation (Go doc comments on exported symbols and
+  packages, JSDoc/TSDoc on exports, and equivalents) — follow the usual
+  documentation conventions there. A tag would break godoc conventions.
 - File headers (license/copyright banners, generated-file markers, etc.).
+- Directives and tool pragmas (`//go:build`, `//nolint`, `eslint-disable`,
+  `@ts-expect-error`, `# shellcheck`), SQL migrations, and config
+  documentation in Helm `values.yaml` and `.env.example`.
 
 ```go
 // Bad — restates the call
@@ -44,17 +63,21 @@ ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 retry(3, chargeCard)
 
 // Good — same point, kept short
-// Provider returns transient 503s during nightly maintenance.
+// FTR: Provider returns transient 503s during nightly maintenance.
 retry(3, chargeCard)
 
 // Good — explains surprising behavior the code cannot convey
-// Stripe rounds half-to-even, so we must match it here to avoid
+// FTR: Stripe rounds half-to-even, so we must match it here to avoid
 // off-by-one-cent reconciliation failures.
 amount := roundHalfToEven(raw)
 
 // Good — external constraint / spec reference
-// RFC 5321 caps the local part at 64 octets.
+// FTR: RFC 5321 caps the local part at 64 octets.
 if len(local) > 64 { ... }
+
+// Good — a known shortcut, tagged instead of TODO
+// FIX: Batch these lookups once the store exposes a multi-get.
+for _, id := range ids { ... }
 ```
 
 ```typescript
@@ -63,6 +86,6 @@ if len(local) > 64 { ... }
 const ids = users.map((u) => u.id);
 
 // Good — captures a constraint the code cannot express
-// Safari <16 fires `resize` before layout settles; defer a frame.
+// FTR: Safari <16 fires `resize` before layout settles; defer a frame.
 requestAnimationFrame(measure);
 ```

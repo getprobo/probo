@@ -15,7 +15,9 @@ The project uses a `GNUmakefile` at the root. Builds run with `--jobs=$(nproc)` 
 | `make test-short`            | Short tests only                                                                                       |
 | `make test-bench`            | Run benchmarks                                                                                         |
 | `make test-e2e`              | Run console end-to-end tests (requires `bin/probod`)                                                   |
-| `make lint`                  | Run Go + JS linters: `vet` + `go-fmt` + `go-fix` + `go-lint` + `lint-js`                              |
+| `make lint`                  | Run Go + JS linters: `vet` + `go-fmt` + `go-fix` + `go-lint` + `lint-js` + `lint-comments`            |
+| `make lint-comments`         | Check `FTR:`/`FIX:` comment tags against `internal/commentlint/baseline.json`; `COMMENTS_DIFF=<rev>` also rejects untagged comments on lines changed since `<rev>` (CI passes the PR base) |
+| `make comments-baseline`     | Lower `internal/commentlint/baseline.json` and prune `eslint-suppressions.json` after deleting or tagging comments (see the `delete-comment` skill) |
 | `make lint-swift`            | Opt-in: lint Swift enroll-ui (`swift-fmt` + `swift-lint`; needs Swift + SwiftLint; CI runs this on Linux) |
 | `make lint-shell`            | Opt-in: lint `SHELL_SCRIPTS` (`shfmt -d` + `shellcheck`; CI runs this)                                 |
 | `make fmt`                   | Format Go code                                                                                         |
