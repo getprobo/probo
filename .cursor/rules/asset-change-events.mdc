@@ -1,0 +1,17 @@
+---
+description: Append-only change events — insert only, in the same transaction as the write
+globs: pkg/coredata/asset_change_event.go,pkg/probo/asset_change.go,pkg/probo/asset_service.go,pkg/itam/asset_sync_worker.go
+alwaysApply: false
+---
+
+# Append-only change events
+
+See `contrib/claude/asset-change-events.md`. Follow that pattern. Do not add a second history log.
+
+- The event row is insert-only. Never update an event.
+- Record it in the same transaction as the write.
+- `before` and `after` contain only the fields that changed. Create leaves `before` null.
+- A successful observation still records an event when the row was only seen again.
+- A failed part of a run records no event. An unfinished run records none.
+- Delete keeps the subject row and records the removal.
+- GraphQL, MCP, the CLI, and n8n read events with the parent resource's get permission.
