@@ -26,7 +26,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -57,7 +59,9 @@ const (
 	anthropicThinkingMinBudgetTokens    = 1024
 	anthropicThinkingOutputTokenReserve = 1024
 
-	thinkingProvider = "anthropic"
+	// ProviderName keys this provider's entry in
+	// llm.ChatCompletionRequest.ProviderOptions.
+	ProviderName = "anthropic"
 )
 
 func WithHTTPClient(c *http.Client) Option {
@@ -113,7 +117,7 @@ func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRe
 		return nil, err
 	}
 
-	msg, err := p.client.Messages.New(ctx, params)
+	msg, err := p.client.Messages.New(ctx, params, requestOptions(req)...)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -127,9 +131,27 @@ func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatComple
 		return nil, err
 	}
 
-	stream := p.client.Messages.NewStreaming(ctx, params)
+	stream := p.client.Messages.NewStreaming(ctx, params, requestOptions(req)...)
 
 	return &anthropicStream{stream: stream}, nil
+}
+
+func requestOptions(req *llm.ChatCompletionRequest) []option.RequestOption {
+	opts := req.ProviderOptions[ProviderName]
+	reqOpts := make([]option.RequestOption, 0, len(opts.Headers)+len(opts.Body))
+
+	// Sorted, so every request resolves keys that differ only in case
+	// the same way.
+	for _, key := range slices.Sorted(maps.Keys(opts.Headers)) {
+		reqOpts = append(reqOpts, option.WithHeader(key, opts.Headers[key]))
+	}
+
+	// Sorted, so a field is set before a path inside it.
+	for _, key := range slices.Sorted(maps.Keys(opts.Body)) {
+		reqOpts = append(reqOpts, option.WithJSONSet(key, opts.Body[key]))
+	}
+
+	return reqOpts
 }
 
 func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, error) {
@@ -272,7 +294,7 @@ func buildMessages(messages []llm.Message) []anthropic.MessageParam {
 				switch part := p.(type) {
 				case llm.ThinkingPart:
 					// Anthropic cannot verify another provider's thinking.
-					if part.Provider != "" && part.Provider != thinkingProvider {
+					if part.Provider != "" && part.Provider != ProviderName {
 						continue
 					}
 
@@ -399,7 +421,7 @@ func mapResponse(msg *anthropic.Message) *llm.ChatCompletionResponse {
 			resp.Message.Parts = append(resp.Message.Parts, llm.ThinkingPart{
 				Text:      tb.Thinking,
 				Signature: tb.Signature,
-				Provider:  thinkingProvider,
+				Provider:  ProviderName,
 			})
 		case "text":
 			resp.Message.Parts = append(resp.Message.Parts, llm.TextPart{Text: block.Text})
@@ -556,7 +578,7 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 			return llm.ChatCompletionStreamEvent{
 				Delta: llm.MessageDelta{
 					ThinkingSignature: delta.Signature,
-					ThinkingProvider:  thinkingProvider,
+					ThinkingProvider:  ProviderName,
 				},
 			}, true
 		case "input_json_delta":

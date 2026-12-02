@@ -44,15 +44,18 @@ func TestProvider_Script(t *testing.T) {
 			provider := &llmtest.Provider{
 				Responses: []*llm.ChatCompletionResponse{first},
 			}
+			firstReq := &llm.ChatCompletionRequest{Model: "a"}
+			secondReq := &llm.ChatCompletionRequest{Model: "b"}
 
-			resp, err := provider.ChatCompletion(context.Background(), &llm.ChatCompletionRequest{})
+			resp, err := provider.ChatCompletion(context.Background(), firstReq)
 			require.NoError(t, err)
 			assert.Same(t, first, resp)
 
-			_, err = provider.ChatCompletion(context.Background(), &llm.ChatCompletionRequest{})
+			_, err = provider.ChatCompletion(context.Background(), secondReq)
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), "call 2 has no scripted response")
 			assert.Equal(t, 2, provider.Calls())
+			assert.Equal(t, []*llm.ChatCompletionRequest{firstReq, secondReq}, provider.Requests())
 		},
 	)
 

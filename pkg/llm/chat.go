@@ -40,6 +40,25 @@ type (
 		ParallelToolCalls *bool
 		ResponseFormat    *ResponseFormat
 		Thinking          *ThinkingConfig
+		// ProviderOptions carries settings this package does not model,
+		// keyed by provider name, such as anthropic.ProviderName. Each
+		// provider reads only its own entry.
+		ProviderOptions map[string]ProviderOptions
+	}
+
+	// ProviderOptions are sent to one provider as they are, for settings
+	// this package does not model. Use a typed request field when one
+	// exists.
+	ProviderOptions struct {
+		// Headers are set on the HTTP request, such as "anthropic-beta".
+		// Bedrock takes provider settings in the body and rejects them.
+		Headers map[string]string
+		// Body adds fields to the request body. Anthropic and OpenAI apply
+		// each key, in sorted order, as a JSON path once the body is
+		// built: "a.b" sets b inside a, and a field the provider set is
+		// replaced. Body must not set "stream", which the call controls.
+		// Bedrock sends Body as its additional model request fields.
+		Body map[string]any
 	}
 
 	ThinkingConfig struct {

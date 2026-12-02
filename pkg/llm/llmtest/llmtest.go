@@ -24,6 +24,7 @@ package llmtest
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sync"
 
 	"go.probo.inc/probo/pkg/llm"
@@ -41,6 +42,7 @@ type (
 		Streams [][]llm.ChatCompletionStreamEvent
 
 		mu        sync.Mutex
+		requests  []*llm.ChatCompletionRequest
 		responses int
 		streams   int
 	}
@@ -56,9 +58,11 @@ var (
 	_ llm.ChatCompletionStream = (*stream)(nil)
 )
 
-func (p *Provider) ChatCompletion(_ context.Context, _ *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
+func (p *Provider) ChatCompletion(_ context.Context, req *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+
+	p.requests = append(p.requests, req)
 
 	p.responses++
 	if p.responses > len(p.Responses) {
@@ -68,9 +72,11 @@ func (p *Provider) ChatCompletion(_ context.Context, _ *llm.ChatCompletionReques
 	return p.Responses[p.responses-1], nil
 }
 
-func (p *Provider) ChatCompletionStream(_ context.Context, _ *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
+func (p *Provider) ChatCompletionStream(_ context.Context, req *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
+
+	p.requests = append(p.requests, req)
 
 	p.streams++
 	if p.streams > len(p.Streams) {
@@ -86,7 +92,16 @@ func (p *Provider) Calls() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
-	return p.responses + p.streams
+	return len(p.requests)
+}
+
+// Requests returns the requests the provider received, in call order,
+// including those of failed calls.
+func (p *Provider) Requests() []*llm.ChatCompletionRequest {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	return slices.Clone(p.requests)
 }
 
 // StopResponse returns a final assistant answer carrying text.

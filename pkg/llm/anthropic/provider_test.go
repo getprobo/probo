@@ -21,7 +21,12 @@
 package anthropic
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/anthropics/anthropic-sdk-go"
@@ -219,4 +224,107 @@ func TestMapStreamEvent_TagsThinkingProvider(t *testing.T) {
 		llm.MessageDelta{ThinkingSignature: "sig", ThinkingProvider: "anthropic"},
 		got.Delta,
 	)
+}
+
+func TestProvider_SendsProviderOptions(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		call func(p *Provider, req *llm.ChatCompletionRequest) error
+	}{
+		{
+			name: "blocking",
+			call: func(p *Provider, req *llm.ChatCompletionRequest) error {
+				_, err := p.ChatCompletion(context.Background(), req)
+
+				return err
+			},
+		},
+		{
+			name: "streaming",
+			call: func(p *Provider, req *llm.ChatCompletionRequest) error {
+				stream, err := p.ChatCompletionStream(context.Background(), req)
+				if err != nil {
+					return err
+				}
+
+				for stream.Next() {
+				}
+
+				return errors.Join(stream.Err(), stream.Close())
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				var (
+					header http.Header
+					body   map[string]any
+				)
+
+				server := httptest.NewServer(
+					http.HandlerFunc(
+						func(w http.ResponseWriter, r *http.Request) {
+							header = r.Header
+
+							err := json.NewDecoder(r.Body).Decode(&body)
+							assert.NoError(t, err)
+
+							// Only the request matters: a stream may end at once.
+							if body["stream"] == true {
+								w.Header().Set("Content-Type", "text/event-stream")
+
+								return
+							}
+
+							w.Header().Set("Content-Type", "application/json")
+							_, err = fmt.Fprint(w, `{"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-test", "content": [{"type": "text", "text": "done"}], "stop_reason": "end_turn", "usage": {"input_tokens": 1, "output_tokens": 1}}`)
+							assert.NoError(t, err)
+						},
+					),
+				)
+				t.Cleanup(server.Close)
+
+				maxTokens := 1024
+				provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
+
+				err := tt.call(
+					provider,
+					&llm.ChatCompletionRequest{
+						Model:     "claude-test",
+						Messages:  []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+						MaxTokens: &maxTokens,
+						ProviderOptions: map[string]llm.ProviderOptions{
+							ProviderName: {
+								Headers: map[string]string{"anthropic-beta": "test-beta"},
+								Body: map[string]any{
+									"max_tokens":       2048,
+									"extra_field":      map[string]any{"enabled": true},
+									"extra_field.mode": "auto",
+								},
+							},
+							"other": {
+								Headers: map[string]string{"x-other": "ignored"},
+								Body:    map[string]any{"other_field": true},
+							},
+						},
+					},
+				)
+
+				require.NoError(t, err)
+				assert.Equal(t, "test-beta", header.Get("anthropic-beta"))
+				assert.Empty(t, header.Get("x-other"))
+				assert.Equal(t, "claude-test", body["model"])
+				assert.Equal(t, float64(2048), body["max_tokens"], "Body replaces a field the provider sets")
+				assert.Equal(t, map[string]any{"enabled": true, "mode": "auto"}, body["extra_field"], "a field is set before a path inside it")
+				assert.NotContains(t, body, "other_field")
+			},
+		)
+	}
 }

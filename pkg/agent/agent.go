@@ -291,6 +291,14 @@ func WithThinking(budgetTokens int) Option {
 	}
 }
 
+// WithProviderOptions sends opts with every model request, for provider
+// settings that ModelSettings does not model, such as beta headers.
+func WithProviderOptions(opts map[string]llm.ProviderOptions) Option {
+	return func(a *Agent) {
+		a.modelSettings.ProviderOptions = opts
+	}
+}
+
 func WithLogger(l *log.Logger) Option {
 	return func(a *Agent) {
 		a.logger = l

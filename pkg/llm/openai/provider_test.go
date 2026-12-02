@@ -23,6 +23,7 @@ package openai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -776,4 +777,113 @@ func TestBuildInput_ReplaysReasoningInOrder(t *testing.T) {
 			},
 		)
 	}
+}
+
+func TestProvider_SendsProviderOptions(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		call func(p *Provider, req *llm.ChatCompletionRequest) error
+	}{
+		{
+			name: "blocking",
+			call: func(p *Provider, req *llm.ChatCompletionRequest) error {
+				_, err := p.ChatCompletion(context.Background(), req)
+
+				return err
+			},
+		},
+		{
+			name: "streaming",
+			call: func(p *Provider, req *llm.ChatCompletionRequest) error {
+				stream, err := p.ChatCompletionStream(context.Background(), req)
+				if err != nil {
+					return err
+				}
+
+				for stream.Next() {
+				}
+
+				return errors.Join(stream.Err(), stream.Close())
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				var (
+					header http.Header
+					body   map[string]any
+				)
+
+				server := httptest.NewServer(
+					http.HandlerFunc(
+						func(w http.ResponseWriter, r *http.Request) {
+							header = r.Header
+
+							err := json.NewDecoder(r.Body).Decode(&body)
+							assert.NoError(t, err)
+
+							// Only the request matters: a stream may end at once.
+							if body["stream"] == true {
+								w.Header().Set("Content-Type", "text/event-stream")
+
+								return
+							}
+
+							w.Header().Set("Content-Type", "application/json")
+							_, err = fmt.Fprint(w, `{"id": "resp_1", "object": "response", "created_at": 1, "status": "completed", "model": "gpt-5.6", "output": [{"id": "msg_1", "type": "message", "status": "completed", "role": "assistant", "content": [{"type": "output_text", "text": "done", "annotations": []}]}], "usage": {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2, "input_tokens_details": {"cached_tokens": 0}, "output_tokens_details": {"reasoning_tokens": 0}}}`)
+							assert.NoError(t, err)
+						},
+					),
+				)
+				t.Cleanup(server.Close)
+
+				provider := NewProvider("test-key", WithBaseURL(server.URL+"/v1"), WithMaxRetries(0))
+
+				err := tt.call(
+					provider,
+					&llm.ChatCompletionRequest{
+						Model:    "gpt-5.6",
+						Messages: []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+						ProviderOptions: map[string]llm.ProviderOptions{
+							ProviderName: {
+								Headers: map[string]string{"x-test": "sent"},
+								Body:    map[string]any{"service_tier": "flex"},
+							},
+							"other": {
+								Headers: map[string]string{"x-other": "ignored"},
+								Body:    map[string]any{"other_field": true},
+							},
+						},
+					},
+				)
+
+				require.NoError(t, err)
+				assert.Equal(t, "sent", header.Get("x-test"))
+				assert.Empty(t, header.Get("x-other"))
+				assert.Equal(t, "gpt-5.6", body["model"])
+				assert.Equal(t, "flex", body["service_tier"])
+				assert.NotContains(t, body, "other_field")
+			},
+		)
+	}
+}
+
+// Not parallel: the SDK reads these variables, and they leave spare
+// capacity in the client's option slice that per-request options would
+// otherwise share between concurrent calls.
+func TestNewProvider_ClipsSharedRequestOptions(t *testing.T) {
+	t.Setenv("OPENAI_API_KEY", "env-key")
+	t.Setenv("OPENAI_BASE_URL", "http://localhost")
+
+	provider := NewProvider("test-key", WithHTTPClient(http.DefaultClient))
+
+	opts := provider.client.Responses.Options
+	assert.Equal(t, len(opts), cap(opts))
 }

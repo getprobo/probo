@@ -31,4 +31,5 @@ type ModelSettings struct {
 	ToolChoice        *llm.ToolChoice
 	ParallelToolCalls *bool
 	Thinking          *llm.ThinkingConfig
+	ProviderOptions   map[string]llm.ProviderOptions
 }

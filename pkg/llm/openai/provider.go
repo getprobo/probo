@@ -25,9 +25,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -42,7 +44,9 @@ import (
 )
 
 const (
-	thinkingProvider = "openai"
+	// ProviderName keys this provider's entry in
+	// llm.ChatCompletionRequest.ProviderOptions.
+	ProviderName = "openai"
 )
 
 type (
@@ -129,6 +133,9 @@ func NewProvider(apiKey string, opts ...Option) *Provider {
 	}
 
 	client := openai.NewClient(reqOpts...)
+	// openai-go appends per-request options onto this shared slice: clip
+	// it so concurrent requests never write into the same array.
+	client.Responses.Options = slices.Clip(client.Responses.Options)
 
 	return &Provider{client: &client}
 }
@@ -139,7 +146,7 @@ func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRe
 		return nil, fmt.Errorf("cannot build OpenAI response parameters: %w", err)
 	}
 
-	response, err := p.client.Responses.New(ctx, params)
+	response, err := p.client.Responses.New(ctx, params, requestOptions(req)...)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -157,12 +164,30 @@ func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatComple
 		return nil, fmt.Errorf("cannot build OpenAI response parameters: %w", err)
 	}
 
-	stream := p.client.Responses.NewStreaming(ctx, params)
+	stream := p.client.Responses.NewStreaming(ctx, params, requestOptions(req)...)
 
 	return &openaiStream{
 		stream:      stream,
 		toolIndexes: make(map[int64]int),
 	}, nil
+}
+
+func requestOptions(req *llm.ChatCompletionRequest) []option.RequestOption {
+	opts := req.ProviderOptions[ProviderName]
+	reqOpts := make([]option.RequestOption, 0, len(opts.Headers)+len(opts.Body))
+
+	// Sorted, so every request resolves keys that differ only in case
+	// the same way.
+	for _, key := range slices.Sorted(maps.Keys(opts.Headers)) {
+		reqOpts = append(reqOpts, option.WithHeader(key, opts.Headers[key]))
+	}
+
+	// Sorted, so a field is set before a path inside it.
+	for _, key := range slices.Sorted(maps.Keys(opts.Body)) {
+		reqOpts = append(reqOpts, option.WithJSONSet(key, opts.Body[key]))
+	}
+
+	return reqOpts
 }
 
 func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, error) {
@@ -312,7 +337,7 @@ func reasoningItems(parts []llm.Part) []reasoningItem {
 
 	for _, part := range parts {
 		thinking, ok := part.(llm.ThinkingPart)
-		if !ok || thinking.Provider != thinkingProvider {
+		if !ok || thinking.Provider != ProviderName {
 			continue
 		}
 
@@ -481,7 +506,7 @@ func mapResponse(response *responses.Response) *llm.ChatCompletionResponse {
 			parts,
 			llm.ThinkingPart{
 				Signature: signature,
-				Provider:  thinkingProvider,
+				Provider:  ProviderName,
 			},
 		)
 	}
@@ -766,7 +791,7 @@ func finalStreamEvent(response *responses.Response) llm.ChatCompletionStreamEven
 		Model: string(response.Model),
 		Delta: llm.MessageDelta{
 			ThinkingSignature: reasoningSignature(response),
-			ThinkingProvider:  thinkingProvider,
+			ThinkingProvider:  ProviderName,
 		},
 		Usage: &llm.Usage{
 			InputTokens:  int(response.Usage.InputTokens),

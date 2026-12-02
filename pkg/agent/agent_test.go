@@ -263,6 +263,52 @@ func TestRun(t *testing.T) {
 	)
 
 	t.Run(
+		"sends provider options with each request",
+		func(t *testing.T) {
+			t.Parallel()
+
+			noopTool := agent.FunctionTool[struct{}](
+				"noop",
+				"Does nothing",
+				func(_ context.Context, _ struct{}) (agent.ToolResult, error) {
+					return agent.ToolResult{Content: "done"}, nil
+				},
+			)
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "noop", Arguments: `{}`}}),
+					llmtest.StopResponse("Hello!"),
+				},
+			}
+			opts := map[string]llm.ProviderOptions{
+				"anthropic": {Headers: map[string]string{"anthropic-beta": "test-beta"}},
+			}
+
+			ag := agent.New(
+				"assistant",
+				newTestClient(provider),
+				agent.WithModel("test-model"),
+				agent.WithTools(noopTool),
+				agent.WithProviderOptions(opts),
+			)
+
+			_, err := ag.Run(
+				context.Background(),
+				[]llm.Message{userMessage("Hi")},
+			)
+
+			require.NoError(t, err)
+
+			requests := provider.Requests()
+			require.Len(t, requests, 2)
+
+			for _, req := range requests {
+				assert.Equal(t, opts, req.ProviderOptions)
+			}
+		},
+	)
+
+	t.Run(
 		"tool call",
 		func(t *testing.T) {
 			t.Parallel()

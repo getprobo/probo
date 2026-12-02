@@ -513,6 +513,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			ParallelToolCalls: s.agent.modelSettings.ParallelToolCalls,
 			ResponseFormat:    responseFormat,
 			Thinking:          s.agent.modelSettings.Thinking,
+			ProviderOptions:   s.agent.modelSettings.ProviderOptions,
 		}
 
 		s.logger.InfoCtx(
