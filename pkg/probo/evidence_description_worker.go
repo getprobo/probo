@@ -182,6 +182,34 @@ func (h *evidenceDescriptionHandler) describeAndCommit(
 		return fmt.Errorf("cannot download file: %w", err)
 	}
 
+	// Read the setting right before the file is sent: the organization may
+	// have turned descriptions off after this file was queued or while it
+	// was downloaded.
+	var describe bool
+
+	if err := h.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			var err error
+
+			describe, err = coredata.IsAiFeatureEnabled(
+				ctx,
+				conn,
+				scope,
+				evidence.OrganizationID,
+				coredata.AiFeatureEvidenceDescription,
+			)
+
+			return err
+		},
+	); err != nil {
+		return fmt.Errorf("cannot load evidence description setting: %w", err)
+	}
+
+	if !describe {
+		return h.endDescription(ctx, evidence, coredata.EvidenceDescriptionStatusSkipped)
+	}
+
 	description, err := h.describer.Describe(ctx, file.FileName, mimeType, base64Data)
 	if err != nil {
 		return fmt.Errorf("cannot describe evidence: %w", err)
@@ -219,12 +247,22 @@ func (h *evidenceDescriptionHandler) failEvidence(
 	ctx context.Context,
 	evidence *coredata.Evidence,
 ) error {
+	return h.endDescription(ctx, evidence, coredata.EvidenceDescriptionStatusFailed)
+}
+
+// endDescription records an evidence description that finished without a
+// description.
+func (h *evidenceDescriptionHandler) endDescription(
+	ctx context.Context,
+	evidence *coredata.Evidence,
+	status coredata.EvidenceDescriptionStatus,
+) error {
 	scope := coredata.NewScopeFromObjectID(evidence.ID)
 
 	return h.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			evidence.DescriptionStatus = coredata.EvidenceDescriptionStatusFailed
+			evidence.DescriptionStatus = status
 			evidence.DescriptionProcessingStartedAt = nil
 
 			evidence.UpdatedAt = time.Now()

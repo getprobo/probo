@@ -257,6 +257,10 @@ const (
 	ActionFileGet    = "core:file:get"
 	ActionFileUpload = "core:file:upload"
 
+	// AiFeatureSetting actions
+	ActionAiFeatureSettingList   = "core:ai-feature-setting:list"
+	ActionAiFeatureSettingUpdate = "core:ai-feature-setting:update"
+
 	// Connector actions
 	ActionConnectorInitiate = "core:connector:initiate"
 

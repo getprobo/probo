@@ -25,6 +25,7 @@ import { graphql } from "react-relay";
 export const navPermissionsFragment = graphql`
   fragment navPermissions_organization on Organization {
     canGetContext: permission(action: "core:organization-context:get")
+    canListAiFeatureSettings: permission(action: "core:ai-feature-setting:list")
     canListTasks: permission(action: "core:task:list")
     canListInternalControls: permission(action: "core:internal-control:list")
     canListRisks: permission(action: "risk-management:risk:list")

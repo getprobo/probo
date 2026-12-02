@@ -5,6 +5,10 @@ this file.
 
 ## Unreleased
 
+### Added
+
+- `using-prb` lists the `ai-feature` command group
+
 ### Changed
 
 - `missing-signatures` and `compliance-portal-commitments` read versions

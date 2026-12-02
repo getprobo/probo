@@ -1554,6 +1554,23 @@ func (r *organizationResolver) AiSystemsDocument(ctx context.Context, obj *types
 	return types.NewDocument(doc), nil
 }
 
+// AiFeatureSettings is the resolver for the aiFeatureSettings field.
+func (r *organizationResolver) AiFeatureSettings(ctx context.Context, obj *types.Organization) ([]*types.AiFeatureSetting, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAiFeatureSettingList)
+	if err != nil {
+		return nil, err
+	}
+
+	states, err := r.probo.AiFeatureSettings.List(ctx, scope, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list ai feature settings", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAiFeatureSettings(states), nil
+}
+
 // AiSystems is the resolver for the aiSystems field.
 func (r *organizationResolver) AiSystems(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AiSystemOrderBy, filter *types.AiSystemFilter) (*types.AiSystemConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionAiSystemList)

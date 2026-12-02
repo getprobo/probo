@@ -46,6 +46,7 @@ import { employeePortalRoutes } from "./pages/organizations/employee-portal/rout
 import { findingRoutes } from "./pages/organizations/findings/routes";
 import { internalControlRoutes } from "./pages/organizations/internal-controls/routes";
 import { riskRoutes } from "./pages/organizations/risks/routes";
+import { aiSettingsRoutes } from "./pages/organizations/settings/ai/routes";
 import { integrationRoutes } from "./pages/organizations/settings/integrations/routes";
 import { taskRoutes } from "./pages/organizations/tasks/routes";
 import { thirdPartyRoutes } from "./pages/organizations/third-parties/routes";
@@ -310,6 +311,7 @@ const routes = [
               },
               ...settingsRoutes,
               ...contextRoutes,
+              ...aiSettingsRoutes,
               {
                 path: "slackbot",
                 Fallback: PageSkeleton,

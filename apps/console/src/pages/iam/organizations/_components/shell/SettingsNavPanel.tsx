@@ -38,6 +38,7 @@ const settingsNavPanelQuery = graphql`
       ... on Organization {
         canUpdateOrganization: permission(action: "iam:organization:update")
         canGetContext: permission(action: "core:organization-context:get")
+        canListAiFeatureSettings: permission(action: "core:ai-feature-setting:list")
         canListWebhookSubscriptions: permission(action: "core:webhook-subscription:list")
         canConnectSlack: permission(action: "core:connector:initiate")
         canUninstallSlack: permission(action: "core:connector:delete")
@@ -92,6 +93,12 @@ function SettingsNavPanelInner({ queryRef, group }: SettingsNavPanelInnerProps) 
         <NavPanelItem
           label={t("nav.context")}
           to={navHref(organizationId, group, "context")}
+        />
+      )}
+      {organization.canListAiFeatureSettings && (
+        <NavPanelItem
+          label={t("nav.aiFeatures")}
+          to={navHref(organizationId, group, "ai")}
         />
       )}
       {organization.canListWebhookSubscriptions && (

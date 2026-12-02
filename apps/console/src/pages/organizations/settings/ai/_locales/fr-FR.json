@@ -1,0 +1,43 @@
+{
+  "aiSettingsPage": {
+    "title": "Fonctionnalités d'IA",
+    "description": "Choisissez quelles fonctionnalités d'IA peuvent envoyer les données de cette organisation au fournisseur de modèles configuré par l'administrateur du serveur. Toutes les fonctionnalités sont activées au départ. Tant qu'une fonctionnalité est désactivée, rien de cette organisation ne lui est envoyé.",
+    "notFound": "Organisation introuvable",
+    "model": "Modèle : {{model}}",
+    "changedBy": "Modifié le {{date}} par {{name}}",
+    "changedAt": "Modifié le {{date}}",
+    "status": {
+      "notAvailable": "Non disponible sur ce serveur",
+      "serverManaged": "Défini par le serveur"
+    },
+    "messages": {
+      "turnedOn": "Fonctionnalité d'IA activée",
+      "turnedOff": "Fonctionnalité d'IA désactivée"
+    },
+    "errors": {
+      "update": "Impossible de modifier la fonctionnalité d'IA"
+    },
+    "features": {
+      "THIRD_PARTY_VETTING": {
+        "name": "Évaluation des tiers",
+        "dataSent": "L'URL du site web du fournisseur et la procédure facultative que vous saisissez. L'agent lit des pages publiques du site du fournisseur et d'autres sources publiques ; rien d'autre de vos données n'est envoyé.",
+        "requires": "Nécessite un modèle pour l'évaluation des tiers sur ce serveur."
+      },
+      "EVIDENCE_DESCRIPTION": {
+        "name": "Descriptions des preuves",
+        "dataSent": "Chaque fichier de preuve téléversé, en entier, avec son nom. Un fichier téléversé pendant que cette fonctionnalité est désactivée n'est jamais envoyé.",
+        "requires": "Nécessite un modèle pour les descriptions des preuves sur ce serveur."
+      },
+      "SLACK_ASSISTANT": {
+        "name": "Assistant Slack",
+        "dataSent": "Les messages envoyés à l'application Slack de Probo et le détail des demandes d'accès au portail de conformité.",
+        "requires": "Nécessite l'application Slack de Probo sur ce serveur."
+      },
+      "COOKIE_TRACKER_MAPPING": {
+        "name": "Identification des traceurs",
+        "dataSent": "Les noms et domaines des traceurs trouvés par les analyses des bannières de cookies, et des pages publiques à leur sujet.",
+        "requires": "Nécessite un modèle pour l'identification des traceurs sur ce serveur."
+      }
+    }
+  }
+}

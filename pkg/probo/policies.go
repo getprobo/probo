@@ -41,6 +41,10 @@ var AdminPolicy = policy.NewPolicy(
 	"probo:admin",
 	"Probo Admin",
 	policy.Allow("core:*").WithSID("full-core-access").When(organizationCondition),
+
+	// Which AI features may send the organization's data to a model
+	// provider is the owner's decision.
+	policy.Deny(ActionAiFeatureSettingUpdate).WithSID("deny-ai-feature-setting-update"),
 ).WithDescription("Probo admin access - can manage core entities")
 
 // ViewerPolicy defines read-only permissions for organization viewers.
@@ -87,6 +91,7 @@ var ViewerPolicy = policy.NewPolicy(
 		ActionTransferImpactAssessmentGet, ActionTransferImpactAssessmentList,
 		ActionFileGet,
 		ActionSlackConnectionList, ActionConnectorList, ActionConnectorGet,
+		ActionAiFeatureSettingList,
 		ActionRightsRequestGet, ActionRightsRequestList,
 		ActionStatementOfApplicabilityGet, ActionStatementOfApplicabilityList,
 		ActionApplicabilityStatementGet, ActionApplicabilityStatementList,
@@ -126,6 +131,8 @@ var AuditorPolicy = policy.NewPolicy(
 	).WithSID("org-read-access").When(organizationCondition),
 
 	policy.Allow(ActionOrganizationContextGet).WithSID("organization-context-read").When(organizationCondition),
+
+	policy.Allow(ActionAiFeatureSettingList).WithSID("ai-feature-setting-read").When(organizationCondition),
 
 	policy.Allow(
 		ActionThirdPartyGet, ActionThirdPartyList,

@@ -523,6 +523,10 @@ func (r *mutationResolver) VetThirdParty(ctx context.Context, input types.VetThi
 			return nil, gqlx.Unavailable(ctx, thirdparty.ErrVettingDisabled)
 		}
 
+		if errors.Is(err, thirdparty.ErrVettingTurnedOff) {
+			return nil, gqlx.Unavailable(ctx, thirdparty.ErrVettingTurnedOff)
+		}
+
 		if errors.Is(err, thirdparty.ErrVettingInProgress) {
 			return nil, gqlx.Conflict(ctx, thirdparty.ErrVettingInProgress)
 		}

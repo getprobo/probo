@@ -86,6 +86,7 @@ type (
 		logger                          *log.Logger
 		esign                           *esign.Service
 		connectorRegistry               *connectorprotocol.Registry
+		aiFeatures                      AiFeatureCatalog
 		Collaboration                   *collaboration.Service
 		Frameworks                      *FrameworkService
 		InternalControls                *InternalControlService
@@ -98,6 +99,7 @@ type (
 		Risks                           *RiskService
 		ThirdPartyComplianceReports     *ThirdPartyComplianceReportService
 		ThirdPartyAgreements            *ThirdPartyAgreementService
+		AiFeatureSettings               *AiFeatureSettingService
 		ThirdPartyContacts              *ThirdPartyContactService
 		ThirdPartyServices              *ThirdPartyServiceService
 		Connectors                      *connector.Service
@@ -137,6 +139,7 @@ func NewService(
 	collaborationService *collaboration.Service,
 	connectorsService *connector.Service,
 	connectorRegistry *connectorprotocol.Registry,
+	aiFeatures AiFeatureCatalog,
 ) (*Service, error) {
 	if bucket == "" {
 		return nil, fmt.Errorf("bucket is required")
@@ -157,6 +160,7 @@ func NewService(
 		logger:            logger,
 		esign:             esignService,
 		connectorRegistry: connectorRegistry,
+		aiFeatures:        aiFeatures,
 		Collaboration:     collaborationService,
 	}
 
@@ -204,6 +208,7 @@ func NewService(
 			filevalidation.WithMaxFileSize(30*1024*1024), // 30MB
 		),
 	}
+	svc.AiFeatureSettings = &AiFeatureSettingService{svc: svc}
 	svc.ThirdPartyAgreements = &ThirdPartyAgreementService{
 		svc: svc,
 		fileValidator: filevalidation.NewValidator(

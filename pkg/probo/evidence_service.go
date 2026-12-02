@@ -170,6 +170,23 @@ func (s EvidenceService) UploadInternalControlEvidence(
 			evidence.EvidenceFileId = &file.ID
 			evidence.InternalControlID = req.InternalControlID
 
+			describe, err := coredata.IsAiFeatureEnabled(
+				ctx,
+				conn,
+				scope,
+				internalControl.OrganizationID,
+				coredata.AiFeatureEvidenceDescription,
+			)
+			if err != nil {
+				return fmt.Errorf("cannot load evidence description setting: %w", err)
+			}
+
+			// A file uploaded while descriptions are off is never queued, so
+			// turning them on later does not send it to a model provider.
+			if !describe {
+				evidence.DescriptionStatus = coredata.EvidenceDescriptionStatusSkipped
+			}
+
 			if err := evidence.Insert(ctx, conn, scope); err != nil {
 				return fmt.Errorf("cannot insert evidence: %w", err)
 			}

@@ -1,0 +1,43 @@
+{
+  "aiSettingsPage": {
+    "title": "AI-functies",
+    "description": "Kies welke AI-functies gegevens van deze organisatie mogen sturen naar de modelaanbieder die de serverbeheerder heeft ingesteld. Elke functie staat in het begin aan. Zolang een functie uitstaat, wordt er niets van deze organisatie voor verstuurd.",
+    "notFound": "Organisatie niet gevonden",
+    "model": "Model: {{model}}",
+    "changedBy": "Gewijzigd op {{date}} door {{name}}",
+    "changedAt": "Gewijzigd op {{date}}",
+    "status": {
+      "notAvailable": "Niet beschikbaar op deze server",
+      "serverManaged": "Ingesteld door de server"
+    },
+    "messages": {
+      "turnedOn": "AI-functie ingeschakeld",
+      "turnedOff": "AI-functie uitgeschakeld"
+    },
+    "errors": {
+      "update": "De AI-functie kon niet worden bijgewerkt"
+    },
+    "features": {
+      "THIRD_PARTY_VETTING": {
+        "name": "Beoordeling van derden",
+        "dataSent": "De website-URL van de leverancier en de optionele procedure die u invult. De agent leest openbare pagina's van de site van de leverancier en andere openbare bronnen; verder wordt niets uit uw gegevens verstuurd.",
+        "requires": "Vereist een model voor de beoordeling van derden op deze server."
+      },
+      "EVIDENCE_DESCRIPTION": {
+        "name": "Beschrijvingen van bewijsstukken",
+        "dataSent": "Elk geüpload bewijsstuk, volledig, met de bestandsnaam. Een bestand dat wordt geüpload terwijl deze functie uitstaat, wordt nooit verstuurd.",
+        "requires": "Vereist een model voor beschrijvingen van bewijsstukken op deze server."
+      },
+      "SLACK_ASSISTANT": {
+        "name": "Slack-assistent",
+        "dataSent": "Berichten aan de Probo Slack-app en de gegevens van toegangsverzoeken voor het complianceportaal.",
+        "requires": "Vereist de Probo Slack-app op deze server."
+      },
+      "COOKIE_TRACKER_MAPPING": {
+        "name": "Herkenning van trackers",
+        "dataSent": "Namen en domeinen van trackers die cookiebannerscans vinden, en openbare pagina's daarover.",
+        "requires": "Vereist een model voor de herkenning van trackers op deze server."
+      }
+    }
+  }
+}

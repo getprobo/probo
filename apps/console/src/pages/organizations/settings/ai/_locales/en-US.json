@@ -1,0 +1,43 @@
+{
+  "aiSettingsPage": {
+    "title": "AI features",
+    "description": "Choose which AI features may send this organization's data to the model provider the server administrator set up. Every feature starts on. While a feature is off, nothing from this organization is sent for it.",
+    "notFound": "Organization not found",
+    "model": "Model: {{model}}",
+    "changedBy": "Changed {{date}} by {{name}}",
+    "changedAt": "Changed {{date}}",
+    "status": {
+      "notAvailable": "Not available on this server",
+      "serverManaged": "Set by the server"
+    },
+    "messages": {
+      "turnedOn": "AI feature turned on",
+      "turnedOff": "AI feature turned off"
+    },
+    "errors": {
+      "update": "Failed to update the AI feature"
+    },
+    "features": {
+      "THIRD_PARTY_VETTING": {
+        "name": "Third-party vetting",
+        "dataSent": "The vendor's website URL and the optional procedure you enter. The agent reads public pages from the vendor's site and other public sources; nothing else from your records is sent.",
+        "requires": "Needs a model for third-party vetting on this server."
+      },
+      "EVIDENCE_DESCRIPTION": {
+        "name": "Evidence descriptions",
+        "dataSent": "Each uploaded evidence file, whole, with its file name. A file uploaded while this is off is never sent.",
+        "requires": "Needs a model for evidence descriptions on this server."
+      },
+      "SLACK_ASSISTANT": {
+        "name": "Slack assistant",
+        "dataSent": "Messages sent to the Probo Slack app, and compliance portal access request details.",
+        "requires": "Needs the Probo Slack app on this server."
+      },
+      "COOKIE_TRACKER_MAPPING": {
+        "name": "Cookie tracker mapping",
+        "dataSent": "Tracker names and domains found by cookie banner scans, and public pages about them.",
+        "requires": "Needs a model for tracker mapping on this server."
+      }
+    }
+  }
+}

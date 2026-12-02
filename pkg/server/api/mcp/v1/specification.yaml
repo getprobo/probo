@@ -650,6 +650,90 @@ components:
           items:
             $ref: "#/components/schemas/Profile"
 
+    AiFeature:
+      type: string
+      enum:
+        - THIRD_PARTY_VETTING
+        - EVIDENCE_DESCRIPTION
+        - SLACK_ASSISTANT
+        - COOKIE_TRACKER_MAPPING
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AiFeature
+
+    AiFeatureSetting:
+      type: object
+      required:
+        - feature
+        - available_on_server
+        - configurable
+        - enabled
+      properties:
+        feature:
+          $ref: "#/components/schemas/AiFeature"
+          description: AI feature
+        available_on_server:
+          type: boolean
+          description: False when this server does not provide the feature. Nothing is sent for it then.
+        model:
+          type: string
+          description: Model the server uses for the feature. Omitted when the feature is not available
+        configurable:
+          type: boolean
+          description: True when an owner can turn the feature off for this organization
+        enabled:
+          type: boolean
+          description: False when an owner turned the feature off. Every feature starts on
+        updated_at:
+          type: string
+          format: date-time
+          description: When the setting last changed. Omitted until it changes
+        updated_by_id:
+          $ref: "#/components/schemas/GID"
+          description: Profile ID of the member who last changed the setting
+
+    ListAiFeatureSettingsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+
+    ListAiFeatureSettingsOutput:
+      type: object
+      required:
+        - ai_feature_settings
+      properties:
+        ai_feature_settings:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiFeatureSetting"
+
+    UpdateAiFeatureSettingInput:
+      type: object
+      required:
+        - organization_id
+        - feature
+        - enabled
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        feature:
+          $ref: "#/components/schemas/AiFeature"
+          description: AI feature to turn on or off. Only THIRD_PARTY_VETTING and EVIDENCE_DESCRIPTION can change
+        enabled:
+          type: boolean
+          description: Whether the organization lets the feature send its data
+
+    UpdateAiFeatureSettingOutput:
+      type: object
+      required:
+        - ai_feature_setting
+      properties:
+        ai_feature_setting:
+          $ref: "#/components/schemas/AiFeatureSetting"
+
     GID:
       type: string
       format: string
@@ -23407,6 +23491,37 @@ tools:
       $ref: "#/components/schemas/RetryAccessReviewCampaignSourceFetchMCPInput"
     outputSchema:
       $ref: "#/components/schemas/RetryAccessReviewCampaignSourceFetchMCPOutput"
+  - name: listAiFeatureSettings
+    title: List AI Feature Settings
+    description: >-
+      List every AI feature, including those this server does not provide,
+      with the model it uses and whether the organization lets it send its
+      data. Only third-party vetting and evidence descriptions can be turned
+      off per organization.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListAiFeatureSettingsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListAiFeatureSettingsOutput"
+  - name: updateAiFeatureSetting
+    title: Update AI Feature Setting
+    description: >-
+      Turn an AI feature on or off for the organization. While a feature is
+      off, nothing from the organization is sent to a model provider for it.
+      Only organization owners can change this.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateAiFeatureSettingInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateAiFeatureSettingOutput"
   - name: getOrganizationContext
     title: Get Organization Context
     description: Get the organization context containing structured sections about the company
