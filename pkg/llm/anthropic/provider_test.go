@@ -27,6 +27,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -154,6 +155,8 @@ func TestBuildMessagesSkipsForeignThinking(t *testing.T) {
 					llm.ThinkingPart{Text: "current", Signature: "sig-current", Provider: "anthropic"},
 					llm.TextPart{Text: "answer"},
 				},
+				// Stored before ToolCallPart existed: the call has no marker.
+				ToolCalls: []llm.ToolCall{{ID: "toolu_1", Function: llm.FunctionCall{Name: "search", Arguments: "{}"}}},
 			},
 			{
 				Role: llm.RoleAssistant,
@@ -166,10 +169,12 @@ func TestBuildMessagesSkipsForeignThinking(t *testing.T) {
 	)
 
 	require.Len(t, messages, 1)
-	require.Len(t, messages[0].Content, 3)
+	require.Len(t, messages[0].Content, 4)
 	assert.Equal(t, "sig-legacy", messages[0].Content[0].OfThinking.Signature)
 	assert.Equal(t, "sig-current", messages[0].Content[1].OfThinking.Signature)
 	assert.Equal(t, "answer", messages[0].Content[2].OfText.Text)
+	require.NotNil(t, messages[0].Content[3].OfToolUse)
+	assert.Equal(t, "toolu_1", messages[0].Content[3].OfToolUse.ID)
 }
 
 func TestMapResponse_TagsThinkingProvider(t *testing.T) {
@@ -529,4 +534,182 @@ func TestProvider_RetriesAnOverloadAfterMessageStart(t *testing.T) {
 	require.NoError(t, acc.Err())
 	assert.Equal(t, "done", acc.Response().Message.Text())
 	assert.Equal(t, int32(2), hits.Load())
+}
+
+func TestProvider_ReplaysAssistantBlocksUnchanged(t *testing.T) {
+	t.Parallel()
+
+	// A turn with interleaved thinking, as current Claude models answer
+	// when they call several tools.
+	const turn = `[
+		{"type": "thinking", "thinking": "I should search first.", "signature": "sig-1"},
+		{"type": "tool_use", "id": "toolu_1", "name": "search", "input": {"q": "soc2"}},
+		{"type": "thinking", "thinking": "Then read the policy.", "signature": "sig-2"},
+		{"type": "redacted_thinking", "data": "encrypted"},
+		{"type": "text", "text": "Reading the policy."},
+		{"type": "tool_use", "id": "toolu_2", "name": "fetch", "input": {"url": "https://example.com"}}
+	]`
+
+	for _, streaming := range []bool{false, true} {
+		t.Run(
+			fmt.Sprintf("streaming=%t", streaming),
+			func(t *testing.T) {
+				t.Parallel()
+
+				var replayed json.RawMessage
+
+				server := httptest.NewServer(
+					http.HandlerFunc(
+						func(w http.ResponseWriter, r *http.Request) {
+							var body struct {
+								Stream   bool `json:"stream"`
+								Messages []struct {
+									Content json.RawMessage `json:"content"`
+								} `json:"messages"`
+							}
+							assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+
+							if len(body.Messages) > 1 {
+								replayed = body.Messages[1].Content
+							}
+
+							if body.Stream {
+								w.Header().Set("Content-Type", "text/event-stream")
+								_, err := fmt.Fprint(w, sseTurn(t, turn))
+								assert.NoError(t, err)
+
+								return
+							}
+
+							w.Header().Set("Content-Type", "application/json")
+							_, err := fmt.Fprintf(
+								w,
+								`{"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-test", "content": %s, "stop_reason": "tool_use", "usage": {"input_tokens": 1, "output_tokens": 1}}`,
+								turn,
+							)
+							assert.NoError(t, err)
+						},
+					),
+				)
+				t.Cleanup(server.Close)
+
+				provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
+				maxTokens := 1024
+				user := llm.Message{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Check our SOC 2 policy"}}}
+				req := &llm.ChatCompletionRequest{Model: "claude-test", Messages: []llm.Message{user}, MaxTokens: &maxTokens}
+
+				var answer llm.Message
+
+				if streaming {
+					stream, err := provider.ChatCompletionStream(context.Background(), req)
+					require.NoError(t, err)
+
+					acc := llm.NewStreamAccumulator(stream)
+					for acc.Next() {
+					}
+
+					require.NoError(t, acc.Err())
+					require.NoError(t, stream.Close())
+
+					answer = acc.Response().Message
+				} else {
+					resp, err := provider.ChatCompletion(context.Background(), req)
+					require.NoError(t, err)
+
+					answer = resp.Message
+				}
+
+				// A checkpoint stores the turn as JSON between the calls.
+				data, err := json.Marshal(answer)
+				require.NoError(t, err)
+
+				var restored llm.Message
+				require.NoError(t, json.Unmarshal(data, &restored))
+
+				req.Messages = []llm.Message{
+					user,
+					restored,
+					{Role: llm.RoleTool, ToolCallID: "toolu_1", Parts: []llm.Part{llm.TextPart{Text: "found"}}},
+					{Role: llm.RoleTool, ToolCallID: "toolu_2", Parts: []llm.Part{llm.TextPart{Text: "policy"}}},
+				}
+
+				_, err = provider.ChatCompletion(context.Background(), req)
+				require.NoError(t, err)
+
+				assert.JSONEq(t, turn, string(replayed))
+			},
+		)
+	}
+}
+
+// sseTurn streams the content blocks of turn as the Messages API does.
+func sseTurn(t *testing.T, turn string) string {
+	t.Helper()
+
+	var blocks []map[string]any
+	require.NoError(t, json.Unmarshal([]byte(turn), &blocks))
+
+	var b strings.Builder
+
+	event := func(name string, data any) {
+		encoded, err := json.Marshal(data)
+		require.NoError(t, err)
+
+		fmt.Fprintf(&b, "event: %s\ndata: %s\n\n", name, encoded)
+	}
+
+	delta := func(index int, delta map[string]any) {
+		event("content_block_delta", map[string]any{"type": "content_block_delta", "index": index, "delta": delta})
+	}
+
+	event(
+		"message_start",
+		map[string]any{
+			"type": "message_start",
+			"message": map[string]any{
+				"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-test",
+				"content": []any{}, "usage": map[string]any{"input_tokens": 1, "output_tokens": 0},
+			},
+		},
+	)
+
+	for i, block := range blocks {
+		start := map[string]any{"type": block["type"]}
+
+		switch block["type"] {
+		case "thinking":
+			start["thinking"], start["signature"] = "", ""
+		case "redacted_thinking":
+			start["data"] = block["data"]
+		case "text":
+			start["text"] = ""
+		case "tool_use":
+			start["id"], start["name"], start["input"] = block["id"], block["name"], map[string]any{}
+		}
+
+		event("content_block_start", map[string]any{"type": "content_block_start", "index": i, "content_block": start})
+
+		switch block["type"] {
+		case "thinking":
+			delta(i, map[string]any{"type": "thinking_delta", "thinking": block["thinking"]})
+			delta(i, map[string]any{"type": "signature_delta", "signature": block["signature"]})
+		case "text":
+			delta(i, map[string]any{"type": "text_delta", "text": block["text"]})
+		case "tool_use":
+			input, err := json.Marshal(block["input"])
+			require.NoError(t, err)
+
+			delta(i, map[string]any{"type": "input_json_delta", "partial_json": string(input)})
+		}
+
+		event("content_block_stop", map[string]any{"type": "content_block_stop", "index": i})
+	}
+
+	event(
+		"message_delta",
+		map[string]any{"type": "message_delta", "delta": map[string]any{"stop_reason": "tool_use"}, "usage": map[string]any{"output_tokens": 1}},
+	)
+	event("message_stop", map[string]any{"type": "message_stop"})
+
+	return b.String()
 }

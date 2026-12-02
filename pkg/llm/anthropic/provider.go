@@ -290,7 +290,11 @@ func buildMessages(messages []llm.Message) []anthropic.MessageParam {
 
 			out = append(out, anthropic.NewUserMessage(blocks...))
 		case llm.RoleAssistant:
+			// The API rejects thinking blocks that are not sent back in
+			// their place, so the blocks follow the parts' order.
 			var blocks []anthropic.ContentBlockParamUnion
+
+			placed := make(map[string]bool, len(msg.ToolCalls))
 
 			for _, p := range msg.Parts {
 				switch part := p.(type) {
@@ -300,21 +304,29 @@ func buildMessages(messages []llm.Message) []anthropic.MessageParam {
 						continue
 					}
 
-					blocks = append(blocks, anthropic.NewThinkingBlock(part.Signature, part.Text))
+					if part.Redacted {
+						blocks = append(blocks, anthropic.NewRedactedThinkingBlock(part.Signature))
+					} else {
+						blocks = append(blocks, anthropic.NewThinkingBlock(part.Signature, part.Text))
+					}
 				case llm.TextPart:
 					if part.Text != "" {
 						blocks = append(blocks, anthropic.NewTextBlock(part.Text))
 					}
+				case llm.ToolCallPart:
+					i := slices.IndexFunc(msg.ToolCalls, func(tc llm.ToolCall) bool { return tc.ID == part.ID })
+					if i >= 0 && !placed[part.ID] {
+						blocks = append(blocks, toolUseBlock(msg.ToolCalls[i]))
+						placed[part.ID] = true
+					}
 				}
 			}
 
+			// Calls without a marker, as in older messages, come last.
 			for _, tc := range msg.ToolCalls {
-				var input any
-				if err := json.Unmarshal([]byte(tc.Function.Arguments), &input); err != nil || input == nil {
-					input = map[string]any{}
+				if !placed[tc.ID] {
+					blocks = append(blocks, toolUseBlock(tc))
 				}
-
-				blocks = append(blocks, anthropic.NewToolUseBlock(tc.ID, input, tc.Function.Name))
 			}
 
 			if len(blocks) == 0 {
@@ -337,6 +349,15 @@ func buildMessages(messages []llm.Message) []anthropic.MessageParam {
 	}
 
 	return out
+}
+
+func toolUseBlock(tc llm.ToolCall) anthropic.ContentBlockParamUnion {
+	var input any
+	if err := json.Unmarshal([]byte(tc.Function.Arguments), &input); err != nil || input == nil {
+		input = map[string]any{}
+	}
+
+	return anthropic.NewToolUseBlock(tc.ID, input, tc.Function.Name)
 }
 
 func buildTools(tools []llm.Tool) []anthropic.ToolUnionParam {
@@ -425,10 +446,20 @@ func mapResponse(msg *anthropic.Message) *llm.ChatCompletionResponse {
 				Signature: tb.Signature,
 				Provider:  ProviderName,
 			})
+		case "redacted_thinking":
+			resp.Message.Parts = append(
+				resp.Message.Parts,
+				llm.ThinkingPart{
+					Signature: block.AsRedactedThinking().Data,
+					Provider:  ProviderName,
+					Redacted:  true,
+				},
+			)
 		case "text":
 			resp.Message.Parts = append(resp.Message.Parts, llm.TextPart{Text: block.Text})
 		case "tool_use":
 			tu := block.AsToolUse()
+			resp.Message.Parts = append(resp.Message.Parts, llm.ToolCallPart{ID: tu.ID})
 			resp.Message.ToolCalls = append(resp.Message.ToolCalls, llm.ToolCall{
 				ID: tu.ID,
 				Function: llm.FunctionCall{
@@ -500,9 +531,8 @@ type anthropicStream struct {
 	stream  *ssestream.Stream[anthropic.MessageStreamEventUnion]
 	current llm.ChatCompletionStreamEvent
 	// Track tool call indices for mapping content_block_start events.
-	toolCallIndex     int
-	inToolUse         bool
-	thinkingSignature string
+	toolCallIndex int
+	inToolUse     bool
 }
 
 func (s *anthropicStream) Next() bool {
@@ -547,6 +577,7 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 
 			return llm.ChatCompletionStreamEvent{
 				Delta: llm.MessageDelta{
+					BlockIndex: int(event.Index),
 					ToolCalls: []llm.ToolCallDelta{{
 						Index: s.toolCallIndex,
 						ID:    tu.ID,
@@ -554,28 +585,37 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 					}},
 				},
 			}, true
-		case "thinking":
-			return llm.ChatCompletionStreamEvent{}, false
+		case "redacted_thinking":
+			// The block arrives whole, with no deltas.
+			return llm.ChatCompletionStreamEvent{
+				Delta: llm.MessageDelta{
+					BlockIndex:        int(event.Index),
+					ThinkingSignature: cb.AsRedactedThinking().Data,
+					ThinkingProvider:  ProviderName,
+					ThinkingRedacted:  true,
+				},
+			}, true
 		}
 
 		return llm.ChatCompletionStreamEvent{}, false
 
 	case "content_block_delta":
 		delta := event.Delta
+		index := int(event.Index)
+
 		switch delta.Type {
 		case "text_delta":
 			return llm.ChatCompletionStreamEvent{
-				Delta: llm.MessageDelta{Content: delta.Text},
+				Delta: llm.MessageDelta{BlockIndex: index, Content: delta.Text},
 			}, true
 		case "thinking_delta":
 			return llm.ChatCompletionStreamEvent{
-				Delta: llm.MessageDelta{Thinking: delta.Thinking},
+				Delta: llm.MessageDelta{BlockIndex: index, Thinking: delta.Thinking},
 			}, true
 		case "signature_delta":
-			s.thinkingSignature = delta.Signature
-
 			return llm.ChatCompletionStreamEvent{
 				Delta: llm.MessageDelta{
+					BlockIndex:        index,
 					ThinkingSignature: delta.Signature,
 					ThinkingProvider:  ProviderName,
 				},
@@ -583,6 +623,7 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 		case "input_json_delta":
 			return llm.ChatCompletionStreamEvent{
 				Delta: llm.MessageDelta{
+					BlockIndex: index,
 					ToolCalls: []llm.ToolCallDelta{{
 						Index:     s.toolCallIndex,
 						Arguments: delta.PartialJSON,

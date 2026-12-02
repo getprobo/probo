@@ -715,9 +715,86 @@ func TestStreamAccumulator(t *testing.T) {
 		require.NoError(t, acc.Err())
 
 		resp := acc.Response()
-		require.Len(t, resp.Message.Parts, 2)
-		assert.Equal(t, llm.ThinkingPart{Signature: "opaque"}, resp.Message.Parts[0])
-		assert.Equal(t, "done", resp.Message.Text())
+		assert.Equal(
+			t,
+			[]llm.Part{llm.TextPart{Text: "done"}, llm.ThinkingPart{Signature: "opaque"}},
+			resp.Message.Parts,
+		)
+	})
+
+	t.Run("keeps each block in its place", func(t *testing.T) {
+		t.Parallel()
+
+		events := []llm.ChatCompletionStreamEvent{
+			{Delta: llm.MessageDelta{BlockIndex: 0, Thinking: "first", ThinkingProvider: "anthropic"}},
+			{Delta: llm.MessageDelta{BlockIndex: 0, ThinkingSignature: "sig-1", ThinkingProvider: "anthropic"}},
+			{Delta: llm.MessageDelta{BlockIndex: 1, Thinking: "second"}},
+			{Delta: llm.MessageDelta{BlockIndex: 1, ThinkingSignature: "sig-2", ThinkingProvider: "anthropic"}},
+			{Delta: llm.MessageDelta{BlockIndex: 2, ToolCalls: []llm.ToolCallDelta{{Index: 0, ID: "call_a", Name: "search"}}}},
+			{Delta: llm.MessageDelta{BlockIndex: 2, ToolCalls: []llm.ToolCallDelta{{Index: 0, Arguments: `{}`}}}},
+			{
+				Delta: llm.MessageDelta{
+					BlockIndex:        3,
+					ThinkingSignature: "encrypted",
+					ThinkingProvider:  "anthropic",
+					ThinkingRedacted:  true,
+				},
+			},
+			{Delta: llm.MessageDelta{BlockIndex: 4, Content: "let me "}},
+			{Delta: llm.MessageDelta{BlockIndex: 4, Content: "check"}},
+			{Delta: llm.MessageDelta{BlockIndex: 5, ToolCalls: []llm.ToolCallDelta{{Index: 1, ID: "call_b", Name: "fetch"}}}},
+			{FinishReason: new(llm.FinishReasonToolCalls)},
+		}
+
+		acc := llm.NewStreamAccumulator(&mockStream{events: events})
+		for acc.Next() {
+		}
+
+		require.NoError(t, acc.Err())
+
+		resp := acc.Response()
+		assert.Equal(
+			t,
+			[]llm.Part{
+				llm.ThinkingPart{Text: "first", Signature: "sig-1", Provider: "anthropic"},
+				llm.ThinkingPart{Text: "second", Signature: "sig-2", Provider: "anthropic"},
+				llm.ToolCallPart{ID: "call_a"},
+				llm.ThinkingPart{Signature: "encrypted", Provider: "anthropic", Redacted: true},
+				llm.TextPart{Text: "let me check"},
+				llm.ToolCallPart{ID: "call_b"},
+			},
+			resp.Message.Parts,
+		)
+		require.Len(t, resp.Message.ToolCalls, 2)
+	})
+
+	t.Run("keeps a block whole when deltas interleave", func(t *testing.T) {
+		t.Parallel()
+
+		// The Messages API may interleave deltas of open blocks, even
+		// before an earlier block's first delta.
+		events := []llm.ChatCompletionStreamEvent{
+			{Delta: llm.MessageDelta{BlockIndex: 2, ToolCalls: []llm.ToolCallDelta{{Index: 0, ID: "call_a", Name: "search"}}}},
+			{Delta: llm.MessageDelta{BlockIndex: 1, Content: "answer"}},
+			{Delta: llm.MessageDelta{BlockIndex: 0, Thinking: "thinking"}},
+			{Delta: llm.MessageDelta{BlockIndex: 1, Content: "."}},
+			{Delta: llm.MessageDelta{BlockIndex: 0, ThinkingSignature: "sig", ThinkingProvider: "anthropic"}},
+		}
+
+		acc := llm.NewStreamAccumulator(&mockStream{events: events})
+		for acc.Next() {
+		}
+
+		require.NoError(t, acc.Err())
+		assert.Equal(
+			t,
+			[]llm.Part{
+				llm.ThinkingPart{Text: "thinking", Signature: "sig", Provider: "anthropic"},
+				llm.TextPart{Text: "answer."},
+				llm.ToolCallPart{ID: "call_a"},
+			},
+			acc.Response().Message.Parts,
+		)
 	})
 
 	t.Run("proxies events transparently", func(t *testing.T) {

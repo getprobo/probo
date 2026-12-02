@@ -600,17 +600,19 @@ func TestProvider_StreamCarriesReasoningSignature(t *testing.T) {
 
 	require.NoError(t, accumulator.Err())
 
+	// The reasoning arrives with the completed response, after the text.
 	response := accumulator.Response()
-	require.Len(t, response.Message.Parts, 2)
 	assert.Equal(
 		t,
-		llm.ThinkingPart{
-			Signature: `[{"id":"rs_1","encrypted_content":"enc-1"}]`,
-			Provider:  "openai",
+		[]llm.Part{
+			llm.TextPart{Text: "done"},
+			llm.ThinkingPart{
+				Signature: `[{"id":"rs_1","encrypted_content":"enc-1"}]`,
+				Provider:  "openai",
+			},
 		},
-		response.Message.Parts[0],
+		response.Message.Parts,
 	)
-	assert.Equal(t, "done", response.Message.Text())
 }
 
 func TestProvider_StreamStopsOnError(t *testing.T) {
