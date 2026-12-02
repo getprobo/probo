@@ -4,6 +4,17 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.362.0] - 2026-12-02
+
+### Added
+
+- Linear: a default project in the Linear settings and a project filter
+  in the issue picker. When a default project is set, inbound issue
+  import is limited to it and tasks published to the default team are
+  created in it. A project can also be chosen when publishing a task
+- Assets keep a change history, read through GraphQL, MCP, the CLI and
+  the n8n node with the `core:asset:get` permission
+
 ### Removed
 
 - **Breaking**: the `Evidence.size` console GraphQL field, which always
@@ -17,6 +28,8 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - The framework page checks `core:framework:export` before it offers
   Export. It checked a misspelt action, which only the owner and admin
   `core:*` grant matched
+- Admins see the role picker for non-Owner members in the console.
+  Owner members stay read-only for admins
 
 ## [0.361.1] - 2026-12-01
 
