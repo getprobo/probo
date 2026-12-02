@@ -45,7 +45,7 @@ func TestMembershipAccess_DisableSignupJourney(t *testing.T) {
 
 	world := journey.New(t)
 
-	// Organizations are provisioned on the shared signup-enabled server, then
+	// FTR: Organizations are provisioned on the shared signup-enabled server, then
 	// sessions are opened against the disable-signup instance. Production
 	// private instances are bootstrapped the same way: orgs exist before the
 	// flag is flipped.

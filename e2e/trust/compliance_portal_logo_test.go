@@ -71,7 +71,7 @@ func TestCompliancePortal_LogoFileDownloadURL(t *testing.T) {
 	}, &activateResult)
 	require.NoError(t, err)
 
-	// Publishing the page provisions a managed {slug}.probopage.localhost
+	// FTR: Publishing the page provisions a managed {slug}.probopage.localhost
 	// domain; the effective public URL resolves to it while no customer
 	// custom domain is primary.
 	require.NotEmpty(t, activateResult.UpdateCompliancePortal.CompliancePortal.PublicURL)
@@ -157,7 +157,7 @@ func TestCompliancePortal_LogoFileDownloadURL(t *testing.T) {
 		} `json:"currentCompliancePortal"`
 	}
 
-	// The dedicated HTTPS listener only serves the page once the managed
+	// FTR: The dedicated HTTPS listener only serves the page once the managed
 	// domain's certificate has been provisioned (async, ~1s poll in e2e), so
 	// retry until the TLS handshake and query succeed.
 	require.Eventually(t, func() bool {
@@ -180,11 +180,11 @@ func TestCompliancePortal_LogoFileDownloadURL(t *testing.T) {
 		downloadURL,
 	)
 
-	// Match the e2e HTTP client convention (see internal/testutil) so a hung
+	// FTR: Match the e2e HTTP client convention (see internal/testutil) so a hung
 	// server fails the request instead of blocking the parallel suite forever.
 	httpClient := &http.Client{Timeout: 30 * time.Second}
 
-	// The public endpoint streams the file bytes directly (no presigned
+	// FTR: The public endpoint streams the file bytes directly (no presigned
 	// redirect) with cache headers, so the stable URL is CDN/browser cacheable.
 	resp, err := httpClient.Get(downloadURL)
 	require.NoError(t, err)
@@ -205,12 +205,12 @@ func TestCompliancePortal_LogoFileDownloadURL(t *testing.T) {
 	etag := resp.Header.Get("ETag")
 	require.NotEmpty(t, etag, "public file response must carry an ETag for revalidation")
 
-	// Untrusted, unauthenticated content served from the app origin must be
+	// FTR: Untrusted, unauthenticated content served from the app origin must be
 	// hardened against MIME sniffing and script execution (e.g. SVG uploads).
 	assert.Equal(t, "nosniff", resp.Header.Get("X-Content-Type-Options"))
 	assert.Contains(t, resp.Header.Get("Content-Security-Policy"), "sandbox")
 
-	// Public files are never rendered inline, so an uploaded document can't be
+	// FTR: Public files are never rendered inline, so an uploaded document can't be
 	// used as a page hosted on the app origin.
 	dispositionType, _, err := mime.ParseMediaType(resp.Header.Get("Content-Disposition"))
 	require.NoError(t, err, "Content-Disposition must be a well-formed header")

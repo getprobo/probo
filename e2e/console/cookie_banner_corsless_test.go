@@ -306,7 +306,7 @@ func TestCookieBanner_Corsless(t *testing.T) {
 				),
 			)
 
-			// Publishing no longer queues a policy. Request one labeled with
+			// FTR: Publishing no longer queues a policy. Request one labeled with
 			// the origin, and wait until that render commits before enabling
 			// corsless, so the in-flight render cannot finish later and
 			// become the latest version.
@@ -369,7 +369,7 @@ func TestCookieBanner_Corsless(t *testing.T) {
 	)
 }
 
-// trackerPolicyGenerationTimeout outlasts the tracker-policy worker poll
+// FTR: trackerPolicyGenerationTimeout outlasts the tracker-policy worker poll
 // (10s) and a backlog from the rest of the suite.
 const trackerPolicyGenerationTimeout = 60 * time.Second
 

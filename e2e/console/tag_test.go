@@ -773,7 +773,7 @@ func TestTag_TenantIsolation(t *testing.T) {
 	tag2ID := createTag(t, owner2, "Production")
 	attachTag(t, owner1, document1ID, tag1ID)
 
-	// The group returns only once its parallel subtests finish, so the
+	// FTR: The group returns only once its parallel subtests finish, so the
 	// final assertions observe every cross-org attempt.
 	t.Run("cross-org access", func(t *testing.T) {
 		t.Run("other org cannot read the tag", func(t *testing.T) {

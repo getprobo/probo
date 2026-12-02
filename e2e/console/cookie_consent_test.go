@@ -675,7 +675,7 @@ func TestCookieConsent_PublicValidationAndSecurity(t *testing.T) {
 }
 
 func TestCookieConsent_ForceOptIn(t *testing.T) {
-	// Loopback geolocation is shared by every dial in this process, so this
+	// FTR: Loopback geolocation is shared by every dial in this process, so this
 	// test stays sequential with the other cookie-banner tests.
 	fixture := setupPublishedCookieBanner(t)
 
@@ -802,7 +802,7 @@ func TestCookieConsent_ForceOptIn(t *testing.T) {
 	}
 }
 
-// seedLoopbackLocation maps the addresses the e2e client actually connects
+// FTR: seedLoopbackLocation maps the addresses the e2e client actually connects
 // from. Forwarded headers are dropped unless the peer is a trusted proxy, and
 // this suite dials probod directly.
 func seedLoopbackLocation(t *testing.T, country string, subdivision *string) {

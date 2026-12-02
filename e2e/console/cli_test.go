@@ -910,7 +910,7 @@ func prbEnv(overrides map[string]string) []string {
 	return env
 }
 
-// cliTokenScopes is the subset of CLIClientScopes that manual access tokens
+// FTR: cliTokenScopes is the subset of CLIClientScopes that manual access tokens
 // accept. prb login also requests identity scopes and a few API scopes that
 // are listed on the CLI OAuth client but have no action mapping, so the
 // token endpoint rejects them.

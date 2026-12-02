@@ -444,7 +444,7 @@ func TestRBAC(t *testing.T) {
 				client := org.Client(t, tt.role)
 				vars := rbacVariables(t, tt.resource, tt.operation, tt.role, org, shared)
 
-				// Task creation contends on organization-scoped state. Keep
+				// FTR: Task creation contends on organization-scoped state. Keep
 				// these three role checks serial while the rest of the matrix
 				// runs in parallel.
 				if tt.resource != "task" || tt.operation != "create" {
@@ -884,7 +884,7 @@ func assertRBACRequestResult(t *testing.T, err error, shouldAllow bool) {
 
 	require.ErrorAs(t, err, &gqlErrors, "expected GraphQL error, got: %T", err)
 	require.Len(t, gqlErrors, 1, "expected exactly one GraphQL error, got %d errors: %v", len(gqlErrors), gqlErrors)
-	// Connect API uses a different error format - check either code or message
+	// FTR: Connect API uses a different error format - check either code or message
 	code := gqlErrors[0].Code()
 	msg := gqlErrors[0].Message
 	isForbidden := code == "FORBIDDEN" || (code == "" && (strings.Contains(msg, "does not have sufficient permissions") || strings.Contains(msg, "insufficient permissions")))

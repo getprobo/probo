@@ -48,7 +48,7 @@ func SeedCommonGVLVendor(t *testing.T, name string, deleted bool) (iabVendorID i
 	vendorID := gid.New(tenantID, coredata.CommonGVLVendorEntityType)
 
 	err := client.WithTx(ctx, func(ctx context.Context, conn pg.Tx) error {
-		// The real GVL uses low vendor ids, so start well above them to keep
+		// FTR: The real GVL uses low vendor ids, so start well above them to keep
 		// seeded vendors distinguishable from any imported catalog rows.
 		// Advisory lock makes concurrent CREATE SEQUENCE IF NOT EXISTS safe
 		// across parallel tests sharing the database.

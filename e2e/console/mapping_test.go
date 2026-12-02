@@ -1078,7 +1078,7 @@ func TestInternalControlDocumentMapping_CreateDelete(t *testing.T) {
 	})
 }
 
-// The mapping mutations below link two independently-authored resources
+// FTR: The mapping mutations below link two independently-authored resources
 // (e.g. controlId + internalControlId) together. Each is only safe because the
 // underlying service loads BOTH ids in the caller's own scope before
 // upserting the junction row (see e.g. ControlService.CreateInternalControlMapping);

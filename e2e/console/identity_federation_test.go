@@ -90,7 +90,7 @@ func TestIdentityFederation_Discovery(t *testing.T) {
 	discovery := identityFederationDiscovery{}
 	require.NoError(t, json.Unmarshal(body, &discovery))
 
-	// The e2e harness sets no issuer base URL, so the issuer is derived from the
+	// FTR: The e2e harness sets no issuer base URL, so the issuer is derived from the
 	// application base URL.
 	wantIssuer := owner.BaseURL() + identityFederationIssuerPath(organizationID)
 
@@ -176,7 +176,7 @@ func TestIdentityFederation_NoTokenEndpointOrRFC8414Variant(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	organizationID := owner.GetOrganizationID().String()
 
-	// The OAuth authorization-server infix is the OAuth2 server's document.
+	// FTR: The OAuth authorization-server infix is the OAuth2 server's document.
 	// Identity federation does not serve it. Entra uses the openid-configuration
 	// infix instead, which is covered above.
 	status, _ := identityFederationGet(
@@ -186,7 +186,7 @@ func TestIdentityFederation_NoTokenEndpointOrRFC8414Variant(t *testing.T) {
 	)
 	assert.Equal(t, http.StatusNotFound, status)
 
-	// Tokens are minted in-process, so no HTTP surface hands one out.
+	// FTR: Tokens are minted in-process, so no HTTP surface hands one out.
 	status, _ = identityFederationGet(t, owner, identityFederationIssuerPath(organizationID)+"/token")
 	assert.Equal(t, http.StatusNotFound, status)
 }

@@ -268,7 +268,7 @@ func (mc *MCPClient) CallToolInto(toolName string, args map[string]any, dest any
 	require.False(mc.t, tr.IsError, "tool %s returned error: %v", toolName, tr.Content)
 	require.NotEmpty(mc.t, tr.Content, "tool %s returned no content", toolName)
 
-	// The text field in MCP content is a JSON-encoded string of the output.
+	// FTR: The text field in MCP content is a JSON-encoded string of the output.
 	// First unmarshal the raw JSON to get the string.
 	var textStr string
 

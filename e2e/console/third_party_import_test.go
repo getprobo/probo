@@ -74,7 +74,7 @@ func TestThirdParty_ImportFromCommon(t *testing.T) {
 	require.NotEmpty(t, importedID)
 	assert.Equal(t, commonName, first.ImportThirdPartyFromCommon.ThirdPartyEdge.Node.Name, "the org third party is seeded from the catalog name")
 
-	// Re-importing the same catalog vendor is idempotent: it returns the
+	// FTR: Re-importing the same catalog vendor is idempotent: it returns the
 	// same row and reports that nothing was created.
 	var second struct {
 		ImportThirdPartyFromCommon struct {

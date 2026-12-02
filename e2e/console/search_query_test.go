@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	// Pasting a full title used to be a tsquery syntax error on every list.
+	// FTR: Pasting a full title used to be a tsquery syntax error on every list.
 	punctuationSearchQuery = `POL-004: Access Control Policy (v1.0) & Bilt's "rules" a\b !x | y <-> z   `
 
 	policySearchTitle = "POL-004: Access Control Policy (v1.0)"
@@ -137,7 +137,7 @@ func TestListSearch_MatchesWordPrefixes(t *testing.T) {
 	policyDeviceID := createDevice(t, owner, organizationID, &policyOwnerID).CreateDevice.Device.ID
 	otherDeviceID := createDevice(t, owner, organizationID, &otherOwnerID).CreateDevice.Device.ID
 
-	// Documents, controls, and risks index '-' and '+' as spaces, so the
+	// FTR: Documents, controls, and risks index '-' and '+' as spaces, so the
 	// digits in POL-004 and RSK-001 are searchable. Internal controls, their
 	// history, and device owner names keep the hyphen.
 	lists := []listSearchList{

@@ -184,7 +184,7 @@ func TestConnectorProviders(t *testing.T) {
 	assert.False(t, workloadIdentitySupported["BREX"])
 	assert.Empty(t, workloadIdentitySettingKeys["BREX"])
 
-	// 1Password is the only provider offering both connect paths, and each path
+	// FTR: 1Password is the only provider offering both connect paths, and each path
 	// needs different settings: the SCIM-bridge driver behind the API key, the
 	// Users API driver behind client credentials. A client rendering one path's
 	// settings on the other would collect fields the create resolver rejects.
@@ -203,10 +203,10 @@ func TestConnectorProviders(t *testing.T) {
 	assert.Equal(t, []string{"baseUrl"}, apiKeySettingKeys["LANGFUSE"])
 	assert.Empty(t, clientCredentialsSettingKeys["LANGFUSE"])
 
-	// A token does not reveal its Datadog site, so the API-key path asks for it.
+	// FTR: A token does not reveal its Datadog site, so the API-key path asks for it.
 	assert.Equal(t, []string{"site"}, apiKeySettingKeys["DATADOG"])
 
-	// A documented provider exposes its probo.com docs URL; an undocumented one
+	// FTR: A documented provider exposes its probo.com docs URL; an undocumented one
 	// exposes null. See pkg/connectorprotocol/provider/docs.go.
 	require.Contains(t, docURLByProvider, "ANTHROPIC")
 
@@ -214,7 +214,7 @@ func TestConnectorProviders(t *testing.T) {
 		assert.Equal(t, "https://www.probo.com/docs/product/access-review/anthropic", *url)
 	}
 
-	// A slug that is not the lowercased enum is the case worth pinning: Cal.com
+	// FTR: A slug that is not the lowercased enum is the case worth pinning: Cal.com
 	// publishes at /calcom, so deriving the URL from CAL_COM would 404.
 	if url := docURLByProvider["CAL_COM"]; assert.NotNil(t, url) {
 		assert.Equal(t, "https://www.probo.com/docs/product/access-review/calcom", *url)
@@ -224,7 +224,7 @@ func TestConnectorProviders(t *testing.T) {
 		assert.Equal(t, "https://www.probo.com/docs/product/access-review/aws", *url)
 	}
 
-	// Sentry carries the null case: it is an API-key provider, so the catalog
+	// FTR: Sentry carries the null case: it is an API-key provider, so the catalog
 	// never skips it, and it still has no page. A provider picked here purely
 	// for being undocumented today gets documented eventually and breaks this
 	// assertion, as BREX and AWS did.
@@ -234,7 +234,7 @@ func TestConnectorProviders(t *testing.T) {
 	require.Contains(t, docURLByProvider, "SENTRY")
 	assert.Nil(t, docURLByProvider["SENTRY"], "SENTRY has no doc page, documentationUrl must be null")
 
-	// apiKeyFormat is what the connect dialog checks the pasted key against and
+	// FTR: apiKeyFormat is what the connect dialog checks the pasted key against and
 	// shows as its placeholder, so it has to reach the client. Langfuse pins
 	// that projection; the per-provider shapes belong to the registry's own
 	// tests. Sentry carries the null case, on the same Contains-first reasoning
@@ -249,7 +249,7 @@ func TestConnectorProviders(t *testing.T) {
 	require.Contains(t, keyFormatByProvider, "SENTRY")
 	assert.Nil(t, keyFormatByProvider["SENTRY"], "SENTRY declares no key shape, apiKeyFormat must be null")
 
-	// Each connect path links the vendor page that creates its credential: an
+	// FTR: Each connect path links the vendor page that creates its credential: an
 	// absolute URL for a vendor with one web app, a path relative to the
 	// customer's own instance for a self-hosted one. AWS carries the null case,
 	// since it has neither path.
@@ -296,7 +296,7 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	orgID := owner.GetOrganizationID().String()
 
-	// displayName and documentationUrl are selected here and connectionStatus
+	// FTR: displayName and documentationUrl are selected here and connectionStatus
 	// is not: the first two read the provider registration, while the third
 	// would probe Brex live from a test.
 	const query = `
@@ -336,7 +336,7 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 	connector := result.CreateAPIKeyConnector.Connector
 	assert.NotEmpty(t, connector.ID)
 	assert.Equal(t, "BREX", connector.Provider)
-	// The name a user reads, which is the registration's and not the enum.
+	// FTR: The name a user reads, which is the registration's and not the enum.
 	assert.Equal(t, "Brex", connector.DisplayName)
 	require.NotNil(t, connector.DocumentationURL)
 	assert.Equal(

@@ -1306,7 +1306,7 @@ func TestTask_OmittableDeadline(t *testing.T) {
 		WithName("Task Deadline Test").
 		Create()
 
-	// Create task with deadline via mutation (factory doesn't support deadline)
+	// FTR: Create task with deadline via mutation (factory doesn't support deadline)
 	query := `
 		mutation CreateTask($input: CreateTaskInput!) {
 			createTask(input: $input) {
@@ -1737,7 +1737,7 @@ func TestTask_Recurrence(t *testing.T) {
 
 		require.NotEmpty(t, sourceID)
 
-		// P21D keeps the local clock, including across a daylight-saving change.
+		// FTR: P21D keeps the local clock, including across a daylight-saving change.
 		expectedDeadline := deadline.In(time.Local).AddDate(0, 0, 21)
 
 		type recurringTask struct {

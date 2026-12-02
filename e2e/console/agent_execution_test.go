@@ -35,7 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/llm"
 )
 
-// agentExecutionSeed describes the agent execution row inserted directly into the test
+// FTR: agentExecutionSeed describes the agent execution row inserted directly into the test
 // database. Agent executions have no creation mutation on the console API (they are
 // produced by the agent execution worker), so e2e coverage seeds them straight into
 // Postgres, mirroring the common-third-party catalog seeding helper.
@@ -411,7 +411,7 @@ func TestAgentExecution_Get(t *testing.T) {
 	assert.True(t, result.Node.Permission, "owner should have agent-execution:get permission")
 }
 
-// awaitingApprovalCheckpoint builds the JSON checkpoint a worker persists
+// FTR: awaitingApprovalCheckpoint builds the JSON checkpoint a worker persists
 // when a run pauses for approval, carrying the pending tool-call IDs the
 // approval mutation must reconcile against.
 func awaitingApprovalCheckpoint(t *testing.T, toolCallIDs ...string) []byte {
@@ -483,7 +483,7 @@ func TestAgentExecution_SubmitApproval(t *testing.T) {
 	}, &result)
 	require.NoError(t, err)
 
-	// A submitted decision requeues the run so a worker resumes it.
+	// FTR: A submitted decision requeues the run so a worker resumes it.
 	assert.Equal(t, runID.String(), result.SubmitAgentExecutionApproval.AgentExecution.ID)
 	assert.Equal(t, "IDLE", result.SubmitAgentExecutionApproval.AgentExecution.Status)
 }

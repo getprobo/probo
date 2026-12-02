@@ -120,7 +120,7 @@ func TestCompliancePortal_LLMsTxt(t *testing.T) {
 	require.NoError(t, err)
 
 	trustHost := llmsTxtTrustHost(t, owner, portalID)
-	// Issuance is asynchronous, so a busy provisioner can miss the default 30s wait.
+	// FTR: Issuance is asynchronous, so a busy provisioner can miss the default 30s wait.
 	testutil.WaitForCompliancePortalHTTPSWithin(t, trustHost, 3*time.Minute)
 
 	client := testutil.TrustHTTPClient(trustHost)

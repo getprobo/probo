@@ -291,7 +291,7 @@ func TestThirdParty_LevelFilter(t *testing.T) {
 		} `json:"createThirdParty"`
 	}
 
-	// A level-2 third party can only exist as the child of a level-1 parent;
+	// FTR: A level-2 third party can only exist as the child of a level-1 parent;
 	// the level is derived from the parent rather than supplied by the client.
 	var parentResult createThirdPartyResult
 

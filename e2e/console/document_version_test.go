@@ -236,7 +236,7 @@ func publishMinorDocumentVersion(t *testing.T, owner *testutil.Client, docID str
 	return result.PublishDocument.DocumentVersion.ID
 }
 
-// updateDocumentContent edits the document so a fresh draft is created.
+// FTR: updateDocumentContent edits the document so a fresh draft is created.
 func updateDocumentContent(t *testing.T, owner *testutil.Client, docID, content string) {
 	t.Helper()
 
@@ -283,7 +283,7 @@ type (
 func TestDocumentVersion(t *testing.T) {
 	t.Parallel()
 
-	// Shared owner/viewer clients are intentional: each parallel subtest creates
+	// FTR: Shared owner/viewer clients are intentional: each parallel subtest creates
 	// its own documents and mutable resources in this organization. net/http
 	// Client and cookiejar.Jar are safe for concurrent use; the full suite runs
 	// without race instrumentation for speed while ./e2e/internal/... is
@@ -350,7 +350,7 @@ func documentVersionPublishVersion(t *testing.T, actors documentVersionActors) {
 	docID, _ := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
-	// After approval, the version is auto-published.
+	// FTR: After approval, the version is auto-published.
 	// Verify the version status by querying.
 	query := `
 		query GetDocument($id: ID!) {
@@ -499,7 +499,7 @@ func documentVersionAutoCreateDraft(t *testing.T, actors documentVersionActors) 
 	docID, _ := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
-	// Updating content writes the live document and leaves published snapshots unchanged.
+	// FTR: Updating content writes the live document and leaves published snapshots unchanged.
 	query := `
 		mutation UpdateDocument($input: UpdateDocumentInput!) {
 			updateDocument(input: $input) {
@@ -672,7 +672,7 @@ func createTestDocumentWithApprovers(t *testing.T, owner *testutil.Client, appro
 func documentVersionBulkPublish(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	// Create multiple draft documents (no default approvers — should publish directly)
+	// FTR: Create multiple draft documents (no default approvers — should publish directly)
 	docID1, _ := createTestDocument(t, owner)
 	docID2, _ := createTestDocument(t, owner)
 
@@ -812,7 +812,7 @@ func documentVersionBulkPublishSkipsPendingApproval(t *testing.T, actors documen
 func documentVersionBulkPublishMinorSkipsPendingApproval(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	// Create and publish a document first (need a published version for minor publish)
+	// FTR: Create and publish a document first (need a published version for minor publish)
 	docID, _ := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
@@ -1119,7 +1119,7 @@ func documentVersionVoidApproval(t *testing.T, actors documentVersionActors) {
 
 	versionID := versionResult.Node.Versions.Edges[0].Node.ID
 
-	// Void keeps the snapshot number and marks the row voided.
+	// FTR: Void keeps the snapshot number and marks the row voided.
 	var voidResult struct {
 		VoidDocumentVersionApproval struct {
 			ApprovalQuorum struct {
@@ -1284,7 +1284,7 @@ func documentVersionRejectApproval(t *testing.T, actors documentVersionActors) {
 	})
 	require.NoError(t, err)
 
-	// The refused snapshot keeps its number so the next publish can reuse it.
+	// FTR: The refused snapshot keeps its number so the next publish can reuse it.
 	err = owner.Execute(`
 		query($id: ID!) {
 			node(id: $id) {
@@ -1806,7 +1806,7 @@ func documentVersionMajorPublishCancelsSignatureRequests(t *testing.T, actors do
 	requestDocumentSignature(t, owner, v1ID, signer.GetProfileID().String())
 	assertRequestedSignatureCount(t, owner, v1ID, 1)
 
-	// A new major supersedes the previous one, so its pending request is cancelled.
+	// FTR: A new major supersedes the previous one, so its pending request is cancelled.
 	updateDocumentContent(t, owner, docID, "Updated content for v2")
 	v2ID := publishMajorDocumentVersion(t, owner, docID)
 
@@ -1827,7 +1827,7 @@ func documentVersionMinorPublishKeepsSignatureRequests(t *testing.T, actors docu
 	requestDocumentSignature(t, owner, v1ID, signer.GetProfileID().String())
 	assertRequestedSignatureCount(t, owner, v1ID, 1)
 
-	// A minor bump keeps the same major; the request must survive.
+	// FTR: A minor bump keeps the same major; the request must survive.
 	updateDocumentContent(t, owner, docID, "Updated content for 1.1")
 	publishMinorDocumentVersion(t, owner, docID)
 
@@ -1849,13 +1849,13 @@ func documentVersionMajorApprovalPublishCancelsSignatureRequests(t *testing.T, a
 	requestDocumentSignature(t, owner, v1ID, signer.GetProfileID().String())
 	assertRequestedSignatureCount(t, owner, v1ID, 1)
 
-	// Open a major approval for v2. While the quorum is pending the request
+	// FTR: Open a major approval for v2. While the quorum is pending the request
 	// from the previous major must remain untouched.
 	updateDocumentContent(t, owner, docID, "Updated content for v2")
 	requestDocumentApproval(t, owner, docID, []string{getOwnerProfileID(t, owner)})
 	assertRequestedSignatureCount(t, owner, v1ID, 1)
 
-	// Once the quorum succeeds and v2.0 is published, the request is cancelled.
+	// FTR: Once the quorum succeeds and v2.0 is published, the request is cancelled.
 	approveLatestDocumentVersion(t, owner, docID)
 	assertRequestedSignatureCount(t, owner, v1ID, 0)
 }
@@ -1892,11 +1892,11 @@ func documentVersionRequestSignatureDeduplicatesAcrossMinors(t *testing.T, actor
 	requestDocumentSignature(t, owner, v10ID, signerID)
 	assertRequestedSignatureCount(t, owner, v10ID, 1)
 
-	// A minor bump stays in the same major; the request stays on v1.0.
+	// FTR: A minor bump stays in the same major; the request stays on v1.0.
 	updateDocumentContent(t, owner, docID, "Updated content for 1.1")
 	v11ID := publishMinorDocumentVersion(t, owner, docID)
 
-	// Re-requesting on the newer minor must reuse the existing signature
+	// FTR: Re-requesting on the newer minor must reuse the existing signature
 	// instead of inserting a duplicate within the same major. The signature
 	// query aggregates across every minor of the major, so a duplicate would
 	// surface as a major-wide REQUESTED count of 2; the fix keeps it at 1.
@@ -1906,7 +1906,7 @@ func documentVersionRequestSignatureDeduplicatesAcrossMinors(t *testing.T, actor
 	assertRequestedSignatureCount(t, owner, v11ID, 1)
 }
 
-// requestedSignatureVersions returns a map of signature node ID -> the document
+// FTR: requestedSignatureVersions returns a map of signature node ID -> the document
 // version ID it is currently attached to, for the REQUESTED signatures visible
 // from versionID (the signatures connection aggregates across every minor of
 // the major).
@@ -2060,7 +2060,7 @@ func unarchiveDocument(t *testing.T, owner *testutil.Client, docID string) {
 	require.NoError(t, err)
 }
 
-// signDocumentVersionMutation is the raw mutation used by the negative-path
+// FTR: signDocumentVersionMutation is the raw mutation used by the negative-path
 // signing tests so they can assert the request is rejected.
 const signDocumentVersionMutation = `
 	mutation($input: SignDocumentInput!) {

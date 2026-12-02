@@ -128,7 +128,7 @@ func (c *Client) setupTestUser() {
 
 	c.userID = c.signUp(email, password, fullName)
 
-	// Confirm email so password sign-in works for later re-authentication.
+	// FTR: Confirm email so password sign-in works for later re-authentication.
 	c.verifyEmail(c.GetEmailConfirmationToken(email))
 
 	// Create organization (this makes the user an OWNER)

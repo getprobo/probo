@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/e2e/internal/testutil"
 )
 
-// minimalPDFBase64 is a minimal but structurally valid one-page PDF (no
+// FTR: minimalPDFBase64 is a minimal but structurally valid one-page PDF (no
 // visible content). Unlike a hand-rolled "%PDF-1.4 ... /Catalog" stub, it
 // has a real Pages tree, so it survives the watermark stamping that
 // ProvisionMember runs when creating a pending NDA signature.
@@ -81,7 +81,7 @@ func TestCompliancePortal_AcceptElectronicSignature_RejectsForeignSignature(t *t
 	victim := testutil.SelfProvisionCompliancePortalVisitor(t, trustHost)
 	attacker := testutil.SelfProvisionCompliancePortalVisitor(t, trustHost)
 
-	// Signing mutations require a full name before the ownership check; set
+	// FTR: Signing mutations require a full name before the ownership check; set
 	// names so this test observes FORBIDDEN rather than FULL_NAME_REQUIRED.
 	updateVisitorFullName(t, victim, trustHost, "Victim Visitor")
 	updateVisitorFullName(t, attacker, trustHost, "Attacker Visitor")

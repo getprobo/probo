@@ -36,7 +36,7 @@ func TestMCP_AccessReviewCampaign_RetryFailedSourceFetch(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// A CSV without the email column fails every fetch.
+	// FTR: A CSV without the email column fails every fetch.
 	sourceID := factory.NewAccessReviewSource(owner, orgID).
 		WithName("Broken CSV Source").
 		WithCsvData("full_name,role\nJane Smith,admin").

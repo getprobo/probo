@@ -150,7 +150,7 @@ func TestSecurity_WriteGap_CompliancePortalAccessDocuments(t *testing.T) {
 	})
 }
 
-// seedCompliancePortalAccess inserts a minimal cp_accesses row directly
+// FTR: seedCompliancePortalAccess inserts a minimal cp_accesses row directly
 // via SQL, bypassing the trust/v1 visitor request flow (which requires a
 // separate authenticated visitor identity and NDA acceptance) so that
 // updateCompliancePortalAccess -- the mutation under test -- can be exercised in

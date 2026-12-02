@@ -754,7 +754,7 @@ func CreateTaskComment(c *testutil.Client, taskID string, attrs ...Attrs) string
 
 	commentID := result.CreateTaskComment.TaskCommentEdge.Node.ID
 
-	// The API always records the caller as the comment author, so a test that
+	// FTR: The API always records the caller as the comment author, so a test that
 	// needs a comment written by another profile (for example a viewer, who
 	// cannot create comments) seeds the author directly in the database.
 	if ownerID, ok := a["ownerId"].(string); ok && ownerID != "" {
@@ -767,7 +767,7 @@ func CreateTaskComment(c *testutil.Client, taskID string, attrs ...Attrs) string
 	return commentID
 }
 
-// reassignTaskCommentOwner bypasses the application and rewrites the author of
+// FTR: reassignTaskCommentOwner bypasses the application and rewrites the author of
 // a task comment, along with the actor of its COMMENTED activity, for tests
 // that need a comment authored by a specific profile.
 func reassignTaskCommentOwner(t *testing.T, commentID, ownerProfileID string) {

@@ -44,7 +44,7 @@ var (
 	testEnv   *TestEnv
 	setupOnce sync.Once
 
-	// Every probod started by this test binary shares one database and so one
+	// FTR: Every probod started by this test binary shares one database and so one
 	// certificate queue. A row claimed by one process is polled by another,
 	// and the CA rejects an order requested by a different account with 401.
 	acmeAccountKey = sync.OnceValues(generateACMEAccountKey)
@@ -59,7 +59,7 @@ type TestEnv struct {
 	outputWriter   *switchableWriter
 }
 
-// configOptions tunes the generated probod config. Zero values keep the
+// FTR: configOptions tunes the generated probod config. Zero values keep the
 // default shared e2e suite settings.
 type configOptions struct {
 	DisableSignup bool
@@ -295,7 +295,7 @@ func GetMailpitBaseURL() string {
 	return testEnv.MailpitBaseURL
 }
 
-// generateConfig builds a probod config for the e2e suite via the
+// FTR: generateConfig builds a probod config for the e2e suite via the
 // bootstrap package (which auto-generates SAML credentials) and
 // writes it to a temp file. A fresh OAuth2 signing key is minted
 // here and injected via env. Returns the path.
@@ -352,7 +352,7 @@ func generateConfig(opts configOptions) (string, error) {
 		"PROBOD_AUTH_PASSWORD_PEPPER":      "this-is-a-secure-pepper-for-password-hashing-at-least-32-bytes",
 		"PROBOD_OAUTH2_SERVER_SIGNING_KEY": oauth2SigningKey,
 
-		// Identity federation issuer. No issuer base URL is set, so the issuer is derived
+		// FTR: Identity federation issuer. No issuer base URL is set, so the issuer is derived
 		// as {base-url}/federation.
 		"PROBOD_IDENTITY_FEDERATION_ENABLED":     "true",
 		"PROBOD_IDENTITY_FEDERATION_SIGNING_KEY": identityFederationSigningKey,
@@ -374,13 +374,13 @@ func generateConfig(opts configOptions) (string, error) {
 		"PROBOD_AUTH_PASSWORD_ITERATIONS": "600000",
 		"PROBOD_AUTH_DISABLE_SIGNUP":      disableSignup,
 
-		// OAuth2 server durations kept small for faster e2e flows.
+		// FTR: OAuth2 server durations kept small for faster e2e flows.
 		"PROBOD_OAUTH2_SERVER_ACCESS_TOKEN_DURATION":       "10",
 		"PROBOD_OAUTH2_SERVER_REFRESH_TOKEN_DURATION":      "10",
 		"PROBOD_OAUTH2_SERVER_AUTHORIZATION_CODE_DURATION": "5",
 		"PROBOD_OAUTH2_SERVER_DEVICE_CODE_DURATION":        "15",
 
-		// Connector catalog. No test completes this external OAuth flow, but
+		// FTR: Connector catalog. No test completes this external OAuth flow, but
 		// one deterministic configured protocol lets catalog tests assert the
 		// configuredProtocols migration rather than ambient deployment state.
 		"PROBOD_CONNECTOR_GITHUB_CLIENT_ID":           "e2e-github-client-id",
@@ -391,14 +391,14 @@ func generateConfig(opts configOptions) (string, error) {
 		"PROBOD_CONNECTOR_LINEAR_SYNC_CLIENT_SECRET":  "e2e-linear-sync-client-secret",
 		"PROBOD_CONNECTOR_LINEAR_SYNC_WEBHOOK_SECRET": "e2e-linear-webhook-secret",
 
-		// Crisp is the only app-install provider, and it stays out of the
+		// FTR: Crisp is the only app-install provider, and it stays out of the
 		// catalog entirely until BOTH of these are set. Configuring it here is
 		// what lets the catalog test assert installSupported rather than
 		// asserting that an unconfigured provider is absent.
 		"PROBOD_CONNECTOR_CRISP_PLUGIN_TOKEN": "e2e-plugin-identifier:e2e-plugin-key",
 		"PROBOD_CONNECTOR_CRISP_PLUGIN_ID":    "e2e-crisp-plugin-id",
 
-		// Trust center. Compliance pages are served exclusively over this
+		// FTR: Trust center. Compliance pages are served exclusively over this
 		// dedicated listener, addressed by Host/SNI. The managed base domain
 		// yields {slug}.probopage.localhost subdomains for pages without a
 		// customer custom domain.
@@ -407,7 +407,7 @@ func generateConfig(opts configOptions) (string, error) {
 		"PROBOD_TRUST_CENTER_BASE_DOMAIN": "probopage.localhost",
 		"PROBOD_TRUST_CENTER_TLS_MODE":    "direct",
 
-		// Keep certificate provisioning snappy so trust-center e2e flows do not
+		// FTR: Keep certificate provisioning snappy so trust-center e2e flows do not
 		// wait on the default 30s poll (step-ca validates HTTP-01 via port 80).
 		"PROBOD_CUSTOM_DOMAINS_PROVISION_INTERVAL": "1",
 
@@ -421,11 +421,11 @@ func generateConfig(opts configOptions) (string, error) {
 		"PROBOD_MAILER_SENDER_EMAIL": "no-reply@test.getprobo.com",
 		"PROBOD_MAILER_INTERVAL":     "1",
 
-		// Drain webhook data promptly so event-persistence assertions do not
+		// FTR: Drain webhook data promptly so event-persistence assertions do not
 		// queue behind the rest of the parallel E2E suite.
 		"PROBOD_WEBHOOK_SENDER_INTERVAL": "1",
 
-		// Clone due recurring tasks promptly so e2e does not wait on the
+		// FTR: Clone due recurring tasks promptly so e2e does not wait on the
 		// 5 minute default.
 		"PROBOD_TASK_RECURRENCE_INTERVAL": "1",
 
@@ -437,7 +437,7 @@ func generateConfig(opts configOptions) (string, error) {
 		"PROBOD_ACME_ACCOUNT_KEY":            acmeKey,
 	}
 
-	// Parallel tests share one client address, so the built-in window would
+	// FTR: Parallel tests share one client address, so the built-in window would
 	// reject ordinary sign-ups. The limit is the largest integer the YAML
 	// config can store: a bigger value is rounded past MaxInt and rejected.
 	// The window is the largest second count that fits in a time.Duration.

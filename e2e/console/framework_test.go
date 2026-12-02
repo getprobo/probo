@@ -579,7 +579,7 @@ func TestFramework_Query(t *testing.T) {
 		`
 
 		err := owner.ExecuteShouldFail(query, map[string]any{
-			"id": "V0wtM0tMNmJBQ1lBQUFBQUFackhLSTJfbXJJRUFZVXo", // Valid format but doesn't exist
+			"id": "V0wtM0tMNmJBQ1lBQUFBQUFackhLSTJfbXJJRUFZVXo", // FTR: Valid format but doesn't exist
 		})
 		require.Error(t, err, "Non-existent ID should return error")
 	})

@@ -90,7 +90,7 @@ func TestResetPassword_RevokesUnredeemedOAuth2Grants(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	other := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Register clients before any code is issued. E2E authorization codes live
+	// FTR: Register clients before any code is issued. E2E authorization codes live
 	// for 5 seconds and device codes for 15, so registration must not consume
 	// that lifetime.
 	ownerAuthClient := factory.CreateOAuth2ClientWithAPIScopes(owner, oauthAPIScopes, nil)
@@ -105,7 +105,7 @@ func TestResetPassword_RevokesUnredeemedOAuth2Grants(t *testing.T) {
 
 	resetPasswordByEmail(t, owner.GetEmail(), "ResetPassword123!")
 
-	// The other identity's code was issued just after the owner's. A successful
+	// FTR: The other identity's code was issued just after the owner's. A successful
 	// exchange shows the owner's code is still inside its lifetime, so its
 	// rejection is deletion. The token endpoint reports both cases as
 	// "invalid or expired code".

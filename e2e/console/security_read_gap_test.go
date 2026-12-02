@@ -32,7 +32,7 @@ import (
 	"go.probo.inc/probo/internal/test"
 )
 
-// injectCrossTenantFK bypasses the application entirely and writes a foreign
+// FTR: injectCrossTenantFK bypasses the application entirely and writes a foreign
 // key directly via SQL against the same Postgres database the e2e probod
 // instance is running against. This simulates a cross-tenant reference that
 // exists in the row despite the application's own write-time validation --
@@ -258,7 +258,7 @@ func TestSecurity_ReadGap_ApplicabilityStatementControl(t *testing.T) {
 
 	injectCrossTenantFK(t, "applicability_statements", "control_id", asID, org2ControlID)
 
-	// ApplicabilityStatement is not reachable via node(id:...) directly (a
+	// FTR: ApplicabilityStatement is not reachable via node(id:...) directly (a
 	// separate, unrelated gap: coredata.ApplicabilityStatementEntityType has
 	// no case in queryResolver.Node's dispatch switch, so it always denies
 	// with an empty action regardless of tenant). Reach the same
@@ -297,7 +297,7 @@ func TestSecurity_ReadGap_ApplicabilityStatementControl(t *testing.T) {
 		}
 	`, map[string]any{"id": soaID}, &readResult)
 
-	// control: Control! is non-nullable, so a denial on that field nulls the
+	// FTR: control: Control! is non-nullable, so a denial on that field nulls the
 	// whole ancestor chain up to the query's nullable "node" root -- err != nil
 	// with no edges IS the expected block, same as AssertNodeNotAccessible's
 	// contract elsewhere in this suite.
@@ -491,7 +491,7 @@ func TestSecurity_ReadGap_DocumentVersionApprovalDecisionApprover(t *testing.T) 
 		}
 	`, map[string]any{"id": versionID}, &readResult)
 
-	// approver: Profile! is non-nullable, so a denial on that field nulls the
+	// FTR: approver: Profile! is non-nullable, so a denial on that field nulls the
 	// whole ancestor chain up to the query's nullable "node" root -- err !=
 	// nil with no edges IS the expected block.
 	if err == nil {

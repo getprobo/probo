@@ -554,7 +554,7 @@ func applyDocumentText(t *testing.T, client *testutil.Client, documentID string,
 	require.NoError(t, err)
 }
 
-// rewriteCollaborationSpans edits the stored collaboration state the way an
+// FTR: rewriteCollaborationSpans edits the stored collaboration state the way an
 // editor would, without going through persist, so the next persist sees the
 // edit as already there. It folds the change log into a new snapshot.
 func rewriteCollaborationSpans(

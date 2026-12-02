@@ -1073,7 +1073,7 @@ func TestRiskAnalysisBoundary_PreventCycle(t *testing.T) {
 	a := factory.CreateRiskAnalysisBoundary(owner, scopeID, factory.Attrs{"name": "A"})
 	b := factory.CreateRiskAnalysisBoundary(owner, scopeID, factory.Attrs{"name": "B", "parentBoundaryId": a})
 
-	// B is nested under A, so nesting A under B would create a cycle.
+	// FTR: B is nested under A, so nesting A under B would create a cycle.
 	_, err := owner.Do(`
 		mutation($input: UpdateRiskAnalysisBoundaryInput!) {
 			updateRiskAnalysisBoundary(input: $input) {
@@ -1106,7 +1106,7 @@ func TestRiskAnalysisBoundary_Delete(t *testing.T) {
 	`, map[string]any{"input": map[string]any{"riskAnalysisBoundaryId": parentID}})
 	require.NoError(t, err)
 
-	// Deleting a parent moves its nested boundary and member node to the top
+	// FTR: Deleting a parent moves its nested boundary and member node to the top
 	// level instead of cascading the delete (ON DELETE SET NULL).
 	var result struct {
 		Child *struct {

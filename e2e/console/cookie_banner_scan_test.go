@@ -236,7 +236,7 @@ func TestCookieBannerScan_ListAndRequest(t *testing.T) {
 	assert.Equal(t, "_ga", trackers.Node.DetectedTrackers.Edges[0].Node.Identifier)
 }
 
-// holdScanClaims keeps the scan worker from claiming a PENDING scan until
+// FTR: holdScanClaims keeps the scan worker from claiming a PENDING scan until
 // the returned release func runs, so the test can observe PENDING.
 func holdScanClaims(t *testing.T) func() {
 	t.Helper()
