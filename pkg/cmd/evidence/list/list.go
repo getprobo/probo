@@ -42,6 +42,11 @@ query EvidenceList($id: ID!, $first: Int, $after: CursorKey, $orderBy: EvidenceO
             type
             url
             description
+            period {
+              start
+              end
+            }
+            validUntil
             createdAt
           }
         }
@@ -61,7 +66,12 @@ type evidence struct {
 	Type        string  `json:"type"`
 	URL         string  `json:"url"`
 	Description *string `json:"description"`
-	CreatedAt   string  `json:"createdAt"`
+	Period      *struct {
+		Start *string `json:"start"`
+		End   *string `json:"end"`
+	} `json:"period"`
+	ValidUntil *string `json:"validUntil"`
+	CreatedAt  string  `json:"createdAt"`
 }
 
 func NewCmdList(f *cmdutil.Factory) *cobra.Command {
@@ -134,7 +144,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 					Empty:      "No evidences found.",
 					Noun:       "evidences",
 					NextCursor: nextCursor,
-					Headers:    []string{"ID", "TYPE", "STATE", "DESCRIPTION", "CREATED"},
+					Headers:    []string{"ID", "TYPE", "STATE", "DESCRIPTION", "CREATED", "VALID UNTIL"},
 					Row: func(e evidence) ([]string, error) {
 						desc := "-"
 
@@ -147,12 +157,19 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 							desc = d
 						}
 
+						validUntil := "-"
+
+						if e.ValidUntil != nil {
+							validUntil = cmdutil.FormatUTCDay(*e.ValidUntil)
+						}
+
 						return []string{
 							e.ID,
 							e.Type,
 							e.State,
 							desc,
 							cmdutil.FormatTime(e.CreatedAt),
+							validUntil,
 						}, nil
 					},
 				},

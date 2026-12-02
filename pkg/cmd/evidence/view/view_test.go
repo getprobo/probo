@@ -90,3 +90,35 @@ func TestViewResponse_DecodesFileFields(t *testing.T) {
 	assert.Equal(t, "review.pdf", resp.Node.File.FileName)
 	assert.Equal(t, "application/pdf", resp.Node.File.MimeType)
 }
+
+func TestFormatPeriod(t *testing.T) {
+	t.Parallel()
+
+	var (
+		start = new("2026-01-01T00:00:00Z")
+		end   = new("2026-06-30T00:00:00Z")
+	)
+
+	tests := []struct {
+		name  string
+		start *string
+		end   *string
+		want  string
+	}{
+		{name: "both bounds", start: start, end: end, want: "2026-01-01 to 2026-06-30"},
+		{name: "start only", start: start, want: "from 2026-01-01"},
+		{name: "end only", end: end, want: "until 2026-06-30"},
+		{name: "no bounds", want: "-"},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				assert.Equal(t, tt.want, formatPeriod(tt.start, tt.end))
+			},
+		)
+	}
+}

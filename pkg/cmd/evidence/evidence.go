@@ -26,6 +26,7 @@ import (
 	"go.probo.inc/probo/pkg/cmd/evidence/delete"
 	"go.probo.inc/probo/pkg/cmd/evidence/link"
 	"go.probo.inc/probo/pkg/cmd/evidence/list"
+	"go.probo.inc/probo/pkg/cmd/evidence/update"
 	"go.probo.inc/probo/pkg/cmd/evidence/upload"
 	"go.probo.inc/probo/pkg/cmd/evidence/view"
 )
@@ -38,6 +39,7 @@ func NewCmdEvidence(f *cmdutil.Factory) *cobra.Command {
 
 	cmd.AddCommand(list.NewCmdList(f))
 	cmd.AddCommand(view.NewCmdView(f))
+	cmd.AddCommand(update.NewCmdUpdate(f))
 	cmd.AddCommand(delete.NewCmdDelete(f))
 	cmd.AddCommand(upload.NewCmdUpload(f))
 	cmd.AddCommand(link.NewCmdLink(f))

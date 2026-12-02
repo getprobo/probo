@@ -18,12 +18,15 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { isPastDueDate, toDateInput } from "@probo/helpers";
 import { usePageTitle } from "@probo/hooks";
 import { dateFormat, fileSize } from "@probo/i18n";
 import {
   ActionDropdown,
+  Badge,
   DropdownItem,
   IconArrowInbox,
+  IconPencil,
   IconPlusLarge,
   IconTrashCan,
   Tbody,
@@ -55,6 +58,7 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { CreateEvidenceDialog } from "../dialog/CreateEvidenceDialog";
 import { EvidenceDownloadDialog } from "../dialog/EvidenceDownloadDialog";
 import { EvidencePreviewDialog } from "../dialog/EvidencePreviewDialog";
+import { EvidenceValidityDialog } from "../dialog/EvidenceValidityDialog";
 
 export const evidencesFragment = graphql`
   fragment InternalControlEvidencesTabFragment on InternalControl
@@ -100,8 +104,15 @@ export const evidenceFragment = graphql`
       size
     }
     description
+    period {
+      start
+      end
+    }
+    validUntil
     createdAt
+    canUpdate: permission(action: "core:evidence:update")
     canDelete: permission(action: "core:evidence:delete")
+    ...EvidenceValidityDialog_evidence
   }
 `;
 
@@ -147,6 +158,8 @@ export default function InternalControlEvidencesTab() {
           <Tr>
             <Th>{t("internalControlEvidencesTab.columns.name")}</Th>
             <Th>{t("internalControlEvidencesTab.columns.description")}</Th>
+            <Th>{t("internalControlEvidencesTab.columns.periodCovered")}</Th>
+            <Th>{t("internalControlEvidencesTab.columns.validUntil")}</Th>
             <Th>{t("internalControlEvidencesTab.columns.fileType")}</Th>
             <Th>{t("internalControlEvidencesTab.columns.fileSize")}</Th>
             <Th>{t("internalControlEvidencesTab.columns.createdAt")}</Th>
@@ -165,7 +178,7 @@ export default function InternalControlEvidencesTab() {
           ))}
           {pagination.data.canUploadEvidence && (
             <TrButton
-              colspan={6}
+              colspan={8}
               onClick={() => dialogRef.current?.open()}
               icon={IconPlusLarge}
             >
@@ -216,6 +229,7 @@ function EvidenceRow(props: {
   const confirm = useConfirm();
   const [isDownloading, setIsDownloading] = useState(false);
   const relayEnv = useRelayEnvironment();
+  const validityDialogRef = useDialogRef();
 
   const handleDelete = () => {
     confirm(
@@ -248,6 +262,12 @@ function EvidenceRow(props: {
   };
 
   const evidenceUrl = `/organizations/${props.organizationId}/governance/internal-controls/${props.internalControlId}/evidences/${evidence.id}`;
+  const periodStart = evidence.period?.start;
+  const periodEnd = evidence.period?.end;
+  const periodCovered = periodStart || periodEnd
+    ? `${periodStart ? dateFormat(i18n.language, toDateInput(periodStart)) : "—"} – ${periodEnd ? dateFormat(i18n.language, toDateInput(periodEnd)) : "—"}`
+    : "—";
+  const expired = isPastDueDate(evidence.validUntil);
 
   return (
     <>
@@ -257,12 +277,33 @@ function EvidenceRow(props: {
           onClose={() => setIsDownloading(false)}
         />
       )}
+      {evidence.canUpdate && (
+        <EvidenceValidityDialog
+          evidenceKey={evidence}
+          dialogRef={validityDialogRef}
+        />
+      )}
       <Tr to={evidenceUrl}>
         <Td>{evidence.file?.fileName || "—"}</Td>
         <Td>
           <span className="text-txt-secondary text-sm line-clamp-2">
             {evidence.description || "—"}
           </span>
+        </Td>
+        <Td>{periodCovered}</Td>
+        <Td>
+          {evidence.validUntil
+            ? (
+                <div className="flex items-center gap-2">
+                  <span>{dateFormat(i18n.language, toDateInput(evidence.validUntil))}</span>
+                  {expired && (
+                    <Badge variant="danger">
+                      {t("internalControlEvidencesTab.expired")}
+                    </Badge>
+                  )}
+                </div>
+              )
+            : "—"}
         </Td>
         <Td>{evidence.file?.mimeType || "—"}</Td>
         <Td>{fileSize(evidence.file?.size || 0, t)}</Td>
@@ -274,6 +315,14 @@ function EvidenceRow(props: {
                 <IconArrowInbox size={16} />
                 {t("internalControlEvidencesTab.actions.download")}
               </DropdownItem>
+              {evidence.canUpdate && (
+                <DropdownItem
+                  icon={IconPencil}
+                  onClick={() => validityDialogRef.current?.open()}
+                >
+                  {t("internalControlEvidencesTab.actions.editValidity")}
+                </DropdownItem>
+              )}
               {evidence.canDelete && (
                 <DropdownItem
                   variant="danger"

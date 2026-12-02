@@ -83,6 +83,8 @@ func NewEvidence(e *coredata.Evidence) *Evidence {
 			ID: e.InternalControlID,
 		},
 		Description: e.Description,
+		Period:      NewPeriod(e.PeriodStart, e.PeriodEnd),
+		ValidUntil:  e.ValidUntil,
 		CreatedAt:   e.CreatedAt,
 		UpdatedAt:   e.UpdatedAt,
 	}

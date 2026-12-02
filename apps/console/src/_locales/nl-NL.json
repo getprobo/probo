@@ -3776,7 +3776,9 @@
       "description": "Beschrijving",
       "fileType": "Bestandstype",
       "fileSize": "Bestandsgrootte",
-      "createdAt": "Aangemaakt op"
+      "createdAt": "Aangemaakt op",
+      "periodCovered": "Gedekte periode",
+      "validUntil": "Geldig tot"
     },
     "messages": {
       "deleted": "Bewijs \"{{name}}\" is succesvol verwijderd"
@@ -3786,10 +3788,32 @@
     },
     "deleteConfirmation": "Hiermee wordt het bewijs \"{{name}}\" permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
     "linkEvidence": "Bewijs koppelen",
+    "expired": "Verlopen",
     "actions": {
       "add": "Bewijs toevoegen",
       "download": "Downloaden",
-      "delete": "Verwijderen"
+      "delete": "Verwijderen",
+      "editValidity": "Geldigheid bewerken"
+    }
+  },
+  "evidenceValidityDialog": {
+    "title": "Geldigheid",
+    "breadcrumb": {
+      "evidences": "Bewijzen"
+    },
+    "fields": {
+      "periodStart": "Gedekte periode van",
+      "periodEnd": "Gedekte periode tot",
+      "validUntil": "Geldig tot"
+    },
+    "help": {
+      "validUntil": "Laat leeg als het bewijs niet verloopt."
+    },
+    "validation": {
+      "periodEndBeforeStart": "Moet op of na het begin van de periode liggen"
+    },
+    "actions": {
+      "save": "Opslaan"
     }
   },
   "internalControlTasksTab": {

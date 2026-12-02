@@ -16,6 +16,8 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 - Document Get History returns the history of a document. A version is a
   tag on a revision, listed under `versions`, and `Only Versioned` keeps
   the tagged revisions
+- Evidence Update sets the period an evidence covers and the date it
+  stops counting, and Evidence Get and Get Many return them
 
 ### Removed
 

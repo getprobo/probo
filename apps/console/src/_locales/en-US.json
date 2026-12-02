@@ -2267,12 +2267,21 @@
   },
   "internalControlEvidencesTab": {
     "pageTitle": "{{name}} - Evidences",
-    "columns": { "name": "Name", "description": "Description", "fileType": "File type", "fileSize": "File size", "createdAt": "Created at" },
+    "columns": { "name": "Name", "description": "Description", "fileType": "File type", "fileSize": "File size", "createdAt": "Created at", "periodCovered": "Period covered", "validUntil": "Valid until" },
     "messages": { "deleted": "Evidence \"{{name}}\" has been deleted successfully" },
     "errors": { "delete": "Failed to delete evidence" },
     "deleteConfirmation": "This will permanently delete the evidence \"{{name}}\". This action cannot be undone.",
     "linkEvidence": "Link evidence",
-    "actions": { "add": "Add evidence", "download": "Download", "delete": "Delete" }
+    "expired": "Expired",
+    "actions": { "add": "Add evidence", "download": "Download", "delete": "Delete", "editValidity": "Edit validity" }
+  },
+  "evidenceValidityDialog": {
+    "title": "Validity",
+    "breadcrumb": { "evidences": "Evidences" },
+    "fields": { "periodStart": "Period covered from", "periodEnd": "Period covered to", "validUntil": "Valid until" },
+    "help": { "validUntil": "Leave empty if the evidence does not expire." },
+    "validation": { "periodEndBeforeStart": "Must be on or after the start of the period" },
+    "actions": { "save": "Save" }
   },
   "internalControlTasksTab": {
     "empty": "No tasks",

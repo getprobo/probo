@@ -3781,7 +3781,9 @@
       "description": "Description",
       "fileType": "Type de fichier",
       "fileSize": "Taille du fichier",
-      "createdAt": "Créé le"
+      "createdAt": "Créé le",
+      "periodCovered": "Période couverte",
+      "validUntil": "Valide jusqu’au"
     },
     "messages": {
       "deleted": "La preuve « {{name}} » a été supprimée avec succès"
@@ -3791,10 +3793,32 @@
     },
     "deleteConfirmation": "Cette action supprimera définitivement la preuve « {{name}} ». Cette action est irréversible.",
     "linkEvidence": "Associer une preuve",
+    "expired": "Expirée",
     "actions": {
       "add": "Ajouter une preuve",
       "download": "Télécharger",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "editValidity": "Modifier la validité"
+    }
+  },
+  "evidenceValidityDialog": {
+    "title": "Validité",
+    "breadcrumb": {
+      "evidences": "Preuves"
+    },
+    "fields": {
+      "periodStart": "Période couverte du",
+      "periodEnd": "Période couverte au",
+      "validUntil": "Valide jusqu’au"
+    },
+    "help": {
+      "validUntil": "Laissez vide si la preuve n’expire pas."
+    },
+    "validation": {
+      "periodEndBeforeStart": "Doit être le même jour que le début de la période ou après"
+    },
+    "actions": {
+      "save": "Enregistrer"
     }
   },
   "internalControlTasksTab": {

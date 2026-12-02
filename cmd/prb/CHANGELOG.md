@@ -17,6 +17,9 @@ All notable changes to the `prb` CLI will be documented in this file.
   history
 - `document list-history` shows the versions tagging each revision in a
   `VERSIONS` column, and `--versioned` lists only the tagged revisions
+- `evidence update` sets the period an evidence covers and the date it
+  stops counting. `evidence view` shows both, and `evidence list` the
+  valid until date
 
 ### Removed
 

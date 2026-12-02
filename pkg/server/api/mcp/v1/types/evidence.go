@@ -43,6 +43,8 @@ func NewEvidence(e *coredata.Evidence, file *File) *Evidence {
 		File:              file,
 		URL:               url,
 		Description:       e.Description,
+		Period:            NewPeriod(e.PeriodStart, e.PeriodEnd),
+		ValidUntil:        e.ValidUntil,
 		CreatedAt:         e.CreatedAt,
 		UpdatedAt:         e.UpdatedAt,
 	}
