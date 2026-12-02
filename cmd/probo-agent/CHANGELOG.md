@@ -5,6 +5,8 @@ documented in this file.
 
 ## Unreleased
 
+## [0.12.0-rc.1] - 2026-12-02
+
 ### Changed
 
 - Heartbeats and enrollment to us.probo.com and eu.probo.com no longer
