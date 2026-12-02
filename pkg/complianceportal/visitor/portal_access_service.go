@@ -122,10 +122,6 @@ func requestPortalAccessBotEnqueue(
 	), purpose, true
 }
 
-const (
-	PortalAccessURLFormat = "https://%s/organizations/%s/compliance-portals/%s/visitors/%s"
-)
-
 func (s *Service) RequestPortalAccess(
 	ctx context.Context,
 	scope coredata.Scoper,

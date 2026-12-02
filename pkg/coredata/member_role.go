@@ -43,18 +43,6 @@ var (
 	_ encoding.TextUnmarshaler = (*MembershipRole)(nil)
 )
 
-func MembershipRoles() []MembershipRole {
-	return []MembershipRole{
-		MembershipRoleOwner,
-		MembershipRoleAdmin,
-		MembershipRoleEmployee,
-		MembershipRoleViewer,
-		MembershipRoleAuditor,
-		MembershipRoleCompliancePortalManager,
-		MembershipRoleCompliancePortalAccessManager,
-	}
-}
-
 func (v MembershipRole) IsValid() bool {
 	switch v {
 	case

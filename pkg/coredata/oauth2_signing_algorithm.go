@@ -37,12 +37,6 @@ var (
 	_ encoding.TextUnmarshaler = (*OAuth2SigningAlgorithm)(nil)
 )
 
-func OAuth2SigningAlgorithms() []OAuth2SigningAlgorithm {
-	return []OAuth2SigningAlgorithm{
-		OAuth2SigningAlgorithmRS256,
-	}
-}
-
 func (v OAuth2SigningAlgorithm) IsValid() bool {
 	switch v {
 	case

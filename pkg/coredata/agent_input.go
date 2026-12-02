@@ -72,12 +72,6 @@ var (
 	_ encoding.TextUnmarshaler = (*AgentInputPurpose)(nil)
 )
 
-func AgentInputPurposes() []AgentInputPurpose {
-	return []AgentInputPurpose{
-		AgentInputPurposeUser,
-	}
-}
-
 func (v AgentInputPurpose) IsValid() bool {
 	switch v {
 	case AgentInputPurposeUser:

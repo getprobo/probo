@@ -60,11 +60,6 @@ type (
 		InvitationToken string
 	}
 
-	AcceptInvitationRequest struct {
-		IdentityID     gid.GID
-		OrganizationID gid.GID
-	}
-
 	CreateIdentityWithPasswordRequest struct {
 		Email    mail.Addr
 		Password string

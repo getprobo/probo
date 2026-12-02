@@ -42,15 +42,6 @@ var (
 	_ encoding.TextUnmarshaler = (*EmailStatus)(nil)
 )
 
-func EmailStatuses() []EmailStatus {
-	return []EmailStatus{
-		EmailStatusPending,
-		EmailStatusProcessing,
-		EmailStatusSent,
-		EmailStatusFailed,
-	}
-}
-
 func (v EmailStatus) IsValid() bool {
 	switch v {
 	case

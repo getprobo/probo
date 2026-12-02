@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*ComplianceFrameworkVisibility)(nil)
 )
 
-func ComplianceFrameworkVisibilities() []ComplianceFrameworkVisibility {
-	return []ComplianceFrameworkVisibility{
-		ComplianceFrameworkVisibilityNone,
-		ComplianceFrameworkVisibilityPublic,
-	}
-}
-
 func (v ComplianceFrameworkVisibility) IsValid() bool {
 	switch v {
 	case

@@ -159,15 +159,6 @@ func (c *DocumentSuggestionChanges) Scan(value any) error {
 	return nil
 }
 
-func DocumentSuggestionChangeKinds() []DocumentSuggestionChangeKind {
-	return []DocumentSuggestionChangeKind{
-		DocumentSuggestionChangeKindText,
-		DocumentSuggestionChangeKindFormat,
-		DocumentSuggestionChangeKindBlock,
-		DocumentSuggestionChangeKindNode,
-	}
-}
-
 func (v DocumentSuggestionChangeKind) IsValid() bool {
 	switch v {
 	case
@@ -198,19 +189,6 @@ func (v *DocumentSuggestionChangeKind) UnmarshalText(text []byte) error {
 	*v = val
 
 	return nil
-}
-
-func DocumentSuggestionBlockKinds() []DocumentSuggestionBlockKind {
-	return []DocumentSuggestionBlockKind{
-		DocumentSuggestionBlockKindParagraph,
-		DocumentSuggestionBlockKindHeading,
-		DocumentSuggestionBlockKindQuote,
-		DocumentSuggestionBlockKindCode,
-		DocumentSuggestionBlockKindBulletList,
-		DocumentSuggestionBlockKindOrderedList,
-		DocumentSuggestionBlockKindTaskList,
-		DocumentSuggestionBlockKindOther,
-	}
 }
 
 func (v DocumentSuggestionBlockKind) IsValid() bool {
@@ -249,19 +227,6 @@ func (v *DocumentSuggestionBlockKind) UnmarshalText(text []byte) error {
 	return nil
 }
 
-func DocumentSuggestionNodeKinds() []DocumentSuggestionNodeKind {
-	return []DocumentSuggestionNodeKind{
-		DocumentSuggestionNodeKindTable,
-		DocumentSuggestionNodeKindRow,
-		DocumentSuggestionNodeKindColumn,
-		DocumentSuggestionNodeKindImage,
-		DocumentSuggestionNodeKindDivider,
-		DocumentSuggestionNodeKindFile,
-		DocumentSuggestionNodeKindLine,
-		DocumentSuggestionNodeKindOther,
-	}
-}
-
 func (v DocumentSuggestionNodeKind) IsValid() bool {
 	switch v {
 	case
@@ -296,13 +261,6 @@ func (v *DocumentSuggestionNodeKind) UnmarshalText(text []byte) error {
 	*v = val
 
 	return nil
-}
-
-func DocumentSuggestionNodeActions() []DocumentSuggestionNodeAction {
-	return []DocumentSuggestionNodeAction{
-		DocumentSuggestionNodeActionInsert,
-		DocumentSuggestionNodeActionDelete,
-	}
 }
 
 func (v DocumentSuggestionNodeAction) IsValid() bool {

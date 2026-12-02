@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CookieSameSite)(nil)
 )
 
-func CookieSameSites() []CookieSameSite {
-	return []CookieSameSite{
-		CookieSameSiteStrict,
-		CookieSameSiteLax,
-		CookieSameSiteNone,
-	}
-}
-
 func (v CookieSameSite) IsValid() bool {
 	switch v {
 	case

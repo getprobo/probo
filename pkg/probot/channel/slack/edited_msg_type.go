@@ -22,10 +22,6 @@ package slack
 
 type EditedMsgType string
 
-const (
-	EditedMsgTypeMessage EditedMsgType = "message"
-)
-
 func (v EditedMsgType) String() string {
 	return string(v)
 }

@@ -295,16 +295,6 @@ func (e *SlackbotEvent) Delete(ctx context.Context, conn pg.Querier) error {
 	return nil
 }
 
-func DeleteProcessedSlackbotEventsBefore(
-	ctx context.Context,
-	conn pg.Querier,
-	before time.Time,
-) error {
-	_, err := DeleteProcessedSlackbotEventsBeforeBatch(ctx, conn, before, 1000)
-
-	return err
-}
-
 func DeleteProcessedSlackbotEventsBeforeBatch(
 	ctx context.Context,
 	conn pg.Querier,

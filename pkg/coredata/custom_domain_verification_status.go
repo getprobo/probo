@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CustomDomainVerificationStatus)(nil)
 )
 
-func CustomDomainVerificationStatuses() []CustomDomainVerificationStatus {
-	return []CustomDomainVerificationStatus{
-		CustomDomainVerificationStatusPending,
-		CustomDomainVerificationStatusVerified,
-		CustomDomainVerificationStatusFailed,
-	}
-}
-
 func (v CustomDomainVerificationStatus) IsValid() bool {
 	switch v {
 	case

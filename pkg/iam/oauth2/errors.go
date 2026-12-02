@@ -92,9 +92,6 @@ var (
 	ErrServerError             = &OAuth2Error{code: "server_error"}
 	ErrInvalidRedirectURI      = &OAuth2Error{code: "invalid_redirect_uri"}
 
-	// RFC 7009 revocation errors.
-	ErrUnsupportedTokenType = &OAuth2Error{code: "unsupported_token_type"}
-
 	// RFC 8628 device flow errors.
 	ErrAuthorizationPending = &OAuth2Error{code: "authorization_pending"}
 	ErrSlowDown             = &OAuth2Error{code: "slow_down"}

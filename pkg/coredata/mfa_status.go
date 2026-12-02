@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*MFAStatus)(nil)
 )
 
-func MFAStatuses() []MFAStatus {
-	return []MFAStatus{
-		MFAStatusEnabled,
-		MFAStatusDisabled,
-		MFAStatusUnknown,
-	}
-}
-
 func (v MFAStatus) IsValid() bool {
 	switch v {
 	case

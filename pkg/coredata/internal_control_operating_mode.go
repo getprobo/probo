@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*InternalControlOperatingMode)(nil)
 )
 
-func InternalControlOperatingModes() []InternalControlOperatingMode {
-	return []InternalControlOperatingMode{
-		InternalControlOperatingModeContinuous,
-		InternalControlOperatingModeEvent,
-		InternalControlOperatingModePeriodic,
-	}
-}
-
 func (v InternalControlOperatingMode) IsValid() bool {
 	switch v {
 	case

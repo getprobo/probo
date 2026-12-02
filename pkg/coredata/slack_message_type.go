@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*SlackMessageType)(nil)
 )
 
-func SlackMessageTypes() []SlackMessageType {
-	return []SlackMessageType{
-		SlackMessageTypeCompliancePortalAccessRequest,
-		SlackMessageTypeWelcome,
-	}
-}
-
 func (v SlackMessageType) IsValid() bool {
 	switch v {
 	case

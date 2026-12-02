@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*SCIMBridgeType)(nil)
 )
 
-func SCIMBridgeTypes() []SCIMBridgeType {
-	return []SCIMBridgeType{
-		SCIMBridgeTypeGoogleWorkspace,
-		SCIMBridgeTypeMicrosoft365,
-	}
-}
-
 func (v SCIMBridgeType) IsValid() bool {
 	switch v {
 	case

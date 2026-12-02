@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*TaskSyncJobDirection)(nil)
 )
 
-func TaskSyncJobDirections() []TaskSyncJobDirection {
-	return []TaskSyncJobDirection{
-		TaskSyncJobDirectionOutbound,
-		TaskSyncJobDirectionInbound,
-	}
-}
-
 func (v TaskSyncJobDirection) IsValid() bool {
 	switch v {
 	case

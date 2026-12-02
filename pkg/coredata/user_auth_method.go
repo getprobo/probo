@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*UserAuthMethod)(nil)
 )
 
-func UserAuthMethods() []UserAuthMethod {
-	return []UserAuthMethod{
-		UserAuthMethodPassword,
-		UserAuthMethodSAML,
-	}
-}
-
 func (v UserAuthMethod) IsValid() bool {
 	switch v {
 	case

@@ -40,15 +40,6 @@ var (
 	_ encoding.TextUnmarshaler = (*TaskSyncJobStatus)(nil)
 )
 
-func TaskSyncJobStatuses() []TaskSyncJobStatus {
-	return []TaskSyncJobStatus{
-		TaskSyncJobStatusPending,
-		TaskSyncJobStatusProcessing,
-		TaskSyncJobStatusSucceeded,
-		TaskSyncJobStatusFailed,
-	}
-}
-
 func (v TaskSyncJobStatus) IsValid() bool {
 	switch v {
 	case

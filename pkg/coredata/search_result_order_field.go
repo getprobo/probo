@@ -43,13 +43,6 @@ var (
 	_ encoding.TextUnmarshaler = (*SearchResultOrderField)(nil)
 )
 
-func SearchResultOrderFields() []SearchResultOrderField {
-	return []SearchResultOrderField{
-		SearchResultOrderFieldID,
-		SearchResultOrderFieldRank,
-	}
-}
-
 func (v SearchResultOrderField) IsValid() bool {
 	switch v {
 	case SearchResultOrderFieldID, SearchResultOrderFieldRank:

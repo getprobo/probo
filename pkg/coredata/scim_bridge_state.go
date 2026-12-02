@@ -41,16 +41,6 @@ var (
 	_ encoding.TextUnmarshaler = (*SCIMBridgeState)(nil)
 )
 
-func SCIMBridgeStates() []SCIMBridgeState {
-	return []SCIMBridgeState{
-		SCIMBridgeStatePending,
-		SCIMBridgeStateActive,
-		SCIMBridgeStateSyncing,
-		SCIMBridgeStateFailed,
-		SCIMBridgeStateDisabled,
-	}
-}
-
 func (v SCIMBridgeState) IsValid() bool {
 	switch v {
 	case

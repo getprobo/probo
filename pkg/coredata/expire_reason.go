@@ -41,14 +41,6 @@ var (
 	_ encoding.TextUnmarshaler = (*ExpireReason)(nil)
 )
 
-func ExpireReasons() []ExpireReason {
-	return []ExpireReason{
-		ExpireReasonIdleTimeout,
-		ExpireReasonRevoked,
-		ExpireReasonClosed,
-	}
-}
-
 func (v ExpireReason) IsValid() bool {
 	switch v {
 	case

@@ -62,14 +62,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CookieBannerPresentation)(nil)
 )
 
-func CookieBannerPresentations() []CookieBannerPresentation {
-	return []CookieBannerPresentation{
-		CookieBannerPresentationOptIn,
-		CookieBannerPresentationOptOut,
-		CookieBannerPresentationNotice,
-	}
-}
-
 func (v CookieBannerPresentation) IsValid() bool {
 	switch v {
 	case

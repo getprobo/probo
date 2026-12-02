@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*AuditLogOutcome)(nil)
 )
 
-func AuditLogOutcomes() []AuditLogOutcome {
-	return []AuditLogOutcome{
-		AuditLogOutcomeAllowed,
-		AuditLogOutcomeDenied,
-	}
-}
-
 func (v AuditLogOutcome) IsValid() bool {
 	switch v {
 	case AuditLogOutcomeAllowed, AuditLogOutcomeDenied:

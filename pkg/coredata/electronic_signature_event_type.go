@@ -47,20 +47,6 @@ var (
 	_ encoding.TextUnmarshaler = (*ElectronicSignatureEventType)(nil)
 )
 
-func ElectronicSignatureEventTypes() []ElectronicSignatureEventType {
-	return []ElectronicSignatureEventType{
-		ElectronicSignatureEventTypeDocumentViewed,
-		ElectronicSignatureEventTypeConsentGiven,
-		ElectronicSignatureEventTypeFullNameTyped,
-		ElectronicSignatureEventTypeSignatureAccepted,
-		ElectronicSignatureEventTypeSignatureCompleted,
-		ElectronicSignatureEventTypeSealComputed,
-		ElectronicSignatureEventTypeTimestampRequested,
-		ElectronicSignatureEventTypeCertificateGenerated,
-		ElectronicSignatureEventTypeProcessingError,
-	}
-}
-
 func (v ElectronicSignatureEventType) IsValid() bool {
 	switch v {
 	case

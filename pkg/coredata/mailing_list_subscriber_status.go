@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*MailingListSubscriberStatus)(nil)
 )
 
-func MailingListSubscriberStatuses() []MailingListSubscriberStatus {
-	return []MailingListSubscriberStatus{
-		MailingListSubscriberStatusPending,
-		MailingListSubscriberStatusConfirmed,
-	}
-}
-
 func (v MailingListSubscriberStatus) IsValid() bool {
 	switch v {
 	case

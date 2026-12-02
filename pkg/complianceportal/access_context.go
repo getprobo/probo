@@ -33,11 +33,9 @@ const (
 	AccessSubjectNamespace      = "compliance_portal_access"
 	AccessIDAttribute           = "compliance_portal_access_id"
 	CompliancePortalIDAttribute = "compliance_portal_id"
-	RequesterNameAttribute      = "requester_name"
 	RequesterEmailAttribute     = "requester_email"
 	DocumentsAttribute          = "documents"
 	ReportsAttribute            = "reports"
-	FilesAttribute              = "files"
 )
 
 func AccessIDFromAttributes(attributes map[string]any) (gid.GID, error) {

@@ -83,16 +83,6 @@ var (
 	_ encoding.TextUnmarshaler = (*AgentExecutionStatus)(nil)
 )
 
-func AgentExecutionStatuses() []AgentExecutionStatus {
-	return []AgentExecutionStatus{
-		AgentExecutionStatusIdle,
-		AgentExecutionStatusRunning,
-		AgentExecutionStatusSuspended,
-		AgentExecutionStatusAwaitingApproval,
-		AgentExecutionStatusFailed,
-	}
-}
-
 func (v AgentExecutionStatus) IsValid() bool {
 	switch v {
 	case

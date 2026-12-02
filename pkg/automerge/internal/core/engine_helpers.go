@@ -377,43 +377,6 @@ func markExpansion(value string) (bool, bool, error) {
 	}
 }
 
-func richTextPosition(
-	sequence []opset.Operation,
-	index uint32,
-) (*opset.Operation, *opset.OpID, error) {
-	var (
-		position uint32
-		previous *opset.OpID
-	)
-
-	for i := range sequence {
-		operation := &sequence[i]
-		if position == index {
-			return operation, previous, nil
-		}
-
-		length := uint32(utf16Length(*operation))
-		if operation.Action == opset.ActionMakeMap {
-			length = 1
-		}
-
-		if position+length > index {
-			return nil, nil, fmt.Errorf(
-				"rich-text index splits a Unicode character or block",
-			)
-		}
-
-		position += length
-		previous = new(operation.ID)
-	}
-
-	if position != index {
-		return nil, nil, fmt.Errorf("rich-text index %d is out of bounds", index)
-	}
-
-	return nil, previous, nil
-}
-
 // sequenceRange resolves a UTF-16 index and delete count against the visible
 // sequence using the precomputed cumulative offsets, so a splice locates its
 // position by binary search rather than walking the whole sequence. offsets has

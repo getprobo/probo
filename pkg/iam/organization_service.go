@@ -152,8 +152,6 @@ var (
 )
 
 const (
-	TokenTypeAPIKey = "api_key"
-
 	NameMaxLength          = 100
 	TitleMaxLength         = 1000
 	ContentMaxLength       = 5000

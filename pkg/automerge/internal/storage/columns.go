@@ -409,10 +409,6 @@ func decodeULEBColumnWithBudget(
 	)
 }
 
-func decodeDeltaColumn(data []byte) ([]optional[uint64], error) {
-	return decodeDeltaColumnWithBudget(data, nil)
-}
-
 func decodeDeltaColumnWithBudget(
 	data []byte,
 	budget *decodeBudget,
@@ -774,12 +770,6 @@ func inflate(data []byte, budget *decodeBudget) ([]byte, error) {
 	}
 }
 
-func decodeScalars(metaData, rawData []byte, expected int) ([]optional[opset.Scalar], error) {
-	values, _, err := decodeScalarsInternal(metaData, rawData, expected, nil, false)
-
-	return values, err
-}
-
 func decodeScalarsWithRaw(
 	metaData []byte,
 	rawData []byte,
@@ -862,10 +852,6 @@ func decodeScalarsInternal(
 	}
 
 	return values, rawValues, nil
-}
-
-func decodeScalar(scalarType opset.ScalarType, data []byte) (opset.Scalar, error) {
-	return decodeScalarWithBudget(scalarType, data, nil)
 }
 
 func decodeScalarWithBudget(

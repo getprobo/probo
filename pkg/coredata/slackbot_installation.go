@@ -70,13 +70,6 @@ var (
 	_ encoding.TextUnmarshaler = (*SlackbotInstallationStatus)(nil)
 )
 
-func SlackbotInstallationStatuses() []SlackbotInstallationStatus {
-	return []SlackbotInstallationStatus{
-		SlackbotInstallationStatusActive,
-		SlackbotInstallationStatusDisabled,
-	}
-}
-
 func (v SlackbotInstallationStatus) IsValid() bool {
 	switch v {
 	case SlackbotInstallationStatusActive, SlackbotInstallationStatusDisabled:

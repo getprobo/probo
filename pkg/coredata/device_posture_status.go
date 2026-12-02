@@ -40,15 +40,6 @@ var (
 	_ encoding.TextUnmarshaler = (*DevicePostureStatus)(nil)
 )
 
-func DevicePostureStatuses() []DevicePostureStatus {
-	return []DevicePostureStatus{
-		DevicePostureStatusPass,
-		DevicePostureStatusFail,
-		DevicePostureStatusUnknown,
-		DevicePostureStatusNotApplicable,
-	}
-}
-
 func (v DevicePostureStatus) IsValid() bool {
 	switch v {
 	case

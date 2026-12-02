@@ -42,15 +42,6 @@ var (
 	_ encoding.TextUnmarshaler = (*DocumentVersionStatus)(nil)
 )
 
-func DocumentVersionStatuses() []DocumentVersionStatus {
-	return []DocumentVersionStatus{
-		DocumentVersionStatusPendingApproval,
-		DocumentVersionStatusPublished,
-		DocumentVersionStatusRejected,
-		DocumentVersionStatusVoided,
-	}
-}
-
 func (v DocumentVersionStatus) IsValid() bool {
 	switch v {
 	case

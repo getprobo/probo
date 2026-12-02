@@ -41,14 +41,6 @@ var (
 	_ encoding.TextUnmarshaler = (*AssetSyncStatus)(nil)
 )
 
-func AssetSyncStatuses() []AssetSyncStatus {
-	return []AssetSyncStatus{
-		AssetSyncStatusRunning,
-		AssetSyncStatusSucceeded,
-		AssetSyncStatusFailed,
-	}
-}
-
 func (v AssetSyncStatus) IsValid() bool {
 	switch v {
 	case AssetSyncStatusRunning, AssetSyncStatusSucceeded, AssetSyncStatusFailed:

@@ -43,18 +43,6 @@ var (
 	_ encoding.TextUnmarshaler = (*ThirdPartyAgreementType)(nil)
 )
 
-func ThirdPartyAgreementTypes() []ThirdPartyAgreementType {
-	return []ThirdPartyAgreementType{
-		ThirdPartyAgreementTypeAmendment,
-		ThirdPartyAgreementTypeAnnex,
-		ThirdPartyAgreementTypeBusinessAssociate,
-		ThirdPartyAgreementTypeDataPrivacy,
-		ThirdPartyAgreementTypeMasterService,
-		ThirdPartyAgreementTypeOther,
-		ThirdPartyAgreementTypeTerms,
-	}
-}
-
 func (t ThirdPartyAgreementType) IsValid() bool {
 	switch t {
 	case ThirdPartyAgreementTypeAmendment,

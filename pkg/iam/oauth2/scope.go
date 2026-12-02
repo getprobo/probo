@@ -22,7 +22,6 @@ package oauth2
 
 import (
 	"fmt"
-	"strings"
 
 	"go.probo.inc/probo/pkg/coredata"
 )
@@ -74,25 +73,4 @@ func UnmarshalScope(text []byte) (coredata.OAuth2Scope, error) {
 	}
 
 	return scope, nil
-}
-
-func UnmarshalScopes(text []byte) (coredata.OAuth2Scopes, error) {
-	str := string(text)
-	if str == "" {
-		return nil, nil
-	}
-
-	fields := strings.Fields(str)
-
-	scopes := make(coredata.OAuth2Scopes, len(fields))
-	for i, f := range fields {
-		scope, err := UnmarshalScope([]byte(f))
-		if err != nil {
-			return nil, err
-		}
-
-		scopes[i] = scope
-	}
-
-	return scopes, nil
 }

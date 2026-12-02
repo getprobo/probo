@@ -40,13 +40,6 @@ var (
 	_ encoding.TextUnmarshaler = (*NotificationStatus)(nil)
 )
 
-func NotificationStatuses() []NotificationStatus {
-	return []NotificationStatus{
-		NotificationStatusPending,
-		NotificationStatusResolved,
-	}
-}
-
 func (v NotificationStatus) IsValid() bool {
 	switch v {
 	case NotificationStatusPending, NotificationStatusResolved:

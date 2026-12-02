@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*FileVisibility)(nil)
 )
 
-func FileVisibilities() []FileVisibility {
-	return []FileVisibility{
-		FileVisibilityPrivate,
-		FileVisibilityPublic,
-	}
-}
-
 func (v FileVisibility) IsValid() bool {
 	switch v {
 	case

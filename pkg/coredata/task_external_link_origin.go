@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*TaskExternalLinkOrigin)(nil)
 )
 
-func TaskExternalLinkOrigins() []TaskExternalLinkOrigin {
-	return []TaskExternalLinkOrigin{
-		TaskExternalLinkOriginProbo,
-		TaskExternalLinkOriginLinear,
-		TaskExternalLinkOriginAsana,
-	}
-}
-
 func (v TaskExternalLinkOrigin) IsValid() bool {
 	switch v {
 	case

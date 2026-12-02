@@ -43,8 +43,7 @@ type (
 )
 
 const (
-	DefaultRegion      = "us-east-2"
-	DefaultSessionName = "go.probo.inc/probo"
+	DefaultRegion = "us-east-2"
 )
 
 func NewConfig(logger *log.Logger, httpClient *http.Client, opts Options) (aws.Config, error) {

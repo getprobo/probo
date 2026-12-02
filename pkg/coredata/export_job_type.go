@@ -42,15 +42,6 @@ var (
 	_ encoding.TextUnmarshaler = (*ExportJobType)(nil)
 )
 
-func ExportJobTypes() []ExportJobType {
-	return []ExportJobType{
-		ExportJobTypeFramework,
-		ExportJobTypeDocument,
-		ExportJobTypeAuditLog,
-		ExportJobTypeSCIMEvent,
-	}
-}
-
 func (v ExportJobType) IsValid() bool {
 	switch v {
 	case

@@ -27,8 +27,6 @@ import (
 )
 
 type (
-	SAMLConfigurationOrderBy OrderBy[coredata.SAMLConfigurationOrderField]
-
 	SAMLConfigurationConnection struct {
 		TotalCount int
 		Edges      []*SAMLConfigurationEdge

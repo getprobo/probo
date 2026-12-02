@@ -69,14 +69,6 @@ var (
 	_ encoding.TextUnmarshaler = (*DocumentSuggestionStatus)(nil)
 )
 
-func DocumentSuggestionStatuses() []DocumentSuggestionStatus {
-	return []DocumentSuggestionStatus{
-		DocumentSuggestionStatusOpen,
-		DocumentSuggestionStatusAccepted,
-		DocumentSuggestionStatusRejected,
-	}
-}
-
 func (v DocumentSuggestionStatus) IsValid() bool {
 	switch v {
 	case

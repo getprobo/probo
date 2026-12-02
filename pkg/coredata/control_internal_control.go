@@ -39,8 +39,6 @@ type (
 		TenantID          gid.TenantID `db:"tenant_id"`
 		CreatedAt         time.Time    `db:"created_at"`
 	}
-
-	ControlInternalControls []*ControlInternalControl
 )
 
 func (cm ControlInternalControl) Upsert(

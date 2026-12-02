@@ -41,13 +41,6 @@ var (
 	_ encoding.TextUnmarshaler = (*RegulationSource)(nil)
 )
 
-func RegulationSources() []RegulationSource {
-	return []RegulationSource{
-		RegulationSourceDetected,
-		RegulationSourceDefault,
-	}
-}
-
 func (v RegulationSource) IsValid() bool {
 	switch v {
 	case
@@ -76,15 +69,4 @@ func (v *RegulationSource) UnmarshalText(text []byte) error {
 	*v = val
 
 	return nil
-}
-
-func ParseRegulationSource(s string) (RegulationSource, error) {
-	switch RegulationSource(s) {
-	case RegulationSourceDetected:
-		return RegulationSourceDetected, nil
-	case RegulationSourceDefault:
-		return RegulationSourceDefault, nil
-	default:
-		return "", fmt.Errorf("invalid RegulationSource value: %q", s)
-	}
 }

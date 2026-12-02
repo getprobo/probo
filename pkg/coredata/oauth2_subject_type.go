@@ -37,12 +37,6 @@ var (
 	_ encoding.TextUnmarshaler = (*OAuth2SubjectType)(nil)
 )
 
-func OAuth2SubjectTypes() []OAuth2SubjectType {
-	return []OAuth2SubjectType{
-		OAuth2SubjectTypePublic,
-	}
-}
-
 func (v OAuth2SubjectType) IsValid() bool {
 	switch v {
 	case

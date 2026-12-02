@@ -90,16 +90,6 @@ ON CONFLICT (event_id) DO NOTHING
 	return result.RowsAffected() > 0, nil
 }
 
-func DeleteSlackbotProcessedEventsBefore(
-	ctx context.Context,
-	conn pg.Querier,
-	before time.Time,
-) error {
-	_, err := DeleteSlackbotProcessedEventsBeforeBatch(ctx, conn, before, 1000)
-
-	return err
-}
-
 func DeleteSlackbotProcessedEventsBeforeBatch(
 	ctx context.Context,
 	conn pg.Querier,

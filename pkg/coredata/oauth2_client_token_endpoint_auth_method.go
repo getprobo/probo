@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*OAuth2ClientTokenEndpointAuthMethod)(nil)
 )
 
-func OAuth2ClientTokenEndpointAuthMethods() []OAuth2ClientTokenEndpointAuthMethod {
-	return []OAuth2ClientTokenEndpointAuthMethod{
-		OAuth2ClientTokenEndpointAuthMethodClientSecretBasic,
-		OAuth2ClientTokenEndpointAuthMethodClientSecretPost,
-		OAuth2ClientTokenEndpointAuthMethodNone,
-	}
-}
-
 func (v OAuth2ClientTokenEndpointAuthMethod) IsValid() bool {
 	switch v {
 	case

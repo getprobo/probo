@@ -42,17 +42,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CustomDomainSSLStatus)(nil)
 )
 
-func CustomDomainSSLStatuses() []CustomDomainSSLStatus {
-	return []CustomDomainSSLStatus{
-		CustomDomainSSLStatusPending,
-		CustomDomainSSLStatusProvisioning,
-		CustomDomainSSLStatusActive,
-		CustomDomainSSLStatusRenewing,
-		CustomDomainSSLStatusExpired,
-		CustomDomainSSLStatusFailed,
-	}
-}
-
 func (v CustomDomainSSLStatus) IsValid() bool {
 	switch v {
 	case

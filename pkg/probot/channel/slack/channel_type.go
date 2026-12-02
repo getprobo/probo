@@ -24,10 +24,7 @@ type ChannelType string
 
 const (
 	ChannelTypeChannel ChannelType = "channel"
-	ChannelTypeGroup   ChannelType = "group"
 	ChannelTypeIM      ChannelType = "im"
-	ChannelTypeMPIM    ChannelType = "mpim"
-	ChannelTypeAppHome ChannelType = "app_home"
 )
 
 func (v ChannelType) String() string {

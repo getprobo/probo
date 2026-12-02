@@ -141,15 +141,6 @@ var (
 	_ encoding.TextUnmarshaler = (*AuthMethod)(nil)
 )
 
-func AuthMethods() []AuthMethod {
-	return []AuthMethod{
-		AuthMethodMagicLink,
-		AuthMethodPassword,
-		AuthMethodSAML,
-		AuthMethodOIDC,
-	}
-}
-
 func (v AuthMethod) IsValid() bool {
 	switch v {
 	case

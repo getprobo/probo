@@ -52,8 +52,6 @@ type (
 		NextAttemptAt        *time.Time           `db:"next_attempt_at"`
 		ProcessingOwnerToken *string              `db:"processing_owner_token"`
 	}
-
-	TaskSyncJobs []*TaskSyncJob
 )
 
 func (j *TaskSyncJob) Insert(

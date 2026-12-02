@@ -25,7 +25,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/cors"
@@ -136,12 +135,6 @@ type (
 		AzureConnectorInstall    cloudazure.ConnectorInstallConfig
 		LinearWebhookSecret      string
 		MCPFeedbackURL           string
-	}
-
-	MCPConfig struct {
-		Version        string
-		RequestTimeout time.Duration
-		MaxRequestSize int64
 	}
 
 	Server struct {

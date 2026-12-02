@@ -40,13 +40,6 @@ var (
 	_ encoding.TextUnmarshaler = (*DocumentWriteMode)(nil)
 )
 
-func DocumentWriteModes() []DocumentWriteMode {
-	return []DocumentWriteMode{
-		DocumentWriteModeAuthored,
-		DocumentWriteModeGenerated,
-	}
-}
-
 func (v DocumentWriteMode) IsValid() bool {
 	switch v {
 	case
