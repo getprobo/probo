@@ -3213,3 +3213,228 @@ func TestRun_NilHandoffsAreSkipped(t *testing.T) {
 		},
 	)
 }
+
+func TestRun_RepairsAnInterruptedToolCall(t *testing.T) {
+	t.Parallel()
+
+	t.Run(
+		"sends an interrupted result in every request and reports it once",
+		func(t *testing.T) {
+			t.Parallel()
+
+			noopTool := agent.FunctionTool[struct{}](
+				"noop",
+				"Does nothing",
+				func(_ context.Context, _ struct{}) (agent.ToolResult, error) {
+					return agent.ToolResult{Content: "done"}, nil
+				},
+			)
+			provider := &llmtest.Provider{
+				Streams: [][]llm.ChatCompletionStreamEvent{
+					{
+						{
+							Delta:        llm.MessageDelta{ToolCalls: []llm.ToolCallDelta{{Index: 0, ID: "tc_2", Name: "noop", Arguments: "{}"}}},
+							FinishReason: new(llm.FinishReasonToolCalls),
+						},
+					},
+					{{Delta: llm.MessageDelta{Content: "It did not."}, FinishReason: new(llm.FinishReasonStop)}},
+				},
+			}
+			ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"), agent.WithTools(noopTool))
+
+			// A crash left the call without a result.
+			call := llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "send_email", Arguments: "{}"}}
+			history := []llm.Message{
+				userMessage("Email the auditor"),
+				{Role: llm.RoleAssistant, ToolCalls: []llm.ToolCall{call}},
+				userMessage("Did it go out?"),
+			}
+			sr := ag.RunStreamed(context.Background(), history)
+
+			var repairs []*agent.TranscriptRepair
+
+			for ev := range sr.Events {
+				if ev.Type == agent.StreamEventTranscriptRepaired {
+					repairs = append(repairs, ev.Repair)
+				}
+			}
+
+			result, err := sr.Wait()
+			require.NoError(t, err)
+
+			require.Len(t, repairs, 1)
+			assert.Equal(t, []llm.ToolCall{call}, repairs[0].Interrupted)
+
+			requests := provider.Requests()
+			require.Len(t, requests, 2)
+
+			for _, req := range requests {
+				require.Greater(t, len(req.Messages), 3)
+				assert.Equal(t, "tc_1", req.Messages[2].ToolCallID)
+				assert.Contains(t, req.Messages[2].Text(), "may have run")
+				assert.Equal(t, "Did it go out?", req.Messages[3].Text())
+			}
+
+			// The history keeps what happened.
+			assert.Equal(t, history, result.Messages[:3])
+		},
+	)
+
+	t.Run(
+		"sends the real result of a call approved after a later message",
+		func(t *testing.T) {
+			t.Parallel()
+
+			sendEmail := agent.FunctionTool[struct{}](
+				"send_email",
+				"Sends an email",
+				func(_ context.Context, _ struct{}) (agent.ToolResult, error) {
+					return agent.ToolResult{Content: "sent, id 123"}, nil
+				},
+			)
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "send_email", Arguments: "{}"}}),
+					llmtest.StopResponse("Sent, and Bob is in copy."),
+				},
+			}
+			ag := agent.New(
+				"assistant",
+				newTestClient(provider),
+				agent.WithModel("test-model"),
+				agent.WithTools(sendEmail),
+				agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"send_email"}}),
+			)
+
+			_, err := ag.Run(context.Background(), []llm.Message{userMessage("Email the auditor")})
+
+			var interrupted *agent.InterruptedError
+			require.ErrorAs(t, err, &interrupted)
+
+			// The user writes again while the call waits for approval.
+			interrupted.Messages = append(interrupted.Messages, userMessage("Also cc Bob"))
+
+			_, err = agent.Resume(
+				context.Background(),
+				interrupted,
+				agent.ResumeInput{Approvals: map[string]agent.ApprovalResult{"tc_1": {Approved: true}}},
+			)
+			require.NoError(t, err)
+
+			requests := provider.Requests()
+			require.Len(t, requests, 2)
+
+			sent := requests[1].Messages
+			require.Len(t, sent, 4)
+			assert.Equal(t, "tc_1", sent[2].ToolCallID)
+			assert.Equal(t, "sent, id 123", sent[2].Text())
+			assert.Equal(t, "Also cc Bob", sent[3].Text())
+		},
+	)
+
+	t.Run(
+		"keeps handoff filters working when the repair drops results",
+		func(t *testing.T) {
+			t.Parallel()
+
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "transfer_to_specialist", Arguments: "{}"}}),
+					llmtest.StopResponse("Specialist here."),
+				},
+			}
+			client := newTestClient(provider)
+			specialist := agent.New("specialist", client, agent.WithModel("test-model"))
+			triage := agent.New(
+				"triage",
+				client,
+				agent.WithModel("test-model"),
+				agent.WithHandoffConfigs(
+					agent.HandoffTo(
+						specialist,
+						agent.WithHandoffInputFilter(func(data agent.HandoffInputData) []llm.Message { return data.NewItems }),
+					),
+				),
+			)
+
+			orphan := func(id string) llm.Message {
+				return llm.Message{Role: llm.RoleTool, ToolCallID: id, Parts: []llm.Part{llm.TextPart{Text: "stale"}}}
+			}
+
+			result, err := triage.Run(
+				context.Background(),
+				[]llm.Message{userMessage("Help me"), orphan("x"), orphan("y"), orphan("z")},
+			)
+
+			require.NoError(t, err)
+			assert.Equal(t, "Specialist here.", result.FinalMessage().Text())
+			assert.Equal(t, "specialist", result.LastAgent.Name())
+
+			// Neither the triage request nor the specialist's filtered one
+			// carries the orphan results.
+			requests := provider.Requests()
+			require.Len(t, requests, 2)
+
+			for _, req := range requests {
+				for _, msg := range req.Messages {
+					assert.NotEqual(t, "stale", msg.Text())
+				}
+			}
+		},
+	)
+}
+
+func TestResume_AnswersCallsAfterAHandoff(t *testing.T) {
+	t.Parallel()
+
+	noopTool := agent.FunctionTool[struct{}](
+		"noop",
+		"Does nothing",
+		func(_ context.Context, _ struct{}) (agent.ToolResult, error) {
+			return agent.ToolResult{Content: "done"}, nil
+		},
+	)
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(
+				llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "transfer_to_specialist", Arguments: "{}"}},
+				llm.ToolCall{ID: "tc_2", Function: llm.FunctionCall{Name: "noop", Arguments: "{}"}},
+			),
+			llmtest.StopResponse("Specialist here."),
+		},
+	}
+	client := newTestClient(provider)
+	specialist := agent.New("specialist", client, agent.WithModel("test-model"))
+	triage := agent.New(
+		"triage",
+		client,
+		agent.WithModel("test-model"),
+		agent.WithTools(noopTool),
+		agent.WithHandoffs(specialist),
+		agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"transfer_to_specialist"}}),
+	)
+
+	_, err := triage.Run(context.Background(), []llm.Message{userMessage("Help me")})
+
+	var interrupted *agent.InterruptedError
+	require.ErrorAs(t, err, &interrupted)
+
+	result, err := agent.Resume(
+		context.Background(),
+		interrupted,
+		agent.ResumeInput{Approvals: map[string]agent.ApprovalResult{"tc_1": {Approved: true}}},
+	)
+	require.NoError(t, err)
+	assert.Equal(t, "specialist", result.LastAgent.Name())
+
+	// The call after the handoff never ran, and its result says so.
+	var skipped []string
+
+	for _, msg := range result.Messages {
+		if msg.Role == llm.RoleTool && msg.ToolCallID == "tc_2" {
+			skipped = append(skipped, msg.Text())
+		}
+	}
+
+	assert.Equal(t, []string{"Tool call was not executed because a handoff occurred."}, skipped)
+}

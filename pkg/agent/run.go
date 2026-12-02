@@ -70,6 +70,9 @@ type (
 		totalUsage    llm.Usage
 		turns         int
 		toolUsedInRun bool
+		// repairReported records that the run reported its transcript
+		// repair, which every later request repeats.
+		repairReported bool
 
 		tracer  trace.Tracer
 		runSpan trace.Span
@@ -483,7 +486,27 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			)
 		}
 
-		fullMessages := buildFullMessages(s.systemPrompt, s.messages)
+		// A restored history can hold a tool call without a result, which
+		// providers reject on every later request. The repair applies to
+		// the request only: the history keeps what happened, and handoff
+		// filters keep their bounds. The same history gets the same
+		// repair, so every request sends the same bytes.
+		messages, repair := repairTranscript(s.messages)
+		if repair != nil && !s.repairReported {
+			s.repairReported = true
+
+			s.logger.WarnCtx(
+				ctx,
+				"repaired transcript before calling the model",
+				log.Any("interrupted_calls", repair.interruptedCalls()),
+				log.Any("moved_results", repair.MovedResults),
+				log.Any("dropped_results", repair.DroppedResults),
+			)
+
+			opts.onEvent(ctx, StreamEvent{Type: StreamEventTranscriptRepaired, Agent: s.agent, Repair: repair})
+		}
+
+		fullMessages := buildFullMessages(s.systemPrompt, messages)
 
 		var responseFormat *llm.ResponseFormat
 		if !exploring {
@@ -996,7 +1019,7 @@ func executeWithHandoff(
 				Role:       llm.RoleTool,
 				ToolCallID: toolCalls[i].ID,
 				Parts: []llm.Part{
-					llm.TextPart{Text: "Tool call was not executed because a handoff occurred."},
+					llm.TextPart{Text: handoffSkippedResult},
 				},
 			},
 		)
@@ -1421,7 +1444,7 @@ func resumeWithOpts(ctx context.Context, interrupted *InterruptedError, input Re
 
 	var handoffTarget *Handoff
 
-	for _, tc := range interrupted.ToolCalls {
+	for i, tc := range interrupted.ToolCalls {
 		if _, needsApproval := pendingSet[tc.ID]; needsApproval {
 			approval, ok := input.Approvals[tc.ID]
 			if !ok || !approval.Approved {
@@ -1484,6 +1507,19 @@ func resumeWithOpts(ctx context.Context, interrupted *InterruptedError, input Re
 					},
 				},
 			)
+
+			// The calls after the handoff never run, but each still needs
+			// a result.
+			for _, skipped := range interrupted.ToolCalls[i+1:] {
+				messages = append(
+					messages,
+					llm.Message{
+						Role:       llm.RoleTool,
+						ToolCallID: skipped.ID,
+						Parts:      []llm.Part{llm.TextPart{Text: handoffSkippedResult}},
+					},
+				)
+			}
 
 			handoffTarget = ht.handoff
 
