@@ -33,7 +33,7 @@ SHFMTCMD ?= shfmt
 SHFMTFLAGS ?= -i 2 -ci -bn
 RUST_TOOLCHAIN ?= 1.90.0
 
-# First-party shell scripts linted by lint-shell / fmt-shell (CI).
+# FTR: First-party shell scripts linted by lint-shell / fmt-shell (CI).
 # Add every new first-party *.sh here; do not include vendored/submodule scripts.
 SHELL_SCRIPTS := \
 	cmd/probo-agent/installer/install.sh \
@@ -81,7 +81,7 @@ GO_VET=	$(GO_BASE) vet
 GO_TOOL=	$(GO_BASE) tool
 
 TEST_FLAGS?=	-race -cover -coverprofile=coverage.out
-# CI sets this so ./pkg/automerge/... runs in .github/workflows/automerge.yaml.
+# FTR: CI sets this so ./pkg/automerge/... runs in .github/workflows/automerge.yaml.
 # Spot reclaim SIGTERMs the main test job while that package is still running.
 SKIP_AUTOMERGE?=
 E2E_TEST_FLAGS?=
@@ -96,7 +96,7 @@ DOCKER_REGISTRY=	artifact.probo.inc
 DOCKER_PROXY=		$(DOCKER_REGISTRY)/dockerhub
 DOCKER_BASE_DIGEST=	sha256:c4a8d5503dfb2a3eb8ab5f807da5bc69a85730fb49b5cfca2330194ebcc41c7b
 DOCKER_BASE_IMAGE=	ubuntu:24.04@$(DOCKER_BASE_DIGEST)
-# Harbor proxy resolves digest refs as library/<name>@sha256:..., not library/<name>:tag@sha256:...
+# FTR: Harbor proxy resolves digest refs as library/<name>@sha256:..., not library/<name>:tag@sha256:...
 DOCKER_PROXY_BASE_IMAGE=	$(DOCKER_PROXY)/library/ubuntu@$(DOCKER_BASE_DIGEST)
 DOCKER_IMAGE_NAME=	$(DOCKER_REGISTRY)/probo/probo
 HELM_CHART_OCI=		oci://$(DOCKER_REGISTRY)/probo
@@ -136,7 +136,7 @@ PROBOCTL_SRC=	cmd/proboctl/main.go
 
 PROBO_AGENT_BIN=	bin/probo-agent
 PROBO_AGENT_SRC=	./cmd/probo-agent
-# Menu bar / tray enrollment is macOS and Windows; only macOS needs CGO.
+# FTR: Menu bar / tray enrollment is macOS and Windows; only macOS needs CGO.
 PROBO_AGENT_TARGET_OS=	$(if $(GOOS),$(GOOS),$(shell $(GO) env GOOS))
 PROBO_AGENT_BINS=	$(PROBO_AGENT_BIN)
 PROBO_AGENT_CGO=	0
@@ -407,19 +407,19 @@ $(CFG_DEV_OAUTH2_KEY):
 	@$(MKDIR) $(@D)
 	$(OPENSSL) genrsa -out $@ 2048
 
-# The identity federation issuer signs with its own key so that rotating the OAuth2 key
+# FTR: The identity federation issuer signs with its own key so that rotating the OAuth2 key
 # cannot break customer cloud access.
 $(CFG_DEV_IDENTITY_FEDERATION_KEY):
 	@$(MKDIR) $(@D)
 	$(OPENSSL) genrsa -out $@ 2048
 
-# Stable ACME account key for local step-ca. Without this, each probod restart
+# FTR: Stable ACME account key for local step-ca. Without this, each probod restart
 # registers a new account and orphaned in-flight orders return 401 unauthorized.
 $(CFG_DEV_ACME_ACCOUNT_KEY):
 	@$(MKDIR) $(@D)
 	$(OPENSSL) ecparam -name prime256v1 -genkey -noout -out $@
 
-# Connect @rateLimit is 10 requests per 60 seconds when unset. The dev budget
+# FTR: Connect @rateLimit is 10 requests per 60 seconds when unset. The dev budget
 # is the largest limit YAML stores exactly (2^53-1) and the largest window, in
 # seconds, that fits in a time.Duration.
 cfg/dev.yaml: bin/probod-bootstrap $(CFG_DEV_OAUTH2_KEY) $(CFG_DEV_IDENTITY_FEDERATION_KEY) $(CFG_DEV_ACME_ACCOUNT_KEY) compose/step-ca/certs/root_ca.crt $(wildcard $(DEV_ENV))
@@ -600,7 +600,7 @@ pkg/server/api/connect/v1/schema/schema.go \
 pkg/server/api/connect/v1/types/types.go: pkg/server/api/connect/v1/gqlgen.yaml pkg/server/api/connect/v1/graphql $(CONNECT_GQL)
 	$(GO_GENERATE) ./pkg/server/api/connect/v1
 
-# gqlgen instances must run sequentially: parallel runs race on the Go build
+# FTR: gqlgen instances must run sequentially: parallel runs race on the Go build
 # cache and cause gqlgen's Rewriter.getSource() to panic with empty source.
 pkg/server/api/console/v1/schema/schema.go \
 pkg/server/api/console/v1/types/types.go: pkg/server/api/console/v1/gqlgen.yaml pkg/server/api/console/v1/graphql $(CONSOLE_GQL) | pkg/server/api/connect/v1/types/types.go apps/console/dist/index.html
@@ -689,7 +689,7 @@ psql: ## Open a psql shell to the postgres container
 	$(DOCKER_COMPOSE) exec postgres psql -U probod -d probod
 
 compose/step-ca/certs/root_ca.crt:
-	# step-ca runs as UID 1000 and creates 0700 dirs. On Linux CI the host
+	# FTR: step-ca runs as UID 1000 and creates 0700 dirs. On Linux CI the host
 	# user cannot traverse them, so `-f` never sees root_ca.crt and a host
 	# chmod cannot fix ownership. Open perms from inside the container.
 	@$(MKDIR) compose/step-ca

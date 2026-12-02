@@ -514,7 +514,7 @@ jobs:
           echo dev-server > apps/compliance-portal/dist/index.html
           echo dev-server > apps/employee-portal/dist/index.html
       - run: "npm --workspace @probo/emails run build"
-      # pkg/automerge runs in automerge.yaml. Spot reclaim SIGTERMs this
+      # FTR: pkg/automerge runs in automerge.yaml. Spot reclaim SIGTERMs this
       # job while that package is still in flight.
       - run: "make test SKIP_AUTOMERGE=1"
         env:
@@ -560,7 +560,7 @@ jobs:
         with:
           name: "probod-ci"
           path: "bin"
-      # emails parses every template in dist at init. build-probod already
+      # FTR: emails parses every template in dist at init. build-probod already
       # produced that output; a placeholder file panics the test binary.
       - uses: "actions/download-artifact@v8.0.2"
         with:
@@ -569,7 +569,7 @@ jobs:
       - name: "Prepare probod"
         run: "chmod +x bin/probod"
       - name: "Configure Docker image source"
-        # Pull requests from forks don't get repository secrets, so
+        # FTR: Pull requests from forks don't get repository secrets, so
         # HARBOR_USERNAME/HARBOR_PASSWORD are unavailable and logging into
         # the artifact.probo.inc mirror would fail. Fall back to pulling
         # images straight from their origin registries in that case.
@@ -612,7 +612,7 @@ jobs:
           docker save $(docker compose config --images) -o /tmp/docker-images/images.tar
       - name: "Start stack"
         env:
-          # RunsOn v3's collector already listens on 127.0.0.1:4318.
+          # FTR: RunsOn v3's collector already listens on 127.0.0.1:4318.
           TEMPO_OTLP_HTTP_PORT: "14318"
         run: "make stack-up"
       - run: "make stack-ps"

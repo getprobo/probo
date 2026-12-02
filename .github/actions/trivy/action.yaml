@@ -30,7 +30,7 @@ runs:
         key: "trivy-db-${{ runner.arch }}-${{ github.run_id }}"
         restore-keys: "trivy-db-"
     - name: "Install Trivy"
-      # aquasecurity's IP allow list hides trivy-action from actions-lock, and
+      # FTR: aquasecurity's IP allow list hides trivy-action from actions-lock, and
       # the commit that ships Trivy 0.76.1 has no release tag. The release
       # tarball is served from the GitHub CDN, which that allow list does not cover.
       shell: "bash"

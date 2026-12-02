@@ -10,7 +10,7 @@ metadata:
 data: {}
 {{- else }}
 data:
-  # TCP passthrough for port 80 (HTTP)
+  # FTR: TCP passthrough for port 80 (HTTP)
   # Format: "<port>": "<namespace>/<service>:<port>"
   "80": "{{ .Release.Namespace }}/{{ include "probo.fullname" . }}:{{ .Values.service.httpPort }}"
 

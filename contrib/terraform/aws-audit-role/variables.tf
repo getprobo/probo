@@ -34,7 +34,7 @@ variable "probo_issuer_url" {
   }
 
   validation {
-    # AWS rejects an OIDC provider URL longer than this.
+    # FTR: AWS rejects an OIDC provider URL longer than this.
     condition     = length(var.probo_issuer_url) <= 255
     error_message = "The issuer must be at most 255 characters."
   }

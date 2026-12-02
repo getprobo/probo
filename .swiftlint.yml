@@ -1,4 +1,4 @@
-# Small opt-in set (mirrors .golangci.yml default: none + few linters).
+# FTR: Small opt-in set (mirrors .golangci.yml default: none + few linters).
 # Syntax-only rules so lint runs on Linux without SourceKit/macOS SDKs.
 only_rules:
   - duplicate_imports

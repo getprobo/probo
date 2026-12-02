@@ -19,7 +19,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# GraphQL documents are intentional single-quoted literals (no expansion).
+# FTR: GraphQL documents are intentional single-quoted literals (no expansion).
 # shellcheck disable=SC2016
 
 set -euo pipefail
@@ -68,7 +68,7 @@ prb_api() {
   echo "$resp"
 }
 
-# signUp no longer opens a session. createOrganization needs one, and sign-in
+# FTR: signUp no longer opens a session. createOrganization needs one, and sign-in
 # stays rejected until the address is confirmed.
 wait_for_verified_sign_in() {
   local vars deadline resp code identity_id verified waited
@@ -850,7 +850,7 @@ agent_heartbeat() {
   local agent_version="$6"
   local serial="${7:-}"
 
-  # Build with jq (not jo) so numeric-looking values like os_version "14.5"
+  # FTR: Build with jq (not jo) so numeric-looking values like os_version "14.5"
   # stay JSON strings; jo would coerce them to numbers and fail decoding.
   local body
   body=$(jq -n \
@@ -878,7 +878,7 @@ agent_heartbeat() {
   fi
 }
 
-# posture_evidence <platform> <check_key> <status> <os_version>
+# FTR: posture_evidence <platform> <check_key> <status> <os_version>
 # Emits platform-shaped evidence JSON that ParseDevicePostureValue can turn
 # into a non-UNKNOWN value for PASS/FAIL, or UNKNOWN/None for the rest.
 posture_evidence() {
@@ -1032,7 +1032,7 @@ posture_evidence() {
         *) jq -nc '{error:"MinPasswordLength unavailable"}' ;;
       esac
       ;;
-    # REMOTE_LOGIN is inverted: PASS means remote access is Off / denied.
+    # FTR: REMOTE_LOGIN is inverted: PASS means remote access is Off / denied.
     DARWIN:REMOTE_LOGIN)
       case "$status" in
         PASS) jq -nc '{raw:"Remote Login: Off"}' ;;
@@ -1139,7 +1139,7 @@ revoke_device() {
   ' -f input="$(jo deviceIds="$(jo -a "$device_id")")" >/dev/null
 }
 
-# seed_device <owner_id> <hostname> <platform> <os_version> <serial> <CHECK_KEY:STATUS>...
+# FTR: seed_device <owner_id> <hostname> <platform> <os_version> <serial> <CHECK_KEY:STATUS>...
 # Creates a device, enrolls it, sends a heartbeat (activating it) and posts
 # posture results. Prints the device id.
 seed_device() {

@@ -26,7 +26,7 @@ terraform {
   required_providers {
     aws = {
       source = "hashicorp/aws"
-      # 5.x is where thumbprint_list became optional on
+      # FTR: 5.x is where thumbprint_list became optional on
       # aws_iam_openid_connect_provider. See the resource below.
       version = ">= 5.0"
     }
@@ -38,18 +38,18 @@ data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 
 locals {
-  # The prefix of the trust policy's condition keys and the suffix of the OIDC
+  # FTR: The prefix of the trust policy's condition keys and the suffix of the OIDC
   # provider ARN are both the issuer with the scheme stripped. Deriving it once
   # is what stops the two from disagreeing.
   issuer_host_path = trimprefix(var.probo_issuer_url, "https://")
 
   oidc_provider_arn = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/${local.issuer_host_path}"
 
-  # Probo always mints this audience; the connector cannot be told another.
+  # FTR: Probo always mints this audience; the connector cannot be told another.
   audience = "sts.amazonaws.com"
 }
 
-# thumbprint_list is deliberately absent, unlike the CloudFormation template
+# FTR: thumbprint_list is deliberately absent, unlike the CloudFormation template
 # which must supply a placeholder because its validation rejects a null list.
 # AWS validates publicly trusted certificates from its own CA library and
 # ignores the value, so pinning one here would only produce a perpetual diff
@@ -63,7 +63,7 @@ resource "aws_iam_openid_connect_provider" "probo" {
   tags = var.tags
 }
 
-# The provider is named by constructed ARN rather than by reference, so this
+# FTR: The provider is named by constructed ARN rather than by reference, so this
 # policy is identical whether or not this module created it.
 data "aws_iam_policy_document" "assume_role" {
   statement {
@@ -75,7 +75,7 @@ data "aws_iam_policy_document" "assume_role" {
       identifiers = [local.oidc_provider_arn]
     }
 
-    # StringEquals, never StringLike. A wildcard would let any subject this
+    # FTR: StringEquals, never StringLike. A wildcard would let any subject this
     # issuer can mint assume the role.
     condition {
       test     = "StringEquals"
@@ -97,7 +97,7 @@ resource "aws_iam_role" "probo_audit" {
 
   assume_role_policy = data.aws_iam_policy_document.assume_role.json
 
-  # One hour, matching the token lifetime Probo requests. Raising it widens the
+  # FTR: One hour, matching the token lifetime Probo requests. Raising it widens the
   # window a leaked session credential stays usable.
   max_session_duration = 3600
 
@@ -117,7 +117,7 @@ resource "aws_iam_role_policy_attachment" "view_only_access" {
 }
 
 data "aws_iam_policy_document" "identity_read" {
-  # SecurityAudit and ViewOnlyAccess between them miss IAM Identity Center,
+  # FTR: SecurityAudit and ViewOnlyAccess between them miss IAM Identity Center,
   # which is where the human access in an organization actually lives. Every
   # action listed is a read.
   statement {
@@ -138,7 +138,7 @@ data "aws_iam_policy_document" "identity_read" {
     resources = ["*"]
   }
 
-  # Credential state is only readable through a generated report. The Generate*
+  # FTR: Credential state is only readable through a generated report. The Generate*
   # calls write nothing outside IAM's own report store and are the documented
   # way to read it.
   statement {

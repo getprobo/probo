@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Record the job start time, retention window, and GOCACHE path for trim.js
+// FTR: Record the job start time, retention window, and GOCACHE path for trim.js
 // (the post step). Entries used by this run have mtimes at or after this
 // instant, modulo Go's touch granularity — see the cutoff slack in trim.js.
 // Nested composites give post the ancestor's INPUT_* (actions/runner#2030).

@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-# Read Lima user from cidata (values are unquoted so we cannot source the file
+# FTR: Read Lima user from cidata (values are unquoted so we cannot source the file
 # directly — LIMA_CIDATA_COMMENT may contain spaces).
 LIMA_CIDATA_USER="$(sed -n 's/^LIMA_CIDATA_USER=//p' /mnt/lima-cidata/lima.env)"
 export LIMA_CIDATA_USER
@@ -138,11 +138,11 @@ PROBOD_BASE_URL="http://${VM_IP}:8080" \
   PROBOD_ACME_ROOT_CA="$(cat /workspace/compose/step-ca/certs/root_ca.crt)" \
   /workspace/bin/probod-bootstrap -output /etc/probod/config.yml
 
-# probod runs as ${LIMA_USER} but bootstrap writes config.yml as root with 0600
+# FTR: probod runs as ${LIMA_USER} but bootstrap writes config.yml as root with 0600
 # because it contains secrets. Transfer ownership so probod can read it.
 chown "${LIMA_USER}:${LIMA_USER}" /etc/probod/config.yml "${OAUTH2_SIGNING_KEY_PATH}" "${IDENTITY_FEDERATION_SIGNING_KEY_PATH}"
 
-# Bind-mount VM-local node_modules over the shared workspace to avoid
+# FTR: Bind-mount VM-local node_modules over the shared workspace to avoid
 # platform conflicts between macOS host and Linux VM native binaries.
 cat >/etc/systemd/system/probo-node-modules.service <<EOF
 [Unit]
@@ -164,7 +164,7 @@ EOF
 systemctl daemon-reload
 systemctl enable --now probo-node-modules.service
 
-# Populate VM-local node_modules with Linux-native binaries (esbuild, etc.).
+# FTR: Populate VM-local node_modules with Linux-native binaries (esbuild, etc.).
 # The host's node_modules is macOS; `probo-node-modules.service` bind-mounts an
 # empty tree over /workspace/node_modules, and we install into it once here so
 # the dev servers can run without cross-platform mismatches.

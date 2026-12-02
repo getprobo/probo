@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Trim GOCACHE to this run's working set before actions/cache saves it.
+// FTR: Trim GOCACHE to this run's working set before actions/cache saves it.
 //
 // Go touches an entry's mtime whenever it's used, so after the job's
 // build/test steps every entry this run read or wrote has mtime >= job start.

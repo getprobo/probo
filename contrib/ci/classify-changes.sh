@@ -86,7 +86,7 @@ lockfile_changed="false"
 snapshot="false"
 
 for changed_file in "${changed_files[@]}"; do
-  # go gates lint-go and unit tests. Match first-party package dirs so
+  # FTR: go gates lint-go and unit tests. Match first-party package dirs so
   # testdata and //go:embed inputs are not skipped; do not rely on *.go.
   # enroll-ui is Swift. Mixed JS/Go trees stay on the extension list.
   case "$changed_file" in
@@ -99,7 +99,7 @@ for changed_file in "${changed_files[@]}"; do
       ;;
   esac
 
-  # javascript gates lint-js, which is the only PR job that runs
+  # FTR: javascript gates lint-js, which is the only PR job that runs
   # make relay. Schema files, relay.config.json, and the merge
   # script must match here or a schema-only PR skips Relay.
   case "$changed_file" in
@@ -154,7 +154,7 @@ for changed_file in "${changed_files[@]}"; do
       ;;
   esac
 
-  # Image + scanner config. Snapshot builds the Docker image (Trivy)
+  # FTR: Image + scanner config. Snapshot builds the Docker image (Trivy)
   # and runs snapshot-scan (Grype). E2E uses Compose + host bin/probod.
   case "$changed_file" in
     Dockerfile | entrypoint.sh | .trivyignore.yaml | .grype.yaml)
