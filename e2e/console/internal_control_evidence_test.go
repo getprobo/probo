@@ -21,6 +21,8 @@
 package console_test
 
 import (
+	"fmt"
+	"sync"
 	"testing"
 	"time"
 
@@ -97,6 +99,93 @@ func TestInternalControlEvidence_UploadLifecycle(t *testing.T) {
 	afterList := queryInternalControlEvidences(t, owner, internalControlID)
 	assert.Equal(t, 0, afterList.TotalCount)
 	assert.Empty(t, afterList.Edges)
+}
+
+func TestInternalControlEvidence_DueDateFollowsLatestEvidence(t *testing.T) {
+	t.Parallel()
+
+	// A clock cadence keeps the expected dates free of calendar and time
+	// zone rules.
+	const evidenceCadence = 12 * time.Hour
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	created := createInternalControlControl(t, owner, map[string]any{
+		"name":            factory.SafeName("internal control evidence due date"),
+		"category":        "EVIDENCE",
+		"evidenceCadence": "PT12H",
+		"testingCadence":  "P6M",
+	})
+	require.NotNil(t, created.NextEvidenceDue)
+	require.NotNil(t, created.NextTestDue)
+
+	first := uploadInternalControlEvidence(t, owner, created.ID, "first-evidence.pdf")
+	afterFirst := getInternalControlControl(t, owner, created.ID)
+	assertSameInstant(t, new(first.CreatedAt.Add(evidenceCadence)), afterFirst.NextEvidenceDue)
+	assertSameInstant(t, created.NextTestDue, afterFirst.NextTestDue)
+
+	second := uploadInternalControlEvidence(t, owner, created.ID, "second-evidence.pdf")
+	afterSecond := getInternalControlControl(t, owner, created.ID)
+	assertSameInstant(t, new(second.CreatedAt.Add(evidenceCadence)), afterSecond.NextEvidenceDue)
+
+	deleteInternalControlEvidence(t, owner, second.ID)
+	afterSecondDeleted := getInternalControlControl(t, owner, created.ID)
+	assertSameInstant(t, afterFirst.NextEvidenceDue, afterSecondDeleted.NextEvidenceDue)
+
+	deleteInternalControlEvidence(t, owner, first.ID)
+	afterAllDeleted := getInternalControlControl(t, owner, created.ID)
+	assertSameInstant(t, created.NextEvidenceDue, afterAllDeleted.NextEvidenceDue)
+	assertSameInstant(t, created.NextTestDue, afterAllDeleted.NextTestDue)
+}
+
+func TestInternalControlEvidence_DueDateFollowsConcurrentUploads(t *testing.T) {
+	t.Parallel()
+
+	const (
+		evidenceCadence = 12 * time.Hour
+		uploads         = 5
+	)
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	created := createInternalControlControl(t, owner, map[string]any{
+		"name":            factory.SafeName("internal control concurrent evidence"),
+		"category":        "EVIDENCE",
+		"evidenceCadence": "PT12H",
+		"testingCadence":  "P6M",
+	})
+
+	// Uploads to the same control run at once. None may fail on a lock,
+	// and the due date must follow the latest evidence whatever order the
+	// uploads commit in.
+	var (
+		wg        sync.WaitGroup
+		evidences = make([]internalControlEvidenceWireNode, uploads)
+		errs      = make([]error, uploads)
+	)
+
+	for i := range uploads {
+		wg.Go(func() {
+			evidences[i], errs[i] = tryUploadInternalControlEvidence(
+				owner,
+				created.ID,
+				fmt.Sprintf("concurrent-evidence-%d.pdf", i),
+			)
+		})
+	}
+
+	wg.Wait()
+
+	var latest time.Time
+
+	for i := range uploads {
+		require.NoError(t, errs[i])
+
+		if evidences[i].CreatedAt.After(latest) {
+			latest = evidences[i].CreatedAt
+		}
+	}
+
+	got := getInternalControlControl(t, owner, created.ID)
+	assertSameInstant(t, new(latest.Add(evidenceCadence)), got.NextEvidenceDue)
 }
 
 func TestInternalControlEvidence_UploadRejectsEmptyFile(t *testing.T) {

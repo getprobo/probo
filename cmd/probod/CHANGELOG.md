@@ -44,6 +44,14 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
   running `link-document-versions`. A version that matches no revision
   stays out of the history
 
+### Fixed
+
+- Adding evidence to an internal control moves its evidence due date to
+  one evidence cadence after that evidence, so a control with current
+  evidence leaves Needs attention. Deleting fulfilled evidence moves the
+  date back to one cadence after the latest evidence left, or after the
+  control's creation when none is left
+
 ## [0.362.0] - 2026-12-02
 
 ### Added

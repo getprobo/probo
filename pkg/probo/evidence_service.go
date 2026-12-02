@@ -185,6 +185,10 @@ func (s EvidenceService) UploadInternalControlEvidence(
 				return fmt.Errorf("cannot sync search: %w", err)
 			}
 
+			if err := syncNextEvidenceDue(ctx, conn, scope, internalControl.ID, now); err != nil {
+				return fmt.Errorf("cannot sync internal control evidence due date: %w", err)
+			}
+
 			return nil
 		},
 	)
@@ -328,12 +332,24 @@ func (s *EvidenceService) Delete(
 				return err
 			}
 
+			if err := evidence.LoadByID(ctx, tx, scope, evidenceID); err != nil {
+				return fmt.Errorf("cannot load evidence: %w", err)
+			}
+
 			if err := evidence.Delete(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot delete evidence: %w", err)
 			}
 
 			if err := coredata.DeleteSearchResource(ctx, tx, evidence.ID); err != nil {
 				return fmt.Errorf("cannot sync search: %w", err)
+			}
+
+			if evidence.State != coredata.EvidenceStateFulfilled {
+				return nil
+			}
+
+			if err := syncNextEvidenceDue(ctx, tx, scope, evidence.InternalControlID, time.Now()); err != nil {
+				return fmt.Errorf("cannot sync internal control evidence due date: %w", err)
 			}
 
 			return nil
