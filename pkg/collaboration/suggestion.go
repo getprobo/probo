@@ -26,6 +26,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf16"
@@ -223,6 +224,32 @@ func QuoteCursors(
 	quote string,
 	occurrence int,
 ) (start []byte, end []byte, err error) {
+	return quoteCursors(document, quote, occurrence, func(visible string) (int, int, error) {
+		index, err := findQuote(visible, quote, occurrence)
+
+		return index, len(quote), err
+	})
+}
+
+// QuoteCursorsIgnoringWhitespace is QuoteCursors where a run of whitespace in
+// the quote matches any run of whitespace in the visible text, a paragraph
+// break included.
+func QuoteCursorsIgnoringWhitespace(
+	document *automerge.Document,
+	quote string,
+	occurrence int,
+) (start []byte, end []byte, err error) {
+	return quoteCursors(document, quote, occurrence, func(visible string) (int, int, error) {
+		return findQuoteIgnoringWhitespace(visible, quote, occurrence)
+	})
+}
+
+func quoteCursors(
+	document *automerge.Document,
+	quote string,
+	occurrence int,
+	find func(visible string) (index int, length int, err error),
+) (start []byte, end []byte, err error) {
 	if quote == "" || occurrence < 0 {
 		return nil, nil, ErrQuoteNotFound
 	}
@@ -234,13 +261,13 @@ func QuoteCursors(
 
 	visible, offsets := visibleText(spans)
 
-	index, err := findQuote(visible, quote, occurrence)
+	index, length, err := find(visible)
 	if err != nil {
 		return nil, nil, err
 	}
 
 	startUTF16 := utf16Len(visible[:index])
-	endUTF16 := startUTF16 + utf16Len(quote)
+	endUTF16 := startUTF16 + utf16Len(visible[index:index+length])
 
 	absoluteStart, ok := absoluteUTF16(offsets, startUTF16)
 	if !ok {
@@ -1053,6 +1080,42 @@ func findQuote(visible string, quote string, occurrence int) (int, error) {
 
 		searchFrom = next
 		remaining--
+	}
+}
+
+// findQuoteIgnoringWhitespace finds the occurrence of quote whose words are
+// separated by any run of whitespace, and returns its byte index and length.
+func findQuoteIgnoringWhitespace(visible string, quote string, occurrence int) (int, int, error) {
+	words := strings.Fields(quote)
+	if len(words) == 0 || occurrence < 0 {
+		return 0, 0, ErrQuoteNotFound
+	}
+
+	for i, word := range words {
+		words[i] = regexp.QuoteMeta(word)
+	}
+
+	// The class is the White_Space property that unicode.IsSpace, and so
+	// strings.Fields, use: tab to carriage return, U+0085 and category Z.
+	pattern, err := regexp.Compile(strings.Join(words, `[\t\n\v\f\r\x{85}\p{Z}]+`))
+	if err != nil {
+		return 0, 0, ErrQuoteNotFound
+	}
+
+	offset := 0
+
+	for remaining := occurrence; ; remaining-- {
+		match := pattern.FindStringIndex(visible[offset:])
+		if match == nil {
+			return 0, 0, ErrQuoteNotFound
+		}
+
+		start, end := offset+match[0], offset+match[1]
+		if remaining == 0 {
+			return start, end - start, nil
+		}
+
+		offset = end
 	}
 }
 

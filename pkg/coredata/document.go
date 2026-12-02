@@ -25,6 +25,8 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -84,7 +86,9 @@ func (p Document) SearchText() []string {
 	return []string{p.Title}
 }
 
-// AuthorizationAttributes returns the authorization attributes for policy evaluation.
+// AuthorizationAttributes returns the authorization attributes for policy
+// evaluation. pending_approver_profile_ids lists, comma-separated, the
+// profiles with a pending approval decision on a version of the document.
 func (d *Document) AuthorizationAttributes(
 	ctx context.Context,
 	conn pg.Querier,
@@ -104,6 +108,7 @@ func (d *Document) AuthorizationAttributes(
 	defer rows.Close()
 
 	attrsByID := make(policy.AttributesByID)
+	documentIDByResource := make(map[gid.GID]gid.GID, len(resourceIDs))
 
 	for rows.Next() {
 		var id, organizationID gid.GID
@@ -115,13 +120,88 @@ func (d *Document) AuthorizationAttributes(
 		attrsByID[id] = policy.Attributes{
 			"organization_id": organizationID.String(),
 		}
+		documentIDByResource[id] = id
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("cannot iterate authorization attributes: %w", err)
 	}
 
+	if err := applyDocumentPendingApproversAttribute(ctx, conn, attrsByID, documentIDByResource); err != nil {
+		return nil, err
+	}
+
 	return attrsByID, nil
+}
+
+// applyDocumentPendingApproversAttribute sets pending_approver_profile_ids on
+// each resource: the profiles, comma-separated, with a pending decision on
+// the pending approval quorum of a version of the resource's document. Each
+// step reads its own table.
+func applyDocumentPendingApproversAttribute(
+	ctx context.Context,
+	conn pg.Querier,
+	attrsByID policy.AttributesByID,
+	documentIDByResource map[gid.GID]gid.GID,
+) error {
+	for resourceID := range documentIDByResource {
+		attrsByID[resourceID]["pending_approver_profile_ids"] = ""
+	}
+
+	documentIDs := make([]gid.GID, 0, len(documentIDByResource))
+	for _, documentID := range documentIDByResource {
+		documentIDs = append(documentIDs, documentID)
+	}
+
+	documentIDByVersion, err := LoadPendingApprovalDocumentIDsByDocumentIDs(ctx, conn, documentIDs)
+	if err != nil {
+		return err
+	}
+
+	if len(documentIDByVersion) == 0 {
+		return nil
+	}
+
+	versionIDs := make([]gid.GID, 0, len(documentIDByVersion))
+	for versionID := range documentIDByVersion {
+		versionIDs = append(versionIDs, versionID)
+	}
+
+	versionIDByQuorum, err := LoadPendingQuorumVersionIDsByVersionIDs(ctx, conn, versionIDs)
+	if err != nil {
+		return err
+	}
+
+	quorumIDs := make([]gid.GID, 0, len(versionIDByQuorum))
+	for quorumID := range versionIDByQuorum {
+		quorumIDs = append(quorumIDs, quorumID)
+	}
+
+	approverIDsByQuorum, err := LoadPendingApproverIDsByQuorumIDs(ctx, conn, quorumIDs)
+	if err != nil {
+		return err
+	}
+
+	approverIDsByDocument := make(map[gid.GID][]string)
+
+	for quorumID, approverIDs := range approverIDsByQuorum {
+		documentID := documentIDByVersion[versionIDByQuorum[quorumID]]
+		for _, approverID := range approverIDs {
+			approverIDsByDocument[documentID] = append(approverIDsByDocument[documentID], approverID.String())
+		}
+	}
+
+	for resourceID, documentID := range documentIDByResource {
+		approverIDs := approverIDsByDocument[documentID]
+		if len(approverIDs) == 0 {
+			continue
+		}
+
+		slices.Sort(approverIDs)
+		attrsByID[resourceID]["pending_approver_profile_ids"] = strings.Join(slices.Compact(approverIDs), ",")
+	}
+
+	return nil
 }
 
 func (p *Document) LoadByID(

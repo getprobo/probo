@@ -411,7 +411,7 @@ func TestTaskActivity_ViewerCanList(t *testing.T) {
 	assert.Equal(t, "CREATED", result.Node.Activities.Edges[0].Node.ActivityType)
 }
 
-func TestTaskActivity_AuditorCannotAccess(t *testing.T) {
+func TestTaskActivity_AuditorReadOnly(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	auditor := testutil.NewClientInOrg(t, testutil.RoleAuditor, owner)
@@ -421,14 +421,15 @@ func TestTaskActivity_AuditorCannotAccess(t *testing.T) {
 	require.Len(t, activities.Node.Activities.Edges, 1)
 	activityID := activities.Node.Activities.Edges[0].Node.ID
 
-	t.Run("cannot list", func(t *testing.T) {
+	t.Run("can list", func(t *testing.T) {
 		t.Parallel()
 
-		_, err := auditor.Do(taskActivitiesQuery, map[string]any{"id": taskID})
-		require.Error(t, err)
+		listed := listTaskActivities(t, auditor, taskID)
+		require.Len(t, listed.Node.Activities.Edges, 1)
+		assert.Equal(t, activityID, listed.Node.Activities.Edges[0].Node.ID)
 	})
 
-	t.Run("cannot get", func(t *testing.T) {
+	t.Run("can get", func(t *testing.T) {
 		t.Parallel()
 
 		query := `
@@ -449,6 +450,8 @@ func TestTaskActivity_AuditorCannotAccess(t *testing.T) {
 		}
 
 		err := auditor.Execute(query, map[string]any{"id": activityID}, &result)
-		testutil.AssertNodeNotAccessible(t, err, result.Node == nil, "task activity")
+		require.NoError(t, err)
+		require.NotNil(t, result.Node)
+		assert.Equal(t, activityID, result.Node.ID)
 	})
 }

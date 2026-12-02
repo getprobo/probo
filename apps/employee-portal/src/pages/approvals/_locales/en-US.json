@@ -33,6 +33,36 @@
     "voided": "This approval is no longer required.",
     "goToNext": "Go to next document",
     "finish": "Finish approvals",
-    "backToList": "Back to approvals"
+    "backToList": "Back to approvals",
+    "comment": {
+      "label": "Comment",
+      "placeholder": "Optional when you approve, required when you reject.",
+      "reasonRequired": "Say why you reject this document."
+    }
+  },
+  "comments": {
+    "title": "Comments",
+    "selectText": "Select text in the document to comment on it.",
+    "openCurrentVersion": "Open the version under review to comment on its text.",
+    "new": "New comment",
+    "newPlaceholder": "Ask a question or point out a problem",
+    "comment": "Comment",
+    "reply": "Reply",
+    "replyPlaceholder": "Write a reply",
+    "send": "Send",
+    "cancel": "Cancel",
+    "resolve": "Resolve",
+    "empty": "No open comments.",
+    "loadMore": "Show more",
+    "loadMoreReplies": "Show more replies",
+    "justNow": "just now",
+    "contentError": "This comment cannot be shown.",
+    "contentRequired": "Write a comment.",
+    "contentTooLong": "The comment can have at most {{max}} characters.",
+    "errors": {
+      "create": "Cannot add the comment. Select text in the body of the document and try again.",
+      "reply": "Cannot send the reply.",
+      "resolve": "Cannot resolve the comment."
+    }
   }
 }

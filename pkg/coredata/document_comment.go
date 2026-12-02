@@ -57,6 +57,10 @@ func (c DocumentComment) CursorKey(orderBy DocumentCommentOrderField) page.Curso
 	panic(fmt.Sprintf("unsupported order by: %s", orderBy))
 }
 
+// AuthorizationAttributes returns the authorization attributes for policy
+// evaluation. pending_approver_profile_ids lists, comma-separated, the
+// profiles with a pending approval decision on a version of the comment's
+// document.
 func (c *DocumentComment) AuthorizationAttributes(
 	ctx context.Context,
 	conn pg.Querier,
@@ -65,7 +69,8 @@ func (c *DocumentComment) AuthorizationAttributes(
 	q := `
 SELECT
     id,
-    organization_id
+    organization_id,
+    thread_id
 FROM
     document_comments
 WHERE
@@ -80,21 +85,41 @@ WHERE
 	defer rows.Close()
 
 	attrsByID := make(policy.AttributesByID, len(resourceIDs))
+	threadIDByComment := make(map[gid.GID]gid.GID, len(resourceIDs))
+	threadIDs := make([]gid.GID, 0, len(resourceIDs))
 
 	for rows.Next() {
-		var id, organizationID gid.GID
+		var id, organizationID, threadID gid.GID
 
-		if err := rows.Scan(&id, &organizationID); err != nil {
+		if err := rows.Scan(&id, &organizationID, &threadID); err != nil {
 			return nil, fmt.Errorf("cannot scan comment authorization attributes: %w", err)
 		}
 
 		attrsByID[id] = policy.Attributes{
 			"organization_id": organizationID.String(),
 		}
+		threadIDByComment[id] = threadID
+		threadIDs = append(threadIDs, threadID)
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("cannot iterate comment authorization attributes: %w", err)
+	}
+
+	documentIDByThread, err := LoadDocumentIDsByThreadIDs(ctx, conn, threadIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	documentIDByComment := make(map[gid.GID]gid.GID, len(threadIDByComment))
+	for commentID, threadID := range threadIDByComment {
+		if documentID, ok := documentIDByThread[threadID]; ok {
+			documentIDByComment[commentID] = documentID
+		}
+	}
+
+	if err := applyDocumentPendingApproversAttribute(ctx, conn, attrsByID, documentIDByComment); err != nil {
+		return nil, err
 	}
 
 	return attrsByID, nil

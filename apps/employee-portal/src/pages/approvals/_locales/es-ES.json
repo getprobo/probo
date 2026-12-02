@@ -33,6 +33,36 @@
     "voided": "Esta aprobación ya no es necesaria.",
     "goToNext": "Ir al documento siguiente",
     "finish": "Finalizar las aprobaciones",
-    "backToList": "Volver a las aprobaciones"
+    "backToList": "Volver a las aprobaciones",
+    "comment": {
+      "label": "Comentario",
+      "placeholder": "Opcional al aprobar, obligatorio al rechazar.",
+      "reasonRequired": "Indique por qué rechaza este documento."
+    }
+  },
+  "comments": {
+    "title": "Comentarios",
+    "selectText": "Seleccione texto del documento para comentarlo.",
+    "openCurrentVersion": "Abra la versión en revisión para comentar su texto.",
+    "new": "Nuevo comentario",
+    "newPlaceholder": "Haga una pregunta o señale un problema",
+    "comment": "Comentar",
+    "reply": "Responder",
+    "replyPlaceholder": "Escriba una respuesta",
+    "send": "Enviar",
+    "cancel": "Cancelar",
+    "resolve": "Resolver",
+    "empty": "No hay comentarios abiertos.",
+    "loadMore": "Mostrar más",
+    "loadMoreReplies": "Mostrar más respuestas",
+    "justNow": "ahora mismo",
+    "contentError": "No se puede mostrar este comentario.",
+    "contentRequired": "Escriba un comentario.",
+    "contentTooLong": "El comentario puede tener como máximo {{max}} caracteres.",
+    "errors": {
+      "create": "No se puede añadir el comentario. Seleccione texto del cuerpo del documento e inténtelo de nuevo.",
+      "reply": "No se puede enviar la respuesta.",
+      "resolve": "No se puede resolver el comentario."
+    }
   }
 }

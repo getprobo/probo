@@ -555,6 +555,13 @@ func (r *organizationResolver) SlackConnections(ctx context.Context, obj *types.
 func (r *organizationResolver) Connectors(ctx context.Context, obj *types.Organization, filter *types.ConnectorFilter) ([]*types.Connector, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorList)
 	if err != nil {
+		// The field is not nullable, so a denial would null the whole
+		// organization. Members who cannot list connectors, such as
+		// auditors on the task pages, get none.
+		if gqlx.IsForbidden(err) {
+			return []*types.Connector{}, nil
+		}
+
 		return nil, err
 	}
 
