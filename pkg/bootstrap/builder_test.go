@@ -433,6 +433,7 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Equal(t, 30, cfg.Probod.Notifications.Webhook.RetryBase)
 	assert.Equal(t, 14400, cfg.Probod.Notifications.Webhook.RetryMax)
 	assert.Equal(t, 5, cfg.Probod.Notifications.Webhook.MaxConcurrency)
+	assert.Empty(t, cfg.Probod.Notifications.Webhook.AllowedNetworks)
 	assert.Equal(t, 300, cfg.Probod.Notifications.Email.Interval)
 	assert.Equal(t, 900, cfg.Probod.Notifications.Email.DebounceDelay)
 	assert.Equal(t, 86400, cfg.Probod.Notifications.Email.ReminderInterval)
@@ -589,6 +590,7 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env["PROBOD_WEBHOOK_RETRY_BASE"] = "60"
 	env["PROBOD_WEBHOOK_RETRY_MAX"] = "7200"
 	env["PROBOD_WEBHOOK_MAX_CONCURRENCY"] = "8"
+	env["PROBOD_WEBHOOK_ALLOWED_NETWORKS"] = "10.20.0.0/16, 192.168.1.10"
 	env["PROBOD_CONNECTOR_SLACK_SIGNING_SECRET"] = "slack-signing-secret"
 	env["PROBOD_FEEDBACK_URL"] = "https://example.com/feedback"
 	env["PROBOD_NOTIFICATION_EMAIL_INTERVAL"] = "120"
@@ -755,6 +757,7 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	assert.Equal(t, 60, cfg.Probod.Notifications.Webhook.RetryBase)
 	assert.Equal(t, 7200, cfg.Probod.Notifications.Webhook.RetryMax)
 	assert.Equal(t, 8, cfg.Probod.Notifications.Webhook.MaxConcurrency)
+	assert.Equal(t, []string{"10.20.0.0/16", "192.168.1.10"}, cfg.Probod.Notifications.Webhook.AllowedNetworks)
 	assert.Equal(t, 120, cfg.Probod.Notifications.Email.Interval)
 	assert.Equal(t, 600, cfg.Probod.TaskRecurrence.Interval)
 	assert.Equal(t, 120, cfg.Probod.AuditLogRetention.Interval)

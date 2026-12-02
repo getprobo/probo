@@ -47,6 +47,10 @@ services:
 
       # Chrome for PDF generation
       PROBOD_CHROME_DP_ADDR: "chrome:9222"
+
+      # Private networks webhook delivery may reach, as comma-separated IP
+      # addresses or CIDR ranges. Unset, private addresses are refused.
+      # PROBOD_WEBHOOK_ALLOWED_NETWORKS: "10.20.0.0/16"
     ports:
       - "8080:8080"
       - "8081:8081"

@@ -84,6 +84,7 @@ import (
 	"go.probo.inc/probo/pkg/itam"
 	"go.probo.inc/probo/pkg/mailer"
 	"go.probo.inc/probo/pkg/mailman"
+	"go.probo.inc/probo/pkg/netcheck"
 	"go.probo.inc/probo/pkg/notification"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/probot"
@@ -303,6 +304,12 @@ func (impl *Implm) Run(
 	if err := encryptionKey.UnmarshalText([]byte(impl.cfg.EncryptionKey)); err != nil {
 		rootSpan.RecordError(err)
 		return fmt.Errorf("cannot parse encryption key: %w", err)
+	}
+
+	webhookAllowedNetworks, err := netcheck.ParseAllowedNetworks(impl.cfg.Notifications.Webhook.AllowedNetworks)
+	if err != nil {
+		rootSpan.RecordError(err)
+		return fmt.Errorf("cannot parse webhook allowed networks: %w", err)
 	}
 
 	wg := sync.WaitGroup{}
@@ -863,6 +870,7 @@ func (impl *Implm) Run(
 		collaborationService,
 		connectorsService,
 		defaultConnectorRegistry,
+		webhookAllowedNetworks,
 	)
 	if err != nil {
 		return fmt.Errorf("cannot create probo service: %w", err)
@@ -1391,15 +1399,16 @@ func (impl *Implm) Run(
 
 	webhookWorkerCtx, stopWebhookWorker := context.WithCancel(context.Background())
 	webhookWorker := webhook.NewWebhookWorker(pgClient, l.Named("webhook-sender"), webhook.Config{
-		Interval:       time.Duration(impl.cfg.Notifications.Webhook.SenderInterval) * time.Second,
-		Timeout:        time.Duration(impl.cfg.Notifications.Webhook.RequestTimeout) * time.Second,
-		CacheTTL:       time.Duration(impl.cfg.Notifications.Webhook.CacheTTL) * time.Second,
-		StaleAfter:     time.Duration(impl.cfg.Notifications.Webhook.StaleAfter) * time.Second,
-		RetryBase:      time.Duration(impl.cfg.Notifications.Webhook.RetryBase) * time.Second,
-		RetryMax:       time.Duration(impl.cfg.Notifications.Webhook.RetryMax) * time.Second,
-		MaxConcurrency: impl.cfg.Notifications.Webhook.MaxConcurrency,
-		EncryptionKey:  encryptionKey,
-		Host:           baseURL.String(),
+		Interval:        time.Duration(impl.cfg.Notifications.Webhook.SenderInterval) * time.Second,
+		Timeout:         time.Duration(impl.cfg.Notifications.Webhook.RequestTimeout) * time.Second,
+		CacheTTL:        time.Duration(impl.cfg.Notifications.Webhook.CacheTTL) * time.Second,
+		StaleAfter:      time.Duration(impl.cfg.Notifications.Webhook.StaleAfter) * time.Second,
+		RetryBase:       time.Duration(impl.cfg.Notifications.Webhook.RetryBase) * time.Second,
+		RetryMax:        time.Duration(impl.cfg.Notifications.Webhook.RetryMax) * time.Second,
+		MaxConcurrency:  impl.cfg.Notifications.Webhook.MaxConcurrency,
+		EncryptionKey:   encryptionKey,
+		Host:            baseURL.String(),
+		AllowedNetworks: webhookAllowedNetworks,
 	},
 		worker.WithRegisterer(r),
 		worker.WithTracerProvider(tp),

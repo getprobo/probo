@@ -4,6 +4,12 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `probo.webhook.allowedNetworks` sets `PROBOD_WEBHOOK_ALLOWED_NETWORKS`,
+  the private networks that webhook delivery may reach. Empty by
+  default
+
 ## [0.34.0] - 2026-11-24
 
 ### Added

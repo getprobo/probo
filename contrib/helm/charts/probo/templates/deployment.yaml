@@ -338,6 +338,10 @@ spec:
               value: {{ .Values.probo.webhook.retryMax | quote }}
             - name: PROBOD_WEBHOOK_MAX_CONCURRENCY
               value: {{ .Values.probo.webhook.maxConcurrency | quote }}
+            {{- if .Values.probo.webhook.allowedNetworks }}
+            - name: PROBOD_WEBHOOK_ALLOWED_NETWORKS
+              value: {{ join "," .Values.probo.webhook.allowedNetworks | quote }}
+            {{- end }}
             # OpenAI Integration
             {{- if .Values.probo.openai.apiKey }}
             - name: PROBOD_OPENAI_API_KEY

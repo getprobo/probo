@@ -196,12 +196,26 @@ extend type Mutation {
 
 input CreateWebhookSubscriptionInput {
     organizationId: ID!
+    """
+    HTTPS URL that receives the events. A host that is, or resolves only to, a
+    private or reserved address is refused unless the instance lists its
+    network in PROBOD_WEBHOOK_ALLOWED_NETWORKS. Link-local, multicast,
+    unspecified, cloud metadata and IPv6 transition addresses are always
+    refused.
+    """
     endpointUrl: String!
     selectedEvents: [WebhookEventType!]!
 }
 
 input UpdateWebhookSubscriptionInput {
     id: ID!
+    """
+    HTTPS URL that receives the events. A host that is, or resolves only to, a
+    private or reserved address is refused unless the instance lists its
+    network in PROBOD_WEBHOOK_ALLOWED_NETWORKS. Link-local, multicast,
+    unspecified, cloud metadata and IPv6 transition addresses are always
+    refused.
+    """
     endpointUrl: String
     selectedEvents: [WebhookEventType!]
 }

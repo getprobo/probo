@@ -11597,7 +11597,7 @@ components:
           description: Organization ID
         endpoint_url:
           type: string
-          description: The HTTPS endpoint URL that receives webhook events
+          description: The HTTPS endpoint URL that receives webhook events. A host that is, or resolves only to, a private or reserved address is refused unless the instance lists its network in PROBOD_WEBHOOK_ALLOWED_NETWORKS. Link-local, multicast, unspecified, cloud metadata and IPv6 transition addresses are always refused
         selected_events:
           type: array
           items:
@@ -11622,7 +11622,7 @@ components:
           description: Webhook subscription ID
         endpoint_url:
           type: string
-          description: The HTTPS endpoint URL that receives webhook events
+          description: The HTTPS endpoint URL that receives webhook events. A host that is, or resolves only to, a private or reserved address is refused unless the instance lists its network in PROBOD_WEBHOOK_ALLOWED_NETWORKS. Link-local, multicast, unspecified, cloud metadata and IPv6 transition addresses are always refused
         selected_events:
           type: array
           items:

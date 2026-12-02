@@ -31,6 +31,11 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
   major version directly. It never changes the default approvers
 - The publish dialog sets the version number and the approval request
   separately
+- Creating or updating a webhook subscription whose endpoint is, or
+  resolves only to, a refused private or reserved address fails with a
+  validation error that names `PROBOD_WEBHOOK_ALLOWED_NETWORKS`. A
+  delivery refused for that reason fails at once with that reason
+  instead of being retried for hours
 
 ### Added
 
@@ -43,6 +48,13 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - Versions published before this change are linked to the history by
   running `link-document-versions`. A version that matches no revision
   stays out of the history
+- `PROBOD_WEBHOOK_ALLOWED_NETWORKS` lists IP addresses or CIDR ranges
+  of private networks that webhook delivery may reach, such as a SIEM
+  or ticketing endpoint on a self-hosted network. It is empty by
+  default, so private addresses stay refused. Cloud metadata,
+  link-local and multicast addresses stay refused whatever the list.
+  With a list set, deliveries connect directly instead of through
+  `HTTP_PROXY` or `HTTPS_PROXY`
 
 ## [0.362.0] - 2026-12-02
 

@@ -44,6 +44,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/cipher"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/netcheck"
 )
 
 type (
@@ -80,6 +81,9 @@ type (
 		MaxConcurrency int
 		EncryptionKey  cipher.EncryptionKey
 		Host           string
+		// AllowedNetworks are private networks deliveries may reach in
+		// addition to public addresses.
+		AllowedNetworks netcheck.AllowedNetworks
 	}
 
 	webhookTask struct {
@@ -102,6 +106,8 @@ const (
 	defaultRetryMax       = 4 * time.Hour
 	defaultMaxConcurrency = 5
 	maxResponseBodySize   = 64 * 1024
+
+	blockedAddressMessage = "webhook endpoint address is private or reserved and not allowed by PROBOD_WEBHOOK_ALLOWED_NETWORKS"
 )
 
 var (
@@ -154,7 +160,7 @@ func NewWebhookWorker(
 	h := &webhookHandler{
 		pg:             pgClient,
 		logger:         logger,
-		httpClient:     httpclient.DefaultPooledClient(httpclient.WithLogger(logger), httpclient.WithSSRFProtection()),
+		httpClient:     newDeliveryClient(logger, cfg.AllowedNetworks),
 		encryptionKey:  cfg.EncryptionKey,
 		host:           cfg.Host,
 		cacheCreatedAt: time.Now(),
@@ -491,6 +497,10 @@ func (h *webhookHandler) doHTTPCall(
 
 	resp, err := h.httpClient.Do(req)
 	if err != nil {
+		if errors.Is(err, httpclient.ErrBlockedAddress) || errors.Is(err, netcheck.ErrBlockedAddress) {
+			return nil, &webhookDeliveryError{message: blockedAddressMessage}
+		}
+
 		return nil, &webhookDeliveryError{
 			message:   "webhook network request failed",
 			transient: true,
