@@ -34,6 +34,7 @@ import { useMutation } from "#/lib/relay/useMutation";
 import type { useResumeAccessRequest_documentMutation } from "./__generated__/useResumeAccessRequest_documentMutation.graphql";
 import type { useResumeAccessRequest_fileMutation } from "./__generated__/useResumeAccessRequest_fileMutation.graphql";
 import type { useResumeAccessRequest_reportMutation } from "./__generated__/useResumeAccessRequest_reportMutation.graphql";
+import { useNdaPrompt } from "./useNdaPrompt";
 
 const requestDocumentMutation = graphql`
   mutation useResumeAccessRequest_documentMutation($input: RequestDocumentAccessInput!) {
@@ -48,6 +49,12 @@ const requestDocumentMutation = graphql`
       compliancePortal {
         id
         viewerHasRequestedAccess
+        nonDisclosureAgreement {
+          viewerSignature {
+            id
+            status
+          }
+        }
       }
     }
   }
@@ -69,6 +76,12 @@ const requestReportMutation = graphql`
       compliancePortal {
         id
         viewerHasRequestedAccess
+        nonDisclosureAgreement {
+          viewerSignature {
+            id
+            status
+          }
+        }
       }
     }
   }
@@ -87,6 +100,12 @@ const requestFileMutation = graphql`
       compliancePortal {
         id
         viewerHasRequestedAccess
+        nonDisclosureAgreement {
+          viewerSignature {
+            id
+            status
+          }
+        }
       }
     }
   }
@@ -102,6 +121,7 @@ export function useResumeAccessRequest(isAuthenticated: boolean) {
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation();
   const firedRef = useRef(false);
+  const promptNda = useNdaPrompt();
 
   const feedback = {
     successMessage: t("auth.requestAccess.success"),
@@ -150,7 +170,7 @@ export function useResumeAccessRequest(isAuthenticated: boolean) {
       void requestDocumentAccess(
         { variables: { input: { documentId } } },
         { continueUrl },
-      ).catch(() => {});
+      ).then(response => promptNda(response.requestDocumentAccess.compliancePortal)).catch(() => {});
       return;
     }
 
@@ -160,7 +180,7 @@ export function useResumeAccessRequest(isAuthenticated: boolean) {
       void requestReportAccess(
         { variables: { input: { reportId } } },
         { continueUrl },
-      ).catch(() => {});
+      ).then(response => promptNda(response.requestReportAccess.compliancePortal)).catch(() => {});
       return;
     }
 
@@ -170,13 +190,14 @@ export function useResumeAccessRequest(isAuthenticated: boolean) {
       void requestFileAccess(
         { variables: { input: { compliancePortalFileId: fileId } } },
         { continueUrl },
-      ).catch(() => {});
+      ).then(response => promptNda(response.requestCompliancePortalFileAccess.compliancePortal)).catch(() => {});
     }
   }, [
     isAuthenticated,
     requestDocumentAccess,
     requestReportAccess,
     requestFileAccess,
+    promptNda,
     searchParams,
     setSearchParams,
   ]);
