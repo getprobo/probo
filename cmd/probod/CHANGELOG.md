@@ -44,6 +44,12 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
   running `link-document-versions`. A version that matches no revision
   stays out of the history
 
+### Fixed
+
+- The published third-party register lists every agreement of each
+  third party with its title, type and validity. It listed only the
+  latest business associate and data privacy agreements
+
 ## [0.362.0] - 2026-12-02
 
 ### Added

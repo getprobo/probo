@@ -3525,20 +3525,9 @@ func (s *GeneratedDocumentService) buildThirdPartyListDocumentData(
 		return docgen.ThirdPartyListData{}, fmt.Errorf("cannot load third party agreements: %w", err)
 	}
 
-	baaByThirdParty := make(map[gid.GID]*coredata.ThirdPartyAgreement, len(allAgreements))
-	dpaByThirdParty := make(map[gid.GID]*coredata.ThirdPartyAgreement, len(allAgreements))
-
+	agreementsByThirdParty := make(map[gid.GID]coredata.ThirdPartyAgreements, len(thirdParties))
 	for _, agreement := range allAgreements {
-		switch agreement.Type {
-		case coredata.ThirdPartyAgreementTypeBusinessAssociate:
-			if _, exists := baaByThirdParty[agreement.ThirdPartyID]; !exists {
-				baaByThirdParty[agreement.ThirdPartyID] = agreement
-			}
-		case coredata.ThirdPartyAgreementTypeDataPrivacy:
-			if _, exists := dpaByThirdParty[agreement.ThirdPartyID]; !exists {
-				dpaByThirdParty[agreement.ThirdPartyID] = agreement
-			}
-		}
+		agreementsByThirdParty[agreement.ThirdPartyID] = append(agreementsByThirdParty[agreement.ThirdPartyID], agreement)
 	}
 
 	rows := make([]docgen.ThirdPartyListRow, 0, len(thirdParties))
@@ -3603,18 +3592,16 @@ func (s *GeneratedDocumentService) buildThirdPartyListDocumentData(
 			})
 		}
 
-		if baa := baaByThirdParty[v.ID]; baa != nil {
-			row.BusinessAssociateAgreement = &docgen.ThirdPartyListAgreement{
-				ValidFrom:  formatTimeOrNotSpecified(baa.ValidFrom),
-				ValidUntil: formatTimeOrNotSpecified(baa.ValidUntil),
-			}
-		}
-
-		if dpa := dpaByThirdParty[v.ID]; dpa != nil {
-			row.DataPrivacyAgreement = &docgen.ThirdPartyListAgreement{
-				ValidFrom:  formatTimeOrNotSpecified(dpa.ValidFrom),
-				ValidUntil: formatTimeOrNotSpecified(dpa.ValidUntil),
-			}
+		for _, agreement := range agreementsByThirdParty[v.ID] {
+			row.Agreements = append(
+				row.Agreements,
+				docgen.ThirdPartyListAgreement{
+					Title:      agreement.Title,
+					Type:       formatThirdPartyAgreementType(agreement.Type),
+					ValidFrom:  formatTimeOrNotSpecified(agreement.ValidFrom),
+					ValidUntil: formatTimeOrNotSpecified(agreement.ValidUntil),
+				},
+			)
 		}
 
 		rows = append(rows, row)
@@ -3806,6 +3793,27 @@ func formatThirdPartyCategory(c coredata.ThirdPartyCategory) string {
 		return "Version Control"
 	default:
 		return stringOrNotSpecified(string(c))
+	}
+}
+
+func formatThirdPartyAgreementType(t coredata.ThirdPartyAgreementType) string {
+	switch t {
+	case coredata.ThirdPartyAgreementTypeAmendment:
+		return "Amendment"
+	case coredata.ThirdPartyAgreementTypeAnnex:
+		return "Annex"
+	case coredata.ThirdPartyAgreementTypeBusinessAssociate:
+		return "Business Associate Agreement"
+	case coredata.ThirdPartyAgreementTypeDataPrivacy:
+		return "Data Privacy Agreement"
+	case coredata.ThirdPartyAgreementTypeMasterService:
+		return "Master Service Agreement"
+	case coredata.ThirdPartyAgreementTypeOther:
+		return "Other"
+	case coredata.ThirdPartyAgreementTypeTerms:
+		return "Terms (CGV/CGU)"
+	default:
+		return stringOrNotSpecified(string(t))
 	}
 }
 

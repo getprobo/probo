@@ -537,8 +537,7 @@ type (
 		Contacts                      []ThirdPartyListContact
 		RiskAnalyses                  []ThirdPartyListRiskAssessment
 		ComplianceReports             []ThirdPartyListComplianceReport
-		BusinessAssociateAgreement    *ThirdPartyListAgreement
-		DataPrivacyAgreement          *ThirdPartyListAgreement
+		Agreements                    []ThirdPartyListAgreement
 	}
 
 	ThirdPartyListService struct {
@@ -573,6 +572,8 @@ type (
 	}
 
 	ThirdPartyListAgreement struct {
+		Title      string
+		Type       string
 		ValidFrom  string
 		ValidUntil string
 	}
