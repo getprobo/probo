@@ -31,7 +31,6 @@ import (
 // The reference time can be either time.Time or *time.Time.
 func After(t any) ValidatorFunc {
 	return func(value any) *ValidationError {
-		// Extract the reference time
 		refValue, refIsNil := dereferenceValue(t)
 		if refIsNil {
 			return nil // No reference time to compare against
@@ -42,7 +41,6 @@ func After(t any) ValidatorFunc {
 			return newValidationError(ErrorCodeInvalidFormat, "reference time must be time.Time")
 		}
 
-		// Extract the value being validated
 		actualValue, isNil := dereferenceValue(value)
 		if isNil {
 			return nil
@@ -103,7 +101,6 @@ func AfterOrEqual(t any) ValidatorFunc {
 // The reference time can be either time.Time or *time.Time.
 func Before(t any) ValidatorFunc {
 	return func(value any) *ValidationError {
-		// Extract the reference time
 		refValue, refIsNil := dereferenceValue(t)
 		if refIsNil {
 			return nil // No reference time to compare against
@@ -114,7 +111,6 @@ func Before(t any) ValidatorFunc {
 			return newValidationError(ErrorCodeInvalidFormat, "reference time must be time.Time")
 		}
 
-		// Extract the value being validated
 		actualValue, isNil := dereferenceValue(value)
 		if isNil {
 			return nil

@@ -101,7 +101,6 @@ func TestResetBannerTrackers_FullRebuild(t *testing.T) {
 	require.Equal(t, int64(3), result.PatternsReset)
 
 	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		// The glob is gone.
 		var goneGlob coredata.TrackerPattern
 
 		err := goneGlob.LoadByBannerIDTypeAndPattern(ctx, conn, fx.scope, fx.banner.ID, coredata.TrackerTypeCookie, "_ga_*", nil)
@@ -145,17 +144,14 @@ func TestResetBannerTrackers_FullRebuild(t *testing.T) {
 		require.Empty(t, survivor.Description)
 		require.NotNil(t, survivor.MappingRequestedAt)
 
-		// The categorised pattern is untouched.
 		var categorisedRow coredata.TrackerPattern
 		require.NoError(t, categorisedRow.LoadByBannerIDTypeAndPattern(ctx, conn, fx.scope, fx.banner.ID, coredata.TrackerTypeCookie, "categorised_cookie", nil))
 		require.Equal(t, fx.normalCategoryID, categorisedRow.CookieCategoryID)
 
-		// The excluded pattern is preserved.
 		var excludedRow coredata.TrackerPattern
 		require.NoError(t, excludedRow.LoadByBannerIDTypeAndPattern(ctx, conn, fx.scope, fx.banner.ID, coredata.TrackerTypeCookie, "excluded_cookie", nil))
 		require.True(t, excludedRow.Excluded)
 
-		// Pattern analysis is armed on the banner.
 		var banner coredata.CookieBanner
 		require.NoError(t, banner.LoadByID(ctx, conn, fx.scope, fx.banner.ID))
 		require.NotNil(t, banner.PatternAnalysisRequestedAt)

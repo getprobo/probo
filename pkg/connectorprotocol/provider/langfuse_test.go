@@ -63,7 +63,6 @@ func TestLangfuseRegistrationMetadata(t *testing.T) {
 	assert.Equal(t, "pk-lf-…:sk-lf-…", reg.APIKey.KeyFormat.Example)
 }
 
-// langfuseRoundTripFunc answers a probe with a canned response.
 type langfuseRoundTripFunc func(*http.Request) (*http.Response, error)
 
 func (f langfuseRoundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }

@@ -106,8 +106,6 @@ help: ## Show targets
 		'' \
 		'Darwin install requires CODESIGN_IDENTITY and APPLE_TEAM_ID.'
 
-# --- primary local test loop -------------------------------------------------
-
 install: ## Install for local testing (PKG on macOS)
 ifeq ($(UNAME_S),Darwin)
 	$(MAKE) pkg
@@ -133,8 +131,6 @@ clean-build: ## Wipe local build caches (no sudo)
 	-$(RMRF) "$(PKG)" "$(FAT_BINARY)" "$(THIN_ARM64)" "$(THIN_AMD64)"
 	@# Native binary under /Library/Probo or /usr/local is owned by root
 	@# after install; leave it to `uninstall`. Never remove it here without sudo.
-
-# --- macOS PKG ---------------------------------------------------------------
 
 pkg: $(PKG) ## Build signed .pkg into dist/
 
@@ -174,8 +170,6 @@ else
 	@echo 'error: pkg target is macOS-only' >&2
 	@exit 1
 endif
-
-# --- CLI-only (no Probo Agent.app / helper) ----------------------------------
 
 install-cli: $(ARCHIVE_PATH) ## Install binary only via install.sh
 	@$(SUDO) $(INSTALL_ENV) sh "$(INSTALL_SCRIPT)" $(INSTALL_ARGS)

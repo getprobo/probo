@@ -348,7 +348,6 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	cfg, err := b.Build()
 	require.NoError(t, err)
 
-	// Unit config
 	assert.Equal(t, "localhost:8081", cfg.Unit.Metrics.Addr)
 	assert.Equal(t, "localhost:4318", cfg.Unit.Tracing.Addr)
 	assert.Equal(t, 512, cfg.Unit.Tracing.MaxBatchSize)
@@ -356,11 +355,9 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Equal(t, 30, cfg.Unit.Tracing.ExportTimeout)
 	assert.Equal(t, 2048, cfg.Unit.Tracing.MaxQueueSize)
 
-	// Probod base config
 	assert.Empty(t, cfg.Probod.BaseURL)
 	assert.Empty(t, cfg.Probod.ChromeDPAddr)
 
-	// API config
 	assert.Empty(t, cfg.Probod.Api.Addr)
 	assert.Nil(t, cfg.Probod.Api.ProxyProtocol.TrustedProxies)
 	assert.Nil(t, cfg.Probod.Api.Cors.AllowedOrigins)
@@ -370,7 +367,6 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.True(t, cfg.Probod.Api.GraphQL.DisableSuggestion)
 	assert.True(t, cfg.Probod.Api.GraphQL.RateLimit.IsZero())
 
-	// PG config
 	assert.Empty(t, cfg.Probod.Pg.Addr)
 	assert.Empty(t, cfg.Probod.Pg.Username)
 	assert.Empty(t, cfg.Probod.Pg.Password)
@@ -383,7 +379,6 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Equal(t, 60, cfg.Probod.Pg.HealthCheckPeriodSeconds)
 	assert.False(t, cfg.Probod.Pg.Debug)
 
-	// Auth config
 	assert.False(t, cfg.Probod.Auth.DisableSignup)
 	assert.Equal(t, 3600, cfg.Probod.Auth.InvitationConfirmationTokenValidity)
 	assert.Equal(t, 3600, cfg.Probod.Auth.PasswordResetTokenValidity)
@@ -395,28 +390,23 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.True(t, cfg.Probod.Auth.Cookie.Secure)
 	assert.Equal(t, 1000000, cfg.Probod.Auth.Password.Iterations)
 
-	// SAML config
 	assert.Equal(t, 604800, cfg.Probod.Auth.SAML.SessionDuration)
 	assert.Equal(t, 0, cfg.Probod.Auth.SAML.CleanupIntervalSeconds)
 	assert.Equal(t, 60, cfg.Probod.Auth.SAML.DomainVerificationIntervalSeconds)
 	assert.Empty(t, cfg.Probod.Auth.SAML.DomainVerificationResolverAddr)
 
-	// ITAM config
 	assert.Equal(t, 604800, cfg.Probod.ITAM.DeviceEnrollmentTokenValidity)
 
-	// Trust center config
 	assert.Empty(t, cfg.Probod.CompliancePortal.HTTPAddr)
 	assert.Empty(t, cfg.Probod.CompliancePortal.HTTPSAddr)
 	assert.Empty(t, cfg.Probod.CompliancePortal.BaseDomain)
 	assert.Equal(t, probodconfig.CompliancePortalTLSModeDirect, cfg.Probod.CompliancePortal.TLSMode)
 	assert.Nil(t, cfg.Probod.CompliancePortal.ProxyProtocol.TrustedProxies)
 
-	// AWS config
 	assert.Empty(t, cfg.Probod.AWS.Region)
 	assert.Empty(t, cfg.Probod.AWS.Bucket)
 	assert.False(t, cfg.Probod.AWS.UsePathStyle)
 
-	// Notifications config
 	assert.Empty(t, cfg.Probod.Notifications.Mailer.SenderName)
 	assert.Empty(t, cfg.Probod.Notifications.Mailer.SenderEmail)
 	assert.Empty(t, cfg.Probod.Notifications.Mailer.SMTP.Addr)
@@ -442,10 +432,8 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Equal(t, int(iam.DefaultAuditLogRetentionInterval/time.Second), cfg.Probod.AuditLogRetention.Interval)
 	assert.Equal(t, int(iam.DefaultAuditLogRetention/time.Second), cfg.Probod.AuditLogRetention.Retention)
 
-	// Agents tools — Firecrawl empty by default
 	assert.Empty(t, cfg.Probod.Agents.Tools.FirecrawlAPIKey)
 
-	// Agents config — default
 	assert.Equal(t, "openai", cfg.Probod.Agents.Default.Provider)
 	assert.Equal(t, "gpt-4o", cfg.Probod.Agents.Default.ModelName)
 	assert.Equal(t, new(0.1), cfg.Probod.Agents.Default.Temperature)
@@ -473,7 +461,6 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Nil(t, cfg.Probod.Agents.TrackerEnrichment.Temperature)
 	assert.Equal(t, new(4096), cfg.Probod.Agents.TrackerEnrichment.MaxTokens)
 
-	// Tracker worker tuning — defaults
 	assert.Equal(t, 10, cfg.Probod.TrackerMappingWorker.Interval)
 	assert.Equal(t, 3, cfg.Probod.TrackerMappingWorker.MaxConcurrency)
 	assert.Equal(t, 600, cfg.Probod.TrackerMappingWorker.StaleAfter)
@@ -495,7 +482,6 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Equal(t, 1500, cfg.Probod.ThirdPartyVetting.StaleAfter)
 	assert.Equal(t, 1, cfg.Probod.ThirdPartyVetting.MaxConcurrency)
 
-	// Custom domains config
 	assert.Equal(t, 3600, cfg.Probod.CustomDomains.RenewalInterval)
 	assert.Equal(t, 30, cfg.Probod.CustomDomains.ProvisionInterval)
 	assert.Equal(t, "custom.getprobo.com", cfg.Probod.CustomDomains.CnameTarget)
@@ -504,17 +490,13 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Empty(t, cfg.Probod.CustomDomains.ACME.Email)
 	assert.Empty(t, cfg.Probod.CustomDomains.ACME.KeyType)
 
-	// SCIM bridge config
 	assert.Equal(t, 900, cfg.Probod.SCIMBridge.SyncInterval)
 	assert.Equal(t, 30, cfg.Probod.SCIMBridge.PollInterval)
 
-	// ESign config
 	assert.Empty(t, cfg.Probod.ESign.TSAURL)
 
-	// Branding
 	assert.True(t, cfg.Probod.Branding)
 
-	// Cookie banner
 	assert.Equal(t, 4095, cfg.Probod.CookieBanner.TCFCMPID)
 
 	// Faro stays off unless the operator turns it on.
@@ -522,20 +504,16 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Empty(t, cfg.Probod.Faro.CollectorURL)
 	assert.Empty(t, cfg.Probod.Faro.APIKey)
 
-	// No connectors by default
 	assert.Empty(t, cfg.Probod.Connectors)
 }
 
 func TestBuilder_Build_CustomValues(t *testing.T) {
 	env := requiredEnv()
-	// Unit
 	env["PROBOD_METRICS_ADDR"] = "0.0.0.0:9090"
 	env["PROBOD_TRACING_ADDR"] = "jaeger:4317"
 	env["PROBOD_TRACING_MAX_BATCH_SIZE"] = "1024"
-	// Probod
 	env["PROBOD_BASE_URL"] = "https://app.example.com"
 	env["PROBOD_CHROME_DP_ADDR"] = "chrome:9222"
-	// API
 	env["PROBOD_API_ADDR"] = "0.0.0.0:8080"
 	env["PROBOD_API_CORS_ALLOWED_ORIGINS"] = "https://app.example.com,https://admin.example.com"
 	env["PROBOD_API_PROXY_PROTOCOL_TRUSTED_PROXIES"] = "10.0.0.1,10.0.0.2"
@@ -544,7 +522,6 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env["PROBOD_API_GRAPHQL_QUERY_CACHE_SIZE"] = "2000"
 	env["PROBOD_API_GRAPHQL_DISABLE_SUGGESTION"] = "false"
 	env["PROBOD_API_GRAPHQL_RATE_LIMIT"] = `{"default":{"limit":20,"window":60},"signUp":{"limit":4,"window":15}}`
-	// PG
 	env["PROBOD_PG_ADDR"] = "postgres.example.com:5432"
 	env["PROBOD_PG_USERNAME"] = "probo"
 	env["PROBOD_PG_PASSWORD"] = "secret123"
@@ -556,7 +533,6 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env["PROBOD_PG_MAX_CONN_LIFETIME_JITTER_SECONDS"] = "600"
 	env["PROBOD_PG_HEALTH_CHECK_PERIOD_SECONDS"] = "30"
 	env["PROBOD_PG_DEBUG"] = "true"
-	// Auth
 	env["PROBOD_AUTH_DISABLE_SIGNUP"] = "true"
 	env["PROBOD_AUTH_INVITATION_TOKEN_VALIDITY"] = "7200"
 	env["PROBOD_AUTH_PASSWORD_RESET_TOKEN_VALIDITY"] = "1800"
@@ -565,23 +541,19 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env["PROBOD_AUTH_COOKIE_DOMAIN"] = ".example.com"
 	env["PROBOD_AUTH_COOKIE_DURATION"] = "48"
 	env["PROBOD_AUTH_COOKIE_SAMESITE"] = "strict"
-	// SAML
 	env["PROBOD_SAML_DOMAIN_VERIFICATION_INTERVAL_SECONDS"] = "120"
 	env["PROBOD_SAML_DOMAIN_VERIFICATION_RESOLVER_ADDR"] = "1.1.1.1:53"
-	// Trust center
 	env["PROBOD_TRUST_CENTER_HTTP_ADDR"] = ":8080"
 	env["PROBOD_TRUST_CENTER_HTTPS_ADDR"] = ":8443"
 	env["PROBOD_TRUST_CENTER_BASE_DOMAIN"] = "probopage.example.com"
 	env["PROBOD_TRUST_CENTER_TLS_MODE"] = "external"
 	env["PROBOD_TRUST_CENTER_PROXY_PROTOCOL_TRUSTED_PROXIES"] = "10.0.1.1,10.0.1.2"
-	// AWS
 	env["PROBOD_AWS_REGION"] = "eu-west-1"
 	env["PROBOD_AWS_BUCKET"] = "probo-files"
 	env["PROBOD_AWS_ACCESS_KEY_ID"] = "AKIAIOSFODNN7EXAMPLE"
 	env["PROBOD_AWS_SECRET_ACCESS_KEY"] = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
 	env["PROBOD_AWS_ENDPOINT"] = "https://s3.example.com"
 	env["PROBOD_AWS_USE_PATH_STYLE"] = "true"
-	// Notifications
 	env["PROBOD_WEBHOOK_SENDER_INTERVAL"] = "10"
 	env["PROBOD_WEBHOOK_REQUEST_TIMEOUT"] = "20"
 	env["PROBOD_WEBHOOK_CACHE_TTL"] = "3600"
@@ -599,39 +571,31 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env["PROBOD_NOTIFICATION_EMAIL_REMINDER_INTERVAL"] = "43200"
 	env["PROBOD_NOTIFICATION_WEEKLY_WEEKDAY"] = "3"
 	env["PROBOD_NOTIFICATION_WEEKLY_HOUR"] = "9"
-	// Firecrawl
 	env["PROBOD_FIRECRAWL_API_KEY"] = "fc-test-key"
-	// Agents — providers
 	env["PROBOD_OPENAI_API_KEY"] = "sk-test-key"
 	env["PROBOD_ANTHROPIC_API_KEY"] = "sk-ant-test-key"
 	env["PROBOD_OPENAI_BASE_URL"] = "https://example.openai.azure.com/openai/v1/"
 	env["PROBOD_ANTHROPIC_BASE_URL"] = "https://llm-gateway.example.com/anthropic"
-	// Agents — default
 	env["PROBOD_AGENT_DEFAULT_PROVIDER"] = "openai"
 	env["PROBOD_AGENT_DEFAULT_MODEL_NAME"] = "gpt-4-turbo"
 	env["PROBOD_AGENT_DEFAULT_TEMPERATURE"] = "0.5"
 	env["PROBOD_AGENT_DEFAULT_MAX_TOKENS"] = "8192"
-	// Agents — evidence-describer override
 	env["PROBOD_AGENT_EVIDENCE_DESCRIBER_PROVIDER"] = "anthropic"
 	env["PROBOD_AGENT_EVIDENCE_DESCRIBER_MODEL_NAME"] = "claude-sonnet-4-20250514"
 	env["PROBOD_AGENT_EVIDENCE_DESCRIBER_TEMPERATURE"] = "0.2"
 	env["PROBOD_AGENT_EVIDENCE_DESCRIBER_MAX_TOKENS"] = "4096"
-	// Agents — third-party-vetter override
 	env["PROBOD_AGENT_THIRD_PARTY_VETTER_PROVIDER"] = "openai"
 	env["PROBOD_AGENT_THIRD_PARTY_VETTER_MODEL_NAME"] = "gpt-4o"
 	env["PROBOD_AGENT_THIRD_PARTY_VETTER_TEMPERATURE"] = "0.3"
 	env["PROBOD_AGENT_THIRD_PARTY_VETTER_MAX_TOKENS"] = "8192"
-	// Agents — tracker-mapping override
 	env["PROBOD_AGENT_TRACKER_MAPPING_PROVIDER"] = "openai"
 	env["PROBOD_AGENT_TRACKER_MAPPING_MODEL_NAME"] = "gpt-4o-mini"
 	env["PROBOD_AGENT_TRACKER_MAPPING_TEMPERATURE"] = "0.1"
 	env["PROBOD_AGENT_TRACKER_MAPPING_MAX_TOKENS"] = "1024"
-	// Agents — tracker-enrichment override
 	env["PROBOD_AGENT_TRACKER_ENRICHMENT_PROVIDER"] = "openai"
 	env["PROBOD_AGENT_TRACKER_ENRICHMENT_MODEL_NAME"] = "gpt-4o"
 	env["PROBOD_AGENT_TRACKER_ENRICHMENT_TEMPERATURE"] = "0.2"
 	env["PROBOD_AGENT_TRACKER_ENRICHMENT_MAX_TOKENS"] = "2048"
-	// Tracker worker tuning override
 	env["PROBOD_TRACKER_MAPPING_INTERVAL"] = "20"
 	env["PROBOD_TRACKER_MAPPING_MAX_CONCURRENCY"] = "5"
 	env["PROBOD_TRACKER_MAPPING_STALE_AFTER"] = "1200"
@@ -642,7 +606,6 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env["PROBOD_COMMON_PATTERN_ENRICHMENT_STALE_AFTER"] = "900"
 	env["PROBOD_COMMON_PATTERN_ENRICHMENT_AGENT_TIMEOUT"] = "50"
 	env["PROBOD_COMMON_PATTERN_ENRICHMENT_AGENT_MAX_TURNS"] = "5"
-	// Common third party enrichment agent + worker tuning override
 	env["PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_PROVIDER"] = "openai"
 	env["PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_MODEL_NAME"] = "gpt-4o"
 	env["PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_MAX_TOKENS"] = "16384"
@@ -656,23 +619,16 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env["PROBOD_THIRD_PARTY_VETTING_INTERVAL"] = "15"
 	env["PROBOD_THIRD_PARTY_VETTING_STALE_AFTER"] = "1800"
 	env["PROBOD_THIRD_PARTY_VETTING_MAX_CONCURRENCY"] = "2"
-	// Custom domains
 	env["PROBOD_CUSTOM_DOMAINS_RESOLVER_ADDR"] = "1.1.1.1:53"
 	env["PROBOD_ACME_ACCOUNT_KEY"] = testECKeyPEM()
-	// SCIM bridge
 	env["PROBOD_SCIM_BRIDGE_SYNC_INTERVAL"] = "1800"
 	env["PROBOD_SCIM_BRIDGE_POLL_INTERVAL"] = "60"
-	// ESign
 	env["PROBOD_ESIGN_TSA_URL"] = "http://custom.tsa.example.com"
-	// Branding
 	env["PROBOD_BRANDING"] = "false"
-	// Cookie banner
 	env["PROBOD_COOKIE_BANNER_TCF_CMP_ID"] = "123"
-	// Faro
 	env["PROBOD_FARO_ENABLED"] = "true"
 	env["PROBOD_FARO_COLLECTOR_URL"] = "https://collector.example.com/collect"
 	env["PROBOD_FARO_API_KEY"] = "faro-api-key"
-	// Slackbot
 	env["PROBOD_SLACKBOT_ENABLED"] = "true"
 	env["PROBOD_SLACKBOT_SIGNING_SECRET"] = "slackbot-signing-secret"
 	env["PROBOD_SLACKBOT_CLIENT_ID"] = "slackbot-client-id"
@@ -689,14 +645,11 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	cfg, err := b.Build()
 	require.NoError(t, err)
 
-	// Unit
 	assert.Equal(t, "0.0.0.0:9090", cfg.Unit.Metrics.Addr)
 	assert.Equal(t, "jaeger:4317", cfg.Unit.Tracing.Addr)
 	assert.Equal(t, 1024, cfg.Unit.Tracing.MaxBatchSize)
-	// Probod
 	assert.Equal(t, "https://app.example.com", cfg.Probod.BaseURL)
 	assert.Equal(t, "chrome:9222", cfg.Probod.ChromeDPAddr)
-	// API
 	assert.Equal(t, "0.0.0.0:8080", cfg.Probod.Api.Addr)
 	assert.Equal(t, []string{"10.0.0.1", "10.0.0.2"}, cfg.Probod.Api.ProxyProtocol.TrustedProxies)
 	assert.Equal(t, []string{"https://app.example.com", "https://admin.example.com"}, cfg.Probod.Api.Cors.AllowedOrigins)
@@ -708,7 +661,6 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	assert.Equal(t, map[string]probodconfig.GraphQLRateLimitBudget{
 		"signUp": {Limit: 4, Window: 15},
 	}, cfg.Probod.Api.GraphQL.RateLimit.Budgets)
-	// PG
 	assert.Equal(t, "postgres.example.com:5432", cfg.Probod.Pg.Addr)
 	assert.Equal(t, "probo", cfg.Probod.Pg.Username)
 	assert.Equal(t, "secret123", cfg.Probod.Pg.Password)
@@ -720,7 +672,6 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	assert.Equal(t, 600, cfg.Probod.Pg.MaxConnLifetimeJitterSeconds)
 	assert.Equal(t, 30, cfg.Probod.Pg.HealthCheckPeriodSeconds)
 	assert.True(t, cfg.Probod.Pg.Debug)
-	// Auth
 	assert.True(t, cfg.Probod.Auth.DisableSignup)
 	assert.Equal(t, 7200, cfg.Probod.Auth.InvitationConfirmationTokenValidity)
 	assert.Equal(t, 1800, cfg.Probod.Auth.PasswordResetTokenValidity)
@@ -729,23 +680,19 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	assert.Equal(t, ".example.com", cfg.Probod.Auth.Cookie.Domain)
 	assert.Equal(t, 48, cfg.Probod.Auth.Cookie.Duration)
 	assert.Equal(t, probodconfig.CookieSameSiteStrict, cfg.Probod.Auth.Cookie.SameSite)
-	// SAML
 	assert.Equal(t, 120, cfg.Probod.Auth.SAML.DomainVerificationIntervalSeconds)
 	assert.Equal(t, "1.1.1.1:53", cfg.Probod.Auth.SAML.DomainVerificationResolverAddr)
-	// Trust center
 	assert.Equal(t, ":8080", cfg.Probod.CompliancePortal.HTTPAddr)
 	assert.Equal(t, ":8443", cfg.Probod.CompliancePortal.HTTPSAddr)
 	assert.Equal(t, "probopage.example.com", cfg.Probod.CompliancePortal.BaseDomain)
 	assert.Equal(t, probodconfig.CompliancePortalTLSModeExternal, cfg.Probod.CompliancePortal.TLSMode)
 	assert.Equal(t, []string{"10.0.1.1", "10.0.1.2"}, cfg.Probod.CompliancePortal.ProxyProtocol.TrustedProxies)
-	// AWS
 	assert.Equal(t, "eu-west-1", cfg.Probod.AWS.Region)
 	assert.Equal(t, "probo-files", cfg.Probod.AWS.Bucket)
 	assert.Equal(t, "AKIAIOSFODNN7EXAMPLE", cfg.Probod.AWS.AccessKeyID)
 	assert.Equal(t, "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", cfg.Probod.AWS.SecretAccessKey)
 	assert.Equal(t, "https://s3.example.com", cfg.Probod.AWS.Endpoint)
 	assert.True(t, cfg.Probod.AWS.UsePathStyle)
-	// Notifications
 	assert.Equal(t, "slack-signing-secret", cfg.Probod.Notifications.Slack.SigningSecret)
 	assert.Equal(t, "https://example.com/feedback", cfg.Probod.Notifications.FeedbackURL)
 	assert.Equal(t, 10, cfg.Probod.Notifications.Webhook.SenderInterval)
@@ -763,16 +710,13 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	assert.Equal(t, 43200, cfg.Probod.Notifications.Email.ReminderInterval)
 	assert.Equal(t, 3, cfg.Probod.Notifications.Weekly.Weekday)
 	assert.Equal(t, 9, cfg.Probod.Notifications.Weekly.Hour)
-	// Agents tools — Firecrawl
 	assert.Equal(t, "fc-test-key", cfg.Probod.Agents.Tools.FirecrawlAPIKey)
-	// Agents — providers
 	assert.Equal(t, "openai", cfg.Probod.Agents.Providers["openai"].Type)
 	assert.Equal(t, "sk-test-key", cfg.Probod.Agents.Providers["openai"].APIKey)
 	assert.Equal(t, "anthropic", cfg.Probod.Agents.Providers["anthropic"].Type)
 	assert.Equal(t, "sk-ant-test-key", cfg.Probod.Agents.Providers["anthropic"].APIKey)
 	assert.Equal(t, "https://example.openai.azure.com/openai/v1/", cfg.Probod.Agents.Providers["openai"].BaseURL)
 	assert.Equal(t, "https://llm-gateway.example.com/anthropic", cfg.Probod.Agents.Providers["anthropic"].BaseURL)
-	// Agents — default
 	assert.Equal(t, "openai", cfg.Probod.Agents.Default.Provider)
 	assert.Equal(t, "gpt-4-turbo", cfg.Probod.Agents.Default.ModelName)
 	assert.Equal(t, new(0.5), cfg.Probod.Agents.Default.Temperature)
@@ -780,27 +724,22 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	// Agents — probo inherits default (no overrides set)
 	assert.Empty(t, cfg.Probod.Agents.Probo.Provider)
 	assert.Empty(t, cfg.Probod.Agents.Probo.ModelName)
-	// Agents — evidence-describer overrides
 	assert.Equal(t, "anthropic", cfg.Probod.Agents.EvidenceDescriber.Provider)
 	assert.Equal(t, "claude-sonnet-4-20250514", cfg.Probod.Agents.EvidenceDescriber.ModelName)
 	assert.Equal(t, new(0.2), cfg.Probod.Agents.EvidenceDescriber.Temperature)
 	assert.Equal(t, new(4096), cfg.Probod.Agents.EvidenceDescriber.MaxTokens)
-	// Agents — third-party-vetter overrides
 	assert.Equal(t, "openai", cfg.Probod.Agents.ThirdPartyVetter.Provider)
 	assert.Equal(t, "gpt-4o", cfg.Probod.Agents.ThirdPartyVetter.ModelName)
 	assert.Equal(t, new(0.3), cfg.Probod.Agents.ThirdPartyVetter.Temperature)
 	assert.Equal(t, new(8192), cfg.Probod.Agents.ThirdPartyVetter.MaxTokens)
-	// Agents — tracker-mapping overrides
 	assert.Equal(t, "openai", cfg.Probod.Agents.TrackerMapping.Provider)
 	assert.Equal(t, "gpt-4o-mini", cfg.Probod.Agents.TrackerMapping.ModelName)
 	assert.Equal(t, new(0.1), cfg.Probod.Agents.TrackerMapping.Temperature)
 	assert.Equal(t, new(1024), cfg.Probod.Agents.TrackerMapping.MaxTokens)
-	// Agents — tracker-enrichment overrides
 	assert.Equal(t, "openai", cfg.Probod.Agents.TrackerEnrichment.Provider)
 	assert.Equal(t, "gpt-4o", cfg.Probod.Agents.TrackerEnrichment.ModelName)
 	assert.Equal(t, new(0.2), cfg.Probod.Agents.TrackerEnrichment.Temperature)
 	assert.Equal(t, new(2048), cfg.Probod.Agents.TrackerEnrichment.MaxTokens)
-	// Tracker worker tuning — overrides
 	assert.Equal(t, 20, cfg.Probod.TrackerMappingWorker.Interval)
 	assert.Equal(t, 5, cfg.Probod.TrackerMappingWorker.MaxConcurrency)
 	assert.Equal(t, 1200, cfg.Probod.TrackerMappingWorker.StaleAfter)
@@ -825,19 +764,13 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	assert.Equal(t, 15, cfg.Probod.ThirdPartyVetting.Interval)
 	assert.Equal(t, 1800, cfg.Probod.ThirdPartyVetting.StaleAfter)
 	assert.Equal(t, 2, cfg.Probod.ThirdPartyVetting.MaxConcurrency)
-	// Custom domains
 	assert.Equal(t, "1.1.1.1:53", cfg.Probod.CustomDomains.ResolverAddr)
 	assert.Equal(t, testECKeyPEM(), cfg.Probod.CustomDomains.ACME.AccountKey.PEM())
-	// SCIM bridge
 	assert.Equal(t, 1800, cfg.Probod.SCIMBridge.SyncInterval)
 	assert.Equal(t, 60, cfg.Probod.SCIMBridge.PollInterval)
-	// ESign
 	assert.Equal(t, "http://custom.tsa.example.com", cfg.Probod.ESign.TSAURL)
-	// Branding
 	assert.False(t, cfg.Probod.Branding)
-	// Cookie banner
 	assert.Equal(t, 123, cfg.Probod.CookieBanner.TCFCMPID)
-	// Slackbot
 	assert.True(t, cfg.Probod.Faro.Enabled)
 	assert.Equal(t, "https://collector.example.com/collect", cfg.Probod.Faro.CollectorURL)
 	assert.Equal(t, "faro-api-key", cfg.Probod.Faro.APIKey)

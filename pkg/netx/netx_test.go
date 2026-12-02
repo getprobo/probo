@@ -35,23 +35,18 @@ func TestIsLoopback(t *testing.T) {
 		host string
 		want bool
 	}{
-		// Localhost by name.
 		{"localhost", "localhost", true},
 
-		// IPv4 loopback addresses (127.0.0.0/8).
 		{"ipv4 canonical loopback", "127.0.0.1", true},
 		{"ipv4 loopback high octet", "127.255.255.255", true},
 		{"ipv4 loopback alternate", "127.0.0.2", true},
 		{"ipv4 loopback 127.1.2.3", "127.1.2.3", true},
 
-		// IPv6 loopback.
 		{"ipv6 loopback", "::1", true},
 
-		// IPv4-mapped IPv6 loopback.
 		{"ipv4-mapped ipv6 loopback", "::ffff:127.0.0.1", true},
 		{"ipv4-mapped ipv6 loopback alternate", "::ffff:127.0.0.2", true},
 
-		// Non-loopback addresses.
 		{"ipv4 private 10.x", "10.0.0.1", false},
 		{"ipv4 private 192.168.x", "192.168.1.1", false},
 		{"ipv4 private 172.16.x", "172.16.0.1", false},
@@ -62,12 +57,10 @@ func TestIsLoopback(t *testing.T) {
 		{"ipv6 public", "2001:db8::1", false},
 		{"ipv4-mapped ipv6 non-loopback", "::ffff:192.168.1.1", false},
 
-		// Hostnames that are not localhost.
 		{"example.com", "example.com", false},
 		{"localhost.localdomain", "localhost.localdomain", false},
 		{"myhost", "myhost", false},
 
-		// Edge cases.
 		{"empty string", "", false},
 		{"whitespace", " ", false},
 		{"localhost with trailing dot", "localhost.", false},

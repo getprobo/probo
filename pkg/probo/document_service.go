@@ -153,7 +153,7 @@ type (
 
 const (
 	documentContentMaxTextLength = 200_000
-	documentContentMaxJSONBytes  = 1 << 20 // 1 MiB
+	documentContentMaxJSONBytes  = 1 << 20
 )
 
 func (cdr *CreateDocumentRequest) Validate() error {

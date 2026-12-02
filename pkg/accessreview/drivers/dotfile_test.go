@@ -56,7 +56,6 @@ func TestDotfileDriver(t *testing.T) {
 	require.NotNil(t, owner.CreatedAt)
 	assert.Equal(t, "2023-01-31T13:30:00Z", owner.CreatedAt.UTC().Format(time.RFC3339))
 
-	// Admin: also administrative.
 	admin := records[1]
 	assert.Equal(t, "bob.durand@example.com", admin.Email)
 	assert.Equal(t, new(true), admin.IsAdmin)

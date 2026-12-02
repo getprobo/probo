@@ -130,7 +130,6 @@ func newRelicChild(parent map[string]any, field, what string) (map[string]any, e
 	return child, nil
 }
 
-// newRelicList returns a nested array of objects.
 func newRelicList(parent map[string]any, field, what string) ([]map[string]any, error) {
 	raw, ok := parent[field]
 	if !ok {

@@ -38,7 +38,6 @@ func NewActionMatcher() *ActionMatcher {
 // Matches checks if a pattern matches a target action.
 // Pattern can contain wildcards (*), target should be a concrete action.
 func (m *ActionMatcher) Matches(pattern, target string) bool {
-	// Full wildcard
 	if pattern == "*" {
 		return true
 	}
@@ -76,7 +75,6 @@ func (m *ActionMatcher) Matches(pattern, target string) bool {
 	}
 }
 
-// matchPart checks if a single part matches (exact or wildcard).
 func (m *ActionMatcher) matchPart(pattern, target string) bool {
 	if pattern == "*" {
 		return true

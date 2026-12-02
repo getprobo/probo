@@ -18,8 +18,6 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# Enums
-
 enum RiskAnalysisOrderField
     @goModel(
         model: "go.probo.inc/probo/pkg/coredata.RiskAnalysisOrderField"
@@ -156,8 +154,6 @@ enum RiskAnalysisScenarioOrderField
         )
 }
 
-# Input types
-
 input RiskAnalysisOrder
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.RiskAnalysisOrderBy"
@@ -213,8 +209,6 @@ input RiskAnalysisScenarioOrder
     direction: OrderDirection!
     field: RiskAnalysisScenarioOrderField!
 }
-
-# Types
 
 type RiskAnalysisMatrixCell
     @goModel(
@@ -412,8 +406,6 @@ type RiskAnalysisScenario implements Node {
     updatedAt: Datetime!
 }
 
-# Connections
-
 type RiskAnalysisConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.RiskAnalysisConnection"
@@ -512,8 +504,6 @@ type RiskAnalysisScenarioConnectionEdge {
     node: RiskAnalysisScenario!
 }
 
-# Mutations
-
 extend type Mutation {
     createRiskAnalysis(
         input: CreateRiskAnalysisInput!
@@ -606,8 +596,6 @@ extend type Mutation {
         input: PublishRiskAnalysisInput!
     ): PublishRiskAnalysisPayload!
 }
-
-# Mutation inputs & payloads
 
 input CreateRiskAnalysisInput {
     organizationId: ID!

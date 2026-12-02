@@ -649,11 +649,9 @@ func TestParseMarkdown_MixedContent(t *testing.T) {
 	p := doc.Content[0]
 	require.True(t, len(p.Content) >= 4, "expected at least 4 inline nodes")
 
-	// Verify first text node is plain.
 	assert.Equal(t, "Normal ", p.Content[0].Text)
 	assert.Empty(t, p.Content[0].Marks)
 
-	// Verify bold text node.
 	assert.Equal(t, "bold", p.Content[1].Text)
 	require.Len(t, p.Content[1].Marks, 1)
 	assert.Equal(t, prosemirror.MarkStrong, p.Content[1].Marks[0].Type)
@@ -779,7 +777,6 @@ A paragraph with **bold**, *italic*, and ` + "`code`" + `.
 	data, err := json.Marshal(doc)
 	require.NoError(t, err)
 
-	// Verify we can parse it back.
 	parsed, err := prosemirror.Parse(string(data))
 	require.NoError(t, err)
 	assert.Equal(t, prosemirror.NodeDoc, parsed.Type)

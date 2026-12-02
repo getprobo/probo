@@ -369,7 +369,6 @@ func herokuListAll[T any](ctx context.Context, client *http.Client, endpoint, la
 	return nil, fmt.Errorf("cannot list all heroku %s: %w", label, ErrPaginationLimitReached)
 }
 
-// herokuNameResolver resolves the Heroku team name.
 type herokuNameResolver struct {
 	httpClient *http.Client
 	teamID     string

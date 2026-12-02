@@ -792,8 +792,6 @@ func (c *columnarState) adoptDecodedDeletes() {
 	c.nonCanonicalObjects = objects
 }
 
-// changeOperationCount returns the number of operations the committed change
-// at the given row wrote.
 func (c *columnarState) changeOperationCount(row int) int {
 	change := &c.changes[row]
 	if !change.OperationsDeferred {

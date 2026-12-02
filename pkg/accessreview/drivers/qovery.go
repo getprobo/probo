@@ -190,7 +190,6 @@ func qoveryIsAdmin(role string) bool {
 	}
 }
 
-// qoveryNameResolver resolves the Qovery organization name.
 type qoveryNameResolver struct {
 	httpClient     *http.Client
 	organizationID string

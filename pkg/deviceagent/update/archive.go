@@ -33,7 +33,7 @@ import (
 )
 
 const (
-	maxExtractedFileSize = 200 * 1024 * 1024 // 200 MiB hard cap per file
+	maxExtractedFileSize = 200 * 1024 * 1024
 )
 
 func extractBinary(archivePath string, layout AssetLayout, workDir string) (string, error) {

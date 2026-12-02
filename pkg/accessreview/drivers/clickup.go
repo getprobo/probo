@@ -186,7 +186,6 @@ func parseClickUpTime(raw string) (time.Time, error) {
 	return time.UnixMilli(ms).UTC(), nil
 }
 
-// clickupNameResolver resolves the ClickUp team name.
 type clickupNameResolver struct {
 	httpClient *http.Client
 	teamID     string

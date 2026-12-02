@@ -181,7 +181,6 @@ func (d *MondayDriver) queryUsers(ctx context.Context, page int) ([]mondayUser, 
 	return resp.Data.Users, nil
 }
 
-// mondayNameResolver resolves the Monday.com account name via GraphQL.
 type mondayNameResolver struct {
 	httpClient *http.Client
 	endpoint   string

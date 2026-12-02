@@ -84,20 +84,16 @@ func (hp Profile) HashPassword(password []byte) ([]byte, error) {
 	// [1B version][1B algorithm][4B iterations][1B salt length][salt bytes][hash bytes]
 	binaryHash := make([]byte, 0, 7+hp.saltLength+hp.keyLength)
 
-	// Version and algorithm
 	binaryHash = append(binaryHash, versionByte)
 	binaryHash = append(binaryHash, algorithmByte)
 
-	// Iterations (4 bytes, big endian)
 	iterBytes := make([]byte, 4)
 	binary.BigEndian.PutUint32(iterBytes, hp.iterations)
 	binaryHash = append(binaryHash, iterBytes...)
 
-	// Salt length and salt
 	binaryHash = append(binaryHash, byte(hp.saltLength))
 	binaryHash = append(binaryHash, salt...)
 
-	// Hash
 	binaryHash = append(binaryHash, hash...)
 
 	return binaryHash, nil
@@ -116,14 +112,12 @@ func (hp Profile) ComparePasswordAndHash(password, passwordHash []byte) (bool, e
 		return false, fmt.Errorf("unsupported algorithm: %d", passwordHash[1])
 	}
 
-	// Extract iterations
 	iterations := binary.BigEndian.Uint32(passwordHash[2:6])
 
 	if iterations < minIterations {
 		return false, fmt.Errorf("iterations below minimum security threshold")
 	}
 
-	// Extract salt length and validate
 	saltLen := int(passwordHash[6])
 	if saltLen < 32 {
 		return false, fmt.Errorf("salt length below security minimum")

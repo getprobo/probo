@@ -720,7 +720,6 @@ func (s *hubspotSeenKeys) has(userID, email string) bool {
 	return false
 }
 
-// hubspotNameResolver resolves the HubSpot account name.
 type hubspotNameResolver struct {
 	httpClient *http.Client
 	baseURL    string

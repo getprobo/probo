@@ -38,15 +38,13 @@ var (
 	// NilTenant represents an empty tenant ID
 	NilTenant = TenantID{}
 
-	// Global generation singleton
 	defaultTenantGenerator = newTenantGenerator()
 )
 
 // TenantGenerator handles creation of unique tenant IDs
 type tenantGenerator struct {
-	// Process-specific values
-	machineID [3]byte // 24 bits for machine identifier
-	counter   uint32  // Counter for the sequence
+	machineID [3]byte
+	counter   uint32
 }
 
 // NewTenantID generates a new globally unique tenant ID
@@ -54,13 +52,11 @@ func NewTenantID() TenantID {
 	return defaultTenantGenerator.NewTenantID()
 }
 
-// newTenantGenerator creates a new generator with machine-specific components
 func newTenantGenerator() *tenantGenerator {
 	g := &tenantGenerator{
 		counter: 0,
 	}
 
-	// Generate machine ID component
 	if _, err := rand.Read(g.machineID[:]); err != nil {
 		// Fallback if random source fails
 		hostname, _ := os.Hostname()
@@ -81,10 +77,8 @@ func newTenantGenerator() *tenantGenerator {
 // - 24 bits: Timestamp (truncated Unix time in seconds)
 // - 16 bits: Counter (increments per ID)
 func (g *tenantGenerator) NewTenantID() TenantID {
-	// Create new ID
 	var id TenantID
 
-	// 1. Copy machine ID (first 3 bytes)
 	copy(id[0:3], g.machineID[:])
 
 	// 2. Add timestamp (next 3 bytes) - Unix time in seconds (truncated)

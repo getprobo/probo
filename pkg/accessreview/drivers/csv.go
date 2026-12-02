@@ -47,7 +47,6 @@ func (d *CSVDriver) ListAccounts(_ context.Context) ([]AccountRecord, error) {
 	r := csv.NewReader(d.reader)
 	r.FieldsPerRecord = -1
 
-	// Read header
 	header, err := r.Read()
 	if err != nil {
 		return nil, fmt.Errorf("cannot read CSV header: %w", err)

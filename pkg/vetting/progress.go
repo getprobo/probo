@@ -261,7 +261,6 @@ var (
 			"Updating a page filter",
 		},
 
-		// New security tools.
 		"check_whois": {
 			"Looking up domain registration details",
 			"Checking WHOIS records",
@@ -277,7 +276,6 @@ var (
 			"Inspecting hosting and email providers",
 		},
 
-		// New browser tools.
 		"fetch_robots_txt": {
 			"Fetching robots.txt",
 			"Checking robots.txt for hidden pages",
@@ -300,7 +298,6 @@ var (
 			"Parsing PDF for analysis",
 		},
 
-		// New search tools.
 		"check_wayback": {
 			"Checking Wayback Machine archives",
 			"Looking for historical page snapshots",

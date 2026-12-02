@@ -32,7 +32,6 @@ import (
 	automerge "go.probo.inc/probo/pkg/automerge/internal/testsupport"
 )
 
-// markScenarioStep is one editing step in a reproducible mark scenario.
 type markScenarioStep struct {
 	kind   string
 	index  uint32

@@ -74,7 +74,6 @@ func FormatScopeString(scopes []string) string {
 // resource URIs we request (https://graph.microsoft.com/User.Read.All).
 const microsoftGraphScopePrefix = "https://graph.microsoft.com/"
 
-// canonicalizeScope normalizes a scope string for equality checks.
 func canonicalizeScope(scope string) string {
 	return strings.TrimPrefix(scope, microsoftGraphScopePrefix)
 }

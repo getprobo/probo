@@ -38,8 +38,6 @@ type (
 		Notes            string          `json:"notes" jsonschema:"Observations about the site structure or crawl limitations"`
 	}
 
-	// --- Security ---
-
 	SecurityCheckResult struct {
 		Status  string `json:"status" jsonschema:"Check result: pass, warning, fail, or error"`
 		Details string `json:"details" jsonschema:"Detailed findings for this check"`
@@ -109,8 +107,6 @@ type (
 		Sources             []string             `json:"sources" jsonschema:"URLs visited during assessment"`
 	}
 
-	// --- Market Presence ---
-
 	MarketOutput struct {
 		NotableCustomers   []string `json:"notable_customers" jsonschema:"Notable customer names or logos identified"`
 		CaseStudies        []string `json:"case_studies" jsonschema:"Case study summaries with customer names"`
@@ -121,8 +117,6 @@ type (
 		Summary            string   `json:"summary" jsonschema:"Overall market presence assessment"`
 		Sources            []string `json:"sources" jsonschema:"URLs visited during assessment"`
 	}
-
-	// --- Data Processing ---
 
 	DataProcessingOutput struct {
 		EncryptionAtRest     string   `json:"encryption_at_rest" jsonschema:"Encryption at rest details (algorithm, key size)"`
@@ -150,8 +144,6 @@ type (
 		Sources              []string `json:"sources" jsonschema:"URLs visited during assessment"`
 	}
 
-	// --- Subprocessor ---
-
 	SubprocessorOutput struct {
 		Subprocessors []Subprocessor `json:"subprocessors" jsonschema:"List of sub-processors discovered"`
 		TotalCount    int            `json:"total_count" jsonschema:"Total number of sub-processors found"`
@@ -159,8 +151,6 @@ type (
 		IsComplete    bool           `json:"is_complete" jsonschema:"Whether the full list was extracted (false if pagination was incomplete)"`
 		Notes         string         `json:"notes" jsonschema:"Observations about the sub-processor list"`
 	}
-
-	// --- Incident Response ---
 
 	IncidentResponseOutput struct {
 		IRPlan                 string   `json:"ir_plan" jsonschema:"Incident response plan documentation status"`
@@ -179,8 +169,6 @@ type (
 		Summary                string   `json:"summary" jsonschema:"Key findings summary"`
 		Sources                []string `json:"sources" jsonschema:"URLs visited during assessment"`
 	}
-
-	// --- Business Continuity ---
 
 	BusinessContinuityOutput struct {
 		DRPlan             string   `json:"dr_plan" jsonschema:"Disaster recovery plan documentation status"`
@@ -204,8 +192,6 @@ type (
 		Sources            []string `json:"sources" jsonschema:"URLs visited during assessment"`
 	}
 
-	// --- Professional Standing ---
-
 	ProfessionalStandingOutput struct {
 		ThirdPartyType  string   `json:"third_party_type" jsonschema:"Type of professional services firm: law_firm, accounting, consulting, audit, staffing, other"`
 		Licensing       string   `json:"licensing" jsonschema:"Professional licensing details (bar admissions, CPA licenses)"`
@@ -218,8 +204,6 @@ type (
 		KeyObservations string   `json:"key_observations" jsonschema:"Key observations about professional standing"`
 		Sources         []string `json:"sources" jsonschema:"URLs visited during assessment"`
 	}
-
-	// --- AI Risk ---
 
 	AIRiskOutput struct {
 		AIInvolvement        string   `json:"ai_involvement" jsonschema:"AI involvement status: yes, no, or unclear"`
@@ -238,8 +222,6 @@ type (
 		Summary              string   `json:"summary" jsonschema:"Key findings summary"`
 		Sources              []string `json:"sources" jsonschema:"URLs visited during assessment"`
 	}
-
-	// --- Regulatory Compliance ---
 
 	RegulatoryArticle struct {
 		Article string `json:"article" jsonschema:"Article or section identifier (e.g. article_28, hipaa_security_rule)"`
@@ -271,8 +253,6 @@ type (
 		Recommendations      []string                `json:"recommendations" jsonschema:"Recommended actions to address gaps"`
 	}
 
-	// --- Web Search ---
-
 	WebSearchOutput struct {
 		SecurityIncidents    string   `json:"security_incidents" jsonschema:"Known security incidents or breaches found"`
 		RegulatoryActions    string   `json:"regulatory_actions" jsonschema:"Regulatory actions, fines, or investigations"`
@@ -285,8 +265,6 @@ type (
 		Summary              string   `json:"summary" jsonschema:"Overall external research summary"`
 		Sources              []string `json:"sources" jsonschema:"URLs visited during research"`
 	}
-
-	// --- Financial Stability ---
 
 	FinancialStabilityOutput struct {
 		CompanyAge        string   `json:"company_age" jsonschema:"Year founded and company age"`

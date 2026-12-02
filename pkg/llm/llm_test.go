@@ -34,10 +34,6 @@ import (
 	"go.probo.inc/probo/pkg/llm"
 )
 
-// ---------------------------------------------------------------------------
-// Helpers
-// ---------------------------------------------------------------------------
-
 type mockProvider struct {
 	chatResp   *llm.ChatCompletionResponse
 	chatErr    error
@@ -106,10 +102,6 @@ func spanAttrMap(recorder *tracetest.SpanRecorder) map[string]any {
 
 //go:fix inline
 
-// ---------------------------------------------------------------------------
-// Message.Text
-// ---------------------------------------------------------------------------
-
 func TestMessageText(t *testing.T) {
 	t.Parallel()
 
@@ -161,10 +153,6 @@ func TestMessageText(t *testing.T) {
 	}
 }
 
-// ---------------------------------------------------------------------------
-// Usage.Add
-// ---------------------------------------------------------------------------
-
 func TestUsageAdd(t *testing.T) {
 	t.Parallel()
 
@@ -175,10 +163,6 @@ func TestUsageAdd(t *testing.T) {
 	assert.Equal(t, 30, c.InputTokens)
 	assert.Equal(t, 20, c.OutputTokens)
 }
-
-// ---------------------------------------------------------------------------
-// Error types
-// ---------------------------------------------------------------------------
 
 func TestErrors(t *testing.T) {
 	t.Parallel()
@@ -550,10 +534,6 @@ func TestChatCompletionStream(t *testing.T) {
 		assert.Equal(t, []string{"length"}, attrs["gen_ai.response.finish_reasons"])
 	})
 }
-
-// ---------------------------------------------------------------------------
-// StreamAccumulator
-// ---------------------------------------------------------------------------
 
 func TestStreamAccumulator(t *testing.T) {
 	t.Parallel()

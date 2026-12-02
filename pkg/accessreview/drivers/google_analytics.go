@@ -115,7 +115,6 @@ func NewGoogleAnalyticsDriver(httpClient *http.Client, accountID, baseURL string
 func (d *GoogleAnalyticsDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error) {
 	members := make(map[string]*googleAnalyticsMember)
 
-	// Account-level bindings.
 	if err := d.collectBindings(ctx, members, googleAnalyticsAccountsSegment, url.PathEscape(d.accountID), googleAnalyticsAccessBindingsSegment); err != nil {
 		return nil, fmt.Errorf("cannot list google analytics access bindings for account %q: %w", d.accountID, err)
 	}
@@ -374,7 +373,6 @@ func googleAnalyticsRecords(members map[string]*googleAnalyticsMember) []Account
 	return records
 }
 
-// googleAnalyticsNameResolver resolves a GA4 account's display name.
 type googleAnalyticsNameResolver struct {
 	httpClient *http.Client
 	accountID  string

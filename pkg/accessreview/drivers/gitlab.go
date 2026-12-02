@@ -198,7 +198,6 @@ func gitlabRoles(level int) []string {
 	}
 }
 
-// gitlabNameResolver resolves the GitLab group name.
 type gitlabNameResolver struct {
 	httpClient *http.Client
 	groupID    string

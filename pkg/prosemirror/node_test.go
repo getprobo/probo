@@ -77,37 +77,30 @@ func TestUnmarshalDocument(t *testing.T) {
 			assert.Equal(t, NodeParagraph, p.Type)
 			require.True(t, len(p.Content) > 5)
 
-			// Bold text
 			boldNode := p.Content[1]
 			require.Len(t, boldNode.Marks, 1)
 			assert.Equal(t, MarkStrong, boldNode.Marks[0].Type)
 			require.NotEmpty(t, boldNode.Text)
 			assert.Equal(t, "with some bold", boldNode.Text)
 
-			// Italic text
 			italicNode := p.Content[3]
 			require.Len(t, italicNode.Marks, 1)
 			assert.Equal(t, MarkEm, italicNode.Marks[0].Type)
 
-			// Underline text
 			underlineNode := p.Content[5]
 			require.Len(t, underlineNode.Marks, 1)
 			assert.Equal(t, MarkUnderline, underlineNode.Marks[0].Type)
 
-			// Hard break
 			assert.Equal(t, NodeHardBreak, p.Content[7].Type)
 
-			// Strikethrough
 			strikeNode := p.Content[9]
 			require.Len(t, strikeNode.Marks, 1)
 			assert.Equal(t, MarkStrike, strikeNode.Marks[0].Type)
 
-			// Inline code
 			codeNode := p.Content[12]
 			require.Len(t, codeNode.Marks, 1)
 			assert.Equal(t, MarkCode, codeNode.Marks[0].Type)
 
-			// Link
 			linkNode := p.Content[14]
 			require.Len(t, linkNode.Marks, 1)
 			assert.Equal(t, MarkLink, linkNode.Marks[0].Type)
@@ -221,7 +214,6 @@ func TestUnmarshalDocument(t *testing.T) {
 			require.Len(t, bq.Content, 1)
 			assert.Equal(t, NodeParagraph, bq.Content[0].Type)
 
-			// Verify hard break inside blockquote
 			bqPara := bq.Content[0]
 			require.True(t, len(bqPara.Content) >= 3)
 			assert.Equal(t, NodeHardBreak, bqPara.Content[1].Type)
@@ -237,7 +229,6 @@ func TestUnmarshalDocument(t *testing.T) {
 			assert.Equal(t, NodeTable, table.Type)
 			require.Len(t, table.Content, 3)
 
-			// Header row
 			headerRow := table.Content[0]
 			assert.Equal(t, NodeTableRow, headerRow.Type)
 			require.Len(t, headerRow.Content, 4)
@@ -246,7 +237,6 @@ func TestUnmarshalDocument(t *testing.T) {
 				assert.Equal(t, NodeTableHeader, cell.Type)
 			}
 
-			// Last header has colwidth
 			th4 := headerRow.Content[3]
 			thAttrs, err := th4.TableCellAttrs()
 			require.NoError(t, err)
@@ -254,13 +244,11 @@ func TestUnmarshalDocument(t *testing.T) {
 			assert.Equal(t, 1, thAttrs.Rowspan)
 			assert.Equal(t, []int{61}, thAttrs.Colwidth)
 
-			// First header has null colwidth
 			th1 := headerRow.Content[0]
 			th1Attrs, err := th1.TableCellAttrs()
 			require.NoError(t, err)
 			assert.Nil(t, th1Attrs.Colwidth)
 
-			// Data rows
 			for _, row := range table.Content[1:] {
 				assert.Equal(t, NodeTableRow, row.Type)
 				require.Len(t, row.Content, 4)
@@ -270,12 +258,10 @@ func TestUnmarshalDocument(t *testing.T) {
 				}
 			}
 
-			// Nested bullet list in table cell
 			nestedBL := table.Content[1].Content[3]
 			require.Len(t, nestedBL.Content, 1)
 			assert.Equal(t, NodeBulletList, nestedBL.Content[0].Type)
 
-			// Nested ordered list in table cell
 			nestedOL := table.Content[2].Content[3]
 			require.Len(t, nestedOL.Content, 1)
 			assert.Equal(t, NodeOrderedList, nestedOL.Content[0].Type)

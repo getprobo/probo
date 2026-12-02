@@ -820,7 +820,6 @@ func (s *Service) PollDeviceCode(
 				return fmt.Errorf("cannot load client: %w", err)
 			}
 
-			// Rate limiting.
 			var slowDown bool
 
 			if deviceCode.LastPolledAt != nil {

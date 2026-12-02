@@ -409,7 +409,6 @@ func (s SessionService) OpenPasswordChildSessionForOrganization(
 				return fmt.Errorf("cannot insert child session: %w", err)
 			}
 
-			// Change root session auth method to password
 			rootSession.UpdatedAt = now
 			rootSession.AuthMethod = coredata.AuthMethodPassword
 

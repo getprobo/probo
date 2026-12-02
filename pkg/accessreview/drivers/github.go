@@ -851,7 +851,6 @@ func firstGitHubVerifiedDomainEmail(emails []string) string {
 	return ""
 }
 
-// githubNameResolver resolves the GitHub organization name.
 type githubNameResolver struct {
 	httpClient *http.Client
 	org        string

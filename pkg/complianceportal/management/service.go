@@ -105,7 +105,7 @@ func NewService(
 				filevalidation.CategorySpreadsheet,
 				filevalidation.CategoryText,
 			),
-			filevalidation.WithMaxFileSize(10*1024*1024), // 10MB
+			filevalidation.WithMaxFileSize(10*1024*1024),
 		),
 	}
 }

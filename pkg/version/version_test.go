@@ -32,11 +32,9 @@ import (
 func TestGetBuildInfo(t *testing.T) {
 	info := version.GetBuildInfo()
 
-	// These should always be present
 	assert.NotEmpty(t, info.GoVersion, "Go version should not be empty")
 	assert.True(t, strings.HasPrefix(info.GoVersion, "go"), "Go version should start with 'go'")
 
-	// Version should have a default value
 	assert.NotEmpty(t, info.Version, "Version should not be empty")
 
 	// Commit and BuildDate may be "unknown" in test environment
@@ -98,16 +96,13 @@ func TestUserAgent(t *testing.T) {
 }
 
 func TestUserAgentConsistency(t *testing.T) {
-	// Test that multiple calls return consistent results
 	ua1 := version.UserAgent("test")
 	ua2 := version.UserAgent("test")
 	assert.Equal(t, ua1, ua2, "User agent should be consistent across calls")
 
-	// Test that different components produce different user agents
 	ua3 := version.UserAgent("different")
 	assert.NotEqual(t, ua1, ua3, "Different components should produce different user agents")
 
-	// But they should have the same version info
 	parts1 := strings.SplitN(ua1, " ", 2)
 	parts3 := strings.SplitN(ua3, " ", 2)
 	assert.Equal(t, parts1[0], parts3[0], "Version part should be the same")

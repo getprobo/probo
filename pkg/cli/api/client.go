@@ -297,7 +297,6 @@ func (c *Client) doUploadRequest(
 
 	writer := multipart.NewWriter(&buf)
 
-	// Part 1: operations
 	operationsJSON, err := json.Marshal(newGraphQLRequest(query, variables))
 	if err != nil {
 		return nil, fmt.Errorf("cannot marshal operations: %w", err)
@@ -307,7 +306,6 @@ func (c *Client) doUploadRequest(
 		return nil, fmt.Errorf("cannot write operations field: %w", err)
 	}
 
-	// Part 2: map
 	mapJSON, err := json.Marshal(
 		map[string][]string{
 			"0": {varPath},

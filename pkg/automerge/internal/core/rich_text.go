@@ -397,7 +397,6 @@ func (b *Engine) currentBlockGraphemes(object opset.ObjectID) []blockOrGrapheme 
 	return items
 }
 
-// targetBlockGraphemes converts the requested spans into block/grapheme units.
 func targetBlockGraphemes(spans []updateSpanInput) ([]blockOrGrapheme, error) {
 	items := make([]blockOrGrapheme, 0)
 

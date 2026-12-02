@@ -205,7 +205,6 @@ func parseRFC3339Ptr(s string) *time.Time {
 	return &t
 }
 
-// joinName joins trimmed first and last names with one space.
 func joinName(first, last string) string {
 	return strings.TrimSpace(strings.TrimSpace(first) + " " + strings.TrimSpace(last))
 }

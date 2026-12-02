@@ -143,7 +143,7 @@ func blockingCallLLM(ctx context.Context, agent *Agent, req *llm.ChatCompletionR
 
 	stream, sErr := agent.client.ChatCompletionStream(ctx, req)
 	if sErr != nil {
-		return nil, err // return the original error
+		return nil, err
 	}
 
 	defer func() { _ = stream.Close() }()

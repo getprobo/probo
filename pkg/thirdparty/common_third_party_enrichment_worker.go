@@ -319,7 +319,6 @@ func (h *enrichmentHandler) Process(ctx context.Context, party coredata.CommonTh
 
 	wg.Wait()
 
-	// Agent B: compliance documents and trust pages.
 	if complianceErr != nil {
 		h.logger.WarnCtx(ctx, "compliance docs agent failed", log.Error(complianceErr), log.String("common_third_party_id", party.ID.String()))
 		runErrors = append(runErrors, "compliance_docs: "+sanitizeAgentError(complianceErr))

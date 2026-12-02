@@ -139,7 +139,6 @@ func TestBuildTokenRequest_BasicForm(t *testing.T) {
 	assert.Equal(t, "https://provider.example.com/oauth/token", req.URL.String())
 	assert.Equal(t, "application/x-www-form-urlencoded", req.Header.Get("Content-Type"))
 
-	// Verify Basic auth header
 	authHeader := req.Header.Get("Authorization")
 	require.NotEmpty(t, authHeader)
 
@@ -183,14 +182,12 @@ func TestBuildTokenRequest_BasicJSON(t *testing.T) {
 	assert.Equal(t, "https://provider.example.com/oauth/token", req.URL.String())
 	assert.Equal(t, "application/json", req.Header.Get("Content-Type"))
 
-	// Verify Basic auth header
 	authHeader := req.Header.Get("Authorization")
 	require.NotEmpty(t, authHeader)
 
 	expectedCredentials := base64.StdEncoding.EncodeToString([]byte("my-client-id:my-client-secret"))
 	assert.Equal(t, "Basic "+expectedCredentials, authHeader)
 
-	// Verify body is valid JSON
 	body, err := io.ReadAll(req.Body)
 	require.NoError(t, err)
 
@@ -218,7 +215,6 @@ func TestClientCredentialsClient(t *testing.T) {
 		assert.Equal(t, http.MethodPost, r.Method)
 		assert.Equal(t, "application/x-www-form-urlencoded", r.Header.Get("Content-Type"))
 
-		// Verify Basic auth header is present
 		authHeader := r.Header.Get("Authorization")
 		assert.NotEmpty(t, authHeader)
 
@@ -226,7 +222,6 @@ func TestClientCredentialsClient(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "cc-client-id:cc-client-secret", string(decoded))
 
-		// Verify form body
 		body, err := io.ReadAll(r.Body)
 		require.NoError(t, err)
 
@@ -257,7 +252,6 @@ func TestClientCredentialsClient(t *testing.T) {
 	assert.Equal(t, "test-token", conn.AccessToken)
 	assert.Equal(t, "Bearer", conn.TokenType)
 
-	// ExpiresAt should be approximately now + 1 hour
 	expectedExpiry := beforeRequest.Add(1 * time.Hour)
 	assert.WithinDuration(t, expectedExpiry, conn.ExpiresAt, 5*time.Second)
 }
@@ -902,7 +896,6 @@ func TestCompleteWithState_ScopeFallback(t *testing.T) {
 	stateToken, err := statelesstoken.NewToken(c.ClientSecret, OAuth2TokenType, OAuth2TokenTTL, stateData)
 	require.NoError(t, err)
 
-	// Fabricate a callback request with a code + the signed state.
 	req := httptest.NewRequest(http.MethodGet, "https://example.com/cb?code=the-code&state="+stateToken, nil)
 
 	conn, returnedState, err := c.CompleteWithState(context.Background(), req)
@@ -1150,7 +1143,6 @@ func TestInitiateWithState_PKCE(t *testing.T) {
 		require.NotEmpty(t, payload.Data.PKCENonce)
 		expectedVerifier := derivePKCEVerifier("secret", payload.Data.PKCENonce)
 
-		// Drive Complete with that same state token + an arbitrary code.
 		req := httptest.NewRequest(
 			http.MethodGet,
 			"https://example.com/cb?code=the-code&state="+stateToken,
@@ -1592,7 +1584,7 @@ func TestCompleteWithState_PublicClientCIMD(t *testing.T) {
 
 	c := &OAuth2Connector{
 		ClientID:          "https://probo.example.com/api/console/v1/connectors/oauth-client-metadata",
-		ClientSecret:      "", // public client: no secret
+		ClientSecret:      "",
 		StateSigningKey:   "server-side-signing-key",
 		RedirectURI:       "https://example.com/cb",
 		AuthURL:           "https://provider.example.com/authorize",
@@ -1665,7 +1657,7 @@ func TestRefreshableClient_PublicClientOmitsSecret(t *testing.T) {
 
 	cfg := OAuth2RefreshConfig{
 		ClientID:          "https://probo.example.com/api/console/v1/connectors/oauth-client-metadata",
-		ClientSecret:      "", // public client
+		ClientSecret:      "",
 		TokenURL:          server.URL,
 		TokenEndpointAuth: "none",
 	}

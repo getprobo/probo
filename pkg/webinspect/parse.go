@@ -63,7 +63,7 @@ func Parse(ctx context.Context, client *http.Client, websiteURL string) (*PageIn
 		return nil, fmt.Errorf("cannot fetch page: status %d", resp.StatusCode)
 	}
 
-	const maxHTMLSize = 10 << 20 // 10 MiB
+	const maxHTMLSize = 10 << 20
 
 	return ParseHTML(parsed, io.LimitReader(resp.Body, maxHTMLSize))
 }

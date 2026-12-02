@@ -131,7 +131,6 @@ func (d *GoogleWorkspaceDriver) ListAccounts(ctx context.Context) ([]AccountReco
 	return nil, fmt.Errorf("cannot list all google workspace accounts: %w", ErrPaginationLimitReached)
 }
 
-// googleWorkspaceNameResolver resolves the Google Workspace primary domain.
 type googleWorkspaceNameResolver struct {
 	httpClient *http.Client
 }

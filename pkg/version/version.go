@@ -50,12 +50,10 @@ func GetBuildInfo() BuildInfo {
 		return info
 	}
 
-	// Get module version
 	if bi.Main.Version != "" && bi.Main.Version != "(devel)" {
 		info.Version = bi.Main.Version
 	}
 
-	// Extract VCS information from build settings
 	for _, s := range bi.Settings {
 		switch s.Key {
 		case "vcs.revision":
@@ -91,7 +89,6 @@ func UserAgent(component string) string {
 		fmt.Sprintf("Probo/%s", info.Version),
 	}
 
-	// Add component and metadata
 	metadata := []string{component}
 	if info.Commit != "unknown" {
 		metadata = append(metadata, fmt.Sprintf("commit=%s", info.Commit))

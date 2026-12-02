@@ -229,7 +229,6 @@
     </style>
   </head>
   <body>
-    <!-- Probo logo top-right -->
     <div class="logo-row">
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" width="90" height="24" viewBox="0 0 90 24">
         <g clip-path="url(#clip-a)">
@@ -251,14 +250,12 @@
       </svg>
     </div>
 
-    <!-- Title bar -->
     <table class="title-bar">
       <tr>
         <td>Certificate Of Completion</td>
       </tr>
     </table>
 
-    <!-- Metadata -->
     <table class="meta-table">
       <tr>
         <td class="lbl">Status</td>
@@ -290,7 +287,6 @@
       </tr>
     </table>
 
-    <!-- Signer Events -->
     <table class="section-bar">
       <tr>
         <td>Signer</td>
@@ -327,7 +323,6 @@
       </tr>
     </table>
 
-    <!-- Electronic Consent -->
     <table class="section-bar">
       <tr>
         <td>Electronic Consent</td>
@@ -335,7 +330,6 @@
     </table>
     <div class="consent-box">{{.ConsentText}}</div>
 
-    <!-- Signing Summary Events -->
     <table class="events-table">
       <thead>
         <tr>
@@ -355,7 +349,6 @@
       </tbody>
     </table>
 
-    <!-- Integrity Verification -->
     <table class="section-bar">
       <tr>
         <td>Integrity Verification</td>
@@ -386,7 +379,6 @@
       {{end}}
     </table>
 
-    <!-- Seal Verification -->
     <table class="section-bar">
       <tr>
         <td>Seal Verification (v{{.SealVersion}})</td>
@@ -415,7 +407,6 @@
       </div>
     </div>
 
-    <!-- Electronic Record and Signature Disclosure -->
     <div class="ersd-section">
       <div class="ersd-title">Electronic Record and Signature Disclosure</div>
       <div class="ersd-body">
@@ -506,7 +497,6 @@
       </div>
     </div>
 
-    <!-- Footer -->
     <div class="footer">
       This certificate was generated automatically by Probo. The integrity
       seal and TSA timestamp provide tamper-evident proof of the signing

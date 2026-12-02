@@ -52,7 +52,6 @@ func NewSlackConnection(c *coredata.Connector) *SlackConnection {
 		UpdatedAt: c.UpdatedAt,
 	}
 
-	// Extract channel information from typed settings
 	settings, _ := coredata.ConnectorSettings[coredata.SlackConnectorSettings](c)
 	if settings.Channel != "" {
 		conn.Channel = &settings.Channel

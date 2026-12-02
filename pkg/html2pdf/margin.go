@@ -70,12 +70,11 @@ func NewMarginPoints(value float64) Margin {
 // ParseMargin parses a CSS margin string into a Margin
 func ParseMargin(margin string) Margin {
 	if margin == "" {
-		return NewMarginInches(1.0) // Default 1 inch
+		return NewMarginInches(1.0)
 	}
 
 	margin = strings.TrimSpace(margin)
 
-	// Handle different units
 	if before, ok := strings.CutSuffix(margin, "in"); ok {
 		if val, err := strconv.ParseFloat(before, 64); err == nil {
 			return NewMarginInches(val)
@@ -99,7 +98,7 @@ func ParseMargin(margin string) Margin {
 		}
 	}
 
-	return NewMarginInches(1.0) // Default fallback
+	return NewMarginInches(1.0)
 }
 
 // ToInches converts the margin to inches (required by Chrome DevTools Protocol)

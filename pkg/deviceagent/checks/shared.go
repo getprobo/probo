@@ -78,7 +78,6 @@ func notApplicable(ev map[string]any) Result {
 	return Result{Status: StatusNotApplicable, Evidence: ev}
 }
 
-// truncate limits oversized evidence values.
 func truncate(s string, n int) string {
 	if len(s) <= n {
 		return s
@@ -87,7 +86,6 @@ func truncate(s string, n int) string {
 	return s[:n] + "…"
 }
 
-// errString returns "" for a nil error.
 func errString(err error) string {
 	if err == nil {
 		return ""
