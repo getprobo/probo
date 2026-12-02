@@ -21,6 +21,7 @@
 package anthropic
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -35,6 +36,7 @@ import (
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/llm"
 )
 
@@ -97,8 +99,8 @@ func TestBuildParamsNormalizesThinkingBudget(t *testing.T) {
 	t.Parallel()
 
 	maxTokens := 32768
-	params, err := buildParams(&llm.ChatCompletionRequest{
-		Model: "claude-sonnet-test",
+	params, _, err := buildParams(&llm.ChatCompletionRequest{
+		Model: "claude-sonnet-4-5",
 		Messages: []llm.Message{
 			{
 				Role:  llm.RoleUser,
@@ -123,8 +125,8 @@ func TestBuildParamsOmitsInvalidThinkingBudget(t *testing.T) {
 	t.Parallel()
 
 	maxTokens := 1024
-	params, err := buildParams(&llm.ChatCompletionRequest{
-		Model: "claude-sonnet-test",
+	params, _, err := buildParams(&llm.ChatCompletionRequest{
+		Model: "claude-sonnet-4-5",
 		Messages: []llm.Message{
 			{
 				Role:  llm.RoleUser,
@@ -712,4 +714,264 @@ func sseTurn(t *testing.T, turn string) string {
 	event("message_stop", map[string]any{"type": "message_stop"})
 
 	return b.String()
+}
+
+func TestBuildParamsFitsTheModel(t *testing.T) {
+	t.Parallel()
+
+	adaptive := map[string]any{"type": "adaptive"}
+
+	tests := []struct {
+		name        string
+		model       string
+		temperature *float64
+		topP        *float64
+		thinking    *llm.ThinkingConfig
+		effort      llm.Effort
+		format      *llm.ResponseFormat
+		want        map[string]any
+		wantChanges []string
+	}{
+		{
+			name:        "a current model thinks adaptively at its default effort",
+			model:       "claude-opus-5-5",
+			thinking:    &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			want:        map[string]any{"thinking": adaptive},
+			wantChanges: []string{"replaced the thinking budget with adaptive thinking"},
+		},
+		{
+			name:     "the request's effort steers adaptive thinking",
+			model:    "claude-opus-5-5",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 40000},
+			effort:   llm.EffortLow,
+			want: map[string]any{
+				"thinking":      adaptive,
+				"output_config": map[string]any{"effort": "low"},
+			},
+			wantChanges: []string{"replaced the thinking budget with adaptive thinking"},
+		},
+		{
+			name:        "a name that is not a Claude model keeps sampling, budget and effort as set",
+			model:       "my-proxy-alias",
+			temperature: new(0.1),
+			effort:      llm.EffortXHigh,
+			want: map[string]any{
+				"temperature":   0.1,
+				"output_config": map[string]any{"effort": "xhigh"},
+			},
+		},
+		{
+			name:     "a name that is not a Claude model thinks only with a budget, as before",
+			model:    "my-proxy-alias",
+			thinking: &llm.ThinkingConfig{Enabled: true},
+			want:     map[string]any{},
+			wantChanges: []string{
+				"dropped thinking, which the model takes only with a budget that fits in max_tokens",
+			},
+		},
+		{
+			name:     "an @-dated Claude 4 ID is an older model",
+			model:    "claude-sonnet-4@20250514",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			effort:   llm.EffortLow,
+			want: map[string]any{
+				"thinking": map[string]any{"type": "enabled", "budget_tokens": float64(4000)},
+			},
+			wantChanges: []string{"dropped low effort, which the model does not take"},
+		},
+		{
+			name:     "a bare Claude Opus 4 ID is an older model",
+			model:    "claude-opus-4",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			want: map[string]any{
+				"thinking": map[string]any{"type": "enabled", "budget_tokens": float64(4000)},
+			},
+		},
+		{
+			name:     "a provider prefix and dotted version do not hide an older model",
+			model:    "anthropic/claude-sonnet-4.5",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000, Display: llm.ThinkingDisplayOmitted},
+			want: map[string]any{
+				"thinking": map[string]any{"type": "enabled", "budget_tokens": float64(4000), "display": "omitted"},
+			},
+		},
+		{
+			name:        "a current model drops sampling parameters",
+			model:       "claude-sonnet-5-5",
+			temperature: new(0.1),
+			topP:        new(0.9),
+			want:        map[string]any{},
+			wantChanges: []string{
+				"dropped temperature, which the model rejects",
+				"dropped top_p, which the model rejects",
+			},
+		},
+		{
+			name:     "an unknown model is taken to be a current one",
+			model:    "claude-fable-9",
+			thinking: &llm.ThinkingConfig{Enabled: true, Display: llm.ThinkingDisplaySummarized},
+			want: map[string]any{
+				"thinking": map[string]any{"type": "adaptive", "display": "summarized"},
+			},
+		},
+		{
+			name:        "Claude 4.6 keeps the budget and drops sampling with thinking",
+			model:       "claude-opus-4-6",
+			temperature: new(0.1),
+			thinking:    &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			effort:      llm.EffortXHigh,
+			want: map[string]any{
+				"thinking":      map[string]any{"type": "enabled", "budget_tokens": float64(4000)},
+				"output_config": map[string]any{"effort": "high"},
+			},
+			wantChanges: []string{
+				"dropped temperature, which the model rejects with thinking",
+				"lowered xhigh effort to high, the highest the model takes",
+			},
+		},
+		{
+			name:        "Claude 4.6 keeps sampling without thinking",
+			model:       "claude-sonnet-4-6",
+			temperature: new(0.1),
+			topP:        new(0.9),
+			want:        map[string]any{"temperature": 0.1, "top_p": 0.9},
+		},
+		{
+			name:     "Claude 4.6 thinks adaptively without a budget",
+			model:    "claude-sonnet-4-6",
+			thinking: &llm.ThinkingConfig{Enabled: true},
+			want:     map[string]any{"thinking": adaptive},
+		},
+		{
+			name:     "an older model keeps the budget and drops effort",
+			model:    "claude-haiku-4-5-20251001",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 2048},
+			effort:   llm.EffortMedium,
+			want: map[string]any{
+				"thinking": map[string]any{"type": "enabled", "budget_tokens": float64(2048)},
+			},
+			wantChanges: []string{"dropped medium effort, which the model does not take"},
+		},
+		{
+			name:     "Opus 4.5 keeps the budget and lowers effort to high",
+			model:    "claude-opus-4-5-20251101",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			effort:   llm.EffortMax,
+			want: map[string]any{
+				"thinking":      map[string]any{"type": "enabled", "budget_tokens": float64(4000)},
+				"output_config": map[string]any{"effort": "high"},
+			},
+			wantChanges: []string{"lowered max effort to high, the highest the model takes"},
+		},
+		{
+			name:     "a dated Claude 4.1 model keeps the budget and drops effort",
+			model:    "claude-opus-4-1-20250805",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			effort:   llm.EffortLow,
+			want: map[string]any{
+				"thinking": map[string]any{"type": "enabled", "budget_tokens": float64(4000)},
+			},
+			wantChanges: []string{"dropped low effort, which the model does not take"},
+		},
+		{
+			name:        "an older model without a budget does not think",
+			model:       "claude-sonnet-4-5",
+			thinking:    &llm.ThinkingConfig{Enabled: true},
+			want:        map[string]any{},
+			wantChanges: []string{"dropped thinking, which the model takes only with a budget that fits in max_tokens"},
+		},
+		{
+			name:   "effort and an output format share the output config",
+			model:  "claude-opus-5-5",
+			effort: llm.EffortLow,
+			format: &llm.ResponseFormat{
+				Type:       llm.ResponseFormatJSONSchema,
+				JSONSchema: &llm.JSONSchema{Name: "answer", Schema: json.RawMessage(`{"type":"object"}`)},
+			},
+			want: map[string]any{
+				"output_config": map[string]any{
+					"effort": "low",
+					"format": map[string]any{"type": "json_schema", "schema": map[string]any{"type": "object"}},
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			params, changes, err := buildParams(&llm.ChatCompletionRequest{
+				Model:          tt.model,
+				Messages:       []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+				MaxTokens:      new(16000),
+				Temperature:    tt.temperature,
+				TopP:           tt.topP,
+				Thinking:       tt.thinking,
+				Effort:         tt.effort,
+				ResponseFormat: tt.format,
+			})
+			require.NoError(t, err)
+
+			data, err := json.Marshal(params)
+			require.NoError(t, err)
+
+			var body map[string]any
+			require.NoError(t, json.Unmarshal(data, &body))
+
+			for _, key := range []string{"temperature", "top_p", "thinking", "output_config"} {
+				assert.Equal(t, tt.want[key], body[key], key)
+			}
+
+			assert.Equal(t, tt.wantChanges, changes)
+		})
+	}
+}
+
+func TestProvider_LogsEachChangeOnce(t *testing.T) {
+	t.Parallel()
+
+	var bodies []map[string]any
+
+	server := httptest.NewServer(
+		http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				var body map[string]any
+				assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+
+				bodies = append(bodies, body)
+
+				w.Header().Set("Content-Type", "application/json")
+				_, err := fmt.Fprint(w, `{"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-5", "content": [{"type": "text", "text": "ok"}], "stop_reason": "end_turn", "usage": {"input_tokens": 1, "output_tokens": 1}}`)
+				assert.NoError(t, err)
+			},
+		),
+	)
+	t.Cleanup(server.Close)
+
+	var logs bytes.Buffer
+
+	provider := NewProvider(
+		"test-key",
+		WithBaseURL(server.URL),
+		WithMaxRetries(0),
+		WithLogger(log.NewLogger(log.WithOutput(&logs))),
+	)
+
+	for range 2 {
+		_, err := provider.ChatCompletion(
+			context.Background(),
+			&llm.ChatCompletionRequest{
+				Model:       "claude-opus-5-5",
+				Messages:    []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+				MaxTokens:   new(1024),
+				Temperature: new(0.1),
+			},
+		)
+		require.NoError(t, err)
+	}
+
+	require.Len(t, bodies, 2)
+	assert.NotContains(t, bodies[1], "temperature")
+	assert.Equal(t, 1, strings.Count(logs.String(), "dropped temperature"))
 }

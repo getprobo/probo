@@ -26,22 +26,29 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/anthropics/anthropic-sdk-go/option"
 	"github.com/anthropics/anthropic-sdk-go/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/packages/ssestream"
+	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/llm"
 )
 
 type (
 	Provider struct {
 		client *anthropic.Client
+		logger *log.Logger
+		// warned holds the request changes already logged, so each is
+		// logged once per model.
+		warned sync.Map
 	}
 
 	Option func(*config)
@@ -51,6 +58,7 @@ type (
 		baseURL        string
 		requestTimeout time.Duration
 		maxRetries     *int
+		logger         *log.Logger
 	}
 )
 
@@ -82,8 +90,14 @@ func WithMaxRetries(n int) Option {
 	return func(cfg *config) { cfg.maxRetries = &n }
 }
 
+// WithLogger logs, once per model, each change made to fit a request to
+// the model, such as a dropped temperature.
+func WithLogger(l *log.Logger) Option {
+	return func(cfg *config) { cfg.logger = l }
+}
+
 func NewProvider(apiKey string, opts ...Option) *Provider {
-	var cfg config
+	cfg := config{logger: log.NewLogger(log.WithOutput(io.Discard))}
 	for _, o := range opts {
 		o(&cfg)
 	}
@@ -110,14 +124,16 @@ func NewProvider(apiKey string, opts ...Option) *Provider {
 
 	client := anthropic.NewClient(reqOpts...)
 
-	return &Provider{client: &client}
+	return &Provider{client: &client, logger: cfg.logger}
 }
 
 func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
-	params, err := buildParams(req)
+	params, changes, err := buildParams(req)
 	if err != nil {
 		return nil, err
 	}
+
+	p.warn(ctx, req.Model, changes)
 
 	msg, err := p.client.Messages.New(ctx, params, requestOptions(req)...)
 	if err != nil {
@@ -128,14 +144,29 @@ func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRe
 }
 
 func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
-	params, err := buildParams(req)
+	params, changes, err := buildParams(req)
 	if err != nil {
 		return nil, err
 	}
 
+	p.warn(ctx, req.Model, changes)
+
 	stream := p.client.Messages.NewStreaming(ctx, params, requestOptions(req)...)
 
 	return &anthropicStream{stream: stream}, nil
+}
+
+func (p *Provider) warn(ctx context.Context, model string, changes []string) {
+	for _, change := range changes {
+		if _, logged := p.warned.LoadOrStore(model+"\x00"+change, struct{}{}); !logged {
+			p.logger.WarnCtx(
+				ctx,
+				"changed request to fit model",
+				log.String("model", model),
+				log.String("change", change),
+			)
+		}
+	}
 }
 
 func requestOptions(req *llm.ChatCompletionRequest) []option.RequestOption {
@@ -156,14 +187,19 @@ func requestOptions(req *llm.ChatCompletionRequest) []option.RequestOption {
 	return reqOpts
 }
 
-func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, error) {
+// buildParams also returns the changes it made so the model takes the
+// request.
+func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, []string, error) {
 	if req.MaxTokens == nil {
-		return anthropic.MessageNewParams{}, &llm.ErrContextLength{
+		return anthropic.MessageNewParams{}, nil, &llm.ErrContextLength{
 			Err: fmt.Errorf("MaxTokens is required for Anthropic"),
 		}
 	}
 
 	system, messages := extractSystem(req.Messages)
+	profile := profileFor(req.Model)
+
+	var changes []string
 
 	params := anthropic.MessageNewParams{
 		Model:     anthropic.Model(req.Model),
@@ -180,14 +216,6 @@ func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, er
 		params.System = blocks
 	}
 
-	if req.Temperature != nil {
-		params.Temperature = param.NewOpt(*req.Temperature)
-	}
-
-	if req.TopP != nil {
-		params.TopP = param.NewOpt(*req.TopP)
-	}
-
 	if len(req.StopSequences) > 0 {
 		params.StopSequences = req.StopSequences
 	}
@@ -200,33 +228,94 @@ func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, er
 		params.ToolChoice = buildToolChoice(req.ToolChoice)
 	}
 
-	if budgetTokens, ok := resolveThinkingBudget(*req.MaxTokens, req.Thinking); ok {
-		params.Thinking = anthropic.ThinkingConfigParamOfEnabled(int64(budgetTokens))
+	if t := req.Thinking; t != nil && t.Enabled {
+		if profile.adaptive && (t.BudgetTokens <= 0 || !profile.budget) {
+			params.Thinking = anthropic.ThinkingConfigParamUnion{
+				OfAdaptive: &anthropic.ThinkingConfigAdaptiveParam{
+					Display: anthropic.ThinkingConfigAdaptiveDisplay(t.Display),
+				},
+			}
+
+			// A budget's size says nothing about the effort the caller
+			// wants, so the model keeps its default unless the request
+			// sets one.
+			if t.BudgetTokens > 0 {
+				changes = append(changes, "replaced the thinking budget with adaptive thinking")
+			}
+		} else if budgetTokens, ok := resolveThinkingBudget(*req.MaxTokens, t); ok {
+			params.Thinking = anthropic.ThinkingConfigParamUnion{
+				OfEnabled: &anthropic.ThinkingConfigEnabledParam{
+					BudgetTokens: int64(budgetTokens),
+					Display:      anthropic.ThinkingConfigEnabledDisplay(t.Display),
+				},
+			}
+		} else {
+			changes = append(changes, "dropped thinking, which the model takes only with a budget that fits in max_tokens")
+		}
+	}
+
+	// With thinking on, Claude takes only the default temperature and a
+	// top_p near 1.
+	var rejected string
+
+	switch {
+	case !profile.sampling:
+		rejected = "which the model rejects"
+	case params.Thinking.OfEnabled != nil || params.Thinking.OfAdaptive != nil:
+		rejected = "which the model rejects with thinking"
+	}
+
+	if req.Temperature != nil {
+		if rejected == "" {
+			params.Temperature = param.NewOpt(*req.Temperature)
+		} else {
+			changes = append(changes, "dropped temperature, "+rejected)
+		}
+	}
+
+	if req.TopP != nil {
+		if rejected == "" {
+			params.TopP = param.NewOpt(*req.TopP)
+		} else {
+			changes = append(changes, "dropped top_p, "+rejected)
+		}
+	}
+
+	if effort := req.Effort; effort != "" {
+		taken := profile.effort(effort)
+		switch {
+		case taken == "":
+			changes = append(changes, fmt.Sprintf("dropped %s effort, which the model does not take", effort))
+		case taken != effort:
+			changes = append(changes, fmt.Sprintf("lowered %s effort to %s, the highest the model takes", effort, taken))
+		}
+
+		if taken != "" {
+			params.OutputConfig.Effort = anthropic.OutputConfigEffort(taken)
+		}
 	}
 
 	if req.ResponseFormat != nil {
 		switch req.ResponseFormat.Type {
 		case llm.ResponseFormatJSONSchema:
 			if req.ResponseFormat.JSONSchema == nil {
-				return anthropic.MessageNewParams{}, fmt.Errorf("cannot apply JSON schema output format: schema is nil")
+				return anthropic.MessageNewParams{}, nil, fmt.Errorf("cannot apply JSON schema output format: schema is nil")
 			}
 
 			var schema map[string]any
 			if err := json.Unmarshal(req.ResponseFormat.JSONSchema.Schema, &schema); err != nil {
-				return anthropic.MessageNewParams{}, fmt.Errorf("cannot unmarshal JSON schema for output format: %w", err)
+				return anthropic.MessageNewParams{}, nil, fmt.Errorf("cannot unmarshal JSON schema for output format: %w", err)
 			}
 
-			params.OutputConfig = anthropic.OutputConfigParam{
-				Format: anthropic.JSONOutputFormatParam{Schema: schema},
-			}
+			params.OutputConfig.Format = anthropic.JSONOutputFormatParam{Schema: schema}
 		case llm.ResponseFormatJSONObject:
-			return anthropic.MessageNewParams{}, fmt.Errorf("anthropic does not support json_object response format without a schema; use json_schema instead")
+			return anthropic.MessageNewParams{}, nil, fmt.Errorf("anthropic does not support json_object response format without a schema; use json_schema instead")
 		case llm.ResponseFormatText:
 			// default behaviour, nothing to set
 		}
 	}
 
-	return params, nil
+	return params, changes, nil
 }
 
 func resolveThinkingBudget(maxTokens int, thinking *llm.ThinkingConfig) (int, bool) {

@@ -377,6 +377,72 @@ func TestBuildParams_RejectsUnsupportedParameters(t *testing.T) {
 	}
 }
 
+func TestBuildParams_SetsReasoningEffort(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		model    string
+		thinking *llm.ThinkingConfig
+		effort   llm.Effort
+		want     string
+	}{
+		{
+			name:     "a budget picks the effort",
+			model:    "gpt-5.4",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			want:     "medium",
+		},
+		{
+			name:     "an explicit effort wins over the budget",
+			model:    "gpt-5.4",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			effort:   llm.EffortLow,
+			want:     "low",
+		},
+		{
+			name:   "effort above high is sent as high",
+			model:  "gpt-6.1-sol",
+			effort: llm.EffortMax,
+			want:   "high",
+		},
+		{
+			name:   "the registry knows reasoning models without a known prefix",
+			model:  "gpt-6-luna",
+			effort: llm.EffortMedium,
+			want:   "medium",
+		},
+		{
+			name:   "a gpt-6 model the registry does not know still gets an effort",
+			model:  "gpt-6.9-nova",
+			effort: llm.EffortLow,
+			want:   "low",
+		},
+		{
+			name:   "a model that does not reason gets no effort",
+			model:  "gpt-4.1",
+			effort: llm.EffortHigh,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			params, err := buildParams(
+				&llm.ChatCompletionRequest{
+					Model:    tt.model,
+					Thinking: tt.thinking,
+					Effort:   tt.effort,
+				},
+			)
+			require.NoError(t, err)
+
+			assert.Equal(t, tt.want, string(params.Reasoning.Effort))
+		})
+	}
+}
+
 func TestBuildParams_SendsSchemasVerbatim(t *testing.T) {
 	t.Parallel()
 

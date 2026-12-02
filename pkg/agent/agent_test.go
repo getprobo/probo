@@ -263,7 +263,7 @@ func TestRun(t *testing.T) {
 	)
 
 	t.Run(
-		"sends provider options with each request",
+		"sends provider options and effort with each request",
 		func(t *testing.T) {
 			t.Parallel()
 
@@ -290,6 +290,7 @@ func TestRun(t *testing.T) {
 				agent.WithModel("test-model"),
 				agent.WithTools(noopTool),
 				agent.WithProviderOptions(opts),
+				agent.WithEffort(llm.EffortLow),
 			)
 
 			_, err := ag.Run(
@@ -304,6 +305,7 @@ func TestRun(t *testing.T) {
 
 			for _, req := range requests {
 				assert.Equal(t, opts, req.ProviderOptions)
+				assert.Equal(t, llm.EffortLow, req.Effort)
 			}
 		},
 	)

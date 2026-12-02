@@ -251,15 +251,19 @@ func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, e
 		params.Text.Format = format
 	}
 
-	if req.Thinking != nil && req.Thinking.Enabled && isReasoningModel(req.Model) {
-		switch {
-		case req.Thinking.BudgetTokens <= 1024:
-			params.Reasoning.Effort = shared.ReasoningEffortLow
-		case req.Thinking.BudgetTokens <= 8192:
-			params.Reasoning.Effort = shared.ReasoningEffortMedium
-		default:
-			params.Reasoning.Effort = shared.ReasoningEffortHigh
+	effort := req.Effort
+	if effort == "" && req.Thinking != nil && req.Thinking.Enabled {
+		effort = budgetEffort(req.Thinking.BudgetTokens)
+	}
+
+	if effort != "" && isReasoningModel(req.Model) {
+		// Not every reasoning model takes xhigh; high is the highest they
+		// all take.
+		if effort == llm.EffortXHigh || effort == llm.EffortMax {
+			effort = llm.EffortHigh
 		}
+
+		params.Reasoning.Effort = shared.ReasoningEffort(effort)
 	}
 
 	return params, nil
@@ -621,8 +625,24 @@ func buildFilePart(part llm.FilePart) responses.ResponseInputContentUnionParam {
 	return responses.ResponseInputContentUnionParam{OfInputFile: &file}
 }
 
+// budgetEffort is the effort for a thinking budget.
+func budgetEffort(budgetTokens int) llm.Effort {
+	switch {
+	case budgetTokens <= 1024:
+		return llm.EffortLow
+	case budgetTokens <= 8192:
+		return llm.EffortMedium
+	default:
+		return llm.EffortHigh
+	}
+}
+
 func isReasoningModel(model string) bool {
-	for _, prefix := range []string{"o1", "o3", "o4", "gpt-5"} {
+	if m, ok := llm.DefaultRegistry().Lookup(model); ok {
+		return m.Supports.Reasoning
+	}
+
+	for _, prefix := range []string{"o1", "o3", "o4", "gpt-5", "gpt-6"} {
 		if model == prefix || strings.HasPrefix(model, prefix+"-") || strings.HasPrefix(model, prefix+".") {
 			return true
 		}

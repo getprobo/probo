@@ -77,7 +77,11 @@ func (impl *Implm) buildLLMClient(
 			llm.WithTracerProvider(tp),
 		), nil
 	case "anthropic":
-		opts := []llmanthropic.Option{llmanthropic.WithHTTPClient(httpClient), llmanthropic.WithMaxRetries(0)}
+		opts := []llmanthropic.Option{
+			llmanthropic.WithHTTPClient(httpClient),
+			llmanthropic.WithMaxRetries(0),
+			llmanthropic.WithLogger(l),
+		}
 		if cfg.BaseURL != "" {
 			opts = append(opts, llmanthropic.WithBaseURL(cfg.BaseURL))
 		}

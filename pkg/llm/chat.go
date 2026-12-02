@@ -42,6 +42,11 @@ type (
 		ParallelToolCalls *bool
 		ResponseFormat    *ResponseFormat
 		Thinking          *ThinkingConfig
+		// Effort trades thoroughness for tokens, in thinking, tool calls
+		// and text. Empty leaves the provider's default; on OpenAI, with
+		// thinking on, the budget then sets the level. A model that does
+		// not take the level gets the nearest lower one it takes, or none.
+		Effort Effort
 		// ProviderOptions carries settings this package does not model,
 		// keyed by provider name, such as anthropic.ProviderName. Each
 		// provider reads only its own entry.
@@ -63,10 +68,20 @@ type (
 		Body map[string]any
 	}
 
+	// ThinkingConfig asks the model to think before it answers. A model
+	// that decides for itself how much to think ignores BudgetTokens; the
+	// request's Effort steers it instead.
 	ThinkingConfig struct {
 		Enabled      bool
 		BudgetTokens int
+		// Display chooses whether thinking text comes back. Empty leaves
+		// the provider's default, which on current Claude models omits it.
+		Display ThinkingDisplay
 	}
+
+	Effort string
+
+	ThinkingDisplay string
 
 	ToolChoiceType string
 
@@ -156,6 +171,15 @@ type (
 )
 
 const (
+	EffortLow    Effort = "low"
+	EffortMedium Effort = "medium"
+	EffortHigh   Effort = "high"
+	EffortXHigh  Effort = "xhigh"
+	EffortMax    Effort = "max"
+
+	ThinkingDisplaySummarized ThinkingDisplay = "summarized"
+	ThinkingDisplayOmitted    ThinkingDisplay = "omitted"
+
 	ToolChoiceAuto     ToolChoiceType = "auto"
 	ToolChoiceNone     ToolChoiceType = "none"
 	ToolChoiceRequired ToolChoiceType = "required"
