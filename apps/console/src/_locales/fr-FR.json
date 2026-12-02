@@ -5356,6 +5356,7 @@
     "deleteConfirmation": "Cette action supprimera définitivement le tiers « {{name}} ». Cette action est irréversible.",
     "vettingInProgress": "L’évaluation est en cours. Les résultats s’afficheront une fois l’analyse terminée.",
     "vettingFailed": "L’évaluation a échoué. Vous pouvez la relancer.",
+    "vettingUnavailable": "Les fonctionnalités d’IA sont désactivées sur ce serveur : aucun fournisseur de modèle de langage n’est configuré, la vérification n’est donc pas disponible.",
     "level": "Niveau {{level}}",
     "from": "De :",
     "actions": {

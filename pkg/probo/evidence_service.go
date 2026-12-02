@@ -38,6 +38,7 @@ import (
 type (
 	EvidenceService struct {
 		svc           *Service
+		describe      bool
 		fileValidator *filevalidation.FileValidator
 	}
 
@@ -107,6 +108,17 @@ func (s EvidenceService) GetByIDs(
 	return evidences, nil
 }
 
+// newDescriptionStatus queues a new evidence file for the description worker.
+// While AI features are off it is skipped instead, so turning them on later
+// does not send the file to a model provider.
+func (s EvidenceService) newDescriptionStatus() coredata.EvidenceDescriptionStatus {
+	if s.describe {
+		return coredata.EvidenceDescriptionStatusPending
+	}
+
+	return coredata.EvidenceDescriptionStatusSkipped
+}
+
 func (s EvidenceService) UploadInternalControlEvidence(
 	ctx context.Context, scope coredata.Scoper,
 	req UploadInternalControlEvidenceRequest,
@@ -129,7 +141,7 @@ func (s EvidenceService) UploadInternalControlEvidence(
 		State:             coredata.EvidenceStateFulfilled,
 		ReferenceID:       "custom-evidence-" + referenceID.String(),
 		Type:              coredata.EvidenceTypeFile,
-		DescriptionStatus: coredata.EvidenceDescriptionStatusPending,
+		DescriptionStatus: s.newDescriptionStatus(),
 		CreatedAt:         now,
 		UpdatedAt:         now,
 	}

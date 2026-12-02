@@ -43,6 +43,18 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - Versions published before this change are linked to the history by
   running `link-document-versions`. A version that matches no revision
   stays out of the history
+- `Organization.aiFeaturesAvailable` in GraphQL. The console uses it to
+  show "Start Vetting" disabled, with the reason, while AI features are
+  off
+
+### Fixed
+
+- probod starts without an LLM provider key. The AI features are then
+  off instead of failing at startup with `unknown LLM provider
+  "openai"`: third-party vetting returns `UNAVAILABLE` and queues
+  nothing, and evidence uploaded meanwhile is not queued for a
+  description, so adding a key later does not send it. An agent that
+  names its own provider still needs that provider's key
 
 ## [0.362.0] - 2026-12-02
 

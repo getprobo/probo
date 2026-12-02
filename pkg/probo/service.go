@@ -129,6 +129,7 @@ func NewService(
 	baseURL string,
 	llmClient *llm.Client,
 	llmConfig LLMConfig,
+	describeEvidence bool,
 	html2pdfConverter *html2pdf.Converter,
 	fileManagerService *filemanager.Service,
 	logger *log.Logger,
@@ -166,7 +167,8 @@ func NewService(
 	}
 	svc.InternalControls = &InternalControlService{svc: svc}
 	svc.Evidences = &EvidenceService{
-		svc: svc,
+		svc:      svc,
+		describe: describeEvidence,
 		fileValidator: filevalidation.NewValidator(
 			filevalidation.WithCategories(
 				filevalidation.CategoryDocument,

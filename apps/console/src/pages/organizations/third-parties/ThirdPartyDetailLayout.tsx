@@ -30,6 +30,9 @@ import {
   useConfirm,
 } from "@probo/ui";
 import useToast from "@probo/ui/src/v2/Toaster/useToast";
+import { Tooltip } from "@probo/ui/src/v2/Tooltip/Tooltip";
+import { TooltipPopup } from "@probo/ui/src/v2/Tooltip/TooltipPopup";
+import { TooltipTrigger } from "@probo/ui/src/v2/Tooltip/TooltipTrigger";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -66,6 +69,9 @@ export const thirdPartyDetailLayoutQuery = graphql`
         vettingStatus
         canVet: permission(action: "core:thirdParty:vet")
         canDelete: permission(action: "core:thirdParty:delete")
+        organization {
+          aiFeaturesAvailable
+        }
       }
     }
   }
@@ -183,6 +189,7 @@ export default function ThirdPartyDetailLayout(props: ThirdPartyDetailLayoutProp
   const logo = faviconUrl(thirdParty.websiteUrl);
   const isVettingFailed = thirdParty.vettingStatus === "FAILED";
   const ancestors = thirdParty.ancestors ?? [];
+  const aiFeaturesAvailable = thirdParty.organization.aiFeaturesAvailable;
 
   return (
     <div className="space-y-6">
@@ -235,7 +242,7 @@ export default function ThirdPartyDetailLayout(props: ThirdPartyDetailLayoutProp
           </div>
         </div>
         <div className="flex gap-2 items-center">
-          {thirdParty.canVet && !isVetting && (
+          {thirdParty.canVet && !isVetting && aiFeaturesAvailable && (
             <VettingDialog
               thirdPartyId={thirdParty.id}
               websiteUrl={thirdParty.websiteUrl}
@@ -244,6 +251,24 @@ export default function ThirdPartyDetailLayout(props: ThirdPartyDetailLayoutProp
                 {t("thirdPartyDetailLayout.actions.startVetting")}
               </Button>
             </VettingDialog>
+          )}
+          {thirdParty.canVet && !isVetting && !aiFeaturesAvailable && (
+            <Tooltip>
+              {/* A disabled button gets no pointer events, so the span is the trigger. */}
+              <TooltipTrigger render={<span tabIndex={0} />}>
+                <Button
+                  icon={IconPageTextLine}
+                  variant="secondary"
+                  disabled
+                  className="pointer-events-none"
+                >
+                  {t("thirdPartyDetailLayout.actions.startVetting")}
+                </Button>
+              </TooltipTrigger>
+              <TooltipPopup>
+                {t("thirdPartyDetailLayout.vettingUnavailable")}
+              </TooltipPopup>
+            </Tooltip>
           )}
           {thirdParty.canDelete && (
             <ActionDropdown variant="secondary">

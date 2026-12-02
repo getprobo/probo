@@ -5341,6 +5341,7 @@
     "deleteConfirmation": "Hiermee wordt de derde partij \"{{name}}\" permanent verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
     "vettingInProgress": "Screening is bezig. Resultaten verschijnen zodra de analyse is voltooid.",
     "vettingFailed": "Screening mislukt. U kunt de screening opnieuw starten.",
+    "vettingUnavailable": "AI-functies zijn uitgeschakeld op deze server: er is geen taalmodelprovider geconfigureerd, dus screening is niet beschikbaar.",
     "level": "Niveau {{level}}",
     "from": "Van:",
     "actions": {

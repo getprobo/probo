@@ -114,6 +114,7 @@ type (
 		slackbotInstallations   *slackchannel.InstallationService
 		botDeliveryDestinations BotDeliveryDestinations
 		complianceMessages      ComplianceMessages
+		aiFeaturesAvailable     bool
 	}
 )
 
@@ -154,6 +155,7 @@ func NewMux(
 	awsConnectorInstall cloudaws.ConnectorInstallConfig,
 	gcpConnectorInstall cloudgcp.ConnectorInstallConfig,
 	azureConnectorInstall cloudazure.ConnectorInstallConfig,
+	aiFeaturesAvailable bool,
 ) *chi.Mux {
 	r := chi.NewMux()
 
@@ -192,6 +194,7 @@ func NewMux(
 		awsConnectorInstall,
 		gcpConnectorInstall,
 		azureConnectorInstall,
+		aiFeaturesAvailable,
 	)
 
 	r.Group(func(r chi.Router) {

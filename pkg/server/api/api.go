@@ -135,6 +135,8 @@ type (
 		AzureConnectorInstall    cloudazure.ConnectorInstallConfig
 		LinearWebhookSecret      string
 		MCPFeedbackURL           string
+		// AIFeaturesAvailable is false when no LLM provider is configured.
+		AIFeaturesAvailable bool
 	}
 
 	Server struct {
@@ -341,6 +343,7 @@ func NewServer(cfg Config) (*Server, error) {
 			cfg.AWSConnectorInstall,
 			cfg.GCPConnectorInstall,
 			cfg.AzureConnectorInstall,
+			cfg.AIFeaturesAvailable,
 		),
 		cookieBannerHandler: cookiebanner_v1.NewMux(
 			cfg.Logger.Named("cookiebanner.v1"),

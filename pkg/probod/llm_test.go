@@ -38,6 +38,7 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 	"go.probo.inc/probo/pkg/llm"
 	"go.probo.inc/probo/pkg/probodconfig"
+	"go.probo.inc/probo/pkg/thirdparty"
 )
 
 func TestBuildLLMClient_BaseURL(t *testing.T) {
@@ -126,4 +127,81 @@ func TestBuildLLMClient_InvalidBaseURL(t *testing.T) {
 		prometheus.NewRegistry(),
 	)
 	require.Error(t, err)
+}
+
+func TestResolveOptionalAgentClient(t *testing.T) {
+	t.Parallel()
+
+	openAI := map[string]LLMProviderConfig{
+		"openai": {Type: "openai", APIKey: "test-key"},
+	}
+	anthropic := map[string]LLMProviderConfig{
+		"anthropic": {Type: "anthropic", APIKey: "test-key"},
+	}
+
+	tests := []struct {
+		name       string
+		providers  map[string]LLMProviderConfig
+		agent      LLMAgentConfig
+		wantClient bool
+		wantErr    bool
+	}{
+		{name: "no provider leaves the agent off", providers: nil, agent: LLMAgentConfig{}},
+		{name: "own provider without a key fails", providers: nil, agent: LLMAgentConfig{Provider: "openai"}, wantErr: true},
+		{name: "default provider builds a client", providers: openAI, agent: LLMAgentConfig{}, wantClient: true},
+		{name: "unconfigured default provider fails", providers: anthropic, agent: LLMAgentConfig{}, wantErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				impl := &Implm{
+					cfg: Config{
+						Agents: AgentsConfig{
+							Providers: tt.providers,
+							Default:   LLMAgentConfig{Provider: "openai", ModelName: "gpt-4o"},
+						},
+					},
+				}
+
+				_, client, err := impl.resolveOptionalAgentClient(
+					"test",
+					tt.agent,
+					log.NewLogger(log.WithOutput(io.Discard)),
+					noop.NewTracerProvider(),
+					prometheus.NewRegistry(),
+				)
+				if tt.wantErr {
+					require.Error(t, err)
+					return
+				}
+
+				require.NoError(t, err)
+				assert.Equal(t, tt.wantClient, client != nil)
+			},
+		)
+	}
+}
+
+func TestBuildThirdPartyVetter_WithoutLLMProvider(t *testing.T) {
+	t.Parallel()
+
+	impl := &Implm{
+		cfg: Config{
+			Agents: AgentsConfig{
+				Default: LLMAgentConfig{Provider: "openai", ModelName: "gpt-4o"},
+			},
+		},
+	}
+
+	vetter, err := impl.buildThirdPartyVetter(
+		log.NewLogger(log.WithOutput(io.Discard)),
+		noop.NewTracerProvider(),
+		prometheus.NewRegistry(),
+	)
+	require.NoError(t, err)
+	assert.IsType(t, thirdparty.DisabledVetter{}, vetter)
 }

@@ -540,12 +540,12 @@ func (impl *Implm) Run(
 		}
 	}
 
-	proboAgentCfg, proboLLMClient, err := impl.resolveAgentClient("probo", impl.cfg.Agents.Probo, l, tp, r)
+	proboAgentCfg, proboLLMClient, err := impl.resolveOptionalAgentClient("probo", impl.cfg.Agents.Probo, l, tp, r)
 	if err != nil {
 		return err
 	}
 
-	evidenceDescriberAgentCfg, evidenceDescriberLLMClient, err := impl.resolveAgentClient("evidence-describer", impl.cfg.Agents.EvidenceDescriber, l, tp, r)
+	evidenceDescriberAgentCfg, evidenceDescriberLLMClient, err := impl.resolveOptionalAgentClient("evidence-describer", impl.cfg.Agents.EvidenceDescriber, l, tp, r)
 	if err != nil {
 		return err
 	}
@@ -855,6 +855,7 @@ func (impl *Implm) Run(
 			Temperature: ref.UnrefOrZero(proboAgentCfg.Temperature),
 			MaxTokens:   ref.UnrefOrZero(proboAgentCfg.MaxTokens),
 		},
+		evidenceDescriberLLMClient != nil,
 		html2pdfConverter,
 		fileManagerService,
 		l.Named("probo"),
@@ -1117,6 +1118,7 @@ func (impl *Implm) Run(
 			},
 			LinearWebhookSecret: impl.cfg.GetLinearWebhookSecret(),
 			MCPFeedbackURL:      impl.cfg.Notifications.FeedbackURL,
+			AIFeaturesAvailable: impl.llmProviderConfigured(),
 		},
 	)
 	if err != nil {
@@ -1885,34 +1887,44 @@ func (impl *Implm) Run(
 		},
 	)
 
-	evidenceDescriber := evidencedescriber.New(
-		evidenceDescriberLLMClient,
-		evidencedescriber.Config{
-			Model:     evidenceDescriberAgentCfg.ModelName,
-			Temp:      ref.UnrefOrZero(evidenceDescriberAgentCfg.Temperature),
-			MaxTokens: ref.UnrefOrZero(evidenceDescriberAgentCfg.MaxTokens),
-		},
-	)
-	evidenceDescriptionWorker := probo.NewEvidenceDescriptionWorker(
-		pgClient,
-		fileManagerService,
-		evidenceDescriber,
-		l.Named("evidence-description-worker"),
-		probo.EvidenceDescriptionWorkerConfig{
-			StaleAfter: time.Duration(impl.cfg.EvidenceDescriber.StaleAfter) * time.Second,
-		},
-		worker.WithInterval(time.Duration(impl.cfg.EvidenceDescriber.Interval)*time.Second),
-		worker.WithMaxConcurrency(impl.cfg.EvidenceDescriber.MaxConcurrency),
-	)
-	evidenceDescriptionWorkerCtx, stopEvidenceDescriptionWorker := context.WithCancel(context.Background())
+	// The evidence description worker sends evidence files to a model, so it
+	// only starts when AI features are on. Evidence uploaded while they are
+	// off is never queued.
+	stopEvidenceDescriptionWorker := func() {}
 
-	wg.Go(
-		func() {
-			if err := evidenceDescriptionWorker.Run(evidenceDescriptionWorkerCtx); err != nil {
-				cancel(fmt.Errorf("evidence description worker crashed: %w", err))
-			}
-		},
-	)
+	if evidenceDescriberLLMClient != nil {
+		evidenceDescriber := evidencedescriber.New(
+			evidenceDescriberLLMClient,
+			evidencedescriber.Config{
+				Model:     evidenceDescriberAgentCfg.ModelName,
+				Temp:      ref.UnrefOrZero(evidenceDescriberAgentCfg.Temperature),
+				MaxTokens: ref.UnrefOrZero(evidenceDescriberAgentCfg.MaxTokens),
+			},
+		)
+		evidenceDescriptionWorker := probo.NewEvidenceDescriptionWorker(
+			pgClient,
+			fileManagerService,
+			evidenceDescriber,
+			l.Named("evidence-description-worker"),
+			probo.EvidenceDescriptionWorkerConfig{
+				StaleAfter: time.Duration(impl.cfg.EvidenceDescriber.StaleAfter) * time.Second,
+			},
+			worker.WithInterval(time.Duration(impl.cfg.EvidenceDescriber.Interval)*time.Second),
+			worker.WithMaxConcurrency(impl.cfg.EvidenceDescriber.MaxConcurrency),
+		)
+
+		var evidenceDescriptionWorkerCtx context.Context
+
+		evidenceDescriptionWorkerCtx, stopEvidenceDescriptionWorker = context.WithCancel(context.Background())
+
+		wg.Go(
+			func() {
+				if err := evidenceDescriptionWorker.Run(evidenceDescriptionWorkerCtx); err != nil {
+					cancel(fmt.Errorf("evidence description worker crashed: %w", err))
+				}
+			},
+		)
+	}
 
 	vettingWorker := thirdparty.NewVettingWorker(
 		pgClient,

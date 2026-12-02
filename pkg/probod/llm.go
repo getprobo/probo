@@ -125,3 +125,29 @@ func (impl *Implm) resolveAgentClient(
 
 	return resolved, client, nil
 }
+
+// resolveOptionalAgentClient is resolveAgentClient for an agent whose
+// feature can be off. When no LLM provider is configured, it returns a nil
+// client instead of failing, unless the agent names its own provider.
+func (impl *Implm) resolveOptionalAgentClient(
+	name string,
+	agent LLMAgentConfig,
+	l *log.Logger,
+	tp trace.TracerProvider,
+	r prometheus.Registerer,
+) (LLMAgentConfig, *llm.Client, error) {
+	if !impl.llmProviderConfigured() && agent.Provider == "" {
+		l.Named("llm." + name).Info("agent is off: no LLM provider is configured")
+
+		return LLMAgentConfig{}, nil, nil
+	}
+
+	return impl.resolveAgentClient(name, agent, l, tp, r)
+}
+
+// llmProviderConfigured reports whether any LLM provider is configured.
+// Bootstrap adds a provider only when its key is set. Without one, the AI
+// features that use the default provider are off.
+func (impl *Implm) llmProviderConfigured() bool {
+	return len(impl.cfg.Agents.Providers) > 0
+}

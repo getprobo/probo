@@ -90,6 +90,7 @@ func NewGraphQLHandler(
 	awsConnectorInstall cloudaws.ConnectorInstallConfig,
 	gcpConnectorInstall cloudgcp.ConnectorInstallConfig,
 	azureConnectorInstall cloudazure.ConnectorInstallConfig,
+	aiFeaturesAvailable bool,
 ) http.Handler {
 	config := schema.Config{
 		Resolvers: &Resolver{
@@ -126,6 +127,7 @@ func NewGraphQLHandler(
 			slackbotInstallations:   slackbotInstallations,
 			botDeliveryDestinations: botDeliveryDestinations,
 			complianceMessages:      complianceMessages,
+			aiFeaturesAvailable:     aiFeaturesAvailable,
 		},
 	}
 

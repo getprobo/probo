@@ -1001,6 +1001,11 @@ func (r *organizationResolver) AsanaSettings(ctx context.Context, obj *types.Org
 	return asanaSettingsNode(settings), nil
 }
 
+// AiFeaturesAvailable is the resolver for the aiFeaturesAvailable field.
+func (r *organizationResolver) AiFeaturesAvailable(ctx context.Context, obj *types.Organization) (bool, error) {
+	return r.aiFeaturesAvailable, nil
+}
+
 // SlackbotAvailable is the resolver for the slackbotAvailable field.
 func (r *organizationResolver) SlackbotAvailable(ctx context.Context, obj *types.Organization) (bool, error) {
 	return r.slackbotInstallations != nil, nil

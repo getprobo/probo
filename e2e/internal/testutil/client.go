@@ -701,6 +701,37 @@ func NewClientWithNewSession(t testing.TB, from *Client) *Client {
 	return client
 }
 
+// NewClientForEnv signs in as from's identity on the probod at baseURL and
+// opens from's organization session there. That probod must share the test
+// database, as an IsolatedEnv does.
+func NewClientForEnv(t testing.TB, from *Client, baseURL string) *Client {
+	t.Helper()
+
+	jar, err := cookiejar.New(nil)
+	require.NoError(t, err, "cannot create cookie jar")
+
+	client := &Client{
+		T:              t,
+		baseURL:        baseURL,
+		mailpitBaseURL: from.mailpitBaseURL,
+		role:           from.role,
+		userID:         from.userID,
+		profileID:      from.profileID,
+		organizationID: from.organizationID,
+		email:          from.email,
+		password:       from.password,
+		httpClient: &http.Client{
+			Jar:     jar,
+			Timeout: 30 * time.Second,
+		},
+	}
+
+	client.signIn(client.email, client.password)
+	client.assumeOrganizationSession()
+
+	return client
+}
+
 func SelfProvisionCompliancePortalVisitor(t testing.TB, trustHost string) *Client {
 	t.Helper()
 

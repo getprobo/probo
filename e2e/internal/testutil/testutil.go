@@ -72,6 +72,8 @@ type configOptions struct {
 	TrustHTTPAddr       string
 	TrustHTTPSAddr      string
 	EnableOIDC          bool
+	// WithoutLLMProvider sets no LLM provider key, so AI features are off.
+	WithoutLLMProvider bool
 }
 
 type switchableWriter struct {
@@ -463,6 +465,13 @@ func generateConfig(opts configOptions) (string, error) {
 		env["PROBOD_AUTH_GOOGLE_CLIENT_SECRET"] = "e2e-google-client-secret"
 		env["PROBOD_AUTH_MICROSOFT_CLIENT_ID"] = "e2e-microsoft-client-id"
 		env["PROBOD_AUTH_MICROSOFT_CLIENT_SECRET"] = "e2e-microsoft-client-secret"
+	}
+
+	// Empty values, not deleted keys: the resolver below falls back to the
+	// process environment for keys missing from env.
+	if opts.WithoutLLMProvider {
+		env["PROBOD_OPENAI_API_KEY"] = ""
+		env["PROBOD_ANTHROPIC_API_KEY"] = ""
 	}
 
 	builder := bootstrap.NewBuilder(bootstrap.NewResolver(func(key string) string {
