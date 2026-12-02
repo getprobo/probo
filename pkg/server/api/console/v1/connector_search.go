@@ -39,6 +39,10 @@ func connectorSearchProviders(registry *provider.Registry, query string) []cored
 	var matched []coredata.ConnectorProvider
 
 	for _, registration := range registry.All() {
+		if registration.Hidden {
+			continue
+		}
+
 		displayName := strings.ToLower(registration.DisplayName)
 
 		slug := strings.ToLower(strings.ReplaceAll(string(registration.Provider), "_", " "))

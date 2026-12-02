@@ -39,6 +39,9 @@ func docusignRegistration() *Registration {
 			},
 		),
 		DisplayName: "DocuSign",
+		// Hidden until DocuSign finishes Probo's KYB and a real integration
+		// key replaces the placeholder client id.
+		Hidden: true,
 		// APIBase is deliberately empty. account.docusign.com above is the
 		// identity host only; the eSignature data host is per account,
 		// discovered at runtime from the `base_uri` field of the userinfo

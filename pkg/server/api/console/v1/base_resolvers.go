@@ -995,7 +995,7 @@ func (r *queryResolver) ConnectorProviders(ctx context.Context) ([]*types.Connec
 		// A workload identity provider builds its driver from a cloud session
 		// rather than an HTTP client, so it registers NewCloudDriver and leaves
 		// NewDriver nil.
-		if reg == nil || (reg.NewDriver == nil && !reg.SupportsWorkloadIdentity()) {
+		if reg == nil || reg.Hidden || (reg.NewDriver == nil && !reg.SupportsWorkloadIdentity()) {
 			continue
 		}
 

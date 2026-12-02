@@ -122,6 +122,10 @@ type Registration struct {
 	// provider as an access source. Empty for providers with no doc page yet;
 	// surfaced (nullable) on ConnectorProviderInfo so the console renders a link.
 	DocumentationURL string
+	// Hidden keeps the provider out of every connector catalog offered to
+	// users (console and MCP) while its code stays registered, so existing
+	// connectors keep working and re-enabling it is a one-line change.
+	Hidden bool
 
 	// Endpoints groups every host-bearing URL this provider owns.
 	Endpoints Endpoints

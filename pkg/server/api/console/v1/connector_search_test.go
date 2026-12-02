@@ -50,6 +50,12 @@ func TestConnectorSearchProviders(t *testing.T) {
 		assert.Contains(t, matched, coredata.ConnectorProviderGoogleWorkspace)
 	})
 
+	t.Run("skips hidden providers", func(t *testing.T) {
+		t.Parallel()
+
+		assert.NotContains(t, connectorSearchProviders(registry, "docusign"), coredata.ConnectorProviderDocuSign)
+	})
+
 	t.Run("empty query matches nothing", func(t *testing.T) {
 		t.Parallel()
 
