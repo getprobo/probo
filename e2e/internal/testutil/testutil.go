@@ -103,7 +103,6 @@ func Setup() {
 			os.Exit(1)
 		}
 
-		// Create coverage directory if specified
 		if coverDir != "" {
 			if err := os.MkdirAll(coverDir, 0755); err != nil {
 				fmt.Fprintf(os.Stderr, "e2etest: cannot create coverage directory: %v\n", err)
@@ -362,19 +361,15 @@ func generateConfig(opts configOptions) (string, error) {
 		"PROBOD_METRICS_ADDR": metricsAddr,
 		"PROBOD_TRACING_ADDR": "localhost:14317",
 
-		// Probod base.
 		"PROBOD_BASE_URL": baseURL,
 
-		// API.
 		"PROBOD_API_ADDR":                 apiAddr,
 		"PROBOD_API_CORS_ALLOWED_ORIGINS": baseURL,
 
-		// PG.
 		"PROBOD_PG_DATABASE":      "probod_test",
 		"PROBOD_PG_POOL_SIZE":     "20",
 		"PROBOD_PG_MIN_POOL_SIZE": "2",
 
-		// Auth.
 		"PROBOD_AUTH_COOKIE_SECURE":       "false",
 		"PROBOD_AUTH_PASSWORD_ITERATIONS": "600000",
 		"PROBOD_AUTH_DISABLE_SIGNUP":      disableSignup,
@@ -422,7 +417,6 @@ func generateConfig(opts configOptions) (string, error) {
 		"PROBOD_AWS_SECRET_ACCESS_KEY": "thisisnotasecret",
 		"PROBOD_AWS_ENDPOINT":          "http://127.0.0.1:8333",
 
-		// Mailer.
 		"PROBOD_MAILER_SENDER_NAME":  "Probo Test",
 		"PROBOD_MAILER_SENDER_EMAIL": "no-reply@test.getprobo.com",
 		"PROBOD_MAILER_INTERVAL":     "1",
@@ -435,10 +429,8 @@ func generateConfig(opts configOptions) (string, error) {
 		// 5 minute default.
 		"PROBOD_TASK_RECURRENCE_INTERVAL": "1",
 
-		// LLM.
 		"PROBOD_OPENAI_API_KEY": "thisisnotasecret",
 
-		// Custom domains.
 		"PROBOD_CUSTOM_DOMAINS_CNAME_TARGET": "custom.test.getprobo.com",
 		"PROBOD_ACME_DIRECTORY":              "https://localhost:9000/acme/acme/directory",
 		"PROBOD_ACME_EMAIL":                  "admin@test.getprobo.com",

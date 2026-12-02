@@ -33,7 +33,6 @@ func TestTask_Assign(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create internal control and task
 	internalControlID := factory.NewInternalControl(owner).Create()
 	taskID := factory.NewTask(owner, internalControlID).Create()
 	profileID := factory.CreateUser(owner)
@@ -80,12 +79,10 @@ func TestTask_Unassign(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create internal control, task, people and assign
 	internalControlID := factory.NewInternalControl(owner).Create()
 	taskID := factory.NewTask(owner, internalControlID).Create()
 	profileID := factory.CreateUser(owner)
 
-	// First assign the task
 	assignQuery := `
 		mutation UpdateTask($input: UpdateTaskInput!) {
 			updateTask(input: $input) {

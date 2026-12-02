@@ -569,7 +569,6 @@ func TestDeleteConnector(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	orgID := owner.GetOrganizationID().String()
 
-	// First, create a connector to delete.
 	const createQuery = `
 		mutation($input: CreateAPIKeyConnectorInput!) {
 			createAPIKeyConnector(input: $input) {
@@ -603,7 +602,6 @@ func TestDeleteConnector(t *testing.T) {
 	connectorID := createResult.CreateAPIKeyConnector.Connector.ID
 	require.NotEmpty(t, connectorID)
 
-	// Now delete the connector.
 	const deleteQuery = `
 		mutation($input: DeleteConnectorInput!) {
 			deleteConnector(input: $input) {

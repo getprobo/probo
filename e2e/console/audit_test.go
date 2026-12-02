@@ -1306,7 +1306,6 @@ func TestAudit_UploadReport(t *testing.T) {
 			}
 		`
 
-		// Create a minimal valid PDF content
 		pdfContent := []byte("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF")
 
 		var result struct {
@@ -1357,7 +1356,6 @@ func TestAudit_UploadReport(t *testing.T) {
 			}
 		`
 
-		// Upload first report
 		pdfContent1 := []byte("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF")
 
 		var result1 struct {
@@ -1437,7 +1435,6 @@ func TestAudit_UploadReport_Validation(t *testing.T) {
 			}
 		`
 
-		// Try to upload a text file
 		textContent := []byte("This is not a document file")
 
 		err := owner.ExecuteWithFile(query, map[string]any{
@@ -1544,7 +1541,6 @@ func TestAudit_DeleteReport(t *testing.T) {
 	t.Run("delete existing report", func(t *testing.T) {
 		auditID := factory.NewAudit(owner, frameworkID).WithName("Delete Report Test").Create()
 
-		// First upload a report
 		uploadQuery := `
 			mutation UploadAuditReport($input: UploadAuditReportInput!) {
 				uploadAuditReport(input: $input) {
@@ -1572,7 +1568,6 @@ func TestAudit_DeleteReport(t *testing.T) {
 		}, nil)
 		require.NoError(t, err)
 
-		// Now delete the report
 		deleteQuery := `
 			mutation DeleteAuditReport($input: DeleteAuditReportInput!) {
 				deleteAuditReport(input: $input) {

@@ -160,7 +160,6 @@ func TestMeasure_Create_Validation(t *testing.T) {
 		skipOrganization  bool
 		wantErrorContains string
 	}{
-		// Required field validation
 		{
 			name: "missing name",
 			input: map[string]any{
@@ -200,7 +199,6 @@ func TestMeasure_Create_Validation(t *testing.T) {
 			skipOrganization:  true,
 			wantErrorContains: "organizationId",
 		},
-		// HTML injection validation
 		{
 			name: "name with HTML tags",
 			input: map[string]any{
@@ -226,7 +224,6 @@ func TestMeasure_Create_Validation(t *testing.T) {
 			},
 			wantErrorContains: "HTML",
 		},
-		// Newline validation (name should not allow newlines)
 		{
 			name: "name with newline",
 			input: map[string]any{
@@ -243,7 +240,6 @@ func TestMeasure_Create_Validation(t *testing.T) {
 			},
 			wantErrorContains: "carriage return",
 		},
-		// Control character validation
 		{
 			name: "name with null byte",
 			input: map[string]any{
@@ -260,7 +256,6 @@ func TestMeasure_Create_Validation(t *testing.T) {
 			},
 			wantErrorContains: "control character",
 		},
-		// Zero-width character validation
 		{
 			name: "name with zero-width space",
 			input: map[string]any{
@@ -277,7 +272,6 @@ func TestMeasure_Create_Validation(t *testing.T) {
 			},
 			wantErrorContains: "zero-width",
 		},
-		// Bidirectional override validation
 		{
 			name: "name with right-to-left override",
 			input: map[string]any{
@@ -434,7 +428,6 @@ func TestMeasure_Update_Validation(t *testing.T) {
 		input             func(id string) map[string]any
 		wantErrorContains string
 	}{
-		// ID validation
 		{
 			name:  "invalid ID format",
 			setup: func() string { return "invalid-id-format" },
@@ -443,7 +436,6 @@ func TestMeasure_Update_Validation(t *testing.T) {
 			},
 			wantErrorContains: "base64",
 		},
-		// Empty field validation
 		{
 			name:  "empty name",
 			setup: func() string { return baseInternalControlID },
@@ -460,7 +452,6 @@ func TestMeasure_Update_Validation(t *testing.T) {
 			},
 			wantErrorContains: "category",
 		},
-		// HTML injection validation
 		{
 			name:  "name with HTML tags",
 			setup: func() string { return baseInternalControlID },
@@ -485,7 +476,6 @@ func TestMeasure_Update_Validation(t *testing.T) {
 			},
 			wantErrorContains: "HTML",
 		},
-		// Newline validation (name should not allow newlines)
 		{
 			name:  "name with newline",
 			setup: func() string { return baseInternalControlID },
@@ -502,7 +492,6 @@ func TestMeasure_Update_Validation(t *testing.T) {
 			},
 			wantErrorContains: "carriage return",
 		},
-		// Control character validation
 		{
 			name:  "name with null byte",
 			setup: func() string { return baseInternalControlID },
@@ -527,7 +516,6 @@ func TestMeasure_Update_Validation(t *testing.T) {
 			},
 			wantErrorContains: "control character",
 		},
-		// Zero-width character validation
 		{
 			name:  "name with zero-width space",
 			setup: func() string { return baseInternalControlID },
@@ -544,7 +532,6 @@ func TestMeasure_Update_Validation(t *testing.T) {
 			},
 			wantErrorContains: "zero-width",
 		},
-		// Bidirectional override validation
 		{
 			name:  "name with right-to-left override",
 			setup: func() string { return baseInternalControlID },
@@ -768,7 +755,6 @@ func TestMeasure_Timestamps(t *testing.T) {
 	t.Run("updatedAt changes on update", func(t *testing.T) {
 		internalControlID := factory.NewInternalControl(owner).WithName("Timestamp Update Test").Create()
 
-		// Get initial timestamps
 		getQuery := `
 			query($id: ID!) {
 				node(id: $id) {
@@ -1060,7 +1046,6 @@ func TestMeasure_SubResolvers_WithData(t *testing.T) {
 	t.Run("tasks sub-resolver with linked tasks", func(t *testing.T) {
 		internalControlID := factory.NewInternalControl(owner).WithName("Internal control with Tasks").Create()
 
-		// Create tasks linked to the internal control
 		task1ID := factory.NewTask(owner, internalControlID).WithName("Task 1").Create()
 		task2ID := factory.NewTask(owner, internalControlID).WithName("Task 2").Create()
 
@@ -1114,11 +1099,9 @@ func TestMeasure_SubResolvers_WithData(t *testing.T) {
 	t.Run("controls sub-resolver with linked controls", func(t *testing.T) {
 		internalControlID := factory.NewInternalControl(owner).WithName("Internal control with Controls").Create()
 
-		// Create framework and control
 		frameworkID := factory.NewFramework(owner).WithName("Test Framework").Create()
 		controlID := factory.NewControl(owner, frameworkID).WithName("Test Control").Create()
 
-		// Link control to internal control
 		linkQuery := `
 			mutation($input: CreateControlInternalControlMappingInput!) {
 				createControlInternalControlMapping(input: $input) {
@@ -1134,7 +1117,6 @@ func TestMeasure_SubResolvers_WithData(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		// Query the internalControl's controls
 		query := `
 			query($id: ID!) {
 				node(id: $id) {
@@ -1178,10 +1160,8 @@ func TestMeasure_SubResolvers_WithData(t *testing.T) {
 	t.Run("risks sub-resolver with linked risks", func(t *testing.T) {
 		internalControlID := factory.NewInternalControl(owner).WithName("Internal control with Risks").Create()
 
-		// Create risk
 		riskID := factory.NewRisk(owner).WithName("Test Risk").Create()
 
-		// Link risk to internal control
 		linkQuery := `
 			mutation($input: CreateRiskInternalControlMappingInput!) {
 				createRiskInternalControlMapping(input: $input) {
@@ -1197,7 +1177,6 @@ func TestMeasure_SubResolvers_WithData(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		// Query the internalControl's risks
 		query := `
 			query($id: ID!) {
 				node(id: $id) {
@@ -1243,7 +1222,6 @@ func TestMeasure_Pagination(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create multiple internal controls for pagination testing
 	internalControlIDs := make([]string, 5)
 	for i := range 5 {
 		internalControlIDs[i] = factory.NewInternalControl(owner).
@@ -1252,7 +1230,6 @@ func TestMeasure_Pagination(t *testing.T) {
 	}
 
 	t.Run("first/after pagination", func(t *testing.T) {
-		// Get first 2 internal controls
 		query := `
 			query($id: ID!) {
 				node(id: $id) {
@@ -1299,7 +1276,6 @@ func TestMeasure_Pagination(t *testing.T) {
 		testutil.AssertFirstPage(t, len(result.Node.InternalControls.Edges), result.Node.InternalControls.PageInfo, 2, true)
 		assert.GreaterOrEqual(t, result.Node.InternalControls.TotalCount, 5)
 
-		// Get next page using cursor
 		testutil.AssertHasMorePages(t, result.Node.InternalControls.PageInfo)
 
 		queryAfter := `
@@ -1389,11 +1365,9 @@ func TestMeasure_Filtering(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create internal controls with different states
 	measure1ID := factory.NewInternalControl(owner).WithName("Filter Test Implemented").Create()
 	measure2ID := factory.NewInternalControl(owner).WithName("Filter Test Not Started").Create()
 
-	// Update measure1 to IMPLEMENTED state
 	updateQuery := `
 		mutation($input: UpdateInternalControlInput!) {
 			updateInternalControl(input: $input) {
@@ -1450,12 +1424,10 @@ func TestMeasure_Filtering(t *testing.T) {
 		}, &result)
 		require.NoError(t, err)
 
-		// All returned internal controls should be IMPLEMENTED
 		for _, edge := range result.Node.InternalControls.Edges {
 			assert.Equal(t, "IMPLEMENTED", edge.Node.State)
 		}
 
-		// Should contain our implemented internal control
 		found := false
 
 		for _, edge := range result.Node.InternalControls.Edges {
@@ -1505,7 +1477,6 @@ func TestMeasure_Filtering(t *testing.T) {
 		}, &result)
 		require.NoError(t, err)
 
-		// Should find internal controls matching the query
 		foundIDs := make([]string, len(result.Node.InternalControls.Edges))
 		for i, edge := range result.Node.InternalControls.Edges {
 			foundIDs[i] = edge.Node.ID
@@ -1520,7 +1491,6 @@ func TestMeasure_FilterByCategory(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create internal controls with different categories
 	policyID := factory.NewInternalControl(owner).WithName("Category Policy Internal control").WithCategory("POLICY").Create()
 	factory.NewInternalControl(owner).WithName("Category Technical Internal control").WithCategory("TECHNICAL").Create()
 
@@ -1591,7 +1561,6 @@ func TestMeasure_FilterByCategory(t *testing.T) {
 		policyInternalControlID := factory.NewInternalControl(owner).WithName("Risk Policy Internal control").WithCategory("POLICY").Create()
 		techInternalControlID := factory.NewInternalControl(owner).WithName("Risk Technical Internal control").WithCategory("TECHNICAL").Create()
 
-		// Link both internal controls to the risk
 		const linkQuery = `
 			mutation($input: CreateRiskInternalControlMappingInput!) {
 				createRiskInternalControlMapping(input: $input) {
@@ -1663,7 +1632,6 @@ func TestMeasure_FilterByCategory(t *testing.T) {
 		policyInternalControlID := factory.NewInternalControl(owner).WithName("Control Policy Internal control").WithCategory("POLICY").Create()
 		techInternalControlID := factory.NewInternalControl(owner).WithName("Control Technical Internal control").WithCategory("TECHNICAL").Create()
 
-		// Link both internal controls to the control
 		const linkQuery = `
 			mutation($input: CreateControlInternalControlMappingInput!) {
 				createControlInternalControlMapping(input: $input) {

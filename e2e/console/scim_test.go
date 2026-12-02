@@ -247,7 +247,6 @@ func TestSCIM_ExternalIDFallback(t *testing.T) {
 		oldEmail := factory.SafeEmail()
 		newEmail := factory.SafeEmail()
 
-		// Create user with old email
 		body, status := sc.createUser(oldEmail, "Rename User", externalID, true)
 		require.Equal(t, http.StatusCreated, status, body)
 
@@ -262,11 +261,9 @@ func TestSCIM_ExternalIDFallback(t *testing.T) {
 		var updated map[string]any
 		require.NoError(t, json.Unmarshal([]byte(body), &updated))
 
-		// Should reuse the same profile (same ID)
 		assert.Equal(t, originalID, updated["id"].(string), "profile ID should be preserved after email rename")
 		assert.Equal(t, newEmail, updated["userName"], "email should be updated")
 
-		// Verify via GET that the profile is consistent
 		body, status = sc.getUser(originalID)
 		require.Equal(t, http.StatusOK, status, body)
 

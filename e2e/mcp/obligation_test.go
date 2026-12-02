@@ -37,7 +37,6 @@ func TestMCP_Obligation_CRUD(t *testing.T) {
 	ownerID := factory.CreateUser(owner)
 	requirement := factory.SafeName("Obligation")
 
-	// Create
 	var addResult struct {
 		Obligation struct {
 			ID          string  `json:"id"`
@@ -55,7 +54,6 @@ func TestMCP_Obligation_CRUD(t *testing.T) {
 	require.NotNil(t, addResult.Obligation.Requirement)
 	assert.Equal(t, requirement, *addResult.Obligation.Requirement)
 
-	// Get
 	var getResult struct {
 		Obligation struct {
 			ID string `json:"id"`
@@ -66,7 +64,6 @@ func TestMCP_Obligation_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, addResult.Obligation.ID, getResult.Obligation.ID)
 
-	// Update
 	updatedRequirement := "Updated obligation requirement"
 
 	var updateResult struct {
@@ -82,7 +79,6 @@ func TestMCP_Obligation_CRUD(t *testing.T) {
 	require.NotNil(t, updateResult.Obligation.Requirement)
 	assert.Equal(t, updatedRequirement, *updateResult.Obligation.Requirement)
 
-	// List
 	var listResult struct {
 		Obligations []struct {
 			ID string `json:"id"`
@@ -93,7 +89,6 @@ func TestMCP_Obligation_CRUD(t *testing.T) {
 	}, &listResult)
 	assert.NotEmpty(t, listResult.Obligations)
 
-	// Delete
 	var deleteResult struct {
 		DeletedObligationID string `json:"deleted_obligation_id"`
 	}

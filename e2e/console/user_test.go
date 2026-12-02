@@ -247,10 +247,8 @@ func TestUser_UpdateMembership(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create an admin to update
 	_ = testutil.NewClientInOrg(t, testutil.RoleAdmin, owner)
 
-	// Get the user ID of the admin
 	query := `
 		query($id: ID!) {
 			node(id: $id) {
@@ -290,7 +288,6 @@ func TestUser_UpdateMembership(t *testing.T) {
 	}, &result)
 	require.NoError(t, err)
 
-	// Find the admin
 	var adminMembershipID string
 
 	for _, edge := range result.Node.Profiles.Edges {
@@ -302,7 +299,6 @@ func TestUser_UpdateMembership(t *testing.T) {
 
 	require.NotEmpty(t, adminMembershipID, "Should find admin member")
 
-	// Update the member role to VIEWER
 	mutation := `
 		mutation($input: UpdateMembershipInput!) {
 			updateMembership(input: $input) {
@@ -443,11 +439,9 @@ func TestUser_RemoveUser(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a user to remove
 	userToRemove := testutil.NewClientInOrg(t, testutil.RoleViewer, owner)
 	_ = userToRemove
 
-	// Get the user ID
 	query := `
 		query($id: ID!) {
 			node(id: $id) {
@@ -489,7 +483,6 @@ func TestUser_RemoveUser(t *testing.T) {
 	}, &result)
 	require.NoError(t, err)
 
-	// Find a viewer user to remove
 	var userID string
 
 	for _, edge := range result.Node.Profiles.Edges {
@@ -501,7 +494,6 @@ func TestUser_RemoveUser(t *testing.T) {
 
 	assert.NotEmpty(t, userID, "Should find viewer member")
 
-	// Remove the member
 	mutation := `
 		mutation($input: RemoveUserInput!) {
 			removeUser(input: $input) {
@@ -609,7 +601,6 @@ func TestUser_DeactivateUser(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a user to deactivate.
 	userToDeactivate := testutil.NewClientInOrg(t, testutil.RoleViewer, owner)
 	_ = userToDeactivate
 
@@ -894,10 +885,8 @@ func TestUser_RemoveOwner(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create another owner to remove
 	_ = testutil.NewClientInOrg(t, testutil.RoleOwner, owner)
 
-	// Get the profiles
 	query := `
 		query($id: ID!) {
 			node(id: $id) {
@@ -984,7 +973,6 @@ func TestUser_List(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create additional members
 	testutil.NewClientInOrg(t, testutil.RoleAdmin, owner)
 	testutil.NewClientInOrg(t, testutil.RoleViewer, owner)
 

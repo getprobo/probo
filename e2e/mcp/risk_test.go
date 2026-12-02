@@ -35,7 +35,6 @@ func TestMCP_Risk_CRUD(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Create
 	var addResult struct {
 		Risk struct {
 			ID          string `json:"id"`
@@ -51,7 +50,6 @@ func TestMCP_Risk_CRUD(t *testing.T) {
 	require.NotEmpty(t, addResult.Risk.ID)
 	assert.Regexp(t, `^RSK-\d{3,}$`, addResult.Risk.ReferenceID)
 
-	// Get
 	var getResult struct {
 		Risk struct {
 			ID   string `json:"id"`
@@ -63,7 +61,6 @@ func TestMCP_Risk_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, addResult.Risk.ID, getResult.Risk.ID)
 
-	// Update
 	var updateResult struct {
 		Risk struct {
 			ID   string `json:"id"`
@@ -76,7 +73,6 @@ func TestMCP_Risk_CRUD(t *testing.T) {
 	}, &updateResult)
 	assert.Equal(t, "Updated Risk", updateResult.Risk.Name)
 
-	// List
 	var listResult struct {
 		Risks []struct {
 			ID string `json:"id"`
@@ -87,7 +83,6 @@ func TestMCP_Risk_CRUD(t *testing.T) {
 	}, &listResult)
 	assert.NotEmpty(t, listResult.Risks)
 
-	// Delete
 	var deleteResult struct {
 		DeletedRiskID string `json:"deleted_risk_id"`
 	}

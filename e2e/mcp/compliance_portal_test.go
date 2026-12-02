@@ -371,13 +371,11 @@ func TestMCP_UpdateCompliancePortal(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	mc := testutil.NewMCPClient(t, owner)
 
-	// Get compliance portal ID
 	portalID := mcpCompliancePortalID(t, owner)
 	getResult := struct {
 		CompliancePortal compliancePortal
 	}{CompliancePortal: compliancePortal{ID: portalID}}
 
-	// Update
 	var updateResult struct {
 		CompliancePortal struct {
 			ID                 string  `json:"id"`
@@ -579,7 +577,6 @@ func TestMCP_AddCompliancePortalReference(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	mc := testutil.NewMCPClient(t, owner)
 
-	// Get compliance portal ID
 	portalID := mcpCompliancePortalID(t, owner)
 
 	var result struct {
@@ -600,10 +597,8 @@ func TestMCP_UpdateCompliancePortalReference(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	mc := testutil.NewMCPClient(t, owner)
 
-	// Get compliance portal ID
 	portalID := mcpCompliancePortalID(t, owner)
 
-	// Create reference
 	var addResult struct {
 		CompliancePortalReference compliancePortalReference `json:"compliance_portal_reference"`
 	}
@@ -614,7 +609,6 @@ func TestMCP_UpdateCompliancePortalReference(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.CompliancePortalReference.ID)
 
-	// Update reference
 	var updateResult struct {
 		CompliancePortalReference compliancePortalReference `json:"compliance_portal_reference"`
 	}
@@ -633,10 +627,8 @@ func TestMCP_DeleteCompliancePortalReference(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	mc := testutil.NewMCPClient(t, owner)
 
-	// Get compliance portal ID
 	portalID := mcpCompliancePortalID(t, owner)
 
-	// Create reference
 	var addResult struct {
 		CompliancePortalReference compliancePortalReference `json:"compliance_portal_reference"`
 	}
@@ -647,7 +639,6 @@ func TestMCP_DeleteCompliancePortalReference(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.CompliancePortalReference.ID)
 
-	// Delete
 	var deleteResult struct {
 		DeletedCompliancePortalReferenceID string `json:"deleted_compliance_portal_reference_id"`
 	}
@@ -663,10 +654,8 @@ func TestMCP_ListCompliancePortalReferences(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	mc := testutil.NewMCPClient(t, owner)
 
-	// Get compliance portal ID
 	portalID := mcpCompliancePortalID(t, owner)
 
-	// Create references
 	for i := range 2 {
 		var result struct {
 			CompliancePortalReference compliancePortalReference `json:"compliance_portal_reference"`
@@ -681,7 +670,6 @@ func TestMCP_ListCompliancePortalReferences(t *testing.T) {
 		_ = i
 	}
 
-	// List
 	var listResult struct {
 		CompliancePortalReferences []compliancePortalReference `json:"compliance_portal_references"`
 	}
@@ -717,7 +705,6 @@ func TestMCP_AddComplianceCustomLink(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	mc := testutil.NewMCPClient(t, owner)
 
-	// Get compliance portal ID
 	portalID := mcpCompliancePortalID(t, owner)
 
 	var result struct {
@@ -738,10 +725,8 @@ func TestMCP_UpdateComplianceCustomLink(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	mc := testutil.NewMCPClient(t, owner)
 
-	// Get compliance portal ID
 	portalID := mcpCompliancePortalID(t, owner)
 
-	// Create
 	var addResult struct {
 		ComplianceCustomLink complianceCustomLink `json:"compliance_custom_link"`
 	}
@@ -752,7 +737,6 @@ func TestMCP_UpdateComplianceCustomLink(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.ComplianceCustomLink.ID)
 
-	// Update
 	var updateResult struct {
 		ComplianceCustomLink complianceCustomLink `json:"compliance_custom_link"`
 	}
@@ -771,10 +755,8 @@ func TestMCP_DeleteComplianceCustomLink(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	mc := testutil.NewMCPClient(t, owner)
 
-	// Get compliance portal ID
 	portalID := mcpCompliancePortalID(t, owner)
 
-	// Create
 	var addResult struct {
 		ComplianceCustomLink complianceCustomLink `json:"compliance_custom_link"`
 	}
@@ -785,7 +767,6 @@ func TestMCP_DeleteComplianceCustomLink(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.ComplianceCustomLink.ID)
 
-	// Delete
 	var deleteResult struct {
 		DeletedComplianceCustomLinkID string `json:"deleted_compliance_custom_link_id"`
 	}
@@ -801,10 +782,8 @@ func TestMCP_ListComplianceCustomLinks(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	mc := testutil.NewMCPClient(t, owner)
 
-	// Get compliance portal ID
 	portalID := mcpCompliancePortalID(t, owner)
 
-	// Create URLs
 	for i := range 2 {
 		var result struct {
 			ComplianceCustomLink complianceCustomLink `json:"compliance_custom_link"`
@@ -819,7 +798,6 @@ func TestMCP_ListComplianceCustomLinks(t *testing.T) {
 		_ = i
 	}
 
-	// List
 	var listResult struct {
 		ComplianceCustomLinks []complianceCustomLink `json:"compliance_custom_links"`
 	}

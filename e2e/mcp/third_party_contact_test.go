@@ -72,7 +72,6 @@ func TestMCP_UpdateThirdPartyContact(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	thirdPartyID := factory.CreateThirdParty(owner)
 
-	// Create
 	var addResult struct {
 		ThirdPartyContact thirdPartyContact `json:"third_party_contact"`
 	}
@@ -83,7 +82,6 @@ func TestMCP_UpdateThirdPartyContact(t *testing.T) {
 	), &addResult)
 	require.NotEmpty(t, addResult.ThirdPartyContact.ID)
 
-	// Update
 	var updateResult struct {
 		ThirdPartyContact thirdPartyContact `json:"third_party_contact"`
 	}
@@ -103,7 +101,6 @@ func TestMCP_DeleteThirdPartyContact(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	thirdPartyID := factory.CreateThirdParty(owner)
 
-	// Create
 	var addResult struct {
 		ThirdPartyContact thirdPartyContact `json:"third_party_contact"`
 	}
@@ -114,7 +111,6 @@ func TestMCP_DeleteThirdPartyContact(t *testing.T) {
 	), &addResult)
 	require.NotEmpty(t, addResult.ThirdPartyContact.ID)
 
-	// Delete
 	var deleteResult struct {
 		DeletedThirdPartyContactID string `json:"deleted_third_party_contact_id"`
 	}
@@ -131,7 +127,6 @@ func TestMCP_ListThirdPartyContacts(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	thirdPartyID := factory.CreateThirdParty(owner)
 
-	// Create contacts
 	for i := range 3 {
 		var result struct {
 			ThirdPartyContact thirdPartyContact `json:"third_party_contact"`
@@ -146,7 +141,6 @@ func TestMCP_ListThirdPartyContacts(t *testing.T) {
 		_ = i
 	}
 
-	// List
 	var listResult struct {
 		ThirdPartyContacts []thirdPartyContact `json:"third_party_contacts"`
 	}

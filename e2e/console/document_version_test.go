@@ -35,7 +35,6 @@ func getOwnerProfileID(t *testing.T, owner *testutil.Client) string {
 	return owner.GetProfileID().String()
 }
 
-// createTestDocument creates a document and returns its ID and the document version ID
 func createTestDocument(t *testing.T, owner *testutil.Client) (docID string, docVersionID string) {
 	t.Helper()
 
@@ -102,7 +101,6 @@ func approveTestDocument(t *testing.T, owner *testutil.Client, docID string) {
 	approveLatestDocumentVersion(t, owner, docID)
 }
 
-// latestDocumentVersionID returns the ID of the document's most recently created version.
 func latestDocumentVersionID(t *testing.T, owner *testutil.Client, docID string) string {
 	t.Helper()
 
@@ -156,7 +154,6 @@ func requestDocumentApproval(t *testing.T, owner *testutil.Client, docID string,
 	require.NoError(t, err)
 }
 
-// approveLatestDocumentVersion approves the document's most recent version.
 func approveLatestDocumentVersion(t *testing.T, owner *testutil.Client, docID string) {
 	t.Helper()
 
@@ -208,8 +205,6 @@ func publishMajorDocumentVersion(t *testing.T, owner *testutil.Client, docID str
 	return result.PublishDocument.DocumentVersion.ID
 }
 
-// publishMinorDocumentVersion publishes the document's draft as a minor version
-// and returns the published version ID.
 func publishMinorDocumentVersion(t *testing.T, owner *testutil.Client, docID string) string {
 	t.Helper()
 
@@ -260,7 +255,6 @@ func updateDocumentContent(t *testing.T, owner *testutil.Client, docID, content 
 	require.NoError(t, err)
 }
 
-// requestDocumentSignature requests a signature on the version from the signatory.
 func requestDocumentSignature(t *testing.T, owner *testutil.Client, versionID, signatoryID string) {
 	t.Helper()
 
@@ -558,7 +552,6 @@ func documentVersionRequestSignature(t *testing.T, actors documentVersionActors)
 	docID, _ := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
-	// Get the published version ID
 	versionQuery := `
 		query GetVersions($id: ID!) {
 			node(id: $id) {
@@ -593,7 +586,6 @@ func documentVersionRequestSignature(t *testing.T, actors documentVersionActors)
 
 	publishedVersionID := versionResult.Node.Versions.Edges[0].Node.ID
 
-	// Create a person to sign
 	signerProfileID := factory.CreateUser(owner)
 
 	query := `
@@ -725,7 +717,6 @@ func documentVersionBulkPublishRequestsApproval(t *testing.T, actors documentVer
 
 	approverID := getOwnerProfileID(t, owner)
 
-	// Create a document with default approvers
 	docID := createTestDocumentWithApprovers(t, owner, []string{approverID})
 
 	query := `
@@ -892,7 +883,6 @@ func documentVersionBulkRequestSignatures(t *testing.T, actors documentVersionAc
 	docID, _ := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
-	// Create multiple signers
 	signer1ProfileID := factory.CreateUser(owner)
 	signer2ProfileID := factory.CreateUser(owner)
 
@@ -1025,7 +1015,6 @@ func documentVersionViewerCannotUpdateDocument(t *testing.T, actors documentVers
 	docID, _ := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
-	// Viewer attempts to update content on the published document
 	_, err := viewer.Do(`
 		mutation UpdateDocument($input: UpdateDocumentInput!) {
 			updateDocument(input: $input) {
@@ -1044,7 +1033,6 @@ func documentVersionViewerCannotUpdateDocument(t *testing.T, actors documentVers
 func documentVersionBulkDelete(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	// Create multiple documents to delete
 	docID1, _ := createTestDocument(t, owner)
 	docID2, _ := createTestDocument(t, owner)
 
@@ -1080,7 +1068,6 @@ func documentVersionVoidApproval(t *testing.T, actors documentVersionActors) {
 	docID, _ := createTestDocument(t, owner)
 	approverID := getOwnerProfileID(t, owner)
 
-	// Request approval
 	_, err := owner.Do(`
 		mutation($input: PublishDocumentInput!) {
 			publishDocument(input: $input) {
@@ -1249,7 +1236,6 @@ func documentVersionRejectApproval(t *testing.T, actors documentVersionActors) {
 	})
 	require.NoError(t, err)
 
-	// Get version ID
 	var versionResult struct {
 		Node struct {
 			Versions struct {
@@ -1284,7 +1270,6 @@ func documentVersionRejectApproval(t *testing.T, actors documentVersionActors) {
 
 	versionID := versionResult.Node.Versions.Edges[0].Node.ID
 
-	// Reject approval
 	_, err = owner.Do(`
 		mutation($input: RejectDocumentVersionInput!) {
 			rejectDocumentVersion(input: $input) {
@@ -1648,7 +1633,6 @@ func documentDefaultApprovers(t *testing.T, actors documentVersionActors) {
 		assert.Len(t, result.UpdateDocument.Document.DefaultApprovers, 1)
 		assert.Equal(t, approverID, result.UpdateDocument.Document.DefaultApprovers[0].ID)
 
-		// Clear approvers
 		err = owner.Execute(`
 			mutation($input: UpdateDocumentInput!) {
 				updateDocument(input: $input) {

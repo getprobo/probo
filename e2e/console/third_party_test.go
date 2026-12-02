@@ -205,7 +205,6 @@ func TestThirdParty_List(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create multiple thirdParties
 	thirdPartyNames := []string{"GitHub", "Slack", "Datadog"}
 	for _, name := range thirdPartyNames {
 		factory.CreateThirdParty(owner, factory.Attrs{"name": name})
@@ -672,7 +671,6 @@ func TestThirdParty_OmittableDescription(t *testing.T) {
 	})
 
 	t.Run("update without description preserves value", func(t *testing.T) {
-		// First set a description
 		setQuery := `
 			mutation UpdateThirdParty($input: UpdateThirdPartyInput!) {
 				updateThirdParty(input: $input) {

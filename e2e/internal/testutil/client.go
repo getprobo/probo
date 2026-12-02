@@ -126,7 +126,6 @@ func (c *Client) setupTestUser() {
 	c.email = email
 	c.password = password
 
-	// Sign up
 	c.userID = c.signUp(email, password, fullName)
 
 	// Confirm email so password sign-in works for later re-authentication.
@@ -154,7 +153,6 @@ func (c *Client) SetupTestUserInOrg(ownerClient *Client) {
 	c.email = email
 	c.password = password
 
-	// Owner invites user to organization
 	profileID, identityID := ownerClient.createUser(email, fullName, coredata.MembershipRole(c.role))
 	c.userID = identityID
 	c.profileID = profileID
@@ -246,7 +244,6 @@ func (c *Client) createOrganization(name string) gid.GID {
 }
 
 func (c *Client) updateOwnMembershipRole(role coredata.MembershipRole) {
-	// First get the membership ID
 	const queryMembers = `
 		query($id: ID!) {
 			node(id: $id) {
@@ -297,7 +294,6 @@ func (c *Client) updateOwnMembershipRole(role coredata.MembershipRole) {
 
 	require.NotEmpty(c.T, membershipID, "membership not found for user")
 
-	// Update the role
 	const updateQuery = `
 		mutation($input: UpdateMembershipInput!) {
 			updateMembership(input: $input) {

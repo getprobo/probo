@@ -36,7 +36,6 @@ func TestMCP_Asset_CRUD(t *testing.T) {
 	orgID := owner.GetOrganizationID().String()
 	profileID := factory.CreateUser(owner)
 
-	// Create
 	var addResult struct {
 		Asset struct {
 			ID        string `json:"id"`
@@ -55,7 +54,6 @@ func TestMCP_Asset_CRUD(t *testing.T) {
 	require.NotEmpty(t, addResult.Asset.ID)
 	assert.Equal(t, "VIRTUAL", addResult.Asset.AssetType)
 
-	// Get
 	var getResult struct {
 		Asset struct {
 			ID string `json:"id"`
@@ -66,7 +64,6 @@ func TestMCP_Asset_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, addResult.Asset.ID, getResult.Asset.ID)
 
-	// Update
 	var updateResult struct {
 		Asset struct {
 			ID   string `json:"id"`
@@ -79,7 +76,6 @@ func TestMCP_Asset_CRUD(t *testing.T) {
 	}, &updateResult)
 	assert.Equal(t, "Updated Asset", updateResult.Asset.Name)
 
-	// List
 	var listResult struct {
 		Assets []struct {
 			ID string `json:"id"`
@@ -90,7 +86,6 @@ func TestMCP_Asset_CRUD(t *testing.T) {
 	}, &listResult)
 	assert.NotEmpty(t, listResult.Assets)
 
-	// Delete
 	var deleteResult struct {
 		DeletedAssetID string `json:"deleted_asset_id"`
 	}

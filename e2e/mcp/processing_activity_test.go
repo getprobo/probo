@@ -48,7 +48,6 @@ func TestMCP_ProcessingActivity_CRUD(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Create
 	var addResult struct {
 		ProcessingActivity struct {
 			ID   string `json:"id"`
@@ -62,7 +61,6 @@ func TestMCP_ProcessingActivity_CRUD(t *testing.T) {
 	)
 	require.NotEmpty(t, addResult.ProcessingActivity.ID)
 
-	// Get
 	var getResult struct {
 		ProcessingActivity struct {
 			ID string `json:"id"`
@@ -73,7 +71,6 @@ func TestMCP_ProcessingActivity_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, addResult.ProcessingActivity.ID, getResult.ProcessingActivity.ID)
 
-	// Update
 	var updateResult struct {
 		ProcessingActivity struct {
 			ID   string `json:"id"`
@@ -86,7 +83,6 @@ func TestMCP_ProcessingActivity_CRUD(t *testing.T) {
 	}, &updateResult)
 	assert.Equal(t, "Updated PA", updateResult.ProcessingActivity.Name)
 
-	// List
 	var listResult struct {
 		ProcessingActivities []struct {
 			ID string `json:"id"`
@@ -97,7 +93,6 @@ func TestMCP_ProcessingActivity_CRUD(t *testing.T) {
 	}, &listResult)
 	assert.NotEmpty(t, listResult.ProcessingActivities)
 
-	// Delete
 	var deleteResult struct {
 		DeletedProcessingActivityID string `json:"deleted_processing_activity_id"`
 	}

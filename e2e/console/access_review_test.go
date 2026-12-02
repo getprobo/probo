@@ -1174,7 +1174,6 @@ func TestAccessReviewCampaign_Cancel(t *testing.T) {
 		WithAccessReviewSourceIDs([]string{sourceID}).
 		Create()
 
-	// Start the campaign first
 	const startQuery = `
 		mutation($input: StartAccessReviewCampaignInput!) {
 			startAccessReviewCampaign(input: $input) {
@@ -1190,7 +1189,6 @@ func TestAccessReviewCampaign_Cancel(t *testing.T) {
 	}, nil)
 	require.NoError(t, err)
 
-	// Cancel it
 	const cancelQuery = `
 		mutation($input: CancelAccessReviewCampaignInput!) {
 			cancelAccessReviewCampaign(input: $input) {
@@ -1315,13 +1313,11 @@ func TestAccessReviewCampaign_FullLifecycle(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Step 1: Create a CSV source with test data
 	sourceID := factory.NewAccessReviewSource(owner, orgID).
 		WithName("Lifecycle Test Source").
 		WithCsvData(testCsvData).
 		Create()
 
-	// Step 2: Create a campaign with a description and the source
 	const createQuery = `
 		mutation($input: CreateAccessReviewCampaignInput!) {
 			createAccessReviewCampaign(input: $input) {
@@ -1473,11 +1469,9 @@ func TestAccessReviewCampaign_FullLifecycle(t *testing.T) {
 		return campaignResult.Node.Status == "PENDING_ACTIONS"
 	}, 60*time.Second, 1*time.Second, "campaign should transition to PENDING_ACTIONS")
 
-	// Verify entries were created from CSV data
 	assert.GreaterOrEqual(t, campaignResult.Node.Entries.TotalCount, 1)
 	assert.Equal(t, campaignResult.Node.Entries.TotalCount, campaignResult.Node.Statistics.TotalCount)
 
-	// All entries should be PENDING
 	for _, edge := range campaignResult.Node.Entries.Edges {
 		assert.Equal(t, "PENDING", edge.Node.Decision)
 
@@ -1487,7 +1481,6 @@ func TestAccessReviewCampaign_FullLifecycle(t *testing.T) {
 		}
 	}
 
-	// Step 5: Record decisions on all entries
 	const recordDecisionQuery = `
 		mutation($input: RecordAccessReviewEntryDecisionInput!) {
 			recordAccessReviewEntryDecision(input: $input) {
@@ -1532,12 +1525,10 @@ func TestAccessReviewCampaign_FullLifecycle(t *testing.T) {
 		assert.Equal(t, "APPROVED", entry.Decision)
 		assert.NotNil(t, entry.DecidedAt)
 
-		// Verify decision history was recorded
 		assert.Len(t, entry.DecisionHistory, 1)
 		assert.Equal(t, "APPROVED", entry.DecisionHistory[0].Decision)
 	}
 
-	// Step 6: Close the campaign
 	const closeQuery = `
 		mutation($input: CloseAccessReviewCampaignInput!) {
 			closeAccessReviewCampaign(input: $input) {
@@ -1587,7 +1578,6 @@ func TestAccessReviewCampaign_CloseRequiresAllDecisions(t *testing.T) {
 		WithAccessReviewSourceIDs([]string{sourceID}).
 		Create()
 
-	// Start the campaign
 	const startQuery = `
 		mutation($input: StartAccessReviewCampaignInput!) {
 			startAccessReviewCampaign(input: $input) {

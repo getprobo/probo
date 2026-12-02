@@ -84,7 +84,6 @@ func TestAuditLog_List(t *testing.T) {
 	require.NoError(t, err)
 	assert.GreaterOrEqual(t, result.Node.AuditLogEntries.TotalCount, 1)
 
-	// Find the thirdParty create entry.
 	found := false
 
 	for _, edge := range result.Node.AuditLogEntries.Edges {

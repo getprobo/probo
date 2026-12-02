@@ -36,7 +36,6 @@ func TestMCP_Audit_CRUD(t *testing.T) {
 	orgID := owner.GetOrganizationID().String()
 	frameworkID := factory.CreateFramework(owner)
 
-	// Create
 	var addResult struct {
 		Audit struct {
 			ID   string `json:"id"`
@@ -50,7 +49,6 @@ func TestMCP_Audit_CRUD(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.Audit.ID)
 
-	// Get
 	var getResult struct {
 		Audit struct {
 			ID           string   `json:"id"`
@@ -109,7 +107,6 @@ func TestMCP_Audit_CRUD(t *testing.T) {
 	assert.Equal(t, addResult.Audit.ID, getResult.Audit.ID)
 	assert.Empty(t, getResult.Audit.FrameworkIDs)
 
-	// Update
 	var updateResult struct {
 		Audit struct {
 			ID   string `json:"id"`
@@ -122,7 +119,6 @@ func TestMCP_Audit_CRUD(t *testing.T) {
 	}, &updateResult)
 	assert.Equal(t, "Updated Audit", updateResult.Audit.Name)
 
-	// List
 	var listResult struct {
 		Audits []struct {
 			ID string `json:"id"`
@@ -133,7 +129,6 @@ func TestMCP_Audit_CRUD(t *testing.T) {
 	}, &listResult)
 	assert.NotEmpty(t, listResult.Audits)
 
-	// Delete
 	var deleteResult struct {
 		DeletedAuditID string `json:"deleted_audit_id"`
 	}

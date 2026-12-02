@@ -438,7 +438,6 @@ func TestEmployeeDocument_FilterModeIsolation(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	// Get the published version ID
 	var versionResult struct {
 		Node struct {
 			Versions struct {
@@ -921,11 +920,9 @@ func TestEmployeeDocument_SignableDocumentNestedFields(t *testing.T) {
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a document, approve and publish it
 	docID, _ := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
-	// Get the published version ID
 	var versionResult struct {
 		Node struct {
 			Versions struct {
@@ -954,7 +951,6 @@ func TestEmployeeDocument_SignableDocumentNestedFields(t *testing.T) {
 
 	publishedVersionID := versionResult.Node.Versions.Edges[0].Node.ID
 
-	// Request signature from the owner
 	ownerProfileID := owner.GetProfileID().String()
 
 	_, err = owner.Do(`
@@ -1116,7 +1112,6 @@ func TestEmployeeDocument_ApprovableDocumentNestedFields(t *testing.T) {
 	t.Run("owner can use exportEmployeeDocumentVersionPDF as approver", func(t *testing.T) {
 		t.Parallel()
 
-		// Get the version ID
 		var versionResult struct {
 			Node struct {
 				Versions struct {
