@@ -4,10 +4,34 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.278.0] - 2026-12-02
+
+### Added
+
+- `task list-linear-projects` lists the Linear projects of a team, with
+  an optional name search
+- `task list-linear-issues --project-id` limits the list to one Linear
+  project
+- `task create --linear-project` and `--no-linear-project` choose the
+  Linear project a task is published to
+- `task publish-linear --project-id` chooses the Linear project when
+  publishing
+- `task update-linear-settings --project` sets the default Linear
+  project. Issue import is limited to it when it is set
+- `asset change list` and `asset change view` show an asset's change
+  history
+
+### Changed
+
+- `asset create` no longer requires `--owner` or `--data-types-stored`
+
 ### Removed
 
 - **Breaking**: `evidence view --json` no longer prints `size`, which
   was always 0
+- **Breaking**: the `--owner` flags of `task comment create` and
+  `task comment update` are removed. Comment authorship is always the
+  caller's profile
 
 ## [0.277.0] - 2026-11-25
 
