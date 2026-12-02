@@ -668,8 +668,6 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		}
 	}
 
-	// Vercel needs the operator-supplied integration slug to resolve the
-	// templated AuthURL ("https://vercel.com/integrations/{integration_slug}/new").
 	if vercelClientID := b.resolver.getEnv("PROBOD_CONNECTOR_VERCEL_CLIENT_ID"); vercelClientID != "" {
 		cfg.Probod.Connectors = append(
 			cfg.Probod.Connectors,

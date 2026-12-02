@@ -192,8 +192,6 @@ function fileStorageOriginFromEnv(env: Record<string, string>): string {
 function goHtmlTemplateDevDefaults(): Plugin {
   return {
     name: "go-html-template-dev-defaults",
-    // Only register during `vite` / `vite serve` — production builds must keep
-    // the Go html/template actions for pkg/server/trust.
     apply: "serve",
     transformIndexHtml: {
       order: "pre",

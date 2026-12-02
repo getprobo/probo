@@ -931,7 +931,6 @@ func TestMeasure_MaxLength_Validation(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// TitleMaxLength = 1000, ContentMaxLength = 5000
 	longName := strings.Repeat("a", 1001)
 	longCategory := strings.Repeat("b", 1001)
 	longDescription := strings.Repeat("c", 5001)

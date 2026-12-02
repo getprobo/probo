@@ -41,7 +41,6 @@ var (
 	defaultTenantGenerator = newTenantGenerator()
 )
 
-// TenantGenerator handles creation of unique tenant IDs
 type tenantGenerator struct {
 	machineID [3]byte
 	counter   uint32

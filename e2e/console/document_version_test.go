@@ -1425,7 +1425,7 @@ func documentVersionPublishBlockedWhenPendingApproval(t *testing.T, actors docum
 	})
 }
 
-// TestDocumentVersion_PublishApproverIDsContract verifies that approver_ids must
+// FTR: documentVersionPublishApproverIDsContract verifies that approver_ids must
 // be an explicit choice when publishing: required for a major version (empty
 // list publishes directly, non-empty requests approval) and rejected for a minor
 // version (which ignores approvers).
@@ -1793,7 +1793,7 @@ func documentVersionExportPDFSignatures(t *testing.T, actors documentVersionActo
 	)
 }
 
-// TestDocumentVersion_MajorPublishCancelsSignatureRequests verifies that
+// FTR: documentVersionMajorPublishCancelsSignatureRequests verifies that
 // publishing a new major version directly (no approvers) cancels the still
 // pending signature requests attached to the previous major version.
 func documentVersionMajorPublishCancelsSignatureRequests(t *testing.T, actors documentVersionActors) {
@@ -1814,7 +1814,7 @@ func documentVersionMajorPublishCancelsSignatureRequests(t *testing.T, actors do
 	assertRequestedSignatureCount(t, owner, v2ID, 0)
 }
 
-// TestDocumentVersion_MinorPublishKeepsSignatureRequests verifies that
+// FTR: documentVersionMinorPublishKeepsSignatureRequests verifies that
 // publishing a minor version stays within the same major and therefore keeps
 // pending signature requests intact.
 func documentVersionMinorPublishKeepsSignatureRequests(t *testing.T, actors documentVersionActors) {
@@ -1834,7 +1834,7 @@ func documentVersionMinorPublishKeepsSignatureRequests(t *testing.T, actors docu
 	assertRequestedSignatureCount(t, owner, v1ID, 1)
 }
 
-// TestDocumentVersion_MajorApprovalPublishCancelsSignatureRequests verifies
+// FTR: documentVersionMajorApprovalPublishCancelsSignatureRequests verifies
 // that on the approval path the pending signature requests from the previous
 // major are cancelled only once the quorum succeeds and the new major is
 // actually published, not while the approval is still pending.
@@ -1860,9 +1860,6 @@ func documentVersionMajorApprovalPublishCancelsSignatureRequests(t *testing.T, a
 	assertRequestedSignatureCount(t, owner, v1ID, 0)
 }
 
-// TestDocumentVersion_RequestSignatureIsIdempotentWithinVersion verifies that
-// requesting a signature twice for the same signatory on the same version does
-// not create a duplicate signature row.
 func documentVersionRequestSignatureIsIdempotentWithinVersion(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 	signer := actors.viewer.ForTest(t)
@@ -1877,7 +1874,7 @@ func documentVersionRequestSignatureIsIdempotentWithinVersion(t *testing.T, acto
 	assertRequestedSignatureCount(t, owner, v1ID, 1)
 }
 
-// TestDocumentVersion_RequestSignatureDeduplicatesAcrossMinors verifies that
+// FTR: documentVersionRequestSignatureDeduplicatesAcrossMinors verifies that
 // re-requesting a signature on a newer minor of the same major reuses the
 // signatory's existing signature instead of creating a second one, so the
 // person is not listed twice in the major's export.
@@ -1954,7 +1951,7 @@ func requestedSignatureVersions(
 	return out
 }
 
-// TestDocumentVersion_MinorPublishMovesSignatureRequestsToNewVersion verifies
+// FTR: documentVersionMinorPublishMovesSignatureRequestsToNewVersion verifies
 // that publishing a new minor version carries the still-pending signature
 // requests from the previous version onto the newly published version. The same
 // signature row is reused (its ID is preserved), so its notification schedule
@@ -2070,7 +2067,7 @@ const signDocumentVersionMutation = `
 	}
 `
 
-// TestDocumentVersion_SignDocument verifies that a requested signature can be
+// FTR: documentVersionSignDocument verifies that a requested signature can be
 // signed by the signatory, transitioning REQUESTED -> SIGNED and recording the
 // signing time. Signing exercises the electronic-signature integration end to
 // end: PDF export, upload, and esign create-and-accept.
@@ -2092,8 +2089,6 @@ func documentVersionSignDocument(t *testing.T, actors documentVersionActors) {
 	assert.NotEmpty(t, signedAt)
 }
 
-// TestDocumentVersion_SignDocumentWithoutRequestFails verifies that a version
-// cannot be signed unless a signature was first requested for the signatory.
 func documentVersionSignDocumentWithoutRequestFails(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
@@ -2109,8 +2104,6 @@ func documentVersionSignDocumentWithoutRequestFails(t *testing.T, actors documen
 	})
 }
 
-// TestDocumentVersion_SignDocumentTwiceFails verifies that an already-signed
-// signature cannot be signed again.
 func documentVersionSignDocumentTwiceFails(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
@@ -2292,7 +2285,7 @@ func documentVersionUnarchiveRestoresEditableDraft(t *testing.T, actors document
 	updateDocumentContent(t, owner, docID, "Updated after unarchive")
 }
 
-// TestDocumentVersion_SignArchivedDocumentFails verifies that a document
+// FTR: documentVersionSignArchivedDocumentFails verifies that a document
 // archived after its signature was requested can no longer be signed. This
 // guards the archived/published preconditions that are re-validated inside the
 // signing transaction so a state change between request and sign is honored.

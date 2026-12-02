@@ -678,7 +678,6 @@ func TestBusinessFunction_Create_Validation(t *testing.T) {
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// TitleMaxLength = 1000
 	longName := strings.Repeat("b", 1001)
 
 	tests := []struct {

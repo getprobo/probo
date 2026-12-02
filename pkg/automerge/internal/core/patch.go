@@ -775,11 +775,6 @@ func mergeTextMarkPatches(
 	return merged, nil
 }
 
-// diffMarkPatches reports the mark and unmark operations applied in the window
-// between the source and target states as Mark patch entries, ordered by the
-// operation identifier so they appear in application order. Each entry carries
-// the operation's literal UTF-16 range and value (null for an unmark), matching
-// the reference's operation-based diff rather than a state comparison.
 func mapConflict(state *State, object opset.ObjectID, key string) bool {
 	return len(state.visibleMapObjectOperations(object, key)) > 1
 }
