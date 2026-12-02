@@ -177,7 +177,8 @@
     },
     "errors": {
       "organization": "Failed to update organization"
-    }
+    },
+    "health": "Health"
   },
   "detailsPage": {
     "notFound": "Integration not found",
@@ -234,6 +235,50 @@
     "errors": {
       "delete": "Failed to disconnect integration",
       "disable": "Failed to disconnect account"
+    }
+  },
+  "healthPage": {
+    "title": "Connector health",
+    "description": "Probo checks every connector credential six hours after it is connected, then every six hours, and keeps each check for 13 months.",
+    "back": "Back to connectors",
+    "empty": "No vendor is connected yet.",
+    "never": "Never",
+    "none": "None",
+    "columns": {
+      "connector": "Connector",
+      "status": "Status",
+      "lastHealthy": "Last healthy",
+      "lastFailure": "Last failure",
+      "consecutiveFailures": "Failures in a row",
+      "nextCheck": "Next check"
+    },
+    "status": {
+      "NOT_CHECKED": "Not checked yet",
+      "RUNNING": "Checking"
+    },
+    "failureReasons": {
+      "CREDENTIAL_INVALID": "Credential rejected",
+      "PERMISSION_MISSING": "Permission missing",
+      "RATE_LIMITED": "Rate limited",
+      "PROVIDER_UNAVAILABLE": "Provider unavailable",
+      "UNEXPECTED_RESPONSE": "Unexpected response",
+      "CHECK_FAILED": "Check could not run"
+    },
+    "actions": {
+      "openChecks": "Show the checks of {{name}}"
+    },
+    "checks": {
+      "title": "Checks",
+      "titleFor": "{{provider}} · {{name}}",
+      "retention": "Checks are kept for 13 months.",
+      "empty": "This connector has not been checked yet.",
+      "loadFailed": "The checks could not be loaded.",
+      "loadMore": "Load more",
+      "columns": {
+        "startedAt": "Started",
+        "status": "Result",
+        "failureReason": "Reason"
+      }
     }
   }
 }

@@ -1,0 +1,152 @@
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+package healthchecks
+
+import (
+	"fmt"
+
+	"github.com/spf13/cobra"
+	"go.probo.inc/probo/pkg/cli/api"
+	"go.probo.inc/probo/pkg/cmd/cmdutil"
+)
+
+const listQuery = `
+query ConnectorHealthCheckList($id: ID!, $first: Int, $after: CursorKey, $orderBy: ConnectorHealthCheckOrder) {
+  node(id: $id) {
+    __typename
+    ... on Connector {
+      healthChecks(first: $first, after: $after, orderBy: $orderBy) {
+        totalCount
+        edges {
+          node {
+            id
+            status
+            failureReason
+            startedAt
+            completedAt
+          }
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+    }
+  }
+}
+`
+
+type healthCheck struct {
+	ID            string  `json:"id"`
+	Status        string  `json:"status"`
+	FailureReason *string `json:"failureReason"`
+	StartedAt     string  `json:"startedAt"`
+	CompletedAt   *string `json:"completedAt"`
+}
+
+func NewCmdHealthChecks(f *cmdutil.Factory) *cobra.Command {
+	var (
+		flagLimit    int
+		flagAfter    string
+		flagOrderDir string
+		flagOutput   *string
+	)
+
+	cmd := &cobra.Command{
+		Use:     "health-checks <connector-id>",
+		Short:   "List the scheduled checks of a connector",
+		Example: `  prb connector health-checks <connector-id> --limit 10`,
+		Args:    cobra.ExactArgs(1),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			if err := cmdutil.ValidateOutputFlag(flagOutput); err != nil {
+				return err
+			}
+
+			if err := cmdutil.ValidateLimit(flagLimit); err != nil {
+				return err
+			}
+
+			client, _, err := f.GraphQLClient(cmdutil.ConsoleEndpoint)
+			if err != nil {
+				return err
+			}
+
+			variables := map[string]any{
+				"id": args[0],
+				"orderBy": map[string]any{
+					"field":     "STARTED_AT",
+					"direction": flagOrderDir,
+				},
+			}
+
+			checks, totalCount, nextCursor, err := api.Paginate(
+				client,
+				listQuery,
+				variables,
+				flagLimit,
+				flagAfter,
+				api.NodeConnection[healthCheck]("healthChecks", "Connector", fmt.Sprintf("connector %s not found", args[0])),
+			)
+			if err != nil {
+				return err
+			}
+
+			return cmdutil.PrintList(
+				f.IOStreams,
+				*flagOutput,
+				checks,
+				totalCount,
+				cmdutil.ListView[healthCheck]{
+					Empty:      "No health checks found.",
+					Noun:       "health checks",
+					NextCursor: nextCursor,
+					Headers:    []string{"ID", "STATUS", "FAILURE REASON", "STARTED", "COMPLETED"},
+					Row: func(c healthCheck) ([]string, error) {
+						reason := ""
+						if c.FailureReason != nil {
+							reason = *c.FailureReason
+						}
+
+						completed := ""
+						if c.CompletedAt != nil {
+							completed = cmdutil.FormatTime(*c.CompletedAt)
+						}
+
+						return []string{
+							c.ID,
+							c.Status,
+							reason,
+							cmdutil.FormatTime(c.StartedAt),
+							completed,
+						}, nil
+					},
+				},
+			)
+		},
+	}
+
+	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of health checks to list")
+	cmdutil.AddAfterFlag(cmd, &flagAfter)
+	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
+	flagOutput = cmdutil.AddOutputFlag(cmd)
+
+	return cmd
+}

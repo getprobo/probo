@@ -375,6 +375,51 @@ func (r *connectorResolver) SelectedOrganization(ctx context.Context, obj *types
 	return &slug, nil
 }
 
+// Health is the resolver for the health field.
+func (r *connectorResolver) Health(ctx context.Context, obj *types.Connector) (*types.ConnectorHealth, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet)
+	if err != nil {
+		return nil, err
+	}
+
+	health, err := r.accessReview.ConnectorHealth(ctx, scope, obj.ID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot load connector health", err)
+	}
+
+	return types.NewConnectorHealth(health), nil
+}
+
+// HealthChecks is the resolver for the healthChecks field.
+func (r *connectorResolver) HealthChecks(ctx context.Context, obj *types.Connector, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ConnectorHealthCheckOrderBy) (*types.ConnectorHealthCheckConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.ConnectorHealthCheckOrderField]{
+		Field:     coredata.ConnectorHealthCheckOrderFieldStartedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.ConnectorHealthCheckOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	p, err := r.accessReview.ListConnectorHealthChecks(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list connector health checks", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewConnectorHealthCheckConnection(p, r, obj.ID), nil
+}
+
 // Permission is the resolver for the permission field.
 func (r *connectorResolver) Permission(ctx context.Context, obj *types.Connector, action string) (bool, error) {
 	return r.Resolver.Permission(ctx, obj, action)
@@ -430,6 +475,38 @@ func (r *connectorAccountConnectionResolver) TotalCount(ctx context.Context, obj
 	count, err := r.probo.Connectors.CountAccounts(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count connector accounts", log.Error(err))
+
+		return 0, gqlx.Internal(ctx)
+	}
+
+	return count, nil
+}
+
+// Connector is the resolver for the connector field.
+func (r *connectorHealthCheckResolver) Connector(ctx context.Context, obj *types.ConnectorHealthCheck) (*types.Connector, error) {
+	scope, err := r.authorize(ctx, obj.Connector.ID, probo.ActionConnectorGet)
+	if err != nil {
+		return nil, err
+	}
+
+	cnnctr, err := r.probo.Connectors.Get(ctx, scope, obj.Connector.ID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot load connector", err)
+	}
+
+	return types.NewConnector(cnnctr), nil
+}
+
+// TotalCount is the resolver for the totalCount field.
+func (r *connectorHealthCheckConnectionResolver) TotalCount(ctx context.Context, obj *types.ConnectorHealthCheckConnection) (int, error) {
+	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionConnectorGet)
+	if err != nil {
+		return 0, err
+	}
+
+	count, err := r.accessReview.CountConnectorHealthChecks(ctx, scope, obj.ParentID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot count connector health checks", log.Error(err))
 
 		return 0, gqlx.Internal(ctx)
 	}
@@ -906,14 +983,26 @@ func (r *Resolver) ConnectorAccountConnection() schema.ConnectorAccountConnectio
 	return &connectorAccountConnectionResolver{r}
 }
 
+// ConnectorHealthCheck returns schema.ConnectorHealthCheckResolver implementation.
+func (r *Resolver) ConnectorHealthCheck() schema.ConnectorHealthCheckResolver {
+	return &connectorHealthCheckResolver{r}
+}
+
+// ConnectorHealthCheckConnection returns schema.ConnectorHealthCheckConnectionResolver implementation.
+func (r *Resolver) ConnectorHealthCheckConnection() schema.ConnectorHealthCheckConnectionResolver {
+	return &connectorHealthCheckConnectionResolver{r}
+}
+
 // SlackConnection returns schema.SlackConnectionResolver implementation.
 func (r *Resolver) SlackConnection() schema.SlackConnectionResolver {
 	return &slackConnectionResolver{r}
 }
 
 type (
-	connectorResolver                  struct{ *Resolver }
-	connectorAccountResolver           struct{ *Resolver }
-	connectorAccountConnectionResolver struct{ *Resolver }
-	slackConnectionResolver            struct{ *Resolver }
+	connectorResolver                      struct{ *Resolver }
+	connectorAccountResolver               struct{ *Resolver }
+	connectorAccountConnectionResolver     struct{ *Resolver }
+	connectorHealthCheckResolver           struct{ *Resolver }
+	connectorHealthCheckConnectionResolver struct{ *Resolver }
+	slackConnectionResolver                struct{ *Resolver }
 )

@@ -683,6 +683,16 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewConnectorAccount(account), nil
 		}
+	case coredata.ConnectorHealthCheckEntityType:
+		action = probo.ActionConnectorGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			check, err := r.accessReview.GetConnectorHealthCheck(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewConnectorHealthCheck(check), nil
+		}
 	case coredata.AccessReviewEntryEntityType:
 		action = accessreview.ActionEntryGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {

@@ -94,3 +94,28 @@ export const connectorDetailsPageSkeleton = tv({
     title: "flex min-w-0 items-center gap-2",
   },
 });
+
+export const connectorHealthPage = tv({
+  slots: {
+    root: "flex flex-col gap-6",
+    back: "self-start",
+    intro: "flex min-w-0 flex-col gap-2",
+    connector: "flex min-w-0 items-center gap-2",
+    logo: "size-5 shrink-0",
+    name: "flex min-w-0 flex-col",
+    failure: "flex min-w-0 flex-col gap-0.5",
+    empty: "flex flex-col items-center gap-2 py-8 text-center",
+    emptyIcon: "text-sand-11",
+  },
+});
+
+export const connectorHealthDrawer = tv({
+  slots: {
+    heading: "flex min-w-0 flex-1 flex-col gap-1",
+    title: "flex min-w-0 items-center gap-2.5",
+    list: "flex flex-col gap-3",
+    loadMore: "self-start",
+    empty: "flex flex-col items-center py-8 text-center",
+    hiddenTitle: "sr-only",
+  },
+});

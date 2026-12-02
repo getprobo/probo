@@ -32,6 +32,11 @@ export const integrationRoutes = [
     Component: lazy(() => import("./IntegrationsPageLoader")),
   },
   {
+    path: "integrations/health",
+    Fallback: PageSkeleton,
+    Component: lazy(() => import("./ConnectorHealthPageLoader")),
+  },
+  {
     path: "integrations/marketplace",
     Fallback: PageSkeleton,
     Component: lazy(() => import("./marketplace/MarketplacePageLoader")),

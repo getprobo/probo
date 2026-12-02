@@ -1009,3 +1009,66 @@ ORDER BY
 
 	return ids, nil
 }
+
+// ErrNoConnectorDueForHealthCheck is returned when every connector was
+// checked, or is being checked, within the interval.
+var ErrNoConnectorDueForHealthCheck = errors.New("no connector due for health check")
+
+// LoadNextDueForHealthCheckForUpdateSkipLocked locks the oldest connector
+// that no check has started on since dueBefore. A connector created after
+// dueBefore is not due yet: connecting it already proved the credential.
+// Cross-tenant, for the health check worker. It does not decrypt the
+// connection.
+func (c *Connector) LoadNextDueForHealthCheckForUpdateSkipLocked(
+	ctx context.Context,
+	conn pg.Tx,
+	dueBefore time.Time,
+) error {
+	q := `
+SELECT
+    id,
+    organization_id,
+    provider,
+    protocol,
+    name,
+    settings,
+    encrypted_connection,
+    created_at,
+    updated_at
+FROM
+    connectors
+WHERE
+    created_at <= @due_before
+    AND NOT EXISTS (
+        SELECT 1
+        FROM connector_health_checks checks
+        WHERE checks.connector_id = connectors.id
+            AND checks.started_at > @due_before
+    )
+ORDER BY
+    created_at ASC,
+    id ASC
+LIMIT 1
+FOR UPDATE SKIP LOCKED
+`
+
+	args := pgx.StrictNamedArgs{"due_before": dueBefore}
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query connector due for health check: %w", err)
+	}
+
+	loadedConnector, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Connector])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoConnectorDueForHealthCheck
+		}
+
+		return fmt.Errorf("cannot collect connector due for health check: %w", err)
+	}
+
+	*c = loadedConnector
+
+	return nil
+}

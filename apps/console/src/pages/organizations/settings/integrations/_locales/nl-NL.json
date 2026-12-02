@@ -177,7 +177,8 @@
     },
     "errors": {
       "organization": "Bijwerken van de organisatie mislukt"
-    }
+    },
+    "health": "Status"
   },
   "detailsPage": {
     "notFound": "Integratie niet gevonden",
@@ -234,6 +235,50 @@
     "errors": {
       "delete": "Verbreken van de integratie mislukt",
       "disable": "Loskoppelen van het account mislukt"
+    }
+  },
+  "healthPage": {
+    "title": "Status van connectoren",
+    "description": "Probo controleert de inloggegevens van elke connector zes uur na het koppelen en daarna elke zes uur, en bewaart elke controle 13 maanden.",
+    "back": "Terug naar connectoren",
+    "empty": "Er is nog geen leverancier gekoppeld.",
+    "never": "Nooit",
+    "none": "Geen",
+    "columns": {
+      "connector": "Connector",
+      "status": "Status",
+      "lastHealthy": "Laatst in orde",
+      "lastFailure": "Laatste fout",
+      "consecutiveFailures": "Fouten op rij",
+      "nextCheck": "Volgende controle"
+    },
+    "status": {
+      "NOT_CHECKED": "Nog niet gecontroleerd",
+      "RUNNING": "Bezig met controleren"
+    },
+    "failureReasons": {
+      "CREDENTIAL_INVALID": "Inloggegevens geweigerd",
+      "PERMISSION_MISSING": "Machtiging ontbreekt",
+      "RATE_LIMITED": "Aanvraaglimiet bereikt",
+      "PROVIDER_UNAVAILABLE": "Leverancier niet beschikbaar",
+      "UNEXPECTED_RESPONSE": "Onverwacht antwoord",
+      "CHECK_FAILED": "Controle kon niet worden uitgevoerd"
+    },
+    "actions": {
+      "openChecks": "Controles van {{name}} tonen"
+    },
+    "checks": {
+      "title": "Controles",
+      "titleFor": "{{provider}} · {{name}}",
+      "retention": "Controles worden 13 maanden bewaard.",
+      "empty": "Deze connector is nog niet gecontroleerd.",
+      "loadFailed": "De controles konden niet worden geladen.",
+      "loadMore": "Meer laden",
+      "columns": {
+        "startedAt": "Gestart",
+        "status": "Resultaat",
+        "failureReason": "Reden"
+      }
     }
   }
 }

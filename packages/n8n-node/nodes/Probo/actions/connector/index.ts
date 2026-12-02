@@ -29,6 +29,8 @@ import * as discoverOp from './discover.operation';
 import * as enableOp from './enable.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
+import * as getHealthOp from './getHealth.operation';
+import * as getHealthChecksOp from './getHealthChecks.operation';
 import * as updateOp from './update.operation';
 import * as updateApiKeyOp from './updateApiKey.operation';
 
@@ -99,6 +101,18 @@ export const description: INodeProperties[] = [
 				action: 'Get a connector',
 			},
 			{
+				name: 'Get Health',
+				value: 'getHealth',
+				description: 'Get what the scheduled checks recorded about a connector',
+				action: 'Get connector health',
+			},
+			{
+				name: 'Get Health Checks',
+				value: 'getHealthChecks',
+				description: 'Get the scheduled checks of a connector',
+				action: 'Get connector health checks',
+			},
+			{
 				name: 'Get Many',
 				value: 'getAll',
 				description: 'Get many connectors',
@@ -129,6 +143,8 @@ export const description: INodeProperties[] = [
 	...enableOp.description,
 	...getOp.description,
 	...getAllOp.description,
+	...getHealthOp.description,
+	...getHealthChecksOp.description,
 	...updateOp.description,
 	...updateApiKeyOp.description,
 ];
@@ -144,6 +160,8 @@ export {
 	enableOp as enable,
 	getOp as get,
 	getAllOp as getAll,
+	getHealthOp as getHealth,
+	getHealthChecksOp as getHealthChecks,
 	updateOp as update,
 	updateApiKeyOp as updateApiKey,
 };

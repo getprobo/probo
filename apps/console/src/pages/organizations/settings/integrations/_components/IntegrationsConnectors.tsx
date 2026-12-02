@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { PlusIcon } from "@phosphor-icons/react";
+import { HeartbeatIcon, PlusIcon } from "@phosphor-icons/react";
 import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
 import { Select } from "@probo/ui/src/v2/Select/Select";
 import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
@@ -38,7 +38,7 @@ import { SearchField } from "#/components/SearchField/SearchField";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import type { ConnectorConnectionStatus } from "#/pages/organizations/_lib/connectorStatus";
 
-import { marketplacePath } from "../_lib/integrationPath";
+import { connectorHealthPath, marketplacePath } from "../_lib/integrationPath";
 import {
   connectionStatuses,
   integrationsListFilter,
@@ -187,6 +187,15 @@ export function IntegrationsConnectors({
             {t("listPage.description")}
           </Text>
         </div>
+        <ButtonLink
+          to={connectorHealthPath(organizationId)}
+          size={2}
+          variant="outline"
+          color="neutral"
+          iconStart={<HeartbeatIcon />}
+        >
+          {t("listPage.health")}
+        </ButtonLink>
       </div>
       <div className={list()}>
         <div className={tools()}>

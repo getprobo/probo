@@ -4,6 +4,11 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `connector health` shows what the scheduled checks recorded about a
+  connector, and `connector health-checks` lists its checks
+
 ## [0.277.0] - 2026-11-25
 
 ### Added

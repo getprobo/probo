@@ -503,8 +503,177 @@ type Connector implements Node {
     """
     providerOrganizations: ProviderOrganizations! @goField(forceResolver: true)
     selectedOrganization: String @goField(forceResolver: true)
+    """
+    health is what the scheduled checks recorded about this credential.
+    Unlike connectionStatus, reading it makes no call to the provider, so it
+    can be selected across a list of connectors.
+    """
+    health: ConnectorHealth! @goField(forceResolver: true)
+    """
+    healthChecks lists the scheduled checks of this credential. Checks are
+    kept for 13 months.
+    """
+    healthChecks(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: ConnectorHealthCheckOrder
+    ): ConnectorHealthCheckConnection! @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
+}
+
+"""
+What the scheduled checks recorded about a connector.
+"""
+type ConnectorHealth {
+    """
+    latestCheck is the most recent check, finished or running. Null until
+    the first check starts.
+    """
+    latestCheck: ConnectorHealthCheck
+    """
+    lastHealthyAt is when a check last found the credential usable.
+    """
+    lastHealthyAt: Datetime
+    """
+    lastFailedAt is when a check last found the credential unusable or in
+    need of a reconnect.
+    """
+    lastFailedAt: Datetime
+    """
+    consecutiveFailures counts the failed checks since the last check that
+    found the credential usable.
+    """
+    consecutiveFailures: Int!
+    """
+    nextCheckAt is when the next scheduled check is due. A connector is
+    first checked six hours after it is connected, then every six hours.
+    """
+    nextCheckAt: Datetime!
+}
+
+"""
+The outcome of a health check. The values other than RUNNING are the ones
+connectionStatus reports.
+"""
+enum ConnectorHealthCheckStatus
+    @goModel(model: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckStatus") {
+    RUNNING
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckStatusRunning"
+        )
+    CONNECTED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckStatusConnected"
+        )
+    DISCONNECTED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckStatusDisconnected"
+        )
+    NOT_AUTHORIZED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckStatusNotAuthorized"
+        )
+    RECONNECT_REQUIRED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckStatusReconnectRequired"
+        )
+}
+
+"""
+Why a health check failed. It is a fixed category: the provider's own error
+text stays server-side.
+"""
+enum ConnectorHealthCheckFailureReason
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckFailureReason"
+    ) {
+    """
+    The provider refused the credential: revoked, expired, or a role Probo
+    can no longer assume.
+    """
+    CREDENTIAL_INVALID
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckFailureReasonCredentialInvalid"
+        )
+    """
+    The provider accepted the credential and refused the operation.
+    """
+    PERMISSION_MISSING
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckFailureReasonPermissionMissing"
+        )
+    RATE_LIMITED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckFailureReasonRateLimited"
+        )
+    """
+    The provider could not be reached, did not answer in time, or answered
+    with a server error.
+    """
+    PROVIDER_UNAVAILABLE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckFailureReasonProviderUnavailable"
+        )
+    UNEXPECTED_RESPONSE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckFailureReasonUnexpectedResponse"
+        )
+    """
+    Probo could not run the check.
+    """
+    CHECK_FAILED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckFailureReasonCheckFailed"
+        )
+}
+
+type ConnectorHealthCheck implements Node {
+    id: ID!
+    connector: Connector! @goField(forceResolver: true)
+    status: ConnectorHealthCheckStatus!
+    """
+    failureReason is set when status is DISCONNECTED or NOT_AUTHORIZED.
+    """
+    failureReason: ConnectorHealthCheckFailureReason
+    startedAt: Datetime!
+    completedAt: Datetime
+    createdAt: Datetime!
+    updatedAt: Datetime!
+}
+
+enum ConnectorHealthCheckOrderField
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckOrderField"
+    ) {
+    STARTED_AT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckOrderFieldStartedAt"
+        )
+}
+
+input ConnectorHealthCheckOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ConnectorHealthCheckOrderBy"
+    ) {
+    field: ConnectorHealthCheckOrderField!
+    direction: OrderDirection!
+}
+
+type ConnectorHealthCheckConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ConnectorHealthCheckConnection"
+    ) {
+    totalCount: Int! @goField(forceResolver: true)
+    edges: [ConnectorHealthCheckEdge!]!
+    pageInfo: PageInfo!
+}
+
+type ConnectorHealthCheckEdge {
+    cursor: CursorKey!
+    node: ConnectorHealthCheck!
 }
 
 type ConnectorAccount implements Node {

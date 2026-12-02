@@ -177,7 +177,8 @@
     },
     "errors": {
       "organization": "Échec de la mise à jour de l'organisation"
-    }
+    },
+    "health": "Santé"
   },
   "detailsPage": {
     "notFound": "Intégration introuvable",
@@ -234,6 +235,50 @@
     "errors": {
       "delete": "Échec de la déconnexion de l'intégration",
       "disable": "Échec de la déconnexion du compte"
+    }
+  },
+  "healthPage": {
+    "title": "Santé des connecteurs",
+    "description": "Probo vérifie les identifiants de chaque connecteur six heures après sa connexion, puis toutes les six heures, et conserve chaque vérification pendant 13 mois.",
+    "back": "Retour aux connecteurs",
+    "empty": "Aucun fournisseur n’est encore connecté.",
+    "never": "Jamais",
+    "none": "Aucun",
+    "columns": {
+      "connector": "Connecteur",
+      "status": "Statut",
+      "lastHealthy": "Dernier succès",
+      "lastFailure": "Dernier échec",
+      "consecutiveFailures": "Échecs consécutifs",
+      "nextCheck": "Prochaine vérification"
+    },
+    "status": {
+      "NOT_CHECKED": "Pas encore vérifié",
+      "RUNNING": "Vérification en cours"
+    },
+    "failureReasons": {
+      "CREDENTIAL_INVALID": "Identifiants refusés",
+      "PERMISSION_MISSING": "Autorisation manquante",
+      "RATE_LIMITED": "Limite de requêtes atteinte",
+      "PROVIDER_UNAVAILABLE": "Fournisseur indisponible",
+      "UNEXPECTED_RESPONSE": "Réponse inattendue",
+      "CHECK_FAILED": "Vérification impossible"
+    },
+    "actions": {
+      "openChecks": "Afficher les vérifications de {{name}}"
+    },
+    "checks": {
+      "title": "Vérifications",
+      "titleFor": "{{provider}} · {{name}}",
+      "retention": "Les vérifications sont conservées pendant 13 mois.",
+      "empty": "Ce connecteur n’a pas encore été vérifié.",
+      "loadFailed": "Les vérifications n’ont pas pu être chargées.",
+      "loadMore": "Afficher plus",
+      "columns": {
+        "startedAt": "Début",
+        "status": "Résultat",
+        "failureReason": "Motif"
+      }
     }
   }
 }

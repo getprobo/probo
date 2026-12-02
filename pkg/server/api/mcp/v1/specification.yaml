@@ -13254,6 +13254,166 @@ components:
         connector:
           $ref: "#/components/schemas/Connector"
 
+    ConnectorHealthCheckStatus:
+      type: string
+      enum:
+        - RUNNING
+        - CONNECTED
+        - DISCONNECTED
+        - NOT_AUTHORIZED
+        - RECONNECT_REQUIRED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckStatus
+      description: >-
+        The outcome of a health check. The values other than RUNNING are the
+        ones connection_status reports.
+
+    ConnectorHealthCheckFailureReason:
+      type: string
+      enum:
+        - CREDENTIAL_INVALID
+        - PERMISSION_MISSING
+        - RATE_LIMITED
+        - PROVIDER_UNAVAILABLE
+        - UNEXPECTED_RESPONSE
+        - CHECK_FAILED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckFailureReason
+      description: >-
+        Why a health check failed. CREDENTIAL_INVALID means the provider
+        refused the credential, PERMISSION_MISSING that it accepted the
+        credential and refused the operation, and CHECK_FAILED that Probo could
+        not run the check. The provider's own error text stays server-side.
+
+    ConnectorHealthCheckOrderField:
+      type: string
+      enum:
+        - STARTED_AT
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ConnectorHealthCheckOrderField
+
+    ConnectorHealthCheckOrderBy:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          $ref: "#/components/schemas/ConnectorHealthCheckOrderField"
+          description: Connector health check order field
+        direction:
+          $ref: "#/components/schemas/OrderDirection"
+          description: Connector health check order direction
+
+    ConnectorHealthCheck:
+      type: object
+      required:
+        - id
+        - connector_id
+        - status
+        - started_at
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Health check ID
+        connector_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector ID
+        status:
+          $ref: "#/components/schemas/ConnectorHealthCheckStatus"
+          description: Outcome of the check
+        failure_reason:
+          $ref: "#/components/schemas/ConnectorHealthCheckFailureReason"
+          description: Why the check failed. Set when status is DISCONNECTED or NOT_AUTHORIZED
+        started_at:
+          type: string
+          format: date-time
+          description: When the check started
+        completed_at:
+          type: string
+          format: date-time
+          description: When the check finished. Omitted while it runs
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Update timestamp
+
+    ConnectorHealth:
+      type: object
+      required:
+        - consecutive_failures
+        - next_check_at
+      properties:
+        latest_check:
+          $ref: "#/components/schemas/ConnectorHealthCheck"
+          description: The most recent check, finished or running. Omitted until the first check starts
+        last_healthy_at:
+          type: string
+          format: date-time
+          description: When a check last found the credential usable
+        last_failed_at:
+          type: string
+          format: date-time
+          description: When a check last found the credential unusable or in need of a reconnect
+        consecutive_failures:
+          type: integer
+          description: Failed checks since the last check that found the credential usable
+        next_check_at:
+          type: string
+          format: date-time
+          description: When the next scheduled check is due
+
+    GetConnectorHealthInput:
+      type: object
+      required:
+        - connector_id
+      properties:
+        connector_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector ID
+
+    GetConnectorHealthOutput:
+      type: object
+      required:
+        - health
+      properties:
+        health:
+          $ref: "#/components/schemas/ConnectorHealth"
+
+    ListConnectorHealthChecksInput:
+      type: object
+      required:
+        - connector_id
+      properties:
+        connector_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector ID
+        order_by:
+          $ref: "#/components/schemas/ConnectorHealthCheckOrderBy"
+          description: Connector health check order by
+        size:
+          type: integer
+          description: Page size
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+
+    ListConnectorHealthChecksOutput:
+      type: object
+      required:
+        - health_checks
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        health_checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConnectorHealthCheck"
+
     UpdateConnectorMCPInput:
       type: object
       required:
@@ -23031,6 +23191,36 @@ tools:
       $ref: "#/components/schemas/GetConnectorMCPInput"
     outputSchema:
       $ref: "#/components/schemas/GetConnectorMCPOutput"
+  - name: getConnectorHealth
+    title: Get Connector Health
+    description: >-
+      Get what the scheduled checks recorded about a connector credential:
+      the latest check, when it was last healthy, when it last failed, the
+      failures in a row and when the next check is due. This reads stored
+      checks and makes no call to the provider.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetConnectorHealthInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetConnectorHealthOutput"
+  - name: listConnectorHealthChecks
+    title: List Connector Health Checks
+    description: >-
+      List the scheduled checks of a connector credential, most recent first
+      by default. Checks are kept for 13 months.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListConnectorHealthChecksInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListConnectorHealthChecksOutput"
   - name: updateConnector
     title: Update Connector
     description: Rename a connector
