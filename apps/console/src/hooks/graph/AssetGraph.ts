@@ -79,6 +79,11 @@ export const assetNodeQuery = graphql`
         updatedAt
         canUpdate: permission(action: "core:asset:update")
         canDelete: permission(action: "core:asset:delete")
+        organization {
+          id
+          assetInventoryEnabled
+        }
+        ...AssetChangeHistory_asset
       }
     }
   }
@@ -144,6 +149,7 @@ export const updateAssetMutation = graphql`
           }
         }
         updatedAt
+        ...AssetChangeHistory_asset
       }
     }
   }

@@ -116,6 +116,7 @@ type Organization implements Node {
     legalName: String
     logo: File @goField(forceResolver: true)
     horizontalLogo: File @goField(forceResolver: true)
+    assetInventoryEnabled: Boolean!
 
     context: OrganizationContext @goField(forceResolver: true)
 

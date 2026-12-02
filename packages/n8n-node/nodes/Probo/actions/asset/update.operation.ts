@@ -122,6 +122,33 @@ export const description: INodeProperties[] = [
 		description: 'The types of data stored in the asset',
 	},
 	{
+		displayName: 'Status',
+		name: 'status',
+		type: 'options',
+		displayOptions: {
+			show: {
+				resource: ['asset'],
+				operation: ['update'],
+			},
+		},
+		options: [
+			{
+				name: '(Unchanged)',
+				value: '',
+			},
+			{
+				name: 'Active',
+				value: 'ACTIVE',
+			},
+			{
+				name: 'Deactivated',
+				value: 'DEACTIVATED',
+			},
+		],
+		default: '',
+		description: 'ACTIVE puts the asset back in search. DEACTIVATED removes it. Unchanged keeps the current status.',
+	},
+	{
 		displayName: 'ThirdParty IDs',
 		name: 'thirdPartyIds',
 		type: 'string',
@@ -175,6 +202,7 @@ export async function execute(
 	const clearOwner = this.getNodeParameter('clearOwner', itemIndex, false) as boolean;
 	const assetType = this.getNodeParameter('assetType', itemIndex, '') as string;
 	const dataTypesStored = this.getNodeParameter('dataTypesStored', itemIndex, '') as string;
+	const status = this.getNodeParameter('status', itemIndex, '') as string;
 	const thirdPartyIdsStr = this.getNodeParameter('thirdPartyIds', itemIndex, '') as string;
 	const options = this.getNodeParameter('options', itemIndex, {}) as {
 		includeOwner?: boolean;
@@ -209,6 +237,7 @@ export async function execute(
 					amount
 					assetType
 					dataTypesStored
+					status
 					${ownerFragment}
 					${thirdPartiesFragment}
 					createdAt
@@ -229,6 +258,7 @@ export async function execute(
 	}
 	if (assetType) input.assetType = assetType;
 	if (dataTypesStored) input.dataTypesStored = dataTypesStored;
+	if (status) input.status = status;
 	if (thirdPartyIdsStr) {
 		const thirdPartyIds = thirdPartyIdsStr.split(',').map((vid) => vid.trim()).filter(Boolean);
 		if (thirdPartyIds.length > 0) input.thirdPartyIds = thirdPartyIds;
