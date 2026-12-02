@@ -17,8 +17,8 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
   shareable `revision` parameter, and links with the old `version`
   parameter open the revision the version tags
 - A version ends its revision, so later edits never move its tag
-- Publishing fails when a document has no collaboration record, instead of
-  storing a version that cannot be tied to the history
+- Publishing a document that has no collaboration record seeds one from its
+  stored content, so every new version is tied to the history
 - Publishing a document picks the version number (minor or major) and
   whether an approval is requested separately. `approverIds` in
   `publishDocument` and `approver_ids` in the MCP `publishDocument` tool
@@ -42,7 +42,7 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
   versions count up from it
 - Versions published before this change are linked to the history by
   running `link-document-versions`. A version that matches no revision
-  appears as a standalone entry with its own content
+  stays out of the history
 
 ## [0.362.0] - 2026-12-02
 
