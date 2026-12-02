@@ -472,6 +472,28 @@ jobs:
       - name: "Run make lint-shell"
         run: make lint-shell
 
+  lint-comments:
+    name: "lint-comments"
+    runs-on: "runs-on=${{ github.run_id }}/runner=2cpu-linux-x64/volume=40gb/extras=s3-cache"
+    permissions:
+      contents: "read"
+    steps:
+      - uses: "actions/checkout@v7.0.1"
+      - uses: "runs-on/action@v2.7.1"
+      - uses: "$/.github/actions/setup"
+        with:
+          node: "false"
+      - name: "Run make lint-comments"
+        env:
+          BASE_SHA: "${{ github.event.pull_request.base.sha || github.event.before }}"
+        run: |
+          diff_base=""
+          if [ -n "$BASE_SHA" ] && [ "$BASE_SHA" != "0000000000000000000000000000000000000000" ] \
+            && git fetch --no-tags --depth=1 origin "$BASE_SHA"; then
+            diff_base="$BASE_SHA"
+          fi
+          make lint-comments COMMENTS_DIFF="$diff_base"
+
   test:
     name: "test"
     if: needs.changes.outputs.go == 'true'

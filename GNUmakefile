@@ -36,6 +36,7 @@ RUST_TOOLCHAIN ?= 1.90.0
 # FTR: First-party shell scripts linted by lint-shell / fmt-shell (CI).
 # Add every new first-party *.sh here; do not include vendored/submodule scripts.
 SHELL_SCRIPTS := \
+	.claude/skills/delete-comment/scripts/run.sh \
 	cmd/probo-agent/installer/install.sh \
 	cmd/probo-agent/installer/macos/build.sh \
 	cmd/probo-agent/installer/macos/reinstall.sh \
@@ -160,7 +161,7 @@ endif
 all: build
 
 .PHONY: lint
-lint: lint-go lint-js
+lint: lint-go lint-js lint-comments
 
 .PHONY: lint-go
 lint-go: vet go-fmt go-fix go-lint
@@ -168,6 +169,15 @@ lint-go: vet go-fmt go-fix go-lint
 .PHONY: lint-js
 lint-js:
 	$(NPM) run lint
+
+.PHONY: lint-comments
+lint-comments: ## Check FTR:/FIX: comment tags against the baseline (usage: make lint-comments [COMMENTS_DIFF=origin/main])
+	$(GO_BASE) run ./internal/cmd/commentlint check $(if $(COMMENTS_DIFF),-diff $(COMMENTS_DIFF))
+
+.PHONY: comments-baseline
+comments-baseline: ## Lower the untagged comment baselines after deleting or tagging comments
+	$(GO_BASE) run ./internal/cmd/commentlint update
+	$(NPM) run lint:prune-suppressions
 
 .PHONY: lint-swift
 lint-swift: swift-fmt swift-lint ## Lint Swift enroll-ui (format + SwiftLint)
