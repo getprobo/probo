@@ -12,6 +12,7 @@
   },
   "imports": {
     "#baseConfigs": "./src/baseConfigs.ts",
+    "#commentConfigs": "./src/commentConfigs.ts",
     "#tsConfigs": "./src/tsConfigs.ts",
     "#reactConfigs": "./src/reactConfigs.ts",
     "#relayConfigs": "./src/relayConfigs.ts",

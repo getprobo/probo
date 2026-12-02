@@ -22,6 +22,8 @@ import js from "@eslint/js";
 import { globalIgnores } from "eslint/config";
 import type { FlatConfig } from "typescript-eslint";
 
+import { commentConfigs } from "#commentConfigs";
+
 export const baseConfigs: FlatConfig.ConfigArray = [
   { files: ["**/*.js", "**/*.mjs", "**/*.ts", "**/*.tsx"] },
   globalIgnores([
@@ -33,4 +35,5 @@ export const baseConfigs: FlatConfig.ConfigArray = [
     "**/*.d.ts",
   ]),
   js.configs.recommended,
+  ...commentConfigs,
 ];

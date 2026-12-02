@@ -1,0 +1,1452 @@
+{
+  "apps/compliance-portal/src/components/BackdropCard/BackdropCard.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/BackdropCard/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/Banner/Banner.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/CommitmentCard/CommitmentCard.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/CommitmentCard/CommitmentCardSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/ComplianceArticleItem/ComplianceArticleItem.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/components/ComplianceArticleItem/ComplianceArticleItemSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/EmptyState/EmptyState.tsx": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "apps/compliance-portal/src/components/HeaderBand/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/Hero/CompliancePortalCustomLinks.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/Hero/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/HomeSection/HomeSection.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/components/HomeSection/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/MediaTile/MediaTile.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/components/MediaTile/MediaTileSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/PageHeader/PageHeader.tsx": {
+    "probo/comment-tag": {
+      "count": 4
+    }
+  },
+  "apps/compliance-portal/src/components/PageHeader/variants.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/components/PoweredBy/PoweredBy.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/components/PoweredBy/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/RecentUpdates/RecentUpdatesSection.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/SecurityCommitments/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/TopBar/LocaleSelect.tsx": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "apps/compliance-portal/src/components/TopBar/TopBarMobileNav.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/TopBar/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/TrustedBy/CompliancePortalReferenceListItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/TrustedBy/TrustedBySection.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/components/backdropParallax.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/components/errors/GlobalError.tsx": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "apps/compliance-portal/src/lib/auth/continueUrl.ts": {
+    "probo/comment-tag": {
+      "count": 7
+    }
+  },
+  "apps/compliance-portal/src/lib/auth/useSafeContinueUrl.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/lib/datetime/formatDate.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/lib/i18n/backend.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/lib/i18n/locale.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/lib/i18n/localeRedirect.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/lib/i18n/resolveLanguage.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/lib/i18n/useChangeLocale.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/lib/i18n/useLocale.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/lib/i18n/useUpdateLocale.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/lib/mailingList/SubscribeDialogProvider.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/lib/mailingList/subscribeDialogContext.ts": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "apps/compliance-portal/src/lib/relay/useCursorPagination.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/lib/url/hostname.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/pages/MainLayout.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/pages/NotFoundPage.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/auth/AuthLayout.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/auth/AuthLayoutSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/auth/FullNamePage.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/auth/routes.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_components/CompliancePortalFileListItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_components/DocumentAccessAction.tsx": {
+    "probo/comment-tag": {
+      "count": 4
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_components/DocumentDownloadFallback.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_components/DocumentEntry.tsx": {
+    "probo/comment-tag": {
+      "count": 8
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_components/DocumentListItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_components/DocumentLocked.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_components/DocumentSection.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_components/DocumentViewer.tsx": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_components/DocumentViewerToolbar.tsx": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_components/DocumentsToolbar.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_components/PdfPreview.tsx": {
+    "probo/comment-tag": {
+      "count": 6
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_components/variants.ts": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/_lib/dataUri.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/documents/variants.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/pages/nda/NDAPage.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/pages/nda/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/requests/_components/NewRequestDialog.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/requests/_components/RightsRequestListItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/requests/_components/variants.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/pages/requests/_lib/rightsRequest.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/requests/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/subprocessors/_components/SubprocessorCategorySection.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/pages/subprocessors/_components/SubprocessorListItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/subprocessors/_components/SubprocessorsEmpty.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/subprocessors/_components/SubprocessorsToolbar.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/subprocessors/_components/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/updates/_components/UpdatesEmpty.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/pages/updates/_components/UpdatesList.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/compliance-portal/src/pages/updates/_components/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/src/routes.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/compliance-portal/vite.config.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/components/PageError.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/components/controls/LinkedControlsCard.tsx": {
+    "probo/comment-tag": {
+      "count": 4
+    }
+  },
+  "apps/console/src/components/documents/LinkedDocumentsCard.tsx": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "apps/console/src/components/documents/PDFPreview.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/console/src/components/internal-controls/LinkedInternalControlsCard.tsx": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "apps/console/src/components/risks/LinkedRisksCard.tsx": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "apps/console/src/components/table/EditableTable.tsx": {
+    "probo/comment-tag": {
+      "count": 5
+    }
+  },
+  "apps/console/src/components/table/GraphQLCell.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/hooks/useSafeContinueURL.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/lib/markdownImageOrigins.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/lib/relay/useCursorPagination.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/iam/auth/AuthLayoutSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/iam/organizations/auth/scim/SCIMPage.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/console/src/pages/iam/organizations/auth/scim/_lib/scimProvider.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/access-reviews/_components/EntryFlagSelect.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/access-reviews/campaigns/_components/AccessEntriesSelectionBar.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/access-reviews/campaigns/_components/AccessEntriesToolbar.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/access-reviews/campaigns/_components/AccessEntrySection.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/access-reviews/campaigns/_components/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/compliance-portals/landing/_lib/commitmentIcons.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/cookie-banners/configuration/consent-records/_lib/worldMap.ts": {
+    "probo/comment-tag": {
+      "count": 12
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_components/CreateDocumentDialog.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_components/DocumentEditor/DocumentReadOnlyContent.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_components/DocumentEditor/DocumentViewContent.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_components/DocumentHeaderActions/DocumentPublishReviewCallout.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_components/DocumentReviewList/DocumentReviewComment.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_components/DocumentReviewList/DocumentReviewReplyForm.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_components/DocumentReviewList/DocumentSuggestionListItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_components/DocumentSignatoriesSection.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_components/DocumentVersionList/DocumentVersionContent.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_components/DocumentVersionList/DocumentVersionListItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_components/DocumentVersionList/DocumentVersionsTrigger.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_lib/reviewAnchors.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_lib/scrollToReviewAnchor.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_lib/useReviewHighlights.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/documents/_lib/useVersionDate.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/frameworks/FrameworksPage.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/internal-controls/dialog/EvidenceDownloadDialog.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/internal-controls/dialog/EvidencePreviewDialog.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/internal-controls/dialog/InternalControlFormDialog.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/settings/integrations/_components/ConnectorGroupListItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/settings/integrations/marketplace/vendor/ConnectVendorPage.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/settings/integrations/marketplace/vendor/_components/APIKeyConnectForm.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/settings/integrations/marketplace/vendor/_components/AWSConnectForm.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/settings/integrations/marketplace/vendor/_components/ClientCredentialsConnectForm.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/settings/integrations/marketplace/vendor/_components/DatadogSiteField.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/settings/integrations/marketplace/vendor/_components/PostHogDeploymentField.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/console/src/pages/organizations/settings/integrations/marketplace/vendor/_components/ZendeskConnectForm.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/pages/organizations/settings/integrations/marketplace/vendor/_lib/extraSettings.ts": {
+    "probo/comment-tag": {
+      "count": 4
+    }
+  },
+  "apps/console/src/pages/organizations/settings/integrations/marketplace/vendor/_lib/startConnect.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/src/routes.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/console/vite.config.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/components/errors/GlobalError.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/employee-portal/src/components/errors/InlineErrorCard.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/lib/auth/redirectToLogin.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/lib/i18n/resolveLanguage.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/lib/relay/useCursorPagination.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/employee-portal/src/pages/_components/DocumentListSection.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/employee-portal/src/pages/_components/DocumentRequestPanel.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/employee-portal/src/pages/_components/DocumentVersionHistoryItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/pages/_components/DocumentViewerToolbar.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/pages/_components/DocumentWorkspace.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/employee-portal/src/pages/_components/EmployeeDocumentListItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/pages/_components/PdfPreview.tsx": {
+    "probo/comment-tag": {
+      "count": 5
+    }
+  },
+  "apps/employee-portal/src/pages/_components/QueueTopBar.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/pages/_lib/DocumentQueueContext.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "apps/employee-portal/src/pages/_lib/dataUri.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/pages/_lib/useExportEmployeeDocumentPdf.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/pages/approvals/_components/ApprovalRequestPanel.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/pages/approvals/_lib/useApproveDocumentVersion.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/pages/approvals/_lib/useRejectDocumentVersion.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/pages/iam/MainLayout.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/pages/signatures/_components/SignatureRequestPanel.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/src/pages/signatures/_lib/useSignDocument.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "apps/employee-portal/vite.config.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/automerge-conformance/generate-collaboration-fixtures.mjs": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/collaboration/src/connectRepoDocument.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/eslint-config/src/stylisticConfigs.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/relay/src/sse.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/relay/src/useMutation.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/.storybook/main.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/Atoms/Dropzone/Dropzone.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/Atoms/Icons/IconArchive.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/Atoms/Icons/IconBox.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/Atoms/Icons/IconBrandFacebook.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/Atoms/Icons/IconBrandLinkedin.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/Atoms/Icons/IconBrandX.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/Atoms/Icons/IconGlobe.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/Atoms/Icons/IconKey.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/Atoms/Icons/IconRotateCw.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/Atoms/Select/Select.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/Atoms/ThirdParties/ThirdPartyLogo.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/Molecules/Table/EditableCell.tsx": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "packages/ui/src/Molecules/Table/TextCell.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/RichEditor/BaseRichEditor.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/RichEditor/BlockMenu/BlockMenuTrigger.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/RichEditor/BlockMenu/blockItems.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/RichEditor/OptionsMenu/OptionsMenuContent.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/RichEditor/OptionsMenu/OptionsMenuTrigger.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/RichEditor/SuggestionExtension.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/RichEditor/TableCellMenu/TableCellMenuTrigger.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/RichEditor/TableColumnMenu/TableColumnMenuContent.tsx": {
+    "probo/comment-tag": {
+      "count": 6
+    }
+  },
+  "packages/ui/src/RichEditor/TableColumnMenu/TableColumnMenuTrigger.tsx": {
+    "probo/comment-tag": {
+      "count": 5
+    }
+  },
+  "packages/ui/src/RichEditor/TableRowMenu/TableRowMenuContent.tsx": {
+    "probo/comment-tag": {
+      "count": 6
+    }
+  },
+  "packages/ui/src/RichEditor/TableRowMenu/TableRowMenuTrigger.tsx": {
+    "probo/comment-tag": {
+      "count": 5
+    }
+  },
+  "packages/ui/src/RichEditor/Toolbar/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/RichEditor/_lib/formatting.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/RichEditor/documentSteps.ts": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "packages/ui/src/RichEditor/repoPresence.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/RichEditor/repoSelection.test.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/RichEditor/repoSelection.ts": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "packages/ui/src/RichEditor/suggestionStructure.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/v2/Avatar/AvatarSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Avatar/variants.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/v2/Badge/Badge.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Badge/BadgeSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Badge/variants.ts": {
+    "probo/comment-tag": {
+      "count": 5
+    }
+  },
+  "packages/ui/src/v2/Button/ButtonLink.stories.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Button/ButtonSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Button/variants.ts": {
+    "probo/comment-tag": {
+      "count": 8
+    }
+  },
+  "packages/ui/src/v2/Callout/Callout.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Callout/CalloutSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Callout/variants.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/v2/Card/CardInset.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Card/CardSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Card/variants.ts": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "packages/ui/src/v2/Chart/ChartLines.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Checkbox/Checkbox.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Checkbox/CheckboxSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Combobox/ComboboxChipRemove.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Combobox/ComboboxChips.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Combobox/ComboboxGroupLabel.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Combobox/ComboboxInput.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Combobox/ComboboxItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Combobox/ComboboxPopup.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/v2/Combobox/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dialog/Dialog.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dialog/DialogDescription.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dialog/DialogFooter.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dialog/DialogHeader.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dialog/DialogPopup.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dialog/DialogTitle.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dialog/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Drawer/DrawerBody.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Drawer/DrawerDescription.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Drawer/DrawerFooter.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Drawer/DrawerHeader.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Drawer/DrawerTitle.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dropdown/Dropdown.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dropdown/DropdownCheckboxItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dropdown/DropdownGroup.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dropdown/DropdownGroupLabel.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dropdown/DropdownItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dropdown/DropdownPopup.tsx": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "packages/ui/src/v2/Dropdown/DropdownRadioGroup.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dropdown/DropdownRadioItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dropdown/DropdownSeparator.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dropdown/DropdownSubmenuTrigger.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dropdown/DropdownTrigger.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Dropdown/variants.ts": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/v2/ErrorNotice/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/ErrorState/ErrorState.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/IconButton/IconButtonSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/IconButton/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/ImagePreview/ImagePreviewSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/List/List.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/List/ListItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/List/ListItemContent.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/List/ListSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Pagination/Pagination.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/v2/Pagination/PaginationSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Popover/Popover.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Popover/PopoverPopup.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/v2/Popover/PopoverTrigger.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Popover/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/SegmentedControl/SegmentedControl.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/v2/SegmentedControl/SegmentedControlItem.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/v2/Select/Select.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Select/SelectItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Select/SelectPopup.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/v2/Select/SelectSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Select/SelectTrigger.tsx": {
+    "probo/comment-tag": {
+      "count": 4
+    }
+  },
+  "packages/ui/src/v2/Select/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Separator/Separator.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Spinner/SpinnerSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Switch/SwitchSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Switch/variants.ts": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "packages/ui/src/v2/Table/TableBody.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Table/TableHeader.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Table/TableRowHeaderCell.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Table/TableSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/v2/Tabs/Tabs.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Tabs/TabsList.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Tabs/TabsPanel.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Tabs/TabsSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 2
+    }
+  },
+  "packages/ui/src/v2/Tabs/TabsTab.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Timeline/TimelineContent.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Timeline/TimelineItem.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Timeline/TimelineMarker.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Timeline/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Toaster/Toaster.stories.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/Toaster/variants.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/form/DateCalendar.tsx": {
+    "probo/comment-tag": {
+      "count": 4
+    }
+  },
+  "packages/ui/src/v2/form/DateField.tsx": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "packages/ui/src/v2/form/DateFieldSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/form/Field.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/form/TextField.tsx": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "packages/ui/src/v2/form/TextFieldSkeleton.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/form/Textarea.tsx": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  },
+  "packages/ui/src/v2/form/variants.ts": {
+    "probo/comment-tag": {
+      "count": 3
+    }
+  },
+  "packages/ui/vite.config.ts": {
+    "probo/comment-tag": {
+      "count": 1
+    }
+  }
+}
