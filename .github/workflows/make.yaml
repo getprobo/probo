@@ -479,7 +479,11 @@ jobs:
     name: "test"
     if: needs.changes.outputs.go == 'true'
     needs: [changes]
-    runs-on: "runs-on=${{ github.run_id }}/runner=4cpu-linux-x64/volume=40gb/extras=s3-cache"
+    # Race and cover compiles fill the 40GB root when spot assigns an
+    # EBS-only type such as m8ib. Lint and e2e stay clear on m8id and
+    # r8id, which put /tmp and the workspace on local NVMe. m7id and
+    # r7id are the same disk class, so a spot miss can still launch.
+    runs-on: "runs-on=${{ github.run_id }}/runner=4cpu-linux-x64/family=m8id+r8id+m7id+r7id/volume=40gb/extras=s3-cache"
     permissions:
       contents: "read"
     steps:
