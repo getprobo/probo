@@ -4,6 +4,28 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.279.0] - 2026-12-02
+
+### Added
+
+- Asset Change Event Get and Get Many operations read an asset's change
+  history
+- Asset Update has a Clear Owner option that removes the owner
+- Task Create, Publish to Linear and Update Linear Settings take a Linear
+  project. Update Linear Settings sets the default Linear project, which
+  limits issue import to it when it is set
+- Task List Linear Projects operation lists the Linear projects of a team
+- Task List Linear Issues filters by Linear project
+
+### Changed
+
+- Asset Create no longer requires Owner or Data Types Stored
+
+### Removed
+
+- **Breaking**: Task Comment Create and Update no longer have an Owner
+  option. Comment authorship is always the authenticated user's profile
+
 ## [0.278.0] - 2026-11-25
 
 ### Added
