@@ -197,6 +197,46 @@ func TestDocumentVersion_ClaimPDFLease(t *testing.T) {
 	assert.ErrorIs(t, err, coredata.ErrNoDocumentPDFJobAvailable, "expiry must not bypass the attempt cap")
 }
 
+func TestDocumentVersions_ListLoadersReturnPDFClaim(t *testing.T) {
+	t.Parallel()
+
+	f := newDocumentPDFClaimFixture(t)
+	claimed, err := f.claim(t, time.Date(2026, time.November, 10, 1, 0, 0, 0, time.UTC))
+	require.NoError(t, err)
+	require.NotNil(t, claimed.PdfClaimedAt)
+
+	loaders := map[string]func(context.Context, pg.Querier, *coredata.DocumentVersions) error{
+		"by ids": func(ctx context.Context, conn pg.Querier, versions *coredata.DocumentVersions) error {
+			return versions.LoadByIDs(ctx, conn, f.scope, []gid.GID{f.version.ID})
+		},
+		"tags by document": func(ctx context.Context, conn pg.Querier, versions *coredata.DocumentVersions) error {
+			return versions.LoadTagsByDocumentID(ctx, conn, f.scope, f.version.DocumentID)
+		},
+		"tags by ids": func(ctx context.Context, conn pg.Querier, versions *coredata.DocumentVersions) error {
+			return versions.LoadTagsByIDs(ctx, conn, f.scope, []gid.GID{f.version.ID})
+		},
+		"without collaboration heads": func(ctx context.Context, conn pg.Querier, versions *coredata.DocumentVersions) error {
+			return versions.LoadWithoutCollaborationHeadsByDocumentID(ctx, conn, f.scope, f.version.DocumentID)
+		},
+	}
+	for name, load := range loaders {
+		var versions coredata.DocumentVersions
+		require.NoError(
+			t,
+			f.client.WithConn(
+				t.Context(),
+				func(ctx context.Context, conn pg.Querier) error {
+					return load(ctx, conn, &versions)
+				},
+			),
+			name,
+		)
+		require.Len(t, versions, 1, name)
+		require.NotNil(t, versions[0].PdfClaimedAt, name)
+		assert.WithinDuration(t, *claimed.PdfClaimedAt, *versions[0].PdfClaimedAt, 0, name)
+	}
+}
+
 func TestDocumentVersion_UpdatePreservesPDFClaim(t *testing.T) {
 	t.Parallel()
 
