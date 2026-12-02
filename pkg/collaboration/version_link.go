@@ -22,6 +22,7 @@ package collaboration
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"time"
@@ -52,7 +53,52 @@ type (
 	}
 
 	renderAt func(heads []automerge.Hash) (string, error)
+
+	stateDigest [sha256.Size]byte
+
+	// stateDigests renders each state of the history at most once, however
+	// many versions are matched against it, and keeps a digest of it instead
+	// of the content.
+	stateDigests struct {
+		render  renderAt
+		digests map[automerge.Hash]stateDigest
+		failed  map[automerge.Hash]struct{}
+		first   error
+	}
 )
+
+func newStateDigests(render renderAt) *stateDigests {
+	return &stateDigests{
+		render:  render,
+		digests: make(map[automerge.Hash]stateDigest),
+		failed:  make(map[automerge.Hash]struct{}),
+	}
+}
+
+func (d *stateDigests) at(hash automerge.Hash) (stateDigest, bool) {
+	if digest, ok := d.digests[hash]; ok {
+		return digest, true
+	}
+
+	if _, ok := d.failed[hash]; ok {
+		return stateDigest{}, false
+	}
+
+	rendered, err := d.render([]automerge.Hash{hash})
+	if err != nil {
+		d.failed[hash] = struct{}{}
+		if d.first == nil {
+			d.first = err
+		}
+
+		return stateDigest{}, false
+	}
+
+	digest := sha256.Sum256([]byte(rendered))
+	d.digests[hash] = digest
+
+	return digest, true
+}
 
 // LinkVersionHeads ties the versions of a document that predate the link to
 // the revision of the history whose content they hold. A version is linked to
@@ -97,9 +143,11 @@ func (s *Service) LinkVersionHeads(
 		return nil, fmt.Errorf("cannot read collaboration change history: %w", err)
 	}
 
-	render := func(heads []automerge.Hash) (string, error) {
-		return materializeAcceptedAtHeads(opened.Document, heads)
-	}
+	states := newStateDigests(
+		func(heads []automerge.Hash) (string, error) {
+			return materializeAcceptedAtHeads(opened.Document, heads)
+		},
+	)
 
 	links := make([]VersionLink, len(versions))
 
@@ -110,7 +158,10 @@ func (s *Service) LinkVersionHeads(
 			Minor:     version.Minor,
 		}
 
-		hash, ok := matchVersionChange(version.Content, version.CreatedAt, changes, render)
+		hash, ok, err := matchVersionChange(version.Content, version.CreatedAt, changes, states)
+		if err != nil {
+			return links, fmt.Errorf("cannot match version %s to the history: %w", version.ID, err)
+		}
 
 		if !ok {
 			continue
@@ -149,16 +200,18 @@ func unlinkedVersions(versions coredata.DocumentVersions) []VersionLink {
 
 // matchVersionChange finds the change after which the document reads as
 // content. It starts from the last change made before the version was created
-// and walks back, then forward, so the closest state wins. A change whose state
-// cannot be rendered is not a match, and does not stop the search.
+// and walks back, then forward, so the closest state wins. A state that cannot
+// be rendered is not a match and does not stop the search. When no state of
+// the history renders at all, the first render error is returned: the
+// history is unreadable, which is not the same as a version matching nothing.
 func matchVersionChange(
 	content string,
 	createdAt time.Time,
 	changes []automerge.ChangeInfo,
-	render renderAt,
-) (automerge.Hash, bool) {
+	states *stateDigests,
+) (automerge.Hash, bool, error) {
 	if len(changes) == 0 {
-		return automerge.Hash{}, false
+		return automerge.Hash{}, false, nil
 	}
 
 	start := 0
@@ -171,24 +224,30 @@ func matchVersionChange(
 		start = i
 	}
 
+	want := sha256.Sum256([]byte(content))
+
 	try := func(index int) bool {
-		rendered, err := render([]automerge.Hash{changes[index].Hash})
-		return err == nil && rendered == content
+		digest, ok := states.at(changes[index].Hash)
+		return ok && digest == want
 	}
 
 	for i := start; i >= 0; i-- {
 		if try(i) {
-			return changes[i].Hash, true
+			return changes[i].Hash, true, nil
 		}
 	}
 
 	for i := start + 1; i < len(changes); i++ {
 		if try(i) {
-			return changes[i].Hash, true
+			return changes[i].Hash, true, nil
 		}
 	}
 
-	return automerge.Hash{}, false
+	if len(states.failed) == len(changes) {
+		return automerge.Hash{}, false, fmt.Errorf("cannot render any state of the history: %w", states.first)
+	}
+
+	return automerge.Hash{}, false, nil
 }
 
 // materializeAcceptedAtHeads renders the document at heads the way a version

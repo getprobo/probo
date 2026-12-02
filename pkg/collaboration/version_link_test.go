@@ -61,8 +61,12 @@ func TestMatchVersionChange(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, changes, len(texts))
 
-	render := func(heads []automerge.Hash) (string, error) {
-		return materializeAcceptedAtHeads(document, heads)
+	newStates := func() *stateDigests {
+		return newStateDigests(
+			func(heads []automerge.Hash) (string, error) {
+				return materializeAcceptedAtHeads(document, heads)
+			},
+		)
 	}
 
 	contents := make(map[string]string, len(texts))
@@ -83,13 +87,14 @@ func TestMatchVersionChange(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			hash, ok := matchVersionChange(
+			hash, ok, err := matchVersionChange(
 				contentOf("second"),
 				base.Add(time.Hour+time.Minute),
 				changes,
-				render,
+				newStates(),
 			)
 
+			require.NoError(t, err)
 			require.True(t, ok)
 			assert.Equal(t, changes[1].Hash, hash)
 		},
@@ -100,13 +105,14 @@ func TestMatchVersionChange(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			hash, ok := matchVersionChange(
+			hash, ok, err := matchVersionChange(
 				contentOf("first"),
 				base.Add(2*time.Hour+time.Minute),
 				changes,
-				render,
+				newStates(),
 			)
 
+			require.NoError(t, err)
 			require.True(t, ok)
 			assert.Equal(t, changes[0].Hash, hash)
 		},
@@ -117,13 +123,14 @@ func TestMatchVersionChange(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			hash, ok := matchVersionChange(
+			hash, ok, err := matchVersionChange(
 				contentOf("third"),
 				base.Add(-time.Hour),
 				changes,
-				render,
+				newStates(),
 			)
 
+			require.NoError(t, err)
 			require.True(t, ok)
 			assert.Equal(t, changes[2].Hash, hash)
 		},
@@ -134,13 +141,14 @@ func TestMatchVersionChange(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			_, ok := matchVersionChange(
+			_, ok, err := matchVersionChange(
 				paragraphDocument("never"),
 				base.Add(time.Hour),
 				changes,
-				render,
+				newStates(),
 			)
 
+			require.NoError(t, err)
 			assert.False(t, ok)
 		},
 	)
@@ -150,8 +158,9 @@ func TestMatchVersionChange(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			_, ok := matchVersionChange(contentOf("first"), base, nil, render)
+			_, ok, err := matchVersionChange(contentOf("first"), base, nil, newStates())
 
+			require.NoError(t, err)
 			assert.False(t, ok)
 		},
 	)
@@ -179,14 +188,17 @@ func TestMatchVersionChangeSearchesWithoutTimestamps(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, changes, edits)
 
-	render := func(heads []automerge.Hash) (string, error) {
-		return materializeAcceptedAtHeads(document, heads)
-	}
+	states := newStateDigests(
+		func(heads []automerge.Hash) (string, error) {
+			return materializeAcceptedAtHeads(document, heads)
+		},
+	)
 
 	content, err := materializeAcceptedAtHeads(document, []automerge.Hash{changes[0].Hash})
 	require.NoError(t, err)
 
-	hash, ok := matchVersionChange(content, time.Time{}, changes, render)
+	hash, ok, err := matchVersionChange(content, time.Time{}, changes, states)
+	require.NoError(t, err)
 	require.True(t, ok)
 	assert.Equal(t, changes[0].Hash, hash)
 }
@@ -207,7 +219,52 @@ func TestMatchVersionChangeSkipsUnrenderableStates(t *testing.T) {
 		return "older", nil
 	}
 
-	hash, ok := matchVersionChange("older", time.Time{}, changes, render)
+	hash, ok, err := matchVersionChange("older", time.Time{}, changes, newStateDigests(render))
+	require.NoError(t, err)
 	require.True(t, ok)
 	assert.Equal(t, automerge.Hash{1}, hash)
+}
+
+func TestMatchVersionChangeReportsAnUnreadableHistory(t *testing.T) {
+	t.Parallel()
+
+	changes := []automerge.ChangeInfo{
+		{Hash: automerge.Hash{1}},
+		{Hash: automerge.Hash{2}},
+	}
+
+	render := func([]automerge.Hash) (string, error) {
+		return "", fmt.Errorf("body text is missing")
+	}
+
+	_, ok, err := matchVersionChange("anything", time.Time{}, changes, newStateDigests(render))
+
+	require.ErrorContains(t, err, "body text is missing")
+	assert.False(t, ok)
+}
+
+func TestStateDigestsRenderEachStateOnce(t *testing.T) {
+	t.Parallel()
+
+	changes := []automerge.ChangeInfo{
+		{Hash: automerge.Hash{1}},
+		{Hash: automerge.Hash{2}},
+		{Hash: automerge.Hash{3}},
+	}
+
+	renders := 0
+	states := newStateDigests(
+		func([]automerge.Hash) (string, error) {
+			renders++
+			return "state", nil
+		},
+	)
+
+	for range 4 {
+		_, ok, err := matchVersionChange("other", time.Time{}, changes, states)
+		require.NoError(t, err)
+		assert.False(t, ok)
+	}
+
+	assert.Equal(t, len(changes), renders)
 }
