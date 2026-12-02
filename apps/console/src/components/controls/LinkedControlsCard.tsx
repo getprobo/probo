@@ -63,13 +63,10 @@ type Mutation<Params> = (p: {
 }) => void;
 
 type Props<Params> = {
-  // Controls linked to the element
   controls: (LinkedControlsCardFragment$key & { id: string })[];
-  // Extra params to send to the mutation
   params: Params;
   // Disable (action when loading for instance)
   disabled?: boolean;
-  // ID of the connection to update
   connectionId: string;
   // Mutation to detach a control (will receive {controlId, ...params})
   onDetach: Mutation<Params>;

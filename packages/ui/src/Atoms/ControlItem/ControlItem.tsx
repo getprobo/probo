@@ -63,7 +63,6 @@ export function ControlItem({ active, id, description, to, ...props }: Props) {
 
   const ref = useRef<HTMLAnchorElement>(null);
 
-  // Make the active element scroll into view when selected
   useEffect(() => {
     if (ref.current && active) {
       ref.current.scrollIntoView({ behavior: "smooth", block: "center" });

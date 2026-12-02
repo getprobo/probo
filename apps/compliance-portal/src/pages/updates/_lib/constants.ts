@@ -18,5 +18,4 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Page size for the cursor-paginated updates list.
 export const UPDATES_PAGE_SIZE = 25;

@@ -27,11 +27,8 @@ import { commitmentCard } from "./variants";
 export interface CommitmentCardProps {
   // Leading icon shown at 32px over the dotted backdrop.
   icon: ReactNode;
-  // Small accent eyebrow above the title.
   eyebrow: ReactNode;
-  // Card heading.
   title: ReactNode;
-  // Supporting body copy.
   description: ReactNode;
 }
 

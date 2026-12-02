@@ -144,8 +144,6 @@ const packageJson = existsSync(packageJsonPath)
 const packageName = packageJson?.name ?? null;
 const packageVersion = packageJson?.version ?? null;
 
-// --- Agent Plugins 1.0.0 portable package ---------------------------------
-
 function validateAgentPluginsManifest(label, path) {
   if (!existsSync(path)) {
     return;
@@ -352,8 +350,6 @@ function validateAgentPluginsMcp(label, path) {
   return config.mcpServers;
 }
 
-// --- Agent Skills ---------------------------------------------------------
-
 function validateSkill(name, skillDirectory) {
   const label = `skills/${name}/SKILL.md`;
   const skillPath = join(skillDirectory, "SKILL.md");
@@ -457,8 +453,6 @@ function validateSkills(skillsDirectory) {
     validateSkill(entry.name, join(skillsDirectory, entry.name));
   }
 }
-
-// --- Client-specific manifests and catalogs -------------------------------
 
 function validateClientManifest(label, path) {
   if (!existsSync(path)) {

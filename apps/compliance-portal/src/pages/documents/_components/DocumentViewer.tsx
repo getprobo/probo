@@ -44,7 +44,6 @@ interface DocumentViewerLocked {
   // Requests access for the locked resource (prompting sign-in first when
   // needed).
   onGetAccess: () => void;
-  // Whether the access request is in flight.
   isRequesting: boolean;
   // Whether an access request is already pending for this document.
   requested: boolean;

@@ -165,7 +165,7 @@ export function PDFPreview({ src, file, name }: { src: string; file?: Blob; name
               className="w-max h-max mx-auto shadow-mid"
               key={index.toString()}
               pageNumber={index + 1}
-              scale={scale} // Apply zoom via scale prop
+              scale={scale}
             />
           ))}
         </Document>

@@ -46,7 +46,6 @@ interface DocumentEntryProps {
   viewHref: string;
   // Requests access for this entry (gated behind sign-in when needed).
   onGetAccess: () => void;
-  // Whether the access request is in flight.
   isRequesting: boolean;
   // Whether this row is currently part of the multi-selection.
   selected?: boolean;

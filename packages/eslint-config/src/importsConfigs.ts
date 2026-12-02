@@ -35,7 +35,6 @@ export const importsConfigs: FlatConfig.ConfigArray = [
           "newlines-between": "always",
           "pathGroups": [
             {
-              // Aliases
               pattern: "#/**",
               group: "external",
               position: "after",

@@ -25,7 +25,6 @@ import { updatesList } from "./variants";
 interface UpdatesListProps {
   // Dims the list while a page change is loading.
   busy?: boolean;
-  // The rendered update rows.
   children: ReactNode;
 }
 
