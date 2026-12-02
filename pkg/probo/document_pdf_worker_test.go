@@ -92,14 +92,14 @@ func newPublicationPDFVersion(
 		client.WithTx(
 			t.Context(),
 			func(ctx context.Context, tx pg.Tx) error {
-				if _, err := tx.Exec(
-					ctx,
-					`INSERT INTO organizations (id, tenant_id, name, created_at, updated_at) VALUES ($1, $2, $3, $4, $4)`,
-					organizationID,
-					tenantID,
-					"Publication PDF test",
-					now,
-				); err != nil {
+				organization := &coredata.Organization{
+					ID:        organizationID,
+					TenantID:  tenantID,
+					Name:      "Publication PDF test",
+					CreatedAt: now,
+					UpdatedAt: now,
+				}
+				if err := organization.Insert(ctx, tx); err != nil {
 					return err
 				}
 				if err := document.Insert(ctx, tx, scope); err != nil {
