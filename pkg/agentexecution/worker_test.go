@@ -42,6 +42,7 @@ import (
 	"go.probo.inc/probo/pkg/agentexecution"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/llmtest"
 )
 
 type cancellationObservedTool struct {
@@ -66,7 +67,7 @@ func TestWorker_PicksUpAndCompletes(t *testing.T) {
 	ag := newDummyAgent(
 		"echo-agent",
 		[]*llm.ChatCompletionResponse{
-			stopResponse("Done."),
+			llmtest.StopResponse("Done."),
 		},
 	)
 
@@ -119,11 +120,11 @@ func TestWorker_StopAndResume(t *testing.T) {
 	ag := newDummyAgent(
 		"worker-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_1",
 				Function: llm.FunctionCall{Name: "slow_work", Arguments: `{}`},
 			}),
-			stopResponse("All done after resume."),
+			llmtest.StopResponse("All done after resume."),
 		},
 		&cancellationObservedTool{Tool: slowTool, canceled: toolCanceled},
 	)
@@ -238,9 +239,9 @@ func TestWorker_AwaitsApprovalDoesNotFail(t *testing.T) {
 		},
 	)
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_danger",
 				Function: llm.FunctionCall{Name: "danger", Arguments: `{}`},
 			}),
@@ -288,8 +289,8 @@ func TestWorker_AwaitsApprovalDoesNotFail(t *testing.T) {
 	require.Len(t, cp.PendingApprovals, 1)
 	assert.Equal(t, "danger", cp.PendingApprovals[0].Function.Name)
 
-	// The run must stay parked: only one mock response exists, so a
-	// re-claim would error with "no more mock responses" and flip it to
+	// The run must stay parked: only one scripted response exists, so a
+	// re-claim would fail with "no scripted response" and flip it to
 	// FAILED. Confirm it holds AWAITING_APPROVAL.
 	time.Sleep(time.Second)
 
@@ -316,13 +317,13 @@ func TestWorker_ApprovalApprovedResumesAndCompletes(t *testing.T) {
 		},
 	)
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_danger",
 				Function: llm.FunctionCall{Name: "danger", Arguments: `{}`},
 			}),
-			stopResponse("all done"),
+			llmtest.StopResponse("all done"),
 		},
 	}
 
@@ -400,13 +401,13 @@ func TestWorker_ApprovalDeniedResumesAndCompletes(t *testing.T) {
 		},
 	)
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_danger",
 				Function: llm.FunctionCall{Name: "danger", Arguments: `{}`},
 			}),
-			stopResponse("acknowledged the denial"),
+			llmtest.StopResponse("acknowledged the denial"),
 		},
 	}
 
@@ -491,18 +492,18 @@ func TestWorker_StopAndResumeAcrossHandoff(t *testing.T) {
 	childAgent := newDummyAgent(
 		"child-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_child",
 				Function: llm.FunctionCall{Name: "slow_work", Arguments: `{}`},
 			}),
-			stopResponse("child done"),
+			llmtest.StopResponse("child done"),
 		},
 		&cancellationObservedTool{Tool: slowTool, canceled: toolCanceled},
 	)
 
-	rootProvider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	rootProvider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_root",
 				Function: llm.FunctionCall{Name: "transfer_to_child_agent", Arguments: `{}`},
 			}),
@@ -627,13 +628,13 @@ func TestWorker_StopAndResumeNestedSubAgent(t *testing.T) {
 	innerAgent := newDummyAgent(
 		"inner-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_inner",
 					Function: llm.FunctionCall{Name: "slow_work", Arguments: `{}`},
 				},
 			),
-			stopResponse("inner done"),
+			llmtest.StopResponse("inner done"),
 		},
 		slowTool,
 	)
@@ -641,13 +642,13 @@ func TestWorker_StopAndResumeNestedSubAgent(t *testing.T) {
 	outerAgent := newDummyAgent(
 		"outer-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_outer",
 					Function: llm.FunctionCall{Name: "call_inner", Arguments: `{"input":"delegate"}`},
 				},
 			),
-			stopResponse("outer done"),
+			llmtest.StopResponse("outer done"),
 		},
 		&cancellationObservedTool{
 			Tool:     innerAgent.AsTool("call_inner", "Call inner"),
@@ -763,13 +764,13 @@ func TestWorker_StopAndResumeNestedSubAgentMultiLevel(t *testing.T) {
 	grandchildAgent := newDummyAgent(
 		"grandchild-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_grandchild",
 					Function: llm.FunctionCall{Name: "slow_work", Arguments: `{}`},
 				},
 			),
-			stopResponse("grandchild done"),
+			llmtest.StopResponse("grandchild done"),
 		},
 		slowTool,
 	)
@@ -777,13 +778,13 @@ func TestWorker_StopAndResumeNestedSubAgentMultiLevel(t *testing.T) {
 	childAgent := newDummyAgent(
 		"child-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_child",
 					Function: llm.FunctionCall{Name: "call_grandchild", Arguments: `{"input":"delegate deeper"}`},
 				},
 			),
-			stopResponse("child done"),
+			llmtest.StopResponse("child done"),
 		},
 		&cancellationObservedTool{
 			Tool:     grandchildAgent.AsTool("call_grandchild", "Call grandchild"),
@@ -794,13 +795,13 @@ func TestWorker_StopAndResumeNestedSubAgentMultiLevel(t *testing.T) {
 	outerAgent := newDummyAgent(
 		"outer-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_outer",
 					Function: llm.FunctionCall{Name: "call_child", Arguments: `{"input":"delegate"}`},
 				},
 			),
-			stopResponse("outer done"),
+			llmtest.StopResponse("outer done"),
 		},
 		childAgent.AsTool("call_child", "Call child"),
 	)
@@ -916,13 +917,13 @@ func TestWorker_LeaseLossCancelsAndFencesStaleWriter(t *testing.T) {
 		},
 	)
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_1",
 				Function: llm.FunctionCall{Name: "slow_work", Arguments: `{}`},
 			}),
-			stopResponse("winner result"),
+			llmtest.StopResponse("winner result"),
 		},
 	}
 
@@ -1031,7 +1032,7 @@ func TestWorker_InvalidAgentInputFails(t *testing.T) {
 	ag := newDummyAgent(
 		"worker-agent",
 		[]*llm.ChatCompletionResponse{
-			stopResponse("Done."),
+			llmtest.StopResponse("Done."),
 		},
 	)
 
@@ -1207,13 +1208,13 @@ func makeBattleTools(workStarted chan<- struct{}) []agent.Tool {
 
 func battleTestResponses() []*llm.ChatCompletionResponse {
 	return []*llm.ChatCompletionResponse{
-		toolCallResponse(llm.ToolCall{
+		llmtest.ToolCallResponse(llm.ToolCall{
 			ID: "tc_battle_1",
 			Function: llm.FunctionCall{
 				Name:      "do_work",
 				Arguments: `{"step":"one"}`,
 			},
 		}),
-		stopResponse("done"),
+		llmtest.StopResponse("done"),
 	}
 }

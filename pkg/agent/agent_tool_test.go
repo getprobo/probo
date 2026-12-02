@@ -32,6 +32,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/agent"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/llmtest"
 )
 
 func TestAgentTool_Name(t *testing.T) {
@@ -44,7 +45,7 @@ func TestAgentTool_Name(t *testing.T) {
 
 			ag := agent.New(
 				"geography",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -60,7 +61,7 @@ func TestAgentTool_Name(t *testing.T) {
 
 			ag := agent.New(
 				"helper",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -83,7 +84,7 @@ func TestAgentTool_Definition(t *testing.T) {
 
 			ag := agent.New(
 				"sub",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -102,7 +103,7 @@ func TestAgentTool_Definition(t *testing.T) {
 
 			ag := agent.New(
 				"sub",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -132,7 +133,7 @@ func TestAgentTool_Definition(t *testing.T) {
 
 			ag := agent.New(
 				"sub",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -157,9 +158,9 @@ func TestAgentTool_Execute(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("The capital of France is Paris."),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("The capital of France is Paris."),
 				},
 			}
 
@@ -179,7 +180,7 @@ func TestAgentTool_Execute(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, "The capital of France is Paris.", result.Content)
 			assert.False(t, result.IsError)
-			assert.Equal(t, 1, provider.calls)
+			assert.Equal(t, 1, provider.Calls())
 		},
 	)
 
@@ -190,7 +191,7 @@ func TestAgentTool_Execute(t *testing.T) {
 
 			ag := agent.New(
 				"sub",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -210,7 +211,7 @@ func TestAgentTool_Execute(t *testing.T) {
 
 			ag := agent.New(
 				"sub",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -231,7 +232,7 @@ func TestAgentTool_Execute(t *testing.T) {
 
 			ag := agent.New(
 				"sub",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -250,9 +251,7 @@ func TestAgentTool_Execute(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{},
-			}
+			provider := &llmtest.Provider{}
 
 			ag := agent.New(
 				"sub",
@@ -294,13 +293,13 @@ func TestAgentTool_Execute(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "get_tenant", Arguments: `{}`},
 					}),
-					stopResponse("tenant is t_789"),
+					llmtest.StopResponse("tenant is t_789"),
 				},
 			}
 
@@ -343,13 +342,13 @@ func TestAgentTool_Execute(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "calc", Arguments: `{"expr":"6*7"}`},
 					}),
-					stopResponse("The answer is 42."),
+					llmtest.StopResponse("The answer is 42."),
 				},
 			}
 
@@ -369,7 +368,7 @@ func TestAgentTool_Execute(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, "The answer is 42.", result.Content)
 			assert.False(t, result.IsError)
-			assert.Equal(t, 2, provider.calls)
+			assert.Equal(t, 2, provider.Calls())
 		},
 	)
 
@@ -378,9 +377,9 @@ func TestAgentTool_Execute(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("ok"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("ok"),
 				},
 			}
 
@@ -404,9 +403,7 @@ func TestAgentTool_Execute(t *testing.T) {
 }
 
 type nestedApprovalFixture struct {
-	innerProvider *mockProvider
-	outerProvider *mockProvider
-	outerAgent    *agent.Agent
+	outerAgent *agent.Agent
 }
 
 func noopDeleteFile(_ context.Context, _ struct{}) (agent.ToolResult, error) {
@@ -428,7 +425,7 @@ func newNestedApprovalFixture(
 		deleteFunc,
 	)
 
-	innerProvider := &mockProvider{responses: innerResponses}
+	innerProvider := &llmtest.Provider{Responses: innerResponses}
 
 	innerAgent := agent.New(
 		"file_manager",
@@ -440,7 +437,7 @@ func newNestedApprovalFixture(
 		}),
 	)
 
-	outerProvider := &mockProvider{responses: outerResponses}
+	outerProvider := &llmtest.Provider{Responses: outerResponses}
 
 	opts := append(
 		[]agent.Option{
@@ -457,9 +454,7 @@ func newNestedApprovalFixture(
 	)
 
 	return nestedApprovalFixture{
-		innerProvider: innerProvider,
-		outerProvider: outerProvider,
-		outerAgent:    outerAgent,
+		outerAgent: outerAgent,
 	}
 }
 
@@ -475,13 +470,13 @@ func TestAgentTool_Execute_NestedApproval(t *testing.T) {
 				t,
 				noopDeleteFile,
 				[]*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "inner_tc1",
 						Function: llm.FunctionCall{Name: "delete_file", Arguments: `{}`},
 					}),
 				},
 				[]*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "outer_tc1",
 						Function: llm.FunctionCall{Name: "file_expert", Arguments: `{"input":"delete the file"}`},
 					}),
@@ -517,18 +512,18 @@ func TestAgentTool_Execute_NestedApproval(t *testing.T) {
 					return agent.ToolResult{Content: "file deleted"}, nil
 				},
 				[]*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "inner_tc1",
 						Function: llm.FunctionCall{Name: "delete_file", Arguments: `{}`},
 					}),
-					stopResponse("File has been deleted."),
+					llmtest.StopResponse("File has been deleted."),
 				},
 				[]*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "outer_tc1",
 						Function: llm.FunctionCall{Name: "file_expert", Arguments: `{"input":"delete the file"}`},
 					}),
-					stopResponse("Done, the file has been deleted."),
+					llmtest.StopResponse("Done, the file has been deleted."),
 				},
 			)
 
@@ -570,18 +565,18 @@ func TestAgentTool_Execute_NestedApproval(t *testing.T) {
 					return agent.ToolResult{}, nil
 				},
 				[]*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "inner_tc1",
 						Function: llm.FunctionCall{Name: "delete_file", Arguments: `{}`},
 					}),
-					stopResponse("OK, I won't delete the file."),
+					llmtest.StopResponse("OK, I won't delete the file."),
 				},
 				[]*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "outer_tc1",
 						Function: llm.FunctionCall{Name: "file_expert", Arguments: `{"input":"delete the file"}`},
 					}),
-					stopResponse("The file manager declined."),
+					llmtest.StopResponse("The file manager declined."),
 				},
 			)
 
@@ -631,14 +626,14 @@ func TestAgentTool_Execute_NestedApproval(t *testing.T) {
 				t,
 				noopDeleteFile,
 				[]*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "inner_tc1",
 						Function: llm.FunctionCall{Name: "delete_file", Arguments: `{}`},
 					}),
-					stopResponse("File has been deleted."),
+					llmtest.StopResponse("File has been deleted."),
 				},
 				[]*llm.ChatCompletionResponse{
-					toolCallResponse(
+					llmtest.ToolCallResponse(
 						llm.ToolCall{
 							ID:       "outer_tc1",
 							Function: llm.FunctionCall{Name: "list_files", Arguments: `{}`},
@@ -648,7 +643,7 @@ func TestAgentTool_Execute_NestedApproval(t *testing.T) {
 							Function: llm.FunctionCall{Name: "file_expert", Arguments: `{"input":"delete the file"}`},
 						},
 					),
-					stopResponse("Files listed and deleted."),
+					llmtest.StopResponse("Files listed and deleted."),
 				},
 				agent.WithTools(siblingTool),
 			)
@@ -693,13 +688,13 @@ func TestAgentTool_Execute_NestedApproval(t *testing.T) {
 				},
 			)
 
-			cProvider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			cProvider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "c_tc1",
 						Function: llm.FunctionCall{Name: "danger", Arguments: `{}`},
 					}),
-					stopResponse("C done."),
+					llmtest.StopResponse("C done."),
 				},
 			}
 
@@ -713,13 +708,13 @@ func TestAgentTool_Execute_NestedApproval(t *testing.T) {
 				}),
 			)
 
-			bProvider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			bProvider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "b_tc1",
 						Function: llm.FunctionCall{Name: "call_c", Arguments: `{"input":"do danger"}`},
 					}),
-					stopResponse("B done."),
+					llmtest.StopResponse("B done."),
 				},
 			}
 
@@ -730,13 +725,13 @@ func TestAgentTool_Execute_NestedApproval(t *testing.T) {
 				agent.WithTools(agentC.AsTool("call_c", "Call agent C")),
 			)
 
-			aProvider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			aProvider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "a_tc1",
 						Function: llm.FunctionCall{Name: "call_b", Arguments: `{"input":"delegate to C"}`},
 					}),
-					stopResponse("A done."),
+					llmtest.StopResponse("A done."),
 				},
 			}
 
@@ -788,13 +783,13 @@ func TestAgentTool_Execute_NestedApproval(t *testing.T) {
 				t,
 				noopDeleteFile,
 				[]*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "inner_tc1",
 						Function: llm.FunctionCall{Name: "delete_file", Arguments: `{}`},
 					}),
 				},
 				[]*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "outer_tc1",
 						Function: llm.FunctionCall{Name: "file_expert", Arguments: `{"input":"delete the file"}`},
 					}),
@@ -823,7 +818,7 @@ func TestAgentTool_Execute_DepthLimit(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			innerProvider := &mockProvider{}
+			innerProvider := &llmtest.Provider{}
 
 			innerAgent := agent.New(
 				"inner",
@@ -832,13 +827,13 @@ func TestAgentTool_Execute_DepthLimit(t *testing.T) {
 				agent.WithMaxToolDepth(1),
 			)
 
-			middleProvider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			middleProvider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_mid",
 						Function: llm.FunctionCall{Name: "call_inner", Arguments: `{"input":"ping"}`},
 					}),
-					stopResponse("inner was unreachable"),
+					llmtest.StopResponse("inner was unreachable"),
 				},
 			}
 
@@ -849,13 +844,13 @@ func TestAgentTool_Execute_DepthLimit(t *testing.T) {
 				agent.WithTools(innerAgent.AsTool("call_inner", "Call inner")),
 			)
 
-			outerProvider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			outerProvider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_out",
 						Function: llm.FunctionCall{Name: "call_middle", Arguments: `{"input":"start"}`},
 					}),
-					stopResponse("outer done"),
+					llmtest.StopResponse("outer done"),
 				},
 			}
 
@@ -873,7 +868,7 @@ func TestAgentTool_Execute_DepthLimit(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, "outer done", result.FinalMessage().Text())
-			assert.Equal(t, 0, innerProvider.calls, "inner agent should never be called")
+			assert.Equal(t, 0, innerProvider.Calls(), "inner agent should never be called")
 		},
 	)
 
@@ -882,9 +877,9 @@ func TestAgentTool_Execute_DepthLimit(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			innerProvider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("inner result"),
+			innerProvider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("inner result"),
 				},
 			}
 
@@ -895,13 +890,13 @@ func TestAgentTool_Execute_DepthLimit(t *testing.T) {
 				agent.WithMaxToolDepth(2),
 			)
 
-			outerProvider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			outerProvider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "call_inner", Arguments: `{"input":"hello"}`},
 					}),
-					stopResponse("outer result"),
+					llmtest.StopResponse("outer result"),
 				},
 			}
 
@@ -919,7 +914,7 @@ func TestAgentTool_Execute_DepthLimit(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, "outer result", result.FinalMessage().Text())
-			assert.Equal(t, 1, innerProvider.calls, "inner agent should be called once")
+			assert.Equal(t, 1, innerProvider.Calls(), "inner agent should be called once")
 		},
 	)
 }
@@ -951,15 +946,15 @@ func TestAgentTool_Execute_SuspendAndRestoreSingleLevel(t *testing.T) {
 		},
 	)
 
-	innerProvider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(
+	innerProvider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_inner",
 					Function: llm.FunctionCall{Name: "slow_inner_work", Arguments: `{}`},
 				},
 			),
-			stopResponse("inner completed"),
+			llmtest.StopResponse("inner completed"),
 		},
 	}
 
@@ -970,15 +965,15 @@ func TestAgentTool_Execute_SuspendAndRestoreSingleLevel(t *testing.T) {
 		agent.WithTools(slowTool),
 	)
 
-	outerProvider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(
+	outerProvider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_outer",
 					Function: llm.FunctionCall{Name: "call_inner", Arguments: `{"input":"delegate"}`},
 				},
 			),
-			stopResponse("outer completed"),
+			llmtest.StopResponse("outer completed"),
 		},
 	}
 
@@ -1074,15 +1069,15 @@ func TestAgentTool_Execute_SuspendAndRestoreMultiLevel(t *testing.T) {
 		},
 	)
 
-	grandchildProvider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(
+	grandchildProvider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_grandchild",
 					Function: llm.FunctionCall{Name: "slow_grandchild_work", Arguments: `{}`},
 				},
 			),
-			stopResponse("grandchild completed"),
+			llmtest.StopResponse("grandchild completed"),
 		},
 	}
 
@@ -1093,15 +1088,15 @@ func TestAgentTool_Execute_SuspendAndRestoreMultiLevel(t *testing.T) {
 		agent.WithTools(slowTool),
 	)
 
-	childProvider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(
+	childProvider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_child",
 					Function: llm.FunctionCall{Name: "call_grandchild", Arguments: `{"input":"delegate deeper"}`},
 				},
 			),
-			stopResponse("child completed"),
+			llmtest.StopResponse("child completed"),
 		},
 	}
 
@@ -1112,15 +1107,15 @@ func TestAgentTool_Execute_SuspendAndRestoreMultiLevel(t *testing.T) {
 		agent.WithTools(grandchildAgent.AsTool("call_grandchild", "Call grandchild")),
 	)
 
-	outerProvider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(
+	outerProvider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_outer",
 					Function: llm.FunctionCall{Name: "call_child", Arguments: `{"input":"delegate"}`},
 				},
 			),
-			stopResponse("outer completed"),
+			llmtest.StopResponse("outer completed"),
 		},
 	}
 
@@ -1222,15 +1217,15 @@ func TestAgentTool_Execute_LeafToolsRemainDetachedOnSuspend(t *testing.T) {
 		},
 	)
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_leaf",
 					Function: llm.FunctionCall{Name: "slow_leaf", Arguments: `{}`},
 				},
 			),
-			stopResponse("done"),
+			llmtest.StopResponse("done"),
 		},
 	}
 
@@ -1296,7 +1291,7 @@ func TestAgentTool_InterfaceSatisfaction(t *testing.T) {
 
 	ag := agent.New(
 		"sub",
-		newTestClient(&mockProvider{}),
+		newTestClient(&llmtest.Provider{}),
 		agent.WithModel("test-model"),
 	)
 
