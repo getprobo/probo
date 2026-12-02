@@ -29,7 +29,7 @@ export const reactConfigs: FlatConfig.ConfigArray = [
     rules: {
       ...react.configs.flat.recommended.rules,
       ...react.configs.flat["jsx-runtime"].rules,
-      // onScrollEnd is a valid React 19 event handler, but eslint-plugin-react
+      // FIX: onScrollEnd is a valid React 19 event handler, but eslint-plugin-react
       // doesn't support it yet. See: https://github.com/jsx-eslint/eslint-plugin-react/pull/3958
       "react/no-unknown-property": ["error", { ignore: ["onScrollEnd"] }],
     },
@@ -37,7 +37,7 @@ export const reactConfigs: FlatConfig.ConfigArray = [
   {
     settings: {
       react: {
-        // Pin an explicit version: eslint-plugin-react@7.37.5 predates ESLint 10
+        // FIX: Pin an explicit version: eslint-plugin-react@7.37.5 predates ESLint 10
         // and its "detect" path calls the removed context.getFilename(), which
         // crashes under ESLint 10.
         version: "19.2",

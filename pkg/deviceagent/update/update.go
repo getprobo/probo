@@ -352,7 +352,7 @@ func (u *Updater) Apply(ctx context.Context, rel *Release) error {
 	return u.apply(ctx, rel, true)
 }
 
-// NOTE: Remove replaceConsole after the EnsureGUIBinary migration is removed.
+// FIX: Remove replaceConsole after the EnsureGUIBinary migration is removed.
 func (u *Updater) apply(ctx context.Context, rel *Release, replaceConsole bool) error {
 	if rel == nil {
 		return errors.New("nil release")

@@ -846,7 +846,7 @@ func TestFramework_MaxLength_Validation(t *testing.T) {
 				},
 				wantErrorContains: "name",
 			},
-			// Note: description max length is not validated on create
+			// FIX: Note: description max length is not validated on create
 		}
 
 		for _, tt := range tests {

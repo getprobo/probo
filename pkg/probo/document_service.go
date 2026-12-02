@@ -789,7 +789,7 @@ func (s *DocumentService) SignDocumentVersionByIdentity(
 			}
 
 			profile := &coredata.MembershipProfile{}
-			// FIXME: will be done differently
+			// FIX: will be done differently
 			if err := profile.LoadByIdentityIDAndOrganizationID(ctx, conn, scope, req.IdentityID, documentVersion.OrganizationID); err != nil {
 				return fmt.Errorf("cannot find profile record for user email in organization %q: %w", documentVersion.OrganizationID, err)
 			}

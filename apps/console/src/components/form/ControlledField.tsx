@@ -48,7 +48,7 @@ export function ControlledField<
           <Field
             {...props}
             {...field}
-            // TODO : Find a better way to handle this case (comparing number and string for select create issues)
+            // FIX: Find a better way to handle this case (comparing number and string for select create issues)
             value={field.value ? (field.value as readonly string[] | string | number).toString() : ""}
             onValueChange={field.onChange}
             error={fieldState.error?.message ?? props.error}

@@ -242,7 +242,7 @@ func newUpdater(logger *log.Logger, dir string, allowPrereleases bool) *update.U
 	)
 }
 
-// NOTE: Remove this Run-entry migration after all supported installs
+// FIX: Remove this Run-entry migration after all supported installs
 // register probo-agentw.exe.
 func refreshTrayRegistration(ctx context.Context, logger *log.Logger, dir string) {
 	exePath, err := os.Executable()
@@ -596,7 +596,7 @@ func newRunCmd() *cobra.Command {
 
 			if isSvc {
 				serviceRun := func(ctx context.Context) error {
-					// NOTE: Remove this repair after all supported installs
+					// FIX: Remove this repair after all supported installs
 					// include probo-agentw.exe.
 					if agent.Updater != nil {
 						repairCtx, cancel := context.WithTimeout(ctx, time.Minute)

@@ -512,7 +512,7 @@ func (s AccountService) ChangePassword(ctx context.Context, identityID gid.GID, 
 				return fmt.Errorf("cannot expire other sessions: %w", err)
 			}
 
-			// TODO: email to notify identity that their password has been changed
+			// FIX: email to notify identity that their password has been changed
 
 			return nil
 		},

@@ -614,7 +614,7 @@ func (s AuthService) CreateIdentityWithPassword(
 	ctx context.Context,
 	req *CreateIdentityWithPasswordRequest,
 ) (*coredata.Identity, error) {
-	if s.disableSignup { // TODO Rename this one to disableSignup
+	if s.disableSignup { // FIX: Rename this one to disableSignup
 		return nil, NewErrSignupDisabled()
 	}
 

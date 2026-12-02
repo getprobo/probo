@@ -24,7 +24,7 @@ package main
 
 import "go.probo.inc/probo/pkg/deviceagent/tray"
 
-// NOTE: Remove with refreshTrayRegistration after all supported installs
+// FIX: Remove with refreshTrayRegistration after all supported installs
 // register probo-agentw.exe.
 func refreshTrayAutoStart(exePath string, runDir string) error {
 	return tray.RefreshAutoStart(exePath, runDir)

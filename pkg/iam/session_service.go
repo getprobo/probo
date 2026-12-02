@@ -146,7 +146,7 @@ func (s SessionService) RevokeSession(ctx context.Context, identityID gid.GID, s
 				return fmt.Errorf("cannot load session: %w", err)
 			}
 
-			// TODO: move to dedicated query instead of LoadByID
+			// FIX: move to dedicated query instead of LoadByID
 			if session.IdentityID != identityID {
 				return NewSessionNotFoundError(sessionID)
 			}
