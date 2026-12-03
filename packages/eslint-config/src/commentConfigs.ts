@@ -70,9 +70,9 @@ function sameWord(a: string, b: string): boolean {
   return short.length >= 3 && long.startsWith(short) && long.length - short.length <= 3;
 }
 
-// Same narrow heuristic as internal/commentlint (Tautology): at most six
-// significant words, every one of them found in the annotated line, so CI
-// only flags comments that are certainly restating the code.
+// Deliberately narrow: at most six significant words, every one of them
+// found in the annotated line, so only comments that certainly restate the
+// code are flagged.
 function isTautology(comment: string, code: string): boolean {
   if (code.trim() === "") return false;
   const words = (comment.match(/[A-Za-z]+|[0-9]+/g) ?? [])
@@ -83,8 +83,7 @@ function isTautology(comment: string, code: string): boolean {
   return words.every(w => code_.some(cw => sameWord(w, cw)));
 }
 
-// Mirrors the grouping of internal/commentlint so a block of
-// adjacent line comments is judged once, like the Go and YAML check.
+// A block of adjacent line comments is judged once, as one comment.
 const commentCheck: Rule.RuleModule = {
   meta: {
     type: "suggestion",

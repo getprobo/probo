@@ -1,6 +1,6 @@
 ---
 name: delete-comment
-description: Classify code comments into tautologies (delete), excuses (FIX:), decision records (FTR:, only for a choice among alternatives) and documentation (left untagged), and keep the comment-finding ratchet going down. Use when cleaning up comments in an area, when commentlint or the ESLint comment-check rule fails, or when asked to rerun the comment inventory.
+description: Classify code comments into tautologies (delete), excuses (FIX:), decision records (FTR:, only for a choice among alternatives) and documentation (left untagged), and lint TS/JS comments with an ESLint rule. Use when cleaning up comments in an area, when the ESLint comment-check rule fails, or when asked to rerun the comment inventory.
 ---
 
 # delete-comment
@@ -26,7 +26,7 @@ adjacent line comments only the first line carries the tag.
 
 ## Exemptions
 
-These comments are never deleted, never tagged, and never reported. Both `commentlint` and the ESLint rule skip them.
+These comments are never deleted, never tagged, and never reported. The ESLint rule and the scripts skip the ones that apply to TS/JS.
 
 - License headers.
 - Directives and tool pragmas: `//go:`, `//nolint`, `// +build`, `#nosec`,
@@ -53,44 +53,25 @@ These comments are never deleted, never tagged, and never reported. Both `commen
 
 | Piece | Where | What it does |
 |---|---|---|
-| `commentlint` | `internal/commentlint`, `internal/cmd/commentlint` | Scans Go (go/ast) and SQL, YAML, shell, Makefile, CSS, GraphQL, Terraform, templates, Swift, ... (line scanner). Ratchet check, baseline update, listing, comment-only verification |
-| `probo/comment-check` | `packages/eslint-config/src/commentConfigs.ts` | Same checks for TS/TSX/JS in the ESLint-linted packages |
-| Go/other baseline | `internal/commentlint/baseline.json` | Findings allowed per area (`pkg/iam`, `apps/console`, `.github`, ...) |
-| ESLint baseline | `eslint-suppressions.json` | Bulk suppressions of `probo/comment-check`, per file |
-| Extraction and review scripts | `.claude/skills/delete-comment/scripts/` | Inventory, heuristic classification, review batches, apply |
+| `probo/comment-check` | `packages/eslint-config/src/commentConfigs.ts` | ESLint rule for TS/TSX/JS in the ESLint-linted packages, run by `make lint-js` and CI |
+| Extraction and review scripts | `.claude/skills/delete-comment/scripts/` | TS/JS inventory (`extract_ts.mjs`), heuristic classification, review batches, apply, comment-only verification |
 
 ### Findings
 
-Untagged documentation is never a finding. Both tools report three things,
-on every non-exempt comment:
+Untagged documentation is never a finding. The ESLint rule reports three
+things on every non-exempt comment:
 
 | Finding | When | Fix |
 |---|---|---|
-| `invalid_tag` | The first line looks like a tag but is not exactly `FTR: <text>` or `FIX: <text>` (`ftr:`, `FIX:x`, `FTR` without colon, empty tag) | Write the tag correctly |
+| `invalidTag` | The first line looks like a tag but is not exactly `FTR: <text>` or `FIX: <text>` (`ftr:`, `FIX:x`, `FTR` without colon, empty tag) | Write the tag correctly |
 | `excuse` | An untagged comment starts with `TODO`, `FIXME`, `XXX` or `HACK` | Replace the marker with `FIX:` |
 | `tautology` | A one-line comment of at most six significant words, every one of which appears in the line it annotates (`// Create user` above `createUser(...)`, `// 30 seconds` next to `30 * time.Second`) | Delete the comment |
 
 The tautology check is deliberately narrow so that it almost never fires
 on a useful comment; it cannot catch paraphrases, which stay a review
-matter.
-
-### Ratchet
-
-- `make lint-comments` fails when an area holds more findings than its
-  baseline, and also when it holds fewer (so the baseline is lowered in
-  the same change). With `COMMENTS_DIFF=<rev>` it also fails on any
-  finding that touches a line added since `<rev>`; CI passes the pull
-  request base.
-- ESLint fails on a new finding in a file that has no suppression left,
-  and on stale suppressions ("There are suppressions left that do not
-  occur anymore").
-- After fixing findings run `make comments-baseline`. It
-  rewrites `baseline.json` and prunes `eslint-suppressions.json`. It refuses
-  to raise an area; `go run ./internal/cmd/commentlint update
-  -allow-increase` exists for moving code between areas, and should be
-  rare and explained in the commit message.
-- `go run ./internal/cmd/commentlint list [path...]` prints the findings
-  of a path, `list -all` prints every comment with its tag or exemption.
+matter. Only TS/TSX/JS is enforced. Go, SQL, YAML, shell and the other
+languages follow the same four outcomes but nothing checks them
+automatically; apply the table above in review.
 
 ## Writing a new comment
 
@@ -103,23 +84,27 @@ shortcut. Do not write a comment that restates the code. See
 
 ## Cleaning up an area
 
-Run everything from the repository root. Pick a scope (`pkg/iam`,
-`apps/console`, or nothing for the whole repository) and a scratch
-directory outside the repository.
+Run everything from the repository root. The scripts extract and verify
+TS/TSX/JS. Pick a scope (`apps/console`, `packages/ui`, or nothing for
+every tracked TS/JS file) and a scratch directory outside the repository.
+For another language, write JSON lines in the shape documented at the top
+of `scripts/extract_ts.mjs` into `raw.jsonl` and continue from
+`classify.py`; `apply.py` understands `//`, `#`, `--`, `/* */`, `<!-- -->`
+and template comment markers.
 
 1. **Extract and classify.**
 
    ```bash
-   .claude/skills/delete-comment/scripts/run.sh /tmp/comments "" pkg/iam
+   .claude/skills/delete-comment/scripts/run.sh /tmp/comments "" apps/console
    ```
 
-   This dumps every comment as JSON lines (`commentlint dump` for Go and
-   other languages, `extract_ts.mjs` for TS/JS), then `classify.py`
-   assigns a heuristic category to each non-exempt comment (tagged ones
-   keep their tag as category) and writes `comments.json` and a summary. The second argument is an
-   optional CSV of manual labels (`key,category`) that override the
-   heuristic. Keys are `sha1(file + "\n" + text)[:12]`, stable as long as
-   the comment text and file do not change.
+   This dumps every comment as JSON lines (`extract_ts.mjs`), then
+   `classify.py` assigns a heuristic category to each non-exempt comment
+   (tagged ones keep their tag as category) and writes `comments.json` and
+   a summary. The second argument is an optional CSV of manual labels
+   (`key,category`) that override the heuristic. Keys are
+   `sha1(file + "\n" + text)[:12]`, stable as long as the comment text and
+   file do not change.
 
 2. **Review.** The heuristic is about 87% precise for Tautology and
    Decision Record and must not be applied alone.
@@ -164,16 +149,12 @@ directory outside the repository.
 5. **Verify that only comments changed.**
 
    ```bash
-   go run ./internal/cmd/commentlint verify -rev HEAD
    node .claude/skills/delete-comment/scripts/extract_ts.mjs --verify HEAD
    ```
 
-   The first compares Go token streams (and comment-stripped text or
-   decoded YAML for other languages); the second compares TypeScript
-   token streams. Both must report zero files with code changes. Then
-   run `make go-fmt`, `make lint` and the tests of touched packages:
-   removing a comment line can trip `wsl` when the comment was separating
-   two statements, which a blank line fixes.
-
-6. **Lower the baselines** with `make comments-baseline` and commit them
-   with the cleanup.
+   This compares the TypeScript token stream of every TS/JS file modified
+   since `HEAD` with its version at `HEAD` and must report zero files with
+   code changes. Then run `make lint-js` and the tests of touched packages.
+   For other languages, `git diff` is the check: build, run the linters
+   and the tests. Removing a comment line can trip `wsl` in Go when the
+   comment was separating two statements, which a blank line fixes.

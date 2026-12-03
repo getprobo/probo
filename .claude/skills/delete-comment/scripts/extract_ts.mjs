@@ -18,8 +18,9 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Prints every comment of the tracked TS/TSX/JS/MJS files as JSON lines,
-// in the same shape as `go run ./internal/cmd/commentlint dump`.
+// Prints every comment of the tracked TS/TSX/JS/MJS files as JSON lines
+// (file, lang, start, end, start_offset, end_offset, style, trailing, text,
+// next, kind, exempt), the input of classify.py.
 //
 // Usage (from the repository root):
 //   node .claude/skills/delete-comment/scripts/extract_ts.mjs [path...]

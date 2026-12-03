@@ -28,6 +28,5 @@ shift $(($# < 2 ? $# : 2))
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 mkdir -p "$out"
-go run ./internal/cmd/commentlint dump "$@" >"$out/raw.jsonl"
-node "$here/extract_ts.mjs" "$@" >>"$out/raw.jsonl"
+node "$here/extract_ts.mjs" "$@" >"$out/raw.jsonl"
 python3 "$here/classify.py" --repo . --raw "$out/raw.jsonl" --out "$out" ${labels:+--labels "$labels"}

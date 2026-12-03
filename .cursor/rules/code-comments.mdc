@@ -40,10 +40,10 @@ A comment you keep is one of three kinds:
 
 Write tags in the comment syntax of the language (`// FTR: ...`,
 `# FIX: ...`, `-- FTR: ...`, `/* FTR: ... */`). A comment that only restates
-the code is a tautology: delete it. `make lint-comments` and the ESLint
-`probo/comment-check` rule reject malformed tags, untagged `TODO`-style
+the code is a tautology: delete it. In TypeScript and JavaScript the ESLint
+`probo/comment-check` rule rejects malformed tags, untagged `TODO`-style
 comments, and short comments whose words all appear in the next line of
-code; see the [`delete-comment` skill](../../.claude/skills/delete-comment/SKILL.md).
+code. See the [`delete-comment` skill](../../.claude/skills/delete-comment/SKILL.md).
 
 This rule targets **inline explanatory comments**. It does **not** apply to,
 and these are never tagged:
