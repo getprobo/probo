@@ -4,6 +4,8 @@ All notable changes to the `@probo/cookie-banner` SDK will be documented in this
 
 ## Unreleased
 
+## [0.24.1] - 2026-12-03
+
 ### Fixed
 
 - A banner removed from the page while it was still loading no longer
