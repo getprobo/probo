@@ -322,6 +322,7 @@ func restoreAwaitingApproval(
 	ie := &InterruptedError{
 		ToolCalls:        cp.PendingToolCalls,
 		PendingApprovals: cp.PendingApprovals,
+		Denied:           cp.Denied,
 		Agent:            agent,
 		Messages:         cp.Messages,
 		Usage:            cp.Usage,
@@ -345,6 +346,7 @@ func restoreAwaitingApproval(
 			innerIE := &InterruptedError{
 				ToolCalls:        innerCP.PendingToolCalls,
 				PendingApprovals: innerCP.PendingApprovals,
+				Denied:           innerCP.Denied,
 				Agent:            innerAgent,
 				Messages:         innerCP.Messages,
 				Usage:            innerCP.Usage,
@@ -357,6 +359,7 @@ func restoreAwaitingApproval(
 			ie.Turns = innerCP.Turns
 			ie.ToolCalls = innerCP.PendingToolCalls
 			ie.PendingApprovals = innerCP.PendingApprovals
+			ie.Denied = innerCP.Denied
 
 			ie.outerState = &outerLoopState{
 				agent:          agent,

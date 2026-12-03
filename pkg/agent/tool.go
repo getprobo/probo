@@ -174,3 +174,19 @@ func (t *functionTool[P]) Execute(ctx context.Context, arguments string) (ToolRe
 
 	return t.fn(ctx, params)
 }
+
+// refusedTool stands in for a call the approval policy denied.
+// executeSingleTool answers it with the refusal, as Resume answers a
+// person's denial, without running anything.
+type refusedTool struct {
+	name    string
+	refusal string
+}
+
+func (t *refusedTool) Name() string { return t.name }
+
+func (t *refusedTool) Definition() llm.Tool { return llm.Tool{Name: t.name} }
+
+func (t *refusedTool) Execute(context.Context, string) (ToolResult, error) {
+	return ToolResult{Content: t.refusal}, nil
+}

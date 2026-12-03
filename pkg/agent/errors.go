@@ -60,10 +60,13 @@ type (
 	InterruptedError struct {
 		ToolCalls        []llm.ToolCall
 		PendingApprovals []llm.ToolCall
-		Agent            *Agent
-		Messages         []llm.Message
-		Usage            llm.Usage
-		Turns            int
+		// Denied holds the refusal of each call the approval policy
+		// denied, by tool call ID. Resume answers those calls with it.
+		Denied   map[string]string
+		Agent    *Agent
+		Messages []llm.Message
+		Usage    llm.Usage
+		Turns    int
 
 		outerState *outerLoopState
 	}
@@ -71,6 +74,7 @@ type (
 	needsApprovalError struct {
 		allToolCalls     []llm.ToolCall
 		pendingApprovals []llm.ToolCall
+		denied           map[string]string
 	}
 
 	nestedInterruptionError struct {

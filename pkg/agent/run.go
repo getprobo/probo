@@ -741,8 +741,9 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 					if s.opts.checkpointer != nil {
 						cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
 						cp.PendingToolCalls = nae.allToolCalls
-
 						cp.PendingApprovals = nae.pendingApprovals
+						cp.Denied = nae.denied
+
 						if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
 							s.logger.ErrorCtx(ctx, "cannot save approval checkpoint", log.Error(saveErr))
 						} else {
@@ -756,6 +757,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 						&InterruptedError{
 							ToolCalls:        nae.allToolCalls,
 							PendingApprovals: nae.pendingApprovals,
+							Denied:           nae.denied,
 							Agent:            s.agent,
 							Messages:         msgsCopy,
 							Usage:            s.totalUsage,
@@ -779,6 +781,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 						cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
 						cp.PendingToolCalls = nie.inner.ToolCalls
 						cp.PendingApprovals = nie.inner.PendingApprovals
+						cp.Denied = nie.inner.Denied
 						cp.AllToolCalls = nie.allToolCalls
 						cp.CompletedCalls = nie.completedCalls
 
@@ -791,6 +794,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 								Turns:            nie.inner.Turns,
 								PendingToolCalls: nie.inner.ToolCalls,
 								PendingApprovals: nie.inner.PendingApprovals,
+								Denied:           nie.inner.Denied,
 							},
 						}
 						if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
@@ -806,6 +810,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 						&InterruptedError{
 							ToolCalls:        nie.inner.ToolCalls,
 							PendingApprovals: nie.inner.PendingApprovals,
+							Denied:           nie.inner.Denied,
 							Agent:            nie.inner.Agent,
 							Messages:         nie.inner.Messages,
 							Usage:            nie.inner.Usage,
@@ -936,19 +941,23 @@ func dispatchToolCalls(
 	onEvent func(context.Context, StreamEvent),
 	logger *log.Logger,
 ) (*Handoff, []ToolCallResult, []llm.Message, error) {
-	if err := checkApproval(ctx, agent, toolCalls); err != nil {
+	denied, err := checkApproval(ctx, agent, toolCalls, toolMap)
+	if err != nil {
 		return nil, nil, nil, err
 	}
 
-	return executeToolCalls(ctx, tracer, agent, toolCalls, toolMap, onEvent, logger)
+	return executeToolCalls(ctx, tracer, agent, toolCalls, toolMap, denied, onEvent, logger)
 }
 
+// executeToolCalls runs the calls, except those in denied, which get their
+// refusal as their result.
 func executeToolCalls(
 	ctx context.Context,
 	tracer trace.Tracer,
 	agent *Agent,
 	toolCalls []llm.ToolCall,
 	toolMap map[string]ToolDescriptor,
+	denied map[string]string,
 	onEvent func(context.Context, StreamEvent),
 	logger *log.Logger,
 ) (*Handoff, []ToolCallResult, []llm.Message, error) {
@@ -957,6 +966,10 @@ func executeToolCalls(
 
 	for i, tc := range toolCalls {
 		desc, ok := toolMap[tc.Function.Name]
+		if refusal, isDenied := denied[tc.ID]; isDenied {
+			desc, ok = &refusedTool{name: tc.Function.Name, refusal: refusal}, true
+		}
+
 		if !ok {
 			return nil, nil, nil, fmt.Errorf("cannot dispatch tool call: unknown tool %q", tc.Function.Name)
 		}
@@ -1283,6 +1296,18 @@ func executeSingleTool(
 	onEvent func(context.Context, StreamEvent),
 	logger *log.Logger,
 ) (ToolResult, error) {
+	if refused, ok := tool.(*refusedTool); ok {
+		logger.InfoCtx(
+			ctx,
+			"tool call denied by policy",
+			log.String("tool", tc.Function.Name),
+			log.String("tool_call_id", tc.ID),
+			log.String("reason", refused.refusal),
+		)
+
+		return ToolResult{Content: refused.refusal}, nil
+	}
+
 	onEvent(ctx, StreamEvent{Type: StreamEventToolStart, Agent: agent, Tool: tool})
 
 	emitHook(agent, func(h RunHooks) { h.OnToolStart(ctx, agent, tool, tc.Function.Arguments) })
@@ -1381,27 +1406,54 @@ func executeSingleTool(
 	return result, nil
 }
 
-func checkApproval(ctx context.Context, a *Agent, toolCalls []llm.ToolCall) error {
+// checkApproval applies the approval policy to each call. It returns the
+// refusal of each denied call, by tool call ID. When a call needs a
+// person's approval, it returns a needsApprovalError that carries the
+// refusals across the pause.
+func checkApproval(
+	ctx context.Context,
+	a *Agent,
+	toolCalls []llm.ToolCall,
+	toolMap map[string]ToolDescriptor,
+) (map[string]string, error) {
 	if a.approval == nil {
-		return nil
+		return nil, nil
 	}
 
-	var pending []llm.ToolCall
+	var (
+		pending []llm.ToolCall
+		denied  map[string]string
+	)
 
 	for _, tc := range toolCalls {
-		if a.approval.requiresApproval(ctx, tc) {
+		// An unknown tool is judged by its name alone, and fails at
+		// dispatch if it runs.
+		def := llm.Tool{Name: tc.Function.Name}
+		if desc, ok := toolMap[tc.Function.Name]; ok {
+			def = desc.Definition()
+		}
+
+		switch req := a.approval.requirement(ctx, def, tc); {
+		case req.Deny != "":
+			if denied == nil {
+				denied = make(map[string]string)
+			}
+
+			denied[tc.ID] = req.Deny
+		case req.Required:
 			pending = append(pending, tc)
 		}
 	}
 
 	if len(pending) > 0 {
-		return &needsApprovalError{
+		return nil, &needsApprovalError{
 			allToolCalls:     toolCalls,
 			pendingApprovals: pending,
+			denied:           denied,
 		}
 	}
 
-	return nil
+	return denied, nil
 }
 
 func runInputGuardrails(ctx context.Context, agent *Agent, messages []llm.Message) error {
@@ -1535,6 +1587,10 @@ func resumeWithOpts(ctx context.Context, interrupted *InterruptedError, input Re
 		}
 
 		desc, toolOK := toolMap[tc.Function.Name]
+		if refusal, isDenied := interrupted.Denied[tc.ID]; isDenied {
+			desc, toolOK = &refusedTool{name: tc.Function.Name, refusal: refusal}, true
+		}
+
 		if !toolOK {
 			return nil, fmt.Errorf("cannot dispatch unknown tool %q", tc.Function.Name)
 		}
@@ -1660,6 +1716,7 @@ func resumeNested(ctx context.Context, interrupted *InterruptedError, input Resu
 			return nil, &InterruptedError{
 				ToolCalls:        innerIE.ToolCalls,
 				PendingApprovals: innerIE.PendingApprovals,
+				Denied:           innerIE.Denied,
 				Agent:            innerIE.Agent,
 				Messages:         innerIE.Messages,
 				Usage:            innerIE.Usage,

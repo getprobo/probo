@@ -37,11 +37,30 @@ import (
 var ErrApprovalDecisionsMismatch = errors.New("approval decisions do not match the checkpoint's pending approvals")
 
 type (
+	// ApprovalConfig decides which tool calls a person must approve. The
+	// first of ShouldApproveTool, ShouldApprove and ToolNames that is set
+	// decides.
 	ApprovalConfig struct {
 		ToolNames     []string
 		ShouldApprove func(ctx context.Context, toolCall llm.ToolCall) bool
+		// ShouldApproveTool decides from the tool's definition, its
+		// annotations included, as well as the call.
+		ShouldApproveTool func(ctx context.Context, def llm.Tool, call llm.ToolCall) ApprovalRequirement
 
 		toolNameSet map[string]struct{}
+	}
+
+	// ApprovalRequirement is the decision for one tool call. The zero
+	// value runs the call.
+	ApprovalRequirement struct {
+		// Required pauses the run until a person approves or denies the
+		// call.
+		Required bool
+		// Deny, when not empty, refuses the call without asking anyone,
+		// and becomes the call's result. An empty Deny refuses nothing.
+		// Use it where no person can answer, such as a scheduled run. It
+		// takes precedence over Required.
+		Deny string
 	}
 
 	ApprovalResult struct {
@@ -110,16 +129,30 @@ func buildToolNameSet(names []string) map[string]struct{} {
 	return set
 }
 
-func (c *ApprovalConfig) requiresApproval(ctx context.Context, tc llm.ToolCall) bool {
-	if c == nil {
-		return false
+// RequireApprovalForDestructive asks a person before each call to a tool
+// whose annotations do not say it leaves data intact. As in MCP, a tool
+// without annotations is treated as destructive: today that includes every
+// FunctionTool, agent tool and handoff. The hints are the MCP server's own
+// claim, which MCP says to trust only from a trusted server.
+func RequireApprovalForDestructive() ApprovalConfig {
+	return ApprovalConfig{
+		ShouldApproveTool: func(_ context.Context, def llm.Tool, _ llm.ToolCall) ApprovalRequirement {
+			return ApprovalRequirement{Required: def.Annotations.IsDestructive()}
+		},
 	}
+}
 
-	if c.ShouldApprove != nil {
-		return c.ShouldApprove(ctx, tc)
+func (c *ApprovalConfig) requirement(ctx context.Context, def llm.Tool, tc llm.ToolCall) ApprovalRequirement {
+	switch {
+	case c == nil:
+		return ApprovalRequirement{}
+	case c.ShouldApproveTool != nil:
+		return c.ShouldApproveTool(ctx, def, tc)
+	case c.ShouldApprove != nil:
+		return ApprovalRequirement{Required: c.ShouldApprove(ctx, tc)}
 	}
 
 	_, ok := c.toolNameSet[tc.Function.Name]
 
-	return ok
+	return ApprovalRequirement{Required: ok}
 }

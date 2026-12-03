@@ -56,6 +56,7 @@ type (
 		// Approval-interrupted checkpoints carry pending tool calls.
 		PendingToolCalls []llm.ToolCall
 		PendingApprovals []llm.ToolCall
+		Denied           map[string]string         // refusal by tool call ID
 		ApprovalInput    map[string]ApprovalResult // keyed by tool call ID
 
 		// Nested agent-as-tool suspension: one entry per suspended inner agent.

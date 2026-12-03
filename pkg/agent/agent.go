@@ -121,19 +121,6 @@ func (a *Agent) Clone(opts ...Option) *Agent {
 	cp.outputGuardrails = make([]OutputGuardrail, len(a.outputGuardrails))
 	copy(cp.outputGuardrails, a.outputGuardrails)
 
-	if a.approval != nil {
-		newApproval := ApprovalConfig{
-			ShouldApprove: a.approval.ShouldApprove,
-		}
-		if len(a.approval.ToolNames) > 0 {
-			newApproval.ToolNames = make([]string, len(a.approval.ToolNames))
-			copy(newApproval.ToolNames, a.approval.ToolNames)
-			newApproval.toolNameSet = buildToolNameSet(newApproval.ToolNames)
-		}
-
-		cp.approval = &newApproval
-	}
-
 	for _, opt := range opts {
 		opt(&cp)
 	}
