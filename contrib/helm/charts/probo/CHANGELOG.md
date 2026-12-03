@@ -4,6 +4,41 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+### Upgrading
+
+- `probo.openai.modelName` and `probo.openai.maxTokens` now take
+  effect. If your values file pins `gpt-4o` or `4096`, as the old
+  production example did, remove those lines or set `gpt-6.2-sol` and
+  `32768`. Check `probo.slackbot.modelName` and the per-agent
+  `modelName` and `maxTokens` copied from that example too.
+  `helm upgrade --reuse-values` keeps the old defaults
+- If you set `PROBOD_AGENT_DEFAULT_MODEL_NAME` or
+  `PROBOD_AGENT_DEFAULT_MAX_TOKENS` through `extraEnv` or
+  `extraEnvFrom`, move them to `probo.openai.modelName` and
+  `probo.openai.maxTokens`. The chart now sets them when
+  `probo.openai.apiKey` is set: a duplicate in `extraEnv` is rejected
+  under server-side apply, and the chart's value overrides
+  `extraEnvFrom`
+
+### Changed
+
+- `probo.openai.modelName` defaults to `gpt-6.2-sol` and
+  `probo.openai.maxTokens` to `32768`. OpenAI shuts down GPT-4o on
+  2027-01-14, and GPT-6 reasoning tokens count against the output
+  limit
+
+### Fixed
+
+- `probo.openai.modelName` and `probo.openai.maxTokens` set
+  `PROBOD_AGENT_DEFAULT_MODEL_NAME` and
+  `PROBOD_AGENT_DEFAULT_MAX_TOKENS`. They set names probod does not
+  read, so probod always used its built-in defaults
+
+### Removed
+
+- `probo.openai.temperature`, which no agent ever read. Per-agent
+  `temperature` values still apply; GPT-6 models take none
+
 ## [0.34.0] - 2026-11-24
 
 ### Added

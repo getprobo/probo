@@ -345,11 +345,9 @@ spec:
                 secretKeyRef:
                   name: {{ include "probo.fullname" . }}
                   key: openai-api-key
-            - name: PROBOD_OPENAI_TEMPERATURE
-              value: {{ .Values.probo.openai.temperature | quote }}
-            - name: PROBOD_OPENAI_MODEL_NAME
+            - name: PROBOD_AGENT_DEFAULT_MODEL_NAME
               value: {{ .Values.probo.openai.modelName | quote }}
-            - name: PROBOD_OPENAI_MAX_TOKENS
+            - name: PROBOD_AGENT_DEFAULT_MAX_TOKENS
               value: {{ .Values.probo.openai.maxTokens | quote }}
             {{- if .Values.probo.openai.baseUrl }}
             - name: PROBOD_OPENAI_BASE_URL
