@@ -4,6 +4,13 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `probo.mailer.smtp.auth` and `probo.mailer.smtp.microsoft` set
+  `PROBOD_SMTP_AUTH` and `PROBOD_SMTP_MICROSOFT_*`, to send mail
+  through Microsoft 365. The client secret is stored in the Secret.
+  Password sign-in stays the default
+
 ## [0.34.0] - 2026-11-24
 
 ### Added

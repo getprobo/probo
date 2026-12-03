@@ -43,6 +43,13 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - Versions published before this change are linked to the history by
   running `link-document-versions`. A version that matches no revision
   stays out of the history
+- Mail can be sent through Microsoft 365 with OAuth 2.0 (`XOAUTH2`):
+  set `PROBOD_SMTP_AUTH` to `microsoft-oauth2`. probod signs in as
+  `PROBOD_SMTP_USER` with a managed or workload identity, or with the
+  application given by `PROBOD_SMTP_MICROSOFT_TENANT_ID`,
+  `PROBOD_SMTP_MICROSOFT_CLIENT_ID` and
+  `PROBOD_SMTP_MICROSOFT_CLIENT_SECRET`. Password sign-in stays the
+  default
 
 ### Fixed
 

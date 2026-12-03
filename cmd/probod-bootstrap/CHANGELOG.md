@@ -4,6 +4,14 @@ All notable changes to `probod-bootstrap` will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `PROBOD_SMTP_AUTH`, `PROBOD_SMTP_MICROSOFT_TENANT_ID`,
+  `PROBOD_SMTP_MICROSOFT_CLIENT_ID` and
+  `PROBOD_SMTP_MICROSOFT_CLIENT_SECRET` configure Microsoft 365 mail
+  sign-in. `PROBOD_SMTP_USER` is required with `microsoft-oauth2`, and
+  a client secret requires the tenant ID and client ID
+
 ## [0.4.4] - 2026-11-20
 
 ### Fixed
