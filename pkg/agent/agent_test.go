@@ -21,13 +21,16 @@
 package agent_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/agent"
 	"go.probo.inc/probo/pkg/llm"
 	"go.probo.inc/probo/pkg/llm/llmtest"
@@ -3555,6 +3558,157 @@ func TestRun_ContextExceededEndsAStructuredRun(t *testing.T) {
 			assert.Equal(t, 1, provider.Calls())
 		})
 	}
+}
+
+// overflowWarning is the warning a run logs when its next request may
+// exceed the context window.
+const overflowWarning = "request may exceed the context window"
+
+// logBuffer returns a logger that writes to the returned buffer.
+func logBuffer() (*log.Logger, *bytes.Buffer) {
+	var buf bytes.Buffer
+
+	return log.NewLogger(log.WithOutput(&buf)), &buf
+}
+
+func TestRun_WarnsBeforeExceedingTheContextWindow(t *testing.T) {
+	t.Parallel()
+
+	known, ok := llm.DefaultRegistry().Lookup("claude-haiku-4-5")
+	require.True(t, ok)
+
+	window := known.ContextLength
+
+	tests := []struct {
+		name     string
+		model    string
+		input    string
+		reported int
+		warns    bool
+	}{
+		{
+			name:     "a request over the window is sent with a warning",
+			model:    "claude-haiku-4-5",
+			input:    "Look it up",
+			reported: window,
+			warns:    true,
+		},
+		{
+			name:     "a model the registry does not know is not estimated",
+			model:    "gateway-alias",
+			input:    "Look it up",
+			reported: window,
+		},
+		{
+			name:     "the first request of a run is not estimated",
+			model:    "claude-haiku-4-5",
+			input:    strings.Repeat("a", 4*window+4),
+			reported: 10,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			first := llmtest.ToolCallResponse(llm.ToolCall{
+				ID:       "tc1",
+				Function: llm.FunctionCall{Name: "lookup", Arguments: `{}`},
+			})
+			first.Usage.InputTokens = tt.reported
+
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{first, llmtest.StopResponse("Done")},
+			}
+
+			lookup := agent.FunctionTool[struct{}](
+				"lookup",
+				"Look up",
+				func(_ context.Context, _ struct{}) (agent.ToolResult, error) {
+					return agent.ToolResult{Content: strings.Repeat("a", 40)}, nil
+				},
+			)
+
+			logger, logs := logBuffer()
+			ag := agent.New(
+				"assistant",
+				newTestClient(provider),
+				agent.WithModel(tt.model),
+				agent.WithTools(lookup),
+				agent.WithLogger(logger),
+			)
+
+			_, err := ag.Run(context.Background(), []llm.Message{userMessage(tt.input)})
+			require.NoError(t, err)
+			assert.Equal(t, 2, provider.Calls())
+			assert.Equal(t, tt.warns, strings.Contains(logs.String(), overflowWarning), logs.String())
+		})
+	}
+}
+
+func TestRun_RetriesAnEmptyAnswerAtAFullWindow(t *testing.T) {
+	t.Parallel()
+
+	type Info struct {
+		Name string `json:"name"`
+	}
+
+	known, ok := llm.DefaultRegistry().Lookup("claude-haiku-4-5")
+	require.True(t, ok)
+
+	empty := llmtest.StopResponse("")
+	empty.Usage.InputTokens = known.ContextLength
+
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{empty, llmtest.StopResponse(`{"name":"Probo"}`)},
+	}
+
+	infoType, err := agent.NewOutputType[Info]("info")
+	require.NoError(t, err)
+
+	ag := agent.New(
+		"assistant",
+		newTestClient(provider),
+		agent.WithModel("claude-haiku-4-5"),
+		agent.WithOutputType(infoType),
+	)
+
+	_, err = ag.Run(context.Background(), []llm.Message{userMessage("Tell me about Probo")})
+	require.NoError(t, err)
+	assert.Equal(t, 2, provider.Calls())
+}
+
+func TestRun_HandoffForgetsThePreviousPromptSize(t *testing.T) {
+	t.Parallel()
+
+	known, ok := llm.DefaultRegistry().Lookup("claude-haiku-4-5")
+	require.True(t, ok)
+
+	transfer := llmtest.ToolCallResponse(llm.ToolCall{
+		ID:       "tc1",
+		Function: llm.FunctionCall{Name: "transfer_to_billing", Arguments: `{}`},
+	})
+	transfer.Usage.InputTokens = known.ContextLength
+
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{transfer, llmtest.StopResponse("Your invoice is $42.")},
+	}
+	client := newTestClient(provider)
+	logger, logs := logBuffer()
+
+	billing := agent.New("billing", client, agent.WithModel("claude-haiku-4-5"), agent.WithLogger(logger))
+	triage := agent.New(
+		"triage",
+		client,
+		agent.WithModel("claude-haiku-4-5"),
+		agent.WithHandoffs(billing),
+		agent.WithLogger(logger),
+	)
+
+	result, err := triage.Run(context.Background(), []llm.Message{userMessage("How much is my invoice?")})
+	require.NoError(t, err)
+	assert.Equal(t, "billing", result.LastAgent.Name())
+	assert.NotContains(t, logs.String(), overflowWarning)
 }
 
 func TestRun_RefusalFinishReason(t *testing.T) {

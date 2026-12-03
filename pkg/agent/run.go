@@ -73,6 +73,13 @@ type (
 		// repairReported records that the run reported its transcript
 		// repair, which every later request repeats.
 		repairReported bool
+		// promptTokens is the prompt size the provider reported for the
+		// agent's last request, and promptMessages the length of messages
+		// that request was built from. A zero promptTokens turns the
+		// overflow estimate off. Code that shrinks messages below
+		// promptMessages must reset both, as applyHandoff does.
+		promptTokens   int
+		promptMessages int
 
 		tracer  trace.Tracer
 		runSpan trace.Span
@@ -317,6 +324,9 @@ func (s *loopState) applyHandoff(ctx context.Context, handoffTarget *Handoff) er
 
 	s.agent = handoffTarget.Agent
 	s.logger = s.agent.logger
+	// The new agent's model, prompt, tools and filtered history make the
+	// last reported prompt size meaningless.
+	s.promptTokens, s.promptMessages = 0, 0
 
 	if err := s.resolveAgentTools(ctx); err != nil {
 		return err
@@ -547,11 +557,25 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			ProviderOptions:   s.agent.modelSettings.ProviderOptions,
 		}
 
+		// The window is 0 for a model the registry does not know.
+		model, _ := llm.DefaultRegistry().Lookup(req.Model)
+		if estimate := overflowEstimate(model.ContextLength, s.promptTokens, s.messages[s.promptMessages:]); estimate > 0 {
+			// The estimate can overcount, so the request is still sent: the
+			// provider's ErrContextLength is what ends the run.
+			s.logger.WarnCtx(
+				ctx,
+				"request may exceed the context window",
+				log.Int("estimated_input_tokens", estimate),
+				log.Int("context_window", model.ContextLength),
+			)
+		}
+
 		s.logger.InfoCtx(
 			ctx,
 			"calling LLM",
 			log.Int("turn", s.turns+1),
 			log.Int("message_count", len(fullMessages)),
+			log.Int("context_window", model.ContextLength),
 		)
 
 		resp, err := callLLMWithHooks(ctx, s.agent, req, opts)
@@ -561,6 +585,9 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 
 		s.totalUsage = s.totalUsage.Add(resp.Usage)
 		s.turns++
+		// Recorded even when the provider reports nothing, so a missing
+		// report turns the estimate off instead of leaving a stale one.
+		s.promptTokens, s.promptMessages = resp.Usage.InputTokens, len(s.messages)
 
 		s.logger.InfoCtx(
 			ctx,
