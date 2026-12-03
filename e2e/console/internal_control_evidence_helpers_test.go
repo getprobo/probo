@@ -111,6 +111,19 @@ func uploadInternalControlEvidence(
 ) internalControlEvidenceWireNode {
 	t.Helper()
 
+	node, err := tryUploadInternalControlEvidence(client, internalControlID, fileName)
+	require.NoError(t, err)
+
+	return node
+}
+
+// tryUploadInternalControlEvidence returns the upload error instead of
+// failing the test, so it can run outside the test goroutine.
+func tryUploadInternalControlEvidence(
+	client *testutil.Client,
+	internalControlID string,
+	fileName string,
+) (internalControlEvidenceWireNode, error) {
 	const mutation = `
 		mutation UploadInternalControlEvidence($input: UploadInternalControlEvidenceInput!) {
 			uploadInternalControlEvidence(input: $input) {
@@ -140,9 +153,11 @@ func uploadInternalControlEvidence(
 		internalControlEvidenceUploadPDF(fileName),
 		&result,
 	)
-	require.NoError(t, err)
+	if err != nil {
+		return internalControlEvidenceWireNode{}, err
+	}
 
-	return result.UploadInternalControlEvidence.EvidenceEdge.Node
+	return result.UploadInternalControlEvidence.EvidenceEdge.Node, nil
 }
 
 func uploadInternalControlEvidenceExpectError(

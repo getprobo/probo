@@ -426,6 +426,43 @@ func LoadEvidenceIDsByInternalControlID(
 	return loadEvidenceIDs(ctx, conn, scope, "internal_control_id", internalControlID)
 }
 
+// LoadLatestFulfilledEvidenceAtByInternalControlID returns when the most
+// recent fulfilled evidence of the internal control was added, or nil when
+// the internal control has none.
+func LoadLatestFulfilledEvidenceAtByInternalControlID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	internalControlID gid.GID,
+) (*time.Time, error) {
+	q := `
+SELECT
+    MAX(created_at)
+FROM
+    evidences
+WHERE
+    %s
+    AND internal_control_id = @internal_control_id
+    AND state = @state
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"internal_control_id": internalControlID,
+		"state":               EvidenceStateFulfilled,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	var latest *time.Time
+
+	if err := conn.QueryRow(ctx, q, args).Scan(&latest); err != nil {
+		return nil, fmt.Errorf("cannot query latest fulfilled evidence: %w", err)
+	}
+
+	return latest, nil
+}
+
 func LoadEvidenceIDsByTaskID(
 	ctx context.Context,
 	conn pg.Querier,

@@ -1027,6 +1027,73 @@ LIMIT 1;
 	return nil
 }
 
+// LoadByIDForUpdate is LoadByID under FOR NO KEY UPDATE, so concurrent
+// writers of the internal control serialize. It is not FOR UPDATE because
+// inserting an evidence takes a FOR KEY SHARE lock on its internal control:
+// two evidence uploads to the same control would then deadlock.
+func (m *InternalControl) LoadByIDForUpdate(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	internalControlID gid.GID,
+) error {
+	q := `
+SELECT
+    id,
+    organization_id,
+    category,
+    name,
+    description,
+    state,
+    reference_id,
+    code,
+    control_type,
+    nature,
+    operating_mode,
+    operating_frequency,
+    operating_event,
+    evidence_cadence,
+    testing_cadence,
+    next_evidence_due,
+    next_test_due,
+    implementation_status,
+    owner_profile_id,
+    reviewer_profile_id,
+    created_at,
+    updated_at
+FROM
+    internal_controls
+WHERE
+    %s
+    AND id = @internal_control_id
+LIMIT 1
+FOR NO KEY UPDATE;
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"internal_control_id": internalControlID}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query internalControls: %w", err)
+	}
+
+	internalControl, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[InternalControl])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect internalControls: %w", err)
+	}
+
+	*m = internalControl
+
+	return nil
+}
+
 func (m *InternalControls) LoadByIDs(
 	ctx context.Context,
 	conn pg.Querier,
@@ -1389,6 +1456,44 @@ WHERE %s
 		}
 
 		return fmt.Errorf("cannot update internalControl: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrResourceNotFound
+	}
+
+	return nil
+}
+
+// UpdateNextEvidenceDue writes only the evidence due date. Evidence changes
+// use it, so they cannot revert a concurrent edit of the internal control.
+func (m *InternalControl) UpdateNextEvidenceDue(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+) error {
+	q := `
+UPDATE internal_controls
+SET
+    next_evidence_due = @next_evidence_due,
+    updated_at = @updated_at
+WHERE
+    %s
+    AND id = @internal_control_id
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"internal_control_id": m.ID,
+		"next_evidence_due":   m.NextEvidenceDue,
+		"updated_at":          m.UpdatedAt,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	result, err := conn.Exec(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot update internal control next evidence due: %w", err)
 	}
 
 	if result.RowsAffected() == 0 {

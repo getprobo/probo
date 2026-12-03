@@ -772,7 +772,7 @@ func (s InternalControlService) Update(
 	err := s.svc.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			if err := internalControl.LoadByID(ctx, conn, scope, req.ID); err != nil {
+			if err := internalControl.LoadByIDForUpdate(ctx, conn, scope, req.ID); err != nil {
 				return fmt.Errorf("cannot load internalControl: %w", err)
 			}
 
@@ -1400,6 +1400,47 @@ func assignCadence(
 	if changed && due != nil {
 		*due = coredata.NextInternalControlDue(now, *next)
 	}
+}
+
+// syncNextEvidenceDue sets the evidence due date to the evidence cadence
+// after the latest fulfilled evidence, or after the internal control's
+// creation when it has none left. It locks and reloads the internal control
+// first, so concurrent evidence changes and edits of the control cannot
+// leave a stale date.
+func syncNextEvidenceDue(
+	ctx context.Context,
+	conn pg.Tx,
+	scope coredata.Scoper,
+	internalControlID gid.GID,
+	now time.Time,
+) error {
+	internalControl := &coredata.InternalControl{}
+	if err := internalControl.LoadByIDForUpdate(ctx, conn, scope, internalControlID); err != nil {
+		return fmt.Errorf("cannot lock internal control: %w", err)
+	}
+
+	if internalControl.EvidenceCadence == nil {
+		return nil
+	}
+
+	latestEvidenceAt, err := coredata.LoadLatestFulfilledEvidenceAtByInternalControlID(ctx, conn, scope, internalControl.ID)
+	if err != nil {
+		return fmt.Errorf("cannot load latest evidence date: %w", err)
+	}
+
+	from := internalControl.CreatedAt
+	if latestEvidenceAt != nil {
+		from = *latestEvidenceAt
+	}
+
+	internalControl.NextEvidenceDue = coredata.NextInternalControlDue(from, internalControl.EvidenceCadence)
+	internalControl.UpdatedAt = now
+
+	if err := internalControl.UpdateNextEvidenceDue(ctx, conn, scope); err != nil {
+		return fmt.Errorf("cannot update next evidence due: %w", err)
+	}
+
+	return nil
 }
 
 func applyInternalControlUpdate(req *UpdateInternalControlRequest, internalControl *coredata.InternalControl, now time.Time) {
