@@ -5,6 +5,8 @@ this file.
 
 ## Unreleased
 
+## [0.8.0] - 2026-12-03
+
 ### Changed
 
 - `missing-signatures` and `compliance-portal-commitments` read versions
