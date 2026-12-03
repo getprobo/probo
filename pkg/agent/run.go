@@ -980,18 +980,35 @@ func executeToolCalls(
 		}
 	}
 
+	var (
+		handoff *Handoff
+		results []ToolCallResult
+		msgs    []llm.Message
+		err     error
+	)
+
 	if handoffIdx >= 0 {
-		return executeWithHandoff(ctx, tracer, agent, toolCalls, descriptors, handoffIdx, onEvent, logger)
+		handoff, results, msgs, err = executeWithHandoff(ctx, tracer, agent, toolCalls, descriptors, handoffIdx, onEvent, logger)
+	} else {
+		tools := make([]Tool, len(descriptors))
+		for i, d := range descriptors {
+			tools[i] = d.(Tool)
+		}
+
+		results, msgs, err = executeParallel(ctx, tracer, agent, toolCalls, tools, onEvent, logger)
 	}
 
-	tools := make([]Tool, len(descriptors))
-	for i, d := range descriptors {
-		tools[i] = d.(Tool)
+	// A refused call never ran, so the tool-use behavior does not see it.
+	// Results line up with the calls they answer, up to a handoff.
+	var ran []ToolCallResult
+
+	for i, r := range results {
+		if _, refused := descriptors[i].(*refusedTool); !refused {
+			ran = append(ran, r)
+		}
 	}
 
-	results, msgs, err := executeParallel(ctx, tracer, agent, toolCalls, tools, onEvent, logger)
-
-	return nil, results, msgs, err
+	return handoff, ran, msgs, err
 }
 
 func executeWithHandoff(

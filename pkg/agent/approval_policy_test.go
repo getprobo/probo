@@ -134,6 +134,34 @@ func TestRun_DeniedCallAnswersWithItsRefusal(t *testing.T) {
 	assert.Equal(t, "read done", toolResultText(t, requests[1], "tc2"))
 }
 
+func TestRun_RefusedCallIsNoToolOutput(t *testing.T) {
+	t.Parallel()
+
+	deleteTool, _, readTool := tools()
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(call("tc1", "delete"), call("tc2", "read")),
+			llmtest.StopResponse("Done."),
+		},
+	}
+
+	ag := agent.New(
+		"assistant",
+		newTestClient(provider),
+		agent.WithModel("test-model"),
+		agent.WithTools(deleteTool, readTool),
+		agent.WithApproval(policy()),
+		agent.WithToolUseBehavior(agent.StopAtTools("delete")),
+	)
+
+	result, err := ag.Run(context.Background(), []llm.Message{userMessage("Clean up")})
+	require.NoError(t, err)
+
+	// The refused delete never ran, so it does not stop the run.
+	assert.Equal(t, "Done.", result.FinalMessage().Text())
+	assert.Len(t, provider.Requests(), 2)
+}
+
 func TestRun_DeniedCallStaysDeniedAcrossAnApproval(t *testing.T) {
 	t.Parallel()
 
