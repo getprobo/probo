@@ -58,6 +58,9 @@ type (
 		UseBuiltInRateLimit bool
 		// EnableOIDC turns on Google and Microsoft login with dummy client credentials.
 		EnableOIDC bool
+		// WithoutLLMProvider starts the process with no LLM provider key, so
+		// AI features are off.
+		WithoutLLMProvider bool
 	}
 
 	lockedBuffer struct {
@@ -131,6 +134,7 @@ func StartIsolatedEnv(t testing.TB, opts IsolatedEnvOptions) *IsolatedEnv {
 			DisableSignup:       opts.DisableSignup,
 			UseBuiltInRateLimit: opts.UseBuiltInRateLimit,
 			EnableOIDC:          opts.EnableOIDC,
+			WithoutLLMProvider:  opts.WithoutLLMProvider,
 			APIAddr:             apiAddr,
 			BaseURL:             baseURL,
 			MetricsAddr:         "localhost:" + metricsPort.port,

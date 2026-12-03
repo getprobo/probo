@@ -30,15 +30,20 @@ import (
 
 // buildThirdPartyVetter wires the third-party vetting agent. Unset
 // third-party-vetter fields inherit from the default agent config
-// (AGENT_DEFAULT_*), same as evidence-describer and probo.
+// (AGENT_DEFAULT_*), same as evidence-describer and probo. Without an LLM
+// provider, vetting is off and the disabled vetter refuses every request.
 func (impl *Implm) buildThirdPartyVetter(
 	l *log.Logger,
 	tp trace.TracerProvider,
 	r prometheus.Registerer,
 ) (thirdparty.Vetter, error) {
-	agentCfg, llmClient, err := impl.resolveAgentClient("third-party-vetter", impl.cfg.Agents.ThirdPartyVetter, l, tp, r)
+	agentCfg, llmClient, err := impl.resolveOptionalAgentClient("third-party-vetter", impl.cfg.Agents.ThirdPartyVetter, l, tp, r)
 	if err != nil {
 		return nil, err
+	}
+
+	if llmClient == nil {
+		return thirdparty.DisabledVetter{}, nil
 	}
 
 	maxTokens := vetting.DefaultMaxTokens

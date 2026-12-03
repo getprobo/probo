@@ -74,3 +74,18 @@ func TestFileUploadValidationErrors_PreservesCause(t *testing.T) {
 	_, ok = fileUploadValidationErrors(fmt.Errorf("cannot upload file to S3"))
 	assert.False(t, ok)
 }
+
+func TestEvidenceService_NewDescriptionStatus(t *testing.T) {
+	t.Parallel()
+
+	assert.Equal(
+		t,
+		coredata.EvidenceDescriptionStatusPending,
+		EvidenceService{describe: true}.newDescriptionStatus(),
+	)
+	assert.Equal(
+		t,
+		coredata.EvidenceDescriptionStatusSkipped,
+		EvidenceService{describe: false}.newDescriptionStatus(),
+	)
+}

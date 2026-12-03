@@ -2901,6 +2901,7 @@
     "deleteConfirmation": "This will permanently delete the third party \"{{name}}\". This action cannot be undone.",
     "vettingInProgress": "Vetting is in progress. Results will appear once the analysis is complete.",
     "vettingFailed": "Vetting failed. You can start vetting again.",
+    "vettingUnavailable": "AI features are off on this server: no language model provider is configured, so vetting is not available.",
     "level": "Level {{level}}",
     "from": "From:",
     "actions": { "startVetting": "Start Vetting", "delete": "Delete" }

@@ -134,6 +134,9 @@ type Config struct {
 	AzureConnectorInstall    cloudazure.ConnectorInstallConfig
 	LinearWebhookSecret      string
 	MCPFeedbackURL           string
+	// AIFeaturesAvailable is false when no LLM provider is configured, so
+	// the console shows AI features as off.
+	AIFeaturesAvailable bool
 }
 
 type Server struct {
@@ -204,6 +207,7 @@ func NewServer(cfg Config) (*Server, error) {
 		AzureConnectorInstall:    cfg.AzureConnectorInstall,
 		LinearWebhookSecret:      cfg.LinearWebhookSecret,
 		MCPFeedbackURL:           cfg.MCPFeedbackURL,
+		AIFeaturesAvailable:      cfg.AIFeaturesAvailable,
 	}
 
 	apiServer, err := api.NewServer(apiCfg)

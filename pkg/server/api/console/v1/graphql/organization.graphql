@@ -235,6 +235,7 @@ type Organization implements Node {
     asanaProjectSetup(projectId: String!): AsanaProjectSetup
         @goField(forceResolver: true)
     asanaSettings: AsanaSettings! @goField(forceResolver: true)
+    aiFeaturesAvailable: Boolean! @goField(forceResolver: true)
     slackbotAvailable: Boolean! @goField(forceResolver: true)
     slackbotInstallation: SlackbotInstallation @goField(forceResolver: true)
     slackbotChannels(cursor: String): SlackbotChannelPage!

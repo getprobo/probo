@@ -47,6 +47,10 @@ services:
 
       # Chrome for PDF generation
       PROBOD_CHROME_DP_ADDR: "chrome:9222"
+
+      # AI features (third-party vetting, evidence descriptions) are off
+      # until an LLM provider key is set, for example:
+      # PROBOD_OPENAI_API_KEY: ${PROBOD_OPENAI_API_KEY}
     ports:
       - "8080:8080"
       - "8081:8081"
