@@ -24,6 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 
 	"go.gearno.de/kit/log"
@@ -205,6 +206,11 @@ func (s *loopState) resolveAgentTools(ctx context.Context) error {
 	toolDefs := make([]llm.Tool, len(tools))
 	for i, t := range tools {
 		toolDefs[i] = t.Definition()
+
+		// The system prompt names the handoffs, so they stay loaded.
+		if _, handoff := t.(*handoffToolAdapter); s.agent.coreTools != nil && !handoff {
+			toolDefs[i].DeferLoading = !s.agent.coreTools[toolDefs[i].Name]
+		}
 	}
 
 	s.toolMap = toolMap
@@ -634,6 +640,10 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 	// the last turn was spent forcing the schema rather than failing
 	// outright. It guards against looping past the cap more than once.
 	forcedSynthesis := false
+	// paused is set while the last turn waits for its continuation.
+	// shortcut: a run restored just after a pause does not know it paused;
+	// record it in the checkpoint if restores mid-pause turn up.
+	paused := false
 
 	structuredFormat := resolveStructuredFormat(s.agent)
 	// formatAgent is the agent whose output schema structuredFormat holds.
@@ -703,6 +713,13 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 
 			forcedSynthesis = true
 			exploring = false
+
+			// Nothing may follow a paused turn but its continuation, so
+			// the synthesis does without it.
+			if paused {
+				s.messages = s.messages[:len(s.messages)-1]
+				paused = false
+			}
 
 			s.messages = append(
 				s.messages,
@@ -808,6 +825,16 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		// Recorded even when the provider reports nothing, so a missing
 		// report turns the estimate off instead of leaving a stale one.
 		s.promptTokens, s.promptMessages = resp.Usage.InputTokens, len(s.messages)
+
+		// The answer continues a paused turn: one turn stays one
+		// message, so what reads or drops the turn gets all of it.
+		if paused {
+			s.promptMessages--
+			resp.Message = continueTurn(s.messages[s.promptMessages], resp.Message)
+			s.messages = s.messages[:s.promptMessages]
+		}
+
+		paused = resp.FinishReason == llm.FinishReasonPaused
 
 		s.logger.InfoCtx(
 			ctx,
@@ -926,6 +953,12 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 				return result, err
 			}
 
+		case llm.FinishReasonPaused:
+			// The provider paused its own tool loop. Sending the turn
+			// back last, with nothing after it, continues it; each
+			// continuation counts as a turn.
+			continue
+
 		case llm.FinishReasonRefusal:
 			refusal := &RefusalError{}
 			if resp.StopDetails != nil {
@@ -941,6 +974,14 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			return s.finishRun(ctx, nil, fmt.Errorf("cannot complete: unexpected finish reason %q", resp.FinishReason))
 		}
 	}
+}
+
+// continueTurn returns the paused turn with its continuation appended.
+func continueTurn(turn, next llm.Message) llm.Message {
+	turn.Parts = append(slices.Clip(turn.Parts), next.Parts...)
+	turn.ToolCalls = append(slices.Clip(turn.ToolCalls), next.ToolCalls...)
+
+	return turn
 }
 
 func buildFullMessages(systemPrompt string, messages []llm.Message) []llm.Message {

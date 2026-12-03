@@ -23,6 +23,7 @@ package llm_test
 import (
 	"context"
 	"crypto/x509"
+	"encoding/json"
 	"errors"
 	"io"
 	"math"
@@ -427,24 +428,29 @@ func TestRetryProvider_ChatCompletionStream(t *testing.T) {
 		},
 	)
 
-	t.Run(
-		"does not restart a stream after its first event",
-		func(t *testing.T) {
-			t.Parallel()
+	for name, output := range map[string]llm.ChatCompletionStreamEvent{
+		"text":             event,
+		"a provider block": {Delta: llm.MessageDelta{Opaque: &llm.OpaquePart{Provider: "anthropic", Raw: json.RawMessage(`{"type":"server_tool_use"}`)}}},
+	} {
+		t.Run(
+			"does not restart a stream after "+name,
+			func(t *testing.T) {
+				t.Parallel()
 
-			script := &streamsProvider{
-				streams: []llm.ChatCompletionStream{&failingStream{events: []llm.ChatCompletionStreamEvent{event}, err: overloaded}},
-			}
+				script := &streamsProvider{
+					streams: []llm.ChatCompletionStream{&failingStream{events: []llm.ChatCompletionStreamEvent{output}, err: overloaded}},
+				}
 
-			stream, err := llm.RetryProvider(script, fastRetries(nil)).ChatCompletionStream(context.Background(), &llm.ChatCompletionRequest{})
-			require.NoError(t, err)
+				stream, err := llm.RetryProvider(script, fastRetries(nil)).ChatCompletionStream(context.Background(), &llm.ChatCompletionRequest{})
+				require.NoError(t, err)
 
-			require.True(t, stream.Next())
-			assert.False(t, stream.Next())
-			assert.Same(t, overloaded, stream.Err())
-			assert.Equal(t, 1, script.opened)
-		},
-	)
+				require.True(t, stream.Next())
+				assert.False(t, stream.Next())
+				assert.Same(t, overloaded, stream.Err())
+				assert.Equal(t, 1, script.opened)
+			},
+		)
+	}
 
 	t.Run(
 		"returns the last error once retries are used up",

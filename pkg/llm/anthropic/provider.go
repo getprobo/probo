@@ -449,6 +449,11 @@ func buildMessages(messages []llm.Message, systemTurns bool) []anthropic.Message
 					if part.Text != "" {
 						blocks = append(blocks, anthropic.NewTextBlock(part.Text))
 					}
+				case llm.OpaquePart:
+					// The API expects its own blocks back unchanged.
+					if part.Provider == ProviderName {
+						blocks = append(blocks, param.Override[anthropic.ContentBlockParamUnion](part.Raw))
+					}
 				case llm.ToolCallPart:
 					i := slices.IndexFunc(msg.ToolCalls, func(tc llm.ToolCall) bool { return tc.ID == part.ID })
 					if i >= 0 && !placed[part.ID] {
@@ -502,10 +507,17 @@ func toolUseBlock(tc llm.ToolCall) anthropic.ContentBlockParamUnion {
 
 func buildTools(tools []llm.Tool) []anthropic.ToolUnionParam {
 	out := make([]anthropic.ToolUnionParam, len(tools))
+	deferred := false
+
 	for i, t := range tools {
 		tool := anthropic.ToolParam{
 			Name:        t.Name,
 			Description: param.NewOpt(t.Description),
+		}
+
+		if t.DeferLoading {
+			tool.DeferLoading = param.NewOpt(true)
+			deferred = true
 		}
 
 		var schema map[string]any
@@ -523,6 +535,19 @@ func buildTools(tools []llm.Tool) []anthropic.ToolUnionParam {
 		tool.InputSchema = param.Override[anthropic.ToolInputSchemaParam](schema)
 
 		out[i] = anthropic.ToolUnionParam{OfTool: &tool}
+	}
+
+	// The search tool stays loaded, which the API requires of at least
+	// one tool, and comes last so the tools before it keep their bytes.
+	if deferred {
+		out = append(
+			out,
+			anthropic.ToolUnionParam{
+				OfToolSearchToolRegex20251119: &anthropic.ToolSearchToolRegex20251119Param{
+					Type: anthropic.ToolSearchToolRegex20251119TypeToolSearchToolRegex20251119,
+				},
+			},
+		)
 	}
 
 	return out
@@ -585,6 +610,8 @@ func mapResponse(msg *anthropic.Message) *llm.ChatCompletionResponse {
 			)
 		case "text":
 			resp.Message.Parts = append(resp.Message.Parts, llm.TextPart{Text: block.Text})
+		case "server_tool_use", "tool_search_tool_result":
+			resp.Message.Parts = append(resp.Message.Parts, llm.OpaquePart{Provider: ProviderName, Raw: json.RawMessage(block.RawJSON())})
 		case "tool_use":
 			tu := block.AsToolUse()
 			resp.Message.Parts = append(resp.Message.Parts, llm.ToolCallPart{ID: tu.ID})
@@ -615,6 +642,8 @@ func mapStopReason(reason anthropic.StopReason) llm.FinishReason {
 		return llm.FinishReasonRefusal
 	case anthropic.StopReasonModelContextWindowExceeded:
 		return llm.FinishReasonContextExceeded
+	case anthropic.StopReasonPauseTurn:
+		return llm.FinishReasonPaused
 	default:
 		return llm.FinishReason(reason)
 	}
@@ -680,8 +709,17 @@ type anthropicStream struct {
 	// Track tool call indices for mapping content_block_start events.
 	toolCallIndex int
 	inToolUse     bool
+	// opaque holds, by index, the server blocks still streaming.
+	opaque map[int64]*opaqueBlock
 	// usage is the message's usage so far.
 	usage anthropic.Usage
+}
+
+// opaqueBlock is a server block being streamed: its start, and the input
+// its deltas carry.
+type opaqueBlock struct {
+	start string
+	input strings.Builder
 }
 
 func (s *anthropicStream) Next() bool {
@@ -734,6 +772,14 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 					}},
 				},
 			}, true
+		case "server_tool_use", "tool_search_tool_result":
+			if s.opaque == nil {
+				s.opaque = make(map[int64]*opaqueBlock)
+			}
+
+			s.opaque[event.Index] = &opaqueBlock{start: cb.RawJSON()}
+
+			return llm.ChatCompletionStreamEvent{}, false
 		case "redacted_thinking":
 			// The block arrives whole, with no deltas.
 			return llm.ChatCompletionStreamEvent{
@@ -770,6 +816,13 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 				},
 			}, true
 		case "input_json_delta":
+			// A server tool's input is not a call of ours.
+			if b, ok := s.opaque[event.Index]; ok {
+				b.input.WriteString(delta.PartialJSON)
+
+				return llm.ChatCompletionStreamEvent{}, false
+			}
+
 			return llm.ChatCompletionStreamEvent{
 				Delta: llm.MessageDelta{
 					BlockIndex: index,
@@ -784,6 +837,17 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 		return llm.ChatCompletionStreamEvent{}, false
 
 	case "content_block_stop":
+		if b, ok := s.opaque[event.Index]; ok {
+			delete(s.opaque, event.Index)
+
+			return llm.ChatCompletionStreamEvent{
+				Delta: llm.MessageDelta{
+					BlockIndex: int(event.Index),
+					Opaque:     &llm.OpaquePart{Provider: ProviderName, Raw: b.raw()},
+				},
+			}, true
+		}
+
 		if s.inToolUse {
 			s.toolCallIndex++
 			s.inToolUse = false
@@ -828,6 +892,28 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 	default:
 		return llm.ChatCompletionStreamEvent{}, false
 	}
+}
+
+// raw is the block as a response would hold it, with its streamed input.
+func (b *opaqueBlock) raw() json.RawMessage {
+	raw := json.RawMessage(b.start)
+	if b.input.Len() == 0 {
+		return raw
+	}
+
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &fields); err != nil {
+		return raw
+	}
+
+	fields["input"] = json.RawMessage(b.input.String())
+
+	// A cut-off input is not JSON; the block then keeps the start's.
+	if data, err := json.Marshal(fields); err == nil {
+		return data
+	}
+
+	return raw
 }
 
 func buildFilePart(p llm.FilePart) anthropic.ContentBlockParamUnion {

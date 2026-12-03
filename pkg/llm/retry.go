@@ -255,6 +255,7 @@ func isOutput(event ChatCompletionStreamEvent) bool {
 	return d.Content != "" ||
 		d.Thinking != "" ||
 		d.ThinkingSignature != "" ||
+		d.Opaque != nil ||
 		len(d.ToolCalls) > 0 ||
 		event.FinishReason != nil
 }

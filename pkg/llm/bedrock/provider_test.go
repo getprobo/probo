@@ -330,3 +330,25 @@ func TestMapStopReason(t *testing.T) {
 		assert.Equal(t, want, mapStopReason(reason), reason)
 	}
 }
+
+func TestBuild_IgnoresToolSearch(t *testing.T) {
+	t.Parallel()
+
+	tool := llm.Tool{Name: "update", Parameters: json.RawMessage(`{"type":"object"}`)}
+	deferred := tool
+	deferred.DeferLoading = true
+	assert.Equal(
+		t,
+		buildToolConfig(&llm.ChatCompletionRequest{Tools: []llm.Tool{tool}}),
+		buildToolConfig(&llm.ChatCompletionRequest{Tools: []llm.Tool{deferred}}),
+		"a deferred tool is sent as any other",
+	)
+
+	user := llm.Message{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "hi"}}}
+	answer := llm.Message{Role: llm.RoleAssistant, Parts: []llm.Part{llm.TextPart{Text: "ok"}}}
+	withBlocks := llm.Message{
+		Role:  llm.RoleAssistant,
+		Parts: []llm.Part{llm.OpaquePart{Provider: "anthropic", Raw: json.RawMessage(`{"type":"server_tool_use"}`)}, llm.TextPart{Text: "ok"}},
+	}
+	assert.Equal(t, buildMessages([]llm.Message{user, answer}), buildMessages([]llm.Message{user, withBlocks}), "another provider's blocks are left out")
+}

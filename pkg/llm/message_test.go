@@ -255,3 +255,47 @@ func TestToolAnnotations_IsDestructive(t *testing.T) {
 		})
 	}
 }
+
+func TestMessageJSON_KeepsOpaquePartsInPlace(t *testing.T) {
+	t.Parallel()
+
+	msg := Message{
+		Role: RoleAssistant,
+		Parts: []Part{
+			ThinkingPart{Text: "first", Signature: "sig", Provider: "anthropic"},
+			OpaquePart{Provider: "anthropic", Raw: json.RawMessage(`{"type":"server_tool_use","id":"srvtoolu_1"}`)},
+			ToolCallPart{ID: "call_1"},
+			TextPart{Text: "answer"},
+		},
+		ToolCalls: []ToolCall{{ID: "call_1", Function: FunctionCall{Name: "search", Arguments: `{}`}}},
+	}
+
+	data, err := json.Marshal(msg)
+	require.NoError(t, err)
+	assert.JSONEq(
+		t,
+		`{
+			"role": "assistant",
+			"parts": [
+				{"type": "thinking", "text": "first", "signature": "sig", "provider": "anthropic"},
+				{"type": "opaque", "provider": "anthropic", "raw": {"type": "server_tool_use", "id": "srvtoolu_1"}},
+				{"type": "text", "text": "answer"}
+			],
+			"tool_calls": [
+				{"id": "call_1", "function": {"name": "search", "arguments": "{}"}, "position": 2}
+			]
+		}`,
+		string(data),
+	)
+
+	var got Message
+	require.NoError(t, json.Unmarshal(data, &got))
+	require.Len(t, got.Parts, 4)
+	assert.Equal(t, msg.Parts[0], got.Parts[0])
+	assert.Equal(t, msg.Parts[2:], got.Parts[2:])
+
+	opaque, ok := got.Parts[1].(OpaquePart)
+	require.True(t, ok)
+	assert.Equal(t, "anthropic", opaque.Provider)
+	assert.JSONEq(t, `{"type":"server_tool_use","id":"srvtoolu_1"}`, string(opaque.Raw))
+}

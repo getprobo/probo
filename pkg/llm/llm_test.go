@@ -22,6 +22,7 @@ package llm_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -792,6 +793,31 @@ func TestStreamAccumulator(t *testing.T) {
 			resp.Message.Parts,
 		)
 		require.Len(t, resp.Message.ToolCalls, 2)
+	})
+
+	t.Run("places a whole block by its index", func(t *testing.T) {
+		t.Parallel()
+
+		search := &llm.OpaquePart{Provider: "anthropic", Raw: json.RawMessage(`{"type":"server_tool_use"}`)}
+
+		// A server block is sent when it ends, after the next one began.
+		events := []llm.ChatCompletionStreamEvent{
+			{Delta: llm.MessageDelta{BlockIndex: 0, Content: "let me look"}},
+			{Delta: llm.MessageDelta{BlockIndex: 2, Content: "found it"}},
+			{Delta: llm.MessageDelta{BlockIndex: 1, Opaque: search}},
+			{FinishReason: new(llm.FinishReasonStop)},
+		}
+
+		acc := llm.NewStreamAccumulator(&mockStream{events: events})
+		for acc.Next() {
+		}
+
+		require.NoError(t, acc.Err())
+		assert.Equal(
+			t,
+			[]llm.Part{llm.TextPart{Text: "let me look"}, *search, llm.TextPart{Text: "found it"}},
+			acc.Response().Message.Parts,
+		)
 	})
 
 	t.Run("keeps a block whole when deltas interleave", func(t *testing.T) {

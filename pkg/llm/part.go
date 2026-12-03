@@ -20,6 +20,8 @@
 
 package llm
 
+import "encoding/json"
+
 type (
 	Part interface {
 		part()
@@ -56,6 +58,15 @@ type (
 	ToolCallPart struct {
 		ID string
 	}
+
+	// OpaquePart is a block of an assistant message that this package
+	// does not model, such as a provider's server tool call and its
+	// result. Provider gets Raw back unchanged and in its place; other
+	// providers leave it out.
+	OpaquePart struct {
+		Provider string
+		Raw      json.RawMessage
+	}
 )
 
 func (TextPart) part()     {}
@@ -63,3 +74,4 @@ func (ImagePart) part()    {}
 func (FilePart) part()     {}
 func (ThinkingPart) part() {}
 func (ToolCallPart) part() {}
+func (OpaquePart) part()   {}

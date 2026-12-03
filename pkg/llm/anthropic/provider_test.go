@@ -733,6 +733,12 @@ func sseTurn(t *testing.T, turn string) string {
 			start["text"] = ""
 		case "tool_use":
 			start["id"], start["name"], start["input"] = block["id"], block["name"], map[string]any{}
+		case "server_tool_use":
+			// The start has no input, as in Anthropic's documented stream.
+			start["id"], start["name"] = block["id"], block["name"]
+		case "tool_search_tool_result":
+			// The block arrives whole.
+			start = block
 		}
 
 		event("content_block_start", map[string]any{"type": "content_block_start", "index": i, "content_block": start})
@@ -743,7 +749,7 @@ func sseTurn(t *testing.T, turn string) string {
 			delta(i, map[string]any{"type": "signature_delta", "signature": block["signature"]})
 		case "text":
 			delta(i, map[string]any{"type": "text_delta", "text": block["text"]})
-		case "tool_use":
+		case "tool_use", "server_tool_use":
 			input, err := json.Marshal(block["input"])
 			require.NoError(t, err)
 
@@ -1368,7 +1374,7 @@ func TestMapStopReason(t *testing.T) {
 		"max_tokens":                    llm.FinishReasonLength,
 		"tool_use":                      llm.FinishReasonToolCalls,
 		"refusal":                       llm.FinishReasonRefusal,
-		"pause_turn":                    "pause_turn",
+		"pause_turn":                    llm.FinishReasonPaused,
 		"model_context_window_exceeded": llm.FinishReasonContextExceeded,
 		"a_new_reason":                  "a_new_reason",
 	} {
@@ -1439,4 +1445,148 @@ func TestMapStreamEvent_KeepsRefusalDetails(t *testing.T) {
 			assert.Equal(t, tt.want, got.StopDetails)
 		})
 	}
+}
+
+func TestProvider_ReplaysToolSearchBlocksUnchanged(t *testing.T) {
+	t.Parallel()
+
+	const turn = `[
+		{"type": "thinking", "thinking": "I need a vendor tool.", "signature": "sig-1"},
+		{"type": "server_tool_use", "id": "srvtoolu_1", "name": "tool_search_tool_regex", "input": {"pattern": "third.?party", "limit": 3}},
+		{"type": "tool_search_tool_result", "tool_use_id": "srvtoolu_1", "content": {"type": "tool_search_tool_search_result", "tool_references": [{"type": "tool_reference", "tool_name": "listThirdParties"}]}},
+		{"type": "text", "text": "Found it."},
+		{"type": "tool_use", "id": "toolu_1", "name": "listThirdParties", "input": {"first": 5}}
+	]`
+
+	for _, streaming := range []bool{false, true} {
+		t.Run(
+			fmt.Sprintf("streaming=%t", streaming),
+			func(t *testing.T) {
+				t.Parallel()
+
+				var bodies []map[string]json.RawMessage
+
+				server := httptest.NewServer(
+					http.HandlerFunc(
+						func(w http.ResponseWriter, r *http.Request) {
+							var body map[string]json.RawMessage
+							assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+							bodies = append(bodies, body)
+
+							if string(body["stream"]) == "true" {
+								w.Header().Set("Content-Type", "text/event-stream")
+								_, err := fmt.Fprint(w, sseTurn(t, turn))
+								assert.NoError(t, err)
+
+								return
+							}
+
+							w.Header().Set("Content-Type", "application/json")
+							_, err := fmt.Fprintf(
+								w,
+								`{"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-test", "content": %s, "stop_reason": "tool_use", "usage": {"input_tokens": 1, "output_tokens": 1}}`,
+								turn,
+							)
+							assert.NoError(t, err)
+						},
+					),
+				)
+				t.Cleanup(server.Close)
+
+				provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
+				maxTokens := 1024
+				user := llm.Message{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "List our vendors"}}}
+				req := &llm.ChatCompletionRequest{
+					Model:     "claude-test",
+					Messages:  []llm.Message{user},
+					MaxTokens: &maxTokens,
+					Tools: []llm.Tool{
+						{Name: "search", Parameters: json.RawMessage(`{"type":"object"}`)},
+						{Name: "listThirdParties", Parameters: json.RawMessage(`{"type":"object"}`), DeferLoading: true},
+					},
+				}
+
+				var answer llm.Message
+
+				if streaming {
+					stream, err := provider.ChatCompletionStream(context.Background(), req)
+					require.NoError(t, err)
+
+					acc := llm.NewStreamAccumulator(stream)
+					for acc.Next() {
+					}
+
+					require.NoError(t, acc.Err())
+					require.NoError(t, stream.Close())
+
+					answer = acc.Response().Message
+				} else {
+					resp, err := provider.ChatCompletion(context.Background(), req)
+					require.NoError(t, err)
+
+					answer = resp.Message
+				}
+
+				// The search is not a call of ours.
+				require.Len(t, answer.ToolCalls, 1)
+				assert.Equal(t, "toolu_1", answer.ToolCalls[0].ID)
+				assert.JSONEq(t, `{"first": 5}`, answer.ToolCalls[0].Function.Arguments)
+
+				data, err := json.Marshal(answer)
+				require.NoError(t, err)
+
+				var restored llm.Message
+				require.NoError(t, json.Unmarshal(data, &restored))
+
+				req.Messages = []llm.Message{
+					user,
+					restored,
+					{Role: llm.RoleTool, ToolCallID: "toolu_1", Parts: []llm.Part{llm.TextPart{Text: "[]"}}},
+				}
+
+				_, err = provider.ChatCompletion(context.Background(), req)
+				require.NoError(t, err)
+				require.Len(t, bodies, 2)
+
+				var messages []struct {
+					Content json.RawMessage `json:"content"`
+				}
+				require.NoError(t, json.Unmarshal(bodies[1]["messages"], &messages))
+				assert.JSONEq(t, turn, string(messages[1].Content))
+				assert.JSONEq(t, string(bodies[0]["tools"]), string(bodies[1]["tools"]))
+				assert.JSONEq(
+					t,
+					`[{"name":"search","description":"","input_schema":{"type":"object"}},
+					  {"name":"listThirdParties","description":"","input_schema":{"type":"object"},"defer_loading":true},
+					  {"type":"tool_search_tool_regex_20251119","name":"tool_search_tool_regex"}]`,
+					string(bodies[1]["tools"]),
+				)
+			},
+		)
+	}
+}
+
+func TestBuildTools_DeclaresToolSearchOnlyWithADeferredTool(t *testing.T) {
+	t.Parallel()
+
+	data, err := json.Marshal(buildTools([]llm.Tool{{Name: "a"}}))
+	require.NoError(t, err)
+	assert.NotContains(t, string(data), "tool_search")
+	assert.NotContains(t, string(data), "defer_loading")
+}
+
+func TestBuildMessages_SkipsAnotherProvidersOpaquePart(t *testing.T) {
+	t.Parallel()
+
+	params := buildMessages(
+		[]llm.Message{
+			{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "hi"}}},
+			{Role: llm.RoleAssistant, Parts: []llm.Part{llm.OpaquePart{Provider: "openai", Raw: json.RawMessage(`{"type":"x"}`)}, llm.TextPart{Text: "ok"}}},
+		},
+		false,
+	)
+
+	data, err := json.Marshal(params[1].Content)
+	require.NoError(t, err)
+	assert.JSONEq(t, `[{"type":"text","text":"ok"}]`, string(data))
 }

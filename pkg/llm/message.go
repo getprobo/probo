@@ -51,6 +51,11 @@ type (
 		// Annotations describe the tool to the agent, such as for approval.
 		// Providers do not send them to the model.
 		Annotations ToolAnnotations
+		// DeferLoading keeps the tool out of the model's context until
+		// the model finds it with the provider's tool search. Every
+		// request still declares it. A provider without tool search
+		// sends it as any other tool.
+		DeferLoading bool
 	}
 
 	// ToolAnnotations are the MCP tool annotations. A hint left unset
@@ -86,6 +91,8 @@ type partEnvelope struct {
 	Signature string `json:"signature,omitempty"`
 	Provider  string `json:"provider,omitempty"`
 	Redacted  bool   `json:"redacted,omitempty"`
+	// OpaquePart fields, with Provider
+	Raw json.RawMessage `json:"raw,omitempty"`
 }
 
 type messageJSON struct {
@@ -146,6 +153,8 @@ func (m Message) MarshalJSON() ([]byte, error) {
 					Redacted:  v.Redacted,
 				},
 			)
+		case OpaquePart:
+			mj.Parts = append(mj.Parts, partEnvelope{Type: "opaque", Provider: v.Provider, Raw: v.Raw})
 		case ToolCallPart:
 			// A marker without its call, or a repeated one, is dropped.
 			if _, seen := positions[v.ID]; calls[v.ID] && !seen {
@@ -238,6 +247,8 @@ func (env partEnvelope) part() (Part, error) {
 		return FilePart{Data: env.Data, MimeType: env.MimeType, Filename: env.Filename}, nil
 	case "thinking":
 		return ThinkingPart{Text: env.Text, Signature: env.Signature, Provider: env.Provider, Redacted: env.Redacted}, nil
+	case "opaque":
+		return OpaquePart{Provider: env.Provider, Raw: env.Raw}, nil
 	default:
 		return nil, fmt.Errorf("cannot unmarshal unknown Part type %q", env.Type)
 	}

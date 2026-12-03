@@ -38,15 +38,18 @@ type (
 	Option func(*Agent)
 
 	Agent struct {
-		name                  string
-		handoffDescription    string
-		instructions          string
-		instructionsFunc      func(ctx context.Context, a *Agent) string
-		model                 string
-		modelSettings         ModelSettings
-		tools                 []Tool
-		handoffs              []*Handoff
-		mcpServers            []*MCPServer
+		name               string
+		handoffDescription string
+		instructions       string
+		instructionsFunc   func(ctx context.Context, a *Agent) string
+		model              string
+		modelSettings      ModelSettings
+		tools              []Tool
+		handoffs           []*Handoff
+		mcpServers         []*MCPServer
+		// coreTools are the tools tool search leaves loaded; nil turns
+		// tool search off.
+		coreTools             map[string]bool
 		maxTurns              int
 		maxEmptyOutputRetries int
 		maxToolDepth          int
@@ -364,6 +367,25 @@ func WithMCPServers(servers ...*MCPServer) Option {
 			if s != nil {
 				a.mcpServers = append(a.mcpServers, s)
 			}
+		}
+	}
+}
+
+// WithToolSearch defers every tool but the core ones and the handoffs.
+// The model loads a deferred tool by finding it with the provider's tool
+// search, and every request still declares it, so the tools sent never
+// change during a run. A provider without tool search sends every tool
+// as usual.
+//
+// A handoff keeps the search results in the history, and the provider
+// resolves the tools they name on every request: an agent handed to on
+// the same provider must declare those tools, or the handoff needs an
+// input filter that drops the llm.OpaquePart blocks.
+func WithToolSearch(core ...string) Option {
+	return func(a *Agent) {
+		a.coreTools = make(map[string]bool, len(core))
+		for _, name := range core {
+			a.coreTools[name] = true
 		}
 	}
 }

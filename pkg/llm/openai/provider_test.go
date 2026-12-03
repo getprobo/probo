@@ -1197,3 +1197,26 @@ func TestMapResponse_TypesARefusal(t *testing.T) {
 		})
 	}
 }
+
+func TestBuild_IgnoresToolSearch(t *testing.T) {
+	t.Parallel()
+
+	tool := llm.Tool{Name: "update", Parameters: json.RawMessage(`{"type":"object"}`)}
+	deferred := tool
+	deferred.DeferLoading = true
+
+	plain, err := buildTools([]llm.Tool{tool})
+	require.NoError(t, err)
+
+	got, err := buildTools([]llm.Tool{deferred})
+	require.NoError(t, err)
+	assert.Equal(t, plain, got, "a deferred tool is sent as any other")
+
+	user := llm.Message{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "hi"}}}
+	answer := llm.Message{Role: llm.RoleAssistant, Parts: []llm.Part{llm.TextPart{Text: "ok"}}}
+	withBlocks := llm.Message{
+		Role:  llm.RoleAssistant,
+		Parts: []llm.Part{llm.OpaquePart{Provider: "anthropic", Raw: json.RawMessage(`{"type":"server_tool_use"}`)}, llm.TextPart{Text: "ok"}},
+	}
+	assert.Equal(t, buildInput([]llm.Message{user, answer}), buildInput([]llm.Message{user, withBlocks}), "another provider's blocks are left out")
+}

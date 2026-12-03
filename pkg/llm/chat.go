@@ -195,6 +195,8 @@ type (
 		// ThinkingSignature.
 		ThinkingRedacted bool
 		ToolCalls        []ToolCallDelta
+		// Opaque is a whole block this package does not model.
+		Opaque *OpaquePart
 	}
 
 	ToolCallDelta struct {
@@ -242,6 +244,10 @@ const (
 	// FinishReasonContextExceeded is an answer cut off because the
 	// conversation filled the model's context window.
 	FinishReasonContextExceeded FinishReason = "context_exceeded"
+	// FinishReasonPaused is a turn the provider paused while running
+	// its own tools. Sending the conversation back as it is, with
+	// nothing after the turn, continues it.
+	FinishReasonPaused FinishReason = "paused"
 )
 
 func (u Usage) Add(other Usage) Usage {
@@ -287,6 +293,7 @@ type streamBlock struct {
 	signature string
 	provider  string
 	redacted  bool
+	opaque    *OpaquePart
 }
 
 type (
@@ -302,6 +309,7 @@ const (
 	textBlock blockKind = iota
 	thinkingBlock
 	toolCallBlock
+	opaqueBlock
 )
 
 func NewStreamAccumulator(stream ChatCompletionStream) *StreamAccumulator {
@@ -370,6 +378,8 @@ func (a *StreamAccumulator) Response() *ChatCompletionResponse {
 			if id := a.toolCalls[b.index].ID; id != "" {
 				parts = append(parts, ToolCallPart{ID: id})
 			}
+		case opaqueBlock:
+			parts = append(parts, *b.opaque)
 		}
 	}
 
@@ -409,6 +419,10 @@ func (a *StreamAccumulator) accumulate(event ChatCompletionStreamEvent) {
 
 	if d.Content != "" {
 		a.block(textBlock, d.BlockIndex).text.WriteString(d.Content)
+	}
+
+	if d.Opaque != nil {
+		a.blocks = append(a.blocks, &streamBlock{kind: opaqueBlock, position: d.BlockIndex, opaque: d.Opaque})
 	}
 
 	for _, tcd := range event.Delta.ToolCalls {
