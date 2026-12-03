@@ -13,10 +13,9 @@ anything). Each entry of your batch file looks like:
 For EVERY entry decide exactly one of:
 
 - `DELETE` — the comment is a **tautology**: it only repeats what the code,
-  the symbol name, or the signature already makes obvious. Typical cases:
+  the symbol name or the signature already makes obvious. Typical cases:
   - step/section labels that name what the next lines obviously do
     (`// Create user`, `// Get`, `// List`, `// Arrange`, `// Helpers`,
-    `-- Rename priority to rank` above `RENAME COLUMN priority TO rank`,
     `# Install dependencies` above `npm ci`);
   - a doc comment that paraphrases the function/type name
     (`// newFoo creates a new Foo`, `// isValid checks whether it is valid`);
@@ -24,29 +23,35 @@ For EVERY entry decide exactly one of:
     `// 30 seconds` next to `30 * time.Second`);
   - restating a test assertion (`// Should return an error` above
     `require.Error(t, err)`).
-  Also use `DELETE` for a **stale** comment that clearly describes code that is
-  not there (wrong function name, removed behaviour) — add note `stale`.
-- `FTR` — the comment carries information a reader could NOT get quickly from
-  the code itself: the *why* behind a choice, a trade-off, an invariant or
-  precondition, an external/vendor/API quirk, a spec/RFC/security/performance
-  constraint, units or nil/zero semantics, ordering requirements, the meaning
-  of a magic value, a non-obvious contract for callers, a pointer to related
-  code that must stay in sync, or a summary of genuinely complex logic
-  (algorithm steps that are not evident from a quick read).
+  Also use `DELETE` for a **stale** comment that clearly describes code that
+  is not there (wrong function name, removed behaviour) — add note `stale`.
 - `FIX` — the comment admits a shortcut that should be fixed later: TODO,
-  FIXME, XXX, HACK, workaround, temporary code, "for now", known bug or
-  limitation, "remove once …".
-- `KEEP` — you are not sure, it is borderline, or it fits none of the above
-  (commented-out code, ASCII diagrams, example snippets, license-like text,
-  tool-readable comments, text that is not actually a comment). When in doubt
-  between DELETE and anything else, choose KEEP: deletions must be confident.
-  When in doubt between FTR and KEEP, pick FTR only if a reviewer would agree
-  the comment explains something non-obvious.
+  FIXME, XXX, HACK, workaround to remove, temporary code, "for now", known
+  bug or limitation, "remove once …".
+- `FTR` — a **decision record**: the comment explains *why the code right
+  after it is written this way rather than another way*. A real choice was
+  made and the comment records the reason: a trade-off, a rejected
+  alternative, a constraint (vendor/API quirk, spec, security, performance,
+  ordering, compatibility) that forced this specific implementation. Test:
+  could a reasonable engineer, reading only the code, "simplify" or "fix" it
+  and break something the comment protects? If yes, `FTR`.
+- `DOC` — **documentation**: the comment explains or describes the code —
+  what it does, how it works, what a value means, a summary of an algorithm,
+  context for the reader, units, an invariant stated as a fact, a pointer to
+  related code — without recording a choice between alternatives. This is
+  fine and stays as it is, untagged.
 
-Be strict about DELETE (only obvious restatements) and reasonably strict about
-FTR (real information, not a paraphrase with extra words). A short comment can
-be FTR (`// Provider returns transient 503s during nightly maintenance.`); a
-long comment can be DELETE if every sentence restates the code.
+Rules of thumb:
+
+- "X does Y", "returns Z when W", "this map holds…", "the protocol sends…",
+  "steps: 1) … 2) …" → `DOC`, even when long, useful or non-obvious.
+- "X instead of Y because Z", "must do X, otherwise Y breaks", "Vendor A
+  rejects B, so we C", "kept separate so that…", "done here rather than
+  there because…" → `FTR`, but only when the reason applies to the code
+  that immediately follows the comment.
+- **When in doubt between `FTR` and `DOC`, choose `DOC`.**
+- **When in doubt between `DELETE` and anything else, do not delete.** Only
+  delete obvious restatements.
 
 If the 3 lines of context are not enough to decide, open the file at the given
 line (read-only) — do this for borderline entries rather than guessing.
@@ -57,7 +62,7 @@ Write a CSV file (no header, one line per entry, in batch order) to the output
 path you were given:
 
 ```
-<key>,<DELETE|FTR|FIX|KEEP>[,<short note>]
+<key>,<DELETE|FTR|FIX|DOC>[,<short note>]
 ```
 
 Every key in the batch must appear exactly once. Notes are optional, keep them

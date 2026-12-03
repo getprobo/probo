@@ -29,19 +29,21 @@ Reads comments.json (from classify.py) and one or more decision CSVs
   FTR     prefix the first line with "FTR: "
   FIX     prefix the first line with "FIX: ", replacing a leading
           TODO/FIXME/XXX/HACK/NOTE marker
+  DOC     plain documentation: leave an untagged comment alone and remove
+          the "FTR: " prefix from a tagged one
   KEEP    leave the comment alone
 
 With --agree (the default), a decision only applies when the heuristic
 agrees: DELETE needs Tautology or Stale, FTR needs Decision Record, and FIX
 needs Excuse or Decision Record. A decision written as "!FTR" (any action
 with a leading "!") records a hand-verified override and skips that check.
-Exempt and already tagged comments are never touched, and JSX comments are
-never deleted. A run of trailing comments on consecutive lines (a table of
+Exempt comments are never touched, already tagged comments are only
+touched by DOC, and JSX comments are never deleted. A run of trailing comments on consecutive lines (a table of
 annotated cases, say) is left alone unless every comment in it gets the same
 action, so the column stays consistent.
 
 Usage: python3 apply.py --comments comments.json --decisions a.csv [b.csv ...]
-                        [--no-agree] [--only DELETE,FTR,FIX] [--paths PREFIX ...]
+                        [--no-agree] [--only DELETE,FTR,FIX,DOC] [--paths PREFIX ...]
                         [--report actions.csv]
 """
 import argparse
@@ -151,6 +153,14 @@ def tag(data, start, end, label):
     return data[:i] + (b" " if needs_space else b"") + label + b": " + data[i:]
 
 
+def untag(data, start, end, label):
+    i, _ = content_start(data, start, end)
+    for prefix in (label + b": ", label + b":"):
+        if data[i:end].startswith(prefix):
+            return data[:i] + data[i + len(prefix) :]
+    raise SystemExit(f"no {label.decode()}: prefix at offset {start}; re-run run.sh")
+
+
 def drop_mixed_trailing_runs(recs, actions):
     by_file = collections.defaultdict(list)
     for r in recs:
@@ -180,7 +190,7 @@ def main():
     ap.add_argument("--comments", required=True)
     ap.add_argument("--decisions", nargs="+", required=True)
     ap.add_argument("--no-agree", action="store_true")
-    ap.add_argument("--only", default="DELETE,FTR,FIX")
+    ap.add_argument("--only", default="DELETE,FTR,FIX,DOC")
     ap.add_argument("--paths", nargs="*", default=[])
     ap.add_argument("--report", default="")
     a = ap.parse_args()
@@ -191,7 +201,7 @@ def main():
 
     actions = collections.defaultdict(list)
     for r in recs:
-        if not r.get("category") or r.get("tag") or r.get("excluded"):
+        if not r.get("category") or r.get("excluded"):
             continue
         if a.paths and not any(r["file"].startswith(p) for p in a.paths):
             continue
@@ -200,7 +210,12 @@ def main():
         d = d.lstrip("!")
         if d not in only:
             continue
-        if not (a.no_agree or forced) and r["auto_category"] not in AGREE[d]:
+        if d == "DOC":
+            if r.get("tag") != "FTR":
+                continue
+        elif r.get("tag"):
+            continue
+        elif not (a.no_agree or forced) and r["auto_category"] not in AGREE[d]:
             continue
         if d == "DELETE" and r["style"] == "jsx":
             continue
@@ -217,6 +232,8 @@ def main():
                 raise SystemExit(f"{file}:{r['start']}: comment moved since extraction; re-run run.sh")
             if d == "DELETE":
                 data = delete(data, start, end)
+            elif d == "DOC":
+                data = untag(data, start, end, b"FTR")
             else:
                 data = tag(data, start, end, d.encode())
             report.append((file, r["start"], d, r["lines"] if d == "DELETE" else 0, r["text"].split("\n")[0][:100]))

@@ -20,27 +20,37 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-"""Split untagged, non-exempt comments into review batches.
+"""Split comments into review batches.
 
 Each batch is a text file listing comments by key with the code that
 follows them, without the heuristic label so the review stays
 independent. Reviewers answer with a CSV of key,decision[,note] where
-decision is DELETE, FTR, FIX or KEEP.
+decision is DELETE, FTR, FIX or DOC (see review.md).
 
-Usage: python3 batches.py --out <dir> [--size 450] [--area PREFIX]
+By default the batches hold the untagged, non-exempt comments. With
+--tagged FTR (or FIX) they hold the comments already carrying that tag,
+shown without it, to re-check earlier tagging.
+
+Usage: python3 batches.py --out <dir> [--size 450] [--area PREFIX] [--tagged FTR|FIX]
 """
 import argparse
 import itertools
 import json
 import os
+import re
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--out", required=True)
 ap.add_argument("--size", type=int, default=450)
 ap.add_argument("--area", default="")
+ap.add_argument("--tagged", default="")
 a = ap.parse_args()
 
-recs = [r for r in json.load(open(os.path.join(a.out, "comments.json"))) if r["category"] and not r["tag"]]
+recs = json.load(open(os.path.join(a.out, "comments.json")))
+if a.tagged:
+    recs = [r for r in recs if r["tag"] == a.tagged]
+else:
+    recs = [r for r in recs if r["category"] and not r["tag"]]
 recs = [r for r in recs if r["file"].startswith(a.area)]
 recs.sort(key=lambda r: (r["area"], r["file"], r["start"]))
 
@@ -64,7 +74,10 @@ for i, batch in enumerate(batches, 1):
         for r in batch:
             owner = f" doc of {r['owner']}" if r.get("owner") else ""
             fh.write(f"### key={r['key']} | {r['file']}:{r['start']} | {r['lang']} {r['kind']}{owner}\n")
-            for line in r["text"].split("\n"):
+            text = r["text"]
+            if a.tagged:
+                text = re.sub(r"^(\W*?)" + a.tagged + r": ?", r"\1", text, count=1)
+            for line in text.split("\n"):
                 fh.write(f"    {line}\n")
             for line in (r["next"] or "").split("\n")[:3]:
                 if line:
