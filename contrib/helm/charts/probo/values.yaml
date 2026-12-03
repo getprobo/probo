@@ -410,6 +410,11 @@ probo:
     retryBase: 30
     retryMax: 14400
     maxConcurrency: 5
+    # Private networks deliveries may reach, as IP addresses or CIDR ranges
+    # (e.g. ["10.20.0.0/16"]). Empty refuses every private address. Cloud
+    # metadata and link-local addresses stay refused. With a list set,
+    # deliveries connect directly instead of through HTTPS_PROXY.
+    allowedNetworks: []
 
   # OpenAI integration (optional)
   openai:

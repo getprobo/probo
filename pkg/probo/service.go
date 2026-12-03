@@ -41,6 +41,7 @@ import (
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/llm"
 	"go.probo.inc/probo/pkg/mail"
+	"go.probo.inc/probo/pkg/netcheck"
 )
 
 const (
@@ -137,6 +138,7 @@ func NewService(
 	collaborationService *collaboration.Service,
 	connectorsService *connector.Service,
 	connectorRegistry *connectorprotocol.Registry,
+	webhookAllowedNetworks netcheck.AllowedNetworks,
 ) (*Service, error) {
 	if bucket == "" {
 		return nil, fmt.Errorf("bucket is required")
@@ -217,7 +219,10 @@ func NewService(
 	svc.Assets = &AssetService{svc: svc}
 	svc.Data = &DatumService{svc: svc}
 	svc.Audits = &AuditService{svc: svc}
-	svc.WebhookSubscriptions = &WebhookSubscriptionService{svc: svc}
+	svc.WebhookSubscriptions = &WebhookSubscriptionService{
+		svc:             svc,
+		allowedNetworks: webhookAllowedNetworks,
+	}
 	svc.Findings = &FindingService{svc: svc}
 	svc.Obligations = &ObligationService{svc: svc}
 	svc.BusinessFunctions = &BusinessFunctionService{svc: svc}

@@ -39,6 +39,12 @@ type WebhookConfig struct {
 	RetryBase      int `json:"retry-base"`
 	RetryMax       int `json:"retry-max"`
 	MaxConcurrency int `json:"max-concurrency"`
+	// AllowedNetworks are IP addresses or CIDR ranges of private networks
+	// that webhook delivery may reach in addition to public addresses. Cloud
+	// metadata, link-local, multicast and unspecified addresses stay refused.
+	// With a list set, deliveries connect directly, without the environment
+	// proxy.
+	AllowedNetworks []string `json:"allowed-networks,omitzero,omitempty"`
 }
 
 // EmailNotificationConfig configures the worker that sends notification

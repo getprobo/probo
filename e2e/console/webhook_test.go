@@ -163,6 +163,100 @@ func TestWebhook_Create_Validation(t *testing.T) {
 		)
 		testutil.RequireErrorCode(t, err, "INVALID", "HTTP endpoint must be rejected")
 	})
+
+	t.Run("rejects endpoint without a host", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := owner.Do(
+			createWebhookSubscriptionMutation,
+			map[string]any{
+				"input": map[string]any{
+					"organizationId": owner.GetOrganizationID().String(),
+					"endpointUrl":    "https://:443/webhook",
+					"selectedEvents": thirdPartyWebhookEventTypes(),
+				},
+			},
+		)
+		testutil.RequireErrorCode(t, err, "INVALID", "endpoint without a host must be rejected")
+		assert.Contains(t, err.Error(), "must include a host")
+	})
+}
+
+func TestWebhook_PrivateEndpointRefused(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+
+	endpoints := []struct {
+		name string
+		url  string
+	}{
+		{name: "private address", url: "https://10.20.3.4/webhook"},
+		{name: "cloud metadata address", url: "https://169.254.169.254/latest/meta-data"},
+		{name: "loopback address", url: "https://127.0.0.1:8443/webhook"},
+		{name: "IPv6 loopback address", url: "https://[::1]/webhook"},
+		{name: "name resolving to loopback", url: "https://localhost/webhook"},
+	}
+
+	for _, endpoint := range endpoints {
+		t.Run(
+			"create refuses "+endpoint.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				_, err := owner.Do(
+					createWebhookSubscriptionMutation,
+					map[string]any{
+						"input": map[string]any{
+							"organizationId": owner.GetOrganizationID().String(),
+							"endpointUrl":    endpoint.url,
+							"selectedEvents": thirdPartyWebhookEventTypes(),
+						},
+					},
+				)
+				testutil.RequireErrorCode(t, err, "INVALID", "private endpoint must be refused")
+				assert.Contains(t, err.Error(), "PROBOD_WEBHOOK_ALLOWED_NETWORKS")
+			},
+		)
+	}
+
+	t.Run(
+		"update refuses a private address and keeps the endpoint",
+		func(t *testing.T) {
+			t.Parallel()
+
+			endpoint := unroutableWebhookEndpoint(t)
+			subscription := createWebhookSubscription(
+				t,
+				owner,
+				endpoint,
+				thirdPartyWebhookEventTypes(),
+			)
+
+			_, err := owner.Do(
+				updateWebhookSubscriptionMutation,
+				map[string]any{
+					"input": map[string]any{
+						"id":          subscription.ID,
+						"endpointUrl": "https://192.168.1.10/webhook",
+					},
+				},
+			)
+			testutil.RequireErrorCode(t, err, "INVALID", "private endpoint must be refused")
+			assert.Contains(t, err.Error(), "PROBOD_WEBHOOK_ALLOWED_NETWORKS")
+
+			var node webhookSubscriptionNodeResponse
+
+			err = owner.Execute(
+				webhookSubscriptionNodeQuery,
+				map[string]any{"id": subscription.ID},
+				&node,
+			)
+			require.NoError(t, err)
+			require.NotNil(t, node.Node)
+			assert.Equal(t, endpoint, node.Node.EndpointURL)
+		},
+	)
 }
 
 func TestWebhook_ThirdPartyCreatedEvent(t *testing.T) {

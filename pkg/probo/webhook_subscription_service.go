@@ -22,19 +22,25 @@ package probo
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/url"
 	"time"
 
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/netcheck"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/validator"
 )
 
 type WebhookSubscriptionService struct {
-	svc *Service
+	svc             *Service
+	allowedNetworks netcheck.AllowedNetworks
 }
+
+const webhookEndpointLookupTimeout = 5 * time.Second
 
 type (
 	CreateWebhookSubscriptionRequest struct {
@@ -162,6 +168,10 @@ func (s WebhookSubscriptionService) Create(
 		return nil, err
 	}
 
+	if err := s.checkEndpointAddress(ctx, req.EndpointURL); err != nil {
+		return nil, err
+	}
+
 	now := time.Now()
 
 	var wc *coredata.WebhookSubscription
@@ -210,6 +220,12 @@ func (s WebhookSubscriptionService) Update(
 		return nil, err
 	}
 
+	if req.EndpointURL != nil {
+		if err := s.checkEndpointAddress(ctx, *req.EndpointURL); err != nil {
+			return nil, err
+		}
+	}
+
 	wc := &coredata.WebhookSubscription{}
 
 	err := s.svc.pg.WithTx(
@@ -241,6 +257,49 @@ func (s WebhookSubscriptionService) Update(
 	}
 
 	return wc, nil
+}
+
+// checkEndpointAddress refuses an endpoint whose host is, or resolves only to,
+// an address webhook delivery refuses. A host that does not resolve is
+// accepted: delivery checks every address it dials again.
+func (s WebhookSubscriptionService) checkEndpointAddress(ctx context.Context, endpointURL string) error {
+	endpoint, err := url.Parse(endpointURL)
+	if err != nil {
+		return fmt.Errorf("cannot parse webhook endpoint URL: %w", err)
+	}
+
+	if endpoint.Hostname() == "" {
+		return invalidEndpointURL(endpointURL, "must include a host name or IP address")
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, webhookEndpointLookupTimeout)
+	defer cancel()
+
+	err = s.allowedNetworks.CheckHost(ctx, endpoint.Hostname())
+	if !errors.Is(err, netcheck.ErrBlockedAddress) {
+		return nil
+	}
+
+	return invalidEndpointURL(
+		endpointURL,
+		"must not point to a private or reserved address (an instance operator can allow private networks with PROBOD_WEBHOOK_ALLOWED_NETWORKS)",
+	)
+}
+
+func invalidEndpointURL(endpointURL, message string) error {
+	v := validator.New()
+	v.Check(
+		endpointURL,
+		"endpoint_url",
+		func(any) *validator.ValidationError {
+			return &validator.ValidationError{
+				Code:    validator.ErrorCodeInvalidURL,
+				Message: message,
+			}
+		},
+	)
+
+	return v.Error()
 }
 
 func (s WebhookSubscriptionService) GetSigningSecret(
