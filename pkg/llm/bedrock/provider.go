@@ -86,14 +86,15 @@ func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatComple
 		return nil, fmt.Errorf("cannot build Bedrock request: %w", err)
 	}
 
+	system, messages := buildSystem(req.Messages)
+
 	input := &bedrockruntime.ConverseStreamInput{
 		ModelId:                      aws.String(req.Model),
-		Messages:                     buildMessages(req.Messages),
+		Messages:                     buildMessages(messages),
 		InferenceConfig:              buildInferenceConfig(req),
 		AdditionalModelRequestFields: fields,
 	}
 
-	system := buildSystem(req.Messages)
 	if len(system) > 0 {
 		input.System = system
 	}
@@ -127,13 +128,14 @@ func additionalFields(req *llm.ChatCompletionRequest) (document.Interface, error
 }
 
 func buildInput(req *llm.ChatCompletionRequest) *bedrockruntime.ConverseInput {
+	system, messages := buildSystem(req.Messages)
+
 	input := &bedrockruntime.ConverseInput{
 		ModelId:         aws.String(req.Model),
-		Messages:        buildMessages(req.Messages),
+		Messages:        buildMessages(messages),
 		InferenceConfig: buildInferenceConfig(req),
 	}
 
-	system := buildSystem(req.Messages)
 	if len(system) > 0 {
 		input.System = system
 	}
@@ -170,32 +172,58 @@ func buildInferenceConfig(req *llm.ChatCompletionRequest) *types.InferenceConfig
 	return cfg
 }
 
-func buildSystem(messages []llm.Message) []types.SystemContentBlock {
+// buildSystem returns the system messages before any other, which make
+// the system prompt, and the conversation after them. A blank one is
+// left out, as Converse rejects a blank text block.
+func buildSystem(messages []llm.Message) ([]types.SystemContentBlock, []llm.Message) {
 	var system []types.SystemContentBlock
 
-	for _, msg := range messages {
-		if msg.Role == llm.RoleSystem {
-			system = append(
-				system,
-				&types.SystemContentBlockMemberText{
-					Value: msg.Text(),
-				},
-			)
+	for len(messages) > 0 && messages[0].Role == llm.RoleSystem {
+		if text := messages[0].Text(); strings.TrimSpace(text) != "" {
+			system = append(system, &types.SystemContentBlockMemberText{Value: text})
 		}
+
+		messages = messages[1:]
 	}
 
-	return system
+	return system, messages
 }
 
+// buildMessages keeps a later system message in its place as user text,
+// since Converse takes system text only at the start. The text joins the
+// next user turn, or else the one before it, or else takes a turn of its
+// own. One between a tool call and its results goes after the results,
+// which must come first.
 func buildMessages(messages []llm.Message) []types.Message {
-	var out []types.Message
+	var (
+		out    []types.Message
+		system []types.ContentBlock
+	)
+
+	flushSystem := func() {
+		if len(system) == 0 {
+			return
+		}
+
+		if n := len(out); n > 0 && out[n-1].Role == types.ConversationRoleUser {
+			out[n-1].Content = append(out[n-1].Content, system...)
+		} else {
+			out = append(out, types.Message{Role: types.ConversationRoleUser, Content: system})
+		}
+
+		system = nil
+	}
 
 	for _, msg := range messages {
 		switch msg.Role {
 		case llm.RoleSystem:
-			continue
+			// A blank reminder says nothing.
+			if text := msg.Text(); strings.TrimSpace(text) != "" {
+				system = append(system, &types.ContentBlockMemberText{Value: llm.SystemReminder(text)})
+			}
 		case llm.RoleUser:
-			var content []types.ContentBlock
+			content := system
+			system = nil
 
 			for _, p := range msg.Parts {
 				if tp, ok := p.(llm.TextPart); ok {
@@ -211,6 +239,8 @@ func buildMessages(messages []llm.Message) []types.Message {
 			)
 
 		case llm.RoleAssistant:
+			flushSystem()
+
 			var content []types.ContentBlock
 			if text := msg.Text(); text != "" {
 				content = append(content, &types.ContentBlockMemberText{Value: text})
@@ -255,6 +285,8 @@ func buildMessages(messages []llm.Message) []types.Message {
 			})
 		}
 	}
+
+	flushSystem()
 
 	return out
 }

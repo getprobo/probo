@@ -168,6 +168,7 @@ func TestBuildMessagesSkipsForeignThinking(t *testing.T) {
 				},
 			},
 		},
+		false,
 	)
 
 	require.Len(t, messages, 1)
@@ -1136,5 +1137,178 @@ func TestMapStreamEvent_KeepsUsageAcrossEvents(t *testing.T) {
 			require.True(t, ok)
 			assert.Equal(t, &tt.want, got.Usage)
 		})
+	}
+}
+
+func TestBuildParams_PlacesSystemMessages(t *testing.T) {
+	t.Parallel()
+
+	system := func(text string) llm.Message {
+		return llm.Message{Role: llm.RoleSystem, Parts: []llm.Part{llm.TextPart{Text: text}}}
+	}
+	user := func(text string) llm.Message {
+		return llm.Message{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: text}}}
+	}
+	assistant := func(text string) llm.Message {
+		return llm.Message{Role: llm.RoleAssistant, Parts: []llm.Part{llm.TextPart{Text: text}}}
+	}
+	call := llm.Message{
+		Role:      llm.RoleAssistant,
+		ToolCalls: []llm.ToolCall{{ID: "toolu_1", Function: llm.FunctionCall{Name: "search", Arguments: "{}"}}},
+	}
+	result := llm.Message{Role: llm.RoleTool, ToolCallID: "toolu_1", Parts: []llm.Part{llm.TextPart{Text: "found"}}}
+	reminder := func(text string) string { return "user: " + llm.SystemReminder(text) }
+
+	tests := []struct {
+		name       string
+		model      string
+		messages   []llm.Message
+		wantSystem []string
+		wantTurns  []string
+	}{
+		{
+			name:       "the system messages before any other make the prompt",
+			messages:   []llm.Message{system("Be brief."), system(" "), system("Today is Monday."), user("Hi")},
+			wantSystem: []string{"Be brief.", "Today is Monday."},
+			wantTurns:  []string{"user: Hi"},
+		},
+		{
+			name:       "a later one is a system turn at the end",
+			messages:   []llm.Message{system("Be brief."), user("Hi"), system("Alice is speaking.")},
+			wantSystem: []string{"Be brief."},
+			wantTurns:  []string{"user: Hi", "system: Alice is speaking."},
+		},
+		{
+			name:      "a later one is a system turn before an assistant turn",
+			messages:  []llm.Message{user("Hi"), system("Alice is speaking."), assistant("Hello"), user("Bye")},
+			wantTurns: []string{"user: Hi", "system: Alice is speaking.", "assistant: Hello", "user: Bye"},
+		},
+		{
+			name:      "consecutive ones make one turn",
+			messages:  []llm.Message{user("Hi"), system("Alice is speaking."), system("Skill loaded.")},
+			wantTurns: []string{"user: Hi", "system: Alice is speaking. | Skill loaded."},
+		},
+		{
+			name:      "one after an assistant turn is user text",
+			messages:  []llm.Message{user("Hi"), assistant("Hello"), system("Bob is speaking."), user("Yo")},
+			wantTurns: []string{"user: Hi", "assistant: Hello", reminder("Bob is speaking."), "user: Yo"},
+		},
+		{
+			name:      "one before a user turn is user text",
+			messages:  []llm.Message{user("Hi"), system("Bob is speaking."), user("Yo")},
+			wantTurns: []string{"user: Hi", reminder("Bob is speaking."), "user: Yo"},
+		},
+		{
+			name:      "one between a tool call and its result goes after the result",
+			messages:  []llm.Message{user("Hi"), call, system("Skill loaded."), result, assistant("Done")},
+			wantTurns: []string{"user: Hi", "assistant: tool_use toolu_1", "user: tool_result toolu_1", "system: Skill loaded.", "assistant: Done"},
+		},
+		{
+			name:      "an empty one is left out",
+			messages:  []llm.Message{user("Hi"), system("")},
+			wantTurns: []string{"user: Hi"},
+		},
+		{
+			name:      "a blank one is left out",
+			messages:  []llm.Message{user("Hi"), system("  \n")},
+			wantTurns: []string{"user: Hi"},
+		},
+		{
+			name:      "a model without system turns gets user text",
+			model:     "claude-sonnet-5",
+			messages:  []llm.Message{user("Hi"), system("Alice is speaking.")},
+			wantTurns: []string{"user: Hi", reminder("Alice is speaking.")},
+		},
+		{
+			name:      "a name that is not a Claude model gets user text",
+			model:     "my-proxy-alias",
+			messages:  []llm.Message{user("Hi"), system("Alice is speaking.")},
+			wantTurns: []string{"user: Hi", reminder("Alice is speaking.")},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			model := tt.model
+			if model == "" {
+				model = "claude-opus-5-5"
+			}
+
+			params, _, err := buildParams(&llm.ChatCompletionRequest{Model: model, Messages: tt.messages, MaxTokens: new(1024)})
+			require.NoError(t, err)
+
+			data, err := json.Marshal(params)
+			require.NoError(t, err)
+
+			var body struct {
+				System []struct {
+					Text string `json:"text"`
+				} `json:"system"`
+				Messages []struct {
+					Role    string `json:"role"`
+					Content []struct {
+						Type      string `json:"type"`
+						Text      string `json:"text"`
+						ID        string `json:"id"`
+						ToolUseID string `json:"tool_use_id"`
+					} `json:"content"`
+				} `json:"messages"`
+			}
+			require.NoError(t, json.Unmarshal(data, &body))
+
+			var gotSystem []string
+			for _, b := range body.System {
+				gotSystem = append(gotSystem, b.Text)
+			}
+
+			var gotTurns []string
+
+			for _, m := range body.Messages {
+				var blocks []string
+
+				for _, c := range m.Content {
+					switch c.Type {
+					case "tool_use":
+						blocks = append(blocks, "tool_use "+c.ID)
+					case "tool_result":
+						blocks = append(blocks, "tool_result "+c.ToolUseID)
+					default:
+						blocks = append(blocks, c.Text)
+					}
+				}
+
+				gotTurns = append(gotTurns, m.Role+": "+strings.Join(blocks, " | "))
+			}
+
+			assert.Equal(t, tt.wantSystem, gotSystem)
+			assert.Equal(t, tt.wantTurns, gotTurns)
+		})
+	}
+}
+
+func TestProfileFor_SystemTurns(t *testing.T) {
+	t.Parallel()
+
+	for model, want := range map[string]bool{
+		"claude-opus-5-5":            true,
+		"claude-opus-4-8":            true,
+		"claude-fable-5-2":           true,
+		"claude-sonnet-5-5":          true,
+		"claude-haiku-5-5":           true,
+		"us.anthropic.claude-opus-5": true,
+		"claude-sonnet-5":            false,
+		"claude-sonnet-5-20260415":   false,
+		"claude-sonnet-5@20260415":   false,
+		"claude-opus-4-7":            false,
+		"claude-mythos-preview":      false,
+		"claude-mythos-5":            true,
+		"claude-opus-4-6":            false,
+		"claude-sonnet-4-5":          false,
+		"claude-haiku-4-5":           false,
+		"my-proxy-alias":             false,
+	} {
+		assert.Equal(t, want, profileFor(model).systemTurns, model)
 	}
 }

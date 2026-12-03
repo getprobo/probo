@@ -27,6 +27,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -218,4 +219,99 @@ func TestMapUsage_CountsCachedInput(t *testing.T) {
 	})
 	require.True(t, ok)
 	assert.Equal(t, &want, event.Usage)
+}
+
+func TestBuildMessages_PlacesSystemMessages(t *testing.T) {
+	t.Parallel()
+
+	system := func(text string) llm.Message {
+		return llm.Message{Role: llm.RoleSystem, Parts: []llm.Part{llm.TextPart{Text: text}}}
+	}
+	user := func(text string) llm.Message {
+		return llm.Message{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: text}}}
+	}
+	assistant := func(text string) llm.Message {
+		return llm.Message{Role: llm.RoleAssistant, Parts: []llm.Part{llm.TextPart{Text: text}}}
+	}
+	call := llm.Message{
+		Role:      llm.RoleAssistant,
+		ToolCalls: []llm.ToolCall{{ID: "tool_1", Function: llm.FunctionCall{Name: "search", Arguments: "{}"}}},
+	}
+	result := llm.Message{Role: llm.RoleTool, ToolCallID: "tool_1", Parts: []llm.Part{llm.TextPart{Text: "found"}}}
+	r := llm.SystemReminder
+
+	tests := []struct {
+		name       string
+		messages   []llm.Message
+		wantSystem []string
+		wantTurns  []string
+	}{
+		{
+			name:       "the system messages before any other make the prompt",
+			messages:   []llm.Message{system("Be brief."), system(" "), system("Today is Monday."), user("Hi")},
+			wantSystem: []string{"Be brief.", "Today is Monday."},
+			wantTurns:  []string{"user: Hi"},
+		},
+		{
+			name:       "a later one joins the next user turn",
+			messages:   []llm.Message{system("Be brief."), user("Hi"), assistant("Hello"), system("Bob is speaking."), user("Yo")},
+			wantSystem: []string{"Be brief."},
+			wantTurns:  []string{"user: Hi", "assistant: Hello", "user: " + r("Bob is speaking.") + " | Yo"},
+		},
+		{
+			name:      "without a next user turn it joins the one before",
+			messages:  []llm.Message{user("Hi"), system("Alice is speaking."), assistant("Hello")},
+			wantTurns: []string{"user: Hi | " + r("Alice is speaking."), "assistant: Hello"},
+		},
+		{
+			name:      "with no user turn next to it it takes its own",
+			messages:  []llm.Message{user("Hi"), assistant("Hello"), system("Bob is speaking.")},
+			wantTurns: []string{"user: Hi", "assistant: Hello", "user: " + r("Bob is speaking.")},
+		},
+		{
+			name:      "one between a tool call and its result goes after the result",
+			messages:  []llm.Message{user("Hi"), call, system("Skill loaded."), result, assistant("Done")},
+			wantTurns: []string{"user: Hi", "assistant: tool_use tool_1", "user: tool_result tool_1 | " + r("Skill loaded."), "assistant: Done"},
+		},
+		{
+			name:      "an empty one is left out",
+			messages:  []llm.Message{user("Hi"), system(""), system(" "), assistant("Hello")},
+			wantTurns: []string{"user: Hi", "assistant: Hello"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			prompt, rest := buildSystem(tt.messages)
+
+			var gotSystem []string
+			for _, b := range prompt {
+				gotSystem = append(gotSystem, b.(*types.SystemContentBlockMemberText).Value)
+			}
+
+			var gotTurns []string
+
+			for _, m := range buildMessages(rest) {
+				var blocks []string
+
+				for _, c := range m.Content {
+					switch c := c.(type) {
+					case *types.ContentBlockMemberText:
+						blocks = append(blocks, c.Value)
+					case *types.ContentBlockMemberToolUse:
+						blocks = append(blocks, "tool_use "+aws.ToString(c.Value.ToolUseId))
+					case *types.ContentBlockMemberToolResult:
+						blocks = append(blocks, "tool_result "+aws.ToString(c.Value.ToolUseId))
+					}
+				}
+
+				gotTurns = append(gotTurns, string(m.Role)+": "+strings.Join(blocks, " | "))
+			}
+
+			assert.Equal(t, tt.wantSystem, gotSystem)
+			assert.Equal(t, tt.wantTurns, gotTurns)
+		})
+	}
 }

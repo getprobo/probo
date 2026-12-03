@@ -67,8 +67,9 @@ func (r *TranscriptRepair) interruptedCalls() []string {
 // require. A call answered later in the history gets that result moved
 // back to its turn; a call without any result gets an "interrupted"
 // result after the turn's other results. A result that answers no call
-// of its turn is dropped. A system message does not end a turn, since providers move it
-// out of the conversation. Valid turns are left as they are, and the same
+// of its turn is dropped. A system message does not end a turn, since
+// providers send it after the turn's tool results. Valid turns are left
+// as they are, and the same
 // history always gives the same repair. It returns messages unchanged and
 // a nil repair when nothing needed repair.
 func repairTranscript(messages []llm.Message) ([]llm.Message, *TranscriptRepair) {

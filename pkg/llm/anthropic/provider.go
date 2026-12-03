@@ -204,7 +204,7 @@ func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, []
 	params := anthropic.MessageNewParams{
 		Model:     anthropic.Model(req.Model),
 		MaxTokens: int64(*req.MaxTokens),
-		Messages:  buildMessages(messages),
+		Messages:  buildMessages(messages, profile.systemTurns),
 	}
 
 	if len(system) > 0 {
@@ -347,24 +347,66 @@ func resolveThinkingBudget(maxTokens int, thinking *llm.ThinkingConfig) (int, bo
 	return budgetTokens, true
 }
 
+// extractSystem returns the system messages before any other, which make
+// the system prompt, and the conversation after them. A blank one is
+// left out, as the API rejects a blank text block.
 func extractSystem(messages []llm.Message) (system []string, rest []llm.Message) {
-	for _, msg := range messages {
-		if msg.Role == llm.RoleSystem {
-			system = append(system, msg.Text())
-		} else {
-			rest = append(rest, msg)
+	for len(messages) > 0 && messages[0].Role == llm.RoleSystem {
+		if text := messages[0].Text(); strings.TrimSpace(text) != "" {
+			system = append(system, text)
 		}
+
+		messages = messages[1:]
 	}
 
-	return
+	return system, messages
 }
 
-func buildMessages(messages []llm.Message) []anthropic.MessageParam {
+// buildMessages keeps a later system message in its place. The model
+// takes one as a system turn after a user turn, before an assistant turn
+// or at the end, and only when systemTurns is set; anywhere else it goes
+// as user text. One between a tool call and its results goes after the
+// results, which must come first.
+func buildMessages(messages []llm.Message, systemTurns bool) []anthropic.MessageParam {
 	out := make([]anthropic.MessageParam, 0, len(messages))
+
+	var system []string
+
+	flushSystem := func(next anthropic.MessageParamRole) {
+		if len(system) == 0 {
+			return
+		}
+
+		afterUser := len(out) > 0 && out[len(out)-1].Role == anthropic.MessageParamRoleUser
+
+		role := anthropic.MessageParamRoleUser
+		if systemTurns && afterUser && next != anthropic.MessageParamRoleUser {
+			role = anthropic.MessageParamRoleSystem
+		}
+
+		blocks := make([]anthropic.ContentBlockParamUnion, len(system))
+		for i, text := range system {
+			if role == anthropic.MessageParamRoleUser {
+				text = llm.SystemReminder(text)
+			}
+
+			blocks[i] = anthropic.NewTextBlock(text)
+		}
+
+		out = append(out, anthropic.MessageParam{Role: role, Content: blocks})
+		system = nil
+	}
 
 	for _, msg := range messages {
 		switch msg.Role {
+		case llm.RoleSystem:
+			// The API rejects a blank text block.
+			if text := msg.Text(); strings.TrimSpace(text) != "" {
+				system = append(system, text)
+			}
 		case llm.RoleUser:
+			flushSystem(anthropic.MessageParamRoleUser)
+
 			blocks := make([]anthropic.ContentBlockParamUnion, 0, len(msg.Parts))
 			for _, p := range msg.Parts {
 				switch p := p.(type) {
@@ -429,6 +471,8 @@ func buildMessages(messages []llm.Message) []anthropic.MessageParam {
 				continue
 			}
 
+			flushSystem(anthropic.MessageParamRoleAssistant)
+
 			out = append(out, anthropic.NewAssistantMessage(blocks...))
 		case llm.RoleTool:
 			out = append(
@@ -443,6 +487,8 @@ func buildMessages(messages []llm.Message) []anthropic.MessageParam {
 			)
 		}
 	}
+
+	flushSystem("")
 
 	return out
 }

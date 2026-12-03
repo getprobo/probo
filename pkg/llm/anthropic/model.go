@@ -36,7 +36,9 @@ type (
 		adaptive bool
 		// sampling is temperature and top_p.
 		sampling bool
-		efforts  []llm.Effort
+		// systemTurns is {"role":"system"} messages after a user turn.
+		systemTurns bool
+		efforts     []llm.Effort
 	}
 )
 
@@ -51,9 +53,11 @@ var (
 )
 
 // profileFor returns the profile of a model. Only models released before
-// Claude 4.7 differ from the default, so the list does not grow: a Claude
-// model it does not name is taken to be a current one, with adaptive
-// thinking only, every effort level and no sampling parameters. A name
+// Claude 4.8, and Claude Sonnet 5 but not Sonnet 5.5, differ from the
+// default, so the list
+// does not grow: a Claude model it does not name is taken to be a current
+// one, with adaptive thinking only, every effort level, system turns and
+// no sampling parameters. A name
 // without "claude-", such as a proxy alias, could be any model, so it
 // keeps the old behaviour: a budget, sampling and effort as set.
 func profileFor(model string) modelProfile {
@@ -91,8 +95,11 @@ func profileFor(model string) modelProfile {
 		"claude-haiku-4-5",
 	), model == "claude-opus-4", model == "claude-sonnet-4":
 		return modelProfile{budget: true, sampling: true}
-	default:
+	case hasPrefix("claude-opus-4-7", "claude-mythos-preview"),
+		hasPrefix("claude-sonnet-5") && !hasPrefix("claude-sonnet-5-5"):
 		return modelProfile{adaptive: true, efforts: effortOrder}
+	default:
+		return modelProfile{adaptive: true, systemTurns: true, efforts: effortOrder}
 	}
 }
 
