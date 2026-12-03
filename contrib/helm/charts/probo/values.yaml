@@ -417,7 +417,8 @@ probo:
     # OpenAI compatible endpoint, e.g. Azure OpenAI
     # https://<resource>.openai.azure.com/openai/v1/. Empty uses api.openai.com.
     baseUrl: ""
-    # Default agent model. An Azure OpenAI deployment name goes here.
+    # Default agent model, set only with apiKey. An Azure OpenAI
+    # deployment name goes here.
     modelName: "gpt-6.2-sol"
     maxTokens: 32768
 
