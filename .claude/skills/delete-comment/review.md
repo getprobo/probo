@@ -28,13 +28,15 @@ For EVERY entry decide exactly one of:
 - `FIX` — the comment admits a shortcut that should be fixed later: TODO,
   FIXME, XXX, HACK, workaround to remove, temporary code, "for now", known
   bug or limitation, "remove once …".
-- `FTR` — a **decision record**: the comment explains *why the code right
-  after it is written this way rather than another way*. A real choice was
-  made and the comment records the reason: a trade-off, a rejected
-  alternative, a constraint (vendor/API quirk, spec, security, performance,
-  ordering, compatibility) that forced this specific implementation. Test:
-  could a reasonable engineer, reading only the code, "simplify" or "fix" it
-  and break something the comment protects? If yes, `FTR`.
+- `FTR` — a **decision record**: the implementer faced a real choice among
+  alternatives and the comment reports it: "we picked X over Y, and why".
+  The comment must state or clearly imply the alternative (it names a
+  rejected option, says "instead of", "rather than", "chose", "decided",
+  "not X because", weighs a trade-off) or record an explicitly weighed
+  decision. It must apply to the implementation right after the comment.
+  A constraint, invariant or mechanism that merely explains *how* or *why
+  it works* is not a decision, even when it is essential: "do X so that Y"
+  explains a mechanism, it does not record a choice.
 - `DOC` — **documentation**: the comment explains or describes the code —
   what it does, how it works, what a value means, a summary of an algorithm,
   context for the reader, units, an invariant stated as a fact, a pointer to
@@ -45,11 +47,18 @@ Rules of thumb:
 
 - "X does Y", "returns Z when W", "this map holds…", "the protocol sends…",
   "steps: 1) … 2) …" → `DOC`, even when long, useful or non-obvious.
-- "X instead of Y because Z", "must do X, otherwise Y breaks", "Vendor A
-  rejects B, so we C", "kept separate so that…", "done here rather than
-  there because…" → `FTR`, but only when the reason applies to the code
-  that immediately follows the comment.
-- **When in doubt between `FTR` and `DOC`, choose `DOC`.**
+- "X instead of Y because Z", "we chose X over Y", "X rather than Y,
+  because Z", "not X: it would Z", "kept as X, a Y would trade A for B" →
+  `FTR`, but only when the choice applies to the code that immediately
+  follows the comment.
+- "Use UTC so the reference year is stable regardless of the viewer's
+  timezone", "must run before X, otherwise Y breaks", "Vendor A rejects B",
+  "kept separate so that…", "the order matters", "required by the RFC",
+  "do X so that Y" → `DOC`: they explain a mechanism, constraint, invariant
+  or rationale for how the code works, without naming a choice among
+  alternatives. A single reason with no alternative is documentation.
+- **When in doubt between `FTR` and `DOC`, choose `DOC`.** Keep `FTR` only
+  if you can name the alternative the implementer rejected.
 - **When in doubt between `DELETE` and anything else, do not delete.** Only
   delete obvious restatements.
 

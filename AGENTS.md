@@ -47,7 +47,7 @@ Detailed guides for specific subsystems live in `contrib/claude/`:
 - [`contrib/claude/prompt-style.md`](contrib/claude/prompt-style.md) — Agent prompt template structure (role/task/instructions XML style)
 - [`contrib/claude/commit.md`](contrib/claude/commit.md) — Commit message conventions
 - [`contrib/claude/license.md`](contrib/claude/license.md) — MIT license header (all file types)
-- [`.claude/skills/delete-comment/SKILL.md`](.claude/skills/delete-comment/SKILL.md) — Code comments (delete tautologies, `FIX:` shortcuts, `FTR:` only for real decisions, documentation stays untagged; exemptions, `make lint-comments` ratchet, cleanup scripts)
+- [`.claude/skills/delete-comment/SKILL.md`](.claude/skills/delete-comment/SKILL.md) — Code comments (delete tautologies, `FIX:` shortcuts, `FTR:` only for a choice among alternatives, documentation stays untagged; exemptions, `make lint-comments` ratchet, cleanup scripts)
 - [`contrib/claude/release/README.md`](contrib/claude/release/README.md) — Release process (per-track version bump, changelog, tag, push)
 - [`contrib/claude/sandbox.md`](contrib/claude/sandbox.md) — Lima sandbox environments (create, manage, access services)
 - [`contrib/claude/n8n.md`](contrib/claude/n8n.md) — n8n community node (resources, operations, GraphQL helpers)

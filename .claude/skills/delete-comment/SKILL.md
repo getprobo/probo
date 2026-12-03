@@ -1,6 +1,6 @@
 ---
 name: delete-comment
-description: Classify code comments into tautologies (delete), excuses (FIX:), decision records (FTR:, only for real implementation choices) and documentation (left untagged), and keep the comment-finding ratchet going down. Use when cleaning up comments in an area, when commentlint or the ESLint comment-check rule fails, or when asked to rerun the comment inventory.
+description: Classify code comments into tautologies (delete), excuses (FIX:), decision records (FTR:, only for a choice among alternatives) and documentation (left untagged), and keep the comment-finding ratchet going down. Use when cleaning up comments in an area, when commentlint or the ESLint comment-check rule fails, or when asked to rerun the comment inventory.
 ---
 
 # delete-comment
@@ -11,11 +11,12 @@ Every comment in this repository gets one of four outcomes.
 |---|---|---|
 | Tautology / Stale | Restates the code, the symbol name or the signature (`// Create user`, `// newFoo creates a new Foo`, `// 30 seconds`), or describes code that is not there any more | Delete (or fix the reference when only a name drifted) |
 | Excuse | A shortcut to fix later: TODO, FIXME, HACK, workaround, "for now", "remove once" | Keep, prefix with `FIX:` (replacing the TODO/FIXME/NOTE marker) |
-| Decision Record | A real choice about the code right after the comment: why it is written this way rather than another (a trade-off, a rejected alternative, a vendor quirk, spec or ordering constraint that forced it). Test: could someone "simplify" the code and break what the comment protects? | Keep, prefix with `FTR:` |
-| Documentation | Says what a block does, how it works, what a value or unit means, summarises logic, gives context or points to related code | Keep as is, no tag |
+| Decision Record | A decision made by the implementer: a real choice among alternatives for the code right after the comment ("we picked X over Y, and why"). The comment states or clearly implies the rejected option or the trade-off (`instead of`, `rather than`, `chose`, `not X because`) | Keep, prefix with `FTR:` |
+| Documentation | Says what a block does, how it works, what a value or unit means, summarises logic, gives context or points to related code. Also explains a mechanism, constraint, invariant or rationale without a weighed alternative ("use UTC so the year is stable", "the vendor rejects X", "must run before Y") | Keep as is, no tag |
 
-`FTR:` is strict: a comment that explains *what* or *how* is documentation,
-even when it is useful. When in doubt between the two, leave it untagged.
+`FTR:` is strict: a comment that explains *what*, *how* or *why it works*
+is documentation, even when essential. A single reason with no alternative
+is not a decision. When in doubt between the two, leave it untagged.
 When in doubt about deleting, keep it.
 
 Use the comment syntax of the language: `// FTR: ...`, `# FIX: ...`,
@@ -133,7 +134,8 @@ directory outside the repository.
    `key,DELETE|FTR|FIX|DOC[,note]`. To re-review comments that already
    carry a tag, pass `--tagged FTR` (or `FIX`): the batch shows them
    without the tag, and a `DOC` decision removes it. Use two independent
-   reviewers and only keep `FTR` where both agree. `sample.py` and `evaluate.py`
+   reviewers, then a third pass that must name the rejected alternative of
+   each remaining `FTR`, and only keep `FTR` where all agree. `sample.py` and `evaluate.py`
    measure the heuristic against a labelled sample when tuning
    `classify.py`.
 

@@ -1,5 +1,5 @@
 ---
-description: Comments — rare, only for surprising behavior or context not in the code; FTR: for real decisions, FIX: for shortcuts
+description: Comments — rare, only for surprising behavior or context not in the code; FTR: only for a choice among alternatives, FIX: for shortcuts
 globs: "**/*.{go,ts,tsx,js,jsx,mjs,sql,yaml,yml,sh,graphql,css,tf,tmpl,tpl}"
 alwaysApply: false
 ---
@@ -28,11 +28,13 @@ A comment you keep is one of three kinds:
 
 - **Documentation** — what a block does, what a value means, a summary of
   the logic, a pointer to related code. No tag.
-- `FTR:` — a decision record, only when a real choice was made about the
-  code right after the comment: why it is written this way rather than
-  another (a trade-off, a rejected alternative, a vendor quirk or spec
-  constraint that forced it). Test: could someone "simplify" the code and
-  break what the comment protects? If not, it is documentation.
+- `FTR:` — a decision record: the implementer weighed alternatives and
+  picked one, for the code right after the comment ("X instead of Y,
+  because Z"). The comment must state or clearly imply the rejected
+  option or the trade-off. A constraint, invariant or mechanism ("do X so
+  that Y", "the vendor rejects Z", "use UTC so the year is stable") is
+  documentation, even when it is essential: there was no choice to
+  record. When in doubt, leave it untagged.
 - `FIX:` — a known shortcut to remove later. Use it instead of `TODO`,
   `FIXME`, `HACK` or `NOTE`.
 
@@ -69,18 +71,23 @@ ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 // try again, so we retry a few times before giving up on the charge.
 retry(3, chargeCard)
 
-// Good — same point, kept short
-// FTR: Provider returns transient 503s during nightly maintenance.
+// Good — same point, kept short, no tag: it explains why, there is no choice
+// Provider returns transient 503s during nightly maintenance.
 retry(3, chargeCard)
 
-// Good — explains surprising behavior the code cannot convey
-// FTR: Stripe rounds half-to-even, so we must match it here to avoid
-// off-by-one-cent reconciliation failures.
+// Good — explains surprising behavior the code cannot convey, no tag
+// Stripe rounds half-to-even, so match it here to avoid off-by-one-cent
+// reconciliation failures.
 amount := roundHalfToEven(raw)
 
-// Good — external constraint / spec reference
-// FTR: RFC 5321 caps the local part at 64 octets.
+// Good — external constraint / spec reference, no tag
+// RFC 5321 caps the local part at 64 octets.
 if len(local) > 64 { ... }
+
+// Good — a choice among alternatives, tagged FTR
+// FTR: Retry the whole charge rather than resuming a partial one: the
+// provider gives no idempotency key for resumes.
+retry(3, chargeCard)
 
 // Good — documentation of a non-obvious block, no tag
 // Walk the tree bottom-up so children are released before their parent.
@@ -96,7 +103,7 @@ for _, id := range ids { ... }
 // map users to their ids
 const ids = users.map((u) => u.id);
 
-// Good — captures a constraint the code cannot express
-// FTR: Safari <16 fires `resize` before layout settles; defer a frame.
+// Good — captures a constraint the code cannot express, no tag
+// Safari <16 fires `resize` before layout settles; defer a frame.
 requestAnimationFrame(measure);
 ```
