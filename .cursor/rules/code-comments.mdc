@@ -1,5 +1,5 @@
 ---
-description: Comments — rare, only for surprising behavior or context not in the code; tag them FTR: or FIX:
+description: Comments — rare, only for surprising behavior or context not in the code; FTR: for real decisions, FIX: for shortcuts
 globs: "**/*.{go,ts,tsx,js,jsx,mjs,sql,yaml,yml,sh,graphql,css,tf,tmpl,tpl}"
 alwaysApply: false
 ---
@@ -24,17 +24,24 @@ unclear code (better names, smaller functions) over explaining it with a comment
 
 ## Tags
 
-Every comment you keep starts with one of two tags, in the comment syntax of
-the language (`// FTR: ...`, `# FIX: ...`, `-- FTR: ...`, `/* FTR: ... */`):
+A comment you keep is one of three kinds:
 
-- `FTR:` — a decision record: the why, a trade-off, an invariant, an external
-  constraint.
+- **Documentation** — what a block does, what a value means, a summary of
+  the logic, a pointer to related code. No tag.
+- `FTR:` — a decision record, only when a real choice was made about the
+  code right after the comment: why it is written this way rather than
+  another (a trade-off, a rejected alternative, a vendor quirk or spec
+  constraint that forced it). Test: could someone "simplify" the code and
+  break what the comment protects? If not, it is documentation.
 - `FIX:` — a known shortcut to remove later. Use it instead of `TODO`,
   `FIXME`, `HACK` or `NOTE`.
 
-A comment that is neither restates the code: delete it. `make lint-comments`
-and the ESLint `probo/comment-tag` rule reject new untagged comments; see the
-[`delete-comment` skill](../../.claude/skills/delete-comment/SKILL.md).
+Write tags in the comment syntax of the language (`// FTR: ...`,
+`# FIX: ...`, `-- FTR: ...`, `/* FTR: ... */`). A comment that only restates
+the code is a tautology: delete it. `make lint-comments` and the ESLint
+`probo/comment-check` rule reject malformed tags, untagged `TODO`-style
+comments, and short comments whose words all appear in the next line of
+code; see the [`delete-comment` skill](../../.claude/skills/delete-comment/SKILL.md).
 
 This rule targets **inline explanatory comments**. It does **not** apply to,
 and these are never tagged:
@@ -74,6 +81,10 @@ amount := roundHalfToEven(raw)
 // Good — external constraint / spec reference
 // FTR: RFC 5321 caps the local part at 64 octets.
 if len(local) > 64 { ... }
+
+// Good — documentation of a non-obvious block, no tag
+// Walk the tree bottom-up so children are released before their parent.
+for i := len(nodes) - 1; i >= 0; i-- { ... }
 
 // Good — a known shortcut, tagged instead of TODO
 // FIX: Batch these lookups once the store exposes a multi-get.
