@@ -4,6 +4,8 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.280.0] - 2026-12-03
+
 ### Changed
 
 - Document Publish: Approver IDs apply to a minor version as well as a
