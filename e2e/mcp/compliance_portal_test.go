@@ -696,7 +696,7 @@ func TestMCP_ListCompliancePortalFiles(t *testing.T) {
 		"compliance_portal_id": mcpCompliancePortalID(t, owner),
 	}, &listResult)
 
-	// FTR: Just assert the call succeeded — files require multipart upload
+	// Just assert the call succeeded — files require multipart upload
 	assert.NotNil(t, listResult.CompliancePortalFiles)
 }
 

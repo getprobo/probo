@@ -297,7 +297,7 @@ func TestSecurity_ReadGap_ApplicabilityStatementControl(t *testing.T) {
 		}
 	`, map[string]any{"id": soaID}, &readResult)
 
-	// FTR: control: Control! is non-nullable, so a denial on that field nulls the
+	// control: Control! is non-nullable, so a denial on that field nulls the
 	// whole ancestor chain up to the query's nullable "node" root -- err != nil
 	// with no edges IS the expected block, same as AssertNodeNotAccessible's
 	// contract elsewhere in this suite.
@@ -491,7 +491,7 @@ func TestSecurity_ReadGap_DocumentVersionApprovalDecisionApprover(t *testing.T) 
 		}
 	`, map[string]any{"id": versionID}, &readResult)
 
-	// FTR: approver: Profile! is non-nullable, so a denial on that field nulls the
+	// approver: Profile! is non-nullable, so a denial on that field nulls the
 	// whole ancestor chain up to the query's nullable "node" root -- err !=
 	// nil with no edges IS the expected block.
 	if err == nil {

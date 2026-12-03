@@ -136,7 +136,7 @@ func TestProcessingActivity_TenantIsolation(t *testing.T) {
 		}
 	})
 
-	// FTR: GHSA-c74x-79w6-63jh: a processing activity must not be able to store a
+	// GHSA-c74x-79w6-63jh: a processing activity must not be able to store a
 	// dataProtectionOfficerId belonging to another organization, whether set
 	// on create or on a later update. Before the fix,
 	// ProcessingActivityService.Create/Update persisted an attacker-supplied

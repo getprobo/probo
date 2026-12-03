@@ -38,7 +38,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// FTR: compliancePortalHTTPSAddr is the loopback address of the dedicated trust-center
+// compliancePortalHTTPSAddr is the loopback address of the dedicated trust-center
 // HTTPS listener started by the e2e probod (see generateConfig). Compliance
 // pages are served here exclusively, routed by TLS SNI / Host header. Uses a
 // non-privileged port so the e2e suite doesn't require root/CAP_NET_BIND_SERVICE.
@@ -115,7 +115,7 @@ func (e GraphQLErrors) Error() string {
 	return strings.Join(details, "; ")
 }
 
-// FTR: parseGraphQLHTTPResponse prefers a GraphQL errors payload over a non-200
+// parseGraphQLHTTPResponse prefers a GraphQL errors payload over a non-200
 // HTTP status so callers can assert on extensions.code when auth middlewares
 // short-circuit with 403 (or similar) while still returning GraphQL errors.
 func parseGraphQLHTTPResponse(statusCode int, body []byte) (*GraphQLResponse, error) {
@@ -229,7 +229,7 @@ func ConsoleGraphQLWithAccessToken(
 	return parseGraphQLHTTPResponse(resp.StatusCode, respBody)
 }
 
-// FTR: trustHTTPClient builds an HTTP client that always dials the dedicated
+// trustHTTPClient builds an HTTP client that always dials the dedicated
 // trust-center HTTPS listener on loopback while presenting the compliance
 // page's host as TLS SNI. Certificates are step-ca-issued for e2e, so
 // verification is skipped when the root is not installed in the test runner.

@@ -36,7 +36,7 @@ import (
 
 const (
 	cookieBannerE2ESDKVersion = "e2e-cookie-banner-sdk/1.0.0"
-	// FTR: Minted by packages/cookie-banner-tcf encodeTCString (CMP ID 4095, 2.3).
+	// Minted by packages/cookie-banner-tcf encodeTCString (CMP ID 4095, 2.3).
 	validTCStringV23 = "CQqvPYAQqvPYA__ABBENAqFgAAAAAAAAAAAAAAAAAAAA.IAaQAQAaAAAA.YAAAAAAAAAAA"
 	coreOnlyTCString = "CQqvPYAQqvPYA__ABBENAqFgAAAAAAAAAAAAAAAAAAAA"
 )

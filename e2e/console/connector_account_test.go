@@ -168,7 +168,7 @@ func TestConnector_DistinctAccountCountIgnoresPagination(t *testing.T) {
 	err := owner.Execute(query, map[string]any{"id": firstID}, &result)
 	require.NoError(t, err)
 	require.Len(t, result.Node.Accounts.Edges, 1)
-	// FTR: Shared AWS account and 111111111111, plus 222222222222 on the first credential.
+	// Shared AWS account and 111111111111, plus 222222222222 on the first credential.
 	assert.Equal(t, 3, result.Node.DistinctAccountCount)
 }
 

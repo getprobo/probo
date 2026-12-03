@@ -126,7 +126,7 @@ func TestPasswordResetLink(t *testing.T) {
 	)
 }
 
-// FTR: requestResetLink asks for a reset link and returns the token of a reset
+// requestResetLink asks for a reset link and returns the token of a reset
 // email to email that is not among seen.
 func requestResetLink(t *testing.T, email string, seen ...string) string {
 	t.Helper()

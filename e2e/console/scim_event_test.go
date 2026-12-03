@@ -158,7 +158,7 @@ func TestSCIMEvent_StoresPayload(t *testing.T) {
 		requireJSONContains(t, event.ResponseBody, "userName", email)
 		requireJSONContains(t, event.ResponseBody, "id", userID)
 
-		// FTR: The stored response is the payload served to the client, so it carries
+		// The stored response is the payload served to the client, so it carries
 		// the envelope fields the SCIM server adds.
 		response := decodeJSON(t, event.ResponseBody)
 		assert.Contains(t, response, "schemas")

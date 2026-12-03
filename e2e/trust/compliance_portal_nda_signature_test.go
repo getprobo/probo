@@ -81,7 +81,7 @@ func TestCompliancePortal_AcceptElectronicSignature_RejectsForeignSignature(t *t
 	victim := testutil.SelfProvisionCompliancePortalVisitor(t, trustHost)
 	attacker := testutil.SelfProvisionCompliancePortalVisitor(t, trustHost)
 
-	// FTR: Signing mutations require a full name before the ownership check; set
+	// Signing mutations require a full name before the ownership check; set
 	// names so this test observes FORBIDDEN rather than FULL_NAME_REQUIRED.
 	updateVisitorFullName(t, victim, trustHost, "Victim Visitor")
 	updateVisitorFullName(t, attacker, trustHost, "Attacker Visitor")

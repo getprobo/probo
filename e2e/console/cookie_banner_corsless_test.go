@@ -369,7 +369,7 @@ func TestCookieBanner_Corsless(t *testing.T) {
 	)
 }
 
-// FTR: trackerPolicyGenerationTimeout outlasts the tracker-policy worker poll
+// trackerPolicyGenerationTimeout outlasts the tracker-policy worker poll
 // (10s) and a backlog from the rest of the suite.
 const trackerPolicyGenerationTimeout = 60 * time.Second
 

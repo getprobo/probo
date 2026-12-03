@@ -1519,7 +1519,7 @@ func TestOAuth2_Revoke(t *testing.T) {
 				redirectURI,
 			)
 
-			// FTR: Send access token with refresh_token hint — server must
+			// Send access token with refresh_token hint — server must
 			// extend search across all types per RFC 7009 §2.1.
 			raw, err := testutil.OAuth2RevokeWithHint(
 				owner,
@@ -1605,7 +1605,7 @@ func TestOAuth2_Revoke(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, http.StatusOK, raw.StatusCode)
 
-			// FTR: The linked access token should also be invalidated.
+			// The linked access token should also be invalidated.
 			introspect, _, err := testutil.OAuth2Introspect(
 				owner,
 				client.ClientID,
@@ -3163,7 +3163,7 @@ func TestOAuth2_Introspect_EdgeCases(t *testing.T) {
 	)
 }
 
-// FTR: ---------------------------------------------------------------------------
+// ---------------------------------------------------------------------------
 // 19. Token Expiry (requires short durations in e2e config)
 // ---------------------------------------------------------------------------
 
@@ -3211,7 +3211,7 @@ func TestOAuth2_Expiry(t *testing.T) {
 				require.NoError(t, err)
 			}
 
-			// FTR: e2e config sets authorization-code-duration to 5s
+			// e2e config sets authorization-code-duration to 5s
 			time.Sleep(6 * time.Second)
 
 			_, raw, err := testutil.OAuth2TokenWithCode(
@@ -3270,7 +3270,7 @@ func TestOAuth2_Expiry(t *testing.T) {
 				redirectURI,
 			)
 
-			// FTR: e2e config sets access-token-duration to 10s
+			// e2e config sets access-token-duration to 10s
 			time.Sleep(11 * time.Second)
 
 			introspect, raw, err := testutil.OAuth2Introspect(
@@ -3699,7 +3699,7 @@ func TestOAuth2_PublicClientAlwaysRequiresConsent(t *testing.T) {
 			require.Equal(t, http.StatusOK, raw1.StatusCode, "first token exchange failed: %s", string(raw1.Body))
 			require.NotEmpty(t, tokenResp1.AccessToken)
 
-			// FTR: Second flow with same client+scopes: must STILL require consent
+			// Second flow with same client+scopes: must STILL require consent
 			// (RFC 6819 §5.2.3.2 — no auto-consent for public clients).
 			_, challenge2 := testutil.GeneratePKCE()
 			params2 := url.Values{

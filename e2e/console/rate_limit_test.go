@@ -28,7 +28,7 @@ import (
 	"go.probo.inc/probo/e2e/internal/testutil"
 )
 
-// FTR: The built-in budget is 10 requests per 60 seconds for every @rateLimit field.
+// The built-in budget is 10 requests per 60 seconds for every @rateLimit field.
 const (
 	signUpLimit                  = 10
 	forgotPasswordLimit          = 10
@@ -74,7 +74,7 @@ func TestConnectRateLimit_RejectsAtConfiguredLimits(t *testing.T) {
 	)
 	client := testutil.NewUnauthenticatedClientFor(t, env.BaseURL)
 
-	// FTR: Eight single calls plus one aliased pair reach the limit of 10. The
+	// Eight single calls plus one aliased pair reach the limit of 10. The
 	// pair checks that each alias consumes the same field budget.
 	for range forgotPasswordLimit - 2 {
 		requireForgotPassword(t, client)
@@ -99,7 +99,7 @@ func TestConnectRateLimit_RejectsAtConfiguredLimits(t *testing.T) {
 	err = signUp(client)
 	testutil.RequireErrorCode(t, err, "RATE_LIMITED")
 
-	// FTR: signIn has its own budget, so a password attempt still reaches the
+	// signIn has its own budget, so a password attempt still reaches the
 	// resolver after the other fields are exhausted.
 	err = client.SignIn(factory.SafeEmail(), "TestPassword123!")
 	testutil.RequireErrorCode(t, err, "INVALID_CREDENTIALS")

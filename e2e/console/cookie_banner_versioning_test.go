@@ -298,7 +298,7 @@ func TestCookieBannerVersioning_NoOpUpdates(t *testing.T) {
 	})
 
 	t.Run("ReorderCookieCategory with new rank does not bump version", func(t *testing.T) {
-		// FTR: Rank is admin-only metadata; the snapshot is sorted by
+		// Rank is admin-only metadata; the snapshot is sorted by
 		// (Kind weight, ID), so a rank change is invisible to visitors.
 		t.Parallel()
 		owner := owner.ForTest(t)

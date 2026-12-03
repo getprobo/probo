@@ -131,7 +131,7 @@ func TestMeasure_TenantIsolation(t *testing.T) {
 			"id": org1Owner.GetOrganizationID().String(),
 		}, &result)
 
-		// FTR: Should either error or return empty list (can't access other org's data)
+		// Should either error or return empty list (can't access other org's data)
 		if err == nil {
 			// If no error, the internal control from org1 should not be in the list
 			for _, edge := range result.Node.InternalControls.Edges {

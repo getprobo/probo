@@ -767,7 +767,7 @@ func CreateTaskComment(c *testutil.Client, taskID string, attrs ...Attrs) string
 	return commentID
 }
 
-// FTR: reassignTaskCommentOwner bypasses the application and rewrites the author of
+// reassignTaskCommentOwner bypasses the application and rewrites the author of
 // a task comment, along with the actor of its COMMENTED activity, for tests
 // that need a comment authored by a specific profile.
 func reassignTaskCommentOwner(t *testing.T, commentID, ownerProfileID string) {

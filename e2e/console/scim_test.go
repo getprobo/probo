@@ -356,7 +356,7 @@ func TestSCIM_DeleteUser_ArchivesWhenProfileInUse(t *testing.T) {
 	signer := testutil.NewClientInOrg(t, testutil.RoleEmployee, owner)
 	sc := newSCIMClient(t, owner)
 
-	// FTR: The signer signs a published document version, creating a completed
+	// The signer signs a published document version, creating a completed
 	// signature that references the signer's profile via a RESTRICT FK.
 	docID, _ := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
@@ -367,7 +367,7 @@ func TestSCIM_DeleteUser_ArchivesWhenProfileInUse(t *testing.T) {
 	_, state, _ := signDocumentVersion(t, signer, versionID)
 	require.Equal(t, "SIGNED", state)
 
-	// FTR: Enroll the signer's existing profile into SCIM so it becomes SCIM-managed
+	// Enroll the signer's existing profile into SCIM so it becomes SCIM-managed
 	// (same underlying profile ID, source flipped to SCIM).
 	body, status := sc.createUser(signer.GetEmail(), "Signer User", "ext-signed-1", true)
 	require.Equal(t, http.StatusCreated, status, body)
@@ -377,11 +377,11 @@ func TestSCIM_DeleteUser_ArchivesWhenProfileInUse(t *testing.T) {
 	scimUserID := enrolled["id"].(string)
 	require.Equal(t, signer.GetProfileID().String(), scimUserID)
 
-	// FTR: Deleting the in-use profile must archive it, not 500.
+	// Deleting the in-use profile must archive it, not 500.
 	body, status = sc.deleteUser(scimUserID)
 	require.Equal(t, http.StatusNoContent, status, body)
 
-	// FTR: The profile is archived (deactivated), not hard-deleted: it is still
+	// The profile is archived (deactivated), not hard-deleted: it is still
 	// present but inactive, and the completed signature is preserved.
 	body, status = sc.getUser(scimUserID)
 	require.Equal(t, http.StatusOK, status, body)
@@ -521,7 +521,7 @@ func TestSCIMConfiguration_RefusesUnsupportedProvider(t *testing.T) {
 	}, &configResult)
 	require.ErrorContains(t, err, "not supported for SCIM bridge")
 
-	// FTR: The refused bind rolled the configuration back with it: the same
+	// The refused bind rolled the configuration back with it: the same
 	// mutation without a connector must succeed.
 	err = owner.ExecuteConnect(createConfigQuery, map[string]any{
 		"input": map[string]any{

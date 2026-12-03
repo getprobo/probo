@@ -226,7 +226,7 @@ func TestUser_AdminCannotRemoveMembers(t *testing.T) {
 	_, err = admin.DoConnect(removeUserMutation, removeInput(admin.GetProfileID().String()))
 	testutil.RequireForbiddenError(t, err)
 
-	// FTR: An ADMIN must not be able to remove an OWNER, even when more than one
+	// An ADMIN must not be able to remove an OWNER, even when more than one
 	// active owner remains.
 	_, err = admin.DoConnect(removeUserMutation, removeInput(secondOwner.GetProfileID().String()))
 	testutil.RequireForbiddenError(t, err)

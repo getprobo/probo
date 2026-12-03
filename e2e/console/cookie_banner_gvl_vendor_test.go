@@ -408,7 +408,7 @@ func TestCookieBannerGVLVendor(t *testing.T) {
 			}
 		`
 
-		// FTR: Removal is intentionally ungated so vendors linked while TCF was on
+		// Removal is intentionally ungated so vendors linked while TCF was on
 		// can still be cleaned up after it is turned off.
 		err = owner.Execute(removeMutation, map[string]any{
 			"input": map[string]any{

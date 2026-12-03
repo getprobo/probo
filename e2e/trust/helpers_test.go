@@ -70,7 +70,7 @@ func lookupTrustHost(t *testing.T, owner *testutil.Client, compliancePortalID st
 	return publicURL.Host
 }
 
-// FTR: activateCompliancePortal flips the compliance portal to active so its public surface
+// activateCompliancePortal flips the compliance portal to active so its public surface
 // (NDA, subprocessors, reports, branding) becomes reachable by visitors.
 func activateCompliancePortal(t *testing.T, owner *testutil.Client, compliancePortalID string) {
 	t.Helper()

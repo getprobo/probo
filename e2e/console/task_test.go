@@ -1737,7 +1737,7 @@ func TestTask_Recurrence(t *testing.T) {
 
 		require.NotEmpty(t, sourceID)
 
-		// FTR: P21D keeps the local clock, including across a daylight-saving change.
+		// P21D keeps the local clock, including across a daylight-saving change.
 		expectedDeadline := deadline.In(time.Local).AddDate(0, 0, 21)
 
 		type recurringTask struct {

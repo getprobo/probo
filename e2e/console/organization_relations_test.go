@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/e2e/internal/testutil"
 )
 
-// FTR: Organization list-document resolvers (assetListDocument, dataListDocument,
+// Organization list-document resolvers (assetListDocument, dataListDocument,
 // findingsDocument, processingActivitiesDocument, risksDocument,
 // thirdPartiesDocument, and similar) require publish-* mutations and are not
 // covered here.

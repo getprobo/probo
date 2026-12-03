@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/e2e/internal/testutil"
 )
 
-// FTR: A CSV without the email column fails every fetch until it is fixed.
+// A CSV without the email column fails every fetch until it is fixed.
 const brokenCsvData = "full_name,role\nJane Smith,admin"
 
 const retryFetchMutation = `

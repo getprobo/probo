@@ -114,7 +114,7 @@ func TestIdentityAdoption(t *testing.T) {
 	)
 }
 
-// FTR: preRegister signs up email with preRegisteredPassword without verifying it,
+// preRegister signs up email with preRegisteredPassword without verifying it,
 // the way someone other than the owner of the address could.
 func preRegister(t *testing.T, email string) {
 	t.Helper()

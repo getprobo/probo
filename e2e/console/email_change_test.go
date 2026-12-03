@@ -242,7 +242,7 @@ func queryViewerEmail(t *testing.T, client *testutil.Client) viewerEmail {
 	return result
 }
 
-// FTR: confirmationTokenOtherThan waits for a confirmation email to address whose
+// confirmationTokenOtherThan waits for a confirmation email to address whose
 // token differs from excluded, since two accounts asked to move to the same
 // address.
 func confirmationTokenOtherThan(t *testing.T, client *testutil.Client, address, excluded string) string {

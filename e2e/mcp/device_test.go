@@ -197,7 +197,7 @@ func TestMCP_Device_CreateWithInvalidOwner(t *testing.T) {
 	})
 	assert.Equal(t, "owner_id must reference a membership profile of the device organization", msg)
 
-	// FTR: Each organization lives in its own tenant, so the tenant-scoped profile
+	// Each organization lives in its own tenant, so the tenant-scoped profile
 	// load fails before the owner organization is ever compared.
 	otherOwner := testutil.NewClient(t, testutil.RoleOwner)
 	otherProfileID := factory.CreateUser(otherOwner)

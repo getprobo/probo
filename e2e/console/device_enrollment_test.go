@@ -475,7 +475,7 @@ func newPostureCorrelationID(t *testing.T, deviceID string) string {
 	return gid.New(id.TenantID(), coredata.DevicePostureReportEntityType).String()
 }
 
-// FTR: ufwInactivePosture is the evidence a Linux host with a disabled firewall
+// ufwInactivePosture is the evidence a Linux host with a disabled firewall
 // reports. The server must read it as OFF: "inactive" contains "active", so a
 // substring test inverts the signal.
 func ufwInactivePosture(

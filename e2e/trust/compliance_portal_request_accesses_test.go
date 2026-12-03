@@ -46,7 +46,7 @@ const requestAccessesMutation = `
 	}
 `
 
-// FTR: requestAccessesResult mirrors the shape selected by requestAccessesMutation.
+// requestAccessesResult mirrors the shape selected by requestAccessesMutation.
 type requestAccessesResult struct {
 	RequestAccesses struct {
 		Documents []struct {
@@ -573,7 +573,7 @@ func visitorAccessStatus(
 	return result.Node.Access.Status
 }
 
-// FTR: setupRestrictedPortalReport creates an audit with an uploaded report and
+// setupRestrictedPortalReport creates an audit with an uploaded report and
 // restricted portal visibility. The returned id is the report file id.
 func setupRestrictedPortalReport(t *testing.T, owner *testutil.Client) (reportFileID, compliancePortalID string) {
 	t.Helper()

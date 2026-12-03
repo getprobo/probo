@@ -802,7 +802,7 @@ func TestCookieConsent_ForceOptIn(t *testing.T) {
 	}
 }
 
-// FTR: seedLoopbackLocation maps the addresses the e2e client actually connects
+// seedLoopbackLocation maps the addresses the e2e client actually connects
 // from. Forwarded headers are dropped unless the peer is a trusted proxy, and
 // this suite dials probod directly.
 func seedLoopbackLocation(t *testing.T, country string, subdivision *string) {

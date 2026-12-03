@@ -105,7 +105,7 @@ func TestResetPassword_RevokesUnredeemedOAuth2Grants(t *testing.T) {
 
 	resetPasswordByEmail(t, owner.GetEmail(), "ResetPassword123!")
 
-	// FTR: The other identity's code was issued just after the owner's. A successful
+	// The other identity's code was issued just after the owner's. A successful
 	// exchange shows the owner's code is still inside its lifetime, so its
 	// rejection is deletion. The token endpoint reports both cases as
 	// "invalid or expired code".

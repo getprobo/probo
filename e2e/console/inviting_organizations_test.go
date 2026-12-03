@@ -78,7 +78,7 @@ func TestInvitingOrganizations_List(t *testing.T) {
 		inviter := testutil.NewClient(t, testutil.RoleOwner)
 		invitee := testutil.NewClient(t, testutil.RoleOwner)
 
-		// FTR: Profile created but no invitation sent — invitation is the trigger.
+		// Profile created but no invitation sent — invitation is the trigger.
 		factory.CreateUser(inviter, factory.Attrs{
 			"emailAddress": invitee.GetEmail(),
 		})
@@ -109,7 +109,7 @@ func TestInvitingOrganizations_List(t *testing.T) {
 
 		owner := testutil.NewClient(t, testutil.RoleOwner)
 
-		// FTR: NewClientInOrg goes through the full invite + activation flow, so the
+		// NewClientInOrg goes through the full invite + activation flow, so the
 		// invitation is in ACCEPTED state by the time it returns.
 		member := testutil.NewClientInOrg(t, testutil.RoleViewer, owner)
 

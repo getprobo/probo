@@ -122,7 +122,7 @@ func TestFinding_PublishFindingList(t *testing.T) {
 			assert.Contains(t, ver.Content.Prosemirror, "Purpose")
 			assert.Contains(t, ver.Content.Prosemirror, "Test Finding")
 
-			// FTR: The stored content is sanitized before insert, so it must be a
+			// The stored content is sanitized before insert, so it must be a
 			// parseable ProseMirror document rooted at a "doc" node.
 			require.NoError(t, richtext.DocumentSchema.ValidateJSON(ver.Content.Prosemirror))
 		},

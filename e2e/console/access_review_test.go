@@ -642,7 +642,7 @@ func TestAccessReviewCampaign_DeleteRemovesFromListAndNode(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, campaignID, deleteResult.DeleteAccessReviewCampaign.DeletedAccessReviewCampaignID)
 
-	// FTR: The campaign must no longer appear in the organization's campaign
+	// The campaign must no longer appear in the organization's campaign
 	// connection -- mirrors the AccessReviewCampaignsPageQuery the FE fires
 	// when the user navigates back to the campaigns page.
 	const listQuery = `
@@ -678,7 +678,7 @@ func TestAccessReviewCampaign_DeleteRemovesFromListAndNode(t *testing.T) {
 		assert.NotEqual(t, campaignID, edge.Node.ID, "deleted campaign must not appear in the connection")
 	}
 
-	// FTR: Resolving the deleted GID via `node(id:)` must error with NOT_FOUND so
+	// Resolving the deleted GID via `node(id:)` must error with NOT_FOUND so
 	// the cached Relay store can't keep serving a tombstoned record.
 	const nodeQuery = `
 		query($id: ID!) {
@@ -911,7 +911,7 @@ func TestAccessReviewCampaign_AddAndRemoveCampaignSource(t *testing.T) {
 		campaign := result.AddAccessReviewCampaignSource.AccessReviewCampaign
 		assert.Equal(t, campaignID, campaign.ID)
 		assert.Len(t, campaign.CampaignSources, 1)
-		// FTR: The scope source id is now a per-campaign snapshot id, distinct from
+		// The scope source id is now a per-campaign snapshot id, distinct from
 		// the live source id, which is exposed via the source link.
 		assert.NotEqual(t, sourceID, campaign.CampaignSources[0].ID)
 		require.NotNil(t, campaign.CampaignSources[0].Source)
@@ -1400,7 +1400,7 @@ func TestAccessReviewCampaign_FullLifecycle(t *testing.T) {
 	assert.Equal(t, "IN_PROGRESS", startResult.StartAccessReviewCampaign.AccessReviewCampaign.Status)
 	assert.NotNil(t, startResult.StartAccessReviewCampaign.AccessReviewCampaign.StartedAt)
 
-	// FTR: Step 4: Wait for the worker to process entries and move campaign to PENDING_ACTIONS.
+	// Step 4: Wait for the worker to process entries and move campaign to PENDING_ACTIONS.
 	// Poll the campaign status until it transitions.
 	const nodeQuery = `
 		query($id: ID!) {
@@ -1796,7 +1796,7 @@ func TestAccessReviewSource_MultipleConnectionsPerProvider(t *testing.T) {
 	require.True(t, secondCreated)
 	require.NotEqual(t, firstSource, secondSource)
 
-	// FTR: Creation is idempotent per connector: asking again for a connector
+	// Creation is idempotent per connector: asking again for a connector
 	// that already has a source returns that source instead of a
 	// duplicate.
 	repeatSource, repeatCreated := createSource("Brex A again", firstConnector)
@@ -1805,7 +1805,7 @@ func TestAccessReviewSource_MultipleConnectionsPerProvider(t *testing.T) {
 
 	require.ElementsMatch(t, []string{firstConnector, secondConnector}, listBrexConnectorIDs())
 
-	// FTR: Relinking a source to a connector already referenced by another
+	// Relinking a source to a connector already referenced by another
 	// source is refused: sources stay one-to-one with connector.
 	const updateQuery = `
 		mutation($input: UpdateAccessReviewSourceInput!) {
@@ -1857,11 +1857,11 @@ func TestAccessReviewSource_MultipleConnectionsPerProvider(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, firstSource, deleteResult.DeleteAccessReviewSource.DeletedAccessReviewSourceID)
 
-	// FTR: Deleting a source leaves its credential. The other source's
+	// Deleting a source leaves its credential. The other source's
 	// connector is untouched too.
 	assert.ElementsMatch(t, []string{firstConnector, secondConnector}, listBrexConnectorIDs())
 
-	// FTR: Relinking a source to a fresh connector leaves the abandoned one.
+	// Relinking a source to a fresh connector leaves the abandoned one.
 	// Disconnect is how a credential goes away.
 	thirdConnector := createConnector("bxt_test-key-brex-c")
 
