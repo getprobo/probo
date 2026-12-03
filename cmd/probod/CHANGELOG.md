@@ -4,6 +4,8 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.363.0] - 2026-12-03
+
 ### Changed
 
 - **Breaking**: a document has a single history. A published version is a
