@@ -1889,7 +1889,7 @@ func (impl *Implm) Run(
 		evidenceDescriberLLMClient,
 		evidencedescriber.Config{
 			Model:     evidenceDescriberAgentCfg.ModelName,
-			Temp:      ref.UnrefOrZero(evidenceDescriberAgentCfg.Temperature),
+			Temp:      evidenceDescriberAgentCfg.Temperature,
 			MaxTokens: ref.UnrefOrZero(evidenceDescriberAgentCfg.MaxTokens),
 		},
 	)
