@@ -550,7 +550,7 @@ func discoveredIdentityKey(asset *Asset) (string, bool) {
 	return asset.OrganizationID.String() + "\x00" + asset.ConnectorID.String() + "\x00" + *asset.Kind + "\x00" + *asset.ExternalID, true
 }
 
-// FTR: dedupeDiscovered keeps the last row for an organization, connector,
+// dedupeDiscovered keeps the last row for an organization, connector,
 // kind, and external id before the unnest statement is built.
 // PostgreSQL rejects INSERT ... ON CONFLICT DO UPDATE when one
 // statement would update the same row twice ("command cannot affect

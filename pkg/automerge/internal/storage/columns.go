@@ -286,7 +286,7 @@ func appendRepeated[T any](
 		return err
 	}
 
-	// FTR: Grow once for the whole run. A long run (an entire column of the same
+	// Grow once for the whole run. A long run (an entire column of the same
 	// value, common for text where every operation shares an object and action)
 	// otherwise reallocated the slice repeatedly as it doubled.
 	grown := slices.Grow(*values, int(count))
@@ -325,7 +325,7 @@ func chargeDecodedSliceGrowth[T any](budget *decodeBudget, count uint64) error {
 		return fmt.Errorf("decoded slice growth overflows uint64")
 	}
 
-	// FTR: append and slices.Grow may reserve more than the requested logical length.
+	// append and slices.Grow may reserve more than the requested logical length.
 	// Charging twice the added elements bounds Go's geometric slice growth.
 	return chargeDecoded[T](budget, count*2)
 }
@@ -378,7 +378,7 @@ func chargeDecodedMap[K comparable, V any](budget *decodeBudget, count uint64) e
 		return fmt.Errorf("decoded map size overflows uint64")
 	}
 
-	// FTR: Go maps allocate buckets, overflow storage, and bookkeeping in addition to
+	// Go maps allocate buckets, overflow storage, and bookkeeping in addition to
 	// their logical entries. Charging twice the entry size is a conservative
 	// bound for the maps used by the decoder.
 	return chargeDecodedBytes(budget, size*count*2)
@@ -786,7 +786,7 @@ func decodeScalarsInternal(
 	budget *decodeBudget,
 	retainRaw bool,
 ) ([]optional[opset.Scalar], [][]byte, error) {
-	// FTR: Metadata is read run by run: a text's characters share one metadata
+	// Metadata is read run by run: a text's characters share one metadata
 	// value, so expanding the column would cost an entry per character.
 	metadataRuns, metadataTotal, err := decodeULEBRuns(metaData, budget)
 	if err != nil {

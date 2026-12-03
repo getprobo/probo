@@ -247,7 +247,7 @@ func TestSameHostNextPageURLRejectsDisguisedHosts(t *testing.T) {
 		{name: "protocol relative same host", next: "//api.example.com/v1/members", want: "https://api.example.com/v1/members"},
 		{name: "scheme downgrade", next: "http://api.example.com/v1/members", wantErr: true},
 		{name: "absolute off-host", next: "https://evil.example.com/members", wantErr: true},
-		// FTR: The reference is assembled rather than written out: a literal of
+		// The reference is assembled rather than written out: a literal of
 		// this shape reads as a leaked credential to secret scanners.
 		{name: "embedded credentials stripped", next: credentialedURL("api.example.com", "/v1/members"), want: "https://api.example.com/v1/members"},
 		// Resolving this against the base replaces the last segment, so it

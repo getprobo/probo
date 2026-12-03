@@ -79,7 +79,7 @@ func newAccountNameWorker(
 	)
 }
 
-// FTR: Name resolution is best-effort display metadata, so its retry budget is
+// Name resolution is best-effort display metadata, so its retry budget is
 // small: a briefly unreachable provider gets a few spaced retries, and
 // anything still failing keeps the placeholder name until a reconnect resets
 // the budget. See LoadNextUnsyncedNameForUpdateSkipLocked for why the budget,

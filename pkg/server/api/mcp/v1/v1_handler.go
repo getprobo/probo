@@ -118,7 +118,7 @@ func NewMux(
 		feedbackClient:        feedback.client(logger),
 	}
 
-	// FTR: Tools are registered once for this process, so clients should not
+	// Tools are registered once for this process, so clients should not
 	// listen for list changes. Logging is omitted because it is deprecated,
 	// and a non-nil Capabilities value replaces the SDK default that would
 	// advertise it.

@@ -147,7 +147,7 @@ func (s *scan) prepareTab(ctx context.Context, tab *chromedp.Target) error {
 		}
 	}
 
-	// FTR: The banner writes a host-only cookie, so one set on the apex is not
+	// The banner writes a host-only cookie, so one set on the apex is not
 	// sent to www. Both hosts are crawled as one site.
 	for _, rawURL := range consentCookieURLs(s.site) {
 		params, ok, err := consentCookie(s.in, rawURL, vid)

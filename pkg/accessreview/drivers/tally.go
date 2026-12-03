@@ -97,7 +97,7 @@ func GetTallyCurrentUser(ctx context.Context, httpClient *http.Client, baseURL s
 		return nil, ErrTallyUnauthorized
 	}
 
-	// FTR: nameStatusError keeps the name worker's terminal-versus-retryable
+	// nameStatusError keeps the name worker's terminal-versus-retryable
 	// classification: permanent client errors (400, 404) must not re-enqueue
 	// the source forever, while 5xx stays retryable.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {

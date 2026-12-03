@@ -45,13 +45,13 @@ const (
 	// run. This is also the timeout the CLI client should use.
 	AssessmentTimeout = 20 * time.Minute
 
-	// FTR: extractionTimeout is the dedicated budget for the final
+	// extractionTimeout is the dedicated budget for the final
 	// third_party_info_extractor turn. It runs outside the orchestrator's
 	// budget so a slow orchestrator can't starve the extractor.
 	extractionTimeout = 5 * time.Minute
 )
 
-// FTR: thirdPartyCategoryEnum is the canonical list of allowed values for
+// thirdPartyCategoryEnum is the canonical list of allowed values for
 // ThirdPartyInfo.Category. It is duplicated into the jsonschema struct tag
 // because Go struct tags must be compile-time string literals.
 var thirdPartyCategoryEnum = []string{
@@ -193,13 +193,13 @@ func (a *Assessor) Assess(ctx context.Context, websiteURL string, procedure stri
 		return nil, fmt.Errorf("website URL %q has no host", websiteURL)
 	}
 
-	// FTR: Detach from the caller's context (typically the HTTP request) so
+	// Detach from the caller's context (typically the HTTP request) so
 	// that the assessment is not cancelled when the client disconnects.
 	// A dedicated timeout prevents the assessment from running forever.
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), AssessmentTimeout)
 	defer cancel()
 
-	// FTR: One shared remote Chrome allocator for all sub-agents. Sub-agents
+	// One shared remote Chrome allocator for all sub-agents. Sub-agents
 	// that need external links (subprocessor hosts, research) share it
 	// with vendor-site crawlers. Navigation is still gated by public-IP
 	// checks; we do not pin an allowed domain so external follows work.
@@ -268,7 +268,7 @@ func (a *Assessor) extractThirdPartyInfo(ctx context.Context, document string) (
 		return nil, fmt.Errorf("cannot build thirdParty info output type: %w", err)
 	}
 
-	// FTR: Run the extractor on its own timeout so a slow orchestrator
+	// Run the extractor on its own timeout so a slow orchestrator
 	// cannot starve the final JSON conversion step. The extractor has
 	// no tools and produces one structured JSON output; a few minutes
 	// is more than enough even when streaming is forced.
@@ -309,7 +309,7 @@ func (a *Assessor) extractThirdPartyInfo(ctx context.Context, document string) (
 	return &info, nil
 }
 
-// FTR: thirdPartyInfoOutputType builds the ThirdPartyInfo structured output type and
+// thirdPartyInfoOutputType builds the ThirdPartyInfo structured output type and
 // decorates its JSON Schema with explicit enum constraints on fields
 // whose allowed values live in package-level slices. jsonschema-go only
 // reads struct tags as free-form descriptions, so the enum list cannot

@@ -257,7 +257,7 @@ func (r *neonNameResolver) ResolveInstanceName(ctx context.Context) (string, err
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// FTR: Best-effort: a non-2xx (revoked key, deleted org, stale ID) must not
+	// Best-effort: a non-2xx (revoked key, deleted org, stale ID) must not
 	// make the source-name worker retry forever. Give up gracefully and keep
 	// the generic source name; a dead key surfaces on the next ListAccounts.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {

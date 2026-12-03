@@ -70,7 +70,7 @@ func init() {
 		panic(fmt.Sprintf("collaboration: invalid CBOR decode options: %v", err))
 	}
 
-	// FTR: Deterministic core encoding: shortest-form integers and sorted map keys,
+	// Deterministic core encoding: shortest-form integers and sorted map keys,
 	// so our output is stable and reproducible. cbor-x decodes it regardless of
 	// key order.
 	encoder, err := cbor.CoreDetEncOptions().EncMode()

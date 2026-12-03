@@ -779,7 +779,7 @@ func linkSubThirdParty(
 
 	child := &coredata.ThirdParty{}
 
-	// FTR: Sub-third-parties are scoped per parent, so a child is matched by name
+	// Sub-third-parties are scoped per parent, so a child is matched by name
 	// within this parent only — a same-named third party under a different
 	// parent is an independent entity and must be created here too.
 	err := child.LoadByNameAndParentThirdPartyID(ctx, conn, scope, qualifiedName, pc.ThirdPartyID)

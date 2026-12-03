@@ -99,7 +99,7 @@ func TestAuditLogRetentionHandler_StopsWhenCanceled(t *testing.T) {
 	t.Parallel()
 
 	client := test.PGClient(t)
-	// FTR: Ahead of the real clock. A parallel sweep deletes rows older than
+	// Ahead of the real clock. A parallel sweep deletes rows older than
 	// 90 days from time.Now(), so this row stays out of its range.
 	now := time.Now().UTC().Add(2 * DefaultAuditLogRetention).Round(time.Microsecond)
 	org := insertRetentionOrganization(t, client, now)

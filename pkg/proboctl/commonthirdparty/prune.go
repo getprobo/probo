@@ -136,7 +136,7 @@ func newCmdPrune(f *cmdutil.Factory) *cobra.Command {
 						continue
 					}
 
-					// FTR: A reviewed row carries a human decision, which is the
+					// A reviewed row carries a human decision, which is the
 					// thing worth keeping even when nothing references it.
 					// Deleting a rejected row loses the verdict the mapping
 					// pipeline reads, so the next matching pattern is
@@ -207,7 +207,7 @@ func newCmdPrune(f *cmdutil.Factory) *cobra.Command {
 			failed  int
 		)
 
-		// FTR: One transaction per row so a single failure does not roll back the
+		// One transaction per row so a single failure does not roll back the
 		// rows already pruned. The delete re-checks the selection predicates,
 		// so an entry that gained a reference, completed enrichment under
 		// --unenriched-only, or disappeared since the selection is left alone.

@@ -35,7 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// FTR: sourceFetchTimeout is the budget for one driver's ListAccounts call.
+// sourceFetchTimeout is the budget for one driver's ListAccounts call.
 // GitHub paginates members, then several best-effort APIs (audit log,
 // apps, tokens, deploy keys); 30s was enough to list members but not to
 // also walk a long audit log.
@@ -67,7 +67,7 @@ func (s *Service) FetchSource(
 
 	sourceID := *campaignSource.AccessReviewSourceID
 
-	// FTR: Resolve the driver outside the write transaction so that external HTTP
+	// Resolve the driver outside the write transaction so that external HTTP
 	// calls do not hold a database connection.
 	var (
 		source *coredata.AccessReviewSource
@@ -86,7 +86,7 @@ func (s *Service) FetchSource(
 
 			driver, err = s.resolveDriver(ctx, tx, scope, source)
 			if err != nil {
-				// FTR: Commit a refreshed token anyway: rotated refresh tokens are single-use.
+				// Commit a refreshed token anyway: rotated refresh tokens are single-use.
 				return pg.NoRollback(fmt.Errorf("cannot resolve driver for source %s: %w", source.Name, err))
 			}
 
@@ -111,7 +111,7 @@ func (s *Service) FetchSource(
 	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			// FTR: A share lock orders this write against CancelCampaign without
+			// A share lock orders this write against CancelCampaign without
 			// serializing the other sources' writes.
 			current := &coredata.AccessReviewCampaign{ID: campaign.ID}
 			if err := current.LockForShare(ctx, conn, scope); err != nil {
@@ -277,7 +277,7 @@ func (s *Service) newHTTPDriver(
 		return nil, fmt.Errorf("cannot create HTTP client for %s connector: %w", reg.Provider, err)
 	}
 
-	// FTR: Persist the refreshed token back to the database so subsequent
+	// Persist the refreshed token back to the database so subsequent
 	// calls (and other workers) use the updated credentials. Providers
 	// that rotate refresh tokens (HubSpot, DocuSign, Slack) will fail on the
 	// next poll if the old refresh token is reused.

@@ -204,7 +204,7 @@ func (d *ZendeskDriver) queryUsers(ctx context.Context, afterCursor string) (*ze
 	return &out, nil
 }
 
-// FTR: zendeskNameResolver returns the Zendesk subdomain stored in connector
+// zendeskNameResolver returns the Zendesk subdomain stored in connector
 // settings (e.g. "acme" for acme.zendesk.com), captured at connect time. No
 // HTTP call is required; the AccessReviewSource title becomes "Zendesk <subdomain>".
 // Account-name resolution is intentionally omitted to keep the scope to

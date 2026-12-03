@@ -428,7 +428,7 @@ func asanaConnectorIDs(accounts []asanaAccount) []gid.GID {
 	return ids
 }
 
-// FTR: patchAsanaConnectorSettings reloads each connector under a row lock and
+// patchAsanaConnectorSettings reloads each connector under a row lock and
 // applies patch to that fresh document. Callers must not write a settings
 // snapshot they loaded earlier: a webhook registration and a mapping save
 // would otherwise drop each other's fields.

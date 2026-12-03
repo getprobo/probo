@@ -528,7 +528,7 @@ func NewNewRelicNameResolver(httpClient *http.Client, endpoint string) NameResol
 func (r *newRelicNameResolver) ResolveInstanceName(ctx context.Context) (string, error) {
 	resp, err := r.driver.query(ctx, newRelicOrganizationQuery, nil)
 	if err != nil {
-		// FTR: Retryable is the default, because most of what can go wrong here is
+		// Retryable is the default, because most of what can go wrong here is
 		// a blip: a reset, a decode failure, the worker's own deadline. Only a
 		// refusal that answers the same way every time is worth retiring on
 		// the first attempt.

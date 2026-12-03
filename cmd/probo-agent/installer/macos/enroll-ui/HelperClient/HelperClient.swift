@@ -102,7 +102,7 @@ final public class HelperClient {
                 }
             }
 
-            // FTR: Headroom over probo-agent install's 60s deadline plus local
+            // Headroom over probo-agent install's 60s deadline plus local
             // service/tray setup so we report the command's real outcome.
             try completion.wait(
                 timeout: 120,

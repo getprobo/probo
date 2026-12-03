@@ -90,7 +90,7 @@ func NewCmdListAsanaTeams(f *cmdutil.Factory) *cobra.Command {
 				variables["query"] = query
 			}
 
-			// FTR: AsanaTeamConnection has no totalCount. Pass len(teams) as
+			// AsanaTeamConnection has no totalCount. Pass len(teams) as
 			// the total so the "Showing N of M" line never prints and
 			// only Next cursor does.
 			teams, _, nextCursor, err := api.Paginate(

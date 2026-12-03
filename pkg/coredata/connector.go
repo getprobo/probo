@@ -434,7 +434,7 @@ func LockConnectorInstallResource(
 	provider ConnectorProvider,
 	resourceID string,
 ) error {
-	// FTR: hashtext is int4, so unrelated keys can collide; a collision costs two
+	// hashtext is int4, so unrelated keys can collide; a collision costs two
 	// installs a serialization, never correctness. The namespace prefix keeps
 	// this key space clear of BusinessFunction.Insert's, which hashes a bare
 	// organization id.

@@ -1037,7 +1037,7 @@ func deleteOrganizationDependencies(
 	scope coredata.Scoper,
 	organizationID gid.GID,
 ) error {
-	// FTR: These tables restrict deleting a membership profile that still owns
+	// These tables restrict deleting a membership profile that still owns
 	// them, a risk that is still linked to a scenario or internal control, or a
 	// document that is still linked from a mapping table. They must be
 	// removed before organizations cascade-deletes those rows.
@@ -1121,7 +1121,7 @@ func deleteOrganizationDependencies(
 		return fmt.Errorf("cannot delete task comments: %w", err)
 	}
 
-	// FTR: files.organization_id has no foreign key, so they cannot cascade
+	// files.organization_id has no foreign key, so they cannot cascade
 	// from the organization delete.
 	if err := new(coredata.Files).SoftDeleteByOrganizationID(ctx, tx, scope, organizationID); err != nil {
 		return fmt.Errorf("cannot soft delete files: %w", err)
@@ -1929,7 +1929,7 @@ func (s OrganizationService) DeleteSCIMConfiguration(
 		func(ctx context.Context, tx pg.Tx) error {
 			config := &coredata.SCIMConfiguration{}
 
-			// FTR: A concurrent bridge insert FK-blocks on this row lock, so
+			// A concurrent bridge insert FK-blocks on this row lock, so
 			// the lookup below sees every bridge this delete must remove.
 			err := config.LoadByIDForUpdate(ctx, tx, scope, configID)
 			if err != nil {

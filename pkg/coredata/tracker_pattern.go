@@ -1158,7 +1158,7 @@ func (tps *TrackerPatterns) RequestMappingForUnmappedSiblings(
 		return 0, nil
 	}
 
-	// FTR: The target rows are locked through an ORDER BY id ... FOR UPDATE
+	// The target rows are locked through an ORDER BY id ... FOR UPDATE
 	// subquery so concurrent re-enqueues over overlapping sibling sets
 	// always acquire their row locks in the same ascending id order. Two
 	// workers mapping sibling patterns on the same banner would otherwise

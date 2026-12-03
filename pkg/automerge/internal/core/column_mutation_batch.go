@@ -104,7 +104,7 @@ func newColumnMutationBatch(
 		)
 	}
 
-	// FTR: incoming groups the rows each touched object gains. Grouping once keeps
+	// incoming groups the rows each touched object gains. Grouping once keeps
 	// a commit that touches many objects from rescanning every change per object.
 	incoming := make(map[opset.ObjectID][]opset.OpID)
 
@@ -672,7 +672,7 @@ func coalesceDirectInsertions(
 				total += len(splice.Operations)
 			}
 
-			// FTR: Sizing the run once keeps a seed that inserts thousands of
+			// Sizing the run once keeps a seed that inserts thousands of
 			// objects at one row from re-copying the rows gathered so far for
 			// every object.
 			operations := make([]opset.Operation, 0, total)

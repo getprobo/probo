@@ -89,7 +89,7 @@ SOFTWARE. -->
 			</Component>
 		</ComponentGroup>
 
-		<!-- FTR: Tray auto-start is persisted and started by setup-tray
+		<!-- Tray auto-start is persisted and started by setup-tray
 		     (RegisterAutoStart), same as the macOS LaunchAgent plist.
 		     The MSI does not write the Run key itself.
 

@@ -224,7 +224,7 @@ func (s *Service) Create(
 
 			var insertErr error
 
-			// FTR: Each attempt runs in its own savepoint: a slug collision
+			// Each attempt runs in its own savepoint: a slug collision
 			// aborts only the failed INSERT and leaves the surrounding
 			// transaction usable for the next attempt.
 			for range maxSlugAttempts {

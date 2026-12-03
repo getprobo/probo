@@ -207,7 +207,7 @@ generate_app_icon_icns() {
   sips --padToHeightWidth 1200 1200 "${tmp}" --out "${padded}" >/dev/null
   rm -f "${tmp}"
 
-  # FTR: Write through temp names: sips mishandles @2x suffixes in --out paths.
+  # Write through temp names: sips mishandles @2x suffixes in --out paths.
   sips -z 16 16 "${padded}" --out "${icon_dir}/16.png" >/dev/null
   sips -z 32 32 "${padded}" --out "${icon_dir}/32.png" >/dev/null
   sips -z 64 64 "${padded}" --out "${icon_dir}/64.png" >/dev/null
@@ -216,7 +216,7 @@ generate_app_icon_icns() {
   sips -z 512 512 "${padded}" --out "${icon_dir}/512.png" >/dev/null
   sips -z 1024 1024 "${padded}" --out "${icon_dir}/1024.png" >/dev/null
 
-  # FTR: Build @2x names via concatenation so the shell never treats @ as a
+  # Build @2x names via concatenation so the shell never treats @ as a
   # glob qualifier (and sips is never asked to write those paths).
   local at2x
   at2x='@2x.png'
@@ -323,7 +323,7 @@ build_probo_agent_app() {
   install -m 0644 "${helper_launchd_plist}" "${embedded_launchd}"
   ditto --norsrc --noextattr "${app_icon_icns}" "${resources}/AppIcon.icns"
 
-  # FTR: Sign helper before writing Info.plist so SMPrivilegedExecutables
+  # Sign helper before writing Info.plist so SMPrivilegedExecutables
   # can embed the helper's designated requirement.
   codesign_runtime "${embedded_helper}"
   # codesign prints "Executable=…" on stderr and either
@@ -367,7 +367,7 @@ notarytool_submit() {
     --wait
 }
 
-# FTR: pkgbuild records protected com.apple.provenance xattrs as empty
+# pkgbuild records protected com.apple.provenance xattrs as empty
 # AppleDouble (._*) Bom entries. Rewrite the Bom with mkbom so the
 # installer does not lay down those stubs next to real files.
 rewrite_component_bom() {
@@ -413,7 +413,7 @@ build_probo_agent_app "${PAYLOAD}/Applications"
 APP_PATH="${PAYLOAD}/Applications/${APP_NAME}"
 
 if [ "${notarize_enabled}" = true ]; then
-  # FTR: Password appears on argv only for this short-lived store. Submits
+  # Password appears on argv only for this short-lived store. Submits
   # use --keychain-profile so concurrent processes cannot read it.
   xcrun notarytool store-credentials "${NOTARYTOOL_KEYCHAIN_PROFILE}" \
     --apple-id "${APPLE_ID}" \

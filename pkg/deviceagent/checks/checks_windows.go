@@ -104,7 +104,7 @@ const windowsScreenLockUsersScript = `Get-ChildItem 'Registry::HKEY_USERS' | ` +
 	`}`
 
 func windowsScreenLock(ctx context.Context) Result {
-	// FTR: HKCU resolves to the SYSTEM hive when the agent runs as LocalSystem, so we
+	// HKCU resolves to the SYSTEM hive when the agent runs as LocalSystem, so we
 	// exhaust machine-wide policy before enumerating loaded interactive hives.
 	machine := powershell(ctx, windowsScreenLockMachineScript)
 	if machine.Err == nil {
@@ -354,7 +354,7 @@ func windowsAutoUpdate(ctx context.Context) Result {
 	return fail(ev)
 }
 
-// FTR: ADSI MinPasswordLength is an IADsDomain property; WinNT://$COMPUTERNAME
+// ADSI MinPasswordLength is an IADsDomain property; WinNT://$COMPUTERNAME
 // throws DISP_E_UNKNOWNNAME on domain- and Entra-joined hosts.
 const windowsPasswordPolicyScript = `` +
 	`$d = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\PolicyManager\current\device\DeviceLock' -ErrorAction SilentlyContinue; ` +

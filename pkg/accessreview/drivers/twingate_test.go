@@ -65,7 +65,7 @@ func sanitizeTwingateUsers(i *cassette.Interaction) error {
 		return fmt.Errorf("cannot decode recorded twingate response: %w", err)
 	}
 
-	// FTR: Twingate reports a rejected query with 200 and an errors array, so a
+	// Twingate reports a rejected query with 200 and an errors array, so a
 	// recording that failed would otherwise be saved as a usable cassette.
 	if _, ok := body["errors"]; ok {
 		return fmt.Errorf("refusing to sanitize a twingate response carrying graphql errors")
@@ -101,7 +101,7 @@ func sanitizeTwingateUsers(i *cassette.Interaction) error {
 			return fmt.Errorf("recorded twingate edge %d has no node object", idx)
 		}
 
-		// FTR: Decoded rather than merely present: rewriting a value that came back
+		// Decoded rather than merely present: rewriting a value that came back
 		// as null or a number would paper over the struct mismatch this
 		// cassette exposes.
 		replacements := map[string]string{

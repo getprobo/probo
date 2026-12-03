@@ -216,7 +216,7 @@ func (r *anthropicNameResolver) ResolveInstanceName(ctx context.Context) (string
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// FTR: Best-effort: a non-2xx (e.g. a revoked admin key) must not make the
+	// Best-effort: a non-2xx (e.g. a revoked admin key) must not make the
 	// source-name worker retry forever. Give up gracefully and keep the
 	// generic source name; a dead key surfaces on the next ListAccounts.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {

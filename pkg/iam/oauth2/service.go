@@ -618,7 +618,7 @@ func (s *Service) RefreshToken(
 	if err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			// FTR: Password reset locks the identity row, then revokes refresh tokens.
+			// Password reset locks the identity row, then revokes refresh tokens.
 			// Take that lock first so its revoke starts after this transaction
 			// commits and sees any pair inserted below.
 			if err := identity.LoadByIDForUpdate(ctx, tx, previousRefreshToken.IdentityID); err != nil {
@@ -636,7 +636,7 @@ func (s *Service) RefreshToken(
 				return fmt.Errorf("refresh token already revoked")
 			}
 
-			// FTR: Attempt to delete the previous (legacy) access token.
+			// Attempt to delete the previous (legacy) access token.
 			// If this fails, ignore the error; access tokens are short-lived and already
 			// unlinked from refresh tokens.
 			legacyAccessToken := coredata.OAuth2AccessToken{ID: previousRefreshToken.AccessTokenID}

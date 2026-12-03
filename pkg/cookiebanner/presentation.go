@@ -143,7 +143,7 @@ func LayoutForBanner(r Regulation, forceOptIn bool) Layout {
 	layout := layoutForPresentation(presentation)
 	layout.SettingsLink = SettingsLinkForRegulation(r)
 
-	// FTR: California's Alternative Opt-out Link (11 CCR § 7015) must open a surface
+	// California's Alternative Opt-out Link (11 CCR § 7015) must open a surface
 	// that describes sale/sharing opt-out and the right to limit sensitive PI —
 	// not the compact opt-out banner used by other OPT_OUT regimes.
 	if IsCaliforniaPrivacyRegulation(r) {

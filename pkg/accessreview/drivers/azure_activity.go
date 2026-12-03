@@ -37,7 +37,7 @@ import (
 )
 
 const (
-	// FTR: Each phase is capped on its own clock so a slow Graph walk cannot
+	// Each phase is capped on its own clock so a slow Graph walk cannot
 	// starve MFA or spend the campaign fetch.
 	azureActivityTimeout = 20 * time.Second
 	azureMFATimeout      = 20 * time.Second
@@ -374,7 +374,7 @@ func azureUserIDSet(records []AccountRecord) map[string]struct{} {
 }
 
 func azureSignInTime(activity azureSignInActivity) (time.Time, bool) {
-	// FTR: lastSuccessfulSignInDateTime is the honest "this account was used"
+	// lastSuccessfulSignInDateTime is the honest "this account was used"
 	// signal, but it was not backfilled. Fall back so a dormant-since-2023
 	// account does not look unused.
 	if at, ok := azureParseGraphTime(activity.LastSuccessfulSignInDateTime); ok {

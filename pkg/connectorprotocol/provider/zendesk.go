@@ -63,7 +63,7 @@ func zendeskRegistration() *Registration {
 				return nil, fmt.Errorf("cannot read zendesk connector settings: %w", err)
 			}
 
-			// FTR: Re-validate the stored subdomain at the construction site
+			// Re-validate the stored subdomain at the construction site
 			// (defense-in-depth). The OAuth callback validates on write, but
 			// pinning the SSRF invariant here keeps the driver safe regardless
 			// of how the connector row was populated. An empty subdomain also

@@ -556,7 +556,7 @@ func (s *DocumentService) publish(
 
 	result := &PublishDocumentResult{}
 
-	// FTR: Lock the collaboration document for the whole publish so the snapshot
+	// Lock the collaboration document for the whole publish so the snapshot
 	// materializes one revision; a concurrent persist blocks on the same row.
 	// Open suggestions do not block: the snapshot leaves them out.
 	collabDocument := &coredata.CollaborationDocument{}
@@ -1105,7 +1105,7 @@ func (s *DocumentService) createSignatureRequestInTx(
 		return nil, false, fmt.Errorf("cannot load signatory: %w", err)
 	}
 
-	// FTR: A signature applies to the whole major version: minor publishes keep it
+	// A signature applies to the whole major version: minor publishes keep it
 	// and the export unions signatures across every minor of the major, so a
 	// signatory must have at most one signature per major. If one already
 	// exists anywhere in this major (requested or signed), reuse it instead of

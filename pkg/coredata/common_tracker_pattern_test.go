@@ -342,7 +342,7 @@ func TestCommonTrackerPattern_Upsert_RequeuesBlankRowOnThirdPartyLink(t *testing
 		return reloaded.ClearEnrichmentRequestedAt(ctx, tx)
 	}))
 
-	// FTR: Back-date the attempt clock past the staleness window below. The
+	// Back-date the attempt clock past the staleness window below. The
 	// window is compared against a timestamp taken in this process while
 	// the claim stamps the database's own clock, so a zero window would
 	// make eligibility depend on the skew between the two.

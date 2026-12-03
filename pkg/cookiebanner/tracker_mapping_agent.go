@@ -40,7 +40,7 @@ const (
 	// hung LLM provider or a slow web search.
 	defaultAgentTimeout = 45 * time.Second
 
-	// FTR: defaultMappingMaxTurns and defaultEnrichmentMaxTurns bound the
+	// defaultMappingMaxTurns and defaultEnrichmentMaxTurns bound the
 	// agent reasoning loop (LLM call + tool round-trips) when the worker
 	// config does not supply a value. The budget must exceed the number
 	// of tool rounds each prompt authorizes (the mapping prompt allows
@@ -52,7 +52,7 @@ const (
 	defaultMappingMaxTurns    = 10
 	defaultEnrichmentMaxTurns = 10
 
-	// FTR: defaultAgentMaxTokens caps the output of the mapping and
+	// defaultAgentMaxTokens caps the output of the mapping and
 	// enrichment agents when the agent config carries no max-tokens
 	// budget. Both final outputs are tiny structured JSON, but the
 	// budget must leave ample headroom for reasoning models (e.g. the

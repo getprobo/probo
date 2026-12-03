@@ -183,7 +183,7 @@ func fetchAuthentikPages[T any](
 		return nil, fmt.Errorf("cannot parse authentik base URL: %w", err)
 	}
 
-	// FTR: A slash-less collection path costs a 301 on every page.
+	// A slash-less collection path costs a 301 on every page.
 	segments := append([]string{"api", "v3"}, pathSegments...)
 	segments[len(segments)-1] += "/"
 

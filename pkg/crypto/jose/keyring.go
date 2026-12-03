@@ -87,7 +87,7 @@ func NewKeyRing(keys []SigningKey) (*KeyRing, error) {
 		return nil, fmt.Errorf("cannot create key ring: at least one signing key must be active")
 	}
 
-	// FTR: Cloned so that a caller holding the original slice cannot swap in key
+	// Cloned so that a caller holding the original slice cannot swap in key
 	// material that never passed the validation above.
 	return &KeyRing{
 		keys:      slices.Clone(keys),

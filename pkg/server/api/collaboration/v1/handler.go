@@ -57,7 +57,7 @@ const (
 	// stay under the browser's 180s initialization budget. It also bounds
 	// the initial sync response as a whole, not just one of its frames.
 	WriteTimeoutCeiling = 150 * time.Second
-	// FTR: minWriteBytesPerSecond budgets a long-haul transfer. Snapshot sync
+	// minWriteBytesPerSecond budgets a long-haul transfer. Snapshot sync
 	// frames reach 8 MiB, and a short fixed deadline closes the socket
 	// before a distant peer can read them.
 	minWriteBytesPerSecond = 64 << 10
@@ -187,7 +187,7 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// FTR: Upgrade before loading the collaboration row. Until hijack, net/http
+	// Upgrade before loading the collaboration row. Until hijack, net/http
 	// cancels the request when the client drops, and that aborts the SELECT.
 	connection, err := websocket.Accept(
 		w,
@@ -669,7 +669,7 @@ func announceCollaborationDeparture(
 	}
 }
 
-// FTR: acceptRepoJoin writes the peer reply before the document is opened.
+// acceptRepoJoin writes the peer reply before the document is opened.
 // A far client treats a quiet socket as a missing document, and opening a
 // large snapshot takes longer than that wait.
 func acceptRepoJoin(
@@ -983,7 +983,7 @@ func reauthorizeRepo(
 	return false
 }
 
-// FTR: applyRepoFrame applies one inbound frame to the shared room document under the
+// applyRepoFrame applies one inbound frame to the shared room document under the
 // room document lock so the comment-only snapshot/validate/restore is atomic
 // with every other connection's mutation. Without the lock a concurrent editor
 // update on another socket can land between the before and after snapshots and
@@ -1001,7 +1001,7 @@ func applyRepoFrame(
 	return applyLockedRepoFrame(ctx, conn, lease, config, data)
 }
 
-// FTR: reclaimAndApplyRepoFrame repeats the actor claim under the room lock before
+// reclaimAndApplyRepoFrame repeats the actor claim under the room lock before
 // applying. A change that looked new outside the lock may have landed since,
 // through another connection; under the lock the answer is final.
 func reclaimAndApplyRepoFrame(
@@ -1169,7 +1169,7 @@ func writeRepoFrames(ctx context.Context, connection *websocket.Conn, frames [][
 	return nil
 }
 
-// FTR: writeRepoReply writes a response to an inbound client frame. The first
+// writeRepoReply writes a response to an inbound client frame. The first
 // response carries the initial document snapshot, which can span multiple
 // frames; give that sequence one shared deadline so it cannot exceed the
 // browser's 180-second initialization budget by receiving a full allowance per
@@ -1194,7 +1194,7 @@ func repoReplyContext(ctx context.Context, initial bool) (context.Context, conte
 	return context.WithTimeout(ctx, WriteTimeoutCeiling)
 }
 
-// FTR: claimFrameActors binds the actors of the frame's new changes to the
+// claimFrameActors binds the actors of the frame's new changes to the
 // connection's identity before the frame is applied: another connection can
 // read a change as soon as it is applied, so its actor must already be owned.
 // It runs outside the room lock, because a change the room holds is a no-op to

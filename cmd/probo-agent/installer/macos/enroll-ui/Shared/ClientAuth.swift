@@ -14,7 +14,7 @@ public enum ClientAuth {
             return false
         }
 
-        // FTR: Developer ID + hardened runtime sets CS_RUNTIME on the code directory
+        // Developer ID + hardened runtime sets CS_RUNTIME on the code directory
         // (kSecCodeInfoFlags). kSecCodeInfoStatus is only present for some
         // dynamic queries and was missing here, which rejected every client.
         if !hasAcceptableCodeStatus(code) {

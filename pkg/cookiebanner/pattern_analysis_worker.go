@@ -39,7 +39,7 @@ import (
 const (
 	patternMergeThreshold = 3
 
-	// FTR: primarySeparators are the structural delimiters that always
+	// primarySeparators are the structural delimiters that always
 	// start a new token in splitTokens. `-` is intentionally excluded
 	// because it appears inside UUIDs, which splitTokens preserves as a
 	// single token; a value like "done:ecdd43d7-0193-4d24-b6ed-..."
@@ -49,7 +49,7 @@ const (
 	primarySeparators = "_:./"
 )
 
-// FTR: durationUnits mirrors the snap table from cookie-utils.ts. The same
+// durationUnits mirrors the snap table from cookie-utils.ts. The same
 // tracker observed across different clients can have jitter in its
 // max-age (e.g. an "Expires" header computed from Date.now() yields
 // slightly different seconds each time). Snapping to the nearest
@@ -214,7 +214,7 @@ func (h *patternAnalysisHandler) Process(ctx context.Context, banner coredata.Co
 					}
 
 					if globPattern.MatchType != coredata.TrackerPatternMatchTypeGlob || globPattern.CookieCategoryID != key.categoryID {
-						// FTR: The slot is occupied by an exact pattern or
+						// The slot is occupied by an exact pattern or
 						// a user-recategorised glob. Skip the relink
 						// here so we don't overwrite the user's
 						// categorisation; the exact patterns in
@@ -274,7 +274,7 @@ func (h *patternAnalysisHandler) Process(ctx context.Context, banner coredata.Co
 				return fmt.Errorf("cannot adopt uncategorised patterns: %w", err)
 			}
 
-			// FTR: Merging exact patterns into a glob in the same category
+			// Merging exact patterns into a glob in the same category
 			// does not change visitor consent for those identifiers
 			// (findMergeGroups keys on category, so every member of a
 			// group is already under key.categoryID). Adoption is the
@@ -756,7 +756,7 @@ func globMatch(pattern, name string) bool {
 	return true
 }
 
-// FTR: sourceRank converts a CookieSource into a comparable rank that
+// sourceRank converts a CookieSource into a comparable rank that
 // reflects signal strength: SCRIPT > EXTENSION > HTTP > PRE_EXISTING.
 // SCRIPT is a real page tracker observed being written by page JS.
 // EXTENSION is a confirmed page-world extension write; HTTP must sit
@@ -906,7 +906,7 @@ func (h *patternAnalysisHandler) adoptUncategorisedPatterns(
 			return false, fmt.Errorf("cannot relink detected trackers from pattern %q: %w", ep.Pattern, err)
 		}
 
-		// FTR: Promote the glob's source if this exact carries a
+		// Promote the glob's source if this exact carries a
 		// stronger signal. The merge loop already handles
 		// promotion when the glob shares the exact's category,
 		// but adoption is the only path that can lift a glob

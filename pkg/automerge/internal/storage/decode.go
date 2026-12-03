@@ -1525,7 +1525,7 @@ func decodeOperations(
 			}
 		}
 
-		// FTR: Expand is a property of a mark, and its column is dense because booleans
+		// Expand is a property of a mark, and its column is dense because booleans
 		// cannot be null. A document chunk shares one column across every change,
 		// so keeping the flag on ordinary operations would make a change that never
 		// carried an expand column re-encode with one and hash differently.

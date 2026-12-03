@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/mcp/v1/types"
 )
 
-// FTR: These helpers stay outside schema.resolvers.go. mcpgen treats every
+// These helpers stay outside schema.resolvers.go. mcpgen treats every
 // Resolver method in that file as a specification handler and comments out
 // anything the spec does not name.
 

@@ -53,7 +53,7 @@ func vercelRegistration() *Registration {
 		Endpoints: Endpoints{
 			Token: "https://api.vercel.com/v2/oauth/access_token",
 			Probe: "https://api.vercel.com/v2/user",
-			// FTR: No version segment: the driver reads members from v3 while the
+			// No version segment: the driver reads members from v3 while the
 			// name resolver reads the team from v2, so each call site joins
 			// its own version onto this origin.
 			APIBase: "https://api.vercel.com",

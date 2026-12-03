@@ -266,7 +266,7 @@ func (s *Service) Update(
 	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			// FTR: The row lock blocks concurrent attaches until the vectors are refreshed.
+			// The row lock blocks concurrent attaches until the vectors are refreshed.
 			if err := coredata.LockID(ctx, conn, scope, "tags", req.ID); err != nil {
 				return fmt.Errorf("cannot lock tag: %w", err)
 			}
@@ -327,7 +327,7 @@ func (s *Service) Delete(
 	return s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			// FTR: The row lock blocks concurrent attaches until the vectors are refreshed.
+			// The row lock blocks concurrent attaches until the vectors are refreshed.
 			if err := coredata.LockID(ctx, conn, scope, "tags", tagID); err != nil {
 				return fmt.Errorf("cannot lock tag: %w", err)
 			}

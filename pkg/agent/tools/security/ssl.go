@@ -80,7 +80,7 @@ func CheckSSLCertificateTool() agent.Tool {
 				), nil
 			}
 
-			// FTR: This is a certificate inspection tool: we intentionally
+			// This is a certificate inspection tool: we intentionally
 			// connect to servers whose certificates may be expired,
 			// self-signed, or otherwise invalid, because the whole
 			// point is to report back on the certificate state.

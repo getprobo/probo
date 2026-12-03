@@ -390,11 +390,11 @@ func TestOVHcloudNameResolver(t *testing.T) {
 // exactly as OVHcloud returned it so the cassette still proves the decoding;
 // only the values change.
 func sanitizeOVHcloud(i *cassette.Interaction) error {
-	// FTR: Client ids are addressed by URL, so scrubbing only the body would still
+	// Client ids are addressed by URL, so scrubbing only the body would still
 	// commit them.
 	i.Request.URL = rewriteOVHcloudIdentifiers(i.Request.URL)
 
-	// FTR: X-Iplb-Request-Id opens with the caller's public IP in hex, so the body
+	// X-Iplb-Request-Id opens with the caller's public IP in hex, so the body
 	// sanitiser scrubbing the decimal form is not enough. These headers carry
 	// nothing a replay needs.
 	for _, header := range []string{"X-Iplb-Request-Id", "X-Iplb-Instance", "X-Ovh-Queryid"} {
@@ -493,7 +493,7 @@ func assertNoRealOVHcloudIdentifiers(i *cassette.Interaction) error {
 // caller IP from being saved when OVHCLOUD_CASSETTE_IP misses one.
 var ovhcloudIPFields = regexp.MustCompile(`"ip":"([^"]*)"`)
 
-// FTR: The synthetic identifiers the committed cassettes carry. The real values
+// The synthetic identifiers the committed cassettes carry. The real values
 // they stand in for are supplied at record time, never stored here: committing
 // the mapping would publish exactly what sanitizing removes.
 const (
@@ -555,7 +555,7 @@ func loadOVHcloudCassetteRewrites() map[string]string {
 // recorded user agent looks identical and would fail every save.
 var ovhcloudIdentifierShapes = regexp.MustCompile(`EU\.[0-9a-f]{16}|[a-z]{2}[0-9]{1,8}-ovh|\b[0-9a-f]{16}\b`)
 
-// FTR: ovhcloudSyntheticIdentifier reports whether a matched identifier is one of
+// ovhcloudSyntheticIdentifier reports whether a matched identifier is one of
 // the stand-ins rather than a real value. It reads the stand-ins and not the
 // rewrite map, which is empty unless we are recording.
 func ovhcloudSyntheticIdentifier(v string) bool {

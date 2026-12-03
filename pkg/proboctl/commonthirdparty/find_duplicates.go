@@ -96,7 +96,7 @@ func newCmdFindDuplicates(f *cmdutil.Factory) *cobra.Command {
 			return err
 		}
 
-		// FTR: Bounded to the range the scoring actually uses. Below the floor
+		// Bounded to the range the scoring actually uses. Below the floor
 		// nothing scores lower, so a smaller value only misleads; and NaN
 		// would pass every comparison in the threshold check, turning
 		// zero-score pairs into clusters.

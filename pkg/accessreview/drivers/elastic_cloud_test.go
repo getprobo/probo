@@ -690,7 +690,7 @@ func sanitizeElasticCloudAssignments(assignments []map[string]json.RawMessage, i
 				synthetic = append(synthetic, ids.get(prefix, v))
 			}
 
-			// FTR: Built-in application roles such as "admin" are substrings of
+			// Built-in application roles such as "admin" are substrings of
 			// role ids the recording keeps, so the residual check would refuse
 			// every recording that holds one. The field is rewritten whole.
 			if field != "application_roles" {

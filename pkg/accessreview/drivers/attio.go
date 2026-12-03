@@ -218,7 +218,7 @@ func (r *attioNameResolver) ResolveInstanceName(ctx context.Context) (string, er
 		return "", fmt.Errorf("cannot decode attio self response: %w", err)
 	}
 
-	// FTR: Attio answers 200 with {"active": false} for a revoked, deleted or
+	// Attio answers 200 with {"active": false} for a revoked, deleted or
 	// unknown token instead of a 4xx, so the status alone never retires this
 	// resolver and the terminal marker has to come from the body.
 	if !resp.Active {

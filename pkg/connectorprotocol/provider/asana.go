@@ -47,7 +47,7 @@ func asanaRegistration() *Registration {
 			// prefix, so the version segment stays in APIBase.
 			APIBase: "https://app.asana.com/api/1.0",
 		},
-		// FTR: Asana publishes no granular scope for workspace_memberships, the
+		// Asana publishes no granular scope for workspace_memberships, the
 		// only endpoint exposing admin/guest/view-only status, and answers a
 		// granular token with 403 "Full permissions are required to use this
 		// endpoint". Requesting "default" is the documented opt-out, and

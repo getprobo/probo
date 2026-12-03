@@ -70,7 +70,7 @@ func (r *Registry) ApplyOAuth2Defaults(p string, redirectURI string, c *connecto
 	c.BuildTokenURLForDomain = oauth2.BuildTokenURLForDomain
 	c.BuildTokenURLForSite = oauth2.BuildTokenURLForSite
 
-	// FTR: Deep copy ExtraAuthParams so per-connector mutations (e.g.
+	// Deep copy ExtraAuthParams so per-connector mutations (e.g.
 	// incremental auth, scope overrides) cannot alias back into the
 	// shared registry map.
 	if len(oauth2.ExtraAuthParams) > 0 {

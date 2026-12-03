@@ -31,7 +31,7 @@ func NewCookieBannerScanFilter(state *CookieBannerScanState) *CookieBannerScanFi
 }
 
 func (f *CookieBannerScanFilter) SQLFragment() string {
-	// FTR: Cast the parameter once. Postgres rejects the same placeholder cast
+	// Cast the parameter once. Postgres rejects the same placeholder cast
 	// to two different types.
 	return `
 (

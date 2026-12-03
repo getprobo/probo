@@ -435,7 +435,7 @@ func (s *ACMEService) fetchOrderCertificateAfterFinalize(
 	}
 
 	if refreshed.Status != acme.StatusValid {
-		// FTR: Keep finalizeErr in the chain so a rate-limited finalize still reaches
+		// Keep finalizeErr in the chain so a rate-limited finalize still reaches
 		// handleError and triggers the ACME cooldown.
 		return nil, fmt.Errorf(
 			"%w: order status %q after finalize: %w",

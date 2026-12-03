@@ -161,7 +161,7 @@ func Restart(cfg Config) error {
 }
 
 func reloadNow() error {
-	// FTR: `bootout` first keeps install idempotent.
+	// `bootout` first keeps install idempotent.
 	_ = exec.Command("launchctl", "bootout", "system", plistPath).Run()
 	if out, err := exec.Command("launchctl", "bootstrap", "system", plistPath).CombinedOutput(); err != nil {
 		return fmt.Errorf("cannot run launchctl bootstrap: %w: %s", err, strings.TrimSpace(string(out)))

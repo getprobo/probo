@@ -40,7 +40,7 @@ func (r *BridgeRunner) calculateBackoff(consecutiveFailures int) time.Duration {
 		return r.cfg.Interval
 	}
 
-	// FTR: Cap the shift exponent to prevent integer overflow from the shift itself.
+	// Cap the shift exponent to prevent integer overflow from the shift itself.
 	// Bit 63 is the sign bit, so shifting by 63+ produces negative or zero values.
 	const maxShift = 62
 

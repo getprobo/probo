@@ -2264,7 +2264,7 @@ func (s *Service) assertBoundaryInDiagram(
 		}}
 	}
 
-	// FTR: A boundary in a different diagram is reported identically to a missing
+	// A boundary in a different diagram is reported identically to a missing
 	// one so the error does not reveal that the resource exists elsewhere.
 	if boundary.RiskAnalysisDiagramID != diagramID {
 		return validator.ValidationErrors{{
@@ -2354,7 +2354,7 @@ func clearRiskAnalysisSearch(
 	scope coredata.Scoper,
 	riskAnalysisID gid.GID,
 ) error {
-	// FTR: The row lock blocks child inserts, which take a key-share lock on the
+	// The row lock blocks child inserts, which take a key-share lock on the
 	// parent through their foreign key, until this deletion commits.
 	if err := coredata.LockID(ctx, conn, scope, "risk_analyses", riskAnalysisID); err != nil {
 		return err

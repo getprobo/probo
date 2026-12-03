@@ -1999,7 +1999,7 @@ func (s *Service) ReorderCookieCategory(
 				return fmt.Errorf("cannot reorder cookie category: %w", err)
 			}
 
-			// FTR: Rank is admin-only metadata; the snapshot is sorted by
+			// Rank is admin-only metadata; the snapshot is sorted by
 			// (Kind weight, ID) in buildSnapshot, so reordering does not
 			// affect visitor view and must not bump the version.
 
@@ -3037,7 +3037,7 @@ func (s *Service) persistDetectedTracker(
 		return nil, false, nil
 	}
 
-	// FTR: PostgreSQL INTEGER (int4) is the column type. A cookie Max-Age
+	// PostgreSQL INTEGER (int4) is the column type. A cookie Max-Age
 	// like 251610986978 decodes into Go's 64-bit int and then fails
 	// the upsert for the whole batch. Drop the field and keep the row.
 	info.MaxAgeSeconds = int4OrNil(info.MaxAgeSeconds)
@@ -3066,7 +3066,7 @@ func (s *Service) persistDetectedTracker(
 	if err == nil {
 		patternID = &matchedPattern.ID
 
-		// FTR: A glob (or exact) pattern already covers this
+		// A glob (or exact) pattern already covers this
 		// identifier, so no new exact pattern will be created
 		// and the merge/adoption loops in
 		// patternAnalysisHandler.Process will never see this
@@ -3164,7 +3164,7 @@ func (s *Service) persistDetectedTracker(
 		UpdatedAt:          now,
 	}
 
-	// FTR: Scanner rows are upserted even when the pattern did not change, so
+	// Scanner rows are upserted even when the pattern did not change, so
 	// cookie_banner_scan_id and the cookie attributes refresh on the next scan.
 	wrote := false
 

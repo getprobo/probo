@@ -223,11 +223,11 @@ func NewServer(cfg Config) (*Server, error) {
 		}
 	}
 
-	// FTR: The SAML Assertion Consumer Service endpoint receives cross-origin
+	// The SAML Assertion Consumer Service endpoint receives cross-origin
 	// POSTs from external identity providers by design.
 	csrf.AddInsecureBypassPattern("POST /connect/v1/saml/2.0/consume")
 
-	// FTR: Linear webhooks are signed POSTs from Linear's servers. Authentication
+	// Linear webhooks are signed POSTs from Linear's servers. Authentication
 	// is HMAC, not cookies, so CSRF does not apply.
 	csrf.AddInsecureBypassPattern("POST /linear/v1/webhooks")
 
@@ -235,20 +235,20 @@ func NewServer(cfg Config) (*Server, error) {
 	// echoes X-Hook-Secret and later requests carry X-Hook-Signature.
 	csrf.AddInsecureBypassPattern("POST /asana/v1/webhooks/{rest...}")
 
-	// FTR: The cookie banner API is called cross-origin from customer websites
+	// The cookie banner API is called cross-origin from customer websites
 	// by the JS SDK. CORS is handled by the cookie banner middleware.
 	// GET and OPTIONS are safe methods (always allowed), but we bypass
 	// POST explicitly since it comes from customer origins.
 	csrf.AddInsecureBypassPattern("POST /cookie-banner/v1/{rest...}")
 
-	// FTR: OAuth2 token, introspection, revocation, and device authorization
+	// OAuth2 token, introspection, revocation, and device authorization
 	// endpoints receive cross-origin POSTs from external clients.
 	csrf.AddInsecureBypassPattern("POST /connect/v1/oauth2/token")
 	csrf.AddInsecureBypassPattern("POST /connect/v1/oauth2/introspect")
 	csrf.AddInsecureBypassPattern("POST /connect/v1/oauth2/revoke")
 	csrf.AddInsecureBypassPattern("POST /connect/v1/oauth2/device")
 
-	// FTR: MCP is a bearer-token API called by external clients (ChatGPT, Claude,
+	// MCP is a bearer-token API called by external clients (ChatGPT, Claude,
 	// Composio, IDEs). Authentication is the Authorization header, not
 	// cookies, so CSRF does not apply. Clients send Sec-Fetch-Site:
 	// cross-site by design.
@@ -452,13 +452,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	router.MethodNotAllowed(methodNotAllowed)
 	router.NotFound(notFound)
 
-	// FTR: Cookie banner has its own per-banner CORS middleware; mount it
+	// Cookie banner has its own per-banner CORS middleware; mount it
 	// outside the global CORS handler so OPTIONS preflights from
 	// customer websites are not swallowed by the stricter AllowedOrigins
 	// list that applies to console/connect routes.
 	router.Mount("/cookie-banner/v1", http.StripPrefix("/cookie-banner/v1", s.cookieBannerHandler))
 
-	// FTR: Agent API should never be called from a browser; mount it outside
+	// Agent API should never be called from a browser; mount it outside
 	// to avoid CORS headers being set on it.
 	router.Mount("/agent/v1", http.StripPrefix("/agent/v1", s.agentHandler))
 

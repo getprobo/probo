@@ -306,7 +306,7 @@ func parseSocketFilterFWValue(ev map[string]any) DevicePostureValue {
 	return unknownValue()
 }
 
-// FTR: parseUFWValue reads `ufw status`. The whole "status: <state>" phrase has to
+// parseUFWValue reads `ufw status`. The whole "status: <state>" phrase has to
 // match: "inactive" contains "active", so a bare substring test reads a
 // disabled firewall as enabled.
 func parseUFWValue(ev map[string]any) DevicePostureValue {
@@ -321,7 +321,7 @@ func parseUFWValue(ev map[string]any) DevicePostureValue {
 	return unknownValue()
 }
 
-// FTR: parseFirewalldValue reads `firewall-cmd --state`, which prints "running" or
+// parseFirewalldValue reads `firewall-cmd --state`, which prints "running" or
 // "not running" — so the negative has to be tested first.
 func parseFirewalldValue(ev map[string]any) DevicePostureValue {
 	raw := lowerStringEvidence(ev, "raw")

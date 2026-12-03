@@ -418,7 +418,7 @@ func (b *Engine) save(
 		return cached, nil
 	}
 
-	// FTR: A compacted document chunk is the form every other implementation writes
+	// A compacted document chunk is the form every other implementation writes
 	// and is dramatically smaller than the change stream for a long history. It
 	// leaves the incremental cursor at the end, exactly as the stream save did,
 	// so a following SaveIncremental still emits only later changes.
@@ -441,7 +441,7 @@ func (b *Engine) save(
 	return data, nil
 }
 
-// FTR: cachedSave returns a copy of the previously built save when it is still valid
+// cachedSave returns a copy of the previously built save when it is still valid
 // for this revision and option combination. A copy is returned because callers
 // own the bytes and may retain or mutate them.
 func (b *Engine) cachedSave(retainOrphans, compress bool) ([]byte, bool) {
@@ -455,7 +455,7 @@ func (b *Engine) cachedSave(retainOrphans, compress bool) ([]byte, bool) {
 	return append([]byte(nil), b.saveCache.data...), true
 }
 
-// FTR: storeSave records a freshly built save so an unchanged document can return it
+// storeSave records a freshly built save so an unchanged document can return it
 // without rebuilding. The stored bytes are copied so a caller mutating the
 // returned slice cannot corrupt the cache.
 func (b *Engine) storeSave(retainOrphans, compress bool, data []byte) {

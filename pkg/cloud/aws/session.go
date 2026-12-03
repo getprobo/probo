@@ -154,7 +154,7 @@ func NewSession(
 		stsConfig.BaseEndpoint = &options.apiEndpoint
 	}
 
-	// FTR: AssumeRoleWithWebIdentity is the one STS call that takes no credential —
+	// AssumeRoleWithWebIdentity is the one STS call that takes no credential —
 	// the assertion is the credential. Signing it anonymously also keeps any
 	// ambient credentials in Probo's own environment out of the exchange.
 	stsClient := sts.NewFromConfig(stsConfig)

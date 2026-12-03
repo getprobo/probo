@@ -97,7 +97,7 @@ func crispRegistration() *Registration {
 			StateParam:          "payload", // Crisp echoes it byte-identical
 			SettingsResourceKey: "website_id",
 			Verify: func(ctx context.Context, c *http.Client, pluginID string, q url.Values) (string, error) {
-				// FTR: Parse AND re-spell. uuid.Parse accepts canonical, uppercase,
+				// Parse AND re-spell. uuid.Parse accepts canonical, uppercase,
 				// urn:uuid:, braced and 32-hex forms and returns an equal value
 				// for all five, so validating without canonicalizing would let
 				// one Crisp website bind five times: five distinct
@@ -137,7 +137,7 @@ func crispRegistration() *Registration {
 							return "", fmt.Errorf("%w: %w", ErrInstallVerificationTransient, err)
 						case statusErr.Code == http.StatusUnauthorized,
 							statusErr.Code == http.StatusForbidden:
-							// FTR: Crisp rejecting PROBO's plugin credential, not the
+							// Crisp rejecting PROBO's plugin credential, not the
 							// customer's proof: a token mid-rotation, a
 							// half-propagated deploy, a plugin id cross-wired
 							// with another environment's key. The customer can

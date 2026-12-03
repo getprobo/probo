@@ -200,7 +200,7 @@ func buildDiagramMermaidChart(
 	var b strings.Builder
 	b.WriteString("flowchart LR\n")
 
-	// FTR: `class <subgraphId>` creates a duplicate node on the cluster.
+	// `class <subgraphId>` creates a duplicate node on the cluster.
 	var styleLines []string
 
 	emitNode := func(n *coredata.RiskAnalysisNode, indent string) {
@@ -340,7 +340,7 @@ func escapeMermaidLabel(s string) string {
 	return mermaidLabelReplacer.Replace(s)
 }
 
-// FTR: mermaidLabel inserts \n breaks so long text wraps. wrappingWidth only
+// mermaidLabel inserts \n breaks so long text wraps. wrappingWidth only
 // reliably wraps markdown strings (`["`text`"]`); our quoted labels are
 // plain text. Mermaid 11 documents \n as the line break for those, and
 // converts it to <br /> when htmlLabels are enabled.

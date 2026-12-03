@@ -479,7 +479,7 @@ func (s *DocumentService) commitDocumentChange(
 		return nil, err
 	}
 
-	// FTR: Persist writes content and updated_at on its own transaction, after the
+	// Persist writes content and updated_at on its own transaction, after the
 	// row read above. A decision that lands during the paint can write the
 	// row again, so the response is loaded once both writes have committed.
 	document, err := s.persistedReviewDocument(ctx, scope, prepared.Document.ID)

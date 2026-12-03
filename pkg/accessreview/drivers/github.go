@@ -59,7 +59,7 @@ const (
 	githubUserOrgsPath = "user/orgs"
 	githubGraphqlPath  = "graphql"
 
-	// FTR: githubAuditLogMaxPages bounds how far we walk the org audit log
+	// githubAuditLogMaxPages bounds how far we walk the org audit log
 	// looking for each member's latest event. The log can span years;
 	// scanning it to completion starves the member and service-account
 	// fetches inside the campaign timeout. Ten pages is the 1_000 most
@@ -228,7 +228,7 @@ func (d *GitHubDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error
 		records = append(records, d.memberRecord(ctx, m, no2FASet, verifiedEmails))
 	}
 
-	// FTR: Latest audit-log event per member is the closest GitHub gives us
+	// Latest audit-log event per member is the closest GitHub gives us
 	// to last activity. Cap time and pages so a long log cannot eat the
 	// campaign fetch budget and drop members. Team orgs and tokens
 	// without audit-log access 403 here; keep listing members with

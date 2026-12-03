@@ -46,7 +46,7 @@ func linearRegistration() *Registration {
 			// Access review only lists Linear users. Issue write scopes
 			// live on LINEAR_SYNC.
 			Scopes: []string{"read"},
-			// FTR: Linear's authorize endpoint requires a comma-separated scope
+			// Linear's authorize endpoint requires a comma-separated scope
 			// list. A space-separated string is treated as a single unknown
 			// scope and Linear falls back to read.
 			ScopeSeparator: ",",

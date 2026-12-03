@@ -118,7 +118,7 @@ func serveGateway(t *testing.T, w http.ResponseWriter, r *http.Request, document
 		w,
 		r,
 		&websocket.AcceptOptions{
-			InsecureSkipVerify: true, // FTR: test-only: the Node client sends no Origin
+			InsecureSkipVerify: true, // test-only: the Node client sends no Origin
 		},
 	)
 	if err != nil {

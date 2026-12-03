@@ -154,7 +154,7 @@ func (b *Engine) SpliceText(
 	targets := editRange.targets
 	previous := editRange.previous
 
-	// FTR: The reference resolves the insertion anchor and inserts before deleting,
+	// The reference resolves the insertion anchor and inserts before deleting,
 	// so replacement text is positioned against the pre-deletion sequence. That
 	// ordering decides whether text replacing a marked run sits inside or
 	// outside an expanding mark, so it must be preserved here.
@@ -835,7 +835,7 @@ func (b *Engine) MarkText(
 		return err
 	}
 
-	// FTR: Mark boundaries are inserted like any other element, so they resolve their
+	// Mark boundaries are inserted like any other element, so they resolve their
 	// anchors through the same query. The end anchor is resolved after the begin
 	// operation exists, matching the reference, because the begin can itself
 	// offer a position that the end must take into account.
@@ -895,7 +895,7 @@ func (b *Engine) SplitBlock(
 		key.Element = new(*previous)
 	}
 
-	// FTR: A block marker shares the unified rich-text sequence with text, so it must
+	// A block marker shares the unified rich-text sequence with text, so it must
 	// resolve its anchor against neighbouring mark boundaries the same way a text
 	// insertion does. Without this, a block inserted next to a mark boundary lands
 	// on the wrong side of it, which then misplaces later insertions and makes the

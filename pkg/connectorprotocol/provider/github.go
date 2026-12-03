@@ -46,7 +46,7 @@ func githubRegistration() *Registration {
 			// negotiated through the Accept header instead.
 			APIBase: "https://api.github.com",
 		},
-		// FTR: read:audit_log is Enterprise Cloud only, so it cannot be a
+		// read:audit_log is Enterprise Cloud only, so it cannot be a
 		// universal requirement for GitHub.com organizations. The driver
 		// treats audit-log access as optional and leaves LastLogin nil when
 		// GitHub rejects that request.

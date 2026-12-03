@@ -144,7 +144,7 @@ func OnePasswordUsersURL(baseURL string, accountID string) (*url.URL, error) {
 	return base.JoinPath("v1", "accounts", url.PathEscape(accountID), "users"), nil
 }
 
-// FTR: onePasswordHost maps the connector's Region setting to its host. The region
+// onePasswordHost maps the connector's Region setting to its host. The region
 // was free text before it became a fixed choice, and those rows have always
 // reached the US host, so anything unrecognised still does.
 func onePasswordHost(region string) string {

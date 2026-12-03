@@ -41,7 +41,7 @@ func (s *State) RichTextSpans(object opset.OpID) ([]RichSpan, error) {
 		textOpen    bool
 	)
 
-	// FTR: flushText stores the accumulated run on the open text span. Building the
+	// flushText stores the accumulated run on the open text span. Building the
 	// run once avoids re-copying the span for every element appended to it.
 	flushText := func() {
 		if textOpen {
@@ -413,7 +413,7 @@ func (s *State) richTextMarks(object opset.OpID) []richTextMark {
 	for _, opened := range open {
 		endID := opset.OpID{Actor: opened.operation.ID.Actor, Counter: opened.operation.ID.Counter + 1}
 
-		// FTR: The end operation exists only when the following operation is actually
+		// The end operation exists only when the following operation is actually
 		// a mark end. A begin whose end insert failed leaves that counter free
 		// for a later operation (a delete, say), so checking the action avoids
 		// mistaking such an operation for the missing end.

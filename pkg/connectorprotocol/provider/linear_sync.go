@@ -39,7 +39,7 @@ func linearSyncRegistration() *Registration {
 		Probe: probeLinear,
 		OAuth2: &OAuth2Config{
 			Scopes: []string{"read", "write", "issues:create"},
-			// FTR: Linear's authorize endpoint requires a comma-separated scope
+			// Linear's authorize endpoint requires a comma-separated scope
 			// list. A space-separated string is treated as a single unknown
 			// scope and Linear falls back to read.
 			ScopeSeparator: ",",

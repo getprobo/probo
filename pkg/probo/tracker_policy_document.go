@@ -89,7 +89,7 @@ func (s *GeneratedDocumentService) PublishTrackerPolicy(
 	scope coredata.Scoper,
 	cookieBannerID gid.GID,
 ) error {
-	// FTR: Phase 1: collect data and render the prosemirror document outside any
+	// Phase 1: collect data and render the prosemirror document outside any
 	// write transaction. Template rendering, markdown parsing, and JSON
 	// marshaling are CPU work that should not hold a write transaction open.
 	var (
@@ -131,7 +131,7 @@ func (s *GeneratedDocumentService) PublishTrackerPolicy(
 		return fmt.Errorf("cannot build prosemirror document: %w", err)
 	}
 
-	// FTR: Phase 2: persist the document and version in a write transaction.
+	// Phase 2: persist the document and version in a write transaction.
 	// Drop the render when the banner label or published snapshot changed
 	// after phase 1. A newer generation (for example after enabling corsless)
 	// may already have committed, and publishing this older render would make
@@ -480,7 +480,7 @@ func appendCommonPatternIDs(
 	return ids
 }
 
-// FTR: collapseTrackerPolicyThirdParties folds catalog vendors that share a
+// collapseTrackerPolicyThirdParties folds catalog vendors that share a
 // display name into one policy row. LoadByIDs has no ORDER BY, so the
 // input is sorted by ID first. First-wins (and empty-URL backfill) then
 // keeps the same name casing and privacy-policy link on every

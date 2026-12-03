@@ -683,7 +683,7 @@ func (r *Registry) ManagedConnectorReady(p coredata.ConnectorProvider) bool {
 // or for non-access-review providers.
 func (r *Registry) ProviderOAuth2Scopes(p coredata.ConnectorProvider) []string {
 	if reg, ok := r.Get(p); ok && reg.OAuth2 != nil {
-		// FTR: Return a copy so callers cannot mutate the shared, concurrently
+		// Return a copy so callers cannot mutate the shared, concurrently
 		// read registration slice held by this long-lived registry.
 		return slices.Clone(reg.OAuth2.Scopes)
 	}

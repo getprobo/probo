@@ -126,7 +126,7 @@ type (
 		} `json:"loginSuccessDetails"`
 	}
 
-	// FTR: ovhcloudSignInKey identifies one authenticated identity. The kind is
+	// ovhcloudSignInKey identifies one authenticated identity. The kind is
 	// part of the key because a federated identity and a local user can carry
 	// the same login, and merging them would attribute one's MFA evidence to
 	// the other.
@@ -219,7 +219,7 @@ func (d *OVHcloudDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 
 	records = append(records, apiCredentials...)
 
-	// FTR: Federated identities exist only as audit evidence. Sorted, because ranging
+	// Federated identities exist only as audit evidence. Sorted, because ranging
 	// a map would reorder the roster on every sync.
 	federated := make([]string, 0, len(signIns))
 
@@ -624,7 +624,7 @@ func ovhcloudAPICredentialRecord(c ovhcloudAPICredential, app ovhcloudAPIApplica
 
 	name := app.Name
 	if name == "" {
-		// FTR: A blank name renders as "N/A" in the console, so name the id instead.
+		// A blank name renders as "N/A" in the console, so name the id instead.
 		name = fmt.Sprintf("Application %d", c.ApplicationID)
 	}
 
@@ -731,7 +731,7 @@ func (d *OVHcloudDriver) get(ctx context.Context, out any, segments ...string) e
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		// FTR: Never embed the body: it carries provider wording and IAM detail.
+		// Never embed the body: it carries provider wording and IAM detail.
 		return fmt.Errorf("unexpected status code: %d", resp.StatusCode)
 	}
 

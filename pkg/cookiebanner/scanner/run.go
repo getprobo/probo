@@ -250,7 +250,7 @@ func (s *scan) loop() (stopCause, error) {
 			return causeTruncated, nil
 		}
 
-		// FTR: A scan that has not loaded a page keeps going, so a site that
+		// A scan that has not loaded a page keeps going, so a site that
 		// never loads fails in one run instead of pausing forever. After
 		// the run budget, that is a single full navigation.
 		if s.pages > 0 && (visits >= limits.PagesPerRun || s.runExpired()) {
@@ -458,7 +458,7 @@ func (s *scan) renderedBannerID(deadline time.Time) (string, error) {
 		return "", context.DeadlineExceeded
 	}
 
-	// FTR: Stay under the tab context so chromedp can find the target, and
+	// Stay under the tab context so chromedp can find the target, and
 	// cancel when the run deadline passes.
 	ctx, cancel := context.WithCancel(s.tabCtx)
 	defer cancel()

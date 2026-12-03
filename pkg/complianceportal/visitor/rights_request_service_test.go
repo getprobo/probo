@@ -215,7 +215,7 @@ func insertPortalRequestWebhookPortal(
 		OrganizationID: organizationID,
 		TenantID:       organizationID.TenantID(),
 		Active:         true,
-		// FTR: Slugs are constrained to ^[a-z0-9_-]+$, so lowercase the base64url GID.
+		// Slugs are constrained to ^[a-z0-9_-]+$, so lowercase the base64url GID.
 		Slug:                 strings.ToLower(portalID.String()),
 		SearchEngineIndexing: coredata.SearchEngineIndexingNotIndexable,
 		Capabilities:         capabilities,

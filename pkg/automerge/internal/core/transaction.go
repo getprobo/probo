@@ -101,7 +101,7 @@ func (b *Engine) Isolate(heads [][32]byte) error {
 	b.baseActor = baseActor
 	b.state = pinned
 	b.actor = isolationActor(full, pinned, baseActor)
-	// FTR: Isolated operations take counters after the full history, matching Rust's
+	// Isolated operations take counters after the full history, matching Rust's
 	// transaction start_op. Using the pinned max would reuse counters that the
 	// hidden history already owns and lose the conflict to the older value.
 	b.nextOp = full.maxOpGlobal() + 1

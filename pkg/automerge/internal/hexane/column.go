@@ -663,7 +663,7 @@ func (c *Column[T]) insertedRope(inserted *Column[T]) *ropeNode[Value[T]] {
 		return inserted.root
 	}
 
-	// FTR: A foreign codec caches its own wire bytes, so re-encode with this codec.
+	// A foreign codec caches its own wire bytes, so re-encode with this codec.
 	return ropeFrom(
 		inserted.Values(),
 		c.chunkSize,

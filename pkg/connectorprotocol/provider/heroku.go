@@ -48,7 +48,7 @@ func herokuRegistration() *Registration {
 			// media type instead).
 			APIBase: "https://api.heroku.com",
 		},
-		// FTR: Heroku requires the versioned Accept header; a plain ProbeURL GET
+		// Heroku requires the versioned Accept header; a plain ProbeURL GET
 		// (Accept: application/json) returns 400 and would read as connected,
 		// so probe via a closure that sends application/vnd.heroku+json.
 		Probe: probeHeroku,

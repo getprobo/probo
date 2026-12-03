@@ -368,7 +368,7 @@ func (ts TimeSpan) AddTo(t time.Time) time.Time {
 	)
 }
 
-// FTR: addMicroseconds adds microseconds to t without wrapping Duration.
+// addMicroseconds adds microseconds to t without wrapping Duration.
 // `Duration(us) * time.Microsecond` overflows when |us| > MaxInt64/1000;
 // normalizeClock can leave such a value when folding it into days would
 // overflow int32. A day is 8.64e13 us, so the leftover always fits.

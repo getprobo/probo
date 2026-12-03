@@ -173,7 +173,7 @@ func (d *MondayDriver) queryUsers(ctx context.Context, page int) ([]mondayUser, 
 	}
 
 	if len(resp.Errors) > 0 {
-		// FTR: Provider-supplied error messages may carry tenant identifiers
+		// Provider-supplied error messages may carry tenant identifiers
 		// or query fragments — never embed them in the returned error.
 		return nil, fmt.Errorf("cannot fetch monday users: graphql error")
 	}
@@ -238,7 +238,7 @@ func (r *mondayNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 	}
 
 	if len(resp.Errors) > 0 {
-		// FTR: Provider-supplied messages may carry tenant identifiers or
+		// Provider-supplied messages may carry tenant identifiers or
 		// query fragments — never embed them. Driver scrubs the same
 		// field; keep both call sites aligned.
 		return "", fmt.Errorf("cannot fetch monday account: graphql error")

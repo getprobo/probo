@@ -50,7 +50,7 @@ func (r *Resolver) connectorConnectionStatus(
 			return "", err
 		}
 
-		// FTR: A code, not the error: probe errors wrap provider-controlled text
+		// A code, not the error: probe errors wrap provider-controlled text
 		// and customer-chosen hosts, which logging.md keeps out of the logs.
 		field := log.String("connector_id", connectorID.String())
 

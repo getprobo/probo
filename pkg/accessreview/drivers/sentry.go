@@ -38,7 +38,7 @@ import (
 // slug; Sentry uses 404 (not 403) so this also covers revoked memberships.
 var errSentryOrgNotAccessible = errors.New("sentry organization is not accessible by this connector's token")
 
-// FTR: Sentry path elements joined onto the driver's base URL. Both carry a
+// Sentry path elements joined onto the driver's base URL. Both carry a
 // trailing slash because Sentry's API only routes slashed paths and answers
 // 404 (without redirecting) otherwise; url.JoinPath keeps the slash only
 // when the LAST element carries it, so every join must end on one of these.
@@ -302,7 +302,7 @@ func (r *sentryNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// FTR: 404 means the stored slug is no longer visible to this token.
+	// 404 means the stored slug is no longer visible to this token.
 	// Treat as terminal so the worker stops looping; other non-2xx
 	// stay retryable for token refresh / transient outages.
 	if httpResp.StatusCode == http.StatusNotFound {

@@ -496,7 +496,7 @@ func (x *ChangeOperationIndex) restorePredecessors(
 		}
 	}
 
-	// FTR: Every predecessor list is cut from one table, capped so that appending
+	// Every predecessor list is cut from one table, capped so that appending
 	// to one can never write into the next.
 	identifiers := make([]opset.OpID, 0, successorCount)
 

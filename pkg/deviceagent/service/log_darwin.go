@@ -43,7 +43,7 @@ func OpenRunLog() (io.WriteCloser, error) {
 		return nil, err
 	}
 
-	// FTR: Install the handler before the PID file exists. newsyslog signals
+	// Install the handler before the PID file exists. newsyslog signals
 	// that PID, and SIGHUP's default action is to terminate.
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, syscall.SIGHUP)

@@ -157,7 +157,7 @@ type diffSink interface {
 	failed() bool
 }
 
-// FTR: myersDiff computes the difference between old and new using Myers' O((N+M)D)
+// myersDiff computes the difference between old and new using Myers' O((N+M)D)
 // algorithm and reports edits to the hook. It is a direct port of the reference
 // Rust implementation (copied there from the similar crate) so the emitted
 // edit script—and therefore the resulting change—matches byte for byte.

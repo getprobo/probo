@@ -187,7 +187,7 @@ func parseRetryAfter(header http.Header) (time.Duration, bool) {
 		return 0, false
 	}
 
-	// FTR: The delta-seconds form is an unsigned decimal integer (RFC 9110 §10.2.3).
+	// The delta-seconds form is an unsigned decimal integer (RFC 9110 §10.2.3).
 	// Parse as signed 64-bit to match time.Duration's underlying type and avoid
 	// unsigned-to-signed narrowing conversions. Negative or malformed values are
 	// treated as unparseable so callers can apply their default cooldown. A value

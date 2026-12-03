@@ -331,14 +331,14 @@ func redactSCIMCredentials(body []byte) []byte {
 		return body
 	}
 
-	// FTR: UseNumber keeps numeric attributes as their literal representation;
+	// UseNumber keeps numeric attributes as their literal representation;
 	// decoding into float64 would silently round large integers.
 	decoder := json.NewDecoder(bytes.NewReader(body))
 	decoder.UseNumber()
 
 	var payload any
 	if err := decoder.Decode(&payload); err != nil {
-		// FTR: A body we cannot parse cannot be redacted structurally, so fall back
+		// A body we cannot parse cannot be redacted structurally, so fall back
 		// to dropping it when it looks like it mentions a credential at all.
 		if bytes.Contains(bytes.ToLower(body), []byte(scimPasswordAttribute)) {
 			return nil

@@ -130,7 +130,7 @@ func mapSAMLRoleToSystemRole(samlRole string) *coredata.MembershipRole {
 	return nil
 }
 
-// FTR: isValidSAMLRole keeps the IdP-claimable set explicit. MembershipRole.IsValid
+// isValidSAMLRole keeps the IdP-claimable set explicit. MembershipRole.IsValid
 // also accepts AUDITOR, which remains assignable in-app but is not granted via
 // SAML attribute mapping.
 func isValidSAMLRole(role string) bool {

@@ -72,7 +72,7 @@ type (
 		Email string `json:"email"`
 	}
 
-	// FTR: The membership flags are pointers: this endpoint answers with
+	// The membership flags are pointers: this endpoint answers with
 	// WorkspaceMembershipCompact and only adds them because opt_fields asks
 	// for them, so an absent flag must stay unknown rather than decode to
 	// false.

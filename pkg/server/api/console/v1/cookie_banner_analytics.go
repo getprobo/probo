@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/validator"
 )
 
-// FTR: analyticsDays is checked before the dataloader so an out-of-range value
+// analyticsDays is checked before the dataloader so an out-of-range value
 // fails its own field instead of every key batched with it.
 func analyticsDays(ctx context.Context, days *int) (int, error) {
 	if days == nil {

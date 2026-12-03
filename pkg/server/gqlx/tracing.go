@@ -132,7 +132,7 @@ func (t TracingExtension) InterceptOperation(ctx context.Context, next graphql.O
 	)
 
 	withSpan := func(ctx context.Context) context.Context {
-		// FTR: gqlgen invokes the response handler with a different ctx than the
+		// gqlgen invokes the response handler with a different ctx than the
 		// one passed to next(...). Re-attach the span so the logger can
 		// extract trace_id.
 		if operationSpan != nil {

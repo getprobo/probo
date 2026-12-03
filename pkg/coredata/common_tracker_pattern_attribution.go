@@ -61,7 +61,7 @@ const (
 	CommonTrackerPatternAttributionNotAttributable CommonTrackerPatternAttribution = "NOT_ATTRIBUTABLE"
 )
 
-// FTR: terminalAttributions lists the verdicts that settle attribution, for SQL that
+// terminalAttributions lists the verdicts that settle attribution, for SQL that
 // must treat them as a set. Kept beside IsTerminal so the two cannot disagree.
 //
 // Returns strings because pgx has no encode plan for a slice of the enum type;

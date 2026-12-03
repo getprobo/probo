@@ -92,7 +92,7 @@ type vercelMember struct {
 	} `json:"joinedFrom"`
 }
 
-// FTR: Vercel's documented pagination shape returns `next` as a Unix-millis
+// Vercel's documented pagination shape returns `next` as a Unix-millis
 // cursor (number) or null on the last page; modelling it as `*int64`
 // matches both. Decoding as a string would fail in production.
 type vercelMembersPage struct {

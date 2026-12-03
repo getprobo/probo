@@ -171,7 +171,7 @@ func (d *SegmentDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 			continue
 		}
 
-		// FTR: An invite that has already been accepted can still be listed; the
+		// An invite that has already been accepted can still be listed; the
 		// member record above is the authoritative one, so skip the duplicate
 		// rather than emit two rows for the same person.
 		if _, ok := seen[strings.ToLower(email)]; ok {

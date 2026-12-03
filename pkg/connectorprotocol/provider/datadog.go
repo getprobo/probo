@@ -82,7 +82,7 @@ func datadogRegistration() *Registration {
 				return nil, fmt.Errorf("cannot read datadog connector settings: %w", err)
 			}
 
-			// FTR: Re-validate the stored domain against the fixed allow-list at
+			// Re-validate the stored domain against the fixed allow-list at
 			// the construction site (defense-in-depth). Both writers
 			// validate on write, but pinning the SSRF invariant here keeps
 			// the driver safe regardless of how the connector row was

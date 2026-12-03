@@ -42,7 +42,7 @@ func brexRegistration() *Registration {
 			APIBase: "https://platform.brexapis.com",
 			Probe:   "https://platform.brexapis.com/v2/users/me",
 		},
-		// FTR: companies.readonly is required by the name resolver's GET /v2/company
+		// companies.readonly is required by the name resolver's GET /v2/company
 		// call; without it Brex 403s that endpoint (users.readonly covers only
 		// /v2/users, which the driver uses). Existing Brex connectors must
 		// reconnect to re-consent to the added scope.

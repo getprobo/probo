@@ -447,7 +447,7 @@ func profileVerifiedByProvisioner(source coredata.ProfileSource) bool {
 	}
 }
 
-// FTR: passwordFingerprint identifies the password a reset link was issued
+// passwordFingerprint identifies the password a reset link was issued
 // against. The token payload is readable, so it carries this keyed digest and
 // never the password hash itself.
 func passwordFingerprint(secret string, hashedPassword []byte) string {
@@ -504,7 +504,7 @@ func (s AuthService) ResetPassword(
 			err := identity.LoadByIDForUpdate(ctx, tx, payload.Data.IdentityID)
 			if err != nil {
 				if err == coredata.ErrResourceNotFound {
-					return nil // FTR: Don't leak information about non-existent identities
+					return nil // Don't leak information about non-existent identities
 				}
 
 				return fmt.Errorf("cannot load identity: %w", err)
@@ -551,7 +551,7 @@ func (s AuthService) SendPasswordResetInstructionByEmail(
 			identity := &coredata.Identity{}
 			if err := identity.LoadByEmail(ctx, tx, email); err != nil {
 				if err == coredata.ErrResourceNotFound {
-					return nil // FTR: Don't leak information about non-existent identities
+					return nil // Don't leak information about non-existent identities
 				}
 
 				return fmt.Errorf("cannot load identity: %w", err)
@@ -767,13 +767,13 @@ func (s AuthService) CheckCredentials(
 		func(ctx context.Context, conn pg.Tx) error {
 			err := identity.LoadByEmail(ctx, conn, email)
 			if err != nil {
-				// FTR: Do not leak information about non-existent identities
+				// Do not leak information about non-existent identities
 				if err != coredata.ErrResourceNotFound {
 					return fmt.Errorf("cannot load identity by email: %w", err)
 				}
 			}
 
-			// FTR: Perform a password comparison even when the identity does not exist to mitigate timing attacks
+			// Perform a password comparison even when the identity does not exist to mitigate timing attacks
 			// and prevent revealing account existence.
 			// An identity without a password (magic link or SSO only) fails
 			// like a wrong password, without revealing that it has none.

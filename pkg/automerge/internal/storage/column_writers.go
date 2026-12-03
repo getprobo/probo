@@ -29,7 +29,7 @@ package storage
 type (
 	rleWriterState uint8
 
-	// FTR: rleWriter encodes a run-length column. It keeps the reference encoder's
+	// rleWriter encodes a run-length column. It keeps the reference encoder's
 	// canonical grouping, because change hashes cover the encoded bytes: a
 	// maximal run of nulls, a maximal run of two or more equal values, or a
 	// literal run that stops before a value that repeats.

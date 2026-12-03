@@ -91,7 +91,7 @@ func TestFrontDriver(t *testing.T) {
 func TestFrontNameResolver(t *testing.T) {
 	t.Parallel()
 
-	// FTR: Its own cassette: two recorders on one path race on Stop.
+	// Its own cassette: two recorders on one path race on Stop.
 	rec := newRecorder(t, "testdata/front_me", "FRONT_TOKEN", sanitizeFront)
 	client := newVCRClient(rec, bearerAuth(os.Getenv("FRONT_TOKEN")))
 

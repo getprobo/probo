@@ -188,7 +188,7 @@ func newOrchestratorAgent(
 		waybackTool := search.CheckWaybackTool()
 		diffTool := search.DiffDocumentsTool()
 
-		// FTR: withResearchTools returns a fresh slice combining the supplied
+		// withResearchTools returns a fresh slice combining the supplied
 		// extra tools with the research browser tools. The fresh
 		// allocation is required so the four sub-agent tool slices do
 		// not share a backing array.

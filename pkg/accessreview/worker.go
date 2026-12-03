@@ -135,7 +135,7 @@ func (h *sourceFetchHandler) RecoverStale(ctx context.Context) error {
 	return h.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			// FTR: Campaigns are locked before their attempts, the order
+			// Campaigns are locked before their attempts, the order
 			// DeleteCampaign takes them in.
 			var campaigns coredata.AccessReviewCampaigns
 			if err := campaigns.LoadWithStaleFetchAttemptsForUpdateSkipLocked(ctx, tx, staleThreshold, staleFetchRecoveryBatchSize); err != nil {

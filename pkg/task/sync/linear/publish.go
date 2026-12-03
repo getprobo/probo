@@ -150,7 +150,7 @@ func (s *Service) PublishToLinear(
 		issue = issueFromExternalLink(reused)
 		files = attachmentsFromMetadata(reused.Metadata)
 	} else {
-		// FTR: Resolved after the claim so an already linked task reports that
+		// Resolved after the claim so an already linked task reports that
 		// first, and before any upload so a failure leaves no orphan assets.
 		issueProjectID, err = s.projectForPublish(
 			ctx,

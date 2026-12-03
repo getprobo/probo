@@ -47,7 +47,7 @@ func collectHardwareUUID() string {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	// FTR: `wmic` is deprecated; `Get-CimInstance` requires PowerShell.
+	// `wmic` is deprecated; `Get-CimInstance` requires PowerShell.
 	out, _ := runQuiet(
 		ctx,
 		"powershell",

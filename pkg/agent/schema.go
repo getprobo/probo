@@ -44,7 +44,7 @@ func jsonSchemaFor[T any]() (json.RawMessage, error) {
 		return nil, fmt.Errorf("cannot marshal schema for %s: %w", t, err)
 	}
 
-	// FTR: OpenAI rejects schemas where required does not list every key in
+	// OpenAI rejects schemas where required does not list every key in
 	// properties.  Promote optional properties into required and mark them
 	// nullable so the model knows it may pass null.
 	data, err = normalizeRequiredJSON(data)

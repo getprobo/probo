@@ -139,7 +139,7 @@ func (d *ElevenLabsDriver) fetchMembers(ctx context.Context) ([]elevenLabsMember
 	return members, nil
 }
 
-// FTR: elevenLabsRecord maps one member onto the review record. It is a function of
+// elevenLabsRecord maps one member onto the review record. It is a function of
 // its own so the locked-seat rule below can be asserted without a cassette.
 func elevenLabsRecord(m elevenLabsMember, email string) AccountRecord {
 	// is_locked is the workspace's own deactivation: a locked member keeps

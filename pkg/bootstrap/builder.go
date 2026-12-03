@@ -333,7 +333,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 					TrackerMapping: probodconfig.LLMAgentConfig{
 						Provider:  b.resolver.getEnvOrDefault("PROBOD_AGENT_TRACKER_MAPPING_PROVIDER", ""),
 						ModelName: b.resolver.getEnvOrDefault("PROBOD_AGENT_TRACKER_MAPPING_MODEL_NAME", ""),
-						// FTR: The tracker agents emit tiny structured JSON, but
+						// The tracker agents emit tiny structured JSON, but
 						// the budget must leave headroom for reasoning
 						// models whose reasoning tokens count against
 						// max_tokens; too small a budget truncates the JSON.
@@ -343,7 +343,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 					TrackerEnrichment: probodconfig.LLMAgentConfig{
 						Provider:  b.resolver.getEnvOrDefault("PROBOD_AGENT_TRACKER_ENRICHMENT_PROVIDER", ""),
 						ModelName: b.resolver.getEnvOrDefault("PROBOD_AGENT_TRACKER_ENRICHMENT_MODEL_NAME", ""),
-						// FTR: See the tracker-mapping note: keep ample headroom so
+						// See the tracker-mapping note: keep ample headroom so
 						// reasoning models do not truncate the structured JSON.
 						Temperature: b.resolver.getEnvFloatPtr("PROBOD_AGENT_TRACKER_ENRICHMENT_TEMPERATURE"),
 						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_TRACKER_ENRICHMENT_MAX_TOKENS", 4096)),
@@ -351,7 +351,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 					CommonThirdPartyEnrichment: probodconfig.LLMAgentConfig{
 						Provider:  b.resolver.getEnvOrDefault("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_PROVIDER", ""),
 						ModelName: b.resolver.getEnvOrDefault("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_MODEL_NAME", ""),
-						// FTR: Agent B browses pages and emits a moderate structured
+						// Agent B browses pages and emits a moderate structured
 						// output; the budget must leave headroom for reasoning
 						// models whose reasoning tokens count against max_tokens.
 						Temperature: b.resolver.getEnvFloatPtr("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_TEMPERATURE"),
@@ -997,7 +997,7 @@ func (b *Builder) buildIdentityFederationSigningKeys(
 		return nil, fmt.Errorf("cannot build identity federation signing keys: PROBOD_IDENTITY_FEDERATION_PREVIOUS_SIGNING_KEY is required when PROBOD_IDENTITY_FEDERATION_PREVIOUS_SIGNING_KEY_KID is set")
 	}
 
-	// FTR: A verifier selects the retired key by its own kid, so it cannot be
+	// A verifier selects the retired key by its own kid, so it cannot be
 	// defaulted: "default" is what an operator who never named a key already
 	// signs with.
 	if previousKID == "" {

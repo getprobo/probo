@@ -219,7 +219,7 @@ func nextCalendarRecurrenceDeadline(
 			return time.Time{}, fmt.Errorf("cannot repeat a deadline that stops advancing: %w", err)
 		}
 
-		// FTR: Scaling the catch-up bound can overflow a mixed-sign interval that
+		// Scaling the catch-up bound can overflow a mixed-sign interval that
 		// still has a representable later deadline. That stays a computation
 		// failure so the worker does not clear the recurrence.
 		overflow := err

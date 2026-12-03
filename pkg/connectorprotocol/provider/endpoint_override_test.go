@@ -36,7 +36,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: credentialedDocuSignAuthURL builds an authorize URL carrying userinfo. It is
+// credentialedDocuSignAuthURL builds an authorize URL carrying userinfo. It is
 // assembled rather than written out because a literal of this shape reads as a
 // leaked credential to secret scanners.
 func credentialedDocuSignAuthURL() string {

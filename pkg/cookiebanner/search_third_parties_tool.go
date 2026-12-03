@@ -65,7 +65,7 @@ func searchThirdPartiesTool(pgClient *pg.Client) agent.Tool {
 			if err := pgClient.WithConn(
 				ctx,
 				func(ctx context.Context, conn pg.Querier) error {
-					// FTR: Rejected rows are excluded: a human already ruled
+					// Rejected rows are excluded: a human already ruled
 					// that the name does not denote an engageable entity,
 					// so offering it here would have the agent re-propose
 					// the vendor the review exists to rule out.

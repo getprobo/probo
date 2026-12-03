@@ -141,7 +141,7 @@ func lockOrCreateCollaborationDocument(
 		return nil, fmt.Errorf("cannot create collaboration document: %w", err)
 	}
 
-	// FTR: Re-read under the row lock so a concurrent creator's row wins
+	// Re-read under the row lock so a concurrent creator's row wins
 	// consistently instead of this transaction working from stale values.
 	if err := doc.LoadByDocumentIDForUpdate(ctx, tx, scope, documentID); err != nil {
 		return nil, fmt.Errorf("cannot lock created collaboration document: %w", err)

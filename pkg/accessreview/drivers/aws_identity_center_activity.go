@@ -303,7 +303,7 @@ func applyIdentityCenterActivity(
 	}
 }
 
-// FTR: listMfaDevicesForUser retargets DescribeUser: same IdentityStoreId and
+// listMfaDevicesForUser retargets DescribeUser: same IdentityStoreId and
 // UserId body, no public MFA API, so the identitystore client still signs.
 func listMfaDevicesForUser(
 	ctx context.Context,

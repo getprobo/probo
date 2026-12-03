@@ -76,7 +76,7 @@ type (
 		UpdateDate    string `json:"updateDate"`
 	}
 
-	// FTR: Enabled and RemoteAllowed are pointers: Nuki omits defaults, and a bare
+	// Enabled and RemoteAllowed are pointers: Nuki omits defaults, and a bare
 	// bool would treat "missing" as false.
 	nukiSmartlockAuth struct {
 		ID               string `json:"id"`
@@ -120,7 +120,7 @@ func NewNukiDriver(httpClient *http.Client, baseURL string) *NukiDriver {
 }
 
 func (d *NukiDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error) {
-	// FTR: Best-effort: needs smartlock.readOnly, which existing tokens may lack.
+	// Best-effort: needs smartlock.readOnly, which existing tokens may lack.
 	lockNames, _ := d.fetchSmartlockNames(ctx)
 
 	auths, err := d.fetchAllAuths(ctx)
@@ -561,7 +561,7 @@ func (r *nukiNameResolver) ResolveInstanceName(ctx context.Context) (string, err
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// FTR: Soft-fail: keep the generic source name rather than retrying forever.
+	// Soft-fail: keep the generic source name rather than retrying forever.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
 		return "", nil
 	}
@@ -573,6 +573,6 @@ func (r *nukiNameResolver) ResolveInstanceName(ctx context.Context) (string, err
 		return "", fmt.Errorf("cannot decode nuki account response: %w", err)
 	}
 
-	// FTR: Do not fall back to the account email; it is shown to every reviewer.
+	// Do not fall back to the account email; it is shown to every reviewer.
 	return resp.Name, nil
 }

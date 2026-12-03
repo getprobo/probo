@@ -312,7 +312,7 @@ func (r *crispNameResolver) ResolveInstanceName(ctx context.Context) (string, er
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// FTR: Best-effort: a non-2xx (revoked token, stale website id) must not make the
+	// Best-effort: a non-2xx (revoked token, stale website id) must not make the
 	// source-name worker retry forever — keep the generic name.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
 		return "", nil

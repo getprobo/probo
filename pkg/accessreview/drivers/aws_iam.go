@@ -40,7 +40,7 @@ import (
 )
 
 const (
-	// FTR: credentialReportWait bounds how long a caller waits for IAM to build a
+	// credentialReportWait bounds how long a caller waits for IAM to build a
 	// credential report. The report is a per-account snapshot IAM regenerates
 	// on request, and a caller runs inside an access-review fetch budget, so
 	// waiting is capped and the credential signals degrade to unknown rather

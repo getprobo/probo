@@ -15,7 +15,7 @@
     <title>Probo Device Posture Agent @@VERSION@@</title>
 
     <!--
-      FTR: Single-pane install. Customization is disabled because the agent
+      Single-pane install. Customization is disabled because the agent
       is a single component and we do not want users to opt out of the
       postinstall script.
     -->
@@ -25,7 +25,7 @@
              hostArchitectures="arm64,x86_64"/>
 
     <!--
-      FTR: Refuse installation on macOS older than 11 (Big Sur). The agent
+      Refuse installation on macOS older than 11 (Big Sur). The agent
       relies on launchd bootstrap/bootout semantics and the modern
       `system_profiler` output that earlier releases do not provide.
     -->

@@ -134,7 +134,7 @@ func newStateFromDocument(
 ) (*State, error) {
 	state := NewState()
 
-	// FTR: Presize the operation and change maps so loading a large document does not
+	// Presize the operation and change maps so loading a large document does not
 	// rehash them repeatedly as it inserts every operation.
 	operationCount := 0
 	for i := range document.Changes {
@@ -263,7 +263,7 @@ func (s *State) validateMarkOrder() error {
 
 		var orderErr error
 
-		// FTR: The sequence index carries the same RGA order as insertOrder and is
+		// The sequence index carries the same RGA order as insertOrder and is
 		// what the first read or edit of the object builds anyway, so walking
 		// it here validates without materializing a second copy of the order.
 		s.sequenceIndex(object).eachRaw(0, func(entry sequenceIndexEntry) bool {
@@ -1042,7 +1042,7 @@ func (s *State) changesSince(heads []opset.ChangeHash) ([]*opset.Change, bool) {
 
 	visit = func(hash opset.ChangeHash) bool {
 		if state, ok := status[hash]; ok {
-			// FTR: A change still on the stack cannot be depended upon to be complete
+			// A change still on the stack cannot be depended upon to be complete
 			// yet, but treating the cycle edge as reachable avoids excluding the
 			// whole branch over a graph that should never contain a cycle anyway.
 			return state != unreachable

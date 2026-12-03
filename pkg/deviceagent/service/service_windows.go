@@ -40,7 +40,7 @@ func Install(cfg Config) error {
 
 	name := DefaultWindowsName
 
-	// FTR: Remove any previous registration so install is idempotent
+	// Remove any previous registration so install is idempotent
 	// (matches Darwin's bootout-before-bootstrap). sc delete is
 	// asynchronous; wait until the name is gone before create.
 	_ = Uninstall(cfg)
@@ -56,7 +56,7 @@ func Install(cfg Config) error {
 		return err
 	}
 
-	// FTR: Register the source before the service exists. A failure here
+	// Register the source before the service exists. A failure here
 	// must not leave an auto-start service that has no event source.
 	if err := installServiceLog(); err != nil {
 		return fmt.Errorf("cannot install service log: %w", err)
@@ -77,7 +77,7 @@ func Install(cfg Config) error {
 		return fmt.Errorf("cannot run sc.exe create: %w: %s", err, strings.TrimSpace(string(out)))
 	}
 
-	// FTR: Restart on failure, including SERVICE_STOPPED with a nonzero
+	// Restart on failure, including SERVICE_STOPPED with a nonzero
 	// Win32 exit code. Without failureflag, SCM only recovers from
 	// crashes that never report stopped.
 	if out, err := exec.Command(

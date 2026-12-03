@@ -41,7 +41,7 @@ func tallyRegistration() *Registration {
 		DisplayName:      "Tally",
 		DocumentationURL: accessReviewDocsURL("tally"),
 		Endpoints: Endpoints{
-			// FTR: /users/me is the only identity endpoint that accepts API-key
+			// /users/me is the only identity endpoint that accepts API-key
 			// auth; /me is session-only and 401s every API key, valid or not.
 			Probe:   "https://api.tally.so/users/me",
 			APIBase: "https://api.tally.so",

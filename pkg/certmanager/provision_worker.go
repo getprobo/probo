@@ -45,7 +45,7 @@ const (
 	processTickTimeout     = 90 * time.Second
 	persistFailureTimeout  = 15 * time.Second
 
-	// FTR: provisioningPollLease is how long a claimed PROVISIONING row with an open
+	// provisioningPollLease is how long a claimed PROVISIONING row with an open
 	// order stays ineligible for re-claim after each attempt. It must exceed
 	// processTickTimeout: the claim's row lock is released before Process runs,
 	// so a lease shorter than the maximum processing window would let another
@@ -232,7 +232,7 @@ func (h *beginChallengeHandler) Process(ctx context.Context, certificate coredat
 			h.recordSpanError(dnsSpan, err, classifyProvisioningError(err))
 			dnsSpan.End()
 			h.recordSpanError(span, err, classifyProvisioningError(err))
-			// FTR: DNS/CAA misconfig is intentionally non-terminal (see above).
+			// DNS/CAA misconfig is intentionally non-terminal (see above).
 			return h.persistFailure(ctx, certificate.ID, err)
 		}
 
@@ -259,7 +259,7 @@ func (h *beginChallengeHandler) Process(ctx context.Context, certificate coredat
 		return nil
 	}
 
-	// FTR: The key authorization is now committed and served by the challenge
+	// The key authorization is now committed and served by the challenge
 	// handler, so it is safe to ask the CA to begin validation. Accepting
 	// earlier risks the CA hitting the token before this instance can serve it,
 	// yielding a 404 and an invalid order.
@@ -484,7 +484,7 @@ func (h *pollOrderHandler) processPollOrder(
 
 	switch poll.Status {
 	case OrderPollStatusNotReady:
-		// FTR: Re-accept best-effort: if a prior tick committed the challenge but its
+		// Re-accept best-effort: if a prior tick committed the challenge but its
 		// Accept never reached the CA, the order would otherwise stay pending
 		// forever since this path only polls. Only do this while the order is
 		// still PENDING: once it has moved to PROCESSING, the CA has already
@@ -528,7 +528,7 @@ func (h *pollOrderHandler) processPollOrder(
 	case OrderPollStatusReady:
 		return h.issueCertificate(ctx, certificate, challenge, poll)
 	case OrderPollStatusValid:
-		// FTR: A VALID order observed while polling means a previous attempt already
+		// A VALID order observed while polling means a previous attempt already
 		// finalized it at the CA but the certificate/private-key write never
 		// landed (crash or a failed transaction). The private key generated for
 		// that finalize is gone, so fetching the issued certificate now would
@@ -750,7 +750,7 @@ func (h *provisionCore) persistFailure(
 			row.SSLRetryCount = outcome.retryCount
 
 			if isImmediateRetryRateLimit(provisionErr) {
-				// FTR: Retry-After: 0 permits an immediate retry; clearing the
+				// Retry-After: 0 permits an immediate retry; clearing the
 				// timestamp exempts the row from the claim query's backoff gates
 				// that would otherwise hold it despite the zero cooldown.
 				row.SSLLastAttemptAt = nil

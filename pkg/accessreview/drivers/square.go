@@ -37,7 +37,7 @@ const (
 	// Square API paths joined onto the driver's base URL.
 	squareTeamMembersSearchPath = "team-members/search"
 	squareMerchantsMePath       = "merchants/me"
-	// FTR: squareAPIVersion pins the request version so behavior is deterministic
+	// squareAPIVersion pins the request version so behavior is deterministic
 	// rather than following the application's console default.
 	squareAPIVersion  = "2026-05-20"
 	squareSearchLimit = 200
@@ -131,7 +131,7 @@ func (d *SquareDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error
 }
 
 func (d *SquareDriver) searchTeamMembers(ctx context.Context, cursor string) (*squareSearchResponse, error) {
-	// FTR: No query filter: return team members of every status (ACTIVE and
+	// No query filter: return team members of every status (ACTIVE and
 	// INACTIVE) so deactivated members are reviewed too.
 	reqBody := struct {
 		Limit  int    `json:"limit"`
@@ -218,7 +218,7 @@ func (r *squareNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 		_ = httpResp.Body.Close()
 	}()
 
-	// FTR: A non-2xx (revoked token, missing scope) is terminal: keep the generic
+	// A non-2xx (revoked token, missing scope) is terminal: keep the generic
 	// source name rather than make the source-name worker retry forever.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
 		return "", nil

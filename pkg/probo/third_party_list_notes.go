@@ -77,7 +77,7 @@ func rewriteThirdPartyRegisterNotesNodes(nodes []prosemirror.Node) ([]prosemirro
 
 		blocks, err := markdownNotesToProseMirrorNodes(notes)
 		if err != nil {
-			// FTR: Leave the legacy paragraph in place so one unparseable note
+			// Leave the legacy paragraph in place so one unparseable note
 			// does not abort repairing the rest of the document.
 			out = append(out, node)
 			continue

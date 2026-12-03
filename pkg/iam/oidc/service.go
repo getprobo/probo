@@ -258,7 +258,7 @@ func NewService(
 				Scopes:       []string{"openid", "email", "profile"},
 			},
 			jwksURL: microsoftJWKSURL,
-			// FTR: Microsoft never emits email_verified; nOAuth is
+			// Microsoft never emits email_verified; nOAuth is
 			// mitigated by the required xms_edov claim below.
 			trustProviderEmail:              true,
 			requireEmailDomainOwnerVerified: true,

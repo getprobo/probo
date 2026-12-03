@@ -191,7 +191,7 @@ func (s AccountService) ChangeEmail(ctx context.Context, identityID gid.GID, req
 				return NewInvalidPasswordError("invalid password")
 			}
 
-			// FTR: An address that already belongs to an identity can never be
+			// An address that already belongs to an identity can never be
 			// confirmed. Send nothing, and report success so the response
 			// does not reveal which addresses have an account.
 			owner := &coredata.Identity{}
@@ -380,14 +380,14 @@ func (s AccountService) ResendVerificationEmail(ctx context.Context, email mail.
 			identity := &coredata.Identity{}
 			if err := identity.LoadByEmail(ctx, tx, email); err != nil {
 				if err == coredata.ErrResourceNotFound {
-					return nil // FTR: Don't leak information about non-existent identities
+					return nil // Don't leak information about non-existent identities
 				}
 
 				return fmt.Errorf("cannot load identity: %w", err)
 			}
 
 			if identity.EmailAddressVerified {
-				return nil // FTR: Don't leak information about already-verified identities
+				return nil // Don't leak information about already-verified identities
 			}
 
 			confirmationToken, err := statelesstoken.NewToken(

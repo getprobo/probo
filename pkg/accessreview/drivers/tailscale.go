@@ -158,7 +158,7 @@ func (d *TailscaleDriver) fetchUsers(ctx context.Context) ([]tailscaleUser, erro
 		_ = httpResp.Body.Close()
 	}()
 
-	// FTR: Classify the status so the source-name worker (which reuses this via
+	// Classify the status so the source-name worker (which reuses this via
 	// tailscaleNameResolver) treats an auth/not-found 4xx as terminal instead
 	// of hot-looping. The sentinel is inert on the ListAccounts sync path,
 	// which does not inspect it.
@@ -215,7 +215,7 @@ func NewTailscaleNameResolver(httpClient *http.Client, baseURL string) NameResol
 }
 
 func (r *tailscaleNameResolver) ResolveInstanceName(ctx context.Context) (string, error) {
-	// FTR: Constructed rather than composite-literalled so the driver always
+	// Constructed rather than composite-literalled so the driver always
 	// carries the resolver's base URL.
 	driver := NewTailscaleDriver(r.httpClient, r.baseURL)
 

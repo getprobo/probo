@@ -77,7 +77,7 @@ func (p TrackerPatternOrderField) Column() string {
 	case TrackerPatternOrderFieldUpdatedAt:
 		return "updated_at"
 	case TrackerPatternOrderFieldSource:
-		// FTR: source is cookie_source; '' is not a valid enum value, so
+		// source is cookie_source; '' is not a valid enum value, so
 		// COALESCE must compare text (NULL sources sort as empty).
 		return "COALESCE(source::text, '')"
 	}

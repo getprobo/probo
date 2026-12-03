@@ -182,7 +182,7 @@ func (d *PostHogDriver) membersURL() (string, error) {
 }
 
 func (d *PostHogDriver) resolveNextURL(next string) (string, error) {
-	// FTR: Resolve against the members endpoint so a relative `next` keeps its
+	// Resolve against the members endpoint so a relative `next` keeps its
 	// path context, and let sameHostNextPageURL pin the result to the data
 	// host. Both share one host, so checking against the members endpoint is
 	// equivalent to checking against d.baseURL.
@@ -242,7 +242,7 @@ func ResolvePostHogRegion(ctx context.Context, client *http.Client) (string, err
 
 		resp, err := client.Do(req)
 		if err != nil {
-			// FTR: Surface a cancelled/expired context as the real cause rather
+			// Surface a cancelled/expired context as the real cause rather
 			// than masking it behind "no region accepted the connection".
 			if ctx.Err() != nil {
 				return "", fmt.Errorf("cannot resolve posthog region: %w", ctx.Err())
@@ -384,7 +384,7 @@ func (r *posthogNameResolver) ResolveInstanceName(ctx context.Context) (string, 
 	if baseURL == "" {
 		host, err := ResolvePostHogRegion(ctx, r.httpClient)
 		if err != nil {
-			// FTR: Terminal: cannot determine the region (e.g. revoked token).
+			// Terminal: cannot determine the region (e.g. revoked token).
 			// Keep the generic source name rather than making the
 			// source-name worker retry forever.
 			return "", nil
@@ -417,7 +417,7 @@ func (r *posthogNameResolver) ResolveInstanceName(ctx context.Context) (string, 
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// FTR: Best-effort: a non-2xx (e.g. a revoked key) must not make the
+	// Best-effort: a non-2xx (e.g. a revoked key) must not make the
 	// source-name worker retry forever. Give up gracefully and keep the
 	// generic source name; a dead key surfaces on the next ListAccounts.
 	if httpResp.StatusCode < http.StatusOK || httpResp.StatusCode >= http.StatusMultipleChoices {

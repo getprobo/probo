@@ -101,7 +101,7 @@ func (b *Engine) GenerateSyncMessage(
 		return nil, false, err
 	}
 
-	// FTR: A message is only truly in flight while we have nothing new to say. New
+	// A message is only truly in flight while we have nothing new to say. New
 	// local changes (heads advanced past the last sent frontier) must be sent
 	// even while a previous message awaits acknowledgement, matching upstream
 	// Rust, which never withholds local changes during synchronization. A Need
@@ -300,7 +300,7 @@ func (b *Engine) ReceiveSyncMessage(
 
 	state.RemoteHeads = append([][32]byte(nil), message.Heads...)
 	if state.PeerReadOnly {
-		// FTR: A read-only peer cannot receive changes. Retaining a Need it sent
+		// A read-only peer cannot receive changes. Retaining a Need it sent
 		// before (or together with) the mode transition makes every generation
 		// attempt to service an impossible request and prevents quiescence. When
 		// the peer becomes writable it will advertise the missing heads again.
@@ -368,7 +368,7 @@ func (b *Engine) LoadSyncState(
 		return 0, fmt.Errorf("cannot decode sync state: %w", err)
 	}
 
-	// FTR: A serialized state cannot retain an in-flight transport message. Allow
+	// A serialized state cannot retain an in-flight transport message. Allow
 	// the restored session to regenerate it instead of waiting forever for an
 	// acknowledgement that may have been lost with the previous process.
 	state.InFlight = false

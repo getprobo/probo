@@ -882,7 +882,7 @@ func (s *Service) CompleteInstall(
 	claim := coredata.NewConnectorInstallStateClaim(req.OrganizationID, req.State)
 	cnnctr := &coredata.Connector{}
 
-	// FTR: Built here, never by the provider: LockConnectorInstallResource keys on
+	// Built here, never by the provider: LockConnectorInstallResource keys on
 	// ResourceID and the idempotency lookup reads settings ->> SettingsKey back
 	// out, so the two must be the same value. A provider returning its own
 	// marshalled settings could put something else under that key and every

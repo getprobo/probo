@@ -43,7 +43,7 @@ const (
 	// Twingate rate-limits reads to 60 a minute per account.
 	twingateUsersPageSize = 100
 
-	// FTR: twingatePageInterval keeps a long roster inside that budget: at one page
+	// twingatePageInterval keeps a long roster inside that budget: at one page
 	// a second the driver cannot exceed 60 reads in a minute however many pages
 	// it needs. It is waited only BETWEEN pages, so the common single-page
 	// network pays nothing.
@@ -288,7 +288,7 @@ func (d *TwingateDriver) queryUsers(ctx context.Context, after string) (*twingat
 		return nil, fmt.Errorf("cannot decode twingate users response: %w", err)
 	}
 
-	// FTR: Twingate answers a rejected query with 200 and an errors array. Provider
+	// Twingate answers a rejected query with 200 and an errors array. Provider
 	// messages may carry tenant identifiers — never embed them.
 	if len(resp.Errors) > 0 {
 		return nil, fmt.Errorf("cannot fetch twingate users: graphql error")

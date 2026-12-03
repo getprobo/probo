@@ -88,7 +88,7 @@ func (rt *retryRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 	}
 
 	for attempt := range attempts {
-		// FTR: Rewind onto a clone. Resending a consumed body makes the provider answer 400.
+		// Rewind onto a clone. Resending a consumed body makes the provider answer 400.
 		attemptReq := req
 
 		if attempt > 0 && req.Body != nil {
@@ -147,7 +147,7 @@ func (rt *retryRoundTripper) nextWait(
 		return 0, false
 	}
 
-	// FTR: Sleeping past the deadline hides the provider status behind a context error.
+	// Sleeping past the deadline hides the provider status behind a context error.
 	if deadline, ok := req.Context().Deadline(); ok && time.Until(deadline) <= wait {
 		return 0, false
 	}
@@ -207,7 +207,7 @@ func retryAfter(resp *http.Response) (time.Duration, bool) {
 			return 0, false
 		}
 
-		// FTR: seconds * time.Second overflows past ~292 years and wraps negative,
+		// seconds * time.Second overflows past ~292 years and wraps negative,
 		// which is not greater than the wait cap, so the retry would run now.
 		if seconds > maxRetryAfterSeconds {
 			return saturatedRetryAfter, true

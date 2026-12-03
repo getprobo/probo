@@ -515,7 +515,7 @@ type reportDetectedTrackersBody struct {
 
 const maxDetectedTrackersPerRequest = 100
 
-// FTR: reportConsentAction accepts any string so an unknown consent_action
+// reportConsentAction accepts any string so an unknown consent_action
 // does not fail JSON decode of the whole report. Invalid values are dropped.
 func reportConsentAction(raw *string) *coredata.CookieConsentAction {
 	if raw == nil {
@@ -538,7 +538,7 @@ func (h *Handler) handleReportDetectedTrackers(w http.ResponseWriter, r *http.Re
 	}
 
 	var body reportDetectedTrackersBody
-	// FTR: The unload-safe Beacon transport sends JSON bytes as text/plain so
+	// The unload-safe Beacon transport sends JSON bytes as text/plain so
 	// cross-origin reports remain CORS-safelisted and avoid a preflight.
 	// Decode the body independently of Content-Type to preserve that contract.
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {

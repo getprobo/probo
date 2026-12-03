@@ -190,7 +190,7 @@ func applyEndpointOverride(p coredata.ConnectorProvider, unsupportedReason strin
 func validateEndpointOverride(raw string, isBase bool) error {
 	u, err := url.Parse(raw)
 	if err != nil {
-		// FTR: url.Error embeds the URL it failed on, so wrapping it verbatim
+		// url.Error embeds the URL it failed on, so wrapping it verbatim
 		// would put the override back in the message. Unwrap to the cause.
 		if urlErr, ok := errors.AsType[*url.Error](err); ok {
 			return fmt.Errorf("cannot parse endpoint override: %w", urlErr.Err)
@@ -199,7 +199,7 @@ func validateEndpointOverride(raw string, isBase bool) error {
 		return fmt.Errorf("cannot parse endpoint override: %w", err)
 	}
 
-	// FTR: Every message below reports the override back to the operator, and this
+	// Every message below reports the override back to the operator, and this
 	// error is what probod prints when it refuses to boot. An override that
 	// embeds credentials must not put them in that log line, and the
 	// credentials check is not the branch that fires first — a bad scheme on a
@@ -210,7 +210,7 @@ func validateEndpointOverride(raw string, isBase bool) error {
 		return fmt.Errorf("must be an https URL, got %q", safe)
 	}
 
-	// FTR: A port makes Host non-empty even with no hostname ("https://:443"), so
+	// A port makes Host non-empty even with no hostname ("https://:443"), so
 	// the emptiness check has to run against Hostname or a hostless override
 	// boots and fails later on connector traffic instead.
 	if u.Host == "" || u.Hostname() == "" {

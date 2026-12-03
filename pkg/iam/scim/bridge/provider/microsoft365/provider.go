@@ -42,7 +42,7 @@ import (
 // dependency tree for what is a small set of read-only calls.
 const graphBaseURL = "https://graph.microsoft.com/v1.0"
 
-// FTR: graphUserSelect is the projection used when listing users. Limiting the
+// graphUserSelect is the projection used when listing users. Limiting the
 // response to only the fields we map keeps payloads small and avoids the
 // extra permission scopes some properties would otherwise require.
 const graphUserSelect = "id,userPrincipalName,mail,displayName,givenName,surname,accountEnabled,jobTitle,department,companyName,employeeId,preferredLanguage,usageLocation"

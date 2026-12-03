@@ -44,7 +44,7 @@ func cloudflareRegistration() *Registration {
 		DisplayName:      "Cloudflare",
 		DocumentationURL: accessReviewDocsURL("cloudflare"),
 		Endpoints: Endpoints{
-			// FTR: Kept so an APIBase/Probe override moves this check with the
+			// Kept so an APIBase/Probe override moves this check with the
 			// driver. probeCloudflare reads it; a plain GET would treat
 			// Cloudflare's 400 (a malformed token) and a 200 whose token is
 			// not active as connected.
@@ -82,7 +82,7 @@ func cloudflareRegistration() *Registration {
 	}
 }
 
-// FTR: probeCloudflare checks the token verify endpoint and reads whether the
+// probeCloudflare checks the token verify endpoint and reads whether the
 // token is active.
 //
 // A plain GET is not enough. Cloudflare answers a malformed Authorization

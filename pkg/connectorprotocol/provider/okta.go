@@ -60,7 +60,7 @@ func oktaRegistration() *Registration {
 				return nil, fmt.Errorf("cannot read okta connector settings: %w", err)
 			}
 
-			// FTR: Re-validate the stored domain at the construction site
+			// Re-validate the stored domain at the construction site
 			// (defense-in-depth): the create-connector resolver validates on
 			// write, but pinning the host invariant here keeps the driver safe
 			// regardless of how the connector row was populated. An empty

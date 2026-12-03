@@ -58,7 +58,7 @@ const (
 	DefaultDuplicateMinScore = 0.9
 )
 
-// FTR: A short token prefixes a large share of any catalog ("Go", "In"), so the
+// A short token prefixes a large share of any catalog ("Go", "In"), so the
 // prefix signal requires the shorter side to be multi-token or long enough to
 // be distinctive alone.
 const (
@@ -150,7 +150,7 @@ func normalizeCatalogName(name string) string {
 //
 // Pure function: deterministic on its inputs, no I/O.
 func FindDuplicates(entries []*CatalogEntry, minScore float64) []DuplicateCluster {
-	// FTR: NaN fails every comparison, so `score < minScore` would be false for
+	// NaN fails every comparison, so `score < minScore` would be false for
 	// zero-score pairs and report them as duplicates. Treated as unset.
 	if math.IsNaN(minScore) || minScore <= 0 {
 		minScore = DefaultDuplicateMinScore
@@ -273,7 +273,7 @@ func scorePairs(items []normalized, minScore float64) []DuplicatePair {
 		}
 	}
 
-	// FTR: The bare prefix signal is the only one the buckets above cannot index,
+	// The bare prefix signal is the only one the buckets above cannot index,
 	// and it scores below the default threshold, so this pass only happens
 	// when the operator lowered the threshold far enough to see it.
 	if minScore <= DuplicateScoreBrandPrefix {
@@ -448,7 +448,7 @@ func buildClusters(items []normalized, pairs []DuplicatePair) []DuplicateCluster
 	return clusters
 }
 
-// FTR: preferAsWinner reports whether a should absorb b, in the tier order below.
+// preferAsWinner reports whether a should absorb b, in the tier order below.
 //
 // Seeded wins decisively: the next seed run recreates that slug, so merging it
 // away guarantees the duplicate returns. Organization links rank above pattern
@@ -473,7 +473,7 @@ func preferAsWinner(a, b *CatalogEntry) bool {
 		return ra > rb
 	}
 
-	// FTR: Between rows that are otherwise equal, prefer the cleaner name. A
+	// Between rows that are otherwise equal, prefer the cleaner name. A
 	// trailing parenthetical is disambiguating noise someone appended to get a
 	// second row past the unique slug, so the bare name is the better survivor
 	// — and suggesting a merge *into* the parenthesised one reads as a bug even
@@ -541,7 +541,7 @@ func enrichmentFieldResolved(status string) bool {
 	}
 }
 
-// FTR: corporateSuffixes are the legal-form noise words stripped when
+// corporateSuffixes are the legal-form noise words stripped when
 // comparing third-party names. The list is intentionally short and
 // conservative: matching "Foo Inc" to "Foo" is safe, but stripping
 // "Group" or "Services" would over-match unrelated entries.
@@ -576,7 +576,7 @@ var corporateSuffixes = []string{
 	" bv",
 }
 
-// FTR: stripCorporateSuffixes removes a single trailing legal-form suffix
+// stripCorporateSuffixes removes a single trailing legal-form suffix
 // from a lowercased name. Only one suffix is stripped to avoid
 // mangling names that happen to end in two stop-words (e.g. "Foo Inc
 // LLC" → "Foo Inc", not "Foo").

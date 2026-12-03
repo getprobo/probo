@@ -158,7 +158,7 @@ func (d *OktaDriver) fetchUsersPage(ctx context.Context, endpoint string) ([]okt
 		return nil, "", fmt.Errorf("cannot decode okta users response: %w", err)
 	}
 
-	// FTR: Okta emits one Link header per relation (self, next), so Header.Get
+	// Okta emits one Link header per relation (self, next), so Header.Get
 	// would return only the first. Join all of them before scanning for
 	// rel="next".
 	next, err := d.nextPageURL(strings.Join(httpResp.Header.Values("Link"), ", "))
@@ -184,7 +184,7 @@ func (d *OktaDriver) nextPageURL(linkHeader string) (string, error) {
 		return "", fmt.Errorf("cannot parse okta next-page link: %w", err)
 	}
 
-	// FTR: Pin the next page to the same https origin: reject a scheme downgrade
+	// Pin the next page to the same https origin: reject a scheme downgrade
 	// (http), an explicit port, or a different host so a provider response
 	// cannot redirect the crawl off-TLS, to another port, or off-tenant.
 	if !strings.EqualFold(u.Scheme, "https") || u.Port() != "" || !strings.EqualFold(u.Hostname(), d.domain) {

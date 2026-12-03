@@ -75,7 +75,7 @@ func encodeChange(
 		return nil, err
 	}
 
-	// FTR: The body is sized up front so that appending the columns to it does not
+	// The body is sized up front so that appending the columns to it does not
 	// reallocate it along the way.
 	size := len(change.Dependencies)*len(opset.ChangeHash{}) +
 		change.Actor.Len() +
@@ -460,7 +460,7 @@ func encodeRLE[T comparable](
 		return nil
 	}
 
-	// FTR: Change hashes cover these encoded bytes. Use the reference encoder's
+	// Change hashes cover these encoded bytes. Use the reference encoder's
 	// canonical run grouping so another implementation does not re-encode an
 	// otherwise valid change under a different hash.
 	var data []byte

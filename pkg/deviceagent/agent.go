@@ -462,7 +462,7 @@ func (a *Agent) CollectOnce(ctx context.Context) ([]checks.Result, error) {
 		results = append(results, r)
 	}
 
-	// FTR: A check already running when the context ends still returns, so the loop
+	// A check already running when the context ends still returns, so the loop
 	// can finish on its own with only that last result poisoned by the
 	// shutdown. Counting the results cannot catch it; the context can.
 	if err := ctx.Err(); err != nil {

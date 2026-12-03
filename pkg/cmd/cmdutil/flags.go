@@ -111,7 +111,7 @@ func AddOutputFlag(cmd *cobra.Command) *string {
 	return &output
 }
 
-// FTR: chainPreRunE installs fn as cmd.PreRunE, running it before whatever
+// chainPreRunE installs fn as cmd.PreRunE, running it before whatever
 // PreRunE (or, lacking that, PreRun) was already set on cmd. Cobra runs
 // PreRun only when PreRunE is nil, so replacing PreRunE outright would
 // silently drop a caller's PreRun; this chains both.

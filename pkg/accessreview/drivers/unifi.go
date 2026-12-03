@@ -105,7 +105,7 @@ type (
 		Name string `json:"name"`
 	}
 
-	// FTR: unifiRadiusAccount leaves x_password undecoded: the endpoint returns the
+	// unifiRadiusAccount leaves x_password undecoded: the endpoint returns the
 	// account's password in plaintext.
 	unifiRadiusAccount struct {
 		ID   string          `json:"_id"`
@@ -312,7 +312,7 @@ func unifiGetLegacy[T any](ctx context.Context, httpClient *http.Client, endpoin
 		return nil, fmt.Errorf("cannot list unifi %s: the network application refused the request", what)
 	}
 
-	// FTR: A missing or null list is not an empty one: reading it as empty would
+	// A missing or null list is not an empty one: reading it as empty would
 	// mark every account removed.
 	if resp.Data == nil {
 		return nil, fmt.Errorf("cannot list unifi %s: the network application returned no list", what)

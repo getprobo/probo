@@ -35,7 +35,7 @@ import (
 const (
 	DefaultGCInterval = 5 * time.Minute
 
-	// FTR: deviceCodeExpiryGracePeriod delays the hard delete of expired device
+	// deviceCodeExpiryGracePeriod delays the hard delete of expired device
 	// codes past DefaultGCInterval so a client's terminal poll racing the GC
 	// sweep still finds the row and gets ErrExpiredToken instead of falling
 	// into the "not found" ErrInvalidGrant branch.

@@ -111,7 +111,7 @@ func decodeRLERuns[T any](
 				return nil, 0, err
 			}
 
-			// FTR: A literal item takes at least one byte, so the bytes left bound
+			// A literal item takes at least one byte, so the bytes left bound
 			// how many entries a hostile length can make this reserve.
 			if err := chargeDecodedSliceGrowth[rleRun[T]](
 				budget,

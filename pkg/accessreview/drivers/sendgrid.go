@@ -90,13 +90,13 @@ func (d *SendGridDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 				continue
 			}
 
-			// FTR: The teammate list carries no scopes, so MFA must be read from
+			// The teammate list carries no scopes, so MFA must be read from
 			// the per-teammate detail endpoint (N+1).
 			mfaStatus := sendGridMFAStatus(teammate.Scopes)
 			if mfaStatus == coredata.MFAStatusUnknown && teammate.Username != "" {
 				detailedTeammate, err := d.fetchTeammate(ctx, teammate.Username)
 				if err != nil {
-					// FTR: Best-effort: a failed detail fetch leaves MFA Unknown
+					// Best-effort: a failed detail fetch leaves MFA Unknown
 					// rather than dropping the account. Log it (PII-free) so a
 					// wholesale detail-endpoint outage is observable.
 					d.logger.WarnCtx(
@@ -320,7 +320,7 @@ func (r *sendGridNameResolver) ResolveInstanceName(ctx context.Context) (string,
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// FTR: Best-effort: a non-2xx (revoked key, or a key without the
+	// Best-effort: a non-2xx (revoked key, or a key without the
 	// user.profile.read scope) must not make the source-name worker retry
 	// forever. Give up gracefully and keep the generic source name; a dead
 	// key surfaces on the next ListAccounts.

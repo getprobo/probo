@@ -70,7 +70,7 @@ type eventStreamTransport struct {
 }
 
 func (t eventStreamTransport) Do(w http.ResponseWriter, r *http.Request, exec graphql.GraphExecutor) {
-	// FTR: SSE flushes headers before resolvers run, so a Set-Cookie written by a
+	// SSE flushes headers before resolvers run, so a Set-Cookie written by a
 	// mutation such as signIn would never reach the client.
 	isMutation, err := t.isMutation(w, r)
 	if err != nil {
@@ -84,7 +84,7 @@ func (t eventStreamTransport) Do(w http.ResponseWriter, r *http.Request, exec gr
 		return
 	}
 
-	// FTR: Reverse proxies buffer the body until the handler returns unless told
+	// Reverse proxies buffer the body until the handler returns unless told
 	// otherwise, which would hold the first payload until the last probe.
 	w.Header().Set("X-Accel-Buffering", "no")
 	t.SSE.Do(w, r, exec)
@@ -143,7 +143,7 @@ var (
 func NewHandler[S graphql.ExecutableSchema](executableSchema S, logger *log.Logger, limits Limits) *Handler {
 	handler := handler.New(executableSchema)
 
-	// FTR: The first transport whose Supports matches wins, and SSE and POST both
+	// The first transport whose Supports matches wins, and SSE and POST both
 	// accept application/json bodies, so SSE must be registered first.
 	handler.AddTransport(
 		eventStreamTransport{

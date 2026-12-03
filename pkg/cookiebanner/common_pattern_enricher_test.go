@@ -241,7 +241,7 @@ func TestPersistTerminalVerdict_DoesNotRequeue(t *testing.T) {
 	assert.Nil(t, stored.EnrichmentRequestedAt)
 	require.NotEmpty(t, stored.Enrichment, "the payload is what stops the stale sweep re-queueing")
 
-	// FTR: Back-date the attempt clock well past the staleness window used
+	// Back-date the attempt clock well past the staleness window used
 	// below, so the sweep's eligibility does not hinge on clock skew
 	// between this process and the database.
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {

@@ -488,7 +488,7 @@ func decideSuggestionSpans(
 			if id == suggestionID {
 				changed = true
 
-				// FTR: A table, row, or cell owns every block after it until the
+				// A table, row, or cell owns every block after it until the
 				// path leaves it. Removing only its marker would graft its
 				// children onto the previous sibling.
 				if isTableStructure(span) &&
@@ -1025,7 +1025,7 @@ type visibleOffset struct {
 	absolute uint32
 }
 
-// FTR: findQuote returns the byte index of the occurrence-th match. The loop
+// findQuote returns the byte index of the occurrence-th match. The loop
 // counts down so occurrence == MaxInt cannot overflow into a negative range.
 func findQuote(visible string, quote string, occurrence int) (int, error) {
 	if quote == "" || occurrence < 0 {

@@ -149,7 +149,7 @@ func (d *HubSpotDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 		return nil, err
 	}
 
-	// FTR: Owners archived=true is HubSpot's authoritative deactivated-user list.
+	// Owners archived=true is HubSpot's authoritative deactivated-user list.
 	// Settings Users has no status field; without this call every account
 	// would be stored as active via COALESCE(@active, TRUE) on upsert.
 	archivedOwners, err := d.fetchAllOwners(ctx, true)
@@ -233,7 +233,7 @@ func (d *HubSpotDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 		seen.mark(userID, owner.Email)
 	}
 
-	// FTR: Last login is best-effort: missing account-info.security.read (or a
+	// Last login is best-effort: missing account-info.security.read (or a
 	// private app without that scope) must not abort the users/owners merge.
 	lastByUserID, lastByEmail, _ := d.fetchLastLogins(ctx)
 	hubspotApplyLastLogins(records, lastByUserID, lastByEmail)

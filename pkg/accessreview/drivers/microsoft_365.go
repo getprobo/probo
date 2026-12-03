@@ -198,7 +198,7 @@ func (d *Microsoft365Driver) ListAccounts(ctx context.Context) ([]AccountRecord,
 		return nil, fmt.Errorf("cannot list users: %w", err)
 	}
 
-	// FTR: MFA registration details require AuditLog.Read.All. A failure here
+	// MFA registration details require AuditLog.Read.All. A failure here
 	// must not abort the account fetch — leave MFA unknown so the campaign
 	// can still proceed. Context cancel/deadline still fail the fetch so a
 	// timed-out source does not commit an incomplete result as success.

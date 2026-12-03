@@ -35,7 +35,7 @@ import (
 
 const (
 	mercuryUsersPath = "/users"
-	// FTR: mercuryUsersPageSize is the page size requested from GET /api/v1/users.
+	// mercuryUsersPageSize is the page size requested from GET /api/v1/users.
 	// The API caps `limit` at 1000; 500 keeps responses small while still
 	// returning every member of typical organizations in one page.
 	mercuryUsersPageSize = 500

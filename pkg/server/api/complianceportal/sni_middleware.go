@@ -130,7 +130,7 @@ func NewDomainMiddleware(
 				}
 			}
 
-			// FTR: Origin only — consumers append their own paths (SEO, sitemap,
+			// Origin only — consumers append their own paths (SEO, sitemap,
 			// robots, brand assets, OAuth). Including r.URL.Path here would
 			// duplicate the route (e.g. /fr/documents/fr/documents).
 			baseURL := (&url.URL{

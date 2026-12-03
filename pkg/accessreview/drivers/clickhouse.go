@@ -211,7 +211,7 @@ func clickhouseRoles(m clickhouseMember) []string {
 }
 
 func clickhouseIsAdmin(m clickhouseMember) bool {
-	// FTR: assignedRoles is the live source of truth. The deprecated role field is
+	// assignedRoles is the live source of truth. The deprecated role field is
 	// frozen at its pre-migration value for organizations that moved to custom
 	// roles, so consult it only when there are no assigned roles — otherwise a
 	// stale "admin" could misclassify a since-demoted member.

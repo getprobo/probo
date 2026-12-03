@@ -576,7 +576,7 @@ func mapStopReason(reason anthropic.StopReason) llm.FinishReason {
 }
 
 func mapError(err error) error {
-	// FTR: The Anthropic SDK refuses non-streaming requests client-side when
+	// The Anthropic SDK refuses non-streaming requests client-side when
 	// the expected response time exceeds 10 minutes (large max_tokens or
 	// model-specific non-streaming token limits). It returns a plain
 	// fmt.Errorf, not an *anthropic.Error, so we must match on the

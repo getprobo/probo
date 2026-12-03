@@ -112,7 +112,7 @@ type (
 	}
 )
 
-// FTR: nodeCodecs is the authoritative set of node codecs. markCodecs is ordered by
+// nodeCodecs is the authoritative set of node codecs. markCodecs is ordered by
 // ProseMirror schema rank because ProseMirror stores marks in that order and the
 // renderer must emit them the same way for byte-identical documents.
 var (

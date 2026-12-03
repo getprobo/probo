@@ -209,7 +209,7 @@ func (r *sCIMBridgeResolver) Connector(ctx context.Context, obj *types.SCIMBridg
 		}, nil
 	}
 
-	// FTR: Use metadata-only loading since we don't need the encrypted connection data
+	// Use metadata-only loading since we don't need the encrypted connection data
 	connector, err := r.iam.OrganizationService.GetConnectorMetadataByID(ctx, obj.Connector.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot get connector", log.Error(err))

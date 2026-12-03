@@ -36,7 +36,7 @@ const (
 	commonPatternFieldStatusNotFound = "not_found"
 	commonPatternFieldStatusExternal = "exists_external"
 
-	// FTR: commonPatternFieldStatusTerminal records that the artifact was
+	// commonPatternFieldStatusTerminal records that the artifact was
 	// determined to have no third party behind it, whichever terminal verdict
 	// applied. It is a definitive answer, not a missing one, so it counts as
 	// resolved: such a row would otherwise report no_result forever despite

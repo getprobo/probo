@@ -134,7 +134,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 				err := existing.LoadBySlug(ctx, tx, partySlug)
 				switch {
 				case err == nil:
-					// FTR: The load settles it: the row exists, so this is an
+					// The load settles it: the row exists, so this is an
 					// update. Upsert cannot report that here — the receiver
 					// carries the loaded row's own id, so its id comparison
 					// always reads as an insert.
@@ -149,7 +149,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 						ID:             gid.New(gid.NilTenant, coredata.CommonThirdPartyEntityType),
 						Slug:           partySlug,
 						Certifications: []string{},
-						// FTR: Left nil to assert no review: Upsert writes
+						// Left nil to assert no review: Upsert writes
 						// UNREVIEWED on insert and keeps the stored value on
 						// conflict, so a concurrent create's verdict
 						// survives. The column itself is NOT NULL with no

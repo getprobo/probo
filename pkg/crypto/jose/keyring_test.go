@@ -35,7 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/crypto/jose"
 )
 
-// FTR: keyRingTestKeys generates the distinct RSA keys the key ring tests share. Key
+// keyRingTestKeys generates the distinct RSA keys the key ring tests share. Key
 // generation dominates the runtime here, so they are generated once and reused.
 var keyRingTestKeys = sync.OnceValue(
 	func() []*rsa.PrivateKey {

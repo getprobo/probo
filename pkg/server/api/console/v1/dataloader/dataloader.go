@@ -371,7 +371,7 @@ func (f *batchFetcher) fetchDocumentCommentsByThread(
 			return nil, fmt.Errorf("cannot batch load document comments: %w", err)
 		}
 
-		// FTR: The default Comments resolver serves at most one unpaginated page
+		// The default Comments resolver serves at most one unpaginated page
 		// (MaxCursorSize) plus a look-ahead row from this batch, so cap each
 		// thread to that bound and drop the rest to avoid materializing an
 		// unbounded per-thread slice for large documents.

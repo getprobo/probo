@@ -248,7 +248,7 @@ WHERE
 	AND %s
 `
 
-	// FTR: The cursor fragment ends with ORDER BY and LIMIT, so the filter
+	// The cursor fragment ends with ORDER BY and LIMIT, so the filter
 	// has to come before it. LIMIT would otherwise swallow the predicate.
 	q = fmt.Sprintf(q, scope.SQLFragment(), filter.SQLFragment(), cursor.SQLFragment())
 

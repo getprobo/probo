@@ -146,7 +146,7 @@ func copyDiagrams(
 		sourceScenarioIDs = append(sourceScenarioIDs, scenarioIDs...)
 	}
 
-	// FTR: Scenario-threat links can span diagrams, so remap them only after
+	// Scenario-threat links can span diagrams, so remap them only after
 	// every diagram's threats are in idMap.
 	if err := copyScenarioThreats(ctx, tx, scope, sourceScenarioIDs, now, idMap); err != nil {
 		return fmt.Errorf("cannot copy scenario threats: %w", err)

@@ -3262,7 +3262,7 @@ func (s *GeneratedDocumentService) PublishThirdPartyList(
 	approverIDs []gid.GID,
 	minor bool,
 ) (*coredata.Document, *coredata.DocumentVersion, error) {
-	// FTR: Phase 1: collect data and render the prosemirror document outside any
+	// Phase 1: collect data and render the prosemirror document outside any
 	// write transaction. Both the bulk reads of thirdParties + sub-entities and the
 	// JSON template rendering are slow enough that holding write locks across
 	// them would needlessly block other writers.

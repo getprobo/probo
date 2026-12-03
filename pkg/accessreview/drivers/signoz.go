@@ -399,7 +399,7 @@ func (r *signozNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 		_ = httpResp.Body.Close()
 	}()
 
-	// FTR: Best-effort: a non-2xx (revoked key, or an older SigNoz without this
+	// Best-effort: a non-2xx (revoked key, or an older SigNoz without this
 	// route) must not make the source-name worker retry forever. Keep the
 	// generic source name; a dead key surfaces on the next ListAccounts.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {

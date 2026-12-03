@@ -55,7 +55,7 @@ func elevenLabsRegistration() *Registration {
 		},
 		Endpoints: Endpoints{
 			APIBase: "https://api.elevenlabs.io/v1",
-			// FTR: No static Probe: ElevenLabs rejects a key with 400 rather than
+			// No static Probe: ElevenLabs rejects a key with 400 rather than
 			// 401, which a plain GET would read as connected, so the check is
 			// the probeElevenLabs closure.
 		},

@@ -96,7 +96,7 @@ func (s *newRelicSanitizer) userID(real string) string {
 	return id
 }
 
-// FTR: newRelicRewrite replaces a field that must be present and must be a string.
+// newRelicRewrite replaces a field that must be present and must be a string.
 // Decoded rather than merely present: rewriting a value that came back as null
 // or a number would paper over the struct mismatch this cassette exposes.
 func newRelicRewrite(object map[string]any, field, replacement, what string) error {
@@ -168,7 +168,7 @@ func (s *newRelicSanitizer) sanitize(i *cassette.Interaction) error {
 		return fmt.Errorf("cannot decode recorded new relic response: %w", err)
 	}
 
-	// FTR: NerdGraph reports a rejected query with 200 and an errors array, so a
+	// NerdGraph reports a rejected query with 200 and an errors array, so a
 	// recording that failed would otherwise be saved as a usable cassette.
 	if _, ok := body["errors"]; ok {
 		return fmt.Errorf("refusing to sanitize a new relic response carrying graphql errors")

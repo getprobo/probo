@@ -124,7 +124,7 @@ func paragraphWithPlainText(s string) prosemirror.Node {
 	}
 }
 
-// FTR: The HTML fragment parser panics on input elements when the fragment has no
+// The HTML fragment parser panics on input elements when the fragment has no
 // context node. Checkbox inputs are rewritten to spans before parsing.
 var checkboxInputTag = regexp.MustCompile(`(?i)<input\b[^>]*>`)
 

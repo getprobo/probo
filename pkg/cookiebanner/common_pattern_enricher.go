@@ -124,7 +124,7 @@ func (e *CommonPatternEnricher) EnrichPattern(ctx context.Context, cp coredata.C
 		browserTools = browser.NewReadOnlyToolset(webBrowser).Tools()
 	}
 
-	// FTR: Map before enriching: an unlinked pattern is run through the
+	// Map before enriching: an unlinked pattern is run through the
 	// mapping agent first so a confident vendor both seeds the enrichment
 	// prompt and gets linked. Attribution stays the mapping pipeline's
 	// job; the enricher only reuses it. An already-linked pattern skips
@@ -144,7 +144,7 @@ func (e *CommonPatternEnricher) EnrichPattern(ctx context.Context, cp coredata.C
 
 	firstParty := attribution != nil && attribution.firstParty
 
-	// FTR: A first-party verdict discards the description, so researching one
+	// A first-party verdict discards the description, so researching one
 	// would burn an agent run and its web searches for nothing.
 	var description string
 
@@ -164,7 +164,7 @@ func (e *CommonPatternEnricher) EnrichPattern(ctx context.Context, cp coredata.C
 	return e.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			// FTR: Resolve or create the catalog vendor only for an unlinked
+			// Resolve or create the catalog vendor only for an unlinked
 			// pattern; the mapping pipeline owns creation, so we reuse its
 			// name+slug dedup and never create a duplicate or override an
 			// existing link.

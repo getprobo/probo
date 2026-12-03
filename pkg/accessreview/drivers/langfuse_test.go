@@ -89,7 +89,7 @@ func sanitizeLangfuseMemberships(i *cassette.Interaction) error {
 	var recorded []string
 
 	for idx, membership := range memberships {
-		// FTR: Decoded rather than merely present: replacing a userId that came
+		// Decoded rather than merely present: replacing a userId that came
 		// back as null or a number would paper over the struct mismatch this
 		// cassette exists to expose.
 		raw, ok := membership["userId"]

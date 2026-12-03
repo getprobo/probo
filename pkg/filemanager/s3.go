@@ -232,7 +232,7 @@ func (s *Service) PutFile(
 		opt(&cfg)
 	}
 
-	// FTR: Transfer manager accepts unseekable readers (e.g. io.Pipe) by buffering
+	// Transfer manager accepts unseekable readers (e.g. io.Pipe) by buffering
 	// parts in memory, which works against plain-HTTP S3-compatible endpoints
 	// where PutObject checksums require a seekable body.
 	//

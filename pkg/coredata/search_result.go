@@ -131,7 +131,7 @@ func searchResultArgs(
 	return args
 }
 
-// FTR: The text match stays a bare search_vector @@ predicate. Wrapping it in
+// The text match stays a bare search_vector @@ predicate. Wrapping it in
 // CASE or OR keeps it out of the generic plan's index condition.
 func searchResultsSelectSQL(query string, scopeSQL string, cursorSQL string) string {
 	var q string

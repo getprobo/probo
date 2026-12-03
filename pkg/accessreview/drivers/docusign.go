@@ -281,7 +281,7 @@ func NewDocuSignNameResolver(httpClient *http.Client, accountID string, userInfo
 func (r *docusignNameResolver) ResolveInstanceName(ctx context.Context) (string, error) {
 	accounts, err := fetchDocuSignAccounts(ctx, r.httpClient, r.userInfoURL)
 	if err != nil {
-		// FTR: A dead token (non-2xx) is terminal: the source-name worker marks
+		// A dead token (non-2xx) is terminal: the source-name worker marks
 		// the source synced on ("", nil), so it stops retrying. Transient and
 		// decode failures stay errors so the worker retries.
 		if errors.Is(err, errDocuSignUserInfoStatus) {

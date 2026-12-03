@@ -117,7 +117,7 @@ func sameHostNextPageURL(provider, baseURL, next string) (string, error) {
 		return "", fmt.Errorf("cannot follow %s next page URL: cross-host pagination is not allowed", provider)
 	}
 
-	// FTR: Pinning the host is not enough: "../../oauth2/token" resolves to the same
+	// Pinning the host is not enough: "../../oauth2/token" resolves to the same
 	// host and would send the connection's bearer token to an endpoint that is
 	// not the collection being paged. Requiring the resolved path to stay under
 	// the base also stops a relative reference from silently re-rooting — a
@@ -143,7 +143,7 @@ func sameHostNextPageURL(provider, baseURL, next string) (string, error) {
 		return "", fmt.Errorf("cannot follow %s next page URL: it leaves the collection path", provider)
 	}
 
-	// FTR: Credentials embedded in the reference would reach http.NewRequest and, on
+	// Credentials embedded in the reference would reach http.NewRequest and, on
 	// some transports, take precedence over the Authorization header the
 	// connection sets. Drop them; the host is already pinned to the base.
 	resolved.User = nil
@@ -271,7 +271,7 @@ type retryRoundTripper struct {
 const (
 	// retryBaseBackoff is the first backoff step; it doubles per attempt.
 	retryBaseBackoff = 250 * time.Millisecond
-	// FTR: maxRetryWait caps a single wait. A provider asking for longer (via
+	// maxRetryWait caps a single wait. A provider asking for longer (via
 	// Retry-After) cannot be accommodated inside a per-source budget, so the
 	// throttled response is returned instead and the caller reports it.
 	maxRetryWait = 5 * time.Second
@@ -286,7 +286,7 @@ func (rt *retryRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 	var lastResp *http.Response
 
 	for attempt := range rt.maxRetries {
-		// FTR: The previous attempt read the body to the end, so a POST resent as
+		// The previous attempt read the body to the end, so a POST resent as
 		// it stands carries nothing: the provider answers 400 and the retry
 		// turns a recoverable 5xx into a failed sync. Rewind onto a clone,
 		// which also keeps this transport from mutating its caller's request.
@@ -322,14 +322,14 @@ func (rt *retryRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 		resp.Body = io.NopCloser(bytes.NewReader(body))
 		lastResp = resp
 
-		// FTR: Nothing follows the last attempt, so waiting here would burn the
+		// Nothing follows the last attempt, so waiting here would burn the
 		// caller's deadline to return the response it already has.
 		if attempt == rt.maxRetries-1 {
 			break
 		}
 
 		wait := retryBaseBackoff << attempt
-		// FTR: Retry-After is authoritative on 429: retrying sooner just earns
+		// Retry-After is authoritative on 429: retrying sooner just earns
 		// another 429 and spends an attempt doing it.
 		if after, ok := retryAfter(resp); ok {
 			wait = after
@@ -339,7 +339,7 @@ func (rt *retryRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 			break
 		}
 
-		// FTR: Sleeping past the deadline guarantees a context error that hides
+		// Sleeping past the deadline guarantees a context error that hides
 		// the provider's actual status from the caller.
 		if deadline, ok := req.Context().Deadline(); ok && time.Until(deadline) <= wait {
 			break

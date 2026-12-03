@@ -173,7 +173,7 @@ func exactLabelMatch(label string, vendorLabels []string) bool {
 	return slices.Contains(vendorLabels, label)
 }
 
-// FTR: relatedLabelMatch reports whether label is the same as, or shares a
+// relatedLabelMatch reports whether label is the same as, or shares a
 // dominant root with, any vendor label. A substring match requires the
 // shorter label to be at least minLabelOverlap characters AND to cover at
 // least half of the longer label, so a short root (e.g. "meta") no longer

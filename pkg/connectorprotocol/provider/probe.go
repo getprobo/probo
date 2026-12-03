@@ -832,7 +832,7 @@ func probeMonday(
 	)
 }
 
-// FTR: probeRailway verifies a Railway account token. Railway returns HTTP 200 with
+// probeRailway verifies a Railway account token. Railway returns HTTP 200 with
 // a populated errors array (and data.me null) for a rejected token rather than
 // 401/403, so the generic probe would falsely pass — this closure inspects the
 // response body instead.
@@ -869,7 +869,7 @@ func probeRailway(
 		return newCredentialRejected(resp.StatusCode)
 	}
 
-	// FTR: The errors-array rule below is Railway's documented rejection, and it
+	// The errors-array rule below is Railway's documented rejection, and it
 	// only means that on a 2xx. Checked before the decode so an outage that
 	// answers with an HTML error page reports its status rather than a
 	// decode failure.
@@ -961,7 +961,7 @@ func probeAnthropic(
 	return doProbeRequest(httpClient, req)
 }
 
-// FTR: probeMongoDBAtlas lists the organizations the service account reaches, the
+// probeMongoDBAtlas lists the organizations the service account reaches, the
 // same call the driver and the name resolver open with.
 //
 // The closure exists for the versioned Accept header. Without it Atlas answers
@@ -1006,7 +1006,7 @@ func probeHeroku(
 		return fmt.Errorf("cannot create probe request: %w", err)
 	}
 
-	// FTR: Heroku negotiates the API version through the Accept media type; the
+	// Heroku negotiates the API version through the Accept media type; the
 	// generic "application/json" the default probe sends yields 400 (not
 	// 401/403), which doProbeRequest would read as "connected" and mask a
 	// dead token. Send the versioned Accept so a revoked token surfaces as
@@ -1065,7 +1065,7 @@ func probePostHog(
 		return probeGET(ctx, httpClient, probeURL)
 	}
 
-	// FTR: Cloud OAuth (empty BaseURL): reuse the driver's region resolver so the
+	// Cloud OAuth (empty BaseURL): reuse the driver's region resolver so the
 	// probe and the campaign never drift. Only a credential every region
 	// rejected is disconnected; a transient failure on the token's own region
 	// stays connected rather than flapping the badge.
@@ -1172,7 +1172,7 @@ func probeGitHub(
 	return probeGET(ctx, httpClient, probeURL)
 }
 
-// FTR: probeElevenLabs checks the workspace-members endpoint, and treats 400 as a
+// probeElevenLabs checks the workspace-members endpoint, and treats 400 as a
 // rejected credential on top of the usual 401/403.
 //
 // ElevenLabs answers a key it will not accept with 400 and an
@@ -1202,7 +1202,7 @@ func probeElevenLabs(
 	return doProbeRequest(httpClient, req, http.StatusBadRequest)
 }
 
-// FTR: probeNewRelic checks the access the roster actually needs, against the region
+// probeNewRelic checks the access the roster actually needs, against the region
 // the connector names.
 //
 // Two things could each pass a lazier check and fail every campaign afterwards.
@@ -1257,7 +1257,7 @@ func probeNewRelic(
 		return newCredentialRejected(resp.StatusCode)
 	}
 
-	// FTR: The errors-array rule below is NerdGraph's own rejection and only means
+	// The errors-array rule below is NerdGraph's own rejection and only means
 	// that on a 2xx. Checked before the decode so an outage answering with a
 	// page reports its status rather than a decode failure.
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
@@ -1284,7 +1284,7 @@ func probeNewRelic(
 	return nil
 }
 
-// FTR: probeTwingate runs the cheapest authenticated query against the network the
+// probeTwingate runs the cheapest authenticated query against the network the
 // connector names.
 //
 // It rejects 404 on top of the usual 401/403. The network name is the one thing

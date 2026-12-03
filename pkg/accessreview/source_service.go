@@ -427,7 +427,7 @@ func (s *Service) UpdateSource(
 						return err
 					}
 
-					// FTR: Unique on connector_account_id. This pre-check only
+					// Unique on connector_account_id. This pre-check only
 					// produces a clearer error than the index 23505.
 					other := &coredata.AccessReviewSource{}
 
@@ -663,7 +663,7 @@ func (s *Service) ConfigureAccessReviewSource(
 				return fmt.Errorf("cannot load connector: %w", err)
 			}
 
-			// FTR: TOCTOU guard for the auto-default path: if the org was set (e.g.
+			// TOCTOU guard for the auto-default path: if the org was set (e.g.
 			// by a concurrent user pick) after the caller observed it as unset,
 			// leave the existing selection untouched.
 			if req.OnlyIfUnset {
@@ -938,7 +938,7 @@ func (s *Service) ProviderOrganizations(
 	scope coredata.Scoper,
 	connectorID gid.GID,
 ) ([]drivers.Organization, error) {
-	// FTR: Resolve the picker from cheap metadata first. Only a provider that has one
+	// Resolve the picker from cheap metadata first. Only a provider that has one
 	// should pay for the connector decrypt, token refresh, and HTTP-client build
 	// below — and a workload identity connector, which has no picker and no HTTP
 	// credential, must not reach them at all.
@@ -1165,7 +1165,7 @@ func missingOAuthScopesForConnector(
 		granted = dbConnector.Connection.Scopes()
 	}
 
-	// FTR: Microsoft (and similar OIDC providers) omit offline_access from the
+	// Microsoft (and similar OIDC providers) omit offline_access from the
 	// token scope echo even when a refresh token was issued. Treat a
 	// refresh token as proof of that grant for missing-scope checks only —
 	// never synthesize it into Connection.Scopes(), which reconnect uses
@@ -1373,7 +1373,7 @@ func (s *Service) AutoSelectDefaultOrganization(
 		return
 	}
 
-	// FTR: Resolve the provider from cheap metadata first: only picker providers
+	// Resolve the provider from cheap metadata first: only picker providers
 	// that still need defaulting should pay for the connector decrypt, token
 	// refresh, and HTTP-client build below (all ~50 other providers skip it).
 	dbMeta, err := s.loadConnectorMetadata(ctx, scope, *connectorID)
@@ -1406,7 +1406,7 @@ func (s *Service) AutoSelectDefaultOrganization(
 		return
 	}
 
-	// FTR: Bound the outbound provider call so a hung provider cannot stall the
+	// Bound the outbound provider call so a hung provider cannot stall the
 	// create/update mutation that triggered the defaulting.
 	listCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -1427,7 +1427,7 @@ func (s *Service) AutoSelectDefaultOrganization(
 		return
 	}
 
-	// FTR: OnlyIfUnset guards against a user picking an org while ListOrgs was in
+	// OnlyIfUnset guards against a user picking an org while ListOrgs was in
 	// flight: the configure re-checks inside its tx and does not overwrite.
 	if _, err := s.ConfigureAccessReviewSource(
 		ctx,

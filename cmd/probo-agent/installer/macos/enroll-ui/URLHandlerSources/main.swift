@@ -112,7 +112,7 @@ private final class URLHandlerApp: NSObject, NSApplicationDelegate {
     }
 
     private func presentAlert(title: String, message: String, style: NSAlert.Style) {
-        // FTR: LSUIElement / .accessory apps otherwise show alerts that never appear.
+        // LSUIElement / .accessory apps otherwise show alerts that never appear.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
 

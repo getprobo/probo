@@ -386,7 +386,7 @@ func (r *herokuNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 		return "", nil
 	}
 
-	// FTR: A personal account has no Team to name; short-circuit before hitting
+	// A personal account has no Team to name; short-circuit before hitting
 	// GET /teams/@personal, which 404s and would loop the source-name worker.
 	if r.teamID == herokuPersonalAccountSlug {
 		return herokuPersonalAccountDisplayName, nil

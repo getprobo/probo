@@ -285,7 +285,7 @@ func (e *ProbeError) Unwrap() error {
 // Walks the error chain, so a typed nil in it would panic. No caller can build
 // one, and guarding it cost more than it saved.
 func IsProviderVerdict(err error) bool {
-	// FTR: Checked before any verdict: our own deadline expiring is never the
+	// Checked before any verdict: our own deadline expiring is never the
 	// provider's answer, even when it is joined with one.
 	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 		return false
@@ -305,7 +305,7 @@ func IsProviderVerdict(err error) bool {
 		return true
 	}
 
-	// FTR: ok can be true with a nil value when a custom As assigns one, so the
+	// ok can be true with a nil value when a custom As assigns one, so the
 	// dereference below needs its own guard.
 	if urlErr, ok := errors.AsType[*url.Error](err); ok {
 		if urlErr == nil {
@@ -367,7 +367,7 @@ func IsProbeOperationRefused(err error) bool {
 // degrades to its Go type rather than being quoted. Walks the chain on the
 // same terms as IsProviderVerdict.
 func ProbeFailureCode(err error) string {
-	// FTR: Guarded against a typed nil: this runs on a logging path, where a panic
+	// Guarded against a typed nil: this runs on a logging path, where a panic
 	// would cost more than the lost detail.
 	if rejected, ok := errors.AsType[*provider.CredentialRejectedError](err); ok && rejected != nil {
 		return fmt.Sprintf("credential_rejected_%d", rejected.StatusCode)
@@ -391,7 +391,7 @@ func ProbeFailureCode(err error) string {
 		return fmt.Sprintf("aws_%s", apiErr.ErrorCode())
 	}
 
-	// FTR: Status and reason are fixed identifiers; Message and Body can name a
+	// Status and reason are fixed identifiers; Message and Body can name a
 	// service-account email, so they stay out of the token.
 	if apiErr, ok := errors.AsType[*googleapi.Error](err); ok && apiErr != nil {
 		if len(apiErr.Errors) > 0 && apiErr.Errors[0].Reason != "" {

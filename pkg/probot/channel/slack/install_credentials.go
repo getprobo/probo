@@ -179,7 +179,7 @@ func (s *InstallationService) persistInstallationCredentials(
 				return fmt.Errorf("cannot load Slack installation for credential persist: %w", err)
 			}
 
-			// FTR: Disabled installations must surface as not-installed before the
+			// Disabled installations must surface as not-installed before the
 			// revision check: Disable* also advances UpdatedAt, which would
 			// otherwise look like a concurrent OAuth/refresh and return a
 			// transient stale-revision error to callers such as the

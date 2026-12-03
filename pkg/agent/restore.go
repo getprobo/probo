@@ -145,7 +145,7 @@ func restoreNestedSuspended(
 	runID string,
 	registry AgentRegistry,
 ) (*Result, error) {
-	// FTR: saveCtx survives an outer cancel so partial restore progress
+	// saveCtx survives an outer cancel so partial restore progress
 	// is persisted before SuspendedError surfaces.
 	saveCtx := context.WithoutCancel(ctx)
 

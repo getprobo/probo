@@ -144,7 +144,7 @@ func (d *LinearDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error
 }
 
 func (d *LinearDriver) queryUsers(ctx context.Context, after *string) (*linearUsersResponse, error) {
-	// FTR: Linear defaults `users` to includeDisabled: false, so suspended
+	// Linear defaults `users` to includeDisabled: false, so suspended
 	// accounts are omitted from the response entirely instead of arriving
 	// with active: false.
 	const query = `
@@ -208,7 +208,7 @@ query AccessReviewLinearUsers($after: String) {
 	}
 
 	if len(resp.Errors) > 0 {
-		// FTR: Provider-supplied messages may carry tenant identifiers or
+		// Provider-supplied messages may carry tenant identifiers or
 		// query fragments — never embed them. Resolver scrubs the same
 		// field; keep both call sites aligned.
 		return nil, fmt.Errorf("cannot fetch linear users: graphql error")
@@ -287,7 +287,7 @@ func (r *linearNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 	}
 
 	if len(resp.Errors) > 0 {
-		// FTR: Provider-supplied messages may carry tenant identifiers or
+		// Provider-supplied messages may carry tenant identifiers or
 		// query fragments — never embed them. Driver scrubs the same
 		// field; keep both call sites aligned.
 		return "", fmt.Errorf("cannot fetch linear organization: graphql error")

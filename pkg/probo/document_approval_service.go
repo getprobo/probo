@@ -352,7 +352,7 @@ func (s *DocumentApprovalService) Approve(
 				return fmt.Errorf("cannot create electronic signature: %w", err)
 			}
 
-			// FTR: Snapshot the quorum before mutating it, but only when a
+			// Snapshot the quorum before mutating it, but only when a
 			// subscriber can actually receive the resulting
 			// `...:updated` event. Otherwise the emitter short-circuits
 			// on the same subscription check and this extra load would

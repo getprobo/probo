@@ -54,7 +54,7 @@ const (
 	selfHostedIssuerBase = "http://localhost:8080/federation"
 )
 
-// FTR: rsaTestKeys generates the RSA keys shared by every test in this file. Key
+// rsaTestKeys generates the RSA keys shared by every test in this file. Key
 // generation dominates the runtime of this package, and jose rejects a modulus
 // below 2048 bits, so the keys are generated once and reused.
 var rsaTestKeys = sync.OnceValue(

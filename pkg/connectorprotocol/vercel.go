@@ -36,7 +36,7 @@ const (
 	// API origin.
 	vercelUserPath = "v2/user"
 
-	// FTR: vercelDefaultBaseURL is the Vercel REST API root. Only
+	// vercelDefaultBaseURL is the Vercel REST API root. Only
 	// FetchVercelUserID uses it: that helper runs inside the OAuth callback
 	// handler, which has no *provider.Registry — and therefore no resolved
 	// Endpoints — in scope. FetchVercelUser takes its origin from the

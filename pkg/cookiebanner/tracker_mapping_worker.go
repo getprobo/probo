@@ -194,7 +194,7 @@ func (h *trackerMappingHandler) Process(ctx context.Context, tp coredata.Tracker
 	if commonThirdPartyID != nil {
 		var rejected, gone bool
 
-		// FTR: Read and persist under one lock so a concurrent review cannot
+		// Read and persist under one lock so a concurrent review cannot
 		// land between them. Nothing is written unless the row is rejected.
 		if err := h.pg.WithTx(
 			ctx,
@@ -338,7 +338,7 @@ func (h *trackerMappingHandler) Process(ctx context.Context, tp coredata.Tracker
 		return err
 	}
 
-	// FTR: Phase 4: re-arm unmatched siblings that share an initiator
+	// Phase 4: re-arm unmatched siblings that share an initiator
 	// domain, now that this run resolved a catalog vendor. Own
 	// transaction so two workers mapping siblings cannot deadlock on
 	// opposite lock orders.
@@ -432,7 +432,7 @@ func (h *trackerMappingHandler) resolveDeterministic(
 	// so no downstream domain-overlap heuristic groups on a shared host.
 	res.domains = uri.FilterSharedInfrastructureDomains(loaded)
 
-	// FTR: Sibling matching is org-local: keep first-party hosts (a proxied
+	// Sibling matching is org-local: keep first-party hosts (a proxied
 	// tracker still co-occurs with its siblings). Shared infrastructure
 	// was already stripped; the ambiguity guard stops unrelated grouping.
 	siblingMatch, err := h.matchBySiblingOrigin(ctx, tx, tp, res.domains)
@@ -449,7 +449,7 @@ func (h *trackerMappingHandler) resolveDeterministic(
 		return res, nil
 	}
 
-	// FTR: Domain matching hits the global catalog, so strip first-party
+	// Domain matching hits the global catalog, so strip first-party
 	// hosts or a proxied tracker matches the site owner.
 	catalogDomains := uri.FilterFirstPartyDomains(res.domains, banner.Origin)
 

@@ -4144,7 +4144,7 @@ func (r *Resolver) UpdateAccessReviewSourceTool(ctx context.Context, req *mcp.Ca
 		return nil, types.UpdateAccessReviewSourceOutput{}, fmt.Errorf("cannot update access source: %w", err)
 	}
 
-	// FTR: A connector was just (re)linked: default its org so the source is
+	// A connector was just (re)linked: default its org so the source is
 	// usable right away. Matches the GraphQL surface; skipped on name/CSV-only
 	// updates to avoid a needless provider round-trip.
 	if connectorSet {

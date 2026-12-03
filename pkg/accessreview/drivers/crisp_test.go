@@ -120,7 +120,7 @@ func sanitizeCrispOperators(i *cassette.Interaction) error {
 	var recorded []string
 
 	for idx, member := range members {
-		// FTR: Decoded rather than merely present: a type that came back as null or
+		// Decoded rather than merely present: a type that came back as null or
 		// absent would silently disable the filter this cassette pins down.
 		rawType, ok := member["type"]
 		if !ok {

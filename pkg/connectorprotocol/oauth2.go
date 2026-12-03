@@ -293,7 +293,7 @@ func (c *OAuth2Connector) InitiateWithState(
 	stateData OAuth2State,
 	opts InitiateOptions,
 ) (string, error) {
-	// FTR: An empty salt would HMAC the state token (and derive the PKCE
+	// An empty salt would HMAC the state token (and derive the PKCE
 	// verifier) with an empty key, making both forgeable. probod always
 	// sets one, but guard at the type level so a misconfigured connector
 	// fails loudly instead of issuing a forgeable state.
@@ -308,7 +308,7 @@ func (c *OAuth2Connector) InitiateWithState(
 	// the state at CompleteWithState. No-op (omitempty) when unset.
 	stateData.Site = opts.Site
 
-	// FTR: For PKCE providers a per-flow nonce is generated and stored in the
+	// For PKCE providers a per-flow nonce is generated and stored in the
 	// signed state; the code verifier itself is DERIVED from salt+nonce
 	// (derivePKCEVerifier) and never serialized, so it stays secret even
 	// though the state is signed-not-encrypted. Non-PKCE providers skip this.
@@ -321,7 +321,7 @@ func (c *OAuth2Connector) InitiateWithState(
 		stateData.PKCENonce = nonce
 	}
 
-	// FTR: Record what is actually being asked for, overriding whatever the
+	// Record what is actually being asked for, overriding whatever the
 	// caller put in the state: the callback falls back to RequestedScopes
 	// when a token response omits `scope`, so a state that disagrees with
 	// the request would persist a grant the connector never asked for.
@@ -354,7 +354,7 @@ func (c *OAuth2Connector) InitiateWithState(
 		authCodeQuery.Set("include_granted_scopes", "true")
 	}
 
-	// FTR: Skip prompt=consent when doing incremental auth so the user sees
+	// Skip prompt=consent when doing incremental auth so the user sees
 	// only the delta, not a full re-consent. First-install flows keep it
 	// because IncludeGrantedScopes is false there.
 	for k, v := range c.ExtraAuthParams {
@@ -477,7 +477,7 @@ func (c *OAuth2Connector) CompleteWithState(ctx context.Context, r *http.Request
 		codeVerifier = derivePKCEVerifier(c.stateSalt(), payload.Data.PKCENonce)
 	}
 
-	// FTR: Multi-site providers build the token host from a per-customer value that
+	// Multi-site providers build the token host from a per-customer value that
 	// reaches the callback by one of two mutually exclusive routes (Register
 	// rejects setting both): a host the provider echoes back as a query param
 	// (BuildTokenURLForDomain — Datadog's ?domain=), or the site carried in the
@@ -557,7 +557,7 @@ func (c *OAuth2Connector) CompleteWithState(ctx context.Context, r *http.Request
 		grantedScope = FormatScopeString(payload.Data.RequestedScopes)
 	}
 
-	// FTR: Microsoft's identity platform v2 token endpoint never echoes
+	// Microsoft's identity platform v2 token endpoint never echoes
 	// offline_access in the scope field even when a refresh token was
 	// issued (see https://learn.microsoft.com/en-us/answers/questions/806413).
 	// Only backfill when the client actually requested that OIDC scope —
@@ -706,7 +706,7 @@ func postTokenForm(
 			ErrorURI:         rawToken.ErrorURI,
 		}
 
-		// FTR: A 2xx body is never kept: it may carry a token.
+		// A 2xx body is never kept: it may carry a token.
 		if !success {
 			retrieveErr.Body = body
 		}
@@ -828,7 +828,7 @@ func (c *OAuth2Connection) APIClient() *http.Client {
 // are refused. Hardcoded provider hosts on public IPs are
 // unaffected.
 func (c *OAuth2Connection) ClientWithOptions(ctx context.Context, opts ...httpclient.Option) (*http.Client, error) {
-	// FTR: A client-credentials connection stores no access token: it mints one per
+	// A client-credentials connection stores no access token: it mints one per
 	// use. Returning the stored (empty) token here would 401 every request.
 	if c.GrantType == OAuth2GrantTypeClientCredentials {
 		return c.clientCredentialsClient(ctx, opts...)
@@ -837,7 +837,7 @@ func (c *OAuth2Connection) ClientWithOptions(ctx context.Context, opts ...httpcl
 	return c.staticTokenClient(opts...), nil
 }
 
-// FTR: staticTokenClient returns a client bearing the access token the connection
+// staticTokenClient returns a client bearing the access token the connection
 // already holds. Kept separate so the client-credentials cached-token path can
 // reuse it without recursing back through ClientWithOptions.
 func (c *OAuth2Connection) staticTokenClient(opts ...httpclient.Option) *http.Client {
@@ -866,7 +866,7 @@ func (c *OAuth2Connection) RefreshableClient(ctx context.Context, cfg OAuth2Refr
 		return c.ClientWithOptions(ctx, opts...)
 	}
 
-	// FTR: All HTTP traffic on this path (token refresh + API calls)
+	// All HTTP traffic on this path (token refresh + API calls)
 	// must reject private/loopback/reserved peer IPs because the
 	// configured TokenURL or API host can be customer-influenced.
 	opts = append(opts, httpclient.WithSSRFProtection())
@@ -919,7 +919,7 @@ func (c *OAuth2Connection) RefreshableClient(ctx context.Context, cfg OAuth2Refr
 
 	tokenSource := config.TokenSource(ctx, token)
 
-	// FTR: Used as is: x/oauth2 would refresh a short-lived token again without scope.
+	// Used as is: x/oauth2 would refresh a short-lived token again without scope.
 	if len(cfg.RefreshScopes) > 0 && !token.Valid() {
 		refreshed, err := refreshWithScopes(
 			ctx,
@@ -1018,7 +1018,7 @@ func (c *OAuth2Connection) clientCredentialsClient(ctx context.Context, opts ...
 		return c.staticTokenClient(opts...), nil
 	}
 
-	// FTR: TokenURL is stored from customer-supplied connector settings;
+	// TokenURL is stored from customer-supplied connector settings;
 	// reject dials to private/loopback/reserved peer IPs.
 	opts = append(opts, httpclient.WithSSRFProtection())
 

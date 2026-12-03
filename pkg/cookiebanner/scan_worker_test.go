@@ -121,7 +121,7 @@ func TestCookieBannerScanHandler_Claim_TakesTheLeastRecentlyRunScan(t *testing.T
 	pausedBanner := seedWorkerFixture(t, ctx, client)
 	pendingBanner := seedWorkerFixture(t, ctx, client)
 
-	// FTR: Year 2000 sorts ahead of any scan another test creates with the
+	// Year 2000 sorts ahead of any scan another test creates with the
 	// current time, so these claims take our rows and not theirs. The
 	// paused scan was requested first but ran after the pending one was
 	// requested, so it waits its turn.
@@ -166,7 +166,7 @@ func TestCookieBannerScanHandler_Claim_TakesTheLeastRecentlyRunScan(t *testing.T
 	}))
 
 	worker := newScanWorker(t, client)
-	// FTR: Other tests may already hold a running scan. Raising the cap keeps
+	// Other tests may already hold a running scan. Raising the cap keeps
 	// these claims on the ordering rule instead of the cluster limit.
 	worker.handler.maxRunning = 1000
 

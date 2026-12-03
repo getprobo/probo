@@ -85,7 +85,7 @@ func NewCmdListLinearProjects(f *cmdutil.Factory) *cobra.Command {
 				variables["query"] = flagQuery
 			}
 
-			// FTR: LinearProjectConnection has no totalCount; Linear's project
+			// LinearProjectConnection has no totalCount; Linear's project
 			// search does not report one. Pass len(projects) as the total so
 			// the "Showing N of M" line never prints and only Next cursor does.
 			projects, _, nextCursor, err := api.Paginate(

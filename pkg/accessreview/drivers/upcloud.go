@@ -196,7 +196,7 @@ func (d *UpCloudDriver) fetchAccountDetails(ctx context.Context, username string
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// FTR: 403 ACCOUNT_FORBIDDEN (out of the token's reach) and 404 (gone) are
+	// 403 ACCOUNT_FORBIDDEN (out of the token's reach) and 404 (gone) are
 	// stable answers, not failures: the list call already proved the
 	// credential, and both give the same blank email on every run, so the
 	// account keeps a consistent key across campaigns.
@@ -225,7 +225,7 @@ func upcloudRoles(roles []string) []string {
 	return out
 }
 
-// FTR: upcloudIsMainAccount reports whether the account is the contract's primary
+// upcloudIsMainAccount reports whether the account is the contract's primary
 // account, which holds full administrative access. The docs call it "mymain"
 // and the live API "main", so classify off "sub" — the only other kind, and
 // the one both agree on.

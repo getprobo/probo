@@ -135,7 +135,7 @@ func createProcessWithTokenWFlags(hasEnv bool) uint32 {
 		return 0
 	}
 
-	// FTR: CreateProcessWithTokenW rejects CREATE_NO_WINDOW and
+	// CreateProcessWithTokenW rejects CREATE_NO_WINDOW and
 	// CREATE_BREAKAWAY_FROM_JOB (not in its documented dwCreationFlags).
 	return windows.CREATE_UNICODE_ENVIRONMENT
 }

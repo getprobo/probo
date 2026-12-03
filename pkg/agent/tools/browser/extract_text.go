@@ -62,7 +62,7 @@ func ExtractPageTextTool(b *Browser) agent.Tool {
 			tabCtx, cancel := b.NewTab(ctx)
 			defer cancel()
 
-			// FTR: Cap the JS-side slice at 4 code units per rune so the
+			// Cap the JS-side slice at 4 code units per rune so the
 			// DevTools transfer stays bounded even for huge pages;
 			// the Go-side rune truncation below then produces the
 			// final exact-length output.

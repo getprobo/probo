@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: This test file is white-box (package vetting, not vetting_test) so it
+// This test file is white-box (package vetting, not vetting_test) so it
 // can reach the unexported thirdPartyInfoOutputType helper.
 
 package vetting

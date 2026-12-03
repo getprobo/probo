@@ -55,7 +55,7 @@ func (h *handler) discovery(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// FTR: A mistyped identifier must fail here, when the customer registers the
+	// A mistyped identifier must fail here, when the customer registers the
 	// provider, rather than register a provider that can never work.
 	exists, err := h.organizations.Exists(r.Context(), coredata.NewNoScope(), organizationID)
 	if err != nil {

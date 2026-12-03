@@ -155,7 +155,7 @@ func TestWorker_StopAndResume(t *testing.T) {
 		t.Fatal("timed out waiting for worker shutdown broadcast")
 	}
 
-	// FTR: The broadcast only means shutdown was requested: the run context is
+	// The broadcast only means shutdown was requested: the run context is
 	// cancelled asynchronously. Releasing the tool before that lands lets
 	// the loop start another turn and complete instead of suspending.
 	select {
@@ -547,7 +547,7 @@ func TestWorker_StopAndResumeAcrossHandoff(t *testing.T) {
 		t.Fatal("timed out waiting for worker shutdown broadcast")
 	}
 
-	// FTR: The broadcast only means shutdown was requested: the run context is
+	// The broadcast only means shutdown was requested: the run context is
 	// cancelled asynchronously. Releasing the tool before that lands lets
 	// the child branch start another turn and complete instead of
 	// suspending.
@@ -1072,7 +1072,7 @@ func TestWorker_SIGTERM(t *testing.T) {
 		return
 	}
 
-	// FTR: Skip when the test database is unreachable so the parent does not
+	// Skip when the test database is unreachable so the parent does not
 	// wait on a subprocess that skips itself for the same reason and never
 	// prints READY.
 	test.PGClient(t)

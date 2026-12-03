@@ -70,7 +70,7 @@ func TestUniFiDriver(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, records, 3)
 
-	// FTR: Record mode asserts against the live console; only the sanitized
+	// Record mode asserts against the live console; only the sanitized
 	// cassette may reach a failure message.
 	if os.Getenv("UNIFI_API_KEY") != "" {
 		return

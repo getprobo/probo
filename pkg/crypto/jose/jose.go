@@ -116,7 +116,7 @@ func ValidateRSAPublicKey(pub *rsa.PublicKey) error {
 		return fmt.Errorf("cannot validate rsa public key: public key is required")
 	}
 
-	// FTR: BitLen reports the size of the absolute value, so a negative modulus
+	// BitLen reports the size of the absolute value, so a negative modulus
 	// would otherwise pass the size floor below.
 	if pub.N.Sign() != 1 {
 		return fmt.Errorf("cannot validate rsa public key: modulus must be positive")

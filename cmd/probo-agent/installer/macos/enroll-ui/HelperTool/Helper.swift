@@ -25,7 +25,7 @@ final class Helper: NSObject, ProboAgentHelperProtocol, NSXPCListenerDelegate {
     ) {
         let trimmedServer = serverURL.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedToken = enrollmentToken.trimmingCharacters(in: .whitespacesAndNewlines)
-        // FTR: configDir stays on the XPC protocol for ABI compatibility; the helper
+        // configDir stays on the XPC protocol for ABI compatibility; the helper
         // always pins --dir (see below) and never honors the caller's value.
         _ = configDir
 

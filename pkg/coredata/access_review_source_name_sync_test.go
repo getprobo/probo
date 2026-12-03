@@ -136,7 +136,7 @@ func TestRecordNameSyncAttemptHoldsSourceOutOfQueue(t *testing.T) {
 	assert.Equal(t, 1, reloaded.NameSyncAttempts)
 	require.NotNil(t, reloaded.NameSyncNextAttemptAt)
 
-	// FTR: The deadline is computed from the database clock, so it has to be read
+	// The deadline is computed from the database clock, so it has to be read
 	// against that same clock: comparing it to the host's would flake on any
 	// skew between the two rather than on a regression.
 	var dbNow time.Time
@@ -355,7 +355,7 @@ func TestNameSyncBudgetIsSpentOverFiveAttempts(t *testing.T) {
 			require.Equal(t, source.ID, claimed.ID)
 			require.Equal(t, attempt, claimed.NameSyncAttempts)
 
-			// FTR: Charge with the deadline already elapsed, so the next iteration
+			// Charge with the deadline already elapsed, so the next iteration
 			// can claim without waiting out the real backoff.
 			return claimed.RecordNameSyncAttempt(ctx, tx, scope, -backoff)
 		}))

@@ -334,7 +334,7 @@ func ContentToMarkdown(content string) (string, error) {
 		return "", fmt.Errorf("cannot parse prosemirror json: %w", err)
 	}
 
-	// FTR: Linear renders a markdown image and shows an HTML img tag as text.
+	// Linear renders a markdown image and shows an HTML img tag as text.
 	// Width has no markdown syntax Linear accepts, so the description omits it.
 	omitImageWidth(&node)
 

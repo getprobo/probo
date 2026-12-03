@@ -137,7 +137,7 @@ func blockingCallLLM(ctx context.Context, agent *Agent, req *llm.ChatCompletionR
 		return resp, nil
 	}
 
-	// FTR: Some providers (e.g. Anthropic) require streaming for large
+	// Some providers (e.g. Anthropic) require streaming for large
 	// max_tokens or when thinking is enabled. Fall back to streaming
 	// transparently when the blocking call returns ErrStreamingRequired.
 	if _, ok := errors.AsType[*llm.ErrStreamingRequired](err); !ok {
@@ -329,7 +329,7 @@ func (s *loopState) applyHandoff(ctx context.Context, handoffTarget *Handoff) er
 }
 
 func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Message, opts runOpts) (*Result, error) {
-	// FTR: outerCtx keeps the cancel signal for turn-boundary checkpointing;
+	// outerCtx keeps the cancel signal for turn-boundary checkpointing;
 	// ctx survives cancellation so every downstream call (LLM, tools,
 	// hooks, save) carries through to completion once a checkpoint is
 	// requested.
@@ -570,7 +570,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 
 		switch resp.FinishReason {
 		case llm.FinishReasonStop, llm.FinishReasonLength:
-			// FTR: Model signalled it has nothing more to do with tools.
+			// Model signalled it has nothing more to do with tools.
 			// If we have a structured output request but haven't
 			// enforced the schema yet, promote this turn to the
 			// synthesis turn: the next iteration runs with
@@ -608,7 +608,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 				continue
 			}
 
-			// FTR: Anthropic extended-thinking models can return a synthesis turn
+			// Anthropic extended-thinking models can return a synthesis turn
 			// that contains only thinking blocks and no text part, leaving us
 			// with no structured output to validate. Retry the same turn a
 			// bounded number of times so the model gets another chance to

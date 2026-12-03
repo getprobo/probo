@@ -78,7 +78,7 @@ func readCodeSigningIdentity(path string) (codeSigningIdentity, error) {
 		return identity, nil
 	}
 
-	// FTR: Unsigned and ad-hoc binaries exit non-zero and report no Team ID.
+	// Unsigned and ad-hoc binaries exit non-zero and report no Team ID.
 	// Treat those as empty rather than failing the update path.
 	if err != nil && !isUnsignedCodesignOutput(output) {
 		return codeSigningIdentity{}, fmt.Errorf(

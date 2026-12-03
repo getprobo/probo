@@ -273,7 +273,7 @@ func ListBitbucketOrganizations(ctx context.Context, httpClient *http.Client, ba
 			return nil, fmt.Errorf("cannot fetch bitbucket organizations: unexpected status %d", resp.StatusCode)
 		}
 
-		// FTR: We tolerate both shapes (flat and nested under `workspace`) since
+		// We tolerate both shapes (flat and nested under `workspace`) since
 		// Atlassian has shipped variants of similar endpoints with both.
 		var body struct {
 			Values []struct {

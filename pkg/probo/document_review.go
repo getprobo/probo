@@ -545,7 +545,7 @@ func (s *DocumentService) commentOnSuggestion(
 				return err
 			}
 
-			// FTR: Lock the suggestion so a concurrent decision cannot resolve its
+			// Lock the suggestion so a concurrent decision cannot resolve its
 			// thread while this comment lands.
 			suggestion := &coredata.DocumentSuggestion{}
 			if err := suggestion.LoadByIDForUpdate(ctx, tx, scope, suggestionID); err != nil {
@@ -1693,7 +1693,7 @@ func (s *DocumentService) decideSuggestion(
 		return err
 	}
 
-	// FTR: Mutate the collaborative body last: authorization and metadata
+	// Mutate the collaborative body last: authorization and metadata
 	// failures roll back the transaction before the body is touched. A
 	// body already matching the decision is tolerated for recovery.
 	if err := s.applySuggestionDecision(ctx, scope, suggestion, accept); err != nil &&

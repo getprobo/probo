@@ -131,7 +131,7 @@ func (d *GoogleAnalyticsDriver) ListAccounts(ctx context.Context) ([]AccountReco
 			continue
 		}
 
-		// FTR: A property the token cannot read, or one deleted between the list
+		// A property the token cannot read, or one deleted between the list
 		// and the read, must not discard the bindings already collected: an
 		// account whose properties are 49/50 readable is still worth
 		// reviewing. Anything else invalidates the whole fetch.
@@ -412,7 +412,7 @@ func (r *googleAnalyticsNameResolver) ResolveInstanceName(ctx context.Context) (
 		_ = httpResp.Body.Close()
 	}()
 
-	// FTR: A non-2xx (revoked token, renamed/deleted account) is terminal: keep the
+	// A non-2xx (revoked token, renamed/deleted account) is terminal: keep the
 	// generic source name rather than retry forever.
 	if httpResp.StatusCode < 200 || httpResp.StatusCode >= 300 {
 		return "", nil

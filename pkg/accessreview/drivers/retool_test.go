@@ -53,7 +53,7 @@ func TestRetoolDriver(t *testing.T) {
 	t.Parallel()
 
 	rec := newRecorder(t, "testdata/retool", "RETOOL_API_KEY")
-	// FTR: The key is only consulted when RETOOL_API_KEY is set, which is also what
+	// The key is only consulted when RETOOL_API_KEY is set, which is also what
 	// puts the recorder in record mode: passing "" here would make a re-record
 	// capture an authentication failure instead of the roster.
 	client := newVCRClient(rec, os.Getenv("RETOOL_API_KEY"))

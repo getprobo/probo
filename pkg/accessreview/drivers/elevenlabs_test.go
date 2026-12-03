@@ -61,7 +61,7 @@ func sanitizeElevenLabsMembers(i *cassette.Interaction) error {
 	}
 
 	for idx, member := range members {
-		// FTR: Decoded rather than merely present: replacing a user_id that came
+		// Decoded rather than merely present: replacing a user_id that came
 		// back as null or a number would paper over the struct mismatch this
 		// cassette exists to expose.
 		for _, field := range []string{"user_id", "email"} {

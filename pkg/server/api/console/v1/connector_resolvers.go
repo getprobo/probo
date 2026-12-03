@@ -798,7 +798,7 @@ func (r *mutationResolver) UpdateAPIKeyConnector(ctx context.Context, input type
 	conn := r.newAPIKeyConnection(cnnctr.Provider, apiKey)
 	raw := json.RawMessage(cnnctr.RawSettings)
 
-	// FTR: Tally's organization is the one the key belongs to, so a replacement
+	// Tally's organization is the one the key belongs to, so a replacement
 	// key has to be checked against that organization rather than the one
 	// stored for the previous key.
 	if cnnctr.Provider == coredata.ConnectorProviderTally {

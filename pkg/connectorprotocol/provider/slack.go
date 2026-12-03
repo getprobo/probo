@@ -41,7 +41,7 @@ func slackRegistration() *Registration {
 			Token:   "https://slack.com/api/oauth.v2.access",
 			APIBase: "https://slack.com/api",
 		},
-		// FTR: has_2fa is only returned to an admin or owner caller, which a bot
+		// has_2fa is only returned to an admin or owner caller, which a bot
 		// never is, so the connector asks for a user token alone. Exclusive
 		// so a reconnect never replays a bot-only scope as a user scope.
 		OAuth2: &OAuth2Config{
@@ -51,13 +51,13 @@ func slackRegistration() *Registration {
 			ExclusiveScopes: true,
 		},
 		Probe: func(ctx context.Context, c *http.Client, dbConnector *coredata.Connector, ep Endpoints) error {
-			// FTR: This token posts legacy messages and may lack users:read, so
+			// This token posts legacy messages and may lack users:read, so
 			// only a dead token, which cannot post either, is reported.
 			if slackLegacyMessaging(dbConnector) {
 				return slackProbeVerdict(drivers.CheckSlackTokenAlive(ctx, c, ep.APIBase))
 			}
 
-			// FTR: A bot token is never an admin, so only check that it still works.
+			// A bot token is never an admin, so only check that it still works.
 			if slackBotToken(dbConnector) {
 				return slackProbeVerdict(drivers.CheckSlackToken(ctx, c, ep.APIBase))
 			}

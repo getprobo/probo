@@ -183,7 +183,7 @@ func newCmdMerge(f *cmdutil.Factory) *cobra.Command {
 			}
 		}
 
-		// FTR: Only when something actually merged: re-arming after a total failure
+		// Only when something actually merged: re-arming after a total failure
 		// would queue expensive agent work for a winner that absorbed nothing.
 		if flagReenrichWinner && failed < len(losers) {
 			var requeued int64

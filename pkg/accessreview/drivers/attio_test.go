@@ -352,7 +352,7 @@ func attioRejectUnknownFields(
 	return nil
 }
 
-// FTR: attioMemberIDs returns the recorded workspace and member identifiers,
+// attioMemberIDs returns the recorded workspace and member identifiers,
 // decoded rather than merely present: a workspace_member_id that came back as
 // null or a number would paper over the struct mismatch this cassette exists
 // to expose.

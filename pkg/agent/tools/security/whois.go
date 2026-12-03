@@ -89,7 +89,7 @@ func CheckWhoisTool() agent.Tool {
 				whoisServer = whoisServer + ":43"
 			}
 
-			// FTR: Validate the referral WHOIS server resolves to a public IP
+			// Validate the referral WHOIS server resolves to a public IP
 			// to prevent SSRF via crafted IANA responses.
 			whoisHost, _, _ := net.SplitHostPort(whoisServer)
 			if whoisHost == "" {

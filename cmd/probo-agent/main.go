@@ -59,7 +59,7 @@ const restartExitCode = 75
 // set rather than a single probe.
 const collectTimeout = 30 * time.Minute
 
-// FTR: Cobra prints a "this is a command line tool" splash and exits 1 when the
+// Cobra prints a "this is a command line tool" splash and exits 1 when the
 // parent process is explorer.exe. The shell is what launches the probo://
 // handler and the HKLM Run entry, so the splash would break both browser
 // enrollment and tray auto-start.

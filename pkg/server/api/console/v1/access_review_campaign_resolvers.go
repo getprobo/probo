@@ -851,7 +851,7 @@ func (r *mutationResolver) UpdateAccessReviewSource(ctx context.Context, input t
 		return nil, gqlx.Internal(ctx)
 	}
 
-	// FTR: A connector was just (re)linked: default its org so the source is usable
+	// A connector was just (re)linked: default its org so the source is usable
 	// right away. Skipped on name/CSV-only updates to avoid a needless
 	// provider round-trip.
 	if input.ConnectorID.IsSet() {

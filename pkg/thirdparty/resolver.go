@@ -105,13 +105,13 @@ func ResolveOrCreateCommonThirdParty(
 		Slug:           partySlug,
 		Category:       category,
 		Certifications: []string{},
-		// FTR: Left nil to assert no review: Insert supplies UNREVIEWED in the
+		// Left nil to assert no review: Insert supplies UNREVIEWED in the
 		// statement, so this lands in the backlog without the caller naming
 		// a state it has no basis for. Nothing here can overwrite an
 		// existing verdict — on a slug race the savepoint below reloads the
 		// winning row rather than writing over it.
 		Review: nil,
-		// FTR: Request enrichment at creation: a freshly resolved catalog row
+		// Request enrichment at creation: a freshly resolved catalog row
 		// carries only name/slug/category, so the enrichment worker fills
 		// the rest (URLs, address, certifications, logo). Curated seed
 		// rows are inserted via Upsert without this flag, so a full
@@ -121,7 +121,7 @@ func ResolveOrCreateCommonThirdParty(
 		UpdatedAt:             now,
 	}
 
-	// FTR: Insert inside a savepoint so a concurrent transaction that created
+	// Insert inside a savepoint so a concurrent transaction that created
 	// the same slug between our lookup and write does not abort the
 	// caller's transaction. On the unique-violation race, reload the
 	// winning row and return it instead of failing.

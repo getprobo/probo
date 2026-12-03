@@ -231,7 +231,7 @@ func (r *renderNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 
 	defer func() { _ = httpResp.Body.Close() }()
 
-	// FTR: Best-effort: a non-2xx (revoked token, deleted workspace, stale ID) must
+	// Best-effort: a non-2xx (revoked token, deleted workspace, stale ID) must
 	// not make the source-name worker retry forever. Give up gracefully and
 	// keep the generic source name; a dead token surfaces on the next
 	// ListAccounts.

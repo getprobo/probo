@@ -398,7 +398,7 @@ func (u *Updater) apply(ctx context.Context, rel *Release, replaceConsole bool) 
 		return fmt.Errorf("cannot download sigstore bundle: %w", err)
 	}
 
-	// FTR: Anchor the trust chain: verify that the bundle attests
+	// Anchor the trust chain: verify that the bundle attests
 	// checksums.txt was signed by the pinned release workflow,
 	// before reading anything from checksums.txt.
 	if err := verifier.Verify(ctx, checksumPath, bundlePath); err != nil {

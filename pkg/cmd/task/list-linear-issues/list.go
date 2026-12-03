@@ -92,7 +92,7 @@ func NewCmdListLinearIssues(f *cmdutil.Factory) *cobra.Command {
 				variables["query"] = flagQuery
 			}
 
-			// FTR: LinearIssueConnection has no totalCount; Linear's issue search
+			// LinearIssueConnection has no totalCount; Linear's issue search
 			// does not report one. Pass len(issues) as the total so the
 			// "Showing N of M" line never prints and only Next cursor does.
 			issues, _, nextCursor, err := api.Paginate(

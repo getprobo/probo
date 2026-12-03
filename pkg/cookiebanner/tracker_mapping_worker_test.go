@@ -52,7 +52,7 @@ func seedPromotionFixture(t *testing.T, ctx context.Context, client *pg.Client) 
 	fx := seedWorkerFixture(t, ctx, client)
 	now := time.Now().UTC().Truncate(time.Microsecond)
 
-	// FTR: common_third_parties (name/slug) and common_tracker_patterns
+	// common_third_parties (name/slug) and common_tracker_patterns
 	// (tracker_type, pattern, max_age_seconds) are global, NOT
 	// tenant-scoped, and both carry unique indexes. Tests run in
 	// parallel, so the catalog rows must be unique per fixture or
@@ -352,7 +352,7 @@ func TestMatchBySiblingOrigin_SiblingWithCatalogVendor(t *testing.T) {
 		UpdatedAt:        now,
 	}
 
-	// FTR: Detected trackers store the eTLD+1 (uri.ExtractDomain), so the
+	// Detected trackers store the eTLD+1 (uri.ExtractDomain), so the
 	// sibling lookup matches on that exact value. Use a vendor-specific
 	// domain rather than shared infrastructure (e.g. googletagmanager.com),
 	// which resolveDeterministic strips before sibling grouping.
@@ -880,7 +880,7 @@ func TestProcess_BackfillsCommonThirdPartyFromSibling(t *testing.T) {
 		UpdatedAt:              now,
 	}
 
-	// FTR: A vendor-specific initiator domain: resolveDeterministic strips
+	// A vendor-specific initiator domain: resolveDeterministic strips
 	// shared infrastructure (e.g. googletagmanager.com) before sibling
 	// grouping, so the backfill must be driven by a real vendor domain.
 	initiatorDomain := "google-analytics.com"

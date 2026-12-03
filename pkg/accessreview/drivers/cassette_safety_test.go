@@ -109,7 +109,7 @@ func TestCassettesUseSyntheticEmails(t *testing.T) {
 					}
 				}
 
-				// FTR: A failed assertion lands in CI logs. Keep both the
+				// A failed assertion lands in CI logs. Keep both the
 				// local-part AND the domain out of the message — together
 				// they form a complete PII tuple, which is exactly what
 				// this guard exists to prevent. Operators can grep the

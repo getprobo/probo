@@ -50,7 +50,7 @@ func applyBannerTextCompat(config *BannerConfig, sdkVersion string) {
 
 	presentation := config.Layout.Presentation
 
-	// FTR: Remap-shim clients cannot render the notice presentation, so degrade it
+	// Remap-shim clients cannot render the notice presentation, so degrade it
 	// to opt-out: it matches the notice firing model (cookies fire immediately)
 	// and renders coherently with their fixed button set.
 	if presentation == coredata.CookieBannerPresentationNotice {

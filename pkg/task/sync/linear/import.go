@@ -796,7 +796,7 @@ func (s *Service) deleteInboundFiles(
 		return nil
 	}
 
-	// FTR: The webhook worker cancels ctx when the processing lease is lost.
+	// The webhook worker cancels ctx when the processing lease is lost.
 	// Cleanup still has to finish, or that ack leaves the files behind.
 	cleanupCtx, cancel := inboundFileCleanupContext(ctx)
 	defer cancel()

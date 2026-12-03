@@ -49,7 +49,7 @@ const (
 	attributionRejectedTerminalVerdict attributionRejection = "terminal_verdict"
 )
 
-// FTR: rejectVendorAttribution is the single acceptance bar for creating a common
+// rejectVendorAttribution is the single acceptance bar for creating a common
 // third party. Both the tracker mapping worker and the common pattern
 // enricher call it, so an attribution one would discard can no longer enter
 // the global catalog through the other.
@@ -70,7 +70,7 @@ func rejectVendorAttribution(
 	identification TrackerMappingAgentResult,
 	actx attributionContext,
 ) attributionRejection {
-	// FTR: Trimmed here so both call sites agree on what an empty name is: the
+	// Trimmed here so both call sites agree on what an empty name is: the
 	// mapping worker forwards the agent's output verbatim.
 	// A terminal verdict settles the artifact, so it outranks any vendor the
 	// same response proposed. Checked first: every guard below only decides

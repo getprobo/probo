@@ -95,7 +95,7 @@ func NewCmdListAsanaProjects(f *cmdutil.Factory) *cobra.Command {
 				variables["query"] = query
 			}
 
-			// FTR: AsanaProjectConnection has no totalCount. Pass len(projects)
+			// AsanaProjectConnection has no totalCount. Pass len(projects)
 			// as the total so the "Showing N of M" line never prints and
 			// only Next cursor does.
 			projects, _, nextCursor, err := api.Paginate(

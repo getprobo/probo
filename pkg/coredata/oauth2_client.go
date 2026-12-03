@@ -66,7 +66,7 @@ func (c *OAuth2Client) IsRedirectURIAllowed(rawURI string) bool {
 		return true
 	}
 
-	// FTR: RFC 8252 §7.3: native apps using a loopback redirect URI choose an
+	// RFC 8252 §7.3: native apps using a loopback redirect URI choose an
 	// ephemeral port at request time, so the port must be ignored when
 	// matching against the registered loopback redirect URIs.
 	requested, err := url.Parse(rawURI)

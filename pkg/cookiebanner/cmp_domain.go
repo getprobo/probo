@@ -205,7 +205,7 @@ func (s *Service) recordDiscoveredSurfaces(
 		recorded = append(recorded, origin)
 	}
 
-	// FTR: Sibling scans share these rows. Upsert the capped set in one order
+	// Sibling scans share these rows. Upsert the capped set in one order
 	// so two scans cannot deadlock on cmp_domain_surfaces.
 	slices.Sort(recorded)
 

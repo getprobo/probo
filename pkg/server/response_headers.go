@@ -42,7 +42,7 @@ func NewSecurityHeadersMiddleware(opts SecurityHeadersOptions) func(next http.Ha
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(
 			func(w http.ResponseWriter, r *http.Request) {
-				// FTR: Extras first so generated security headers cannot be
+				// Extras first so generated security headers cannot be
 				// weakened or removed by a colliding extra-header-fields key.
 				ApplyExtraHeaders(w, opts.ExtraHeaderFields)
 

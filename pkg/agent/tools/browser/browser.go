@@ -92,7 +92,7 @@ func (b *Browser) checkURL(rawURL string) *agent.ToolResult {
 		}
 	}
 
-	// FTR: Always reject URLs that resolve to non-public IPs, even when no
+	// Always reject URLs that resolve to non-public IPs, even when no
 	// allowed-domain list is set. This closes the SSRF path on browsers
 	// used for open-ended external research (e.g. the research browser
 	// in vendor assessments).
