@@ -86,7 +86,7 @@ lockfile_changed="false"
 snapshot="false"
 
 for changed_file in "${changed_files[@]}"; do
-  # FTR: go gates lint-go and unit tests. Match first-party package dirs so
+  # go gates lint-go and unit tests. Match first-party package dirs so
   # testdata and //go:embed inputs are not skipped; do not rely on *.go.
   # enroll-ui is Swift. Mixed JS/Go trees stay on the extension list.
   case "$changed_file" in

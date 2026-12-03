@@ -1,6 +1,6 @@
 name: "automerge"
 
-# FTR: The main test job is 4 CPUs and gets SIGTERM while pkg/automerge is
+# The main test job is 4 CPUs and gets SIGTERM while pkg/automerge is
 # still running. This suite uses a 16-CPU spot runner so the parallel
 # race tests finish sooner, and it starts only when that code changes.
 on:

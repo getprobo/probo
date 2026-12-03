@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-# FTR: Read Lima user from cidata (values are unquoted so we cannot source the file
+# Read Lima user from cidata (values are unquoted so we cannot source the file
 # directly — LIMA_CIDATA_COMMENT may contain spaces).
 LIMA_CIDATA_USER="$(sed -n 's/^LIMA_CIDATA_USER=//p' /mnt/lima-cidata/lima.env)"
 export LIMA_CIDATA_USER
@@ -142,7 +142,7 @@ PROBOD_BASE_URL="http://${VM_IP}:8080" \
 # because it contains secrets. Transfer ownership so probod can read it.
 chown "${LIMA_USER}:${LIMA_USER}" /etc/probod/config.yml "${OAUTH2_SIGNING_KEY_PATH}" "${IDENTITY_FEDERATION_SIGNING_KEY_PATH}"
 
-# FTR: Bind-mount VM-local node_modules over the shared workspace to avoid
+# Bind-mount VM-local node_modules over the shared workspace to avoid
 # platform conflicts between macOS host and Linux VM native binaries.
 cat >/etc/systemd/system/probo-node-modules.service <<EOF
 [Unit]

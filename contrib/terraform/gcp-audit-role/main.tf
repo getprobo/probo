@@ -34,7 +34,7 @@ terraform {
 data "google_project" "current" {}
 
 locals {
-  # FTR: The federated principal is the organization subject on this pool, not a
+  # The federated principal is the organization subject on this pool, not a
   # principalSet. A wildcard here would let any subject this issuer can mint
   # impersonate the service account.
   workload_identity_user = "principal://iam.googleapis.com/projects/${data.google_project.current.number}/locations/global/workloadIdentityPools/${google_iam_workload_identity_pool.probo.workload_identity_pool_id}/subject/${var.probo_subject}"
@@ -62,7 +62,7 @@ resource "google_iam_workload_identity_pool_provider" "probo" {
 
   oidc {
     issuer_uri = var.probo_issuer_url
-    # FTR: allowed_audiences is deliberately unset. An empty list tells GCP to
+    # allowed_audiences is deliberately unset. An empty list tells GCP to
     # accept the default provider URL, with or without the https: prefix.
     # Probo mints that URL as the JWT aud; the STS exchange uses the // form.
   }

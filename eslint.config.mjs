@@ -24,7 +24,7 @@ const viteDirs = ["apps/vite/**"];
 const lintedDirs = [...browserDirs, "packages/eslint-config/**", ...viteDirs];
 
 export default defineConfig([
-  // FTR: Keep `configs.base` global so its `globalIgnores` (dist, __generated__,
+  // Keep `configs.base` global so its `globalIgnores` (dist, __generated__,
   // *.d.ts, ...) stay global rather than being scoped by a wrapping `files`.
   configs.base,
   globalIgnores([
@@ -94,7 +94,7 @@ export default defineConfig([
     },
   },
   {
-    // FTR: Zod JIT uses eval/new Function; console CSP forbids unsafe-eval. All
+    // Zod JIT uses eval/new Function; console CSP forbids unsafe-eval. All
     // zod usage must go through #/lib/zod which sets jitless: true.
     files: ["apps/console/**"],
     ignores: ["apps/console/src/lib/zod.ts"],
@@ -114,7 +114,7 @@ export default defineConfig([
     },
   },
   {
-    // FTR: The v2 kit styles with tailwind-variants/lite (no tailwind-merge): the
+    // The v2 kit styles with tailwind-variants/lite (no tailwind-merge): the
     // numbered scales (text-1…9, rounded-1…6, shadow-1…6) collide with the
     // color/utility namespaces and tailwind-merge would drop the scale class.
     files: ["packages/ui/src/v2/**"],

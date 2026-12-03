@@ -28,7 +28,7 @@ runs:
       with:
         go-version: "${{ inputs.go-version }}"
         cache: false
-    # FTR: actions/cache re-reads path in its post step. A composite step output
+    # actions/cache re-reads path in its post step. A composite step output
     # is empty there; runner.temp is still set.
     - name: "Select cache directories"
       shell: "bash"
@@ -59,7 +59,7 @@ runs:
           go-cache-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-key-prefix }}-${{ inputs.go-version }}-${{ github.head_ref || github.ref_name }}-
           go-cache-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-key-prefix }}-${{ inputs.go-version }}-${{ github.event.repository.default_branch }}-${{ hashFiles(inputs.cache-dependency-path) }}-
           go-cache-${{ runner.os }}-${{ runner.arch }}-${{ inputs.cache-key-prefix }}-${{ inputs.go-version }}-${{ github.event.repository.default_branch }}-
-    # FTR: Trim GOCACHE to this run's working set. This action's post-hook runs in
+    # Trim GOCACHE to this run's working set. This action's post-hook runs in
     # reverse declaration order: after the consumer workflow's main steps
     # populate the cache, and before actions/cache's post-save uploads it.
     # Without this, every save accretes another layer of stale compile outputs

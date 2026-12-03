@@ -97,7 +97,7 @@ DOCKER_REGISTRY=	artifact.probo.inc
 DOCKER_PROXY=		$(DOCKER_REGISTRY)/dockerhub
 DOCKER_BASE_DIGEST=	sha256:c4a8d5503dfb2a3eb8ab5f807da5bc69a85730fb49b5cfca2330194ebcc41c7b
 DOCKER_BASE_IMAGE=	ubuntu:24.04@$(DOCKER_BASE_DIGEST)
-# FTR: Harbor proxy resolves digest refs as library/<name>@sha256:..., not library/<name>:tag@sha256:...
+# Harbor proxy resolves digest refs as library/<name>@sha256:..., not library/<name>:tag@sha256:...
 DOCKER_PROXY_BASE_IMAGE=	$(DOCKER_PROXY)/library/ubuntu@$(DOCKER_BASE_DIGEST)
 DOCKER_IMAGE_NAME=	$(DOCKER_REGISTRY)/probo/probo
 HELM_CHART_OCI=		oci://$(DOCKER_REGISTRY)/probo
@@ -417,13 +417,13 @@ $(CFG_DEV_OAUTH2_KEY):
 	@$(MKDIR) $(@D)
 	$(OPENSSL) genrsa -out $@ 2048
 
-# FTR: The identity federation issuer signs with its own key so that rotating the OAuth2 key
+# The identity federation issuer signs with its own key so that rotating the OAuth2 key
 # cannot break customer cloud access.
 $(CFG_DEV_IDENTITY_FEDERATION_KEY):
 	@$(MKDIR) $(@D)
 	$(OPENSSL) genrsa -out $@ 2048
 
-# FTR: Stable ACME account key for local step-ca. Without this, each probod restart
+# Stable ACME account key for local step-ca. Without this, each probod restart
 # registers a new account and orphaned in-flight orders return 401 unauthorized.
 $(CFG_DEV_ACME_ACCOUNT_KEY):
 	@$(MKDIR) $(@D)
@@ -610,7 +610,7 @@ pkg/server/api/connect/v1/schema/schema.go \
 pkg/server/api/connect/v1/types/types.go: pkg/server/api/connect/v1/gqlgen.yaml pkg/server/api/connect/v1/graphql $(CONNECT_GQL)
 	$(GO_GENERATE) ./pkg/server/api/connect/v1
 
-# FTR: gqlgen instances must run sequentially: parallel runs race on the Go build
+# gqlgen instances must run sequentially: parallel runs race on the Go build
 # cache and cause gqlgen's Rewriter.getSource() to panic with empty source.
 pkg/server/api/console/v1/schema/schema.go \
 pkg/server/api/console/v1/types/types.go: pkg/server/api/console/v1/gqlgen.yaml pkg/server/api/console/v1/graphql $(CONSOLE_GQL) | pkg/server/api/connect/v1/types/types.go apps/console/dist/index.html
@@ -699,7 +699,7 @@ psql: ## Open a psql shell to the postgres container
 	$(DOCKER_COMPOSE) exec postgres psql -U probod -d probod
 
 compose/step-ca/certs/root_ca.crt:
-	# FTR: step-ca runs as UID 1000 and creates 0700 dirs. On Linux CI the host
+	# step-ca runs as UID 1000 and creates 0700 dirs. On Linux CI the host
 	# user cannot traverse them, so `-f` never sees root_ca.crt and a host
 	# chmod cannot fix ownership. Open perms from inside the container.
 	@$(MKDIR) compose/step-ca

@@ -123,7 +123,7 @@ services:
       - "--disable-background-timer-throttling"
       - "--disable-extensions"
 
-  # FTR: step-ca validates HTTP-01 on port 80; probod serves challenges on :10080.
+  # step-ca validates HTTP-01 on port 80; probod serves challenges on :10080.
   # step-ca shares this service's network so loopback :80 hits Caddy, not an
   # isolated container namespace (where *.localhost would miss the proxy).
   acme-http-01-proxy:

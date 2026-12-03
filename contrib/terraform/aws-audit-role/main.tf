@@ -38,7 +38,7 @@ data "aws_caller_identity" "current" {}
 data "aws_partition" "current" {}
 
 locals {
-  # FTR: The prefix of the trust policy's condition keys and the suffix of the OIDC
+  # The prefix of the trust policy's condition keys and the suffix of the OIDC
   # provider ARN are both the issuer with the scheme stripped. Deriving it once
   # is what stops the two from disagreeing.
   issuer_host_path = trimprefix(var.probo_issuer_url, "https://")
@@ -75,7 +75,7 @@ data "aws_iam_policy_document" "assume_role" {
       identifiers = [local.oidc_provider_arn]
     }
 
-    # FTR: StringEquals, never StringLike. A wildcard would let any subject this
+    # StringEquals, never StringLike. A wildcard would let any subject this
     # issuer can mint assume the role.
     condition {
       test     = "StringEquals"
@@ -97,7 +97,7 @@ resource "aws_iam_role" "probo_audit" {
 
   assume_role_policy = data.aws_iam_policy_document.assume_role.json
 
-  # FTR: One hour, matching the token lifetime Probo requests. Raising it widens the
+  # One hour, matching the token lifetime Probo requests. Raising it widens the
   # window a leaked session credential stays usable.
   max_session_duration = 3600
 

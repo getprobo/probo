@@ -48,7 +48,7 @@ jobs:
           path: ./packages/n8n-node
           fail-build: true
           severity-cutoff: critical
-      # FTR: Pack once and attest the tarball. dist/** exceeds GitHub's 1024-subject
+      # Pack once and attest the tarball. dist/** exceeds GitHub's 1024-subject
       # attestation limit (n8n emits .js/.map/.d.ts per operation).
       - name: "Pack package and generate checksums"
         working-directory: "packages/n8n-node"

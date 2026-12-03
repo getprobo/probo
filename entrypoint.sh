@@ -3,7 +3,7 @@ set -e
 
 CONFIG_FILE="${CONFIG_FILE:-/etc/probod/config.yml}"
 
-# FTR: When PROBOD_ENCRYPTION_KEY is set, always (re)generate the config from env vars.
+# When PROBOD_ENCRYPTION_KEY is set, always (re)generate the config from env vars.
 # This includes literal values and aws:// / awssm:// / awsps:// AWS references.
 # probod-bootstrap reads every PROBOD_* var; the entrypoint only checks this one
 # to decide whether to run it, including when a stale config file exists on a

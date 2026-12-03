@@ -31,7 +31,7 @@ Metadata:
   cfn-lint:
     config:
       ignore_checks:
-        # FTR: W1030 resolves the empty OrganizationalUnitIds default against the
+        # W1030 resolves the empty OrganizationalUnitIds default against the
         # StackSet's deployment targets, without seeing that the whole
         # resource is conditional on DeployToOrganization. Defaulting the list
         # to empty is what lets a customer install into a single account
@@ -77,7 +77,7 @@ Parameters:
     Type: String
     MinLength: 12
     MaxLength: 255
-    # FTR: AWS caps an OIDC provider URL at 255 characters, forbids a port and a
+    # AWS caps an OIDC provider URL at 255 characters, forbids a port and a
     # query string, and compares the whole URL CASE-SENSITIVELY. The trailing
     # path segment is a mixed-case identifier, so retyping this value is the
     # most likely way to end up with an OIDC provider that no token matches.
@@ -184,7 +184,7 @@ Resources:
       # Probo always mints this audience; the connector cannot be told another.
       ClientIdList:
         - "sts.amazonaws.com"
-      # FTR: ThumbprintList is documented as optional, but CloudFormation validation
+      # ThumbprintList is documented as optional, but CloudFormation validation
       # rejects a null list. AWS validates publicly trusted certificates
       # against its own CA library and ignores whatever is supplied here, so
       # this is a placeholder rather than a real thumbprint.
@@ -196,7 +196,7 @@ Resources:
     Properties:
       RoleName: !Ref RoleName
       Description: !Sub "Read-only audit access for Probo (${ProboIssuerURL})"
-      # FTR: One hour, matching the token lifetime Probo requests. Raising it widens
+      # One hour, matching the token lifetime Probo requests. Raising it widens
       # the window a leaked session credential stays usable.
       MaxSessionDuration: 3600
       # FTR: The trust policy is a JSON string, not a YAML mapping, because the two
@@ -267,7 +267,7 @@ Resources:
                   - "iam:GetCredentialReport"
                   - "iam:GetServiceLastAccessedDetails"
                 Resource: "*"
-        # FTR: Only this account gets Organizations reads: it is the account Probo
+        # Only this account gets Organizations reads: it is the account Probo
         # enumerates the organization from. Member accounts cannot call these
         # at all, so granting them there would be noise.
         - PolicyName: ProboAuditOrganizationsRead
@@ -310,14 +310,14 @@ Resources:
       OperationPreferences:
         RegionConcurrencyType: PARALLEL
         MaxConcurrentPercentage: 25
-        # FTR: A single account that already carries a provider for this issuer
+        # A single account that already carries a provider for this issuer
         # must not block every other account. Probo reports the accounts it
         # could not reach, so partial coverage is visible rather than silent.
         FailureTolerancePercentage: 10
       StackInstancesGroup:
         - DeploymentTargets:
             OrganizationalUnitIds: !Ref OrganizationalUnitIds
-          # FTR: IAM is global. One region creates one role per account; listing
+          # IAM is global. One region creates one role per account; listing
           # more would attempt the same named role again and fail.
           Regions:
             - !Ref AWS::Region
