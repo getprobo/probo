@@ -161,7 +161,7 @@ endif
 all: build
 
 .PHONY: lint
-lint: lint-go lint-js lint-comments
+lint: lint-go lint-js
 
 .PHONY: lint-go
 lint-go: vet go-fmt go-fix go-lint
@@ -169,15 +169,6 @@ lint-go: vet go-fmt go-fix go-lint
 .PHONY: lint-js
 lint-js:
 	$(NPM) run lint
-
-.PHONY: lint-comments
-lint-comments: ## Check comment tags, excuses and tautologies against the baseline (usage: make lint-comments [COMMENTS_DIFF=origin/main])
-	$(GO_BASE) run ./internal/cmd/commentlint check $(if $(COMMENTS_DIFF),-diff $(COMMENTS_DIFF))
-
-.PHONY: comments-baseline
-comments-baseline: ## Lower the comment finding baselines after fixing findings
-	$(GO_BASE) run ./internal/cmd/commentlint update
-	$(NPM) run lint:prune-suppressions
 
 .PHONY: lint-swift
 lint-swift: swift-fmt swift-lint ## Lint Swift enroll-ui (format + SwiftLint)

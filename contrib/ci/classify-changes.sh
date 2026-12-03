@@ -105,7 +105,7 @@ for changed_file in "${changed_files[@]}"; do
   case "$changed_file" in
     *.cjs | *.css | *.js | *.jsx | *.mjs | *.ts | *.tsx | \
       *.graphql | relay.config.json | contrib/merge-graphql-schema.sh | \
-      package.json | package-lock.json | turbo.json | eslint-suppressions.json | \
+      package.json | package-lock.json | turbo.json | \
       apps/* | packages/*)
       javascript="true"
       ;;
