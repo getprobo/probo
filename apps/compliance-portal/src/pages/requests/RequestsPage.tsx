@@ -94,7 +94,7 @@ export function RequestsPage({ queryRef }: RequestsPageProps) {
   const data = usePreloadedQuery<RequestsPageQuery>(requestsPageQuery, queryRef);
   const { currentCompliancePortal, viewer } = data;
 
-  // FTR: Disabled capability → explicit 404 before the list fragment is read (the
+  // Disabled capability → explicit 404 before the list fragment is read (the
   // API returns NOT_FOUND for myRightsRequests, which would otherwise surface
   // as Relay's opaque field-error message).
   if (!currentCompliancePortal.capabilities.rightsRequests) {

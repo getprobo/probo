@@ -34,7 +34,7 @@ export type DrawerPopupProps
       modal?: boolean;
     };
 
-// FTR: Portal + edge-aligned popup. Children compose the header / body / footer
+// Portal + edge-aligned popup. Children compose the header / body / footer
 // regions inside Base UI's Content (swipe-safe text selection). `ref` lands on
 // the Viewport (not the swipe Popup): nested Select/Menu portals must mount on
 // a non-transformed ancestor. The Popup keeps a CSS transform for swipe/enter

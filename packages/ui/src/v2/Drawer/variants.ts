@@ -29,7 +29,7 @@ export const drawer = tv({
       "transition-opacity duration-200",
       "data-starting-style:opacity-0 data-ending-style:opacity-0",
     ],
-    // FTR: Full-screen viewport must not eat clicks (backdrop or page is underneath).
+    // Full-screen viewport must not eat clicks (backdrop or page is underneath).
     // Direct children stay clickable, including menus portaled onto the viewport.
     viewport: "pointer-events-none *:pointer-events-auto fixed inset-0 z-5 flex",
     popup: [
@@ -80,7 +80,7 @@ export const drawer = tv({
         ],
       },
     },
-    // FTR: Width lives here, not on `side`. tv/lite keeps both utilities if they
+    // Width lives here, not on `side`. tv/lite keeps both utilities if they
     // are set in two places, so only one width class may apply.
     size: {
       1: {},

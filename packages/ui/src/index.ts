@@ -120,7 +120,7 @@ export {
 } from "./Molecules/Table/SelectCell";
 export { EditableRow } from "./Molecules/Table/EditableRow";
 
-// FTR: Rich editor. Automerge modules stay off this barrel: Vite dev evaluates
+// Rich editor. Automerge modules stay off this barrel: Vite dev evaluates
 // every export, which instantiated that WebAssembly on every console page.
 export type { MentionItem, MentionSource } from "./RichEditor/MentionExtension";
 export { CommentEditor } from "./RichEditor/CommentEditor";

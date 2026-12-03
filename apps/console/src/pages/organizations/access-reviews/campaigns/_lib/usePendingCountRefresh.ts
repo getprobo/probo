@@ -32,7 +32,7 @@ import {
 
 /* eslint-disable relay/unused-fields */
 
-// FTR: Count only: a refresh landing after a close must not restore the old status.
+// Count only: a refresh landing after a close must not restore the old status.
 export const pendingCountQuery = graphql`
   query usePendingCountRefreshQuery($campaignId: ID!) {
     node(id: $campaignId) {

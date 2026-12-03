@@ -55,7 +55,7 @@ export function DropdownPopup(props: DropdownPopupProps) {
 
   return (
     <Menu.Portal container={overlayPortalContainer(container, overlayRoot)}>
-      {/* FTR: z-3 on the Positioner so the portaled root wins over in-page z-1. */}
+      {/* z-3 on the Positioner so the portaled root wins over in-page z-1. */}
       <Menu.Positioner className="z-3" side={side} align={align} sideOffset={sideOffset}>
         <Menu.Popup className={dropdownPopup({ className })} {...popupProps}>
           <DropdownProvider value={{ size, variant, highContrast }}>

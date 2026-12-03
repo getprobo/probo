@@ -132,7 +132,7 @@ export function DocumentReviewThread({
             thread.id,
             content,
             commentsConnectionId,
-            // FTR: Comments load oldest first, so a reply belongs after pages not
+            // Comments load oldest first, so a reply belongs after pages not
             // loaded yet; the last page brings it in.
             hasNext ? [] : [commentsConnectionId],
           )}

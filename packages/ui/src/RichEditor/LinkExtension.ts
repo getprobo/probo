@@ -126,7 +126,7 @@ export const LinkExtension = Link.extend({
                 return false;
               }
 
-              // FTR: Not editing: swallow the event so following a link never moves
+              // Not editing: swallow the event so following a link never moves
               // the caret into the content. ProseMirror then skips its own
               // click handling, so the link is opened from `click` below.
               event.preventDefault();

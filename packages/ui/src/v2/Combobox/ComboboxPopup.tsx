@@ -62,7 +62,7 @@ export function ComboboxPopup(props: ComboboxPopupProps) {
 
   return (
     <BaseCombobox.Portal container={overlayPortalContainer(container, overlayRoot)}>
-      {/* FTR: z-3 on the Positioner so the portaled root wins over in-page z-1.
+      {/* z-3 on the Positioner so the portaled root wins over in-page z-1.
           Anchor the input (caret), not the chip group; flip start/end when
           the preferred side runs out of horizontal room. */}
       <BaseCombobox.Positioner

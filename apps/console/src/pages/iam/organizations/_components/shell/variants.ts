@@ -51,7 +51,7 @@ export const organizationSwitcher = tv({
 
 export const navRail = tv({
   slots: {
-    // FTR: `root` holds the collapsed width in the flex row and the rail is absolute
+    // `root` holds the collapsed width in the flex row and the rail is absolute
     // inside it, so expanding overlays the panel instead of shoving the page.
     root: "relative w-14 shrink-0",
     rail: [
@@ -64,7 +64,7 @@ export const navRail = tv({
       "hover:bg-sand-3 hover:text-sand-12",
       "focus-visible:ring-2 focus-visible:ring-sand-8",
     ],
-    // FTR: overflow-x is pinned because `overflow-y-auto` alone would compute the
+    // overflow-x is pinned because `overflow-y-auto` alone would compute the
     // other axis to `auto` too, and items are wider than the collapsed rail.
     items: "flex min-h-0 flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto",
     icon: "flex size-10 shrink-0 items-center justify-center",

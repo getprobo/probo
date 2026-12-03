@@ -125,7 +125,7 @@ export const table = tv({
           "relative isolate cursor-pointer hover:bg-sand-a2",
           "[&_td]:pointer-events-none [&_th]:pointer-events-none",
         ],
-        // FTR: Important: the row's `[&_td]:pointer-events-none` is a descendant
+        // Important: the row's `[&_td]:pointer-events-none` is a descendant
         // selector and otherwise beats a plain `pointer-events-auto` on the
         // cell, so the overlay steals :hover from trailing controls.
         cell: "relative z-1 pointer-events-auto!",
@@ -151,7 +151,7 @@ export const table = tv({
   },
 });
 
-// FTR: Stretched in-row control (TableLink, TableButton). ::after is positioned
+// Stretched in-row control (TableLink, TableButton). ::after is positioned
 // against the interactive TableRow; do not make this relative or the overlay
 // shrinks to the title. Unstyled text — not the underlined Link recipe.
 export const tableLink = tv({

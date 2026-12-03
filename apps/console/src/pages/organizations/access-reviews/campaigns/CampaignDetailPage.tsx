@@ -176,7 +176,7 @@ export const campaignDetailPageQuery = graphql`
   }
 `;
 
-// FTR: Refresh query for an in-progress campaign: it deliberately leaves the entries
+// Refresh query for an in-progress campaign: it deliberately leaves the entries
 // connections out, because re-fetching their first page would drop the extra
 // pages a reviewer already scrolled through. Each source reloads its own
 // entries when its fetch attempt settles.
@@ -319,7 +319,7 @@ export default function CampaignDetailPage({ queryRef }: Props) {
     setSourceMatches({});
   }
 
-  // FTR: Layout effect so async bulk callbacks see the new generation before paint / network replies.
+  // Layout effect so async bulk callbacks see the new generation before paint / network replies.
   useLayoutEffect(() => {
     campaignIdRef.current = campaign.id;
     bulkGenerationRef.current += 1;

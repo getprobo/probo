@@ -35,7 +35,7 @@ export function loginSearch(options: LoginRedirectOptions = {}): URLSearchParams
   return search;
 }
 
-// FTR: Full navigation to the console login page. `replace` so Back does not return
+// Full navigation to the console login page. `replace` so Back does not return
 // to the failing employee-portal page. Never use React Router `Navigate` —
 // the router basename would prefix `/employee-portal`.
 export function redirectToLogin(options: LoginRedirectOptions = {}): void {

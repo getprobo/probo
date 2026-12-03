@@ -53,7 +53,7 @@ export function UserSelectOption({
               email={emailAddress ?? undefined}
               src={avatarUrl}
               alt=""
-              // FTR: Avatar size 1 is 24px. The important utility wins over that class
+              // Avatar size 1 is 24px. The important utility wins over that class
               // so the compact trigger can inset the picture.
               className={size === 1 ? "size-4!" : undefined}
             />

@@ -20,7 +20,7 @@
 
 import { tv, type VariantProps } from "tailwind-variants/lite";
 
-// FTR: Ghost Card has no chrome; the frame owns border + fill so tone can swap hue
+// Ghost Card has no chrome; the frame owns border + fill so tone can swap hue
 // without fighting Card's sand-a3 (tv/lite has no merge).
 export const tonedCard = tv({
   slots: {
@@ -69,7 +69,7 @@ export const tonedCard = tv({
         icon: "bg-transparent text-red-11",
       },
     },
-    // FTR: tv/lite does not drop an earlier utility, so gap, type, and glyph size
+    // tv/lite does not drop an earlier utility, so gap, type, and glyph size
     // live only in this variant.
     size: {
       1: {

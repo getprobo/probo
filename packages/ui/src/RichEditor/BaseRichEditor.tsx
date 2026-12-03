@@ -408,7 +408,7 @@ export function BaseRichEditor(props: BaseRichEditorProps) {
     }
   }, [editor, mentionSource]);
 
-  // FTR: Menus that mount with the same render read editor.isEditable in their own
+  // Menus that mount with the same render read editor.isEditable in their own
   // effects, which run before this component's passive effects.
   useLayoutEffect(() => {
     if (!editor) {

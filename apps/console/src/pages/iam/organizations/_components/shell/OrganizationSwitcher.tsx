@@ -106,7 +106,7 @@ export function OrganizationSwitcher({ organizationKey }: OrganizationSwitcherPr
             placeholder={t("membershipsDropdown.searchPlaceholder")}
             value={search}
             onValueChange={setSearch}
-            // FTR: The menu treats typing as type-ahead navigation, which would
+            // The menu treats typing as type-ahead navigation, which would
             // otherwise swallow most of what is typed into the search box.
             onKeyDown={(event) => {
               if (event.key.length === 1 || event.key === "Backspace" || event.key === "Delete") {

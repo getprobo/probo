@@ -59,7 +59,7 @@ function matches(event: KeyboardEvent, key: string) {
   if (event.repeat || event.altKey) {
     return false;
   }
-  // FTR: Period is Shift+; on AZERTY, so Command-Period arrives with shiftKey set.
+  // Period is Shift+; on AZERTY, so Command-Period arrives with shiftKey set.
   if (event.shiftKey && key !== ".") {
     return false;
   }

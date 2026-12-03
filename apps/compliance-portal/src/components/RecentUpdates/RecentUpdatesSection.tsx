@@ -58,7 +58,7 @@ export function RecentUpdatesSection({ compliancePortalKey }: RecentUpdatesSecti
   return (
     <ErrorBoundary
       fallback={(
-        // FTR: The data comes from the preloaded HomePageQuery, so there is no local
+        // The data comes from the preloaded HomePageQuery, so there is no local
         // refetch to clear a field error — reload the page to recover.
         <HomeSection title={t("home.sections.recentUpdates")}>
           <InlineErrorCard onRetry={() => window.location.reload()} />

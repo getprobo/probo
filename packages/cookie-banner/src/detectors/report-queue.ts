@@ -464,7 +464,7 @@ export class ReportQueue {
 
     if (typeof navigator !== "undefined" && typeof navigator.sendBeacon === "function") {
       const blob = new Blob([payload], {
-        type: "text/plain;charset=UTF-8", // FTR: CORS-safelisted content type, so the request is not preflighted.
+        type: "text/plain;charset=UTF-8", // CORS-safelisted content type, so the request is not preflighted.
       });
       let queued = false;
       try {

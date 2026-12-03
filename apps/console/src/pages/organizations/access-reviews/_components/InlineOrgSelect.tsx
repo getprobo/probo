@@ -140,7 +140,7 @@ export function InlineOrgSelect({
         </div>
       );
     }
-    // FTR: The provider has no picker: its organization was captured during the
+    // The provider has no picker: its organization was captured during the
     // OAuth callback. An empty list is expected here, so do not warn about a
     // connection that is perfectly healthy — but do not offer an input either.
     // No provider in this branch implements SetOrganizationSettings, so

@@ -85,7 +85,7 @@ function NoOrganizationAccessContent() {
   );
 }
 
-// FTR: NoOrganizationAccess renders outside the relay providers when an error
+// NoOrganizationAccess renders outside the relay providers when an error
 // boundary catches a MembershipRequiredError, so it carries its own
 // environment for the sign-out mutation.
 export function NoOrganizationAccess() {

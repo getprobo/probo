@@ -20,7 +20,7 @@
  */
 
 /*
- * FTR: Namespace resets — v2-only
+ * Namespace resets — v2-only
  *
  * Wiping a namespace to `initial` leaves the numeric Radix scales as the only
  * ones available. This is the only destructive part of the v2 theme, so it is

@@ -175,7 +175,7 @@ export function onBackdropPointerMove(event: PointerEvent<HTMLElement>) {
   surface.setAttribute(PARALLAX_ACTIVE, "");
 
   if (easing) {
-    // FTR: Apply transition before changing transform so the browser interpolates
+    // Apply transition before changing transform so the browser interpolates
     // from the frozen pose (same-frame transition+transform often snaps).
     image.style.transition = BACKDROP_EASE;
     if (entering) {
@@ -189,7 +189,7 @@ export function onBackdropPointerMove(event: PointerEvent<HTMLElement>) {
   image.style.transform = nextTransform;
 }
 
-// FTR: Freeze the blur at its visible pose. Clearing flags alone is not enough:
+// Freeze the blur at its visible pose. Clearing flags alone is not enough:
 // during enter-ease, transition is still 150ms toward the last target, so the
 // image would keep sliding after leave unless we capture the computed
 // transform and disable the transition.

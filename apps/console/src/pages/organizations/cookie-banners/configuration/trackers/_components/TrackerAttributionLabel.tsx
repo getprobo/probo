@@ -33,7 +33,7 @@ interface TrackerAttributionLabelProps {
   attribution: TrackerPatternAttribution | null | undefined;
 }
 
-// FTR: The explicit ReactElement return is what makes the switch below exhaustive:
+// The explicit ReactElement return is what makes the switch below exhaustive:
 // without it a missing case falls out of the function as undefined and still
 // compiles, which is how THIRD_PARTY silently rendered as a dash.
 export function TrackerAttributionLabel({

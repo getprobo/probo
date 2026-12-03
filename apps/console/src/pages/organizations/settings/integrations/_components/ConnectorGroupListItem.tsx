@@ -102,7 +102,7 @@ interface ConnectorGroupListItemProps {
 }
 
 export function ConnectorGroupListItem(props: ConnectorGroupListItemProps) {
-  // FTR: Owned here so an open delete dialog survives the statuses arriving.
+  // Owned here so an open delete dialog survives the statuses arriving.
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (

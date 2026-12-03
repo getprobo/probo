@@ -36,7 +36,7 @@ export const topBar = tv({
     tagline: "truncate",
     logo: "shrink-0",
     nav: "flex shrink-0 items-center gap-1 max-md:hidden",
-    // FTR: Wrapper (not the IconButton) so kit `inline-flex` cannot override `hidden`.
+    // Wrapper (not the IconButton) so kit `inline-flex` cannot override `hidden`.
     menuTrigger: "hidden max-md:block",
   },
 });

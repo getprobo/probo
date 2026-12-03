@@ -180,7 +180,7 @@ export function createSuggestingExtension(
 ) {
   return Mark.create<unknown, SuggestingStorage>({
     name: suggestingExtensionName,
-    // FTR: Paste/key handlers must run before MarkdownPaste (and the base keymap),
+    // Paste/key handlers must run before MarkdownPaste (and the base keymap),
     // otherwise those extensions edit the document untracked while suggesting.
     priority: 1_000,
     addStorage() {
@@ -194,7 +194,7 @@ export function createSuggestingExtension(
             init: () => controller.current,
             apply: () => controller.current,
           },
-          // FTR: Menus and commands that change the document structure (tables,
+          // Menus and commands that change the document structure (tables,
           // images, lists) bypass the text handlers. Unless they were tracked,
           // drop them rather than let an untracked edit through.
           filterTransaction(transaction) {
@@ -307,7 +307,7 @@ export function applySuggestingStructure(
     current.onBlocked?.();
     return true;
   }
-  // FTR: A heading or list is its own card. Reusing the open text burst would
+  // A heading or list is its own card. Reusing the open text burst would
   // merge that card with the words typed just before it.
   let id: string | null = null;
   if (options?.fresh) {
@@ -491,7 +491,7 @@ export function applySuggestingLink(
   controller: SuggestingController,
   href: string | null,
 ): boolean {
-  // FTR: Only suggesting mode owns this refusal. A direct edit falls through so
+  // Only suggesting mode owns this refusal. A direct edit falls through so
   // the bubble menu can apply the link the way it did before suggestions.
   if (controller.enabled && href !== null && !suggestedLinkAllowed(href)) {
     controller.onBlocked?.();
@@ -674,7 +674,7 @@ function applySuggestingKey(
   if (event.key === "Enter" && !event.shiftKey) {
     return applySuggestingEnter(view, controller);
   }
-  // FTR: A hard break cannot be tracked as a suggestion, so reject it rather than
+  // A hard break cannot be tracked as a suggestion, so reject it rather than
   // let the default handler insert one untracked.
   if (event.key === "Enter" && event.shiftKey) return true;
   if (event.key !== "Backspace" && event.key !== "Delete") return false;
@@ -1494,7 +1494,7 @@ export const suggestionTargetSelector = suggestionTargetAttributes
   .map(attribute => `[${attribute}]`)
   .join(",");
 
-// FTR: The clicked element names its suggestion exactly, even for a single letter
+// The clicked element names its suggestion exactly, even for a single letter
 // where the click position falls on either side of it.
 function suggestionIdFromTarget(target: EventTarget | null): string | null {
   if (!target || !("closest" in target)) return null;

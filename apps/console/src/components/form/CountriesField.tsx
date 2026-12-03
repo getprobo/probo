@@ -67,7 +67,7 @@ function CountriesFieldInput(props: CountriesFieldInputProps) {
   const [animateBadge, setAnimateBadge] = useState(false);
 
   const countryLabel = (code: CountryCode) => {
-    // FTR: GLOBAL is not a valid Intl region code; use the translated label.
+    // GLOBAL is not a valid Intl region code; use the translated label.
     if (code === "GLOBAL") {
       return t("country.GLOBAL");
     }

@@ -100,7 +100,7 @@ export function gateRedirectPath(
   continueUrl: string,
   locale: UrlLocale = resolveUrlLocale(),
 ): string | null {
-  // FTR: Prefer instanceof; fall back to `name` so a duplicated @probo/relay copy
+  // Prefer instanceof; fall back to `name` so a duplicated @probo/relay copy
   // (or a wrapped error that preserved the name) still redirects.
   if (isGateError(error, FullNameRequiredError, "FullNameRequiredError")) {
     return `${localizedPath(locale, "/full-name")}?continue=${encodeURIComponent(continueUrl)}`;

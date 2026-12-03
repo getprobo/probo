@@ -42,7 +42,7 @@ export function DocumentsSelectionBar({ entries }: DocumentsSelectionBarProps) {
   const { selectedIds, selectAll, clear } = useDocumentSelection();
   const { requestAccess, isRequesting } = useBulkRequestAccess(clear);
 
-  // FTR: Resolve the selection against the live rows so the bar reflects reality even
+  // Resolve the selection against the live rows so the bar reflects reality even
   // if the selection set still holds stale ids: once a request succeeds Relay
   // flips those rows to a pending state (locked: false), which must drop them
   // from the count immediately rather than waiting on a clear that may not run.

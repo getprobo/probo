@@ -117,7 +117,7 @@ export const richEditorCollaborationExtensions = [
   AutomergeTableStructureExtension,
 ];
 
-// FTR: Comments have no underline mark, and ProseMirror rejects an excludes list
+// Comments have no underline mark, and ProseMirror rejects an excludes list
 // that names a mark missing from the schema.
 const CommentCodeExtension = CodeExtension.extend({
   excludes: "bold italic strike link",

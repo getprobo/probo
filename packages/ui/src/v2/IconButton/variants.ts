@@ -62,7 +62,7 @@ export const iconButton = tv({
     },
   },
   compoundVariants: [
-    // FTR: solid / classic
+    // solid / classic
     // Gated on highContrast:false so the high-contrast rules below don't also
     // apply (tailwind-variants/lite has no merge — both would emit and a static
     // text-white would win, breaking dark mode).

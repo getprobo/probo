@@ -24,7 +24,7 @@ import { createContext } from "react";
 // transformed, overflow-clipped popup without becoming inert outside the modal.
 export const OverlayPortalRootContext = createContext<HTMLElement | null>(null);
 
-// FTR: Base UI waits while container is null. undefined portals to document.body,
+// Base UI waits while container is null. undefined portals to document.body,
 // which menus need when no dialog host is mounted yet.
 export function overlayPortalContainer<Container>(
   container: Container | null | undefined,

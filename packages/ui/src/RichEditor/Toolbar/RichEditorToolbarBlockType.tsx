@@ -39,7 +39,7 @@ type RichEditorToolbarBlockTypeProps = {
   disabled: boolean;
 };
 
-// FTR: Turns the block at the selection into another type. Picking the current
+// Turns the block at the selection into another type. Picking the current
 // type does nothing, since the list and heading commands would toggle it off.
 export function RichEditorToolbarBlockType({ editor, disabled }: RichEditorToolbarBlockTypeProps) {
   const { t } = useTranslation();

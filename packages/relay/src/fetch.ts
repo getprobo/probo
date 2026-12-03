@@ -113,7 +113,7 @@ const checkResponse = (json: ErrorResponse, operationKind: string) => {
   return json;
 };
 
-// FTR: Only deferred operations ask for an event stream: the SSE transport sends
+// Only deferred operations ask for an event stream: the SSE transport sends
 // headers before resolvers run, so cookies set by a mutation would be lost.
 const isDeferred = (request: RequestParameters) =>
   request.operationKind !== "mutation"

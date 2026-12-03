@@ -77,7 +77,7 @@ function SecurityCommitmentsSectionContent({ compliancePortalKey }: SecurityComm
   const data = useFragment(securityCommitmentsSectionFragment, compliancePortalKey);
   const slots = securityCommitments();
 
-  // FTR: Groups with no cards render nothing, so filter them out here to keep the
+  // Groups with no cards render nothing, so filter them out here to keep the
   // section eyebrow on the first visible group and to hide the whole section
   // (no empty padded gap) when nothing will render.
   const groups = data.commitmentGroups.edges

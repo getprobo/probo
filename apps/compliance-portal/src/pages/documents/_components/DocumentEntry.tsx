@@ -96,7 +96,7 @@ export function DocumentEntry({
       ].filter(Boolean).join(" ")}
     >
       {onSelectedChange != null && (
-        // FTR: Sit above the mobile full-row overlay (z-1) so ticking a row never
+        // Sit above the mobile full-row overlay (z-1) so ticking a row never
         // triggers the row's view / request-access activation.
         <Checkbox
           className="relative z-2"

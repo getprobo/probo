@@ -200,7 +200,7 @@ export const switchThumb = tv({
     "data-[checked]:border-black/20",
   ],
   variants: {
-    // FTR: Inner track = outer size − 2×1px border − 2×1px padding. Thumb must
+    // Inner track = outer size − 2×1px border − 2×1px padding. Thumb must
     // fit that box; travel = inner width − thumb. justify-end cannot
     // interpolate; translate is what makes the thumb slide.
     size: {

@@ -164,7 +164,7 @@ export function DocumentsPage({ queryRef }: DocumentsPageProps) {
 
   const total = documentNodes.length + fileNodes.length + auditNodes.length;
 
-  // FTR: A row is "locked" (a bulk access request would actually do something) only
+  // A row is "locked" (a bulk access request would actually do something) only
   // when the viewer is not authorized and no access record exists yet. The
   // backend skips any id that already has a record — REQUESTED, GRANTED,
   // REJECTED, or REVOKED — so those rows are treated as non-requestable to keep

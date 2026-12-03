@@ -188,7 +188,7 @@ export class ProboTrigger implements INodeType {
 					return true;
 				}
 
-				// FTR: A node parameter changed since the subscription was created. The
+				// A node parameter changed since the subscription was created. The
 				// backend cannot move a subscription between organizations, and a stale
 				// subscription keeps delivering the old event set to the same n8n URL,
 				// so drop it here and let n8n re-create one matching the current config.
@@ -324,7 +324,7 @@ export class ProboTrigger implements INodeType {
 				return { noWebhookResponse: true };
 			}
 
-			// FTR: The signature authenticates the timestamp, so a valid request could
+			// The signature authenticates the timestamp, so a valid request could
 			// still be replayed verbatim. Reject deliveries outside the tolerance
 			// window to bound that replay surface.
 			const toleranceSeconds = this.getNodeParameter('toleranceSeconds', 300) as number;

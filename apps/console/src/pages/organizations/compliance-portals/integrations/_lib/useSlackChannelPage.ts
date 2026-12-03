@@ -25,7 +25,7 @@ import type { useSlackChannelPageQuery } from "#/__generated__/core/useSlackChan
 
 const slackChannelPollIntervalMs = 5000;
 
-// FTR: A page can list no channels and still carry a cursor: the server drops
+// A page can list no channels and still carry a cursor: the server drops
 // conversations that are not eligible after Slack pages them. Follow those
 // cursors before treating the list as empty.
 const maxEmptyChannelPages = 5;

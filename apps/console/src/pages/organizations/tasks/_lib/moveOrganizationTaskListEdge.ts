@@ -254,7 +254,7 @@ function readRank(node: TaskRecord) {
   return typeof rank === "number" ? rank : null;
 }
 
-// FTR: UpdateRank shifts every other task in the same state and priority whose
+// UpdateRank shifts every other task in the same state and priority whose
 // rank sits between the old and new values. The mutation payload only returns
 // the dragged task, so the list has to apply that shift itself.
 function shiftRanksAtOrAfter(

@@ -70,7 +70,7 @@ function clearQueueDirection(): void {
   delete document.documentElement.dataset.queueDirection;
 }
 
-// FTR: Router wraps the location commit in startViewTransition. Calling
+// Router wraps the location commit in startViewTransition. Calling
 // document.startViewTransition around navigate() ourselves captures no
 // DOM change — navigate is async.
 const queueNavigateOpts = {

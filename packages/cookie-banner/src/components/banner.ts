@@ -66,7 +66,7 @@ export class ProboBanner extends ProboElement {
 
     const missing: string[] = [];
 
-    // FTR: The primary action is presentation-specific: notice banners acknowledge,
+    // The primary action is presentation-specific: notice banners acknowledge,
     // every other presentation accepts. Requiring the exact tag stops, e.g., an
     // opt-in banner from silently recording ACKNOWLEDGE, and gives the correct
     // missing-child diagnostic.

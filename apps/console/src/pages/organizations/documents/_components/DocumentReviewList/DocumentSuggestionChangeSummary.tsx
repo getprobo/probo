@@ -46,7 +46,7 @@ export function DocumentSuggestionChangeSummary({ changes, changeCount }: Docume
   return (
     <div className={changesClass()}>
       {changes.map((change, index) => (
-        // FTR: The changes have no stable identity beyond their order.
+        // The changes have no stable identity beyond their order.
         <DocumentSuggestionChange key={index} change={change} />
       ))}
       {hidden > 0 && (

@@ -20,7 +20,7 @@
 
 import * as Automerge from "@automerge/automerge";
 import type { SchemaAdapter } from "@automerge/prosemirror";
-// FTR: These position-mapping helpers are not re-exported from the package index, so
+// These position-mapping helpers are not re-exported from the package index, so
 // they are imported from the pinned build. They convert between ProseMirror
 // document positions and Automerge text offsets, which is what lets a caret
 // captured in the editor be stored as a stable Automerge cursor and drawn back

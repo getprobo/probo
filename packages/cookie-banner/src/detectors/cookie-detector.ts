@@ -80,7 +80,7 @@ export class CookieDetector implements Detector {
     this.started = false;
   }
 
-  // FTR: Chrome ignores an instance override of the cookie IDL attribute
+  // Chrome ignores an instance override of the cookie IDL attribute
   // and keeps calling Document.prototype. A document.cookie write
   // then only shows up on cookieStore "change" and is classified as
   // HTTP. Hook the prototypes the browser actually uses.
@@ -153,7 +153,7 @@ export class CookieDetector implements Detector {
   scanExisting(): void {
     if (!this.started) return;
 
-    // FTR: Queue names from document.cookie immediately so a tab close
+    // Queue names from document.cookie immediately so a tab close
     // during getAll() still reports pre-existing cookies. getAll is
     // an enrichment pass that re-sends the same names with a domain.
     this.scanDocumentCookie();

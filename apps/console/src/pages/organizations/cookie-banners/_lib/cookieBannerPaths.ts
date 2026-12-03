@@ -20,7 +20,7 @@
 
 import { navGroupByKey, navHref } from "#/pages/iam/organizations/_lib/navigation";
 
-// FTR: Cookie banners live under whichever product segment NAV_GROUPS assigns to the
+// Cookie banners live under whichever product segment NAV_GROUPS assigns to the
 // cmp group, so the segment is read from there rather than spelled out.
 export function cookieBannersBasePath(organizationId: string): string {
   return navHref(organizationId, navGroupByKey("cmp"), "cookie-banners");

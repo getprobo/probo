@@ -399,7 +399,7 @@ function insertedCell(type: NodeType, id: string): ProseMirrorNode | null {
   return type.createAndFill(insertedAttrs(id));
 }
 
-// FTR: Inserted structure must be its own Automerge block so the split reaches the
+// Inserted structure must be its own Automerge block so the split reaches the
 // document even before the block identity plugin flags it.
 function insertedAttrs(id: string): Record<string, unknown> {
   return { isAmgBlock: true, unknownAttrs: splitAttrs(null, id, "insertion") };

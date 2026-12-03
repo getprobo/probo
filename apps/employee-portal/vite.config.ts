@@ -48,7 +48,7 @@ function employeePortalContentSecurityPolicy(
   scriptNonce: string,
 ): string {
   const template = readFileSync(cspTemplatePath, "utf8");
-  // FTR: Collapse newlines: Node rejects CR/LF in header values (Vite setHeader).
+  // Collapse newlines: Node rejects CR/LF in header values (Vite setHeader).
   return omitFaroCollectorOrigin(template)
     .replaceAll("{{.AppOrigin}}", appOrigin)
     .replaceAll("{{.FileStorageOrigin}}", fileStorageOrigin)
@@ -80,7 +80,7 @@ function originFromURL(value: string): string {
 
 const defaultFileOrigin = "http://localhost:8080";
 
-// FTR: Local downloadUrl hosts are minted on localhost:8080. VITE_API_URL
+// Local downloadUrl hosts are minted on localhost:8080. VITE_API_URL
 // can point elsewhere (a leftover Lima IP), so img-src/connect-src
 // must allow both.
 function appOriginFromEnv(env: Record<string, string>): string {
@@ -136,7 +136,7 @@ function validHostLabel(label: string): boolean {
   return /^[0-9A-Za-z-]+$/.test(label);
 }
 
-// FTR: Node's URL.hostname keeps IPv6 brackets ([::1]); isIP requires the bare form.
+// Node's URL.hostname keeps IPv6 brackets ([::1]); isIP requires the bare form.
 function hostnameIsIP(hostname: string): boolean {
   const bare
     = hostname.startsWith("[") && hostname.endsWith("]")
@@ -316,7 +316,7 @@ export default defineConfig(({ mode, command }) => {
         "/favicons": proxyTo("http://localhost:5173"),
       },
     },
-    // FTR: Prebundle the PDF viewer so first open of a document page does not
+    // Prebundle the PDF viewer so first open of a document page does not
     // re-optimize deps and load a second copy of React.
     optimizeDeps: {
       exclude: ["@probo/faro", pdfjsWorkerUrlId],

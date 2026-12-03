@@ -662,7 +662,7 @@ function controllerFor(onBlocked?: () => void): SuggestingController {
   return controller;
 }
 
-// FTR: Tiptap types addProseMirrorPlugins with the editor context a live Mark
+// Tiptap types addProseMirrorPlugins with the editor context a live Mark
 // receives. These tests only read the plugin list, so the mark stands in for
 // that context here.
 function suggestingState(content: object, onBlocked: () => void) {

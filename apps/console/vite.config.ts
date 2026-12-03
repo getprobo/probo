@@ -51,7 +51,7 @@ function consoleContentSecurityPolicy(
   scriptNonce: string,
 ): string {
   const template = readFileSync(cspTemplatePath, "utf8");
-  // FTR: Collapse newlines: Node rejects CR/LF in header values (Vite setHeader).
+  // Collapse newlines: Node rejects CR/LF in header values (Vite setHeader).
   return omitFaroCollectorOrigin(template)
     .replaceAll("{{.AppOrigin}}", appOrigin)
     .replaceAll("{{.FileStorageOrigin}}", fileStorageOrigin)
@@ -148,7 +148,7 @@ function originFromURL(value: string): string {
 const defaultFileOrigin = "http://localhost:8080";
 const defaultDevFileStorageOrigin = "http://127.0.0.1:8333";
 
-// FTR: Local downloadUrl hosts are minted on localhost:8080. VITE_API_URL
+// Local downloadUrl hosts are minted on localhost:8080. VITE_API_URL
 // can point elsewhere (a leftover Lima IP), so img-src/connect-src
 // must allow both.
 function appOriginFromEnv(env: Record<string, string>): string {
@@ -196,7 +196,7 @@ function validHostLabel(label: string): boolean {
   return /^[0-9A-Za-z-]+$/.test(label);
 }
 
-// FTR: Node's URL.hostname keeps IPv6 brackets ([::1]); isIP requires the bare form.
+// Node's URL.hostname keeps IPv6 brackets ([::1]); isIP requires the bare form.
 function hostnameIsIP(hostname: string): boolean {
   const bare
     = hostname.startsWith("[") && hostname.endsWith("]")
@@ -385,7 +385,7 @@ export default defineConfig(({ mode, command }) => {
           find: "mermaid",
           replacement: require.resolve("mermaid/dist/mermaid.esm.min.mjs"),
         },
-        // FTR: cbor-x (via @automerge/automerge-repo) probes `new Function('')` at
+        // cbor-x (via @automerge/automerge-repo) probes `new Function('')` at
         // load time, which CSP reports as a script-src violation. The
         // no-eval build never touches Function.
         {

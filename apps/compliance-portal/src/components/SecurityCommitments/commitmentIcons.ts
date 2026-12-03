@@ -69,7 +69,7 @@ const COMMITMENT_ICONS: Record<string, Icon> = {
   SERVER: HardDrivesIcon,
 };
 
-// FTR: Renders the Phosphor icon mapped from a CompliancePortalCommitmentIcon enum
+// Renders the Phosphor icon mapped from a CompliancePortalCommitmentIcon enum
 // value. Declared at module scope (and built via createElement) so the icon
 // component is never created during a parent's render.
 export function CommitmentIcon({ icon, ...props }: { icon: string } & IconProps) {

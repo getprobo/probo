@@ -35,7 +35,7 @@ export const comboboxInputGroup = tv({
         "transition-colors",
         "focus-within:ring-2 focus-within:ring-sand-8 focus-within:ring-offset-1 focus-within:ring-offset-sand-1",
       ],
-      // FTR: Borderless row for command palettes. The caret is the focus
+      // Borderless row for command palettes. The caret is the focus
       // indicator: an inset outline fights the dialog's rounded frame.
       plain: "rounded-none border-0 bg-transparent px-4 py-3",
     },

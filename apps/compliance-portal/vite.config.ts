@@ -48,7 +48,7 @@ function compliancePortalContentSecurityPolicy(
   scriptNonce: string,
 ): string {
   const template = readFileSync(cspTemplatePath, "utf8");
-  // FTR: Collapse newlines: Node rejects CR/LF in header values (Vite setHeader).
+  // Collapse newlines: Node rejects CR/LF in header values (Vite setHeader).
   return omitFaroCollectorOrigin(template)
     .replaceAll("{{.AppOrigin}}", appOrigin)
     .replaceAll("{{.FileStorageOrigin}}", fileStorageOrigin)
@@ -114,7 +114,7 @@ function validHostLabel(label: string): boolean {
   return /^[0-9A-Za-z-]+$/.test(label);
 }
 
-// FTR: Node's URL.hostname keeps IPv6 brackets ([::1]); isIP requires the bare form.
+// Node's URL.hostname keeps IPv6 brackets ([::1]); isIP requires the bare form.
 function hostnameIsIP(hostname: string): boolean {
   const bare
     = hostname.startsWith("[") && hostname.endsWith("]")
@@ -224,7 +224,7 @@ function goHtmlTemplateDevDefaults(): Plugin {
   };
 }
 
-// FTR: https://vite.dev/config/
+// https://vite.dev/config/
 // @vitejs/plugin-react@6 (Vite 8) no longer runs Babel, so the Relay tagged
 // template transform is applied via @rolldown/plugin-babel instead.
 export default defineConfig(({ mode, command }) => {

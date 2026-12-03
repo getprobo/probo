@@ -82,7 +82,7 @@ export const button = tv({
     { size: 2, density: "tight", class: "gap-1 pl-2 pr-3" },
     { size: 3, density: "tight", class: "gap-1 px-3" },
     { size: 4, density: "tight", class: "gap-1 px-4" },
-    // FTR: ── solid: filled step-9 background, white text (dark for light hues) ──
+    // ── solid: filled step-9 background, white text (dark for light hues) ──
     // Gated on highContrast:false so the high-contrast rules below don't also
     // apply (tailwind-variants/lite has no merge — both would emit and a static
     // text-white would win, breaking dark mode).

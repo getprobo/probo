@@ -174,7 +174,7 @@ export function PdfPreview({ file, scale, ref, onNumPages, onVisiblePageChange }
     </div>
   );
 
-  // FTR: Stay mounted on error so the width observer is not left on a detached node.
+  // Stay mounted on error so the width observer is not left on a detached node.
   return (
     <div ref={wrapperRef} onScrollEnd={resolveVisiblePage} className={slots.viewport()}>
       <ErrorBoundary key={boundaryKey} fallback={errorFallback}>

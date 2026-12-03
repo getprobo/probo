@@ -73,7 +73,7 @@ export const suggestionFormatExtensions = suggestionStyles.map(style => Mark.cre
   parseHTML() {
     return [{ tag: `span[data-suggestion-format-${style.name}]` }];
   },
-  // FTR: A format change neither adds nor deletes text, so it takes indigo rather
+  // A format change neither adds nor deletes text, so it takes indigo rather
   // than the green and red of inserted and deleted content.
   renderHTML({ HTMLAttributes }: { HTMLAttributes: Record<string, unknown> }) {
     return ["span", mergeAttributes(HTMLAttributes, {

@@ -104,7 +104,7 @@ function loadSharedDocumentPdf(
       onError: reject,
     });
   });
-  // FTR: finally() would leave a second rejected promise with no handler.
+  // finally() would leave a second rejected promise with no handler.
   // Keep a successful export for the suspense retry; drop a failed one.
   promise.then(
     () => undefined,

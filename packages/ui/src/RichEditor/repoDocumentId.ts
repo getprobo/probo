@@ -145,7 +145,7 @@ async function checksum(payload: Uint8Array): Promise<Uint8Array> {
 }
 
 async function sha256(data: Uint8Array): Promise<Uint8Array> {
-  // FTR: Copy into a fresh ArrayBuffer-backed view so the argument is a plain
+  // Copy into a fresh ArrayBuffer-backed view so the argument is a plain
   // BufferSource regardless of the input's backing store (SharedArrayBuffer).
   const bytes = new Uint8Array(data.length);
   bytes.set(data);

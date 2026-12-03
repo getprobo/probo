@@ -51,7 +51,7 @@ export function SelectPopup(props: SelectPopupProps) {
 
   return (
     <BaseSelect.Portal container={overlayPortalContainer(container, overlayRoot)}>
-      {/* FTR: z-3 on the Positioner so the portaled root wins over in-page z-1. */}
+      {/* z-3 on the Positioner so the portaled root wins over in-page z-1. */}
       <BaseSelect.Positioner className="z-3" side={side} align={align} sideOffset={sideOffset}>
         <BaseSelect.Popup className={selectPopup({ className })} {...popupProps}>
           {children}

@@ -64,7 +64,7 @@ function catalogKey(namespace: string, language: string): string {
 
 const lookup = buildLookup();
 
-// FTR: Custom i18next backend that resolves a (language, namespace) pair to its lazy
+// Custom i18next backend that resolves a (language, namespace) pair to its lazy
 // JSON chunk. A missing catalog resolves to an empty resource so i18next falls
 // through to fallbackLng rather than treating it as a hard load error.
 export const globBackend: BackendModule = {

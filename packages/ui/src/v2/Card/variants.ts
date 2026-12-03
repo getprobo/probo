@@ -115,7 +115,7 @@ export const cardInset = tv({
   },
 });
 
-// FTR: Stretched card hit target (CardLink / CardButton). ::after is positioned
+// Stretched card hit target (CardLink / CardButton). ::after is positioned
 // against the interactive Card; do not make this relative or the overlay
 // shrinks to the label. Unstyled — not the underlined Link recipe.
 export const cardLink = tv({

@@ -172,7 +172,7 @@ export function parseCookieName(raw: string): string {
 
 export function normalizeCookieDomain(raw: string): string | null {
   const trimmed = raw.trim().toLowerCase();
-  // FTR: A trailing dot is ignored by cookie parsers, so the cookie is
+  // A trailing dot is ignored by cookie parsers, so the cookie is
   // host-only. Do not strip it and treat the rest as a Domain.
   if (trimmed === "" || trimmed.endsWith(".")) return null;
 
@@ -238,7 +238,7 @@ export function cookieListItemDomain(domain: string | null): CookieDomainFields 
   return { cookie_domain: normalized, host_only: false };
 }
 
-// FTR: PostgreSQL INTEGER (int4) is the server column. Values above this
+// PostgreSQL INTEGER (int4) is the server column. Values above this
 // are omitted so a far-future Max-Age cannot fail the report batch.
 const MAX_INT4 = 2_147_483_647;
 

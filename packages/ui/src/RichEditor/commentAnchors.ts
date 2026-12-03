@@ -135,7 +135,7 @@ export function commentAnchorRange(
   return { from, to };
 }
 
-// FTR: One inline highlight per text block. A single inline decoration cannot
+// One inline highlight per text block. A single inline decoration cannot
 // cross a paragraph, and one thread still covers the whole selection.
 export function commentHighlightRanges(
   doc: ProseMirrorNode,
@@ -160,7 +160,7 @@ export function commentHighlightRanges(
   return ranges;
 }
 
-// FTR: The active thread's text gets a stronger fill and an outline drawn as an
+// The active thread's text gets a stronger fill and an outline drawn as an
 // inset ring, which takes no space, so nothing reflows. Each wrapped line gets
 // its own closed box. An empty block gets an outline.
 const activeTextClass = "bg-amber-6 shadow-[inset_0_0_0_1px_var(--amber-9)] box-decoration-clone";

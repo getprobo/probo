@@ -26,7 +26,7 @@ import { tv } from "tailwind-variants/lite";
 // read as one family. Meaning is carried by the icon too, not color alone.
 export const toaster = tv({
   slots: {
-    // FTR: `pointer-events-none` so the always-mounted (even when empty) fixed
+    // `pointer-events-none` so the always-mounted (even when empty) fixed
     // viewport never intercepts hover/clicks over the content beneath it (e.g. a
     // bottom action bar); individual toasts re-enable events on `root`.
     viewport: [

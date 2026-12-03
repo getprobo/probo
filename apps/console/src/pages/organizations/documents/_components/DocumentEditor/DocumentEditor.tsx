@@ -170,7 +170,7 @@ export function DocumentEditor({
   const [viewQueryRef, loadView, disposeView]
     = useQueryLoader<DocumentViewContentQuery>(documentViewContentQuery);
   const viewingLive = viewing && revisionId == null;
-  // FTR: The server persists a change after peers receive it, so the refetch
+  // The server persists a change after peers receive it, so the refetch
   // trails the last change instead of following each one.
   useEffect(() => {
     if (!viewingLive) {

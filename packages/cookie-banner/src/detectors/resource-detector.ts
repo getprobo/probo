@@ -251,7 +251,7 @@ export class ResourceDetector implements Detector {
     }
 
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return;
-    // FTR: Service workers are always same-origin per browser security rules,
+    // Service workers are always same-origin per browser security rules,
     // so we never drop them based on the page origin -- they are tracked
     // regardless of where the script lives. The apiOrigin guard still
     // applies so we never report our own SDK assets.

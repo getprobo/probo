@@ -39,7 +39,7 @@ export function useDocumentCollaboration(documentId: string, mode: DocumentMode,
   const addToast = toast.add;
   const attemptRef = useRef(0);
   const [state, setState] = useState<CollaborationState>();
-  // FTR: The server fixes a socket's access when it connects and drops every change
+  // The server fixes a socket's access when it connects and drops every change
   // from a viewing one. It grants editing and suggesting the same access, so
   // switching between those two keeps the socket.
   const access = mode === "viewing" ? "viewing" : "editing";

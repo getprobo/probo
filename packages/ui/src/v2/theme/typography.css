@@ -52,7 +52,7 @@
 @theme {
     --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
-    /* FTR: Code/mono — Radix-style system stack. The design specifies Menlo, an
+    /* Code/mono — Radix-style system stack. The design specifies Menlo, an
      * Apple system font that is not self-hostable, so fall back per OS. */
     --font-mono: "Menlo", "Consolas", "Liberation Mono", "Monaco", monospace;
 

@@ -20,7 +20,7 @@
 
 import type { ComponentProps } from "react";
 
-// FTR: The mark only, lifted from OVHcloud's 2024 wordmark. The viewBox is the
+// The mark only, lifted from OVHcloud's 2024 wordmark. The viewBox is the
 // glyph's bounding box squared off around its centre, because the mark is
 // wider than it is tall and the sibling logos are square.
 export function OVHcloud(props: ComponentProps<"svg">) {

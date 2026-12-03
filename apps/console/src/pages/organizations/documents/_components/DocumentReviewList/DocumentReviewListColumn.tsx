@@ -44,7 +44,7 @@ export function DocumentReviewListColumn({
 }: DocumentReviewListColumnProps) {
   const { columnRef, bindCard, tops, height } = useReviewCardTops(editor, anchors, activeKey);
   const [settled, setSettled] = useState<ReadonlySet<string>>(() => new Set());
-  // FTR: A frame later, once a card's first placement has been styled without a
+  // A frame later, once a card's first placement has been styled without a
   // transition. Sooner, the browser would animate it from top 0.
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {

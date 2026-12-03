@@ -62,7 +62,7 @@ export function Field(props: FieldProps) {
     = typeof child?.props["aria-describedby"] === "string"
       ? child.props["aria-describedby"].trim() || undefined
       : undefined;
-  // FTR: Append the error id without dropping hint / help description ids the
+  // Append the error id without dropping hint / help description ids the
   // control already exposes. Omit the prop when there is no error so an
   // existing value is not wiped by cloneElement.
   const describedBy = error != null

@@ -20,7 +20,7 @@
 
 import { z } from "zod";
 
-// FTR: Zod's default JIT schema compilation uses eval/new Function, which CSP
+// Zod's default JIT schema compilation uses eval/new Function, which CSP
 // blocks (script-src 'self'). Disable it for the console bundle.
 z.config({ jitless: true });
 

@@ -174,7 +174,7 @@ export function NDAPage({ queryRef }: NDAPageProps) {
     return () => clearInterval(interval);
   }, [isProcessing, refetch]);
 
-  // FTR: Record that the document was viewed once, on first render of a pending gate.
+  // Record that the document was viewed once, on first render of a pending gate.
   // Skip when the full-name gate will redirect — signing mutations reject empty
   // names, and we must not flash a DOCUMENT_VIEWED error redirect race.
   useEffect(() => {

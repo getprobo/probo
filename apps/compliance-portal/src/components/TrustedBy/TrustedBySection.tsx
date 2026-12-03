@@ -55,7 +55,7 @@ export function TrustedBySection({ compliancePortalKey }: TrustedBySectionProps)
   return (
     <ErrorBoundary
       fallback={(
-        // FTR: The data comes from the preloaded HomePageQuery, so there is no local
+        // The data comes from the preloaded HomePageQuery, so there is no local
         // refetch to clear a field error — reload the page to recover.
         <HomeSection title={t("home.sections.trustedBy")}>
           <InlineErrorCard onRetry={() => window.location.reload()} />

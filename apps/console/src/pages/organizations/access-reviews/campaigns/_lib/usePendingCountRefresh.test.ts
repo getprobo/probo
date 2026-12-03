@@ -33,7 +33,7 @@ import type { usePendingCountRefreshQuery } from "#/__generated__/core/usePendin
 
 import { createPendingCountRefresh, pendingCountQuery } from "./usePendingCountRefresh";
 
-// FTR: Vitest has no Relay Babel transform, so the graphql tag returns the compiled artifact.
+// Vitest has no Relay Babel transform, so the graphql tag returns the compiled artifact.
 vi.mock("relay-runtime", async (importOriginal) => {
   const { default: query } = await import("#/__generated__/core/usePendingCountRefreshQuery.graphql");
   return { ...await importOriginal<typeof import("relay-runtime")>(), graphql: () => query };

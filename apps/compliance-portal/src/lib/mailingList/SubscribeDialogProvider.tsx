@@ -90,7 +90,7 @@ export function SubscribeDialogProvider({
     }
   }, [unsubscribeFromMailingList]);
 
-  // FTR: After a guest signs in to subscribe, they land back with the subscribe
+  // After a guest signs in to subscribe, they land back with the subscribe
   // marker; open the dialog once and drop the marker so a reload can't re-open.
   // Derive the next params from the updater's previous snapshot so a concurrent
   // effect that already cleared an access-request marker is not undone.

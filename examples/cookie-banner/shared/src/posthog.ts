@@ -58,7 +58,7 @@ export interface PosthogStatus {
   featureFlagEnabled: boolean;
 }
 
-// FTR: Cached snapshot. `useSyncExternalStore` compares references with `Object.is`,
+// Cached snapshot. `useSyncExternalStore` compares references with `Object.is`,
 // so `getPosthogStatus()` must return a stable reference until something
 // actually changes — otherwise React loops itself into a stack overflow.
 let cachedStatus: PosthogStatus = {
@@ -180,7 +180,7 @@ function syncCapturing(data: ConsentData): void {
     posthog.identify(demoDistinctId());
     identified = true;
   } else {
-    // FTR: reset() clears stored consent back to the init default — call it
+    // reset() clears stored consent back to the init default — call it
     // before opt_out so a boot with analytics already allowed does not
     // leave capturing on after revoke.
     posthog.reset();

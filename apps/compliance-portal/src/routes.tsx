@@ -45,7 +45,7 @@ const routes = [
     ErrorBoundary: RootErrorBoundary,
     children: [
       {
-        // FTR: Pathless: MainLayout wraps portal pages under /:lang without adding a
+        // Pathless: MainLayout wraps portal pages under /:lang without adding a
         // segment. (A child path of "/" would be absolute and bypass /:lang.)
         Fallback: MainLayoutSkeleton,
         Component: lazy(() => import("#/pages/MainLayoutLoader")),

@@ -52,7 +52,7 @@ export type PaginationOptions = {
 
 const listTypes = new Set(["bulletList", "orderedList", "taskList"]);
 
-// FTR: The extension does not change heights itself, but a spacer can stop two
+// The extension does not change heights itself, but a spacer can stop two
 // block margins from collapsing. A difference this small is not a new layout.
 const breakTolerance = 2;
 
@@ -222,7 +222,7 @@ function measureBlocks(view: EditorView, breaks: ReadonlyArray<PageBreak>): Page
   return blocks;
 }
 
-// FTR: Offsets are layout pixels, so CSS zoom on an ancestor does not skew them.
+// Offsets are layout pixels, so CSS zoom on an ancestor does not skew them.
 function layoutTop(element: HTMLElement): number {
   let top = 0;
   let current: HTMLElement | null = element;

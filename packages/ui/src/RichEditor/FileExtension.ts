@@ -89,7 +89,7 @@ export const FileExtension = Node.create({
     return [
       {
         tag: "a[data-file-id]",
-        // FTR: Link matches a[href] first at the default priority, so a copied file
+        // Link matches a[href] first at the default priority, so a copied file
         // anchor would paste as a hyperlink.
         priority: 60,
         getAttrs: fileAttrsFromHTML,

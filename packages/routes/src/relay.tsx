@@ -38,7 +38,7 @@ export function withQueryRef<
   Component: ComponentType<{ queryRef: TQueryRef }>,
 ) {
   return function WithQueryRef() {
-    // FTR: `useLoaderData` is typed `any` (default generic), and its `SerializeFrom`
+    // `useLoaderData` is typed `any` (default generic), and its `SerializeFrom`
     // generic would strip the `dispose` function type. Assert the loader's
     // shape so the rest of the component stays type-safe; the assertion is not
     // redundant despite the rule flagging it (the source is `any`).

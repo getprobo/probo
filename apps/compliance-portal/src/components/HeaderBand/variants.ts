@@ -29,7 +29,7 @@ export const headerBand = tv({
     inner: "w-full max-w-5xl",
   },
   variants: {
-    // FTR: Drops the bottom padding and pulls the content down 1px so a trailing
+    // Drops the bottom padding and pulls the content down 1px so a trailing
     // toolbar's own bottom border (e.g. an underlined tab bar) overlaps — and
     // paints over — the band's bottom border instead of stacking below it.
     flushBottomSpace: {

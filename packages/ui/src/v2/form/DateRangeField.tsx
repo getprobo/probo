@@ -166,7 +166,7 @@ export function DateRangeField(props: DateRangeFieldProps) {
     setDraft(null);
     setPreview("");
     publish({ from: "", to: "" });
-    // FTR: Keyboard activation reports detail 0. The clear button unmounts with
+    // Keyboard activation reports detail 0. The clear button unmounts with
     // the value, so move focus to the trigger after that commit.
     if (event.type === "click" && event.detail === 0) {
       const trigger = triggerRef.current;

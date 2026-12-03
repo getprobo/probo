@@ -365,7 +365,7 @@ export function NewTaskPage({ queryRef }: NewTaskPageProps) {
       state,
       priority,
       internalControlIds: internalControls.map(control => control.id),
-      // FTR: Explicit null skips the server's default-team and default-project publish.
+      // Explicit null skips the server's default-team and default-project publish.
       linearTeamId: null,
       asanaProjectId: null,
       assignedToId: assignee?.id,

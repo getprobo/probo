@@ -193,7 +193,7 @@ export class ScrollLock {
         body.style.paddingRight = `${scrollbarWidth}px`;
       }
 
-      // FTR: Defense in depth for the common case where the body is not the
+      // Defense in depth for the common case where the body is not the
       // scroller (e.g. an inner scroll container): capture-phase listeners run
       // before bubble-phase smooth-scroll handlers, cancelling page scroll
       // while still letting the panel's own scrollable region scroll.

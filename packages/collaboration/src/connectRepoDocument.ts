@@ -205,7 +205,7 @@ export async function connectRepoDocument(
 
   collaboration.onReview = (listener) => {
     reviewListeners.add(listener);
-    // FTR: A notice can land before the page subscribes (onReview is wired before
+    // A notice can land before the page subscribes (onReview is wired before
     // whenReady, but the page subscribes only after connectRepoDocument
     // resolves). Replay the buffered invalidation so the margin is not stale.
     if (pendingReview) {
@@ -387,7 +387,7 @@ export async function connectRepoDocument(
     applyEphemeral(payload);
   };
 
-  // FTR: Presence is delivered ahead of the edit it describes. Resolving it in that
+  // Presence is delivered ahead of the edit it describes. Resolving it in that
   // window pins the caret one edit behind, and the decoration then stays there.
   // Re-resolve after the sync plugin has applied the change to the editor.
   const refreshPresencePositions = () => {

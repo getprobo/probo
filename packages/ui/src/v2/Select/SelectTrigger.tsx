@@ -42,7 +42,7 @@ export type SelectTriggerProps
 export function SelectTrigger(props: SelectTriggerProps) {
   const { className, size, variant, placeholder, children, ...rest } = props;
   const { trigger, value, icon } = selectTrigger({ size, variant });
-  // FTR: Base UI drops the placeholder once children is a function, so a render
+  // Base UI drops the placeholder once children is a function, so a render
   // function that returns nothing falls back to it here.
   const render = typeof children === "function"
     ? (selected: unknown) => children(selected) ?? placeholder

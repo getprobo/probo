@@ -56,7 +56,7 @@ export function AuditReportListItem({ auditKey }: AuditReportListItemProps) {
   const localizedPath = useLocalizedPath();
   const audit = useFragment(auditReportListItemFragment, auditKey);
   const report = audit.reportFile;
-  // FTR: Hook must run unconditionally; the empty id is never used when there is no
+  // Hook must run unconditionally; the empty id is never used when there is no
   // report file (the component returns null below).
   const { requestAccess, isRequesting } = useRequestReportAccess(report?.id ?? "");
   const { isSelected, toggle } = useDocumentSelection();

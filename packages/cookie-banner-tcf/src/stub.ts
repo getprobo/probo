@@ -34,7 +34,7 @@ const stubPing = {
   cmpLoaded: false,
   cmpStatus: "stub",
   displayStatus: "hidden",
-  // FTR: CMP JS API version. IAB did not bump this for TCF 2.3; the
+  // CMP JS API version. IAB did not bump this for TCF 2.3; the
   // encoded string is 2.3 via the disclosed-vendors segment.
   apiVersion: "2.2",
 };
@@ -131,7 +131,7 @@ function installLocator(w: LocatorWindow): void {
       return;
     }
 
-    // FTR: Resolve __tcfapi at call time so locator pings reach CmpApi after
+    // Resolve __tcfapi at call time so locator pings reach CmpApi after
     // it replaces the stub. The IAB validator talks to the iframe, not
     // the page function.
     const api = w.__tcfapi;

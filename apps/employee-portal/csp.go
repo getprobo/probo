@@ -88,6 +88,6 @@ func ContentSecurityPolicy(
 		return "", fmt.Errorf("cannot render content security policy: %w", err)
 	}
 
-	// FTR: Single-line header value: HTTP forbids CR/LF in field content.
+	// Single-line header value: HTTP forbids CR/LF in field content.
 	return strings.Join(strings.Fields(buf.String()), " "), nil
 }

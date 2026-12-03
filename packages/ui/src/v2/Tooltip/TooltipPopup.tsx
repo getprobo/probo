@@ -42,7 +42,7 @@ export function TooltipPopup(props: TooltipPopupProps) {
 
   return (
     <BaseTooltip.Portal container={container}>
-      {/* FTR: z-3 on the Positioner so the portaled root wins over in-page z-1. */}
+      {/* z-3 on the Positioner so the portaled root wins over in-page z-1. */}
       <BaseTooltip.Positioner className="z-3" side={side} align={align} sideOffset={sideOffset}>
         <BaseTooltip.Popup className={tooltipPopup({ className })} {...popupProps}>
           {children}

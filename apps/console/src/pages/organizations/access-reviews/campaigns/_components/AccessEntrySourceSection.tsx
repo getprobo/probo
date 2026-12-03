@@ -246,7 +246,7 @@ export function AccessEntrySourceSection({
     if (previous === attemptKey || !isAttemptSettled) {
       return;
     }
-    // FTR: A transition keeps the section on screen instead of suspending it while
+    // A transition keeps the section on screen instead of suspending it while
     // the refreshed pages are in flight.
     startTransition(() => {
       refetch(

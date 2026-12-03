@@ -192,7 +192,7 @@ export const dateFieldDay = tv({
       1: "size-6 text-1",
       2: "size-8 text-2",
     },
-    // FTR: One background and one radius per tone. lite has no class merge, so a
+    // One background and one radius per tone. lite has no class merge, so a
     // day must not emit both hover:bg-sand-4 and a selected background.
     tone: {
       day: "rounded-2 hover:bg-sand-4",

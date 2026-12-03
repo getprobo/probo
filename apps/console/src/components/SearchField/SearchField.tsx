@@ -41,7 +41,7 @@ export function SearchField(props: SearchFieldProps) {
   const [input, setInput] = useState<HTMLInputElement | null>(null);
   const isTarget = useFocusTarget(input, "f");
   const [uncontrolledValue, setUncontrolledValue] = useState(() => fieldText(defaultValue));
-  // FTR: `value === undefined` matches Base UI: null is still a controlled value.
+  // `value === undefined` matches Base UI: null is still a controlled value.
   const text = value === undefined ? uncontrolledValue : fieldText(value);
   const showHint = isTarget && text.length === 0;
 

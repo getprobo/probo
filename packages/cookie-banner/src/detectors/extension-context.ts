@@ -26,7 +26,7 @@ const EXTENSION_PROTOCOLS = new Set([
   "safari-web-extension:",
 ]);
 
-// FTR: extensionContext is evaluated once at module load. We capture
+// extensionContext is evaluated once at module load. We capture
 // `document.currentScript?.src` here because that reference only
 // resolves while the loading script is still executing -- by the time
 // a detector's `start()` is called, currentScript will typically be

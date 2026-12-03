@@ -70,7 +70,7 @@ export function LocaleMismatchBanner({ identityKey }: LocaleMismatchBannerProps)
     ? urlLocaleToLanguage(preferredLocale)
     : null;
   const mismatched = preferredLocale != null && preferredLocale !== urlLocale;
-  // FTR: Lag the mismatch flag so a transient desync during startTransition locale
+  // Lag the mismatch flag so a transient desync during startTransition locale
   // switches never paints the banner; a real mismatch still shows once settled.
   const deferredMismatched = useDeferredValue(mismatched);
   const visible = !dismissed && mismatched && deferredMismatched;

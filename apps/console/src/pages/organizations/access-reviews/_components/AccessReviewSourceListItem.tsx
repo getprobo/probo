@@ -123,7 +123,7 @@ export function AccessReviewSourceListItem({
     onDeleteOpenChange: setDeleteOpen,
   };
 
-  // FTR: A CSV source has no connector, so its status is known without a probe.
+  // A CSV source has no connector, so its status is known without a probe.
   // A vendor row waits: treating a missing status as NOT_APPLICABLE would
   // flash the plain card before the probe says otherwise.
   if (accessSource.connector == null) {

@@ -112,12 +112,12 @@ export class StorageDetector implements Detector {
     const self = this;
 
     Storage.prototype.setItem = function (key: string, value: string) {
-      // FTR: Convert the key once. A second ToString in getItem would
+      // Convert the key once. A second ToString in getItem would
       // miss (or throw) when toString / toPrimitive is stateful.
       const storedKey = toStorageDOMString(key);
       originalSetItem.call(this, storedKey, value);
 
-      // FTR: Native setItem converts the value to DOMString (and throws
+      // Native setItem converts the value to DOMString (and throws
       // on Symbol). Report the stored string so value_size is not
       // NaN / a throw for null, numbers, and other non-strings.
       const stored = originalGetItem.call(this, storedKey);
@@ -129,7 +129,7 @@ export class StorageDetector implements Detector {
       self.onStorageWrite(storedKey, stored, storageType);
     };
 
-    // FTR: Named writes (`localStorage.foo = "bar"`) go through the Storage
+    // Named writes (`localStorage.foo = "bar"`) go through the Storage
     // IDL setter, not Storage.prototype.setItem — the same class of
     // miss as the instance document.cookie hook. Expose a proxy so
     // those assignments still hit the wrapped setItem.

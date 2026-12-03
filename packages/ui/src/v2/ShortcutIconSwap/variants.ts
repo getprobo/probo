@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Both layers share one cell. The hidden hint still sets the slot size,
+// Both layers share one cell. The hidden hint still sets the slot size,
 // so the button does not grow when the modifier is held.
 export const shortcutIconSwap = tv({
   slots: {

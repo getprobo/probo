@@ -27,7 +27,7 @@ import {
 } from "@automerge/automerge-repo/slim";
 import { ProtocolV1 } from "@automerge/automerge-repo-network-websocket";
 
-// FTR: The stock adapter gives up after 1s with no peer and the document is
+// The stock adapter gives up after 1s with no peer and the document is
 // reported unavailable. A far handshake plus a large snapshot needs longer.
 export const repoHandshakeTimeoutMs = 30_000;
 
@@ -129,7 +129,7 @@ export class RepoWebSocketAdapter extends NetworkAdapter {
     this.socket.addEventListener("message", this.onMessage);
     this.socket.addEventListener("error", this.onError);
 
-    // FTR: Retries run every few seconds; re-arming here would postpone the
+    // Retries run every few seconds; re-arming here would postpone the
     // deadline forever while the server is unreachable.
     if (!this.#ready && this.#handshakeTimeoutId === undefined) {
       this.#handshakeTimeoutId = setTimeout(() => {

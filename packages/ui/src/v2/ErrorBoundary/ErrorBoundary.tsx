@@ -23,7 +23,7 @@ export interface ErrorBoundaryProps {
 }
 
 interface ErrorBoundaryState {
-  // FTR: Tracked separately from `error` so a falsy thrown value (null, 0, "") still
+  // Tracked separately from `error` so a falsy thrown value (null, 0, "") still
   // renders the fallback instead of looping back into the failing subtree.
   hasError: boolean;
   error: unknown;

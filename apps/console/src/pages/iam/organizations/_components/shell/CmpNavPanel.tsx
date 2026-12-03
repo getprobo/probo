@@ -88,7 +88,7 @@ function CookieBannerNavSection() {
     return switcher;
   }
 
-  // FTR: loadQuery runs in an effect, so right after a banner-to-banner navigation
+  // loadQuery runs in an effect, so right after a banner-to-banner navigation
   // the ref still describes the previous banner. Rendering it would flash the
   // old name in the switcher and point the nav items at the old banner.
   const currentQueryRef = queryRef != null

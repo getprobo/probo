@@ -136,10 +136,10 @@ export function decorationsForPresences(
           return cursor;
         },
         {
-          // FTR: The caret is rebuilt only when it moves, which replays the name
+          // The caret is rebuilt only when it moves, which replays the name
           // flag's flash. A heartbeat in place keeps the same DOM.
           key: `${presence.connectionID}:${anchor}:${head}`,
-          // FTR: Negative side keeps the caret before text inserted at this position,
+          // Negative side keeps the caret before text inserted at this position,
           // matching the Automerge cursor's move: "before".
           side: -1,
         },
@@ -162,7 +162,7 @@ export function presenceColor(seed: string): string {
   return `hsl(${presenceHue(seed)} 70% 45%)`;
 }
 
-// FTR: Translucent fill for a remote selection range. Must stay a valid CSS color —
+// Translucent fill for a remote selection range. Must stay a valid CSS color —
 // appending a hex alpha to hsl() is invalid and browsers drop the highlight.
 export function presenceHighlightColor(seed: string): string {
   return `hsl(${presenceHue(seed)} 70% 45% / 0.28)`;

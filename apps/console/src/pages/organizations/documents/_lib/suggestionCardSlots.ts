@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: A suggestion's card first shows under the local id the editor marks it with,
+// A suggestion's card first shows under the local id the editor marks it with,
 // before the server assigns the real one. Keeping that first id as the card's
 // slot lets the real card take over the same element in the column.
 const slots = new Map<string, string>();

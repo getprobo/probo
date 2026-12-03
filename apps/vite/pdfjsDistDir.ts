@@ -23,7 +23,7 @@ import { dirname } from "node:path";
 
 import type { Alias } from "vite";
 
-// FTR: Hoisted pdfjs-dist (pdf-parse) differs from react-pdf's copy, and its modern
+// Hoisted pdfjs-dist (pdf-parse) differs from react-pdf's copy, and its modern
 // build calls Promise.try with no polyfill. Resolve to react-pdf's legacy build.
 export function pdfjsDistDir(importMetaUrl: string): string {
   const reactPdfRequire = createRequire(

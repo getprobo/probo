@@ -224,7 +224,7 @@ export class ProboSettingsLink extends HTMLElement {
     if (root && root !== this.root) {
       this.attach(root);
     }
-    // FTR: Header/footer links often connect before the banner root exists, and
+    // Header/footer links often connect before the banner root exists, and
     // the themed host defines this element mid-connectedCallback — before
     // it writes the root into its shadow tree. Re-resolve on click and
     // fall back to the document event the root already listens for. If

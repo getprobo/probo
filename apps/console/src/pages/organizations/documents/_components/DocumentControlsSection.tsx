@@ -129,7 +129,7 @@ const detachControlMutation = graphql`
   }
 `;
 
-// FTR: The unfiltered count decides whether the search shows, and no mutation
+// The unfiltered count decides whether the search shows, and no mutation
 // payload carries it.
 function adjustControlCount(store: RecordSourceSelectorProxy, documentId: string, delta: number) {
   const allControls = store.get(documentId)?.getLinkedRecord("controls", { first: 0 });

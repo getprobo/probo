@@ -9,7 +9,7 @@ const TRIGGER_HEIGHT = 24;
 
 export function useBlockTrigger(hoveredBlock: HTMLElement | null, offsetValue: number) {
   const blockHeight = hoveredBlock?.getBoundingClientRect().height ?? 0;
-  // FTR: Center on a single line. Only pin to the top for tall blocks (headings,
+  // Center on a single line. Only pin to the top for tall blocks (headings,
   // lists) so the control does not sit above the first line of text.
   const triggerPlacement = blockHeight > 4 * TRIGGER_HEIGHT ? "left-start" as const : "left" as const;
 

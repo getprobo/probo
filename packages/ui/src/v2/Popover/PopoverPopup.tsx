@@ -54,7 +54,7 @@ export function PopoverPopup(props: PopoverPopupProps) {
 
   return (
     <BasePopover.Portal container={overlayPortalContainer(container, overlayRoot)}>
-      {/* FTR: z-3 on the Positioner so the portaled root wins over in-page z-1. */}
+      {/* z-3 on the Positioner so the portaled root wins over in-page z-1. */}
       <BasePopover.Positioner
         className="z-3"
         side={side}

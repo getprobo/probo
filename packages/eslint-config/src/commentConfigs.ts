@@ -70,7 +70,7 @@ function sameWord(a: string, b: string): boolean {
   return short.length >= 3 && long.startsWith(short) && long.length - short.length <= 3;
 }
 
-// FTR: Same narrow heuristic as internal/commentlint (Tautology): at most six
+// Same narrow heuristic as internal/commentlint (Tautology): at most six
 // significant words, every one of them found in the annotated line, so CI
 // only flags comments that are certainly restating the code.
 function isTautology(comment: string, code: string): boolean {

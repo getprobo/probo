@@ -39,7 +39,7 @@ export function syncTaskCheckboxFocusability(
   );
   const tabIndex = editable ? 0 : -1;
   checkboxes.forEach((checkbox) => {
-    // FTR: Assigning tabIndex marks the checkbox DOM dirty. ProseMirror treats that
+    // Assigning tabIndex marks the checkbox DOM dirty. ProseMirror treats that
     // as a new document change and calls this again, so only write a new value.
     if (checkbox.tabIndex !== tabIndex) {
       checkbox.tabIndex = tabIndex;

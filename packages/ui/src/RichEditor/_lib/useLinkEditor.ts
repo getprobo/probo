@@ -31,7 +31,7 @@ import { applyLink } from "./formatting";
 export function useLinkEditor(editor: Editor) {
   const [open, setOpenState] = useState(false);
   const [url, setUrl] = useState("");
-  // FTR: Closing without submitting moves focus out of the field, and its blur
+  // Closing without submitting moves focus out of the field, and its blur
   // handler submits. This makes that submit a no-op.
   const discarded = useRef(false);
   const state = useEditorState({

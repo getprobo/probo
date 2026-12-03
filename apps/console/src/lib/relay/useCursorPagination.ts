@@ -66,7 +66,7 @@ export function useCursorPagination(
       return;
     }
     startTransition(() => {
-      // FTR: first stays null on purpose. Relay still sends the fragment's
+      // first stays null on purpose. Relay still sends the fragment's
       // default first; the server ignores it when before is set.
       refetch({ first: null, after: null, last: pageSize, before: pageInfo.startCursor });
     });

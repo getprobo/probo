@@ -47,7 +47,7 @@ export function useDeleteConnector() {
   async function deleteConnector(connectorId: string, provider: string) {
     await commit({
       variables: { input: { connectorId } },
-      // FTR: Organization.connectors is a plain list, so there is no edge for
+      // Organization.connectors is a plain list, so there is no edge for
       // @deleteEdge to remove. The vendor page reads the same field with a
       // provider filter, which Relay stores separately.
       updater: (store) => {

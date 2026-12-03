@@ -68,7 +68,7 @@ export function OptionsMenuTrigger({
         wrapper.style.minWidth = "1px";
         wrapper.style.minHeight = "1px";
         document.body.append(wrapper);
-        // FTR: Safari needs the element laid out before setDragImage
+        // Safari needs the element laid out before setDragImage
         void wrapper.offsetHeight;
         e.dataTransfer.setDragImage(wrapper, 0, 0);
         document.addEventListener("dragend", () => wrapper.remove(), { once: true });

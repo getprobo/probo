@@ -103,10 +103,10 @@ export const documentEditor = tv({
     // Measured for the fit zoom, so it carries no horizontal padding.
     pages: "min-w-0 pb-6",
     stack: "relative",
-    // FTR: The stack is zoomed to fit, so the border is divided by the zoom to stay
+    // The stack is zoomed to fit, so the border is divided by the zoom to stay
     // one screen pixel, like the toolbar's.
     page: "pointer-events-none absolute inset-x-0 border-[length:calc(1px/var(--page-scale,1))] border-sand-6 bg-sand-1",
-    // FTR: The Mermaid sizes are important because rich-editor.css sits outside
+    // The Mermaid sizes are important because rich-editor.css sits outside
     // the cascade layers. They apply on this page only.
     paper: [
       "relative",
@@ -392,7 +392,7 @@ export const documentReviewList = tv({
 // card's stretched button.
 export const documentReviewItem = tv({
   slots: {
-    // FTR: The active card drops the interactive hover, so it sets the containing
+    // The active card drops the interactive hover, so it sets the containing
     // block for the CardButton overlay itself.
     // py-2 tightens the card's p-3 vertically; Tailwind emits padding-block
     // after padding, so it wins without merging.
@@ -428,7 +428,7 @@ export const documentReviewAuthor = tv({
 export const documentReviewComment = tv({
   slots: {
     root: "flex min-w-0 flex-col gap-1",
-    // FTR: The read-only editor is positioned, so it would sit above the card's
+    // The read-only editor is positioned, so it would sit above the card's
     // stretched button. Clicks fall through to the card except on links.
     // rich-editor.css sizes paragraphs outside any cascade layer, so it beats
     // every utility unless the size is important.

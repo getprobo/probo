@@ -337,7 +337,7 @@ export function TasksSettingsDialog({
 
       setConfirmDisconnect(false);
     } catch {
-      // FTR: The deleted connector may have owned the default team. Reload so a
+      // The deleted connector may have owned the default team. Reload so a
       // later failure does not keep that team in the store.
       refetch({}, { fetchPolicy: "network-only" });
     } finally {

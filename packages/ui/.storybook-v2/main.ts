@@ -14,7 +14,7 @@
 
 import type { StorybookConfig } from "@storybook/react-vite";
 
-// FTR: The v2 kit is theme-isolated from v1 (v2 wipes Tailwind's palette), so it has
+// The v2 kit is theme-isolated from v1 (v2 wipes Tailwind's palette), so it has
 // its own Storybook build scanning only src/v2 and loading the v2 theme.
 const config: StorybookConfig = {
   stories: ["../src/v2/**/*.stories.@(js|jsx|mjs|ts|tsx)"],
