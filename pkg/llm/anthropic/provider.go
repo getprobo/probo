@@ -191,9 +191,7 @@ func requestOptions(req *llm.ChatCompletionRequest) []option.RequestOption {
 // request.
 func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, []string, error) {
 	if req.MaxTokens == nil {
-		return anthropic.MessageNewParams{}, nil, &llm.ErrContextLength{
-			Err: fmt.Errorf("MaxTokens is required for Anthropic"),
-		}
+		return anthropic.MessageNewParams{}, nil, errors.New("MaxTokens is required for Anthropic")
 	}
 
 	system, messages := extractSystem(req.Messages)
@@ -665,6 +663,11 @@ func mapError(err error) error {
 		// 408 and 409 (a lock conflict) are transient too: the SDK
 		// retries them when its own retries are on.
 		return &llm.ErrServer{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
+	case strings.Contains(apiErr.RawJSON(), "prompt is too long"):
+		// Only the message tells a prompt over the context window from
+		// another invalid request. A 413 request_too_large is a byte
+		// limit on the body and stays a plain error.
+		return &llm.ErrContextLength{Err: err}
 	default:
 		return err
 	}

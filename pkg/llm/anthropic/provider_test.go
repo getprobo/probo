@@ -22,6 +22,7 @@ package anthropic
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -93,6 +94,17 @@ func TestResolveThinkingBudget(t *testing.T) {
 			assert.Equal(t, tt.want, got)
 		})
 	}
+}
+
+func TestBuildParams_RequiresMaxTokens(t *testing.T) {
+	t.Parallel()
+
+	_, _, err := buildParams(&llm.ChatCompletionRequest{Model: "claude-test"})
+
+	require.ErrorContains(t, err, "MaxTokens is required")
+
+	_, overflow := errors.AsType[*llm.ErrContextLength](err)
+	assert.False(t, overflow, "a missing MaxTokens is not an overflow")
 }
 
 func TestBuildParamsNormalizesThinkingBudget(t *testing.T) {
@@ -352,12 +364,43 @@ func TestProvider_TypesErrors(t *testing.T) {
 		}
 	}
 
+	isContextLength := func(want bool) func(t *testing.T, err error) {
+		return func(t *testing.T, err error) {
+			require.Error(t, err)
+
+			_, ok := errors.AsType[*llm.ErrContextLength](err)
+			assert.Equal(t, want, ok, "got %v", err)
+		}
+	}
+
 	tests := []struct {
 		name      string
 		status    int
 		errorType string
+		message   string
 		check     func(t *testing.T, err error)
 	}{
+		{
+			name:      "a prompt over the context window",
+			status:    http.StatusBadRequest,
+			errorType: "invalid_request_error",
+			message:   "prompt is too long: 1048577 tokens > 1000000 maximum",
+			check:     isContextLength(true),
+		},
+		{
+			name:      "another invalid request",
+			status:    http.StatusBadRequest,
+			errorType: "invalid_request_error",
+			message:   "max_tokens: 2000000 > 128000, which is the maximum allowed number of output tokens",
+			check:     isContextLength(false),
+		},
+		{
+			name:      "a body over the byte limit",
+			status:    http.StatusRequestEntityTooLarge,
+			errorType: "request_too_large",
+			message:   "Request exceeds the maximum allowed number of bytes.",
+			check:     isContextLength(false),
+		},
 		{
 			name:      "529 is an overload",
 			status:    529,
@@ -419,7 +462,7 @@ func TestProvider_TypesErrors(t *testing.T) {
 							w.Header().Set("Content-Type", "application/json")
 							w.Header().Set("Retry-After", "3")
 							w.WriteHeader(tt.status)
-							_, err := fmt.Fprintf(w, `{"type": "error", "error": {"type": %q, "message": "failed"}}`, tt.errorType)
+							_, err := fmt.Fprintf(w, `{"type": "error", "error": {"type": %q, "message": %q}}`, tt.errorType, cmp.Or(tt.message, "failed"))
 							assert.NoError(t, err)
 						},
 					),
