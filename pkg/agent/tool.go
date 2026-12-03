@@ -175,18 +175,18 @@ func (t *functionTool[P]) Execute(ctx context.Context, arguments string) (ToolRe
 	return t.fn(ctx, params)
 }
 
-// refusedTool stands in for a call the approval policy denied.
-// executeSingleTool answers it with the refusal, as Resume answers a
-// person's denial, without running anything.
-type refusedTool struct {
-	name    string
-	refusal string
+// presetTool answers a call with a result settled before its batch ran:
+// a refusal, or the result of a call that completed before a pause.
+// executeSingleTool returns that result without running anything.
+type presetTool struct {
+	name   string
+	result ToolResult
+	// refused marks a call that was denied, and so never ran.
+	refused bool
 }
 
-func (t *refusedTool) Name() string { return t.name }
+func (t *presetTool) Name() string { return t.name }
 
-func (t *refusedTool) Definition() llm.Tool { return llm.Tool{Name: t.name} }
+func (t *presetTool) Definition() llm.Tool { return llm.Tool{Name: t.name} }
 
-func (t *refusedTool) Execute(context.Context, string) (ToolResult, error) {
-	return ToolResult{Content: t.refusal}, nil
-}
+func (t *presetTool) Execute(context.Context, string) (ToolResult, error) { return t.result, nil }

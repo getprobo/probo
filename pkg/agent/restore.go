@@ -382,11 +382,10 @@ func restoreAwaitingApproval(
 			ie,
 			ResumeInput{Approvals: cp.ApprovalInput},
 			runOpts{
-				callLLM:       blockingCallLLM,
-				onEvent:       noopEvent,
-				checkpointer:  store,
-				runID:         runID,
-				toolUsedInRun: cp.ToolUsedInRun,
+				callLLM:      blockingCallLLM,
+				onEvent:      noopEvent,
+				checkpointer: store,
+				runID:        runID,
 			},
 		)
 	}

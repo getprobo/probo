@@ -35,11 +35,12 @@ import (
 
 const refusal = "Deleting needs a person."
 
-// annotatedTool records whether it ran.
+// annotatedTool records whether and how often it ran.
 type annotatedTool struct {
 	name        string
 	annotations llm.ToolAnnotations
 	ran         atomic.Bool
+	runs        atomic.Int32
 }
 
 func (t *annotatedTool) Name() string { return t.name }
@@ -50,6 +51,7 @@ func (t *annotatedTool) Definition() llm.Tool {
 
 func (t *annotatedTool) Execute(context.Context, string) (agent.ToolResult, error) {
 	t.ran.Store(true)
+	t.runs.Add(1)
 
 	return agent.ToolResult{Content: t.name + " done"}, nil
 }

@@ -58,6 +58,16 @@ type (
 		checkpointer        Checkpointer
 		runID               string
 		toolUsedInRun       bool
+		// resumed is the interrupted turn's batch, which a resumed run
+		// executes before its first model call.
+		resumed *resumeBatch
+	}
+
+	// resumeBatch is a batch of tool calls whose approvals are decided.
+	// A stand-in in substitutes answers its call instead of the tool.
+	resumeBatch struct {
+		toolCalls   []llm.ToolCall
+		substitutes map[string]Tool
 	}
 
 	loopState struct {
@@ -320,6 +330,10 @@ func (s *loopState) applyHandoff(ctx context.Context, handoffTarget *Handoff) er
 				NewItems:     s.messages[len(s.inputMessages):],
 			},
 		)
+		// The filtered history is what the new agent starts from, and what
+		// a later handoff's filter sees as its input. The capacity keeps a
+		// filter that appends to it from writing into s.messages.
+		s.inputMessages = s.messages[:len(s.messages):len(s.messages)]
 	}
 
 	s.agent = handoffTarget.Agent
@@ -340,6 +354,195 @@ func (s *loopState) applyHandoff(ctx context.Context, handoffTarget *Handoff) er
 	s.toolUsedInRun = false
 
 	return nil
+}
+
+// awaitApproval ends the run at a batch whose calls wait for a person.
+func (s *loopState) awaitApproval(ctx context.Context, nae *needsApprovalError) (*Result, error) {
+	s.logger.InfoCtx(
+		ctx,
+		"run interrupted, approval required",
+		log.Int("pending_count", len(nae.pendingApprovals)),
+	)
+
+	msgsCopy := make([]llm.Message, len(s.messages))
+	copy(msgsCopy, s.messages)
+
+	if s.opts.checkpointer != nil {
+		cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
+		cp.PendingToolCalls = nae.allToolCalls
+		cp.PendingApprovals = nae.pendingApprovals
+		cp.Denied = nae.denied
+
+		if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
+			s.logger.ErrorCtx(ctx, "cannot save approval checkpoint", log.Error(saveErr))
+		} else {
+			emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
+		}
+	}
+
+	return s.finishRun(
+		ctx,
+		nil,
+		&InterruptedError{
+			ToolCalls:        nae.allToolCalls,
+			PendingApprovals: nae.pendingApprovals,
+			Denied:           nae.denied,
+			Agent:            s.agent,
+			Messages:         msgsCopy,
+			Usage:            s.totalUsage,
+			Turns:            s.turns,
+		},
+	)
+}
+
+// runToolCalls runs a batch of tool calls, each stand-in in substitutes
+// answering its call, and applies the outcome. It returns nil, nil when
+// the loop goes on.
+func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, substitutes map[string]Tool) (*Result, error) {
+	handoffTarget, toolResults, toolMsgs, err := executeToolCalls(
+		ctx,
+		s.tracer,
+		s.agent,
+		toolCalls,
+		s.toolMap,
+		substitutes,
+		s.opts.onEvent,
+		s.logger,
+	)
+	s.messages = append(s.messages, toolMsgs...)
+
+	if err != nil {
+		if se, ok := errors.AsType[*SuspendedError](err); ok {
+			outerCP := s.buildCheckpoint(AgentStatusSuspended)
+			if se.Checkpoint != nil {
+				outerCP.AllToolCalls = se.Checkpoint.AllToolCalls
+				outerCP.InnerCheckpoints = se.Checkpoint.InnerCheckpoints
+				outerCP.CompletedCalls = se.Checkpoint.CompletedCalls
+			}
+
+			if s.opts.checkpointer != nil {
+				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, outerCP); saveErr != nil {
+					s.logger.ErrorCtx(ctx, "cannot save checkpoint", log.Error(saveErr))
+				} else {
+					emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, outerCP) })
+				}
+			}
+
+			return s.finishRun(ctx, nil, &SuspendedError{RunID: s.opts.runID, Checkpoint: outerCP})
+		}
+
+		if nie, ok := errors.AsType[*nestedInterruptionError](err); ok {
+			s.logger.InfoCtx(
+				ctx,
+				"nested agent interrupted, approval required",
+				log.Int("pending_count", len(nie.inner.PendingApprovals)),
+				log.String("nested_agent", nie.inner.Agent.name),
+			)
+
+			msgsCopy := make([]llm.Message, len(s.messages))
+			copy(msgsCopy, s.messages)
+
+			if s.opts.checkpointer != nil {
+				cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
+				cp.PendingToolCalls = nie.inner.ToolCalls
+				cp.PendingApprovals = nie.inner.PendingApprovals
+				cp.Denied = nie.inner.Denied
+				cp.AllToolCalls = nie.allToolCalls
+				cp.CompletedCalls = nie.completedCalls
+
+				cp.InnerCheckpoints = map[string]*Checkpoint{
+					nie.toolCallID: {
+						Status:           AgentStatusAwaitingApproval,
+						AgentName:        nie.inner.Agent.name,
+						Messages:         nie.inner.Messages,
+						Usage:            nie.inner.Usage,
+						Turns:            nie.inner.Turns,
+						PendingToolCalls: nie.inner.ToolCalls,
+						PendingApprovals: nie.inner.PendingApprovals,
+						Denied:           nie.inner.Denied,
+					},
+				}
+				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
+					s.logger.ErrorCtx(ctx, "cannot save nested approval checkpoint", log.Error(saveErr))
+				} else {
+					emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
+				}
+			}
+
+			return s.finishRun(
+				ctx,
+				nil,
+				&InterruptedError{
+					ToolCalls:        nie.inner.ToolCalls,
+					PendingApprovals: nie.inner.PendingApprovals,
+					Denied:           nie.inner.Denied,
+					Agent:            nie.inner.Agent,
+					Messages:         nie.inner.Messages,
+					Usage:            nie.inner.Usage,
+					Turns:            nie.inner.Turns,
+					outerState: &outerLoopState{
+						agent:          s.agent,
+						messages:       msgsCopy,
+						usage:          s.totalUsage,
+						turns:          s.turns,
+						allToolCalls:   nie.allToolCalls,
+						toolCallID:     nie.toolCallID,
+						completedCalls: nie.completedCalls,
+						innerInterrupt: nie.inner,
+					},
+				},
+			)
+		}
+
+		return s.finishRun(ctx, nil, err)
+	}
+
+	finalOutput, isFinal, behaviorErr := s.agent.toolUseBehavior(ctx, toolResults)
+	if behaviorErr != nil {
+		return s.finishRun(ctx, nil, fmt.Errorf("cannot evaluate tool use behavior: %w", behaviorErr))
+	}
+
+	if isFinal {
+		s.messages = append(
+			s.messages,
+			llm.Message{
+				Role:  llm.RoleAssistant,
+				Parts: []llm.Part{llm.TextPart{Text: finalOutput}},
+			},
+		)
+
+		result := &Result{
+			Messages:   s.messages,
+			Usage:      s.totalUsage,
+			Turns:      s.turns,
+			StopReason: StopReasonToolFinal,
+			LastAgent:  s.agent,
+		}
+
+		emitAgentHook(s.agent, func(h AgentHooks) { h.OnEnd(ctx, s.agent, finalOutput) })
+
+		s.opts.onEvent(ctx, StreamEvent{Type: StreamEventAgentEnd, Agent: s.agent})
+
+		return s.finishRun(ctx, result, nil)
+	}
+
+	if handoffTarget != nil {
+		if handoffErr := s.applyHandoff(ctx, handoffTarget); handoffErr != nil {
+			return s.finishRun(ctx, nil, handoffErr)
+		}
+	}
+
+	// Save incremental checkpoint after completed tool-call turn.
+	if s.opts.checkpointer != nil {
+		cp := s.buildCheckpoint(AgentStatusSuspended)
+		if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
+			s.logger.ErrorCtx(ctx, "cannot save checkpoint", log.Error(saveErr))
+		} else {
+			emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
+		}
+	}
+
+	return nil, nil
 }
 
 func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Message, opts runOpts) (*Result, error) {
@@ -433,6 +636,8 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 	forcedSynthesis := false
 
 	structuredFormat := resolveStructuredFormat(s.agent)
+	// formatAgent is the agent whose output schema structuredFormat holds.
+	formatAgent := s.agent
 
 	// When the agent has both tools and a structured output request,
 	// we delay structured output enforcement until a dedicated
@@ -448,7 +653,22 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 	// do not need this dance and enforce the schema immediately.
 	exploring := structuredFormat != nil && len(s.toolDefs) > 0
 
+	if batch := opts.resumed; batch != nil {
+		s.toolUsedInRun = true
+
+		if result, err := s.runToolCalls(ctx, batch.toolCalls, batch.substitutes); result != nil || err != nil {
+			return result, err
+		}
+	}
+
 	for {
+		// A handoff changes the agent, and with it the output schema.
+		if s.agent != formatAgent {
+			formatAgent = s.agent
+			structuredFormat = resolveStructuredFormat(s.agent)
+			exploring = structuredFormat != nil && len(s.toolDefs) > 0
+		}
+
 		select {
 		case <-outerCtx.Done():
 			cp := s.buildCheckpoint(AgentStatusSuspended)
@@ -697,184 +917,13 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 				log.Int("count", len(resp.Message.ToolCalls)),
 			)
 
-			handoffTarget, toolResults, toolMsgs, err := dispatchToolCalls(
-				ctx,
-				s.tracer,
-				s.agent,
-				resp.Message.ToolCalls,
-				s.toolMap,
-				opts.onEvent,
-				s.logger,
-			)
-			s.messages = append(s.messages, toolMsgs...)
-
-			if err != nil {
-				if se, ok := errors.AsType[*SuspendedError](err); ok {
-					outerCP := s.buildCheckpoint(AgentStatusSuspended)
-					if se.Checkpoint != nil {
-						outerCP.AllToolCalls = se.Checkpoint.AllToolCalls
-						outerCP.InnerCheckpoints = se.Checkpoint.InnerCheckpoints
-						outerCP.CompletedCalls = se.Checkpoint.CompletedCalls
-					}
-
-					if s.opts.checkpointer != nil {
-						if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, outerCP); saveErr != nil {
-							s.logger.ErrorCtx(ctx, "cannot save checkpoint", log.Error(saveErr))
-						} else {
-							emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, outerCP) })
-						}
-					}
-
-					return s.finishRun(ctx, nil, &SuspendedError{RunID: s.opts.runID, Checkpoint: outerCP})
-				}
-
-				if nae, ok := errors.AsType[*needsApprovalError](err); ok {
-					s.logger.InfoCtx(
-						ctx,
-						"run interrupted, approval required",
-						log.Int("pending_count", len(nae.pendingApprovals)),
-					)
-
-					msgsCopy := make([]llm.Message, len(s.messages))
-					copy(msgsCopy, s.messages)
-
-					if s.opts.checkpointer != nil {
-						cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
-						cp.PendingToolCalls = nae.allToolCalls
-						cp.PendingApprovals = nae.pendingApprovals
-						cp.Denied = nae.denied
-
-						if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
-							s.logger.ErrorCtx(ctx, "cannot save approval checkpoint", log.Error(saveErr))
-						} else {
-							emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
-						}
-					}
-
-					return s.finishRun(
-						ctx,
-						nil,
-						&InterruptedError{
-							ToolCalls:        nae.allToolCalls,
-							PendingApprovals: nae.pendingApprovals,
-							Denied:           nae.denied,
-							Agent:            s.agent,
-							Messages:         msgsCopy,
-							Usage:            s.totalUsage,
-							Turns:            s.turns,
-						},
-					)
-				}
-
-				if nie, ok := errors.AsType[*nestedInterruptionError](err); ok {
-					s.logger.InfoCtx(
-						ctx,
-						"nested agent interrupted, approval required",
-						log.Int("pending_count", len(nie.inner.PendingApprovals)),
-						log.String("nested_agent", nie.inner.Agent.name),
-					)
-
-					msgsCopy := make([]llm.Message, len(s.messages))
-					copy(msgsCopy, s.messages)
-
-					if s.opts.checkpointer != nil {
-						cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
-						cp.PendingToolCalls = nie.inner.ToolCalls
-						cp.PendingApprovals = nie.inner.PendingApprovals
-						cp.Denied = nie.inner.Denied
-						cp.AllToolCalls = nie.allToolCalls
-						cp.CompletedCalls = nie.completedCalls
-
-						cp.InnerCheckpoints = map[string]*Checkpoint{
-							nie.toolCallID: {
-								Status:           AgentStatusAwaitingApproval,
-								AgentName:        nie.inner.Agent.name,
-								Messages:         nie.inner.Messages,
-								Usage:            nie.inner.Usage,
-								Turns:            nie.inner.Turns,
-								PendingToolCalls: nie.inner.ToolCalls,
-								PendingApprovals: nie.inner.PendingApprovals,
-								Denied:           nie.inner.Denied,
-							},
-						}
-						if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
-							s.logger.ErrorCtx(ctx, "cannot save nested approval checkpoint", log.Error(saveErr))
-						} else {
-							emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
-						}
-					}
-
-					return s.finishRun(
-						ctx,
-						nil,
-						&InterruptedError{
-							ToolCalls:        nie.inner.ToolCalls,
-							PendingApprovals: nie.inner.PendingApprovals,
-							Denied:           nie.inner.Denied,
-							Agent:            nie.inner.Agent,
-							Messages:         nie.inner.Messages,
-							Usage:            nie.inner.Usage,
-							Turns:            nie.inner.Turns,
-							outerState: &outerLoopState{
-								agent:          s.agent,
-								messages:       msgsCopy,
-								usage:          s.totalUsage,
-								turns:          s.turns,
-								allToolCalls:   nie.allToolCalls,
-								toolCallID:     nie.toolCallID,
-								completedCalls: nie.completedCalls,
-								innerInterrupt: nie.inner,
-							},
-						},
-					)
-				}
-
-				return s.finishRun(ctx, nil, err)
+			denied, pause := checkApproval(ctx, s.agent, resp.Message.ToolCalls, s.toolMap)
+			if pause != nil {
+				return s.awaitApproval(ctx, pause)
 			}
 
-			finalOutput, isFinal, behaviorErr := s.agent.toolUseBehavior(ctx, toolResults)
-			if behaviorErr != nil {
-				return s.finishRun(ctx, nil, fmt.Errorf("cannot evaluate tool use behavior: %w", behaviorErr))
-			}
-
-			if isFinal {
-				s.messages = append(
-					s.messages,
-					llm.Message{
-						Role:  llm.RoleAssistant,
-						Parts: []llm.Part{llm.TextPart{Text: finalOutput}},
-					},
-				)
-
-				result := &Result{
-					Messages:   s.messages,
-					Usage:      s.totalUsage,
-					Turns:      s.turns,
-					StopReason: StopReasonToolFinal,
-					LastAgent:  s.agent,
-				}
-
-				emitAgentHook(s.agent, func(h AgentHooks) { h.OnEnd(ctx, s.agent, finalOutput) })
-
-				opts.onEvent(ctx, StreamEvent{Type: StreamEventAgentEnd, Agent: s.agent})
-
-				return s.finishRun(ctx, result, nil)
-			}
-
-			if handoffTarget != nil {
-				if handoffErr := s.applyHandoff(ctx, handoffTarget); handoffErr != nil {
-					return s.finishRun(ctx, nil, handoffErr)
-				}
-			}
-
-			// Save incremental checkpoint after completed tool-call turn.
-			if s.opts.checkpointer != nil {
-				cp := s.buildCheckpoint(AgentStatusSuspended)
-				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
-					s.logger.ErrorCtx(ctx, "cannot save checkpoint", log.Error(saveErr))
-				} else {
-					emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
-				}
+			if result, err := s.runToolCalls(ctx, resp.Message.ToolCalls, refusals(resp.Message.ToolCalls, denied)); result != nil || err != nil {
+				return result, err
 			}
 
 		case llm.FinishReasonRefusal:
@@ -932,32 +981,29 @@ func callLLMWithHooks(
 	return resp, nil
 }
 
-func dispatchToolCalls(
-	ctx context.Context,
-	tracer trace.Tracer,
-	agent *Agent,
-	toolCalls []llm.ToolCall,
-	toolMap map[string]ToolDescriptor,
-	onEvent func(context.Context, StreamEvent),
-	logger *log.Logger,
-) (*Handoff, []ToolCallResult, []llm.Message, error) {
-	denied, err := checkApproval(ctx, agent, toolCalls, toolMap)
-	if err != nil {
-		return nil, nil, nil, err
+// refusals returns stand-ins that answer each denied call with its
+// refusal.
+func refusals(toolCalls []llm.ToolCall, denied map[string]string) map[string]Tool {
+	substitutes := make(map[string]Tool, len(denied))
+
+	for _, tc := range toolCalls {
+		if refusal, ok := denied[tc.ID]; ok {
+			substitutes[tc.ID] = &presetTool{name: tc.Function.Name, result: ToolResult{Content: refusal}, refused: true}
+		}
 	}
 
-	return executeToolCalls(ctx, tracer, agent, toolCalls, toolMap, denied, onEvent, logger)
+	return substitutes
 }
 
-// executeToolCalls runs the calls, except those in denied, which get their
-// refusal as their result.
+// executeToolCalls runs the calls, each stand-in in substitutes answering
+// its call instead of the tool.
 func executeToolCalls(
 	ctx context.Context,
 	tracer trace.Tracer,
 	agent *Agent,
 	toolCalls []llm.ToolCall,
 	toolMap map[string]ToolDescriptor,
-	denied map[string]string,
+	substitutes map[string]Tool,
 	onEvent func(context.Context, StreamEvent),
 	logger *log.Logger,
 ) (*Handoff, []ToolCallResult, []llm.Message, error) {
@@ -966,8 +1012,8 @@ func executeToolCalls(
 
 	for i, tc := range toolCalls {
 		desc, ok := toolMap[tc.Function.Name]
-		if refusal, isDenied := denied[tc.ID]; isDenied {
-			desc, ok = &refusedTool{name: tc.Function.Name, refusal: refusal}, true
+		if substitute, isSubstituted := substitutes[tc.ID]; isSubstituted {
+			desc, ok = substitute, true
 		}
 
 		if !ok {
@@ -1003,7 +1049,7 @@ func executeToolCalls(
 	var ran []ToolCallResult
 
 	for i, r := range results {
-		if _, refused := descriptors[i].(*refusedTool); !refused {
+		if preset, ok := descriptors[i].(*presetTool); !ok || !preset.refused {
 			ran = append(ran, r)
 		}
 	}
@@ -1047,7 +1093,20 @@ func executeWithHandoff(
 					)
 				}
 
-				return nil, nil, msgs, &nestedInterruptionError{
+				// The stand-ins the batch has not reached keep their answer.
+				for j := i + 1; j < handoffIdx; j++ {
+					if preset, ok := descriptors[j].(*presetTool); ok {
+						completed = append(
+							completed,
+							CompletedCall{
+								ToolCallID: toolCalls[j].ID,
+								Result:     preset.result,
+							},
+						)
+					}
+				}
+
+				return nil, nil, nil, &nestedInterruptionError{
 					inner:          ie,
 					toolCallID:     toolCalls[i].ID,
 					allToolCalls:   toolCalls,
@@ -1313,16 +1372,9 @@ func executeSingleTool(
 	onEvent func(context.Context, StreamEvent),
 	logger *log.Logger,
 ) (ToolResult, error) {
-	if refused, ok := tool.(*refusedTool); ok {
-		logger.InfoCtx(
-			ctx,
-			"tool call denied by policy",
-			log.String("tool", tc.Function.Name),
-			log.String("tool_call_id", tc.ID),
-			log.String("reason", refused.refusal),
-		)
-
-		return ToolResult{Content: refused.refusal}, nil
+	// A preset answer reports nothing: the call was denied, or already ran.
+	if preset, ok := tool.(*presetTool); ok {
+		return preset.result, nil
 	}
 
 	onEvent(ctx, StreamEvent{Type: StreamEventToolStart, Agent: agent, Tool: tool})
@@ -1432,7 +1484,7 @@ func checkApproval(
 	a *Agent,
 	toolCalls []llm.ToolCall,
 	toolMap map[string]ToolDescriptor,
-) (map[string]string, error) {
+) (map[string]string, *needsApprovalError) {
 	if a.approval == nil {
 		return nil, nil
 	}
@@ -1452,6 +1504,14 @@ func checkApproval(
 
 		switch req := a.approval.requirement(ctx, def, tc); {
 		case req.Deny != "":
+			a.logger.InfoCtx(
+				ctx,
+				"tool call denied by policy",
+				log.String("tool", tc.Function.Name),
+				log.String("tool_call_id", tc.ID),
+				log.String("reason", req.Deny),
+			)
+
 			if denied == nil {
 				denied = make(map[string]string)
 			}
@@ -1514,10 +1574,11 @@ func runOutputGuardrails(ctx context.Context, agent *Agent, message llm.Message)
 }
 
 // Resume continues an interrupted run after human approval decisions have
-// been collected. It executes or denies each pending tool call according to
-// the provided ResumeInput, then re-enters the agent loop. Input guardrails
-// are not re-evaluated because the messages were already validated in the
-// original Run call. ctx follows Run's graceful-suspend contract.
+// been collected. It runs the interrupted turn's tool calls as Run would
+// have, answering each denied call with its refusal instead, then
+// re-enters the agent loop. Input guardrails are not re-evaluated because
+// the messages were already validated in the original Run call. ctx
+// follows Run's graceful-suspend contract.
 func Resume(ctx context.Context, interrupted *InterruptedError, input ResumeInput, opts ...RunOption) (*Result, error) {
 	ro := runOpts{
 		callLLM: blockingCallLLM,
@@ -1531,173 +1592,56 @@ func Resume(ctx context.Context, interrupted *InterruptedError, input ResumeInpu
 }
 
 func resumeWithOpts(ctx context.Context, interrupted *InterruptedError, input ResumeInput, ro runOpts) (*Result, error) {
-	outerCtx, ctx := ctx, context.WithoutCancel(ctx)
-	ctx = withSuspendSignal(ctx, outerCtx)
-
 	if interrupted.outerState != nil {
-		return resumeNested(outerCtx, interrupted, input, ro)
+		return resumeNested(ctx, interrupted, input, ro)
 	}
 
-	tracer := otel.GetTracerProvider().Tracer(tracerName)
+	logCtx := context.WithoutCancel(ctx)
 	logger := interrupted.Agent.logger
 
-	agent := interrupted.Agent
-	messages := interrupted.Messages
-
 	logger.InfoCtx(
-		ctx,
+		logCtx,
 		"resuming interrupted run",
-		log.String("agent", agent.name),
+		log.String("agent", interrupted.Agent.name),
 		log.Int("pending_approvals", len(interrupted.PendingApprovals)),
 		log.Int("total_tool_calls", len(interrupted.ToolCalls)),
 	)
 
-	_, toolMap, err := agent.resolveTools(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("cannot resolve tools for resume: %w", err)
-	}
+	substitutes := refusals(interrupted.ToolCalls, interrupted.Denied)
 
-	pendingSet := make(map[string]struct{}, len(interrupted.PendingApprovals))
 	for _, tc := range interrupted.PendingApprovals {
-		pendingSet[tc.ID] = struct{}{}
-	}
-
-	var handoffTarget *Handoff
-
-	for i, tc := range interrupted.ToolCalls {
-		if _, needsApproval := pendingSet[tc.ID]; needsApproval {
-			approval, ok := input.Approvals[tc.ID]
-			if !ok || !approval.Approved {
-				reason := "Tool call was denied by human review."
-				if ok && approval.Message != "" {
-					reason = approval.Message
-				}
-
-				logger.InfoCtx(
-					ctx,
-					"tool call denied",
-					log.String("tool", tc.Function.Name),
-					log.String("tool_call_id", tc.ID),
-					log.String("reason", reason),
-				)
-
-				messages = append(
-					messages,
-					llm.Message{
-						Role:       llm.RoleTool,
-						ToolCallID: tc.ID,
-						Parts: []llm.Part{
-							llm.TextPart{Text: reason},
-						},
-					},
-				)
-
-				continue
-			}
-
+		approval, ok := input.Approvals[tc.ID]
+		if ok && approval.Approved {
 			logger.InfoCtx(
-				ctx,
+				logCtx,
 				"tool call approved",
 				log.String("tool", tc.Function.Name),
 				log.String("tool_call_id", tc.ID),
 			)
+
+			continue
 		}
 
-		desc, toolOK := toolMap[tc.Function.Name]
-		if refusal, isDenied := interrupted.Denied[tc.ID]; isDenied {
-			desc, toolOK = &refusedTool{name: tc.Function.Name, refusal: refusal}, true
+		reason := "Tool call was denied by human review."
+		if ok && approval.Message != "" {
+			reason = approval.Message
 		}
 
-		if !toolOK {
-			return nil, fmt.Errorf("cannot dispatch unknown tool %q", tc.Function.Name)
-		}
-
-		if ht, ok := desc.(*handoffToolAdapter); ok {
-			if ht.handoff.OnHandoff != nil {
-				if err := ht.handoff.OnHandoff(ctx); err != nil {
-					return nil, fmt.Errorf("cannot execute handoff callback for %q: %w", ht.handoff.Agent.name, err)
-				}
-			}
-
-			messages = append(
-				messages,
-				llm.Message{
-					Role:       llm.RoleTool,
-					ToolCallID: tc.ID,
-					Parts: []llm.Part{
-						llm.TextPart{
-							Text: fmt.Sprintf("Transferred to %s", ht.handoff.Agent.name),
-						},
-					},
-				},
-			)
-
-			// The calls after the handoff never run, but each still needs
-			// a result.
-			for _, skipped := range interrupted.ToolCalls[i+1:] {
-				messages = append(
-					messages,
-					llm.Message{
-						Role:       llm.RoleTool,
-						ToolCallID: skipped.ID,
-						Parts:      []llm.Part{llm.TextPart{Text: handoffSkippedResult}},
-					},
-				)
-			}
-
-			handoffTarget = ht.handoff
-
-			break
-		}
-
-		tr, execErr := executeSingleTool(ctx, tracer, agent, tc, desc.(Tool), ro.onEvent, logger)
-		if execErr != nil {
-			return nil, execErr
-		}
-
-		messages = append(
-			messages,
-			llm.Message{
-				Role:       llm.RoleTool,
-				ToolCallID: tc.ID,
-				Parts: []llm.Part{
-					llm.TextPart{
-						Text: tr.Content,
-					},
-				},
-			},
-		)
-	}
-
-	resumeAgent := agent
-	if handoffTarget != nil {
 		logger.InfoCtx(
-			ctx,
-			"resume handoff",
-			log.String("from", agent.name),
-			log.String("to", handoffTarget.Agent.name),
+			logCtx,
+			"tool call denied",
+			log.String("tool", tc.Function.Name),
+			log.String("tool_call_id", tc.ID),
+			log.String("reason", reason),
 		)
 
-		emitHook(agent, func(h RunHooks) { h.OnHandoff(ctx, agent, handoffTarget.Agent) })
-		emitAgentHook(handoffTarget.Agent, func(h AgentHooks) { h.OnHandoff(ctx, handoffTarget.Agent, agent) })
-
-		if handoffTarget.InputFilter != nil {
-			filtered := handoffTarget.InputFilter(
-				HandoffInputData{
-					InputHistory: interrupted.Messages,
-					NewItems:     messages[len(interrupted.Messages):],
-				},
-			)
-			messages = filtered
-		}
-
-		resumeAgent = handoffTarget.Agent
+		substitutes[tc.ID] = &presetTool{name: tc.Function.Name, result: ToolResult{Content: reason}, refused: true}
 	}
 
 	return coreLoop(
-		outerCtx,
-		resumeAgent,
-		messages,
+		ctx,
+		interrupted.Agent,
+		interrupted.Messages,
 		runOpts{
 			callLLM:             ro.callLLM,
 			onEvent:             ro.onEvent,
@@ -1707,85 +1651,67 @@ func resumeWithOpts(ctx context.Context, interrupted *InterruptedError, input Re
 			initialTurns:        interrupted.Turns,
 			checkpointer:        ro.checkpointer,
 			runID:               ro.runID,
-			toolUsedInRun:       ro.toolUsedInRun,
+			resumed:             &resumeBatch{toolCalls: interrupted.ToolCalls, substitutes: substitutes},
 		},
 	)
 }
 
+// resumeNested runs the outer turn whose sub-agent call paused again,
+// as Run would have: the calls that completed answer with their result,
+// and the paused call resumes its sub-agent. Run's handling of the batch
+// then applies, so a sub-agent that pauses or suspends again leaves the
+// outer run in its checkpoint.
 func resumeNested(ctx context.Context, interrupted *InterruptedError, input ResumeInput, ro runOpts) (*Result, error) {
-	outerCtx, ctx := ctx, context.WithoutCancel(ctx)
-	ctx = withSuspendSignal(ctx, outerCtx)
-
+	logCtx := context.WithoutCancel(ctx)
 	outer := interrupted.outerState
-	logger := outer.agent.logger
 
-	logger.InfoCtx(
-		ctx,
+	outer.agent.logger.InfoCtx(
+		logCtx,
 		"resuming nested agent interruption",
 		log.String("outer_agent", outer.agent.name),
 		log.String("inner_agent", interrupted.Agent.name),
 	)
 
-	innerResult, err := resumeWithOpts(outerCtx, outer.innerInterrupt, input, ro)
+	_, toolMap, err := outer.agent.resolveTools(logCtx)
 	if err != nil {
-		innerIE, ok := errors.AsType[*InterruptedError](err)
-		if ok {
-			return nil, &InterruptedError{
-				ToolCalls:        innerIE.ToolCalls,
-				PendingApprovals: innerIE.PendingApprovals,
-				Denied:           innerIE.Denied,
-				Agent:            innerIE.Agent,
-				Messages:         innerIE.Messages,
-				Usage:            innerIE.Usage,
-				Turns:            innerIE.Turns,
-				outerState: &outerLoopState{
-					agent:          outer.agent,
-					messages:       outer.messages,
-					usage:          outer.usage,
-					turns:          outer.turns,
-					allToolCalls:   outer.allToolCalls,
-					toolCallID:     outer.toolCallID,
-					completedCalls: outer.completedCalls,
-					innerInterrupt: innerIE,
-				},
-			}
-		}
-
-		return nil, fmt.Errorf("cannot resume nested agent: %w", err)
+		return nil, fmt.Errorf("cannot resolve tools for resume: %w", err)
 	}
 
-	completedMap := make(map[string]ToolResult, len(outer.completedCalls))
+	completed := make(map[string]ToolResult, len(outer.completedCalls))
 	for _, cc := range outer.completedCalls {
-		completedMap[cc.ToolCallID] = cc.Result
+		completed[cc.ToolCallID] = cc.Result
 	}
 
-	messages := make([]llm.Message, len(outer.messages))
-	copy(messages, outer.messages)
+	substitutes := make(map[string]Tool, len(outer.allToolCalls))
 
 	for _, tc := range outer.allToolCalls {
-		var content string
 		if tc.ID == outer.toolCallID {
-			content = innerResult.FinalMessage().Text()
-		} else if cr, ok := completedMap[tc.ID]; ok {
-			content = cr.Content
-		} else {
-			content = "Error: tool execution was interrupted"
+			tool, ok := toolMap[tc.Function.Name].(Tool)
+			if !ok {
+				return nil, fmt.Errorf("cannot resume call to unknown tool %q", tc.Function.Name)
+			}
+
+			// The sub-agent's run saves nothing of its own: the outer run's
+			// checkpoint holds it.
+			substitutes[tc.ID] = &resumedTool{
+				Tool:        tool,
+				interrupted: outer.innerInterrupt,
+				input:       input,
+				ro:          runOpts{callLLM: ro.callLLM, onEvent: ro.onEvent},
+			}
+
+			continue
 		}
 
-		messages = append(
-			messages,
-			llm.Message{
-				Role:       llm.RoleTool,
-				ToolCallID: tc.ID,
-				Parts:      []llm.Part{llm.TextPart{Text: content}},
-			},
-		)
+		if result, ok := completed[tc.ID]; ok {
+			substitutes[tc.ID] = &presetTool{name: tc.Function.Name, result: result}
+		}
 	}
 
 	return coreLoop(
-		outerCtx,
+		ctx,
 		outer.agent,
-		messages,
+		outer.messages,
 		runOpts{
 			callLLM:             ro.callLLM,
 			onEvent:             ro.onEvent,
@@ -1795,7 +1721,7 @@ func resumeNested(ctx context.Context, interrupted *InterruptedError, input Resu
 			initialTurns:        outer.turns,
 			checkpointer:        ro.checkpointer,
 			runID:               ro.runID,
-			toolUsedInRun:       ro.toolUsedInRun,
+			resumed:             &resumeBatch{toolCalls: outer.allToolCalls, substitutes: substitutes},
 		},
 	)
 }
