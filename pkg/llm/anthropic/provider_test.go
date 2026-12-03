@@ -248,38 +248,40 @@ func TestMapStreamEvent_TagsThinkingProvider(t *testing.T) {
 	)
 }
 
+// callModes sends a request blocking and streamed, the two ways a
+// caller reaches the API.
+var callModes = []struct {
+	name string
+	call func(p *Provider, req *llm.ChatCompletionRequest) error
+}{
+	{
+		name: "blocking",
+		call: func(p *Provider, req *llm.ChatCompletionRequest) error {
+			_, err := p.ChatCompletion(context.Background(), req)
+
+			return err
+		},
+	},
+	{
+		name: "streaming",
+		call: func(p *Provider, req *llm.ChatCompletionRequest) error {
+			stream, err := p.ChatCompletionStream(context.Background(), req)
+			if err != nil {
+				return err
+			}
+
+			for stream.Next() {
+			}
+
+			return errors.Join(stream.Err(), stream.Close())
+		},
+	},
+}
+
 func TestProvider_SendsProviderOptions(t *testing.T) {
 	t.Parallel()
 
-	tests := []struct {
-		name string
-		call func(p *Provider, req *llm.ChatCompletionRequest) error
-	}{
-		{
-			name: "blocking",
-			call: func(p *Provider, req *llm.ChatCompletionRequest) error {
-				_, err := p.ChatCompletion(context.Background(), req)
-
-				return err
-			},
-		},
-		{
-			name: "streaming",
-			call: func(p *Provider, req *llm.ChatCompletionRequest) error {
-				stream, err := p.ChatCompletionStream(context.Background(), req)
-				if err != nil {
-					return err
-				}
-
-				for stream.Next() {
-				}
-
-				return errors.Join(stream.Err(), stream.Close())
-			},
-		},
-	}
-
-	for _, tt := range tests {
+	for _, tt := range callModes {
 		t.Run(
 			tt.name,
 			func(t *testing.T) {
@@ -451,31 +453,31 @@ func TestProvider_TypesErrors(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		t.Run(
-			tt.name,
-			func(t *testing.T) {
-				t.Parallel()
+		for _, mode := range callModes {
+			t.Run(
+				tt.name+"/"+mode.name,
+				func(t *testing.T) {
+					t.Parallel()
 
-				server := httptest.NewServer(
-					http.HandlerFunc(
-						func(w http.ResponseWriter, _ *http.Request) {
-							w.Header().Set("Content-Type", "application/json")
-							w.Header().Set("Retry-After", "3")
-							w.WriteHeader(tt.status)
-							_, err := fmt.Fprintf(w, `{"type": "error", "error": {"type": %q, "message": %q}}`, tt.errorType, cmp.Or(tt.message, "failed"))
-							assert.NoError(t, err)
-						},
-					),
-				)
-				t.Cleanup(server.Close)
+					server := httptest.NewServer(
+						http.HandlerFunc(
+							func(w http.ResponseWriter, _ *http.Request) {
+								w.Header().Set("Content-Type", "application/json")
+								w.Header().Set("Retry-After", "3")
+								w.WriteHeader(tt.status)
+								_, err := fmt.Fprintf(w, `{"type": "error", "error": {"type": %q, "message": %q}}`, tt.errorType, cmp.Or(tt.message, "failed"))
+								assert.NoError(t, err)
+							},
+						),
+					)
+					t.Cleanup(server.Close)
 
-				provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
+					provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
 
-				_, err := provider.ChatCompletion(context.Background(), request())
-
-				tt.check(t, err)
-			},
-		)
+					tt.check(t, mode.call(provider, request()))
+				},
+			)
+		}
 	}
 
 	t.Run(
