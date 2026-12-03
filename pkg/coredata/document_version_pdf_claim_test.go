@@ -32,6 +32,7 @@ import (
 	"go.probo.inc/probo/internal/test"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/page"
 )
 
 const documentPDFTestLease = 5 * time.Minute
@@ -206,6 +207,18 @@ func TestDocumentVersions_ListLoadersReturnPDFClaim(t *testing.T) {
 	require.NotNil(t, claimed.PdfClaimedAt)
 
 	loaders := map[string]func(context.Context, pg.Querier, *coredata.DocumentVersions) error{
+		"by document": func(ctx context.Context, conn pg.Querier, versions *coredata.DocumentVersions) error {
+			cursor := page.NewCursor(
+				20,
+				nil,
+				page.Head,
+				page.OrderBy[coredata.DocumentVersionOrderField]{
+					Field:     coredata.DocumentVersionOrderFieldCreatedAt,
+					Direction: page.OrderDirectionAsc,
+				},
+			)
+			return versions.LoadByDocumentID(ctx, conn, f.scope, f.version.DocumentID, cursor, coredata.NewDocumentVersionFilter())
+		},
 		"by ids": func(ctx context.Context, conn pg.Querier, versions *coredata.DocumentVersions) error {
 			return versions.LoadByIDs(ctx, conn, f.scope, []gid.GID{f.version.ID})
 		},
