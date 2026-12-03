@@ -419,6 +419,14 @@ func TestBuildParams_FitsSamplingToTheModel(t *testing.T) {
 			},
 		},
 		{
+			name:  "a provider prefix does not hide a reasoning model",
+			model: "openai/gpt-6.3-nova",
+			wantChanges: []string{
+				"dropped temperature, which the model rejects",
+				"dropped top_p, which the model rejects",
+			},
+		},
+		{
 			name:            "a model the registry does not know keeps them",
 			model:           "gateway-alias",
 			wantTemperature: true,

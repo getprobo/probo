@@ -697,6 +697,10 @@ func isReasoningModel(model string) bool {
 		return m.Supports.Reasoning
 	}
 
+	// A gateway may route by a provider-prefixed ID, such as
+	// openai/gpt-6.3-nova.
+	model = model[strings.LastIndex(model, "/")+1:]
+
 	for _, prefix := range []string{"o1", "o3", "o4", "gpt-5", "gpt-6"} {
 		if model == prefix || strings.HasPrefix(model, prefix+"-") || strings.HasPrefix(model, prefix+".") {
 			return true
