@@ -37,6 +37,8 @@ type (
 		ToolResult *ToolResult
 		Result     *Result
 		Err        error
+		// Repair is set on StreamEventTranscriptRepaired.
+		Repair *TranscriptRepair
 	}
 
 	StreamedRun struct {
@@ -57,6 +59,9 @@ const (
 	StreamEventComplete   StreamEventType = "complete"
 	StreamEventSuspended  StreamEventType = "suspended"
 	StreamEventError      StreamEventType = "error"
+	// StreamEventTranscriptRepaired reports that the history was repaired
+	// before a model call.
+	StreamEventTranscriptRepaired StreamEventType = "transcript_repaired"
 )
 
 func (sr *StreamedRun) Wait() (*Result, error) {

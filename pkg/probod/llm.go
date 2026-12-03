@@ -59,9 +59,11 @@ func (impl *Implm) buildLLMClient(
 
 	httpClient := httpclient.DefaultPooledClient(clientOpts...)
 
+	// llm.RetryProvider retries in place of the SDKs, so it also retries
+	// an overload reported inside a stream.
 	switch providerType {
 	case "openai":
-		opts := []llmopenai.Option{llmopenai.WithHTTPClient(httpClient)}
+		opts := []llmopenai.Option{llmopenai.WithHTTPClient(httpClient), llmopenai.WithMaxRetries(0)}
 		if cfg.BaseURL != "" {
 			opts = append(opts, llmopenai.WithBaseURL(cfg.BaseURL))
 		}
@@ -69,13 +71,17 @@ func (impl *Implm) buildLLMClient(
 		p := llmopenai.NewProvider(cfg.APIKey, opts...)
 
 		return llm.NewClient(
-			p,
+			llm.RetryProvider(p, llm.RetryPolicy{}),
 			"openai",
 			llm.WithLogger(l),
 			llm.WithTracerProvider(tp),
 		), nil
 	case "anthropic":
-		opts := []llmanthropic.Option{llmanthropic.WithHTTPClient(httpClient)}
+		opts := []llmanthropic.Option{
+			llmanthropic.WithHTTPClient(httpClient),
+			llmanthropic.WithMaxRetries(0),
+			llmanthropic.WithLogger(l),
+		}
 		if cfg.BaseURL != "" {
 			opts = append(opts, llmanthropic.WithBaseURL(cfg.BaseURL))
 		}
@@ -83,7 +89,7 @@ func (impl *Implm) buildLLMClient(
 		p := llmanthropic.NewProvider(cfg.APIKey, opts...)
 
 		return llm.NewClient(
-			p,
+			llm.RetryProvider(p, llm.RetryPolicy{}),
 			"anthropic",
 			llm.WithLogger(l),
 			llm.WithTracerProvider(tp),

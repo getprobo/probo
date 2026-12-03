@@ -248,10 +248,6 @@ input EmployeeDocumentFilter
     approvalStates: [DocumentVersionApprovalDecisionState!]
 }
 
-input DocumentVersionFilter {
-    statuses: [DocumentVersionStatus!]
-}
-
 input DocumentVersionSignatureOrder {
     field: DocumentVersionSignatureOrderField!
     direction: OrderDirection!
@@ -306,14 +302,15 @@ type Document implements Node & Taggable {
         compliancePortalAccessId: ID!
     ): CompliancePortalDocumentAccess @goField(forceResolver: true)
 
-    versions(
-        first: Int
-        after: CursorKey
-        last: Int
-        before: CursorKey
-        orderBy: DocumentVersionOrder
-        filter: DocumentVersionFilter
-    ): DocumentVersionConnection! @goField(forceResolver: true)
+    """
+    The latest published version: the tag the document is currently
+    published at.
+    """
+    latestPublishedVersion: DocumentVersion @goField(forceResolver: true)
+    """
+    The version waiting for approval, if any.
+    """
+    pendingApprovalVersion: DocumentVersion @goField(forceResolver: true)
 
     commentThreads(
         first: Int
@@ -344,12 +341,17 @@ type Document implements Node & Taggable {
 
     defaultApprovers: [Profile!]! @goField(forceResolver: true)
 
+    """
+    The single history of the document. Entries are revisions of the live
+    document. A published version is a tag on the revision it was taken at.
+    """
     history(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
         orderBy: DocumentRevisionOrder
+        filter: DocumentRevisionFilter
     ): DocumentRevisionConnection! @goField(forceResolver: true)
 
     revision(id: ID!): DocumentRevision! @goField(forceResolver: true)
@@ -424,6 +426,13 @@ enum DocumentRevisionOrderField
         )
 }
 
+input DocumentRevisionFilter {
+    """
+    Keep only the revisions tagged by at least one version.
+    """
+    versioned: Boolean
+}
+
 input DocumentRevisionOrder {
     field: DocumentRevisionOrderField!
     direction: OrderDirection!
@@ -439,6 +448,10 @@ type DocumentRevision
     startedAt: Datetime!
     endedAt: Datetime!
     changeCount: Int!
+    """
+    The versions tagging this revision, oldest first.
+    """
+    versions: [DocumentVersion!]! @goField(forceResolver: true)
     snapshot: DocumentHistorySnapshot! @goField(forceResolver: true)
 }
 
@@ -581,15 +594,6 @@ type DocumentConnection
 type DocumentEdge {
     cursor: CursorKey!
     node: Document!
-}
-
-type DocumentVersionConnection
-    @goModel(
-        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentVersionConnection"
-    ) {
-    edges: [DocumentVersionEdge!]!
-    pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
 }
 
 type DocumentVersionEdge {
@@ -741,6 +745,14 @@ input CreateDocumentInput {
     documentType: DocumentType!
     classification: DocumentClassification!
     defaultApproverIds: [ID!]
+    """
+    The version number the first published version takes, for a document that
+    already has a version history elsewhere. Set both or neither. Each part
+    must be between 0 and 9999, and 0.0 is rejected. Without it the first
+    version is 1.0, or 0.1 for a minor publish.
+    """
+    startingMajor: Int
+    startingMinor: Int
 }
 
 input UpdateDocumentInput {
@@ -778,14 +790,28 @@ input ExportEmployeeDocumentVersionPDFInput {
 
 input PublishDocumentInput {
     documentId: ID!
+    "Picks the version number: a minor bump keeps the major, a major bump starts the next one."
     minor: Boolean!
+    """
+    Picks whether an approval quorum opens first, for either bump. A non-empty
+    list requests approval from these profiles, an empty list publishes
+    directly. Omitting it publishes a minor version directly and is rejected
+    for a major version. The list becomes the document's default approvers.
+    """
     approverIds: [ID!]
     changelog: String!
 }
 
 input BulkPublishDocumentsInput {
     documentIds: [ID!]!
+    "Picks the version number: a minor bump keeps the major, a major bump starts the next one."
     minor: Boolean!
+    """
+    Whether each document asks its default approvers first. Documents without
+    default approvers publish directly. Defaults to true for a major bump and
+    false for a minor bump.
+    """
+    requestApproval: Boolean
     changelog: String!
 }
 

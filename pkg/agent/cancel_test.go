@@ -30,6 +30,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/agent"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/llmtest"
 )
 
 // blockingProvider holds the ChatCompletion call until a release
@@ -74,9 +75,9 @@ func TestRun_CtxCancelGracefulSuspend(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("never called"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("never called"),
 				},
 			}
 
@@ -99,7 +100,7 @@ func TestRun_CtxCancelGracefulSuspend(t *testing.T) {
 
 			var se *agent.SuspendedError
 			require.ErrorAs(t, err, &se)
-			assert.Equal(t, 0, provider.calls, "LLM must not be invoked when ctx was already cancelled at entry")
+			assert.Equal(t, 0, provider.Calls(), "LLM must not be invoked when ctx was already cancelled at entry")
 
 			// When a checkpointer is configured, the persistent store
 			// is the source of truth — the error itself doesn't carry a
@@ -119,8 +120,8 @@ func TestRun_CtxCancelGracefulSuspend(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
 					// First turn completes a tool call; the tool body
 					// then cancels ctx so the next turn-boundary check
 					// in coreLoop observes the cancellation.
@@ -134,7 +135,7 @@ func TestRun_CtxCancelGracefulSuspend(t *testing.T) {
 						},
 						FinishReason: llm.FinishReasonToolCalls,
 					},
-					stopResponse("never reached"),
+					llmtest.StopResponse("never reached"),
 				},
 			}
 
@@ -164,7 +165,7 @@ func TestRun_CtxCancelGracefulSuspend(t *testing.T) {
 
 			var se *agent.SuspendedError
 			require.ErrorAs(t, err, &se)
-			assert.Equal(t, 1, provider.calls, "second LLM call must not fire after cancel")
+			assert.Equal(t, 1, provider.Calls(), "second LLM call must not fire after cancel")
 
 			cp, loadErr := store.Load(context.Background(), "run-mid")
 			require.NoError(t, loadErr)

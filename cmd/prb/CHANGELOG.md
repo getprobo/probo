@@ -4,6 +4,29 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- `document publish --approver` requests approval for a minor version as
+  well as a major one, instead of being ignored with `--minor`. A major
+  publish without `--approver` publishes directly
+
+### Added
+
+- `document create --starting-version <major>.<minor>` sets the number the
+  first published version takes, for a document that already has a version
+  history
+- `document list-history` shows the versions tagging each revision in a
+  `VERSIONS` column, and `--versioned` lists only the tagged revisions
+
+### Removed
+
+- `document list-versions` is gone: the document history is the single
+  list, and a version is a tag on one of its revisions. Use
+  `document list-history --versioned`, then `document view-version` with
+  the version ID shown in the VERSIONS column
+- `document view` no longer prints a `Latest Version` line. It prints
+  `Pending Approval` when a version waits for approval
+
 ## [0.278.0] - 2026-12-02
 
 ### Added

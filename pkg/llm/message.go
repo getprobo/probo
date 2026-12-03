@@ -64,6 +64,7 @@ type partEnvelope struct {
 	// ThinkingPart fields
 	Signature string `json:"signature,omitempty"`
 	Provider  string `json:"provider,omitempty"`
+	Redacted  bool   `json:"redacted,omitempty"`
 }
 
 type messageJSON struct {
@@ -73,9 +74,14 @@ type messageJSON struct {
 	ToolCallID string         `json:"tool_call_id,omitempty"`
 }
 
+// toolCallJSON stores a ToolCallPart as the Position of its call rather
+// than as a part, so that a reader without ToolCallPart still loads the
+// message.
 type toolCallJSON struct {
 	ID       string           `json:"id"`
 	Function functionCallJSON `json:"function"`
+	// Position is the call's index among the message's parts, when known.
+	Position *int `json:"position,omitempty"`
 }
 
 type functionCallJSON struct {
@@ -89,18 +95,14 @@ func (m Message) MarshalJSON() ([]byte, error) {
 		ToolCallID: m.ToolCallID,
 	}
 
-	if len(m.ToolCalls) > 0 {
-		mj.ToolCalls = make([]toolCallJSON, len(m.ToolCalls))
-		for i, tc := range m.ToolCalls {
-			mj.ToolCalls[i] = toolCallJSON{
-				ID: tc.ID,
-				Function: functionCallJSON{
-					Name:      tc.Function.Name,
-					Arguments: tc.Function.Arguments,
-				},
-			}
-		}
+	calls := make(map[string]bool, len(m.ToolCalls))
+	for _, tc := range m.ToolCalls {
+		calls[tc.ID] = true
 	}
+
+	// positions counts the parts that are kept, so a dropped marker does
+	// not shift the ones after it.
+	positions := make(map[string]int)
 
 	for _, p := range m.Parts {
 		switch v := p.(type) {
@@ -113,10 +115,40 @@ func (m Message) MarshalJSON() ([]byte, error) {
 				Type: "file", Data: v.Data, MimeType: v.MimeType, Filename: v.Filename,
 			})
 		case ThinkingPart:
-			mj.Parts = append(mj.Parts, partEnvelope{Type: "thinking", Text: v.Text, Signature: v.Signature, Provider: v.Provider})
+			mj.Parts = append(
+				mj.Parts,
+				partEnvelope{
+					Type:      "thinking",
+					Text:      v.Text,
+					Signature: v.Signature,
+					Provider:  v.Provider,
+					Redacted:  v.Redacted,
+				},
+			)
+		case ToolCallPart:
+			// A marker without its call, or a repeated one, is dropped.
+			if _, seen := positions[v.ID]; calls[v.ID] && !seen {
+				positions[v.ID] = len(mj.Parts) + len(positions)
+			}
 		default:
 			return nil, fmt.Errorf("cannot marshal unknown Part type %T", p)
 		}
+	}
+
+	for _, tc := range m.ToolCalls {
+		call := toolCallJSON{
+			ID: tc.ID,
+			Function: functionCallJSON{
+				Name:      tc.Function.Name,
+				Arguments: tc.Function.Arguments,
+			},
+		}
+
+		if position, ok := positions[tc.ID]; ok {
+			call.Position = &position
+		}
+
+		mj.ToolCalls = append(mj.ToolCalls, call)
 	}
 
 	return json.Marshal(mj)
@@ -130,44 +162,64 @@ func (m *Message) UnmarshalJSON(data []byte) error {
 
 	m.Role = mj.Role
 	m.ToolCallID = mj.ToolCallID
+	m.ToolCalls = nil
+	m.Parts = nil
 
-	if len(mj.ToolCalls) > 0 {
-		m.ToolCalls = make([]ToolCall, len(mj.ToolCalls))
-		for i, tc := range mj.ToolCalls {
-			m.ToolCalls[i] = ToolCall{
+	markers := make(map[int]Part)
+
+	for _, tc := range mj.ToolCalls {
+		m.ToolCalls = append(
+			m.ToolCalls,
+			ToolCall{
 				ID: tc.ID,
 				Function: FunctionCall{
 					Name:      tc.Function.Name,
 					Arguments: tc.Function.Arguments,
 				},
-			}
+			},
+		)
+
+		if tc.Position != nil {
+			markers[*tc.Position] = ToolCallPart{ID: tc.ID}
 		}
-	} else {
-		m.ToolCalls = nil
 	}
 
-	if len(mj.Parts) == 0 {
-		m.Parts = nil
-		return nil
-	}
+	// Rebuild the parts, putting each marker back at its position. A
+	// marker whose position is out of range is dropped, and its call
+	// comes after all parts.
+	envelopes := mj.Parts
+	for len(envelopes) > 0 || markers[len(m.Parts)] != nil {
+		if marker := markers[len(m.Parts)]; marker != nil {
+			m.Parts = append(m.Parts, marker)
 
-	m.Parts = make([]Part, len(mj.Parts))
-	for i, env := range mj.Parts {
-		switch env.Type {
-		case "text":
-			m.Parts[i] = TextPart{Text: env.Text}
-		case "image":
-			m.Parts[i] = ImagePart{URL: env.URL}
-		case "file":
-			m.Parts[i] = FilePart{Data: env.Data, MimeType: env.MimeType, Filename: env.Filename}
-		case "thinking":
-			m.Parts[i] = ThinkingPart{Text: env.Text, Signature: env.Signature, Provider: env.Provider}
-		default:
-			return fmt.Errorf("cannot unmarshal unknown Part type %q", env.Type)
+			continue
 		}
+
+		part, err := envelopes[0].part()
+		if err != nil {
+			return fmt.Errorf("cannot unmarshal part: %w", err)
+		}
+
+		m.Parts = append(m.Parts, part)
+		envelopes = envelopes[1:]
 	}
 
 	return nil
+}
+
+func (env partEnvelope) part() (Part, error) {
+	switch env.Type {
+	case "text":
+		return TextPart{Text: env.Text}, nil
+	case "image":
+		return ImagePart{URL: env.URL}, nil
+	case "file":
+		return FilePart{Data: env.Data, MimeType: env.MimeType, Filename: env.Filename}, nil
+	case "thinking":
+		return ThinkingPart{Text: env.Text, Signature: env.Signature, Provider: env.Provider, Redacted: env.Redacted}, nil
+	default:
+		return nil, fmt.Errorf("cannot unmarshal unknown Part type %q", env.Type)
+	}
 }
 
 func (m Message) Text() string {
@@ -175,18 +227,6 @@ func (m Message) Text() string {
 
 	for _, p := range m.Parts {
 		if tp, ok := p.(TextPart); ok {
-			s.WriteString(tp.Text)
-		}
-	}
-
-	return s.String()
-}
-
-func (m Message) Thinking() string {
-	var s strings.Builder
-
-	for _, p := range m.Parts {
-		if tp, ok := p.(ThinkingPart); ok {
 			s.WriteString(tp.Text)
 		}
 	}

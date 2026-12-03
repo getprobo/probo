@@ -30,80 +30,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/agent"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/llmtest"
 )
-
-type mockProvider struct {
-	responses []*llm.ChatCompletionResponse
-	calls     int
-}
-
-func (m *mockProvider) ChatCompletion(_ context.Context, _ *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
-	if m.calls >= len(m.responses) {
-		return nil, errors.New("no more mock responses")
-	}
-
-	resp := m.responses[m.calls]
-	m.calls++
-
-	return resp, nil
-}
-
-func (m *mockProvider) ChatCompletionStream(_ context.Context, _ *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
-	return nil, errors.New("not implemented")
-}
-
-type mockChatStream struct {
-	events []llm.ChatCompletionStreamEvent
-	pos    int
-}
-
-func (s *mockChatStream) Next() bool {
-	return s.pos < len(s.events)
-}
-
-func (s *mockChatStream) Event() llm.ChatCompletionStreamEvent {
-	ev := s.events[s.pos]
-	s.pos++
-
-	return ev
-}
-
-func (s *mockChatStream) Err() error   { return nil }
-func (s *mockChatStream) Close() error { return nil }
-
-type mockStreamProvider struct {
-	stream llm.ChatCompletionStream
-	calls  int
-}
-
-func (p *mockStreamProvider) ChatCompletion(_ context.Context, _ *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
-	return nil, errors.New("not implemented")
-}
-
-func (p *mockStreamProvider) ChatCompletionStream(_ context.Context, _ *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
-	p.calls++
-	return p.stream, nil
-}
-
-type mockMultiStreamProvider struct {
-	streams []llm.ChatCompletionStream
-	calls   int
-}
-
-func (p *mockMultiStreamProvider) ChatCompletion(_ context.Context, _ *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
-	return nil, errors.New("not implemented")
-}
-
-func (p *mockMultiStreamProvider) ChatCompletionStream(_ context.Context, _ *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
-	if p.calls >= len(p.streams) {
-		return nil, errors.New("no more mock streams")
-	}
-
-	s := p.streams[p.calls]
-	p.calls++
-
-	return s, nil
-}
 
 type blockingGuardrail struct {
 	keyword string
@@ -269,7 +197,8 @@ func (s *errorChatStream) Err() error   { return s.err }
 func (s *errorChatStream) Close() error { return nil }
 
 type errorStreamProvider struct {
-	err error
+	stream llm.ChatCompletionStream
+	err    error
 }
 
 func (p *errorStreamProvider) ChatCompletion(_ context.Context, _ *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
@@ -277,7 +206,7 @@ func (p *errorStreamProvider) ChatCompletion(_ context.Context, _ *llm.ChatCompl
 }
 
 func (p *errorStreamProvider) ChatCompletionStream(_ context.Context, _ *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
-	return nil, p.err
+	return p.stream, p.err
 }
 
 func newTestClient(provider llm.Provider) *llm.Client {
@@ -298,30 +227,6 @@ func assistantMessage(text string) llm.Message {
 	}
 }
 
-func stopResponse(text string) *llm.ChatCompletionResponse {
-	return &llm.ChatCompletionResponse{
-		Model: "test-model",
-		Message: llm.Message{
-			Role:  llm.RoleAssistant,
-			Parts: []llm.Part{llm.TextPart{Text: text}},
-		},
-		Usage:        llm.Usage{InputTokens: 10, OutputTokens: 5},
-		FinishReason: llm.FinishReasonStop,
-	}
-}
-
-func toolCallResponse(toolCalls ...llm.ToolCall) *llm.ChatCompletionResponse {
-	return &llm.ChatCompletionResponse{
-		Model: "test-model",
-		Message: llm.Message{
-			Role:      llm.RoleAssistant,
-			ToolCalls: toolCalls,
-		},
-		Usage:        llm.Usage{InputTokens: 10, OutputTokens: 5},
-		FinishReason: llm.FinishReasonToolCalls,
-	}
-}
-
 func TestRun(t *testing.T) {
 	t.Parallel()
 
@@ -330,9 +235,9 @@ func TestRun(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("Hello!"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("Hello!"),
 				},
 			}
 
@@ -358,6 +263,79 @@ func TestRun(t *testing.T) {
 	)
 
 	t.Run(
+		"sends provider options and effort with each request",
+		func(t *testing.T) {
+			t.Parallel()
+
+			noopTool := agent.FunctionTool[struct{}](
+				"noop",
+				"Does nothing",
+				func(_ context.Context, _ struct{}) (agent.ToolResult, error) {
+					return agent.ToolResult{Content: "done"}, nil
+				},
+			)
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "noop", Arguments: `{}`}}),
+					llmtest.StopResponse("Hello!"),
+				},
+			}
+			opts := map[string]llm.ProviderOptions{
+				"anthropic": {Headers: map[string]string{"anthropic-beta": "test-beta"}},
+			}
+
+			ag := agent.New(
+				"assistant",
+				newTestClient(provider),
+				agent.WithModel("test-model"),
+				agent.WithTools(noopTool),
+				agent.WithProviderOptions(opts),
+				agent.WithEffort(llm.EffortLow),
+			)
+
+			_, err := ag.Run(
+				context.Background(),
+				[]llm.Message{userMessage("Hi")},
+			)
+
+			require.NoError(t, err)
+
+			requests := provider.Requests()
+			require.Len(t, requests, 2)
+
+			for _, req := range requests {
+				assert.Equal(t, opts, req.ProviderOptions)
+				assert.Equal(t, llm.EffortLow, req.Effort)
+			}
+		},
+	)
+
+	t.Run(
+		"returns the streaming error when the streaming fallback fails",
+		func(t *testing.T) {
+			t.Parallel()
+
+			provider := &llmtest.Provider{
+				Errors: []error{
+					&llm.ErrStreamingRequired{Err: errors.New("too long to answer without streaming")},
+					&llm.ErrOverloaded{Err: errors.New("overloaded")},
+				},
+			}
+
+			ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"))
+
+			_, err := ag.Run(
+				context.Background(),
+				[]llm.Message{userMessage("Hi")},
+			)
+
+			_, ok := errors.AsType[*llm.ErrOverloaded](err)
+			assert.True(t, ok, "got %v", err)
+			assert.Equal(t, 2, provider.Calls())
+		},
+	)
+
+	t.Run(
 		"tool call",
 		func(t *testing.T) {
 			t.Parallel()
@@ -374,16 +352,16 @@ func TestRun(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID: "tc_1",
 						Function: llm.FunctionCall{
 							Name:      "get_weather",
 							Arguments: `{"city":"Paris"}`,
 						},
 					}),
-					stopResponse("It's sunny and 22°C in Paris!"),
+					llmtest.StopResponse("It's sunny and 22°C in Paris!"),
 				},
 			}
 
@@ -411,13 +389,13 @@ func TestRun(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "noop", Arguments: `{}`},
 					}),
-					toolCallResponse(llm.ToolCall{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_2",
 						Function: llm.FunctionCall{Name: "noop", Arguments: `{}`},
 					}),
@@ -474,9 +452,9 @@ func TestRun(t *testing.T) {
 				return tool
 			}
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("ok"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("ok"),
 				},
 			}
 
@@ -502,9 +480,9 @@ func TestRun(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("should not reach"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("should not reach"),
 				},
 			}
 
@@ -524,7 +502,7 @@ func TestRun(t *testing.T) {
 			require.NotNil(t, se.Checkpoint)
 			assert.Equal(t, agent.AgentStatusSuspended, se.Checkpoint.Status)
 			assert.NotEmpty(t, se.Checkpoint.Messages, "the input messages must land in the suspension checkpoint")
-			assert.Equal(t, 0, provider.calls)
+			assert.Equal(t, 0, provider.Calls())
 		},
 	)
 
@@ -533,8 +511,8 @@ func TestRun(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
 					{
 						Model: "test-model",
 						Message: llm.Message{
@@ -587,9 +565,9 @@ func TestRun(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(
 						llm.ToolCall{
 							ID:       "tc_1",
 							Function: llm.FunctionCall{Name: "first", Arguments: `{}`},
@@ -599,7 +577,7 @@ func TestRun(t *testing.T) {
 							Function: llm.FunctionCall{Name: "second", Arguments: `{}`},
 						},
 					),
-					stopResponse("Both done."),
+					llmtest.StopResponse("Both done."),
 				},
 			}
 
@@ -656,9 +634,9 @@ func TestRun(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(
 						llm.ToolCall{
 							ID:       "tc_ok",
 							Function: llm.FunctionCall{Name: "succeed", Arguments: `{}`},
@@ -668,7 +646,7 @@ func TestRun(t *testing.T) {
 							Function: llm.FunctionCall{Name: "fail", Arguments: `{}`},
 						},
 					),
-					stopResponse("Handled both."),
+					llmtest.StopResponse("Handled both."),
 				},
 			}
 
@@ -727,13 +705,13 @@ func TestRun(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "check_tenant", Arguments: `{}`},
 					}),
-					stopResponse("Done"),
+					llmtest.StopResponse("Done"),
 				},
 			}
 
@@ -769,13 +747,13 @@ func TestRun_Handoff(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "transfer_to_billing", Arguments: `{}`},
 					}),
-					stopResponse("Your invoice is $42."),
+					llmtest.StopResponse("Your invoice is $42."),
 				},
 			}
 
@@ -812,13 +790,13 @@ func TestRun_Handoff(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "ask_billing", Arguments: `{}`},
 					}),
-					stopResponse("Your invoice is $42."),
+					llmtest.StopResponse("Your invoice is $42."),
 				},
 			}
 
@@ -862,13 +840,13 @@ func TestRun_Handoff(t *testing.T) {
 
 			var callbackFired bool
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "transfer_to_billing", Arguments: `{}`},
 					}),
-					stopResponse("Done."),
+					llmtest.StopResponse("Done."),
 				},
 			}
 
@@ -910,13 +888,13 @@ func TestRun_Handoff(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "transfer_to_specialist", Arguments: `{}`},
 					}),
-					stopResponse("Filtered."),
+					llmtest.StopResponse("Filtered."),
 				},
 			}
 
@@ -965,13 +943,13 @@ func TestRun_Handoff(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "transfer_to_billing_support", Arguments: `{}`},
 					}),
-					stopResponse("Done."),
+					llmtest.StopResponse("Done."),
 				},
 			}
 
@@ -1008,7 +986,7 @@ func TestRun_Handoff(t *testing.T) {
 
 			ag := agent.New(
 				"billing",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithHandoffDescription("Handles billing and invoicing."),
 			)
 
@@ -1025,9 +1003,9 @@ func TestRun_Guardrails(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("should not reach"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("should not reach"),
 				},
 			}
 
@@ -1048,7 +1026,7 @@ func TestRun_Guardrails(t *testing.T) {
 			var tripErr *agent.InputGuardrailTrippedError
 			require.ErrorAs(t, err, &tripErr)
 			assert.Equal(t, "blocker", tripErr.Guardrail)
-			assert.Equal(t, 0, provider.calls)
+			assert.Equal(t, 0, provider.Calls())
 		},
 	)
 
@@ -1057,9 +1035,9 @@ func TestRun_Guardrails(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("bad response"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("bad response"),
 				},
 			}
 
@@ -1102,13 +1080,13 @@ func TestRun_Hooks(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "noop", Arguments: `{}`},
 					}),
-					stopResponse("done"),
+					llmtest.StopResponse("done"),
 				},
 			}
 
@@ -1140,9 +1118,9 @@ func TestRun_Hooks(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("Hello!"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("Hello!"),
 				},
 			}
 
@@ -1170,13 +1148,13 @@ func TestRun_Hooks(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "transfer_to_billing", Arguments: `{}`},
 					}),
-					stopResponse("Done."),
+					llmtest.StopResponse("Done."),
 				},
 			}
 
@@ -1213,9 +1191,9 @@ func TestRun_Hooks(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("Hello!"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("Hello!"),
 				},
 			}
 
@@ -1252,10 +1230,10 @@ func TestRun_Session(t *testing.T) {
 
 			store := newTestSession()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("Hi Alice!"),
-					stopResponse("Your name is Alice."),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("Hi Alice!"),
+					llmtest.StopResponse("Your name is Alice."),
 				},
 			}
 
@@ -1303,9 +1281,9 @@ func TestRun_DynamicInstructions(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("Hello, Alice!"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("Hello, Alice!"),
 				},
 			}
 
@@ -1342,9 +1320,9 @@ func TestRun_DynamicInstructions(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("dynamic"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("dynamic"),
 				},
 			}
 
@@ -1387,9 +1365,9 @@ func TestRun_ToolUseBehavior(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "compute", Arguments: `{}`},
 					}),
@@ -1412,7 +1390,7 @@ func TestRun_ToolUseBehavior(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, "computed_result", result.FinalMessage().Text())
 			assert.Equal(t, 1, result.Turns)
-			assert.Equal(t, 1, provider.calls)
+			assert.Equal(t, 1, provider.Calls())
 		},
 	)
 
@@ -1438,9 +1416,9 @@ func TestRun_ToolUseBehavior(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "submit", Arguments: `{}`},
 					}),
@@ -1480,13 +1458,13 @@ func TestRun_ToolUseBehavior(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "noop", Arguments: `{}`},
 					}),
-					stopResponse("Final answer."),
+					llmtest.StopResponse("Final answer."),
 				},
 			}
 
@@ -1523,9 +1501,9 @@ func TestRun_ToolUseBehavior(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc_1",
 						Function: llm.FunctionCall{Name: "compute", Arguments: `{}`},
 					}),
@@ -1561,9 +1539,9 @@ func TestRun_OutputType(t *testing.T) {
 		Country string `json:"country"`
 	}
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			stopResponse(`{"name":"Probo","country":"FR"}`),
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.StopResponse(`{"name":"Probo","country":"FR"}`),
 		},
 	}
 
@@ -1594,9 +1572,9 @@ func TestRun_Approval(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc1",
 						Function: llm.FunctionCall{Name: "delete_account", Arguments: `{}`},
 					}),
@@ -1654,13 +1632,13 @@ func TestRun_Approval(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc1",
 						Function: llm.FunctionCall{Name: "delete_account", Arguments: `{}`},
 					}),
-					stopResponse("Your account has been deleted."),
+					llmtest.StopResponse("Your account has been deleted."),
 				},
 			}
 
@@ -1713,13 +1691,13 @@ func TestRun_Approval(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc1",
 						Function: llm.FunctionCall{Name: "delete_account", Arguments: `{}`},
 					}),
-					stopResponse("OK, I won't delete your account."),
+					llmtest.StopResponse("OK, I won't delete your account."),
 				},
 			}
 
@@ -1761,13 +1739,13 @@ func TestRun_Approval(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc1",
 						Function: llm.FunctionCall{Name: "safe_tool", Arguments: `{}`},
 					}),
-					stopResponse("Done"),
+					llmtest.StopResponse("Done"),
 				},
 			}
 
@@ -1826,9 +1804,9 @@ func TestRun_Approval(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(
 						llm.ToolCall{
 							ID:       "tc_safe",
 							Function: llm.FunctionCall{Name: "safe_action", Arguments: `{}`},
@@ -1838,7 +1816,7 @@ func TestRun_Approval(t *testing.T) {
 							Function: llm.FunctionCall{Name: "danger_action", Arguments: `{}`},
 						},
 					),
-					stopResponse("Both actions completed."),
+					llmtest.StopResponse("Both actions completed."),
 				},
 			}
 
@@ -1893,13 +1871,13 @@ func TestResume(t *testing.T) {
 
 			var handoffCallbackFired bool
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc1",
 						Function: llm.FunctionCall{Name: "transfer_to_specialist", Arguments: `{}`},
 					}),
-					stopResponse("Specialist handled it."),
+					llmtest.StopResponse("Specialist handled it."),
 				},
 			}
 
@@ -1968,13 +1946,13 @@ func TestResume(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc1",
 						Function: llm.FunctionCall{Name: "delete_account", Arguments: `{}`},
 					}),
-					stopResponse("Account deleted."),
+					llmtest.StopResponse("Account deleted."),
 				},
 			}
 
@@ -2021,13 +1999,13 @@ func TestResume(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(llm.ToolCall{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{
 						ID:       "tc1",
 						Function: llm.FunctionCall{Name: "transfer_to_specialist", Arguments: `{}`},
 					}),
-					stopResponse("OK, I will handle it myself."),
+					llmtest.StopResponse("OK, I will handle it myself."),
 				},
 			}
 
@@ -2082,9 +2060,9 @@ func TestRunTyped(t *testing.T) {
 		Country string `json:"country"`
 	}
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			stopResponse(`{"name":"Stripe","country":"US"}`),
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.StopResponse(`{"name":"Stripe","country":"US"}`),
 		},
 	}
 
@@ -2114,19 +2092,19 @@ func TestRunStreamed(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			mockStream := &mockChatStream{
-				events: []llm.ChatCompletionStreamEvent{
-					{Delta: llm.MessageDelta{Content: "Hello"}},
-					{Delta: llm.MessageDelta{Content: " world"}},
+			streamProvider := &llmtest.Provider{
+				Streams: [][]llm.ChatCompletionStreamEvent{
 					{
-						Delta:        llm.MessageDelta{Content: "!"},
-						Usage:        &llm.Usage{InputTokens: 10, OutputTokens: 3},
-						FinishReason: new(llm.FinishReasonStop),
+						{Delta: llm.MessageDelta{Content: "Hello"}},
+						{Delta: llm.MessageDelta{Content: " world"}},
+						{
+							Delta:        llm.MessageDelta{Content: "!"},
+							Usage:        &llm.Usage{InputTokens: 10, OutputTokens: 3},
+							FinishReason: new(llm.FinishReasonStop),
+						},
 					},
 				},
 			}
-
-			streamProvider := &mockStreamProvider{stream: mockStream}
 			client := llm.NewClient(streamProvider, "test")
 
 			ag := agent.New(
@@ -2179,33 +2157,28 @@ func TestRunStreamed(t *testing.T) {
 				},
 			)
 
-			stream1 := &mockChatStream{
-				events: []llm.ChatCompletionStreamEvent{
+			streamProvider := &llmtest.Provider{
+				Streams: [][]llm.ChatCompletionStreamEvent{
 					{
-						Delta: llm.MessageDelta{
-							ToolCalls: []llm.ToolCallDelta{
-								{Index: 0, ID: "tc_1", Name: "noop", Arguments: `{}`},
+						{
+							Delta: llm.MessageDelta{
+								ToolCalls: []llm.ToolCallDelta{
+									{Index: 0, ID: "tc_1", Name: "noop", Arguments: `{}`},
+								},
 							},
+							Usage:        &llm.Usage{InputTokens: 10, OutputTokens: 5},
+							FinishReason: new(llm.FinishReasonToolCalls),
 						},
-						Usage:        &llm.Usage{InputTokens: 10, OutputTokens: 5},
-						FinishReason: new(llm.FinishReasonToolCalls),
 					},
-				},
-			}
-
-			stream2 := &mockChatStream{
-				events: []llm.ChatCompletionStreamEvent{
-					{Delta: llm.MessageDelta{Content: "Done!"}},
 					{
-						Delta:        llm.MessageDelta{},
-						Usage:        &llm.Usage{InputTokens: 15, OutputTokens: 3},
-						FinishReason: new(llm.FinishReasonStop),
+						{Delta: llm.MessageDelta{Content: "Done!"}},
+						{
+							Delta:        llm.MessageDelta{},
+							Usage:        &llm.Usage{InputTokens: 15, OutputTokens: 3},
+							FinishReason: new(llm.FinishReasonStop),
+						},
 					},
 				},
-			}
-
-			streamProvider := &mockMultiStreamProvider{
-				streams: []llm.ChatCompletionStream{stream1, stream2},
 			}
 
 			client := llm.NewClient(streamProvider, "test")
@@ -2250,18 +2223,18 @@ func TestRunStreamed(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			mockStream := &mockChatStream{
-				events: []llm.ChatCompletionStreamEvent{
-					{Delta: llm.MessageDelta{Content: "Hello"}},
+			streamProvider := &llmtest.Provider{
+				Streams: [][]llm.ChatCompletionStreamEvent{
 					{
-						Delta:        llm.MessageDelta{Content: "!"},
-						Usage:        &llm.Usage{InputTokens: 10, OutputTokens: 2},
-						FinishReason: new(llm.FinishReasonStop),
+						{Delta: llm.MessageDelta{Content: "Hello"}},
+						{
+							Delta:        llm.MessageDelta{Content: "!"},
+							Usage:        &llm.Usage{InputTokens: 10, OutputTokens: 2},
+							FinishReason: new(llm.FinishReasonStop),
+						},
 					},
 				},
 			}
-
-			streamProvider := &mockStreamProvider{stream: mockStream}
 
 			ag := agent.New(
 				"assistant",
@@ -2299,19 +2272,19 @@ func TestRunStreamed(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			mockStream := &mockChatStream{
-				events: []llm.ChatCompletionStreamEvent{
-					{Delta: llm.MessageDelta{Content: "Hello"}},
-					{Delta: llm.MessageDelta{Content: " world"}},
+			streamProvider := &llmtest.Provider{
+				Streams: [][]llm.ChatCompletionStreamEvent{
 					{
-						Delta:        llm.MessageDelta{Content: "!"},
-						Usage:        &llm.Usage{InputTokens: 10, OutputTokens: 3},
-						FinishReason: new(llm.FinishReasonStop),
+						{Delta: llm.MessageDelta{Content: "Hello"}},
+						{Delta: llm.MessageDelta{Content: " world"}},
+						{
+							Delta:        llm.MessageDelta{Content: "!"},
+							Usage:        &llm.Usage{InputTokens: 10, OutputTokens: 3},
+							FinishReason: new(llm.FinishReasonStop),
+						},
 					},
 				},
 			}
-
-			streamProvider := &mockStreamProvider{stream: mockStream}
 			client := llm.NewClient(streamProvider, "test")
 
 			ag := agent.New(
@@ -2378,9 +2351,9 @@ func TestClone(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("ok"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("ok"),
 				},
 			}
 
@@ -2421,10 +2394,10 @@ func TestClone(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("ok"),
-					stopResponse("ok"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("ok"),
+					llmtest.StopResponse("ok"),
 				},
 			}
 
@@ -2462,9 +2435,9 @@ func TestWithMaxTurns(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("ok"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("ok"),
 				},
 			}
 
@@ -2490,9 +2463,9 @@ func TestWithMaxTurns(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("ok"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("ok"),
 				},
 			}
 
@@ -2560,9 +2533,9 @@ func TestRun_InputGuardrailError(t *testing.T) {
 
 	guardrail := &errorGuardrail{err: errors.New("check failed")}
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			stopResponse("should not reach"),
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.StopResponse("should not reach"),
 		},
 	}
 
@@ -2581,7 +2554,7 @@ func TestRun_InputGuardrailError(t *testing.T) {
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "cannot run input guardrail")
 	assert.Contains(t, err.Error(), "check failed")
-	assert.Equal(t, 0, provider.calls)
+	assert.Equal(t, 0, provider.Calls())
 }
 
 func TestRun_OutputGuardrailError(t *testing.T) {
@@ -2589,9 +2562,9 @@ func TestRun_OutputGuardrailError(t *testing.T) {
 
 	guardrail := &errorOutputGuardrail{err: errors.New("output check failed")}
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			stopResponse("hello"),
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.StopResponse("hello"),
 		},
 	}
 
@@ -2615,9 +2588,9 @@ func TestRun_OutputGuardrailError(t *testing.T) {
 func TestRun_HandoffCallbackError(t *testing.T) {
 	t.Parallel()
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_1",
 				Function: llm.FunctionCall{Name: "transfer_to_billing", Arguments: `{}`},
 			}),
@@ -2659,8 +2632,8 @@ func TestRun_HandoffCallbackError(t *testing.T) {
 func TestRun_ContentFilterFinishReason(t *testing.T) {
 	t.Parallel()
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
 			{
 				Model: "test-model",
 				Message: llm.Message{
@@ -2691,9 +2664,9 @@ func TestRun_ContentFilterFinishReason(t *testing.T) {
 func TestRun_UnknownToolCall(t *testing.T) {
 	t.Parallel()
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_1",
 				Function: llm.FunctionCall{Name: "nonexistent_tool", Arguments: `{}`},
 			}),
@@ -2730,9 +2703,9 @@ func TestRun_UnknownToolCall(t *testing.T) {
 func TestRun_SessionLoadFailure(t *testing.T) {
 	t.Parallel()
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			stopResponse("should not reach"),
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.StopResponse("should not reach"),
 		},
 	}
 
@@ -2750,19 +2723,19 @@ func TestRun_SessionLoadFailure(t *testing.T) {
 
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "cannot load session")
-	assert.Equal(t, 0, provider.calls)
+	assert.Equal(t, 0, provider.Calls())
 }
 
 func TestClone_WithApprovalConfig(t *testing.T) {
 	t.Parallel()
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc1",
 				Function: llm.FunctionCall{Name: "delete", Arguments: `{}`},
 			}),
-			toolCallResponse(llm.ToolCall{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc2",
 				Function: llm.FunctionCall{Name: "delete", Arguments: `{}`},
 			}),
@@ -2831,9 +2804,9 @@ func TestRun_HandoffWithPreHandoffTools(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(
 						llm.ToolCall{
 							ID:       "tc_1",
 							Function: llm.FunctionCall{Name: "prepare", Arguments: `{}`},
@@ -2843,7 +2816,7 @@ func TestRun_HandoffWithPreHandoffTools(t *testing.T) {
 							Function: llm.FunctionCall{Name: "transfer_to_specialist", Arguments: `{}`},
 						},
 					),
-					stopResponse("Specialist here."),
+					llmtest.StopResponse("Specialist here."),
 				},
 			}
 
@@ -2898,9 +2871,9 @@ func TestRun_HandoffWithPreHandoffTools(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(
 						llm.ToolCall{
 							ID:       "tc_1",
 							Function: llm.FunctionCall{Name: "prepare", Arguments: `{}`},
@@ -2914,7 +2887,7 @@ func TestRun_HandoffWithPreHandoffTools(t *testing.T) {
 							Function: llm.FunctionCall{Name: "finalize", Arguments: `{}`},
 						},
 					),
-					stopResponse("Specialist here."),
+					llmtest.StopResponse("Specialist here."),
 				},
 			}
 
@@ -2976,9 +2949,9 @@ func TestRun_HandoffWithPreHandoffTools(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					toolCallResponse(
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(
 						llm.ToolCall{
 							ID:       "tc_1",
 							Function: llm.FunctionCall{Name: "prepare", Arguments: `{}`},
@@ -3023,7 +2996,7 @@ func TestRunStreamed_StreamError(t *testing.T) {
 	t.Parallel()
 
 	errStream := &errorChatStream{err: errors.New("stream broke")}
-	streamProvider := &mockStreamProvider{stream: errStream}
+	streamProvider := &errorStreamProvider{stream: errStream}
 
 	ag := agent.New(
 		"assistant",
@@ -3073,13 +3046,13 @@ func TestResume_HandoffWithInputFilter(t *testing.T) {
 
 	var receivedMessages int
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc1",
 				Function: llm.FunctionCall{Name: "transfer_to_specialist", Arguments: `{}`},
 			}),
-			stopResponse("Filtered specialist here."),
+			llmtest.StopResponse("Filtered specialist here."),
 		},
 	}
 
@@ -3141,9 +3114,9 @@ func TestRun_NilHandoffsAreSkipped(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("Hello."),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("Hello."),
 				},
 			}
 
@@ -3177,9 +3150,9 @@ func TestRun_NilHandoffsAreSkipped(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("Hello."),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("Hello."),
 				},
 			}
 
@@ -3217,9 +3190,9 @@ func TestRun_NilHandoffsAreSkipped(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("Hello."),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("Hello."),
 				},
 			}
 
@@ -3241,4 +3214,229 @@ func TestRun_NilHandoffsAreSkipped(t *testing.T) {
 			assert.Equal(t, "Hello.", result.FinalMessage().Text())
 		},
 	)
+}
+
+func TestRun_RepairsAnInterruptedToolCall(t *testing.T) {
+	t.Parallel()
+
+	t.Run(
+		"sends an interrupted result in every request and reports it once",
+		func(t *testing.T) {
+			t.Parallel()
+
+			noopTool := agent.FunctionTool[struct{}](
+				"noop",
+				"Does nothing",
+				func(_ context.Context, _ struct{}) (agent.ToolResult, error) {
+					return agent.ToolResult{Content: "done"}, nil
+				},
+			)
+			provider := &llmtest.Provider{
+				Streams: [][]llm.ChatCompletionStreamEvent{
+					{
+						{
+							Delta:        llm.MessageDelta{ToolCalls: []llm.ToolCallDelta{{Index: 0, ID: "tc_2", Name: "noop", Arguments: "{}"}}},
+							FinishReason: new(llm.FinishReasonToolCalls),
+						},
+					},
+					{{Delta: llm.MessageDelta{Content: "It did not."}, FinishReason: new(llm.FinishReasonStop)}},
+				},
+			}
+			ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"), agent.WithTools(noopTool))
+
+			// A crash left the call without a result.
+			call := llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "send_email", Arguments: "{}"}}
+			history := []llm.Message{
+				userMessage("Email the auditor"),
+				{Role: llm.RoleAssistant, ToolCalls: []llm.ToolCall{call}},
+				userMessage("Did it go out?"),
+			}
+			sr := ag.RunStreamed(context.Background(), history)
+
+			var repairs []*agent.TranscriptRepair
+
+			for ev := range sr.Events {
+				if ev.Type == agent.StreamEventTranscriptRepaired {
+					repairs = append(repairs, ev.Repair)
+				}
+			}
+
+			result, err := sr.Wait()
+			require.NoError(t, err)
+
+			require.Len(t, repairs, 1)
+			assert.Equal(t, []llm.ToolCall{call}, repairs[0].Interrupted)
+
+			requests := provider.Requests()
+			require.Len(t, requests, 2)
+
+			for _, req := range requests {
+				require.Greater(t, len(req.Messages), 3)
+				assert.Equal(t, "tc_1", req.Messages[2].ToolCallID)
+				assert.Contains(t, req.Messages[2].Text(), "may have run")
+				assert.Equal(t, "Did it go out?", req.Messages[3].Text())
+			}
+
+			// The history keeps what happened.
+			assert.Equal(t, history, result.Messages[:3])
+		},
+	)
+
+	t.Run(
+		"sends the real result of a call approved after a later message",
+		func(t *testing.T) {
+			t.Parallel()
+
+			sendEmail := agent.FunctionTool[struct{}](
+				"send_email",
+				"Sends an email",
+				func(_ context.Context, _ struct{}) (agent.ToolResult, error) {
+					return agent.ToolResult{Content: "sent, id 123"}, nil
+				},
+			)
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "send_email", Arguments: "{}"}}),
+					llmtest.StopResponse("Sent, and Bob is in copy."),
+				},
+			}
+			ag := agent.New(
+				"assistant",
+				newTestClient(provider),
+				agent.WithModel("test-model"),
+				agent.WithTools(sendEmail),
+				agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"send_email"}}),
+			)
+
+			_, err := ag.Run(context.Background(), []llm.Message{userMessage("Email the auditor")})
+
+			var interrupted *agent.InterruptedError
+			require.ErrorAs(t, err, &interrupted)
+
+			// The user writes again while the call waits for approval.
+			interrupted.Messages = append(interrupted.Messages, userMessage("Also cc Bob"))
+
+			_, err = agent.Resume(
+				context.Background(),
+				interrupted,
+				agent.ResumeInput{Approvals: map[string]agent.ApprovalResult{"tc_1": {Approved: true}}},
+			)
+			require.NoError(t, err)
+
+			requests := provider.Requests()
+			require.Len(t, requests, 2)
+
+			sent := requests[1].Messages
+			require.Len(t, sent, 4)
+			assert.Equal(t, "tc_1", sent[2].ToolCallID)
+			assert.Equal(t, "sent, id 123", sent[2].Text())
+			assert.Equal(t, "Also cc Bob", sent[3].Text())
+		},
+	)
+
+	t.Run(
+		"keeps handoff filters working when the repair drops results",
+		func(t *testing.T) {
+			t.Parallel()
+
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "transfer_to_specialist", Arguments: "{}"}}),
+					llmtest.StopResponse("Specialist here."),
+				},
+			}
+			client := newTestClient(provider)
+			specialist := agent.New("specialist", client, agent.WithModel("test-model"))
+			triage := agent.New(
+				"triage",
+				client,
+				agent.WithModel("test-model"),
+				agent.WithHandoffConfigs(
+					agent.HandoffTo(
+						specialist,
+						agent.WithHandoffInputFilter(func(data agent.HandoffInputData) []llm.Message { return data.NewItems }),
+					),
+				),
+			)
+
+			orphan := func(id string) llm.Message {
+				return llm.Message{Role: llm.RoleTool, ToolCallID: id, Parts: []llm.Part{llm.TextPart{Text: "stale"}}}
+			}
+
+			result, err := triage.Run(
+				context.Background(),
+				[]llm.Message{userMessage("Help me"), orphan("x"), orphan("y"), orphan("z")},
+			)
+
+			require.NoError(t, err)
+			assert.Equal(t, "Specialist here.", result.FinalMessage().Text())
+			assert.Equal(t, "specialist", result.LastAgent.Name())
+
+			// Neither the triage request nor the specialist's filtered one
+			// carries the orphan results.
+			requests := provider.Requests()
+			require.Len(t, requests, 2)
+
+			for _, req := range requests {
+				for _, msg := range req.Messages {
+					assert.NotEqual(t, "stale", msg.Text())
+				}
+			}
+		},
+	)
+}
+
+func TestResume_AnswersCallsAfterAHandoff(t *testing.T) {
+	t.Parallel()
+
+	noopTool := agent.FunctionTool[struct{}](
+		"noop",
+		"Does nothing",
+		func(_ context.Context, _ struct{}) (agent.ToolResult, error) {
+			return agent.ToolResult{Content: "done"}, nil
+		},
+	)
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(
+				llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "transfer_to_specialist", Arguments: "{}"}},
+				llm.ToolCall{ID: "tc_2", Function: llm.FunctionCall{Name: "noop", Arguments: "{}"}},
+			),
+			llmtest.StopResponse("Specialist here."),
+		},
+	}
+	client := newTestClient(provider)
+	specialist := agent.New("specialist", client, agent.WithModel("test-model"))
+	triage := agent.New(
+		"triage",
+		client,
+		agent.WithModel("test-model"),
+		agent.WithTools(noopTool),
+		agent.WithHandoffs(specialist),
+		agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"transfer_to_specialist"}}),
+	)
+
+	_, err := triage.Run(context.Background(), []llm.Message{userMessage("Help me")})
+
+	var interrupted *agent.InterruptedError
+	require.ErrorAs(t, err, &interrupted)
+
+	result, err := agent.Resume(
+		context.Background(),
+		interrupted,
+		agent.ResumeInput{Approvals: map[string]agent.ApprovalResult{"tc_1": {Approved: true}}},
+	)
+	require.NoError(t, err)
+	assert.Equal(t, "specialist", result.LastAgent.Name())
+
+	// The call after the handoff never ran, and its result says so.
+	var skipped []string
+
+	for _, msg := range result.Messages {
+		if msg.Role == llm.RoleTool && msg.ToolCallID == "tc_2" {
+			skipped = append(skipped, msg.Text())
+		}
+	}
+
+	assert.Equal(t, []string{"Tool call was not executed because a handoff occurred."}, skipped)
 }

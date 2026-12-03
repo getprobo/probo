@@ -26,21 +26,29 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"maps"
 	"net/http"
-	"strconv"
+	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/anthropics/anthropic-sdk-go/option"
 	"github.com/anthropics/anthropic-sdk-go/packages/param"
 	"github.com/anthropics/anthropic-sdk-go/packages/ssestream"
+	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/llm"
 )
 
 type (
 	Provider struct {
 		client *anthropic.Client
+		logger *log.Logger
+		// warned holds the request changes already logged, so each is
+		// logged once per model.
+		warned sync.Map
 	}
 
 	Option func(*config)
@@ -50,6 +58,7 @@ type (
 		baseURL        string
 		requestTimeout time.Duration
 		maxRetries     *int
+		logger         *log.Logger
 	}
 )
 
@@ -57,7 +66,12 @@ const (
 	anthropicThinkingMinBudgetTokens    = 1024
 	anthropicThinkingOutputTokenReserve = 1024
 
-	thinkingProvider = "anthropic"
+	// statusOverloaded is Anthropic's non-standard "overloaded" status.
+	statusOverloaded = 529
+
+	// ProviderName keys this provider's entry in
+	// llm.ChatCompletionRequest.ProviderOptions.
+	ProviderName = "anthropic"
 )
 
 func WithHTTPClient(c *http.Client) Option {
@@ -76,8 +90,14 @@ func WithMaxRetries(n int) Option {
 	return func(cfg *config) { cfg.maxRetries = &n }
 }
 
+// WithLogger logs, once per model, each change made to fit a request to
+// the model, such as a dropped temperature.
+func WithLogger(l *log.Logger) Option {
+	return func(cfg *config) { cfg.logger = l }
+}
+
 func NewProvider(apiKey string, opts ...Option) *Provider {
-	var cfg config
+	cfg := config{logger: log.NewLogger(log.WithOutput(io.Discard))}
 	for _, o := range opts {
 		o(&cfg)
 	}
@@ -104,16 +124,18 @@ func NewProvider(apiKey string, opts ...Option) *Provider {
 
 	client := anthropic.NewClient(reqOpts...)
 
-	return &Provider{client: &client}
+	return &Provider{client: &client, logger: cfg.logger}
 }
 
 func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
-	params, err := buildParams(req)
+	params, changes, err := buildParams(req)
 	if err != nil {
 		return nil, err
 	}
 
-	msg, err := p.client.Messages.New(ctx, params)
+	p.warn(ctx, req.Model, changes)
+
+	msg, err := p.client.Messages.New(ctx, params, requestOptions(req)...)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -122,24 +144,62 @@ func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRe
 }
 
 func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
-	params, err := buildParams(req)
+	params, changes, err := buildParams(req)
 	if err != nil {
 		return nil, err
 	}
 
-	stream := p.client.Messages.NewStreaming(ctx, params)
+	p.warn(ctx, req.Model, changes)
+
+	stream := p.client.Messages.NewStreaming(ctx, params, requestOptions(req)...)
 
 	return &anthropicStream{stream: stream}, nil
 }
 
-func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, error) {
+func (p *Provider) warn(ctx context.Context, model string, changes []string) {
+	for _, change := range changes {
+		if _, logged := p.warned.LoadOrStore(model+"\x00"+change, struct{}{}); !logged {
+			p.logger.WarnCtx(
+				ctx,
+				"changed request to fit model",
+				log.String("model", model),
+				log.String("change", change),
+			)
+		}
+	}
+}
+
+func requestOptions(req *llm.ChatCompletionRequest) []option.RequestOption {
+	opts := req.ProviderOptions[ProviderName]
+	reqOpts := make([]option.RequestOption, 0, len(opts.Headers)+len(opts.Body))
+
+	// Sorted, so every request resolves keys that differ only in case
+	// the same way.
+	for _, key := range slices.Sorted(maps.Keys(opts.Headers)) {
+		reqOpts = append(reqOpts, option.WithHeader(key, opts.Headers[key]))
+	}
+
+	// Sorted, so a field is set before a path inside it.
+	for _, key := range slices.Sorted(maps.Keys(opts.Body)) {
+		reqOpts = append(reqOpts, option.WithJSONSet(key, opts.Body[key]))
+	}
+
+	return reqOpts
+}
+
+// buildParams also returns the changes it made so the model takes the
+// request.
+func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, []string, error) {
 	if req.MaxTokens == nil {
-		return anthropic.MessageNewParams{}, &llm.ErrContextLength{
+		return anthropic.MessageNewParams{}, nil, &llm.ErrContextLength{
 			Err: fmt.Errorf("MaxTokens is required for Anthropic"),
 		}
 	}
 
 	system, messages := extractSystem(req.Messages)
+	profile := profileFor(req.Model)
+
+	var changes []string
 
 	params := anthropic.MessageNewParams{
 		Model:     anthropic.Model(req.Model),
@@ -156,14 +216,6 @@ func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, er
 		params.System = blocks
 	}
 
-	if req.Temperature != nil {
-		params.Temperature = param.NewOpt(*req.Temperature)
-	}
-
-	if req.TopP != nil {
-		params.TopP = param.NewOpt(*req.TopP)
-	}
-
 	if len(req.StopSequences) > 0 {
 		params.StopSequences = req.StopSequences
 	}
@@ -176,33 +228,94 @@ func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, er
 		params.ToolChoice = buildToolChoice(req.ToolChoice)
 	}
 
-	if budgetTokens, ok := resolveThinkingBudget(*req.MaxTokens, req.Thinking); ok {
-		params.Thinking = anthropic.ThinkingConfigParamOfEnabled(int64(budgetTokens))
+	if t := req.Thinking; t != nil && t.Enabled {
+		if profile.adaptive && (t.BudgetTokens <= 0 || !profile.budget) {
+			params.Thinking = anthropic.ThinkingConfigParamUnion{
+				OfAdaptive: &anthropic.ThinkingConfigAdaptiveParam{
+					Display: anthropic.ThinkingConfigAdaptiveDisplay(t.Display),
+				},
+			}
+
+			// A budget's size says nothing about the effort the caller
+			// wants, so the model keeps its default unless the request
+			// sets one.
+			if t.BudgetTokens > 0 {
+				changes = append(changes, "replaced the thinking budget with adaptive thinking")
+			}
+		} else if budgetTokens, ok := resolveThinkingBudget(*req.MaxTokens, t); ok {
+			params.Thinking = anthropic.ThinkingConfigParamUnion{
+				OfEnabled: &anthropic.ThinkingConfigEnabledParam{
+					BudgetTokens: int64(budgetTokens),
+					Display:      anthropic.ThinkingConfigEnabledDisplay(t.Display),
+				},
+			}
+		} else {
+			changes = append(changes, "dropped thinking, which the model takes only with a budget that fits in max_tokens")
+		}
+	}
+
+	// With thinking on, Claude takes only the default temperature and a
+	// top_p near 1.
+	var rejected string
+
+	switch {
+	case !profile.sampling:
+		rejected = "which the model rejects"
+	case params.Thinking.OfEnabled != nil || params.Thinking.OfAdaptive != nil:
+		rejected = "which the model rejects with thinking"
+	}
+
+	if req.Temperature != nil {
+		if rejected == "" {
+			params.Temperature = param.NewOpt(*req.Temperature)
+		} else {
+			changes = append(changes, "dropped temperature, "+rejected)
+		}
+	}
+
+	if req.TopP != nil {
+		if rejected == "" {
+			params.TopP = param.NewOpt(*req.TopP)
+		} else {
+			changes = append(changes, "dropped top_p, "+rejected)
+		}
+	}
+
+	if effort := req.Effort; effort != "" {
+		taken := profile.effort(effort)
+		switch {
+		case taken == "":
+			changes = append(changes, fmt.Sprintf("dropped %s effort, which the model does not take", effort))
+		case taken != effort:
+			changes = append(changes, fmt.Sprintf("lowered %s effort to %s, the highest the model takes", effort, taken))
+		}
+
+		if taken != "" {
+			params.OutputConfig.Effort = anthropic.OutputConfigEffort(taken)
+		}
 	}
 
 	if req.ResponseFormat != nil {
 		switch req.ResponseFormat.Type {
 		case llm.ResponseFormatJSONSchema:
 			if req.ResponseFormat.JSONSchema == nil {
-				return anthropic.MessageNewParams{}, fmt.Errorf("cannot apply JSON schema output format: schema is nil")
+				return anthropic.MessageNewParams{}, nil, fmt.Errorf("cannot apply JSON schema output format: schema is nil")
 			}
 
 			var schema map[string]any
 			if err := json.Unmarshal(req.ResponseFormat.JSONSchema.Schema, &schema); err != nil {
-				return anthropic.MessageNewParams{}, fmt.Errorf("cannot unmarshal JSON schema for output format: %w", err)
+				return anthropic.MessageNewParams{}, nil, fmt.Errorf("cannot unmarshal JSON schema for output format: %w", err)
 			}
 
-			params.OutputConfig = anthropic.OutputConfigParam{
-				Format: anthropic.JSONOutputFormatParam{Schema: schema},
-			}
+			params.OutputConfig.Format = anthropic.JSONOutputFormatParam{Schema: schema}
 		case llm.ResponseFormatJSONObject:
-			return anthropic.MessageNewParams{}, fmt.Errorf("anthropic does not support json_object response format without a schema; use json_schema instead")
+			return anthropic.MessageNewParams{}, nil, fmt.Errorf("anthropic does not support json_object response format without a schema; use json_schema instead")
 		case llm.ResponseFormatText:
 			// default behaviour, nothing to set
 		}
 	}
 
-	return params, nil
+	return params, changes, nil
 }
 
 func resolveThinkingBudget(maxTokens int, thinking *llm.ThinkingConfig) (int, bool) {
@@ -266,31 +379,43 @@ func buildMessages(messages []llm.Message) []anthropic.MessageParam {
 
 			out = append(out, anthropic.NewUserMessage(blocks...))
 		case llm.RoleAssistant:
+			// The API rejects thinking blocks that are not sent back in
+			// their place, so the blocks follow the parts' order.
 			var blocks []anthropic.ContentBlockParamUnion
+
+			placed := make(map[string]bool, len(msg.ToolCalls))
 
 			for _, p := range msg.Parts {
 				switch part := p.(type) {
 				case llm.ThinkingPart:
 					// Anthropic cannot verify another provider's thinking.
-					if part.Provider != "" && part.Provider != thinkingProvider {
+					if part.Provider != "" && part.Provider != ProviderName {
 						continue
 					}
 
-					blocks = append(blocks, anthropic.NewThinkingBlock(part.Signature, part.Text))
+					if part.Redacted {
+						blocks = append(blocks, anthropic.NewRedactedThinkingBlock(part.Signature))
+					} else {
+						blocks = append(blocks, anthropic.NewThinkingBlock(part.Signature, part.Text))
+					}
 				case llm.TextPart:
 					if part.Text != "" {
 						blocks = append(blocks, anthropic.NewTextBlock(part.Text))
 					}
+				case llm.ToolCallPart:
+					i := slices.IndexFunc(msg.ToolCalls, func(tc llm.ToolCall) bool { return tc.ID == part.ID })
+					if i >= 0 && !placed[part.ID] {
+						blocks = append(blocks, toolUseBlock(msg.ToolCalls[i]))
+						placed[part.ID] = true
+					}
 				}
 			}
 
+			// Calls without a marker, as in older messages, come last.
 			for _, tc := range msg.ToolCalls {
-				var input any
-				if err := json.Unmarshal([]byte(tc.Function.Arguments), &input); err != nil || input == nil {
-					input = map[string]any{}
+				if !placed[tc.ID] {
+					blocks = append(blocks, toolUseBlock(tc))
 				}
-
-				blocks = append(blocks, anthropic.NewToolUseBlock(tc.ID, input, tc.Function.Name))
 			}
 
 			if len(blocks) == 0 {
@@ -313,6 +438,15 @@ func buildMessages(messages []llm.Message) []anthropic.MessageParam {
 	}
 
 	return out
+}
+
+func toolUseBlock(tc llm.ToolCall) anthropic.ContentBlockParamUnion {
+	var input any
+	if err := json.Unmarshal([]byte(tc.Function.Arguments), &input); err != nil || input == nil {
+		input = map[string]any{}
+	}
+
+	return anthropic.NewToolUseBlock(tc.ID, input, tc.Function.Name)
 }
 
 func buildTools(tools []llm.Tool) []anthropic.ToolUnionParam {
@@ -399,12 +533,22 @@ func mapResponse(msg *anthropic.Message) *llm.ChatCompletionResponse {
 			resp.Message.Parts = append(resp.Message.Parts, llm.ThinkingPart{
 				Text:      tb.Thinking,
 				Signature: tb.Signature,
-				Provider:  thinkingProvider,
+				Provider:  ProviderName,
 			})
+		case "redacted_thinking":
+			resp.Message.Parts = append(
+				resp.Message.Parts,
+				llm.ThinkingPart{
+					Signature: block.AsRedactedThinking().Data,
+					Provider:  ProviderName,
+					Redacted:  true,
+				},
+			)
 		case "text":
 			resp.Message.Parts = append(resp.Message.Parts, llm.TextPart{Text: block.Text})
 		case "tool_use":
 			tu := block.AsToolUse()
+			resp.Message.Parts = append(resp.Message.Parts, llm.ToolCallPart{ID: tu.ID})
 			resp.Message.ToolCalls = append(resp.Message.ToolCalls, llm.ToolCall{
 				ID: tu.ID,
 				Function: llm.FunctionCall{
@@ -446,32 +590,29 @@ func mapError(err error) error {
 		return err
 	}
 
-	switch apiErr.StatusCode {
-	case http.StatusTooManyRequests:
-		retryAfter := parseRetryAfter(apiErr.Response)
-		return &llm.ErrRateLimit{RetryAfter: retryAfter, Err: err}
-	case http.StatusUnauthorized:
+	// An error event inside a stream arrives after HTTP 200, so the
+	// error type in its body is the only sign of what failed.
+	errType := apiErr.Type()
+
+	switch {
+	case apiErr.StatusCode == http.StatusTooManyRequests || errType == anthropic.ErrorTypeRateLimitError:
+		return &llm.ErrRateLimit{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
+	case apiErr.StatusCode == http.StatusUnauthorized:
 		return &llm.ErrAuthentication{Err: err}
+	case apiErr.StatusCode == statusOverloaded ||
+		apiErr.StatusCode == http.StatusServiceUnavailable ||
+		errType == anthropic.ErrorTypeOverloadedError:
+		return &llm.ErrOverloaded{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
+	case apiErr.StatusCode >= http.StatusInternalServerError ||
+		apiErr.StatusCode == http.StatusRequestTimeout ||
+		apiErr.StatusCode == http.StatusConflict ||
+		errType == anthropic.ErrorTypeAPIError:
+		// 408 and 409 (a lock conflict) are transient too: the SDK
+		// retries them when its own retries are on.
+		return &llm.ErrServer{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
 	default:
 		return err
 	}
-}
-
-func parseRetryAfter(resp *http.Response) time.Duration {
-	if resp == nil {
-		return 0
-	}
-
-	h := resp.Header.Get("Retry-After")
-	if h == "" {
-		return 0
-	}
-
-	if secs, err := strconv.Atoi(h); err == nil {
-		return time.Duration(secs) * time.Second
-	}
-
-	return 0
 }
 
 // anthropicStream adapts an Anthropic SSE stream to our ChatCompletionStream interface.
@@ -479,9 +620,8 @@ type anthropicStream struct {
 	stream  *ssestream.Stream[anthropic.MessageStreamEventUnion]
 	current llm.ChatCompletionStreamEvent
 	// Track tool call indices for mapping content_block_start events.
-	toolCallIndex     int
-	inToolUse         bool
-	thinkingSignature string
+	toolCallIndex int
+	inToolUse     bool
 }
 
 func (s *anthropicStream) Next() bool {
@@ -526,6 +666,7 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 
 			return llm.ChatCompletionStreamEvent{
 				Delta: llm.MessageDelta{
+					BlockIndex: int(event.Index),
 					ToolCalls: []llm.ToolCallDelta{{
 						Index: s.toolCallIndex,
 						ID:    tu.ID,
@@ -533,35 +674,45 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 					}},
 				},
 			}, true
-		case "thinking":
-			return llm.ChatCompletionStreamEvent{}, false
+		case "redacted_thinking":
+			// The block arrives whole, with no deltas.
+			return llm.ChatCompletionStreamEvent{
+				Delta: llm.MessageDelta{
+					BlockIndex:        int(event.Index),
+					ThinkingSignature: cb.AsRedactedThinking().Data,
+					ThinkingProvider:  ProviderName,
+					ThinkingRedacted:  true,
+				},
+			}, true
 		}
 
 		return llm.ChatCompletionStreamEvent{}, false
 
 	case "content_block_delta":
 		delta := event.Delta
+		index := int(event.Index)
+
 		switch delta.Type {
 		case "text_delta":
 			return llm.ChatCompletionStreamEvent{
-				Delta: llm.MessageDelta{Content: delta.Text},
+				Delta: llm.MessageDelta{BlockIndex: index, Content: delta.Text},
 			}, true
 		case "thinking_delta":
 			return llm.ChatCompletionStreamEvent{
-				Delta: llm.MessageDelta{Thinking: delta.Thinking},
+				Delta: llm.MessageDelta{BlockIndex: index, Thinking: delta.Thinking},
 			}, true
 		case "signature_delta":
-			s.thinkingSignature = delta.Signature
-
 			return llm.ChatCompletionStreamEvent{
 				Delta: llm.MessageDelta{
+					BlockIndex:        index,
 					ThinkingSignature: delta.Signature,
-					ThinkingProvider:  thinkingProvider,
+					ThinkingProvider:  ProviderName,
 				},
 			}, true
 		case "input_json_delta":
 			return llm.ChatCompletionStreamEvent{
 				Delta: llm.MessageDelta{
+					BlockIndex: index,
 					ToolCalls: []llm.ToolCallDelta{{
 						Index:     s.toolCallIndex,
 						Arguments: delta.PartialJSON,

@@ -4,6 +4,52 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Changed
+
+- **Breaking**: a document has a single history. A published version is a
+  tag on the revision it was taken at, and the version lists are gone. In
+  GraphQL, `Document.versions` is removed in favor of `latestPublishedVersion`,
+  `pendingApprovalVersion` and `DocumentRevision.versions`, and `history`
+  takes a `versioned` filter. In MCP, `listDocumentVersions` is removed and
+  `listDocumentRevisions` takes `filter.versioned`
+- The document page lists the history only, with its versions as tags and a
+  filter to show tagged revisions alone. The page opens a revision through a
+  shareable `revision` parameter, and links with the old `version`
+  parameter open the revision the version tags
+- A version ends its revision, so later edits never move its tag
+- Publishing a document that has no collaboration record seeds one from its
+  stored content, so every new version is tied to the history
+- Publishing a document picks the version number (minor or major) and
+  whether an approval is requested separately. `approverIds` in
+  `publishDocument` and `approver_ids` in the MCP `publishDocument` tool
+  request approval for a minor version as well as a major one. Omitting
+  `approverIds` still publishes a minor version directly and is still
+  rejected for a major one. Approving a minor version carries its open
+  signature requests over to it
+- `bulkPublishDocuments` takes an optional `requestApproval` to ask the
+  default approvers of each document for a minor version, or to publish a
+  major version directly. It never changes the default approvers
+- The publish dialog sets the version number and the approval request
+  separately
+
+### Added
+
+- A document can be created with a starting version: `startingMajor` and
+  `startingMinor` in `createDocument` (`starting_major` and
+  `starting_minor` in the MCP `addDocument` tool), and a field in the
+  create dialog. The first published version takes that number instead of
+  the default: 1.0 for a major publish or 0.1 for a minor one. Later
+  versions count up from it
+- Versions published before this change are linked to the history by
+  running `link-document-versions`. A version that matches no revision
+  stays out of the history
+
+### Fixed
+
+- The published third-party register lists every agreement of each
+  third party with its title, type and validity. It listed only the
+  latest business associate and data privacy agreements
+
 ## [0.362.0] - 2026-12-02
 
 ### Added

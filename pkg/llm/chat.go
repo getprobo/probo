@@ -21,7 +21,9 @@
 package llm
 
 import (
+	"cmp"
 	"encoding/json"
+	"slices"
 	"strings"
 )
 
@@ -40,12 +42,46 @@ type (
 		ParallelToolCalls *bool
 		ResponseFormat    *ResponseFormat
 		Thinking          *ThinkingConfig
+		// Effort trades thoroughness for tokens, in thinking, tool calls
+		// and text. Empty leaves the provider's default; on OpenAI, with
+		// thinking on, the budget then sets the level. A model that does
+		// not take the level gets the nearest lower one it takes, or none.
+		Effort Effort
+		// ProviderOptions carries settings this package does not model,
+		// keyed by provider name, such as anthropic.ProviderName. Each
+		// provider reads only its own entry.
+		ProviderOptions map[string]ProviderOptions
 	}
 
+	// ProviderOptions are sent to one provider as they are, for settings
+	// this package does not model. Use a typed request field when one
+	// exists.
+	ProviderOptions struct {
+		// Headers are set on the HTTP request, such as "anthropic-beta".
+		// Bedrock takes provider settings in the body and rejects them.
+		Headers map[string]string
+		// Body adds fields to the request body. Anthropic and OpenAI apply
+		// each key, in sorted order, as a JSON path once the body is
+		// built: "a.b" sets b inside a, and a field the provider set is
+		// replaced. Body must not set "stream", which the call controls.
+		// Bedrock sends Body as its additional model request fields.
+		Body map[string]any
+	}
+
+	// ThinkingConfig asks the model to think before it answers. A model
+	// that decides for itself how much to think ignores BudgetTokens; the
+	// request's Effort steers it instead.
 	ThinkingConfig struct {
 		Enabled      bool
 		BudgetTokens int
+		// Display chooses whether thinking text comes back. Empty leaves
+		// the provider's default, which on current Claude models omits it.
+		Display ThinkingDisplay
 	}
+
+	Effort string
+
+	ThinkingDisplay string
 
 	ToolChoiceType string
 
@@ -109,11 +145,21 @@ type (
 	}
 
 	MessageDelta struct {
+		// BlockIndex is the position of the delta's content block in the
+		// message, for a provider that streams several blocks of one kind,
+		// such as Anthropic thinking blocks. The accumulator builds one
+		// part from the deltas of a kind and index, and orders parts by
+		// index. A provider sets it on every delta, tool calls included,
+		// or on none; parts then keep the order their first delta came.
+		BlockIndex        int
 		Content           string
 		Thinking          string
 		ThinkingSignature string
 		ThinkingProvider  string
-		ToolCalls         []ToolCallDelta
+		// ThinkingRedacted marks an encrypted thinking block, carried in
+		// ThinkingSignature.
+		ThinkingRedacted bool
+		ToolCalls        []ToolCallDelta
 	}
 
 	ToolCallDelta struct {
@@ -125,6 +171,15 @@ type (
 )
 
 const (
+	EffortLow    Effort = "low"
+	EffortMedium Effort = "medium"
+	EffortHigh   Effort = "high"
+	EffortXHigh  Effort = "xhigh"
+	EffortMax    Effort = "max"
+
+	ThinkingDisplaySummarized ThinkingDisplay = "summarized"
+	ThinkingDisplayOmitted    ThinkingDisplay = "omitted"
+
 	ToolChoiceAuto     ToolChoiceType = "auto"
 	ToolChoiceNone     ToolChoiceType = "none"
 	ToolChoiceRequired ToolChoiceType = "required"
@@ -156,24 +211,55 @@ func (u Usage) Add(other Usage) Usage {
 // Next/Event/Err/Close transparently so callers can still observe
 // individual deltas while accumulating the final result.
 //
+// The response keeps the blocks in order: one part per kind and
+// BlockIndex of text or thinking, and a ToolCallPart for each tool call,
+// sorted by BlockIndex. Deltas of open blocks may interleave.
+//
 // After the stream is exhausted (Next returns false), call Response
 // to get the fully assembled ChatCompletionResponse.
 type StreamAccumulator struct {
-	stream            ChatCompletionStream
-	current           ChatCompletionStreamEvent
-	content           strings.Builder
-	thinking          strings.Builder
-	thinkingSignature string
-	thinkingProvider  string
-	toolCalls         map[int]*ToolCall
-	usage             Usage
-	finishReason      FinishReason
-	model             string
+	stream       ChatCompletionStream
+	current      ChatCompletionStreamEvent
+	blocks       []*streamBlock
+	open         map[blockKey]*streamBlock
+	toolCalls    map[int]*ToolCall
+	usage        Usage
+	finishReason FinishReason
+	model        string
 }
+
+// streamBlock is a part being assembled.
+type streamBlock struct {
+	kind blockKind
+	// index is the delta's BlockIndex, or the tool call's index.
+	index int
+	// position is the delta's BlockIndex.
+	position  int
+	text      strings.Builder
+	signature string
+	provider  string
+	redacted  bool
+}
+
+type (
+	blockKind int
+
+	blockKey struct {
+		kind  blockKind
+		index int
+	}
+)
+
+const (
+	textBlock blockKind = iota
+	thinkingBlock
+	toolCallBlock
+)
 
 func NewStreamAccumulator(stream ChatCompletionStream) *StreamAccumulator {
 	return &StreamAccumulator{
 		stream:    stream,
+		open:      make(map[blockKey]*streamBlock),
 		toolCalls: make(map[int]*ToolCall),
 	}
 }
@@ -212,19 +298,32 @@ func (a *StreamAccumulator) Response() *ChatCompletionResponse {
 		}
 	}
 
-	var parts []Part
-	if thinking := a.thinking.String(); thinking != "" || a.thinkingSignature != "" {
-		parts = append(
-			parts,
-			ThinkingPart{
-				Text:      thinking,
-				Signature: a.thinkingSignature,
-				Provider:  a.thinkingProvider,
-			},
-		)
-	}
+	// The sort is stable: without block indexes, parts keep the order
+	// their first delta came.
+	slices.SortStableFunc(a.blocks, func(x, y *streamBlock) int { return cmp.Compare(x.position, y.position) })
 
-	parts = append(parts, TextPart{Text: a.content.String()})
+	var parts []Part
+
+	for _, b := range a.blocks {
+		switch b.kind {
+		case textBlock:
+			parts = append(parts, TextPart{Text: b.text.String()})
+		case thinkingBlock:
+			parts = append(
+				parts,
+				ThinkingPart{
+					Text:      b.text.String(),
+					Signature: b.signature,
+					Provider:  b.provider,
+					Redacted:  b.redacted,
+				},
+			)
+		case toolCallBlock:
+			if id := a.toolCalls[b.index].ID; id != "" {
+				parts = append(parts, ToolCallPart{ID: id})
+			}
+		}
+	}
 
 	return &ChatCompletionResponse{
 		Model: a.model,
@@ -243,15 +342,24 @@ func (a *StreamAccumulator) accumulate(event ChatCompletionStreamEvent) {
 		a.model = event.Model
 	}
 
-	a.content.WriteString(event.Delta.Content)
-	a.thinking.WriteString(event.Delta.Thinking)
+	d := event.Delta
 
-	if event.Delta.ThinkingSignature != "" {
-		a.thinkingSignature = event.Delta.ThinkingSignature
+	if d.Thinking != "" || d.ThinkingSignature != "" {
+		b := a.block(thinkingBlock, d.BlockIndex)
+		b.text.WriteString(d.Thinking)
+		b.redacted = b.redacted || d.ThinkingRedacted
+
+		if d.ThinkingSignature != "" {
+			b.signature = d.ThinkingSignature
+		}
+
+		if d.ThinkingProvider != "" {
+			b.provider = d.ThinkingProvider
+		}
 	}
 
-	if event.Delta.ThinkingProvider != "" {
-		a.thinkingProvider = event.Delta.ThinkingProvider
+	if d.Content != "" {
+		a.block(textBlock, d.BlockIndex).text.WriteString(d.Content)
 	}
 
 	for _, tcd := range event.Delta.ToolCalls {
@@ -259,6 +367,7 @@ func (a *StreamAccumulator) accumulate(event ChatCompletionStreamEvent) {
 		if !ok {
 			tc = &ToolCall{}
 			a.toolCalls[tcd.Index] = tc
+			a.blocks = append(a.blocks, &streamBlock{kind: toolCallBlock, index: tcd.Index, position: d.BlockIndex})
 		}
 
 		if tcd.ID != "" {
@@ -279,4 +388,19 @@ func (a *StreamAccumulator) accumulate(event ChatCompletionStreamEvent) {
 	if event.FinishReason != nil {
 		a.finishReason = *event.FinishReason
 	}
+}
+
+// block returns the block a delta of kind and index extends, starting
+// it if it is new.
+func (a *StreamAccumulator) block(kind blockKind, index int) *streamBlock {
+	key := blockKey{kind: kind, index: index}
+	if b, ok := a.open[key]; ok {
+		return b
+	}
+
+	b := &streamBlock{kind: kind, index: index, position: index}
+	a.blocks = append(a.blocks, b)
+	a.open[key] = b
+
+	return b
 }

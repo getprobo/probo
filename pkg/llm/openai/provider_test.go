@@ -23,11 +23,14 @@ package openai
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	"github.com/openai/openai-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/llm"
@@ -374,6 +377,72 @@ func TestBuildParams_RejectsUnsupportedParameters(t *testing.T) {
 	}
 }
 
+func TestBuildParams_SetsReasoningEffort(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		model    string
+		thinking *llm.ThinkingConfig
+		effort   llm.Effort
+		want     string
+	}{
+		{
+			name:     "a budget picks the effort",
+			model:    "gpt-5.4",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			want:     "medium",
+		},
+		{
+			name:     "an explicit effort wins over the budget",
+			model:    "gpt-5.4",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			effort:   llm.EffortLow,
+			want:     "low",
+		},
+		{
+			name:   "effort above high is sent as high",
+			model:  "gpt-6.1-sol",
+			effort: llm.EffortMax,
+			want:   "high",
+		},
+		{
+			name:   "the registry knows reasoning models without a known prefix",
+			model:  "gpt-6-luna",
+			effort: llm.EffortMedium,
+			want:   "medium",
+		},
+		{
+			name:   "a gpt-6 model the registry does not know still gets an effort",
+			model:  "gpt-6.9-nova",
+			effort: llm.EffortLow,
+			want:   "low",
+		},
+		{
+			name:   "a model that does not reason gets no effort",
+			model:  "gpt-4.1",
+			effort: llm.EffortHigh,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			params, err := buildParams(
+				&llm.ChatCompletionRequest{
+					Model:    tt.model,
+					Thinking: tt.thinking,
+					Effort:   tt.effort,
+				},
+			)
+			require.NoError(t, err)
+
+			assert.Equal(t, tt.want, string(params.Reasoning.Effort))
+		})
+	}
+}
+
 func TestBuildParams_SendsSchemasVerbatim(t *testing.T) {
 	t.Parallel()
 
@@ -597,17 +666,19 @@ func TestProvider_StreamCarriesReasoningSignature(t *testing.T) {
 
 	require.NoError(t, accumulator.Err())
 
+	// The reasoning arrives with the completed response, after the text.
 	response := accumulator.Response()
-	require.Len(t, response.Message.Parts, 2)
 	assert.Equal(
 		t,
-		llm.ThinkingPart{
-			Signature: `[{"id":"rs_1","encrypted_content":"enc-1"}]`,
-			Provider:  "openai",
+		[]llm.Part{
+			llm.TextPart{Text: "done"},
+			llm.ThinkingPart{
+				Signature: `[{"id":"rs_1","encrypted_content":"enc-1"}]`,
+				Provider:  "openai",
+			},
 		},
-		response.Message.Parts[0],
+		response.Message.Parts,
 	)
-	assert.Equal(t, "done", response.Message.Text())
 }
 
 func TestProvider_StreamStopsOnError(t *testing.T) {
@@ -621,12 +692,12 @@ func TestProvider_StreamStopsOnError(t *testing.T) {
 		{
 			name:    "error event",
 			event:   `{"type":"error","sequence_number":1,"code":"server_error","message":"boom","param":null}`,
-			wantErr: "cannot stream OpenAI response: boom",
+			wantErr: "provider server error: cannot stream OpenAI response: boom",
 		},
 		{
 			name:    "failed response",
 			event:   `{"type":"response.failed","sequence_number":1,"response":{"status":"failed","error":{"code":"server_error","message":"failed"}}}`,
-			wantErr: "cannot stream OpenAI response: failed",
+			wantErr: "provider server error: cannot stream OpenAI response: failed",
 		},
 	}
 
@@ -667,6 +738,9 @@ func TestProvider_StreamStopsOnError(t *testing.T) {
 				assert.False(t, stream.Next())
 				assert.False(t, stream.Next())
 				assert.EqualError(t, stream.Err(), tt.wantErr)
+
+				_, retryable := errors.AsType[*llm.ErrServer](stream.Err())
+				assert.True(t, retryable, "a server_error is a server error")
 			},
 		)
 	}
@@ -776,4 +850,179 @@ func TestBuildInput_ReplaysReasoningInOrder(t *testing.T) {
 			},
 		)
 	}
+}
+
+func TestProvider_SendsProviderOptions(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		call func(p *Provider, req *llm.ChatCompletionRequest) error
+	}{
+		{
+			name: "blocking",
+			call: func(p *Provider, req *llm.ChatCompletionRequest) error {
+				_, err := p.ChatCompletion(context.Background(), req)
+
+				return err
+			},
+		},
+		{
+			name: "streaming",
+			call: func(p *Provider, req *llm.ChatCompletionRequest) error {
+				stream, err := p.ChatCompletionStream(context.Background(), req)
+				if err != nil {
+					return err
+				}
+
+				for stream.Next() {
+				}
+
+				return errors.Join(stream.Err(), stream.Close())
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				var (
+					header http.Header
+					body   map[string]any
+				)
+
+				server := httptest.NewServer(
+					http.HandlerFunc(
+						func(w http.ResponseWriter, r *http.Request) {
+							header = r.Header
+
+							err := json.NewDecoder(r.Body).Decode(&body)
+							assert.NoError(t, err)
+
+							// Only the request matters: a stream may end at once.
+							if body["stream"] == true {
+								w.Header().Set("Content-Type", "text/event-stream")
+
+								return
+							}
+
+							w.Header().Set("Content-Type", "application/json")
+							_, err = fmt.Fprint(w, `{"id": "resp_1", "object": "response", "created_at": 1, "status": "completed", "model": "gpt-5.6", "output": [{"id": "msg_1", "type": "message", "status": "completed", "role": "assistant", "content": [{"type": "output_text", "text": "done", "annotations": []}]}], "usage": {"input_tokens": 1, "output_tokens": 1, "total_tokens": 2, "input_tokens_details": {"cached_tokens": 0}, "output_tokens_details": {"reasoning_tokens": 0}}}`)
+							assert.NoError(t, err)
+						},
+					),
+				)
+				t.Cleanup(server.Close)
+
+				provider := NewProvider("test-key", WithBaseURL(server.URL+"/v1"), WithMaxRetries(0))
+
+				err := tt.call(
+					provider,
+					&llm.ChatCompletionRequest{
+						Model:    "gpt-5.6",
+						Messages: []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+						ProviderOptions: map[string]llm.ProviderOptions{
+							ProviderName: {
+								Headers: map[string]string{"x-test": "sent"},
+								Body:    map[string]any{"service_tier": "flex"},
+							},
+							"other": {
+								Headers: map[string]string{"x-other": "ignored"},
+								Body:    map[string]any{"other_field": true},
+							},
+						},
+					},
+				)
+
+				require.NoError(t, err)
+				assert.Equal(t, "sent", header.Get("x-test"))
+				assert.Empty(t, header.Get("x-other"))
+				assert.Equal(t, "gpt-5.6", body["model"])
+				assert.Equal(t, "flex", body["service_tier"])
+				assert.NotContains(t, body, "other_field")
+			},
+		)
+	}
+}
+
+// Not parallel: the SDK reads these variables, and they leave spare
+// capacity in the client's option slice that per-request options would
+// otherwise share between concurrent calls.
+func TestNewProvider_ClipsSharedRequestOptions(t *testing.T) {
+	t.Setenv("OPENAI_API_KEY", "env-key")
+	t.Setenv("OPENAI_BASE_URL", "http://localhost")
+
+	provider := NewProvider("test-key", WithHTTPClient(http.DefaultClient))
+
+	opts := provider.client.Responses.Options
+	assert.Equal(t, len(opts), cap(opts))
+}
+
+func TestMapError_TypesRetryableErrors(t *testing.T) {
+	t.Parallel()
+
+	apiError := func(status int, code string) *openai.Error {
+		return &openai.Error{
+			StatusCode: status,
+			Code:       code,
+			Response:   &http.Response{Header: http.Header{"Retry-After-Ms": {"250"}}},
+		}
+	}
+
+	t.Run(
+		"429 is a rate limit",
+		func(t *testing.T) {
+			t.Parallel()
+
+			e, ok := errors.AsType[*llm.ErrRateLimit](mapError(apiError(http.StatusTooManyRequests, "")))
+			require.True(t, ok)
+			assert.Equal(t, 250*time.Millisecond, e.RetryAfter)
+		},
+	)
+
+	t.Run(
+		"an exhausted quota is not a rate limit",
+		func(t *testing.T) {
+			t.Parallel()
+
+			err := apiError(http.StatusTooManyRequests, "insufficient_quota")
+
+			assert.Same(t, err, mapError(err))
+		},
+	)
+
+	t.Run(
+		"503 is an overload",
+		func(t *testing.T) {
+			t.Parallel()
+
+			_, ok := errors.AsType[*llm.ErrOverloaded](mapError(apiError(http.StatusServiceUnavailable, "")))
+			assert.True(t, ok)
+		},
+	)
+
+	t.Run(
+		"408 and 409 are server errors",
+		func(t *testing.T) {
+			t.Parallel()
+
+			for _, status := range []int{http.StatusRequestTimeout, http.StatusConflict} {
+				_, ok := errors.AsType[*llm.ErrServer](mapError(apiError(status, "")))
+				assert.True(t, ok, "status %d", status)
+			}
+		},
+	)
+
+	t.Run(
+		"502 is a server error",
+		func(t *testing.T) {
+			t.Parallel()
+
+			_, ok := errors.AsType[*llm.ErrServer](mapError(apiError(http.StatusBadGateway, "")))
+			assert.True(t, ok)
+		},
+	)
 }

@@ -291,6 +291,22 @@ func WithThinking(budgetTokens int) Option {
 	}
 }
 
+// WithEffort sets how thoroughly the model works, trading quality for
+// tokens: low for quick lookups, high for careful drafting.
+func WithEffort(e llm.Effort) Option {
+	return func(a *Agent) {
+		a.modelSettings.Effort = e
+	}
+}
+
+// WithProviderOptions sends opts with every model request, for provider
+// settings that ModelSettings does not model, such as beta headers.
+func WithProviderOptions(opts map[string]llm.ProviderOptions) Option {
+	return func(a *Agent) {
+		a.modelSettings.ProviderOptions = opts
+	}
+}
+
 func WithLogger(l *log.Logger) Option {
 	return func(a *Agent) {
 		a.logger = l

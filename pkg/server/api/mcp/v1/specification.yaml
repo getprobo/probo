@@ -9306,25 +9306,6 @@ components:
           $ref: "#/components/schemas/OrderDirection"
           description: Document order direction
 
-    DocumentVersionOrderField:
-      type: string
-      enum:
-        - CREATED_AT
-      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.DocumentVersionOrderField
-
-    DocumentVersionOrderBy:
-      type: object
-      required:
-        - field
-        - direction
-      properties:
-        field:
-          $ref: "#/components/schemas/DocumentVersionOrderField"
-          description: Document version order field
-        direction:
-          $ref: "#/components/schemas/OrderDirection"
-          description: Document version order direction
-
     DocumentVersionSignatureOrderField:
       type: string
       enum:
@@ -10669,6 +10650,16 @@ components:
           items:
             $ref: "#/components/schemas/GID"
           description: Default approver profile IDs
+        starting_major:
+          type: integer
+          minimum: 0
+          maximum: 9999
+          description: Major number of the version the first publish takes, for a document that already has a version history elsewhere. Set together with starting_minor. Must be between 0 and 9999, and 0.0 is not allowed. Without it the first version is 1.0, or 0.1 for a minor publish.
+        starting_minor:
+          type: integer
+          minimum: 0
+          maximum: 9999
+          description: Minor number of the version the first publish takes. Set together with starting_major. Must be between 0 and 9999, and 0.0 is not allowed.
 
     AddDocumentOutput:
       type: object
@@ -10779,46 +10770,6 @@ components:
         document:
           $ref: "#/components/schemas/Document"
 
-    ListDocumentVersionsInput:
-      type: object
-      required:
-        - document_id
-      properties:
-        document_id:
-          $ref: "#/components/schemas/GID"
-          description: Document ID
-        order_by:
-          $ref: "#/components/schemas/DocumentVersionOrderBy"
-          description: Document version order by
-        size:
-          type: integer
-          description: Page size
-        cursor:
-          $ref: "#/components/schemas/CursorKey"
-          description: Page cursor
-        filter:
-          type: object
-          properties:
-            statuses:
-              type: array
-              items:
-                $ref: "#/components/schemas/DocumentVersionStatus"
-              description: Document version statuses
-
-    ListDocumentVersionsOutput:
-      type: object
-      description: Each document_versions[].content is ProseMirror JSON
-      required:
-        - document_versions
-      properties:
-        next_cursor:
-          $ref: "#/components/schemas/CursorKey"
-          description: Next cursor
-        document_versions:
-          type: array
-          items:
-            $ref: "#/components/schemas/DocumentVersion"
-
     GetDocumentVersionInput:
       type: object
       required:
@@ -10830,7 +10781,9 @@ components:
 
     GetDocumentVersionOutput:
       type: object
-      description: document_version.content is ProseMirror JSON
+      description: >
+        document_version.content is ProseMirror JSON. A version is a tag on a
+        revision of the document history, listed by listDocumentRevisions.
       required:
         - document_version
       properties:
@@ -10879,6 +10832,28 @@ components:
           $ref: "#/components/schemas/OrderDirection"
           description: Sort direction
 
+    DocumentRevisionVersion:
+      type: object
+      description: A version tagging a revision. Read its content with getDocumentVersion.
+      required:
+        - id
+        - major
+        - minor
+        - status
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Document version ID
+        major:
+          type: integer
+          description: Major version number
+        minor:
+          type: integer
+          description: Minor version number
+        status:
+          $ref: "#/components/schemas/DocumentVersionStatus"
+          description: Document version status
+
     DocumentRevision:
       type: object
       required:
@@ -10889,6 +10864,7 @@ components:
         - started_at
         - ended_at
         - change_count
+        - versions
       properties:
         id:
           $ref: "#/components/schemas/GID"
@@ -10926,6 +10902,11 @@ components:
         change_count:
           type: integer
           description: Number of Automerge changes in this session
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentRevisionVersion"
+          description: Versions tagging this revision, oldest first
 
     DocumentHistoryHighlightKind:
       type: string
@@ -10972,6 +10953,12 @@ components:
         cursor:
           $ref: "#/components/schemas/CursorKey"
           description: Page cursor
+        filter:
+          type: object
+          properties:
+            versioned:
+              type: boolean
+              description: Only return revisions tagged by at least one version
 
     ListDocumentRevisionsOutput:
       type: object
@@ -11065,7 +11052,12 @@ components:
           description: Document ID
         minor:
           type: boolean
-          description: When true, publish the draft as a minor version (the document must already have a published major version). When false, publish a new major version using the document's default approvers; if the document has default approvers an approval is requested from them (they receive an email notification), otherwise the version is published directly. Configure a document's default approvers with updateDocument.
+          description: When true, publish the draft as a minor version (the document must already have a published major version). When false, publish a new major version. Whether an approval is requested is set by approver_ids, not by this flag.
+        approver_ids:
+          type: array
+          items:
+            $ref: "#/components/schemas/GID"
+          description: Profile IDs to request approval from, for a minor or a major version; they receive an email notification. An empty list publishes directly. When omitted, a major version uses the document's default approvers (publishing directly when it has none) and a minor version publishes directly. A given list becomes the document's default approvers.
         changelog:
           type: string
           description: Changelog for this version
@@ -22625,21 +22617,9 @@ tools:
       $ref: "#/components/schemas/UnarchiveDocumentInput"
     outputSchema:
       $ref: "#/components/schemas/UnarchiveDocumentOutput"
-  - name: listDocumentVersions
-    title: List Document Versions
-    description: List all versions for a document
-    hints:
-      readonly: true
-      destructive: false
-      idempotent: true
-      openWorld: false
-    inputSchema:
-      $ref: "#/components/schemas/ListDocumentVersionsInput"
-    outputSchema:
-      $ref: "#/components/schemas/ListDocumentVersionsOutput"
   - name: getDocumentVersion
     title: Get Document Version
-    description: Get a document version by ID
+    description: Get a document version by ID. Versions are tags on the document history; discover them with listDocumentRevisions (set filter.versioned to list only the revisions that carry a version).
     hints:
       readonly: true
       destructive: false
@@ -22651,7 +22631,7 @@ tools:
       $ref: "#/components/schemas/GetDocumentVersionOutput"
   - name: listDocumentRevisions
     title: List Document Revisions
-    description: List revisions for a document
+    description: List the history of a document, newest first. This is the only history. Each entry is a revision of the live document. A published version appears as a tag (versions[]) on the revision it was taken at. Set filter.versioned to list only tagged revisions.
     hints:
       readonly: true
       destructive: false
@@ -22687,7 +22667,7 @@ tools:
       $ref: "#/components/schemas/RestoreDocumentHistoryOutput"
   - name: publishDocument
     title: Publish Document
-    description: Publish the latest draft of a document. Set minor=true to publish a minor version (no approval flow). When minor=false, providing approver_ids triggers an approval request as a new major version; otherwise the draft is published immediately as a new major version.
+    description: Publish the latest draft of a document. minor picks the version number and approver_ids picks whether an approval is requested first, independently. A non-empty approver_ids requests approval from those profiles for either bump, an empty list publishes directly. When approver_ids is omitted, a major version asks the document's default approvers (publishing directly when it has none) and a minor version publishes directly.
     hints:
       readonly: false
       destructive: false

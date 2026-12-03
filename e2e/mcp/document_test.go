@@ -458,4 +458,81 @@ func TestMCP_Document_PublishUsesDefaultApprovers(t *testing.T) {
 		assert.Nil(t, result.ApprovalQuorum)
 		assert.Equal(t, "PUBLISHED", result.DocumentVersion.Status)
 	})
+
+	t.Run("explicit approvers override the default approvers", func(t *testing.T) {
+		docID := addDocument([]string{approverID})
+
+		var result publishResult
+		mc.CallToolInto("publishDocument", map[string]any{
+			"document_id":  docID,
+			"minor":        false,
+			"approver_ids": []string{},
+			"changelog":    "Initial major without approval",
+		}, &result)
+
+		assert.Nil(t, result.ApprovalQuorum)
+		assert.Equal(t, "PUBLISHED", result.DocumentVersion.Status)
+	})
+
+	t.Run("explicit approvers request approval for a minor version", func(t *testing.T) {
+		docID := addDocument(nil)
+
+		var major publishResult
+		mc.CallToolInto("publishDocument", map[string]any{
+			"document_id": docID,
+			"minor":       false,
+			"changelog":   "Initial major",
+		}, &major)
+		require.Equal(t, "PUBLISHED", major.DocumentVersion.Status)
+
+		var result publishResult
+		mc.CallToolInto("publishDocument", map[string]any{
+			"document_id":  docID,
+			"minor":        true,
+			"approver_ids": []string{approverID},
+			"changelog":    "Minor needing approval",
+		}, &result)
+
+		require.NotNil(t, result.ApprovalQuorum)
+		assert.Equal(t, "PENDING_APPROVAL", result.DocumentVersion.Status)
+	})
+}
+
+func TestMCP_Document_StartingVersion(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	mc := testutil.NewMCPClient(t, owner)
+
+	var addResult struct {
+		Document struct {
+			ID string `json:"id"`
+		} `json:"document"`
+	}
+	mc.CallToolInto("addDocument", map[string]any{
+		"organization_id": owner.GetOrganizationID().String(),
+		"title":           factory.SafeName("Document"),
+		"content":         proseMirrorDoc("Body content"),
+		"classification":  "INTERNAL",
+		"document_type":   "POLICY",
+		"starting_major":  3,
+		"starting_minor":  2,
+	}, &addResult)
+	require.NotEmpty(t, addResult.Document.ID)
+
+	var published struct {
+		DocumentVersion struct {
+			Major  int    `json:"major"`
+			Minor  int    `json:"minor"`
+			Status string `json:"status"`
+		} `json:"document_version"`
+	}
+	mc.CallToolInto("publishDocument", map[string]any{
+		"document_id": addResult.Document.ID,
+		"minor":       false,
+		"changelog":   "Imported at 3.2",
+	}, &published)
+
+	assert.Equal(t, "PUBLISHED", published.DocumentVersion.Status)
+	assert.Equal(t, 3, published.DocumentVersion.Major)
+	assert.Equal(t, 2, published.DocumentVersion.Minor)
 }

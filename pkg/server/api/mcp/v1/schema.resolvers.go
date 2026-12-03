@@ -2528,6 +2528,8 @@ func (r *Resolver) AddDocumentTool(ctx context.Context, req *mcp.CallToolRequest
 			Classification:     input.Classification,
 			DocumentType:       input.DocumentType,
 			DefaultApproverIDs: input.DefaultApproverIds,
+			StartingMajor:      input.StartingMajor,
+			StartingMinor:      input.StartingMinor,
 		},
 	)
 	if err != nil {
@@ -2651,40 +2653,6 @@ func (r *Resolver) UpdateDocumentTool(ctx context.Context, req *mcp.CallToolRequ
 	return nil, types.UpdateDocumentOutput{
 		Document: withHeads,
 	}, nil
-}
-
-func (r *Resolver) ListDocumentVersionsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListDocumentVersionsInput) (*mcp.CallToolResult, types.ListDocumentVersionsOutput, error) {
-	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentVersionList)
-	if err != nil {
-		return nil, types.ListDocumentVersionsOutput{}, err
-	}
-
-	pageOrderBy := page.OrderBy[coredata.DocumentVersionOrderField]{
-		Field:     coredata.DocumentVersionOrderFieldCreatedAt,
-		Direction: page.OrderDirectionDesc,
-	}
-
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentVersionOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
-	svc := r.proboSvc
-
-	versionFilter := coredata.NewDocumentVersionFilter()
-	if input.Filter != nil && len(input.Filter.Statuses) > 0 {
-		versionFilter = versionFilter.WithStatuses(input.Filter.Statuses...)
-	}
-
-	versionPage, err := svc.Documents.ListVersions(ctx, scope, input.DocumentID, cursor, versionFilter)
-	if err != nil {
-		panic(fmt.Errorf("cannot list document versions: %w", err))
-	}
-
-	return nil, types.NewListDocumentVersionsOutput(versionPage), nil
 }
 
 func (r *Resolver) GetDocumentVersionTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetDocumentVersionInput) (*mcp.CallToolResult, types.GetDocumentVersionOutput, error) {
@@ -6832,9 +6800,10 @@ func (r *Resolver) PublishDocumentTool(ctx context.Context, req *mcp.CallToolReq
 	result, err := svc.Documents.PublishVersionWithDefaultApprovers(
 		ctx, scope,
 		probo.PublishDocumentRequest{
-			DocumentID: input.DocumentID,
-			Minor:      input.Minor,
-			Changelog:  input.Changelog,
+			DocumentID:  input.DocumentID,
+			Minor:       input.Minor,
+			ApproverIDs: input.ApproverIds,
+			Changelog:   input.Changelog,
 		},
 	)
 	if err != nil {
@@ -11295,17 +11264,33 @@ func (r *Resolver) ListDocumentRevisionsTool(ctx context.Context, req *mcp.CallT
 
 	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
+	var revisionFilter *collaboration.DocumentRevisionFilter
+	if input.Filter != nil && input.Filter.Versioned != nil {
+		revisionFilter = &collaboration.DocumentRevisionFilter{Versioned: *input.Filter.Versioned}
+	}
+
 	sessions, totalCount, err := r.proboSvc.Collaboration.ListRevisions(
 		ctx,
 		scope,
 		input.DocumentID,
 		cursor,
+		revisionFilter,
 	)
 	if err != nil {
 		panic(fmt.Errorf("cannot list document revisions: %w", err))
 	}
 
-	return nil, types.NewListDocumentRevisionsOutput(sessions, totalCount), nil
+	versionIDs := make([]gid.GID, 0)
+	for _, session := range sessions.Data {
+		versionIDs = append(versionIDs, session.VersionIDs...)
+	}
+
+	versions, err := r.proboSvc.Documents.GetVersionTags(ctx, scope, versionIDs)
+	if err != nil {
+		panic(fmt.Errorf("cannot load document revision versions: %w", err))
+	}
+
+	return nil, types.NewListDocumentRevisionsOutput(sessions, totalCount, versions), nil
 }
 
 func (r *Resolver) GetDocumentHistorySnapshotTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetDocumentHistorySnapshotInput) (*mcp.CallToolResult, types.GetDocumentHistorySnapshotOutput, error) {

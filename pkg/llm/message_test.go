@@ -112,6 +112,33 @@ func TestMessageJSONRoundTrip(t *testing.T) {
 			name: "empty parts",
 			msg:  Message{Role: RoleAssistant},
 		},
+		{
+			name: "blocks in order",
+			msg: Message{
+				Role: RoleAssistant,
+				Parts: []Part{
+					ToolCallPart{ID: "call_0"},
+					ThinkingPart{Text: "first", Signature: "sig-1", Provider: "anthropic"},
+					ToolCallPart{ID: "call_1"},
+					ThinkingPart{Signature: "encrypted", Provider: "anthropic", Redacted: true},
+					TextPart{Text: "answer"},
+					ToolCallPart{ID: "call_2"},
+				},
+				ToolCalls: []ToolCall{
+					{ID: "call_0", Function: FunctionCall{Name: "search", Arguments: `{}`}},
+					{ID: "call_1", Function: FunctionCall{Name: "fetch", Arguments: `{}`}},
+					{ID: "call_2", Function: FunctionCall{Name: "read", Arguments: `{}`}},
+				},
+			},
+		},
+		{
+			name: "only tool call markers",
+			msg: Message{
+				Role:      RoleAssistant,
+				Parts:     []Part{ToolCallPart{ID: "call_1"}},
+				ToolCalls: []ToolCall{{ID: "call_1", Function: FunctionCall{Name: "search", Arguments: `{}`}}},
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -128,4 +155,79 @@ func TestMessageJSONRoundTrip(t *testing.T) {
 			assert.Equal(t, tt.msg, got)
 		})
 	}
+}
+
+func TestMessageJSON_StoresToolCallPositions(t *testing.T) {
+	t.Parallel()
+
+	msg := Message{
+		Role: RoleAssistant,
+		Parts: []Part{
+			ThinkingPart{Text: "first", Signature: "sig", Provider: "anthropic"},
+			ToolCallPart{ID: "missing"},
+			ToolCallPart{ID: "call_1"},
+			TextPart{Text: "answer"},
+		},
+		ToolCalls: []ToolCall{
+			{ID: "call_1", Function: FunctionCall{Name: "search", Arguments: `{}`}},
+			{ID: "call_2", Function: FunctionCall{Name: "fetch", Arguments: `{}`}},
+		},
+	}
+
+	data, err := json.Marshal(msg)
+	require.NoError(t, err)
+
+	// A reader that predates ToolCallPart ignores "position" and still
+	// loads the message: there is no "tool_call" part to reject.
+	assert.JSONEq(
+		t,
+		`{
+			"role": "assistant",
+			"parts": [
+				{"type": "thinking", "text": "first", "signature": "sig", "provider": "anthropic"},
+				{"type": "text", "text": "answer"}
+			],
+			"tool_calls": [
+				{"id": "call_1", "function": {"name": "search", "arguments": "{}"}, "position": 1},
+				{"id": "call_2", "function": {"name": "fetch", "arguments": "{}"}}
+			]
+		}`,
+		string(data),
+	)
+
+	var got Message
+	require.NoError(t, json.Unmarshal(data, &got))
+
+	// The marker without a call is gone, and the call without a marker
+	// keeps none.
+	assert.Equal(
+		t,
+		[]Part{
+			ThinkingPart{Text: "first", Signature: "sig", Provider: "anthropic"},
+			ToolCallPart{ID: "call_1"},
+			TextPart{Text: "answer"},
+		},
+		got.Parts,
+	)
+	assert.Equal(t, msg.ToolCalls, got.ToolCalls)
+}
+
+func TestMessageJSON_DropsOutOfRangePositions(t *testing.T) {
+	t.Parallel()
+
+	var got Message
+	require.NoError(
+		t,
+		json.Unmarshal(
+			[]byte(`{
+				"role": "assistant",
+				"parts": [{"type": "text", "text": "answer"}],
+				"tool_calls": [{"id": "call_1", "function": {"name": "search", "arguments": "{}"}, "position": 5}]
+			}`),
+			&got,
+		),
+	)
+
+	assert.Equal(t, []Part{TextPart{Text: "answer"}}, got.Parts)
+	require.Len(t, got.ToolCalls, 1)
 }

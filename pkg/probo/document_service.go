@@ -100,6 +100,11 @@ type (
 		Classification     coredata.DocumentClassification
 		DocumentType       coredata.DocumentType
 		DefaultApproverIDs []gid.GID
+		// StartingMajor and StartingMinor set the version number the first
+		// published version takes, for a document that already has a version
+		// history elsewhere. Both are set or neither.
+		StartingMajor *int
+		StartingMinor *int
 	}
 
 	UpdateDocumentRequest struct {
@@ -133,15 +138,27 @@ type (
 	BulkPublishVersionsRequest struct {
 		DocumentIDs []gid.GID
 		Minor       bool
-		Changelog   string
+		// RequestApproval overrides whether each document asks its default
+		// approvers first. When nil, a major publish asks them and a minor
+		// publish does not.
+		RequestApproval *bool
+		Changelog       string
 	}
 
+	// PublishDocumentRequest publishes a draft. Minor picks the version
+	// number and ApproverIDs picks whether an approval quorum opens first;
+	// the two are independent.
 	PublishDocumentRequest struct {
-		DocumentID      gid.GID
-		Minor           bool
-		ApproverIDs     []gid.GID
-		Changelog       string
-		IgnoreUnchanged bool
+		DocumentID gid.GID
+		Minor      bool
+		// ApproverIDs non-empty opens an approval quorum for either bump, an
+		// empty list publishes directly, and nil leaves the choice unmade.
+		ApproverIDs []gid.GID
+		// KeepDefaultApprovers leaves the document's saved default approvers
+		// untouched. Otherwise a non-nil ApproverIDs replaces them.
+		KeepDefaultApprovers bool
+		Changelog            string
+		IgnoreUnchanged      bool
 	}
 
 	PublishDocumentResult struct {
@@ -154,6 +171,7 @@ type (
 const (
 	documentContentMaxTextLength = 200_000
 	documentContentMaxJSONBytes  = 1 << 20
+	startingVersionMax           = 9999
 )
 
 func (cdr *CreateDocumentRequest) Validate() error {
@@ -176,6 +194,29 @@ func (cdr *CreateDocumentRequest) Validate() error {
 		v.Check(item, "default_approver_ids", validator.GID(coredata.MembershipProfileEntityType))
 	})
 
+	if (cdr.StartingMajor == nil) != (cdr.StartingMinor == nil) {
+		v.Check(cdr.StartingMajor, "starting_major", func(any) *validator.ValidationError {
+			return &validator.ValidationError{
+				Code:    validator.ErrorCodeCustom,
+				Message: "starting major and minor must be set together",
+			}
+		})
+	}
+
+	if cdr.StartingMajor != nil && cdr.StartingMinor != nil {
+		v.Check(*cdr.StartingMajor, "starting_major", validator.Min(0), validator.Max(startingVersionMax))
+		v.Check(*cdr.StartingMinor, "starting_minor", validator.Min(0), validator.Max(startingVersionMax))
+
+		if *cdr.StartingMajor == 0 && *cdr.StartingMinor == 0 {
+			v.Check(cdr.StartingMinor, "starting_minor", func(any) *validator.ValidationError {
+				return &validator.ValidationError{
+					Code:    validator.ErrorCodeCustom,
+					Message: "starting version must be higher than 0.0",
+				}
+			})
+		}
+	}
+
 	return v.Error()
 }
 
@@ -190,18 +231,9 @@ func (req *PublishDocumentRequest) Validate() error {
 	})
 	v.Check(req.Changelog, "changelog", validator.Required(), validator.SafeText(5000))
 
-	// approver_ids must be an explicit choice for a major publish (an empty list
-	// publishes directly without approval, a non-empty list requests approval)
-	// and must be omitted for a minor publish, which ignores approvers.
-	if req.Minor && req.ApproverIDs != nil {
-		v.Check(req.ApproverIDs, "approver_ids", func(any) *validator.ValidationError {
-			return &validator.ValidationError{
-				Code:    validator.ErrorCodeCustom,
-				Message: "must not be set when publishing a minor version",
-			}
-		})
-	}
-
+	// approver_ids must be an explicit choice for a major publish: an empty
+	// list publishes directly without approval, a non-empty list requests
+	// approval. A minor publish publishes directly unless approvers are given.
 	if !req.Minor && req.ApproverIDs == nil {
 		v.Check(req.ApproverIDs, "approver_ids", func(any) *validator.ValidationError {
 			return &validator.ValidationError{
@@ -442,7 +474,7 @@ func (s *DocumentService) PublishVersionWithDefaultApprovers(
 	err := s.svc.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			if !req.Minor {
+			if !req.Minor && req.ApproverIDs == nil {
 				defaultApprovers := &coredata.DocumentDefaultApprovers{}
 				if err := defaultApprovers.LoadByDocumentID(ctx, tx, scope, req.DocumentID); err != nil {
 					return fmt.Errorf("cannot load default approvers: %w", err)
@@ -474,16 +506,17 @@ func (s *DocumentService) PublishVersionWithDefaultApprovers(
 }
 
 // PublishVersion publishes a document version. The behaviour depends on
-// req.Minor and req.ApproverIDs:
-//   - Minor=true: publish the existing draft as a minor version. ApproverIDs
-//     are ignored.
-//   - Minor=false with ApproverIDs: open an approval quorum on the draft as
-//     a pending major bump (currentMajor+1.0). Result.Quorum is set.
-//   - Minor=false without ApproverIDs: publish the draft immediately as a
-//     major bump (currentMajor+1.0).
+// req.Minor and req.ApproverIDs, which are independent:
+//   - Minor picks the version number: currentMajor.currentMinor+1 when true,
+//     currentMajor+1.0 when false.
+//   - ApproverIDs non-empty opens an approval quorum on the draft as a
+//     pending version. Result.Quorum is set.
+//   - ApproverIDs empty publishes the draft immediately.
+//   - ApproverIDs nil publishes a minor version immediately and is rejected
+//     for a major version.
 //
-// A major publish also replaces the document's default approvers with
-// req.ApproverIDs, even when the list is empty.
+// A non-nil ApproverIDs also replaces the document's default approvers, even
+// when the list is empty, unless KeepDefaultApprovers is set.
 func (s *DocumentService) PublishVersion(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -536,18 +569,6 @@ func (s *DocumentService) publish(
 		return nil, err
 	}
 
-	if req.Minor {
-		document, version, err := s.publishMinor(ctx, scope, tx, req.DocumentID, &req.Changelog, req.IgnoreUnchanged)
-		if err != nil {
-			return nil, fmt.Errorf("cannot publish minor version: %w", err)
-		}
-
-		result.Document = document
-		result.Version = version
-
-		return result, nil
-	}
-
 	document := &coredata.Document{}
 	if err := document.LoadByID(ctx, tx, scope, req.DocumentID); err != nil {
 		return nil, fmt.Errorf("cannot load document: %w", err)
@@ -557,12 +578,26 @@ func (s *DocumentService) publish(
 		return nil, &collaboration.ErrDocumentArchived{}
 	}
 
-	defaultApprovers := &coredata.DocumentDefaultApprovers{}
-	if err := defaultApprovers.MergeByDocumentID(ctx, tx, scope, req.DocumentID, document.OrganizationID, req.ApproverIDs); err != nil {
-		return nil, fmt.Errorf("cannot update default approvers: %w", err)
+	if req.ApproverIDs != nil && !req.KeepDefaultApprovers {
+		defaultApprovers := &coredata.DocumentDefaultApprovers{}
+		if err := defaultApprovers.MergeByDocumentID(ctx, tx, scope, req.DocumentID, document.OrganizationID, req.ApproverIDs); err != nil {
+			return nil, fmt.Errorf("cannot update default approvers: %w", err)
+		}
 	}
 
 	if len(req.ApproverIDs) == 0 {
+		if req.Minor {
+			publishedDocument, version, err := s.publishMinor(ctx, scope, tx, req.DocumentID, &req.Changelog, req.IgnoreUnchanged)
+			if err != nil {
+				return nil, fmt.Errorf("cannot publish minor version: %w", err)
+			}
+
+			result.Document = publishedDocument
+			result.Version = version
+
+			return result, nil
+		}
+
 		publishedDocument, version, err := s.publishMajor(ctx, scope, tx, req.DocumentID, &req.Changelog, req.IgnoreUnchanged)
 		if err != nil {
 			return nil, fmt.Errorf("cannot publish major version: %w", err)
@@ -595,14 +630,14 @@ func (s *DocumentService) publish(
 		}
 	}
 
-	if err := s.requestMajorApproval(ctx, scope, tx, req, document, result); err != nil {
-		return nil, fmt.Errorf("cannot request major approval: %w", err)
+	if err := s.requestApproval(ctx, scope, tx, req, document, result); err != nil {
+		return nil, fmt.Errorf("cannot request approval: %w", err)
 	}
 
 	return result, nil
 }
 
-func (s *DocumentService) requestMajorApproval(
+func (s *DocumentService) requestApproval(
 	ctx context.Context,
 	scope coredata.Scoper,
 	tx pg.Tx,
@@ -627,7 +662,7 @@ func (s *DocumentService) requestMajorApproval(
 		scope,
 		tx,
 		document,
-		false,
+		req.Minor,
 		coredata.DocumentVersionStatusPendingApproval,
 		&req.Changelog,
 	)
@@ -729,6 +764,20 @@ func (s *DocumentService) Create(
 				content,
 			); err != nil {
 				return fmt.Errorf("cannot store document content: %w", err)
+			}
+
+			if req.StartingMajor != nil && req.StartingMinor != nil {
+				starting := &coredata.DocumentStartingVersion{
+					DocumentID:     documentID,
+					OrganizationID: organization.ID,
+					Major:          *req.StartingMajor,
+					Minor:          *req.StartingMinor,
+					CreatedAt:      now,
+				}
+
+				if err := starting.Insert(ctx, conn, scope); err != nil {
+					return fmt.Errorf("cannot store starting version: %w", err)
+				}
 			}
 
 			if len(req.DefaultApproverIDs) > 0 {
@@ -1774,6 +1823,110 @@ func (s *DocumentService) GetVersion(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			return documentVersion.LoadByID(ctx, conn, scope, documentVersionID)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return documentVersion, nil
+}
+
+func (s *DocumentService) GetVersions(
+	ctx context.Context, scope coredata.Scoper,
+	documentVersionIDs []gid.GID,
+) (coredata.DocumentVersions, error) {
+	var documentVersions coredata.DocumentVersions
+
+	if len(documentVersionIDs) == 0 {
+		return documentVersions, nil
+	}
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return documentVersions.LoadByIDs(ctx, conn, scope, documentVersionIDs)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	byID := make(map[gid.GID]*coredata.DocumentVersion, len(documentVersions))
+	for _, version := range documentVersions {
+		byID[version.ID] = version
+	}
+
+	ordered := make(coredata.DocumentVersions, 0, len(documentVersionIDs))
+	for _, id := range documentVersionIDs {
+		version, ok := byID[id]
+
+		if !ok {
+			continue
+		}
+
+		ordered = append(ordered, version)
+	}
+
+	return ordered, nil
+}
+
+// GetVersionTags loads the given versions without their content, for callers
+// that only read their metadata. Versions that are not found are left out.
+func (s *DocumentService) GetVersionTags(
+	ctx context.Context, scope coredata.Scoper,
+	documentVersionIDs []gid.GID,
+) (coredata.DocumentVersions, error) {
+	if len(documentVersionIDs) == 0 {
+		return coredata.DocumentVersions{}, nil
+	}
+
+	var documentVersions coredata.DocumentVersions
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return documentVersions.LoadTagsByIDs(ctx, conn, scope, documentVersionIDs)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return documentVersions, nil
+}
+
+func (s *DocumentService) GetPublishedVersion(
+	ctx context.Context,
+	scope coredata.Scoper,
+	documentID gid.GID,
+) (*coredata.DocumentVersion, error) {
+	documentVersion := &coredata.DocumentVersion{}
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return documentVersion.LoadLatestPublishedVersion(ctx, conn, scope, documentID)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return documentVersion, nil
+}
+
+func (s *DocumentService) GetPendingApprovalVersion(
+	ctx context.Context,
+	scope coredata.Scoper,
+	documentID gid.GID,
+) (*coredata.DocumentVersion, error) {
+	documentVersion := &coredata.DocumentVersion{}
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return documentVersion.LoadPendingApprovalByDocumentID(ctx, conn, scope, documentID)
 		},
 	)
 	if err != nil {
@@ -3227,20 +3380,39 @@ func (s *DocumentService) ensureNoPendingApproval(
 	return &ErrDocumentVersionPendingApproval{}
 }
 
-func snapshotNumber(document *coredata.Document, minor bool) (int, int) {
-	if minor {
-		if document.CurrentPublishedMajor != nil && document.CurrentPublishedMinor != nil {
-			return *document.CurrentPublishedMajor, *document.CurrentPublishedMinor + 1
+// snapshotNumber returns the number the next version takes. Before anything
+// is published, a starting version chosen at creation wins over the bump.
+func (s *DocumentService) snapshotNumber(
+	ctx context.Context,
+	scope coredata.Scoper,
+	conn pg.Querier,
+	document *coredata.Document,
+	minor bool,
+) (int, int, error) {
+	if document.CurrentPublishedMajor == nil || document.CurrentPublishedMinor == nil {
+		starting := &coredata.DocumentStartingVersion{}
+
+		err := starting.LoadByDocumentID(ctx, conn, scope, document.ID)
+		if err == nil {
+			return starting.Major, starting.Minor, nil
 		}
 
-		return 0, 1
+		if !errors.Is(err, coredata.ErrResourceNotFound) {
+			return 0, 0, fmt.Errorf("cannot load starting version: %w", err)
+		}
+
+		if minor {
+			return 0, 1, nil
+		}
+
+		return 1, 0, nil
 	}
 
-	if document.CurrentPublishedMajor != nil {
-		return *document.CurrentPublishedMajor + 1, 0
+	if minor {
+		return *document.CurrentPublishedMajor, *document.CurrentPublishedMinor + 1, nil
 	}
 
-	return 1, 0
+	return *document.CurrentPublishedMajor + 1, 0, nil
 }
 
 func (s *DocumentService) liveDocumentChanged(
@@ -3273,12 +3445,42 @@ func (s *DocumentService) insertSnapshot(
 	status coredata.DocumentVersionStatus,
 	changelog *string,
 ) (*coredata.DocumentVersion, error) {
+	heads, err := s.collaboration.EncodedHeads(ctx, scope, tx, document.ID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read live document heads: %w", err)
+	}
+
+	// A document created before the collaboration record existed has none
+	// yet. Its stored content is the state it was last saved at, so the record
+	// is seeded from it here; the version is then tied to the history like any
+	// other.
+	if len(heads) == 0 {
+		if err := s.collaboration.PutContent(ctx, tx, scope, document.ID, document.Content); err != nil {
+			return nil, fmt.Errorf("cannot seed collaboration record for document %s: %w", document.ID, err)
+		}
+
+		heads, err = s.collaboration.EncodedHeads(ctx, scope, tx, document.ID)
+		if err != nil {
+			return nil, fmt.Errorf("cannot read live document heads: %w", err)
+		}
+	}
+
+	// A version without heads cannot be tied to the history, so it is never
+	// stored.
+	if len(heads) == 0 {
+		return nil, fmt.Errorf("cannot snapshot document %s: no collaboration heads", document.ID)
+	}
+
 	content, err := s.collaboration.MaterializedContent(ctx, scope, tx, document.ID, document.Content)
 	if err != nil {
 		return nil, fmt.Errorf("cannot read live document content: %w", err)
 	}
 
-	major, minorNumber := snapshotNumber(document, minor)
+	major, minorNumber, err := s.snapshotNumber(ctx, scope, tx, document, minor)
+	if err != nil {
+		return nil, err
+	}
+
 	now := time.Now()
 	version := &coredata.DocumentVersion{
 		ID:             gid.New(scope.GetTenantID(), coredata.DocumentVersionEntityType),
@@ -3294,6 +3496,8 @@ func (s *DocumentService) insertSnapshot(
 		Status:         status,
 		CreatedAt:      now,
 		UpdatedAt:      now,
+
+		CollaborationHeads: heads,
 	}
 
 	if changelog != nil {

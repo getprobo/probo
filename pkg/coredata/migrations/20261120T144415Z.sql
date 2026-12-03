@@ -104,8 +104,3 @@ SELECT
     updated_at
 FROM
     third_party_data_privacy_agreements;
-
--- TODO: Drop third_party_business_associate_agreements and
--- third_party_data_privacy_agreements in a later migration, once the
--- rows copied above have been verified. They are kept until then so
--- the original data can be checked or restored.

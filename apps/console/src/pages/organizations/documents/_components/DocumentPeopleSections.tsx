@@ -23,13 +23,13 @@ import { ErrorBoundary } from "@probo/ui/src/v2/ErrorBoundary/ErrorBoundary";
 import { Suspense } from "react";
 import { graphql, type PreloadedQuery, useFragment, usePreloadedQuery } from "react-relay";
 
+import type { DocumentHistoryContentQuery } from "#/__generated__/core/DocumentHistoryContentQuery.graphql";
 import type { DocumentPeopleSections_document$key } from "#/__generated__/core/DocumentPeopleSections_document.graphql";
 import type { DocumentPeopleSections_version$key } from "#/__generated__/core/DocumentPeopleSections_version.graphql";
-import type { DocumentVersionContentQuery } from "#/__generated__/core/DocumentVersionContentQuery.graphql";
 
 import { DocumentApprovalsSection } from "./DocumentApprovalsSection";
+import { documentHistoryContentQuery } from "./DocumentHistory/DocumentHistoryContent";
 import { DocumentSignatoriesSection } from "./DocumentSignatoriesSection";
-import { documentVersionContentQuery } from "./DocumentVersionList/DocumentVersionContent";
 
 const documentPeopleSectionsFragment = graphql`
   fragment DocumentPeopleSections_document on Document {
@@ -51,17 +51,22 @@ const documentPeopleSectionsVersionFragment = graphql`
 
 interface DocumentPeopleSectionsProps {
   documentKey: DocumentPeopleSections_document$key;
-  // Whether a previous version is on screen. Its query may still be loading.
-  viewingVersion: boolean;
-  versionQueryRef: PreloadedQuery<DocumentVersionContentQuery> | null;
+  // Whether a previous revision is on screen. Its query may still be loading.
+  viewingRevision: boolean;
+  revisionQueryRef: PreloadedQuery<DocumentHistoryContentQuery> | null;
 }
 
 // The approvers and signatories of the version on screen: the live
-// document's, or those of the previous version shown in its place.
-export function DocumentPeopleSections({ documentKey, viewingVersion, versionQueryRef }: DocumentPeopleSectionsProps) {
+// document's, or those of the version tagging the previous revision shown in
+// its place. A revision no version tags shows the live document's.
+export function DocumentPeopleSections({
+  documentKey,
+  viewingRevision,
+  revisionQueryRef,
+}: DocumentPeopleSectionsProps) {
   const document = useFragment(documentPeopleSectionsFragment, documentKey);
 
-  if (!viewingVersion) {
+  if (!viewingRevision) {
     return (
       <>
         <DocumentApprovalsSection documentKey={document} />
@@ -70,14 +75,14 @@ export function DocumentPeopleSections({ documentKey, viewingVersion, versionQue
     );
   }
 
-  if (versionQueryRef == null) {
+  if (revisionQueryRef == null) {
     return <DocumentPeopleSectionsSkeleton />;
   }
 
   return (
     <ErrorBoundary fallback={null}>
       <Suspense fallback={<DocumentPeopleSectionsSkeleton />}>
-        <DocumentPeopleSectionsLoaded documentKey={documentKey} queryRef={versionQueryRef} />
+        <DocumentPeopleSectionsLoaded documentKey={documentKey} queryRef={revisionQueryRef} />
       </Suspense>
     </ErrorBoundary>
   );
@@ -88,14 +93,15 @@ function DocumentPeopleSectionsLoaded({
   queryRef,
 }: {
   documentKey: DocumentPeopleSections_document$key;
-  queryRef: PreloadedQuery<DocumentVersionContentQuery>;
+  queryRef: PreloadedQuery<DocumentHistoryContentQuery>;
 }) {
-  const data = usePreloadedQuery<DocumentVersionContentQuery>(documentVersionContentQuery, queryRef);
+  const data = usePreloadedQuery<DocumentHistoryContentQuery>(documentHistoryContentQuery, queryRef);
+  const version = data.node.__typename === "Document" ? data.node.revision?.versions.at(-1) ?? null : null;
 
   return (
     <DocumentPeopleSectionsVersion
       documentKey={documentKey}
-      versionKey={data.node.__typename === "DocumentVersion" ? data.node : null}
+      versionKey={version}
     />
   );
 }
@@ -110,7 +116,7 @@ function DocumentPeopleSectionsVersion({
   const document = useFragment(documentPeopleSectionsFragment, documentKey);
   const version = useFragment(documentPeopleSectionsVersionFragment, versionKey);
 
-  // The editor falls back to the live document for a version of another
+  // The editor falls back to the live document for a revision of another
   // document, and so do the cards.
   const shown = version != null && version.document.id === document.id ? version : null;
 

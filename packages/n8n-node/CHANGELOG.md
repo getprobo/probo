@@ -4,6 +4,25 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+### Changed
+
+- Document Publish: Approver IDs apply to a minor version as well as a
+  major one, instead of being hidden when Minor is set
+
+### Added
+
+- Document Create has a Starting Version field (`major.minor`) that sets the
+  number the first published version takes
+- Document Get History returns the history of a document. A version is a
+  tag on a revision, listed under `versions`, and `Only Versioned` keeps
+  the tagged revisions
+
+### Removed
+
+- Document Get Many Versions: the document history is the single list.
+  Use Document Get History with `Only Versioned`, then Document Get
+  Version
+
 ## [0.279.0] - 2026-12-02
 
 ### Added

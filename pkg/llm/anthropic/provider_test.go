@@ -21,12 +21,22 @@
 package anthropic
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/anthropics/anthropic-sdk-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/llm"
 )
 
@@ -89,8 +99,8 @@ func TestBuildParamsNormalizesThinkingBudget(t *testing.T) {
 	t.Parallel()
 
 	maxTokens := 32768
-	params, err := buildParams(&llm.ChatCompletionRequest{
-		Model: "claude-sonnet-test",
+	params, _, err := buildParams(&llm.ChatCompletionRequest{
+		Model: "claude-sonnet-4-5",
 		Messages: []llm.Message{
 			{
 				Role:  llm.RoleUser,
@@ -115,8 +125,8 @@ func TestBuildParamsOmitsInvalidThinkingBudget(t *testing.T) {
 	t.Parallel()
 
 	maxTokens := 1024
-	params, err := buildParams(&llm.ChatCompletionRequest{
-		Model: "claude-sonnet-test",
+	params, _, err := buildParams(&llm.ChatCompletionRequest{
+		Model: "claude-sonnet-4-5",
 		Messages: []llm.Message{
 			{
 				Role:  llm.RoleUser,
@@ -147,6 +157,8 @@ func TestBuildMessagesSkipsForeignThinking(t *testing.T) {
 					llm.ThinkingPart{Text: "current", Signature: "sig-current", Provider: "anthropic"},
 					llm.TextPart{Text: "answer"},
 				},
+				// Stored before ToolCallPart existed: the call has no marker.
+				ToolCalls: []llm.ToolCall{{ID: "toolu_1", Function: llm.FunctionCall{Name: "search", Arguments: "{}"}}},
 			},
 			{
 				Role: llm.RoleAssistant,
@@ -159,10 +171,12 @@ func TestBuildMessagesSkipsForeignThinking(t *testing.T) {
 	)
 
 	require.Len(t, messages, 1)
-	require.Len(t, messages[0].Content, 3)
+	require.Len(t, messages[0].Content, 4)
 	assert.Equal(t, "sig-legacy", messages[0].Content[0].OfThinking.Signature)
 	assert.Equal(t, "sig-current", messages[0].Content[1].OfThinking.Signature)
 	assert.Equal(t, "answer", messages[0].Content[2].OfText.Text)
+	require.NotNil(t, messages[0].Content[3].OfToolUse)
+	assert.Equal(t, "toolu_1", messages[0].Content[3].OfToolUse.ID)
 }
 
 func TestMapResponse_TagsThinkingProvider(t *testing.T) {
@@ -219,4 +233,745 @@ func TestMapStreamEvent_TagsThinkingProvider(t *testing.T) {
 		llm.MessageDelta{ThinkingSignature: "sig", ThinkingProvider: "anthropic"},
 		got.Delta,
 	)
+}
+
+func TestProvider_SendsProviderOptions(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		call func(p *Provider, req *llm.ChatCompletionRequest) error
+	}{
+		{
+			name: "blocking",
+			call: func(p *Provider, req *llm.ChatCompletionRequest) error {
+				_, err := p.ChatCompletion(context.Background(), req)
+
+				return err
+			},
+		},
+		{
+			name: "streaming",
+			call: func(p *Provider, req *llm.ChatCompletionRequest) error {
+				stream, err := p.ChatCompletionStream(context.Background(), req)
+				if err != nil {
+					return err
+				}
+
+				for stream.Next() {
+				}
+
+				return errors.Join(stream.Err(), stream.Close())
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				var (
+					header http.Header
+					body   map[string]any
+				)
+
+				server := httptest.NewServer(
+					http.HandlerFunc(
+						func(w http.ResponseWriter, r *http.Request) {
+							header = r.Header
+
+							err := json.NewDecoder(r.Body).Decode(&body)
+							assert.NoError(t, err)
+
+							// Only the request matters: a stream may end at once.
+							if body["stream"] == true {
+								w.Header().Set("Content-Type", "text/event-stream")
+
+								return
+							}
+
+							w.Header().Set("Content-Type", "application/json")
+							_, err = fmt.Fprint(w, `{"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-test", "content": [{"type": "text", "text": "done"}], "stop_reason": "end_turn", "usage": {"input_tokens": 1, "output_tokens": 1}}`)
+							assert.NoError(t, err)
+						},
+					),
+				)
+				t.Cleanup(server.Close)
+
+				maxTokens := 1024
+				provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
+
+				err := tt.call(
+					provider,
+					&llm.ChatCompletionRequest{
+						Model:     "claude-test",
+						Messages:  []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+						MaxTokens: &maxTokens,
+						ProviderOptions: map[string]llm.ProviderOptions{
+							ProviderName: {
+								Headers: map[string]string{"anthropic-beta": "test-beta"},
+								Body: map[string]any{
+									"max_tokens":       2048,
+									"extra_field":      map[string]any{"enabled": true},
+									"extra_field.mode": "auto",
+								},
+							},
+							"other": {
+								Headers: map[string]string{"x-other": "ignored"},
+								Body:    map[string]any{"other_field": true},
+							},
+						},
+					},
+				)
+
+				require.NoError(t, err)
+				assert.Equal(t, "test-beta", header.Get("anthropic-beta"))
+				assert.Empty(t, header.Get("x-other"))
+				assert.Equal(t, "claude-test", body["model"])
+				assert.Equal(t, float64(2048), body["max_tokens"], "Body replaces a field the provider sets")
+				assert.Equal(t, map[string]any{"enabled": true, "mode": "auto"}, body["extra_field"], "a field is set before a path inside it")
+				assert.NotContains(t, body, "other_field")
+			},
+		)
+	}
+}
+
+func TestProvider_TypesErrors(t *testing.T) {
+	t.Parallel()
+
+	request := func() *llm.ChatCompletionRequest {
+		maxTokens := 1024
+
+		return &llm.ChatCompletionRequest{
+			Model:     "claude-test",
+			Messages:  []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+			MaxTokens: &maxTokens,
+		}
+	}
+
+	tests := []struct {
+		name      string
+		status    int
+		errorType string
+		check     func(t *testing.T, err error)
+	}{
+		{
+			name:      "529 is an overload",
+			status:    529,
+			errorType: "overloaded_error",
+			check: func(t *testing.T, err error) {
+				e, ok := errors.AsType[*llm.ErrOverloaded](err)
+				require.True(t, ok, "got %v", err)
+				assert.Equal(t, 3*time.Second, e.RetryAfter)
+			},
+		},
+		{
+			name:      "500 is a server error",
+			status:    http.StatusInternalServerError,
+			errorType: "api_error",
+			check: func(t *testing.T, err error) {
+				_, ok := errors.AsType[*llm.ErrServer](err)
+				assert.True(t, ok, "got %v", err)
+			},
+		},
+		{
+			name:      "408 is a server error",
+			status:    http.StatusRequestTimeout,
+			errorType: "timeout_error",
+			check: func(t *testing.T, err error) {
+				_, ok := errors.AsType[*llm.ErrServer](err)
+				assert.True(t, ok, "got %v", err)
+			},
+		},
+		{
+			name:      "409 is a server error",
+			status:    http.StatusConflict,
+			errorType: "conflict_error",
+			check: func(t *testing.T, err error) {
+				_, ok := errors.AsType[*llm.ErrServer](err)
+				assert.True(t, ok, "got %v", err)
+			},
+		},
+		{
+			name:      "429 is a rate limit",
+			status:    http.StatusTooManyRequests,
+			errorType: "rate_limit_error",
+			check: func(t *testing.T, err error) {
+				e, ok := errors.AsType[*llm.ErrRateLimit](err)
+				require.True(t, ok, "got %v", err)
+				assert.Equal(t, 3*time.Second, e.RetryAfter)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				server := httptest.NewServer(
+					http.HandlerFunc(
+						func(w http.ResponseWriter, _ *http.Request) {
+							w.Header().Set("Content-Type", "application/json")
+							w.Header().Set("Retry-After", "3")
+							w.WriteHeader(tt.status)
+							_, err := fmt.Fprintf(w, `{"type": "error", "error": {"type": %q, "message": "failed"}}`, tt.errorType)
+							assert.NoError(t, err)
+						},
+					),
+				)
+				t.Cleanup(server.Close)
+
+				provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
+
+				_, err := provider.ChatCompletion(context.Background(), request())
+
+				tt.check(t, err)
+			},
+		)
+	}
+
+	t.Run(
+		"an overload inside a stream is an overload",
+		func(t *testing.T) {
+			t.Parallel()
+
+			server := httptest.NewServer(
+				http.HandlerFunc(
+					func(w http.ResponseWriter, _ *http.Request) {
+						w.Header().Set("Content-Type", "text/event-stream")
+						_, err := fmt.Fprint(
+							w,
+							"event: error\n"+
+								`data: {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}`+
+								"\n\n",
+						)
+						assert.NoError(t, err)
+					},
+				),
+			)
+			t.Cleanup(server.Close)
+
+			provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
+
+			stream, err := provider.ChatCompletionStream(context.Background(), request())
+			require.NoError(t, err)
+
+			defer func() { _ = stream.Close() }()
+
+			assert.False(t, stream.Next())
+
+			_, ok := errors.AsType[*llm.ErrOverloaded](stream.Err())
+			assert.True(t, ok, "got %v", stream.Err())
+		},
+	)
+}
+
+func TestProvider_RetriesAnOverloadAfterMessageStart(t *testing.T) {
+	t.Parallel()
+
+	const (
+		messageStart = "event: message_start\n" +
+			`data: {"type": "message_start", "message": {"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-test", "content": [], "stop_reason": null, "usage": {"input_tokens": 1, "output_tokens": 0}}}` + "\n\n"
+		overloaded = "event: ping\ndata: {\"type\": \"ping\"}\n\n" +
+			"event: error\n" +
+			`data: {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}}` + "\n\n"
+		answer = "event: content_block_start\n" +
+			`data: {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}}` + "\n\n" +
+			"event: content_block_delta\n" +
+			`data: {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "done"}}` + "\n\n" +
+			"event: content_block_stop\n" +
+			`data: {"type": "content_block_stop", "index": 0}` + "\n\n" +
+			"event: message_delta\n" +
+			`data: {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 1}}` + "\n\n" +
+			"event: message_stop\n" +
+			`data: {"type": "message_stop"}` + "\n\n"
+	)
+
+	var hits atomic.Int32
+
+	// The API reports an overload after message_start, as it does in
+	// production: the first stream fails, the second answers.
+	server := httptest.NewServer(
+		http.HandlerFunc(
+			func(w http.ResponseWriter, _ *http.Request) {
+				body := messageStart + overloaded
+				if hits.Add(1) > 1 {
+					body = messageStart + answer
+				}
+
+				w.Header().Set("Content-Type", "text/event-stream")
+				_, err := fmt.Fprint(w, body)
+				assert.NoError(t, err)
+			},
+		),
+	)
+	t.Cleanup(server.Close)
+
+	maxTokens := 1024
+	provider := llm.RetryProvider(
+		NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0)),
+		llm.RetryPolicy{InitialDelay: time.Millisecond},
+	)
+
+	stream, err := provider.ChatCompletionStream(
+		context.Background(),
+		&llm.ChatCompletionRequest{
+			Model:     "claude-test",
+			Messages:  []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+			MaxTokens: &maxTokens,
+		},
+	)
+	require.NoError(t, err)
+
+	defer func() { _ = stream.Close() }()
+
+	acc := llm.NewStreamAccumulator(stream)
+	for acc.Next() {
+	}
+
+	require.NoError(t, acc.Err())
+	assert.Equal(t, "done", acc.Response().Message.Text())
+	assert.Equal(t, int32(2), hits.Load())
+}
+
+func TestProvider_ReplaysAssistantBlocksUnchanged(t *testing.T) {
+	t.Parallel()
+
+	// A turn with interleaved thinking, as current Claude models answer
+	// when they call several tools.
+	const turn = `[
+		{"type": "thinking", "thinking": "I should search first.", "signature": "sig-1"},
+		{"type": "tool_use", "id": "toolu_1", "name": "search", "input": {"q": "soc2"}},
+		{"type": "thinking", "thinking": "Then read the policy.", "signature": "sig-2"},
+		{"type": "redacted_thinking", "data": "encrypted"},
+		{"type": "text", "text": "Reading the policy."},
+		{"type": "tool_use", "id": "toolu_2", "name": "fetch", "input": {"url": "https://example.com"}}
+	]`
+
+	for _, streaming := range []bool{false, true} {
+		t.Run(
+			fmt.Sprintf("streaming=%t", streaming),
+			func(t *testing.T) {
+				t.Parallel()
+
+				var replayed json.RawMessage
+
+				server := httptest.NewServer(
+					http.HandlerFunc(
+						func(w http.ResponseWriter, r *http.Request) {
+							var body struct {
+								Stream   bool `json:"stream"`
+								Messages []struct {
+									Content json.RawMessage `json:"content"`
+								} `json:"messages"`
+							}
+							assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+
+							if len(body.Messages) > 1 {
+								replayed = body.Messages[1].Content
+							}
+
+							if body.Stream {
+								w.Header().Set("Content-Type", "text/event-stream")
+								_, err := fmt.Fprint(w, sseTurn(t, turn))
+								assert.NoError(t, err)
+
+								return
+							}
+
+							w.Header().Set("Content-Type", "application/json")
+							_, err := fmt.Fprintf(
+								w,
+								`{"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-test", "content": %s, "stop_reason": "tool_use", "usage": {"input_tokens": 1, "output_tokens": 1}}`,
+								turn,
+							)
+							assert.NoError(t, err)
+						},
+					),
+				)
+				t.Cleanup(server.Close)
+
+				provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
+				maxTokens := 1024
+				user := llm.Message{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Check our SOC 2 policy"}}}
+				req := &llm.ChatCompletionRequest{Model: "claude-test", Messages: []llm.Message{user}, MaxTokens: &maxTokens}
+
+				var answer llm.Message
+
+				if streaming {
+					stream, err := provider.ChatCompletionStream(context.Background(), req)
+					require.NoError(t, err)
+
+					acc := llm.NewStreamAccumulator(stream)
+					for acc.Next() {
+					}
+
+					require.NoError(t, acc.Err())
+					require.NoError(t, stream.Close())
+
+					answer = acc.Response().Message
+				} else {
+					resp, err := provider.ChatCompletion(context.Background(), req)
+					require.NoError(t, err)
+
+					answer = resp.Message
+				}
+
+				// A checkpoint stores the turn as JSON between the calls.
+				data, err := json.Marshal(answer)
+				require.NoError(t, err)
+
+				var restored llm.Message
+				require.NoError(t, json.Unmarshal(data, &restored))
+
+				req.Messages = []llm.Message{
+					user,
+					restored,
+					{Role: llm.RoleTool, ToolCallID: "toolu_1", Parts: []llm.Part{llm.TextPart{Text: "found"}}},
+					{Role: llm.RoleTool, ToolCallID: "toolu_2", Parts: []llm.Part{llm.TextPart{Text: "policy"}}},
+				}
+
+				_, err = provider.ChatCompletion(context.Background(), req)
+				require.NoError(t, err)
+
+				assert.JSONEq(t, turn, string(replayed))
+			},
+		)
+	}
+}
+
+// sseTurn streams the content blocks of turn as the Messages API does.
+func sseTurn(t *testing.T, turn string) string {
+	t.Helper()
+
+	var blocks []map[string]any
+	require.NoError(t, json.Unmarshal([]byte(turn), &blocks))
+
+	var b strings.Builder
+
+	event := func(name string, data any) {
+		encoded, err := json.Marshal(data)
+		require.NoError(t, err)
+
+		fmt.Fprintf(&b, "event: %s\ndata: %s\n\n", name, encoded)
+	}
+
+	delta := func(index int, delta map[string]any) {
+		event("content_block_delta", map[string]any{"type": "content_block_delta", "index": index, "delta": delta})
+	}
+
+	event(
+		"message_start",
+		map[string]any{
+			"type": "message_start",
+			"message": map[string]any{
+				"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-test",
+				"content": []any{}, "usage": map[string]any{"input_tokens": 1, "output_tokens": 0},
+			},
+		},
+	)
+
+	for i, block := range blocks {
+		start := map[string]any{"type": block["type"]}
+
+		switch block["type"] {
+		case "thinking":
+			start["thinking"], start["signature"] = "", ""
+		case "redacted_thinking":
+			start["data"] = block["data"]
+		case "text":
+			start["text"] = ""
+		case "tool_use":
+			start["id"], start["name"], start["input"] = block["id"], block["name"], map[string]any{}
+		}
+
+		event("content_block_start", map[string]any{"type": "content_block_start", "index": i, "content_block": start})
+
+		switch block["type"] {
+		case "thinking":
+			delta(i, map[string]any{"type": "thinking_delta", "thinking": block["thinking"]})
+			delta(i, map[string]any{"type": "signature_delta", "signature": block["signature"]})
+		case "text":
+			delta(i, map[string]any{"type": "text_delta", "text": block["text"]})
+		case "tool_use":
+			input, err := json.Marshal(block["input"])
+			require.NoError(t, err)
+
+			delta(i, map[string]any{"type": "input_json_delta", "partial_json": string(input)})
+		}
+
+		event("content_block_stop", map[string]any{"type": "content_block_stop", "index": i})
+	}
+
+	event(
+		"message_delta",
+		map[string]any{"type": "message_delta", "delta": map[string]any{"stop_reason": "tool_use"}, "usage": map[string]any{"output_tokens": 1}},
+	)
+	event("message_stop", map[string]any{"type": "message_stop"})
+
+	return b.String()
+}
+
+func TestBuildParamsFitsTheModel(t *testing.T) {
+	t.Parallel()
+
+	adaptive := map[string]any{"type": "adaptive"}
+
+	tests := []struct {
+		name        string
+		model       string
+		temperature *float64
+		topP        *float64
+		thinking    *llm.ThinkingConfig
+		effort      llm.Effort
+		format      *llm.ResponseFormat
+		want        map[string]any
+		wantChanges []string
+	}{
+		{
+			name:        "a current model thinks adaptively at its default effort",
+			model:       "claude-opus-5-5",
+			thinking:    &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			want:        map[string]any{"thinking": adaptive},
+			wantChanges: []string{"replaced the thinking budget with adaptive thinking"},
+		},
+		{
+			name:     "the request's effort steers adaptive thinking",
+			model:    "claude-opus-5-5",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 40000},
+			effort:   llm.EffortLow,
+			want: map[string]any{
+				"thinking":      adaptive,
+				"output_config": map[string]any{"effort": "low"},
+			},
+			wantChanges: []string{"replaced the thinking budget with adaptive thinking"},
+		},
+		{
+			name:        "a name that is not a Claude model keeps sampling, budget and effort as set",
+			model:       "my-proxy-alias",
+			temperature: new(0.1),
+			effort:      llm.EffortXHigh,
+			want: map[string]any{
+				"temperature":   0.1,
+				"output_config": map[string]any{"effort": "xhigh"},
+			},
+		},
+		{
+			name:     "a name that is not a Claude model thinks only with a budget, as before",
+			model:    "my-proxy-alias",
+			thinking: &llm.ThinkingConfig{Enabled: true},
+			want:     map[string]any{},
+			wantChanges: []string{
+				"dropped thinking, which the model takes only with a budget that fits in max_tokens",
+			},
+		},
+		{
+			name:     "an @-dated Claude 4 ID is an older model",
+			model:    "claude-sonnet-4@20250514",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			effort:   llm.EffortLow,
+			want: map[string]any{
+				"thinking": map[string]any{"type": "enabled", "budget_tokens": float64(4000)},
+			},
+			wantChanges: []string{"dropped low effort, which the model does not take"},
+		},
+		{
+			name:     "a bare Claude Opus 4 ID is an older model",
+			model:    "claude-opus-4",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			want: map[string]any{
+				"thinking": map[string]any{"type": "enabled", "budget_tokens": float64(4000)},
+			},
+		},
+		{
+			name:     "a provider prefix and dotted version do not hide an older model",
+			model:    "anthropic/claude-sonnet-4.5",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000, Display: llm.ThinkingDisplayOmitted},
+			want: map[string]any{
+				"thinking": map[string]any{"type": "enabled", "budget_tokens": float64(4000), "display": "omitted"},
+			},
+		},
+		{
+			name:        "a current model drops sampling parameters",
+			model:       "claude-sonnet-5-5",
+			temperature: new(0.1),
+			topP:        new(0.9),
+			want:        map[string]any{},
+			wantChanges: []string{
+				"dropped temperature, which the model rejects",
+				"dropped top_p, which the model rejects",
+			},
+		},
+		{
+			name:     "an unknown model is taken to be a current one",
+			model:    "claude-fable-9",
+			thinking: &llm.ThinkingConfig{Enabled: true, Display: llm.ThinkingDisplaySummarized},
+			want: map[string]any{
+				"thinking": map[string]any{"type": "adaptive", "display": "summarized"},
+			},
+		},
+		{
+			name:        "Claude 4.6 keeps the budget and drops sampling with thinking",
+			model:       "claude-opus-4-6",
+			temperature: new(0.1),
+			thinking:    &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			effort:      llm.EffortXHigh,
+			want: map[string]any{
+				"thinking":      map[string]any{"type": "enabled", "budget_tokens": float64(4000)},
+				"output_config": map[string]any{"effort": "high"},
+			},
+			wantChanges: []string{
+				"dropped temperature, which the model rejects with thinking",
+				"lowered xhigh effort to high, the highest the model takes",
+			},
+		},
+		{
+			name:        "Claude 4.6 keeps sampling without thinking",
+			model:       "claude-sonnet-4-6",
+			temperature: new(0.1),
+			topP:        new(0.9),
+			want:        map[string]any{"temperature": 0.1, "top_p": 0.9},
+		},
+		{
+			name:     "Claude 4.6 thinks adaptively without a budget",
+			model:    "claude-sonnet-4-6",
+			thinking: &llm.ThinkingConfig{Enabled: true},
+			want:     map[string]any{"thinking": adaptive},
+		},
+		{
+			name:     "an older model keeps the budget and drops effort",
+			model:    "claude-haiku-4-5-20251001",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 2048},
+			effort:   llm.EffortMedium,
+			want: map[string]any{
+				"thinking": map[string]any{"type": "enabled", "budget_tokens": float64(2048)},
+			},
+			wantChanges: []string{"dropped medium effort, which the model does not take"},
+		},
+		{
+			name:     "Opus 4.5 keeps the budget and lowers effort to high",
+			model:    "claude-opus-4-5-20251101",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			effort:   llm.EffortMax,
+			want: map[string]any{
+				"thinking":      map[string]any{"type": "enabled", "budget_tokens": float64(4000)},
+				"output_config": map[string]any{"effort": "high"},
+			},
+			wantChanges: []string{"lowered max effort to high, the highest the model takes"},
+		},
+		{
+			name:     "a dated Claude 4.1 model keeps the budget and drops effort",
+			model:    "claude-opus-4-1-20250805",
+			thinking: &llm.ThinkingConfig{Enabled: true, BudgetTokens: 4000},
+			effort:   llm.EffortLow,
+			want: map[string]any{
+				"thinking": map[string]any{"type": "enabled", "budget_tokens": float64(4000)},
+			},
+			wantChanges: []string{"dropped low effort, which the model does not take"},
+		},
+		{
+			name:        "an older model without a budget does not think",
+			model:       "claude-sonnet-4-5",
+			thinking:    &llm.ThinkingConfig{Enabled: true},
+			want:        map[string]any{},
+			wantChanges: []string{"dropped thinking, which the model takes only with a budget that fits in max_tokens"},
+		},
+		{
+			name:   "effort and an output format share the output config",
+			model:  "claude-opus-5-5",
+			effort: llm.EffortLow,
+			format: &llm.ResponseFormat{
+				Type:       llm.ResponseFormatJSONSchema,
+				JSONSchema: &llm.JSONSchema{Name: "answer", Schema: json.RawMessage(`{"type":"object"}`)},
+			},
+			want: map[string]any{
+				"output_config": map[string]any{
+					"effort": "low",
+					"format": map[string]any{"type": "json_schema", "schema": map[string]any{"type": "object"}},
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			params, changes, err := buildParams(&llm.ChatCompletionRequest{
+				Model:          tt.model,
+				Messages:       []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+				MaxTokens:      new(16000),
+				Temperature:    tt.temperature,
+				TopP:           tt.topP,
+				Thinking:       tt.thinking,
+				Effort:         tt.effort,
+				ResponseFormat: tt.format,
+			})
+			require.NoError(t, err)
+
+			data, err := json.Marshal(params)
+			require.NoError(t, err)
+
+			var body map[string]any
+			require.NoError(t, json.Unmarshal(data, &body))
+
+			for _, key := range []string{"temperature", "top_p", "thinking", "output_config"} {
+				assert.Equal(t, tt.want[key], body[key], key)
+			}
+
+			assert.Equal(t, tt.wantChanges, changes)
+		})
+	}
+}
+
+func TestProvider_LogsEachChangeOnce(t *testing.T) {
+	t.Parallel()
+
+	var bodies []map[string]any
+
+	server := httptest.NewServer(
+		http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				var body map[string]any
+				assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+
+				bodies = append(bodies, body)
+
+				w.Header().Set("Content-Type", "application/json")
+				_, err := fmt.Fprint(w, `{"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-opus-5-5", "content": [{"type": "text", "text": "ok"}], "stop_reason": "end_turn", "usage": {"input_tokens": 1, "output_tokens": 1}}`)
+				assert.NoError(t, err)
+			},
+		),
+	)
+	t.Cleanup(server.Close)
+
+	var logs bytes.Buffer
+
+	provider := NewProvider(
+		"test-key",
+		WithBaseURL(server.URL),
+		WithMaxRetries(0),
+		WithLogger(log.NewLogger(log.WithOutput(&logs))),
+	)
+
+	for range 2 {
+		_, err := provider.ChatCompletion(
+			context.Background(),
+			&llm.ChatCompletionRequest{
+				Model:       "claude-opus-5-5",
+				Messages:    []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+				MaxTokens:   new(1024),
+				Temperature: new(0.1),
+			},
+		)
+		require.NoError(t, err)
+	}
+
+	require.Len(t, bodies, 2)
+	assert.NotContains(t, bodies[1], "temperature")
+	assert.Equal(t, 1, strings.Count(logs.String(), "dropped temperature"))
 }

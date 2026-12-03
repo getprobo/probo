@@ -160,7 +160,8 @@ export const documentPublishForm = tv({
     // The popup lays out its header, body, and footer as direct children.
     form: "contents",
     body: "flex flex-col gap-4",
-    approversSection: "flex flex-col gap-2",
+    section: "flex flex-col gap-2",
+    switchRow: "flex items-center justify-between gap-3",
     approverRows: "flex flex-col gap-1",
     approverRow: "flex min-w-0 items-center justify-between gap-2",
     approverName: "min-w-0 truncate",
@@ -310,10 +311,11 @@ export const documentReviewPanel = tv({
 // history, they stay in view wherever the document is scrolled and scroll on
 // their own within the frame's height, with no scrollbar beside the
 // document's.
-export const documentVersionList = tv({
+export const documentHistoryList = tv({
   slots: {
     root: "sticky top-0 flex h-(--review-viewport-height,100vh) flex-col",
     heading: "flex shrink-0 items-center justify-between gap-2 pb-2",
+    filter: "flex shrink-0 cursor-pointer items-center justify-between gap-2 px-3 pb-2",
     body: "relative min-h-0 flex-1 overflow-hidden",
     viewport: [
       "h-full overscroll-y-contain outline-none",
@@ -325,14 +327,14 @@ export const documentVersionList = tv({
   },
 });
 
-export const documentVersionListItem = tv({
+export const documentHistoryListItem = tv({
   slots: {
     root: [
       "flex w-full cursor-pointer flex-col items-start gap-1 rounded-2 px-3 py-2 text-left",
       "outline-none transition-colors hover:bg-sand-3",
       "focus-visible:ring-2 focus-visible:ring-sand-8",
     ],
-    header: "flex w-full min-w-0 items-center gap-2",
+    header: "flex w-full min-w-0 flex-wrap items-center gap-2",
     changelog: "line-clamp-2",
   },
   variants: {

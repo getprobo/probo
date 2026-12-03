@@ -312,4 +312,91 @@ func TestThirdParty_PublishThirdPartyList(t *testing.T) {
 			assert.Equal(t, docID, orgResult.Node.ThirdPartiesDocument.ID)
 		},
 	)
+
+	t.Run(
+		"register lists every agreement of each third party",
+		func(t *testing.T) {
+			t.Parallel()
+
+			owner := testutil.NewClient(t, testutil.RoleOwner)
+			thirdPartyID := factory.CreateThirdParty(owner, factory.Attrs{"name": "Agreements ThirdParty"})
+			factory.CreateThirdParty(owner, factory.Attrs{"name": "No Agreements ThirdParty"})
+
+			uploadThirdPartyAgreement(
+				t,
+				owner,
+				thirdPartyID,
+				"MASTER_SERVICE",
+				"2024-01-01T12:00:00Z",
+				"2027-12-31T12:00:00Z",
+				"acme-msa.pdf",
+			)
+			uploadThirdPartyAgreement(
+				t,
+				owner,
+				thirdPartyID,
+				"DATA_PRIVACY",
+				"2025-01-01T12:00:00Z",
+				"2025-12-31T12:00:00Z",
+				"acme-dpa-2025.pdf",
+			)
+			uploadThirdPartyAgreement(
+				t,
+				owner,
+				thirdPartyID,
+				"DATA_PRIVACY",
+				"2026-01-01T12:00:00Z",
+				"2026-12-31T12:00:00Z",
+				"acme-dpa-2026.pdf",
+			)
+
+			const query = `
+				mutation($input: PublishThirdPartyListInput!) {
+					publishThirdPartyList(input: $input) {
+						documentVersionEdge {
+							node {
+								content {
+									prosemirror
+								}
+							}
+						}
+					}
+				}
+			`
+
+			var result struct {
+				PublishThirdPartyList struct {
+					DocumentVersionEdge struct {
+						Node struct {
+							Content struct {
+								Prosemirror string `json:"prosemirror"`
+							} `json:"content"`
+						} `json:"node"`
+					} `json:"documentVersionEdge"`
+				} `json:"publishThirdPartyList"`
+			}
+
+			err := owner.Execute(
+				query,
+				map[string]any{
+					"input": map[string]any{
+						"minor":          false,
+						"organizationId": owner.GetOrganizationID(),
+					},
+				},
+				&result,
+			)
+			require.NoError(t, err)
+
+			content := result.PublishThirdPartyList.DocumentVersionEdge.Node.Content.Prosemirror
+			assert.Contains(t, content, "acme-msa — ")
+			assert.Contains(t, content, "Type: Master Service Agreement · Valid From: 2024-01-01 · Valid Until: 2027-12-31")
+			assert.Contains(t, content, "acme-dpa-2025 — ")
+			assert.Contains(t, content, "Type: Data Privacy Agreement · Valid From: 2025-01-01 · Valid Until: 2025-12-31")
+			assert.Contains(t, content, "acme-dpa-2026 — ")
+			assert.Contains(t, content, "Type: Data Privacy Agreement · Valid From: 2026-01-01 · Valid Until: 2026-12-31")
+			assert.Regexp(t, `(?s)acme-dpa-2026 — .*acme-dpa-2025 — .*acme-msa — `, content)
+			assert.Contains(t, content, "No agreements recorded.")
+		},
+	)
 }

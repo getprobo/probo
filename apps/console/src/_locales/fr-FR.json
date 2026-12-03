@@ -141,20 +141,23 @@
     "fields": {
       "title": "Titre",
       "titlePlaceholder": "Titre du document",
-      "approversPlaceholder": "Ajouter des approbateurs..."
+      "approversPlaceholder": "Ajouter des approbateurs...",
+      "startingVersionPlaceholder": "ex. 3.2"
     },
     "properties": {
       "title": "Propriétés",
       "status": "Statut",
       "type": "Type",
       "classification": "Classification",
-      "approvers": "Approbateurs"
+      "approvers": "Approbateurs",
+      "startingVersion": "Version de départ"
     },
     "status": {
       "draft": "Brouillon"
     },
     "validation": {
-      "titleRequired": "Le titre est requis"
+      "titleRequired": "Le titre est requis",
+      "startingVersionFormat": "Utilisez majeure.mineure, par exemple 3.2"
     },
     "messages": {
       "successTitle": "Succès",
@@ -306,11 +309,12 @@
       "publish": "Échec de la publication des documents"
     },
     "warning": {
-      "approval": "La publication en version majeure demandera une approbation pour les documents ayant des approbateurs par défaut configurés. Les approbateurs recevront une notification par e-mail.",
+      "approval": "Les documents ayant des approbateurs par défaut leur demandent l’approbation avant la publication, quel que soit le numéro de version. Les approbateurs reçoivent une notification par e-mail.",
       "skipped": "Les documents déjà publiés et en attente d’approbation seront ignorés."
     },
     "fields": {
       "changelog": "Journal des modifications",
+      "requestApproval": "Demander l’approbation aux approbateurs par défaut",
       "changelogPlaceholder": "Décrivez les changements apportés dans cette version..."
     },
     "actions": {

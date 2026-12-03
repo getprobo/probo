@@ -31,6 +31,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/agent"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/llmtest"
 )
 
 type memoryCheckpointer struct {
@@ -123,9 +124,9 @@ func TestRestore(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("Restored successfully."),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("Restored successfully."),
 				},
 			}
 
@@ -182,9 +183,9 @@ func TestRestore(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("Done."),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("Done."),
 				},
 			}
 
@@ -267,9 +268,9 @@ func TestRestore(t *testing.T) {
 				},
 			)
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("Operation approved and completed."),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("Operation approved and completed."),
 				},
 			}
 
@@ -345,7 +346,7 @@ func TestRestore(t *testing.T) {
 
 			ag := agent.New(
 				"test-agent",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -394,12 +395,12 @@ func TestRestore(t *testing.T) {
 
 			innerAgent1 := agent.New(
 				"inner-agent-1",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 			innerAgent2 := agent.New(
 				"inner-agent-2",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -458,7 +459,7 @@ func TestRestore(t *testing.T) {
 
 			ag := agent.New(
 				"test-agent",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -494,7 +495,7 @@ func TestRestore(t *testing.T) {
 
 			ag := agent.New(
 				"producer-agent",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 				agent.WithMaxTurns(7),
 			)
@@ -530,9 +531,9 @@ func TestRestore(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			provider := &mockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					stopResponse("Completed after resume."),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse("Completed after resume."),
 				},
 			}
 
@@ -589,7 +590,7 @@ func TestRestore(t *testing.T) {
 
 			outerAgent := agent.New(
 				"outer-agent",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 			// done-agent resolves and completes on restore; its
@@ -597,11 +598,13 @@ func TestRestore(t *testing.T) {
 			// (below) cannot be resolved.
 			doneAgent := agent.New(
 				"done-agent",
-				newTestClient(&mockProvider{
-					responses: []*llm.ChatCompletionResponse{
-						stopResponse("inner done"),
+				newTestClient(
+					&llmtest.Provider{
+						Responses: []*llm.ChatCompletionResponse{
+							llmtest.StopResponse("inner done"),
+						},
 					},
-				}),
+				),
 				agent.WithModel("test-model"),
 			)
 
@@ -690,12 +693,12 @@ func TestRestore(t *testing.T) {
 
 			outerAgent := agent.New(
 				"outer-agent",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 			innerAgent := agent.New(
 				"inner-agent",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -758,7 +761,7 @@ func TestRestore(t *testing.T) {
 
 			outerAgent := agent.New(
 				"outer-agent",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 
@@ -809,7 +812,7 @@ func TestRestore(t *testing.T) {
 
 			outerAgent := agent.New(
 				"outer-agent",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 				agent.WithModel("test-model"),
 			)
 

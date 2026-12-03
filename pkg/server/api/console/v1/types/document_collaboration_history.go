@@ -40,6 +40,7 @@ type (
 		StartedAt     time.Time `json:"startedAt"`
 		EndedAt       time.Time `json:"endedAt"`
 		ChangeCount   int       `json:"changeCount"`
+		VersionIDs    []gid.GID `json:"-"`
 	}
 
 	DocumentRevisionConnection struct {
@@ -81,6 +82,7 @@ func NewDocumentRevision(
 		StartedAt:     session.StartedAt,
 		EndedAt:       session.EndedAt,
 		ChangeCount:   session.ChangeCount,
+		VersionIDs:    session.VersionIDs,
 	}
 }
 

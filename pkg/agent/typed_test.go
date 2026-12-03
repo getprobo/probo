@@ -22,45 +22,13 @@ package agent
 
 import (
 	"context"
-	"errors"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/llmtest"
 )
-
-type typedMockProvider struct {
-	responses []*llm.ChatCompletionResponse
-	calls     int
-}
-
-func (m *typedMockProvider) ChatCompletion(_ context.Context, _ *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
-	if m.calls >= len(m.responses) {
-		return nil, errors.New("no more mock responses")
-	}
-
-	resp := m.responses[m.calls]
-	m.calls++
-
-	return resp, nil
-}
-
-func (m *typedMockProvider) ChatCompletionStream(_ context.Context, _ *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
-	return nil, errors.New("not implemented")
-}
-
-func typedStopResponse(text string) *llm.ChatCompletionResponse {
-	return &llm.ChatCompletionResponse{
-		Model: "test-model",
-		Message: llm.Message{
-			Role:  llm.RoleAssistant,
-			Parts: []llm.Part{llm.TextPart{Text: text}},
-		},
-		Usage:        llm.Usage{InputTokens: 10, OutputTokens: 5},
-		FinishReason: llm.FinishReasonStop,
-	}
-}
 
 func TestTypeName(t *testing.T) {
 	t.Parallel()
@@ -161,9 +129,9 @@ func TestRunTyped(t *testing.T) {
 				Country string `json:"country"`
 			}
 
-			provider := &typedMockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					typedStopResponse(`{"name":"Probo","country":"FR"}`),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse(`{"name":"Probo","country":"FR"}`),
 				},
 			}
 
@@ -209,9 +177,9 @@ func TestRunTyped(t *testing.T) {
 				Address Address `json:"address"`
 			}
 
-			provider := &typedMockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					typedStopResponse(`{"name":"Alice","age":30,"address":{"city":"Paris","country":"FR"}}`),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse(`{"name":"Alice","age":30,"address":{"city":"Paris","country":"FR"}}`),
 				},
 			}
 
@@ -247,9 +215,9 @@ func TestRunTyped(t *testing.T) {
 				Name string `json:"name"`
 			}
 
-			provider := &typedMockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					typedStopResponse(`not valid json`),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse(`not valid json`),
 				},
 			}
 
@@ -282,9 +250,7 @@ func TestRunTyped(t *testing.T) {
 				Name string `json:"name"`
 			}
 
-			provider := &typedMockProvider{
-				responses: []*llm.ChatCompletionResponse{},
-			}
+			provider := &llmtest.Provider{}
 
 			ag := New(
 				"assistant",
@@ -314,10 +280,10 @@ func TestRunTyped(t *testing.T) {
 				Name string `json:"name"`
 			}
 
-			provider := &typedMockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					typedStopResponse(`{"name":"test"}`),
-					typedStopResponse("plain text"),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse(`{"name":"test"}`),
+					llmtest.StopResponse("plain text"),
 				},
 			}
 
@@ -352,9 +318,9 @@ func TestRunTyped(t *testing.T) {
 				Names []string `json:"names"`
 			}
 
-			provider := &typedMockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					typedStopResponse(`{"names":["Alice","Bob","Charlie"]}`),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse(`{"names":["Alice","Bob","Charlie"]}`),
 				},
 			}
 
@@ -387,9 +353,9 @@ func TestRunTyped(t *testing.T) {
 				Name string `json:"name"`
 			}
 
-			provider := &typedMockProvider{
-				responses: []*llm.ChatCompletionResponse{
-					typedStopResponse(`{"name":"test"}`),
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.StopResponse(`{"name":"test"}`),
 				},
 			}
 
@@ -412,7 +378,7 @@ func TestRunTyped(t *testing.T) {
 			)
 
 			require.Error(t, err)
-			assert.Equal(t, 0, provider.calls)
+			assert.Equal(t, 0, provider.Calls())
 		},
 	)
 
@@ -442,8 +408,8 @@ func TestRunTyped(t *testing.T) {
 			// that triggers promotion to the synthesis turn, (3) the
 			// forced structured output produced on the synthesis turn
 			// with ToolChoice=none + schema enforced.
-			provider := &typedMockProvider{
-				responses: []*llm.ChatCompletionResponse{
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
 					{
 						Model: "test-model",
 						Message: llm.Message{
@@ -459,8 +425,8 @@ func TestRunTyped(t *testing.T) {
 						Usage:        llm.Usage{InputTokens: 10, OutputTokens: 5},
 						FinishReason: llm.FinishReasonToolCalls,
 					},
-					typedStopResponse("Got the weather, ready to respond."),
-					typedStopResponse(`{"city":"Paris","weather":"Sunny, 22°C"}`),
+					llmtest.StopResponse("Got the weather, ready to respond."),
+					llmtest.StopResponse(`{"city":"Paris","weather":"Sunny, 22°C"}`),
 				},
 			}
 

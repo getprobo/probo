@@ -20,36 +20,39 @@
 
 import type { DocumentMode } from "./useDocumentModes";
 
-// The document page shows a previous version while this param holds its id,
+// The document page shows a previous revision while this param holds its id,
 // and the live document otherwise.
-export const documentVersionParam = "version";
+export const documentRevisionParam = "revision";
+// Links made before versions became tags of the history carry the version id
+// here. The page resolves it to the revision the version tags.
+export const legacyDocumentVersionParam = "version";
 export const documentModeParam = "mode";
 export const documentColumnParam = "view";
 
 // The column beside the document: the open comments, the comment history, or
-// the versions.
-export type DocumentColumn = "open" | "all" | "versions";
+// the document history.
+export type DocumentColumn = "open" | "all" | "history";
 
 function isDocumentColumn(value: string): value is DocumentColumn {
-  return value === "open" || value === "all" || value === "versions";
+  return value === "open" || value === "all" || value === "history";
 }
 
-export function readDocumentVersion(params: URLSearchParams): string | null {
-  return params.get(documentVersionParam);
+export function readDocumentRevision(params: URLSearchParams): string | null {
+  return params.get(documentRevisionParam);
 }
 
-// Past versions are read only, so a version takes precedence over the mode.
+// Past revisions are read only, so a revision takes precedence over the mode.
 export function readDocumentMode(params: URLSearchParams): DocumentMode {
-  if (params.has(documentVersionParam)) {
+  if (params.has(documentRevisionParam)) {
     return "viewing";
   }
   const mode = params.get(documentModeParam);
   return mode === "editing" || mode === "suggesting" ? mode : "viewing";
 }
 
-// A link to a version opens the versions beside it unless it names a column.
+// A link to a revision opens the history beside it unless it names a column.
 function defaultDocumentColumn(params: URLSearchParams): DocumentColumn {
-  return params.has(documentVersionParam) ? "versions" : "open";
+  return params.has(documentRevisionParam) ? "history" : "open";
 }
 
 export function readDocumentColumn(params: URLSearchParams): DocumentColumn {
@@ -74,25 +77,26 @@ function writeDocumentColumn(params: URLSearchParams, column: DocumentColumn) {
 }
 
 // Edits apply to the live document, so editing or suggesting leaves the
-// version and its list.
+// revision and its list.
 export function withDocumentMode(params: URLSearchParams, mode: DocumentMode): URLSearchParams {
   const next = new URLSearchParams(params);
   const column = readDocumentColumn(params);
   writeDocumentMode(next, mode);
   if (mode !== "viewing") {
-    next.delete(documentVersionParam);
-    writeDocumentColumn(next, column === "versions" ? "open" : column);
+    next.delete(documentRevisionParam);
+    writeDocumentColumn(next, column === "history" ? "open" : column);
   }
   return next;
 }
 
-export function withDocumentVersion(params: URLSearchParams, versionId: string | null): URLSearchParams {
+export function withDocumentRevision(params: URLSearchParams, revisionId: string | null): URLSearchParams {
   const next = new URLSearchParams(params);
   const column = readDocumentColumn(params);
-  if (versionId == null) {
-    next.delete(documentVersionParam);
+  next.delete(legacyDocumentVersionParam);
+  if (revisionId == null) {
+    next.delete(documentRevisionParam);
   } else {
-    next.set(documentVersionParam, versionId);
+    next.set(documentRevisionParam, revisionId);
     next.delete(documentModeParam);
   }
   writeDocumentColumn(next, column);
@@ -106,7 +110,7 @@ export function withDocumentColumn(params: URLSearchParams, column: DocumentColu
 }
 
 // Drops what the page does not show: a mode the viewer may not use, a mode
-// beside a version, and values that restate a default.
+// beside a revision, and values that restate a default.
 export function normalizeDocumentSearch(
   params: URLSearchParams,
   modes: readonly DocumentMode[],
@@ -119,10 +123,11 @@ export function normalizeDocumentSearch(
 }
 
 // The document list keeps its filters in the search the details page was
-// opened with. The version, mode, and column belong to the details page only.
+// opened with. The revision, mode, and column belong to the details page only.
 export function documentListSearch(search: string): string {
   const params = new URLSearchParams(search);
-  params.delete(documentVersionParam);
+  params.delete(documentRevisionParam);
+  params.delete(legacyDocumentVersionParam);
   params.delete(documentModeParam);
   params.delete(documentColumnParam);
   const next = params.toString();

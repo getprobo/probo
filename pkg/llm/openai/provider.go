@@ -25,10 +25,11 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"net/url"
-	"strconv"
+	"slices"
 	"strings"
 	"time"
 
@@ -42,7 +43,9 @@ import (
 )
 
 const (
-	thinkingProvider = "openai"
+	// ProviderName keys this provider's entry in
+	// llm.ChatCompletionRequest.ProviderOptions.
+	ProviderName = "openai"
 )
 
 type (
@@ -129,6 +132,9 @@ func NewProvider(apiKey string, opts ...Option) *Provider {
 	}
 
 	client := openai.NewClient(reqOpts...)
+	// openai-go appends per-request options onto this shared slice: clip
+	// it so concurrent requests never write into the same array.
+	client.Responses.Options = slices.Clip(client.Responses.Options)
 
 	return &Provider{client: &client}
 }
@@ -139,13 +145,16 @@ func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRe
 		return nil, fmt.Errorf("cannot build OpenAI response parameters: %w", err)
 	}
 
-	response, err := p.client.Responses.New(ctx, params)
+	response, err := p.client.Responses.New(ctx, params, requestOptions(req)...)
 	if err != nil {
 		return nil, mapError(err)
 	}
 
 	if response.Status == responses.ResponseStatusFailed {
-		return nil, fmt.Errorf("cannot complete OpenAI response: %s", response.Error.Message)
+		return nil, typeResponseError(
+			response.Error.Code,
+			fmt.Errorf("cannot complete OpenAI response: %s", response.Error.Message),
+		)
 	}
 
 	return mapResponse(response), nil
@@ -157,12 +166,30 @@ func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatComple
 		return nil, fmt.Errorf("cannot build OpenAI response parameters: %w", err)
 	}
 
-	stream := p.client.Responses.NewStreaming(ctx, params)
+	stream := p.client.Responses.NewStreaming(ctx, params, requestOptions(req)...)
 
 	return &openaiStream{
 		stream:      stream,
 		toolIndexes: make(map[int64]int),
 	}, nil
+}
+
+func requestOptions(req *llm.ChatCompletionRequest) []option.RequestOption {
+	opts := req.ProviderOptions[ProviderName]
+	reqOpts := make([]option.RequestOption, 0, len(opts.Headers)+len(opts.Body))
+
+	// Sorted, so every request resolves keys that differ only in case
+	// the same way.
+	for _, key := range slices.Sorted(maps.Keys(opts.Headers)) {
+		reqOpts = append(reqOpts, option.WithHeader(key, opts.Headers[key]))
+	}
+
+	// Sorted, so a field is set before a path inside it.
+	for _, key := range slices.Sorted(maps.Keys(opts.Body)) {
+		reqOpts = append(reqOpts, option.WithJSONSet(key, opts.Body[key]))
+	}
+
+	return reqOpts
 }
 
 func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, error) {
@@ -224,15 +251,19 @@ func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, e
 		params.Text.Format = format
 	}
 
-	if req.Thinking != nil && req.Thinking.Enabled && isReasoningModel(req.Model) {
-		switch {
-		case req.Thinking.BudgetTokens <= 1024:
-			params.Reasoning.Effort = shared.ReasoningEffortLow
-		case req.Thinking.BudgetTokens <= 8192:
-			params.Reasoning.Effort = shared.ReasoningEffortMedium
-		default:
-			params.Reasoning.Effort = shared.ReasoningEffortHigh
+	effort := req.Effort
+	if effort == "" && req.Thinking != nil && req.Thinking.Enabled {
+		effort = budgetEffort(req.Thinking.BudgetTokens)
+	}
+
+	if effort != "" && isReasoningModel(req.Model) {
+		// Not every reasoning model takes xhigh; high is the highest they
+		// all take.
+		if effort == llm.EffortXHigh || effort == llm.EffortMax {
+			effort = llm.EffortHigh
 		}
+
+		params.Reasoning.Effort = shared.ReasoningEffort(effort)
 	}
 
 	return params, nil
@@ -312,7 +343,7 @@ func reasoningItems(parts []llm.Part) []reasoningItem {
 
 	for _, part := range parts {
 		thinking, ok := part.(llm.ThinkingPart)
-		if !ok || thinking.Provider != thinkingProvider {
+		if !ok || thinking.Provider != ProviderName {
 			continue
 		}
 
@@ -481,7 +512,7 @@ func mapResponse(response *responses.Response) *llm.ChatCompletionResponse {
 			parts,
 			llm.ThinkingPart{
 				Signature: signature,
-				Provider:  thinkingProvider,
+				Provider:  ProviderName,
 			},
 		)
 	}
@@ -594,8 +625,24 @@ func buildFilePart(part llm.FilePart) responses.ResponseInputContentUnionParam {
 	return responses.ResponseInputContentUnionParam{OfInputFile: &file}
 }
 
+// budgetEffort is the effort for a thinking budget.
+func budgetEffort(budgetTokens int) llm.Effort {
+	switch {
+	case budgetTokens <= 1024:
+		return llm.EffortLow
+	case budgetTokens <= 8192:
+		return llm.EffortMedium
+	default:
+		return llm.EffortHigh
+	}
+}
+
 func isReasoningModel(model string) bool {
-	for _, prefix := range []string{"o1", "o3", "o4", "gpt-5"} {
+	if m, ok := llm.DefaultRegistry().Lookup(model); ok {
+		return m.Supports.Reasoning
+	}
+
+	for _, prefix := range []string{"o1", "o3", "o4", "gpt-5", "gpt-6"} {
 		if model == prefix || strings.HasPrefix(model, prefix+"-") || strings.HasPrefix(model, prefix+".") {
 			return true
 		}
@@ -612,8 +659,13 @@ func mapError(err error) error {
 
 	switch apiErr.StatusCode {
 	case http.StatusTooManyRequests:
-		retryAfter := parseRetryAfter(apiErr.Response)
-		return &llm.ErrRateLimit{RetryAfter: retryAfter, Err: err}
+		// An exhausted quota also answers 429, but waiting does not
+		// refill it.
+		if apiErr.Code == "insufficient_quota" {
+			return err
+		}
+
+		return &llm.ErrRateLimit{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
 	case http.StatusUnauthorized:
 		return &llm.ErrAuthentication{Err: err}
 	case http.StatusBadRequest:
@@ -626,26 +678,19 @@ func mapError(err error) error {
 		}
 
 		return err
+	case http.StatusServiceUnavailable:
+		return &llm.ErrOverloaded{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
+	case http.StatusRequestTimeout, http.StatusConflict:
+		// Transient too: the SDK retries them when its own retries are
+		// on.
+		return &llm.ErrServer{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
 	default:
+		if apiErr.StatusCode >= http.StatusInternalServerError {
+			return &llm.ErrServer{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
+		}
+
 		return err
 	}
-}
-
-func parseRetryAfter(resp *http.Response) time.Duration {
-	if resp == nil {
-		return 0
-	}
-
-	h := resp.Header.Get("Retry-After")
-	if h == "" {
-		return 0
-	}
-
-	if secs, err := strconv.Atoi(h); err == nil {
-		return time.Duration(secs) * time.Second
-	}
-
-	return 0
 }
 
 type openaiStream struct {
@@ -749,13 +794,34 @@ func (s *openaiStream) mapEvent(raw responses.ResponseStreamEventUnion) (llm.Cha
 	case responses.ResponseIncompleteEvent:
 		return finalStreamEvent(&event.Response), true
 	case responses.ResponseErrorEvent:
-		s.err = fmt.Errorf("cannot stream OpenAI response: %s", event.Message)
+		s.err = typeResponseError(
+			responses.ResponseErrorCode(event.Code),
+			fmt.Errorf("cannot stream OpenAI response: %s", event.Message),
+		)
+
 		return llm.ChatCompletionStreamEvent{}, false
 	case responses.ResponseFailedEvent:
-		s.err = fmt.Errorf("cannot stream OpenAI response: %s", event.Response.Error.Message)
+		s.err = typeResponseError(
+			event.Response.Error.Code,
+			fmt.Errorf("cannot stream OpenAI response: %s", event.Response.Error.Message),
+		)
+
 		return llm.ChatCompletionStreamEvent{}, false
 	default:
 		return llm.ChatCompletionStreamEvent{}, false
+	}
+}
+
+// typeResponseError types err by the code of a failure reported inside a
+// response or stream, where no HTTP status tells what failed.
+func typeResponseError(code responses.ResponseErrorCode, err error) error {
+	switch code {
+	case responses.ResponseErrorCodeServerError:
+		return &llm.ErrServer{Err: err}
+	case responses.ResponseErrorCodeRateLimitExceeded:
+		return &llm.ErrRateLimit{Err: err}
+	default:
+		return err
 	}
 }
 
@@ -766,7 +832,7 @@ func finalStreamEvent(response *responses.Response) llm.ChatCompletionStreamEven
 		Model: string(response.Model),
 		Delta: llm.MessageDelta{
 			ThinkingSignature: reasoningSignature(response),
-			ThinkingProvider:  thinkingProvider,
+			ThinkingProvider:  ProviderName,
 		},
 		Usage: &llm.Usage{
 			InputTokens:  int(response.Usage.InputTokens),

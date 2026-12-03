@@ -25,10 +25,12 @@ import { DialogPopup } from "@probo/ui/src/v2/Dialog/DialogPopup";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment, useQueryLoader } from "react-relay";
+import { useSearchParams } from "react-router";
 
 import type { DocumentHeaderActions_document$key } from "#/__generated__/core/DocumentHeaderActions_document.graphql";
 import type { DocumentPublishReviewCalloutQuery } from "#/__generated__/core/DocumentPublishReviewCalloutQuery.graphql";
 
+import { legacyDocumentVersionParam } from "../../_lib/documentSearch";
 import { useDocumentSearch } from "../../_lib/useDocumentSearch";
 import { documentHeaderActions } from "../../variants";
 
@@ -43,20 +45,12 @@ const documentHeaderActionsFragment = graphql`
     writeMode
     updatedAt
     canPublish: permission(action: "core:document-version:publish")
-    pendingApprovalCount: versions(first: 0, filter: { statuses: [PENDING_APPROVAL] }) {
-      totalCount
+    pendingApprovalVersion {
+      id
     }
-    latestPublishedVersion: versions(
-      first: 1
-      filter: { statuses: [PUBLISHED] }
-      orderBy: { field: CREATED_AT, direction: DESC }
-    ) {
-      edges {
-        node {
-          id
-          publishedAt
-        }
-      }
+    latestPublishedVersion {
+      id
+      publishedAt
     }
     ...DocumentPublishForm_document
     ...DocumentActionsMenu_document
@@ -67,7 +61,7 @@ interface DocumentHeaderActionsProps {
   documentKey: DocumentHeaderActions_document$key;
 }
 
-// Publishing waits while a version is pending approval or a past version is
+// Publishing waits while a version is pending approval or a past revision is
 // shown, and archived documents cannot be published. A generated document can
 // be published only when generation saved content it did not publish, as the
 // cookie policy does. The form mounts with the dialog popup, so each opening
@@ -79,16 +73,18 @@ export function DocumentHeaderActions({ documentKey }: DocumentHeaderActionsProp
   const [reviewQueryRef, loadReview] = useQueryLoader<DocumentPublishReviewCalloutQuery>(
     documentPublishReviewCalloutQuery,
   );
-  const { versionId } = useDocumentSearch();
+  const { revisionId } = useDocumentSearch();
+  const [searchParams] = useSearchParams();
   const { root } = documentHeaderActions();
-  const publishedAt = document.latestPublishedVersion.edges[0]?.node.publishedAt;
+  const publishedAt = document.latestPublishedVersion?.publishedAt;
   const hasUnpublishedGeneration = publishedAt == null
     || new Date(document.updatedAt) > new Date(publishedAt);
   const canPublish = document.canPublish
-    && document.pendingApprovalCount.totalCount === 0
+    && document.pendingApprovalVersion == null
     && document.status !== "ARCHIVED"
     && (document.writeMode !== "GENERATED" || hasUnpublishedGeneration)
-    && versionId == null;
+    && revisionId == null
+    && searchParams.get(legacyDocumentVersionParam) == null;
 
   return (
     <div className={root()}>

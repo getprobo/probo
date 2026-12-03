@@ -23,9 +23,7 @@ package agentexecution_test
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
-	"sync"
 	"testing"
 	"time"
 
@@ -37,6 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/llmtest"
 	"go.probo.inc/probo/pkg/mail"
 )
 
@@ -44,37 +43,13 @@ func testLogger() *log.Logger {
 	return log.NewLogger(log.WithFormat(log.FormatPretty))
 }
 
-type mockProvider struct {
-	mu        sync.Mutex
-	responses []*llm.ChatCompletionResponse
-	calls     int
-}
-
-func (m *mockProvider) ChatCompletion(_ context.Context, _ *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-
-	if m.calls >= len(m.responses) {
-		return nil, errors.New("no more mock responses")
-	}
-
-	resp := m.responses[m.calls]
-	m.calls++
-
-	return resp, nil
-}
-
-func (m *mockProvider) ChatCompletionStream(_ context.Context, _ *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
-	return nil, errors.New("not implemented")
-}
-
 func newTestClient(provider llm.Provider) *llm.Client {
 	return llm.NewClient(provider, "test")
 }
 
 func newDummyAgent(name string, responses []*llm.ChatCompletionResponse, tools ...agent.Tool) *agent.Agent {
-	provider := &mockProvider{
-		responses: responses,
+	provider := &llmtest.Provider{
+		Responses: responses,
 	}
 
 	opts := []agent.Option{
@@ -108,30 +83,6 @@ func newTestWorker(
 		testLogger(),
 		baseOpts...,
 	)
-}
-
-func stopResponse(text string) *llm.ChatCompletionResponse {
-	return &llm.ChatCompletionResponse{
-		Model: "test-model",
-		Message: llm.Message{
-			Role:  llm.RoleAssistant,
-			Parts: []llm.Part{llm.TextPart{Text: text}},
-		},
-		Usage:        llm.Usage{InputTokens: 10, OutputTokens: 5},
-		FinishReason: llm.FinishReasonStop,
-	}
-}
-
-func toolCallResponse(toolCalls ...llm.ToolCall) *llm.ChatCompletionResponse {
-	return &llm.ChatCompletionResponse{
-		Model: "test-model",
-		Message: llm.Message{
-			Role:      llm.RoleAssistant,
-			ToolCalls: toolCalls,
-		},
-		Usage:        llm.Usage{InputTokens: 10, OutputTokens: 5},
-		FinishReason: llm.FinishReasonToolCalls,
-	}
 }
 
 type simpleRegistry struct {
