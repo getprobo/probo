@@ -49,7 +49,7 @@ export function useChangeLocale() {
     // Identity↔URL desync that flashed the mismatch callout.
     startTransition(() => {
       if (options.persist) {
-        // FTR: Mutation notifier already toasts; swallow rejection to avoid noise.
+        // Mutation notifier already toasts; swallow rejection to avoid noise.
         void updateLocale(locale).catch(() => {});
       }
       if (locale !== currentLocale) {

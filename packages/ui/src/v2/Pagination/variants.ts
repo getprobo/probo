@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Prev/Next pager (Figma "Pagination"). A centered row with a previous button,
+// Prev/Next pager (Figma "Pagination"). A centered row with a previous button,
 // a current-position label, and a next button. Slots are shared by the pager
 // and its skeleton so the loading placeholder matches the real layout.
 export const pagination = tv({

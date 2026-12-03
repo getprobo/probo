@@ -33,7 +33,7 @@ const unsubscribeFromMailingListMutation = graphql`
   }
 `;
 
-// FTR: Removes the authenticated viewer from the trust center mailing list. The
+// Removes the authenticated viewer from the trust center mailing list. The
 // @deleteRecord directive clears viewerSubscription links in the store.
 export function useUnsubscribeFromMailingList() {
   const { t } = useTranslation("updates");

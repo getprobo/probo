@@ -25,7 +25,7 @@ export type ChromeLogoProps = Omit<ComponentProps<"svg">, "width" | "height"> & 
   size?: string | number;
 };
 
-// FTR: Official Google Chrome mark. Fills are Chrome's brand palette and do not
+// Official Google Chrome mark. Fills are Chrome's brand palette and do not
 // follow currentColor. Size it with `size`, matching Phosphor icons.
 export function ChromeLogo({ size = "1em", ...props }: ChromeLogoProps) {
   const uid = useId();

@@ -22,7 +22,7 @@ import { tv } from "tailwind-variants/lite";
 
 export const publishListDialog = tv({
   slots: {
-    // FTR: The popup lays out its header, body, and footer as direct children.
+    // The popup lays out its header, body, and footer as direct children.
     form: "contents",
     body: "flex flex-col gap-4",
   },

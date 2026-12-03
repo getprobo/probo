@@ -21,12 +21,12 @@
 import type { Category } from "../types";
 
 export interface ConsentIntegration {
-  /** FTR: Called eagerly before config fetch to deny all tracking by default. */
+  /** Called eagerly before config fetch to deny all tracking by default. */
   bootstrap(): void;
 
-  /** FTR: Called once after config is loaded, before any consent is applied. */
+  /** Called once after config is loaded, before any consent is applied. */
   setDefaults(categories: Category[]): void;
 
-  /** FTR: Called whenever consent changes (accept, reject, customize, GPC). */
+  /** Called whenever consent changes (accept, reject, customize, GPC). */
   update(categories: Category[], consentData: Record<string, boolean>): void;
 }

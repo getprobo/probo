@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Modal dialog (Radix "Dialog" over Base UI). `placement` pins the popup to the
+// Modal dialog (Radix "Dialog" over Base UI). `placement` pins the popup to the
 // center or near the top. The popup gets vertical padding + a 16px gap; each
 // region (header, body, footer) carries its own horizontal padding so a
 // full-bleed body slot stays possible.
@@ -80,7 +80,7 @@ export const dialog = tv({
   },
 });
 
-// FTR: Static frame matching the dialog popup, without the interactive positioning,
+// Static frame matching the dialog popup, without the interactive positioning,
 // so a placeholder can render before Base UI (and the content) loads.
 export const dialogSkeleton = tv({
   base: [
@@ -89,7 +89,7 @@ export const dialogSkeleton = tv({
   ],
 });
 
-// FTR: `chip` adds the filled keycap. Neutral chips sit one step lighter than the
+// `chip` adds the filled keycap. Neutral chips sit one step lighter than the
 // button, with a border one step darker. Colored chips sit one step darker
 // than the button, and the border stays one step darker than that fill.
 // Hint text uses the button's text color. Soft buttons are step 3. Solid

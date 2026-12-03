@@ -52,7 +52,7 @@ import { AddSourceSection } from "./_components/AddSourceSection";
 import type { AddableConnectorCard } from "./_components/ResolvedAddableConnectorCard";
 import { sourcesPage } from "./_components/variants";
 
-// FTR: The page query spreads the connector fragment owned by the list item.
+// The page query spreads the connector fragment owned by the list item.
 import "./_components/AddableConnectorListItem";
 
 export const newAccessReviewSourcePageQuery = graphql`
@@ -188,7 +188,7 @@ export function NewAccessReviewSourcePage({ queryRef }: NewAccessReviewSourcePag
       });
       void navigate({ pathname: sourcesPath, search: location.search });
     } catch {
-      // FTR: The mutation hook already reported the error.
+      // The mutation hook already reported the error.
     }
   }
 

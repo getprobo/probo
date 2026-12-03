@@ -30,7 +30,7 @@ export const subprocessorListItem = tv({
     logoFallbackIcon: "text-sand-9",
     region: "flex items-start gap-1",
     regionIcon: "size-4 shrink-0 text-gold-11",
-    // FTR: Button reset so the +N control keeps the Text line box (and pin alignment).
+    // Button reset so the +N control keeps the Text line box (and pin alignment).
     moreTrigger: [
       "inline border-0 bg-transparent p-0 font-medium align-baseline",
       "cursor-pointer underline-offset-2 hover:underline",

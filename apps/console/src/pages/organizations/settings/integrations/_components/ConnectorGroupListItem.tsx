@@ -95,7 +95,7 @@ const connectorGroupListItemFragment = graphql`
 
 interface ConnectorGroupListItemProps {
   connectorKeys: ConnectorGroupListItem_connector$key;
-  // FTR: The same connectors, read through a fragment the list spreads with @defer.
+  // The same connectors, read through a fragment the list spreads with @defer.
   statusKeys: useConnectorStatuses_connector$key;
   organizationKey: ConnectorGroupListItem_organization$key;
   providerKey?: ConnectorGroupListItem_provider$key | null;

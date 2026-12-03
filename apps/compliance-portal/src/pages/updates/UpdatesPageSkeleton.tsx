@@ -28,7 +28,7 @@ import { pageHeader } from "#/components/PageHeader/variants";
 
 import { updatesList } from "./_components/variants";
 
-// FTR: Placeholder rows for the loading card — enough to read as a list, far fewer
+// Placeholder rows for the loading card — enough to read as a list, far fewer
 // than UPDATES_PAGE_SIZE so the skeleton does not dominate the viewport.
 const UPDATES_SKELETON_COUNT = 5;
 

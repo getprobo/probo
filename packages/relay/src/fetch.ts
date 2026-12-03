@@ -42,7 +42,7 @@ type ErrorResponse = GraphQLResponse & { errors?: GraphQLError[] };
 const hasCode = (code: string) => (error: GraphQLError) =>
   error.extensions?.code === code;
 
-// FTR: Session gates attach a resolver path even when they apply to the whole
+// Session gates attach a resolver path even when they apply to the whole
 // request. Scan every error so the route boundary can still redirect.
 const hasUnauthenticatedError = hasCode("UNAUTHENTICATED");
 const hasFullNameRequiredError = hasCode("FULL_NAME_REQUIRED");
@@ -54,7 +54,7 @@ const hasForbiddenError = hasCode("FORBIDDEN");
 const isPathless = (error: GraphQLError) =>
   error.path === undefined || error.path === null || error.path.length === 0;
 
-// FTR: Pathless errors apply to the whole operation. A mutation is a single root
+// Pathless errors apply to the whole operation. A mutation is a single root
 // field, so a path of length 1 is the whole mutation. Query/subscription
 // field errors (including root @catch fields) stay in the response.
 const isRequestLevel = (error: GraphQLError, operationKind: string) =>
@@ -93,7 +93,7 @@ const checkResponse = (json: ErrorResponse, operationKind: string) => {
     throw new MembershipRequiredError(membershipRequiredError.message);
   }
 
-  // FTR: Nested field errors stay in the response so Relay can attach them
+  // Nested field errors stay in the response so Relay can attach them
   // to the reading field. Pathless errors always throw. Mutation-root
   // errors (path length 1) also throw so ForbiddenError still maps.
   const requestErrors = errors.filter(error =>

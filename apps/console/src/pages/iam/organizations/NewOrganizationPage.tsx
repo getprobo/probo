@@ -110,7 +110,7 @@ function NewOrganizationPageInner() {
         void navigate(`/organizations/${organizationId}`);
       }
     }).catch(() => {
-      // FTR: Field errors stay on the form; other failures toast above.
+      // Field errors stay on the form; other failures toast above.
     });
   }
 

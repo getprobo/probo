@@ -35,13 +35,13 @@ export type TableColumnHeaderCellProps
       width?: string;
       minWidth?: string;
       maxWidth?: string;
-      // FTR: Controlled sort state. Maps to aria-sort. Ignored unless onSort is set.
+      // Controlled sort state. Maps to aria-sort. Ignored unless onSort is set.
       sort?: TableColumnHeaderSort;
-      // FTR: Turns the header label into a sort button. The parent owns the next order.
+      // Turns the header label into a sort button. The parent owns the next order.
       onSort?: () => void;
     };
 
-// FTR: Column heading cell (Radix "Table.ColumnHeaderCell"). Renders a <th scope="col">.
+// Column heading cell (Radix "Table.ColumnHeaderCell"). Renders a <th scope="col">.
 // Pass onSort to make the label a controlled sort button; the kit does not toggle.
 export function TableColumnHeaderCell(props: TableColumnHeaderCellProps) {
   const {

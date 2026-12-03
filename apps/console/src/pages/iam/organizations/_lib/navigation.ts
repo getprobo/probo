@@ -33,7 +33,7 @@ import {
   WarningIcon,
 } from "@phosphor-icons/react";
 
-// FTR: Product groups: icon, key, and the URL segment each feature route is
+// Product groups: icon, key, and the URL segment each feature route is
 // nested under in routes.tsx. Rail visibility and default hrefs live in
 // NavRail. Panel contents live in the matching *NavPanel.
 

@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: The MIME type declared in a `data:<mime>;base64,...` URI (the shape the
+// The MIME type declared in a `data:<mime>;base64,...` URI (the shape the
 // export mutations return), or null when the string isn't a recognizable
 // data URI.
 export function dataUriMimeType(dataUri: string): string | null {

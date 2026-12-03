@@ -20,7 +20,7 @@
 
 import type { IconProps } from "./type";
 
-// FTR: Star polygons from the European Union's published colour SVG
+// Star polygons from the European Union's published colour SVG
 // (EU-emblem_RGB.svg). The viewBox is that file's blue field; the
 // published file adds a white margin around it.
 const EU_STARS = [

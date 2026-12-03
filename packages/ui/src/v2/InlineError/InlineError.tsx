@@ -23,13 +23,13 @@ export type InlineErrorProps
   = VariantProps<typeof inlineError>
     & {
       message: string;
-      // FTR: Retry handler. When omitted, the retry action is hidden.
+      // Retry handler. When omitted, the retry action is hidden.
       onRetry?: () => void;
       retryLabel?: string;
       className?: string;
     };
 
-// FTR: Presentational inline error (Figma "Error message / Inline"). Copy and the
+// Presentational inline error (Figma "Error message / Inline"). Copy and the
 // retry handler come from the caller; this only lays them out.
 export function InlineError({ layout, message, onRetry, retryLabel = "Retry", className }: InlineErrorProps) {
   const slots = inlineError({ layout });

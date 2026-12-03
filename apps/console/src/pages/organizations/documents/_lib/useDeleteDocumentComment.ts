@@ -26,7 +26,7 @@ import { useMutation } from "#/lib/relay/useMutation";
 
 import type { DocumentThreadConnections } from "./documentThreadConnections";
 
-// FTR: Deleting the last comment also deletes its thread on the server, so the
+// Deleting the last comment also deletes its thread on the server, so the
 // thread edge leaves the review column in the same response.
 const deleteDocumentCommentMutation = graphql`
   mutation useDeleteDocumentCommentMutation(

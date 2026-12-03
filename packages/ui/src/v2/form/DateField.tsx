@@ -33,25 +33,25 @@ import { dateField } from "./variants";
 export interface DateFieldProps {
   // Applied to the trigger row (the top-level element).
   "className"?: string;
-  // FTR: Forwards onto the typed input so Field can associate its label.
+  // Forwards onto the typed input so Field can associate its label.
   "id"?: string;
-  // FTR: Native form field name; written to a hidden input.
+  // Native form field name; written to a hidden input.
   "name"?: string;
   // ISO `YYYY-MM-DD`, or `""` when empty.
   "value": string;
-  // FTR: `Intl` locale for typed mask, month names, and weekdays.
+  // `Intl` locale for typed mask, month names, and weekdays.
   "locale"?: string;
-  // FTR: Shown on the input when empty. Defaults to the locale mask (`mm/dd/yyyy`).
+  // Shown on the input when empty. Defaults to the locale mask (`mm/dd/yyyy`).
   "placeholder"?: string;
   "size"?: 1 | 2;
   // Surface treatment (defaults to "surface").
   "variant"?: "classic" | "surface";
   "disabled"?: boolean;
-  // FTR: Inclusive ISO bound; days before this are not selectable.
+  // Inclusive ISO bound; days before this are not selectable.
   "min"?: string;
-  // FTR: Inclusive ISO bound; days after this are not selectable.
+  // Inclusive ISO bound; days after this are not selectable.
   "max"?: string;
-  // FTR: When true, a clear control appears while a date is selected.
+  // When true, a clear control appears while a date is selected.
   "nullable"?: boolean;
   "required"?: boolean;
   "aria-invalid"?: boolean;
@@ -61,7 +61,7 @@ export interface DateFieldProps {
   "onValueChange"?: (value: string) => void;
 }
 
-// FTR: TextField-like date control: type digits and separators are inserted, or
+// TextField-like date control: type digits and separators are inserted, or
 // pick a day from the Popover calendar. Value is always an ISO date string.
 export function DateField(props: DateFieldProps) {
   const {

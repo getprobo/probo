@@ -39,7 +39,7 @@ export interface CursorPaginationVariables {
 
 type CursorRefetch = (variables: CursorPaginationVariables) => void;
 
-// FTR: Prev/Next pagination for a Relay cursor connection. Drives the refetch inside
+// Prev/Next pagination for a Relay cursor connection. Drives the refetch inside
 // a transition so the current page stays mounted (dimmed) while the next one
 // loads; Prev/Next availability comes from the server `pageInfo`, so it stays
 // correct however the page is reached. There is no page-number counter: cursor

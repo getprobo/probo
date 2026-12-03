@@ -29,11 +29,11 @@ interface DocumentReadOnlyContentProps {
   // ProseMirror JSON.
   content: string;
   orientation: string;
-  // FTR: Must be stable: a new callback rebuilds the editor.
+  // Must be stable: a new callback rebuilds the editor.
   onPages: (pages: number) => void;
 }
 
-// FTR: A read-only document body laid out on pages like the live editor. New
+// A read-only document body laid out on pages like the live editor. New
 // content replaces the shown one in place, so a refetch neither remounts the
 // editor nor moves the scroll.
 export function DocumentReadOnlyContent({ content, orientation, onPages }: DocumentReadOnlyContentProps) {
@@ -54,7 +54,7 @@ export function DocumentReadOnlyContent({ content, orientation, onPages }: Docum
     [onPages, orientation],
   );
 
-  // FTR: A rebuilt editor starts from the initial content, so it catches up too.
+  // A rebuilt editor starts from the initial content, so it catches up too.
   const onEditor = useCallback((next: Editor | null) => {
     editorRef.current = next;
     if (next != null && contentRef.current != null) {
@@ -62,7 +62,7 @@ export function DocumentReadOnlyContent({ content, orientation, onPages }: Docum
     }
   }, []);
 
-  // FTR: Malformed content keeps the last good one on screen.
+  // Malformed content keeps the last good one on screen.
   useEffect(() => {
     const parsed = parseContent(content);
     if (parsed == null) {

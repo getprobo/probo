@@ -21,7 +21,7 @@
 import { suggestionTargetSelector } from "@probo/ui/src/RichEditor/SuggestionExtension";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
-// FTR: useDismissActiveReview clears the active review item when a press lands
+// useDismissActiveReview clears the active review item when a press lands
 // outside every review card. The returned handler goes on each card's
 // onPointerDownCapture: React events travel through portals, so presses in a
 // card's menus and dialogs count as inside. The document listener captures

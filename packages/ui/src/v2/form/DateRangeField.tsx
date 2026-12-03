@@ -32,7 +32,7 @@ import { isNestedSelectDismiss } from "./datePopover";
 import { dateField } from "./variants";
 
 export interface DateRange {
-  // FTR: Inclusive ISO `YYYY-MM-DD`, or `""` when open.
+  // Inclusive ISO `YYYY-MM-DD`, or `""` when open.
   from: string;
   to: string;
 }
@@ -44,9 +44,9 @@ export interface DateRangeFieldProps {
   "value": DateRange;
   "locale"?: string;
   "placeholder"?: string;
-  // FTR: Shown under the calendar. Explains the two-click selection.
+  // Shown under the calendar. Explains the two-click selection.
   "hint"?: string;
-  // FTR: Accessible name for the clear control. Callers pass a translated string.
+  // Accessible name for the clear control. Callers pass a translated string.
   "clearLabel"?: string;
   "size"?: 1 | 2;
   "variant"?: "classic" | "surface";
@@ -60,7 +60,7 @@ export interface DateRangeFieldProps {
   "onValueChange"?: (value: DateRange) => void;
 }
 
-// FTR: One control for a start and end date. The first click sets the start, the
+// One control for a start and end date. The first click sets the start, the
 // second sets the end (and swaps them when the second day is earlier). Closing
 // the calendar with only a start keeps that open-ended span.
 export function DateRangeField(props: DateRangeFieldProps) {

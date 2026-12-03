@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Toggle track (Radix "Switch"). Checked / hover / active / disabled resolve
+// Toggle track (Radix "Switch"). Checked / hover / active / disabled resolve
 // off Base UI's data-* attributes. Figma ships accent (gold) only; extra hues
 // are the same compounds with the hue swapped (per the Switch docs page).
 export const switchRoot = tv({

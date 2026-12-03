@@ -123,7 +123,7 @@ export function BannerLifecycleSection({
                 void mutate({
                   variables: { input: { cookieBannerId: banner.id } },
                 }).catch(() => {
-                  // FTR: Error toast is already shown by useMutation.
+                  // Error toast is already shown by useMutation.
                 });
               }}
             >

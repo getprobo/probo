@@ -40,7 +40,7 @@ export class FaroClient {
     return this.readSettings() !== null;
   }
 
-  // FTR: Idempotent. The SDK module is loaded only when both collector meta tags
+  // Idempotent. The SDK module is loaded only when both collector meta tags
   // are present. A failed chunk or a thrown init is logged and must not
   // reject: callers start this without awaiting.
   start(router: DataRouter): Promise<void> {
@@ -76,7 +76,7 @@ export class FaroClient {
       return this.settings;
     }
 
-    // FTR: Callers start Faro without awaiting, including where document is absent.
+    // Callers start Faro without awaiting, including where document is absent.
     if (typeof document === "undefined") {
       this.settings = null;
       return this.settings;

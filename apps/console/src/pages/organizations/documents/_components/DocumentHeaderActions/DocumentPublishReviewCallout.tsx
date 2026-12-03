@@ -47,7 +47,7 @@ interface DocumentPublishReviewCalloutProps {
   queryRef: PreloadedQuery<DocumentPublishReviewCalloutQuery> | null;
 }
 
-// FTR: Open comments and suggestions do not block publishing, so the dialog only
+// Open comments and suggestions do not block publishing, so the dialog only
 // warns about them. The warning never holds the dialog up: while it loads or
 // after it fails, nothing shows.
 export function DocumentPublishReviewCallout({ queryRef }: DocumentPublishReviewCalloutProps) {

@@ -30,7 +30,7 @@ export type DropdownCheckboxItemProps
     & {
       className?: string;
       shortcut?: ReactNode;
-      // FTR: `end` puts the check in the trailing group, before `shortcut`.
+      // `end` puts the check in the trailing group, before `shortcut`.
       indicator?: "start" | "end";
     };
 

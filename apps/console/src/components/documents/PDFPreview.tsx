@@ -27,7 +27,7 @@ import {
   Spinner,
 } from "@probo/ui";
 import { IconMinusLarge } from "@probo/ui/src/Atoms/Icons/IconMinusLarge";
-// FTR: Vite `?url` import resolves to the bundled worker URL (string); the import-x
+// Vite `?url` import resolves to the bundled worker URL (string); the import-x
 // resolver doesn't understand the suffix, and `vite/client` types cover it.
 // eslint-disable-next-line import-x/default
 import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";

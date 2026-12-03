@@ -67,7 +67,7 @@ interface DocumentHeaderActionsProps {
   documentKey: DocumentHeaderActions_document$key;
 }
 
-// FTR: Publishing waits while a version is pending approval or a past version is
+// Publishing waits while a version is pending approval or a past version is
 // shown, and archived documents cannot be published. A generated document can
 // be published only when generation saved content it did not publish, as the
 // cookie policy does. The form mounts with the dialog popup, so each opening

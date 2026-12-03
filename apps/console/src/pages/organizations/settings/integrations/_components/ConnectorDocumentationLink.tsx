@@ -42,13 +42,13 @@ const connectorFragment = graphql`
 type Props = {
   providerKey?: ConnectorDocumentationLink_provider$key | null;
   connectorKey?: ConnectorDocumentationLink_connector$key | null;
-  // FTR: "link" (default) is a quiet inline text link for the provider card;
+  // "link" (default) is a quiet inline text link for the provider card;
   // "button" is a secondary button that sits next to Cancel/Connect in a
   // connect dialog footer. Both open the docs page in a new tab.
   variant?: "link" | "button";
 };
 
-// FTR: A "Documentation" link to a connector's probo.com docs page, or nothing when
+// A "Documentation" link to a connector's probo.com docs page, or nothing when
 // the provider has no documentation URL. Shared by the provider card and the
 // connect dialogs so the URL/label/target markup lives in one place.
 export function ConnectorDocumentationLink({

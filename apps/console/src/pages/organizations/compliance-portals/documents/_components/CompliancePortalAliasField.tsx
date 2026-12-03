@@ -119,7 +119,7 @@ export function CompliancePortalAliasField(props: {
         },
       });
     } catch {
-      // FTR: useMutation already shows an error toast.
+      // useMutation already shows an error toast.
     }
   }, [alias, canRemoveAlias, canSetAlias, removeResourceAlias, resourceId, setResourceAlias, value]);
 

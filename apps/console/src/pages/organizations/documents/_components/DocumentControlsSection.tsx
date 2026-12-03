@@ -240,7 +240,7 @@ function DocumentControlsList({
                   },
                   updater: store => adjustControlCount(store, document.id, 1),
                 }).catch(() => {
-                  // FTR: Error toast is already shown by useMutation.
+                  // Error toast is already shown by useMutation.
                 });
               }}
             />
@@ -289,7 +289,7 @@ function DocumentControlsList({
                           },
                           updater: store => adjustControlCount(store, document.id, -1),
                         }).catch(() => {
-                          // FTR: Error toast is already shown by useMutation.
+                          // Error toast is already shown by useMutation.
                         });
                       }}
                     >

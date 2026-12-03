@@ -173,7 +173,7 @@ export function AccessReviewSourcesPage({ queryRef }: AccessReviewSourcesPagePro
     }),
     [accessReviewSources.edges, normalizedSearch],
   );
-  // FTR: Server total, not adjusted after create or delete. A search count
+  // Server total, not adjusted after create or delete. A search count
   // waits until every page has loaded.
   const connectedCount = isSearching
     ? (hasNext ? null : filteredSources.length)

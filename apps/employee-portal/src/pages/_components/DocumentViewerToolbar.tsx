@@ -52,7 +52,7 @@ interface ViewerToolbarActionProps {
   onClick: () => void;
 }
 
-// FTR: Labeled ghost button when the toolbar is wide; IconButton when the stage
+// Labeled ghost button when the toolbar is wide; IconButton when the stage
 // container is narrower than xl so the row does not wrap under h-12.
 function ViewerToolbarAction({
   label,
@@ -94,7 +94,7 @@ interface DocumentViewerToolbarProps {
   currentPage: number;
   numPages: number;
   scale: number;
-  // FTR: The exported base64 data URI, or null while it is still loading.
+  // The exported base64 data URI, or null while it is still loading.
   dataUri: string | null;
   downloadName: string;
   onScaleChange: (scale: number) => void;

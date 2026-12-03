@@ -33,7 +33,7 @@ interface DocumentAccessActionProps {
   // Requests access for this entry (gated behind sign-in when needed).
   onGetAccess: () => void;
   isRequesting: boolean;
-  // FTR: When false, render a non-interactive status icon (used as the mobile
+  // When false, render a non-interactive status icon (used as the mobile
   // affordance while the row itself handles the hit target).
   interactive?: boolean;
 }
@@ -59,7 +59,7 @@ function StatusIcon({
   return <LockSimpleIcon className="size-4 text-sand-12" />;
 }
 
-// FTR: Trailing access control for a document entry: a "View" link to the viewer when
+// Trailing access control for a document entry: a "View" link to the viewer when
 // authorized, a pending label when access was requested, otherwise a "Get
 // Access" action that requests access (redirecting to OAuth /initiate when needed).
 export function DocumentAccessAction({
@@ -73,7 +73,7 @@ export function DocumentAccessAction({
   const { t } = useTranslation("documents");
 
   if (!interactive) {
-    // FTR: Pending rows have no mobile hit overlay — expose status for assistive tech.
+    // Pending rows have no mobile hit overlay — expose status for assistive tech.
     if (requested) {
       return (
         <span

@@ -25,7 +25,7 @@ const taskCheckboxSelector = "ul[data-type=\"taskList\"] input[type=\"checkbox\"
 
 type CheckboxContainer = Pick<HTMLElement, "querySelectorAll">;
 
-// FTR: Browsers keep native <input> elements in the tab order even inside a
+// Browsers keep native <input> elements in the tab order even inside a
 // contenteditable="false" container, so the pointer-events rule in
 // rich-editor.css (which only blocks mouse interaction) is not enough to
 // keep a read-only document's checkboxes from being tabbed to and toggled

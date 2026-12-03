@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Tabs (Radix "Tabs" over Base UI's Tabs). An underlined tab bar whose active
+// Tabs (Radix "Tabs" over Base UI's Tabs). An underlined tab bar whose active
 // item is tracked by a sliding indicator positioned from Base UI's
 // `--active-tab-*` CSS variables.
 

@@ -24,7 +24,7 @@ import {
   type SupportedLanguage,
 } from "./resolveLanguage";
 
-// FTR: Short tags used in URL path segments (and persisted on Identity.locale).
+// Short tags used in URL path segments (and persisted on Identity.locale).
 // Keep in sync with iam.SupportedIdentityLocales.
 export const URL_LOCALES = [
   "en",
@@ -68,7 +68,7 @@ const URL_LOCALE_TO_LANGUAGE = Object.fromEntries(
   Object.entries(LANGUAGE_TO_URL_LOCALE).map(([language, locale]) => [locale, language]),
 ) as Record<UrlLocale, SupportedLanguage>;
 
-// FTR: Native-language labels for the locale switcher (not translated via i18n).
+// Native-language labels for the locale switcher (not translated via i18n).
 export const URL_LOCALE_LABELS: Record<UrlLocale, string> = {
   en: "English",
   fr: "Français",
@@ -102,7 +102,7 @@ export function resolveUrlLocale(): UrlLocale {
   return languageToUrlLocale(resolveLanguage());
 }
 
-// FTR: Navigator match with no en fallback — null when the browser languages do
+// Navigator match with no en fallback — null when the browser languages do
 // not include any supported prefix.
 export function matchNavigatorUrlLocale(): UrlLocale | null {
   const language = matchNavigatorLanguage();

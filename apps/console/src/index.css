@@ -13,7 +13,7 @@
 @source "../../../packages/helpers/src";
 @source "../../../packages/tasks/src";
 
-/* FTR: The v1 Layout used to wrap every page in this; the new shell only paints a
+/* The v1 Layout used to wrap every page in this; the new shell only paints a
  * background, so uncoloured headings fell back to CanvasText in dark mode. */
 @layer base {
   body {

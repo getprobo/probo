@@ -94,7 +94,7 @@ export function ViewerDropdown({ identityKey }: ViewerDropdownProps) {
       // survives the session it belonged to.
       window.location.href = "/auth/login";
     }).catch(() => {
-      // FTR: errorToast already handles user-facing feedback.
+      // errorToast already handles user-facing feedback.
     });
   }
 

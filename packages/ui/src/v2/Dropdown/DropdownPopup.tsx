@@ -34,7 +34,7 @@ export type DropdownPopupProps
       size?: 1 | 2;
       variant?: "solid" | "soft";
       highContrast?: boolean;
-      // FTR: Mount inside a modal stacking context (a body portal uses z-3, below
+      // Mount inside a modal stacking context (a body portal uses z-3, below
       // dialogs and drawers at z-5).
       container?: ComponentProps<typeof Menu.Portal>["container"];
       // Positioner placement passthrough.

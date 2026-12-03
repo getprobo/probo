@@ -31,7 +31,7 @@ export default function DocumentsPageLoader() {
   const { tab } = useDocumentTab();
   const [queryRef, loadQuery] = useQueryLoader<DocumentsPageQuery>(documentsPageQuery);
 
-  // FTR: Seed the first fetch with the URL's tab; later changes are handled by the
+  // Seed the first fetch with the URL's tab; later changes are handled by the
   // page's refetch.
   const initialVariables = useRef(toQueryVariables(tab));
 

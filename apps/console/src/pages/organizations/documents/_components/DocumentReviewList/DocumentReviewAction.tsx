@@ -33,7 +33,7 @@ interface DocumentReviewActionProps {
   onClick: () => void;
 }
 
-// FTR: An icon-only review action. The tooltip names it, since the icon alone
+// An icon-only review action. The tooltip names it, since the icon alone
 // does not say whether it resolves, accepts, or rejects.
 export function DocumentReviewAction({
   label,

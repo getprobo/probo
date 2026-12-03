@@ -86,7 +86,7 @@ export function startTCF(): void {
     try {
       cmpApi.update(encodeTCString(lastConfig, choices), true);
     } catch {
-      // FTR: Leave the last successful CmpApi state in place.
+      // Leave the last successful CmpApi state in place.
     }
   }
 
@@ -124,7 +124,7 @@ export function startTCF(): void {
               setLastTCString(existingTc);
               return;
             } catch {
-              // FTR: A stale or malformed client cookie must not suppress the banner.
+              // A stale or malformed client cookie must not suppress the banner.
             }
           }
         }
@@ -134,7 +134,7 @@ export function startTCF(): void {
       try {
         api.update(encodeTCString(config, "none"), true);
       } catch {
-        // FTR: Leave CmpApi without a model rather than publish vendorListVersion 0.
+        // Leave CmpApi without a model rather than publish vendorListVersion 0.
       }
     },
     onUIVisible(visible) {
@@ -146,7 +146,7 @@ export function startTCF(): void {
       try {
         cmpApi.update(getLastTCString() ?? encodeTCString(lastConfig, "none"), visible);
       } catch {
-        // FTR: Leave the last successful CmpApi state in place.
+        // Leave the last successful CmpApi state in place.
       }
     },
     setPendingChoices(choices) {
@@ -181,7 +181,7 @@ export function startTCF(): void {
       try {
         api.update(tc, false);
       } catch {
-        // FTR: Persistence must not depend on CmpApi accepting the model.
+        // Persistence must not depend on CmpApi accepting the model.
       }
       return tc;
     },

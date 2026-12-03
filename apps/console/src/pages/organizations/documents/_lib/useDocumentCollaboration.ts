@@ -31,7 +31,7 @@ type CollaborationState = {
   failed?: boolean;
 };
 
-// FTR: A document that is not enabled opens no room. Archived documents are only
+// A document that is not enabled opens no room. Archived documents are only
 // viewed, and legacy ones have no collaboration document to open.
 export function useDocumentCollaboration(documentId: string, mode: DocumentMode, enabled: boolean) {
   const { t } = useTranslation("organizations/documents");

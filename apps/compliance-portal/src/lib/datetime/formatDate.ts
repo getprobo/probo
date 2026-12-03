@@ -26,7 +26,7 @@ const DEFAULT_OPTIONS: Intl.DateTimeFormatOptions = {
   day: "numeric",
 };
 
-// FTR: Locale-aware date formatting via Intl.DateTimeFormat. The locale must be the
+// Locale-aware date formatting via Intl.DateTimeFormat. The locale must be the
 // active i18next language so the output follows the UI. `options` are merged
 // over the long-date defaults, exposing the full Intl.DateTimeFormat surface.
 export function formatDate(

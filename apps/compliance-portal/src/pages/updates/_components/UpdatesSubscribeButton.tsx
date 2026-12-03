@@ -24,7 +24,7 @@ import { useTranslation } from "react-i18next";
 
 import { useSubscribeDialog } from "#/lib/mailingList/subscribeDialogContext";
 
-// FTR: "Subscribe to updates" call to action shared by the list header, empty state,
+// "Subscribe to updates" call to action shared by the list header, empty state,
 // and detail toolbar. Hidden once the viewer is already subscribed.
 export function UpdatesSubscribeButton() {
   const { t } = useTranslation("updates");

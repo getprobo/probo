@@ -40,7 +40,7 @@ export interface AccessRequest {
   isRequesting: boolean;
 }
 
-// FTR: Each mutation echoes the updated access record so Relay flips the row to its
+// Each mutation echoes the updated access record so Relay flips the row to its
 // "requested" state in place, without a refetch.
 const documentMutation = graphql`
   mutation useAccessRequestDocumentMutation($input: RequestDocumentAccessInput!) {
@@ -99,7 +99,7 @@ const fileMutation = graphql`
   }
 `;
 
-// FTR: Auth, full-name, and NDA gates are consumed by useMutation (with a
+// Auth, full-name, and NDA gates are consumed by useMutation (with a
 // marker-bearing continueUrl so the request resumes after the gate). Success
 // and non-gate failures use the shared toast feedback.
 function useAccessRequestFeedback() {
@@ -161,7 +161,7 @@ export function useRequestFileAccess(id: string): AccessRequest {
   return { requestAccess, isRequesting };
 }
 
-// FTR: Resolves the right request hook for a viewer node resolved by kind. Safe to
+// Resolves the right request hook for a viewer node resolved by kind. Safe to
 // call unconditionally (all three hooks run); returns the one matching `kind`.
 export function useAccessRequest(kind: DocumentKind, id: string): AccessRequest {
   const document = useRequestDocumentAccess(id);

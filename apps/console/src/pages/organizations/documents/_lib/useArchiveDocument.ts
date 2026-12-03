@@ -24,7 +24,7 @@ import { graphql } from "relay-runtime";
 import type { useArchiveDocumentMutation } from "#/__generated__/core/useArchiveDocumentMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 
-// FTR: An archived document is read-only, so the refreshed fragments drop the page
+// An archived document is read-only, so the refreshed fragments drop the page
 // back to viewing.
 const archiveDocumentMutation = graphql`
   mutation useArchiveDocumentMutation($input: ArchiveDocumentInput!) {

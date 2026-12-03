@@ -23,7 +23,7 @@ export interface FaroSettings {
   apiKey: string;
 }
 
-// FTR: Returns collector settings only when both values are present. An empty
+// Returns collector settings only when both values are present. An empty
 // result means the Faro SDK must not be imported.
 export function faroSettings(
   collectorURL: string,

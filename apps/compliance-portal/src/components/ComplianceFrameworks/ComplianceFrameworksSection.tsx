@@ -30,7 +30,7 @@ import { useLocalizedPath } from "#/lib/i18n/useLocale";
 import type { ComplianceFrameworksSection_compliancePortal$key } from "./__generated__/ComplianceFrameworksSection_compliancePortal.graphql";
 import { ComplianceFrameworkListItem } from "./ComplianceFrameworkListItem";
 
-// FTR: @throwOnFieldError makes a field error in this fragment throw at the read
+// @throwOnFieldError makes a field error in this fragment throw at the read
 // below, where the section's ErrorBoundary contains it. See
 // contrib/claude/error-handling.md.
 const complianceFrameworksSectionFragment = graphql`
@@ -50,7 +50,7 @@ interface ComplianceFrameworksSectionProps {
   compliancePortalKey: ComplianceFrameworksSection_compliancePortal$key;
 }
 
-// FTR: "Compliance" section: the grid of certification frameworks the compliance portal
+// "Compliance" section: the grid of certification frameworks the compliance portal
 // covers. Wraps its data-reading content in a boundary so a load failure
 // degrades to an inline error instead of taking down the page.
 export function ComplianceFrameworksSection({ compliancePortalKey }: ComplianceFrameworksSectionProps) {

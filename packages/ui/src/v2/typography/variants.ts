@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Numbered type scale (text-1 … text-9). Each utility carries its paired
+// Numbered type scale (text-1 … text-9). Each utility carries its paired
 // font-size, line-height, and letter-spacing from the v2 theme. Shared across
 // the typography primitives and their skeletons so placeholders match the real
 // line height.
@@ -36,7 +36,7 @@ const size = {
   9: "text-9",
 } as const;
 
-// FTR: Shared look across Text and Heading: only their defaults differ.
+// Shared look across Text and Heading: only their defaults differ.
 const typographyVariants = {
   size,
   weight: {
@@ -50,7 +50,7 @@ const typographyVariants = {
     center: "text-center",
     right: "text-right",
   },
-  // FTR: Hue only; the resolved text step comes from the color × highContrast
+  // Hue only; the resolved text step comes from the color × highContrast
   // compound variants below (step 11 low-contrast, step 12 high-contrast).
   // `faint` is a de-emphasized neutral (sand alpha 8) for fine-print metadata.
   // `current` emits no color class so the text inherits from its parent.
@@ -74,7 +74,7 @@ const typographyVariants = {
 const colorCompoundVariants = [
   { color: "neutral", highContrast: false, class: "text-sand-11" },
   { color: "neutral", highContrast: true, class: "text-sand-12" },
-  // FTR: Faint metadata; a single de-emphasized step regardless of highContrast.
+  // Faint metadata; a single de-emphasized step regardless of highContrast.
   { color: "faint", highContrast: false, class: "text-sand-a8" },
   { color: "faint", highContrast: true, class: "text-sand-a8" },
   { color: "gold", highContrast: false, class: "text-gold-11" },
@@ -135,7 +135,7 @@ export const headingSkeleton = tv({
   },
 });
 
-// FTR: Inline code (Radix "Code"). Accent-only (gold), matching the Figma. Soft is
+// Inline code (Radix "Code"). Accent-only (gold), matching the Figma. Soft is
 // the default surface; extra hues are omitted until a consumer needs them.
 export const code = tv({
   base: "inline font-mono rounded-1",

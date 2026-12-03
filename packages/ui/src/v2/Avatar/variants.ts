@@ -69,7 +69,7 @@ export const avatar = tv({
     },
   },
   compoundVariants: [
-    // FTR: Soft: tinted background (step 3), hue text (step 11 / 12 high-contrast).
+    // Soft: tinted background (step 3), hue text (step 11 / 12 high-contrast).
     { variant: "soft", color: "neutral", highContrast: false, class: { fallback: "bg-sand-3 text-sand-11" } },
     { variant: "soft", color: "neutral", highContrast: true, class: { fallback: "bg-sand-3 text-sand-12" } },
     { variant: "soft", color: "gold", highContrast: false, class: { fallback: "bg-gold-3 text-gold-11" } },
@@ -85,7 +85,7 @@ export const avatar = tv({
     { variant: "soft", color: "indigo", highContrast: false, class: { fallback: "bg-indigo-3 text-indigo-11" } },
     { variant: "soft", color: "indigo", highContrast: true, class: { fallback: "bg-indigo-3 text-indigo-12" } },
 
-    // FTR: Solid: filled background (step 9, or 10 high-contrast). Most hues take
+    // Solid: filled background (step 9, or 10 high-contrast). Most hues take
     // white text; amber/sky steps 9-10 are light and take dark text.
     { variant: "solid", color: "neutral", highContrast: false, class: { fallback: "bg-sand-9 text-white" } },
     { variant: "solid", color: "neutral", highContrast: true, class: { fallback: "bg-sand-10 text-white" } },

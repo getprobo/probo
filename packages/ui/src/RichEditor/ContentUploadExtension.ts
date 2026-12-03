@@ -37,7 +37,7 @@ export const ContentUploadExtension = Node.create({
   parseHTML() {
     return [{
       tag: "div[data-content-upload]",
-      // FTR: A copied placeholder is dropped on paste, including its file name.
+      // A copied placeholder is dropped on paste, including its file name.
       ignore: true,
     }];
   },

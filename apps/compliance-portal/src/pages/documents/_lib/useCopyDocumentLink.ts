@@ -21,7 +21,7 @@
 import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { useTranslation } from "react-i18next";
 
-// FTR: Copies a document URL to the clipboard and toasts on success. Shared by list
+// Copies a document URL to the clipboard and toasts on success. Shared by list
 // rows and the viewer toolbar so feedback stays in sync.
 export function useCopyDocumentLink() {
   const { t } = useTranslation("documents");

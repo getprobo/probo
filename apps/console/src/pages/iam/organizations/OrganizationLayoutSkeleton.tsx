@@ -24,7 +24,7 @@ import { navPanel, navRail, organizationLayout } from "./_components/shell/varia
 import { NAV_GROUPS } from "./_lib/navigation";
 import { useDetailLayout } from "./_lib/shellLayout";
 
-// FTR: Widths track the English labels of the widest product (Governance).
+// Widths track the English labels of the widest product (Governance).
 // See .cursor/rules/skeleton-width-sync.mdc.
 const PANEL_ITEMS = [
   { key: "frameworks", width: "w-24" },

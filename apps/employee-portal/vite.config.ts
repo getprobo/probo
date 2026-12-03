@@ -35,11 +35,11 @@ const cspTemplatePath = fileURLToPath(
   new URL("./content-security-policy.txt.tmpl", import.meta.url),
 );
 
-// FTR: Process-lifetime nonce for Vite serve: pairs with html.cspNonce so the
+// Process-lifetime nonce for Vite serve: pairs with html.cspNonce so the
 // React Fast Refresh inline preamble is allowed without unsafe-inline.
 const viteDevCspNonce = randomBytes(16).toString("base64");
 
-// FTR: Production policy (apps/employee-portal/csp.go), plus a script nonce for
+// Production policy (apps/employee-portal/csp.go), plus a script nonce for
 // Fast Refresh and ws:/wss: for Vite HMR. Omits the Faro collector origin: the
 // dev index.html never renders the Faro meta tags.
 function employeePortalContentSecurityPolicy(
@@ -146,7 +146,7 @@ function hostnameIsIP(hostname: string): boolean {
   return isIP(bare) !== 0;
 }
 
-// FTR: Mirrors pkg/awsconfig.bucketIsVirtualHostable / aws-sdk-go-v2 rules.
+// Mirrors pkg/awsconfig.bucketIsVirtualHostable / aws-sdk-go-v2 rules.
 function bucketIsVirtualHostable(bucket: string, https: boolean): boolean {
   if (isIP(bucket) !== 0) {
     return false;
@@ -170,7 +170,7 @@ function bucketIsVirtualHostable(bucket: string, https: boolean): boolean {
   return true;
 }
 
-// FTR: Origin after private /api/files/v1/{id} 307s — mirrors
+// Origin after private /api/files/v1/{id} 307s — mirrors
 // pkg/awsconfig.CSPFileStorageOrigin from PROBOD_AWS_*.
 function fileStorageOriginFromEnv(env: Record<string, string>): string {
   const endpoint = env.PROBOD_AWS_ENDPOINT?.trim() ?? "";
@@ -208,13 +208,13 @@ function fileStorageOriginFromEnv(env: Record<string, string>): string {
   return `${parsed.protocol}//${bucket}.${parsed.host}`;
 }
 
-// FTR: IAM pages compile against connect; everything else against console.
+// IAM pages compile against connect; everything else against console.
 const iamFiles = /src[/\\]pages[/\\](?:iam|enroll)[/\\]/;
 
 // https://vite.dev/config/
 export default defineConfig(({ mode, command }) => {
   const envDir = fileURLToPath(new URL(".", import.meta.url));
-  // FTR: Empty prefix: load non-VITE_ vars too (CSP app origin is Node-only).
+  // Empty prefix: load non-VITE_ vars too (CSP app origin is Node-only).
   const env = loadEnv(mode, envDir, "");
   const appOrigin = appOriginFromEnv(env);
   const fileStorageOrigin = fileStorageOriginFromEnv(env);
@@ -224,7 +224,7 @@ export default defineConfig(({ mode, command }) => {
     // relative base (`./`) makes nested routes request assets from the
     // current path instead of /employee-portal/assets/.
     base: "/employee-portal/",
-    // FTR: @vitejs/plugin-react@6 (Vite 8) no longer runs Babel, so the Relay
+    // @vitejs/plugin-react@6 (Vite 8) no longer runs Babel, so the Relay
     // tagged template transform is applied via @rolldown/plugin-babel. The
     // iam pages and the rest of the app compile against separate schemas
     // (connect vs console) and artifact directories.
@@ -257,7 +257,7 @@ export default defineConfig(({ mode, command }) => {
       }),
       tailwindcss(),
     ],
-    // FTR: Dev-only: Vite stamps scripts (incl. React Fast Refresh preamble) with
+    // Dev-only: Vite stamps scripts (incl. React Fast Refresh preamble) with
     // this nonce; production Go CSP does not use nonces.
     html: command === "serve" ? { cspNonce: viteDevCspNonce } : undefined,
     build: {
@@ -302,7 +302,7 @@ export default defineConfig(({ mode, command }) => {
           target: "http://localhost:8080",
           changeOrigin: true,
         },
-        // FTR: Console Vite on 5173. /auth and /me HTML then load /src, /@vite,
+        // Console Vite on 5173. /auth and /me HTML then load /src, /@vite,
         // and prebundled deps from this same origin.
         "/auth": proxyTo("http://localhost:5173"),
         "/me": proxyTo("http://localhost:5173"),

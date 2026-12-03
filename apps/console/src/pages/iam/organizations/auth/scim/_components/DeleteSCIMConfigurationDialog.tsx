@@ -93,7 +93,7 @@ export function DeleteSCIMConfigurationDialog({
       setOpen(false);
       onDeleted?.();
     }).catch(() => {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     });
   }
 

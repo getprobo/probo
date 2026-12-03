@@ -35,11 +35,11 @@ const cspTemplatePath = fileURLToPath(
   new URL("./content-security-policy.txt.tmpl", import.meta.url),
 );
 
-// FTR: Process-lifetime nonce for Vite serve: pairs with html.cspNonce so the
+// Process-lifetime nonce for Vite serve: pairs with html.cspNonce so the
 // React Fast Refresh inline preamble is allowed without unsafe-inline.
 const viteDevCspNonce = randomBytes(16).toString("base64");
 
-// FTR: Production policy (apps/compliance-portal/csp.go), plus a script nonce for
+// Production policy (apps/compliance-portal/csp.go), plus a script nonce for
 // Fast Refresh and ws:/wss: for Vite HMR. Omits the Faro collector origin: the
 // dev index.html never renders the Faro meta tags.
 function compliancePortalContentSecurityPolicy(
@@ -124,7 +124,7 @@ function hostnameIsIP(hostname: string): boolean {
   return isIP(bare) !== 0;
 }
 
-// FTR: Mirrors pkg/awsconfig.bucketIsVirtualHostable / aws-sdk-go-v2 rules.
+// Mirrors pkg/awsconfig.bucketIsVirtualHostable / aws-sdk-go-v2 rules.
 function bucketIsVirtualHostable(bucket: string, https: boolean): boolean {
   if (isIP(bucket) !== 0) {
     return false;
@@ -148,7 +148,7 @@ function bucketIsVirtualHostable(bucket: string, https: boolean): boolean {
   return true;
 }
 
-// FTR: Origin after /api/files/v1/{id} 307s — mirrors
+// Origin after /api/files/v1/{id} 307s — mirrors
 // pkg/awsconfig.CSPFileStorageOrigin from PROBOD_AWS_*.
 function fileStorageOriginFromEnv(env: Record<string, string>): string {
   const endpoint = env.PROBOD_AWS_ENDPOINT?.trim() ?? "";
@@ -186,7 +186,7 @@ function fileStorageOriginFromEnv(env: Record<string, string>): string {
   return `${parsed.protocol}//${bucket}.${parsed.host}`;
 }
 
-// FTR: index.html is also a Go html/template for the production SPA shell. Vite's
+// index.html is also a Go html/template for the production SPA shell. Vite's
 // dev server does not execute those actions, so bare {{if}}/{{range}} text is
 // moved into <body> by the browser. Substitute safe defaults while serving.
 function goHtmlTemplateDevDefaults(): Plugin {
@@ -229,7 +229,7 @@ function goHtmlTemplateDevDefaults(): Plugin {
 // template transform is applied via @rolldown/plugin-babel instead.
 export default defineConfig(({ mode, command }) => {
   const envDir = fileURLToPath(new URL(".", import.meta.url));
-  // FTR: Empty prefix: load non-VITE_ vars too (proxy target is Node-only).
+  // Empty prefix: load non-VITE_ vars too (proxy target is Node-only).
   const env = loadEnv(mode, envDir, "");
   const proxyTarget = env.COMPLIANCE_PORTAL_PROXY_TARGET;
   const appOrigin = appOriginFromEnv(env);
@@ -248,7 +248,7 @@ export default defineConfig(({ mode, command }) => {
       babel({ plugins: ["relay"] }),
       tailwindcss(),
     ],
-    // FTR: Dev-only: Vite stamps scripts (incl. React Fast Refresh preamble) with
+    // Dev-only: Vite stamps scripts (incl. React Fast Refresh preamble) with
     // this nonce; production Go CSP does not use nonces.
     html: command === "serve" ? { cspNonce: viteDevCspNonce } : undefined,
     build: {
@@ -295,7 +295,7 @@ export default defineConfig(({ mode, command }) => {
       },
       proxy: proxyTarget
         ? {
-            // FTR: Host-routed compliance-portal API (trust-center HTTPS listener).
+            // Host-routed compliance-portal API (trust-center HTTPS listener).
             // Match pathname only; req.url may include ?continue=… etc.
             "^/(?:graphql|initiate|callback|brand/(?:logo|dark-logo)|\\.well-known/oauth-client-metadata)(?:\\?|$)":
               {

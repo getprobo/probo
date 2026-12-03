@@ -130,15 +130,15 @@ function withoutContentUploads(node: JSONContent): JSONContent {
 export type RichEditorProps = ComponentProps<"div"> & {
   content: string;
   disabled?: boolean;
-  // FTR: Pulls the block handles closer to the text and uses a shorter left gutter.
+  // Pulls the block handles closer to the text and uses a shorter left gutter.
   compact?: boolean;
-  // FTR: When false, the plus and drag handles are not mounted. Slash and selection menus stay.
+  // When false, the plus and drag handles are not mounted. Slash and selection menus stay.
   controls?: boolean;
-  // FTR: Paperclip for images and files. Task composers hide the block handles.
+  // Paperclip for images and files. Task composers hide the block handles.
   attachments?: boolean;
   // Right side of the attachment row, such as a comment send button.
   toolbar?: ReactNode;
-  // FTR: TipTap binds Mod-Enter to a hard break. Composers override it to submit.
+  // TipTap binds Mod-Enter to a hard break. Composers override it to submit.
   onModEnter?: () => void;
   placeholder?: string;
   onChangeContent?: (content: string) => void;
@@ -149,16 +149,16 @@ export type RichEditorProps = ComponentProps<"div"> & {
   initialContent?: Content;
   onPresence?: (anchor: number, head: number) => void;
   onEditor?: (editor: Editor | null) => void;
-  // FTR: Focus the caret when the editor mounts. Comment composers use this so
+  // Focus the caret when the editor mounts. Comment composers use this so
   // typing starts in the new box instead of the document.
   autoFocus?: boolean;
-  // FTR: Document page chrome (gutter, paper background, page padding). Comment
+  // Document page chrome (gutter, paper background, page padding). Comment
   // editors turn this off.
   page?: boolean;
   suspendContentChanges?: boolean;
-  // FTR: Review cards rendered inside the scrollport so they move with the page.
+  // Review cards rendered inside the scrollport so they move with the page.
   margin?: ReactNode;
-  // FTR: Portals a fixed toolbar into this element. It replaces the formatting
+  // Portals a fixed toolbar into this element. It replaces the formatting
   // items of the selection bubble, the plus handle, and the handle's
   // turn-into menu. The drag handle, slash menu, and table menus stay.
   toolbarContainer?: HTMLElement | null;
@@ -524,7 +524,7 @@ export function BaseRichEditor(props: BaseRichEditorProps) {
   );
 }
 
-// FTR: Clicks on editor padding are lost when an ancestor has pointer-events: none.
+// Clicks on editor padding are lost when an ancestor has pointer-events: none.
 // Put the caret in the editor instead of letting the click fall through.
 function reclaimSwallowedEditorFocus(
   editor: Editor,

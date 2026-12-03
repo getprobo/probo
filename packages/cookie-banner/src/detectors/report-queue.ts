@@ -30,7 +30,7 @@ import type {
 
 const DEBOUNCE_MS = 2_000;
 
-// FTR: Must match `maxDetectedTrackersPerRequest` in
+// Must match `maxDetectedTrackersPerRequest` in
 // pkg/server/api/cookiebanner/v1/handler.go. Bumping requires a
 // coordinated server-side change; sending more in one request will be
 // rejected with 400.
@@ -121,7 +121,7 @@ function mergeStorage(prev: DetectedStorageEntry, next: DetectedStorageEntry): D
   return merged;
 }
 
-// FTR: ReportQueue centralises debounce, batching, retry, dedup and the
+// ReportQueue centralises debounce, batching, retry, dedup and the
 // page-lifecycle drain for the three tracker detectors. Every reported
 // item lives in a single `pending` Map keyed with a type-namespaced
 // dedup key (`c:`, `s:`, `r:`) so that, e.g., a cookie literally named
@@ -193,7 +193,7 @@ export class ReportQueue {
     }
   }
 
-  // FTR: Drops queued tracker observations and sends the page view. A failed
+  // Drops queued tracker observations and sends the page view. A failed
   // config load must not inventory trackers, but the visit still counts.
   discardTrackers(): void {
     if (this.stopped) return;
@@ -268,7 +268,7 @@ export class ReportQueue {
     }, DEBOUNCE_MS);
   }
 
-  // FTR: flush sends one batch from `pending` and only removes entries on
+  // flush sends one batch from `pending` and only removes entries on
   // success. Transient failures leave entries in `pending` so they are
   // retried on the next flush. `flushing` guards against re-sending an
   // in-flight batch when new entries arrive mid-request.
@@ -302,7 +302,7 @@ export class ReportQueue {
       });
   }
 
-  // FTR: takeBatch pulls up to MAX_ITEMS_PER_REQUEST items in insertion
+  // takeBatch pulls up to MAX_ITEMS_PER_REQUEST items in insertion
   // order (Map preserves it) and partitions them into the three arrays
   // the server expects. Insertion-order is naturally fair: items are
   // sent in the order the detectors observed them.
@@ -371,7 +371,7 @@ export class ReportQueue {
     }
   }
 
-  // FTR: releaseSent drops a pending key only when the queued value is still
+  // releaseSent drops a pending key only when the queued value is still
   // the snapshot that was sent. A richer replacement that arrived
   // mid-request stays queued for the next flush.
   private releaseSent(sent: Map<string, QueuedItem>): void {
@@ -387,7 +387,7 @@ export class ReportQueue {
       try {
         cb();
       } catch {
-        // FTR: Listeners must not throw across the queue; swallow so other
+        // Listeners must not throw across the queue; swallow so other
         // detectors still get notified.
       }
     }
@@ -479,7 +479,7 @@ export class ReportQueue {
       }
     }
 
-    // FTR: Fall back to keepalive fetch only when no async flush owns the
+    // Fall back to keepalive fetch only when no async flush owns the
     // mutex — sendBeacon above is the primary unload-safe path.
     if (this.flushing) return;
 
@@ -505,7 +505,7 @@ export class ReportQueue {
             }
           })
           .catch(() => {
-            // FTR: Leave entries in `pending`; if the page is restored
+            // Leave entries in `pending`; if the page is restored
             // from bfcache the next flush retries them, and on a
             // true unload the queue itself is discarded with the
             // page.

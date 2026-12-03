@@ -25,7 +25,7 @@ import { cardLink } from "./variants";
 
 export type CardLinkProps = ComponentProps<typeof RouterLink>;
 
-// FTR: In-app navigation that stretches across an interactive Card. Renders a
+// In-app navigation that stretches across an interactive Card. Renders a
 // react-router Link whose ::after covers the card. Pair with Card
 // interactive. Nested buttons need `relative z-1`. For underlined text use
 // Link; for a stretched action use CardButton. See contrib/claude/ui.md.

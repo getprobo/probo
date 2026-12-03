@@ -22,7 +22,7 @@ import { useDebouncedSearch } from "#/lib/useDebouncedSearch";
 
 import { useInternalControlsListFilters } from "./useInternalControlsListFilters";
 
-// FTR: Owns the debounced search input. Mount this in exactly one component (the
+// Owns the debounced search input. Mount this in exactly one component (the
 // search field). It is the single writer of the `q` URL param.
 export function useInternalControlsListSearch(): [string, (value: string) => void] {
   const { query, setQuery } = useInternalControlsListFilters();

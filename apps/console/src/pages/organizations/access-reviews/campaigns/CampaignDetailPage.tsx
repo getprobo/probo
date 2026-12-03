@@ -226,7 +226,7 @@ export default function CampaignDetailPage({ queryRef }: Props) {
 
   const campaignIdRef = useRef(campaign.id);
   const refreshPendingCount = usePendingCountRefresh(campaign.id, isPendingActions);
-  // FTR: Bumped on every campaign navigation so returning to a prior campaign cannot
+  // Bumped on every campaign navigation so returning to a prior campaign cannot
   // revive in-flight bulk callbacks from an earlier visit.
   const bulkGenerationRef = useRef(0);
   const selectionAnchorRef = useRef<string | null>(null);
@@ -306,7 +306,7 @@ export default function CampaignDetailPage({ queryRef }: Props) {
     = useMutation<CampaignDetailPageBulkFlagMutation>(bulkFlagMutation);
   const isBulkSubmitting = isBulkDeciding || isBulkFlagging;
 
-  // FTR: Reset selection/bulk UI when navigating between campaigns (same page instance).
+  // Reset selection/bulk UI when navigating between campaigns (same page instance).
   const [prevCampaignId, setPrevCampaignId] = useState(campaign.id);
   if (campaign.id !== prevCampaignId) {
     setPrevCampaignId(campaign.id);
@@ -324,7 +324,7 @@ export default function CampaignDetailPage({ queryRef }: Props) {
     campaignIdRef.current = campaign.id;
     bulkGenerationRef.current += 1;
     selectionAnchorRef.current = null;
-    // FTR: Close the note dialog so Confirm cannot submit against a cleared pending decision.
+    // Close the note dialog so Confirm cannot submit against a cleared pending decision.
     bulkNoteRef.current?.close();
   }, [campaign.id, bulkNoteRef]);
 
@@ -371,7 +371,7 @@ export default function CampaignDetailPage({ queryRef }: Props) {
     || deferredFilters.admin.length > 0
     || deferredFilters.active.length > 0;
 
-  // FTR: Each source section paginates on its own and reports the entries it shows,
+  // Each source section paginates on its own and reports the entries it shows,
   // so the page can still offer select-all and shift-range across connectors.
   const handleMatchesChange = useCallback(
     (sourceId: string, matches: SourceMatches) => {
@@ -397,12 +397,12 @@ export default function CampaignDetailPage({ queryRef }: Props) {
     ),
     [campaign.sources, sourceMatches],
   );
-  // FTR: A source that has not reported yet counts as unfinished, so the empty state
+  // A source that has not reported yet counts as unfinished, so the empty state
   // cannot flash before the sections have applied the filters.
   const mayHaveMoreMatches = campaign.sources.some(
     source => sourceMatches[source.id]?.hasNext ?? true,
   );
-  // FTR: Selection only reaches entries the sections have loaded. A source that has
+  // Selection only reaches entries the sections have loaded. A source that has
   // not reported yet is unknown, not unfinished, so the bar does not warn about
   // unloaded entries until a section says it has more pages.
   const hasUnloadedEntries = campaign.sources.some(
@@ -417,7 +417,7 @@ export default function CampaignDetailPage({ queryRef }: Props) {
     [campaign.sources],
   );
 
-  // FTR: Mirrors CloseCampaign: every source's latest fetch must have succeeded.
+  // Mirrors CloseCampaign: every source's latest fetch must have succeeded.
   const canComplete = campaign.pendingEntries.totalCount === 0
     && campaign.sources.every((source) => {
       const status = source.fetchAttempts.edges[0]?.node.status;
@@ -582,7 +582,7 @@ export default function CampaignDetailPage({ queryRef }: Props) {
           description: t("campaignDetailPage.errors.updateFlags", { count: failedIds.length }),
           type: "error",
         });
-        // FTR: Keep flag selection/dirty so the user can retry failed entries.
+        // Keep flag selection/dirty so the user can retry failed entries.
         onDone?.({ succeededIds, failedIds });
         return;
       }
@@ -676,7 +676,7 @@ export default function CampaignDetailPage({ queryRef }: Props) {
           description: t("campaignDetailPage.errors.recordDecisions", { count: failedIds.length }),
           type: "error",
         });
-        // FTR: Full failure — keep selection and bulk state for retry; do not chain flags.
+        // Full failure — keep selection and bulk state for retry; do not chain flags.
         return;
       }
 
@@ -686,7 +686,7 @@ export default function CampaignDetailPage({ queryRef }: Props) {
           description: t("campaignDetailPage.errors.recordDecisions", { count: failedIds.length }),
           type: "error",
         });
-        // FTR: Partial failure — keep bulk decision state for retrying failed entries;
+        // Partial failure — keep bulk decision state for retrying failed entries;
         // caller applies flags to successes and narrows selection to failures.
         onDone?.({ succeededIds, failedIds });
         return;
@@ -745,11 +745,11 @@ export default function CampaignDetailPage({ queryRef }: Props) {
   ) => {
     if (result.failedIds.length > 0) {
       const decisionFailedIds = result.failedIds;
-      // FTR: Keep decision failures selected for retry; flag the successes.
+      // Keep decision failures selected for retry; flag the successes.
       reset(decisionFailedIds);
       applyBulkFlags(result.succeededIds, (flagResult) => {
         if (flagResult.failedIds.length > 0) {
-          // FTR: Also keep entries whose flags failed so both recovery paths remain.
+          // Also keep entries whose flags failed so both recovery paths remain.
           reset([...decisionFailedIds, ...flagResult.failedIds]);
         }
       });
@@ -923,7 +923,7 @@ export default function CampaignDetailPage({ queryRef }: Props) {
           && hasActiveFilters
           && allFilteredEntryIds.length === 0
           && !mayHaveMoreMatches
-          // FTR: Connectors are still importing accounts, so "nothing matches" would
+          // Connectors are still importing accounts, so "nothing matches" would
           // be premature while the sections show their fetch progress.
           && !isInProgress && (
           <Card padded>

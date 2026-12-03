@@ -66,11 +66,11 @@ interface DocumentReviewThreadProps {
   threadKey: DocumentReviewThread_thread$key;
   threadConnections: DocumentThreadConnections;
   expanded: boolean;
-  // FTR: The first comment is the card's title. Off when the thread sits under a
+  // The first comment is the card's title. Off when the thread sits under a
   // suggestion, whose author row is the title instead.
   titled?: boolean;
   firstActions?: ReactNode;
-  // FTR: Off for a resolved thread, which takes no new replies.
+  // Off for a resolved thread, which takes no new replies.
   allowReply?: boolean;
 }
 

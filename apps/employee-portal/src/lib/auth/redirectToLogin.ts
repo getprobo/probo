@@ -19,9 +19,9 @@
 // SOFTWARE.
 
 interface LoginRedirectOptions {
-  // FTR: Absolute URL returned to after login. Defaults to the current page.
+  // Absolute URL returned to after login. Defaults to the current page.
   continueUrl?: string;
-  // FTR: When set, login can resume an organization session (password / SSO).
+  // When set, login can resume an organization session (password / SSO).
   organizationId?: string;
 }
 

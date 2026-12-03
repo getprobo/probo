@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Shared /auth card chrome. A lime circle sits behind the card (wider than
+// Shared /auth card chrome. A lime circle sits behind the card (wider than
 // the card) so the glow peeks past the left and right edges.
 export const authLayout = tv({
   slots: {

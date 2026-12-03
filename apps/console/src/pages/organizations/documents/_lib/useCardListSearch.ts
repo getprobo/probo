@@ -24,7 +24,7 @@ export const cardListPageSize = 10;
 
 const searchDelayMs = 300;
 
-// FTR: The search box of a sidebar card list. Typing commits the trimmed query
+// The search box of a sidebar card list. Typing commits the trimmed query
 // after a pause, inside a transition so the card stays on screen while the
 // list refetches. A new source, such as another version, starts unfiltered.
 export function useCardListSearch(sourceId: string, onSearch: (query: string) => void) {

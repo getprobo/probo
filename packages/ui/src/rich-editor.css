@@ -76,7 +76,7 @@
         }
     }
 
-    /* FTR: Blocks mouse interaction with a read-only document's checkboxes.
+    /* Blocks mouse interaction with a read-only document's checkboxes.
        TaskItemFocusExtension removes them from the tab order too, since
        pointer-events does not affect keyboard focus. */
     &[contenteditable="false"] ul[data-type="taskList"] > li > label input {
@@ -297,7 +297,7 @@
         pointer-events: none;
     }
 
-    /* FTR: A narrow hit area: hovering the caret shows the name without blocking
+    /* A narrow hit area: hovering the caret shows the name without blocking
        text selection around it. */
     .presence-cursor::before {
         content: "";
@@ -309,7 +309,7 @@
         pointer-events: auto;
     }
 
-    /* FTR: The name shows for a moment after the caret moves (each move rebuilds
+    /* The name shows for a moment after the caret moves (each move rebuilds
        the caret and replays the animation), then only on hover. Sizes are
        divided by --page-scale, set where the document is zoomed to fit, so
        the flag keeps its screen size. */

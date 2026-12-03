@@ -23,7 +23,7 @@ import { describe, expect, it } from "vitest";
 
 import { richEditorCollaborationExtensions } from "./RichEditor";
 
-// FTR: Nodes that round-trip through collaboration without their own block mapping:
+// Nodes that round-trip through collaboration without their own block mapping:
 // the document root, the text leaf, and the list containers whose identity is
 // carried by their items. contentUpload is a UI-only upload placeholder that is
 // stripped before a document is saved.

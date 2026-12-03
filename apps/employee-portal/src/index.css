@@ -25,7 +25,7 @@
 @source "../../../packages/ui/src/RichEditor";
 @source "../../../packages/tasks/src";
 
-/* FTR: The rich editor's chrome is styled for the console kit. The portal only
+/* The rich editor's chrome is styled for the console kit. The portal only
  * loads the v2 theme, so the placeholder, slash menu, focus ring, mentions,
  * task lists, and links have to be painted with v2 tokens here. */
 .ProseMirror-focused {
@@ -298,7 +298,7 @@
   }
 }
 
-/* FTR: Only the workspace pane participates; the queue bar stays live. */
+/* Only the workspace pane participates; the queue bar stays live. */
 :root {
   view-transition-name: none;
 }

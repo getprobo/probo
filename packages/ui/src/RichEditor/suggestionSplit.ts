@@ -38,7 +38,7 @@ export const suggestionSplitKindAttr = "splitKind";
 export const suggestionSplitMeta = "suggestion-split";
 export const suggestionReassignMeta = "suggestion-reassign";
 
-// FTR: Enter at the end of a block is an insertion. Enter inside existing text is
+// Enter at the end of a block is an insertion. Enter inside existing text is
 // only a boundary. The following text stays on the same suggestion either way.
 export function suggestionSplitKind(
   doc: ProseMirrorNode,
@@ -76,7 +76,7 @@ export function keepsSuggestionBurst(transactions: readonly Transaction[]): bool
   });
 }
 
-// FTR: The caret is still on this user's suggestion, including a blank line that
+// The caret is still on this user's suggestion, including a blank line that
 // suggestion just inserted. Typing there extends the suggestion.
 export function adjacentSuggestionId(state: EditorState): string | null {
   const { empty, $from } = state.selection;
@@ -216,7 +216,7 @@ export function textblockJoin(
   return { from: replace.from, to: replace.to };
 }
 
-// FTR: Backspace in the paragraph after a blank line deletes that empty paragraph
+// Backspace in the paragraph after a blank line deletes that empty paragraph
 // instead of joining through it. The step covers the whole empty node.
 export function textblockRemoval(
   step: Transaction["steps"][number],

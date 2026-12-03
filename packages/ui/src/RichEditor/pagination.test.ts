@@ -22,7 +22,7 @@ import { describe, expect, it } from "vitest";
 
 import { computePageBreaks, type PageLayout } from "./pagination";
 
-// FTR: A 100px content area per page: 140 tall with 20px margins, 10px apart.
+// A 100px content area per page: 140 tall with 20px margins, 10px apart.
 const layout: PageLayout = { pageHeight: 140, marginTop: 20, marginBottom: 20, gap: 10 };
 const stride = layout.pageHeight + layout.gap;
 

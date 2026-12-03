@@ -24,7 +24,7 @@ import { timeline } from "./variants";
 
 export type TimelineProps = ComponentProps<"ol">;
 
-// FTR: Ordered vertical timeline. Pair with TimelineItem / TimelineMarker /
+// Ordered vertical timeline. Pair with TimelineItem / TimelineMarker /
 // TimelineContent. Presentational — no Base UI primitive.
 export function Timeline(props: TimelineProps) {
   const { className, ...rest } = props;

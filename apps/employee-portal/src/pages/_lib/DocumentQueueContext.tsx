@@ -92,10 +92,10 @@ export function DocumentQueueProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     try {
-      // FTR: Drop a snapshot left by the previous sessionStorage-backed queue.
+      // Drop a snapshot left by the previous sessionStorage-backed queue.
       sessionStorage.removeItem("employee-portal:document-queue");
     } catch {
-      // FTR: Ignore: private mode / quota.
+      // Ignore: private mode / quota.
     }
   }, []);
 
@@ -289,7 +289,7 @@ export function useOptionalDocumentQueue(): DocumentQueueContextValue | null {
   return useContext(DocumentQueueContext);
 }
 
-// FTR: Reads the queue snapshot and navigation helpers. Must be used under
+// Reads the queue snapshot and navigation helpers. Must be used under
 // DocumentQueueProvider.
 export function useDocumentQueue(): DocumentQueueContextValue {
   const value = useOptionalDocumentQueue();
@@ -315,7 +315,7 @@ type SyncDocumentQueueOptions = {
   pendingPage: DocumentQueuePage;
 };
 
-// FTR: Enters queue mode when the opened document is pending (or already in the
+// Enters queue mode when the opened document is pending (or already in the
 // snapshot) and leaves it when opening a history document.
 export function useSyncDocumentQueue({
   kind,
@@ -342,7 +342,7 @@ export function useSyncDocumentQueue({
   }, [documentId, enter, isPending, kind, leave, markDone, pendingPage, snapshot]);
 }
 
-// FTR: List pages drop the snapshot so a later visit captures a fresh pending count.
+// List pages drop the snapshot so a later visit captures a fresh pending count.
 export function useClearDocumentQueueOnMount(): void {
   const { leave } = useDocumentQueue();
 

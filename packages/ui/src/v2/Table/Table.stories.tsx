@@ -217,7 +217,7 @@ export const OverflowColumn: Story = {
   ),
 };
 
-// FTR: Title TableLink stretches across the row; the trailing ButtonLink sits
+// Title TableLink stretches across the row; the trailing ButtonLink sits
 // above the overlay via TableCell interactive.
 export const InteractiveRows: Story = {
   render: () => (

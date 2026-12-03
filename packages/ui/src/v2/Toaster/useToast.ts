@@ -20,6 +20,6 @@
 
 import { Toast } from "@base-ui/react/toast";
 
-// FTR: The package entry re-exports this hook as a type only. The value lives on
+// The package entry re-exports this hook as a type only. The value lives on
 // the `Toast` namespace.
 export default Toast.useToastManager;

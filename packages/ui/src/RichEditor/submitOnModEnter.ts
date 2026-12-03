@@ -40,7 +40,7 @@ function matchesModEnter(event: ModEnterEvent, metaShortcut: boolean) {
   return event.ctrlKey && !event.metaKey;
 }
 
-// FTR: TipTap's hard break owns Mod-Enter. Returning true claims the shortcut,
+// TipTap's hard break owns Mod-Enter. Returning true claims the shortcut,
 // including key repeat, so a held key does not insert line breaks.
 export function submitOnModEnter(
   event: ModEnterEvent,

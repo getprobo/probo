@@ -25,7 +25,7 @@ export type SelectListProps
   = & Omit<ComponentProps<typeof BaseSelect.List>, "className">
     & { className?: string };
 
-// FTR: Listbox for the options. Mounting it makes the popup `role="presentation"`
+// Listbox for the options. Mounting it makes the popup `role="presentation"`
 // and this element the listbox, so a control in the popup (pagination) can sit
 // outside the listbox and stay reachable by keyboard.
 export function SelectList(props: SelectListProps) {

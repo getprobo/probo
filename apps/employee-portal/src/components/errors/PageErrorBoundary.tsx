@@ -30,7 +30,7 @@ import { MainLayoutSkeleton } from "#/pages/iam/MainLayoutSkeleton";
 
 import { GlobalError } from "./GlobalError";
 
-// FTR: Child-route boundary: a page failure is contained to the layout's Outlet, so
+// Child-route boundary: a page failure is contained to the layout's Outlet, so
 // the error renders inside the app chrome (TopBar survives).
 export function PageErrorBoundary() {
   const error = useRouteError();

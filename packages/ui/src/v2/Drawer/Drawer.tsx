@@ -21,7 +21,7 @@
 import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
 import type { ComponentProps } from "react";
 
-// FTR: Root of the edge drawer. Controlled the same way as Base UI's Drawer:
+// Root of the edge drawer. Controlled the same way as Base UI's Drawer:
 // `open` / `onOpenChange`, plus `swipeDirection` for dismiss gestures. Pair
 // `swipeDirection` with `DrawerPopup`'s `side` (right↔right, left↔left,
 // bottom↔down, top↔up). `Drawer.createHandle()` opens a mounted root with

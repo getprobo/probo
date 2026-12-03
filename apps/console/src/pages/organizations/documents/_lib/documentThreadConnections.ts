@@ -20,7 +20,7 @@
 
 import { ConnectionHandler } from "relay-runtime";
 
-// FTR: The review panel holds the same threads in two connections: the open
+// The review panel holds the same threads in two connections: the open
 // threads placed beside the text, and the history of every thread. Each
 // mutation updates the ones it affects.
 export type DocumentThreadConnections = {
@@ -28,7 +28,7 @@ export type DocumentThreadConnections = {
   history: string;
 };
 
-// FTR: Must match the arguments of the open threads connection in DocumentReviewPanel.
+// Must match the arguments of the open threads connection in DocumentReviewPanel.
 export function documentOpenThreadsConnectionId(documentId: string) {
   return ConnectionHandler.getConnectionID(
     documentId,
@@ -40,7 +40,7 @@ export function documentOpenThreadsConnectionId(documentId: string) {
   );
 }
 
-// FTR: Must match the arguments of the history connection in DocumentCommentHistoryList.
+// Must match the arguments of the history connection in DocumentCommentHistoryList.
 export const documentCommentHistoryOrder = { field: "CREATED_AT", direction: "DESC" } as const;
 
 export function documentCommentHistoryConnectionId(documentId: string) {

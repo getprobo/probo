@@ -45,7 +45,7 @@ export function themedTcfExampleOrigin(): string | null {
   return originFor("blog", THEMED_TCF_PORT);
 }
 
-// FTR: Sets the parent-domain cookie the reader reports as pre-existing.
+// Sets the parent-domain cookie the reader reports as pre-existing.
 // Call this only from the writer. A host-only cookie never reaches the
 // other host, and Domain=localhost is rejected by Chrome.
 export function setParentDomainExampleCookie(): void {

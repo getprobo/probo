@@ -26,6 +26,6 @@ export type DocumentReviewItemContextValue = {
   onActivate: () => void;
 };
 
-// FTR: The card's title (the first author name) is its stretched button, so the
+// The card's title (the first author name) is its stretched button, so the
 // author row needs the card's activation without the card owning the row.
 export const DocumentReviewItemContext = createContext<DocumentReviewItemContextValue | null>(null);

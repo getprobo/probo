@@ -26,7 +26,7 @@ import { describe, expect, it } from "vitest";
 import { createSchemaAdapter } from "./collaboration";
 import { richEditorCollaborationExtensions } from "./RichEditor";
 
-// FTR: This test holds the frontend schema adapter to the shared ProseMirror <->
+// This test holds the frontend schema adapter to the shared ProseMirror <->
 // Automerge ledger. Its Go counterpart (TestSchemaMappingLedger) holds the Go
 // renderer to the same file, so the two implementations of the mapping cannot
 // drift apart — adding or renaming a block or mark on one side without the other

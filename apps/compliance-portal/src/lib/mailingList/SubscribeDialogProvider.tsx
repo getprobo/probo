@@ -58,7 +58,7 @@ interface SubscribeDialogProviderProps {
   children: ReactNode;
 }
 
-// FTR: Owns the subscribe dialog and exposes openSubscribe / unsubscribe / isSubscribed
+// Owns the subscribe dialog and exposes openSubscribe / unsubscribe / isSubscribed
 // to Updates CTAs and the TopBar user menu. Guests are sent through Sign-in with
 // a continue URL that re-opens the dialog after authentication.
 export function SubscribeDialogProvider({

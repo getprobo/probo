@@ -64,7 +64,7 @@ interface DocumentPublishFormProps {
   onDone: () => void;
 }
 
-// FTR: A minor version publishes right away. A major version asks the chosen
+// A minor version publishes right away. A major version asks the chosen
 // approvers first, or publishes right away when there are none.
 export function DocumentPublishForm({ documentKey, reviewQueryRef, onDone }: DocumentPublishFormProps) {
   const document = useFragment(documentPublishFormFragment, documentKey);
@@ -107,7 +107,7 @@ export function DocumentPublishForm({ documentKey, reviewQueryRef, onDone }: Doc
           : t("details.actions.messages.published"),
       },
     ).then(onDone).catch(() => {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     });
   }
 

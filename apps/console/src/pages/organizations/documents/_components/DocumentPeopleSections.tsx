@@ -51,12 +51,12 @@ const documentPeopleSectionsVersionFragment = graphql`
 
 interface DocumentPeopleSectionsProps {
   documentKey: DocumentPeopleSections_document$key;
-  // FTR: Whether a previous version is on screen. Its query may still be loading.
+  // Whether a previous version is on screen. Its query may still be loading.
   viewingVersion: boolean;
   versionQueryRef: PreloadedQuery<DocumentVersionContentQuery> | null;
 }
 
-// FTR: The approvers and signatories of the version on screen: the live
+// The approvers and signatories of the version on screen: the live
 // document's, or those of the previous version shown in its place.
 export function DocumentPeopleSections({ documentKey, viewingVersion, versionQueryRef }: DocumentPeopleSectionsProps) {
   const document = useFragment(documentPeopleSectionsFragment, documentKey);
@@ -110,7 +110,7 @@ function DocumentPeopleSectionsVersion({
   const document = useFragment(documentPeopleSectionsFragment, documentKey);
   const version = useFragment(documentPeopleSectionsVersionFragment, versionKey);
 
-  // FTR: The editor falls back to the live document for a version of another
+  // The editor falls back to the live document for a version of another
   // document, and so do the cards.
   const shown = version != null && version.document.id === document.id ? version : null;
 

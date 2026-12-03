@@ -114,7 +114,7 @@ export function CompliancePortalVisitorPage({ queryRef }: CompliancePortalVisito
     void activateAccess({
       variables: { input: { id: access.id } },
     }).catch(() => {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     });
   }
 

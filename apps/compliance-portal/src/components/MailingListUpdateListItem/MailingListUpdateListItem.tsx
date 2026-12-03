@@ -41,7 +41,7 @@ interface MailingListUpdateListItemProps {
   updateKey: MailingListUpdateListItem_update$key;
 }
 
-// FTR: A single mailing-list update row, linking to its detail page. The schema has
+// A single mailing-list update row, linking to its detail page. The schema has
 // no category, so we show the title and relative date with a generic icon.
 export function MailingListUpdateListItem({ updateKey }: MailingListUpdateListItemProps) {
   const { i18n } = useTranslation();

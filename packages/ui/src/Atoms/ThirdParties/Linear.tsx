@@ -25,7 +25,7 @@ export type LinearProps = ComponentProps<"svg"> & {
   size?: string | number;
 };
 
-// FTR: Same size and color props as a Phosphor icon. Defaults to the `linear`
+// Same size and color props as a Phosphor icon. Defaults to the `linear`
 // token; pass color="currentColor" to inherit the surrounding text color.
 export function Linear({
   color = "var(--color-linear)",

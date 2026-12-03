@@ -25,9 +25,9 @@ interface UserSelectOptionProps {
   fullName: string;
   emailAddress?: string | null;
   avatarUrl?: string | null;
-  // FTR: Icon shown instead of initials. Used for the empty assignee.
+  // Icon shown instead of initials. Used for the empty assignee.
   fallback?: ReactNode;
-  // FTR: Matches the select trigger. Size 1 is a 24px control, so the avatar is
+  // Matches the select trigger. Size 1 is a 24px control, so the avatar is
   // 16px; size 2 is 32px, so the avatar stays 24px.
   size?: 1 | 2;
 }

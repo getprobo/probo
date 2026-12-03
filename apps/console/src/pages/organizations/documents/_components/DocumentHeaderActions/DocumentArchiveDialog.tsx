@@ -41,7 +41,7 @@ export function DocumentArchiveDialog({ documentId, title, open, onOpenChange }:
     }).then(() => {
       onOpenChange(false);
     }).catch(() => {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     });
   }
 

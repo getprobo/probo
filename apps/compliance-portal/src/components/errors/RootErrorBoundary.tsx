@@ -18,13 +18,13 @@ import { gateRedirectPath } from "#/lib/auth/continueUrl";
 
 import { GlobalError } from "./GlobalError";
 
-// FTR: Root route boundary: a failure in the layout (or anything above the page
+// Root route boundary: a failure in the layout (or anything above the page
 // boundaries) takes down the whole tree, so it renders a standalone full-page
 // error without the app chrome.
 export function RootErrorBoundary() {
   const error = useRouteError();
 
-  // FTR: Full-name / NDA gates are recoverable: send the user to the gate page and
+  // Full-name / NDA gates are recoverable: send the user to the gate page and
   // return them here afterwards, instead of showing an error.
   const gateRedirect = gateRedirectPath(error, window.location.href);
   if (gateRedirect) {

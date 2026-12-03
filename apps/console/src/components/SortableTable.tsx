@@ -75,7 +75,7 @@ export function SortableTable({
   loadNext?: LoadMoreFn<OperationType>;
   isLoadingNext?: boolean;
   pageSize?: number;
-  // FTR: Must match the order the table's connection was first fetched with.
+  // Must match the order the table's connection was first fetched with.
   initialOrder?: Order;
 }) {
   const { t } = useTranslation();

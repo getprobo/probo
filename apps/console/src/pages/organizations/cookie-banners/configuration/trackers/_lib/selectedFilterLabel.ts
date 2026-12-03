@@ -25,7 +25,7 @@ import {
 
 export const allObserversValue = "ALL";
 
-// FTR: Clicking All clears a specific selection. Clicking an observer while All
+// Clicking All clears a specific selection. Clicking an observer while All
 // is checked keeps that observer and drops All.
 export function observedByFromMenu(
   previous: readonly DetectedTrackerObserver[],

@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Separator (Radix "Separator" over Base UI's Separator). A hairline rule that
+// Separator (Radix "Separator" over Base UI's Separator). A hairline rule that
 // stretches along the cross axis of its flex parent when vertical.
 export const separator = tv({
   base: "shrink-0 bg-sand-a3",

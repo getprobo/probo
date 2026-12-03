@@ -28,7 +28,7 @@ export type CardInsetProps = ComponentProps<"div"> & {
   side?: "all" | "x" | "y" | "top" | "bottom";
 };
 
-// FTR: Content that bleeds past the Card's padding to its edges (Radix "Inset"),
+// Content that bleeds past the Card's padding to its edges (Radix "Inset"),
 // e.g. a cover image. Negates the parent Card's resolved padding (read from
 // context) so it always lines up, even when padding is decoupled from size. With
 // `padding="none"` there is nothing to negate, so this is a no-op wrapper.

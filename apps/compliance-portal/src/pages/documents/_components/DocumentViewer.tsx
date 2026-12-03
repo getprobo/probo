@@ -47,7 +47,7 @@ interface DocumentViewerLocked {
   isRequesting: boolean;
   // Whether an access request is already pending for this document.
   requested: boolean;
-  // FTR: Localized /nda?continue=… href when the visitor still needs to sign the
+  // Localized /nda?continue=… href when the visitor still needs to sign the
   // portal NDA; null otherwise.
   ndaHref: string | null;
 }
@@ -55,18 +55,18 @@ interface DocumentViewerLocked {
 interface DocumentViewerProps {
   // The document/file/report display name.
   title: string;
-  // FTR: The exported base64 data URI, or null while it is still loading. Omitted
+  // The exported base64 data URI, or null while it is still loading. Omitted
   // when the viewer is locked.
   dataUri?: string | null;
-  // FTR: File name used when downloading. Omitted when the viewer is locked.
+  // File name used when downloading. Omitted when the viewer is locked.
   downloadName?: string;
-  // FTR: When set, the header keeps the title (no toolbar) and the body shows the
+  // When set, the header keeps the title (no toolbar) and the body shows the
   // locked empty state (Access requested / Sign NDA / Get Access) instead of
   // the file preview.
   locked?: DocumentViewerLocked;
 }
 
-// FTR: Full-page document viewer: a header band with the title and a toolbar
+// Full-page document viewer: a header band with the title and a toolbar
 // (page navigation + zoom for PDFs, copy link, download) above the scrollable
 // body. PDFs render with react-pdf, images inline, and anything else offers a
 // download. Locked visitors keep the title header and see an access CTA in

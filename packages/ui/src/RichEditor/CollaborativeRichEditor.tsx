@@ -55,7 +55,7 @@ type CollaborativeRichEditorProps = Omit<
   suggesting?: MutableRefObject<SuggestingController>;
   commentAnchors?: CommentAnchor[];
   commentAnchorController?: CommentAnchorController;
-  // FTR: Lays the document out on pages. Must be memoized: a new object rebuilds
+  // Lays the document out on pages. Must be memoized: a new object rebuilds
   // the editor.
   pagination?: PaginationOptions;
 };

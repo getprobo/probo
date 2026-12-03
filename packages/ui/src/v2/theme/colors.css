@@ -20,7 +20,7 @@
  */
 
 /*
- * FTR: v2 color system — Radix 12-step scale
+ * v2 color system — Radix 12-step scale
  *
  * Each hue has 12 steps designed for specific use cases:
  *
@@ -55,7 +55,7 @@
  * See contrib/claude/v2-tokens.md for the full usage guide.
  */
 
-/* FTR: ---------------------------------------------------------------------------
+/* ---------------------------------------------------------------------------
  * Radix color imports (light → :root, dark → .dark)
  *
  * These define --sand-1 … --sand-12, --gold-1 … etc. as raw CSS variables.
@@ -76,12 +76,12 @@
 @import "@radix-ui/colors/indigo.css";
 @import "@radix-ui/colors/indigo-dark.css";
 
-/* FTR: Alpha scales + black alpha — power the sand-a* utilities and the shadows. */
+/* Alpha scales + black alpha — power the sand-a* utilities and the shadows. */
 @import "@radix-ui/colors/sand-alpha.css";
 @import "@radix-ui/colors/sand-dark-alpha.css";
 @import "@radix-ui/colors/black-alpha.css";
 
-/* FTR: Brand lime wash. Dark is the same hue at L=0.50 so it does not bloom. */
+/* Brand lime wash. Dark is the same hue at L=0.50 so it does not bloom. */
 :root,
 .light,
 .light-theme {
@@ -102,7 +102,7 @@
     --linear: #5e6ad2;
 }
 
-/* FTR: ---------------------------------------------------------------------------
+/* ---------------------------------------------------------------------------
  * Base colors
  *
  * The three non-scale colors the kit relies on. `--color-*: initial` (which
@@ -115,7 +115,7 @@
     --color-white: #ffffff;
 }
 
-/* FTR: ---------------------------------------------------------------------------
+/* ---------------------------------------------------------------------------
  * Register v2 color names with Tailwind (generates utility classes)
  *
  * Maps --sand-1 → --color-sand-1 so Tailwind generates bg-sand-1, text-sand-1,

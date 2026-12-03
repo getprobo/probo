@@ -87,7 +87,7 @@ export const scimEventList = tv({
     row: "flex w-full min-w-0 flex-col",
     trigger: [
       "flex w-full items-center gap-3 text-start",
-      // FTR: Overlay stretches the trigger across the padded ListItem. The panel
+      // Overlay stretches the trigger across the padded ListItem. The panel
       // sits above it so request/response copy stays clickable when open.
       "after:absolute after:inset-0 after:content-['']",
       "data-open:[&_svg]:rotate-180",

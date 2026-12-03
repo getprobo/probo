@@ -81,7 +81,7 @@ export const navRail = tv({
       "group-hover:opacity-100 group-has-focus-visible:opacity-100",
       "group-has-data-popup-open:opacity-100",
     ],
-    // FTR: Collapsed, the keycap replaces the compass while the modifier is held.
+    // Collapsed, the keycap replaces the compass while the modifier is held.
     // Open, the compass stays put and the keycap sits after the label.
     spotlight: [
       "flex h-10 w-full cursor-pointer items-center justify-start rounded-3 text-sand-11 outline-none transition-colors",
@@ -153,7 +153,7 @@ export const navSpotlight = tv({
     field: "border-b border-sand-a3",
     list: [
       "flex max-h-80 flex-col overflow-y-auto px-2 pb-2",
-      // FTR: Hide the app-wide 7px scrollbar; the list still scrolls with the wheel
+      // Hide the app-wide 7px scrollbar; the list still scrolls with the wheel
       // and arrow keys.
       "[scrollbar-width:none]",
       "[&::-webkit-scrollbar]:hidden",

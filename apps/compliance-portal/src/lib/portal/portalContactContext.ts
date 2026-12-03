@@ -20,7 +20,7 @@
 
 import { createContext, useContext } from "react";
 
-// FTR: Optional portal contact email for in-shell chrome (error "Contact support").
+// Optional portal contact email for in-shell chrome (error "Contact support").
 // Null outside MainLayout (standalone full-page errors).
 const PortalContactEmailContext = createContext<string | null>(null);
 

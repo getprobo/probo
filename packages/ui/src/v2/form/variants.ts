@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Text input (Radix "Text Field" over Base UI's Input). A bordered surface on
+// Text input (Radix "Text Field" over Base UI's Input). A bordered surface on
 // the neutral background with an optional leading icon and trailing suffix.
 export const textField = tv({
   slots: {
@@ -44,7 +44,7 @@ export const textField = tv({
         icon: "size-4 [&_svg]:size-4",
       },
     },
-    // FTR: Surface treatment. Only the accent (gold) color ships, matching Figma;
+    // Surface treatment. Only the accent (gold) color ships, matching Figma;
     // classic adds a recessed inset shadow, soft drops the border for a tint.
     variant: {
       classic: { root: "border border-sand-a5 bg-sand-1 inset-shadow-2" },
@@ -58,7 +58,7 @@ export const textField = tv({
   },
 });
 
-// FTR: Multi-line text input, mirroring TextField's bordered surface. Base UI has no
+// Multi-line text input, mirroring TextField's bordered surface. Base UI has no
 // textarea primitive, so this styles a native <textarea>.
 export const textArea = tv({
   slots: {

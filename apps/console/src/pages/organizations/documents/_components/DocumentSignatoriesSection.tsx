@@ -40,7 +40,7 @@ import { documentSignatories } from "../variants";
 
 import { DocumentSignatoryMenu } from "./DocumentSignatoryMenu";
 
-// FTR: Must match the default filters of the signatures connections below.
+// Must match the default filters of the signatures connections below.
 const activeSignatoriesFilter = { activeContract: true, profileStates: ["ACTIVE" as const] };
 
 const documentSignatoriesSectionFragment = graphql`
@@ -115,7 +115,7 @@ const cancelSignatureMutation = graphql`
 
 interface DocumentSignatoriesSectionProps {
   documentKey: DocumentSignatoriesSection_document$key;
-  // FTR: A previous version on screen, in place of the published one. It is spread
+  // A previous version on screen, in place of the published one. It is spread
   // with empty filters: its signatures stay listed after a signer leaves.
   versionKey?: DocumentSignatoriesSectionList_version$key | null;
 }
@@ -171,7 +171,7 @@ function DocumentSignatoriesList({
   versionKey: DocumentSignatoriesSectionList_version$key;
   // Signatures are only requested or cancelled on the published version.
   publishedVersionId: string | null;
-  // FTR: Whether the fragment was spread with the default, active-only filters.
+  // Whether the fragment was spread with the default, active-only filters.
   activeOnly: boolean;
 }) {
   const { t } = useTranslation("organizations/documents");
@@ -256,7 +256,7 @@ function DocumentSignatoriesList({
                               connections: [version.signatures.__id],
                             },
                           }).catch(() => {
-                            // FTR: Error toast is already shown by useMutation.
+                            // Error toast is already shown by useMutation.
                           });
                         }}
                       >

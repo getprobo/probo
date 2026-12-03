@@ -42,7 +42,7 @@ export const createAccessReviewSourcesMutation = graphql`
   }
 `;
 
-// FTR: prependCreatedSourceEdges inserts each created edge at the top of the
+// prependCreatedSourceEdges inserts each created edge at the top of the
 // sources connection. A result with created=false is an existing source,
 // and a node already present in the connection is never duplicated.
 export function prependCreatedSourceEdges(

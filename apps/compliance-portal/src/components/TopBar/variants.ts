@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Compliance Portal top navigation bar. Slots are shared by the live TopBar and its
+// Compliance Portal top navigation bar. Slots are shared by the live TopBar and its
 // skeleton so the loading placeholder is structurally identical. Desktop-first:
 // unprefixed classes are the desktop layout; max-md (<768px) collapses into the
 // burger. Below lg (<1024px) the brand shows logo only — name + tagline return

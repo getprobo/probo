@@ -27,7 +27,7 @@ export type CodeSkeletonProps
   = Omit<ComponentProps<"span">, "children">
     & VariantProps<typeof codeSkeleton>;
 
-// FTR: Loading placeholder paired with Code: a pulse block matching a code line at
+// Loading placeholder paired with Code: a pulse block matching a code line at
 // the given size. Supply a width class; with none the block collapses.
 export function CodeSkeleton(props: CodeSkeletonProps) {
   const { size, className, ...rest } = props;

@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Edge drawer over Base UI. Positioning lives in CSS (`side`); pass the matching
+// Edge drawer over Base UI. Positioning lives in CSS (`side`); pass the matching
 // `swipeDirection` on `Drawer` (right↔right, left↔left, bottom↔down, top↔up).
 export const drawer = tv({
   slots: {
@@ -36,7 +36,7 @@ export const drawer = tv({
       "pointer-events-auto relative flex flex-col bg-sand-1 shadow-6 outline-none",
       "transition-transform duration-200",
     ],
-    // FTR: The body scrolls. The header and footer stay outside that scroll, so a
+    // The body scrolls. The header and footer stay outside that scroll, so a
     // footer can sit over the body instead of scrolling away under the list.
     content: "relative flex min-h-0 flex-1 flex-col gap-4 overflow-hidden p-4",
     header: "flex items-center justify-between gap-3",
@@ -99,7 +99,7 @@ export const drawer = tv({
   },
 });
 
-// FTR: Static frame matching the drawer popup, without Base UI positioning, so a
+// Static frame matching the drawer popup, without Base UI positioning, so a
 // placeholder can render before the interactive drawer loads.
 export const drawerSkeleton = tv({
   base: [

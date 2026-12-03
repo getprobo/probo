@@ -21,7 +21,7 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import type { ComponentProps } from "react";
 
-// FTR: Opens the dialog. Pass `render` to use an existing control (e.g. a Button) as
+// Opens the dialog. Pass `render` to use an existing control (e.g. a Button) as
 // the trigger, per Base UI's polymorphism — do not clone children by hand.
 export type DialogTriggerProps = ComponentProps<typeof BaseDialog.Trigger>;
 

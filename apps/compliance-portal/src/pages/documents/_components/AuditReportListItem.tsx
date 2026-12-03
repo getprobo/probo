@@ -49,7 +49,7 @@ interface AuditReportListItemProps {
   auditKey: AuditReportListItem_audit$key;
 }
 
-// FTR: A single audit report entry: the framework name, the report file name, and an
+// A single audit report entry: the framework name, the report file name, and an
 // access action linking to the viewer when authorized. Renders nothing when the
 // audit has no report file.
 export function AuditReportListItem({ auditKey }: AuditReportListItemProps) {

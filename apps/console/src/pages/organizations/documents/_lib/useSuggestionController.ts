@@ -45,12 +45,12 @@ const blockedToastIntervalMs = 3_000;
 const blockedToastOptions = { leading: true, trailing: false };
 const localSuggestionIdPrefix = "local:";
 
-// FTR: The id the editor marks a suggestion with until the server assigns one.
+// The id the editor marks a suggestion with until the server assigns one.
 export function isLocalSuggestionId(id: string): boolean {
   return id.startsWith(localSuggestionIdPrefix);
 }
 
-// FTR: The suggestion's thread carries every field the review column reads, so
+// The suggestion's thread carries every field the review column reads, so
 // its card appears without a refetch. It is appended to the open threads,
 // which run oldest first, and inserted at the top of the history, which runs
 // newest first.
@@ -97,9 +97,9 @@ export function useSuggestionController(
   documentId: string,
   mode: DocumentMode,
   onOpenSuggestion: (id: string) => void,
-  // FTR: Called each time a local edit starts a suggestion. Must be stable.
+  // Called each time a local edit starts a suggestion. Must be stable.
   onSuggest: () => void,
-  // FTR: Called once the server assigns the id of a suggestion still marked with
+  // Called once the server assigns the id of a suggestion still marked with
   // its local id. Must be stable.
   onSuggestionSettled: (localId: string, id: string) => void,
 ) {

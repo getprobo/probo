@@ -32,9 +32,9 @@ import {
 } from "@probo/ui/src/RichEditor/suggestionStyle";
 import type { Mark, Node as ProseMirrorNode } from "@tiptap/pm/model";
 
-// FTR: A card lists this many changes and counts the rest.
+// A card lists this many changes and counts the rest.
 export const maxSuggestionChanges = 3;
-// FTR: Inserted or deleted text past this length is cut, so a pasted page is not
+// Inserted or deleted text past this length is cut, so a pasted page is not
 // held in state or drawn on a card.
 export const maxChangeTextLength = 280;
 
@@ -107,7 +107,7 @@ type Collected = {
   changes: SuggestionChange[];
   keys: Set<string>;
   openText: OpenText | null;
-  // FTR: Inserted or deleted structure redlines everything inside it too. Those
+  // Inserted or deleted structure redlines everything inside it too. Those
   // inner marks belong to that one change, so they are skipped.
   coveredUntil: number;
   lineInserted: boolean;
@@ -210,7 +210,7 @@ export function suggestionAnchors(doc: ProseMirrorNode): Map<string, SuggestionA
   return anchors;
 }
 
-// FTR: threadAnchors resolves each thread cursor to its start in the document. A
+// threadAnchors resolves each thread cursor to its start in the document. A
 // thread whose text was deleted collapses to where that text was; one whose
 // anchor no longer resolves is left out.
 export function threadAnchors(
@@ -232,7 +232,7 @@ function addKeyed(entry: Collected, key: string, change: SuggestionChange) {
   entry.changes.push(change);
 }
 
-// FTR: Delete and insert runs of one suggestion stay one change while they are
+// Delete and insert runs of one suggestion stay one change while they are
 // consecutive text nodes, so a replacement reads as old next to new. Any
 // other text in between starts a new change.
 function appendTextRun(

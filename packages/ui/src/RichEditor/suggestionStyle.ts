@@ -56,7 +56,7 @@ type TextSlice = {
   marks: readonly ProseMirrorMark[];
 };
 
-// FTR: suggestionFormatExtensions store one suggested style each. The live mark
+// suggestionFormatExtensions store one suggested style each. The live mark
 // shows the suggested result, and this mark remembers how to accept or reject it.
 export const suggestionFormatExtensions = suggestionStyles.map(style => Mark.create({
   name: style.format,
@@ -87,7 +87,7 @@ export function isFormatMark(mark: ProseMirrorMark): boolean {
   return formatNames.has(mark.type.name);
 }
 
-// FTR: styleMarkStep reports a transaction that toggles bold, italic, or another
+// styleMarkStep reports a transaction that toggles bold, italic, or another
 // style directly. Suggesting mode turns those into redlines instead.
 export function styleMarkStep(step: { toJSON: () => unknown }): boolean {
   const json = step.toJSON();
@@ -99,7 +99,7 @@ export function styleMarkStep(step: { toJSON: () => unknown }): boolean {
   return typeof markType === "string" && styleNames.has(markType);
 }
 
-// FTR: marksForSuggestionText drops suggestion bookkeeping, and drops a style that
+// marksForSuggestionText drops suggestion bookkeeping, and drops a style that
 // is only present because it was suggested, so typed text does not inherit it.
 export function marksForSuggestionText(marks: readonly ProseMirrorMark[]): ProseMirrorMark[] {
   const suggested = new Set<string>();
@@ -125,7 +125,7 @@ export function suggestStyleToggle(
   return suggestStyle(state, fallbackId, styleName, from, to, null, owns);
 }
 
-// FTR: suggestLink sets or clears a link. A null href removes it.
+// suggestLink sets or clears a link. A null href removes it.
 export function suggestLink(
   state: EditorState,
   fallbackId: string | null,
@@ -137,7 +137,7 @@ export function suggestLink(
   return suggestStyle(state, fallbackId, "link", from, to, href, owns);
 }
 
-// FTR: styleFormatIds lists the suggestions already stored for this style inside
+// styleFormatIds lists the suggestions already stored for this style inside
 // the selection. The caller claims any it does not know yet before editing.
 export function styleFormatIds(state: EditorState, styleName: SuggestionStyleName): string[] {
   const style = styleByName.get(styleName);
@@ -151,7 +151,7 @@ export function styleFormatIds(state: EditorState, styleName: SuggestionStyleNam
   return [...ids];
 }
 
-// FTR: styleToggleNeedsFallback reports a slice with no suggestion for this style.
+// styleToggleNeedsFallback reports a slice with no suggestion for this style.
 // Only that text needs the open burst or a new suggestion id.
 export function styleToggleNeedsFallback(
   state: EditorState,
@@ -192,7 +192,7 @@ type SlicePlan
     | { action: "fresh" }
     | { action: "skip" };
 
-// FTR: planStyleSlice chooses the suggestion a slice keeps. An existing mark for
+// planStyleSlice chooses the suggestion a slice keeps. An existing mark for
 // this style stays on its own id. Text with none of this style is fresh, and
 // a suggestion the caller does not own is left untouched.
 function planStyleSlice(
@@ -308,7 +308,7 @@ function nextMarks(
   return finishCode(state, marks, next, style, id, ownInsert);
 }
 
-// FTR: Suggesting code replaces the other styles on that text. Rejecting the code
+// Suggesting code replaces the other styles on that text. Rejecting the code
 // suggestion puts those styles back.
 function finishCode(
   state: EditorState,
@@ -385,7 +385,7 @@ function foreignFormat(marks: readonly ProseMirrorMark[], id: string): boolean {
   return marks.some(mark => isFormatMark(mark) && typeof mark.attrs.id === "string" && mark.attrs.id !== "" && mark.attrs.id !== id);
 }
 
-// FTR: sharedStyleSuggestionId is the suggestion already stored on this style inside
+// sharedStyleSuggestionId is the suggestion already stored on this style inside
 // the selection, when every marked slice carries the same id.
 export function sharedStyleSuggestionId(
   state: EditorState,
@@ -408,7 +408,7 @@ export function sharedStyleSuggestionId(
   return shared;
 }
 
-// FTR: ownedStyleSuggestionId reuses that suggestion after a click away, but only
+// ownedStyleSuggestionId reuses that suggestion after a click away, but only
 // when the caller already knows the id is theirs.
 export function ownedStyleSuggestionId(
   state: EditorState,

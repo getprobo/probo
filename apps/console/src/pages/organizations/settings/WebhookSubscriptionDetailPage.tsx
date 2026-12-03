@@ -184,7 +184,7 @@ export function WebhookSubscriptionDetailPage({
         }
       },
     }).catch(() => {
-      // FTR: Field errors are mapped in onCompleted; other failures toast.
+      // Field errors are mapped in onCompleted; other failures toast.
     });
   }
 
@@ -205,7 +205,7 @@ export function WebhookSubscriptionDetailPage({
         },
       },
     }).catch(() => {
-      // FTR: Error toast is handled by useMutation.
+      // Error toast is handled by useMutation.
     });
   }
 

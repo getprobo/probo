@@ -92,7 +92,7 @@ const requestFileMutation = graphql`
   }
 `;
 
-// FTR: After a user signs in through OAuth /initiate, they land back on the page that
+// After a user signs in through OAuth /initiate, they land back on the page that
 // carried a deferred access marker. This hook fires the matching mutation once
 // (when authenticated) — a single document / report / file requested from a
 // locked row — and clears the marker so a refresh never re-triggers it. Auth

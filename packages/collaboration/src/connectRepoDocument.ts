@@ -45,39 +45,39 @@ import {
 } from "./presence";
 import { RepoWebSocketAdapter } from "./repoSocket";
 
-// FTR: A collaboration handle for the editor, plus a close() that tears down the repo
+// A collaboration handle for the editor, plus a close() that tears down the repo
 // and its network connection.
 export type RepoCollaborationHandle = RichEditorCollaborationHandle & {
   close: () => void;
 };
 
-// FTR: How long a remote collaborator lingers after their last ephemeral before they
+// How long a remote collaborator lingers after their last ephemeral before they
 // are pruned (three missed 10s heartbeats).
 export const presenceTimeToLiveMs = 30_000;
 
 // Heartbeat interval so idle peers stay listed while the tab is open.
 const presenceHeartbeatIntervalMs = 10_000;
 
-// FTR: Idle threshold: no caret/selection activity and the person is treated as
+// Idle threshold: no caret/selection activity and the person is treated as
 // inactive (still connected, no caret).
 const presenceIdleMs = 60_000;
 
-// FTR: Covers a 20s document open and the server's 150s snapshot write ceiling on a
+// Covers a 20s document open and the server's 150s snapshot write ceiling on a
 // long-haul link.
 const initializationTimeoutMs = 180_000;
 
-// FTR: The gateway stamps review notices with this peer id (see NotifyReview in
+// The gateway stamps review notices with this peer id (see NotifyReview in
 // pkg/collaboration). A client could also pick it as its join peer id, so this
 // is a best-effort origin filter rather than proof of server authorship: the
 // protocol has no authenticated sender marker. The rate limit below is the real
 // safeguard against a peer amplifying refetches across every open tab.
 const reviewSenderId = "probo-gateway";
 
-// FTR: Coalesce bursts of review notices so a flood cannot turn into one refetch per
+// Coalesce bursts of review notices so a flood cannot turn into one refetch per
 // notice in every open tab.
 const reviewInvalidationIntervalMs = 1_000;
 
-// FTR: The presence payload broadcast over repo ephemeral messages: a caret or
+// The presence payload broadcast over repo ephemeral messages: a caret or
 // selection expressed as stable Automerge cursors. displayName, identityID, and
 // avatarURL are stamped by the gateway from the authenticated connection.
 type SelectionPresence = {
@@ -120,7 +120,7 @@ function isDeparturePresence(value: unknown): boolean {
   return (value as { kind?: unknown }).kind === "departure";
 }
 
-// FTR: For a plain automerge: URL (no heads or path), findWithProgress returns the
+// For a plain automerge: URL (no heads or path), findWithProgress returns the
 // DocumentQuery itself, which exposes the handle before the document is ready.
 // The public DocumentProgress type omits it.
 type DocumentProgressWithHandle<T> = DocumentProgress<T> & {
@@ -129,7 +129,7 @@ type DocumentProgressWithHandle<T> = DocumentProgress<T> & {
 
 export type RepoCollaborationMode = "viewing" | "editing" | "suggesting";
 
-// FTR: connectRepoDocument connects to the automerge-repo collaboration endpoint for a
+// connectRepoDocument connects to the automerge-repo collaboration endpoint for a
 // document, finds the (server-seeded) document, and returns a handle the
 // editor can drive. Presence rides repo ephemeral messages carrying stable
 // cursors, so remote carets stay anchored while other people type.
@@ -296,7 +296,7 @@ export async function connectRepoDocument(
     const document = handle.doc();
     if (!document) return;
 
-    // FTR: A peer cursor can throw inside Automerge. Keep the ephemeral handler alive.
+    // A peer cursor can throw inside Automerge. Keep the ephemeral handler alive.
     let resolved: ReturnType<typeof pmSelectionFromPresence>;
     try {
       resolved = pmSelectionFromPresence(
@@ -337,7 +337,7 @@ export async function connectRepoDocument(
         },
       });
     } else if (previous) {
-      // FTR: Heartbeat / selection that no longer resolves: keep the last caret but
+      // Heartbeat / selection that no longer resolves: keep the last caret but
       // refresh liveness and identity fields so the peer is not pruned.
       latest.set(sender, {
         at: now,
@@ -356,7 +356,7 @@ export async function connectRepoDocument(
 
     emitPresences();
 
-    // FTR: Answer a peer we have not seen yet so they do not wait for the idle
+    // Answer a peer we have not seen yet so they do not wait for the idle
     // heartbeat — including people connected through another server process.
     if (isNewSender) {
       publishPresence();
@@ -366,7 +366,7 @@ export async function connectRepoDocument(
   const handleEphemeral = (
     payload: DocHandleEphemeralMessagePayload<RichEditorAutomergeDocument>,
   ) => {
-    // FTR: A review notice only asks the sidebar to refetch. It does not depend on
+    // A review notice only asks the sidebar to refetch. It does not depend on
     // the document being ready, and it must not be dropped with unknown frames.
     if (isReviewPresence(payload.message)) {
       applyEphemeral(payload);
@@ -377,7 +377,7 @@ export async function connectRepoDocument(
       return;
     }
 
-    // FTR: Join snapshots can arrive while the CRDT is still syncing; hold them
+    // Join snapshots can arrive while the CRDT is still syncing; hold them
     // until offsets can be resolved against a ready document.
     if (!documentReady) {
       pendingEphemerals.push(payload);
@@ -447,7 +447,7 @@ export async function connectRepoDocument(
     broadcastSelection(lastSelection, active);
   }, presenceHeartbeatIntervalMs);
 
-  // FTR: Drop gone peers even when nobody else is broadcasting.
+  // Drop gone peers even when nobody else is broadcasting.
   const prune = window.setInterval(() => {
     if (latest.size === 0) return;
     emitPresences();

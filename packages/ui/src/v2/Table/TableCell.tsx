@@ -34,7 +34,7 @@ export type TableCellProps
       maxWidth?: string;
     };
 
-// FTR: Basic data cell (Radix "Table.Cell"). Renders a <td>. Padding follows the
+// Basic data cell (Radix "Table.Cell"). Renders a <td>. Padding follows the
 // parent Table's size. `justify` replaces HTML `align` for horizontal space.
 // Set `interactive` to lift a Button / ButtonLink above a TableLink overlay.
 // `overflow` is the fluid column under `layout="fixed"` (truncate or break).

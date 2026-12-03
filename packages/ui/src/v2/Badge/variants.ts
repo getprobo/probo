@@ -25,7 +25,7 @@ import { tv } from "tailwind-variants/lite";
 export const badge = tv({
   base: "inline-flex w-fit items-center justify-center border font-medium whitespace-nowrap align-middle",
   variants: {
-    // FTR: Corner radius is bound to size (per the Figma, radius is global/theme,
+    // Corner radius is bound to size (per the Figma, radius is global/theme,
     // not a per-instance prop).
     size: {
       1: "gap-1 rounded-1 px-1.5 py-0.5 [&_svg]:size-3",

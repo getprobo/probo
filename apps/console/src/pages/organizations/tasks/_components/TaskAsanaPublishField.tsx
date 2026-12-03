@@ -168,7 +168,7 @@ export function TaskAsanaPublishField({
               onCompleted?.();
             },
             () => {
-              // FTR: The Asana toast already explains the failure.
+              // The Asana toast already explains the failure.
             },
           );
         }}

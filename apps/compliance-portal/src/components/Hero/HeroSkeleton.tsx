@@ -25,7 +25,7 @@ import { HeaderBand } from "#/components/HeaderBand/HeaderBand";
 
 import { hero, organizationContactInfo } from "./variants";
 
-// FTR: Width per meta item, roughly sized to its typical content (hostname /
+// Width per meta item, roughly sized to its typical content (hostname /
 // email / address / custom link). See .cursor/rules/skeleton-width-sync.mdc.
 const META_ITEMS = [
   { key: "website", width: "w-28" },
@@ -35,7 +35,7 @@ const META_ITEMS = [
   { key: "customLink2", width: "w-16" },
 ] as const;
 
-// FTR: Loading placeholder paired with Hero: reuses the same layout slots with
+// Loading placeholder paired with Hero: reuses the same layout slots with
 // skeleton primitives. Imports no Relay, so it renders instantly.
 export function HeroSkeleton() {
   const { content, section } = hero();

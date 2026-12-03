@@ -97,7 +97,7 @@ export const comboboxEmpty = tv({
   base: "px-3 py-2 text-2 text-sand-11",
 });
 
-// FTR: Linear pickers only. The field stays the same size. An absolute frame draws
+// Linear pickers only. The field stays the same size. An absolute frame draws
 // the card around it, and the list continues that card underneath with one
 // shared shadow and no seam.
 export const comboboxJoined = tv({

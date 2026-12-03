@@ -31,7 +31,7 @@ export type SwitchProps
       className?: string;
     };
 
-// FTR: Toggle control (Radix "Switch"). Controlled with `checked` /
+// Toggle control (Radix "Switch"). Controlled with `checked` /
 // `onCheckedChange` (or uncontrolled via `defaultChecked`). No built-in
 // label — compose one beside the control. See contrib/claude/ui.md.
 export function Switch(props: SwitchProps) {

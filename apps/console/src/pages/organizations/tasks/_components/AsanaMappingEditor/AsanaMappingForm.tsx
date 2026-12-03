@@ -165,7 +165,7 @@ export function AsanaMappingForm({
       });
       setHasMapping(true);
     } catch {
-      // FTR: The mapping toast already explains the failure.
+      // The mapping toast already explains the failure.
     } finally {
       setPending(null);
     }
@@ -192,7 +192,7 @@ export function AsanaMappingForm({
       setFieldId(NONE);
       setPriorities(PRIORITIES.map(priority => ({ priority, optionId: NONE })));
     } catch {
-      // FTR: The mapping toast already explains the failure.
+      // The mapping toast already explains the failure.
     } finally {
       setPending(null);
     }

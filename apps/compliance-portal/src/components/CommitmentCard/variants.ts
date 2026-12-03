@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Commitment card (Figma "Commitment Card"): the leading icon box placed over
+// Commitment card (Figma "Commitment Card"): the leading icon box placed over
 // the BackdropCard header. The card frame and dotted backdrop live in
 // BackdropCard; this slot only styles the icon container.
 export const commitmentCard = tv({

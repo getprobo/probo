@@ -22,7 +22,7 @@ import { TextSkeleton } from "../typography/TextSkeleton";
 
 import { drawer, drawerSkeleton } from "./variants";
 
-// FTR: Loading placeholder matching the drawer frame (header + body + footer),
+// Loading placeholder matching the drawer frame (header + body + footer),
 // importing only variants and skeleton primitives — never Base UI.
 export function DrawerSkeleton() {
   const { header, body, footer } = drawer();

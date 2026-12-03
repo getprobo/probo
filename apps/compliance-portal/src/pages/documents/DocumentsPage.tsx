@@ -103,7 +103,7 @@ interface DocumentsPageProps {
   queryRef: PreloadedQuery<DocumentsPageQuery>;
 }
 
-// FTR: Compliance Portal documents page: a unified list of published documents, uploaded
+// Compliance Portal documents page: a unified list of published documents, uploaded
 // files, and audit reports, grouped into category sections. The All/Public/
 // Private tabs are backed by a server-side visibility filter.
 export function DocumentsPage({ queryRef }: DocumentsPageProps) {
@@ -141,11 +141,11 @@ export function DocumentsPage({ queryRef }: DocumentsPageProps) {
         fetchPolicy: "store-or-network",
         onComplete: (error) => {
           if (requestedVisibility.current !== target) {
-            // FTR: A newer tab was requested; ignore this stale settle.
+            // A newer tab was requested; ignore this stale settle.
             return;
           }
           if (error) {
-            // FTR: Allow re-selecting this tab to retry after a failed refetch.
+            // Allow re-selecting this tab to retry after a failed refetch.
             requestedVisibility.current = loadedVisibility.current;
             return;
           }

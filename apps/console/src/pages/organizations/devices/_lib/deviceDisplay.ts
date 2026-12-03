@@ -117,7 +117,7 @@ export function postureValueVariant(
   checkKey?: string,
 ): "success" | "danger" | "info" | undefined {
   if (checkKey === "REMOTE_LOGIN") {
-    // FTR: Remote login reports reachability, so On is the exposed state.
+    // Remote login reports reachability, so On is the exposed state.
     switch (kind) {
       case "ON":
         return "danger";
@@ -142,7 +142,7 @@ export function postureValueVariant(
 
 export type PostureOutcome = "pass" | "warning" | "unknown";
 
-// FTR: Stored status is the verdict. NOT_APPLICABLE is not a warning.
+// Stored status is the verdict. NOT_APPLICABLE is not a warning.
 // A status this client does not know stays visible as unknown.
 export function postureStatusOutcome(
   status: string,

@@ -47,7 +47,7 @@ interface ProviderOrganizationsEmptyProps {
   onSubmit: (slug: string) => void;
 }
 
-// FTR: The provider answered, with nothing. Typing a slug does not fix the usual
+// The provider answered, with nothing. Typing a slug does not fix the usual
 // causes (unapproved app, personal account), so the explanation leads and the
 // manual input stays available underneath it.
 export function ProviderOrganizationsEmpty({

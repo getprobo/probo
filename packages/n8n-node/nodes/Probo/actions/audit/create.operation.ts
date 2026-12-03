@@ -205,7 +205,7 @@ export async function execute(
 	};
 }
 
-// FTR: Saved workflows keep the pre-rename scalar `frameworkId`. The node is still
+// Saved workflows keep the pre-rename scalar `frameworkId`. The node is still
 // version 1, so read that value when the current list is empty.
 function frameworkIDsForCreate(
 	executeFunctions: IExecuteFunctions,

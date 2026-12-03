@@ -26,14 +26,14 @@ import { documentReviewList } from "../../variants";
 
 interface DocumentReviewListColumnProps {
   editor: Editor | null;
-  // FTR: Must be memoized: each change measures the cards again.
+  // Must be memoized: each change measures the cards again.
   anchors: ReadonlyArray<ReviewCardAnchor>;
   activeKey: string | null;
   renderCard: (key: string) => ReactNode;
   onPressInside: () => void;
 }
 
-// FTR: Places each card beside the text it belongs to. The panel decides which
+// Places each card beside the text it belongs to. The panel decides which
 // cards exist and renders them; this column only measures and positions.
 export function DocumentReviewListColumn({
   editor,

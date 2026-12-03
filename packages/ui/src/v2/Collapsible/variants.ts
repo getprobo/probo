@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Collapsible (Radix "Collapsible" over Base UI). Chrome stays minimal: a
+// Collapsible (Radix "Collapsible" over Base UI). Chrome stays minimal: a
 // trigger reset and a height + opacity animated panel. Callers own the row look.
 export const collapsible = tv({
   slots: {

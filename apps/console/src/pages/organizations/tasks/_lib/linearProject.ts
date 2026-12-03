@@ -23,7 +23,7 @@ export interface LinearProjectOption {
   name: string;
 }
 
-// FTR: undefined keeps the server default, "none" asks for no project.
+// undefined keeps the server default, "none" asks for no project.
 export type LinearProjectSelection = LinearProjectOption | "none";
 
 export function resolveLinearProject(

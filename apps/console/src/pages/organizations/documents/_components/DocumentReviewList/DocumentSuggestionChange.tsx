@@ -60,7 +60,7 @@ export function DocumentSuggestionChange({ change }: DocumentSuggestionChangePro
   );
 }
 
-// FTR: A format line reads "Format: bold", with the kind of change in bold, so
+// A format line reads "Format: bold", with the kind of change in bold, so
 // several format changes scan as a list.
 function formatLabel(
   change: Extract<SuggestionChange, { kind: "format" }>,

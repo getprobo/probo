@@ -216,7 +216,7 @@ function buildSchemaAdapter(
       mapping.outer = adapter.schema.nodes.taskList ?? null;
     }
   }
-  // FTR: Read-only aliases for documents that still carry camelCase Automerge mark
+  // Read-only aliases for documents that still carry camelCase Automerge mark
   // names from an earlier sync path. New writes always use kebab-case via the
   // suggestion marks' automerge mappings; do not add further write aliases here.
   const legacySuggestionMarks: Record<string, string> = {

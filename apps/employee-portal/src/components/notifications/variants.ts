@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: The list height is capped by the popup's available space so the panel
+// The list height is capped by the popup's available space so the panel
 // scrolls instead of leaving the viewport. `--available-height` comes from
 // the popover positioner. Further pages load when the sentinel scrolls
 // into view.

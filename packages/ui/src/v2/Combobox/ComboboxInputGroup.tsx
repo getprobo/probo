@@ -30,7 +30,7 @@ export type ComboboxInputGroupProps
       appearance?: "default" | "plain";
     };
 
-// FTR: Bordered wrapping surface for chips and the search input. Height grows
+// Bordered wrapping surface for chips and the search input. Height grows
 // with chips; do not pin it to a single TextField row. `plain` drops the
 // border for command-palette chrome. The caret is the focus indicator.
 export function ComboboxInputGroup(props: ComboboxInputGroupProps) {

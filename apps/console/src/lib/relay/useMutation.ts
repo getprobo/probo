@@ -19,7 +19,7 @@ import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 /**
- * FTR: Binds the shared awaitable useMutation (`@probo/relay`) to this app's
+ * Binds the shared awaitable useMutation (`@probo/relay`) to this app's
  * feedback stack: Base UI toasts, i18n titles, and `formatError`
  * descriptions. This is the only place those opinions are wired.
  *

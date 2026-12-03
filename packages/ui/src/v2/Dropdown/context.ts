@@ -20,7 +20,7 @@
 
 import { createContext, useContext } from "react";
 
-// FTR: Menu-level look (set on the popup) shared with every item, so item styling
+// Menu-level look (set on the popup) shared with every item, so item styling
 // stays consistent without threading props through each one.
 export type DropdownContextValue = {
   size: 1 | 2;

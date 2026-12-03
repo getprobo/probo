@@ -29,7 +29,7 @@ export type SpinnerProps
   = Omit<ComponentProps<"span">, "children">
     & VariantProps<typeof spinner>;
 
-// FTR: Eight-leaf loading indicator (Radix "Spinner"). Pass `aria-label` when the
+// Eight-leaf loading indicator (Radix "Spinner"). Pass `aria-label` when the
 // spinner is the only indication of a pending state. See contrib/claude/ui.md.
 export function Spinner(props: SpinnerProps) {
   const { size, className, ...rest } = props;

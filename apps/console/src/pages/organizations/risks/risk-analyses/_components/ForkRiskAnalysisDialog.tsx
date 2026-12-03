@@ -138,7 +138,7 @@ export function ForkRiskAnalysisDialog({
       });
       dialogRef.current?.close();
     } catch {
-      // FTR: Error toast is handled by useMutation.
+      // Error toast is handled by useMutation.
     }
   };
 

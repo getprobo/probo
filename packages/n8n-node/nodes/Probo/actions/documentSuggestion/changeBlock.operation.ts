@@ -251,7 +251,7 @@ export async function execute(this: IExecuteFunctions, itemIndex: number): Promi
 		quoteOccurrence,
 	};
 
-	// FTR: An omitted before deletes the quoted block; a set one deletes its neighbor.
+	// An omitted before deletes the quoted block; a set one deletes its neighbor.
 	if (this.getNodeParameter('before', itemIndex, false) as boolean) {
 		input.before = true;
 	}

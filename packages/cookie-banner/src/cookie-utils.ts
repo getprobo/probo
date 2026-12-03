@@ -21,7 +21,7 @@
 import { interpolate } from "./i18n";
 import type { TrackerType } from "./types";
 
-// FTR: Tracker types whose data persists until explicitly cleared. When such a
+// Tracker types whose data persists until explicitly cleared. When such a
 // tracker has no max-age, its lifetime is "persistent" rather than "session"
 // (cookies and session storage are cleared when the session/tab ends).
 const PERSISTENT_TRACKER_TYPES: ReadonlySet<TrackerType> = new Set([
@@ -114,7 +114,7 @@ function getDurationTexts(lang?: string): DurationTexts {
   return durationTextsByLanguage.en;
 }
 
-// FTR: [unitSeconds, textKey, snapBuffer]
+// [unitSeconds, textKey, snapBuffer]
 // snapBuffer: if the remainder is within this many seconds of the next
 // whole unit, round up instead of carrying into smaller units.
 const DURATION_UNITS: [number, string, number][] = [
@@ -180,7 +180,7 @@ export function normalizeCookieDomain(raw: string): string | null {
   return value === "" ? null : value;
 }
 
-// FTR: domainAppliesToHost reports whether a Domain attribute would be
+// domainAppliesToHost reports whether a Domain attribute would be
 // accepted for this host. The browser drops a Domain that is not a
 // suffix of the current hostname (dot-boundary), a single-label
 // domain (e.g. Domain=com), or any Domain on an IP-literal host,
@@ -204,7 +204,7 @@ export interface CookieDomainFields {
   host_only: boolean;
 }
 
-// FTR: parseCookieSetDomain reads the Domain= attribute from a document.cookie
+// parseCookieSetDomain reads the Domain= attribute from a document.cookie
 // assignment. No attribute means the cookie is host-only.
 export function parseCookieSetDomain(raw: string, hostname?: string): CookieDomainFields {
   const parts = raw.split(";").map((s) => s.trim());
@@ -225,7 +225,7 @@ export function parseCookieSetDomain(raw: string, hostname?: string): CookieDoma
   return { host_only: true };
 }
 
-// FTR: cookieListItemDomain maps a Cookie Store item. A null domain is
+// cookieListItemDomain maps a Cookie Store item. A null domain is
 // host-only; a string is the Domain attribute.
 export function cookieListItemDomain(domain: string | null): CookieDomainFields {
   if (domain == null || domain === "") {

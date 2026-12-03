@@ -25,7 +25,7 @@ import { tableLink } from "./variants";
 
 export type TableLinkProps = ComponentProps<typeof RouterLink>;
 
-// FTR: In-app navigation that stretches across an interactive TableRow. Renders a
+// In-app navigation that stretches across an interactive TableRow. Renders a
 // react-router Link whose ::after covers the row (padding and sibling cells).
 // Pair with TableRow interactive. For underlined text use Link; for
 // button-looking navigation use ButtonLink. See contrib/claude/ui.md.

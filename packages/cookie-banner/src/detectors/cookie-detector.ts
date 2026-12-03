@@ -60,7 +60,7 @@ export class CookieDetector implements Detector {
     if (this.started) return;
     this.started = true;
 
-    // FTR: Another SDK instance may already own the prototype hook. Still
+    // Another SDK instance may already own the prototype hook. Still
     // observe cookieStore so this instance reports HTTP-source
     // changes.
     this.installPrototypeHooks();
@@ -170,7 +170,7 @@ export class CookieDetector implements Detector {
         }
       })
       .catch(() => {
-        // FTR: document.cookie already ran; a rejected getAll must not
+        // document.cookie already ran; a rejected getAll must not
         // drop those names or scan them twice.
       });
   }

@@ -25,7 +25,7 @@ import { RootErrorBoundary } from "#/components/errors/RootErrorBoundary";
 
 import { NDAPageSkeleton } from "./NDAPageSkeleton";
 
-// FTR: Self-contained NDA gate, reached from the route boundaries on
+// Self-contained NDA gate, reached from the route boundaries on
 // NDA_SIGNATURE_REQUIRED. Sits outside the MainLayout shell (no TopBar), like
 // the auth pages, keeping the user focused on signing before browsing.
 export const ndaRoutes = [

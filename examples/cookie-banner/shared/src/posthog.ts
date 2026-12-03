@@ -28,7 +28,7 @@ export type ConsentMode = BannerConfig["consent_mode"];
 export type ExplicitConsentStatus = "granted" | "denied" | "pending";
 
 /**
- * FTR: Fallback category slug to gate PostHog when the banner config does not flag
+ * Fallback category slug to gate PostHog when the banner config does not flag
  * any category with `posthog_consent: true`. Most Probo banners ship with an
  * "analytics" category, hence this default.
  */

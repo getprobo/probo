@@ -114,7 +114,7 @@ export const TasksPageTaskListItem = memo(function TasksPageTaskListItem({
       optimisticUpdater: list.optimisticUpdater,
       updater: list.updater,
     }).catch(() => {
-      // FTR: Error feedback is handled by useMutation.
+      // Error feedback is handled by useMutation.
     });
   }
 

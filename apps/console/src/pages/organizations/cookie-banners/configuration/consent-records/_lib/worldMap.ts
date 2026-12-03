@@ -57,15 +57,15 @@ interface FocusBox {
   maxLat: number;
 }
 
-// FTR: Extra space around the highlighted region, and a floor so a small
+// Extra space around the highlighted region, and a floor so a small
 // state still shows its neighbors instead of a cropped blob.
 const FOCUS_PAD_RATIO = 0.25;
 const FOCUS_MIN_SPAN = 56;
-// FTR: Nearby islands stay in frame (Hawaii, Michigan) without pulling in
+// Nearby islands stay in frame (Hawaii, Michigan) without pulling in
 // overseas territories that sit tens of degrees away (Guiana, Alaska).
 const FOCUS_CLUSTER_DEG = 15;
 
-// FTR: ISO 3166-1 alpha-2 + 3-digit numeric, concatenated in 5-character groups.
+// ISO 3166-1 alpha-2 + 3-digit numeric, concatenated in 5-character groups.
 const ISO_3166_1_NUMERIC_PACKED
   = "AD020AE784AF004AG028AI660AL008AM051AO024AQ010AR032AS016AT040"
     + "AU036AW533AX248AZ031BA070BB052BD050BE056BF854BG100BH048BI108"
@@ -132,7 +132,7 @@ function latitudeAtAntimeridian(from: Position, to: Position): number {
   return fromLat + t * (toLat - fromLat);
 }
 
-// FTR: A ring that jumps from 179° to −179° would otherwise draw a line
+// A ring that jumps from 179° to −179° would otherwise draw a line
 // across the whole map (Russia, Fiji). Cut it on the date line.
 function splitRingAtAntimeridian(ring: Position[]): Position[][] {
   if (ring.length < 2) {
@@ -276,7 +276,7 @@ function unionFocus(a: FocusBox, b: FocusBox): FocusBox {
   };
 }
 
-// FTR: Overseas pieces sit in the same feature. Frame the largest piece
+// Overseas pieces sit in the same feature. Frame the largest piece
 // plus nearby islands so Hawaii or Michigan stay whole, without
 // pulling Guiana or Alaska into the same crop.
 function geometryFocus(geometry: Polygon | MultiPolygon): FocusBox | null {
@@ -371,7 +371,7 @@ export function worldCountryPaths(): CountryPath[] {
   return countryPaths;
 }
 
-// FTR: Largest-landmass framing crops a real part of these countries
+// Largest-landmass framing crops a real part of these countries
 // (date line, archipelagos, or a large sibling like Alaska / Zealand).
 const WORLD_FRAME_COUNTRY_IDS = new Set([
   "010", // Antarctica

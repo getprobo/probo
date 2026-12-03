@@ -26,7 +26,7 @@ import { card } from "./variants";
 
 export type CardProps = ComponentProps<"div"> & VariantProps<typeof card>;
 
-// FTR: Container that groups related content (Radix "Card"). Renders a <div>. For a
+// Container that groups related content (Radix "Card"). Renders a <div>. For a
 // clickable card set `interactive` and put a CardLink or CardButton inside.
 // Use CardInset for content that should bleed to the card's edges.
 export function Card(props: CardProps) {

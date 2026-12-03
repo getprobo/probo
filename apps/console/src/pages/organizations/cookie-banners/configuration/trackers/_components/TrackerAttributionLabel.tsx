@@ -41,7 +41,7 @@ export function TrackerAttributionLabel({
 }: TrackerAttributionLabelProps): ReactElement {
   const { t } = useTranslation("organizations/cookie-banners");
 
-  // FTR: A null attribution is a pattern with no catalog link at all, which is the
+  // A null attribution is a pattern with no catalog link at all, which is the
   // only case with nothing to say.
   if (attribution == null) {
     return <Text size={2} color="faint">-</Text>;

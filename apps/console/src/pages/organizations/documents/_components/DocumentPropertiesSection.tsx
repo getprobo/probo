@@ -81,7 +81,7 @@ export function DocumentPropertiesSection({ documentKey }: DocumentPropertiesSec
         },
       },
     }).catch(() => {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     });
   }
 

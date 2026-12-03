@@ -479,7 +479,7 @@ export function TasksPageList({ organizationKey }: TasksPageListProps) {
         });
       },
     }).catch(() => {
-      // FTR: Error feedback is handled by the callbacks above.
+      // Error feedback is handled by the callbacks above.
     });
   }
 

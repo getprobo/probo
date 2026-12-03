@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: automerge-repo document ids, mirrored byte-for-byte from the Go implementation
+// automerge-repo document ids, mirrored byte-for-byte from the Go implementation
 // in pkg/automerge/collaboration/documentid.go so a browser tab and a Go agent
 // compute the same id for a document version without coordinating. This is what
 // lets them share sync and, crucially, ephemeral gossip (presence and cursors):
@@ -34,7 +34,7 @@ export const AUTOMERGE_URL_PREFIX = "automerge:";
 /** The length of the binary document id automerge-repo base58check-encodes. */
 export const DOCUMENT_ID_BYTE_LENGTH = 16;
 
-// FTR: The Bitcoin base58 alphabet automerge-repo's bs58check uses.
+// The Bitcoin base58 alphabet automerge-repo's bs58check uses.
 const BASE58_ALPHABET
   = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 const BASE58_RADIX = 58n;
@@ -167,7 +167,7 @@ function base58Encode(input: Uint8Array): string {
     encoded = BASE58_ALPHABET[Number(remainder)] + encoded;
   }
 
-  // FTR: Each leading zero byte is encoded as the alphabet's first character.
+  // Each leading zero byte is encoded as the alphabet's first character.
   for (const byte of input) {
     if (byte !== 0) {
       break;
@@ -196,7 +196,7 @@ function base58Decode(encoded: string): Uint8Array {
     value = value / 256n;
   }
 
-  // FTR: Restore the leading zero bytes the encoder wrote as leading '1's.
+  // Restore the leading zero bytes the encoder wrote as leading '1's.
   let zeros = 0;
   for (const character of encoded) {
     if (character !== BASE58_ALPHABET[0]) {

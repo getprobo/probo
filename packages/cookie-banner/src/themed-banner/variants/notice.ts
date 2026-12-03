@@ -23,7 +23,7 @@ import { getDismissLabel } from "../../i18n";
 import type { BannerConfig } from "../../types";
 import { esc, floatingCard } from "./shared";
 
-// FTR: Notice-only (implied consent): trackers fire immediately; the visitor merely
+// Notice-only (implied consent): trackers fire immediately; the visitor merely
 // acknowledges an informational banner. No reject, customize, or panel.
 //
 // The dismiss button records ACKNOWLEDGE, so it must never borrow the

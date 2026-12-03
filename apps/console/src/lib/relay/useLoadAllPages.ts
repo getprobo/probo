@@ -24,7 +24,7 @@ import type { OperationType } from "relay-runtime";
 
 const maxAttempts = 3;
 
-// FTR: nextPageDelay is how long to wait before loading the next page after this
+// nextPageDelay is how long to wait before loading the next page after this
 // many failures in a row: at once first, then 1s and 2s. It is null once the
 // attempts are spent.
 export function nextPageDelay(failures: number): number | null {
@@ -41,7 +41,7 @@ interface LoadAllPagesOptions<TQuery extends OperationType> {
   pageSize: number;
 }
 
-// FTR: Loads every remaining page of a pagination fragment in the background. A
+// Loads every remaining page of a pagination fragment in the background. A
 // failed page is retried with backoff, then the loop stops until `retry`.
 export function useLoadAllPages<TQuery extends OperationType>({
   hasNext,

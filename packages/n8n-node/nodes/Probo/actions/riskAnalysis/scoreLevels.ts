@@ -25,7 +25,7 @@ export type ScoreLevelInput = {
 	minScore: number;
 };
 
-// FTR: Same ratio bands as riskmanagement.DefaultScoreLevels: medium at 5/25 of the
+// Same ratio bands as riskmanagement.DefaultScoreLevels: medium at 5/25 of the
 // matrix maximum, high at 10/25, and critical at 15/25, each rounded up.
 export function defaultScoreLevels(rows: number, cols: number): ScoreLevelInput[] {
 	const maxScore = rows * cols;
@@ -46,7 +46,7 @@ function sameScoreLevels(left: ScoreLevelInput[], right: ScoreLevelInput[]): boo
 		&& left.every((item, index) => item.level === right[index].level && item.minScore === right[index].minScore);
 }
 
-// FTR: The create field is prefilled per matrix size. A stored 5×5 preset still
+// The create field is prefilled per matrix size. A stored 5×5 preset still
 // has to follow the matrix the user selected, because that preset is invalid
 // on a 3×3 matrix and is not the ratio mapping for 4×4.
 export function resolveCreateScoreLevels(value: unknown, rows: number, cols: number): ScoreLevelInput[] {

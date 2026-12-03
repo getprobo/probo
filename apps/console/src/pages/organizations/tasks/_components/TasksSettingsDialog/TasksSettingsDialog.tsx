@@ -251,7 +251,7 @@ export function TasksSettingsDialog({
         errorToast: t("settingsDialog.linear.errors.defaultTeam"),
       });
     } catch {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     }
   }
 
@@ -269,7 +269,7 @@ export function TasksSettingsDialog({
         errorToast: t("settingsDialog.linear.errors.defaultProject"),
       });
     } catch {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     }
   }
 
@@ -291,7 +291,7 @@ export function TasksSettingsDialog({
         errorToast: t("settingsDialog.linear.errors.issueImport"),
       });
     } catch {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     }
   }
 
@@ -375,7 +375,7 @@ export function TasksSettingsDialog({
         errorToast: t("settingsDialog.asana.errors.defaultProject"),
       });
     } catch {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     }
   }
 
@@ -397,7 +397,7 @@ export function TasksSettingsDialog({
         errorToast: t("settingsDialog.asana.errors.taskImport"),
       });
     } catch {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     }
   }
 

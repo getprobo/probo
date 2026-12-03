@@ -93,7 +93,7 @@ function localDayParts(date: string): { year: number; month: number; day: number
   return { year, month, day };
 }
 
-// FTR: The picker stores a local calendar day. Bounds are that day's local
+// The picker stores a local calendar day. Bounds are that day's local
 // midnight, converted to UTC, so the query matches the day the user chose.
 export function auditLogLocalDayStart(date: string): string | null {
   const parts = localDayParts(date);

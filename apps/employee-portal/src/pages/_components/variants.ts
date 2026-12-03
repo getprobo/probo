@@ -129,7 +129,7 @@ export const documentQueueSummary = tv({
 
 export const employeeDocumentListItem = tv({
   slots: {
-    // FTR: Size 2 cells are h-11 px-3; Figma rows are h-12 with px-8 on the ends.
+    // Size 2 cells are h-11 px-3; Figma rows are h-12 with px-8 on the ends.
     titleCell: "h-12 w-full max-w-0 py-0 pl-8",
     title: "relative z-1 block min-w-0 truncate",
     metaCell: "h-12 whitespace-nowrap py-0",
@@ -176,7 +176,7 @@ export const documentListSection = tv({
 
 export const queueTopBar = tv({
   slots: {
-    // FTR: Inverse theme island: .dark / .light + color-scheme are set on the
+    // Inverse theme island: .dark / .light + color-scheme are set on the
     // header so stock outline buttons resolve the opposite scale.
     bar: "flex h-14 shrink-0 items-center justify-between bg-sand-1 px-8",
     start: "flex min-w-0 items-center gap-6",

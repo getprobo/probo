@@ -40,7 +40,7 @@ const createRightsRequestMutation = graphql`
   }
 `;
 
-// FTR: Submits a data subject request and prepends it into the viewer's list. The
+// Submits a data subject request and prepends it into the viewer's list. The
 // mutation requires a verified viewer; the server attributes it to their email.
 export function useCreateRightsRequest() {
   return useMutation<useCreateRightsRequestMutation>(createRightsRequestMutation);

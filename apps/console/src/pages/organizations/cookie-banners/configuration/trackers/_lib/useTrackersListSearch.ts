@@ -22,7 +22,7 @@ import { useDebouncedSearch } from "#/lib/useDebouncedSearch";
 
 import { useTrackersListFilters } from "./useTrackersListFilters";
 
-// FTR: Owns the debounced search input. Mount this in exactly one component (the
+// Owns the debounced search input. Mount this in exactly one component (the
 // search field) — it is the single writer of the `q` URL param.
 export function useTrackersListSearch(): [string, (value: string) => void] {
   const { query, setQuery } = useTrackersListFilters();

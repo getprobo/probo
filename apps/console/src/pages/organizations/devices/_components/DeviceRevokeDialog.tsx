@@ -67,7 +67,7 @@ export function DeviceRevokeDialog({
         onOpenChange(false);
         onRevoked?.();
       } catch {
-        // FTR: useMutation already reported the failure.
+        // useMutation already reported the failure.
       }
     })();
   }

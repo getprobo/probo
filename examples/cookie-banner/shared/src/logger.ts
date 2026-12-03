@@ -56,7 +56,7 @@ export function enableNamedLoggers(): void {
     try {
       localStorage.setItem(key, "DEBUG");
     } catch {
-      // FTR: sandboxed frames and quota errors must not abort banner startup
+      // sandboxed frames and quota errors must not abort banner startup
     }
   }
 }

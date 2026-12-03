@@ -21,7 +21,7 @@
 import { Drawer as BaseDrawer } from "@base-ui/react/drawer";
 import type { ComponentProps } from "react";
 
-// FTR: Closes the drawer. Pass `render` to reuse an existing control (e.g. an
+// Closes the drawer. Pass `render` to reuse an existing control (e.g. an
 // IconButton) as the close action, per Base UI's polymorphism.
 export type DrawerCloseProps = ComponentProps<typeof BaseDrawer.Close>;
 

@@ -26,7 +26,7 @@ export type ReviewCardSize = {
 
 export const reviewCardGap = 8;
 
-// FTR: placeReviewCards keeps cards in anchor order without overlap. The active
+// placeReviewCards keeps cards in anchor order without overlap. The active
 // card sits on its anchor when it can, and the cards above it move up.
 export function placeReviewCards(
   cards: ReadonlyArray<ReviewCardSize>,

@@ -137,7 +137,7 @@ export function UpdateTreatmentPlanDialog({
       });
       dialogRef.current?.close();
     } catch {
-      // FTR: Error toast is handled by useMutation.
+      // Error toast is handled by useMutation.
     }
   };
 

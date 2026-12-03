@@ -49,7 +49,7 @@ interface LocaleMismatchBannerProps {
   identityKey: LocaleMismatchBanner_identity$key | null;
 }
 
-// FTR: Full-bleed notice when the URL locale differs from the preferred locale
+// Full-bleed notice when the URL locale differs from the preferred locale
 // (signed-in Identity.locale, or a matched navigator language for visitors).
 // Dismissed state is React-only (no localStorage/cookies).
 export function LocaleMismatchBanner({ identityKey }: LocaleMismatchBannerProps) {
@@ -59,7 +59,7 @@ export function LocaleMismatchBanner({ identityKey }: LocaleMismatchBannerProps)
   const [changeLocale, isChanging] = useChangeLocale();
   const [updateLocale, isUpdating] = useUpdateLocale();
   const [dismissed, setDismissed] = useState(false);
-  // FTR: Bumps after the preferred-locale catalog loads so the switch button can
+  // Bumps after the preferred-locale catalog loads so the switch button can
   // re-render in that language (it may not be the active i18n language).
   const [, setPreferredCatalogTick] = useState(0);
 
@@ -146,7 +146,7 @@ export function LocaleMismatchBanner({ identityKey }: LocaleMismatchBannerProps)
           >
             {t("locale.mismatch.switchToMine", {
               language: preferredLabel,
-              // FTR: Label this action in the user's preferred locale so it reads as
+              // Label this action in the user's preferred locale so it reads as
               // "switch back to my language", not the page they're visiting.
               lng: preferredLanguage,
             })}

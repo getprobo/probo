@@ -142,7 +142,7 @@ function readMembership(
   };
 }
 
-// FTR: null means the control link is not loaded, so membership cannot be proved.
+// null means the control link is not loaded, so membership cannot be proved.
 function matchesOrganizationListFilter(
   membership: TaskListMembership,
   filter: OrganizationTaskListFilter,

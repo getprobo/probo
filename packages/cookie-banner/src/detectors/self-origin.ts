@@ -68,7 +68,7 @@ const selfResourceUrls: ReadonlySet<string> = (() => {
   return urls;
 })();
 
-// FTR: getSelfResourceUrls returns the normalized `origin + pathname` URL(s)
+// getSelfResourceUrls returns the normalized `origin + pathname` URL(s)
 // of the SDK bundle itself. The set is empty when nothing is resolvable,
 // in which case callers behave exactly as before.
 export function getSelfResourceUrls(): ReadonlySet<string> {

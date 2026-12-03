@@ -26,7 +26,7 @@ import {
   resolveUrlLocale,
 } from "./locale";
 
-// FTR: Ensures `/:lang` is a supported short tag. Legacy unprefixed URLs
+// Ensures `/:lang` is a supported short tag. Legacy unprefixed URLs
 // (/documents) and unknown two-letter tags are rewritten to a guessed locale.
 export function localeLayoutLoader({ request }: LoaderFunctionArgs) {
   const url = new URL(request.url);

@@ -31,7 +31,7 @@ export const documentDetailsPage = tv({
     backRow: "flex items-center justify-between gap-3",
     backActions: "flex items-center gap-2",
     title: "min-w-0",
-    // FTR: Below lg the cards sit under the document, so the row track collapses.
+    // Below lg the cards sit under the document, so the row track collapses.
     // At lg the page grid collapses the column instead.
     sideFrame: [
       "grid min-w-0 overflow-hidden",
@@ -73,19 +73,19 @@ export const documentDetailsPage = tv({
 
 export const documentEditor = tv({
   slots: {
-    // FTR: The row shows while the editor loads, so the frame does not move and
+    // The row shows while the editor loads, so the frame does not move and
     // the mode select stays reachable. The editor portals its controls into
     // the controls slot.
     toolbar: "flex min-h-10 w-full shrink-0 items-center gap-1 rounded-1 border border-sand-6 bg-sand-1 p-1",
     toolbarControls: "flex min-w-0 flex-1",
-    // FTR: Viewing has no controls, so the label takes their room and centers.
+    // Viewing has no controls, so the label takes their room and centers.
     toolbarLabel: "flex min-w-0 flex-1 items-center justify-center gap-2 px-2",
     toolbarEnd: "flex shrink-0 items-center gap-2",
-    // FTR: The select trigger is full width by default, so its own box sizes it to
+    // The select trigger is full width by default, so its own box sizes it to
     // its content instead of the whole end group.
     toolbarMode: "shrink-0",
     toolbarSeparator: "my-1",
-    // FTR: The frame only scrolls. The pages and the review column sit side by
+    // The frame only scrolls. The pages and the review column sit side by
     // side inside it so the cards move with the text.
     frame: "@container relative min-h-80 overflow-hidden lg:min-h-0 lg:flex-1",
     viewport: [
@@ -93,14 +93,14 @@ export const documentEditor = tv({
       "mask-no-repeat",
       "mask-[linear-gradient(to_bottom,transparent,black_min(16px,var(--scroll-area-overflow-y-start)),black_calc(100%-min(16px,var(--scroll-area-overflow-y-end,16px))),transparent)]",
     ],
-    // FTR: The pages track is capped at the unscaled page width and shrinks to
+    // The pages track is capped at the unscaled page width and shrinks to
     // fit. The review variant decides where it sits and whether a review
     // column follows it.
     content: [
       "grid min-h-full gap-x-(--review-gap) gap-y-4 grid-cols-[minmax(0,var(--page-width))]",
       "[--review-gap:1.5rem] [--review-min:18rem]",
     ],
-    // FTR: Measured for the fit zoom, so it carries no horizontal padding.
+    // Measured for the fit zoom, so it carries no horizontal padding.
     pages: "min-w-0 pb-6",
     stack: "relative",
     // FTR: The stack is zoomed to fit, so the border is divided by the zoom to stay
@@ -114,7 +114,7 @@ export const documentEditor = tv({
       "[&_.mermaid-preview_svg]:max-h-80! [&_.mermaid-preview_svg]:w-auto!",
     ],
     review: "hidden min-w-0 pr-2 @4xl:block",
-    // FTR: The view switch is portaled here, over the review column and outside
+    // The view switch is portaled here, over the review column and outside
     // the viewport, so the viewport's fade never covers it.
     reviewSwitch: "pointer-events-none absolute top-0 z-2 bg-sand-2",
     reviewSwitchTarget: "pointer-events-auto",
@@ -128,7 +128,7 @@ export const documentEditor = tv({
   },
   variants: {
     review: {
-      // FTR: The review column only fits once the frame is wide enough to keep a
+      // The review column only fits once the frame is wide enough to keep a
       // readable line length beside it. The pages track keeps the full page
       // width as long as the review column can stay at its minimum, so the
       // review column shrinks from its cap first and the pages only scale
@@ -157,7 +157,7 @@ export const documentHeaderActions = tv({
 
 export const documentPublishForm = tv({
   slots: {
-    // FTR: The popup lays out its header, body, and footer as direct children.
+    // The popup lays out its header, body, and footer as direct children.
     form: "contents",
     body: "flex flex-col gap-4",
     approversSection: "flex flex-col gap-2",
@@ -180,7 +180,7 @@ export const documentPdfExportForm = tv({
 export const documentPresence = tv({
   slots: {
     stack: "flex items-center -space-x-1",
-    // FTR: The sand padding keeps each avatar apart from the one it overlaps and
+    // The sand padding keeps each avatar apart from the one it overlaps and
     // from its presence ring. The ring is an inline box-shadow, so focus uses
     // an outline.
     avatarTrigger: [
@@ -272,14 +272,14 @@ export const documentControls = tv({
   },
 });
 
-// FTR: The view switch is portaled onto the frame, and the panel pads itself by
+// The view switch is portaled onto the frame, and the panel pads itself by
 // the switch height so the column still starts below it.
 export const documentReviewPanel = tv({
   slots: {
     root: "",
     bar: "flex shrink-0 pb-2",
     body: "",
-    // FTR: The history shows no scrollbar beside the document's: the edge fade
+    // The history shows no scrollbar beside the document's: the edge fade
     // tells there is more above or below.
     viewport: [
       "h-full overscroll-y-contain outline-none",
@@ -293,7 +293,7 @@ export const documentReviewPanel = tv({
       open: {
         root: "relative min-h-full",
       },
-      // FTR: The history stays in view wherever the document is scrolled, and
+      // The history stays in view wherever the document is scrolled, and
       // scrolls on its own within the frame's height.
       all: {
         root: "sticky top-0 flex h-(--review-viewport-height,100vh) flex-col",
@@ -306,7 +306,7 @@ export const documentReviewPanel = tv({
   },
 });
 
-// FTR: The versions take the review column while viewing. Like the comment
+// The versions take the review column while viewing. Like the comment
 // history, they stay in view wherever the document is scrolled and scroll on
 // their own within the frame's height, with no scrollbar beside the
 // document's.
@@ -373,7 +373,7 @@ export const documentReviewList = tv({
       true: {},
       false: { card: "invisible" },
     },
-    // FTR: Only a card already shown at a position animates, so a new card
+    // Only a card already shown at a position animates, so a new card
     // appears in place instead of sliding down from the top.
     settled: {
       true: { card: "transition-[top] duration-150 ease-out" },
@@ -386,7 +386,7 @@ export const documentReviewList = tv({
   },
 });
 
-// FTR: Interactive pieces inside a review card sit at `relative z-1`, above the
+// Interactive pieces inside a review card sit at `relative z-1`, above the
 // card's stretched button.
 export const documentReviewItem = tv({
   slots: {
@@ -404,19 +404,19 @@ export const documentReviewAuthor = tv({
     root: "flex min-w-0 items-center gap-2",
     identity: "flex min-w-0 flex-1 flex-col items-start",
     name: "max-w-full truncate text-left",
-    // FTR: The button would inherit the card's larger line height and grow the row
+    // The button would inherit the card's larger line height and grow the row
     // past the name, which pulls the centered avatar off the text.
     nameButton: "max-w-full text-left text-1",
-    // FTR: A line box as tall as the text pulls the time up under the name.
+    // A line box as tall as the text pulls the time up under the name.
     time: "truncate leading-3",
-    // FTR: The actions sit in the top-right corner, not centered on the two-line
+    // The actions sit in the top-right corner, not centered on the two-line
     // identity.
     trailing: [
       "relative z-1 flex shrink-0 items-center gap-0.5 self-start",
       "opacity-0 transition-opacity",
       "group-hover/review:opacity-100 group-focus-within/review:opacity-100",
       "group-data-active/review:opacity-100",
-      // FTR: The menu popup is portaled out of the card, so hover and focus leave
+      // The menu popup is portaled out of the card, so hover and focus leave
       // it while the menu is open.
       "has-data-popup-open:opacity-100",
     ],

@@ -45,7 +45,7 @@ export const selectTrigger = tv({
         icon: "size-4 [&_svg]:size-4",
       },
     },
-    // FTR: Single keeps the closed value on one line. Stack lets every selected
+    // Single keeps the closed value on one line. Stack lets every selected
     // name wrap onto its own line instead of collapsing into an ellipsis.
     layout: {
       single: {
@@ -58,7 +58,7 @@ export const selectTrigger = tv({
         icon: "mt-0.5",
       },
     },
-    // FTR: Surface treatment. Only the accent (gold) color ships, matching Figma;
+    // Surface treatment. Only the accent (gold) color ships, matching Figma;
     // classic adds a recessed inset shadow (Figma can't express its gradient),
     // soft drops the border for a tint, ghost is transparent until hover.
     variant: {

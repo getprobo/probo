@@ -34,7 +34,7 @@ export const tonedCard = tv({
     body: "flex flex-1 flex-col px-5 pb-4",
   },
   variants: {
-    // FTR: Match the height of a sibling in a row. Off when the card should hug its content.
+    // Match the height of a sibling in a row. Off when the card should hug its content.
     fill: {
       true: {
         frame: "h-full",

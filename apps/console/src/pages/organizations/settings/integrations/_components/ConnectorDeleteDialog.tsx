@@ -71,7 +71,7 @@ export function ConnectorDeleteDialog({
         onDeleted?.();
       },
       () => {
-        // FTR: useMutation has already shown the refusal, which names the feature
+        // useMutation has already shown the refusal, which names the feature
         // still holding the credential.
         onOpenChange(false);
       },

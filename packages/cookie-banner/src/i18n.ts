@@ -69,7 +69,7 @@ export function getCookieDetailLabels(lang: string): Record<string, string> {
   return COOKIE_DETAIL_LABELS[lang] ?? COOKIE_DETAIL_LABELS.en;
 }
 
-// FTR: Tracker type names are Web platform API names (proper nouns), so they are
+// Tracker type names are Web platform API names (proper nouns), so they are
 // not translated; only the surrounding "Type:" label is localized.
 const TRACKER_TYPE_LABELS: Record<string, string> = {
   COOKIE: "Cookie",
@@ -104,7 +104,7 @@ export function getGpcLabel(lang: string): string {
   return GPC_LABELS[lang] ?? GPC_LABELS.en;
 }
 
-// FTR: Acknowledgement label for the notice-only banner, used as the default when a
+// Acknowledgement label for the notice-only banner, used as the default when a
 // translation predates (or omits) the `button_dismiss` key. Kept in sync with
 // the server's default `button_dismiss` wording so it never falls back to an
 // "Accept all" label on a control that only records an acknowledgement.

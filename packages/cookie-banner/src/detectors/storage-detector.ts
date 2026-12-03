@@ -26,7 +26,7 @@ import type { DetectedStorageEntry, StorageSource } from "./types";
 
 const OWN_KEY_PREFIX = "probo_consent:";
 
-// FTR: Web IDL DOMString: Symbol throws; everything else is ToString.
+// Web IDL DOMString: Symbol throws; everything else is ToString.
 function toStorageDOMString(value: unknown): string {
   if (typeof value === "symbol") {
     throw new TypeError("Cannot convert a Symbol value to a string");
@@ -91,7 +91,7 @@ export class StorageDetector implements Detector {
           Reflect.deleteProperty(window, hook.name);
         }
       } catch {
-        // FTR: The accessor may be non-configurable on this window.
+        // The accessor may be non-configurable on this window.
       }
     }
     this.storageWindowHooks = [];
@@ -179,7 +179,7 @@ export class StorageDetector implements Detector {
       });
       this.storageWindowHooks.push({ name, hadOwn, ownDescriptor });
     } catch {
-      // FTR: window.localStorage is not configurable in some embeddings.
+      // window.localStorage is not configurable in some embeddings.
     }
   }
 
@@ -252,7 +252,7 @@ export class StorageDetector implements Detector {
     });
   }
 
-  // FTR: scanCacheStorage enumerates pre-existing cache buckets created
+  // scanCacheStorage enumerates pre-existing cache buckets created
   // before the SDK loaded. Service workers commonly create their
   // caches eagerly on `install`, so without this scan we would miss
   // any cache bucket whose creation predates the banner script.
@@ -266,7 +266,7 @@ export class StorageDetector implements Detector {
         }
       })
       .catch(() => {
-        // FTR: Insecure context or storage partition errors -- ignore.
+        // Insecure context or storage partition errors -- ignore.
       });
   }
 

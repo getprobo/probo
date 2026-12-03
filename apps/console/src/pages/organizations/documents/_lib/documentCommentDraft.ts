@@ -23,7 +23,7 @@ import { encodeDocumentAnchor } from "@probo/ui/src/RichEditor/commentAnchors";
 import { presenceFromPmSelection, richEditorPresenceAdapter } from "@probo/ui/src/RichEditor/repoPresence";
 import type { Editor } from "@tiptap/core";
 
-// FTR: The review column key of the comment being written, before it has a thread.
+// The review column key of the comment being written, before it has a thread.
 export const documentCommentDraftKey = "draft";
 
 export type DocumentCommentDraft = {
@@ -33,7 +33,7 @@ export type DocumentCommentDraft = {
   pos: number;
 };
 
-// FTR: Anchors carry Automerge cursors, so the comment follows its text through
+// Anchors carry Automerge cursors, so the comment follows its text through
 // later edits by anyone.
 export function commentDraftFromSelection(
   editor: Editor,

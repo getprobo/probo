@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: Injected into the themed-banner shadow so TCF can widen the preference
+// Injected into the themed-banner shadow so TCF can widen the preference
 // panel without changing the GDPR category layout.
 export const TCF_PANEL_STYLES = `<style>
   probo-banner .tcf-disclosures {

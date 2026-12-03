@@ -73,7 +73,7 @@
         0 16px 64px var(--sand-a2),
         0 16px 36px -20px var(--sand-a7);
 
-    /* FTR: Inset elevation — mirrors the depth of Tailwind's 2xs/xs/sm defaults. */
+    /* Inset elevation — mirrors the depth of Tailwind's 2xs/xs/sm defaults. */
     --inset-shadow-1: inset 0 1px var(--sand-a3);
     --inset-shadow-2: inset 0 1px 1px var(--sand-a3);
     --inset-shadow-3: inset 0 2px 4px var(--sand-a3);

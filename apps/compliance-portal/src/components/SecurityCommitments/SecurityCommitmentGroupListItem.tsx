@@ -43,7 +43,7 @@ const fragment = graphql`
 
 interface SecurityCommitmentGroupListItemProps {
   groupKey: SecurityCommitmentGroupListItem_group$key;
-  // FTR: Only the first group carries the section eyebrow, matching the design.
+  // Only the first group carries the section eyebrow, matching the design.
   showEyebrow: boolean;
 }
 

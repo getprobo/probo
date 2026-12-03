@@ -102,7 +102,7 @@ const thirdPartiesFragment = graphql`
 
 export const ThirdPartiesConnectionKey = "ThirdPartiesPage_thirdParties";
 
-// FTR: Must match the `filter` default of `ThirdPartiesPageFragment` above — the
+// Must match the `filter` default of `ThirdPartiesPageFragment` above — the
 // connection is keyed on this filter (`@connection(filters: ["filter"])`), so
 // deriving its id elsewhere requires the same value.
 export const ThirdPartiesConnectionFilter = { level: 1 };

@@ -74,7 +74,7 @@ function ToasterDemo({ withDescription = false }: { withDescription?: boolean })
   );
 }
 
-// FTR: Title-only toasts (the common case — most app mutations toast a single line).
+// Title-only toasts (the common case — most app mutations toast a single line).
 // The Toaster reads Base UI's toast manager, so it must be wrapped in a
 // `Toast.Provider` (mounted once at the app root in real usage).
 export function Default() {

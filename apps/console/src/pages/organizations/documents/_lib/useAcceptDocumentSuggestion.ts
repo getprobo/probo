@@ -58,7 +58,7 @@ export function useAcceptDocumentSuggestion() {
     { errorToast: t("details.review.errors.accept") },
   );
 
-  // FTR: The decision resolves the suggestion's thread: it leaves the open threads
+  // The decision resolves the suggestion's thread: it leaves the open threads
   // and stays in the history.
   async function acceptDocumentSuggestion(suggestionId: string, threadConnections: DocumentThreadConnections) {
     await commit({

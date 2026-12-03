@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: Spoken and searchable region for an OVHcloud connector. The console shows
+// Spoken and searchable region for an OVHcloud connector. The console shows
 // this as a flag beside the name, so the words stay out of the label.
 const ovhcloudRegionLabels: Record<string, string> = {
   OVHCLOUD: "EU",
@@ -29,7 +29,7 @@ export function ovhcloudRegionLabel(provider: string): string | null {
   return ovhcloudRegionLabels[provider] ?? null;
 }
 
-// FTR: The card shows a flag for the region, so the visible name stays "OVHcloud"
+// The card shows a flag for the region, so the visible name stays "OVHcloud"
 // even when the provider label still carries EU or US.
 export function connectorProviderVisibleName(provider: string, name: string): string {
   if (ovhcloudRegionLabel(provider) == null) {

@@ -132,7 +132,7 @@ export default function NewCookieBannerPage() {
       const bannerId = response.createCookieBanner.cookieBannerEdge.node.id;
       void navigate(cookieBannerInstallPath(organizationId, bannerId));
     }).catch(() => {
-      // FTR: Field errors stay on the form; other failures toast above.
+      // Field errors stay on the form; other failures toast above.
     });
   }
 

@@ -46,7 +46,7 @@ export const pendingCountQuery = graphql`
   }
 `;
 
-// FTR: Serial queue: one in-flight refresh, one queued rerun; refreshNow fires once on creation.
+// Serial queue: one in-flight refresh, one queued rerun; refreshNow fires once on creation.
 export function createPendingCountRefresh(
   environment: IEnvironment,
   campaignId: string,

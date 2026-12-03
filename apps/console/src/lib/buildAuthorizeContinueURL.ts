@@ -38,7 +38,7 @@ export function isOAuthAuthorizeContinueUrl(continueParam: string | null): boole
   return url !== null && isOAuthAuthorizeUrl(url);
 }
 
-// FTR: client_id is only meaningful on the OAuth authorize continue URL.
+// client_id is only meaningful on the OAuth authorize continue URL.
 export function clientIdFromContinueUrl(continueParam: string | null): string | null {
   const url = parseContinueUrl(continueParam);
   if (!url || !isOAuthAuthorizeUrl(url)) {

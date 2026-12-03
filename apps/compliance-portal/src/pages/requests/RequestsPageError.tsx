@@ -31,7 +31,7 @@ function isNotFound(error: unknown): boolean {
   return isRouteErrorResponse(error) && error.status === 404;
 }
 
-// FTR: Route ErrorBoundary for /requests. Renders inside MainLayout's Outlet so the
+// Route ErrorBoundary for /requests. Renders inside MainLayout's Outlet so the
 // TopBar and footer stay visible. Matches Figma "Page / 404 / App shell".
 export function RequestsPageError() {
   const error = useRouteError();

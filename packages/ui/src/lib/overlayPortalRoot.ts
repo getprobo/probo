@@ -20,7 +20,7 @@
 
 import { createContext } from "react";
 
-// FTR: Dialog popups provide a host here so floating menus can leave the
+// Dialog popups provide a host here so floating menus can leave the
 // transformed, overflow-clipped popup without becoming inert outside the modal.
 export const OverlayPortalRootContext = createContext<HTMLElement | null>(null);
 

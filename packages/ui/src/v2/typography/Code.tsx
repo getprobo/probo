@@ -25,7 +25,7 @@ import { code } from "./variants";
 
 export type CodeProps = ComponentProps<"code"> & VariantProps<typeof code>;
 
-// FTR: Inline code primitive (Radix "Code"). Renders a <code>; tune size / variant /
+// Inline code primitive (Radix "Code"). Renders a <code>; tune size / variant /
 // weight rather than raw type utilities. See contrib/claude/ui.md (typography).
 export function Code(props: CodeProps) {
   const { size, variant, weight, highContrast, className, ...rest } = props;

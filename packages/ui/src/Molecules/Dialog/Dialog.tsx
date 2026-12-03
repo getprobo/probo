@@ -217,7 +217,7 @@ export function DialogFooter({
   children?: ReactNode;
   exitLabel?: string;
   className?: string;
-  // FTR: Optional content aligned to the footer's left edge (e.g. a documentation
+  // Optional content aligned to the footer's left edge (e.g. a documentation
   // link), on the same line as the Cancel/confirm buttons. When set, the footer
   // switches to justify-between; otherwise it keeps the default right alignment.
   start?: ReactNode;

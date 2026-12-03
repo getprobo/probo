@@ -22,7 +22,7 @@ import { createContext, useContext } from "react";
 
 export type TableSize = 1 | 2 | 3;
 
-// FTR: The table's resolved size, shared with cells so padding/type match Root.
+// The table's resolved size, shared with cells so padding/type match Root.
 const TableContext = createContext<TableSize>(2);
 
 export const TableProvider = TableContext.Provider;

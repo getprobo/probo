@@ -36,7 +36,7 @@ interface DocumentSuggestionChangeListProps {
   suggestionKey: DocumentSuggestionChangeList_suggestion$key;
 }
 
-// FTR: The changes a decided suggestion made, as recorded when it was decided.
+// The changes a decided suggestion made, as recorded when it was decided.
 export function DocumentSuggestionChangeList({ suggestionKey }: DocumentSuggestionChangeListProps) {
   const suggestion = useFragment(documentSuggestionChangeListFragment, suggestionKey);
   const { changes, changeCount } = recordedSuggestionChanges(suggestion);

@@ -25,7 +25,7 @@ export type EdgeLogoProps = Omit<ComponentProps<"svg">, "width" | "height"> & {
   size?: string | number;
 };
 
-// FTR: Official Microsoft Edge mark. Fills are Edge's brand palette and do not
+// Official Microsoft Edge mark. Fills are Edge's brand palette and do not
 // follow currentColor. Size it with `size`, matching Phosphor icons.
 export function EdgeLogo({ size = "1em", ...props }: EdgeLogoProps) {
   const uid = useId();

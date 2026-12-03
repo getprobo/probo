@@ -24,7 +24,7 @@ import { cardLink } from "./variants";
 
 export type CardButtonProps = ComponentProps<"button">;
 
-// FTR: Action that stretches across an interactive Card. Renders a button whose
+// Action that stretches across an interactive Card. Renders a button whose
 // ::after covers the card. Pair with Card interactive. Nested buttons need
 // `relative z-1`. For in-app navigation use CardLink. See contrib/claude/ui.md.
 export function CardButton(props: CardButtonProps) {

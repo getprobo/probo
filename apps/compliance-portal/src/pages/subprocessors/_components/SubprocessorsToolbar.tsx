@@ -33,7 +33,7 @@ import { useSubprocessorSearch } from "../_lib/useSubprocessorSearch";
 
 import type { SubprocessorsToolbar_query$key } from "./__generated__/SubprocessorsToolbar_query.graphql";
 
-// FTR: Facet data: the distinct categories and countries actually present across the
+// Facet data: the distinct categories and countries actually present across the
 // compliance portal's published subprocessors, used to populate the filter dropdowns
 // (server-computed so the options never dead-end on an empty result).
 const subprocessorsToolbarFragment = graphql`
@@ -69,7 +69,7 @@ export function SubprocessorsToolbar({ queryKey }: SubprocessorsToolbarProps) {
   }, [subprocessorCountries, countryLabel]);
 
   return (
-    // FTR: flushBottomSpace drops the band's bottom padding so the desktop toolbar
+    // flushBottomSpace drops the band's bottom padding so the desktop toolbar
     // sits on the header edge; restore that padding on small screens where the
     // controls stack into a column.
     <div className="flex min-h-16 flex-wrap items-center gap-3 max-sm:pb-8">

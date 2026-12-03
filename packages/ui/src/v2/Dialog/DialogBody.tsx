@@ -22,7 +22,7 @@ import type { ComponentProps } from "react";
 
 import { useDialogSlots } from "./context";
 
-// FTR: Content region between the header and footer. Padding comes from the popup
+// Content region between the header and footer. Padding comes from the popup
 // appearance, so a palette dialog can be flush.
 export function DialogBody(props: ComponentProps<"div">) {
   const { className, ...rest } = props;

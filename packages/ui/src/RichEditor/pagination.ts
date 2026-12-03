@@ -30,7 +30,7 @@ export type PageLayout = {
   gap: number;
 };
 
-// FTR: A block in document order. `top` is measured from the top of the first
+// A block in document order. `top` is measured from the top of the first
 // page's content area as if there were no page breaks.
 export type PageBlock = {
   pos: number;
@@ -38,7 +38,7 @@ export type PageBlock = {
   height: number;
 };
 
-// FTR: A break pushes the block at `pos` down by `spacer` pixels so it starts at
+// A break pushes the block at `pos` down by `spacer` pixels so it starts at
 // the top of the next page's content area.
 export type PageBreak = {
   pos: number;
@@ -63,7 +63,7 @@ type PaginationState = {
   decorations: DecorationSet;
 };
 
-// FTR: computePageBreaks lays blocks out on pages. A block that would cross the
+// computePageBreaks lays blocks out on pages. A block that would cross the
 // bottom of a page starts on the next one, unless it already starts at the
 // top of a page: a block taller than a page keeps running past the end.
 export function computePageBreaks(
@@ -85,7 +85,7 @@ export function computePageBreaks(
       pages += 1;
     }
     if (top < pageStart) {
-      // FTR: A tall block ended in the margin or gap before this page.
+      // A tall block ended in the margin or gap before this page.
       const spacer = pageStart - top;
       breaks.push({ pos: block.pos, spacer });
       offset += spacer;
@@ -109,7 +109,7 @@ export function computePageBreaks(
   return { breaks, pages };
 }
 
-// FTR: createPaginationExtension lays the editor out on pages with spacer widgets
+// createPaginationExtension lays the editor out on pages with spacer widgets
 // at each break. The spacers are decorations, so the document never changes.
 export function createPaginationExtension(options: PaginationOptions) {
   return Extension.create({
@@ -193,7 +193,7 @@ class PaginationView {
   }
 }
 
-// FTR: Breaks fall between top-level blocks and between list items, so a long list
+// Breaks fall between top-level blocks and between list items, so a long list
 // can continue on the next page.
 function measureBlocks(view: EditorView, breaks: ReadonlyArray<PageBreak>): PageBlock[] {
   const origin = layoutTop(view.dom);

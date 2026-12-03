@@ -83,7 +83,7 @@ export function formatScanDuration(
     try {
       return new DurationFormat(language, { style: "short" }).format(value);
     } catch {
-      // FTR: Older engines reject the options. The translated fallback below
+      // Older engines reject the options. The translated fallback below
       // covers them.
     }
   }

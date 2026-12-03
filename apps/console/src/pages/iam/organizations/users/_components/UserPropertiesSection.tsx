@@ -114,7 +114,7 @@ export function UserPropertiesSection({ profileKey }: UserPropertiesSectionProps
         }, patch),
       },
     }).catch(() => {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     });
   }
 

@@ -31,7 +31,7 @@ export type RichEditorPresence = {
   identityID: string;
   displayName?: string;
   avatarURL?: string;
-  // FTR: False when the peer is still connected but idle or in a hidden tab — the
+  // False when the peer is still connected but idle or in a hidden tab — the
   // facepile dims them; the caret still draws so every open tab stays visible.
   active: boolean;
   anchorPosition: number;
@@ -98,7 +98,7 @@ export function decorationsForPresences(
     const head = clamp(presence.headPosition, 0, documentSize);
     const from = Math.min(anchor, head);
     const to = Math.max(anchor, head);
-    // FTR: One color per person, so every tab's caret matches their avatar ring.
+    // One color per person, so every tab's caret matches their avatar ring.
     const seed = presence.identityID || presence.connectionID;
 
     if (from !== to) {

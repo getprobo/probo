@@ -38,7 +38,7 @@ function graphqlCodes(error: unknown): string[] {
   return codes;
 }
 
-// FTR: Bind preview maps used/expired/missing tokens to GraphQL INVALID. Other
+// Bind preview maps used/expired/missing tokens to GraphQL INVALID. Other
 // failures (INTERNAL, network) must not reuse the invalid-token copy.
 export function isInvalidBindPreviewError(error: unknown): boolean {
   return graphqlCodes(error).includes("INVALID");

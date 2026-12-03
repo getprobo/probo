@@ -33,7 +33,7 @@ export interface PageHeaderProps {
   actions?: ReactNode;
   // Optional toolbar (tabs / filters / search) rendered below the title.
   children?: ReactNode;
-  // FTR: Sit the toolbar flush on the band's bottom border (e.g. an underlined tab
+  // Sit the toolbar flush on the band's bottom border (e.g. an underlined tab
   // bar whose divider doubles as the header divider).
   flushBottomSpace?: boolean;
 }

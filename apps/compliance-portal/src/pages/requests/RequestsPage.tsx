@@ -87,7 +87,7 @@ interface RequestsPageProps {
   queryRef: PreloadedQuery<RequestsPageQuery>;
 }
 
-// FTR: Privacy Requests page: the viewer's own data subject requests, with a "New
+// Privacy Requests page: the viewer's own data subject requests, with a "New
 // Privacy Request" flow gated behind sign-in for guests. Submission and the
 // personal list are scoped to the verified viewer's email server-side.
 export function RequestsPage({ queryRef }: RequestsPageProps) {
@@ -122,7 +122,7 @@ function RequestsPageContent({ queryKey, viewer }: RequestsPageContentProps) {
   const requests = data.myRightsRequests?.edges?.map(edge => edge.node) ?? [];
   const connectionId = data.myRightsRequests?.__id ?? "";
 
-  // FTR: After a guest signs in to submit, they land back here with the new-request
+  // After a guest signs in to submit, they land back here with the new-request
   // marker; open the dialog once and drop the marker so a reload can't re-open.
   const resumed = useRef(false);
   useEffect(() => {

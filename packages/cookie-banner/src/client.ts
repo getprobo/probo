@@ -70,7 +70,7 @@ export type {
   VisitorConsent,
 } from "./types";
 
-// FTR: Normalize fields that older self-hosted backends may omit so the rest of the
+// Normalize fields that older self-hosted backends may omit so the rest of the
 // client can read `layout` and `resource_reporting_enabled` without re-checking.
 function resolveConfig(config: BannerConfig): BannerConfig {
   return {
@@ -272,7 +272,7 @@ export class CookieBannerClient {
     this.recordConsent("ACCEPT_ALL", consentData);
   }
 
-  // FTR: acknowledge records dismissal of a notice-only banner. Under implied
+  // acknowledge records dismissal of a notice-only banner. Under implied
   // consent all categories are already granted, so it persists that state with
   // the ACKNOWLEDGE action to distinguish it from an explicit accept-all.
   acknowledge(): void {

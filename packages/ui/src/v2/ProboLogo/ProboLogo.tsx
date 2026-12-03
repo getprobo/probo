@@ -23,7 +23,7 @@ import { useId } from "react";
 
 export type ProboLogoProps = ComponentProps<"svg">;
 
-// FTR: The Probo brand logo (picto + wordmark). Rendered in `currentColor`; the
+// The Probo brand logo (picto + wordmark). Rendered in `currentColor`; the
 // picto's mark is a transparent cutout (via mask) so the underlying surface
 // shows through on any background. Size it with a height class (e.g. `h-6`).
 export function ProboLogo(props: ProboLogoProps) {

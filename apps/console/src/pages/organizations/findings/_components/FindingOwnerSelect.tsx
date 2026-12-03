@@ -35,7 +35,7 @@ interface FindingOwnerSelectProps {
   ariaLabel: string;
   disabled?: boolean;
   align?: "start" | "end";
-  // FTR: Icon shown beside the empty choice. The owner filter leaves this unset.
+  // Icon shown beside the empty choice. The owner filter leaves this unset.
   emptyIcon?: ReactNode;
 }
 

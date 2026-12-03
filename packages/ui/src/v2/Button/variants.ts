@@ -31,7 +31,7 @@ export const button = tv({
     "disabled:pointer-events-none disabled:opacity-50",
   ],
   variants: {
-    // FTR: Corner radius is bound to size (per the Figma, radius is global/theme,
+    // Corner radius is bound to size (per the Figma, radius is global/theme,
     // not a per-instance prop). Padding and gap follow size and density.
     // Descendant selector sizes wrapped icons. Skip shortcut hints so size-2.5 stays.
     size: {
@@ -66,7 +66,7 @@ export const button = tv({
       true: "",
       false: "",
     },
-    // FTR: Persistent "selected" treatment for nav items built on ButtonLink / ButtonAnchor
+    // Persistent "selected" treatment for nav items built on ButtonLink / ButtonAnchor
     // (ghost / soft surfaces). Look-only — does not change structure.
     active: {
       true: "",
@@ -147,7 +147,7 @@ export const button = tv({
     { variant: "ghost", color: "indigo", class: "text-indigo-11 hover:bg-indigo-3" },
     { variant: "ghost", color: "linear", class: "text-linear hover:bg-linear/16" },
 
-    // FTR: ── active: persistent selected background + high-contrast text ──
+    // ── active: persistent selected background + high-contrast text ──
     // ghost goes from transparent to the step-3 tint; soft bumps to step-4.
     { variant: "ghost", color: "neutral", active: true, class: "bg-sand-3 text-sand-12" },
     { variant: "ghost", color: "gold", active: true, class: "bg-gold-3 text-gold-12" },

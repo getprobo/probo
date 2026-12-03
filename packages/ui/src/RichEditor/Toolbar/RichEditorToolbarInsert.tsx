@@ -44,7 +44,7 @@ import { richEditorToolbar } from "./variants";
 type RichEditorToolbarInsertProps = {
   editor: Editor;
   disabled: boolean;
-  // FTR: Image and file entries only show when uploads are allowed.
+  // Image and file entries only show when uploads are allowed.
   onPickFiles?: (kind: "image" | "file") => void;
 };
 

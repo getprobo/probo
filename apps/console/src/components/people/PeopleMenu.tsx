@@ -102,10 +102,10 @@ export interface PeopleMenuProps {
   value: string | null;
   emptyLabel?: string;
   emptyValue: string | null;
-  // FTR: Icon shown beside the empty choice. The user filter leaves this unset
+  // Icon shown beside the empty choice. The user filter leaves this unset
   // because "All users" is not an assignee.
   emptyIcon?: ReactNode;
-  // FTR: Second empty choice, used by the people filter to select tasks with no assignee.
+  // Second empty choice, used by the people filter to select tasks with no assignee.
   unassigned?: {
     label: string;
     value: string;
@@ -349,7 +349,7 @@ function PeopleMenuSearch({
     if (field == null || field.disabled) {
       return;
     }
-    // FTR: Replacing the loading field moves focus to the last tabbable control.
+    // Replacing the loading field moves focus to the last tabbable control.
     field.focus();
     const frame = requestAnimationFrame(() => {
       if (field.isConnected && !field.disabled) {

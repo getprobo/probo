@@ -23,7 +23,7 @@ import type { ComponentProps } from "react";
 
 export type ComboboxGroupProps = ComponentProps<typeof BaseCombobox.Group>;
 
-// FTR: Groups related options under a ComboboxGroupLabel. Pass `items` so a nested
+// Groups related options under a ComboboxGroupLabel. Pass `items` so a nested
 // ComboboxCollection can render the group's filtered rows.
 export function ComboboxGroup(props: ComboboxGroupProps) {
   return <BaseCombobox.Group {...props} />;

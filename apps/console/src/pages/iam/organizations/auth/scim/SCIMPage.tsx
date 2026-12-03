@@ -95,7 +95,7 @@ export function SCIMPage(props: {
       createSCIMConfigurationMutation,
     );
 
-  // FTR: Auto-create SCIM configuration and bridge when connector_id is in URL
+  // Auto-create SCIM configuration and bridge when connector_id is in URL
   useEffect(() => {
     if (organization.__typename !== "Organization") {
       return;

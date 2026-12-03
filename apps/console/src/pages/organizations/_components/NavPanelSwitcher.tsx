@@ -73,7 +73,7 @@ export const navPanelSwitcher = tv({
 
 export interface NavPanelSwitcherProps {
   active: boolean;
-  // FTR: Names the trigger for assistive tech; the selected value alone is a
+  // Names the trigger for assistive tech; the selected value alone is a
   // skeleton while it loads, which would leave the button unnamed.
   label: string;
   onOpenChange: (open: boolean) => void;

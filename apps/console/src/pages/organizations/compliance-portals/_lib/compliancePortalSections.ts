@@ -94,7 +94,7 @@ export const COMPLIANCE_PORTAL_SECTIONS: CompliancePortalSection[] = [
     path: "hosting",
     labelKey: "nav.compliancePortalsHosting",
     group: "settings",
-    // FTR: The page renders read-only without update permission, so reading the
+    // The page renders read-only without update permission, so reading the
     // custom domain is enough to reach it.
     isVisible: permissions => permissions.canGetCustomDomain,
   },
@@ -110,7 +110,7 @@ export const COMPLIANCE_PORTAL_SECTIONS: CompliancePortalSection[] = [
     path: "integrations",
     labelKey: "nav.compliancePortalsIntegrations",
     group: "settings",
-    // FTR: The page lists existing connections read-only, so connect permission only
+    // The page lists existing connections read-only, so connect permission only
     // gates its connect controls.
     isVisible: permissions => permissions.canListSlackConnections,
   },

@@ -42,7 +42,7 @@ export interface ConfirmDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: ReactNode;
-  // FTR: Accessible description. A block such as a callout is valid because the
+  // Accessible description. A block such as a callout is valid because the
   // description renders as a div.
   description: ReactNode;
   cancelLabel: ReactNode;
@@ -54,7 +54,7 @@ export interface ConfirmDialogProps {
   onConfirm: () => void;
 }
 
-// FTR: Confirmation dialog: title, description, and cancel/confirm actions.
+// Confirmation dialog: title, description, and cancel/confirm actions.
 // The caller owns the async work; `loading` only reflects it.
 export function ConfirmDialog(props: ConfirmDialogProps) {
   const {

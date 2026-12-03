@@ -64,7 +64,7 @@ export function DocumentCommentThreadListItem({
           loading={isResolving}
           onClick={() => {
             void resolveDocumentThread(thread.id, threadConnections).catch(() => {
-              // FTR: The mutation already shows an error toast.
+              // The mutation already shows an error toast.
             });
           }}
         >

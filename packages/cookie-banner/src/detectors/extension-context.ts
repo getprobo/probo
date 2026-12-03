@@ -44,7 +44,7 @@ const extensionContext: boolean = (() => {
   return false;
 })();
 
-// FTR: isExtensionContext reports whether the SDK itself is being executed
+// isExtensionContext reports whether the SDK itself is being executed
 // from inside a browser extension (either an extension page, or a
 // script loaded via an extension URL). Detectors use this to skip
 // pre-existing-state scans that have no caller stack to inspect and

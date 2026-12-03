@@ -49,14 +49,14 @@ import { newRequestForm } from "./variants";
 interface NewRequestDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  // FTR: Relay connection id to prepend the created request into.
+  // Relay connection id to prepend the created request into.
   connectionId: string;
   // Verified viewer identity, used to prefill the (read-only) email and name.
   viewerEmail: string;
   viewerName: string;
 }
 
-// FTR: The "New Privacy Request" modal. The form lives in a child that only mounts while the
+// The "New Privacy Request" modal. The form lives in a child that only mounts while the
 // dialog is open, so each open starts from a clean slate without a reset effect.
 export function NewRequestDialog({
   open,
@@ -114,7 +114,7 @@ function NewRequestForm({ onClose, connectionId, viewerEmail, viewerName }: NewR
       });
       setSubmitted(true);
     } catch {
-      // FTR: Errors are surfaced by the mutation notifier; keep the form open.
+      // Errors are surfaced by the mutation notifier; keep the form open.
     }
   };
 

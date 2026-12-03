@@ -39,9 +39,9 @@ export interface DocumentListSectionProps {
   hasPrevious: boolean;
   // True when a next page exists; drives the next arrow.
   hasNext: boolean;
-  // FTR: Dims the list frame while a page change is pending.
+  // Dims the list frame while a page change is pending.
   busy?: boolean;
-  // FTR: Hidden Status column header; set when rows pass a badge.
+  // Hidden Status column header; set when rows pass a badge.
   statusColumn?: boolean;
   previousLabel: string;
   nextLabel: string;

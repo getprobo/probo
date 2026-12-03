@@ -128,7 +128,7 @@ export function useInternalControlsListFilters() {
   const ownerId = ownerValue === "" ? null : ownerValue;
   const after = searchParams.get("after") || null;
   const before = after ? null : searchParams.get("before") || null;
-  // FTR: A page index without a cursor cannot be loaded, so it reads as page 1.
+  // A page index without a cursor cannot be loaded, so it reads as page 1.
   const page = after == null && before == null
     ? 1
     : pageNumber(searchParams.get("page"));

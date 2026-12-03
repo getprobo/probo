@@ -129,7 +129,7 @@ export function DeleteCookieBannerDialog({
         }
       },
       () => {
-        // FTR: Error toast is already shown by useMutation.
+        // Error toast is already shown by useMutation.
       },
     );
   }

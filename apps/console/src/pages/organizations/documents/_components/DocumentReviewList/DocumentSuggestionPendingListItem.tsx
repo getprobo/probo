@@ -34,7 +34,7 @@ interface DocumentSuggestionPendingListItemProps {
   onActivate: () => void;
 }
 
-// FTR: The card of a suggestion this user just started, shown while the server
+// The card of a suggestion this user just started, shown while the server
 // assigns its id. The real card takes its place once the thread arrives.
 export function DocumentSuggestionPendingListItem({
   anchor,

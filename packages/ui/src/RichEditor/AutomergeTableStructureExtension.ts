@@ -63,7 +63,7 @@ export const AutomergeTableStructureExtension = Extension.create({
             rendered: false,
             keepOnSplit: true,
           },
-          // FTR: Carries suggestion splits on rows, cells and embeds.
+          // Carries suggestion splits on rows, cells and embeds.
           unknownAttrs: {
             default: null,
             rendered: false,

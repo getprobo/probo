@@ -19,10 +19,10 @@
  * SOFTWARE.
  */
 
-/* FTR: Inter — self-hosted variable font (family name: "Inter Variable") */
+/* Inter — self-hosted variable font (family name: "Inter Variable") */
 @import "@fontsource-variable/inter/index.css";
 
-/* FTR: ---------------------------------------------------------------------------
+/* ---------------------------------------------------------------------------
  * Typography — Radix Themes type scale (sizes 1–9)
  *
  * Sourced from the "Probo Radix UI" Figma file (Text component). Like the
@@ -99,7 +99,7 @@
     --font-weight-bold: 700;
 }
 
-/* FTR: ---------------------------------------------------------------------------
+/* ---------------------------------------------------------------------------
  * Base text rendering
  *
  * Global polish mirroring Radix's root defaults. The body font itself is not

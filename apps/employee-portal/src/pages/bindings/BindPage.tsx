@@ -79,7 +79,7 @@ export function BindPage({ queryRef, token }: BindPageProps) {
         isConfirming={isConfirming}
         onConfirm={() => {
           void handleConfirm().catch(() => {
-            // FTR: Error toast is already shown by useMutation.
+            // Error toast is already shown by useMutation.
           });
         }}
       />

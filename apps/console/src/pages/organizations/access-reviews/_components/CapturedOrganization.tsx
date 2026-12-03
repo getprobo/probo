@@ -33,7 +33,7 @@ interface CapturedOrganizationProps {
   sourceKey: CapturedOrganization_source$key;
 }
 
-// FTR: The organization a 2-auto provider captured at connect time (PagerDuty's
+// The organization a 2-auto provider captured at connect time (PagerDuty's
 // subdomain, Vercel's team, Datadog's domain, Zendesk's subdomain). It is not
 // user-editable: the only way to change it is to connect again against a
 // different one.

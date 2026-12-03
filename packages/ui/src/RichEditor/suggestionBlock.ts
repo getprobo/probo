@@ -47,7 +47,7 @@ type BlockLocation = {
   identity: SuggestionBlockMark;
 };
 
-// FTR: suggestCommand runs a block command and stores the previous block on the
+// suggestCommand runs a block command and stores the previous block on the
 // node that changed, as its own suggestion. A command that does not change
 // the document still returns a transaction so the caller does not treat it
 // as an edit the editor must refuse.
@@ -73,7 +73,7 @@ export function suggestCommand(
   return produced.scrollIntoView();
 }
 
-// FTR: changedBlocks finds every block the command retyped in the selection, with
+// changedBlocks finds every block the command retyped in the selection, with
 // the identity it had before, so rejecting the suggestion restores each one.
 function changedBlocks(
   state: EditorState,
@@ -173,7 +173,7 @@ export function suggestDivider(state: EditorState, id: string): Transaction | nu
   return tr.scrollIntoView();
 }
 
-// FTR: suggestTurnInto applies a block command to the block at pos, unwrapping a
+// suggestTurnInto applies a block command to the block at pos, unwrapping a
 // list or quote first when the command expects a text block or a new wrapper.
 export function suggestTurnInto(
   state: EditorState,
@@ -190,7 +190,7 @@ export function suggestTurnInto(
   return suggestCommand(state, id, (current, dispatch) => {
     const schema = current.schema;
     const tr = current.tr;
-    // FTR: A new wrapper takes every paragraph that came out of the old one.
+    // A new wrapper takes every paragraph that came out of the old one.
     let wrappedSize = 0;
     if (targetKind === "textblock") {
       const { targetContent, remaining } = decomposeWrapper(node);
@@ -218,7 +218,7 @@ export function suggestTurnInto(
     const ran = command(selectedState, (nextTr) => {
       innerBox.tr = nextTr;
     });
-    // FTR: Unwrapping already made the change when the command has nothing left
+    // Unwrapping already made the change when the command has nothing left
     // to do, like turning a list item into the paragraph it now is.
     const inner = ran ? innerBox.tr : null;
     if (!dispatch) return true;
@@ -341,7 +341,7 @@ function commandAt(pos: number, command: Command): Command {
   };
 }
 
-// FTR: The stitched transaction replays inner's steps on the same document, so
+// The stitched transaction replays inner's steps on the same document, so
 // inner's selection is valid there. suggestCommand reads it to find the
 // blocks the command changed.
 function keepSelection(tr: Transaction, inner: Transaction) {
@@ -399,7 +399,7 @@ function persistsAsBlock(
 ): boolean {
   if (node.isInline || !parent) return false;
   if (node.attrs.isAmgBlock === true) return true;
-  // FTR: A document child and a list item are automerge blocks. The identity
+  // A document child and a list item are automerge blocks. The identity
   // plugin marks them later, and a suggestion has to see them first. The
   // first paragraph of a list item or a cell stays folded into its parent.
   if (parent.type.name === "doc") return true;

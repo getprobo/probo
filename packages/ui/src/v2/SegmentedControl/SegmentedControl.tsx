@@ -30,19 +30,19 @@ export type SegmentedControlProps = {
   "value"?: string;
   // Single selected value (uncontrolled).
   "defaultValue"?: string;
-  // FTR: Fired with the newly selected value. Never fired with an empty selection,
+  // Fired with the newly selected value. Never fired with an empty selection,
   // so a value always stays selected (clicking the active item is a no-op).
   "onValueChange"?: (value: string) => void;
   "disabled"?: boolean;
   "className"?: string;
-  // FTR: Accessible name for the group (or reference a visible label via
+  // Accessible name for the group (or reference a visible label via
   // `aria-labelledby`), since the control has no intrinsic label.
   "aria-label"?: string;
   "aria-labelledby"?: string;
   "children"?: ReactNode;
 } & Pick<VariantProps<typeof segmentedControl>, "size">;
 
-// FTR: Single-select pill group. Wraps Base UI's array-based ToggleGroup with a
+// Single-select pill group. Wraps Base UI's array-based ToggleGroup with a
 // friendlier single-value API. Selection is tracked internally (seeded from
 // `value`/`defaultValue`) so toggling the active item off — which Base UI
 // reports as an empty group value — never clears the selection.
@@ -74,7 +74,7 @@ export function SegmentedControl(props: SegmentedControlProps) {
         value={currentValue != null ? [currentValue] : []}
         onValueChange={(groupValue) => {
           const next = groupValue[0];
-          // FTR: Ignore the empty value emitted when the active item is toggled off,
+          // Ignore the empty value emitted when the active item is toggled off,
           // preserving the single-selection contract.
           if (next == null) {
             return;

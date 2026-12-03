@@ -30,7 +30,7 @@ export const documentSection = tv({
   },
 });
 
-// FTR: Document list row trailing chrome: copy-link + access action. z-2 sits above
+// Document list row trailing chrome: copy-link + access action. z-2 sits above
 // the mobile full-row overlay so these controls stay tappable on small screens.
 export const documentEntry = tv({
   slots: {
@@ -66,7 +66,7 @@ export const documentViewer = tv({
   },
 });
 
-// FTR: Viewer toolbar: stay on one row so page/zoom controls and copy/download share
+// Viewer toolbar: stay on one row so page/zoom controls and copy/download share
 // a baseline; icon-only action labels on max-sm keep this viable on phones.
 export const documentViewerToolbar = tv({
   slots: {

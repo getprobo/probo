@@ -30,7 +30,7 @@ export default function DocumentViewerPageLoader() {
   const { alias } = useParams();
   const [queryRef, loadQuery, disposeQuery] = useQueryLoader<DocumentViewerPageQuery>(documentViewerPageQuery);
 
-  // FTR: Dispose on alias change so navigating between documents shows the skeleton
+  // Dispose on alias change so navigating between documents shows the skeleton
   // during the transition instead of the previous document's metadata/preview.
   useEffect(() => {
     if (alias) {

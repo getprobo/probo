@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: Generates byte-exact automerge-repo protocol fixtures for the Go collaboration
+// Generates byte-exact automerge-repo protocol fixtures for the Go collaboration
 // codec, using the pinned packages' own CBOR encoder so the bytes match what the
 // JavaScript client puts on the wire. Run via
 // `make generate-automerge-collaboration-fixtures`.
@@ -49,7 +49,7 @@ mkdirSync(outputDir, { recursive: true });
 
 const base64 = value => Buffer.from(value).toString("base64");
 
-// FTR: Each presence message, wrapped in the __presence envelope exactly as
+// Each presence message, wrapped in the __presence envelope exactly as
 // Presence.broadcast does before DocHandle.broadcast CBOR-encodes it.
 const presenceMessages = {
   update: { type: "update", channel: "cursor", value: { anchor: "a", head: "b" } },
@@ -109,7 +109,7 @@ fixtures["presence-roundtrip"] = (() => {
   };
 })();
 
-// FTR: Transport-layer frames, encoded with the same repo CBOR helper the WebSocket
+// Transport-layer frames, encoded with the same repo CBOR helper the WebSocket
 // adapter uses for every frame. Each frame is one CBOR-encoded message.
 const peerMetadata = { isEphemeral: false };
 

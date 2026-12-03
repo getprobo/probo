@@ -123,7 +123,7 @@ function fileAttrsFromHTML(element: string | { getAttribute(name: string): strin
   }
 
   const fileId = fileIdFromHTML(element);
-  // FTR: Drop a blank id. A file node needs a file id to save.
+  // Drop a blank id. A file node needs a file id to save.
   if (fileId === null) {
     return false;
   }

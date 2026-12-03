@@ -27,7 +27,7 @@ export type ComboboxChipProps
   = & Omit<ComponentProps<typeof BaseCombobox.Chip>, "className">
     & { className?: string };
 
-// FTR: Interactive chip for a selected value. Looks like Badge soft / neutral /
+// Interactive chip for a selected value. Looks like Badge soft / neutral /
 // size 1 / font-mono — Chip itself is the node, so do not nest Badge.
 export function ComboboxChip(props: ComboboxChipProps) {
   const { className, ...rest } = props;

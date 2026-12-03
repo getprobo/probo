@@ -22,7 +22,7 @@ import type { ComponentProps } from "react";
 
 export type GoogleLogoProps = ComponentProps<"svg">;
 
-// FTR: Official Google "G" mark. Fills are Google's four-color palette and do not
+// Official Google "G" mark. Fills are Google's four-color palette and do not
 // follow currentColor — size it with width/height or a size class.
 export function GoogleLogo(props: GoogleLogoProps) {
   return (

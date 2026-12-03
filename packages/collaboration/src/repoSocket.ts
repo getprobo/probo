@@ -50,13 +50,13 @@ function assert(value: unknown, message = "Assertion failed"): asserts value {
   }
 }
 
-// FTR: A websocket view of a Uint8Array must not include bytes outside that view.
+// A websocket view of a Uint8Array must not include bytes outside that view.
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
   const { buffer, byteOffset, byteLength } = bytes;
   return buffer.slice(byteOffset, byteOffset + byteLength) as ArrayBuffer;
 }
 
-// FTR: RepoWebSocketAdapter is the browser side of one collaboration socket.
+// RepoWebSocketAdapter is the browser side of one collaboration socket.
 // It speaks the automerge-repo websocket protocol and waits
 // repoHandshakeTimeoutMs for the server's peer reply before the network is
 // treated as ready with nobody on it.
@@ -111,7 +111,7 @@ export class RepoWebSocketAdapter extends NetworkAdapter {
       this.socket.removeEventListener("close", this.onClose);
       this.socket.removeEventListener("message", this.onMessage);
       this.socket.removeEventListener("error", this.onError);
-      // FTR: A replaced socket that opens later would sit on the server waiting
+      // A replaced socket that opens later would sit on the server waiting
       // for a join nobody sends.
       this.socket.close();
     }

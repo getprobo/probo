@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Segmented control (single-select radio-cards over Base UI's ToggleGroup).
+// Segmented control (single-select radio-cards over Base UI's ToggleGroup).
 // There is no surrounding track: items are standalone bordered pills. Size 3
 // (the default) uses an equal-width card grid so a lone wrapped item does not
 // stretch. Sizes 1 and 2 are wrapping icon+label rows, size 1 the compact

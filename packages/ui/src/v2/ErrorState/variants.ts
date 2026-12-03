@@ -14,7 +14,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Centered full-page error message block for portal boundaries (Figma
+// Centered full-page error message block for portal boundaries (Figma
 // "Error message / Page"). Used for 404 / 403 / 500 / generic page-level errors.
 //   root     the centering wrapper (page vs in-shell sizing)
 //   block    the 256px content column (code + title + description + actions)
@@ -28,7 +28,7 @@ export const errorState = tv({
     actions: "flex flex-wrap items-center justify-center gap-2",
   },
   variants: {
-    // FTR: Standalone fills the viewport; in-shell sits inside the app chrome.
+    // Standalone fills the viewport; in-shell sits inside the app chrome.
     fullPage: {
       true: { root: "min-h-screen px-6 py-16" },
       false: { root: "px-6 py-12" },

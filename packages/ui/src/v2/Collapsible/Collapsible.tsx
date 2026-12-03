@@ -21,7 +21,7 @@
 import { Collapsible as BaseCollapsible } from "@base-ui/react/collapsible";
 import type { ComponentProps } from "react";
 
-// FTR: Root of the collapsible (Radix "Collapsible"). Controlled the same way as
+// Root of the collapsible (Radix "Collapsible"). Controlled the same way as
 // Base UI's Collapsible: `open` / `onOpenChange`, or left uncontrolled with
 // `defaultOpen` (false). See contrib/claude/ui.md.
 export type CollapsibleProps = ComponentProps<typeof BaseCollapsible.Root>;

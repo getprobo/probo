@@ -46,7 +46,7 @@ interface DocumentReviewListProps {
   queryRef: PreloadedQuery<DocumentReviewListQuery> | null;
   editor: Editor | null;
   collaborationHandle: RepoCollaborationHandle;
-  // FTR: The view switch is portaled here so it sits outside the scroll viewport.
+  // The view switch is portaled here so it sits outside the scroll viewport.
   switchContainer: HTMLElement | null;
   view: DocumentReviewView;
   onViewChange: (view: DocumentReviewView) => void;
@@ -56,7 +56,7 @@ interface DocumentReviewListProps {
   onCommentDraftChange: (draft: DocumentCommentDraft | null) => void;
 }
 
-// FTR: The column never blocks the document. While its query loads or after it
+// The column never blocks the document. While its query loads or after it
 // fails, the text stays usable and the column is empty.
 export function DocumentReviewList({ queryRef, ...props }: DocumentReviewListProps) {
   if (queryRef == null) {

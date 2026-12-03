@@ -20,7 +20,7 @@
 
 import type { PageLayout } from "@probo/ui/src/RichEditor/pagination";
 
-// FTR: Pages match the PDF export: A4 with 2.5 cm margins (pkg/docgen/template.html),
+// Pages match the PDF export: A4 with 2.5 cm margins (pkg/docgen/template.html),
 // in CSS pixels at 96 dpi.
 const pixelsPerCentimeter = 96 / 2.54;
 const a4ShortSide = 794;

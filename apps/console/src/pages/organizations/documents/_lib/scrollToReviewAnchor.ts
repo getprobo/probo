@@ -24,7 +24,7 @@ import type { Editor } from "@tiptap/core";
 
 import type { ThreadAnchorSource } from "./reviewAnchors";
 
-// FTR: Brings a thread's text into the middle of the document frame. A collapsed
+// Brings a thread's text into the middle of the document frame. A collapsed
 // anchor, left where a decided suggestion kept no text, scrolls to that
 // point. Nothing happens when the text no longer exists.
 export function scrollToReviewAnchor(
@@ -46,6 +46,6 @@ export function scrollToReviewPosition(editor: Editor, pos: number) {
     const element = node instanceof Element ? node : node.parentElement;
     element?.scrollIntoView({ block: "center", behavior: "smooth" });
   } catch {
-    // FTR: The position may no longer map to the view.
+    // The position may no longer map to the view.
   }
 }

@@ -29,7 +29,7 @@ const AGENT_PLUGINS_VERSION = "1.0.0";
 const PLUGIN_SCHEMA_ID = `https://agent-plugins.org/schemas/${AGENT_PLUGINS_VERSION}/plugin.schema.json`;
 const MCP_SCHEMA_ID = `https://agent-plugins.org/schemas/${AGENT_PLUGINS_VERSION}/mcp.schema.json`;
 
-// FTR: Agent Plugins 1.0.0 §5.2 and §7.2.1 define closed schemas: any other
+// Agent Plugins 1.0.0 §5.2 and §7.2.1 define closed schemas: any other
 // top-level field is a violation.
 const MANIFEST_FIELDS = new Set([
   "$schema",
@@ -51,7 +51,7 @@ const STDIO_SERVER_FIELDS = new Set(["type", "command", "args", "env", "cwd"]);
 const PLUGIN_NAME_PATTERN = /^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/;
 const SKILL_NAME_PATTERN = /^(?!.*--)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?$/;
 
-// FTR: Header names that would turn visible package data into a credential
+// Header names that would turn visible package data into a credential
 // (§7.2.1 forbids secrets in `headers`).
 const CREDENTIAL_HEADERS = new Set([
   "authorization",
@@ -121,7 +121,7 @@ function requireNonEmptyString(label, field, value) {
   return true;
 }
 
-// FTR: An absent field is allowed; an explicit null is not. The portable schemas are
+// An absent field is allowed; an explicit null is not. The portable schemas are
 // typed, so `"description": null` is a violation a client would reject even
 // though the key is optional.
 function requireOptionalString(label, field, value) {
@@ -577,7 +577,7 @@ function validateCodexMarketplace(label, path) {
   }
 }
 
-// FTR: The client-specific `.mcp.json` must stay in lockstep with the portable
+// The client-specific `.mcp.json` must stay in lockstep with the portable
 // `mcp.json`; only the transport keyword differs (`http` is the Claude Code
 // and Codex spelling of MCP Streamable HTTP).
 function validateClientMcpParity(label, path, portableServers) {

@@ -83,7 +83,7 @@ export const dropdownItemLabel = tv({
   base: "min-w-0 flex-1 truncate",
 });
 
-// FTR: Keyboard shortcut hint: trailing and muted, but inherits the item's color
+// Keyboard shortcut hint: trailing and muted, but inherits the item's color
 // once the item is highlighted (so it tracks the contrast text).
 export const dropdownItemShortcut = tv({
   base: "shrink-0 text-sand-11 group-data-highlighted:text-inherit",

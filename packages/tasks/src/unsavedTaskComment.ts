@@ -24,7 +24,7 @@ export function unsavedTaskCommentIsPending(content: string, uploading: boolean)
   return uploading || !isRichEditorContentEmpty(content);
 }
 
-// FTR: A search-only change keeps this page mounted, so the draft survives it.
+// A search-only change keeps this page mounted, so the draft survives it.
 export function shouldBlockUnsavedTaskComment(
   pending: boolean,
   currentPathname: string,

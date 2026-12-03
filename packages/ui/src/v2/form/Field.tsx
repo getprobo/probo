@@ -25,16 +25,16 @@ import { field } from "./variants";
 export type FieldProps = {
   // Text shown above the control, associated with it via `htmlFor`/`id`.
   label?: ReactNode;
-  // FTR: Appends a language-neutral asterisk after the label and injects `required`
+  // Appends a language-neutral asterisk after the label and injects `required`
   // plus `aria-required` onto the control so the mark is not the only signal.
   // Native `required` covers inputs and Base UI Select; `aria-required` covers
   // controls that only forward ARIA. `*` is the usual marker in our locales.
   required?: boolean;
-  // FTR: Validation / server error shown below the control and linked to it via
+  // Validation / server error shown below the control and linked to it via
   // `aria-describedby` so assistive technology announces it.
   error?: ReactNode;
   className?: string;
-  // FTR: A single form control (TextField, Textarea, Select, …). It receives an
+  // A single form control (TextField, Textarea, Select, …). It receives an
   // injected `id`, plus `aria-invalid` and a merged `aria-describedby` when
   // an error is present (existing description IDs are kept). When `required`
   // is set, it also receives `required` and `aria-required`.

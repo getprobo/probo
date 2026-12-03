@@ -165,7 +165,7 @@ export function WebhookSubscriptionListItem({
         },
       },
     }).catch(() => {
-      // FTR: Error toast is handled by useMutation.
+      // Error toast is handled by useMutation.
     });
   }
 

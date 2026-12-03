@@ -173,7 +173,7 @@ export function InlineOrgSelect({
           onSubmit={onSelect}
         />
       );
-    // FTR: UNAVAILABLE, plus the impossible case of a node that is not an
+    // UNAVAILABLE, plus the impossible case of a node that is not an
     // AccessReviewSource: either way the list could not be read.
     default: {
       const issue = connectionIssue(connectionStatus, canReconnect, "UNAVAILABLE");

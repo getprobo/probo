@@ -30,7 +30,7 @@ const MS_PER_MINUTE = MS_PER_SECOND * 60;
 const MS_PER_HOUR = MS_PER_MINUTE * 60;
 const MS_PER_DAY = MS_PER_HOUR * 24;
 
-// FTR: Compact elapsed age for dense list cells (e.g. "now", "5s", "20m", "4h", "1d", "1mo", "2y").
+// Compact elapsed age for dense list cells (e.g. "now", "5s", "20m", "4h", "1d", "1mo", "2y").
 function shortAgeFormat(date: string, now: Date = new Date()): string {
   const elapsedMs = Math.max(0, now.getTime() - parseDate(date).getTime());
   const seconds = Math.floor(elapsedMs / MS_PER_SECOND);

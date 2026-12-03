@@ -29,7 +29,7 @@ import { MainLayoutSkeleton } from "#/pages/iam/MainLayoutSkeleton";
 
 import { GlobalError } from "./GlobalError";
 
-// FTR: Root route boundary: a failure in the layout (or anything above the page
+// Root route boundary: a failure in the layout (or anything above the page
 // boundaries) takes down the whole tree, so it renders a standalone full-page
 // error without the app chrome.
 export function RootErrorBoundary() {

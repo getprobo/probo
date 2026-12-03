@@ -156,7 +156,7 @@ export function ThirdPartyStakeholdersPage({ queryRef }: ThirdPartyStakeholdersP
     pagination.refetch({ order: nextOrder }, { fetchPolicy: "network-only" });
   };
 
-  // FTR: Creates prepend their edge and edits patch the row in place, which only
+  // Creates prepend their edge and edits patch the row in place, which only
   // lands in the right spot under the default creation ordering.
   const handleContactSaved = () => {
     if (contactsOrder.field === "CREATED_AT") {
@@ -201,7 +201,7 @@ export function ThirdPartyStakeholdersPage({ queryRef }: ThirdPartyStakeholdersP
             placeholder={t("thirdPartyStakeholdersPage.placeholders.administrators")}
             onIdsChange={(ids) => {
               void update(thirdParty.id, "administratorIds", ids).catch(() => {
-                // FTR: The mutation already toasts; roll the selector back so it
+                // The mutation already toasts; roll the selector back so it
                 // keeps showing what the server actually has.
                 reset({ administratorIds });
               });

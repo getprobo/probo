@@ -48,7 +48,7 @@ export function DocumentDeleteDialog({ documentId, title, open, onOpenChange }: 
       onOpenChange(false);
       void navigate(`/organizations/${organizationId}/governance/documents`);
     }).catch(() => {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     });
   }
 

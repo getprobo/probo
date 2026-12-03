@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: Adapted from @automerge/prosemirror's MIT-licensed sync plugin. The
+// Adapted from @automerge/prosemirror's MIT-licensed sync plugin. The
 // structural-leaf path deliberately bypasses its text-offset fast path.
 // Images, files, and upload placeholders are leaves too. Placeholders stay
 // in the local editor and are left out of the shared document.
@@ -274,7 +274,7 @@ const tableStructureBlocks = new Set([
   "table-header",
 ]);
 
-// FTR: Patches that add, remove or re-attribute rows, cells or tables (for example
+// Patches that add, remove or re-attribute rows, cells or tables (for example
 // a decided table suggestion) do not map onto ProseMirror steps, so they
 // reconcile.
 function tableStructureChanged(

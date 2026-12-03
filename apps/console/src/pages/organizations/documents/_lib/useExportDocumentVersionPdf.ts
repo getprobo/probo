@@ -24,7 +24,7 @@ import { graphql } from "relay-runtime";
 import type { useExportDocumentVersionPdfMutation } from "#/__generated__/core/useExportDocumentVersionPdfMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 
-// FTR: Returns the PDF as a data URL for the caller to download.
+// Returns the PDF as a data URL for the caller to download.
 const exportDocumentVersionPdfMutation = graphql`
   mutation useExportDocumentVersionPdfMutation($input: ExportDocumentVersionPDFInput!) {
     exportDocumentVersionPDF(input: $input) {

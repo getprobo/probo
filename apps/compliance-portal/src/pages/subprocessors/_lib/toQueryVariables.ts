@@ -26,7 +26,7 @@ interface FilterValues {
   country: string;
 }
 
-// FTR: Maps the string-based URL filter state to the typed GraphQL query variables,
+// Maps the string-based URL filter state to the typed GraphQL query variables,
 // treating empty strings as "no filter". The category/country strings originate
 // from the enum-constrained Select options, so the cast is safe.
 export function toQueryVariables(filters: FilterValues): SubprocessorsPageQuery$variables {

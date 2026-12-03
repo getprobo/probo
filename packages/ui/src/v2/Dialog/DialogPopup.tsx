@@ -31,11 +31,11 @@ export type DialogPopupProps
   = & Omit<ComponentProps<typeof BaseDialog.Popup>, "className">
     & {
       className?: string;
-      // FTR: When true, the popup itself does not scroll; inner regions manage overflow.
+      // When true, the popup itself does not scroll; inner regions manage overflow.
       lockScroll?: boolean;
-      // FTR: `center` is the modal default. `top` pins the panel near the top of the viewport.
+      // `center` is the modal default. `top` pins the panel near the top of the viewport.
       placement?: "center" | "top";
-      // FTR: `palette` is the command-menu chrome (blurred wash, flush panel).
+      // `palette` is the command-menu chrome (blurred wash, flush panel).
       appearance?: "default" | "palette";
     };
 

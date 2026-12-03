@@ -22,7 +22,7 @@ import type { DocumentsPageQuery$variables } from "../__generated__/DocumentsPag
 
 import type { DocumentTab } from "./useDocumentTab";
 
-// FTR: Maps the active tab to the typed GraphQL visibility variable. "All" omits the
+// Maps the active tab to the typed GraphQL visibility variable. "All" omits the
 // filter (both public and restricted); the other tabs pin a single visibility so
 // the server returns just that slice.
 export function toQueryVariables(tab: DocumentTab): DocumentsPageQuery$variables {

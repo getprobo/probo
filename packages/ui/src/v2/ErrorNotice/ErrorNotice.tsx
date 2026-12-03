@@ -32,7 +32,7 @@ export interface ErrorNoticeProps {
   className?: string;
 }
 
-// FTR: Error tied to the entity a card is showing. Each message can be copied so a
+// Error tied to the entity a card is showing. Each message can be copied so a
 // user can share it. Labels and the copied callback come from the caller.
 export function ErrorNotice({
   messages,

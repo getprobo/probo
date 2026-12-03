@@ -64,7 +64,7 @@ export function DocumentSuggestionDecisions({ suggestionKey, threadConnections }
           disabled={deciding}
           onClick={() => {
             void acceptDocumentSuggestion(suggestion.id, threadConnections).catch(() => {
-              // FTR: The mutation already shows an error toast.
+              // The mutation already shows an error toast.
             });
           }}
         >
@@ -79,7 +79,7 @@ export function DocumentSuggestionDecisions({ suggestionKey, threadConnections }
           disabled={deciding}
           onClick={() => {
             void rejectDocumentSuggestion(suggestion.id, threadConnections).catch(() => {
-              // FTR: The mutation already shows an error toast.
+              // The mutation already shows an error toast.
             });
           }}
         >

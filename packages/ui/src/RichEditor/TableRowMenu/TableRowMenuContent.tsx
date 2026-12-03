@@ -47,7 +47,7 @@ export function TableRowMenuContent({
 }: TableRowMenuContentProps) {
   const currentRow = hoveredRow;
   const isFirstRow = currentRow.rowIndex === 0;
-  // FTR: Only insert and delete can be tracked as a suggestion.
+  // Only insert and delete can be tracked as a suggestion.
   const suggesting = isSuggesting(editor);
   const rowTarget = {
     tableStart: currentRow.tableStart,

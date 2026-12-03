@@ -34,7 +34,7 @@ const signOutMutation = graphql`
   }
 `;
 
-// FTR: Closes the trust-center session and clears the session cookie. Callers reload
+// Closes the trust-center session and clears the session cookie. Callers reload
 // the page after success so the UI drops back to the guest chrome.
 export function useSignOut() {
   const { t } = useTranslation();
@@ -47,7 +47,7 @@ export function useSignOut() {
       await commit({ variables: {} });
       window.location.reload();
     } catch {
-      // FTR: errorToast already handles user-facing feedback.
+      // errorToast already handles user-facing feedback.
     }
   }, [commit]);
 

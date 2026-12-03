@@ -22,7 +22,7 @@ import { createContext, useContext } from "react";
 
 import { dialog } from "./variants";
 
-// FTR: Slots from the open popup, so header, body, and footer follow its appearance.
+// Slots from the open popup, so header, body, and footer follow its appearance.
 // Outside a popup (the skeleton) the default slots apply.
 type DialogSlots = ReturnType<typeof dialog>;
 

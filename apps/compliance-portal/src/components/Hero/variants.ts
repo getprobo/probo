@@ -30,15 +30,15 @@ export const hero = tv({
   },
 });
 
-// FTR: Hero meta band: contact details and custom links as one icon + label row,
+// Hero meta band: contact details and custom links as one icon + label row,
 // with a single top divider. Link chrome comes from v2 Anchor; these slots
 // only own the band layout and non-link items (HQ address).
 export const organizationContactInfo = tv({
   slots: {
-    // FTR: Only a top divider gap; the band's py-8 provides the bottom spacing.
+    // Only a top divider gap; the band's py-8 provides the bottom spacing.
     root: "flex w-full flex-wrap items-center gap-x-6 gap-y-2 border-t border-sand-a2 pt-4 max-md:flex-col max-md:items-start",
     item: "flex min-w-0 items-center gap-2 text-sand-11 [&_svg]:size-4 [&_svg]:shrink-0 *:min-w-0 [&>*:not(svg)]:wrap-break-word",
-    // FTR: Layout extras on top of Anchor (underline/color/size live on Anchor).
+    // Layout extras on top of Anchor (underline/color/size live on Anchor).
     link: "min-w-0 max-w-full [&>:not(svg)]:break-all",
   },
 });

@@ -54,7 +54,7 @@ interface DocumentPdfExportFormProps {
   onDone: () => void;
 }
 
-// FTR: Exports the latest published version. The watermark defaults to the
+// Exports the latest published version. The watermark defaults to the
 // current user's email, which the server also uses when no text is sent.
 export function DocumentPdfExportForm({ versionKey, onDone }: DocumentPdfExportFormProps) {
   const version = useFragment(documentPdfExportFormFragment, versionKey);
@@ -88,7 +88,7 @@ export function DocumentPdfExportForm({ versionKey, onDone }: DocumentPdfExportF
       link.remove();
       onDone();
     }).catch(() => {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     });
   }
 

@@ -29,7 +29,7 @@ export type CollapsibleTriggerProps
       className?: string;
     };
 
-// FTR: Toggles the panel. Pass `render` to use an existing control (e.g. a Button)
+// Toggles the panel. Pass `render` to use an existing control (e.g. a Button)
 // as the trigger, per Base UI's polymorphism — do not clone children by hand.
 export function CollapsibleTrigger(props: CollapsibleTriggerProps) {
   const { className, render, ...rest } = props;

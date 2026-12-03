@@ -108,7 +108,7 @@ export function TopBarUserMenu({
       // would prefix /employee-portal.
       window.location.href = "/auth/login";
     }).catch(() => {
-      // FTR: errorToast already handles user-facing feedback.
+      // errorToast already handles user-facing feedback.
     });
   }
 

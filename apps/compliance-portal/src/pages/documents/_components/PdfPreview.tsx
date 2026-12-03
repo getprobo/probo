@@ -24,7 +24,7 @@ import "react-pdf/dist/Page/TextLayer.css";
 import { SpinnerGapIcon } from "@phosphor-icons/react";
 import { times } from "@probo/helpers";
 import { ErrorBoundary } from "@probo/ui/src/v2/ErrorBoundary/ErrorBoundary";
-// FTR: Vite `?url` import resolves to the bundled worker URL (string); the import-x
+// Vite `?url` import resolves to the bundled worker URL (string); the import-x
 // resolver doesn't understand the suffix, and `vite/client` types cover it.
 // eslint-disable-next-line import-x/default
 import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -41,12 +41,12 @@ import { pdfPreview } from "./variants";
 // apps/vite/pdfjsDistDir.ts aliases `pdfjs-dist` to react-pdf's own copy.
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 
-// FTR: Fit-to-width at 100% zoom: mobile keeps a tight phone gutter; desktop pages
+// Fit-to-width at 100% zoom: mobile keeps a tight phone gutter; desktop pages
 // match HeaderBand's inner column (`px-8` + centered `max-w-5xl`).
 const PAGE_GUTTER_MOBILE_PX = 32;
 const HEADER_PAD_DESKTOP_PX = 32; // Tailwind `px-8` per side
 const HEADER_CONTENT_MAX_PX = 1024; // Tailwind `max-w-5xl`
-// FTR: Tailwind `md` — same breakpoint as `max-md:px-4` on the hero band.
+// Tailwind `md` — same breakpoint as `max-md:px-4` on the hero band.
 const DESKTOP_MEDIA_QUERY = "(min-width: 768px)";
 
 function pageWidthForWrapper(clientWidth: number): number {
@@ -84,7 +84,7 @@ export interface PdfPreviewHandle {
 interface PdfPreviewProps {
   // Base64 data URI of the PDF to render.
   file: string;
-  // FTR: Zoom factor applied on top of fit-to-width sizing.
+  // Zoom factor applied on top of fit-to-width sizing.
   scale: number;
   // Handle exposing imperative page navigation to the toolbar.
   ref?: Ref<PdfPreviewHandle>;
@@ -94,7 +94,7 @@ interface PdfPreviewProps {
   onVisiblePageChange: (page: number) => void;
 }
 
-// FTR: Scrollable react-pdf renderer, controlled by the viewer toolbar: pages fit
+// Scrollable react-pdf renderer, controlled by the viewer toolbar: pages fit
 // the viewport width by default, then the zoom `scale` multiplies that width.
 // Reports the page count and the visible page, and exposes `scrollToPage`.
 export function PdfPreview({ file, scale, ref, onNumPages, onVisiblePageChange }: PdfPreviewProps) {
@@ -147,7 +147,7 @@ export function PdfPreview({ file, scale, ref, onNumPages, onVisiblePageChange }
     updateWidth();
     const observer = new ResizeObserver(updateWidth);
     observer.observe(wrapper);
-    // FTR: Recompute when crossing the md breakpoint so width tracks HeaderBand.
+    // Recompute when crossing the md breakpoint so width tracks HeaderBand.
     const media = window.matchMedia(DESKTOP_MEDIA_QUERY);
     media.addEventListener("change", updateWidth);
     return () => {
@@ -156,7 +156,7 @@ export function PdfPreview({ file, scale, ref, onNumPages, onVisiblePageChange }
     };
   }, []);
 
-  // FTR: After fit-to-width / zoom reflow, the same scroll offset can center a
+  // After fit-to-width / zoom reflow, the same scroll offset can center a
   // different page — recompute once the resized pages have painted.
   useEffect(() => {
     if (pageWidth == null || numPages === 0) {

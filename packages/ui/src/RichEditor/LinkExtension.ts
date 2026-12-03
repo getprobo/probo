@@ -22,7 +22,7 @@ export const linkEditorPluginKey = new PluginKey<LinkEditorRequest | null>(
 
 function isAbsoluteHref(href: string): boolean {
   const scheme = /^[a-z][a-z0-9+.-]*:/i.exec(href)?.[0];
-  // FTR: host:port matches the URI-scheme grammar because "." is allowed in schemes.
+  // host:port matches the URI-scheme grammar because "." is allowed in schemes.
   return Boolean(scheme && !/^\d/.test(href.slice(scheme.length)));
 }
 

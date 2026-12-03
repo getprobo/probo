@@ -91,7 +91,7 @@ export function ExportAuditLogDialog() {
       setFromDate("");
       setToDate("");
     }).catch(() => {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     });
   }
 

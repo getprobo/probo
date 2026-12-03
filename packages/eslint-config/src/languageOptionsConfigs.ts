@@ -24,7 +24,7 @@ import type { FlatConfig } from "typescript-eslint";
 export const browserLanguageOptionsConfigs: FlatConfig.ConfigArray = [
   {
     languageOptions: {
-      // FTR: Same as the ones we use in our tsconfig compilerOptions.lib for browser
+      // Same as the ones we use in our tsconfig compilerOptions.lib for browser
       ecmaVersion: 2022,
       globals: {
         ...globals.browser,
@@ -44,7 +44,7 @@ export const browserLanguageOptionsConfigs: FlatConfig.ConfigArray = [
 export const nodeLanguageOptionsConfigs: FlatConfig.ConfigArray = [
   {
     languageOptions: {
-      // FTR: Same as the ones we use in our tsconfig compilerOptions.lib for node
+      // Same as the ones we use in our tsconfig compilerOptions.lib for node
       ecmaVersion: 2023,
       globals: {
         ...globals.node,

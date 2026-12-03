@@ -22,11 +22,11 @@ import { tv } from "tailwind-variants/lite";
 
 export const richEditorToolbar = tv({
   slots: {
-    // FTR: The host draws the row's border and background around the controls.
+    // The host draws the row's border and background around the controls.
     root: "flex min-w-0 flex-wrap items-center justify-start gap-1",
     separator: "mx-1 my-1.5",
     blockTypeTrigger: "min-w-36",
-    // FTR: Fills the trigger so the caret sits at the end. Regular weight, like the
+    // Fills the trigger so the caret sits at the end. Regular weight, like the
     // select triggers, instead of the button's medium weight.
     triggerLabel: "flex-1 text-start font-normal",
     // Muted like the select trigger's caret.

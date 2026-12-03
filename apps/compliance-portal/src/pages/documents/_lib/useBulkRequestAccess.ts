@@ -27,7 +27,7 @@ import { useMutation } from "#/lib/relay/useMutation";
 import type { useBulkRequestAccessMutation } from "./__generated__/useBulkRequestAccessMutation.graphql";
 import type { DocumentKind } from "./DocumentSelectionContext";
 
-// FTR: One selection-scoped call for the whole batch. The payload echoes each
+// One selection-scoped call for the whole batch. The payload echoes each
 // affected node's updated access record so Relay flips every requested row to
 // its "pending" state in place, without a refetch.
 const bulkMutation = graphql`
@@ -75,7 +75,7 @@ export interface BulkAccessRequest {
   isRequesting: boolean;
 }
 
-// FTR: Requests access for a mixed selection of documents / reports / files in a
+// Requests access for a mixed selection of documents / reports / files in a
 // single mutation. Auth / full-name / NDA gates are consumed by useMutation
 // (current URL as continue — no batch marker, so the selection is not resumed
 // after the gate). Success and non-gate failures use the shared toast feedback.

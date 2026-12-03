@@ -31,7 +31,7 @@ export type ButtonAnchorProps
       iconEnd?: ReactNode;
     };
 
-// FTR: External (or mailto:/tel:) navigation that looks like a Button. Renders an
+// External (or mailto:/tel:) navigation that looks like a Button. Renders an
 // <a>; for in-app button navigation use ButtonLink, for underlined text use
 // Link/Anchor. See contrib/claude/ui.md.
 export function ButtonAnchor(props: ButtonAnchorProps) {

@@ -29,7 +29,7 @@ export type DrawerPopupProps
     & VariantProps<typeof drawer>
     & {
       className?: string;
-      // FTR: When false, no dimmed backdrop is rendered. Pair with `modal={false}`
+      // When false, no dimmed backdrop is rendered. Pair with `modal={false}`
       // on `Drawer` so the rest of the page stays clickable.
       modal?: boolean;
     };

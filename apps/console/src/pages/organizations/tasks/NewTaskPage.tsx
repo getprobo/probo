@@ -422,7 +422,7 @@ export function NewTaskPage({ queryRef }: NewTaskPageProps) {
             }
           }
         } catch {
-          // FTR: The task exists; the sync toast already explains the failure.
+          // The task exists; the sync toast already explains the failure.
         }
         void navigate({
           pathname: taskDetailsPath(organizationId, taskId),

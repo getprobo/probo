@@ -32,7 +32,7 @@ interface DocumentLockedProps {
   isRequesting: boolean;
   // Whether an access request is already pending for this document.
   requested: boolean;
-  // FTR: Localized /nda?continue=… href when the visitor still needs to sign the
+  // Localized /nda?continue=… href when the visitor still needs to sign the
   // portal NDA; null otherwise.
   ndaHref: string | null;
 }
@@ -79,7 +79,7 @@ function LockedAction({
   );
 }
 
-// FTR: Shown when the viewer resolves a document the visitor may not access. CTA
+// Shown when the viewer resolves a document the visitor may not access. CTA
 // priority: Sign NDA → Access requested → Get Access.
 export function DocumentLocked(props: DocumentLockedProps) {
   const { t } = useTranslation("documents");

@@ -38,7 +38,7 @@ export function omitFaroCollectorOrigin(policy: string): string {
   return policy.replaceAll(faroCollectorOriginTemplate, "");
 }
 
-// FTR: Drops the Faro Go actions while Vite is serving. The production build keeps
+// Drops the Faro Go actions while Vite is serving. The production build keeps
 // them so probod can render the meta tags.
 export function omitFaroDevPlaceholders(): Plugin {
   return {

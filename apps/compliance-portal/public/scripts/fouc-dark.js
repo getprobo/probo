@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: FOUC guard: apply the OS preference before JS bundles load. Runtime
+// FOUC guard: apply the OS preference before JS bundles load. Runtime
 // overrides (and further system-preference changes) are owned by
 // @probo/hooks initDisplayMode once the app boots.
 (function () {

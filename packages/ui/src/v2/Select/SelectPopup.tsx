@@ -29,7 +29,7 @@ export type SelectPopupProps
   = & Omit<ComponentProps<typeof BaseSelect.Popup>, "className">
     & {
       className?: string;
-      // FTR: Mount inside a modal/drawer stacking context (body portal uses z-3,
+      // Mount inside a modal/drawer stacking context (body portal uses z-3,
       // below drawers at z-5). Use a non-transformed ancestor — a CSS
       // transform on the container re-roots `position: fixed` and breaks
       // Base UI's modal inert cutout over the trigger.

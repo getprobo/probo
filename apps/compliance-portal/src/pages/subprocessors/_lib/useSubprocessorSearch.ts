@@ -24,7 +24,7 @@ import { useSubprocessorFilters } from "./useSubprocessorFilters";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-// FTR: Owns the debounced search input for the toolbar. Mount this in exactly ONE
+// Owns the debounced search input for the toolbar. Mount this in exactly ONE
 // component (the toolbar) — it is the single writer of the `q` URL param. It
 // keeps an immediate local value for the input and, after a debounce, commits it
 // to the URL. A ref tracks our own writes so the URL→input sync only reacts to

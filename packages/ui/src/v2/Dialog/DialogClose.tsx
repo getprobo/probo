@@ -21,7 +21,7 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import type { ComponentProps } from "react";
 
-// FTR: Closes the dialog. Pass `render` to reuse an existing control (e.g. a Button)
+// Closes the dialog. Pass `render` to reuse an existing control (e.g. a Button)
 // as the close action, per Base UI's polymorphism.
 export type DialogCloseProps = ComponentProps<typeof BaseDialog.Close>;
 

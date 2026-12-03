@@ -43,7 +43,7 @@ type AutomergeBlock = {
   isEmbed: boolean;
 };
 
-// FTR: Applies one editor transaction to the automerge body without rebuilding
+// Applies one editor transaction to the automerge body without rebuilding
 // every span. Unhandled steps return false so the caller can fall back.
 export function applyDocumentSteps(
   adapter: SchemaAdapter,
@@ -76,12 +76,12 @@ export function applyDocumentSteps(
       } else if (applyTextblockSplit(adapter, document, path, spans, step, pmDoc, suggestion)) {
         // The new block marker is in place.
       } else if (applySuggestionSplitAttrs(adapter, document, path, spans, step, pmDoc)) {
-        // FTR: A deleted line break is stored on the following block.
+        // A deleted line break is stored on the following block.
       } else if (changesStructuralSplit(step, pmDoc)) {
-        // FTR: A row, cell or table redline: the full rewrite carries its split.
+        // A row, cell or table redline: the full rewrite carries its split.
         return false;
       } else if (isEditorAttributeStep(step, pmDoc)) {
-        // FTR: isAmgBlock and suggestionSplit live on the editor node. The block
+        // isAmgBlock and suggestionSplit live on the editor node. The block
         // marker was already written by the split, so this step must not
         // rebuild every span.
       } else {
@@ -129,7 +129,7 @@ export function reassignSuggestionBlocks(
   }
 }
 
-// FTR: amIndexAt maps a ProseMirror position to the Automerge index of its span.
+// amIndexAt maps a ProseMirror position to the Automerge index of its span.
 // It returns null when the position has no span, so callers can bail out
 // before mutating the document.
 function amIndexAt(
@@ -153,7 +153,7 @@ function applyTextblockRemoval(
   if (!removal) return false;
   const applied = step.apply(pmDoc).doc;
   if (!applied) return false;
-  // FTR: The marker sits where a join of this boundary would, at the end of the
+  // The marker sits where a join of this boundary would, at the end of the
   // previous paragraph. The first paragraph has no previous position.
   const index = removal.at === 0
     ? 0
@@ -518,7 +518,7 @@ function reassignedBlockAttrs(
         }
       }
     } catch {
-      // FTR: A block mark that is not JSON stays as it was written.
+      // A block mark that is not JSON stays as it was written.
     }
   }
   return changed ? next : null;

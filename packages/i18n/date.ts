@@ -93,7 +93,7 @@ function calendarDayDiff(date: Date, now = new Date()): number {
 }
 
 export type CompactDateFormatOptions = {
-  // FTR: Another year reads "Sep 2027" instead of "Sep 30, 2027".
+  // Another year reads "Sep 2027" instead of "Sep 30, 2027".
   omitDayWithYear?: boolean;
 };
 

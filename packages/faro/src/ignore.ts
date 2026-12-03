@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: Not visitor errors. Faro matches these against message, name, and stack.
+// Not visitor errors. Faro matches these against message, name, and stack.
 // Outlook SafeLinks rejects a promise while scanning links.
 // Wallet extensions throw when another extension already defined window.ethereum.
 export const ignoredErrorPatterns: RegExp[] = [

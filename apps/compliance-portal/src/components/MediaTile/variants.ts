@@ -21,14 +21,14 @@
 import type { CSSProperties } from "react";
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Captioned media tile (Figma "Framework Card" / "Logo Card"): a media container
+// Captioned media tile (Figma "Framework Card" / "Logo Card"): a media container
 // with a decorative backdrop above a centered caption, rendered inside a soft
 // Card. The "icon" variant (default) uses a padded square with a dotted texture;
 // the "logo" variant fills a square container and uses a blurred, magnified copy
 // of the logo as the backdrop. Slots are shared by the shell and its skeleton.
 export const mediaTile = tv({
   slots: {
-    // FTR: Inner column fills the Card height so grid peers stretch evenly when a
+    // Inner column fills the Card height so grid peers stretch evenly when a
     // caption wraps; flex-1 on caption absorbs the leftover space.
     body: "flex h-full flex-col",
     media: "relative flex w-full items-center justify-center overflow-hidden border-b border-sand-a2",
@@ -48,7 +48,7 @@ export const mediaTile = tv({
   },
 });
 
-// FTR: Repeating dot texture as a radial-gradient using a Radix sand alpha token
+// Repeating dot texture as a radial-gradient using a Radix sand alpha token
 // (theme-aware, no binary asset), faded toward the card surface by the
 // backdropFade gradient slot. Maps Figma's neutral-alpha dots to sand-a5. Shared
 // by the media/commitment cards, the updates list, and the footer.

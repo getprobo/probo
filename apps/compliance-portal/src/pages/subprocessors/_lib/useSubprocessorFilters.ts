@@ -32,7 +32,7 @@ export interface SubprocessorFilters {
   clear: () => void;
 }
 
-// FTR: Subprocessor filter state, persisted in the URL so it is shareable and
+// Subprocessor filter state, persisted in the URL so it is shareable and
 // survives reloads. This hook is pure URL state (no local component state or
 // effects), so it can be read from any number of components without them
 // fighting over the search params. The debounced search *input* lives in a

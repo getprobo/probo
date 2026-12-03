@@ -77,7 +77,7 @@ export function TopBarUserMenu({ identityKey }: TopBarUserMenuProps) {
   const locale = useLocale();
   const [changeLocale, isChangingLocale] = useChangeLocale();
 
-  // FTR: New users may not have set a full name yet; fall back to the email.
+  // New users may not have set a full name yet; fall back to the email.
   const displayName = identity.fullName.trim() || identity.email;
 
   const onSubscribeItemClick = () => {

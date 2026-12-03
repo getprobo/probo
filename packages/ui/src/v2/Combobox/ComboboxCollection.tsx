@@ -25,7 +25,7 @@ export type ComboboxCollectionProps<Item = unknown> = {
   children: (item: Item, index: number) => ReactNode;
 };
 
-// FTR: Renders filtered items for a group. Prefer a render-function child on
+// Renders filtered items for a group. Prefer a render-function child on
 // ComboboxList for flat lists; use this inside ComboboxGroup for sections.
 export function ComboboxCollection<Item = unknown>(
   props: ComboboxCollectionProps<Item>,

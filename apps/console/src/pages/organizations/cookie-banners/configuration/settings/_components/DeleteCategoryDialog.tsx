@@ -95,7 +95,7 @@ export function DeleteCategoryDialog({
         onOpenChange(false);
       },
       () => {
-        // FTR: Error toast is already shown by useMutation.
+        // Error toast is already shown by useMutation.
       },
     );
   }

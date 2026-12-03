@@ -27,7 +27,7 @@ import { useMutation } from "#/lib/relay/useMutation";
 import type { DocumentCommentDraft } from "./documentCommentDraft";
 import type { DocumentThreadConnections } from "./documentThreadConnections";
 
-// FTR: The thread carries every field the review column reads, so its card
+// The thread carries every field the review column reads, so its card
 // appears without a refetch. It is appended to the open threads, which run
 // oldest first, and inserted at the top of the history, which runs newest
 // first.

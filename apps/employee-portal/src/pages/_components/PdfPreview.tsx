@@ -24,7 +24,7 @@ import "react-pdf/dist/Page/TextLayer.css";
 import { SpinnerGapIcon } from "@phosphor-icons/react";
 import { times } from "@probo/helpers";
 import { ErrorBoundary } from "@probo/ui/src/v2/ErrorBoundary/ErrorBoundary";
-// FTR: Vite `?url` import resolves to the bundled worker URL (string); the import-x
+// Vite `?url` import resolves to the bundled worker URL (string); the import-x
 // resolver doesn't understand the suffix, and `vite/client` types cover it.
 // eslint-disable-next-line import-x/default
 import workerSrc from "pdfjs-dist/build/pdf.worker.min.mjs?url";
@@ -74,7 +74,7 @@ export interface PdfPreviewHandle {
 interface PdfPreviewProps {
   // Base64 data URI of the PDF to render.
   file: string;
-  // FTR: Zoom factor applied on top of fit-to-width sizing.
+  // Zoom factor applied on top of fit-to-width sizing.
   scale: number;
   // Handle exposing imperative page navigation to the toolbar.
   ref?: Ref<PdfPreviewHandle>;
@@ -84,7 +84,7 @@ interface PdfPreviewProps {
   onVisiblePageChange: (page: number) => void;
 }
 
-// FTR: Scrollable react-pdf renderer. Pages fit the stage width, then `scale`
+// Scrollable react-pdf renderer. Pages fit the stage width, then `scale`
 // multiplies that width. Reports page count and the visible page.
 export function PdfPreview({ file, scale, ref, onNumPages, onVisiblePageChange }: PdfPreviewProps) {
   const [numPages, setNumPages] = useState(0);

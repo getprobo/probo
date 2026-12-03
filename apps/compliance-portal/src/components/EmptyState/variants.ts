@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Empty-state placeholder: a faint icon above a centered title / description
+// Empty-state placeholder: a faint icon above a centered title / description
 // and an optional call to action. The icon slot tones and sizes any phosphor
 // icon passed in, so consumers hand in a bare icon element.
 export const emptyState = tv({

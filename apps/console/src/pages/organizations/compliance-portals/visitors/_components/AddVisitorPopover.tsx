@@ -141,7 +141,7 @@ export function AddVisitorPopover({
       disposeQuery();
       void navigate(accessId);
     } catch {
-      // FTR: Error toast is already shown by useMutation.
+      // Error toast is already shown by useMutation.
     }
   }
 

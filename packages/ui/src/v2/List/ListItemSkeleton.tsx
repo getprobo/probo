@@ -26,7 +26,7 @@ import { list } from "./variants";
 
 export type ListItemSkeletonProps = Omit<ComponentProps<"li">, "children">;
 
-// FTR: Loading placeholder paired with ListItem: same row shell (card background +
+// Loading placeholder paired with ListItem: same row shell (card background +
 // dividers) with pulse bars for the primary column — not a filled sand-2 slab.
 export function ListItemSkeleton(props: ListItemSkeletonProps) {
   const { className, ...rest } = props;

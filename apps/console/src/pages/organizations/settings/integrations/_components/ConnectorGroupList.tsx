@@ -74,7 +74,7 @@ interface ConnectorGroupListProps {
   isFiltering: boolean;
 }
 
-// FTR: Without a status filter the cards render at once and each card waits for
+// Without a status filter the cards render at once and each card waits for
 // its own deferred status. With one, the list itself needs every status, so
 // it suspends until the probes finish.
 export function ConnectorGroupList({
@@ -90,7 +90,7 @@ export function ConnectorGroupList({
   const connectors = statuses == null
     ? organization.connectors
     : organization.connectors.filter((connector, index) => {
-        // FTR: Match what the card shows: a connected probe with an unreadable
+        // Match what the card shows: a connected probe with an unreadable
         // organization list is presented as needing attention.
         const signal = connectionSignalFrom({
           connectionStatus: statuses[index]?.connectionStatus,

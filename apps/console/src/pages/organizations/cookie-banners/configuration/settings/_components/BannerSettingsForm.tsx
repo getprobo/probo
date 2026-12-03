@@ -171,7 +171,7 @@ export function BannerSettingsForm({ cookieBannerKey }: BannerSettingsFormProps)
         setPublisherCountryCode(saved.publisherCountryCode);
       },
     }).catch(() => {
-      // FTR: Field errors are mapped in onCompleted; other failures toast.
+      // Field errors are mapped in onCompleted; other failures toast.
     });
   }
 

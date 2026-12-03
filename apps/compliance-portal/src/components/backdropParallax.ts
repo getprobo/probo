@@ -20,7 +20,7 @@
 
 import type { CSSProperties, PointerEvent } from "react";
 
-// FTR: Max backdrop translate (px) at the tracking surface edge. Negated against the
+// Max backdrop translate (px) at the tracking surface edge. Negated against the
 // pointer so the blur moves opposite the cursor, symmetric about center.
 const BACKDROP_PARALLAX_PX = 12;
 
@@ -30,7 +30,7 @@ const BACKDROP_EASE = `transform ${BACKDROP_EASE_MS}ms ease-out`;
 // Set on the tracking surface while the pointer is over it.
 const PARALLAX_ACTIVE = "data-backdrop-parallax";
 
-// FTR: Kept until pointer movement has been idle for BACKDROP_EASE_MS after enter
+// Kept until pointer movement has been idle for BACKDROP_EASE_MS after enter
 // (and after each move during that window) so transition is not flipped to
 // none while a retargeted ease is still interpolating.
 const PARALLAX_EASING = "data-backdrop-parallax-easing";
@@ -48,7 +48,7 @@ function clearEaseEnd(surface: HTMLElement) {
   surface.removeAttribute(PARALLAX_EASING);
 }
 
-// FTR: (Re)start the idle timer that ends eased tracking. Call on enter and on every
+// (Re)start the idle timer that ends eased tracking. Call on enter and on every
 // move while still easing so a late retarget can finish before transition:none.
 function scheduleEaseEnd(surface: HTMLElement) {
   surface.setAttribute(PARALLAX_EASING, "");
@@ -65,19 +65,19 @@ function scheduleEaseEnd(surface: HTMLElement) {
   );
 }
 
-// FTR: Per-surface Figma specs. Both use a width-based square centered on the frame
+// Per-surface Figma specs. Both use a width-based square centered on the frame
 // (top/left 50% + translate -50%). Logo Tile overflows (~inset -42px on a
 // ~157px media → scale 1.53); Subprocessor Card fills the header width at 1×.
 export type BlurBackdropVariant = "logoTile" | "card";
 
 const blurBackdropByVariant = {
-  // FTR: Figma "Logo Card" Background Image: opacity 6%, blur 8px, inset ≈ -42px.
+  // Figma "Logo Card" Background Image: opacity 6%, blur 8px, inset ≈ -42px.
   logoTile: {
     className:
       "pointer-events-none absolute top-1/2 left-1/2 aspect-square w-full object-cover opacity-[0.06] blur-[8px]",
     scale: 1.53,
   },
-  // FTR: Figma "Subprocessor Card" Background Image: opacity 10%, blur 14px, width square.
+  // Figma "Subprocessor Card" Background Image: opacity 10%, blur 14px, width square.
   card: {
     className:
       "pointer-events-none absolute top-1/2 left-1/2 aspect-square w-full object-cover opacity-10 blur-[14px]",
@@ -140,7 +140,7 @@ function backdropTransform(x: number, y: number, scale: number): string {
   return scale === 1 ? translate : `${translate} scale(${scale})`;
 }
 
-// FTR: Drive the blur from pointer position over the tracking surface (the whole
+// Drive the blur from pointer position over the tracking surface (the whole
 // card). X and Y are independent axes against that surface's bounds, so a
 // left→right swipe at the top matches one at the bottom, and top→bottom gets
 // a full vertical range. Attach listeners to the card; mark the blur's frame

@@ -25,7 +25,7 @@ export type FirefoxLogoProps = Omit<ComponentProps<"svg">, "width" | "height"> &
   size?: string | number;
 };
 
-// FTR: Official Firefox mark. Fills are Firefox's brand palette and do not
+// Official Firefox mark. Fills are Firefox's brand palette and do not
 // follow currentColor. Size it with `size`, matching Phosphor icons.
 export function FirefoxLogo({ size = "1em", ...props }: FirefoxLogoProps) {
   const uid = useId();

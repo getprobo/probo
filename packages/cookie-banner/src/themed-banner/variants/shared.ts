@@ -45,7 +45,7 @@ export function floatingCard(
     </div>`;
 }
 
-// FTR: CATEGORY_LIST is the preference-panel category/cookie template used by
+// CATEGORY_LIST is the preference-panel category/cookie template used by
 // presentations that expose granular controls (currently opt-in only).
 export const CATEGORY_LIST = `
   <probo-category-list>
@@ -78,7 +78,7 @@ export const CATEGORY_LIST = `
     </template>
   </probo-category-list>`;
 
-// FTR: applyTexts fills every [data-text] / [data-aria-text] node in the tree from
+// applyTexts fills every [data-text] / [data-aria-text] node in the tree from
 // the config. It is variant-agnostic: link interpolation and category
 // interpolation are triggered by the placeholders present in the value, not by
 // hardcoded key names, so each renderer is free to point at its own keys.
@@ -90,7 +90,7 @@ export function applyTexts(root: ParentNode, config: BannerConfig): void {
 
   root.querySelectorAll("[data-text]").forEach(el => {
     const key = el.getAttribute("data-text")!;
-    // FTR: Presentation-specific keys (e.g. banner_title_opt_out) fall back to the
+    // Presentation-specific keys (e.g. banner_title_opt_out) fall back to the
     // generic key so custom translations that only persist the base wording
     // still render instead of showing an empty element.
     const fallbackKey = el.getAttribute("data-text-fallback");
@@ -220,7 +220,7 @@ export class ScrollLock {
   }
 
   private onScrollLockEvent = (e: Event): void => {
-    // FTR: When the gesture happens inside the banner, only stop propagation so a
+    // When the gesture happens inside the banner, only stop propagation so a
     // smooth-scroll library does not move the page; the browser still performs
     // the panel's native scroll (bounded by its overscroll-behavior: contain).
     // Anywhere else, cancel the gesture entirely.

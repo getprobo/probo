@@ -38,11 +38,11 @@ export interface ConnectionSignal {
 export interface ConnectionPresentation {
   status: ConnectorConnectionStatus;
   issue: ConnectionIssueKey | null;
-  // FTR: The credential is valid, but the provider returned no organization.
+  // The credential is valid, but the provider returned no organization.
   warning: boolean;
 }
 
-// FTR: A linked record can arrive before the probe. Absent is not a failure.
+// A linked record can arrive before the probe. Absent is not a failure.
 export function connectionSignalFrom(connector: {
   connectionStatus?: ConnectorConnectionStatus | null;
   canReconnect?: boolean | null;
@@ -75,7 +75,7 @@ export function presentConnection(signal: ConnectionSignal): ConnectionPresentat
     };
   }
 
-  // FTR: An unreadable organization list fails the connector, even when the probe says connected.
+  // An unreadable organization list fails the connector, even when the probe says connected.
   if (signal.status === "CONNECTED") {
     return signal.canReconnect
       ? { status: "RECONNECT_REQUIRED", issue: "reconnect", warning: false }
@@ -104,7 +104,7 @@ export function connectionIssueKeys(
   return (["reconnect", "notAuthorized", "credentials"] as const).filter(key => present.has(key));
 }
 
-// FTR: A reconnect beside a disconnect stays amber. Only a uniform status uses that status's tone.
+// A reconnect beside a disconnect stays amber. Only a uniform status uses that status's tone.
 export function aggregateConnectionTone(
   presented: readonly ConnectionPresentation[],
 ): ConnectionTone {

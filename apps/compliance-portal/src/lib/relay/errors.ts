@@ -12,7 +12,7 @@
 // OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 // PERFORMANCE OF THIS SOFTWARE.
 
-// FTR: Thrown when a fetched `node(id:)` resolves to a type other than the one the
+// Thrown when a fetched `node(id:)` resolves to a type other than the one the
 // view expects (e.g. `node.__typename !== "MailingListUpdate"`). Treated as a
 // not-found (404) by the error boundaries. Prefer this over a bare
 // `throw new Error(...)` so the boundary can render the dedicated 404 state.

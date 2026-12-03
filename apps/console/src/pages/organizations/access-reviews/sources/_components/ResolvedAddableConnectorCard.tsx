@@ -98,7 +98,7 @@ export interface AddableConnectorCard {
 interface ResolvedAddableConnectorCardProps {
   pages: readonly LoadedConnectorAccounts[];
   connectorKeys: ResolvedAddableConnectorCard_connector$key;
-  // FTR: The same connectors, read through the fragment the list spreads with @defer.
+  // The same connectors, read through the fragment the list spreads with @defer.
   statusKeys: useConnectorStatuses_connector$key;
   normalizedSearch: string;
   selectedProviders: ReadonlySet<string>;
@@ -133,7 +133,7 @@ interface AddableConnectorStatusView extends AddableSelection {
   presentedCount: number;
 }
 
-// FTR: The initial account is the connector itself. Until the probe says the
+// The initial account is the connector itself. Until the probe says the
 // provider has no organization picker, that account cannot be added.
 function accountNeedsOrganization(
   externalAccountId: string,
@@ -220,7 +220,7 @@ function selectionsEqual(current: AddableSelection | null, next: AddableSelectio
 
 interface AddableConnectorCardFrameProps {
   face: ResolvedAddableConnectorCard_connector$data[number];
-  // FTR: Null while the deferred statuses are pending; also used as the
+  // Null while the deferred statuses are pending; also used as the
   // Suspense fallback, since a null key never suspends.
   statusKeys: useConnectorStatuses_connector$key | null;
   connectors: readonly { id: string; canReconnect: boolean }[];

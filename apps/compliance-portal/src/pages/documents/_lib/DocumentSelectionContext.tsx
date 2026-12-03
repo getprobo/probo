@@ -21,12 +21,12 @@
 import type { ReactNode } from "react";
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 
-// FTR: The three selectable resource kinds on the documents page. They map onto the
+// The three selectable resource kinds on the documents page. They map onto the
 // requestAccesses mutation's id lists (Document → documentIds, AuditReport →
 // reportIds using the report file id, CompliancePortalFile → compliancePortalFileIds).
 export type DocumentKind = "Document" | "AuditReport" | "CompliancePortalFile";
 
-// FTR: A selectable row, resolved at page level so the toolbar can compute counts
+// A selectable row, resolved at page level so the toolbar can compute counts
 // (e.g. how many selected rows are still locked) without touching each fragment.
 export interface DocumentSelectionEntry {
   id: string;
@@ -45,7 +45,7 @@ interface DocumentSelectionContextValue {
 const DocumentSelectionContext = createContext<DocumentSelectionContextValue | null>(null);
 
 interface DocumentSelectionProviderProps {
-  // FTR: Selection is cleared whenever this value changes (e.g. the active tab), so
+  // Selection is cleared whenever this value changes (e.g. the active tab), so
   // switching between slices never carries a stale selection across.
   resetKey?: string;
   children: ReactNode;

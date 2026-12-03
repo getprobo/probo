@@ -24,7 +24,7 @@ import { tableLink } from "./variants";
 
 export type TableButtonProps = ComponentProps<"button">;
 
-// FTR: Action that stretches across an interactive TableRow. Renders a button
+// Action that stretches across an interactive TableRow. Renders a button
 // whose ::after covers the row. Pair with TableRow interactive. For in-app
 // navigation use TableLink. See contrib/claude/ui.md.
 export function TableButton(props: TableButtonProps) {

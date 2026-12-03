@@ -27,7 +27,7 @@ import type { ResourceType } from "./types";
 
 let warnedResourceReporting = false;
 
-// FTR: resolveResourceReportingEnabled returns whether the SDK should run the
+// resolveResourceReportingEnabled returns whether the SDK should run the
 // resource detector. The SDK and backend are released together, so
 // `resource_reporting_enabled` is always present in practice; the only way it
 // can be missing is a self-hosted Probo backend older than the first release
@@ -53,7 +53,7 @@ export function shouldStartResourceDetector(
   return config.resource_reporting_enabled;
 }
 
-// FTR: Map browser-reported PerformanceResourceTiming.initiatorType to the
+// Map browser-reported PerformanceResourceTiming.initiatorType to the
 // server-side tracker_resource_type. Anything we cannot classify is
 // dropped rather than reported as "other" to keep the table tidy.
 function mapInitiatorType(it: string): ResourceType | null {
@@ -174,7 +174,7 @@ export class ResourceDetector implements Detector {
     });
   }
 
-  // FTR: observePerformance picks up resources the DOM scan misses: tracking
+  // observePerformance picks up resources the DOM scan misses: tracking
   // pixels (<img>), beacons, fetch/XHR call-homes, CSS-loaded fonts and
   // sub-stylesheets, video/audio embeds. `buffered: true` replays any
   // entries that fired before the observer was attached, so we catch
@@ -191,14 +191,14 @@ export class ResourceDetector implements Detector {
       });
       this.perfObserver.observe({ type: "resource", buffered: true });
     } catch {
-      // FTR: Older browsers may not support the `type` option or the
+      // Older browsers may not support the `type` option or the
       // `'resource'` entry type. Silently degrade to MutationObserver
       // coverage only.
       this.perfObserver = null;
     }
   }
 
-  // FTR: wrapServiceWorker intercepts navigator.serviceWorker.register so
+  // wrapServiceWorker intercepts navigator.serviceWorker.register so
   // each registration -- even ones initiated by third-party SDKs --
   // surfaces as a tracker_resource entry keyed on the worker script
   // origin+path.
@@ -221,7 +221,7 @@ export class ResourceDetector implements Detector {
     };
   }
 
-  // FTR: scanServiceWorkers enumerates registrations that pre-date the SDK
+  // scanServiceWorkers enumerates registrations that pre-date the SDK
   // (e.g. installed on a previous visit, restored from cache).
   private scanServiceWorkers(): void {
     if (typeof navigator === "undefined" || !navigator.serviceWorker) return;
@@ -238,7 +238,7 @@ export class ResourceDetector implements Detector {
         }
       })
       .catch(() => {
-        // FTR: Some browsers throw NotSupportedError in insecure contexts.
+        // Some browsers throw NotSupportedError in insecure contexts.
       });
   }
 

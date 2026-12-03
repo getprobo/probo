@@ -119,7 +119,7 @@ export function CompliancePortalProfileSection({
     patch("entityName", next);
   }
 
-  // FTR: Blur-to-save never goes through form submission, so the browser's own
+  // Blur-to-save never goes through form submission, so the browser's own
   // url/email constraint validation never runs.
   const fieldSchemas: Partial<Record<OptionalProfileField, {
     schema: z.ZodString;

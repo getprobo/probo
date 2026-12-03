@@ -30,11 +30,11 @@ import {
   validDocumentId,
 } from "./repoDocumentId";
 
-// FTR: A genuine @automerge/automerge-repo document id (the one the Go interop client
+// A genuine @automerge/automerge-repo document id (the one the Go interop client
 // uses). Decoding it validates our base58check against real upstream output.
 const REAL_REPO_ID = "34YWzjYt5gPJpq5RfXAkPfPcUj1r";
 
-// FTR: Canonical outputs of the Go DeriveDocumentID (pkg/automerge/collaboration).
+// Canonical outputs of the Go DeriveDocumentID (pkg/automerge/collaboration).
 // Equality here proves the browser and the Go agent derive the same id for a
 // version, which is what makes their sync and presence line up.
 const GO_DERIVED: Record<string, string> = {

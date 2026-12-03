@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: Text link (Link / Anchor). Default is always underlined; `underline={false}`
+// Text link (Link / Anchor). Default is always underlined; `underline={false}`
 // keeps plain text until hover (meta rows, icon+label chrome). Sizes align
 // with Text; color × highContrast compounds mirror typography neutrals.
 // Button-looking navigation uses ButtonLink / ButtonAnchor instead.
@@ -50,7 +50,7 @@ export const link = tv({
       true: "",
       false: "",
     },
-    // FTR: Look-only — does not change structure. false = underline on hover.
+    // Look-only — does not change structure. false = underline on hover.
     underline: {
       true: "underline",
       false: "no-underline hover:underline",

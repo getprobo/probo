@@ -124,7 +124,7 @@ export function useSlackChannelPage(organizationId: string, enabled: boolean) {
         if (request.mode === "append") {
           return dedupe([...current, ...collected]);
         }
-        // FTR: Later pages were loaded from the previous cursor. A channel
+        // Later pages were loaded from the previous cursor. A channel
         // that left page 1 is not in this response or in those pages.
         if (pagedBeyondFirst) {
           return dedupe([...collected, ...current]);

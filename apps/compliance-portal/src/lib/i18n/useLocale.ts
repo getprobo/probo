@@ -27,7 +27,7 @@ import {
   type UrlLocale,
 } from "./locale";
 
-// FTR: Current URL locale from the `/:lang` route param. Falls back to English when
+// Current URL locale from the `/:lang` route param. Falls back to English when
 // the param is missing (should not happen under the locale layout).
 export function useLocale(): UrlLocale {
   const { lang } = useParams();

@@ -29,12 +29,12 @@ import { useBulkRequestAccess } from "../_lib/useBulkRequestAccess";
 import { selectionBar } from "../variants";
 
 interface DocumentsSelectionBarProps {
-  // FTR: Every selectable row on the page, used to resolve the current selection into
+  // Every selectable row on the page, used to resolve the current selection into
   // concrete entries (kind + lock state) and to power "Select all".
   entries: DocumentSelectionEntry[];
 }
 
-// FTR: Bottom action bar shown while rows are selected: the selection count, clear /
+// Bottom action bar shown while rows are selected: the selection count, clear /
 // select-all shortcuts, and a bulk "Request Access" that acts only on the
 // selected rows still locked.
 export function DocumentsSelectionBar({ entries }: DocumentsSelectionBarProps) {

@@ -31,7 +31,7 @@ import { useLocalizedPath } from "#/lib/i18n/useLocale";
 
 import type { RecentUpdatesSection_compliancePortal$key } from "./__generated__/RecentUpdatesSection_compliancePortal.graphql";
 
-// FTR: @throwOnFieldError surfaces a field error at the read below so the section
+// @throwOnFieldError surfaces a field error at the read below so the section
 // ErrorBoundary contains it. See contrib/claude/error-handling.md.
 const recentUpdatesSectionFragment = graphql`
   fragment RecentUpdatesSection_compliancePortal on CompliancePortal @throwOnFieldError {

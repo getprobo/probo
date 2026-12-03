@@ -29,7 +29,7 @@ export type PopoverPopupProps
   = & Omit<ComponentProps<typeof BasePopover.Popup>, "className">
     & {
       className?: string;
-      // FTR: Mount inside a modal stacking context (a body portal uses z-3, below
+      // Mount inside a modal stacking context (a body portal uses z-3, below
       // dialogs and drawers at z-5). Use a non-transformed ancestor — a CSS
       // transform on the container re-roots `position: fixed`.
       container?: ComponentProps<typeof BasePopover.Portal>["container"];

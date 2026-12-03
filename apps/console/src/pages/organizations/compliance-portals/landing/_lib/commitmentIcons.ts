@@ -20,7 +20,7 @@
 
 import type { CompliancePortalCommitmentIcon } from "#/__generated__/core/CompliancePortalCommitmentDialogCreateMutation.graphql";
 
-// FTR: The curated icon set mirrors coredata.CompliancePortalCommitmentIcon and the
+// The curated icon set mirrors coredata.CompliancePortalCommitmentIcon and the
 // Phosphor icons the compliance portal renders for each value.
 export const COMMITMENT_ICON_VALUES: CompliancePortalCommitmentIcon[] = [
   "LOCK_KEY",

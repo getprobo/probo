@@ -218,7 +218,7 @@ export function CreateTreatmentPlanDialog({
       dialogRef.current?.close();
       onCompleted?.();
     } catch {
-      // FTR: Error toast is handled by useMutation.
+      // Error toast is handled by useMutation.
     }
   };
 

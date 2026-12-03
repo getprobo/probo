@@ -51,7 +51,7 @@ interface DocumentCommentHistoryProps {
   onPressInside: () => void;
 }
 
-// FTR: The history never blocks the document. While its query loads or after it
+// The history never blocks the document. While its query loads or after it
 // fails, the text stays usable and the list is empty.
 export function DocumentCommentHistory({ queryRef, ...props }: DocumentCommentHistoryProps) {
   if (queryRef == null) {

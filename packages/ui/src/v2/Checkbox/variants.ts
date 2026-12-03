@@ -20,7 +20,7 @@
 
 import { tv } from "tailwind-variants/lite";
 
-// FTR: A 20px control box (Radix "Checkbox"). The checked/indeterminate surface and
+// A 20px control box (Radix "Checkbox"). The checked/indeterminate surface and
 // the disabled treatment resolve off Base UI's data-* state attributes.
 export const checkbox = tv({
   base: [

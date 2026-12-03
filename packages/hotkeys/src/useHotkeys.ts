@@ -74,7 +74,7 @@ function matches(event: KeyboardEvent, key: string) {
 
 function onKeyDown(event: KeyboardEvent) {
   const capture = event.eventPhase === Event.CAPTURING_PHASE;
-  // FTR: Several mounts can share one stable callback. Run that function once.
+  // Several mounts can share one stable callback. Run that function once.
   const seen: { handler: HotkeyHandler; preventDefault: boolean }[] = [];
   for (const slot of slots) {
     if (slot.capture !== capture || !matches(event, slot.key)) {

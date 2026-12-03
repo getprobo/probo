@@ -21,7 +21,7 @@
 import type { DialogProps } from "../Dialog/Dialog";
 import { Dialog } from "../Dialog/Dialog";
 
-// FTR: Root of the image lightbox. Same controlled API as Dialog (`open` /
+// Root of the image lightbox. Same controlled API as Dialog (`open` /
 // `onOpenChange`), or leave it uncontrolled and open it from ImagePreviewTrigger.
 export type ImagePreviewProps = DialogProps;
 

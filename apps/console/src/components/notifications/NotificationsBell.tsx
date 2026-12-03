@@ -47,7 +47,7 @@ import { notificationHref } from "./notificationHref";
 import { notificationsRefreshEvent } from "./requestNotificationRefresh";
 import { notificationsPanel } from "./variants";
 
-// FTR: Lives outside pages/iam: that tree compiles against the connect schema, and
+// Lives outside pages/iam: that tree compiles against the connect schema, and
 // the inbox is on the console API. The nav rail wraps this in CoreRelayProvider.
 const notificationTypes = [
   "DOCUMENT_SIGNATURE_REQUESTED",
@@ -450,7 +450,7 @@ export function NotificationsBell({ organizationId }: NotificationsBellProps) {
   );
 }
 
-// FTR: The bell sits above the account row. align="end" points the alignment axis
+// The bell sits above the account row. align="end" points the alignment axis
 // upward, so the offset is negative to drop the panel onto the rail's bottom
 // edge — the same edge the account menu uses.
 function railBottomOffset(trigger: HTMLElement | null): number {

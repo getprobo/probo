@@ -58,7 +58,7 @@ export function installTCFStub(): void {
   }
   const queue: unknown[][] = [];
   const stub: TCFAPI = (...args: unknown[]): unknown => {
-    // FTR: CmpApi drains the stub by calling __tcfapi() with no arguments.
+    // CmpApi drains the stub by calling __tcfapi() with no arguments.
     if (args.length === 0) {
       return queue;
     }

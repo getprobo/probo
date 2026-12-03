@@ -31,7 +31,7 @@ export interface InitiatorContext {
   fromExtension: boolean;
 }
 
-// FTR: getInitiatorURL walks the current call stack once and returns:
+// getInitiatorURL walks the current call stack once and returns:
 //   - `url`: the first third-party HTTP(S) script URL it finds
 //     (as origin+pathname), skipping the SDK's API origin and the
 //     page's own origin. Returns null when no such frame exists.

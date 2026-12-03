@@ -29,14 +29,14 @@ import {
   suggestionSplitKindAttr,
 } from "./suggestionSplit";
 
-// FTR: Marks a transaction whose structural steps are already tracked as a
+// Marks a transaction whose structural steps are already tracked as a
 // suggestion, so the suggesting safety net lets it through.
 export const suggestionStructureMeta = "suggestion-structure";
 
 const tableStructureTypes = new Set(["table", "tableRow", "tableCell", "tableHeader"]);
 
 export type TableTarget = {
-  // FTR: Position of the table's first child, as table menus report it.
+  // Position of the table's first child, as table menus report it.
   tableStart: number;
 };
 
@@ -58,7 +58,7 @@ export function structuralSuggestionSplit(node: ProseMirrorNode): SuggestionSpli
   return { id, kind };
 }
 
-// FTR: structureSignature lists every node that is not text or a textblock, with
+// structureSignature lists every node that is not text or a textblock, with
 // its persisted attributes. Typing, Enter and Backspace only touch textblocks,
 // so a change here is a structural edit (rows, columns, tables, images, lists).
 export function structureSignature(doc: ProseMirrorNode): string {
@@ -256,7 +256,7 @@ export function suggestDeleteTable(
   return tracked(tr);
 }
 
-// FTR: structuralSuggestionNodes lists the non-textblock nodes that carry a split
+// structuralSuggestionNodes lists the non-textblock nodes that carry a split
 // for id. Text and textblock splits are handled by the text suggestion code.
 export function structuralSuggestionNodes(
   doc: ProseMirrorNode,
@@ -272,7 +272,7 @@ export function structuralSuggestionNodes(
   return found;
 }
 
-// FTR: discardStructuralSuggestion removes nodes the suggestion inserted and
+// discardStructuralSuggestion removes nodes the suggestion inserted and
 // clears the deletion split from nodes it marked for removal. Text inside
 // those nodes is left to the caller.
 export function discardStructuralSuggestion(tr: Transaction, id: string) {
@@ -362,7 +362,7 @@ function splitIsPending(node: ProseMirrorNode): boolean {
   return kind === "deletion" || kind === "insertion";
 }
 
-// FTR: newRowCellTypes follows prosemirror-tables addRow, like the server's table
+// newRowCellTypes follows prosemirror-tables addRow, like the server's table
 // redlines: copy the row above (or below at the top), except beside a header
 // row at the table edge, where the new row holds plain cells.
 function newRowCellTypes(table: ProseMirrorNode, map: TableMap, at: number): NodeType[] {
@@ -405,7 +405,7 @@ function insertedAttrs(id: string): Record<string, unknown> {
   return { isAmgBlock: true, unknownAttrs: splitAttrs(null, id, "insertion") };
 }
 
-// FTR: markSubtreeDeleted redlines the node at pos and everything inside it. Like
+// markSubtreeDeleted redlines the node at pos and everything inside it. Like
 // the server, it refuses to swallow a change that belongs to a suggestion.
 function markSubtreeDeleted(tr: Transaction, pos: number, id: string): boolean {
   const root = tr.doc.nodeAt(pos);
@@ -448,7 +448,7 @@ function markSubtreeDeleted(tr: Transaction, pos: number, id: string): boolean {
   return true;
 }
 
-// FTR: The first paragraph of a cell (or list item) is folded into its parent's
+// The first paragraph of a cell (or list item) is folded into its parent's
 // block marker, so attributes set on it would never reach the document.
 function persistsAsBlock(
   node: ProseMirrorNode,

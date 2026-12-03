@@ -31,7 +31,7 @@ export default function SubprocessorsPageLoader() {
   const filters = useSubprocessorFilters();
   const [queryRef, loadQuery] = useQueryLoader<SubprocessorsPageQuery>(subprocessorsPageQuery);
 
-  // FTR: Seed the first fetch with the URL's filter values; later changes are handled
+  // Seed the first fetch with the URL's filter values; later changes are handled
   // by the page's refetch.
   const initialVariables = useRef(toQueryVariables(filters));
 

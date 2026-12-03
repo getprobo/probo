@@ -20,7 +20,7 @@
 
 import { matchRoutes, type RouteObject } from "react-router";
 
-// FTR: A URL that yields no route segments is reported unchanged.
+// A URL that yields no route segments is reported unchanged.
 export function routePattern(
   routes: RouteObject[],
   pathname: string,

@@ -28,7 +28,7 @@ import { HomeSection } from "#/components/HomeSection/HomeSection";
 import type { TrustedBySection_compliancePortal$key } from "./__generated__/TrustedBySection_compliancePortal.graphql";
 import { CompliancePortalReferenceListItem } from "./CompliancePortalReferenceListItem";
 
-// FTR: @throwOnFieldError surfaces a field error at the read below so the section
+// @throwOnFieldError surfaces a field error at the read below so the section
 // ErrorBoundary contains it. See contrib/claude/error-handling.md.
 const trustedBySectionFragment = graphql`
   fragment TrustedBySection_compliancePortal on CompliancePortal @throwOnFieldError {

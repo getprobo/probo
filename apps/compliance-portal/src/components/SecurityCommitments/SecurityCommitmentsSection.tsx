@@ -27,7 +27,7 @@ import type { SecurityCommitmentsSection_compliancePortal$key } from "./__genera
 import { SecurityCommitmentGroupListItem } from "./SecurityCommitmentGroupListItem";
 import { securityCommitments } from "./variants";
 
-// FTR: @throwOnFieldError makes a field error in this fragment throw at the read
+// @throwOnFieldError makes a field error in this fragment throw at the read
 // below, where the section's ErrorBoundary contains it. See
 // contrib/claude/error-handling.md.
 const securityCommitmentsSectionFragment = graphql`
@@ -56,7 +56,7 @@ interface SecurityCommitmentsSectionProps {
   compliancePortalKey: SecurityCommitmentsSection_compliancePortal$key;
 }
 
-// FTR: "Security Commitments" section: stacked groups, each a header above a grid of
+// "Security Commitments" section: stacked groups, each a header above a grid of
 // commitment cards. Wraps its data-reading content in a boundary so a load
 // failure degrades to an inline error instead of taking down the page.
 export function SecurityCommitmentsSection({ compliancePortalKey }: SecurityCommitmentsSectionProps) {

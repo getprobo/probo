@@ -140,7 +140,7 @@ export const devicesList = tv({
 
 export const deviceListItem = tv({
   slots: {
-    // FTR: Size 2 cells are h-11 px-3 py-3; Figma is a 48px row with px-8, a 32px
+    // Size 2 cells are h-11 px-3 py-3; Figma is a 48px row with px-8, a 32px
     // gap between the title and the metadata cluster, and gap-4 inside it.
     cell: "h-12 p-0",
     row: "flex h-full items-center gap-8 px-8",

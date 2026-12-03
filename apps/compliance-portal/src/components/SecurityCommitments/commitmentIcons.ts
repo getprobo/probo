@@ -43,7 +43,7 @@ import {
 } from "@phosphor-icons/react";
 import { createElement } from "react";
 
-// FTR: Maps the CompliancePortalCommitmentIcon enum (coredata) to the Phosphor icon
+// Maps the CompliancePortalCommitmentIcon enum (coredata) to the Phosphor icon
 // rendered on each commitment card. Keep in sync with the console icon picker
 // (see apps/console .../commitments/_lib/commitmentIcons.ts).
 const COMMITMENT_ICONS: Record<string, Icon> = {

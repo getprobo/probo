@@ -32,7 +32,7 @@ interface DocumentReviewItemProps {
   onActivate: () => void;
 }
 
-// FTR: The primary author row renders the CardButton around the author name; see
+// The primary author row renders the CardButton around the author name; see
 // DocumentReviewAuthor.
 export function DocumentReviewItem({
   kind,

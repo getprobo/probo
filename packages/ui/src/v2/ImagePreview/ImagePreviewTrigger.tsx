@@ -23,7 +23,7 @@ import { DialogTrigger } from "../Dialog/DialogTrigger";
 
 import { imagePreview } from "./variants";
 
-// FTR: Opens the lightbox. The child is usually the small image. Pass `render` to
+// Opens the lightbox. The child is usually the small image. Pass `render` to
 // use an existing control (e.g. a Button) as the trigger, per Base UI's
 // polymorphism — do not clone children by hand.
 export type ImagePreviewTriggerProps = Omit<DialogTriggerProps, "className"> & {

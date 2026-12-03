@@ -111,7 +111,7 @@ interface NDAPageProps {
   queryRef: PreloadedQuery<NDAPageQueryType>;
 }
 
-// FTR: Non-Disclosure Agreement gate: the user reviews the NDA (rendered in the body)
+// Non-Disclosure Agreement gate: the user reviews the NDA (rendered in the body)
 // and signs it via the header action. Signing records the consent events, accepts
 // the electronic signature, polls until it is sealed, then returns to the
 // continue URL. A Documents back link dismisses without signing (avoids bouncing
@@ -226,7 +226,7 @@ export function NDAPage({ queryRef }: NDAPageProps) {
     return <Navigate to={localizedPath("/")} replace />;
   }
 
-  // FTR: Soft entry to /nda (banner / locked CTA) never hits requireCompletedNDA.
+  // Soft entry to /nda (banner / locked CTA) never hits requireCompletedNDA.
   // Send nameless visitors to the full-name gate first; continue returns here.
   if (!hasFullName) {
     return (
@@ -241,7 +241,7 @@ export function NDAPage({ queryRef }: NDAPageProps) {
     return <Navigate to={localizedPath("/")} replace />;
   }
 
-  // FTR: Signature already sealed: the effect above redirects to the continue URL;
+  // Signature already sealed: the effect above redirects to the continue URL;
   // render nothing meanwhile so we don't flash the sign UI or the home page.
   if (isCompleted) {
     return null;

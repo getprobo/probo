@@ -31,7 +31,7 @@ export type DropdownRadioItemProps
       className?: string;
       iconStart?: ReactNode;
       shortcut?: ReactNode;
-      // FTR: `end` puts the check in the trailing group, before `shortcut`.
+      // `end` puts the check in the trailing group, before `shortcut`.
       indicator?: "start" | "end";
     };
 

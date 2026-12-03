@@ -28,11 +28,11 @@ import { DocumentSuggestionChange } from "./DocumentSuggestionChange";
 
 interface DocumentSuggestionChangeSummaryProps {
   changes: readonly SuggestionChange[];
-  // FTR: Every change of the suggestion, including those left out of `changes`.
+  // Every change of the suggestion, including those left out of `changes`.
   changeCount: number;
 }
 
-// FTR: The first changes of a suggestion, then how many more there are. Open
+// The first changes of a suggestion, then how many more there are. Open
 // suggestions read them from the text, decided ones from what was recorded.
 export function DocumentSuggestionChangeSummary({ changes, changeCount }: DocumentSuggestionChangeSummaryProps) {
   const { t } = useTranslation("organizations/documents");

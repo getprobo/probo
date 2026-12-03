@@ -24,14 +24,14 @@ import { ComboboxJoinedProvider } from "./context";
 import { comboboxJoined } from "./variants";
 
 export type ComboboxJoinedProps = {
-  // FTR: When true, the frame around the field is shown and the joined popup
+  // When true, the frame around the field is shown and the joined popup
   // continues that card. The field itself does not change size.
   open: boolean;
   field: ReactNode;
   children: ReactNode;
 };
 
-// FTR: Field plus the list popup that should stick to it. Wrap both so the popup
+// Field plus the list popup that should stick to it. Wrap both so the popup
 // can reuse the frame width without each caller measuring it.
 export function ComboboxJoined(props: ComboboxJoinedProps) {
   const { open, field, children } = props;

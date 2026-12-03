@@ -41,5 +41,5 @@ export function pdfjsAliases(importMetaUrl: string): Alias[] {
   ];
 }
 
-// FTR: Dev dep optimization prebundles this import and drops the `?url` default export.
+// Dev dep optimization prebundles this import and drops the `?url` default export.
 export const pdfjsWorkerUrlId = "pdfjs-dist/build/pdf.worker.min.mjs?url";

@@ -55,7 +55,7 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { AddChildThirdPartyDialog } from "../_components/AddChildThirdPartyDialog";
 import { thirdPartyHref } from "../_lib/thirdPartySections";
 
-// FTR: Keep in sync with coredata.MaxThirdPartyLevel on the backend.
+// Keep in sync with coredata.MaxThirdPartyLevel on the backend.
 const MAX_THIRD_PARTY_LEVEL = 4;
 
 export const thirdPartySupplyChainPageQuery = graphql`
@@ -158,7 +158,7 @@ export function ThirdPartySupplyChainPage({ queryRef }: ThirdPartySupplyChainPag
   const connectionId = pagination.data.childThirdParties.__id;
   const childThirdParties = pagination.data.childThirdParties.edges.map(edge => edge.node);
 
-  // FTR: Strip any existing " (...)" suffix so the chain stays clean even when a
+  // Strip any existing " (...)" suffix so the chain stays clean even when a
   // parent's stored name is itself already qualified.
   const baseName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "");
   const parentAncestors = thirdParty.ancestors ?? [];

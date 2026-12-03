@@ -92,7 +92,7 @@ export type EntryFilters = {
   active: ReadonlyArray<string>;
 };
 
-// FTR: What the section contributes to the page-wide selection: the entries it
+// What the section contributes to the page-wide selection: the entries it
 // currently shows, plus whether more pages could still add to them.
 export type SourceMatches = {
   entryIds: ReadonlyArray<string>;
@@ -161,7 +161,7 @@ interface AccessEntrySourceSectionProps {
   onMatchesChange: (sourceId: string, matches: SourceMatches) => void;
 }
 
-// FTR: Owns one connector's entries connection: paginates it, applies the toolbar
+// Owns one connector's entries connection: paginates it, applies the toolbar
 // filters to the pages loaded so far, and reports the surviving entries up so
 // the page can drive select-all and range selection across every connector.
 export function AccessEntrySourceSection({
@@ -192,7 +192,7 @@ export function AccessEntrySourceSection({
   const isExcluded = isSourceExcluded(filters, {
     provider: source.source?.connector?.provider ?? null,
   });
-  // FTR: The provider filter picks whole sections, so only the per-entry filters
+  // The provider filter picks whole sections, so only the per-entry filters
   // make the loaded count diverge from the connector's real total.
   const hasEntryFilters = filters.email !== ""
     || filters.mfa.length > 0
@@ -211,7 +211,7 @@ export function AccessEntrySourceSection({
     [matchedEntries],
   );
 
-  // FTR: An excluded source contributes nothing and must not keep paginating in
+  // An excluded source contributes nothing and must not keep paginating in
   // the background looking for matches it would never show.
   const contributedIds = isExcluded ? EMPTY_IDS : matchedIds;
   const isPending = !isExcluded && hasNext;
@@ -264,7 +264,7 @@ export function AccessEntrySourceSection({
     return null;
   }
 
-  // FTR: Filters run over loaded pages only, so an empty section still means "keep
+  // Filters run over loaded pages only, so an empty section still means "keep
   // looking" until the connection is exhausted. A source that is still fetching
   // or that failed keeps its section too, so filters cannot hide its progress
   // or its error.

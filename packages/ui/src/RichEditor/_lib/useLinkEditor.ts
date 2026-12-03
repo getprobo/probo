@@ -25,7 +25,7 @@ import { linkEditorPluginKey, openLink } from "../LinkExtension";
 
 import { applyLink } from "./formatting";
 
-// FTR: useLinkEditor holds the link field's state. It opens when asked, or when a
+// useLinkEditor holds the link field's state. It opens when asked, or when a
 // link in the text is clicked while editing: the link extension then selects
 // it and posts an editor request.
 export function useLinkEditor(editor: Editor) {
@@ -73,7 +73,7 @@ export function useLinkEditor(editor: Editor) {
     setOpenState(next);
   }
 
-  // FTR: Closes the field and reports whether a new address was applied.
+  // Closes the field and reports whether a new address was applied.
   function submit(): boolean {
     const next = url.trim();
     setOpenState(false);

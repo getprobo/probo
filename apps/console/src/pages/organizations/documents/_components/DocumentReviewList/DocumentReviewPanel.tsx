@@ -99,7 +99,7 @@ interface DocumentReviewPanelProps {
   onCommentDraftChange: (draft: DocumentCommentDraft | null) => void;
 }
 
-// FTR: Owns what both views share: the open threads and suggestions, where they
+// Owns what both views share: the open threads and suggestions, where they
 // sit in the text, their highlights, and the active item. The open view
 // places a card beside each one; the history view stacks every thread.
 export function DocumentReviewPanel({
@@ -127,7 +127,7 @@ export function DocumentReviewPanel({
   const [barElement, setBarElement] = useState<HTMLDivElement | null>(null);
   const [barHeight, setBarHeight] = useState(0);
 
-  // FTR: The switch is portaled out of this panel, so the panel keeps a gap of
+  // The switch is portaled out of this panel, so the panel keeps a gap of
   // the same height and the cards stay beside their anchors.
   useEffect(() => {
     if (barElement == null) {
@@ -146,7 +146,7 @@ export function DocumentReviewPanel({
   const refetchThreads = threadsPage.refetch;
   const historyLoaded = historyQueryRef != null;
 
-  // FTR: A review notice means threads or suggestions changed elsewhere: another
+  // A review notice means threads or suggestions changed elsewhere: another
   // reviewer, or the server rejecting a suggestion whose edits were undone.
   useEffect(() => {
     return collaborationHandle.onReview?.(() => {
@@ -156,7 +156,7 @@ export function DocumentReviewPanel({
       }
     });
   }, [collaborationHandle, historyLoaded, loadHistory, refetchThreads, retryThreadPages, reviewDocument.id]);
-  // FTR: The view outlives the panel, which mounts again with each switch back
+  // The view outlives the panel, which mounts again with each switch back
   // to editing or suggesting.
   useEffect(() => {
     if (view === "all" && !historyLoaded) {
@@ -169,7 +169,7 @@ export function DocumentReviewPanel({
     [openConnectionId, reviewDocument.id],
   );
   const threadEdges = reviewDocument.commentThreads.edges;
-  // FTR: Comment cards are keyed by thread and suggestion cards by suggestion,
+  // Comment cards are keyed by thread and suggestion cards by suggestion,
   // which is the id the editor marks carry. A decided suggestion whose thread
   // has not left the connection yet stays off the column.
   const { threads, suggestionThreads } = useMemo(() => {
@@ -199,7 +199,7 @@ export function DocumentReviewPanel({
       const anchor = anchors.suggestions.get(suggestionId);
       if (anchor) list.push({ key: suggestionId, slot: suggestionCardSlot(suggestionId), pos: anchor.from });
     }
-    // FTR: A suggestion just started still carries its local id and has no thread.
+    // A suggestion just started still carries its local id and has no thread.
     for (const anchor of anchors.suggestions.values()) {
       if (isLocalSuggestionId(anchor.id)) list.push({ key: anchor.id, pos: anchor.from });
     }
@@ -209,7 +209,7 @@ export function DocumentReviewPanel({
     return list;
   }, [anchors, commentDraft, suggestionThreads, threads]);
 
-  // FTR: A thread picked in the history may be resolved or belong to a
+  // A thread picked in the history may be resolved or belong to a
   // suggestion, so it is not among the open threads drawn in the text. It
   // joins them while it is active so its text still lights up.
   const highlightSources = useMemo(() => {

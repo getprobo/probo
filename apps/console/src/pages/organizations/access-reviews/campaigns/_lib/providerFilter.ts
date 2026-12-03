@@ -25,7 +25,7 @@ export type ProviderFilterOption = {
   label: string;
 };
 
-// FTR: One option per provider. A source with no connector (a CSV import, or a
+// One option per provider. A source with no connector (a CSV import, or a
 // source deleted after the campaign snapshot) has no provider.
 export function providerFilterOptions(
   sources: ReadonlyArray<{ provider: string | null; displayName: string | null }>,
@@ -50,7 +50,7 @@ export function providerFilterOptions(
     .sort((a, b) => a.label.localeCompare(b.label));
 }
 
-// FTR: An empty selection means the filter is off. A source with no provider is
+// An empty selection means the filter is off. A source with no provider is
 // hidden while any provider is selected.
 export function isSourceExcluded(
   filters: { providers: ReadonlyArray<string> },

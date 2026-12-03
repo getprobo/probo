@@ -85,7 +85,7 @@ export function DocumentReviewReplyForm({
         setError(undefined);
       },
       () => {
-        // FTR: The mutation already shows an error toast.
+        // The mutation already shows an error toast.
       },
     ).finally(() => {
       setSubmitting(false);

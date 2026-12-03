@@ -32,7 +32,7 @@ export interface HeroProps {
   children?: ReactNode;
 }
 
-// FTR: Landing hero (home): a size-8 title (+ optional description) in the shared
+// Landing hero (home): a size-8 title (+ optional description) in the shared
 // white band, plus an optional bottom slot for page-specific content (the org
 // meta row: contact + custom links). The slot content owns its own
 // divider/spacing so it disappears cleanly when empty.

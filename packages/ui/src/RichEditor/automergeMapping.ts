@@ -25,12 +25,12 @@ import type {
 import { Extension, getExtensionField } from "@tiptap/core";
 import type { NodeSpec } from "@tiptap/pm/model";
 
-// FTR: A top-level text block (paragraph, heading, blockquote, code block) only
+// A top-level text block (paragraph, heading, blockquote, code block) only
 // earns a stable Automerge identity at the document root; a list item earns one
 // wherever it sits. explicitBlockIdentityPlugin keys off this distinction.
 export type AutomergeExplicitIdentity = "topLevelBlock" | "listItem";
 
-// FTR: AutomergeNodeMapping extends the upstream block mapping with the two flags the
+// AutomergeNodeMapping extends the upstream block mapping with the two flags the
 // frontend needs that the ProseMirror <-> Automerge adapter itself ignores:
 // `structural` (leaf or container that must carry isAmgBlock) and
 // `explicitIdentity` (which blocks the identity plugin promotes).
@@ -52,7 +52,7 @@ declare module "@tiptap/core" {
   }
 }
 
-// FTR: AutomergeMappingExtension copies each extension's `automerge()` mapping onto
+// AutomergeMappingExtension copies each extension's `automerge()` mapping onto
 // its ProseMirror schema spec, so getSchema() carries the mapping and the schema
 // adapter can read it without a name switch. It is inert on the base editor
 // schema, which omits this extension and keeps the mapping off the spec.

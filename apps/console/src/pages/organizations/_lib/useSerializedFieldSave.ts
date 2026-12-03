@@ -133,7 +133,7 @@ export function useDebouncedSerializedFieldSave(
       pendingSave.current = { value };
     }
 
-    // FTR: Stop the timer and keep the queued draft. Unmount still flushes it.
+    // Stop the timer and keep the queued draft. Unmount still flushes it.
     retainOnUnmountRef.current = true;
     setPending(null);
   }

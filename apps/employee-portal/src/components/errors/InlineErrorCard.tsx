@@ -27,7 +27,7 @@ interface InlineErrorCardProps {
   onRetry?: () => void;
 }
 
-// FTR: The standard section error fallback: the vertical InlineError on a soft card
+// The standard section error fallback: the vertical InlineError on a soft card
 // surface, so a failed region reads as intentional content rather than
 // floating text.
 export function InlineErrorCard({ onRetry }: InlineErrorCardProps) {
