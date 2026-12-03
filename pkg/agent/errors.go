@@ -50,6 +50,13 @@ type (
 		Message   string
 	}
 
+	// RefusalError is a request the model, or the provider's safety
+	// checks, declined. The declined answer, which may be partial, is not
+	// kept: run again without the turn that led to it, or reworded.
+	RefusalError struct {
+		Details llm.StopDetails
+	}
+
 	InterruptedError struct {
 		ToolCalls        []llm.ToolCall
 		PendingApprovals []llm.ToolCall
@@ -99,6 +106,17 @@ func (e *InputGuardrailTrippedError) Error() string {
 
 func (e *OutputGuardrailTrippedError) Error() string {
 	return fmt.Sprintf("output guardrail %q tripped: %s", e.Guardrail, e.Message)
+}
+
+func (e *RefusalError) Error() string {
+	msg := "cannot complete: the model declined"
+	if e.Details.Category != "" {
+		msg += " (" + e.Details.Category + ")"
+	}
+
+	// The explanation stays out: it may restate the request, and this
+	// text reaches logs and traces.
+	return msg
 }
 
 func (e *InterruptedError) Error() string {

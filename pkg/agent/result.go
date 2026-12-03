@@ -24,11 +24,28 @@ import "go.probo.inc/probo/pkg/llm"
 
 type (
 	Result struct {
-		Messages  []llm.Message
-		Usage     llm.Usage
-		Turns     int
-		LastAgent *Agent `json:"-"`
+		Messages   []llm.Message
+		Usage      llm.Usage
+		Turns      int
+		StopReason StopReason
+		LastAgent  *Agent `json:"-"`
 	}
+
+	// StopReason is why a run ended with a result.
+	StopReason string
+)
+
+const (
+	// StopReasonStop is a whole answer.
+	StopReasonStop StopReason = "stop"
+	// StopReasonLength is an answer the model's output limit cut off.
+	StopReasonLength StopReason = "length"
+	// StopReasonContextExceeded is an answer cut off because the
+	// conversation filled the model's context window.
+	StopReasonContextExceeded StopReason = "context_exceeded"
+	// StopReasonToolFinal is a tool result that the agent's tool use
+	// behavior made the final output.
+	StopReasonToolFinal StopReason = "tool_final"
 )
 
 func (r *Result) FinalMessage() llm.Message {

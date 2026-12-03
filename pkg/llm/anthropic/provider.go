@@ -560,6 +560,7 @@ func mapResponse(msg *anthropic.Message) *llm.ChatCompletionResponse {
 	resp := &llm.ChatCompletionResponse{
 		Model:        string(msg.Model),
 		FinishReason: mapStopReason(msg.StopReason),
+		StopDetails:  mapStopDetails(msg.StopReason, msg.StopDetails),
 		Usage:        mapUsage(msg.Usage),
 		Message: llm.Message{
 			Role: llm.RoleAssistant,
@@ -602,6 +603,8 @@ func mapResponse(msg *anthropic.Message) *llm.ChatCompletionResponse {
 	return resp
 }
 
+// mapStopReason passes a reason it does not know on as it is, so the
+// caller does not take what may be a partial answer for a whole one.
 func mapStopReason(reason anthropic.StopReason) llm.FinishReason {
 	switch reason {
 	case anthropic.StopReasonEndTurn, anthropic.StopReasonStopSequence:
@@ -610,9 +613,21 @@ func mapStopReason(reason anthropic.StopReason) llm.FinishReason {
 		return llm.FinishReasonLength
 	case anthropic.StopReasonToolUse:
 		return llm.FinishReasonToolCalls
+	case anthropic.StopReasonRefusal:
+		return llm.FinishReasonRefusal
+	case anthropic.StopReasonModelContextWindowExceeded:
+		return llm.FinishReasonContextExceeded
 	default:
-		return llm.FinishReasonStop
+		return llm.FinishReason(reason)
 	}
+}
+
+func mapStopDetails(reason anthropic.StopReason, details anthropic.RefusalStopDetails) *llm.StopDetails {
+	if reason != anthropic.StopReasonRefusal {
+		return nil
+	}
+
+	return &llm.StopDetails{Category: string(details.Category), Explanation: details.Explanation}
 }
 
 func mapError(err error) error {
@@ -774,7 +789,8 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 		return llm.ChatCompletionStreamEvent{}, false
 
 	case "message_delta":
-		fr := mapStopReason(anthropic.StopReason(event.Delta.StopReason))
+		reason := anthropic.StopReason(event.Delta.StopReason)
+		fr := mapStopReason(reason)
 
 		// Delta counts are totals for the whole message. A count the
 		// delta leaves out keeps its message_start value, as in the
@@ -794,7 +810,11 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 
 		usage := mapUsage(s.usage)
 
-		return llm.ChatCompletionStreamEvent{FinishReason: &fr, Usage: &usage}, true
+		return llm.ChatCompletionStreamEvent{
+			FinishReason: &fr,
+			StopDetails:  mapStopDetails(reason, event.Delta.StopDetails),
+			Usage:        &usage,
+		}, true
 
 	case "message_start":
 		s.usage = event.Message.Usage

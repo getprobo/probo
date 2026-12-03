@@ -583,6 +583,7 @@ func mapResponse(response *responses.Response) *llm.ChatCompletionResponse {
 		},
 		Usage:        mapUsage(response.Usage),
 		FinishReason: mapFinishReason(response),
+		StopDetails:  refusal(response),
 	}
 
 	for _, output := range response.Output {
@@ -638,6 +639,11 @@ func reasoningSignature(response *responses.Response) string {
 }
 
 func mapFinishReason(response *responses.Response) llm.FinishReason {
+	// A refusal cut off by the output limit is still a refusal.
+	if refusal(response) != nil {
+		return llm.FinishReasonRefusal
+	}
+
 	if response.IncompleteDetails.Reason == "max_output_tokens" {
 		return llm.FinishReasonLength
 	}
@@ -653,6 +659,19 @@ func mapFinishReason(response *responses.Response) llm.FinishReason {
 	}
 
 	return llm.FinishReasonStop
+}
+
+// refusal returns the model's refusal, if its answer has one.
+func refusal(response *responses.Response) *llm.StopDetails {
+	for _, output := range response.Output {
+		for _, content := range output.Content {
+			if content.Type == "refusal" {
+				return &llm.StopDetails{Explanation: content.Refusal}
+			}
+		}
+	}
+
+	return nil
 }
 
 func buildFilePart(part llm.FilePart) responses.ResponseInputContentUnionParam {
@@ -893,6 +912,7 @@ func finalStreamEvent(response *responses.Response) llm.ChatCompletionStreamEven
 		},
 		Usage:        new(mapUsage(response.Usage)),
 		FinishReason: &finishReason,
+		StopDetails:  refusal(response),
 	}
 }
 

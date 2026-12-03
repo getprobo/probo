@@ -1312,3 +1312,86 @@ func TestProfileFor_SystemTurns(t *testing.T) {
 		assert.Equal(t, want, profileFor(model).systemTurns, model)
 	}
 }
+
+func TestMapStopReason(t *testing.T) {
+	t.Parallel()
+
+	for reason, want := range map[anthropic.StopReason]llm.FinishReason{
+		"end_turn":                      llm.FinishReasonStop,
+		"stop_sequence":                 llm.FinishReasonStop,
+		"":                              "",
+		"max_tokens":                    llm.FinishReasonLength,
+		"tool_use":                      llm.FinishReasonToolCalls,
+		"refusal":                       llm.FinishReasonRefusal,
+		"pause_turn":                    "pause_turn",
+		"model_context_window_exceeded": llm.FinishReasonContextExceeded,
+		"a_new_reason":                  "a_new_reason",
+	} {
+		assert.Equal(t, want, mapStopReason(reason), reason)
+	}
+}
+
+func TestMapResponse_KeepsRefusalDetails(t *testing.T) {
+	t.Parallel()
+
+	var msg anthropic.Message
+	require.NoError(
+		t,
+		json.Unmarshal(
+			[]byte(`{
+				"id": "msg_1",
+				"type": "message",
+				"role": "assistant",
+				"model": "claude-opus-5-5",
+				"content": [{"type": "text", "text": "Here is how to"}],
+				"stop_reason": "refusal",
+				"stop_details": {"type": "refusal", "category": "cyber", "explanation": "This could enable cyber harm."},
+				"usage": {"input_tokens": 5, "output_tokens": 4}
+			}`),
+			&msg,
+		),
+	)
+
+	resp := mapResponse(&msg)
+	assert.Equal(t, llm.FinishReasonRefusal, resp.FinishReason)
+	assert.Equal(t, &llm.StopDetails{Category: "cyber", Explanation: "This could enable cyber harm."}, resp.StopDetails)
+}
+
+func TestMapStreamEvent_KeepsRefusalDetails(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name  string
+		delta string
+		want  *llm.StopDetails
+	}{
+		{
+			name: "a refusal carries its details",
+			delta: `{"type":"message_delta","delta":{"stop_reason":"refusal",` +
+				`"stop_details":{"type":"refusal","category":"bio","explanation":null}},"usage":{"output_tokens":0}}`,
+			want: &llm.StopDetails{Category: "bio"},
+		},
+		{
+			name:  "a refusal without details still has them",
+			delta: `{"type":"message_delta","delta":{"stop_reason":"refusal","stop_details":null},"usage":{"output_tokens":0}}`,
+			want:  &llm.StopDetails{},
+		},
+		{
+			name:  "an answer has none",
+			delta: `{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":7}}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var event anthropic.MessageStreamEventUnion
+			require.NoError(t, json.Unmarshal([]byte(tt.delta), &event))
+
+			got, ok := (&anthropicStream{}).mapStreamEvent(&event)
+			require.True(t, ok)
+			assert.Equal(t, tt.want, got.StopDetails)
+		})
+	}
+}

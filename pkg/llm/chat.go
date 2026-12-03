@@ -138,6 +138,18 @@ type (
 		Message      Message
 		Usage        Usage
 		FinishReason FinishReason
+		// StopDetails is set on a refusal.
+		StopDetails *StopDetails
+	}
+
+	// StopDetails says why the model, or the provider's safety checks,
+	// declined. Either field may be empty.
+	StopDetails struct {
+		// Category is the policy area, such as "cyber" on Anthropic.
+		Category string
+		// Explanation is the provider's text, which may change between
+		// calls.
+		Explanation string
 	}
 
 	// ChatCompletionStream is an iterator over streaming chat completion events.
@@ -164,6 +176,7 @@ type (
 		Delta        MessageDelta
 		Usage        *Usage        // the usage so far, which replaces any earlier one
 		FinishReason *FinishReason // present on final event
+		StopDetails  *StopDetails  // present on the final event of a refusal
 	}
 
 	MessageDelta struct {
@@ -222,6 +235,13 @@ const (
 	FinishReasonToolCalls     FinishReason = "tool_calls"
 	FinishReasonLength        FinishReason = "length"
 	FinishReasonContentFilter FinishReason = "content_filter"
+	// FinishReasonRefusal is an answer the model, or the provider's
+	// safety checks, declined. What it wrote before is partial and is
+	// not an answer.
+	FinishReasonRefusal FinishReason = "refusal"
+	// FinishReasonContextExceeded is an answer cut off because the
+	// conversation filled the model's context window.
+	FinishReasonContextExceeded FinishReason = "context_exceeded"
 )
 
 func (u Usage) Add(other Usage) Usage {
@@ -252,6 +272,7 @@ type StreamAccumulator struct {
 	toolCalls    map[int]*ToolCall
 	usage        Usage
 	finishReason FinishReason
+	stopDetails  *StopDetails
 	model        string
 }
 
@@ -361,6 +382,7 @@ func (a *StreamAccumulator) Response() *ChatCompletionResponse {
 		},
 		Usage:        a.usage,
 		FinishReason: a.finishReason,
+		StopDetails:  a.stopDetails,
 	}
 }
 
@@ -414,6 +436,10 @@ func (a *StreamAccumulator) accumulate(event ChatCompletionStreamEvent) {
 
 	if event.FinishReason != nil {
 		a.finishReason = *event.FinishReason
+	}
+
+	if event.StopDetails != nil {
+		a.stopDetails = event.StopDetails
 	}
 }
 

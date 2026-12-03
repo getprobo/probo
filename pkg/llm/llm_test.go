@@ -680,6 +680,26 @@ func TestStreamAccumulator(t *testing.T) {
 		assert.Equal(t, `{"url":"https://example.com"}`, resp.Message.ToolCalls[1].Function.Arguments)
 	})
 
+	t.Run("refusal keeps its details", func(t *testing.T) {
+		t.Parallel()
+
+		events := []llm.ChatCompletionStreamEvent{
+			{Delta: llm.MessageDelta{Content: "Here is how to"}},
+			{
+				FinishReason: new(llm.FinishReasonRefusal),
+				StopDetails:  &llm.StopDetails{Category: "cyber"},
+			},
+		}
+
+		acc := llm.NewStreamAccumulator(&mockStream{events: events})
+		for acc.Next() {
+		}
+
+		require.NoError(t, acc.Err())
+		assert.Equal(t, llm.FinishReasonRefusal, acc.Response().FinishReason)
+		assert.Equal(t, &llm.StopDetails{Category: "cyber"}, acc.Response().StopDetails)
+	})
+
 	t.Run("text only without tool calls", func(t *testing.T) {
 		t.Parallel()
 

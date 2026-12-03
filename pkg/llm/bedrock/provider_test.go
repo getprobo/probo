@@ -315,3 +315,18 @@ func TestBuildMessages_PlacesSystemMessages(t *testing.T) {
 		})
 	}
 }
+
+func TestMapStopReason(t *testing.T) {
+	t.Parallel()
+
+	for reason, want := range map[types.StopReason]llm.FinishReason{
+		types.StopReasonEndTurn:             llm.FinishReasonStop,
+		"":                                  "",
+		types.StopReasonMaxTokens:           llm.FinishReasonLength,
+		types.StopReasonGuardrailIntervened: llm.FinishReasonContentFilter,
+		types.StopReasonModelContextWindowExceeded: llm.FinishReasonContextExceeded,
+		types.StopReasonMalformedToolUse:           "malformed_tool_use",
+	} {
+		assert.Equal(t, want, mapStopReason(reason), reason)
+	}
+}

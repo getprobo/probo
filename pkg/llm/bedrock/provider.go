@@ -395,6 +395,8 @@ func mapResponse(output *bedrockruntime.ConverseOutput, model string) *llm.ChatC
 	return resp
 }
 
+// mapStopReason passes a reason it does not know on as it is, so the
+// caller does not take what may be a partial answer for a whole one.
 func mapStopReason(reason types.StopReason) llm.FinishReason {
 	switch reason {
 	case types.StopReasonEndTurn, types.StopReasonStopSequence:
@@ -405,8 +407,10 @@ func mapStopReason(reason types.StopReason) llm.FinishReason {
 		return llm.FinishReasonToolCalls
 	case types.StopReasonContentFiltered, types.StopReasonGuardrailIntervened:
 		return llm.FinishReasonContentFilter
+	case types.StopReasonModelContextWindowExceeded:
+		return llm.FinishReasonContextExceeded
 	default:
-		return llm.FinishReasonStop
+		return llm.FinishReason(reason)
 	}
 }
 

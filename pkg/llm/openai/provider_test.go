@@ -33,6 +33,7 @@ import (
 	"time"
 
 	"github.com/openai/openai-go"
+	"github.com/openai/openai-go/responses"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.gearno.de/kit/log"
@@ -1149,4 +1150,50 @@ func TestMapError_TypesRetryableErrors(t *testing.T) {
 			assert.True(t, ok)
 		},
 	)
+}
+
+func TestMapResponse_TypesARefusal(t *testing.T) {
+	t.Parallel()
+
+	const message = `{
+		"type": "message",
+		"id": "msg_1",
+		"role": "assistant",
+		"status": "completed",
+		"content": [{"type": "refusal", "refusal": "I can't help with that."}]
+	}`
+
+	tests := []struct {
+		name string
+		body string
+	}{
+		{
+			name: "a whole refusal",
+			body: `{"id": "resp_1", "object": "response", "status": "completed", "model": "gpt-5.6", "output": [` + message + `]}`,
+		},
+		{
+			name: "a refusal the output limit cut off",
+			body: `{"id": "resp_1", "object": "response", "status": "incomplete", "model": "gpt-5.6",` +
+				`"incomplete_details": {"reason": "max_output_tokens"}, "output": [` + message + `]}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			var response responses.Response
+			require.NoError(t, json.Unmarshal([]byte(tt.body), &response))
+
+			want := &llm.StopDetails{Explanation: "I can't help with that."}
+
+			resp := mapResponse(&response)
+			assert.Equal(t, llm.FinishReasonRefusal, resp.FinishReason)
+			assert.Equal(t, want, resp.StopDetails)
+
+			event := finalStreamEvent(&response)
+			assert.Equal(t, new(llm.FinishReasonRefusal), event.FinishReason)
+			assert.Equal(t, want, event.StopDetails)
+		})
+	}
 }

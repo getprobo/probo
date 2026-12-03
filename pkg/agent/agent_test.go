@@ -3442,3 +3442,161 @@ func TestResume_AnswersCallsAfterAHandoff(t *testing.T) {
 
 	assert.Equal(t, []string{"Tool call was not executed because a handoff occurred."}, skipped)
 }
+
+func TestRun_StopReason(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		finishReason llm.FinishReason
+		want         agent.StopReason
+	}{
+		{name: "a whole answer", finishReason: llm.FinishReasonStop, want: agent.StopReasonStop},
+		{name: "an answer the output limit cut off", finishReason: llm.FinishReasonLength, want: agent.StopReasonLength},
+		{name: "an answer the context window cut off", finishReason: llm.FinishReasonContextExceeded, want: agent.StopReasonContextExceeded},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			response := llmtest.StopResponse("Partial")
+			response.FinishReason = tt.finishReason
+
+			provider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{response}}
+			ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"))
+
+			result, err := ag.Run(context.Background(), []llm.Message{userMessage("Write a policy")})
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, result.StopReason)
+			assert.Equal(t, "Partial", result.FinalMessage().Text())
+		})
+	}
+
+	t.Run("a tool result made final", func(t *testing.T) {
+		t.Parallel()
+
+		type Params struct{}
+
+		tool := agent.FunctionTool[Params](
+			"compute",
+			"Compute",
+			func(_ context.Context, _ Params) (agent.ToolResult, error) {
+				return agent.ToolResult{Content: "computed"}, nil
+			},
+		)
+
+		provider := &llmtest.Provider{
+			Responses: []*llm.ChatCompletionResponse{
+				llmtest.ToolCallResponse(llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "compute", Arguments: `{}`}}),
+			},
+		}
+		ag := agent.New(
+			"assistant",
+			newTestClient(provider),
+			agent.WithModel("test-model"),
+			agent.WithTools(tool),
+			agent.WithToolUseBehavior(agent.StopOnFirstTool()),
+		)
+
+		result, err := ag.Run(context.Background(), []llm.Message{userMessage("compute")})
+		require.NoError(t, err)
+		assert.Equal(t, agent.StopReasonToolFinal, result.StopReason)
+	})
+}
+
+func TestRun_ContextExceededEndsAStructuredRun(t *testing.T) {
+	t.Parallel()
+
+	type Info struct {
+		Name string `json:"name"`
+	}
+
+	type Params struct{}
+
+	tool := agent.FunctionTool[Params](
+		"lookup",
+		"Look up",
+		func(_ context.Context, _ Params) (agent.ToolResult, error) {
+			return agent.ToolResult{Content: "found"}, nil
+		},
+	)
+
+	tests := []struct {
+		name  string
+		tools []agent.Tool
+	}{
+		{name: "without the synthesis turn", tools: []agent.Tool{tool}},
+		{name: "without an empty-output retry"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			infoType, err := agent.NewOutputType[Info]("info")
+			require.NoError(t, err)
+
+			response := llmtest.StopResponse("")
+			response.FinishReason = llm.FinishReasonContextExceeded
+
+			provider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{response}}
+			ag := agent.New(
+				"assistant",
+				newTestClient(provider),
+				agent.WithModel("test-model"),
+				agent.WithOutputType(infoType),
+				agent.WithTools(tt.tools...),
+			)
+
+			result, err := ag.Run(context.Background(), []llm.Message{userMessage("Tell me about Probo")})
+			require.NoError(t, err)
+			assert.Equal(t, agent.StopReasonContextExceeded, result.StopReason)
+			assert.Equal(t, 1, provider.Calls())
+		})
+	}
+}
+
+func TestRun_RefusalFinishReason(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		details     *llm.StopDetails
+		wantDetails llm.StopDetails
+		wantError   string
+	}{
+		{
+			name:        "with details",
+			details:     &llm.StopDetails{Category: "cyber", Explanation: "This could enable cyber harm."},
+			wantDetails: llm.StopDetails{Category: "cyber", Explanation: "This could enable cyber harm."},
+			wantError:   "cannot complete: the model declined (cyber)",
+		},
+		{
+			name:      "without details",
+			wantError: "cannot complete: the model declined",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			response := llmtest.StopResponse("Here is how to")
+			response.FinishReason = llm.FinishReasonRefusal
+			response.StopDetails = tt.details
+
+			provider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{response}}
+			ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"))
+
+			result, err := ag.Run(context.Background(), []llm.Message{userMessage("Write an exploit")})
+			require.Error(t, err)
+			assert.Nil(t, result)
+			assert.EqualError(t, err, tt.wantError)
+
+			refusal, ok := errors.AsType[*agent.RefusalError](err)
+			require.True(t, ok)
+			assert.Equal(t, tt.wantDetails, refusal.Details)
+		})
+	}
+}

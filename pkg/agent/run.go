@@ -576,7 +576,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		s.messages = append(s.messages, resp.Message)
 
 		switch resp.FinishReason {
-		case llm.FinishReasonStop, llm.FinishReasonLength:
+		case llm.FinishReasonStop, llm.FinishReasonLength, llm.FinishReasonContextExceeded:
 			// Model signalled it has nothing more to do with tools.
 			// If we have a structured output request but haven't
 			// enforced the schema yet, promote this turn to the
@@ -591,7 +591,11 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			// final structured output. Non-empty assistant turns stay
 			// in history so the model can reference its own
 			// conclusions during synthesis.
-			if exploring && s.turns < s.agent.maxTurns {
+			// A full context window leaves no room for another call, so the
+			// cut-off answer ends the run as it is.
+			contextFull := resp.FinishReason == llm.FinishReasonContextExceeded
+
+			if exploring && !contextFull && s.turns < s.agent.maxTurns {
 				exploring = false
 
 				if resp.Message.Text() == "" {
@@ -622,7 +626,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			// emit the required JSON output. The empty assistant turn must be
 			// dropped from history because Anthropic rejects requests where
 			// the last message is a thinking-only assistant turn.
-			if structuredFormat != nil && resp.Message.Text() == "" && emptyOutputRetries < s.agent.maxEmptyOutputRetries && s.turns < s.agent.maxTurns {
+			if structuredFormat != nil && !contextFull && resp.Message.Text() == "" && emptyOutputRetries < s.agent.maxEmptyOutputRetries && s.turns < s.agent.maxTurns {
 				emptyOutputRetries++
 				s.messages = s.messages[:len(s.messages)-1]
 				s.logger.WarnCtx(
@@ -641,10 +645,13 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			}
 
 			result := &Result{
-				Messages:  s.messages,
-				Usage:     s.totalUsage,
-				Turns:     s.turns,
-				LastAgent: s.agent,
+				Messages: s.messages,
+				Usage:    s.totalUsage,
+				Turns:    s.turns,
+				// Each finish reason here has a stop reason of the same
+				// name.
+				StopReason: StopReason(resp.FinishReason),
+				LastAgent:  s.agent,
 			}
 
 			emitAgentHook(s.agent, func(h AgentHooks) { h.OnEnd(ctx, s.agent, resp.Message.Text()) })
@@ -808,10 +815,11 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 				)
 
 				result := &Result{
-					Messages:  s.messages,
-					Usage:     s.totalUsage,
-					Turns:     s.turns,
-					LastAgent: s.agent,
+					Messages:   s.messages,
+					Usage:      s.totalUsage,
+					Turns:      s.turns,
+					StopReason: StopReasonToolFinal,
+					LastAgent:  s.agent,
 				}
 
 				emitAgentHook(s.agent, func(h AgentHooks) { h.OnEnd(ctx, s.agent, finalOutput) })
@@ -836,6 +844,14 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 					emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
 				}
 			}
+
+		case llm.FinishReasonRefusal:
+			refusal := &RefusalError{}
+			if resp.StopDetails != nil {
+				refusal.Details = *resp.StopDetails
+			}
+
+			return s.finishRun(ctx, nil, refusal)
 
 		case llm.FinishReasonContentFilter:
 			return s.finishRun(ctx, nil, fmt.Errorf("cannot complete: content was filtered by the provider"))
