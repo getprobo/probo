@@ -154,6 +154,32 @@ func (h *vettingHandler) processThirdParty(
 		return fmt.Errorf("third party %s has no vetting website URL", thirdParty.ID)
 	}
 
+	var enabled bool
+
+	if err := h.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			var err error
+
+			enabled, err = coredata.IsAiFeatureEnabled(
+				ctx,
+				conn,
+				coredata.NewScopeFromObjectID(thirdParty.ID),
+				thirdParty.OrganizationID,
+				coredata.AiFeatureThirdPartyVetting,
+			)
+
+			return err
+		},
+	); err != nil {
+		return fmt.Errorf("cannot load vetting setting: %w", err)
+	}
+
+	// The organization turned vetting off after this run was queued.
+	if !enabled {
+		return h.failThirdParty(ctx, thirdParty, ErrVettingTurnedOff)
+	}
+
 	procedure := ""
 	if thirdParty.VettingProcedure != nil {
 		procedure = *thirdParty.VettingProcedure

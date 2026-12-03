@@ -327,6 +327,12 @@ type Organization implements Node {
 
     aiSystemsDocument: Document @goField(forceResolver: true)
 
+    """
+    aiFeatureSettings lists every AI feature, including those this server
+    does not provide, with what the organization chose for each.
+    """
+    aiFeatureSettings: [AiFeatureSetting!]! @goField(forceResolver: true)
+
     aiSystems(
         first: Int
         after: CursorKey

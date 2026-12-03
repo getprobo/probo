@@ -17,6 +17,9 @@ All notable changes to the `prb` CLI will be documented in this file.
   history
 - `document list-history` shows the versions tagging each revision in a
   `VERSIONS` column, and `--versioned` lists only the tagged revisions
+- `ai-feature list` shows each AI feature and whether the organization
+  allows it, and `ai-feature update` turns third-party vetting or
+  evidence descriptions on or off
 
 ### Removed
 

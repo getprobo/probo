@@ -43,6 +43,19 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - Versions published before this change are linked to the history by
   running `link-document-versions`. A version that matches no revision
   stays out of the history
+- AI features per organization. Settings > AI features lists every AI
+  feature the server can run, whether this server provides it, the model
+  it uses and what it sends. Owners can turn third-party vetting and
+  evidence descriptions off for their organization. An evidence file
+  uploaded while descriptions are off is never described. The workers
+  read the setting again just before they call the model, so a
+  description or a vetting run queued before the change is skipped; a
+  call already sent to the model provider finishes. Every feature stays
+  on until an owner changes it. New `core:ai-feature-setting:list`
+  (auditors, viewers and up) and `core:ai-feature-setting:update`
+  (owners) actions; GraphQL `Organization.aiFeatureSettings` and
+  `updateAiFeatureSetting`, and MCP `listAiFeatureSettings` and
+  `updateAiFeatureSetting`
 
 ### Fixed
 

@@ -43,6 +43,7 @@ const (
 
 var (
 	ErrVettingDisabled   = errors.New("thirdParty vetting is not configured on this deployment")
+	ErrVettingTurnedOff  = errors.New("third-party vetting is turned off for this organization")
 	ErrVettingInProgress = errors.New("a vetting job is already in progress for this third party")
 )
 
@@ -122,6 +123,23 @@ func (s *Service) Vet(
 		func(ctx context.Context, conn pg.Tx) error {
 			if err := thirdParty.LoadByIDForUpdate(ctx, conn, scope, req.ID); err != nil {
 				return fmt.Errorf("cannot load thirdParty %q: %w", req.ID, err)
+			}
+
+			// The setting comes first: while vetting is off, the caller
+			// learns that rather than that a run is in progress.
+			enabled, err := coredata.IsAiFeatureEnabled(
+				ctx,
+				conn,
+				scope,
+				thirdParty.OrganizationID,
+				coredata.AiFeatureThirdPartyVetting,
+			)
+			if err != nil {
+				return fmt.Errorf("cannot load vetting setting: %w", err)
+			}
+
+			if !enabled {
+				return ErrVettingTurnedOff
 			}
 
 			if thirdParty.VettingStatus != nil && thirdParty.VettingStatus.IsActive() {

@@ -39,6 +39,7 @@ import {
 
 export type NavPermission
   = | "canGetContext"
+    | "canListAiFeatureSettings"
     | "canListTasks"
     | "canListInternalControls"
     | "canListRisks"

@@ -863,6 +863,12 @@ func (impl *Implm) Run(
 		collaborationService,
 		connectorsService,
 		defaultConnectorRegistry,
+		impl.aiFeatureCatalog(
+			thirdPartyVetter,
+			evidenceDescriberAgentCfg,
+			evidenceDescriberLLMClient,
+			trackerMappingCfg,
+		),
 	)
 	if err != nil {
 		return fmt.Errorf("cannot create probo service: %w", err)

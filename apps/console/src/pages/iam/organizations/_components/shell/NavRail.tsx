@@ -121,6 +121,7 @@ function isSettingsVisible(
 ): boolean {
   return permissions.canUpdateOrganization
     || permissions.canGetContext
+    || permissions.canListAiFeatureSettings
     || permissions.canListWebhookSubscriptions
     || (slackbotAvailable && (permissions.canConnectSlack || permissions.canUninstallSlack))
     || permissions.canListConnectors
@@ -252,6 +253,9 @@ function settingsHref(
   }
   if (permissions.canGetContext) {
     return groupHref(organizationId, "settings", "context");
+  }
+  if (permissions.canListAiFeatureSettings) {
+    return groupHref(organizationId, "settings", "ai");
   }
   if (permissions.canListWebhookSubscriptions) {
     return groupHref(organizationId, "settings", "webhooks");

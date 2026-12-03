@@ -1,0 +1,67 @@
+enum AiFeature @goModel(model: "go.probo.inc/probo/pkg/coredata.AiFeature") {
+    THIRD_PARTY_VETTING
+        @goEnum(value: "go.probo.inc/probo/pkg/coredata.AiFeatureThirdPartyVetting")
+    EVIDENCE_DESCRIPTION
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AiFeatureEvidenceDescription"
+        )
+    SLACK_ASSISTANT
+        @goEnum(value: "go.probo.inc/probo/pkg/coredata.AiFeatureSlackAssistant")
+    COOKIE_TRACKER_MAPPING
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AiFeatureCookieTrackerMapping"
+        )
+}
+
+"""
+One AI feature as the organization sees it: whether this server provides
+it, the model it uses, and whether the organization lets it send its data.
+"""
+type AiFeatureSetting {
+    feature: AiFeature!
+    """
+    availableOnServer is false when this deployment does not provide the
+    feature. Nothing is sent for it, whatever enabled says.
+    """
+    availableOnServer: Boolean!
+    """
+    model is the model the server uses for this feature. Null when the
+    feature is not available.
+    """
+    model: String
+    """
+    configurable is true when an owner can turn the feature off for this
+    organization. The other features are configured for the whole server.
+    """
+    configurable: Boolean!
+    """
+    enabled is false when an owner turned the feature off. Every feature
+    starts on.
+    """
+    enabled: Boolean!
+    """
+    updatedAt is when the setting last changed. Null until it changes.
+    """
+    updatedAt: Datetime
+    updatedBy: Profile @goField(forceResolver: true)
+}
+
+extend type Mutation {
+    updateAiFeatureSetting(
+        input: UpdateAiFeatureSettingInput!
+    ): UpdateAiFeatureSettingPayload!
+}
+
+input UpdateAiFeatureSettingInput {
+    organizationId: ID!
+    feature: AiFeature!
+    enabled: Boolean!
+}
+
+type UpdateAiFeatureSettingPayload {
+    aiFeatureSetting: AiFeatureSetting!
+    """
+    organization lets a client refresh aiFeatureSettings with the change.
+    """
+    organization: Organization!
+}

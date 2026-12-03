@@ -2051,6 +2051,7 @@
     },
     "workspaceSettings": "Werkruimte",
     "context": "Context",
+    "aiFeatures": "AI-functies",
     "webhooks": "Webhooks",
     "slackBot": "SlackBot",
     "taskSynchronization": "Takensynchronisatie",

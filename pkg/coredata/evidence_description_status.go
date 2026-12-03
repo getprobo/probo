@@ -34,6 +34,7 @@ const (
 	EvidenceDescriptionStatusProcessing EvidenceDescriptionStatus = "PROCESSING"
 	EvidenceDescriptionStatusCompleted  EvidenceDescriptionStatus = "COMPLETED"
 	EvidenceDescriptionStatusFailed     EvidenceDescriptionStatus = "FAILED"
+	EvidenceDescriptionStatusSkipped    EvidenceDescriptionStatus = "SKIPPED"
 )
 
 var (
@@ -48,7 +49,8 @@ func (v EvidenceDescriptionStatus) IsValid() bool {
 		EvidenceDescriptionStatusPending,
 		EvidenceDescriptionStatusProcessing,
 		EvidenceDescriptionStatusCompleted,
-		EvidenceDescriptionStatusFailed:
+		EvidenceDescriptionStatusFailed,
+		EvidenceDescriptionStatusSkipped:
 		return true
 	}
 

@@ -589,6 +589,37 @@ func TestCLI_ListWindow(t *testing.T) {
 	assert.NotContains(t, session.must("connector", "list", "--help"), "--after")
 }
 
+func TestCLI_AiFeatures(t *testing.T) {
+	t.Parallel()
+
+	session := newPRBSession(t)
+
+	var listed []struct {
+		Feature      string `json:"feature"`
+		Configurable bool   `json:"configurable"`
+		Enabled      bool   `json:"enabled"`
+	}
+
+	require.NoError(t, json.Unmarshal([]byte(session.must("ai-feature", "list", "--org", session.orgID, "--json")), &listed))
+	require.Len(t, listed, 4)
+	assert.Equal(t, "THIRD_PARTY_VETTING", listed[0].Feature)
+	assert.True(t, listed[0].Enabled)
+
+	stdout := session.must("ai-feature", "update", "EVIDENCE_DESCRIPTION", "--org", session.orgID, "--enabled=false")
+	assert.Contains(t, stdout, "EVIDENCE_DESCRIPTION is off")
+
+	require.NoError(t, json.Unmarshal([]byte(session.must("ai-feature", "list", "--org", session.orgID, "--json")), &listed))
+	assert.False(t, listed[1].Enabled)
+
+	_, stderr, err := session.run("ai-feature", "update", "SLACK_ASSISTANT", "--org", session.orgID, "--enabled")
+	require.Error(t, err)
+	assert.Contains(t, stderr, `invalid feature "SLACK_ASSISTANT"`)
+
+	_, stderr, err = session.run("ai-feature", "update", "THIRD_PARTY_VETTING", "--org", session.orgID)
+	require.Error(t, err)
+	assert.Contains(t, stderr, "--enabled is required")
+}
+
 func TestCLI_EmployeePortalDocuments(t *testing.T) {
 	t.Parallel()
 

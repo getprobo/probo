@@ -1358,6 +1358,7 @@
       "settings": "Settings"
     },
     "context": "Context",
+    "aiFeatures": "AI features",
     "webhooks": "Webhooks",
     "slackBot": "SlackBot",
     "taskSynchronization": "Task Synchronization",

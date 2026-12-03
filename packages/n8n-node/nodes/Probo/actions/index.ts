@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 import type { IExecuteFunctions, INodeExecutionData, INodeProperties } from 'n8n-workflow';
+import * as aiFeature from './aiFeature';
 import * as aiSystem from './aiSystem';
 import * as accessReview from './accessReview';
 import * as accessReviewSource from './accessReviewSource';
@@ -80,6 +81,7 @@ export interface OperationModule {
 }
 
 export const resources: Record<string, ResourceModule> = {
+	aiFeature: aiFeature as ResourceModule,
 	aiSystem: aiSystem as ResourceModule,
 	accessReview: accessReview as ResourceModule,
 	accessReviewSource: accessReviewSource as ResourceModule,

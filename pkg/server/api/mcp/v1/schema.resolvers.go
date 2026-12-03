@@ -5890,6 +5890,10 @@ func (r *Resolver) VetThirdPartyTool(ctx context.Context, req *mcp.CallToolReque
 			return nil, types.VetThirdPartyOutput{}, fmt.Errorf("vetting is not configured")
 		}
 
+		if errors.Is(err, thirdparty.ErrVettingTurnedOff) {
+			return nil, types.VetThirdPartyOutput{}, thirdparty.ErrVettingTurnedOff
+		}
+
 		if errors.Is(err, thirdparty.ErrVettingInProgress) {
 			return nil, types.VetThirdPartyOutput{}, fmt.Errorf("vetting is already in progress")
 		}
@@ -12896,5 +12900,46 @@ func (r *Resolver) GetAssetChangeEventTool(ctx context.Context, req *mcp.CallToo
 
 	return nil, types.GetAssetChangeEventOutput{
 		AssetChangeEvent: types.NewAssetChangeEvent(event),
+	}, nil
+}
+
+func (r *Resolver) ListAiFeatureSettingsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAiFeatureSettingsInput) (*mcp.CallToolResult, types.ListAiFeatureSettingsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionAiFeatureSettingList)
+	if err != nil {
+		return nil, types.ListAiFeatureSettingsOutput{}, err
+	}
+
+	states, err := r.proboSvc.AiFeatureSettings.List(ctx, scope, input.OrganizationID)
+	if err != nil {
+		return nil, types.ListAiFeatureSettingsOutput{}, mcpx.MapError(ctx, r.logger, "cannot list ai feature settings", err)
+	}
+
+	return nil, types.NewListAiFeatureSettingsOutput(states), nil
+}
+
+func (r *Resolver) UpdateAiFeatureSettingTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateAiFeatureSettingInput) (*mcp.CallToolResult, types.UpdateAiFeatureSettingOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionAiFeatureSettingUpdate)
+	if err != nil {
+		return nil, types.UpdateAiFeatureSettingOutput{}, err
+	}
+
+	identity := authn.IdentityFromContext(ctx)
+
+	state, err := r.proboSvc.AiFeatureSettings.Update(
+		ctx,
+		scope,
+		probo.UpdateAiFeatureSettingRequest{
+			OrganizationID: input.OrganizationID,
+			Feature:        input.Feature,
+			Enabled:        input.Enabled,
+			IdentityID:     identity.ID,
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateAiFeatureSettingOutput{}, mcpx.MapError(ctx, r.logger, "cannot update ai feature setting", err)
+	}
+
+	return nil, types.UpdateAiFeatureSettingOutput{
+		AiFeatureSetting: types.NewAiFeatureSetting(*state),
 	}, nil
 }

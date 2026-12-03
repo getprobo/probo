@@ -128,6 +128,11 @@ export class Probo implements INodeType {
 						description: 'Manage access review sources',
 					},
 					{
+						name: 'AI Feature',
+						value: 'aiFeature',
+						description: 'Manage which AI features may send organization data',
+					},
+					{
 						name: 'AI System',
 						value: 'aiSystem',
 						description: 'Manage AI systems',

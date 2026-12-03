@@ -32,6 +32,7 @@ only.
 | `tia` | Transfer impact assessments |
 | `business-function` | Business functions |
 | `ai-system` | AI systems |
+| `ai-feature` | Which AI features may send the organization's data |
 | `cookie-banner` | Cookie consent banners |
 | `cookie-category` | Cookie categories on a banner |
 | `consent-record` | Cookie consent records |

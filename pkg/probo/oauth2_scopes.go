@@ -311,6 +311,8 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionOrganizationGetLogoUrl,
 		ActionOrganizationGetHorizontalLogoUrl,
 		ActionOrganizationContextGet,
+		ActionAiFeatureSettingList,
+		iam.ActionMembershipProfileGet,
 	},
 	ScopeV1Org: {
 		ActionOrganizationGet,
@@ -319,6 +321,9 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionOrganizationContextGet,
 		ActionOrganizationUpdate,
 		ActionOrganizationContextUpdate,
+		ActionAiFeatureSettingList,
+		ActionAiFeatureSettingUpdate,
+		iam.ActionMembershipProfileGet,
 	},
 	ScopeV1PrivacyRead: {
 		ActionProcessingActivityList,

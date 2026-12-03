@@ -225,6 +225,13 @@ const NAV_DESTINATIONS = [
     isVisible: permissions => permissions.canGetContext,
   },
   {
+    id: "aiFeatures",
+    group: "settings",
+    labelKey: "nav.aiFeatures",
+    path: "ai",
+    isVisible: permissions => permissions.canListAiFeatureSettings,
+  },
+  {
     id: "webhooks",
     group: "settings",
     labelKey: "nav.webhooks",
