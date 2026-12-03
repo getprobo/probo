@@ -25,12 +25,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"math"
 	"net/http"
 	"net/url"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/openai/openai-go"
@@ -39,6 +41,7 @@ import (
 	"github.com/openai/openai-go/packages/ssestream"
 	"github.com/openai/openai-go/responses"
 	"github.com/openai/openai-go/shared"
+	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/llm"
 )
 
@@ -51,6 +54,10 @@ const (
 type (
 	Provider struct {
 		client *openai.Client
+		logger *log.Logger
+		// warned holds the request changes already logged, so each is
+		// logged once per model.
+		warned sync.Map
 	}
 
 	// reasoningItem is replayed on the next turn since responses are not
@@ -70,6 +77,7 @@ type (
 		project        string
 		requestTimeout time.Duration
 		maxRetries     *int
+		logger         *log.Logger
 	}
 )
 
@@ -97,8 +105,14 @@ func WithMaxRetries(n int) Option {
 	return func(cfg *config) { cfg.maxRetries = &n }
 }
 
+// WithLogger logs, once per model, each change made to fit a request to
+// the model, such as a dropped temperature.
+func WithLogger(l *log.Logger) Option {
+	return func(cfg *config) { cfg.logger = l }
+}
+
 func NewProvider(apiKey string, opts ...Option) *Provider {
-	var cfg config
+	cfg := config{logger: log.NewLogger(log.WithOutput(io.Discard))}
 	for _, o := range opts {
 		o(&cfg)
 	}
@@ -136,14 +150,16 @@ func NewProvider(apiKey string, opts ...Option) *Provider {
 	// it so concurrent requests never write into the same array.
 	client.Responses.Options = slices.Clip(client.Responses.Options)
 
-	return &Provider{client: &client}
+	return &Provider{client: &client, logger: cfg.logger}
 }
 
 func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
-	params, err := buildParams(req)
+	params, changes, err := buildParams(req)
 	if err != nil {
 		return nil, fmt.Errorf("cannot build OpenAI response parameters: %w", err)
 	}
+
+	p.warn(ctx, req.Model, changes)
 
 	response, err := p.client.Responses.New(ctx, params, requestOptions(req)...)
 	if err != nil {
@@ -161,10 +177,12 @@ func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRe
 }
 
 func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
-	params, err := buildParams(req)
+	params, changes, err := buildParams(req)
 	if err != nil {
 		return nil, fmt.Errorf("cannot build OpenAI response parameters: %w", err)
 	}
+
+	p.warn(ctx, req.Model, changes)
 
 	stream := p.client.Responses.NewStreaming(ctx, params, requestOptions(req)...)
 
@@ -172,6 +190,19 @@ func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatComple
 		stream:      stream,
 		toolIndexes: make(map[int64]int),
 	}, nil
+}
+
+func (p *Provider) warn(ctx context.Context, model string, changes []string) {
+	for _, change := range changes {
+		if _, logged := p.warned.LoadOrStore(model+"\x00"+change, struct{}{}); !logged {
+			p.logger.WarnCtx(
+				ctx,
+				"changed request to fit model",
+				log.String("model", model),
+				log.String("change", change),
+			)
+		}
+	}
 }
 
 func requestOptions(req *llm.ChatCompletionRequest) []option.RequestOption {
@@ -192,17 +223,19 @@ func requestOptions(req *llm.ChatCompletionRequest) []option.RequestOption {
 	return reqOpts
 }
 
-func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, error) {
+// buildParams also returns the changes it made so the model takes the
+// request.
+func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, []string, error) {
 	if len(req.StopSequences) > 0 {
-		return responses.ResponseNewParams{}, errors.New("stop sequences are not supported by OpenAI Responses API")
+		return responses.ResponseNewParams{}, nil, errors.New("stop sequences are not supported by OpenAI Responses API")
 	}
 
 	if req.FrequencyPenalty != nil {
-		return responses.ResponseNewParams{}, errors.New("frequency penalty is not supported by OpenAI Responses API")
+		return responses.ResponseNewParams{}, nil, errors.New("frequency penalty is not supported by OpenAI Responses API")
 	}
 
 	if req.PresencePenalty != nil {
-		return responses.ResponseNewParams{}, errors.New("presence penalty is not supported by OpenAI Responses API")
+		return responses.ResponseNewParams{}, nil, errors.New("presence penalty is not supported by OpenAI Responses API")
 	}
 
 	params := responses.ResponseNewParams{
@@ -217,18 +250,40 @@ func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, e
 		params.MaxOutputTokens = param.NewOpt(int64(*req.MaxTokens))
 	}
 
+	// Reasoning models such as GPT-6 reject sampling settings. A model the
+	// registry does not know is judged by its name, as for effort, so a
+	// gateway alias gets them as asked.
+	var changes []string
+
+	model, known := llm.DefaultRegistry().Lookup(req.Model)
+	rejects := func(supported bool) bool {
+		if known {
+			return !supported
+		}
+
+		return isReasoningModel(req.Model)
+	}
+
 	if req.Temperature != nil {
-		params.Temperature = param.NewOpt(*req.Temperature)
+		if rejects(model.Supports.Temperature) {
+			changes = append(changes, "dropped temperature, which the model rejects")
+		} else {
+			params.Temperature = param.NewOpt(*req.Temperature)
+		}
 	}
 
 	if req.TopP != nil {
-		params.TopP = param.NewOpt(*req.TopP)
+		if rejects(model.Supports.TopP) {
+			changes = append(changes, "dropped top_p, which the model rejects")
+		} else {
+			params.TopP = param.NewOpt(*req.TopP)
+		}
 	}
 
 	if len(req.Tools) > 0 {
 		tools, err := buildTools(req.Tools)
 		if err != nil {
-			return responses.ResponseNewParams{}, fmt.Errorf("cannot build tools: %w", err)
+			return responses.ResponseNewParams{}, nil, fmt.Errorf("cannot build tools: %w", err)
 		}
 
 		params.Tools = tools
@@ -245,7 +300,7 @@ func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, e
 	if req.ResponseFormat != nil {
 		format, err := buildResponseFormat(req.ResponseFormat)
 		if err != nil {
-			return responses.ResponseNewParams{}, fmt.Errorf("cannot build response format: %w", err)
+			return responses.ResponseNewParams{}, nil, fmt.Errorf("cannot build response format: %w", err)
 		}
 
 		params.Text.Format = format
@@ -266,7 +321,7 @@ func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, e
 		params.Reasoning.Effort = shared.ReasoningEffort(effort)
 	}
 
-	return params, nil
+	return params, changes, nil
 }
 
 func buildInput(messages []llm.Message) responses.ResponseInputParam {

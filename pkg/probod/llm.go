@@ -63,7 +63,11 @@ func (impl *Implm) buildLLMClient(
 	// an overload reported inside a stream.
 	switch providerType {
 	case "openai":
-		opts := []llmopenai.Option{llmopenai.WithHTTPClient(httpClient), llmopenai.WithMaxRetries(0)}
+		opts := []llmopenai.Option{
+			llmopenai.WithHTTPClient(httpClient),
+			llmopenai.WithMaxRetries(0),
+			llmopenai.WithLogger(l),
+		}
 		if cfg.BaseURL != "" {
 			opts = append(opts, llmopenai.WithBaseURL(cfg.BaseURL))
 		}

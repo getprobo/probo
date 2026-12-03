@@ -21,18 +21,21 @@
 package openai
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/openai/openai-go"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/llm"
 )
 
@@ -368,13 +371,126 @@ func TestBuildParams_RejectsUnsupportedParameters(t *testing.T) {
 			func(t *testing.T) {
 				t.Parallel()
 
-				_, err := buildParams(tt.req)
+				_, _, err := buildParams(tt.req)
 
 				require.Error(t, err)
 				assert.ErrorContains(t, err, tt.wantErr)
 			},
 		)
 	}
+}
+
+func TestBuildParams_FitsSamplingToTheModel(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name            string
+		model           string
+		wantTemperature bool
+		wantTopP        bool
+		wantChanges     []string
+	}{
+		{
+			name:  "a model that rejects them drops them",
+			model: "gpt-6.2-sol",
+			wantChanges: []string{
+				"dropped temperature, which the model rejects",
+				"dropped top_p, which the model rejects",
+			},
+		},
+		{
+			name:            "a model that takes them keeps them",
+			model:           "gpt-4o",
+			wantTemperature: true,
+			wantTopP:        true,
+		},
+		{
+			name:            "a model that takes only temperature keeps only it",
+			model:           "anthropic/claude-opus-4.5",
+			wantTemperature: true,
+			wantChanges:     []string{"dropped top_p, which the model rejects"},
+		},
+		{
+			name:  "a reasoning model the registry does not know yet drops them",
+			model: "gpt-6.3-nova",
+			wantChanges: []string{
+				"dropped temperature, which the model rejects",
+				"dropped top_p, which the model rejects",
+			},
+		},
+		{
+			name:            "a model the registry does not know keeps them",
+			model:           "gateway-alias",
+			wantTemperature: true,
+			wantTopP:        true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			params, changes, err := buildParams(
+				&llm.ChatCompletionRequest{
+					Model:       tt.model,
+					Temperature: new(0.1),
+					TopP:        new(0.9),
+				},
+			)
+			require.NoError(t, err)
+
+			assert.Equal(t, tt.wantTemperature, params.Temperature.Valid())
+			assert.Equal(t, tt.wantTopP, params.TopP.Valid())
+			assert.Equal(t, tt.wantChanges, changes)
+		})
+	}
+}
+
+func TestProvider_LogsEachChangeOnce(t *testing.T) {
+	t.Parallel()
+
+	var bodies []map[string]any
+
+	server := httptest.NewServer(
+		http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				var body map[string]any
+				assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+
+				bodies = append(bodies, body)
+
+				w.Header().Set("Content-Type", "application/json")
+				_, err := fmt.Fprint(w, `{"id": "resp_1", "object": "response", "status": "completed", "model": "gpt-6.2-sol", "output": []}`)
+				assert.NoError(t, err)
+			},
+		),
+	)
+	t.Cleanup(server.Close)
+
+	var logs bytes.Buffer
+
+	provider := NewProvider(
+		"test-key",
+		WithBaseURL(server.URL),
+		WithMaxRetries(0),
+		WithLogger(log.NewLogger(log.WithOutput(&logs))),
+	)
+
+	for range 2 {
+		_, err := provider.ChatCompletion(
+			context.Background(),
+			&llm.ChatCompletionRequest{
+				Model:       "gpt-6.2-sol",
+				Messages:    []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+				Temperature: new(0.1),
+			},
+		)
+		require.NoError(t, err)
+	}
+
+	require.Len(t, bodies, 2)
+	assert.NotContains(t, bodies[1], "temperature")
+	assert.Equal(t, 1, strings.Count(logs.String(), "dropped temperature"))
 }
 
 func TestBuildParams_SetsReasoningEffort(t *testing.T) {
@@ -429,7 +545,7 @@ func TestBuildParams_SetsReasoningEffort(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			params, err := buildParams(
+			params, _, err := buildParams(
 				&llm.ChatCompletionRequest{
 					Model:    tt.model,
 					Thinking: tt.thinking,
@@ -447,7 +563,7 @@ func TestBuildParams_SendsSchemasVerbatim(t *testing.T) {
 	t.Parallel()
 
 	schema := `{"type":"integer","enum":[9007199254740993]}`
-	params, err := buildParams(
+	params, _, err := buildParams(
 		&llm.ChatCompletionRequest{
 			Model: "gpt-4o",
 			Tools: []llm.Tool{
