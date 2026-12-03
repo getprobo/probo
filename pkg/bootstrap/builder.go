@@ -308,9 +308,12 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 					Providers: b.buildLLMProviders(),
 					Default: probodconfig.LLMAgentConfig{
 						Provider:    defaultProvider,
-						ModelName:   b.resolver.getEnvOrDefault("PROBOD_AGENT_DEFAULT_MODEL_NAME", "gpt-4o"),
+						ModelName:   b.resolver.getEnvOrDefault("PROBOD_AGENT_DEFAULT_MODEL_NAME", "gpt-6.2-sol"),
 						Temperature: new(b.resolver.getEnvFloatOrDefault("PROBOD_AGENT_DEFAULT_TEMPERATURE", 0.1)),
-						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_DEFAULT_MAX_TOKENS", 4096)),
+						// Reasoning tokens count against max_tokens; OpenAI
+						// advises reserving at least 25,000 for reasoning
+						// and the answer.
+						MaxTokens: new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_DEFAULT_MAX_TOKENS", 32768)),
 					},
 					Probo: probodconfig.LLMAgentConfig{
 						Provider:    b.resolver.getEnvOrDefault("PROBOD_AGENT_PROBO_PROVIDER", ""),
@@ -338,7 +341,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 						// models whose reasoning tokens count against
 						// max_tokens; too small a budget truncates the JSON.
 						Temperature: b.resolver.getEnvFloatPtr("PROBOD_AGENT_TRACKER_MAPPING_TEMPERATURE"),
-						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_TRACKER_MAPPING_MAX_TOKENS", 4096)),
+						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_TRACKER_MAPPING_MAX_TOKENS", 32768)),
 					},
 					TrackerEnrichment: probodconfig.LLMAgentConfig{
 						Provider:  b.resolver.getEnvOrDefault("PROBOD_AGENT_TRACKER_ENRICHMENT_PROVIDER", ""),
@@ -346,7 +349,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 						// See the tracker-mapping note: keep ample headroom so
 						// reasoning models do not truncate the structured JSON.
 						Temperature: b.resolver.getEnvFloatPtr("PROBOD_AGENT_TRACKER_ENRICHMENT_TEMPERATURE"),
-						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_TRACKER_ENRICHMENT_MAX_TOKENS", 4096)),
+						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_TRACKER_ENRICHMENT_MAX_TOKENS", 32768)),
 					},
 					CommonThirdPartyEnrichment: probodconfig.LLMAgentConfig{
 						Provider:  b.resolver.getEnvOrDefault("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_PROVIDER", ""),
@@ -355,7 +358,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 						// output; the budget must leave headroom for reasoning
 						// models whose reasoning tokens count against max_tokens.
 						Temperature: b.resolver.getEnvFloatPtr("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_TEMPERATURE"),
-						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_MAX_TOKENS", 8192)),
+						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_MAX_TOKENS", 32768)),
 					},
 					Slackbot: probodconfig.LLMAgentConfig{
 						Provider:    b.resolver.getEnvOrDefault("PROBOD_AGENT_SLACKBOT_PROVIDER", ""),

@@ -37,9 +37,8 @@ import (
 const (
 	// DefaultMaxTokens is the fallback max-tokens budget used when the
 	// third-party-vetter agent config does not specify a value. Sized to
-	// leave headroom above the orchestrator's thinking budget on
-	// Anthropic models.
-	DefaultMaxTokens = 16384
+	// leave headroom for reasoning, which counts against max_tokens.
+	DefaultMaxTokens = 32768
 
 	// AssessmentTimeout is the hard upper bound on a single assessment
 	// run. This is also the timeout the CLI client should use.

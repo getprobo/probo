@@ -447,9 +447,9 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 
 	// Agents config — default
 	assert.Equal(t, "openai", cfg.Probod.Agents.Default.Provider)
-	assert.Equal(t, "gpt-4o", cfg.Probod.Agents.Default.ModelName)
+	assert.Equal(t, "gpt-6.2-sol", cfg.Probod.Agents.Default.ModelName)
 	assert.Equal(t, new(0.1), cfg.Probod.Agents.Default.Temperature)
-	assert.Equal(t, new(4096), cfg.Probod.Agents.Default.MaxTokens)
+	assert.Equal(t, new(32768), cfg.Probod.Agents.Default.MaxTokens)
 	assert.Nil(t, cfg.Probod.Agents.Providers)
 	// Agents config — per-agent overrides are empty (inherit from default)
 	assert.Empty(t, cfg.Probod.Agents.Probo.Provider)
@@ -467,11 +467,12 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Empty(t, cfg.Probod.Agents.TrackerMapping.Provider)
 	assert.Empty(t, cfg.Probod.Agents.TrackerMapping.ModelName)
 	assert.Nil(t, cfg.Probod.Agents.TrackerMapping.Temperature)
-	assert.Equal(t, new(4096), cfg.Probod.Agents.TrackerMapping.MaxTokens)
+	assert.Equal(t, new(32768), cfg.Probod.Agents.TrackerMapping.MaxTokens)
 	assert.Empty(t, cfg.Probod.Agents.TrackerEnrichment.Provider)
 	assert.Empty(t, cfg.Probod.Agents.TrackerEnrichment.ModelName)
 	assert.Nil(t, cfg.Probod.Agents.TrackerEnrichment.Temperature)
-	assert.Equal(t, new(4096), cfg.Probod.Agents.TrackerEnrichment.MaxTokens)
+	assert.Equal(t, new(32768), cfg.Probod.Agents.TrackerEnrichment.MaxTokens)
+	assert.Equal(t, new(32768), cfg.Probod.Agents.CommonThirdPartyEnrichment.MaxTokens)
 
 	// Tracker worker tuning — defaults
 	assert.Equal(t, 10, cfg.Probod.TrackerMappingWorker.Interval)

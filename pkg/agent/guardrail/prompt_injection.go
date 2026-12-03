@@ -65,7 +65,7 @@ func (g *PromptInjectionGuardrail) Check(ctx context.Context, messages []llm.Mes
 	resp, err := g.client.ChatCompletion(
 		ctx,
 		&llm.ChatCompletionRequest{
-			Model: "gpt-4o-mini",
+			Model: "gpt-6-luna",
 			Messages: []llm.Message{
 				{
 					Role:  llm.RoleSystem,
@@ -76,8 +76,10 @@ func (g *PromptInjectionGuardrail) Check(ctx context.Context, messages []llm.Mes
 					Parts: []llm.Part{llm.TextPart{Text: userText}},
 				},
 			},
-			MaxTokens:   new(16),
-			Temperature: new(0.0),
+			// Reasoning tokens count against MaxTokens, so the budget
+			// leaves room for them before the one-word answer.
+			MaxTokens: new(4096),
+			Effort:    llm.EffortLow,
 		},
 	)
 	if err != nil {
@@ -94,6 +96,16 @@ func (g *PromptInjectionGuardrail) Check(ctx context.Context, messages []llm.Mes
 	}
 
 	responseText := strings.TrimSpace(resp.Message.Text())
+	if responseText == "" {
+		g.logger.WarnCtx(
+			ctx,
+			"prompt injection classifier gave no answer, allowing message through",
+			log.String("finish_reason", string(resp.FinishReason)),
+		)
+
+		return &agent.GuardrailResult{Tripwire: false}, nil
+	}
+
 	if strings.EqualFold(responseText, "UNSAFE") {
 		return &agent.GuardrailResult{
 			Tripwire: true,

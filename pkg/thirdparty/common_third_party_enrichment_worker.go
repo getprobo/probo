@@ -56,7 +56,7 @@ const (
 	// defaultEnrichmentMaxTokens caps agent output. The structured
 	// output is moderate; the budget leaves headroom for reasoning
 	// models whose reasoning tokens count against max_tokens.
-	defaultEnrichmentMaxTokens = 8192
+	defaultEnrichmentMaxTokens = 32768
 
 	// defaultEnrichmentConfidenceThreshold is the floor a resolved value
 	// must clear before it is written to its column. Values below it are
