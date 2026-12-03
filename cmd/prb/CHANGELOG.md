@@ -4,6 +4,8 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.279.0] - 2026-12-03
+
 ### Changed
 
 - `document publish --approver` requests approval for a minor version as
