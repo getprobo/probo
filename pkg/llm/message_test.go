@@ -231,3 +231,27 @@ func TestMessageJSON_DropsOutOfRangePositions(t *testing.T) {
 	assert.Equal(t, []Part{TextPart{Text: "answer"}}, got.Parts)
 	require.Len(t, got.ToolCalls, 1)
 }
+
+func TestToolAnnotations_IsDestructive(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		annotations ToolAnnotations
+		want        bool
+	}{
+		{name: "a tool that does not say is destructive", want: true},
+		{name: "a read-only tool is not", annotations: ToolAnnotations{ReadOnly: true}},
+		{name: "a write can say it is not", annotations: ToolAnnotations{Destructive: new(false)}},
+		{name: "a write can say it is", annotations: ToolAnnotations{Destructive: new(true)}, want: true},
+		{name: "read-only wins over destructive", annotations: ToolAnnotations{ReadOnly: true, Destructive: new(true)}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.annotations.IsDestructive())
+		})
+	}
+}

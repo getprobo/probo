@@ -48,8 +48,29 @@ type (
 		Name        string
 		Description string
 		Parameters  json.RawMessage // JSON Schema
+		// Annotations describe the tool to the agent, such as for approval.
+		// Providers do not send them to the model.
+		Annotations ToolAnnotations
+	}
+
+	// ToolAnnotations are the MCP tool annotations. A hint left unset
+	// takes the MCP default: not read-only, destructive, not idempotent
+	// and open world.
+	ToolAnnotations struct {
+		Title       string
+		ReadOnly    bool
+		Destructive *bool
+		Idempotent  bool
+		OpenWorld   *bool
 	}
 )
+
+// IsDestructive reports whether the tool may delete or overwrite data. As
+// in MCP, a read-only tool is never destructive, and a tool that does not
+// say is.
+func (a ToolAnnotations) IsDestructive() bool {
+	return !a.ReadOnly && (a.Destructive == nil || *a.Destructive)
+}
 
 type partEnvelope struct {
 	Type string `json:"type"`

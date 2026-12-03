@@ -442,3 +442,61 @@ func TestExtractMCPContent(t *testing.T) {
 		},
 	)
 }
+
+func TestNewMCPTool_KeepsAnnotations(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		tool *mcp.Tool
+		want llm.ToolAnnotations
+	}{
+		{
+			name: "no annotations keep the MCP defaults",
+			tool: &mcp.Tool{Name: "delete"},
+		},
+		{
+			name: "every hint is kept",
+			tool: &mcp.Tool{
+				Name: "update",
+				Annotations: &mcp.ToolAnnotations{
+					Title:           "Update a control",
+					ReadOnlyHint:    false,
+					DestructiveHint: new(false),
+					IdempotentHint:  true,
+					OpenWorldHint:   new(false),
+				},
+			},
+			want: llm.ToolAnnotations{
+				Title:       "Update a control",
+				Destructive: new(false),
+				Idempotent:  true,
+				OpenWorld:   new(false),
+			},
+		},
+		{
+			name: "the tool's title wins over the annotation's",
+			tool: &mcp.Tool{
+				Name:        "list",
+				Title:       "List controls",
+				Annotations: &mcp.ToolAnnotations{Title: "Listing", ReadOnlyHint: true},
+			},
+			want: llm.ToolAnnotations{Title: "List controls", ReadOnly: true},
+		},
+		{
+			name: "a title without annotations is kept",
+			tool: &mcp.Tool{Name: "list", Title: "List controls"},
+			want: llm.ToolAnnotations{Title: "List controls"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			tool, err := newMCPTool(&MCPServer{name: "probo"}, tt.tool)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, tool.Definition().Annotations)
+		})
+	}
+}

@@ -21,6 +21,7 @@
 package agent
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -46,6 +47,7 @@ type (
 		name        string
 		description string
 		inputSchema json.RawMessage
+		annotations llm.ToolAnnotations
 	}
 )
 
@@ -110,17 +112,12 @@ func (s *MCPServer) Tools(ctx context.Context) ([]Tool, error) {
 
 	tools := make([]Tool, len(allTools))
 	for i, t := range allTools {
-		schema, err := json.Marshal(t.InputSchema)
+		tool, err := newMCPTool(s, t)
 		if err != nil {
-			return nil, fmt.Errorf("cannot marshal input schema for tool %q: %w", t.Name, err)
+			return nil, err
 		}
 
-		tools[i] = &mcpTool{
-			server:      s,
-			name:        t.Name,
-			description: t.Description,
-			inputSchema: schema,
-		}
+		tools[i] = tool
 	}
 
 	s.cachedTools = tools
@@ -139,6 +136,34 @@ func (s *MCPServer) ResetCache() {
 	s.toolsCached = false
 }
 
+func newMCPTool(s *MCPServer, t *mcp.Tool) (*mcpTool, error) {
+	schema, err := json.Marshal(t.InputSchema)
+	if err != nil {
+		return nil, fmt.Errorf("cannot marshal input schema for tool %q: %w", t.Name, err)
+	}
+
+	tool := &mcpTool{
+		server:      s,
+		name:        t.Name,
+		description: t.Description,
+		inputSchema: schema,
+	}
+
+	// MCP gives the tool's own title precedence over the annotation's.
+	tool.annotations.Title = t.Title
+	if a := t.Annotations; a != nil {
+		tool.annotations = llm.ToolAnnotations{
+			Title:       cmp.Or(t.Title, a.Title),
+			ReadOnly:    a.ReadOnlyHint,
+			Destructive: a.DestructiveHint,
+			Idempotent:  a.IdempotentHint,
+			OpenWorld:   a.OpenWorldHint,
+		}
+	}
+
+	return tool, nil
+}
+
 func (t *mcpTool) Name() string { return t.name }
 
 func (t *mcpTool) Definition() llm.Tool {
@@ -146,6 +171,7 @@ func (t *mcpTool) Definition() llm.Tool {
 		Name:        t.name,
 		Description: t.description,
 		Parameters:  t.inputSchema,
+		Annotations: t.annotations,
 	}
 }
 
