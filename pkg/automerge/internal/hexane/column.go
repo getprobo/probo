@@ -689,7 +689,7 @@ func sameCodec[T any](left, right Codec[T]) bool {
 	return comparableCodec(left, right)
 }
 
-// FTR: Codec implementations may contain functions, which cannot be compared.
+// Codec implementations may contain functions, which cannot be compared.
 func comparableCodec[T any](left, right Codec[T]) (equal bool) {
 	defer func() {
 		_ = recover()
@@ -698,7 +698,7 @@ func comparableCodec[T any](left, right Codec[T]) (equal bool) {
 	return left == right
 }
 
-// FTR: closurePointer identifies a function value together with its captured state.
+// closurePointer identifies a function value together with its captured state.
 // The code address alone is shared by closures with the same body.
 func closurePointer(function any) unsafe.Pointer {
 	type iface struct {

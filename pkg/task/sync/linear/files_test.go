@@ -90,7 +90,7 @@ func (f *fakeAttachments) ReadAttachment(
 	return f.file, nil
 }
 
-// FTR: setLinearUploadHTTP points a Linear client's file upload at the test server.
+// setLinearUploadHTTP points a Linear client's file upload at the test server.
 // The client is otherwise created with SSRF protection, which refuses the
 // loopback address httptest uses. The field stays unexported so production
 // code cannot replace that client.

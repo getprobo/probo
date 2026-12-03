@@ -113,7 +113,7 @@ func TestMissingOAuthScopesForConnector(t *testing.T) {
 	t.Run("refresh token satisfies offline_access even when omitted from scope", func(t *testing.T) {
 		t.Parallel()
 
-		// FTR: Microsoft's v2 token response returns Graph scopes (and often
+		// Microsoft's v2 token response returns Graph scopes (and often
 		// openid/profile) but never offline_access, despite issuing a
 		// refresh token. Existing connections may also lack it in Scope.
 		requiredWithOffline := []string{

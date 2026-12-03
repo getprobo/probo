@@ -37,11 +37,11 @@ func squareRegistration() *Registration {
 		Endpoints: Endpoints{
 			Auth:  "https://connect.squareup.com/oauth2/authorize",
 			Token: "https://connect.squareup.com/oauth2/token",
-			// FTR: Every data endpoint the driver calls shares the /v2 prefix, so
+			// Every data endpoint the driver calls shares the /v2 prefix, so
 			// the version segment stays in APIBase.
 			APIBase: "https://connect.squareup.com/v2",
 		},
-		// FTR: EMPLOYEES_READ lists team members; MERCHANT_PROFILE_READ is needed
+		// EMPLOYEES_READ lists team members; MERCHANT_PROFILE_READ is needed
 		// for the merchant-name resolver and the /v2/merchants/me probe.
 		// Square's confidential token endpoint accepts client credentials in
 		// the form body (the default post-form scheme) and rejects HTTP Basic,
@@ -50,7 +50,7 @@ func squareRegistration() *Registration {
 			Scopes: []string{"EMPLOYEES_READ", "MERCHANT_PROFILE_READ"},
 		},
 		Probe: probeSquare,
-		// FTR: SupportsAPIKey enables the Personal Access Token fallback, which
+		// SupportsAPIKey enables the Personal Access Token fallback, which
 		// authenticates with the same Authorization: Bearer scheme as the OAuth
 		// token. A Square token — OAuth or PAT — is always scoped to one
 		// merchant, so there is nothing to pick (Pattern 3): no settings

@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: This file reproduces test_compressed_doc_cols (rust/automerge/tests/test.rs):
+// This file reproduces test_compressed_doc_cols (rust/automerge/tests/test.rs):
 // a document large enough to trigger DEFLATE compression must save smaller with
 // compression than without, and the compressed save must load back to the same
 // value on both engines.

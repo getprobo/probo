@@ -149,7 +149,7 @@ var IAMOwnerPolicy = policy.NewPolicy(
 		WithSID("full-org-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// FTR: Full access to member management (scoped to own organization), except deletion on SCIM sourced memberships
+	// Full access to member management (scoped to own organization), except deletion on SCIM sourced memberships
 	policy.Allow(
 		ActionMembershipGet,
 		ActionMembershipList,
@@ -241,7 +241,7 @@ var IAMAdminPolicy = policy.NewPolicy(
 		WithSID("membership-admin-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// FTR: Can update memberships, but neither of an existing owner (resource.role)
+	// Can update memberships, but neither of an existing owner (resource.role)
 	// nor to grant ownership (resource.target_role); only owner can grant
 	// ownership.
 	policy.Allow(
@@ -266,7 +266,7 @@ var IAMAdminPolicy = policy.NewPolicy(
 		WithSID("membership-profile-admin-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// FTR: Can create members, but not with the OWNER role (resource.target_role);
+	// Can create members, but not with the OWNER role (resource.target_role);
 	// only owner can grant ownership.
 	policy.Allow(ActionMembershipProfileCreate).
 		WithSID("membership-profile-admin-create").
@@ -293,11 +293,11 @@ var IAMAdminPolicy = policy.NewPolicy(
 	policy.Deny(ActionOrganizationDelete).
 		WithSID("deny-org-delete"),
 
-	// FTR: Cannot remove members (only owner can)
+	// Cannot remove members (only owner can)
 	policy.Deny(ActionMembershipDelete).
 		WithSID("deny-remove-member"),
 
-	// FTR: Cannot manage SAML configurations (only owner can)
+	// Cannot manage SAML configurations (only owner can)
 	policy.Deny(
 		ActionSAMLConfigurationCreate,
 		ActionSAMLConfigurationUpdate,
@@ -315,7 +315,7 @@ var IAMAdminPolicy = policy.NewPolicy(
 		WithSID("scim-admin-view-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// FTR: Cannot manage SCIM configurations or bridges (only owner can)
+	// Cannot manage SCIM configurations or bridges (only owner can)
 	policy.Deny(
 		ActionSCIMConfigurationCreate,
 		ActionSCIMConfigurationUpdate,

@@ -232,7 +232,7 @@ func TestMessage_Validation(t *testing.T) {
 func TestDecodeMessage_RejectsDuplicateKeys(t *testing.T) {
 	t.Parallel()
 
-	// FTR: { "type":"doc-unavailable", "type":"sync", "senderId":"a", ... } built by
+	// { "type":"doc-unavailable", "type":"sync", "senderId":"a", ... } built by
 	// hand as CBOR with a duplicated key.
 	duplicate := buildDuplicateKeyCBOR(t)
 

@@ -39,7 +39,7 @@ import (
 	"go.probo.inc/probo/pkg/identityfederation"
 )
 
-// FTR: gcpRegistration declares GCP as a workload identity provider: Probo holds no
+// gcpRegistration declares GCP as a workload identity provider: Probo holds no
 // GCP credential and mints an assertion the customer's Workload Identity
 // Federation pool exchanges, then impersonates the named service account. It
 // therefore declares no OAuth2, API-key or client-credentials path — there is
@@ -53,7 +53,7 @@ func gcpRegistration() *Registration {
 		InitialAccountFunc: gcpInitialAccount,
 		DisplayName:        "Google Cloud",
 		DocumentationURL:   accessReviewDocsURL("gcp"),
-		// FTR: See Registration.EndpointOverrideUnsupported: Google API clients
+		// See Registration.EndpointOverrideUnsupported: Google API clients
 		// resolve every host they dial themselves, so there is no host in
 		// Endpoints for an override to move.
 		EndpointOverrideUnsupported: "the GCP APIs resolve their own hosts, not values in Endpoints",
@@ -71,7 +71,7 @@ func gcpRegistration() *Registration {
 	}
 }
 
-// FTR: newGCPSession opens a session on the project the connector names, by
+// newGCPSession opens a session on the project the connector names, by
 // exchanging an assertion and impersonating the service account the customer
 // created for Probo there.
 //
@@ -156,7 +156,7 @@ func newGCPDriver(
 	return drivers.NewGCPDriver(gcpSession, logger), nil
 }
 
-// FTR: probeGCP checks the connection by completing the STS exchange and
+// probeGCP checks the connection by completing the STS exchange and
 // impersonation. It reaches for the concrete session because a cloud.Session
 // deliberately exposes only which cloud and which account it names.
 func probeGCP(ctx context.Context, session cloud.Session, _ *coredata.Connector) error {

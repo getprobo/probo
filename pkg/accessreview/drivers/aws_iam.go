@@ -47,11 +47,11 @@ const (
 	// than spending the whole budget here.
 	credentialReportWait = 5 * time.Second
 
-	// FTR: credentialReportPoll is how often the report is re-requested while it
+	// credentialReportPoll is how often the report is re-requested while it
 	// builds. IAM typically has one within a few seconds.
 	credentialReportPoll = 500 * time.Millisecond
 
-	// FTR: rootUser is the credential report's row for the account root. It is not
+	// rootUser is the credential report's row for the account root. It is not
 	// an IAM user and has no ARN-addressable identity, so it is reported under
 	// its own name rather than dropped: root having an active access key is
 	// exactly what a reviewer needs to see.
@@ -59,7 +59,7 @@ const (
 )
 
 type (
-	// FTR: iamUser is one IAM identity of a single AWS account, joined from the
+	// iamUser is one IAM identity of a single AWS account, joined from the
 	// account's authorization details and its credential report.
 	iamUser struct {
 		ARN              string
@@ -79,7 +79,7 @@ type (
 		LastActiveAt    *time.Time
 	}
 
-	// FTR: credentialReportRow is the subset of the credential report CSV this
+	// credentialReportRow is the subset of the credential report CSV this
 	// driver reads. The report carries far more columns; the ones left out are
 	// certificate and key-rotation details no reviewer field maps to.
 	credentialReportRow struct {
@@ -108,7 +108,7 @@ func listIAMUsers(ctx context.Context, session *cloudaws.Session, logger *log.Lo
 
 	report, err := credentialReport(ctx, client)
 	if err != nil {
-		// FTR: A canceled fetch must not commit a partial list. The report's own
+		// A canceled fetch must not commit a partial list. The report's own
 		// 5s wait is a child timeout, so a report still building degrades
 		// rather than failing the account.
 		if ctx.Err() != nil {
@@ -134,7 +134,7 @@ func listIAMUsers(ctx context.Context, session *cloudaws.Session, logger *log.Lo
 		users[i].LastActiveAt = latest(row.passwordLastUsed, row.accessKeyLastUse)
 	}
 
-	// FTR: Root is not an IAM user. Listing it from the session keeps the most
+	// Root is not an IAM user. Listing it from the session keeps the most
 	// privileged identity visible when the report is missing.
 	root, ok := rootUserFromReport(session.Partition(), session.AccountID(), report)
 	if !ok {
@@ -159,7 +159,7 @@ func listIAMUsers(ctx context.Context, session *cloudaws.Session, logger *log.Lo
 	return append(users, root), nil
 }
 
-// FTR: accountEmail is the Organizations email of this session's account, which
+// accountEmail is the Organizations email of this session's account, which
 // is the root sign-in address. A standalone account, or a member role that
 // cannot call Organizations, has no email to report.
 func accountEmail(ctx context.Context, session *cloudaws.Session) (string, error) {
@@ -180,7 +180,7 @@ func accountEmail(ctx context.Context, session *cloudaws.Session) (string, error
 	return aws.ToString(out.Account.Email), nil
 }
 
-// FTR: listAuthorizationDetails walks iam:GetAccountAuthorizationDetails, filtered
+// listAuthorizationDetails walks iam:GetAccountAuthorizationDetails, filtered
 // to users.
 //
 // Group grants are resolved from the same response: a user's group membership
@@ -262,7 +262,7 @@ func joinGroupPolicies(
 			user.InlinePolicies = append(user.InlinePolicies, aws.ToString(policy.PolicyName))
 		}
 
-		// FTR: A policy reached through a group is as real a grant as one attached
+		// A policy reached through a group is as real a grant as one attached
 		// directly, and a reviewer cannot see it from the group name alone.
 		for _, group := range detail.GroupList {
 			user.AttachedPolicies = append(user.AttachedPolicies, groupPolicies[group]...)
@@ -276,7 +276,7 @@ func joinGroupPolicies(
 	return users
 }
 
-// FTR: credentialReport requests the account's credential report and parses it.
+// credentialReport requests the account's credential report and parses it.
 //
 // IAM builds the report asynchronously and answers
 // CredentialReportNotReadyException until it is done, so the request is retried
@@ -314,7 +314,7 @@ func credentialReport(ctx context.Context, client *iam.Client) (map[string]crede
 	}
 }
 
-// FTR: credentialReportAlreadyGenerated reports whether GenerateCredentialReport
+// credentialReportAlreadyGenerated reports whether GenerateCredentialReport
 // refused because IAM already holds a recent report, or is already generating
 // one. Either way GetCredentialReport is the next call.
 func credentialReportAlreadyGenerated(err error) bool {
@@ -327,7 +327,7 @@ func credentialReportAlreadyGenerated(err error) bool {
 	return ok
 }
 
-// FTR: credentialReportBuilding reports whether IAM is still producing the report.
+// credentialReportBuilding reports whether IAM is still producing the report.
 //
 // Both answers are transient immediately after GenerateCredentialReport: "in
 // progress" is the documented one, and "not present" is what a report that has
@@ -402,7 +402,7 @@ func parseCredentialReport(content []byte) (map[string]credentialReportRow, erro
 	}
 }
 
-// FTR: rootIdentity is the account root without credential signals. The root is
+// rootIdentity is the account root without credential signals. The root is
 // not an IAM user, so it is listed from the session even when the report
 // is missing.
 func rootIdentity(partition string, accountID string) iamUser {
@@ -412,7 +412,7 @@ func rootIdentity(partition string, accountID string) iamUser {
 	}
 }
 
-// FTR: rootUserFromReport builds the account root's entry from the credential
+// rootUserFromReport builds the account root's entry from the credential
 // report.
 //
 // The root is not an IAM user, so GetAccountAuthorizationDetails never lists it
@@ -440,7 +440,7 @@ func rootUserFromReport(
 	return root, true
 }
 
-// FTR: parseCredentialReportTime reads a report timestamp. The report writes
+// parseCredentialReportTime reads a report timestamp. The report writes
 // "N/A" and "not_supported" for a credential that was never used, both of
 // which mean "no timestamp" rather than a parse failure.
 func parseCredentialReportTime(value string) *time.Time {

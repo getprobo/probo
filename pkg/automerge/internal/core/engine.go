@@ -50,7 +50,7 @@ type Engine struct {
 	unknownColumns []opset.RawColumn
 	diffCursor     [][32]byte
 
-	// FTR: patchLog records the patches Rust's AutoCommit keeps between
+	// patchLog records the patches Rust's AutoCommit keeps between
 	// update_diff_cursor and the next diff_incremental. Isolation moves that
 	// log with patch_to; a direct state comparison drops those transitions.
 	// The log is live only after a cursor update at non-empty heads, and
@@ -60,11 +60,11 @@ type Engine struct {
 	patchLog       []patchOut
 	patchLogHeads  [][32]byte
 
-	// FTR: directColumnFailure is a package-test failpoint. Production engines leave
+	// directColumnFailure is a package-test failpoint. Production engines leave
 	// it nil; tests use it to verify that a failed batch publishes no state.
 	directColumnFailure func() error
 
-	// FTR: isolation pins reads and writes to a historical columnar frontier. The
+	// isolation pins reads and writes to a historical columnar frontier. The
 	// ordinary columns and fullState retain complete history; isolationColumns
 	// owns only the selected ancestry plus local isolated commits. Remote changes
 	// advance the full pair and become visible after Integrate.
@@ -73,7 +73,7 @@ type Engine struct {
 	fullState        *State
 	baseActor        opset.ActorID
 
-	// FTR: revision increases on every change to the committed history or the
+	// revision increases on every change to the committed history or the
 	// retained orphan set. The compacted save is cached against it so repeated
 	// saves of an unchanged document skip rebuilding the whole columnar
 	// document, which the collaboration snapshot path does on every request.
@@ -81,7 +81,7 @@ type Engine struct {
 	saveCache saveCacheEntry
 }
 
-// FTR: saveCacheEntry memoizes one compacted save. It is valid only for the exact
+// saveCacheEntry memoizes one compacted save. It is valid only for the exact
 // revision and option combination it was built from.
 type saveCacheEntry struct {
 	revision      uint64
@@ -168,11 +168,11 @@ func NewEngine() (*Engine, error) {
 }
 
 func LoadEngine(data []byte) (*Engine, error) {
-	// FTR: Every state built below validates mark order while it indexes the
+	// Every state built below validates mark order while it indexes the
 	// document's sequences, so the decoder is asked not to order them first.
 	document, err := storage.DecodeForEngine(data)
 	if err != nil {
-		// FTR: A document may retain orphan changes (changes whose dependencies are
+		// A document may retain orphan changes (changes whose dependencies are
 		// not present) that were preserved across a save. Strict decoding
 		// rejects them, so fall back to a tolerant load that applies every
 		// change whose dependencies are satisfiable and queues the rest. A load
@@ -232,7 +232,7 @@ func LoadEngine(data []byte) (*Engine, error) {
 	}, nil
 }
 
-// FTR: loadEngineRetainingOrphans attempts a tolerant load for documents that carry
+// loadEngineRetainingOrphans attempts a tolerant load for documents that carry
 // orphan changes. It returns ok=false when the tolerant path does not apply (the
 // data is corrupt beyond missing dependencies, or nothing can be applied), so
 // the caller reports the original strict error. On success the applied history
@@ -363,7 +363,7 @@ func cloneRawColumns(columns []opset.RawColumn) []opset.RawColumn {
 	return cloned
 }
 
-// FTR: orderedQueuedChanges returns queued changes in a deterministic order (by hash)
+// orderedQueuedChanges returns queued changes in a deterministic order (by hash)
 // so tolerant loading applies and re-serializes changes reproducibly.
 func orderedQueuedChanges(queued map[opset.ChangeHash]*opset.Change) []*opset.Change {
 	changes := make([]*opset.Change, 0, len(queued))
@@ -408,7 +408,7 @@ func (b *Engine) save(
 		}
 	}
 
-	// FTR: Rebuilding the columnar document is by far the costliest part of a save, so
+	// Rebuilding the columnar document is by far the costliest part of a save, so
 	// an unchanged document returns the bytes built last time. The cache is keyed
 	// by the mutation revision and the option combination, and it is invalidated
 	// implicitly because every committed change advances the revision.
@@ -468,7 +468,7 @@ func (b *Engine) storeSave(retainOrphans, compress bool, data []byte) {
 	}
 }
 
-// FTR: streamSave serializes the history as the loaded base followed by each change
+// streamSave serializes the history as the loaded base followed by each change
 // chunk since. It preserves the loaded bytes verbatim, including columns this
 // version does not understand, and is the fallback when a history cannot be
 // compacted (while isolated, or when the change graph is inconsistent).
@@ -496,11 +496,11 @@ func (b *Engine) streamSave(retainOrphans, deflate bool) ([]byte, error) {
 	return data, nil
 }
 
-// FTR: deflateMinSize matches Rust's change::DEFLATE_MIN_SIZE: change chunks whose
+// deflateMinSize matches Rust's change::DEFLATE_MIN_SIZE: change chunks whose
 // body is at least this many bytes are worth compressing.
 const deflateMinSize = 250
 
-// FTR: maybeCompressChangeChunk reframes an uncompressed change chunk as a compressed
+// maybeCompressChangeChunk reframes an uncompressed change chunk as a compressed
 // change chunk when compression is requested and the body is large enough to
 // benefit. The 4-byte checksum is preserved because the reference (and native
 // decoder) recompute the hash from the inflated body. Any other chunk kind, a

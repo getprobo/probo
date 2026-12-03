@@ -41,7 +41,7 @@ type (
 		logger        *log.Logger
 		encryptionKey cipher.EncryptionKey
 		staleAfter    time.Duration
-		// FTR: slackAPIBaseURL is the SLACK provider registration's
+		// slackAPIBaseURL is the SLACK provider registration's
 		// Endpoints.APIBase. The handler loads the very connector row that
 		// override applies to (LoadSlackMessagingConnector below), so
 		// the token it presents was minted by the overridden Endpoints.Token

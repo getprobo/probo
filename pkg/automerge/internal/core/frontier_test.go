@@ -145,7 +145,7 @@ func TestChangesSince_DegradesToReachablePrefix(t *testing.T) {
 	deepSave, err := deep.Save(true, true)
 	require.NoError(t, err)
 
-	// FTR: The base adds its own branch commit, then merges the deep branch, so the
+	// The base adds its own branch commit, then merges the deep branch, so the
 	// frontier holds two heads: the base branch and the deep branch.
 	require.NoError(t, base.SpliceText(handle, 1, 0, "z"))
 	_, err = base.Commit("base-2", time.Unix(3, 0))
@@ -180,7 +180,7 @@ func TestChangesSince_DegradesToReachablePrefix(t *testing.T) {
 		require.NotNil(t, change.Hash)
 		assert.NotEqual(t, removed, *change.Hash)
 
-		// FTR: Every emitted change's dependencies precede it, so the prefix replays.
+		// Every emitted change's dependencies precede it, so the prefix replays.
 		for _, dependency := range change.Dependencies {
 			found := false
 
@@ -194,7 +194,7 @@ func TestChangesSince_DegradesToReachablePrefix(t *testing.T) {
 		}
 	}
 
-	// FTR: The engine method must not wedge: it returns the reachable prefix.
+	// The engine method must not wedge: it returns the reachable prefix.
 	raw, hashes, err := base.ChangesSince(nil)
 	require.NoError(t, err)
 	assert.Len(t, raw, 2)

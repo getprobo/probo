@@ -325,7 +325,7 @@ func TestDisableByTeamID_DisablesSameSecondUninstall(t *testing.T) {
 	loaded, err := installations.GetByOrganizationID(t.Context(), scope, organizationID)
 	require.NoError(t, err)
 
-	// FTR: Install UpdatedAt has sub-second precision; Slack event_time is seconds.
+	// Install UpdatedAt has sub-second precision; Slack event_time is seconds.
 	// Truncating the install time to the same unix second must still disable.
 	eventTime := loaded.UpdatedAt.UTC().Truncate(time.Second)
 

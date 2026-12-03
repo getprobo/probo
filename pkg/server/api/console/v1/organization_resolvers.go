@@ -808,7 +808,7 @@ func (r *organizationResolver) AsanaTeams(ctx context.Context, obj *types.Organi
 		return nil, err
 	}
 
-	// FTR: Typeahead cannot page. Ignore after and do not advertise a next cursor.
+	// Typeahead cannot page. Ignore after and do not advertise a next cursor.
 	search := stringValue(query)
 
 	offset := stringValue(after)
@@ -857,7 +857,7 @@ func (r *organizationResolver) AsanaProjects(ctx context.Context, obj *types.Org
 		return nil, err
 	}
 
-	// FTR: Typeahead cannot page. Ignore after and do not advertise a next cursor.
+	// Typeahead cannot page. Ignore after and do not advertise a next cursor.
 	search := stringValue(query)
 
 	offset := stringValue(after)

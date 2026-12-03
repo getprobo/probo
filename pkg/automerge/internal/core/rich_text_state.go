@@ -69,7 +69,7 @@ func (s *State) RichTextSpans(object opset.OpID) ([]RichSpan, error) {
 				continue
 			}
 
-			// FTR: The active set only differs from the previous element's when a
+			// The active set only differs from the previous element's when a
 			// mark starts or ends in between, so it is rebuilt on those
 			// boundaries alone. Spans sharing a set share the map, which is
 			// read-only once built.
@@ -110,12 +110,12 @@ func (s *State) RichTextSpans(object opset.OpID) ([]RichSpan, error) {
 	return spans, nil
 }
 
-// FTR: markSweep reports the marks covering each element index of a left-to-right
+// markSweep reports the marks covering each element index of a left-to-right
 // walk. Marks enter and leave the covering set at their boundaries, so a walk
 // costs the number of elements plus the number of marks rather than their
 // product.
 type markSweep struct {
-	// FTR: marks is in precedence order; covering holds indexes into it, ascending,
+	// marks is in precedence order; covering holds indexes into it, ascending,
 	// so replaying covering in order applies later marks over earlier ones.
 	marks     []richTextMark
 	starts    []int
@@ -123,10 +123,10 @@ type markSweep struct {
 	nextStart int
 	nextEnd   int
 	covering  []int
-	// FTR: active flags the marks in covering, so marks that end together leave
+	// active flags the marks in covering, so marks that end together leave
 	// it in one pass instead of one shift of the set each.
 	active []bool
-	// FTR: started is reused to hold the marks that start at one step while they
+	// started is reused to hold the marks that start at one step while they
 	// are merged into covering.
 	started []int
 }
@@ -153,7 +153,7 @@ func newMarkSweep(marks []richTextMark) *markSweep {
 	return sweep
 }
 
-// FTR: advance moves the walk to index, which must not decrease between calls, and
+// advance moves the walk to index, which must not decrease between calls, and
 // reports whether the covering set changed since the previous call.
 func (w *markSweep) advance(index int) bool {
 	var (
@@ -188,7 +188,7 @@ func (w *markSweep) advance(index int) bool {
 		}
 	}
 
-	// FTR: The set is brought up to date once per step, however many marks start
+	// The set is brought up to date once per step, however many marks start
 	// or end at it. Marks that ended leave in one pass. Marks that started
 	// were appended behind the ordered set: they are ordered among
 	// themselves and merged into it from the back, which moves each mark at
@@ -233,7 +233,7 @@ type richTextMark struct {
 	name   string
 	value  any
 	scalar *opset.Scalar
-	// FTR: id is the mark's begin operation, which orders precedence: a later mark
+	// id is the mark's begin operation, which orders precedence: a later mark
 	// (an unmark, or a new value) overrides an earlier one where they overlap.
 	id opset.OpID
 }
@@ -246,7 +246,7 @@ type MarkRange struct {
 	Value *opset.Scalar
 }
 
-// FTR: insertAnchorKey adjusts an insertion anchor so a new element lands on the
+// insertAnchorKey adjusts an insertion anchor so a new element lands on the
 // correct side of the mark boundaries that follow it, mirroring the reference's
 // insert query. Scanning forward from the anchor, an expanding mark begin and a
 // non-expanding mark end each offer a position after themselves, so the new
@@ -333,7 +333,7 @@ func (s *State) insertAnchorKey(object opset.OpID, base opset.Key) opset.Key {
 	return candidates[len(candidates)-1].key
 }
 
-// FTR: richTextMarks computes the active mark ranges of a text object by walking the
+// richTextMarks computes the active mark ranges of a text object by walking the
 // sequence order and running a mark state machine, mirroring the reference. A
 // mark begin opens a range at the current visible index and its matching end
 // closes it. Because mark operations hold positions in the sequence, text
@@ -402,7 +402,7 @@ func (s *State) richTextMarks(object opset.OpID) []richTextMark {
 		return true
 	})
 
-	// FTR: A begin whose matching end operation was never created extends to the end
+	// A begin whose matching end operation was never created extends to the end
 	// of the text. This happens when a mark was applied with an out-of-range end
 	// boundary: the reference records the begin and then fails on the end, so the
 	// begin dangles. A begin whose end operation exists but was simply visited
@@ -433,7 +433,7 @@ func (s *State) richTextMarks(object opset.OpID) []richTextMark {
 	)
 
 	for _, opened := range remaining {
-		// FTR: A dangling begin that expands leftward (expand "before" or "both")
+		// A dangling begin that expands leftward (expand "before" or "both")
 		// covers text back to its own anchor rather than only from where it sorts
 		// in the RGA order. The begin sorts after same-anchor insertions by
 		// descending operation ID, so its walk index lands past text it should
@@ -446,7 +446,7 @@ func (s *State) richTextMarks(object opset.OpID) []richTextMark {
 		closeMark(opened, index)
 	}
 
-	// FTR: Precedence follows creation order, so a later unmark or replacement value
+	// Precedence follows creation order, so a later unmark or replacement value
 	// wins over an earlier mark where the two overlap.
 	sort.SliceStable(
 		marks,
@@ -458,7 +458,7 @@ func (s *State) richTextMarks(object opset.OpID) []richTextMark {
 	return marks
 }
 
-// FTR: danglingBeginStart returns the visible index a leftward-expanding dangling
+// danglingBeginStart returns the visible index a leftward-expanding dangling
 // begin should start from: the document start for a head anchor, the position
 // immediately after the anchor element otherwise, and the walk index as a
 // fallback when the anchor is no longer visible.
@@ -508,7 +508,7 @@ func (s *State) Marks(object opset.OpID) []MarkRange {
 	}
 
 	for index, value := range values {
-		// FTR: The open ranges already mirror the active set, so they only need
+		// The open ranges already mirror the active set, so they only need
 		// reconciling when a mark starts or ends at this element.
 		if sweep.advance(index) {
 			active := make(map[string]*opset.Scalar)
@@ -601,7 +601,7 @@ func (s *State) markRangeHasSurvivingElement(
 	return false
 }
 
-// FTR: markOpUTF16Range returns the literal UTF-16 range a mark operation pair spans,
+// markOpUTF16Range returns the literal UTF-16 range a mark operation pair spans,
 // without boundary-expansion adjustment. It is used to report mark and unmark
 // operations as Mark patches, matching the reference's operation-based diff.
 func (s *State) markOpUTF16Range(object opset.OpID, begin, end opset.Operation) (uint32, uint32, bool) {
@@ -731,7 +731,7 @@ func (s *State) markAnchorPosition(
 		return 0, false
 	}
 
-	// FTR: A non-expanding marker anchored to a deleted element stays before
+	// A non-expanding marker anchored to a deleted element stays before
 	// insertions at that element's former position. Follow the deleted
 	// element's own predecessor chain to find that position.
 	return s.markAnchorPosition(
@@ -747,7 +747,7 @@ func (s *State) markAnchorPosition(
 	)
 }
 
-// FTR: markBoundaryInsertionEnd returns the position after insertion branches that
+// markBoundaryInsertionEnd returns the position after insertion branches that
 // were created at a mark boundary after the marker operation. Mark markers and
 // ordinary sequence insertions share an anchor in the Automerge operation tree;
 // their relative operation IDs determine which side of the marker a later

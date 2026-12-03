@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/automerge/internal/opset"
 )
 
-// FTR: changeOperationDelete marks a key whose operation is a delete, held apart
+// changeOperationDelete marks a key whose operation is a delete, held apart
 // from the snapshot's rows because a snapshot stores no row for it.
 const changeOperationDelete = 1 << 31
 
@@ -42,7 +42,7 @@ type (
 	ChangeOperationIndex struct {
 		rows    []opset.Operation
 		deletes []opset.Operation
-		// FTR: keys holds one entry per operation, grouped by actor and sorted by
+		// keys holds one entry per operation, grouped by actor and sorted by
 		// counter within an actor. The counter is the high half of an entry
 		// and the operation's place the low half: a row number, or a delete
 		// number with changeOperationDelete set. The operations of one change
@@ -72,7 +72,7 @@ type (
 		first uint32
 	}
 
-	// FTR: actorNumbers numbers the actors of one document. Consecutive lookups
+	// actorNumbers numbers the actors of one document. Consecutive lookups
 	// nearly always name the same actor, so the last answer is remembered.
 	actorNumbers struct {
 		numbers    map[opset.ActorID]int
@@ -225,7 +225,7 @@ func (x *ChangeOperationIndex) Operations(
 	}
 }
 
-// FTR: indexChangeOperations restores the change view of a snapshot's operations
+// indexChangeOperations restores the change view of a snapshot's operations
 // in place. It sets every row's predecessors, derives the deletes the rows
 // imply, sets every change's first operation counter, and returns the index
 // locating each change's operations.
@@ -285,7 +285,7 @@ func buildChangeOperationIndex(
 	}
 
 	if len(index.deletes) > 0 {
-		// FTR: The deletes are operations of their changes too, so the keys are
+		// The deletes are operations of their changes too, so the keys are
 		// built again with them in place of the keys that held rows alone.
 		segments, ok = index.buildKeys(numbers, len(actors), budget)
 		if !ok {
@@ -302,7 +302,7 @@ func buildChangeOperationIndex(
 	return index, true
 }
 
-// FTR: buildKeys writes one key per row and delete into its actor's segment and
+// buildKeys writes one key per row and delete into its actor's segment and
 // sorts each segment by counter. It returns the bounds of each actor's
 // segment: segments[a] to segments[a+1] for actor number a. It reports false
 // when two operations of one actor share a counter.
@@ -408,7 +408,7 @@ func (x *ChangeOperationIndex) row(
 	return int32(uint32(segment[position])), true
 }
 
-// FTR: restorePredecessors inverts the rows' successor lists. A snapshot records,
+// restorePredecessors inverts the rows' successor lists. A snapshot records,
 // for every surviving operation, the operations that superseded it, and drops
 // delete operations because they survive only as those successor entries. A
 // change instead names each operation's predecessors and spells its deletes
@@ -439,7 +439,7 @@ func (x *ChangeOperationIndex) restorePredecessors(
 		return false
 	}
 
-	// FTR: The tables below are working memory, released once the lists are cut.
+	// The tables below are working memory, released once the lists are cut.
 	scratchFrom := budgetUsed(budget)
 
 	if chargeDecoded[int32](budget, 2*uint64(len(rows))+1) != nil ||
@@ -532,7 +532,7 @@ func (x *ChangeOperationIndex) restorePredecessors(
 		return true
 	}
 
-	// FTR: Each delete may allocate the element key it addresses.
+	// Each delete may allocate the element key it addresses.
 	if len(deleted) >= changeOperationDelete ||
 		chargeDecoded[opset.Operation](budget, uint64(len(deleted))) != nil ||
 		chargeDecoded[opset.OpID](budget, uint64(len(deleted))) != nil {
@@ -544,7 +544,7 @@ func (x *ChangeOperationIndex) restorePredecessors(
 	for identifier, number := range deleteIndex {
 		predecessors := list(deleted[number])
 
-		// FTR: Only a delete leaves no operation of its own behind, and every
+		// Only a delete leaves no operation of its own behind, and every
 		// operation it removed shares the object and key it targeted.
 		source := &rows[deleted[number][0]]
 
@@ -557,7 +557,7 @@ func (x *ChangeOperationIndex) restorePredecessors(
 		}
 	}
 
-	// FTR: The map numbered the deletes in the order the rows named them, and
+	// The map numbered the deletes in the order the rows named them, and
 	// yields them in no order at all.
 	slices.SortFunc(
 		deletes,
@@ -573,7 +573,7 @@ func (x *ChangeOperationIndex) restorePredecessors(
 	return true
 }
 
-// FTR: assignChanges sets every change's first operation counter and locates its
+// assignChanges sets every change's first operation counter and locates its
 // operations among the keys. It reports false unless each change's operations
 // fill its counter range exactly and every operation belongs to a change.
 func (x *ChangeOperationIndex) assignChanges(
@@ -595,7 +595,7 @@ func (x *ChangeOperationIndex) assignChanges(
 
 	x.spans = make([]changeOperationSpan, len(changes))
 
-	// FTR: StartOp is the first counter the change actually wrote. Counters are
+	// StartOp is the first counter the change actually wrote. Counters are
 	// document-wide, so a change can depend on a frontier whose maximum is
 	// below its own first counter; the counters between belong to others.
 	for i := range changes {
@@ -628,7 +628,7 @@ func (x *ChangeOperationIndex) assignChanges(
 		}
 	}
 
-	// FTR: Group the changes by actor and order each group by counter range, then
+	// Group the changes by actor and order each group by counter range, then
 	// hand every change the next keys of its actor.
 	var (
 		order = make([]int32, 0, len(changes))
@@ -675,7 +675,7 @@ func (x *ChangeOperationIndex) assignChanges(
 			return false
 		}
 
-		// FTR: The keys of an actor hold distinct, ascending counters, so a run of
+		// The keys of an actor hold distinct, ascending counters, so a run of
 		// them that starts and ends on the range's bounds is the whole range.
 		end := start + int(count)
 		if x.keys[start]>>32 != change.StartOp || x.keys[end-1]>>32 != change.MaxOp {

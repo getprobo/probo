@@ -120,7 +120,7 @@ func TestParseMarkdown_BlockHTMLDivAroundSectionWithParagraphs(t *testing.T) {
 func TestParseMarkdown_BlockHTMLWithClosureLine(t *testing.T) {
 	t.Parallel()
 
-	// FTR: Type 1 HTML block: closing tag is stored on ClosureLine, not in Lines.
+	// Type 1 HTML block: closing tag is stored on ClosureLine, not in Lines.
 	// Script is stripped by the HTML sanitizer; nothing safe remains.
 	md := "<script>\nconsole.log(1)\n</script>\n"
 	doc, err := parseMarkdown(md)
@@ -321,7 +321,7 @@ func TestParseMarkdown_BlockHTMLNestedTableDoesNotHoistInnerRows(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, doc.Content, 1)
 	assert.Equal(t, prosemirror.NodeTable, doc.Content[0].Type)
-	// FTR: Outer table must have exactly one row; inner <tr> must not become a second outer row.
+	// Outer table must have exactly one row; inner <tr> must not become a second outer row.
 	require.Len(t, doc.Content[0].Content, 1)
 	assert.Equal(t, prosemirror.NodeTableRow, doc.Content[0].Content[0].Type)
 }

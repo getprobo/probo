@@ -36,10 +36,10 @@ import (
 )
 
 const (
-	// FTR: vcrAWSAccountID matches the synthetic ARNs in testdata/aws.yaml.
+	// vcrAWSAccountID matches the synthetic ARNs in testdata/aws.yaml.
 	vcrAWSAccountID = "123456789012"
 
-	// FTR: Dummy static keys so the SDK will SigV4-sign. They are not AWS
+	// Dummy static keys so the SDK will SigV4-sign. They are not AWS
 	// credentials: this test never reads AWS_ACCESS_KEY_ID,
 	// AWS_SECRET_ACCESS_KEY, or AWS_SESSION_TOKEN.
 	vcrAWSAccessKey = "TESTINGACCESSKEY"
@@ -204,7 +204,7 @@ func TestIAMUserRecord_MapsAdminConsoleUser(t *testing.T) {
 	assert.Equal(t, &createdAt, record.CreatedAt)
 	assert.Equal(t, &lastActive, record.LastLogin)
 
-	// FTR: An IAM user has no email attribute. Inventing one would match the wrong
+	// An IAM user has no email attribute. Inventing one would match the wrong
 	// human during reconciliation.
 	assert.Empty(t, record.Email)
 }

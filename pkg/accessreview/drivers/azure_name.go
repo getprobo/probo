@@ -30,7 +30,7 @@ import (
 	cloudazure "go.probo.inc/probo/pkg/cloud/azure"
 )
 
-// FTR: azureNameResolver names the connected subscription for the source-name
+// azureNameResolver names the connected subscription for the source-name
 // worker. The official display name is preferred, then the subscription ID
 // so two sources in one organization still differ.
 type azureNameResolver struct {

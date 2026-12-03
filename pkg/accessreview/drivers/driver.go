@@ -65,7 +65,7 @@ type AccountRecord struct {
 	ExternalID  string // system-specific user ID
 }
 
-// FTR: maxPaginationPages is the upper bound on the number of pages a driver will
+// maxPaginationPages is the upper bound on the number of pages a driver will
 // fetch from an external API. This prevents infinite loops if an API returns
 // a non-empty cursor on every response.
 const maxPaginationPages = 500
@@ -157,7 +157,7 @@ func isPathSeparator(r rune) bool {
 	return r == '/' || r == '\\'
 }
 
-// FTR: isDotSegment reports whether a path segment would climb the tree on some
+// isDotSegment reports whether a path segment would climb the tree on some
 // server, which is broader than being exactly "." or "..".
 //
 // Two decorations survive url.Parse and are discarded again by common
@@ -189,7 +189,7 @@ type Driver interface {
 	ListAccounts(ctx context.Context) ([]AccountRecord, error)
 }
 
-// FTR: parseRFC3339Ptr parses an RFC 3339 timestamp into a *time.Time, returning
+// parseRFC3339Ptr parses an RFC 3339 timestamp into a *time.Time, returning
 // nil for an empty or unparseable value. Drivers use it for best-effort
 // timestamp fields (created_at, last_login_at) that an API may omit.
 func parseRFC3339Ptr(s string) *time.Time {
@@ -209,7 +209,7 @@ func joinName(first, last string) string {
 	return strings.TrimSpace(strings.TrimSpace(first) + " " + strings.TrimSpace(last))
 }
 
-// FTR: activeFromStatus maps a provider status string to the three-valued Active
+// activeFromStatus maps a provider status string to the three-valued Active
 // signal for providers whose only "live" state is the literal "active" and
 // whose remaining status enum is not otherwise enumerated: "active" → active,
 // an empty status → nil (no signal), and any other non-empty status →
@@ -231,7 +231,7 @@ func activeFromStatus(status string) *bool {
 	}
 }
 
-// FTR: ownerMemberRoles maps a provider role to a display label for providers whose
+// ownerMemberRoles maps a provider role to a display label for providers whose
 // role model is exactly owner/member (e.g. Crisp operators, Scaleway org user
 // types): "owner" → Owner, "member" → Member. An unknown future value is passed
 // through verbatim and no role yields an empty slice.
@@ -250,13 +250,13 @@ func ownerMemberRoles(role string) []string {
 	}
 }
 
-// FTR: isOwnerRole reports whether a provider role is the owner, the only role in the
+// isOwnerRole reports whether a provider role is the owner, the only role in the
 // owner/member model that grants administrative access.
 func isOwnerRole(role string) bool {
 	return strings.EqualFold(strings.TrimSpace(role), "owner")
 }
 
-// FTR: retryRoundTripper retries 429 and 5xx responses with exponential backoff.
+// retryRoundTripper retries 429 and 5xx responses with exponential backoff.
 //
 // The retry budget is bounded by what can still produce a useful answer: a
 // fetch runs under a per-source deadline, so a sleep that outlives the
@@ -315,7 +315,7 @@ func (rt *retryRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 			return resp, nil
 		}
 
-		// FTR: Buffer and re-attach the body so the caller can still read it
+		// Buffer and re-attach the body so the caller can still read it
 		// if this turns out to be the final (retry-exhausted) response.
 		body, _ := io.ReadAll(resp.Body)
 		_ = resp.Body.Close()
@@ -359,7 +359,7 @@ func (rt *retryRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 	return lastResp, nil
 }
 
-// FTR: retryAfter reads a Retry-After header in either documented form —
+// retryAfter reads a Retry-After header in either documented form —
 // delta-seconds or an HTTP-date. The bool reports whether the header was
 // present and parseable; a date already in the past yields a zero wait.
 func retryAfter(resp *http.Response) (time.Duration, bool) {

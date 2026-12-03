@@ -33,16 +33,16 @@ import (
 	"golang.org/x/net/html"
 )
 
-// FTR: htmlBlockSanitizePolicy matches tags and attributes we can represent as
+// htmlBlockSanitizePolicy matches tags and attributes we can represent as
 // ProseMirror/Tiptap JSON and strips scripts, event handlers, and unsafe URLs.
 var htmlBlockSanitizePolicy = func() *bluemonday.Policy {
 	policy := bluemonday.UGCPolicy()
 	policy.AllowAttrs("width").OnElements("img")
-	// FTR: Checkbox inputs are the HTML form of a task list. Only these attributes
+	// Checkbox inputs are the HTML form of a task list. Only these attributes
 	// are kept, and the converter stores them as a checked flag rather than HTML.
 	policy.AllowAttrs("type", "checked", "disabled").OnElements("input")
 	policy.AllowAttrs("data-type", "data-checked").OnElements("ul", "ol", "li")
-	// FTR: An ordered list may start at zero. Keep that index so a later plain
+	// An ordered list may start at zero. Keep that index so a later plain
 	// group in a mixed task list keeps the source numbering.
 	policy.AllowAttrs("start").Matching(bluemonday.Integer).OnElements("ol")
 
@@ -493,7 +493,7 @@ func startsHTMLListGroup(group []htmlListItem, item htmlListItem, ordered bool) 
 		return true
 	}
 
-	// FTR: An empty plain <li> is dropped. When it created a numbering gap in an
+	// An empty plain <li> is dropped. When it created a numbering gap in an
 	// ordered list, start another plain run so its start attribute preserves
 	// the source's later ordinal.
 	return ordered && item.node.Type == prosemirror.NodeListItem && item.ordinal != last.ordinal+1
@@ -743,7 +743,7 @@ func parseOlStart(n *html.Node) int {
 	}
 
 	v, err := strconv.Atoi(strings.TrimSpace(s))
-	// FTR: HTML numbers a list from zero when start="0". A missing, non-numeric,
+	// HTML numbers a list from zero when start="0". A missing, non-numeric,
 	// or negative value keeps the default of 1.
 	if err != nil || v < 0 {
 		return 1
@@ -805,7 +805,7 @@ func blockTagName(name string) bool {
 	}
 }
 
-// FTR: collectTableRows returns <tr> nodes that belong to this table only: direct
+// collectTableRows returns <tr> nodes that belong to this table only: direct
 // children of thead/tbody/tfoot, or direct <tr> children of the table element
 // (implicit tbody). It does not descend into cells or nested tables, so inner
 // tables cannot contribute rows to the outer table.
@@ -1053,7 +1053,7 @@ func (c *htmlBlockConverter) convertImageElement(n *html.Node) (*prosemirror.Nod
 	return &prosemirror.Node{Type: prosemirror.NodeImage, Attrs: attrs}, nil
 }
 
-// FTR: imageWidthPercent reads a column percentage from 1 through 100.
+// imageWidthPercent reads a column percentage from 1 through 100.
 func imageWidthPercent(raw string) *int {
 	raw = strings.TrimSpace(raw)
 	if !strings.HasSuffix(raw, "%") {
@@ -1078,7 +1078,7 @@ func attrVal(n *html.Node, key string) string {
 	return ""
 }
 
-// FTR: tableSpanFromHTML reads colspan or rowspan from a table cell element.
+// tableSpanFromHTML reads colspan or rowspan from a table cell element.
 // Missing, invalid, or non-positive values yield 1, matching HTML defaults
 // and ProseMirror/Tiptap cell attrs.
 func tableSpanFromHTML(n *html.Node, key string) int {

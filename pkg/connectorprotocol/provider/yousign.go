@@ -39,7 +39,7 @@ func yousignRegistration() *Registration {
 		},
 		Endpoints: Endpoints{
 			APIBase: "https://api.yousign.app/v3",
-			// FTR: Yousign authenticates with an API key as Authorization: Bearer. The
+			// Yousign authenticates with an API key as Authorization: Bearer. The
 			// key is bound to one organization, so GET /v3/users returns everyone
 			// with nothing to pick (Pattern 3). The connector targets Yousign
 			// production; the sandbox runs on a separate host and is not a reviewed

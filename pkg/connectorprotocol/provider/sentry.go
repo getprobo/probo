@@ -43,7 +43,7 @@ func sentryRegistration() *Registration {
 			Auth:  "https://sentry.io/oauth/authorize/",
 			Token: "https://sentry.io/oauth/token/",
 			Probe: "https://sentry.io/api/0/organizations/",
-			// FTR: Every data endpoint the driver calls shares the /api/0
+			// Every data endpoint the driver calls shares the /api/0
 			// prefix, so the version segment stays in APIBase. The trailing
 			// slash Sentry requires belongs to the path elements the driver
 			// joins on, never to APIBase.
@@ -64,7 +64,7 @@ func sentryRegistration() *Registration {
 				return nil, fmt.Errorf("cannot read sentry connector settings: %w", err)
 			}
 
-			// FTR: OrganizationSlug may be empty for OAuth connections; the driver auto-discovers it.
+			// OrganizationSlug may be empty for OAuth connections; the driver auto-discovers it.
 			return drivers.NewSentryDriver(c, s.OrganizationSlug, ep.APIBase), nil
 		},
 		NewNameResolver: func(ctx context.Context, c *http.Client, conn *coredata.Connector, logger *log.Logger, ep Endpoints) drivers.NameResolver {

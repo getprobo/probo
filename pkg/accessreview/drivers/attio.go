@@ -36,7 +36,7 @@ const (
 	attioSelfPath             = "/self"
 )
 
-// FTR: access_level carries both privilege and account status: a suspended member
+// access_level carries both privilege and account status: a suspended member
 // reports "suspended" in place of the role they held.
 const (
 	attioAccessLevelAdmin     = "admin"
@@ -136,7 +136,7 @@ func (d *AttioDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error)
 	return records, nil
 }
 
-// FTR: attioRoles maps the access level onto the role list. Suspension is a status,
+// attioRoles maps the access level onto the role list. Suspension is a status,
 // not a privilege, so a suspended member carries no role: Attio has already
 // overwritten whatever level they held, and Active reports the suspension.
 func attioRoles(accessLevel string) []string {
@@ -156,7 +156,7 @@ func attioNormalizeAccessLevel(accessLevel string) string {
 	return strings.ToLower(strings.TrimSpace(accessLevel))
 }
 
-// FTR: attioAccountStatus derives Active and IsAdmin from the access level. An
+// attioAccountStatus derives Active and IsAdmin from the access level. An
 // unrecognised level leaves both nil rather than guessing.
 func attioAccountStatus(accessLevel string) (active *bool, isAdmin *bool) {
 	switch attioNormalizeAccessLevel(accessLevel) {
@@ -225,7 +225,7 @@ func (r *attioNameResolver) ResolveInstanceName(ctx context.Context) (string, er
 		return "", fmt.Errorf("cannot fetch attio self: token is not active: %w", ErrTerminalNameResolution)
 	}
 
-	// FTR: An active token whose response omits the name leaves the source on its
+	// An active token whose response omits the name leaves the source on its
 	// generic title; retrying cannot help, since the token already answered.
 	return strings.TrimSpace(resp.WorkspaceName), nil
 }

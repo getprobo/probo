@@ -22,7 +22,7 @@ package prosemirror
 
 import "go.probo.inc/probo/pkg/prosemirror"
 
-// FTR: List items share the same shape: their wrapper is transparent, their leading
+// List items share the same shape: their wrapper is transparent, their leading
 // paragraph is always folded into the item on parse, and they render back into a
 // single leading paragraph followed by any nested blocks. Role is roleContainer
 // so the block accepts inline content and is allowed under any ancestor; the

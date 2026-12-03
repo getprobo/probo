@@ -53,7 +53,7 @@ type RightsRequestEdge {
 }
 
 extend type Mutation {
-  # FTR: Submit a data subject request. Requires a verified viewer; the request is
+  # Submit a data subject request. Requires a verified viewer; the request is
   # attributed to the viewer's email, so no NDA gate applies.
   createRightsRequest(
     input: CreateRightsRequestInput!

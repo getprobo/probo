@@ -42,7 +42,7 @@ func githubRegistration() *Registration {
 			Auth:  "https://github.com/login/oauth/authorize",
 			Token: "https://github.com/login/oauth/access_token",
 			Probe: "https://api.github.com/user",
-			// FTR: The REST API carries no version path segment; the version is
+			// The REST API carries no version path segment; the version is
 			// negotiated through the Accept header instead.
 			APIBase: "https://api.github.com",
 		},

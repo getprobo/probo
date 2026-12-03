@@ -50,7 +50,7 @@ var (
 			ParseFS(Templates, "templates/tracker_policy.md.tmpl"),
 	)
 
-	// FTR: errTrackerPolicyStale means the banner label or published snapshot
+	// errTrackerPolicyStale means the banner label or published snapshot
 	// changed while the policy was rendered. Generation is re-armed and this
 	// render is dropped so it cannot become the latest version.
 	errTrackerPolicyStale = errors.New("tracker policy inputs changed during generation")
@@ -293,7 +293,7 @@ func (s *GeneratedDocumentService) buildTrackerPolicyDocumentData(
 	}, version.ID, nil
 }
 
-// FTR: trackerPolicyInputsChanged reports whether a rendered policy no longer
+// trackerPolicyInputsChanged reports whether a rendered policy no longer
 // matches the banner. The website label covers corsless and renames; the
 // published version id covers a newer banner snapshot.
 func trackerPolicyInputsChanged(
@@ -325,7 +325,7 @@ func (s *GeneratedDocumentService) buildTrackerPolicyThirdParties(
 		return nil, nil
 	}
 
-	// FTR: Category is live state. A published tracker may already be uncategorised.
+	// Category is live state. A published tracker may already be uncategorised.
 	filter := coredata.NewTrackerPatternFilter(nil, nil, new(false))
 
 	seen := make(map[gid.GID]struct{})
@@ -425,7 +425,7 @@ func snapshotTrackerKeys(
 	return keys
 }
 
-// FTR: Excluded and extension-sourced patterns are not attributed vendors.
+// Excluded and extension-sourced patterns are not attributed vendors.
 func commonPatternIDsForSnapshotTrackers(
 	patterns coredata.TrackerPatterns,
 	snapshot coredata.CookieBannerVersionSnapshot,

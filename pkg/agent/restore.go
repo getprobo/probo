@@ -58,7 +58,7 @@ func Restore(
 	return restoreCheckpoint(ctx, agent, cp, store, runID, registry)
 }
 
-// FTR: applyCheckpointConfig returns a clone of agent with the bounds from
+// applyCheckpointConfig returns a clone of agent with the bounds from
 // the checkpoint snapshot overriding the live values. Zero values in
 // cfg fall through to the live agent so older checkpoints written
 // before the Config field existed, or test-constructed Checkpoint

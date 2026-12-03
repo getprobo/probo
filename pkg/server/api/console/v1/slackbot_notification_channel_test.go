@@ -100,7 +100,7 @@ func (d *recordingDestinations) RestoreDestination(
 		d.onRestore(expectedExternalDestinationID)
 	}
 
-	// FTR: CAS: only restore/clear when current still matches what this operation wrote.
+	// CAS: only restore/clear when current still matches what this operation wrote.
 	if d.current == nil || d.current.ExternalDestinationID != expectedExternalDestinationID {
 		return nil, nil
 	}
@@ -258,7 +258,7 @@ func TestApplySlackbotNotificationChannel_SkipsClearWhenDestinationChangedBefore
 	compliancePortalID := gid.New(tenantID, coredata.CompliancePortalEntityType)
 	destinations := &recordingDestinations{}
 	destinations.onRestore = func(expectedExternalDestinationID string) {
-		// FTR: Simulate a concurrent SetDestination after the failed welcome and
+		// Simulate a concurrent SetDestination after the failed welcome and
 		// before the conditional clear — CAS must leave C-other alone.
 		_ = expectedExternalDestinationID
 		destinations.current = &coredata.BotDeliveryDestination{

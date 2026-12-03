@@ -54,7 +54,7 @@ func (s SearchResult) CursorKey(orderBy SearchResultOrderField) page.CursorKey {
 	panic(fmt.Sprintf("unsupported order by: %s", orderBy))
 }
 
-// FTR: hasSearchTerms reports whether query contains a letter or digit. A query
+// hasSearchTerms reports whether query contains a letter or digit. A query
 // made only of separators tokenizes to nothing and matches every row.
 func hasSearchTerms(query string) bool {
 	return strings.IndexFunc(
@@ -116,7 +116,7 @@ func searchResultArgs(
 		typed[i] = int32(entityType)
 	}
 
-	// FTR: Tag-only SQL omits @query. StrictNamedArgs rejects an argument the
+	// Tag-only SQL omits @query. StrictNamedArgs rejects an argument the
 	// query text does not reference.
 	args := pgx.StrictNamedArgs{
 		"organization_id": organizationID,

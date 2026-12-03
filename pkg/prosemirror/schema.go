@@ -35,7 +35,7 @@ const (
 	// MaxMentionLabelBytes is the longest label a mention node accepts.
 	MaxMentionLabelBytes = 255
 
-	// FTR: maxSchemaNodes caps the node count so a ContentRule fits in a uint64
+	// maxSchemaNodes caps the node count so a ContentRule fits in a uint64
 	// bitset of allowed child indices.
 	maxSchemaNodes = 64
 )
@@ -95,13 +95,13 @@ type (
 		Check(m *Mark, mode CheckMode) error
 	}
 
-	// FTR: textLengthSpec is an optional NodeSpec capability contributing to
+	// textLengthSpec is an optional NodeSpec capability contributing to
 	// Schema.TextLength. Nodes without it contribute only through children.
 	textLengthSpec interface {
 		TextLength(n Node) int
 	}
 
-	// FTR: visibleSpec is an optional NodeSpec capability marking a node as visible
+	// visibleSpec is an optional NodeSpec capability marking a node as visible
 	// content for Schema.HasVisibleContent regardless of its text.
 	visibleSpec interface {
 		Visible() bool
@@ -116,7 +116,7 @@ type (
 		entries     []nodeEntry
 		marks       map[MarkType]MarkSpec
 		markEntries map[MarkType]markEntry
-		// FTR: mentionTextLen is the mention spec's TextLength, cached so the
+		// mentionTextLen is the mention spec's TextLength, cached so the
 		// common walk does not look the type up in a map. otherTextLength
 		// is set when some other spec also contributes length.
 		mentionTextLen  textLengthSpec
@@ -313,7 +313,7 @@ func groupName(g Group) string {
 	}
 }
 
-// FTR: knownNodeTypes lists every node type the package defines, so validation can
+// knownNodeTypes lists every node type the package defines, so validation can
 // tell a type excluded from a schema from a genuinely unknown one.
 var knownNodeTypes = map[NodeType]struct{}{
 	NodeDoc:            {},

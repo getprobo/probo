@@ -63,7 +63,7 @@ const (
 // fresh nonce, so two browser tabs are two claims and both succeed. Serializing
 // two first installs of the same tenant is LockConnectorInstallResource's job.
 type InstallStateClaim struct {
-	// FTR: table and subject are all that separate the connector ledger from the
+	// table and subject are all that separate the connector ledger from the
 	// slackbot one; the mechanism is identical.
 	table   string
 	subject string

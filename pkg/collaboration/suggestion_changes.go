@@ -29,9 +29,9 @@ import (
 )
 
 const (
-	// FTR: The console lists this many changes of a suggestion and counts the rest.
+	// The console lists this many changes of a suggestion and counts the rest.
 	maxSuggestionChanges = 3
-	// FTR: Inserted or deleted text past this length is cut, so a pasted page is
+	// Inserted or deleted text past this length is cut, so a pasted page is
 	// not stored or drawn on a card.
 	maxChangeTextLength = 280
 )
@@ -77,7 +77,7 @@ func SuggestionChanges(spans []automerge.Span, suggestionID string) *coredata.Do
 		textIndex int
 	)
 
-	// FTR: Inserted or deleted structure redlines everything inside it too. Those
+	// Inserted or deleted structure redlines everything inside it too. Those
 	// inner marks belong to that one change, so they are skipped.
 	coveredUntil := -1
 	parent := -1
@@ -253,7 +253,7 @@ func (r *suggestionChangeReader) addFormat(spec formatStyle, payload formatMarkP
 	r.addKeyed("format:"+string(spec.mark)+":"+string(action), change)
 }
 
-// FTR: appendTextRun keeps delete and insert runs of the suggestion one change
+// appendTextRun keeps delete and insert runs of the suggestion one change
 // while they are consecutive text spans, so a replacement reads as old next
 // to new. Any other text in between starts a new change.
 func (r *suggestionChangeReader) appendTextRun(deleted bool, text string, parent int, textIndex int) {

@@ -141,7 +141,7 @@ func normalizeModelID(id string) string {
 	return strings.ReplaceAll(id, ".", "-")
 }
 
-// FTR: modelDateSuffix matches a trailing provider snapshot date such as the
+// modelDateSuffix matches a trailing provider snapshot date such as the
 // "-2025-08-07" in "gpt-5-nano-2025-08-07".
 var modelDateSuffix = regexp.MustCompile(`-\d{4}-\d{2}-\d{2}$`)
 

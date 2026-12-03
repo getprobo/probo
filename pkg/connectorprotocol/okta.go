@@ -49,7 +49,7 @@ func NormalizeOktaDomain(raw string) (string, error) {
 		return "", fmt.Errorf("cannot normalize okta domain: empty")
 	}
 
-	// FTR: url.Parse needs a scheme to populate Host; add a placeholder for bare
+	// url.Parse needs a scheme to populate Host; add a placeholder for bare
 	// hosts. The scheme itself is discarded — only the hostname is kept.
 	if !strings.Contains(s, "://") {
 		s = "https://" + s
@@ -81,7 +81,7 @@ func IsValidOktaDomain(host string) bool {
 		return false
 	}
 
-	// FTR: Reject IP literals: an Okta org is always a DNS name, and an IP host
+	// Reject IP literals: an Okta org is always a DNS name, and an IP host
 	// would sidestep the hostname shape check below.
 	if net.ParseIP(host) != nil {
 		return false

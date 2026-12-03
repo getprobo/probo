@@ -161,7 +161,7 @@ func TestRoom_NotifiesOtherPeers(t *testing.T) {
 	default:
 	}
 
-	// FTR: An external change asks the room to refresh once for every peer. The
+	// An external change asks the room to refresh once for every peer. The
 	// peers are woken only by the refresh, once it moved the document, and a
 	// second notification coalesces with the pending one.
 	hub.notifyExternal(documentID.String())
@@ -300,7 +300,7 @@ func TestRoom_RefreshesWithoutHoldingDocumentLock(t *testing.T) {
 		require.Fail(t, "room did not refresh")
 	}
 
-	// FTR: The canonical read is still blocked. A joining peer's request takes the
+	// The canonical read is still blocked. A joining peer's request takes the
 	// document lock, and must not wait behind that read.
 	locked := make(chan struct{})
 	lease := &RoomLease{room: room}
@@ -776,7 +776,7 @@ func TestRoom_BacksOffPersistRetries(t *testing.T) {
 	lease := &RoomLease{room: room}
 	lease.SchedulePersist()
 
-	// FTR: Edits arriving while a retry is pending must not shorten the backoff.
+	// Edits arriving while a retry is pending must not shorten the backoff.
 	require.Eventually(
 		t,
 		func() bool {
@@ -790,7 +790,7 @@ func TestRoom_BacksOffPersistRetries(t *testing.T) {
 		5*time.Millisecond,
 	)
 
-	// FTR: One debounce, then retries after 2x, 4x and 8x the debounce. Each gap
+	// One debounce, then retries after 2x, 4x and 8x the debounce. Each gap
 	// is checked on its own so a fixed retry delay cannot pass.
 	attempts := documents.attemptedAt()
 	require.GreaterOrEqual(t, len(attempts), 4)

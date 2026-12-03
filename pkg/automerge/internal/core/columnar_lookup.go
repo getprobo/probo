@@ -92,7 +92,7 @@ func (c *columnarState) change(
 	return &c.changes[row], true
 }
 
-// FTR: attachCanonical publishes columns as the complete committed authority. Any
+// attachCanonical publishes columns as the complete committed authority. Any
 // staged change and operation rows have just been incorporated, so only a later
 // open transaction may repopulate the overlays.
 func (s *State) attachCanonical(columns *columnarState) {
@@ -155,7 +155,7 @@ func (s *State) eachOperation(yield func(opset.Operation) bool) {
 	}
 }
 
-// FTR: eachObjectOperation yields every operation addressing object, the same set
+// eachObjectOperation yields every operation addressing object, the same set
 // eachOperation yields filtered by object. Staged rows are read through the
 // overlay's per-object index and committed rows through the per-object column
 // span and non-canonical index, so the cost follows the object's own size
@@ -206,7 +206,7 @@ func (s *State) eachObjectOperation(
 	}
 }
 
-// FTR: objectOperationBound returns an upper bound on the operations
+// objectOperationBound returns an upper bound on the operations
 // eachObjectOperation yields for object, for sizing a table before the walk.
 func (s *State) objectOperationBound(object opset.ObjectID) int {
 	bound := len(s.overlayObjects[object])
@@ -234,7 +234,7 @@ func (s *State) change(hash opset.ChangeHash) (*opset.Change, bool) {
 	return nil, false
 }
 
-// FTR: withOperations returns the change with its operations in place. A change
+// withOperations returns the change with its operations in place. A change
 // loaded from a snapshot does not hold them, because the snapshot's rows
 // already store every operation once; they are collected from the rows. The
 // result must not be modified: it is the change itself whenever the change

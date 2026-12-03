@@ -38,13 +38,13 @@ func railwayRegistration() *Registration {
 			CredentialPage: &CredentialPage{URL: "https://railway.com/account/tokens"},
 		},
 		Endpoints: Endpoints{
-			// FTR: Railway's data API is a single GraphQL endpoint, so APIBase is
+			// Railway's data API is a single GraphQL endpoint, so APIBase is
 			// that endpoint (note the .com TLD — the legacy
 			// backboard.railway.app host is deprecated): the driver, name
 			// resolver and probe POST to it verbatim.
 			APIBase: "https://backboard.railway.com/graphql/v2",
 		},
-		// FTR: Railway authenticates with an account API token as Authorization:
+		// Railway authenticates with an account API token as Authorization:
 		// Bearer. A single GraphQL call resolves the account's workspaces and
 		// their members, so there is nothing to pick (Pattern 3). Railway
 		// returns HTTP 200 with an errors body for a rejected token, so the

@@ -47,11 +47,11 @@ type (
 		) error
 	}
 
-	// FTR: assistantStatusResolver defers Slack client resolution until the status
+	// assistantStatusResolver defers Slack client resolution until the status
 	// actually has to be cleared.
 	assistantStatusResolver func(ctx context.Context) (assistantStatusSetter, error)
 
-	// FTR: assistantStatusHook clears the thread status indicator when a turn ends.
+	// assistantStatusHook clears the thread status indicator when a turn ends.
 	// send_message only queues durable delivery, so a successful tool call is
 	// not proof that Slack has posted yet. Clearing on run end avoids leaving
 	// the indicator spinning through delivery retries or failures until Slack's
@@ -120,7 +120,7 @@ func (h *assistantStatusHook) OnRunEnd(
 	_ *agent.Result,
 	err error,
 ) {
-	// FTR: A suspended run resumes later, so the turn is still in progress.
+	// A suspended run resumes later, so the turn is still in progress.
 	if _, ok := errors.AsType[*agent.SuspendedError](err); ok {
 		return
 	}

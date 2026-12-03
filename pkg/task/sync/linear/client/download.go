@@ -66,7 +66,7 @@ func (c *Client) DownloadAsset(ctx context.Context, rawURL string) ([]byte, stri
 	current := rawURL
 	auth := true
 
-	// FTR: The first request is not a redirect. Three hops may follow it.
+	// The first request is not a redirect. Three hops may follow it.
 	for range maxLinearAssetRedirects + 1 {
 		resp, err := c.downloadOnce(ctx, current, auth)
 		if err != nil {

@@ -31,7 +31,7 @@ import (
 	"go.gearno.de/kit/log"
 )
 
-// FTR: ensureSignatureCompatible refuses an update that would replace a
+// ensureSignatureCompatible refuses an update that would replace a
 // Developer ID-signed agent with a binary that lacks the same Apple
 // Team ID and code-signing Identifier. A mismatch on either field
 // creates a fresh Background Task Management identity.

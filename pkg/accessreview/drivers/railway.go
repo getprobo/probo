@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: railwayMembersQuery fetches the authenticated account and the members of all
+// railwayMembersQuery fetches the authenticated account and the members of all
 // its workspaces. members/workspaces are plain lists (not Relay connections),
 // so a single request returns everyone; the same user id recurs across
 // workspaces and is deduplicated by the driver.
@@ -87,7 +87,7 @@ type railwayMeResponse struct {
 	} `json:"errors"`
 }
 
-// FTR: railwayAggregate accumulates a single human's appearances across workspaces:
+// railwayAggregate accumulates a single human's appearances across workspaces:
 // roles are unioned, IsAdmin is true if any workspace lists them as ADMIN, and
 // MFA is enabled if any workspace reports it (with a separate signal flag so an
 // all-null result stays Unknown rather than Disabled).
@@ -108,7 +108,7 @@ func (d *RailwayDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 	return railwayRecords(me), nil
 }
 
-// FTR: railwayRecords aggregates the members of every workspace into one record per
+// railwayRecords aggregates the members of every workspace into one record per
 // human, deduplicated by member id: roles are unioned, IsAdmin is true if any
 // workspace lists them as ADMIN, and MFA is enabled if any workspace reports it
 // (an all-null twoFactorAuthEnabled stays Unknown).
@@ -227,7 +227,7 @@ func (d *RailwayDriver) queryMe(ctx context.Context) (*railwayMe, error) {
 	return resp.Data.Me, nil
 }
 
-// FTR: railwayPost issues a GraphQL POST carrying query to endpoint, Railway's
+// railwayPost issues a GraphQL POST carrying query to endpoint, Railway's
 // GraphQL API, setting the Content-Type and Accept headers; the Bearer
 // credential is attached by the connection transport. The caller owns status
 // handling and must close the returned response body. label names the request
@@ -260,7 +260,7 @@ func railwayPost(ctx context.Context, httpClient *http.Client, endpoint, label, 
 	return httpResp, nil
 }
 
-// FTR: railwayRoles maps Railway's TeamRole enum to a display label. The enum is
+// railwayRoles maps Railway's TeamRole enum to a display label. The enum is
 // ADMIN/MEMBER/VIEWER; an unknown future value is passed through verbatim and
 // no role yields an empty slice.
 func railwayRoles(role string) []string {
@@ -292,7 +292,7 @@ func railwayMFAStatus(hasSignal, enabled bool) coredata.MFAStatus {
 	return coredata.MFAStatusDisabled
 }
 
-// FTR: railwayNameResolver resolves the Railway workspace name via GraphQL, for the
+// railwayNameResolver resolves the Railway workspace name via GraphQL, for the
 // AccessReviewSource title. With a single workspace it uses that workspace's
 // name; with several it falls back to the account holder's name, since the
 // source spans all of the account's workspaces.

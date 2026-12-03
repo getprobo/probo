@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: renderRegistration wires Render as an API-key access-review connector.
+// renderRegistration wires Render as an API-key access-review connector.
 // Render exposes no partner OAuth program, so the customer supplies a
 // read-scoped API key plus their Workspace ID (Render's owner ID). The key
 // authenticates with the default Authorization: Bearer scheme, so no
@@ -55,7 +55,7 @@ func renderRegistration() *Registration {
 		},
 		BuildProbeURL: buildRenderProbeURL,
 		Endpoints: Endpoints{
-			// FTR: Every endpoint the driver calls lives under the same /v1 prefix,
+			// Every endpoint the driver calls lives under the same /v1 prefix,
 			// so the version segment stays in APIBase.
 			APIBase: "https://api.render.com/v1",
 		},

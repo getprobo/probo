@@ -85,7 +85,7 @@ func IsAttempt(credentials string) bool {
 	return strings.EqualFold(credentials[:len(scheme)], scheme)
 }
 
-// FTR: isValidToken checks if the given string is a valid b64token.
+// isValidToken checks if the given string is a valid b64token.
 // A valid b64token consists of 1 or more characters from the set
 // [A-Za-z0-9-._~+/] followed by zero or more '=' characters.
 func isValidToken(token string) bool {

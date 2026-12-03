@@ -239,7 +239,7 @@ func (a ActorID) Compare(other ActorID) int {
 	return strings.Compare(a.Raw(), other.Raw())
 }
 
-// FTR: concurrencyMagicBytes prefixes actor IDs derived for isolated writes so they
+// concurrencyMagicBytes prefixes actor IDs derived for isolated writes so they
 // cannot collide with real actor IDs. It matches Rust's CONCURRENCY_MAGIC_BYTES.
 var concurrencyMagicBytes = [4]byte{0x13, 0xb2, 0x23, 0x09}
 

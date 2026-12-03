@@ -28,13 +28,13 @@ import (
 	"go.probo.inc/probo/pkg/uri"
 )
 
-// FTR: minLabelOverlap is the shortest label length allowed for a substring
+// minLabelOverlap is the shortest label length allowed for a substring
 // ownership match. Shorter labels (e.g. "id", "go") match too many
 // unrelated domains to be a trustworthy ownership signal, so they only
 // match on exact equality.
 const minLabelOverlap = 4
 
-// FTR: ownedDomain is a vendor-owned eTLD+1 that cleared the ownership gate,
+// ownedDomain is a vendor-owned eTLD+1 that cleared the ownership gate,
 // carrying the provenance the worker records in the enrichment payload.
 type ownedDomain struct {
 	Domain     string
@@ -42,7 +42,7 @@ type ownedDomain struct {
 	SourceURL  string
 }
 
-// FTR: resolveOwnedDomains reduces the domain-discovery agent's candidates to
+// resolveOwnedDomains reduces the domain-discovery agent's candidates to
 // the eTLD+1 domains the vendor demonstrably owns, ready to write to
 // common_third_party_domains. The vendor's own website eTLD+1 is always
 // included. Every other candidate must clear the confidence threshold and
@@ -108,7 +108,7 @@ func resolveOwnedDomains(
 	return owned
 }
 
-// FTR: isVendorOwnedDomain reports whether an eTLD+1 candidate clears the
+// isVendorOwnedDomain reports whether an eTLD+1 candidate clears the
 // confidence threshold and is owned by the vendor. Shared-infrastructure
 // domains require an exact label match (the vendor must be that provider);
 // all other domains accept a substring label overlap.
@@ -134,14 +134,14 @@ func isVendorOwnedDomain(
 	return relatedLabelMatch(label, vendorLabels)
 }
 
-// FTR: isSharedInfrastructureDomain reports whether an eTLD+1 belongs to the
+// isSharedInfrastructureDomain reports whether an eTLD+1 belongs to the
 // shared tracker-delivery / CDN infrastructure list, reusing the curated
 // set maintained in the uri package.
 func isSharedInfrastructureDomain(domain string) bool {
 	return len(uri.FilterSharedInfrastructureDomains([]string{domain})) == 0
 }
 
-// FTR: vendorLabels returns the lowercase ownership labels for a vendor: the
+// vendorLabels returns the lowercase ownership labels for a vendor: the
 // registrable label of its website and its name reduced to alphanumerics.
 func vendorLabels(name, website string) []string {
 	var (
@@ -205,7 +205,7 @@ func relatedLabelMatch(label string, vendorLabels []string) bool {
 	return false
 }
 
-// FTR: normalizeToETLD1 reduces a bare domain or full URL to its eTLD+1,
+// normalizeToETLD1 reduces a bare domain or full URL to its eTLD+1,
 // tolerating candidates the agent returns without a scheme.
 func normalizeToETLD1(raw string) string {
 	raw = strings.TrimSpace(raw)

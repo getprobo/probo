@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: authentikRegistration wires the authentik access-review connector. authentik
+// authentikRegistration wires the authentik access-review connector. authentik
 // is self-hosted, so the API host comes from settings and Endpoints stays
 // empty. The API key must be a Token whose intent is `api`, not the app
 // password a service account is created with.

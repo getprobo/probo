@@ -38,7 +38,7 @@ var errDirectColumnsUnsupported = errors.New(
 
 const directTextWireRunGap = 32
 
-// FTR: columnMutationBatch is a transaction prepared from the pending semantic
+// columnMutationBatch is a transaction prepared from the pending semantic
 // overlay. It owns every mutable value needed to advance canonical columns,
 // so applying it cannot partially publish a new history.
 type columnMutationBatch struct {
@@ -71,7 +71,7 @@ func newColumnMutationBatch(
 	nextRows := make(map[opset.ChangeHash]int, len(columns.changeRows)+len(changes))
 	maps.Copy(nextRows, columns.changeRows)
 
-	// FTR: Valid applied histories only add topologically ordered changes: the
+	// Valid applied histories only add topologically ordered changes: the
 	// remote queue orders dependencies before children and local commits depend
 	// on the current heads. Replacing or inserting before an existing change
 	// row cannot occur here; duplicate hashes are rejected below and remain a
@@ -142,7 +142,7 @@ func newColumnMutationBatch(
 		if tailPlanned {
 			batch.operationSplices = append(batch.operationSplices, splice)
 			batch.touchedObjects[objects[0]] = boundary
-			// FTR: A strict end append cannot overwrite rows visible through the
+			// A strict end append cannot overwrite rows visible through the
 			// current column view. Reuse its spare capacity when the view is
 			// unshared; apply still copies forked snapshots below.
 			batch.reuseOperations = true
@@ -242,7 +242,7 @@ type directTextRowMutation struct {
 	replacement *opset.Operation
 }
 
-// FTR: directTextOverlay turns a transaction's final chunked RGA order into one
+// directTextOverlay turns a transaction's final chunked RGA order into one
 // ordered set of wire-row insertions and successor replacements. Existing text
 // rows are never materialized or copied into a replacement object span.
 func directTextOverlay(
@@ -481,7 +481,7 @@ func directTailInsertion(
 	}, boundary, true
 }
 
-// FTR: directDivergedSequenceInsertion inserts one incoming RGA branch without
+// directDivergedSequenceInsertion inserts one incoming RGA branch without
 // materializing the containing object's order. Starting at the retained anchor
 // row, it walks only sibling subtrees that can sort before the new branch.
 func directDivergedSequenceInsertion(
@@ -610,7 +610,7 @@ func newSequenceBranchWalk(incoming opset.Operation) *sequenceBranchWalk {
 	return &sequenceBranchWalk{incoming: incoming}
 }
 
-// FTR: branch returns the ID of the anchor's direct child that candidate descends
+// branch returns the ID of the anchor's direct child that candidate descends
 // from, and false once candidate lies outside the anchor's subtree. Candidates
 // must be passed in document order, starting with the row after the anchor.
 func (w *sequenceBranchWalk) branch(candidate opset.Operation) (opset.OpID, bool) {
@@ -652,7 +652,7 @@ func coalesceDirectInsertions(
 	coalesced := make([]storage.SnapshotOperationSplice, 0, len(splices))
 
 	for start := 0; start < len(splices); {
-		// FTR: A run is an insertion followed by further insertions at the same
+		// A run is an insertion followed by further insertions at the same
 		// row. Each later insertion lands ahead of the earlier ones, so the
 		// merged rows are the run's operations in reverse splice order.
 		end := start + 1
@@ -1011,7 +1011,7 @@ func (b *columnMutationBatch) apply(columns *columnarState) (*columnarState, err
 	next.nonCanonicalOperations = columns.nonCanonicalOperations
 	clonedNonCanonicalOperations := false
 
-	// FTR: ownedObjects names the objects whose non-canonical list this batch has
+	// ownedObjects names the objects whose non-canonical list this batch has
 	// already copied, and may therefore append to in place.
 	var ownedObjects map[opset.ObjectID]struct{}
 
@@ -1040,7 +1040,7 @@ func (b *columnMutationBatch) apply(columns *columnarState) (*columnarState, err
 			if _, exists := next.nonCanonicalOperations[operation.ID]; !exists {
 				identifiers := next.nonCanonicalObjects[operation.Object]
 
-				// FTR: The previous columns still read the list they hold, so it
+				// The previous columns still read the list they hold, so it
 				// is copied before the first append of the batch. Later
 				// appends to the same object extend that copy.
 				if _, owned := ownedObjects[operation.Object]; !owned {

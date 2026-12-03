@@ -238,7 +238,7 @@ func (p *CommonTrackerPattern) Upsert(
 	ctx context.Context,
 	conn pg.Tx,
 ) (inserted bool, err error) {
-	// FTR: On insert, a description-less non-terminal row is immediately queued
+	// On insert, a description-less non-terminal row is immediately queued
 	// for the enrichment worker (enrichment_requested_at = NOW()). A
 	// terminal insert is not: there is no vendor to research. On conflict
 	// the enrichment columns are otherwise left untouched, and an empty

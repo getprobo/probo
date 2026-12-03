@@ -43,7 +43,7 @@ func asanaRegistration() *Registration {
 			Auth:  "https://app.asana.com/-/oauth_authorize",
 			Token: "https://app.asana.com/-/oauth_token",
 			Probe: "https://app.asana.com/api/1.0/users/me",
-			// FTR: Every data endpoint the driver calls shares the /api/1.0
+			// Every data endpoint the driver calls shares the /api/1.0
 			// prefix, so the version segment stays in APIBase.
 			APIBase: "https://app.asana.com/api/1.0",
 		},
@@ -57,7 +57,7 @@ func asanaRegistration() *Registration {
 			Scopes:          []string{"default"},
 			ExclusiveScopes: true,
 		},
-		// FTR: Asana rejects the whole authorize request when it carries a scope
+		// Asana rejects the whole authorize request when it carries a scope
 		// the app no longer offers, so a reconnect must not replay the
 		// granular grant these connectors were created with.
 		NewDriver: func(_ context.Context, c *http.Client, conn *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {

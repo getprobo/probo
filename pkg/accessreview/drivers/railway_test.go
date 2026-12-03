@@ -48,7 +48,7 @@ func TestRailwayDriver(t *testing.T) {
 	assert.Equal(t, []string{"Admin"}, admin.Roles)
 	assert.Equal(t, new(true), admin.IsAdmin)
 	assert.Equal(t, coredata.MFAStatusEnabled, admin.MFAStatus)
-	// FTR: Railway's WorkspaceMember exposes no status/active field.
+	// Railway's WorkspaceMember exposes no status/active field.
 	assert.Nil(t, admin.Active)
 	assert.Equal(t, coredata.AccessReviewEntryAccountTypeUser, admin.AccountType)
 

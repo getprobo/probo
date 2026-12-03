@@ -48,13 +48,13 @@ type staticPage struct {
 	hosts    []string
 	links    []string
 	bannerID string
-	// FTR: complete is true when the HTML was parsed through to the end.
+	// complete is true when the HTML was parsed through to the end.
 	// A short read leaves it false, so an empty banner id is not
 	// proof that the banner is absent.
 	complete bool
 }
 
-// FTR: probeEmbeds reads the static HTML of the start page, the pages it links
+// probeEmbeds reads the static HTML of the start page, the pages it links
 // to, and the sitemap URLs, and tags their queue entries with the
 // third-party hosts they embed. It only orders the queue: the browser
 // still records every tracker. Embeds added by JavaScript are not seen.
@@ -155,7 +155,7 @@ func (s *scan) probeCandidates(ctx context.Context, links, sitemapURLs []string)
 	return out
 }
 
-// FTR: probeAll fetches candidates with bounded concurrency. The first refusal
+// probeAll fetches candidates with bounded concurrency. The first refusal
 // stops the probe, so it does not get the scan itself blocked.
 func (s *scan) probeAll(ctx context.Context, stop context.CancelFunc, candidates []QueueItem) [][]string {
 	var (
@@ -223,7 +223,7 @@ func (s *scan) probePage(ctx context.Context, raw string) (staticPage, error) {
 	}
 
 	if resp.StatusCode != http.StatusOK || !htmlContent(resp.Header.Get("Content-Type")) {
-		// FTR: The response finished, and it is not an HTML document, so
+		// The response finished, and it is not an HTML document, so
 		// there is no banner element left to find.
 		return staticPage{complete: true}, nil
 	}
@@ -264,7 +264,7 @@ func htmlContent(header string) bool {
 	return err == nil && (mediaType == "text/html" || mediaType == "application/xhtml+xml")
 }
 
-// FTR: readStaticPage collects the hosts of embedded frames, scripts and media,
+// readStaticPage collects the hosts of embedded frames, scripts and media,
 // including lazy attributes such as data-src, and the page's links. The
 // first base href becomes the base for later relative URLs, matching the
 // document base URL the browser uses. A read that fails before the end
@@ -324,7 +324,7 @@ func readStaticPage(base *url.URL, body io.Reader, site, api origin) (staticPage
 	}
 }
 
-// FTR: The script-tag install puts the banner id on the script.
+// The script-tag install puts the banner id on the script.
 func bannerAttribute(tag, attr string) bool {
 	switch tag {
 	case "probo-cookie-banner", "probo-cookie-banner-root":

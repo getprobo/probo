@@ -165,7 +165,7 @@ func TestPutMatchesReferenceOnConflictedListElement(t *testing.T) {
 	}
 }
 
-// FTR: mapKeySignature describes both the resolved value and the full conflict set at
+// mapKeySignature describes both the resolved value and the full conflict set at
 // a key, so a put that only appears to work is still caught.
 func mapKeySignature(
 	t *testing.T,
@@ -257,7 +257,7 @@ func assertIdenticalEncoding(
 	)
 }
 
-// FTR: conflictedMapDocument returns a document whose "key" property holds two
+// conflictedMapDocument returns a document whose "key" property holds two
 // concurrent values, "L" from the first actor and the winning "R" from the
 // second.
 func conflictedMapDocument(
@@ -399,7 +399,7 @@ func forkPair(
 	return left, right
 }
 
-// FTR: commitAndEncode commits the pending operations and returns the encoded change
+// commitAndEncode commits the pending operations and returns the encoded change
 // bytes, or a marker when the engine had nothing to record.
 func commitAndEncode(t *testing.T, document *automerge.Document) string {
 	t.Helper()

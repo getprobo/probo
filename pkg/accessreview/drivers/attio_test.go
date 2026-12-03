@@ -37,7 +37,7 @@ import (
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
 )
 
-// FTR: Synthetic identity the sanitizer writes over the recorded workspace, and
+// Synthetic identity the sanitizer writes over the recorded workspace, and
 // which the replay assertions below then read back.
 const (
 	attioFixtureWorkspaceID   = "14beef7a-0000-4000-8000-000000000001"
@@ -76,12 +76,12 @@ func TestAttioDriver(t *testing.T) {
 	require.NotNil(t, admin.IsAdmin)
 	assert.True(t, *admin.IsAdmin)
 
-	// FTR: Attio stamps created_at with nine fractional digits, which the RFC3339
+	// Attio stamps created_at with nine fractional digits, which the RFC3339
 	// layout does not itself spell out — Go accepts the fraction on parse.
 	require.NotNil(t, admin.CreatedAt)
 	assert.False(t, admin.CreatedAt.IsZero())
 
-	// FTR: Nothing Attio returns carries a last login or an MFA signal.
+	// Nothing Attio returns carries a last login or an MFA signal.
 	assert.Nil(t, admin.LastLogin)
 	assert.Equal(t, coredata.MFAStatusUnknown, admin.MFAStatus)
 }
@@ -97,14 +97,14 @@ func TestAttioAccessLevelMapping(t *testing.T) {
 	}{
 		{accessLevel: "admin", wantRoles: []string{"Admin"}, wantActive: new(true), wantIsAdmin: new(true)},
 		{accessLevel: "member", wantRoles: []string{"Member"}, wantActive: new(true), wantIsAdmin: new(false)},
-		// FTR: Attio never deletes a workspace member; it overwrites access_level
+		// Attio never deletes a workspace member; it overwrites access_level
 		// with "suspended". That is a status, so it lands on Active, and the
 		// role the member held is gone rather than replaced by a fake one.
 		{accessLevel: "suspended", wantRoles: []string{}, wantActive: new(false), wantIsAdmin: new(false)},
-		// FTR: Matched case-insensitively so a cased value cannot silently downgrade
+		// Matched case-insensitively so a cased value cannot silently downgrade
 		// a known admin to unknown.
 		{accessLevel: "  Admin ", wantRoles: []string{"Admin"}, wantActive: new(true), wantIsAdmin: new(true)},
-		// FTR: A level Attio adds later is not evidence the seat is live, so both
+		// A level Attio adds later is not evidence the seat is live, so both
 		// three-valued fields stay unknown rather than guessing.
 		{accessLevel: "guest", wantRoles: []string{"guest"}, wantActive: nil, wantIsAdmin: nil},
 		{accessLevel: "", wantRoles: []string{}, wantActive: nil, wantIsAdmin: nil},
@@ -162,7 +162,7 @@ func TestAttioNameResolverInactiveTokenIsTerminal(t *testing.T) {
 	assert.ErrorIs(t, err, ErrTerminalNameResolution)
 }
 
-// FTR: sanitizeAttio rewrites the identity in a recording of a live Attio workspace
+// sanitizeAttio rewrites the identity in a recording of a live Attio workspace
 // before it reaches disk. It dispatches on the endpoint because the two bodies
 // carry different identity fields, and refuses anything else so a new
 // interaction cannot be committed unsanitized. The same refusal applies one
@@ -212,7 +212,7 @@ func sanitizeAttioBody(
 		return fmt.Errorf("cannot re-encode attio response: %w", err)
 	}
 
-	// FTR: A second guard behind the declared-field check: it catches identity that
+	// A second guard behind the declared-field check: it catches identity that
 	// was rewritten in one place and repeated in another the rewriter does not
 	// treat as identity. Aborting writes no cassette, which is the right way to
 	// fail: a short value may match by coincidence, and a spurious abort costs
@@ -288,7 +288,7 @@ func sanitizeAttioWorkspaceMembers(body map[string]json.RawMessage) ([]string, e
 			}
 		}
 
-		// FTR: A Google-hosted avatar URL embeds the account it belongs to, so it
+		// A Google-hosted avatar URL embeds the account it belongs to, so it
 		// is identity too. Null is left as recorded — the driver ignores the
 		// field, and substituting a value would change what replays.
 		if value, present, err := attioOptionalString(member, "avatar_url", idx); err != nil {
@@ -324,7 +324,7 @@ func sanitizeAttioWorkspaceMembers(body map[string]json.RawMessage) ([]string, e
 	return recorded, nil
 }
 
-// FTR: attioRejectUnknownFields refuses a recorded object carrying a key the
+// attioRejectUnknownFields refuses a recorded object carrying a key the
 // sanitizer has never considered.
 //
 // The scan in sanitizeAttioBody only catches a new field that repeats a value
@@ -424,7 +424,7 @@ func sanitizeAttioSelf(body map[string]json.RawMessage) ([]string, error) {
 		}
 	}
 
-	// FTR: Absent for a workspace access token, which has no authorizing member.
+	// Absent for a workspace access token, which has no authorizing member.
 	optional := map[string]string{
 		"authorized_by_workspace_member_id": attioFixtureMemberID(0),
 		"workspace_logo_url":                "https://example.com/logo.png",
@@ -450,7 +450,7 @@ func sanitizeAttioSelf(body map[string]json.RawMessage) ([]string, error) {
 	return recorded, nil
 }
 
-// FTR: attioRequiredString decodes a field the recording must carry. Unmarshalling
+// attioRequiredString decodes a field the recording must carry. Unmarshalling
 // JSON null into a string is a no-op in Go rather than an error, so emptiness
 // is the check that catches both null and "".
 func attioRequiredString(fields map[string]json.RawMessage, field string, idx int) (string, error) {
@@ -471,7 +471,7 @@ func attioRequiredString(fields map[string]json.RawMessage, field string, idx in
 	return value, nil
 }
 
-// FTR: attioOptionalString decodes a nullable field, reporting whether it holds a
+// attioOptionalString decodes a nullable field, reporting whether it holds a
 // value that has to be replaced. Absent, null or blank is left exactly as
 // recorded.
 func attioOptionalString(fields map[string]json.RawMessage, field string, idx int) (string, bool, error) {
@@ -533,7 +533,7 @@ func TestSanitizeAttio(t *testing.T) {
 
 		assert.Contains(t, i.Response.Body, "member1@example.com")
 		assert.Contains(t, i.Response.Body, attioFixtureMemberID(0))
-		// FTR: The contract this cassette exists to police: a field the driver does
+		// The contract this cassette exists to police: a field the driver does
 		// not model must still reach the recording, or drift stops being
 		// visible. avatar_url is exactly that — sanitized, never read.
 		assert.Contains(t, i.Response.Body, `"avatar_url":"https://example.com/avatar/1.png"`)
@@ -562,12 +562,12 @@ func TestSanitizeAttio(t *testing.T) {
 
 		assert.Contains(t, i.Response.Body, attioFixtureWorkspaceName)
 		assert.Contains(t, i.Response.Body, `"scope":"user_management:read"`)
-		// FTR: Null stays null: the rewriter must not invent a logo the recording
+		// Null stays null: the rewriter must not invent a logo the recording
 		// did not carry.
 		assert.Contains(t, i.Response.Body, `"workspace_logo_url":null`)
 	})
 
-	// FTR: A workspace access token has no authorizing member, so the field is absent
+	// A workspace access token has no authorizing member, so the field is absent
 	// rather than null. Requiring it would abort the cassette write.
 	t.Run("self without an authorizing member", func(t *testing.T) {
 		t.Parallel()
@@ -640,7 +640,7 @@ func TestSanitizeAttioRefusesUnexpectedResponses(t *testing.T) {
 			code: http.StatusOK,
 			body: `{"active":true,"client_id":"c","aud":"c","sub":"w","workspace_id":"w","workspace_slug":"s"}`,
 		},
-		// FTR: A field Attio did not return when this was written carries identity
+		// A field Attio did not return when this was written carries identity
 		// the rewriters never see, and the value-repeat scan cannot catch it
 		// because it matches nothing already rewritten.
 		{

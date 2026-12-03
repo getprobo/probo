@@ -46,7 +46,7 @@ func TestLinearDriver(t *testing.T) {
 	assert.NotEmpty(t, r.ExternalID)
 	assert.NotEmpty(t, r.Roles)
 
-	// FTR: Suspended accounts are hidden unless the query opts into them, so the
+	// Suspended accounts are hidden unless the query opts into them, so the
 	// review would silently lose them.
 	require.Len(t, records, 5)
 	assert.Equal(t, []string{"Owner"}, records[3].Roles)

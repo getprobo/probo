@@ -41,7 +41,7 @@ import (
 // organization selected.
 const GitHubOrganizationNotSelected = "github_organization_not_selected"
 
-// FTR: GitHub REST path segments joined onto the driver's base URL. They are
+// GitHub REST path segments joined onto the driver's base URL. They are
 // single segments rather than whole paths because every GitHub endpoint the
 // driver calls interleaves them with an escaped org or login.
 const (
@@ -54,7 +54,7 @@ const (
 	githubPersonalAccessTokensSegment     = "personal-access-tokens"
 	githubCredentialAuthorizationsSegment = "credential-authorizations"
 
-	// FTR: Whole paths: the picker's endpoint and GraphQL interleave no
+	// Whole paths: the picker's endpoint and GraphQL interleave no
 	// org or login.
 	githubUserOrgsPath = "user/orgs"
 	githubGraphqlPath  = "graphql"
@@ -70,7 +70,7 @@ const (
 	githubAuditLogTimeout = 10 * time.Second
 )
 
-// FTR: githubDefaultBaseURL is the GitHub REST API root. It backs only the
+// githubDefaultBaseURL is the GitHub REST API root. It backs only the
 // exported ListGitHubOrganizations, and only when its caller resolves no
 // APIBase for the provider (unregistered, or registered without one).
 // Every other path goes through the injected baseURL instead.
@@ -202,12 +202,12 @@ func (d *GitHubDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error
 
 	no2FASet, err := d.fetchAll2FADisabledLogins(ctx)
 	if err != nil {
-		// FTR: If the 2FA list fetch fails (e.g. insufficient permissions),
+		// If the 2FA list fetch fails (e.g. insufficient permissions),
 		// we still proceed but mark MFA as Unknown for all members.
 		no2FASet = nil
 	}
 
-	// FTR: Verified-domain emails are what org admins see in GitHub's
+	// Verified-domain emails are what org admins see in GitHub's
 	// members UI. The query needs a verified domain (and typically
 	// Enterprise Cloud); if it fails we still list members with
 	// whatever public profile email exists.

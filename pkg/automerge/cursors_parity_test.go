@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: The tests in this file reproduce the historical-cursor behavior from the
+// The tests in this file reproduce the historical-cursor behavior from the
 // upstream JavaScript cursor suite (javascript/test/cursors.ts), asserting the
 // native Go and Rust/WASM reference engines resolve cursors created at a past
 // frontier identically.

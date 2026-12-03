@@ -48,7 +48,7 @@ const (
 	TitleMaxLength = 1000
 )
 
-// FTR: resolveStoredInitialAccount is the account this credential is. A connector
+// resolveStoredInitialAccount is the account this credential is. A connector
 // with no tenant in settings is still that one account, keyed by the connector
 // id. Organization installs with nothing resolved yet have no such account.
 func (s *Service) resolveStoredInitialAccount(c *coredata.Connector) (string, string, error) {
@@ -68,7 +68,7 @@ func (s *Service) resolveStoredInitialAccount(c *coredata.Connector) (string, st
 	return externalID, name, nil
 }
 
-// FTR: protectedAccount is the account recorded at creation. Create inserts that
+// protectedAccount is the account recorded at creation. Create inserts that
 // row before any other, so it stays the earliest one when settings change.
 // An organization install with nothing resolved yet has none.
 func (s *Service) protectedAccount(
@@ -143,7 +143,7 @@ func (s *Service) InitialAccountExternalID(
 	return externalID, nil
 }
 
-// FTR: recordInitialAccount stores the account present at create time. A connector
+// recordInitialAccount stores the account present at create time. A connector
 // with no tenant in settings is still that one account. Organization installs
 // wait for discover.
 func (s *Service) recordInitialAccount(
@@ -215,7 +215,7 @@ type (
 
 		nameWorker *worker.Worker[coredata.ConnectorAccount]
 
-		// FTR: httpOptions apply only to the OAuth refresh dial inside Open.
+		// httpOptions apply only to the OAuth refresh dial inside Open.
 		// With none, that dial keeps SSRF protection.
 		httpOptions []httpclient.Option
 	}
@@ -345,7 +345,7 @@ func NormalizeConnectorName(name string) (string, error) {
 	return trimmed, nil
 }
 
-// FTR: validJSONRawMessage rejects a non-empty RawSettings that does not
+// validJSONRawMessage rejects a non-empty RawSettings that does not
 // parse as JSON. Empty RawSettings is allowed (providers without
 // extra settings).
 func validJSONRawMessage(value any) *validator.ValidationError {
@@ -492,7 +492,7 @@ func (s *Service) Delete(
 	)
 }
 
-// FTR: refuseReferencedConnector names the module still holding the credential.
+// refuseReferencedConnector names the module still holding the credential.
 // The foreign key that fires first names the account, because connector_accounts
 // cascades while the source restricts. Accounts are not counted: they cascade
 // with the connector, so a connector with accounts and no source stays deletable.
@@ -737,7 +737,7 @@ func (s *Service) Reconnect(
 	return cnnctr, nil
 }
 
-// FTR: syncReconnectedAccount moves the single account row, or creates it, to the
+// syncReconnectedAccount moves the single account row, or creates it, to the
 // tenant the new settings name. A row already on that tenant keeps its name.
 func (s *Service) syncReconnectedAccount(
 	ctx context.Context,
@@ -967,7 +967,7 @@ func (s *Service) CompleteInstall(
 	return cnnctr, nil
 }
 
-// FTR: preserveConnectionFields copies refresh token and Slack webhook
+// preserveConnectionFields copies refresh token and Slack webhook
 // settings from oldConn into newConn when newConn omits them. Google
 // omits refresh_token on incremental-auth reuse; a Slack access-review
 // reconnect with no incoming-webhook scope omits the webhook settings.

@@ -293,7 +293,7 @@ func TestCommit_AppendsToOneObjectAndRewritesTheStartOfTheNext(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, want, text, "commit %d", i)
 
-		// FTR: What the columns hold must be a document any engine reads back
+		// What the columns hold must be a document any engine reads back
 		// to the same content, and writes back to the same bytes.
 		saved, err := engine.Save(true, true)
 		require.NoError(t, err)

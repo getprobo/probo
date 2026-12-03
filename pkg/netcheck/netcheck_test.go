@@ -90,7 +90,7 @@ func TestIsPublicIP(t *testing.T) {
 		{"::10.0.0.1", false},
 		{"::169.254.169.254", false},
 
-		// FTR: NAT64 (RFC 6052 / RFC 8215): wraps an arbitrary IPv4 target.
+		// NAT64 (RFC 6052 / RFC 8215): wraps an arbitrary IPv4 target.
 		{"64:ff9b::169.254.169.254", false},
 		{"64:ff9b::10.0.0.1", false},
 		{"64:ff9b::1.1.1.1", false},
@@ -180,7 +180,7 @@ func TestValidatePublicURL_Scheme(t *testing.T) {
 func TestValidatePublicURL_LiteralIPHosts(t *testing.T) {
 	t.Parallel()
 
-	// FTR: Literal IP hosts do not need a resolver, so these assert the guard
+	// Literal IP hosts do not need a resolver, so these assert the guard
 	// itself rather than DNS behaviour.
 	cases := []string{
 		"http://127.0.0.1/latest/meta-data/",

@@ -32,7 +32,7 @@ import (
 
 const checkMemoryFileName = "check-memory.json"
 
-// FTR: checkMemory is the last PASS or FAIL per check key.
+// checkMemory is the last PASS or FAIL per check key.
 type checkMemory map[string]checks.Status
 
 func checkMemoryPath(dir string) string {

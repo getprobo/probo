@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: elasticCloudRegistration describes the Elastic Cloud access-review
+// elasticCloudRegistration describes the Elastic Cloud access-review
 // connector: an organization API key, sent as "Authorization: ApiKey <key>".
 // No KeyFormat: keys only gained the essu_ prefix in late 2023, and an older
 // key may never expire.

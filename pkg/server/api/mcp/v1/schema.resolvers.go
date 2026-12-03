@@ -4018,7 +4018,7 @@ func (r *Resolver) RecordAccessReviewEntryDecisionsTool(ctx context.Context, req
 		return nil, types.RecordAccessReviewEntryDecisionsOutput{}, fmt.Errorf("cannot record decisions: batch size %d exceeds maximum of %d", len(input.Decisions), maxBatchSize)
 	}
 
-	// FTR: Authorize each entry individually to prevent cross-org bypass.
+	// Authorize each entry individually to prevent cross-org bypass.
 	var scope *coredata.Scope
 
 	for i, d := range input.Decisions {
@@ -11134,7 +11134,7 @@ func (r *Resolver) CreateAccessReviewSourcesTool(ctx context.Context, req *mcp.C
 
 	results := make([]*types.CreateAccessReviewSourceResultMCPOutput, len(ensured))
 	for i, item := range ensured {
-		// FTR: An existing source retries defaulting: a failed listing leaves it
+		// An existing source retries defaulting: a failed listing leaves it
 		// unconfigured, and a later add returns Created=false.
 		r.accessReview.AutoSelectDefaultOrganization(ctx, scope, item.Source)
 
@@ -11492,7 +11492,7 @@ func (r *Resolver) DeleteEmployeePortalDocumentTool(ctx context.Context, req *mc
 
 	scope, err := r.Authorize(ctx, input.ID, employeeportalmgmt.ActionEmployeePortalUpdate)
 	if err != nil {
-		// FTR: Authorize turns a missing row into this string and drops the sentinel.
+		// Authorize turns a missing row into this string and drops the sentinel.
 		if err.Error() == "resource not found" {
 			return nil, types.DeleteEmployeePortalDocumentOutput{
 				DeletedEmployeePortalDocumentID: input.ID,

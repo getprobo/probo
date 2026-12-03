@@ -32,7 +32,7 @@ import (
 	"go.probo.inc/probo/pkg/server/gqlx"
 )
 
-// FTR: connectorConnectionStatus reports whether the connector's credential is
+// connectorConnectionStatus reports whether the connector's credential is
 // usable right now, by probing the provider and comparing the granted OAuth
 // scopes against the current registration.
 //
@@ -55,7 +55,7 @@ func (r *Resolver) connectorConnectionStatus(
 		field := log.String("connector_id", connectorID.String())
 
 		if probeErr, ok := errors.AsType[*accessreview.ProbeError](err); ok && probeErr != nil {
-			// FTR: The provider took the credential and refused the operation: the
+			// The provider took the credential and refused the operation: the
 			// customer has a plan or a role to fix, not a key to re-paste.
 			status := types.ConnectorConnectionStatusDisconnected
 			if accessreview.IsProbeOperationRefused(err) {
@@ -77,7 +77,7 @@ func (r *Resolver) connectorConnectionStatus(
 			return status, nil
 		}
 
-		// FTR: A database read, a decrypt, a deployment without identity
+		// A database read, a decrypt, a deployment without identity
 		// federation: ours, so it keeps its message in the logs.
 		r.logger.ErrorCtx(
 			ctx,

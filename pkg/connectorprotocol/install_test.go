@@ -118,7 +118,7 @@ func TestInstallState_Rejects(t *testing.T) {
 		require.Error(t, err)
 	})
 
-	// FTR: The state rides through a third party that can read and rewrite it, so a
+	// The state rides through a third party that can read and rewrite it, so a
 	// forged organization or identity must not survive the signature.
 	t.Run("a tampered payload", func(t *testing.T) {
 		t.Parallel()
@@ -142,7 +142,7 @@ func TestInstallState_Rejects(t *testing.T) {
 		require.Error(t, err)
 	})
 
-	// FTR: Every stateless token this deployment signs shares one secret, so the
+	// Every stateless token this deployment signs shares one secret, so the
 	// type is the only thing keeping a password-reset or invitation token from
 	// being spent as an install state.
 	t.Run("a token of another type", func(t *testing.T) {

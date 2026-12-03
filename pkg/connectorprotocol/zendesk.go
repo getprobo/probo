@@ -40,7 +40,7 @@ func IsValidZendeskSubdomain(s string) bool {
 		return false
 	}
 
-	// FTR: i is a byte offset; because every accepted character is single-byte
+	// i is a byte offset; because every accepted character is single-byte
 	// ASCII, i equals the character position, so the i < len(s)-1 bound below
 	// correctly identifies the final character. A non-ASCII rune falls through
 	// to the default case and is rejected before that assumption matters.

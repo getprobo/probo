@@ -401,7 +401,7 @@ func (s *Service) handleBoundInteraction(
 		return nil
 	}
 
-	// FTR: The turn coordinates persisted below are what the run hook uses to clear
+	// The turn coordinates persisted below are what the run hook uses to clear
 	// the indicator, so both sides derive it from the same reply target.
 	if slackClient != nil {
 		target := replyTargetFor(*event)
@@ -431,7 +431,7 @@ func (s *Service) handleBoundInteraction(
 	return nil
 }
 
-// FTR: replyTargetFor derives the conversation destination from a Slack event.
+// replyTargetFor derives the conversation destination from a Slack event.
 // Used only when creating the agent row; runtime posts use the stored scope.
 func replyTargetFor(payload EventBody) replyTarget {
 	threadTS := payload.ThreadTS

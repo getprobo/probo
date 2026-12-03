@@ -41,7 +41,7 @@ import (
 	"go.probo.inc/probo/pkg/probodconfig"
 )
 
-// FTR: The configuration decodes key material as it is read, so a test that reaches
+// The configuration decodes key material as it is read, so a test that reaches
 // Build must hand it a real key. Generating one costs enough that the suite
 // shares them; a second signing key lets a test tell two keys apart.
 var (
@@ -84,7 +84,7 @@ func mockEnv(env map[string]string) EnvGetter {
 	}
 }
 
-// FTR: mockEnumerator wraps env in os.Environ's "KEY=VALUE" form, so a test can
+// mockEnumerator wraps env in os.Environ's "KEY=VALUE" form, so a test can
 // give a mockEnv-backed Resolver the enumeration capability NewResolver(nil)
 // gives the real process environment for free (see Resolver.SetEnumerator).
 func mockEnumerator(env map[string]string) EnvEnumerator {
@@ -858,7 +858,7 @@ func TestBuilder_Build_Microsoft365Connector(t *testing.T) {
 }
 
 func TestBuilder_Build_AccessReviewConnectors(t *testing.T) {
-	// FTR: All non-Vercel access-review providers added by this PR. Vercel
+	// All non-Vercel access-review providers added by this PR. Vercel
 	// has its own dedicated test because it carries an additional
 	// CONNECTOR_VERCEL_INTEGRATION_SLUG env var.
 	providers := []string{
@@ -1046,7 +1046,7 @@ func TestBuilder_Build_CrispConnector(t *testing.T) {
 }
 
 func TestBuilder_Build_CrispConnectorAbsentWithoutToken(t *testing.T) {
-	// FTR: Without the plugin token the connector must not be configured, which
+	// Without the plugin token the connector must not be configured, which
 	// is what keeps Crisp deactivated until Crisp validates the plugin.
 	b := NewBuilder(NewResolver(mockEnv(requiredEnv())))
 	b.samlCertificate = "test-cert"
@@ -1061,7 +1061,7 @@ func TestBuilder_Build_CrispConnectorAbsentWithoutToken(t *testing.T) {
 }
 
 func TestBuilder_Build_CrispConnectorAbsentWithoutPluginID(t *testing.T) {
-	// FTR: The plugin token alone is not enough: the per-website plugin API needs
+	// The plugin token alone is not enough: the per-website plugin API needs
 	// the plugin ID to verify website ownership, so a half-configured Crisp
 	// connector stays hidden rather than activating in a broken state.
 	env := requiredEnv()
@@ -1333,7 +1333,7 @@ func TestBuilder_Build_IdentityFederationPreviousSigningKey(t *testing.T) {
 			assert.Equal(t, "current", active.KID)
 			assert.True(t, active.Active)
 
-			// FTR: Published but never signing: a cloud provider that already cached
+			// Published but never signing: a cloud provider that already cached
 			// the key set can still verify a token minted before the rotation.
 			retired := cfg.Probod.IdentityFederation.SigningKeys[1]
 			assert.Equal(t, testOtherSigningKeyPEM(), retired.PrivateKey.PEM())

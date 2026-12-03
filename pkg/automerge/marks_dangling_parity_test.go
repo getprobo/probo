@@ -228,7 +228,7 @@ func TestRustText_MarkValuesMatchReferenceUnderErrors(t *testing.T) {
 	}
 }
 
-// FTR: randomDanglingMarkSteps builds a random editing scenario over text, list and
+// randomDanglingMarkSteps builds a random editing scenario over text, list and
 // mark operations. Marks may target an end boundary past the current length so
 // the error path that leaves a dangling begin is exercised, and every expand
 // mode appears.
@@ -271,7 +271,7 @@ func randomDanglingMarkSteps(random *rand.Rand) []markScenarioStep {
 			}
 
 			index := random.Intn(length)
-			// FTR: end may exceed the length so the dangling-begin path is covered.
+			// end may exceed the length so the dangling-begin path is covered.
 			end := index + 1 + random.Intn(length+2-index)
 			out = append(
 				out,
@@ -303,7 +303,7 @@ func runMarkScenario(
 	text, err := document.CreateText("text")
 	require.NoError(t, err)
 
-	// FTR: Out-of-range marks are expected to fail on both engines; the divergence is
+	// Out-of-range marks are expected to fail on both engines; the divergence is
 	// in the spans they leave behind, so step errors are deliberately ignored.
 	for _, step := range steps {
 		switch step.kind {

@@ -110,7 +110,7 @@ public enum ClientAuth {
             return false
         }
 
-        // FTR: Prefer dynamic status when present; fall back to code-directory flags
+        // Prefer dynamic status when present; fall back to code-directory flags
         // (where hardened-runtime CS_RUNTIME lives for Developer ID binaries).
         let statusValue = uint32Value(info[kSecCodeInfoStatus as String])
         let flagsValue = uint32Value(info[kSecCodeInfoFlags as String])
@@ -121,7 +121,7 @@ public enum ClientAuth {
             return false
         }
 
-        // FTR: Accept hardened-runtime clients (Developer ID + --options runtime sets
+        // Accept hardened-runtime clients (Developer ID + --options runtime sets
         // CS_RUNTIME). Also accept the older CS_HARD|CS_KILL pair.
         let csHard: UInt32 = 0x100
         let csKill: UInt32 = 0x200
@@ -151,7 +151,7 @@ public enum ClientAuth {
         }
     }
 
-    /// FTR: Reads NSXPCConnection.auditToken across SDK/runtime differences.
+    /// Reads NSXPCConnection.auditToken across SDK/runtime differences.
     /// Modern macOS exposes it as an ObjC property; KVC may return Data or NSValue.
     private static func auditToken(from connection: NSXPCConnection) -> audit_token_t? {
         if let data = connection.value(forKey: "auditToken") as? Data,

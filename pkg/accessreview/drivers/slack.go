@@ -135,7 +135,7 @@ func (d *SlackDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error)
 				AccountType: accountType,
 			}
 
-			// FTR: Note: Slack's Updated field is the profile update time, not
+			// Note: Slack's Updated field is the profile update time, not
 			// the last login time, so we intentionally do not map it.
 
 			if record.Email != "" {
@@ -170,7 +170,7 @@ func slackRoles(m slackMember) []string {
 	}
 }
 
-// FTR: slackMFAStatus maps has_2fa, which Slack only returns to an admin or owner
+// slackMFAStatus maps has_2fa, which Slack only returns to an admin or owner
 // caller: a bot token or a non-admin user token never sees it.
 func slackMFAStatus(has2FA *bool) coredata.MFAStatus {
 	switch {

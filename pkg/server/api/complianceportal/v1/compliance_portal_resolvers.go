@@ -1275,7 +1275,7 @@ func (r *mutationResolver) RequestAccesses(ctx context.Context, input types.Requ
 			return nil, gqlx.Internal(ctx)
 		}
 
-		// FTR: Public resources are already accessible; skip them so no needless
+		// Public resources are already accessible; skip them so no needless
 		// REQUESTED row is created (mirrors the per-resource resolver's guard).
 		if portalDocument.Visibility == coredata.CompliancePortalVisibilityPublic {
 			continue

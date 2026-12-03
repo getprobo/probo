@@ -163,14 +163,14 @@ func TestEndpointOverrideRejected(t *testing.T) {
 			wantErr:   "unknown provider",
 		},
 		{
-			// FTR: Datadog builds its authorize URL per site, so a static override
+			// Datadog builds its authorize URL per site, so a static override
 			// would be silently discarded by ApplyOAuth2Defaults.
 			name:      "field the provider builds dynamically",
 			overrides: provider.EndpointOverrides{coredata.ConnectorProviderDatadog: {Auth: "https://example.com/a"}},
 			wantErr:   "no static value",
 		},
 		{
-			// FTR: Grafana's host comes from connector settings; a deployment-wide
+			// Grafana's host comes from connector settings; a deployment-wide
 			// override there would bypass the per-connection domain validation.
 			name:      "api base that is per-connection",
 			overrides: provider.EndpointOverrides{coredata.ConnectorProviderGrafana: {APIBase: "https://example.com"}},
@@ -192,7 +192,7 @@ func TestEndpointOverrideRejected(t *testing.T) {
 			wantErr:   "must not embed credentials",
 		},
 		{
-			// FTR: A port keeps url.URL.Host non-empty with no hostname behind it,
+			// A port keeps url.URL.Host non-empty with no hostname behind it,
 			// so this has to be caught by the hostname check or it boots and
 			// fails later on connector traffic.
 			name:      "port with no hostname",
@@ -200,7 +200,7 @@ func TestEndpointOverrideRejected(t *testing.T) {
 			wantErr:   "must include a host",
 		},
 		{
-			// FTR: A bare "?" leaves RawQuery empty but still propagates into
+			// A bare "?" leaves RawQuery empty but still propagates into
 			// every path joined onto the base.
 			name: "base with a bare query marker",
 			overrides: provider.EndpointOverrides{coredata.ConnectorProviderTally: {
@@ -210,7 +210,7 @@ func TestEndpointOverrideRejected(t *testing.T) {
 			wantErr: "must not carry a query string or fragment",
 		},
 		{
-			// FTR: Register's invariant must see the overridden values, not the
+			// Register's invariant must see the overridden values, not the
 			// compiled ones. Tally's only static fields are Probe and APIBase,
 			// so overriding both satisfies the atomicity check above and
 			// reaches Register with a genuine host mismatch.
@@ -222,7 +222,7 @@ func TestEndpointOverrideRejected(t *testing.T) {
 			wantErr: "does not match APIBase host",
 		},
 		{
-			// FTR: Google Workspace's data host lives in the Google SDK's basePath,
+			// Google Workspace's data host lives in the Google SDK's basePath,
 			// which nothing in Endpoints describes: EndpointOverrideUnsupported
 			// refuses ANY override before the atomicity/host checks even run.
 			name:      "provider whose data host is outside Endpoints",
@@ -230,7 +230,7 @@ func TestEndpointOverrideRejected(t *testing.T) {
 			wantErr:   "Google SDK's basePath",
 		},
 		{
-			// FTR: Every 1Password host is per-connection (regional Users API or
+			// Every 1Password host is per-connection (regional Users API or
 			// customer-hosted SCIM bridge), so it compiles no endpoint an
 			// override could move.
 			name:      "probe override rejected for provider with per-connection hosts",
@@ -238,21 +238,21 @@ func TestEndpointOverrideRejected(t *testing.T) {
 			wantErr:   "the provider has no static value for it",
 		},
 		{
-			// FTR: url.JoinPath would propagate this query onto every path GitHub's
+			// url.JoinPath would propagate this query onto every path GitHub's
 			// driver joins onto APIBase.
 			name:      "api base with query string",
 			overrides: provider.EndpointOverrides{coredata.ConnectorProviderGitHub: {APIBase: "https://api.github.com?x=1"}},
 			wantErr:   "must not carry a query string or fragment",
 		},
 		{
-			// FTR: The Endpoints doc requires APIBase to carry no trailing slash;
+			// The Endpoints doc requires APIBase to carry no trailing slash;
 			// url.JoinPath would otherwise produce a double slash.
 			name:      "api base with trailing slash",
 			overrides: provider.EndpointOverrides{coredata.ConnectorProviderGitHub: {APIBase: "https://api.github.com/"}},
 			wantErr:   "must not have a trailing slash",
 		},
 		{
-			// FTR: DocuSign's Identity carries the same restrictions as APIBase: it
+			// DocuSign's Identity carries the same restrictions as APIBase: it
 			// is the root the driver resolves accounts from, not a complete
 			// request URL.
 			name:      "identity with query string",
@@ -260,7 +260,7 @@ func TestEndpointOverrideRejected(t *testing.T) {
 			wantErr:   "must not carry a query string or fragment",
 		},
 		{
-			// FTR: Every field is present (so the atomicity check above is
+			// Every field is present (so the atomicity check above is
 			// satisfied), but Identity was pointed at a different host than
 			// Probe: Register must see the OVERRIDDEN values disagree, not
 			// the compiled ones — the exact shape the DocuSign bug shipped
@@ -401,7 +401,7 @@ func TestDocuSignUsesOverriddenIdentity(t *testing.T) {
 		driver, err := reg.NewDriver(context.Background(), client, conn, logger, reg.Endpoints)
 		require.NoError(t, err)
 
-		// FTR: discoverBaseURI's userinfo call fails immediately (401 from the
+		// discoverBaseURI's userinfo call fails immediately (401 from the
 		// capturing transport), so ListAccounts errors out — the request URL
 		// it made on the way there is what this test is about.
 		_, err = driver.ListAccounts(context.Background())
@@ -420,7 +420,7 @@ func TestDocuSignUsesOverriddenIdentity(t *testing.T) {
 		resolver := reg.NewNameResolver(context.Background(), client, conn, logger, reg.Endpoints)
 		require.NotNil(t, resolver)
 
-		// FTR: A non-2xx userinfo response is the resolver's terminal case: it
+		// A non-2xx userinfo response is the resolver's terminal case: it
 		// returns ("", nil) rather than an error. The captured URL is what
 		// this test asserts on.
 		name, err := resolver.ResolveInstanceName(context.Background())
@@ -468,7 +468,7 @@ func TestDocumentedDocuSignOverrideBoots(t *testing.T) {
 	reg, ok := r.Get(coredata.ConnectorProviderDocuSign)
 	require.True(t, ok)
 
-	// FTR: Every host the connector reaches must have moved together: the OAuth
+	// Every host the connector reaches must have moved together: the OAuth
 	// handshake, the connection check, and the identity endpoint the driver
 	// resolves each account's data host from.
 	for name, got := range map[string]string{

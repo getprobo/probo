@@ -93,7 +93,7 @@ func TestIsValidDatadogDomain(t *testing.T) {
 
 	for _, domain := range []string{
 		"",
-		"api.datadoghq.com", // FTR: the API host, not an apiDomain — must be rejected
+		"api.datadoghq.com", // the API host, not an apiDomain — must be rejected
 		"datadoghq.com.evil.com",
 		"attacker.datadoghq.com.evil.com",
 		"evil.example.com",

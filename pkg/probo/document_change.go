@@ -354,7 +354,7 @@ func (s *DocumentService) ChangeBlock(
 	)
 }
 
-// FTR: documentChange is the document and author resolved for one edit. Suggestion
+// documentChange is the document and author resolved for one edit. Suggestion
 // is set when the edit is stored as a redline instead of applied.
 type documentChange struct {
 	Document   *coredata.Document
@@ -714,7 +714,7 @@ func (s *DocumentService) finishDirectEdit(
 	return nil
 }
 
-// FTR: persistedReviewDocument loads the document after its live content has been
+// persistedReviewDocument loads the document after its live content has been
 // written. The row read before the paint still has the previous content.
 func (s *DocumentService) persistedReviewDocument(
 	ctx context.Context,

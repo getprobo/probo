@@ -29,7 +29,7 @@ import (
 	automerge "go.probo.inc/probo/pkg/automerge/internal/testsupport"
 )
 
-// FTR: documentSaveScenario applies the same history to whichever engine it is given
+// documentSaveScenario applies the same history to whichever engine it is given
 // so a native snapshot can be held against the reference's byte for byte.
 type documentSaveScenario struct {
 	name  string

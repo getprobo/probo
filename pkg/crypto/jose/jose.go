@@ -32,7 +32,7 @@ import (
 	"strings"
 )
 
-// FTR: minRSAModulusBits is the smallest RSA modulus size accepted for RS256
+// minRSAModulusBits is the smallest RSA modulus size accepted for RS256
 // verification. NIST SP 800-131A and industry guidance both treat moduli
 // below 2048 bits as too weak for continued use.
 const minRSAModulusBits = 2048
@@ -130,7 +130,7 @@ func ValidateRSAPublicKey(pub *rsa.PublicKey) error {
 		)
 	}
 
-	// FTR: RFC 8017 section 3.1: e is an odd integer between 3 and n-1. An even
+	// RFC 8017 section 3.1: e is an odd integer between 3 and n-1. An even
 	// exponent is not invertible modulo λ(n), so the key cannot verify.
 	if pub.E < 3 || pub.E&1 == 0 {
 		return fmt.Errorf(

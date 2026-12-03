@@ -36,7 +36,7 @@ const (
 	MaxAnalyticsDays     = 90
 )
 
-// FTR: utcDay returns the UTC midnight that starts the day of t. Analytics are
+// utcDay returns the UTC midnight that starts the day of t. Analytics are
 // bucketed by UTC day because organizations have no timezone.
 func utcDay(t time.Time) time.Time {
 	year, month, day := t.UTC().Date()
@@ -44,7 +44,7 @@ func utcDay(t time.Time) time.Time {
 	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
 }
 
-// FTR: analyticsSince returns the first day of the window of days ending today,
+// analyticsSince returns the first day of the window of days ending today,
 // today included.
 func analyticsSince(now time.Time, days int) time.Time {
 	return utcDay(now).AddDate(0, 0, 1-days)

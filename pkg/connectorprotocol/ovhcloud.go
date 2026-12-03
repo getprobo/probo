@@ -31,7 +31,7 @@ const (
 	OVHcloudRegionUS = "US"
 )
 
-// FTR: ovhcloudRegion is one OVHcloud API region. Each runs its own identity
+// ovhcloudRegion is one OVHcloud API region. Each runs its own identity
 // service, so an OAuth2 client and a credential minted in one region are
 // unknown to the others.
 type ovhcloudRegion struct {

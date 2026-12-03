@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: newRelicRegistration wires the New Relic access-review connector.
+// newRelicRegistration wires the New Relic access-review connector.
 //
 // New Relic authenticates NerdGraph with a user key in its own API-Key header.
 // The key belongs to one organization, so there is nothing to pick (Pattern
@@ -53,7 +53,7 @@ func newRelicRegistration() *Registration {
 			ExtraSettings: []ExtraSetting{
 				{Key: "region", Label: "Region (us, eu or jp)", Required: true},
 			},
-			// FTR: No KeyFormat: New Relic's current user keys carry an NRAK-
+			// No KeyFormat: New Relic's current user keys carry an NRAK-
 			// prefix, but the REST keys it migrated from did not and the
 			// docs still tell holders of those they need no update. A shape
 			// asserted here would lock those customers out.

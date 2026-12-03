@@ -37,7 +37,7 @@ import (
 const (
 	tracerName = "go.probo.inc/probo/pkg/agent"
 
-	// FTR: synthesisNudge is the static user message appended after tool
+	// synthesisNudge is the static user message appended after tool
 	// exploration completes, asking the model to produce the final
 	// structured output on the next (synthesis) turn.
 	synthesisNudge = "Based on everything you have gathered, produce the final structured output now."
@@ -407,7 +407,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 
 	emptyOutputRetries := 0
 
-	// FTR: forcedSynthesis records that the turn budget was exhausted while
+	// forcedSynthesis records that the turn budget was exhausted while
 	// the agent was still exploring with a pending structured output, so
 	// the last turn was spent forcing the schema rather than failing
 	// outright. It guards against looping past the cap more than once.
@@ -452,7 +452,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		}
 
 		if s.turns >= s.agent.maxTurns {
-			// FTR: The turn budget is exhausted. If the agent is still
+			// The turn budget is exhausted. If the agent is still
 			// exploring with tools and owes a structured output, spend
 			// one final turn forcing the schema (ToolChoice=none) so it
 			// emits the best answer it can from what it has gathered,
@@ -494,7 +494,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		}
 
 		if !exploring && structuredFormat != nil && len(s.toolDefs) > 0 {
-			// FTR: On the synthesis turn, forbid further tool calls so the
+			// On the synthesis turn, forbid further tool calls so the
 			// model is forced to convert what it has into JSON.
 			none := llm.ToolChoice{Type: llm.ToolChoiceNone}
 			toolChoice = &none
@@ -1648,7 +1648,7 @@ func emitAgentHook(agent *Agent, fn func(AgentHooks)) {
 	}
 }
 
-// FTR: resolveStructuredFormat returns the structured output request the
+// resolveStructuredFormat returns the structured output request the
 // agent wants enforced on its final turn, or nil if none. An agent can
 // declare structured output through either WithOutputType (typed
 // sub-agents) or a directly-set responseFormat (the RunTyped

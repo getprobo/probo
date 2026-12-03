@@ -27,7 +27,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// FTR: realRepoDocumentID is a genuine @automerge/automerge-repo document id (the one
+// realRepoDocumentID is a genuine @automerge/automerge-repo document id (the one
 // the interop client uses). Decoding it verifies our base58check implementation
 // against real upstream output rather than against itself: a wrong checksum or
 // alphabet would fail here.

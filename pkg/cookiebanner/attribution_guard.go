@@ -43,7 +43,7 @@ const (
 	attributionRejectedScannedSite attributionRejection = "scanned_site_as_third_party"
 	attributionRejectedAggregator  attributionRejection = "cookie_database_aggregator"
 
-	// FTR: attributionRejectedTerminalVerdict is returned when the agent named a
+	// attributionRejectedTerminalVerdict is returned when the agent named a
 	// vendor but also declared the artifact terminal. The terminal verdict
 	// wins, so the vendor must not be recorded.
 	attributionRejectedTerminalVerdict attributionRejection = "terminal_verdict"
@@ -86,7 +86,7 @@ func rejectVendorAttribution(
 		return attributionRejectedConfidence
 	}
 
-	// FTR: No evidence source means the agent named a vendor from general
+	// No evidence source means the agent named a vendor from general
 	// knowledge, so a wrong precedent never enters the catalog.
 	if !evidenceSupportsAttribution(identification.EvidenceSource) {
 		return attributionRejectedNoEvidence

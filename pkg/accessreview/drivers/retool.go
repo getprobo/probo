@@ -196,7 +196,7 @@ func (d *RetoolDriver) fetchUsersPage(ctx context.Context, nextToken string) (*r
 	return &body, nil
 }
 
-// FTR: retoolMFAStatus reads Retool's own per-user two-factor flag. Retool reports
+// retoolMFAStatus reads Retool's own per-user two-factor flag. Retool reports
 // it for every user, so the status is never unknown.
 func retoolMFAStatus(u retoolUser) coredata.MFAStatus {
 	if u.TwoFactorAuthEnabled {
@@ -206,7 +206,7 @@ func retoolMFAStatus(u retoolUser) coredata.MFAStatus {
 	return coredata.MFAStatusDisabled
 }
 
-// FTR: retoolRoles combines the three independent things Retool records about a
+// retoolRoles combines the three independent things Retool records about a
 // user's standing: whether they administer the organization, which seat they
 // hold (what they may build), and which kind of account they are. Each is
 // appended separately rather than folded into one label, since a reviewer
@@ -240,7 +240,7 @@ func retoolRoles(u retoolUser) []string {
 	case retoolUserTypeEmbed:
 		roles = append(roles, "Embed")
 	case retoolUserTypeDefault:
-		// FTR: The ordinary account kind carries no privilege of its own.
+		// The ordinary account kind carries no privilege of its own.
 	default:
 		if kind := strings.TrimSpace(u.UserType); kind != "" {
 			roles = append(roles, kind)

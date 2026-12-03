@@ -26,10 +26,10 @@ import (
 )
 
 const (
-	// FTR: actionFileGet is probo.ActionFileGet. People who can read a task can
+	// actionFileGet is probo.ActionFileGet. People who can read a task can
 	// download its private files through the existing file handler.
 	actionFileGet = "core:file:get"
-	// FTR: actionFileUpload is probo.ActionFileUpload. People who can create or
+	// actionFileUpload is probo.ActionFileUpload. People who can create or
 	// edit a task can upload a file.
 	actionFileUpload = "core:file:upload"
 )

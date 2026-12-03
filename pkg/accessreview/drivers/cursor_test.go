@@ -33,7 +33,7 @@ func TestCursorDriver(t *testing.T) {
 	t.Parallel()
 
 	rec := newRecorder(t, "testdata/cursor", "CURSOR_ADMIN_TOKEN")
-	// FTR: Cursor authenticates via HTTP Basic auth (the admin key as the
+	// Cursor authenticates via HTTP Basic auth (the admin key as the
 	// username). The cassette matcher ignores Authorization, so replay
 	// needs no auth; the value matters only when re-recording.
 	client := newVCRClient(rec, basicAuth(os.Getenv("CURSOR_ADMIN_TOKEN")))
@@ -48,7 +48,7 @@ func TestCursorDriver(t *testing.T) {
 	assert.Equal(t, "Jane Doe", member.FullName)
 	assert.Equal(t, []string{"Member"}, member.Roles)
 	assert.Equal(t, new(false), member.IsAdmin)
-	// FTR: The Cursor Admin API returns the member id as a string; it is used
+	// The Cursor Admin API returns the member id as a string; it is used
 	// verbatim as the stable ExternalID.
 	assert.Equal(t, "10000001", member.ExternalID)
 	require.NotNil(t, member.Active)
@@ -60,7 +60,7 @@ func TestCursorDriver(t *testing.T) {
 	require.NotNil(t, owner.Active)
 	assert.True(t, *owner.Active)
 
-	// FTR: A removed member (role "removed", isRemoved true) is still returned,
+	// A removed member (role "removed", isRemoved true) is still returned,
 	// flagged inactive rather than dropped, per the AccountRecord contract.
 	removed := records[2]
 	assert.Equal(t, []string{"Removed"}, removed.Roles)
@@ -68,7 +68,7 @@ func TestCursorDriver(t *testing.T) {
 	require.NotNil(t, removed.Active)
 	assert.False(t, *removed.Active)
 
-	// FTR: Cursor's two removal signals are not always consistent: a member can
+	// Cursor's two removal signals are not always consistent: a member can
 	// carry role "removed" while isRemoved is still false. The role alone
 	// must mark the account inactive.
 	removedByRole := records[3]

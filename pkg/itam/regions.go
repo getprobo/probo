@@ -37,7 +37,7 @@ type (
 	}
 )
 
-// FTR: enabledRegions lists regions the account has enabled. DescribeRegions
+// enabledRegions lists regions the account has enabled. DescribeRegions
 // omits opted-out regions unless AllRegions is set. An empty list is a
 // successful kind with nothing to store.
 func enabledRegions(ctx context.Context, session *aws.Session) ([]string, error) {
@@ -64,7 +64,7 @@ func enabledRegions(ctx context.Context, session *aws.Session) ([]string, error)
 	return regions, nil
 }
 
-// FTR: listByRegion calls list once per region. An access error skips that
+// listByRegion calls list once per region. An access error skips that
 // region and keeps the others, so assets that live only there are not
 // refreshed. Any other region error discards every page already
 // collected, and the caller writes nothing for the kind.

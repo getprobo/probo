@@ -36,7 +36,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/clientip"
 )
 
-// FTR: ignoreSessionDataUpdateError reports errors that happen because the request is
+// ignoreSessionDataUpdateError reports errors that happen because the request is
 // already over. The database client does not wrap the request context error, so
 // a failed write can only be attributed to cancellation when the context was
 // already canceled before the write started; otherwise a real session-not-found
@@ -125,7 +125,7 @@ func NewSessionMiddleware(svc *iam.Service, cookieConfig securecookie.Config) fu
 
 				next.ServeHTTP(w, r.WithContext(ctx))
 
-				// FTR: A collaboration socket is hijacked, so a panic here is written
+				// A collaboration socket is hijacked, so a panic here is written
 				// onto a connection that can no longer carry an HTTP response.
 				// Shutdown closes that socket and then the database pool.
 				canceledBeforeWrite := ctx.Err() != nil

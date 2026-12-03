@@ -45,7 +45,7 @@ type AuthentikDriver struct {
 var _ Driver = (*AuthentikDriver)(nil)
 
 type (
-	// FTR: Next is a page NUMBER, 0 when exhausted -- not a URL to follow.
+	// Next is a page NUMBER, 0 when exhausted -- not a URL to follow.
 	authentikPagination struct {
 		Next       int `json:"next"`
 		TotalPages int `json:"total_pages"`
@@ -84,7 +84,7 @@ type (
 
 const authentikPageSize = "100"
 
-// FTR: `static` is excluded: those are recovery codes, not a login factor.
+// `static` is excluded: those are recovery codes, not a login factor.
 var authentikFactorPaths = []string{"totp", "webauthn", "duo", "sms"}
 
 func NewAuthentikDriver(httpClient *http.Client, baseURL string) *AuthentikDriver {
@@ -289,7 +289,7 @@ func authentikAuthMethod(serviceAccount bool) coredata.AccessReviewEntryAuthMeth
 	return coredata.AccessReviewEntryAuthMethodUnknown
 }
 
-// FTR: A service account holds no factor by construction, so DISABLED there would
+// A service account holds no factor by construction, so DISABLED there would
 // be a finding no reviewer can action.
 func authentikMFAStatus(u authentikUser, usersWithFactor map[int64]bool, factorsComplete bool) coredata.MFAStatus {
 	if usersWithFactor[u.PK] {
@@ -315,7 +315,7 @@ func authentikRoles(u authentikUser) []string {
 	return roles
 }
 
-// FTR: A non-2xx yields no name rather than an error: a token may list users
+// A non-2xx yields no name rather than an error: a token may list users
 // without being able to read brands.
 type authentikNameResolver struct {
 	httpClient *http.Client

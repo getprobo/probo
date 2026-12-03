@@ -40,7 +40,7 @@ func neonRegistration() *Registration {
 		),
 		DisplayName:      "Neon",
 		DocumentationURL: accessReviewDocsURL("neon"),
-		// FTR: Neon's API authenticates with an API key (napi_...) presented
+		// Neon's API authenticates with an API key (napi_...) presented
 		// as Authorization: Bearer, the default APIKeyConnection scheme.
 		// Neon's OAuth is partner-gated (manual application), so the
 		// connector is API-key only. A personal or organization API key
@@ -54,7 +54,7 @@ func neonRegistration() *Registration {
 		},
 		BuildProbeURL: buildNeonProbeURL,
 		Endpoints: Endpoints{
-			// FTR: Every endpoint the driver calls lives under the same /api/v2
+			// Every endpoint the driver calls lives under the same /api/v2
 			// prefix, so the version segment stays in APIBase.
 			APIBase: "https://console.neon.tech/api/v2",
 		},

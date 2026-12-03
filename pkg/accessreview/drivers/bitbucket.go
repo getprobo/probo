@@ -49,12 +49,12 @@ const (
 	bitbucketWorkspacesSegment = "workspaces"
 	bitbucketMembersSegment    = "members"
 
-	// FTR: Whole path, unlike the segments above: the picker's endpoint
+	// Whole path, unlike the segments above: the picker's endpoint
 	// interleaves no workspace.
 	bitbucketUserWorkspacesPath = "user/workspaces"
 )
 
-// FTR: bitbucketDefaultBaseURL is the Bitbucket Cloud API root. It backs only
+// bitbucketDefaultBaseURL is the Bitbucket Cloud API root. It backs only
 // the exported ListBitbucketOrganizations, and only when its caller
 // resolves no APIBase for the provider (unregistered, or registered
 // without one). Every other path goes through the injected baseURL.

@@ -65,7 +65,7 @@ const (
 	// DefaultChinaRegion is the STS endpoint for ChinaPartition.
 	DefaultChinaRegion = "cn-north-1"
 
-	// FTR: roleSessionNamePrefix labels the assumed-role session in the customer's
+	// roleSessionNamePrefix labels the assumed-role session in the customer's
 	// CloudTrail, so they can attribute every call to the Probo organization
 	// that made it. GID characters are all within the session-name charset.
 	roleSessionNamePrefix = "probo-"
@@ -81,7 +81,7 @@ type (
 		partition string
 	}
 
-	// FTR: issuerTokenRetriever adapts the issuer to the AWS SDK's
+	// issuerTokenRetriever adapts the issuer to the AWS SDK's
 	// IdentityTokenRetriever, which the SDK calls on every credential refresh.
 	issuerTokenRetriever struct {
 		issuer         *identityfederation.Issuer
@@ -236,7 +236,7 @@ func MemberRoleARN(managementRoleARN, accountID, memberRoleName string) (string,
 	}.String(), nil
 }
 
-// FTR: regionForPartition is any STS region in the partition the role ARN names.
+// regionForPartition is any STS region in the partition the role ARN names.
 // IAM roles are global; the region only selects the STS host, which cannot
 // cross partitions.
 func regionForPartition(partition string) string {

@@ -40,7 +40,7 @@ func PortalRootURL(rawURL string) (string, error) {
 	return portalEndpointURL(rawURL, "")
 }
 
-// FTR: portalEndpointURL replaces the path on a portal base URL and clears
+// portalEndpointURL replaces the path on a portal base URL and clears
 // query/fragment. Shared by CIMD, OAuth callback, and brand asset URLs.
 func portalEndpointURL(portalBaseURL string, path string) (string, error) {
 	parsed, err := url.Parse(portalBaseURL)

@@ -26,7 +26,7 @@ import (
 	"strings"
 )
 
-// FTR: normalizeSelfHostedBaseURL validates an operator-supplied instance URL and
+// normalizeSelfHostedBaseURL validates an operator-supplied instance URL and
 // strips the query, fragment and trailing slash before a path is joined onto it.
 func normalizeSelfHostedBaseURL(raw string) (string, error) {
 	baseURL := strings.TrimSpace(raw)

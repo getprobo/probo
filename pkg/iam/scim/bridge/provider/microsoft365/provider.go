@@ -47,15 +47,15 @@ const graphBaseURL = "https://graph.microsoft.com/v1.0"
 // extra permission scopes some properties would otherwise require.
 const graphUserSelect = "id,userPrincipalName,mail,displayName,givenName,surname,accountEnabled,jobTitle,department,companyName,employeeId,preferredLanguage,usageLocation"
 
-// FTR: graphPageSize is the maximum page size for /users. Microsoft Graph
+// graphPageSize is the maximum page size for /users. Microsoft Graph
 // caps /users at 999.
 const graphPageSize = 999
 
-// FTR: graphMaxPages bounds pagination to prevent unbounded loops if the
+// graphMaxPages bounds pagination to prevent unbounded loops if the
 // API misbehaves.
 const graphMaxPages = 1000
 
-// FTR: graphMemberFilter restricts /users to home-tenant members and
+// graphMemberFilter restricts /users to home-tenant members and
 // excludes B2B guest users invited from external tenants — those guests
 // should not be provisioned into the connected organization.
 const graphMemberFilter = "userType eq 'Member'"

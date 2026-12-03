@@ -260,7 +260,7 @@ func setBlock(spans []automerge.Span, change BlockChange) ([]automerge.Span, err
 		return next, nil
 	}
 
-	// FTR: Nested blocks name their ancestors by type, so a changed container
+	// Nested blocks name their ancestors by type, so a changed container
 	// renames the path of everything under it. Each one records its previous
 	// path so rejecting the suggestion puts it back.
 	end := subtreeEnd(spans, index)
@@ -573,7 +573,7 @@ func insertMention(spans []automerge.Span, change BlockChange) ([]automerge.Span
 	return insertAtEngine(spans, engine, mention), nil
 }
 
-// FTR: engineTargetClear reports whether an embed can go at engine without landing
+// engineTargetClear reports whether an embed can go at engine without landing
 // in another open suggestion: the text on either side carries no suggestion
 // mark and the enclosing block carries no split or block suggestion.
 func engineTargetClear(spans []automerge.Span, engine uint32) bool {

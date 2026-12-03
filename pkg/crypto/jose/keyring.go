@@ -69,7 +69,7 @@ func NewKeyRing(keys []SigningKey) (*KeyRing, error) {
 			return nil, fmt.Errorf("cannot create key ring: signing key at index %d has no key id", idx)
 		}
 
-		// FTR: A verifier resolves a token to the first published key carrying its
+		// A verifier resolves a token to the first published key carrying its
 		// kid, so a second key under the same kid makes some minted tokens
 		// unverifiable. Rotation introduces a new kid; it never reuses one.
 		if _, ok := seenKIDs[key.KID]; ok {

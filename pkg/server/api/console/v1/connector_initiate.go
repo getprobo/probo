@@ -90,7 +90,7 @@ func handleConnectorInitiate(
 		requestedScopes := r.URL.Query()["scope"]
 		prb := proboSvc
 
-		// FTR: Look up the connector this flow reconnects, if any, so we can
+		// Look up the connector this flow reconnects, if any, so we can
 		// union its stored scopes into the new auth request.
 		// Cross-org/provider/protocol mismatches are caught inside
 		// Reconnect at callback time; this handler only needs the scope
@@ -153,7 +153,7 @@ func handleConnectorInitiate(
 	}
 }
 
-// FTR: loadExistingConnector returns the connector the initiate handler
+// loadExistingConnector returns the connector the initiate handler
 // should reconnect, or nil for a fresh connect. Reconnect is explicit:
 // only a connector_id query parameter selects a row — a bare initiate
 // always creates a new connector, so an organization can connect the
@@ -178,7 +178,7 @@ func loadExistingConnector(
 	return prb.Connectors.GetWithConnection(r.Context(), scope, parsedID)
 }
 
-// FTR: initiateConnectorName reads the label for a fresh connect. A reconnect
+// initiateConnectorName reads the label for a fresh connect. A reconnect
 // keeps the name already stored on the row, so the parameter is ignored.
 func initiateConnectorName(r *http.Request, reconnecting bool) (string, error) {
 	if reconnecting {

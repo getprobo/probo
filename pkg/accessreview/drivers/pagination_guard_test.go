@@ -40,7 +40,7 @@ func credentialedURL(host, path string) string {
 	return (&url.URL{Scheme: "https", User: url.UserPassword("u", "p"), Host: host, Path: path}).String()
 }
 
-// FTR: crossHostPaginationHost is the host a spoofed response points its next-page
+// crossHostPaginationHost is the host a spoofed response points its next-page
 // cursor at. It must never receive a request: the connection's bearer token is
 // attached to every request the drivers make.
 const crossHostPaginationHost = "evil.example.com"
@@ -58,7 +58,7 @@ func TestDriversRefuseCrossHostPagination(t *testing.T) {
 		baseURL string
 		body    string
 		header  http.Header
-		// FTR: wantErr defaults to the shared guard's message; drivers with
+		// wantErr defaults to the shared guard's message; drivers with
 		// their own stricter guard (Okta) set their own.
 		wantErr  string
 		listFunc func(ctx context.Context, client *http.Client, baseURL string) error
@@ -143,7 +143,7 @@ func TestDriversRefuseCrossHostPagination(t *testing.T) {
 			},
 		},
 		{
-			// FTR: Okta targets the org's own host rather than a shared API
+			// Okta targets the org's own host rather than a shared API
 			// base, so it pins pagination to that host with its own
 			// stricter guard (scheme and port are checked too).
 			name:    "okta users",
@@ -250,7 +250,7 @@ func TestSameHostNextPageURLRejectsDisguisedHosts(t *testing.T) {
 		// FTR: The reference is assembled rather than written out: a literal of
 		// this shape reads as a leaked credential to secret scanners.
 		{name: "embedded credentials stripped", next: credentialedURL("api.example.com", "/v1/members"), want: "https://api.example.com/v1/members"},
-		// FTR: Resolving this against the base replaces the last segment, so it
+		// Resolving this against the base replaces the last segment, so it
 		// leaves /v1 behind — see TestSameHostNextPageURLStaysOnCollection.
 		{name: "relative reference re-roots off the base path", next: "members?page=2", wantErr: true},
 		{name: "absolute same host", next: "https://api.example.com/v1/members?page=2", want: "https://api.example.com/v1/members?page=2"},
@@ -298,7 +298,7 @@ func TestSameHostNextPageURLStaysOnCollection(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			// FTR: Resolving this against the base yields /users, silently dropping
+			// Resolving this against the base yields /users, silently dropping
 			// the version segment and paging a different API.
 			name:    "relative reference re-roots off the version",
 			base:    versioned,
@@ -334,7 +334,7 @@ func TestSameHostNextPageURLStaysOnCollection(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			// FTR: Resolving leaves percent-encoded dot segments alone, so this
+			// Resolving leaves percent-encoded dot segments alone, so this
 			// keeps the base prefix and would reach the wire still encoded;
 			// a server that decodes before routing then serves /oauth2/token.
 			name:    "percent-encoded traversal",
@@ -350,7 +350,7 @@ func TestSameHostNextPageURLStaysOnCollection(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			// FTR: Backslash is not a separator per RFC 3986, so this is one
+			// Backslash is not a separator per RFC 3986, so this is one
 			// segment to url.Parse — but a server that treats it as one reads
 			// it as a climb.
 			name:    "backslash traversal",
@@ -359,7 +359,7 @@ func TestSameHostNextPageURLStaysOnCollection(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			// FTR: The dot-segment check must not reject a legitimate trailing
+			// The dot-segment check must not reject a legitimate trailing
 			// slash: Sentry's collections require one, and normalizing the
 			// path away would break its pagination.
 			name: "trailing slash collection is preserved",
@@ -368,7 +368,7 @@ func TestSameHostNextPageURLStaysOnCollection(t *testing.T) {
 			want: "https://sentry.io/api/0/organizations/acme/members/?cursor=x",
 		},
 		{
-			// FTR: Tomcat and Jetty strip RFC 3986 path parameters, so this
+			// Tomcat and Jetty strip RFC 3986 path parameters, so this
 			// segment arrives at the router as "..".
 			name:    "path parameter hides a traversal",
 			base:    versioned,
@@ -389,7 +389,7 @@ func TestSameHostNextPageURLStaysOnCollection(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			// FTR: Not traversal on its own, but a normalizer that collapses runs
+			// Not traversal on its own, but a normalizer that collapses runs
 			// of dots turns it into one, and no real collection has an
 			// all-dots segment to lose.
 			name:    "all-dots segment",
@@ -398,7 +398,7 @@ func TestSameHostNextPageURLStaysOnCollection(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			// FTR: A dot inside a segment is ordinary: versions and hostnames
+			// A dot inside a segment is ordinary: versions and hostnames
 			// carry them, and refusing these would break real pagination.
 			name: "dots within a segment are allowed",
 			base: "https://api.example.com/v1",

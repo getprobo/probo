@@ -31,7 +31,7 @@ func NewCMPDomainSurfaceFilter(states []CMPDomainSurfaceState) *CMPDomainSurface
 }
 
 func (f *CMPDomainSurfaceFilter) SQLFragment() string {
-	// FTR: COVERED wins over the stored status while an active banner in the
+	// COVERED wins over the stored status while an active banner in the
 	// domain uses the same origin. The comparison is case-insensitive
 	// because banner origins are not stored in a single case.
 	return `

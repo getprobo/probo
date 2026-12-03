@@ -153,7 +153,7 @@ func (d *MercuryDriver) fetchUsersPage(ctx context.Context, startAfter string) (
 	return &resp, nil
 }
 
-// FTR: mercuryRoles maps Mercury's organizationRole enum
+// mercuryRoles maps Mercury's organizationRole enum
 // (administrator/bookkeeper/customUser/cardOnlyUser/employee) to a stable
 // display label, preserving unknown future roles verbatim.
 func mercuryRoles(role string) []string {

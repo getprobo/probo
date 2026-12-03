@@ -26,7 +26,7 @@ func oauth2ClientIDFromContinueURL(continueURL string) string {
 		return ""
 	}
 
-	// FTR: Only read client_id from the real authorize endpoint. The continue URL
+	// Only read client_id from the real authorize endpoint. The continue URL
 	// itself is already validated by saferedirect before this runs.
 	if parsed.Path != oauth2AuthorizeFullPath {
 		return ""

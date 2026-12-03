@@ -234,7 +234,7 @@ func (h *patternAnalysisHandler) Process(ctx context.Context, banner coredata.Co
 							return fmt.Errorf("cannot promote source on glob pattern %q: %w", key.template, err)
 						}
 
-						// FTR: A stronger source can unblock mapping (a fresh
+						// A stronger source can unblock mapping (a fresh
 						// initiator domain lets matchByDomain/
 						// matchBySiblingOrigin resolve a vendor), so
 						// re-arm mapping on the existing glob.
@@ -361,7 +361,7 @@ func findMergeGroups(
 		}
 	}
 
-	// FTR: Sort: heuristic first, then descending specificity (more fixed
+	// Sort: heuristic first, then descending specificity (more fixed
 	// characters), then descending coverage, then template name for a
 	// fully deterministic order.
 	sort.Slice(
@@ -419,7 +419,7 @@ func heuristicTemplate(name string) (string, bool) {
 		return "", false
 	}
 
-	// FTR: Trim leading empty tokens (e.g. "__Secure-..." yields ["", "", ...]).
+	// Trim leading empty tokens (e.g. "__Secure-..." yields ["", "", ...]).
 	var prefix strings.Builder
 	for len(tokens) > 1 && tokens[0] == "" {
 		prefix.WriteString(string(seps[0]))
@@ -483,7 +483,7 @@ func templateCandidates(name string) []string {
 
 	for i, ch := range name {
 		if ch == '_' || ch == '-' {
-			// FTR: Only a final segment looksVariable already accepts. A
+			// Only a final segment looksVariable already accepts. A
 			// short project id (ABC123) is stable on one site, and a
 			// tail that still contains a separator is another name.
 			suffix := name[i+1:]
@@ -622,7 +622,7 @@ func splitTokens(name string) ([]string, []byte) {
 	return tokens, seps
 }
 
-// FTR: collapseHyphenUUIDRuns joins a consecutive 8-4-4-4-12 hex run back
+// collapseHyphenUUIDRuns joins a consecutive 8-4-4-4-12 hex run back
 // into one token. Hyphen is both a name delimiter and the UUID
 // delimiter, so splitTokens cannot isolate an embedded UUID the way
 // "_" / ":" / "." / "/" can. Without this, community-form-<uuid>-creation
@@ -669,7 +669,7 @@ func isHexLen(s string, n int) bool {
 	return true
 }
 
-// FTR: splitOnAny splits s on every byte found in separators, returning the
+// splitOnAny splits s on every byte found in separators, returning the
 // parts and the separator byte that preceded each part after the first.
 // len(seps) == len(parts)-1.
 func splitOnAny(s, separators string) ([]string, []byte) {
@@ -706,7 +706,7 @@ func joinTokens(tokens []string, seps []byte) string {
 	return b.String()
 }
 
-// FTR: templateHasFixedAnchor reports whether tmpl contains at least one
+// templateHasFixedAnchor reports whether tmpl contains at least one
 // character beyond separators and wildcards. Templates like "_*",
 // "__*", "-*", "--*", "__*__" would merge unrelated third parties
 // (e.g. __support__, __darkreader__wasEnabledForHost,
@@ -782,7 +782,7 @@ func sourceRank(s *coredata.CookieSource) int {
 	}
 }
 
-// FTR: shouldPromoteSource reports whether candidate represents a stronger
+// shouldPromoteSource reports whether candidate represents a stronger
 // signal than existing under the SCRIPT > EXTENSION > HTTP >
 // PRE_EXISTING precedence used across the cookie-banner pipeline. Equal
 // ranks do not promote so we avoid pointless writes.
@@ -790,7 +790,7 @@ func shouldPromoteSource(existing, candidate *coredata.CookieSource) bool {
 	return sourceRank(candidate) > sourceRank(existing)
 }
 
-// FTR: bestSource rolls up the source values of a group of exact patterns
+// bestSource rolls up the source values of a group of exact patterns
 // being merged into a single glob. Precedence is SCRIPT > EXTENSION >
 // HTTP > PRE_EXISTING, mirroring sourceRank: SCRIPT is high-confidence
 // page evidence, EXTENSION is a confirmed extension write, HTTP is a
@@ -927,7 +927,7 @@ func (h *patternAnalysisHandler) adoptUncategorisedPatterns(
 				return false, fmt.Errorf("cannot promote source on glob pattern %q: %w", match.Pattern, err)
 			}
 
-			// FTR: A stronger source can unblock mapping (a fresh
+			// A stronger source can unblock mapping (a fresh
 			// initiator domain lets matchByDomain/matchBySiblingOrigin
 			// resolve a vendor), so re-arm mapping on the adopted glob.
 			if err := match.SetMappingRequested(ctx, tx); err != nil {

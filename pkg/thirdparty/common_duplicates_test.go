@@ -65,7 +65,7 @@ func TestNormalizeCatalogName(t *testing.T) {
 		{name: "strips limited", input: "PowerLinks Media Limited", expected: "powerlinks media"},
 		{name: "strips a parenthesised qualifier", input: "Hotjar (UK)", expected: "hotjar"},
 		{name: "strips parentheses then legal form", input: "Hotjar Ltd (UK)", expected: "hotjar"},
-		// FTR: Geographic qualifiers are preserved: a country often marks a
+		// Geographic qualifiers are preserved: a country often marks a
 		// separately incorporated entity with its own data residency, and
 		// short forms collide with ordinary words (.ai is a country code).
 		{name: "keeps a country name", input: "Acme France", expected: "acme france"},
@@ -74,7 +74,7 @@ func TestNormalizeCatalogName(t *testing.T) {
 		{name: "keeps an AI suffix", input: "Fireworks AI", expected: "fireworks ai"},
 		{name: "keeps a region word", input: "Acme EMEA", expected: "acme emea"},
 		{name: "collapses internal whitespace", input: "Acme   Analytics", expected: "acme analytics"},
-		// FTR: Conservatism: these words are not qualifiers, so the names must
+		// Conservatism: these words are not qualifiers, so the names must
 		// survive intact rather than over-merging onto a shorter brand.
 		{name: "keeps a non-qualifier trailing word", input: "Cisco Systems", expected: "cisco systems"},
 		{name: "keeps a product name", input: "Amazon Web Services", expected: "amazon web services"},
@@ -116,7 +116,7 @@ func TestFindDuplicates_Signals(t *testing.T) {
 			expectedScore: DuplicateScoreNormalizedName,
 		},
 		{
-			// FTR: A country qualifier is not noise: "OVHcloud US" is a separately
+			// A country qualifier is not noise: "OVHcloud US" is a separately
 			// incorporated entity with its own processing agreement, so this
 			// must not be offered as a merge.
 			name:         "country qualified name is not a duplicate",
@@ -125,7 +125,7 @@ func TestFindDuplicates_Signals(t *testing.T) {
 			expectPaired: false,
 		},
 		{
-			// FTR: .ai is a country code, so any country-code stripping would
+			// .ai is a country code, so any country-code stripping would
 			// reduce this to "Fireworks" and pair it with an unrelated vendor.
 			name:         "an AI-suffixed brand is not a duplicate of its stem",
 			a:            catalogEntry("Fireworks"),
@@ -140,7 +140,7 @@ func TestFindDuplicates_Signals(t *testing.T) {
 			expectedScore: DuplicateScoreNormalizedName,
 		},
 		{
-			// FTR: A shared corporate domain alone is weak: the catalog gives a
+			// A shared corporate domain alone is weak: the catalog gives a
 			// vendor's whole product family the parent's domain, so this
 			// must stay below the default threshold.
 			name:         "shared domain alone is below the default threshold",
@@ -165,7 +165,7 @@ func TestFindDuplicates_Signals(t *testing.T) {
 			expectedScore: DuplicateScoreSharedDomain,
 		},
 		{
-			// FTR: A prefix plus a shared domain finds true duplicates like
+			// A prefix plus a shared domain finds true duplicates like
 			// "Tawk.to" / "Tawk.to Chat", but is the same shape as a product
 			// family, so it stays opt-in.
 			name:          "brand prefix with a shared domain surfaces when the threshold is lowered",
@@ -176,7 +176,7 @@ func TestFindDuplicates_Signals(t *testing.T) {
 			expectedScore: DuplicateScoreBrandPrefixWithDomain,
 		},
 		{
-			// FTR: The decisive negative, from real catalog rows: a parent and its
+			// The decisive negative, from real catalog rows: a parent and its
 			// products all carry the parent's domain, and merging them would
 			// destroy distinct entries with their own DPAs.
 			name:         "a parent and its product are not paired by default",
@@ -185,7 +185,7 @@ func TestFindDuplicates_Signals(t *testing.T) {
 			expectPaired: false,
 		},
 		{
-			// FTR: The load-bearing negative: distinct products of one parent are
+			// The load-bearing negative: distinct products of one parent are
 			// legitimately separate entries, so this must not be suggested
 			// for merging at the default threshold.
 			name:         "brand prefix alone is below the default threshold",
@@ -209,7 +209,7 @@ func TestFindDuplicates_Signals(t *testing.T) {
 			expectPaired: false,
 		},
 		{
-			// FTR: Two unrelated projects hosted on one corporate domain: real
+			// Two unrelated projects hosted on one corporate domain: real
 			// catalog rows that must not be suggested for merging by default.
 			name:         "distinct products on one corporate domain are not paired by default",
 			a:            catalogEntry("Github", "github.com"),
@@ -335,7 +335,7 @@ func TestFindDuplicates_WinnerSelection(t *testing.T) {
 	t.Run("more resolved enrichment fields breaks a link tie", func(t *testing.T) {
 		t.Parallel()
 
-		// FTR: Both names are equally clean and both runs report "partial", so only
+		// Both names are equally clean and both runs report "partial", so only
 		// the number of fields actually resolved separates them.
 		thin := catalogEntry("Acme Ltd")
 		thin.Party.Enrichment = json.RawMessage(
@@ -356,7 +356,7 @@ func TestFindDuplicates_WinnerSelection(t *testing.T) {
 	t.Run("a cleaner name breaks an otherwise total tie", func(t *testing.T) {
 		t.Parallel()
 
-		// FTR: Equal on every reference count and on enrichment, so the winner must
+		// Equal on every reference count and on enrichment, so the winner must
 		// not be decided by whichever row the agent happened to create first.
 		noisy := catalogEntry("h265ify (browser extension)")
 		noisy.Party.CreatedAt = time.Now().UTC().Add(-48 * time.Hour)
@@ -388,7 +388,7 @@ func TestFindDuplicates_WinnerSelection(t *testing.T) {
 	t.Run("the oldest row breaks every other tie", func(t *testing.T) {
 		t.Parallel()
 
-		// FTR: Same length and both free of parentheses, so the name tiebreak
+		// Same length and both free of parentheses, so the name tiebreak
 		// cannot separate them either.
 		newer := catalogEntry("Acme Inc")
 		newer.Party.CreatedAt = time.Now().UTC()

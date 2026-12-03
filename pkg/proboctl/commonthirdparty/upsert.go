@@ -240,7 +240,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 	return cmd
 }
 
-// FTR: applyFlag overrides target with value when the named flag was passed.
+// applyFlag overrides target with value when the named flag was passed.
 // An empty value clears the column; an unset flag leaves it untouched, so
 // an upsert can update one field without blanking the rest of the row.
 func applyFlag(cmd *cobra.Command, name string, target **string, value string) {

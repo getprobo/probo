@@ -39,7 +39,7 @@ const (
 	nukiUserSegment      = "user"
 	nukiSmartlockSegment = "smartlock"
 	nukiAuthSegment      = "auth"
-	// FTR: Nuki clamps limit to an undocumented maximum, so pagination must not
+	// Nuki clamps limit to an undocumented maximum, so pagination must not
 	// treat a short page as the end of the collection.
 	nukiAccountUsersPageSize   = 100
 	nukiAuthsPageSize          = 100
@@ -487,7 +487,7 @@ func nukiAuthTypeLabel(authType int) string {
 	}
 }
 
-// FTR: nukiActiveFromAuths returns nil when there are no grants (no signal on the
+// nukiActiveFromAuths returns nil when there are no grants (no signal on the
 // account-user row alone); otherwise whether any grant is currently usable.
 func nukiActiveFromAuths(auths []nukiSmartlockAuth, now time.Time) *bool {
 	if len(auths) == 0 {

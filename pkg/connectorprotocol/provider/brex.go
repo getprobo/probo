@@ -37,7 +37,7 @@ func brexRegistration() *Registration {
 		Endpoints: Endpoints{
 			Auth:  "https://accounts-api.brex.com/oauth2/default/v1/authorize",
 			Token: "https://accounts-api.brex.com/oauth2/default/v1/token",
-			// FTR: Auth/Token live on accounts-api.brex.com (Brex's separate
+			// Auth/Token live on accounts-api.brex.com (Brex's separate
 			// identity host); the data API below is on platform.brexapis.com.
 			APIBase: "https://platform.brexapis.com",
 			Probe:   "https://platform.brexapis.com/v2/users/me",

@@ -355,12 +355,12 @@ func (s *scan) loop() (stopCause, error) {
 	}
 }
 
-// FTR: confirmRenderedBanner reads a banner id the script-tag and npm installs
+// confirmRenderedBanner reads a banner id the script-tag and npm installs
 // add only after JavaScript runs. The static probe cannot see it.
 func (s *scan) confirmRenderedBanner() (bool, error) {
 	deadline := time.Now().Add(s.in.Limits.NavigationTimeout + s.in.Limits.HomepageDwell)
 
-	// FTR: Events from this load can arrive after the check returns. Hold them
+	// Events from this load can arrive after the check returns. Hold them
 	// until visit opens the page.
 	s.rec.beginPage()
 
@@ -755,7 +755,7 @@ func (s *scan) warn(ctx context.Context, msg string, err error) {
 	s.in.Logger.WarnCtx(ctx, msg, log.Error(withoutRequestURL(err)))
 }
 
-// FTR: withoutRequestURL drops the URL a *url.Error prints. That URL is the
+// withoutRequestURL drops the URL a *url.Error prints. That URL is the
 // request that failed, including a redirect target, and its query can
 // carry a token.
 func withoutRequestURL(err error) error {

@@ -153,7 +153,7 @@ func frontAccountRecord(teammate frontTeammate) AccountRecord {
 	}
 }
 
-// FTR: frontFullName falls back to the username: invited teammates and bots carry
+// frontFullName falls back to the username: invited teammates and bots carry
 // no first or last name.
 func frontFullName(teammate frontTeammate) string {
 	name := strings.TrimSpace(teammate.FirstName + " " + teammate.LastName)
@@ -172,7 +172,7 @@ func frontRoles(teammate frontTeammate) []string {
 	return []string{"Teammate"}
 }
 
-// FTR: frontAccountType maps the documented bot types to service accounts; any other
+// frontAccountType maps the documented bot types to service accounts; any other
 // value, including one Front adds later, stays a user.
 func frontAccountType(teammateType string) coredata.AccessReviewEntryAccountType {
 	switch teammateType {

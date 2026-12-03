@@ -109,7 +109,7 @@ func (d *DaytonaDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 	return records, nil
 }
 
-// FTR: fetchOrganizationID reads the organization the API key belongs to. A key
+// fetchOrganizationID reads the organization the API key belongs to. A key
 // is bound to one organization, and the members endpoint takes its id.
 func (d *DaytonaDriver) fetchOrganizationID(ctx context.Context) (string, error) {
 	endpoint, err := url.JoinPath(d.baseURL, daytonaCurrentAPIKeyPath)

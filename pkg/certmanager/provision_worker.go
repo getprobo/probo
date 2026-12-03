@@ -36,7 +36,7 @@ import (
 )
 
 const (
-	// FTR: maxProvisioningRetries is the failure budget for ordinary transient ACME
+	// maxProvisioningRetries is the failure budget for ordinary transient ACME
 	// errors. Rate limits do not consume this budget; they use the in-process
 	// ACME cooldown instead. Claim SQL still caps the exponential backoff
 	// exponent at 5 (LEAST(ssl_retry_count, 5)), so normal retries only reach
@@ -52,7 +52,7 @@ const (
 	// worker claim and process the same row concurrently.
 	provisioningPollLease = processTickTimeout + 30*time.Second
 
-	// FTR: provisioningPollInterval is the wait before polling an open order again
+	// provisioningPollInterval is the wait before polling an open order again
 	// once an attempt has finished. The claim lease only covers that in-flight
 	// Process; scheduleNextPoll moves the row onto this interval instead of
 	// leaving it ineligible for the rest of the lease.
@@ -61,7 +61,7 @@ const (
 	tracerName = "go.probo.inc/probo/pkg/certmanager"
 )
 
-// FTR: nextPollAttemptAt is the ssl_last_attempt_at that the poll-lease predicate
+// nextPollAttemptAt is the ssl_last_attempt_at that the poll-lease predicate
 // treats as eligible once provisioningPollInterval has elapsed.
 func nextPollAttemptAt(now time.Time) time.Time {
 	return now.Add(provisioningPollInterval - provisioningPollLease)
@@ -213,7 +213,7 @@ func (h *beginChallengeHandler) Process(ctx context.Context, certificate coredat
 		dnsCtx, dnsSpan := h.tracer.Start(ctx, "certmanager.dns_check")
 		dnsStarted := time.Now()
 
-		// FTR: Exchange timeouts are applied per chain hop inside
+		// Exchange timeouts are applied per chain hop inside
 		// dnsclient.CheckCNAME so the alias walk does not share one budget
 		// across every lookup.
 		err := h.dnsClient.CheckCNAME(dnsCtx, certificate.Hostname, h.cnameTarget)
@@ -287,7 +287,7 @@ func (h *beginChallengeHandler) Process(ctx context.Context, certificate coredat
 	return nil
 }
 
-// FTR: persistChallenge stores the HTTP-01 challenge metadata and flips the row to
+// persistChallenge stores the HTTP-01 challenge metadata and flips the row to
 // PROVISIONING. It takes a blocking write-back lock so the metadata is persisted
 // once any competing transaction commits; a genuinely deleted row is the only
 // no-op. It reports whether the row was persisted (false when the row is gone or
@@ -362,7 +362,7 @@ func (h *beginChallengeHandler) loadSkipDNSChecks(ctx context.Context, hostname 
 }
 
 func (h *beginChallengeHandler) checkCAARecords(ctx context.Context, hostname string) error {
-	// FTR: Exchange timeouts are applied per CAA label inside dnsclient.CheckCAA so
+	// Exchange timeouts are applied per CAA label inside dnsclient.CheckCAA so
 	// the parent-climb budget is not shared across every lookup.
 	err := h.dnsClient.CheckCAA(ctx, hostname, h.caaIssuerDomain)
 	if err == nil {
@@ -540,7 +540,7 @@ func (h *pollOrderHandler) processPollOrder(
 	}
 }
 
-// FTR: abandonRecoveredValidOrder clears the ACME order state and returns the row to
+// abandonRecoveredValidOrder clears the ACME order state and returns the row to
 // PENDING so the next tick mints a fresh order (and a matching private key).
 func (h *pollOrderHandler) abandonRecoveredValidOrder(
 	ctx context.Context,
@@ -686,7 +686,7 @@ func (h *pollOrderHandler) issueCertificate(
 	)
 }
 
-// FTR: scheduleNextPoll releases the remainder of the claim lease so a finished
+// scheduleNextPoll releases the remainder of the claim lease so a finished
 // attempt is polled again after provisioningPollInterval. The row is left
 // untouched once it is no longer an open PROVISIONING order.
 func (h *provisionCore) scheduleNextPoll(ctx context.Context, certificateID gid.GID) error {
@@ -786,7 +786,7 @@ func isImmediateRetryRateLimit(err error) bool {
 	return errors.Is(acmeErr, ErrACMERateLimited) && acmeErr.RetryAfter() == 0
 }
 
-// FTR: decideProvisioningOutcome computes status/retry/clear policy for a failed step.
+// decideProvisioningOutcome computes status/retry/clear policy for a failed step.
 //
 // Two backoff regimes:
 //   - Normal transient errors: ssl_retry_count increments; at maxProvisioningRetries

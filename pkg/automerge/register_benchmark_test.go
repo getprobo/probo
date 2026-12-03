@@ -31,7 +31,7 @@ import (
 	automergeprosemirror "go.probo.inc/probo/pkg/automerge/prosemirror"
 )
 
-// FTR: The register fixture mirrors a generated compliance register: every entry is
+// The register fixture mirrors a generated compliance register: every entry is
 // a run of headings and short labelled paragraphs. Each block is its own
 // object with nested attributes and parents, so the document is dominated by
 // small objects around one long text, the shape that single-text fixtures do
@@ -175,7 +175,7 @@ func benchmarkRegister(tb testing.TB, entries int) *registerFixture {
 	return fixture
 }
 
-// FTR: benchmarkRegisterHistory is one text edited over many small changes, some of
+// benchmarkRegisterHistory is one text edited over many small changes, some of
 // them carrying marks, so loading it has a real change graph to rebuild.
 func benchmarkRegisterHistory(tb testing.TB) []byte {
 	tb.Helper()

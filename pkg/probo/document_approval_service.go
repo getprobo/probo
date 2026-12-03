@@ -115,7 +115,7 @@ func (s *DocumentApprovalService) RequestApproval(
 		return nil, fmt.Errorf("cannot create approval decisions: %w", err)
 	}
 
-	// FTR: The notification email worker sends these from the inbox rows.
+	// The notification email worker sends these from the inbox rows.
 
 	return quorum, nil
 }

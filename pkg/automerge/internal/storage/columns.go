@@ -357,7 +357,7 @@ func releaseDecodedBytes(budget *decodeBudget, bytes uint64) {
 	budget.used -= bytes
 }
 
-// FTR: budgetUsed reads a budget's running total so a caller can later release
+// budgetUsed reads a budget's running total so a caller can later release
 // exactly what a scratch phase charged.
 func budgetUsed(budget *decodeBudget) uint64 {
 	if budget == nil {
@@ -697,7 +697,7 @@ func readColumns(
 	return columns, nil
 }
 
-// FTR: deflate compresses data with raw DEFLATE at best compression, matching the
+// deflate compresses data with raw DEFLATE at best compression, matching the
 // stream inflate reads. It is used to produce compressed change chunks.
 func deflate(data []byte) ([]byte, error) {
 	var buffer bytes.Buffer

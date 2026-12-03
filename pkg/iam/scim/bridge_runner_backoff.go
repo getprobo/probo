@@ -48,7 +48,7 @@ func (r *BridgeRunner) calculateBackoff(consecutiveFailures int) time.Duration {
 
 	backoff := r.cfg.Interval * time.Duration(1<<shiftAmount)
 
-	// FTR: Detect multiplication overflow: if result is non-positive or less than the
+	// Detect multiplication overflow: if result is non-positive or less than the
 	// base interval, overflow occurred. Return MaxBackoff in this case.
 	if backoff <= 0 || backoff < r.cfg.Interval {
 		return r.cfg.MaxBackoff

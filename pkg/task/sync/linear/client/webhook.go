@@ -151,7 +151,7 @@ func (e *WebhookEnvelope) IssueData() (*IssueWebhookData, error) {
 		data.present[key] = struct{}{}
 	}
 
-	// FTR: File nodes live in descriptionData. Fold them into the markdown
+	// File nodes live in descriptionData. Fold them into the markdown
 	// description the importer already scans when this event includes it.
 	if data.Has("description") {
 		data.Description = MergeDescriptionFiles(data.Description, data.DescriptionData)

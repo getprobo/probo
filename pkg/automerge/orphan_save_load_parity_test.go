@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: This file reproduces the orphan save/load tests
+// This file reproduces the orphan save/load tests
 // (rust/automerge/tests/test_save_load_orphans.rs): a document that holds an
 // orphan change (a change whose dependency has not been applied) must retain
 // that orphan across a save by default, so applying the missing dependency after
@@ -33,7 +33,7 @@ import (
 	automerge "go.probo.inc/probo/pkg/automerge/internal/testsupport"
 )
 
-// FTR: orphanScenario builds a document that has applied one change ("value") and
+// orphanScenario builds a document that has applied one change ("value") and
 // holds an orphan change ("value3") whose dependency ("value2") is missing. It
 // returns that document and the missing dependency change so a caller can apply
 // it after a save/load round trip.
@@ -65,7 +65,7 @@ func orphanScenario(
 	dependent, err := doc2.SaveIncremental()
 	require.NoError(t, err)
 
-	// FTR: Applying the second remote change orphans it because doc1 lacks the first.
+	// Applying the second remote change orphans it because doc1 lacks the first.
 	_, err = doc1.LoadIncremental(dependent)
 	require.NoError(t, err)
 

@@ -323,7 +323,7 @@ func TestCancelCampaign_StopsSourceFetches(t *testing.T) {
 	require.NotNil(t, queued.Error)
 	assert.Equal(t, campaignNotInProgressFetchMessage, *queued.Error)
 
-	// FTR: An attempt the worker claimed just before the cancel committed. Its CSV
+	// An attempt the worker claimed just before the cancel committed. Its CSV
 	// has no email column, so a driver call would fail with another message.
 	unreadable := seedFetchFixture(t, ctx, client, "full_name\nAlice\n")
 

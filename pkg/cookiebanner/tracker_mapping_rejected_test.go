@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// FTR: insertReviewedParty writes a catalog row in a given review state, so the
+// insertReviewedParty writes a catalog row in a given review state, so the
 // mapping worker's handling of a rejection can be exercised without going
 // through the whole enrichment and review path.
 func insertReviewedParty(
@@ -77,7 +77,7 @@ func insertReviewedParty(
 	return id
 }
 
-// FTR: verdictFor runs rejectedVerdictFor in a transaction, which it now requires
+// verdictFor runs rejectedVerdictFor in a transaction, which it now requires
 // so the review is read where it is acted on.
 func verdictFor(
 	t *testing.T,
@@ -175,7 +175,7 @@ func TestRejectedVerdictFor_LocksAgainstConcurrentReview(t *testing.T) {
 	released := make(chan struct{})
 	blocked := make(chan error, 1)
 
-	// FTR: Hold the row inside a transaction that read it, then try to validate it
+	// Hold the row inside a transaction that read it, then try to validate it
 	// from a second connection: that update must wait for the first to finish.
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		verdict, gone, err := h.rejectedVerdictFor(ctx, tx, id)
@@ -195,7 +195,7 @@ func TestRejectedVerdictFor_LocksAgainstConcurrentReview(t *testing.T) {
 			close(released)
 		}()
 
-		// FTR: The competing update must still be in flight while the lock is held.
+		// The competing update must still be in flight while the lock is held.
 		select {
 		case <-released:
 			t.Error("the review update completed while the row was locked")

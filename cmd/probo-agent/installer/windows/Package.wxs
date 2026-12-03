@@ -22,7 +22,7 @@ SOFTWARE. -->
 	xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
 >
 	<!--
-		FTR: Builds the per-machine Probo Agent MSI.
+		Builds the per-machine Probo Agent MSI.
 
 		Preprocessor variables (passed by build.ps1 via wix -d):
 		  Version      Product version, e.g. 0.3.0  → $(var.Version)

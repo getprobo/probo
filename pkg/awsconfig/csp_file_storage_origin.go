@@ -78,7 +78,7 @@ func fileStorageURL(
 	usePathStyle bool,
 ) (string, error) {
 	if endpoint == "" {
-		// FTR: Native AWS endpoints are always HTTPS, so dotted buckets are not
+		// Native AWS endpoints are always HTTPS, so dotted buckets are not
 		// virtual-hostable and the SDK falls back to the regional host.
 		if usePathStyle || !bucketIsVirtualHostable(bucket, true) {
 			return "https://s3." + region + ".amazonaws.com", nil
@@ -100,7 +100,7 @@ func fileStorageURL(
 		return "", fmt.Errorf("CSP file storage endpoint must not include userinfo")
 	}
 
-	// FTR: IP hosts, explicit path-style, and non-virtual-hostable buckets all keep
+	// IP hosts, explicit path-style, and non-virtual-hostable buckets all keep
 	// the bucket in the path — the browser follows the endpoint origin.
 	if usePathStyle ||
 		hostIsIP(parsed.Hostname()) ||
@@ -115,7 +115,7 @@ func hostIsIP(hostname string) bool {
 	return net.ParseIP(hostname) != nil
 }
 
-// FTR: bucketIsVirtualHostable mirrors aws-sdk-go-v2's IsVirtualHostableS3Bucket:
+// bucketIsVirtualHostable mirrors aws-sdk-go-v2's IsVirtualHostableS3Bucket:
 // HTTPS forbids dots (TLS wildcard/cert issues); HTTP may use dotted labels
 // when each label is a valid 3–63 char host label.
 func bucketIsVirtualHostable(bucket string, https bool) bool {

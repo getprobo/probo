@@ -35,7 +35,7 @@ type ParsedQuery struct {
 	Text        string
 }
 
-// FTR: entityTypeByName is the query-string name for each allowlisted type.
+// entityTypeByName is the query-string name for each allowlisted type.
 // Names are the GraphQL type in kebab case.
 var entityTypeByName = map[string]uint16{
 	"ai-system":                         coredata.AiSystemEntityType,

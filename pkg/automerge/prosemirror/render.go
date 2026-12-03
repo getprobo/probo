@@ -205,7 +205,7 @@ func appendNormalizedBlock(blocks []block, next block) []block {
 	return append(blocks, next)
 }
 
-// FTR: hoistNodes prepares already-rendered children for a context that is not the one
+// hoistNodes prepares already-rendered children for a context that is not the one
 // they were rendered under. Table parts only mean anything inside a table, so they
 // are unwrapped into their own content rather than lifted verbatim.
 func hoistNodes(values []node) []node {

@@ -59,7 +59,7 @@ type Service struct {
 	now              func() time.Time
 	pageLoadCounts   sync.Map
 	patternHitCounts sync.Map
-	// FTR: afterPatternLookup runs after FindMatchingPattern in
+	// afterPatternLookup runs after FindMatchingPattern in
 	// reportDetectedTracker. Tests use it to hold a SCRIPT first-insert
 	// until a PRE_EXISTING sibling has committed, so the loser hits
 	// InsertIfNotExists instead of a later FindMatchingPattern promote.
@@ -3020,7 +3020,7 @@ func (s *Service) reportDetectedTracker(
 	return promote, nil
 }
 
-// FTR: persistDetectedTracker writes the pattern and the detected row on tx.
+// persistDetectedTracker writes the pattern and the detected row on tx.
 // The pattern id is nil when the identifier is skipped. Pattern hits are
 // recorded by the caller, after this returns.
 func (s *Service) persistDetectedTracker(
@@ -3183,7 +3183,7 @@ func (s *Service) persistDetectedTracker(
 	return patternID, wrote && sourcePromotionRelevant(info), nil
 }
 
-// FTR: applyIncomingPatternMetadata promotes source and fills max-age on
+// applyIncomingPatternMetadata promotes source and fills max-age on
 // an already-persisted pattern when the incoming detection is
 // richer. Used both when FindMatchingPattern hits and when
 // InsertIfNotExists loses a first-insert race, so a PRE_EXISTING
@@ -3199,7 +3199,7 @@ func applyIncomingPatternMetadata(
 	promoted := shouldPromoteSource(pattern.Source, info.Source)
 	if promoted {
 		pattern.Source = info.Source
-		// FTR: The banner's own detection replaces evidence borrowed from a sibling.
+		// The banner's own detection replaces evidence borrowed from a sibling.
 		pattern.SourceCookieBannerID = nil
 	}
 
@@ -3229,7 +3229,7 @@ func applyIncomingPatternMetadata(
 	return true, nil
 }
 
-// FTR: int4OrNil keeps a value only when it fits in PostgreSQL INTEGER.
+// int4OrNil keeps a value only when it fits in PostgreSQL INTEGER.
 // Zero and negative durations are treated as unknown, same as the
 // SDK omitting Max-Age.
 func int4OrNil(v *int) *int {
@@ -3301,7 +3301,7 @@ func newTrackerResource(
 	}
 }
 
-// FTR: orderTrackerResources returns resources in lock order. An empty path is
+// orderTrackerResources returns resources in lock order. An empty path is
 // "/", the value stored on the row, so two reports of one resource cannot
 // take its lock in opposite orders.
 func orderTrackerResources(resources []coredata.TrackerResource) []coredata.TrackerResource {
@@ -3327,7 +3327,7 @@ func sameTrackerResourceLock(a, b coredata.TrackerResource) bool {
 	return a.ResourceType == b.ResourceType && a.Origin == b.Origin && a.Path == b.Path
 }
 
-// FTR: upsertTrackerResources writes the resources in lock order. A nil
+// upsertTrackerResources writes the resources in lock order. A nil
 // scan ID on a resource leaves an existing row's scan stamp untouched,
 // which is what SDK reports need.
 func (s *Service) upsertTrackerResources(
@@ -3353,7 +3353,7 @@ func (s *Service) upsertTrackerResources(
 	return inserted, nil
 }
 
-// FTR: upsertTrackerResource writes one tracker resource. A nil scan ID leaves
+// upsertTrackerResource writes one tracker resource. A nil scan ID leaves
 // an existing row's scan stamp untouched, which is what SDK reports need.
 func (s *Service) upsertTrackerResource(
 	ctx context.Context,
@@ -3654,7 +3654,7 @@ func (s *Service) MoveTrackerPatternToCategory(
 				return fmt.Errorf("cannot update tracker pattern: %w", err)
 			}
 
-			// FTR: A manual move is the user's signal that this is a
+			// A manual move is the user's signal that this is a
 			// real tracker. Enqueue the tracker-mapping worker so
 			// it can resolve the catalog vendor — never
 			// EXTENSION-sourced patterns, and never patterns whose

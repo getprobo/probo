@@ -40,7 +40,7 @@ import (
 	"go.probo.inc/probo/pkg/uri"
 )
 
-// FTR: defaultMappingStaleAfter is the idle window after which a claimed
+// defaultMappingStaleAfter is the idle window after which a claimed
 // mapping is re-armed. Sized so an in-flight Process is never recycled.
 const defaultMappingStaleAfter = 10 * time.Minute
 
@@ -125,7 +125,7 @@ func (h *trackerMappingHandler) RecoverStale(ctx context.Context) error {
 	)
 }
 
-// FTR: catalogMatch is one catalog signal's result. A nil pointer means the
+// catalogMatch is one catalog signal's result. A nil pointer means the
 // signal produced nothing. firstParty is any terminal no-vendor verdict;
 // untrustedThirdPartyID is a vendor below trustedAttributionConfidence
 // that the agent may corroborate.
@@ -136,11 +136,11 @@ type catalogMatch struct {
 	firstParty            bool
 }
 
-// FTR: interpretCatalogRow applies adoption rules: a terminal row stops the
+// interpretCatalogRow applies adoption rules: a terminal row stops the
 // pipeline; a vendor below trustedAttributionConfidence is surfaced as
 // untrusted for the agent to corroborate.
 func interpretCatalogRow(cp coredata.CommonTrackerPattern) (adopt *gid.GID, untrusted *gid.GID, firstParty bool) {
-	// FTR: Any terminal verdict stops attribution, not only FIRST_PARTY.
+	// Any terminal verdict stops attribution, not only FIRST_PARTY.
 	if cp.Attribution.IsTerminal() {
 		return nil, nil, true
 	}
@@ -161,14 +161,14 @@ func interpretCatalogRow(cp coredata.CommonTrackerPattern) (adopt *gid.GID, untr
 func (h *trackerMappingHandler) Process(ctx context.Context, tp coredata.TrackerPattern) error {
 	scope := coredata.NewScopeFromObjectID(tp.ID)
 
-	// FTR: EXTENSION is visitor-installed software. Do not create a catalog
+	// EXTENSION is visitor-installed software. Do not create a catalog
 	// row and do not run the agent; an existing catalog link is left
 	// in place so a later SCRIPT promotion can still show a vendor.
 	if isExtensionSource(tp) {
 		return nil
 	}
 
-	// FTR: Phase 1: deterministic catalog signals. No LLM while the row is locked.
+	// Phase 1: deterministic catalog signals. No LLM while the row is locked.
 	var det deterministicResult
 
 	if err := h.pg.WithTx(
@@ -232,13 +232,13 @@ func (h *trackerMappingHandler) Process(ctx context.Context, tp coredata.Tracker
 			commonThirdPartyID = nil
 			firstParty = true
 		case gone:
-			// FTR: Gone since phase one. Drop the id so we do not persist
+			// Gone since phase one. Drop the id so we do not persist
 			// a vendor that no longer exists.
 			commonThirdPartyID = nil
 		}
 	}
 
-	// FTR: Phase 2: mapping agent, outside any transaction. Skipped for
+	// Phase 2: mapping agent, outside any transaction. Skipped for
 	// PRE_EXISTING (low signal), EXTENSION (visitor-installed), and
 	// HTTP (a cookieStore change is also how an isolated-world
 	// extension shows up). Name, sibling, and domain catalog matches
@@ -279,7 +279,7 @@ func (h *trackerMappingHandler) Process(ctx context.Context, tp coredata.Tracker
 		}
 	}
 
-	// FTR: Phase 3: persist the mapping. The unmatched fallback keeps catalog
+	// Phase 3: persist the mapping. The unmatched fallback keeps catalog
 	// coverage when no vendor was resolved.
 	mapped := true
 
@@ -298,7 +298,7 @@ func (h *trackerMappingHandler) Process(ctx context.Context, tp coredata.Tracker
 			tp.CommonTrackerPatternID = commonPatternID
 			tp.UpdatedAt = time.Now()
 
-			// FTR: Copy an already-enriched catalog description. Later
+			// Copy an already-enriched catalog description. Later
 			// enrichment fans out to patterns linked before then.
 			if commonPatternID != nil && tp.Description == "" {
 				var commonPattern coredata.CommonTrackerPattern
@@ -308,7 +308,7 @@ func (h *trackerMappingHandler) Process(ctx context.Context, tp coredata.Tracker
 			}
 
 			if err := tp.UpdateMapping(ctx, tx, scope); err != nil {
-				// FTR: The pattern can be glob-merged and deleted between
+				// The pattern can be glob-merged and deleted between
 				// phases. Nothing left to map; treat it as a no-op.
 				if errors.Is(err, coredata.ErrResourceNotFound) {
 					h.logger.InfoCtx(
@@ -356,7 +356,7 @@ func (h *trackerMappingHandler) Process(ctx context.Context, tp coredata.Tracker
 	return nil
 }
 
-// FTR: deterministicResult is the pure-SQL catalog outcome. domains are the
+// deterministicResult is the pure-SQL catalog outcome. domains are the
 // initiator hosts with shared infrastructure stripped;
 // commonThirdPartyPreexisted is true when a catalog vendor was already
 // known, so the sibling cascade does not fire.
@@ -370,7 +370,7 @@ type deterministicResult struct {
 	firstParty                 bool
 }
 
-// FTR: resolveDeterministic runs the no-network catalog signals in one
+// resolveDeterministic runs the no-network catalog signals in one
 // short transaction. The caller runs the mapping agent outside any
 // transaction.
 func (h *trackerMappingHandler) resolveDeterministic(
@@ -428,7 +428,7 @@ func (h *trackerMappingHandler) resolveDeterministic(
 		return res, err
 	}
 
-	// FTR: Tag managers and CDNs initiate many unrelated vendors. Strip them
+	// Tag managers and CDNs initiate many unrelated vendors. Strip them
 	// so no downstream domain-overlap heuristic groups on a shared host.
 	res.domains = uri.FilterSharedInfrastructureDomains(loaded)
 
@@ -502,27 +502,27 @@ func (h *trackerMappingHandler) reenqueueUnmappedSiblings(
 	return nil
 }
 
-// FTR: isPreExistingSource reports the low-signal SDK-init catch-all. The
+// isPreExistingSource reports the low-signal SDK-init catch-all. The
 // mapping agent is not run for it; deterministic catalog signals still
 // apply.
 func isPreExistingSource(tp coredata.TrackerPattern) bool {
 	return tp.Source != nil && *tp.Source == coredata.CookieSourcePreExisting
 }
 
-// FTR: isExtensionSource reports a write whose stack carried an extension
+// isExtensionSource reports a write whose stack carried an extension
 // frame. That settles attribution: visitor-installed software, no vendor.
 func isExtensionSource(tp coredata.TrackerPattern) bool {
 	return tp.Source != nil && *tp.Source == coredata.CookieSourceExtension
 }
 
-// FTR: isHTTPSource reports a cookieStore or Set-Cookie observation. The
+// isHTTPSource reports a cookieStore or Set-Cookie observation. The
 // mapping agent is skipped because an isolated-world extension write
 // also arrives as HTTP; deterministic catalog matches still run.
 func isHTTPSource(tp coredata.TrackerPattern) bool {
 	return tp.Source != nil && *tp.Source == coredata.CookieSourceHTTP
 }
 
-// FTR: rejectedVerdictFor returns the terminal verdict a rejected catalog
+// rejectedVerdictFor returns the terminal verdict a rejected catalog
 // row carries, or nil when the row was not rejected. gone means the id
 // from an earlier transaction was pruned or merged; the caller must
 // drop it rather than treat it as a vendor.
@@ -546,7 +546,7 @@ func (h *trackerMappingHandler) rejectedVerdictFor(
 		return nil, false, nil
 	}
 
-	// FTR: A rejected row without a verdict must not fall through to a vendor.
+	// A rejected row without a verdict must not fall through to a vendor.
 	if stored == nil || !stored.IsTerminal() {
 		return nil, false, fmt.Errorf(
 			"rejected common third party %s carries no terminal verdict",
@@ -567,7 +567,7 @@ func firstNonNil(a, b *gid.GID) *gid.GID {
 	return b
 }
 
-// FTR: loadInitiatorDomains returns the raw initiator domains. Catalog
+// loadInitiatorDomains returns the raw initiator domains. Catalog
 // matching must strip first-party hosts; sibling matching keeps them.
 func (h *trackerMappingHandler) loadInitiatorDomains(
 	ctx context.Context,
@@ -610,7 +610,7 @@ func (h *trackerMappingHandler) matchByPattern(
 	}, nil
 }
 
-// FTR: matchByDomain upserts a catalog row for a CommonThirdParty whose
+// matchByDomain upserts a catalog row for a CommonThirdParty whose
 // registered domains overlap the initiator hosts. The caller must strip
 // first-party domains, or a proxied tracker matches the site owner.
 func (h *trackerMappingHandler) matchByDomain(
@@ -660,18 +660,18 @@ func (h *trackerMappingHandler) matchByDomain(
 	}, nil
 }
 
-// FTR: agentIdentification is the mapping agent's verdict. firstParty is any
+// agentIdentification is the mapping agent's verdict. firstParty is any
 // terminal no-vendor outcome; otherwise result is a defensible vendor.
 type agentIdentification struct {
 	result TrackerMappingAgentResult
 
-	// FTR: firstParty marks any terminal verdict. terminalVerdict says which
+	// firstParty marks any terminal verdict. terminalVerdict says which
 	// one to persist, so an extension is not recorded as first-party.
 	firstParty      bool
 	terminalVerdict coredata.CommonTrackerPatternAttribution
 }
 
-// FTR: terminalVerdictFor maps the agent's flags to an attribution, or "" if
+// terminalVerdictFor maps the agent's flags to an attribution, or "" if
 // it settled nothing. NOT_ATTRIBUTABLE wins: an extension key looks
 // first-party but is not the operator's code.
 func terminalVerdictFor(r TrackerMappingAgentResult) coredata.CommonTrackerPatternAttribution {
@@ -685,7 +685,7 @@ func terminalVerdictFor(r TrackerMappingAgentResult) coredata.CommonTrackerPatte
 	}
 }
 
-// FTR: identifyWithAgent runs the mapping agent outside any transaction and
+// identifyWithAgent runs the mapping agent outside any transaction and
 // returns a confident identification or nil. It writes nothing.
 func (h *trackerMappingHandler) identifyWithAgent(
 	ctx context.Context,
@@ -718,7 +718,7 @@ func (h *trackerMappingHandler) identifyWithAgent(
 
 	prompt := buildAgentPrompt(tp, domains, siteDomain)
 
-	// FTR: Per-run agent so a configured Chrome endpoint can read cookie
+	// Per-run agent so a configured Chrome endpoint can read cookie
 	// databases; the browser is closed when this run returns.
 	var browserTools []agent.Tool
 
@@ -762,7 +762,7 @@ func (h *trackerMappingHandler) identifyWithAgent(
 		return &agentIdentification{result: identification}, nil
 	}
 
-	// FTR: No defensible vendor. A terminal verdict stops retrying; otherwise
+	// No defensible vendor. A terminal verdict stops retrying; otherwise
 	// leave the pattern undetermined.
 	if verdict := terminalVerdictFor(identification); verdict != "" {
 		h.logger.InfoCtx(
@@ -778,7 +778,7 @@ func (h *trackerMappingHandler) identifyWithAgent(
 	return nil, nil
 }
 
-// FTR: vendorAttributionRejected reports whether the agent's vendor must be
+// vendorAttributionRejected reports whether the agent's vendor must be
 // discarded. The bar lives in rejectVendorAttribution; this wrapper
 // supplies the scanned site and logs the reason as a field.
 func (h *trackerMappingHandler) vendorAttributionRejected(
@@ -810,7 +810,7 @@ func (h *trackerMappingHandler) vendorAttributionRejected(
 	return true
 }
 
-// FTR: nameMatchesSiteDomain reports whether a vendor name is the scanned
+// nameMatchesSiteDomain reports whether a vendor name is the scanned
 // site itself. Compared alphanumerically against the eTLD+1 and its
 // primary label so overlapping names are not suppressed.
 func nameMatchesSiteDomain(name, siteOrigin string) bool {
@@ -830,7 +830,7 @@ func nameMatchesSiteDomain(name, siteOrigin string) bool {
 		normalizedName == stringsx.NormalizeAlnum(label)
 }
 
-// FTR: cookieDatabaseAggregators are directory operators that catalog cookies
+// cookieDatabaseAggregators are directory operators that catalog cookies
 // but never set one. Consent-management vendors that do set cookies are
 // excluded; the prompt handles their directory pages.
 var cookieDatabaseAggregators = map[string]struct{}{
@@ -840,7 +840,7 @@ var cookieDatabaseAggregators = map[string]struct{}{
 	"cookieserve":    {},
 }
 
-// FTR: nameIsCookieDatabaseAggregator reports a known cookie-database
+// nameIsCookieDatabaseAggregator reports a known cookie-database
 // directory. Matches brand names and domain forms by looking up both
 // the normalised name and its primary label.
 func nameIsCookieDatabaseAggregator(name string) bool {
@@ -858,7 +858,7 @@ func nameIsCookieDatabaseAggregator(name string) bool {
 	return ok
 }
 
-// FTR: persistAgentIdentification writes a confident agent identification
+// persistAgentIdentification writes a confident agent identification
 // inside the caller's transaction. When the agent lands on the same
 // vendor as priorUntrustedThirdPartyID, the row is promoted to the
 // trusted tier.
@@ -922,7 +922,7 @@ func (h *trackerMappingHandler) persistAgentIdentification(
 	}, nil
 }
 
-// FTR: persistTerminalVerdict upserts a catalog row with no vendor and the
+// persistTerminalVerdict upserts a catalog row with no vendor and the
 // given terminal attribution. Later automated runs preserve it. Runs
 // inside the caller's transaction.
 func (h *trackerMappingHandler) persistTerminalVerdict(
@@ -1040,7 +1040,7 @@ func (h *trackerMappingHandler) matchBySiblingOrigin(
 	}, nil
 }
 
-// FTR: resolveThirdPartyFromSiblings returns a single unambiguous catalog
+// resolveThirdPartyFromSiblings returns a single unambiguous catalog
 // vendor shared by sibling patterns. Disagreement on the catalog vendor
 // resolves it to nothing.
 func (h *trackerMappingHandler) resolveThirdPartyFromSiblings(

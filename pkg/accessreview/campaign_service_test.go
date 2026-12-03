@@ -591,7 +591,7 @@ func TestEntryWrites_WaitForCampaignRetry(t *testing.T) {
 
 	results := make(chan error, 2)
 
-	// FTR: Hold the campaign row as RetryCampaignSourceFetch does while it moves
+	// Hold the campaign row as RetryCampaignSourceFetch does while it moves
 	// the campaign back to IN_PROGRESS.
 	require.NoError(t, client.WithTx(
 		ctx,
@@ -670,7 +670,7 @@ func TestRecordDecisions_CrossCampaignBatchesDoNotDeadlock(t *testing.T) {
 
 	results := make(chan error, 2)
 
-	// FTR: Queue each batch on its first campaign lock, then release A before B:
+	// Queue each batch on its first campaign lock, then release A before B:
 	// locking in caller order makes the two batches deadlock.
 	require.NoError(t, client.WithTx(
 		ctx,

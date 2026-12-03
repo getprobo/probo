@@ -34,7 +34,7 @@ type (
 		inserted    *ropeNode[T]
 	}
 
-	// FTR: ropeNode is immutable after construction. Clone therefore shares the
+	// ropeNode is immutable after construction. Clone therefore shares the
 	// complete tree, while edits copy only search paths and boundary leaves.
 	ropeNode[T any] struct {
 		left   *ropeNode[T]

@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/automerge/internal/opset"
 )
 
-// FTR: storedOperationOrder reports the operation-set order a document chunk was
+// storedOperationOrder reports the operation-set order a document chunk was
 // written in, which is the order the encoder has to be given to reproduce it.
 func storedOperationOrder(t *testing.T, data []byte) []opset.OpID {
 	t.Helper()

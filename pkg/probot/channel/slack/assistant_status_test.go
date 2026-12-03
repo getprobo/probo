@@ -77,7 +77,7 @@ func TestAssistantStatusHook_OnRunEnd(t *testing.T) {
 			setter := &recordingStatusSetter{}
 			hook := newTestStatusHook(setter)
 
-			// FTR: Queueing send_message is not delivery; always clear on run end so
+			// Queueing send_message is not delivery; always clear on run end so
 			// delivery retries/failures cannot leave Slack spinning.
 			hook.OnRunEnd(t.Context(), nil, nil, nil)
 

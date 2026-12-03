@@ -74,7 +74,7 @@ LIMIT 1
 	cache, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[CachedCertificate])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
-			// FTR: Missing and expired rows are both unusable.
+			// Missing and expired rows are both unusable.
 			return ErrResourceNotFound
 		}
 

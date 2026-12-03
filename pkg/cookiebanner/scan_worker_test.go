@@ -463,7 +463,7 @@ func TestCookieBannerScanHandler_Process_KeepsCheckpointWhenIngestFails(t *testi
 		cancel,
 	))
 
-	// FTR: An unknown tracker type fails the insert after the frontier for
+	// An unknown tracker type fails the insert after the frontier for
 	// this page was assigned. A missing category would look like a lost
 	// scan, which acceptPage treats as success.
 	require.Error(t, w.handler.acceptPage(

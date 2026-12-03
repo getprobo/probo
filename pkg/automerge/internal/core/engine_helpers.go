@@ -223,7 +223,7 @@ func (b *Engine) insertSequenceOperation(
 	return operation, nil
 }
 
-// FTR: sequenceElementPredecessors returns the IDs of every visible operation at the
+// sequenceElementPredecessors returns the IDs of every visible operation at the
 // list element, in ascending order. A put, delete, or increment must reference
 // all of them so that concurrent conflicting values are overwritten identically
 // to upstream Rust.
@@ -280,7 +280,7 @@ func (b *Engine) isTextObject(object opset.ObjectID) bool {
 	return ok && operation.Action == opset.ActionMakeText
 }
 
-// FTR: objectReplacementCharacter is the UTF-16 placeholder Automerge uses for a
+// objectReplacementCharacter is the UTF-16 placeholder Automerge uses for a
 // non-string text element, including scalars and blocks.
 const objectReplacementCharacter = "\uFFFC"
 
@@ -346,7 +346,7 @@ func (b *Engine) textMarkKey(
 	object opset.ObjectID,
 	index uint32,
 ) (opset.Key, error) {
-	// FTR: A mark boundary past the end of the text is rejected, matching the
+	// A mark boundary past the end of the text is rejected, matching the
 	// reference. The reference applies the begin boundary before failing on the
 	// out-of-range end, leaving a begin operation with no matching end; span
 	// computation extends such an unmatched begin to the end of the text.
@@ -377,7 +377,7 @@ func markExpansion(value string) (bool, bool, error) {
 	}
 }
 
-// FTR: sequenceRange resolves a UTF-16 index and delete count against the visible
+// sequenceRange resolves a UTF-16 index and delete count against the visible
 // sequence using the precomputed cumulative offsets, so a splice locates its
 // position by binary search rather than walking the whole sequence. offsets has
 // one entry per element plus a trailing total, where offsets[i] is the width
@@ -393,7 +393,7 @@ func sequenceRange(
 		return 0, 0, nil, fmt.Errorf("text index %d is out of bounds", index)
 	}
 
-	// FTR: Find the element whose starting offset is the last one at or before index.
+	// Find the element whose starting offset is the last one at or before index.
 	// When that offset equals index the insertion sits on the boundary before
 	// the element; when it is smaller the index fell inside the element (a UTF-16
 	// caller addressing the middle of a surrogate pair), so advance to the
@@ -412,7 +412,7 @@ func sequenceRange(
 		previous = &previousValue
 	}
 
-	// FTR: A deletion that runs past the end of the sequence is clamped to the
+	// A deletion that runs past the end of the sequence is clamped to the
 	// remaining elements rather than rejected, matching the reference, whose
 	// splice stops once there are no more elements to delete. end is the first
 	// element boundary at or past the deletion target.
@@ -427,7 +427,7 @@ func sequenceRange(
 	return start, end, previous, nil
 }
 
-// FTR: elementLength returns the position an operation occupies in the unified
+// elementLength returns the position an operation occupies in the unified
 // rich-text index space: block markers count as a single position, while text
 // characters count by their UTF-16 code-unit length.
 func elementLength(operation opset.Operation) uint32 {

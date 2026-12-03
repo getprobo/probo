@@ -49,7 +49,7 @@ func AcceptDashPrefixedIDs(root *cobra.Command, args []string) []string {
 	return out
 }
 
-// FTR: commandBoundary returns the command selected by args and the index where
+// commandBoundary returns the command selected by args and the index where
 // that command's own arguments begin. Flags placed before the subcommand
 // stay in the prefix so they are not required to form a suffix.
 func commandBoundary(root *cobra.Command, args []string) (*cobra.Command, int) {
@@ -139,7 +139,7 @@ func shieldDashGIDs(cmd *cobra.Command, args []string) []string {
 }
 
 func prepareFlags(cmd *cobra.Command) {
-	// FTR: Merge parent flags and register --help before shorthand clusters are read.
+	// Merge parent flags and register --help before shorthand clusters are read.
 	cmd.InitDefaultHelpFlag()
 }
 
@@ -171,7 +171,7 @@ func flagConsumesNext(flags *pflag.FlagSet, arg string) bool {
 		return flag.NoOptDefVal == ""
 	}
 
-	// FTR: A value-taking shorthand consumes the next argument only when it
+	// A value-taking shorthand consumes the next argument only when it
 	// is the last character. An earlier one takes the rest of the cluster.
 	shorthands := arg[1:]
 	for i := 0; i < len(shorthands); i++ {

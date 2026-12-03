@@ -214,7 +214,7 @@ func loadOrCreateConfig(dir string) (*Config, error) {
 	return LoadConfig(dir)
 }
 
-// FTR: serverInterval keeps current when the server omits a cadence.
+// serverInterval keeps current when the server omits a cadence.
 // Otherwise it returns the reported cadence, raised to floor.
 func serverInterval(current, reported, floor time.Duration) time.Duration {
 	if reported <= 0 {

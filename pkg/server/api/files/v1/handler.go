@@ -93,7 +93,7 @@ func (h *Handler) handleGetStaticFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	// FTR: ServeAssets honors the ETag header we set above for If-None-Match (and
+	// ServeAssets honors the ETag header we set above for If-None-Match (and
 	// If-Range), so it emits 304 Not Modified and handles range requests without
 	// any extra conditional logic here.
 	h.assets.ServeAssets(w, r, file)

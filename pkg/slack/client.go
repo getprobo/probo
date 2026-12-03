@@ -57,7 +57,7 @@ const slackWebhookHost = "hooks.slack.com"
 type (
 	Client struct {
 		httpClient *http.Client
-		// FTR: apiBaseURL is the Slack Web API root (the SLACK registration's
+		// apiBaseURL is the Slack Web API root (the SLACK registration's
 		// Endpoints.APIBase), scheme-ful and without a trailing slash.
 		apiBaseURL string
 	}
@@ -200,7 +200,7 @@ func (c *Client) UpdateInteractiveMessage(ctx context.Context, responseURL strin
 		return fmt.Errorf("unexpected status code: %d, response body: %s", resp.StatusCode, string(responseBody))
 	}
 
-	// FTR: Slack can return either plain text "ok" or JSON {"ok":true}
+	// Slack can return either plain text "ok" or JSON {"ok":true}
 	bodyStr := string(responseBody)
 	if bodyStr == "ok" || bodyStr == "" {
 		return nil

@@ -62,7 +62,7 @@ type oktaProfile struct {
 	Title       string `json:"title"`
 }
 
-// FTR: oktaUsersPageLimit is Okta's maximum page size for GET /api/v1/users.
+// oktaUsersPageLimit is Okta's maximum page size for GET /api/v1/users.
 const oktaUsersPageLimit = "200"
 
 func NewOktaDriver(httpClient *http.Client, domain string) *OktaDriver {
@@ -169,7 +169,7 @@ func (d *OktaDriver) fetchUsersPage(ctx context.Context, endpoint string) ([]okt
 	return users, next, nil
 }
 
-// FTR: nextPageURL returns the rel="next" pagination URL from an Okta Link header,
+// nextPageURL returns the rel="next" pagination URL from an Okta Link header,
 // or "" when the list is exhausted. It pins pagination to the configured org
 // host: a `next` link pointing at any other host is rejected rather than
 // followed, so the response cannot redirect the crawl off-tenant.
@@ -202,7 +202,7 @@ func oktaFullName(p oktaProfile) string {
 	return strings.TrimSpace(strings.Join([]string{p.FirstName, p.LastName}, " "))
 }
 
-// FTR: oktaActive maps an Okta user status to the three-valued Active flag.
+// oktaActive maps an Okta user status to the three-valued Active flag.
 // SUSPENDED and DEPROVISIONED are the explicitly disabled/deactivated states;
 // every other status (ACTIVE, PROVISIONED, STAGED, RECOVERY, PASSWORD_EXPIRED,
 // LOCKED_OUT) is a usable account. An empty status leaves Active nil.
@@ -230,7 +230,7 @@ func parseOktaTimestamp(value string) (time.Time, bool) {
 	return time.Time{}, false
 }
 
-// FTR: oktaNameResolver resolves the Okta org name via GET /api/v1/org on the
+// oktaNameResolver resolves the Okta org name via GET /api/v1/org on the
 // configured org host. A non-2xx is terminal — a read-only API token may
 // lack org-settings read, so it returns ("", nil) to keep the generic
 // source name rather than make the source-name worker retry forever.

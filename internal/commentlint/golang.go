@@ -51,7 +51,7 @@ var (
 	goDirectiveRe = regexp.MustCompile(`^//(go:|line |export |extern |nolint|lint:|gosec|#nosec|\s*\+build)|^//\s*(nolint|trufflehog:ignore|gitleaks:allow|nosemgrep|NOSONAR)`)
 	goOutputRe    = regexp.MustCompile(`^//\s*(Unordered output|Output):`)
 
-	// FTR: gqlgen and mcpgen write these doc comments and copy them through
+	// gqlgen and mcpgen write these doc comments and copy them through
 	// on every regeneration, so deleting or tagging them does not stick.
 	goCodegenRe = regexp.MustCompile(
 		`^// (\w+ is the resolver for the \w+ field\.` +

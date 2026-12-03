@@ -36,7 +36,7 @@ func mondayRegistration() *Registration {
 		Endpoints: Endpoints{
 			Auth:  "https://auth.monday.com/oauth2/authorize",
 			Token: "https://auth.monday.com/oauth2/token",
-			// FTR: Monday.com's data API is a single GraphQL endpoint, so APIBase
+			// Monday.com's data API is a single GraphQL endpoint, so APIBase
 			// is that endpoint: the driver, name resolver and probe POST to
 			// it verbatim rather than joining a path onto it.
 			APIBase: "https://api.monday.com/v2",

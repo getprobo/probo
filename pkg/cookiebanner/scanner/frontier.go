@@ -30,11 +30,11 @@ import (
 )
 
 const (
-	// FTR: maxEmbedHostsPerItem bounds the static hosts kept for one queued
+	// maxEmbedHostsPerItem bounds the static hosts kept for one queued
 	// page. The list only decides visit order.
 	maxEmbedHostsPerItem = 32
 
-	// FTR: maxEmbedHostsPerScan bounds those hosts across the queue, so a
+	// maxEmbedHostsPerScan bounds those hosts across the queue, so a
 	// large page cannot inflate the checkpoint.
 	maxEmbedHostsPerScan = 2048
 )
@@ -42,7 +42,7 @@ const (
 var localeSegment = regexp.MustCompile(`(?i)^[a-z]{2}([-_][a-z]{2,4})?$`)
 
 type (
-	// FTR: frontier is one queue of templates ranked at each pop: the start
+	// frontier is one queue of templates ranked at each pop: the start
 	// page, then a page embedding a host no visited page embedded, then the
 	// least visited section, then links before sitemap entries, then
 	// shallower pages, then insertion order.
@@ -102,14 +102,14 @@ func newFrontier(start Checkpoint, maxQueue int) frontier {
 	return f
 }
 
-// FTR: push queues item unless its template was visited. A template keeps one
+// push queues item unless its template was visited. A template keeps one
 // entry: a link upgrades a sitemap entry, and embed hosts are merged. At
 // the cap, a link displaces the newest sitemap entry with no embed hosts.
 func (f *frontier) push(item QueueItem) {
 	f.insert(item, true)
 }
 
-// FTR: requeue puts an interrupted page back. It ignores the queue cap so the
+// requeue puts an interrupted page back. It ignores the queue cap so the
 // page is not dropped.
 func (f *frontier) requeue(item QueueItem) {
 	f.insert(item, false)
@@ -223,7 +223,7 @@ func (f *frontier) markVisited(raw string) {
 	}
 }
 
-// FTR: cover records hosts a visited page embedded or requested, so pages that
+// cover records hosts a visited page embedded or requested, so pages that
 // only embed those hosts lose their priority.
 func (f *frontier) cover(hosts []string) {
 	for _, host := range hosts {
@@ -241,7 +241,7 @@ func (f *frontier) removeAt(i int) {
 	f.entries = slices.Delete(f.entries, i, i+1)
 }
 
-// FTR: retainHosts keeps the leading hosts that still fit on the item and in
+// retainHosts keeps the leading hosts that still fit on the item and in
 // the queue. prev is the item's current list and is already counted.
 func (f *frontier) retainHosts(prev, next []string) []string {
 	f.releaseHosts(len(prev))
@@ -354,7 +354,7 @@ func (i QueueItem) isStart() bool {
 	return i.Depth == 0 && !i.FromSitemap
 }
 
-// FTR: sectionOf is the first path segment of a template key, or the first two
+// sectionOf is the first path segment of a template key, or the first two
 // when the first is a locale, so /en/blog and /en/docs stay apart.
 func sectionOf(key string) string {
 	u, err := url.Parse(key)

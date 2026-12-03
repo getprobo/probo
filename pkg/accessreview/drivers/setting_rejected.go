@@ -46,7 +46,7 @@ func (e *SettingRejectedError) Error() string {
 	return fmt.Sprintf("setting rejected: %s (status %d): %s", e.Code, e.StatusCode, e.Message)
 }
 
-// FTR: respondsWithJSON reports whether the API itself answered, rather than an
+// respondsWithJSON reports whether the API itself answered, rather than an
 // edge or proxy page in front of it.
 func respondsWithJSON(resp *http.Response) bool {
 	mediaType, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))

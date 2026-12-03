@@ -349,7 +349,7 @@ func absoluteToDeltas(values []Value[int64]) ([]Value[int64], error) {
 	return deltas, nil
 }
 
-// FTR: Go subtraction wraps, so reject a difference int64 cannot represent.
+// Go subtraction wraps, so reject a difference int64 cannot represent.
 func subtractAbsolute(absolute, previous int64) (int64, error) {
 	if previous > 0 && absolute < math.MinInt64+previous {
 		return 0, errAbsoluteDeltaOverflow
@@ -551,7 +551,7 @@ func (c *BooleanColumn) BatchSplice(splices []BooleanSplice) error {
 			}
 
 			data := append([]byte(nil), c.encoded...)
-			// FTR: An empty encoding has not emitted the leading false run.
+			// An empty encoding has not emitted the leading false run.
 			if len(data) == 0 && value {
 				data = appendULEB(data, 0)
 			}

@@ -72,7 +72,7 @@ func TestApolloIsAdmin(t *testing.T) {
 
 	assert.Equal(t, new(true), apolloIsAdmin("Admin"))
 	assert.Equal(t, new(true), apolloIsAdmin("admin"))
-	// FTR: Exact match only: profiles that merely contain "admin" are not admins.
+	// Exact match only: profiles that merely contain "admin" are not admins.
 	assert.Equal(t, new(false), apolloIsAdmin("Master Admin"))
 	assert.Equal(t, new(false), apolloIsAdmin("Billing Admin"))
 	assert.Equal(t, new(false), apolloIsAdmin("Sales Rep"))

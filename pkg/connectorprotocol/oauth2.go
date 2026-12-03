@@ -43,12 +43,12 @@ import (
 	"golang.org/x/oauth2"
 )
 
-// FTR: tokenRequestTimeout bounds a token request. The callers reach it on a
+// tokenRequestTimeout bounds a token request. The callers reach it on a
 // worker context with no deadline of its own, so an unbounded exchange is an
 // unbounded worker.
 const tokenRequestTimeout = 30 * time.Second
 
-// FTR: NOTE: the OAuth2 state token (and, for PKCE providers, the code verifier)
+// NOTE: the OAuth2 state token (and, for PKCE providers, the code verifier)
 // is keyed by stateSalt(). Public clients (CIMD, no client_secret) set
 // StateSigningKey to a server-side derived key; confidential clients fall
 // back to the client_secret, which is private to the connector and not
@@ -189,7 +189,7 @@ type (
 		RefreshScopes     []string
 	}
 
-	// FTR: tokenResponse is a token endpoint answer or its RFC 6749 section 5.2 error.
+	// tokenResponse is a token endpoint answer or its RFC 6749 section 5.2 error.
 	tokenResponse struct {
 		AccessToken      string `json:"access_token"`
 		TokenType        string `json:"token_type"`
@@ -219,7 +219,7 @@ func DecodeOAuth2StatePayload(tokenString string) (*statelesstoken.Payload[OAuth
 	return statelesstoken.DecodePayload[OAuth2State](tokenString)
 }
 
-// FTR: effectiveScopes resolves what the authorize request will ask for. It backs
+// effectiveScopes resolves what the authorize request will ask for. It backs
 // both the request itself and the RequestedScopes recorded in the state token,
 // which the callback falls back to when a token response omits `scope` — the
 // two must not disagree, or a reconnect persists a narrower grant than it
@@ -268,7 +268,7 @@ func (c *OAuth2Connector) Initiate(
 	opts InitiateOptions,
 	r *http.Request,
 ) (string, error) {
-	// FTR: RequestedScopes is filled in by InitiateWithState, which owns the
+	// RequestedScopes is filled in by InitiateWithState, which owns the
 	// resolution so the signed state and the authorize request cannot drift.
 	stateData := OAuth2State{
 		OrganizationID: organizationID.String(),
@@ -302,7 +302,7 @@ func (c *OAuth2Connector) InitiateWithState(
 		return "", fmt.Errorf("cannot create state token: connector has no state signing key or client secret")
 	}
 
-	// FTR: Carry the per-customer site/subdomain (if any) into the signed state so
+	// Carry the per-customer site/subdomain (if any) into the signed state so
 	// it survives the round-trip to the callback. Multi-site providers whose
 	// token host the provider does not echo back (e.g. Zendesk) read it from
 	// the state at CompleteWithState. No-op (omitempty) when unset.
@@ -389,7 +389,7 @@ func (c *OAuth2Connector) InitiateWithState(
 	return u.String(), nil
 }
 
-// FTR: generatePKCENonce produces a 32-byte cryptographically random nonce
+// generatePKCENonce produces a 32-byte cryptographically random nonce
 // encoded as base64url without padding. The nonce travels in the (signed)
 // state token and is combined with the server-side state salt by
 // derivePKCEVerifier to produce the actual RFC 7636 code_verifier.
@@ -402,7 +402,7 @@ func generatePKCENonce() (string, error) {
 	return base64.RawURLEncoding.EncodeToString(b), nil
 }
 
-// FTR: stateSalt returns the HMAC key used to sign the OAuth2 state token and to
+// stateSalt returns the HMAC key used to sign the OAuth2 state token and to
 // derive the PKCE verifier. Public clients (CIMD: no client_secret,
 // authenticated by PKCE) set StateSigningKey to a server-side secret;
 // confidential clients fall back to ClientSecret. It must never be empty
@@ -415,7 +415,7 @@ func (c *OAuth2Connector) stateSalt() string {
 	return c.ClientSecret
 }
 
-// FTR: derivePKCEVerifier deterministically derives the RFC 7636 code_verifier
+// derivePKCEVerifier deterministically derives the RFC 7636 code_verifier
 // from the server-side state salt and a per-flow nonce. Because the verifier
 // is recomputed server-side at both Initiate and Complete — and never placed
 // in the signed-but-unencrypted state token — it stays secret even though
@@ -425,7 +425,7 @@ func derivePKCEVerifier(salt, nonce string) string {
 	return deriveHMACKey(salt, "pkce:"+nonce)
 }
 
-// FTR: deriveHMACKey derives a base64url-encoded key from a server-side secret and
+// deriveHMACKey derives a base64url-encoded key from a server-side secret and
 // a domain-separation label via HMAC-SHA256. Distinct labels yield independent
 // keys, so the same secret can safely back several purposes (the PKCE verifier
 // and the connector state-signing key).
@@ -436,7 +436,7 @@ func deriveHMACKey(secret, info string) string {
 	return base64.RawURLEncoding.EncodeToString(h.Sum(nil))
 }
 
-// FTR: pkceChallenge derives the S256 PKCE challenge from a verifier: it is
+// pkceChallenge derives the S256 PKCE challenge from a verifier: it is
 // the base64url-without-padding encoding of SHA-256(verifier) (RFC 7636
 // §4.2).
 func pkceChallenge(verifier string) string {
@@ -500,7 +500,7 @@ func (c *OAuth2Connector) CompleteWithState(ctx context.Context, r *http.Request
 
 		tokenURL = built
 	case c.BuildTokenURLForSite != nil:
-		// FTR: The site/subdomain was carried in the signed state from initiate
+		// The site/subdomain was carried in the signed state from initiate
 		// (the provider does not echo it back on the callback). The HMAC
 		// signature already authenticated the value; the closure re-validates
 		// the format before using it as a URL host.
@@ -537,7 +537,7 @@ func (c *OAuth2Connector) CompleteWithState(ctx context.Context, r *http.Request
 		return nil, nil, fmt.Errorf("cannot read token response body: %w", err)
 	}
 
-	// FTR: Parse the raw token response (OAuth2 uses expires_in, not expires_at)
+	// Parse the raw token response (OAuth2 uses expires_in, not expires_at)
 	var rawToken struct {
 		AccessToken  string `json:"access_token"`
 		RefreshToken string `json:"refresh_token"`
@@ -551,7 +551,7 @@ func (c *OAuth2Connector) CompleteWithState(ctx context.Context, r *http.Request
 
 	grantedScope := rawToken.Scope
 	if grantedScope == "" {
-		// FTR: RFC 6749 §5.1: scope is OPTIONAL when identical to the
+		// RFC 6749 §5.1: scope is OPTIONAL when identical to the
 		// requested scope. Fall back to what we asked for so
 		// subsequent reconnect diffs have a meaningful base.
 		grantedScope = FormatScopeString(payload.Data.RequestedScopes)
@@ -580,7 +580,7 @@ func (c *OAuth2Connector) CompleteWithState(ctx context.Context, r *http.Request
 		oauth2Conn.ExpiresAt = time.Now().Add(time.Duration(rawToken.ExpiresIn) * time.Second)
 	}
 
-	// FTR: Persist the per-customer token URL for multi-site providers so
+	// Persist the per-customer token URL for multi-site providers so
 	// token refresh targets the same regional/subdomain host.
 	if c.BuildTokenURLForDomain != nil || c.BuildTokenURLForSite != nil {
 		oauth2Conn.TokenURL = tokenURL
@@ -625,7 +625,7 @@ func basicAuthHeader(clientID, clientSecret string) string {
 	return "Basic " + base64.StdEncoding.EncodeToString([]byte(credentials))
 }
 
-// FTR: newFormTokenRequest builds a form-encoded POST request to the token
+// newFormTokenRequest builds a form-encoded POST request to the token
 // endpoint with the headers shared by the form-body auth methods
 // ("basic-form", "post-form", and the public-client "none"). Callers set any
 // extra auth header (e.g. Basic) on the returned request.
@@ -640,7 +640,7 @@ func newFormTokenRequest(ctx context.Context, form url.Values, tokenURL string) 
 		return nil, fmt.Errorf("cannot create token request: %w", err)
 	}
 
-	// FTR: RFC 6749 media type, without a charset parameter.
+	// RFC 6749 media type, without a charset parameter.
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "Probo Connector")
@@ -648,7 +648,7 @@ func newFormTokenRequest(ctx context.Context, form url.Values, tokenURL string) 
 	return req, nil
 }
 
-// FTR: postTokenForm posts form to the token endpoint. A refusal, including a 2xx
+// postTokenForm posts form to the token endpoint. A refusal, including a 2xx
 // carrying an error or no access token, is an *oauth2.RetrieveError.
 func postTokenForm(
 	ctx context.Context,
@@ -724,7 +724,7 @@ func postTokenForm(
 func (c *OAuth2Connector) buildTokenRequest(ctx context.Context, code, redirectURI, codeVerifier, tokenURL string) (*http.Request, error) {
 	switch c.TokenEndpointAuth {
 	case "basic-json":
-		// FTR: JSON body with Basic auth header (Notion).
+		// JSON body with Basic auth header (Notion).
 		body := map[string]string{
 			"code":         code,
 			"redirect_uri": redirectURI,
@@ -757,7 +757,7 @@ func (c *OAuth2Connector) buildTokenRequest(ctx context.Context, code, redirectU
 		return req, nil
 
 	case "basic-form":
-		// FTR: Form-encoded body with Basic auth header (DocuSign).
+		// Form-encoded body with Basic auth header (DocuSign).
 		formData := url.Values{}
 		formData.Set("code", code)
 		formData.Set("redirect_uri", redirectURI)
@@ -777,7 +777,7 @@ func (c *OAuth2Connector) buildTokenRequest(ctx context.Context, code, redirectU
 		return req, nil
 
 	default:
-		// FTR: "post-form", "none", or empty: credentials in the form body
+		// "post-form", "none", or empty: credentials in the form body
 		// (Slack, HubSpot, GitHub, …). Public clients ("none", CIMD) send
 		// client_id only and authenticate with the PKCE verifier;
 		// confidential clients also send client_secret.
@@ -878,7 +878,7 @@ func (c *OAuth2Connection) RefreshableClient(ctx context.Context, cfg OAuth2Refr
 		authStyle = oauth2.AuthStyleInHeader
 	}
 
-	// FTR: Multi-site providers persist a per-customer token URL on the
+	// Multi-site providers persist a per-customer token URL on the
 	// connection; prefer it over the static registration TokenURL so
 	// refresh targets the correct regional host.
 	tokenURL := cfg.TokenURL
@@ -899,7 +899,7 @@ func (c *OAuth2Connection) RefreshableClient(ctx context.Context, cfg OAuth2Refr
 	// If ExpiresAt is zero or in the past, set expiry to force a refresh
 	expiry := c.ExpiresAt
 	if expiry.IsZero() || expiry.Before(time.Now()) {
-		// FTR: Set expiry to the past to force oauth2 library to refresh
+		// Set expiry to the past to force oauth2 library to refresh
 		expiry = time.Now().Add(-time.Hour)
 	}
 
@@ -910,7 +910,7 @@ func (c *OAuth2Connection) RefreshableClient(ctx context.Context, cfg OAuth2Refr
 		TokenType:    c.TokenType,
 	}
 
-	// FTR: Create an HTTP client with telemetry for the oauth2 library to use
+	// Create an HTTP client with telemetry for the oauth2 library to use
 	// This ensures token refresh requests are also logged
 	baseClient := &http.Client{
 		Transport: httpclient.DefaultPooledTransport(opts...),
@@ -973,7 +973,7 @@ func refreshWithScopes(
 
 	authorization := ""
 	if config.Endpoint.AuthStyle == oauth2.AuthStyleInHeader {
-		// FTR: Form-encoded like x/oauth2's refresh (RFC 6749 section 2.3.1).
+		// Form-encoded like x/oauth2's refresh (RFC 6749 section 2.3.1).
 		authorization = basicAuthHeader(
 			url.QueryEscape(config.ClientID),
 			url.QueryEscape(config.ClientSecret),

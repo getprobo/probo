@@ -162,7 +162,7 @@ func linearUploadName(name string) string {
 	return name
 }
 
-// FTR: withoutRequestURL drops the URL carried by net/http so a presigned Linear
+// withoutRequestURL drops the URL carried by net/http so a presigned Linear
 // upload URL is not stored on the sync job.
 func withoutRequestURL(err error) error {
 	if urlErr, ok := errors.AsType[*url.Error](err); ok {

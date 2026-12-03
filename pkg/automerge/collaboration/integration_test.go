@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/automerge/collaboration"
 )
 
-// FTR: The production sync state must satisfy the driver's interface with no adapter.
+// The production sync state must satisfy the driver's interface with no adapter.
 var _ collaboration.SyncSession = (*automerge.SyncState)(nil)
 
 func actor(value byte) automerge.ActorID {
@@ -114,7 +114,7 @@ func TestServerConn_ConvergesRealDocument(t *testing.T) {
 		}
 	}
 
-	// FTR: Pump until neither side has anything more to send. A generous bound stops a
+	// Pump until neither side has anything more to send. A generous bound stops a
 	// protocol bug from hanging the test.
 	for range 20 {
 		deliverToClient(toClient)

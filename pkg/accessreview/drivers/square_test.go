@@ -50,7 +50,7 @@ func TestSquareDriver(t *testing.T) {
 	assert.Equal(t, []string{"Member"}, member.Roles)
 	require.NotNil(t, member.Active)
 	assert.True(t, *member.Active)
-	// FTR: parseRFC3339Ptr nils on any format mismatch, so pin the parsed instant:
+	// parseRFC3339Ptr nils on any format mismatch, so pin the parsed instant:
 	// a silently dropped created_at would otherwise look like a clean pass.
 	require.NotNil(t, member.CreatedAt)
 	assert.Equal(t, "2020-03-24T18:14:26Z", member.CreatedAt.UTC().Format(time.RFC3339))

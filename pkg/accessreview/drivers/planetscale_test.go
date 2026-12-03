@@ -39,7 +39,7 @@ import (
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
 )
 
-// FTR: planetScaleFixtureOrganization is Probo's own recording organization, kept as recorded.
+// planetScaleFixtureOrganization is Probo's own recording organization, kept as recorded.
 const planetScaleFixtureOrganization = "oauth-service-accounts"
 
 func TestPlanetScaleDriver(t *testing.T) {
@@ -56,7 +56,7 @@ func TestPlanetScaleDriver(t *testing.T) {
 	admin := records[0]
 	assert.Equal(t, "member1@example.com", admin.Email)
 	assert.Equal(t, "user00000001", admin.ExternalID)
-	// FTR: The recorded user has no name, and display_name repeats the email.
+	// The recorded user has no name, and display_name repeats the email.
 	assert.Empty(t, admin.FullName)
 	assert.Equal(t, []string{"admin"}, admin.Roles)
 	assert.Equal(t, new(true), admin.IsAdmin)
@@ -66,7 +66,7 @@ func TestPlanetScaleDriver(t *testing.T) {
 	require.NotNil(t, admin.CreatedAt)
 	assert.False(t, admin.CreatedAt.IsZero())
 
-	// FTR: Membership carries no status, and PlanetScale exposes no sign-in time.
+	// Membership carries no status, and PlanetScale exposes no sign-in time.
 	assert.Nil(t, admin.Active)
 	assert.Nil(t, admin.LastLogin)
 }
@@ -143,7 +143,7 @@ func TestPlanetScaleDriverPaginates(t *testing.T) {
 	assert.Equal(t, coredata.MFAStatusDisabled, records[1].MFAStatus)
 	assert.Nil(t, records[1].CreatedAt)
 
-	// FTR: A missing two-factor flag is no evidence either way.
+	// A missing two-factor flag is no evidence either way.
 	assert.Equal(t, "u3", records[2].ExternalID)
 	assert.Empty(t, records[2].FullName)
 	assert.Equal(t, []string{"analyst"}, records[2].Roles)
@@ -233,7 +233,7 @@ func TestPlanetScaleRoleMapping(t *testing.T) {
 		{role: "Admin", wantRoles: []string{"Admin"}, wantIsAdmin: new(true)},
 		{role: "member", wantRoles: []string{"member"}, wantIsAdmin: new(false)},
 		{role: "analyst", wantRoles: []string{"analyst"}, wantIsAdmin: new(false)},
-		// FTR: A role PlanetScale adds later reaches the reviewer unchanged, and
+		// A role PlanetScale adds later reaches the reviewer unchanged, and
 		// one that merely contains "admin" is not the admin role.
 		{role: "billing_admin", wantRoles: []string{"billing_admin"}, wantIsAdmin: new(false)},
 		{role: "", wantRoles: []string{}, wantIsAdmin: nil},
@@ -357,7 +357,7 @@ func TestListPlanetScaleOrganizationsDeadToken(t *testing.T) {
 	require.ErrorContains(t, err, "unexpected status 401")
 }
 
-// FTR: sanitizePlanetScale rewrites recorded identity on save and refuses any
+// sanitizePlanetScale rewrites recorded identity on save and refuses any
 // endpoint it has no rewriter for. Re-record, then rerun without PLANETSCALE_TOKEN.
 func sanitizePlanetScale(i *cassette.Interaction) error {
 	if i.Response.Code != http.StatusOK {
@@ -383,7 +383,7 @@ func sanitizePlanetScale(i *cassette.Interaction) error {
 	}
 }
 
-// FTR: sanitizePlanetScaleBody rewrites the decoded JSON in place and fails if a
+// sanitizePlanetScaleBody rewrites the decoded JSON in place and fails if a
 // replaced value survives anywhere in the body.
 func sanitizePlanetScaleBody(
 	i *cassette.Interaction,
@@ -465,9 +465,9 @@ func sanitizePlanetScaleList(
 	return recorded, nil
 }
 
-// FTR: sanitizePlanetScaleOrganization keeps the name: it is the recorded path segment.
+// sanitizePlanetScaleOrganization keeps the name: it is the recorded path segment.
 func sanitizePlanetScaleOrganization(org map[string]json.RawMessage) ([]string, error) {
-	// FTR: The keys the rewriter has considered; any other key aborts the save.
+	// The keys the rewriter has considered; any other key aborts the save.
 	organizationFields := []string{
 		"allow_llm_usage",
 		"billing_email",
@@ -526,7 +526,7 @@ func sanitizePlanetScaleOrganization(org map[string]json.RawMessage) ([]string, 
 }
 
 func sanitizePlanetScaleMembership(idx int, membership map[string]json.RawMessage) ([]string, error) {
-	// FTR: The keys the rewriter has considered; any other key aborts the save.
+	// The keys the rewriter has considered; any other key aborts the save.
 	membershipFields := []string{"id", "type", "user", "role", "created_at", "updated_at"}
 	userFields := []string{
 		"id",
@@ -580,7 +580,7 @@ func sanitizePlanetScaleMembership(idx int, membership map[string]json.RawMessag
 		"avatar_url":   fmt.Sprintf("https://avatars.example.com/%d.png", idx+1),
 	}
 
-	// FTR: display_name repeats the email when no name is set, and the driver acts
+	// display_name repeats the email when no name is set, and the driver acts
 	// on that, so the repetition is kept.
 	if displayName, ok, _ := planetScaleStringField(user, "display_name"); ok && strings.EqualFold(displayName, email) {
 		userReplacements["display_name"] = syntheticEmail
@@ -599,7 +599,7 @@ func sanitizePlanetScaleMembership(idx int, membership map[string]json.RawMessag
 				return nil, fmt.Errorf("recorded planetscale membership %d: %w", idx, err)
 			}
 
-			// FTR: Absent or null stays as recorded: the driver reads a null name
+			// Absent or null stays as recorded: the driver reads a null name
 			// as no name.
 			if !ok {
 				continue
@@ -618,7 +618,7 @@ func sanitizePlanetScaleMembership(idx int, membership map[string]json.RawMessag
 	return recorded, nil
 }
 
-// FTR: planetScaleStringField reports false for an absent or null field and errors
+// planetScaleStringField reports false for an absent or null field and errors
 // on any other non-string.
 func planetScaleStringField(object map[string]json.RawMessage, field string) (string, bool, error) {
 	raw, ok := object[field]

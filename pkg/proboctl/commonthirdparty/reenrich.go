@@ -129,7 +129,7 @@ func newCmdReenrich(f *cmdutil.Factory) *cobra.Command {
 	return cmd
 }
 
-// FTR: resolveReenrichIDs turns the selection flags into the set of common
+// resolveReenrichIDs turns the selection flags into the set of common
 // third party IDs to re-enrich. Explicit selection (--id and/or --slug)
 // is used verbatim and the filtering flags do not apply. With no
 // explicit selection the filtering flags (--category, --keyword,

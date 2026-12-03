@@ -180,7 +180,7 @@ func (d *ClickHouseDriver) getJSON(ctx context.Context, endpoint, what string, o
 	return nil
 }
 
-// FTR: clickhouseRoles prefers the custom/system roles in assignedRoles (the live
+// clickhouseRoles prefers the custom/system roles in assignedRoles (the live
 // source of truth) and falls back to the deprecated `role` field, which is
 // frozen for organizations migrated to custom roles.
 func clickhouseRoles(m clickhouseMember) []string {

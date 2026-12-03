@@ -26,7 +26,7 @@ import (
 	"unicode/utf8"
 )
 
-// FTR: rleRun is one run of a run-length encoded column: count copies of value, or
+// rleRun is one run of a run-length encoded column: count copies of value, or
 // count nulls when valid is false. A literal item is a run of one.
 type rleRun[T any] struct {
 	value T
@@ -34,7 +34,7 @@ type rleRun[T any] struct {
 	valid bool
 }
 
-// FTR: decodeRLERuns reads a run-length encoded column without expanding it. It
+// decodeRLERuns reads a run-length encoded column without expanding it. It
 // walks the column exactly as decodeRLE does and reports the same errors, but
 // keeps one entry per run rather than one per item, so a column that repeats a
 // value across every row costs a single entry. It returns the item total.
@@ -146,7 +146,7 @@ func decodeULEBRuns(data []byte, budget *decodeBudget) ([]rleRun[uint64], uint64
 	)
 }
 
-// FTR: decodeDeltaRuns reads a delta column as runs of deltas and checks, item by
+// decodeDeltaRuns reads a delta column as runs of deltas and checks, item by
 // item, that the running total stays within uint64, as decoding the column in
 // full would.
 func decodeDeltaRuns(data []byte, budget *decodeBudget) ([]rleRun[int64], uint64, error) {
@@ -244,7 +244,7 @@ func requireRunItems[T any](
 	return nil
 }
 
-// FTR: runCursor yields a run-held column one item at a time. Once the runs are
+// runCursor yields a run-held column one item at a time. Once the runs are
 // spent, or when the column is absent, every further item is null.
 type runCursor[T any] struct {
 	runs []rleRun[T]
@@ -268,7 +268,7 @@ func (c *runCursor[T]) next() optional[T] {
 	return item
 }
 
-// FTR: deltaCursor yields the running totals of a delta column whose deltas
+// deltaCursor yields the running totals of a delta column whose deltas
 // decodeDeltaRuns has already checked.
 type deltaCursor struct {
 	deltas   runCursor[int64]
@@ -286,7 +286,7 @@ func (c *deltaCursor) next() optional[uint64] {
 	return optional[uint64]{value: c.previous, valid: true}
 }
 
-// FTR: optionalULEBRuns reads a nullable column that may be absent, in which case
+// optionalULEBRuns reads a nullable column that may be absent, in which case
 // every item is null.
 func optionalULEBRuns(
 	columns map[uint32]column,

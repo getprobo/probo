@@ -27,7 +27,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 )
 
-// FTR: connectorProviderSettingInfos projects one connect path's settings list onto
+// connectorProviderSettingInfos projects one connect path's settings list onto
 // the GraphQL type. A Registration declares one list per connect path, so
 // ConnectorProviders calls this once per path. The result is never nil: both
 // schema fields are non-null lists, and a provider with no settings on a path
@@ -57,7 +57,7 @@ func connectorProviderSettingInfos(settings []provider.ExtraSetting) []*types.Co
 	return out
 }
 
-// FTR: connectorAPIKeyFormat surfaces the shape a provider expects a pasted key to
+// connectorAPIKeyFormat surfaces the shape a provider expects a pasted key to
 // have, so the connect form can check it as the customer leaves the field and
 // show it as the field's placeholder. Nil for a provider that declares none.
 func connectorAPIKeyFormat(reg *provider.Registration) *types.ConnectorAPIKeyFormat {

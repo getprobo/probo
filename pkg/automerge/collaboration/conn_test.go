@@ -77,7 +77,7 @@ func TestServerConn_StartAnnouncesInitialSync(t *testing.T) {
 	out, accepted, err := conn.Start(joinFixture(t))
 	require.NoError(t, err)
 	require.True(t, accepted)
-	require.Len(t, out, 3) // FTR: peer reply + two sync frames
+	require.Len(t, out, 3) // peer reply + two sync frames
 
 	peer, err := DecodePeerFrame(out[0])
 	require.NoError(t, err)

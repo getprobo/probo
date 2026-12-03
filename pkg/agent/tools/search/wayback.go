@@ -146,7 +146,7 @@ func parseCDXSnapshot(body []byte) *waybackSnapshot {
 		return nil
 	}
 
-	// FTR: First row is headers ["timestamp", "original"], data starts at row 1.
+	// First row is headers ["timestamp", "original"], data starts at row 1.
 	row := rows[1]
 	if len(row) < 2 {
 		return nil

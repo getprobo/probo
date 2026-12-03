@@ -49,7 +49,7 @@ func TestCollaborationEphemeral_RoundTrip(t *testing.T) {
 func TestCollaborationEphemeral_BareIDIsNotEphemeral(t *testing.T) {
 	t.Parallel()
 
-	// FTR: A bare document-version id (the persisted-change signal) must not be
+	// A bare document-version id (the persisted-change signal) must not be
 	// mistaken for an ephemeral envelope.
 	_, ok := realtime.DecodeCollaborationEphemeral("q4Zx2Yt5gPJpq5RfXAkPfPcUj1rABCD")
 	assert.False(t, ok)

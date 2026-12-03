@@ -39,7 +39,7 @@ func TestUpCloudDriver(t *testing.T) {
 	t.Parallel()
 
 	rec := newRecorder(t, "testdata/upcloud", "UPCLOUD_API_KEY")
-	// FTR: UpCloud authenticates with a Bearer API token. The matcher ignores
+	// UpCloud authenticates with a Bearer API token. The matcher ignores
 	// Authorization, so replay needs no auth.
 	client := newVCRClient(rec, bearerAuth(os.Getenv("UPCLOUD_API_KEY")))
 
@@ -65,7 +65,7 @@ func TestUpCloudDriver(t *testing.T) {
 	assert.Equal(t, []string{"technical"}, sub.Roles)
 	assert.Equal(t, new(false), sub.IsAdmin)
 
-	// FTR: no roles assigned; details answers 403, which is a stable "no details"
+	// no roles assigned; details answers 403, which is a stable "no details"
 	// rather than an error, so the record keeps its list-only fields.
 	temp := records[2]
 	assert.Equal(t, "my_temp_account", temp.ExternalID)

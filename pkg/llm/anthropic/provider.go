@@ -271,7 +271,7 @@ func buildMessages(messages []llm.Message) []anthropic.MessageParam {
 			for _, p := range msg.Parts {
 				switch part := p.(type) {
 				case llm.ThinkingPart:
-					// FTR: Anthropic cannot verify another provider's thinking.
+					// Anthropic cannot verify another provider's thinking.
 					if part.Provider != "" && part.Provider != thinkingProvider {
 						continue
 					}

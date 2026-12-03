@@ -138,7 +138,7 @@ func (v *CookieBannerVersion) GetSnapshot() (CookieBannerVersionSnapshot, error)
 		snapshot.IABVendorIDs = []int{}
 	}
 
-	// FTR: Snapshots created before tracker types were captured only ever held
+	// Snapshots created before tracker types were captured only ever held
 	// cookie-type trackers, so their cookie items carry an empty tracker
 	// type. Backfill them as cookies so downstream consumers (policy
 	// generation, GraphQL, served banner config) see a valid type.

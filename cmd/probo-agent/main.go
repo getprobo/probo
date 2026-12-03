@@ -41,20 +41,20 @@ import (
 	"go.probo.inc/probo/pkg/deviceagent/tray"
 	"go.probo.inc/probo/pkg/deviceagent/update"
 
-	// FTR: Side-effect import: registers per-OS posture checks.
+	// Side-effect import: registers per-OS posture checks.
 	_ "go.probo.inc/probo/pkg/deviceagent/checks"
 )
 
 var version = "dev"
 
-// FTR: restartExitCode signals the OS service supervisor that the agent
+// restartExitCode signals the OS service supervisor that the agent
 // process exited because its binary was replaced and needs to be
 // restarted. The value matches sysexits.h's EX_TEMPFAIL and is
 // whitelisted in the systemd unit so the unit does not enter the
 // "failed" state on a normal self-update.
 const restartExitCode = 75
 
-// FTR: collectTimeout bounds the whole check set for a one-shot `collect`. Every
+// collectTimeout bounds the whole check set for a one-shot `collect`. Every
 // check can spend the agent's per-check budget, so this has to clear the full
 // set rather than a single probe.
 const collectTimeout = 30 * time.Minute
@@ -68,7 +68,7 @@ func init() {
 }
 
 func main() {
-	// FTR: Best-effort cleanup of a previous-version binary left aside by
+	// Best-effort cleanup of a previous-version binary left aside by
 	// a Windows self-update. No-op on Unix.
 	if exe, err := os.Executable(); err == nil {
 		update.CleanupAfterRestart(exe)
@@ -219,7 +219,7 @@ func writeEnrollPreflight(
 	return nil
 }
 
-// FTR: newUpdater returns an Updater scoped to the running binary, or nil
+// newUpdater returns an Updater scoped to the running binary, or nil
 // when self-update cannot be performed (unresolvable binary path).
 //
 // dir is the agent state directory, used to host the Sigstore TUF
@@ -272,7 +272,7 @@ func newAgentLogger() *log.Logger {
 	)
 }
 
-// FTR: newRunLogger points the service at the OS log. Other commands stay
+// newRunLogger points the service at the OS log. Other commands stay
 // on stderr. A nil writer, or a log the process cannot open, does too.
 func newRunLogger() (*log.Logger, func()) {
 	writer, err := service.OpenRunLog()
@@ -484,7 +484,7 @@ func newInstallCmd() *cobra.Command {
 	return cmd
 }
 
-// FTR: clearEnrollmentMarkerOnSetupFailure drops the public enrollment marker
+// clearEnrollmentMarkerOnSetupFailure drops the public enrollment marker
 // so a later install can retry service/tray setup after AddEnrollment
 // already succeeded. Credentials, config, and any already-installed OS
 // service are left in place; service.Install is idempotent on retry.

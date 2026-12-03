@@ -43,7 +43,7 @@ const (
 	anthropicOrganizationsSegment = "organizations"
 	anthropicUsersSegment         = "users"
 	anthropicMeSegment            = "me"
-	// FTR: anthropicAPIVersion is the required anthropic-version header value
+	// anthropicAPIVersion is the required anthropic-version header value
 	// sent on every Admin API request. Shared with the name resolver.
 	anthropicAPIVersion = "2023-06-01"
 )
@@ -181,7 +181,7 @@ func anthropicRoles(role string) []string {
 	}
 }
 
-// FTR: anthropicNameResolver resolves the Anthropic organization name via the
+// anthropicNameResolver resolves the Anthropic organization name via the
 // Admin API /v1/organizations/me endpoint, which returns the org an
 // admin key belongs to.
 type anthropicNameResolver struct {

@@ -31,7 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: oktaRegistration wires the Okta access-review connector. Okta is a
+// oktaRegistration wires the Okta access-review connector. Okta is a
 // per-tenant IdP with no central API gateway, so a one-click OAuth flow is not
 // possible — it authenticates with a read-only API token presented under the
 // `SSWS` Authorization scheme (APIKeyAuthScheme), plus the customer's org

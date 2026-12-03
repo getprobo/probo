@@ -75,7 +75,7 @@ func TestRiskScoreLevelLabel_DefaultMatrix(t *testing.T) {
 func TestRiskScoreLevelLabel_UsesHighestMatchingMinimum(t *testing.T) {
 	t.Parallel()
 
-	// FTR: High sits between two lower bands, so only the highest eligible minimum selects it.
+	// High sits between two lower bands, so only the highest eligible minimum selects it.
 	levels := coredata.ScoreLevels{
 		{Level: coredata.RiskScoreLevelLow, MinScore: 1},
 		{Level: coredata.RiskScoreLevelHigh, MinScore: 13},

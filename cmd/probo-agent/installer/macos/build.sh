@@ -96,7 +96,7 @@ if [ -z "${BINARY}" ] || [ ! -x "${BINARY}" ]; then
   exit 2
 fi
 
-# FTR: Distribution.xml advertises hostArchitectures=arm64,x86_64. Refuse a
+# Distribution.xml advertises hostArchitectures=arm64,x86_64. Refuse a
 # binary that lacks either slice so Installer cannot install on a CPU
 # the agent cannot run on.
 if ! command -v lipo >/dev/null 2>&1; then
@@ -124,7 +124,7 @@ if ! [[ "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-rc\.[0-9]+)?$ ]]; then
   echo "error: version must look like X.Y.Z or X.Y.Z-rc.N (got '${VERSION}')" >&2
   exit 2
 fi
-# FTR: pkgbuild / CFBundleVersion require period-separated integers.
+# pkgbuild / CFBundleVersion require period-separated integers.
 INSTALLER_VERSION="${VERSION%%-*}"
 if [ -z "${OUTPUT}" ]; then
   mkdir -p "${REPO_ROOT}/dist"
@@ -181,7 +181,7 @@ team_id_option() {
   printf '"%s"' "${APPLE_TEAM_ID}"
 }
 
-# FTR: Build AppIcon.icns from the single committed color mark
+# Build AppIcon.icns from the single committed color mark
 # (pkg/deviceagent/tray/icon_color.png), matching auditor-mode's
 # pad-then-resize pipeline. Writes under STAGE; does not touch the
 # source tree.
@@ -202,7 +202,7 @@ generate_app_icon_icns() {
   rm -rf "${icon_dir}"
   mkdir -p "${iconset}"
 
-  # FTR: 10% padding on all sides (960 content inside 1200 canvas).
+  # 10% padding on all sides (960 content inside 1200 canvas).
   sips -z 960 960 "${icon_original}" --out "${tmp}" >/dev/null
   sips --padToHeightWidth 1200 1200 "${tmp}" --out "${padded}" >/dev/null
   rm -f "${tmp}"
@@ -234,7 +234,7 @@ generate_app_icon_icns() {
   iconutil -c icns "${iconset}" -o "${icns_out}"
 }
 
-# FTR: Build Probo Agent.app (URL handler + embedded privileged helper) into
+# Build Probo Agent.app (URL handler + embedded privileged helper) into
 # parent_dir. Signs nested Mach-Os then the .app bundle (bottom-up).
 build_probo_agent_app() {
   local parent_dir="$1"
@@ -326,7 +326,7 @@ build_probo_agent_app() {
   # FTR: Sign helper before writing Info.plist so SMPrivilegedExecutables
   # can embed the helper's designated requirement.
   codesign_runtime "${embedded_helper}"
-  # FTR: codesign prints "Executable=…" on stderr and either
+  # codesign prints "Executable=…" on stderr and either
   # "# designated => …" (modern) or "designated => …" (older) on stdout.
   helper_requirement="$(
     codesign -d -r- "${embedded_helper}" 2>&1 \
@@ -427,7 +427,7 @@ if [ "${notarize_enabled}" = true ]; then
   xcrun stapler staple "${APP_PATH}"
 fi
 
-# FTR: AppleDouble / xattr hygiene: COPYFILE_DISABLE + ditto --norsrc/--noextattr
+# AppleDouble / xattr hygiene: COPYFILE_DISABLE + ditto --norsrc/--noextattr
 # avoid forks on copy; xattr -cr / find '._*' strip anything codesign
 # reattached; rewrite_component_bom drops provenance stubs from the Bom.
 export COPYFILE_DISABLE=1

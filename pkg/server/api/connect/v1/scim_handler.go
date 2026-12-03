@@ -58,7 +58,7 @@ type (
 		handler *SCIMHandler
 	}
 
-	// FTR: scimEventRecorder collects the parts of a SCIM audit event that only the
+	// scimEventRecorder collects the parts of a SCIM audit event that only the
 	// resource handler knows about. The event itself is written by
 	// EventLoggingMiddleware once the response has been served.
 	scimEventRecorder struct {
@@ -67,7 +67,7 @@ type (
 		errorMessage *string
 	}
 
-	// FTR: scimResponseRecorder captures the status code and body served to the
+	// scimResponseRecorder captures the status code and body served to the
 	// provisioning client so the audit event stores the exact response.
 	scimResponseRecorder struct {
 		http.ResponseWriter
@@ -101,7 +101,7 @@ func scimEventRecorderFromContext(ctx context.Context) *scimEventRecorder {
 	return recorder
 }
 
-// FTR: markHandled flags the request as one of our resource operations, which is what
+// markHandled flags the request as one of our resource operations, which is what
 // makes it eligible for a SCIM audit event. Discovery endpoints served directly
 // by the SCIM server never reach a resource handler and stay unlogged.
 func (rec *scimEventRecorder) markHandled() {
@@ -259,7 +259,7 @@ func (h *SCIMHandler) EventLoggingMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// FTR: recordError turns a service error into the error returned to the provisioning
+// recordError turns a service error into the error returned to the provisioning
 // client, and records its detail on the audit event. Unexpected errors are
 // logged and reported as an opaque internal error.
 func (h *scimResourceHandler) recordError(
@@ -316,7 +316,7 @@ func bodyOrNil(body []byte) *string {
 	return &s
 }
 
-// FTR: redactSCIMCredentials strips credentials and photos from a captured SCIM
+// redactSCIMCredentials strips credentials and photos from a captured SCIM
 // body. The core User schema defines a write-only "password" attribute that
 // provisioning clients may send even though SCIM-managed profiles never carry
 // one, and a stored credential would turn the audit trail into a breach. The
@@ -365,7 +365,7 @@ func redactSCIMCredentials(body []byte) []byte {
 func redactSCIMValue(value any, redacted *bool) any {
 	switch v := value.(type) {
 	case map[string]any:
-		// FTR: A PATCH op names its target in "path" and carries "value"; clients
+		// A PATCH op names its target in "path" and carries "value"; clients
 		// send those keys in either case.
 		var sensitivePath bool
 
@@ -399,7 +399,7 @@ func redactSCIMValue(value any, redacted *bool) any {
 	}
 }
 
-// FTR: scimPathTargetsPhoto reports whether an attribute name or PATCH path
+// scimPathTargetsPhoto reports whether an attribute name or PATCH path
 // addresses photos, ignoring "[" filters and schema URN prefixes.
 func scimPathTargetsPhoto(path string) bool {
 	attr := path
@@ -418,7 +418,7 @@ func scimPathTargetsPhoto(path string) bool {
 	return strings.EqualFold(strings.TrimSpace(attr), "photos")
 }
 
-// FTR: isSCIMPasswordAttribute reports whether an attribute name or PATCH path
+// isSCIMPasswordAttribute reports whether an attribute name or PATCH path
 // targets the password. SCIM attributes may be qualified by their schema URN
 // (urn:ietf:params:scim:schemas:core:2.0:User:password), so only the trailing
 // segment identifies the attribute.

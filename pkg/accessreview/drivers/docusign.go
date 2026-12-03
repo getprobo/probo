@@ -47,7 +47,7 @@ type DocuSignDriver struct {
 
 var _ Driver = (*DocuSignDriver)(nil)
 
-// FTR: errDocuSignUserInfoStatus marks a non-2xx userinfo response (typically a
+// errDocuSignUserInfoStatus marks a non-2xx userinfo response (typically a
 // revoked or expired token). Callers that treat a dead token as terminal —
 // the name resolver — branch on it via errors.Is; the driver and picker
 // surface it as an ordinary failure.
@@ -202,7 +202,7 @@ func (d *DocuSignDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 	return nil, fmt.Errorf("cannot list all docusign accounts: %w", ErrPaginationLimitReached)
 }
 
-// FTR: discoverBaseURI resolves the data-center base URI (e.g.
+// discoverBaseURI resolves the data-center base URI (e.g.
 // https://na3.docusign.net) for the configured account from the OAuth2
 // userinfo endpoint. DocuSign issues account-specific base URIs, so the
 // eSignature REST host cannot be hardcoded.

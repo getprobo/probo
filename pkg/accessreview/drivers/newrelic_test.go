@@ -37,7 +37,7 @@ import (
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
 )
 
-// FTR: newRelicSanitizer replaces the identity in recorded NerdGraph responses with
+// newRelicSanitizer replaces the identity in recorded NerdGraph responses with
 // synthetic values, keeping one mapping across every interaction in the
 // cassette so a user id in a group's member list still resolves to the same
 // user in the roster — which is exactly the join the driver performs.
@@ -189,7 +189,7 @@ func (s *newRelicSanitizer) sanitize(i *cassette.Interaction) error {
 		return err
 	}
 
-	// FTR: The two queries in this cassette ask for different halves of the
+	// The two queries in this cassette ask for different halves of the
 	// organization — the name resolver for its name, the driver for its
 	// user management — so each field is rewritten only where it was asked
 	// for. A response carrying neither is one neither query would produce.
@@ -342,7 +342,7 @@ func (s *newRelicSanitizer) sanitizeDomainGroups(domain map[string]any) error {
 				return fmt.Errorf("recorded new relic group member has no string id")
 			}
 
-			// FTR: The same mapping as the roster, so the join still holds.
+			// The same mapping as the roster, so the join still holds.
 			if err := newRelicRewrite(member, "id", s.userID(realID), "group member"); err != nil {
 				return err
 			}
@@ -406,12 +406,12 @@ func TestNewRelicEndpoint(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://api.jp.newrelic.com/graphql", jp)
 
-	// FTR: Surrounding whitespace is the shape a pasted setting arrives in.
+	// Surrounding whitespace is the shape a pasted setting arrives in.
 	trimmed, err := NewRelicEndpoint("  eu  ")
 	require.NoError(t, err)
 	assert.Equal(t, "https://api.eu.newrelic.com/graphql", trimmed)
 
-	// FTR: An unknown region must not fall back to a default: it would send an EU
+	// An unknown region must not fall back to a default: it would send an EU
 	// customer's key to the US endpoint, which answers 403.
 	_, err = NewRelicEndpoint("ap")
 	require.Error(t, err)
@@ -423,11 +423,11 @@ func TestNewRelicEndpoint(t *testing.T) {
 func TestNewRelicRoles(t *testing.T) {
 	t.Parallel()
 
-	// FTR: Roles is group membership and nothing else: New Relic documents the user
+	// Roles is group membership and nothing else: New Relic documents the user
 	// type as a billing factor rather than a permission.
 	assert.Equal(t, []string{"Admin"}, newRelicRoles([]string{"Admin"}))
 	assert.Equal(t, []string{"Admin", "User"}, newRelicRoles([]string{"Admin", "User"}))
-	// FTR: No groups is no role, and never a nil slice.
+	// No groups is no role, and never a nil slice.
 	assert.Equal(t, []string{}, newRelicRoles(nil))
 }
 
@@ -435,7 +435,7 @@ func TestNewRelicIsAdminGroup(t *testing.T) {
 	t.Parallel()
 
 	assert.True(t, newRelicIsAdminGroup("Admin"))
-	// FTR: Matched exactly, including case. New Relic's built-in group is "Admin";
+	// Matched exactly, including case. New Relic's built-in group is "Admin";
 	// a customer is free to create one called "admin" that grants nothing, and
 	// a group whose name merely contains the word grants nothing either.
 	assert.False(t, newRelicIsAdminGroup("admin"))
@@ -444,7 +444,7 @@ func TestNewRelicIsAdminGroup(t *testing.T) {
 	assert.False(t, newRelicIsAdminGroup("User"))
 }
 
-// FTR: newRelicStub dispatches on which cursor variable a request carries, which is
+// newRelicStub dispatches on which cursor variable a request carries, which is
 // how the driver distinguishes its four queries. It records every request so a
 // test can assert the driver asked for the pages it claims to follow.
 func newRelicStub(t *testing.T, responses map[string]string) (*httptest.Server, *[]string) {
@@ -560,7 +560,7 @@ func TestNewRelicDriverPaginatesEveryLevel(t *testing.T) {
 
 	require.Contains(t, byID, "u1")
 	require.Contains(t, byID, "u2")
-	// FTR: u3 lives in the second authentication domain, so it proves the domain
+	// u3 lives in the second authentication domain, so it proves the domain
 	// cursor was followed too.
 	require.Contains(t, byID, "u3")
 
@@ -597,7 +597,7 @@ func TestNewRelicDriverRefusesUnrelatedTargetedPage(t *testing.T) {
 func TestNewRelicNameResolverClassifiesFailures(t *testing.T) {
 	t.Parallel()
 
-	// FTR: A refusal that answers the same way every time retires the name now,
+	// A refusal that answers the same way every time retires the name now,
 	// so the worker does not spend its whole budget rediscovering it.
 	for _, status := range []int{
 		http.StatusUnauthorized,
@@ -617,7 +617,7 @@ func TestNewRelicNameResolverClassifiesFailures(t *testing.T) {
 		server.Close()
 	}
 
-	// FTR: A blip must stay retryable: marking it terminal would name the source
+	// A blip must stay retryable: marking it terminal would name the source
 	// generically for good on a single 500.
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusInternalServerError)

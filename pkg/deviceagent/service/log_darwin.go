@@ -28,7 +28,7 @@ import (
 	"syscall"
 )
 
-// FTR: hupLog reopens the log on SIGHUP and drops this process's PID on close.
+// hupLog reopens the log on SIGHUP and drops this process's PID on close.
 type hupLog struct {
 	file    *reopenFile
 	signals chan os.Signal

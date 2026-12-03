@@ -50,7 +50,7 @@ type (
 		client *openai.Client
 	}
 
-	// FTR: reasoningItem is replayed on the next turn since responses are not
+	// reasoningItem is replayed on the next turn since responses are not
 	// stored. CallsBefore keeps its position relative to function calls.
 	reasoningItem struct {
 		ID               string `json:"id"`
@@ -460,7 +460,7 @@ func buildResponseFormat(rf *llm.ResponseFormat) (responses.ResponseFormatTextCo
 	}
 }
 
-// FTR: validateSchema checks a schema sent raw, keeping integer precision.
+// validateSchema checks a schema sent raw, keeping integer precision.
 func validateSchema(schema json.RawMessage) error {
 	var object map[string]json.RawMessage
 	if err := json.Unmarshal(schema, &object); err != nil {

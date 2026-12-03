@@ -34,16 +34,16 @@ import (
 )
 
 const (
-	// FTR: retoolCloudHost is the shared gateway every Retool Cloud organization is
+	// retoolCloudHost is the shared gateway every Retool Cloud organization is
 	// reached through; the API token selects the organization.
 	retoolCloudHost = "https://api.retool.com"
 
-	// FTR: retoolAPIPath is the path every Retool API v2 base URL ends in, on the
+	// retoolAPIPath is the path every Retool API v2 base URL ends in, on the
 	// cloud gateway and on a self-hosted instance alike.
 	retoolAPIPath = "/api/v2"
 )
 
-// FTR: retoolRegistration wires the Retool access-review connector.
+// retoolRegistration wires the Retool access-review connector.
 //
 // Retool authenticates with an API token presented as Authorization: Bearer,
 // the default scheme, and the token is bound to one organization, so there is
@@ -73,7 +73,7 @@ func retoolRegistration() *Registration {
 			ExtraSettings: []ExtraSetting{
 				{Key: "baseUrl", Label: "Base URL (leave empty for Retool Cloud)", Required: false},
 			},
-			// FTR: No KeyFormat: Retool's tokens carry a retool_ prefix in
+			// No KeyFormat: Retool's tokens carry a retool_ prefix in
 			// practice, but neither its API reference nor its authentication
 			// guide documents one, and a shape inferred from a sample would
 			// reject valid keys the day it mints a different one.
@@ -93,7 +93,7 @@ func retoolRegistration() *Registration {
 	}
 }
 
-// FTR: retoolAPIBase resolves the API root a connector points at: the customer's
+// retoolAPIBase resolves the API root a connector points at: the customer's
 // self-hosted instance when they named one, and the cloud gateway in
 // ep.APIBase otherwise.
 //

@@ -31,7 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/automerge/internal/storage"
 )
 
-// FTR: columnarState is the engine's complete committed operation, change, and head
+// columnarState is the engine's complete committed operation, change, and head
 // authority. Its canonical rows preserve snapshot order; semantic operations
 // omitted from that wire table are indexed separately.
 type columnarState struct {
@@ -41,18 +41,18 @@ type columnarState struct {
 	heads         []opset.ChangeHash
 	operations    []opset.Operation
 	operationRows *operationRowIndex
-	// FTR: nonCanonicalOperations contains committed semantic operations omitted
+	// nonCanonicalOperations contains committed semantic operations omitted
 	// from the wire operation table, principally deletes. It keeps all committed
 	// operation lookup authority in columnarState without duplicating ordinary
 	// canonical rows.
 	nonCanonicalOperations map[opset.OpID]opset.Operation
-	// FTR: nonCanonicalObjects groups nonCanonicalOperations by the object they
+	// nonCanonicalObjects groups nonCanonicalOperations by the object they
 	// address, so an object-scoped read visits only that object's rows. It is
 	// replaced, never mutated in place, because columns are shared across forks.
 	nonCanonicalObjects map[opset.ObjectID][]opset.OpID
 	objectSpans         map[opset.ObjectID]wireObjectSpan
 	objectOrder         []opset.ObjectID
-	// FTR: decodedChanges locates each change's operations among the rows of a
+	// decodedChanges locates each change's operations among the rows of a
 	// snapshot that was decoded without copying them into its changes. It
 	// describes the rows as decoded, so it is dropped once the load that
 	// reads it has built its state.
@@ -68,7 +68,7 @@ type columnarState struct {
 	snapshotReplacements uint64
 }
 
-// FTR: maxOperationRowIndexDepth bounds the layers lookup walks. Each commit or
+// maxOperationRowIndexDepth bounds the layers lookup walks. Each commit or
 // apply stacks a layer on the parent chain, so older operations would
 // otherwise be found after an ever-growing walk.
 const maxOperationRowIndexDepth = 32
@@ -76,7 +76,7 @@ const maxOperationRowIndexDepth = 32
 type operationRowIndex struct {
 	parent *operationRowIndex
 	rows   map[opset.OpID]int
-	// FTR: decoded stands in for rows at the root of an index over a snapshot
+	// decoded stands in for rows at the root of an index over a snapshot
 	// whose changes each fill their counter range: a row is then found by
 	// counter instead of through one map entry per operation.
 	decoded     *storage.OperationRowLookup
@@ -108,7 +108,7 @@ func (i *operationRowIndex) chainDepth() int {
 	return i.depth
 }
 
-// FTR: compacted returns i, or a flat index of operations once the layer chain is
+// compacted returns i, or a flat index of operations once the layer chain is
 // deeper than maxOperationRowIndexDepth. operations must be the slice i maps.
 func (i *operationRowIndex) compacted(operations []opset.Operation) *operationRowIndex {
 	if i.chainDepth() <= maxOperationRowIndexDepth {
@@ -200,7 +200,7 @@ func newColumnarState(document *opset.Document) (*columnarState, error) {
 		}
 
 		if columns.decodedChanges != nil {
-			// FTR: The index was only built because no two operations share an
+			// The index was only built because no two operations share an
 			// identifier.
 			columns.operationRows = &operationRowIndex{
 				decoded: columns.decodedChanges.RowLookup(columns.changes),
@@ -304,7 +304,7 @@ func newColumnarStateFromState(state *State) (*columnarState, error) {
 	return columns, nil
 }
 
-// FTR: stateFromCanonicalColumns rebuilds semantic query indexes from committed
+// stateFromCanonicalColumns rebuilds semantic query indexes from committed
 // columnar history. State's operation and change maps remain empty overlays.
 func stateFromCanonicalColumns(columns *columnarState) (*State, error) {
 	state := NewState()
@@ -341,7 +341,7 @@ func stateFromCanonicalColumns(columns *columnarState) (*State, error) {
 				)
 			}
 
-			// FTR: An operation read from the columns is already the stored one.
+			// An operation read from the columns is already the stored one.
 			// A change's own copy stands for the stored operation, and
 			// contributes the predecessors it names.
 			operation := changeOperation
@@ -421,7 +421,7 @@ func stateFromCanonicalColumns(columns *columnarState) (*State, error) {
 
 	state.finalizeSequenceTails(order)
 
-	// FTR: The state is built, and the rows are about to start changing.
+	// The state is built, and the rows are about to start changing.
 	columns.decodedChanges = nil
 
 	return state, nil
@@ -456,7 +456,7 @@ func (b *Engine) reconcileIsolationColumns() error {
 	return nil
 }
 
-// FTR: reconcile transactionally advances the wire view to the accepted full
+// reconcile transactionally advances the wire view to the accepted full
 // history. It computes operation placement once for a batch and retains the
 // previous view unchanged if the state cannot be exported.
 func (c *columnarState) reconcile(state *State) error {
@@ -713,7 +713,7 @@ func (c *columnarState) rebuildNonCanonicalOperations() {
 	for i := range c.changes {
 		change := &c.changes[i]
 
-		// FTR: A change that does not hold its operations has every one of them
+		// A change that does not hold its operations has every one of them
 		// either at a row or among the operations indexed here before.
 		if change.OperationsDeferred {
 			for counter := change.StartOp; counter <= change.MaxOp; counter++ {
@@ -768,7 +768,7 @@ func (c *columnarState) hasOperationRow(identifier opset.OpID) bool {
 		c.operations[row].ID == identifier
 }
 
-// FTR: adoptDecodedDeletes indexes the deletes a decoded snapshot implies, in the
+// adoptDecodedDeletes indexes the deletes a decoded snapshot implies, in the
 // order its changes wrote them. A snapshot stores no row for a delete, so
 // they are the only committed operations the wire table omits.
 func (c *columnarState) adoptDecodedDeletes() {
@@ -805,7 +805,7 @@ func (c *columnarState) changeOperationCount(row int) int {
 	return int(change.MaxOp - change.StartOp + 1)
 }
 
-// FTR: committedChangeOperations returns the operations of the committed change at
+// committedChangeOperations returns the operations of the committed change at
 // the given row, in counter order. It also reports whether they are the
 // stored operations themselves, read from the columns, rather than the
 // change's own copies of them.
@@ -832,7 +832,7 @@ func (c *columnarState) committedChangeOperations(
 	return slices.All(operations), true, nil
 }
 
-// FTR: changeOperations collects the operations of a committed change that does
+// changeOperations collects the operations of a committed change that does
 // not hold them. The change's identifiers are its actor paired with each
 // counter of its range, and every one of them names a stored operation.
 func (c *columnarState) changeOperations(

@@ -113,7 +113,7 @@ func TestState_EachObjectOperation(t *testing.T) {
 		},
 	)
 
-	// FTR: Deletes leave no row in the wire operation table, so they exercise the
+	// Deletes leave no row in the wire operation table, so they exercise the
 	// non-canonical side of the lookup across several commits.
 	random := rand.New(rand.NewPCG(3, 5))
 
@@ -207,7 +207,7 @@ func TestMarkSweep_MatchesPerIndexScan(t *testing.T) {
 		sweep := newMarkSweep(marks)
 		previous := []int(nil)
 
-		// FTR: Skipping indexes mirrors a walk that only consults the sweep on some
+		// Skipping indexes mirrors a walk that only consults the sweep on some
 		// elements.
 		for index := 0; index < length; index += 1 + random.IntN(3) {
 			want := make([]int, 0)

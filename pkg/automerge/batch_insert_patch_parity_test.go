@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: The tests in this file reproduce the patch-generating batch-insert scenarios
+// The tests in this file reproduce the patch-generating batch-insert scenarios
 // from upstream Rust automerge 0.11 (rust/automerge/tests/batch_insert.rs),
 // asserting the native Go and Rust/WASM reference engines produce identical
 // patch streams for a hydrated batch insertion.

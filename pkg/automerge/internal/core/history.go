@@ -128,7 +128,7 @@ func (b *Engine) ChangesSince(
 func (b *Engine) ApplyChanges(
 	changes [][]byte,
 ) error {
-	// FTR: Bulk changes received while isolated advance the retained full history,
+	// Bulk changes received while isolated advance the retained full history,
 	// exactly like Merge, without changing the pinned query view.
 	if b.isolationActive && b.fullState != nil {
 		pinned := b.state
@@ -313,7 +313,7 @@ func (b *Engine) ApplyMerge(batch *MergeBatch) ([][32]byte, error) {
 }
 
 func (b *Engine) Merge(data []byte) ([][32]byte, error) {
-	// FTR: While isolated, merged changes belong to the full history rather than the
+	// While isolated, merged changes belong to the full history rather than the
 	// pinned view, so operate on the full state and keep the pinned view intact.
 	if b.isolationActive && b.fullState != nil {
 		pinned := b.state
@@ -372,7 +372,7 @@ func (b *Engine) Merge(data []byte) ([][32]byte, error) {
 		return b.Heads()
 	}
 
-	// FTR: A document chunk carries semantic change rows rather than standalone
+	// A document chunk carries semantic change rows rather than standalone
 	// change frames. Reproduce only missing frames here so the ordinary remote
 	// batch can retain and forward them without rebuilding the local snapshot.
 	// If an old/hash-only snapshot lacks enough metadata, preserve the
@@ -626,7 +626,7 @@ func (b *Engine) applyMergedChanges(changes []opset.Change) error {
 					err,
 				)
 				b.removeDuplicateActorBranch(classified)
-				// FTR: Rust rejects an already-applied sequence before enqueueing it.
+				// Rust rejects an already-applied sequence before enqueueing it.
 				// Drop this incoming change and keep any older queued change
 				// that already occupied the sequence.
 				if duplicate, ok := errors.AsType[duplicateActorSequenceError](classified); ok &&
@@ -634,7 +634,7 @@ func (b *Engine) applyMergedChanges(changes []opset.Change) error {
 					if queued, exists := b.queuedChanges[hash]; exists {
 						b.queuedBytes -= len(queued.Raw)
 						delete(b.queuedChanges, hash)
-						// FTR: Error-path drop: a same-sized queue would leave a
+						// Error-path drop: a same-sized queue would leave a
 						// cached save holding this change.
 						b.revision++
 					}
@@ -665,7 +665,7 @@ func (b *Engine) applyMergedChanges(changes []opset.Change) error {
 	return nil
 }
 
-// FTR: applyDirectRemoteChanges stages a complete incoming set against private query
+// applyDirectRemoteChanges stages a complete incoming set against private query
 // indexes and publishes its columns, indexes, and orphan queue together. It is
 // deliberately all-or-nothing: a malformed late change or a failed snapshot
 // splice leaves every engine-owned pointer and byte count unchanged.
@@ -800,7 +800,7 @@ func (b *Engine) applyDirectRemoteChanges(changes []opset.Change) (bool, error) 
 			return true, fmt.Errorf("cannot plan direct remote columns: %w", err)
 		}
 
-		// FTR: Snapshot splicing completes before semantic publication. Once it
+		// Snapshot splicing completes before semantic publication. Once it
 		// succeeds, no recoverable step remains, so an unshared operation view
 		// can use its prepared capacity for every direct remote shape.
 		batch.reuseOperations = true
@@ -974,7 +974,7 @@ func validateDirectRemoteQueue(
 type duplicateActorSequenceError struct {
 	actor    opset.ActorID
 	sequence uint64
-	// FTR: applied is set when this sequence is already in the document history.
+	// applied is set when this sequence is already in the document history.
 	// Rust then drops queued successors (sequence+1) and leaves the queued
 	// change at this sequence. A duplicate that only occupies the queue is
 	// rejected without removing that queued change.
@@ -1021,7 +1021,7 @@ func duplicateActorSequenceFromApply(
 	}
 }
 
-// FTR: removeActorBranchFrom drops queued changes at or after an incompatible actor
+// removeActorBranchFrom drops queued changes at or after an incompatible actor
 // sequence, plus every queued change that depends on that branch. It matches
 // Automerge's ChangeQueue::remove_actor_branch_from.
 func (b *Engine) removeActorBranchFrom(actor opset.ActorID, sequence uint64) {
@@ -1071,7 +1071,7 @@ func (b *Engine) removeActorBranchFrom(actor opset.ActorID, sequence uint64) {
 		b.queuedBytes = 0
 	}
 
-	// FTR: Error-path cleanup: a same-sized queue would leave a cached save
+	// Error-path cleanup: a same-sized queue would leave a cached save
 	// holding these changes.
 	b.revision++
 }
@@ -1082,7 +1082,7 @@ func (b *Engine) advanceRevision(beforeChanges, beforeQueued int) {
 	}
 }
 
-// FTR: rejectDuplicateActorSequences fails a batch when two different changes claim
+// rejectDuplicateActorSequences fails a batch when two different changes claim
 // the same actor sequence. A queued orphan occupies its sequence even when its
 // causal dependency is still missing, matching Automerge's DuplicateSeqNumber.
 func rejectDuplicateActorSequences(

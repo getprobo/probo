@@ -34,7 +34,7 @@ import (
 	seed "go.probo.inc/probo/pkg/proboctl/seed/common-third-parties"
 )
 
-// FTR: defaultPruneMinAge keeps entries that may still be in flight. An entry is
+// defaultPruneMinAge keeps entries that may still be in flight. An entry is
 // created before enrichment fills it in and before the pattern that
 // triggered it is linked, so a young entry with no references is normal
 // rather than garbage.
@@ -85,7 +85,7 @@ func newCmdPrune(f *cmdutil.Factory) *cobra.Command {
 			return fmt.Errorf("invalid --older-than value %s: must not be negative", flagOlderThan)
 		}
 
-		// FTR: A negative limit would fall through the cap below and delete every
+		// A negative limit would fall through the cap below and delete every
 		// candidate, the opposite of what a maximum means.
 		if flagLimit < 0 {
 			return fmt.Errorf("invalid --limit value %d: must not be negative (0 means no limit)", flagLimit)
@@ -130,7 +130,7 @@ func newCmdPrune(f *cmdutil.Factory) *cobra.Command {
 						return fmt.Errorf("cannot load common third party %s: %w", id, err)
 					}
 
-					// FTR: Curated entries are never pruned: the seed recreates
+					// Curated entries are never pruned: the seed recreates
 					// them, so deleting one is churn at best.
 					if _, seeded := seededSlugs[party.Slug]; seeded {
 						continue
@@ -152,7 +152,7 @@ func newCmdPrune(f *cmdutil.Factory) *cobra.Command {
 					candidates = append(candidates, party)
 				}
 
-				// FTR: Reported in the preview so deleting a row's domains with it
+				// Reported in the preview so deleting a row's domains with it
 				// is visible rather than a silent side effect.
 				var domains coredata.CommonThirdPartyDomains
 

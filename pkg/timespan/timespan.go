@@ -563,7 +563,7 @@ func (ts *TimeSpan) ScanInterval(v pgtype.Interval) error {
 	return nil
 }
 
-// FTR: normalizeClock borrows between days and microseconds so the clock fields
+// normalizeClock borrows between days and microseconds so the clock fields
 // share a sign and |microseconds| < 24 hours. Months are left untouched: a
 // calendar month is not a fixed number of days.
 func (ts TimeSpan) normalizeClock() TimeSpan {

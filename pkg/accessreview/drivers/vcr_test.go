@@ -37,12 +37,12 @@ import (
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/recorder"
 )
 
-// FTR: versionedClientHeaders are HTTP headers that encode SDK or client library
+// versionedClientHeaders are HTTP headers that encode SDK or client library
 // versions. They are ignored by the matcher so cassettes keep replaying after
 // dependency bumps.
 var versionedClientHeaders = []string{"User-Agent", "X-Goog-Api-Client"}
 
-// FTR: newRecorder creates a go-vcr recorder for the given cassette path. When
+// newRecorder creates a go-vcr recorder for the given cassette path. When
 // the env var is non-empty the recorder runs in record mode, otherwise
 // it replays from the committed cassette. A BeforeSave hook strips the
 // Authorization header so tokens are never persisted.
@@ -137,7 +137,7 @@ var replaySafeRequestHeaders = []string{
 	"Accept-Encoding",
 	"Content-Type",
 	"User-Agent",
-	// FTR: Provider API-version and routing pins. They select a response shape, so
+	// Provider API-version and routing pins. They select a response shape, so
 	// the matcher must still see them.
 	"Anthropic-Version",
 	"Intercom-Version",
@@ -147,12 +147,12 @@ var replaySafeRequestHeaders = []string{
 	"X-Github-Api-Version",
 	"X-Goog-Api-Client",
 	"X-Amz-Target",
-	// FTR: Heroku pages with Range/Next-Range, so the request header selects which
+	// Heroku pages with Range/Next-Range, so the request header selects which
 	// page comes back and the matcher has to see it.
 	"Range",
 }
 
-// FTR: stripCassetteSecrets drops every request header that is not known to be safe
+// stripCassetteSecrets drops every request header that is not known to be safe
 // to persist, so a cassette cannot be committed with a live secret.
 func stripCassetteSecrets(i *cassette.Interaction) error {
 	for name := range i.Request.Headers {
@@ -164,7 +164,7 @@ func stripCassetteSecrets(i *cassette.Interaction) error {
 	return nil
 }
 
-// FTR: dropResponseHeaders strips response headers that carry the recording
+// dropResponseHeaders strips response headers that carry the recording
 // account's identity or session; replay never needs them.
 func dropResponseHeaders(names ...string) func(*cassette.Interaction) error {
 	return func(i *cassette.Interaction) error {
@@ -176,7 +176,7 @@ func dropResponseHeaders(names ...string) func(*cassette.Interaction) error {
 	}
 }
 
-// FTR: replaceCassetteBody swaps a recorded response body and keeps every statement
+// replaceCassetteBody swaps a recorded response body and keeps every statement
 // of its length in step: the interaction's own field and the Content-Length
 // header the provider sent. A sanitizer that sets only the field leaves a
 // header describing the length of a body that is no longer there, which is
@@ -190,7 +190,7 @@ func replaceCassetteBody(i *cassette.Interaction, body string) {
 	}
 }
 
-// FTR: newGCPRecorder replays a hand-authored GCP cassette. It never records:
+// newGCPRecorder replays a hand-authored GCP cassette. It never records:
 // recording would require live GCP credentials, which these tests refuse to
 // read from the environment.
 func newGCPRecorder(t *testing.T, cassettePath string) *recorder.Recorder {
@@ -204,7 +204,7 @@ func newGCPRecorder(t *testing.T, cassettePath string) *recorder.Recorder {
 	)
 }
 
-// FTR: gcpAPIMatcher matches Google API REST calls by method, host, path, and
+// gcpAPIMatcher matches Google API REST calls by method, host, path, and
 // pageToken. Client-default query parameters (alt, prettyPrint, pageSize,
 // keyTypes) are ignored so cassettes stay stable across library versions.
 func gcpAPIMatcher(r *http.Request, i cassette.Request) bool {
@@ -229,7 +229,7 @@ func gcpAPIMatcher(r *http.Request, i cassette.Request) bool {
 	return r.URL.Query().Get("pageToken") == cassetteURL.Query().Get("pageToken")
 }
 
-// FTR: newAWSRecorder replays a hand-authored AWS cassette. It never records:
+// newAWSRecorder replays a hand-authored AWS cassette. It never records:
 // recording would require live AWS credentials, which these tests refuse to
 // read from the environment.
 func newAWSRecorder(t *testing.T, cassettePath string) *recorder.Recorder {
@@ -243,7 +243,7 @@ func newAWSRecorder(t *testing.T, cassettePath string) *recorder.Recorder {
 	)
 }
 
-// FTR: awsAPIMatcher matches AWS SDK POSTs without relying on SigV4 headers or
+// awsAPIMatcher matches AWS SDK POSTs without relying on SigV4 headers or
 // byte-for-byte bodies. IAM Query is identified by form Action; SSO Admin,
 // Identity Store, and Organizations use AWS JSON and are identified by
 // X-Amz-Target; Account Management is REST-JSON and is identified by path.
@@ -302,7 +302,7 @@ func awsIAMQueryAction(r *http.Request, i cassette.Request) bool {
 	return action != "" && action == i.Form.Get("Action")
 }
 
-// FTR: authRoundTripper wraps a transport and injects an Authorization header
+// authRoundTripper wraps a transport and injects an Authorization header
 // into each request. The authValue is set as-is (caller provides "Bearer xxx"
 // or a raw API key depending on the provider).
 type authRoundTripper struct {
@@ -327,7 +327,7 @@ func bearerAuth(token string) string {
 	return "Bearer " + token
 }
 
-// FTR: basicAuth returns the HTTP Basic auth header value for a username with
+// basicAuth returns the HTTP Basic auth header value for a username with
 // an empty password ("Basic base64(<username>:)"), or "" if the username
 // is empty. Cursor presents its admin API key as the Basic auth username.
 func basicAuth(username string) string {
@@ -338,7 +338,7 @@ func basicAuth(username string) string {
 	return "Basic " + base64.StdEncoding.EncodeToString([]byte(username+":"))
 }
 
-// FTR: basicAuthUserPass returns the HTTP Basic auth header value for a credential
+// basicAuthUserPass returns the HTTP Basic auth header value for a credential
 // that already holds the "username:password" pair ("Basic
 // base64(<credential>)"), or "" if the credential is empty. ClickHouse
 // Cloud (keyId:keySecret) and Langfuse (publicKey:secretKey) present such
@@ -368,7 +368,7 @@ func newVCRClient(rec *recorder.Recorder, authValue string) *http.Client {
 	return &http.Client{Transport: transport}
 }
 
-// FTR: headerRoundTripper injects a value into an arbitrary request header.
+// headerRoundTripper injects a value into an arbitrary request header.
 // Used for providers (e.g. Anthropic) that authenticate with a custom
 // header instead of Authorization.
 type headerRoundTripper struct {
@@ -385,7 +385,7 @@ func (rt *headerRoundTripper) RoundTrip(req *http.Request) (*http.Response, erro
 	return rt.transport.RoundTrip(req)
 }
 
-// FTR: newVCRClientWithHeader is like newVCRClient but injects the auth value
+// newVCRClientWithHeader is like newVCRClient but injects the auth value
 // into a named header (e.g. "x-api-key") instead of Authorization, for
 // providers that do not use Bearer auth. The header is stripped from the
 // cassette by newRecorder's BeforeSave hook.

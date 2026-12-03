@@ -56,7 +56,7 @@ var (
 	errInstallInternal             = errors.New("internal error")
 )
 
-// FTR: Once the caller is known and authorized, the browser is mid-top-level
+// Once the caller is known and authorized, the browser is mid-top-level
 // navigation and a JSON body is the wrong answer: these go back as an `error`
 // query param on the connections page, which already toasts it. They say what
 // the customer can do and nothing about which check failed.
@@ -178,7 +178,7 @@ func handleConnectorInstallComplete(
 
 		payload, err := connectorprotocol.ValidateInstallState(installStateKey, state)
 		if err != nil {
-			// FTR: Warn, not Error: an expired state is an ordinary customer outcome.
+			// Warn, not Error: an expired state is an ordinary customer outcome.
 			// The query carries the state and the vendor's proof, so only the
 			// path is logged.
 			logger.WarnCtx(
@@ -192,7 +192,7 @@ func handleConnectorInstallComplete(
 			return
 		}
 
-		// FTR: A state minted for one vendor cannot be spent at another's callback.
+		// A state minted for one vendor cannot be spent at another's callback.
 		if payload.Data.Provider != string(p) {
 			logger.WarnCtx(
 				ctx,
@@ -384,7 +384,7 @@ func handleConnectorInstallComplete(
 			return
 		}
 
-		// FTR: The key is empty by design: (*provider.Registry).APIKeyFor substitutes
+		// The key is empty by design: (*provider.Registry).APIKeyFor substitutes
 		// the Probo-held key at every use, so anything stored here is discarded.
 		cnnctr, err := proboSvc.Connectors.CompleteInstall(
 			claimedCtx,
@@ -401,7 +401,7 @@ func handleConnectorInstallComplete(
 			},
 		)
 		if err != nil {
-			// FTR: The burn lives inside that transaction, so it rolled back with
+			// The burn lives inside that transaction, so it rolled back with
 			// it: the claim is still held and a retry is the right answer.
 			releaseInstallState(ctx, logger, proboSvc, scope, organizationID, state, processingToken)
 			logger.ErrorCtx(ctx, "cannot complete connector install", log.Error(err))
@@ -429,7 +429,7 @@ func handleConnectorInstallComplete(
 	}
 }
 
-// FTR: redirectInstallOutcome sends an authorized customer back to Settings
+// redirectInstallOutcome sends an authorized customer back to Settings
 // carrying a human-readable failure, rather than answering a top-level
 // browser navigation with a JSON error body. It is only reachable once the
 // identity and the organization are established; the pre-authorization branches

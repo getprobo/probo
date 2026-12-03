@@ -32,7 +32,7 @@ const (
 	// under EnrollmentRunDir so a reboot clears it with the run tree.
 	EnrollmentLockFileName = "enrolling.lock"
 
-	// FTR: enrollmentLockMode is owner-only; only the elevated install path
+	// enrollmentLockMode is owner-only; only the elevated install path
 	// creates and holds this lock.
 	enrollmentLockMode = 0o600
 )

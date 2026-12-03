@@ -89,7 +89,7 @@ func (i *sequenceIndex) totalUTF16Width() uint64 {
 	return width
 }
 
-// FTR: buildSequenceIndex constructs an object's RGA order without materializing a
+// buildSequenceIndex constructs an object's RGA order without materializing a
 // document-wide winner map. Replacement candidates are already grouped by
 // element in sequenceElementIndex, so winner selection is local to each entry.
 func (s *State) buildSequenceIndex(object opset.OpID) *sequenceIndex {
@@ -148,7 +148,7 @@ func (s *State) buildSequenceIndex(object opset.OpID) *sequenceIndex {
 			continue
 		}
 
-		// FTR: An insertion anchored on an element this object does not hold is
+		// An insertion anchored on an element this object does not hold is
 		// unreachable from the head and stays out of the order.
 		parent, ok := rows[current.anchor]
 		if !ok {
@@ -179,7 +179,7 @@ func (s *State) buildSequenceIndex(object opset.OpID) *sequenceIndex {
 		siblings []int32
 	)
 
-	// FTR: pushSiblings stacks a sibling list so the highest operation ID is taken
+	// pushSiblings stacks a sibling list so the highest operation ID is taken
 	// first, which is the RGA order among insertions sharing an anchor.
 	pushSiblings := func(first int32) {
 		siblings = siblings[:0]
@@ -396,7 +396,7 @@ func (i *sequenceIndex) valueAt(target int) (sequenceValue, bool) {
 	return sequenceValue{Element: entry.insertion, Operation: operation}, true
 }
 
-// FTR: sequencePosition resolves a list element index, or the text element that
+// sequencePosition resolves a list element index, or the text element that
 // contains a UTF-16 code unit. A code unit inside a multi-unit string still
 // addresses that whole element, matching Automerge put and delete.
 func (i *sequenceIndex) sequencePosition(position uint64, text bool) (int, uint64, bool) {
@@ -413,7 +413,7 @@ func (i *sequenceIndex) sequencePosition(position uint64, text bool) (int, uint6
 	return element, uint64(i.utf16Width), ok
 }
 
-// FTR: containingTextElement returns the visible element that covers a UTF-16 index.
+// containingTextElement returns the visible element that covers a UTF-16 index.
 // Indexes that fall inside a multi-unit element address that element; an index
 // at or beyond the text width does not.
 func (i *sequenceIndex) containingTextElement(position uint64) (int, bool) {
@@ -433,7 +433,7 @@ func (i *sequenceIndex) containingTextElement(position uint64) (int, bool) {
 	return visible, visible < i.visibleCount
 }
 
-// FTR: visibleIndex resolves either a list element index or a text UTF-16 position.
+// visibleIndex resolves either a list element index or a text UTF-16 position.
 // Text positions inside a surrogate pair advance to the following element
 // boundary, matching Automerge's sequence APIs.
 func (i *sequenceIndex) visibleIndex(position uint64, text bool) (int, bool) {
@@ -483,7 +483,7 @@ func (i *sequenceIndex) rangeAt(index, deleteCount uint32) (sequenceIndexRange, 
 	return result, nil
 }
 
-// FTR: richPosition resolves an exact UTF-16 boundary for mark and block APIs.
+// richPosition resolves an exact UTF-16 boundary for mark and block APIs.
 // Unlike splice ranges, positions inside surrogate pairs are rejected.
 func (i *sequenceIndex) richPosition(
 	index uint32,
@@ -517,7 +517,7 @@ func (i *sequenceIndex) richPosition(
 	return &operation, previous, nil
 }
 
-// FTR: visibleBoundary returns the first element boundary at or after a UTF-16
+// visibleBoundary returns the first element boundary at or after a UTF-16
 // position and the width at that boundary. A position inside a surrogate pair
 // advances to the following boundary.
 func (i *sequenceIndex) visibleBoundary(target uint32) (int, uint32) {
@@ -578,7 +578,7 @@ func (i *sequenceIndex) visibleEntry(target int) sequenceIndexEntry {
 	return sequenceIndexEntry{}
 }
 
-// FTR: rawPosition returns an insertion's position in the complete RGA order,
+// rawPosition returns an insertion's position in the complete RGA order,
 // including tombstones and zero-width mark boundaries. Chunk summaries keep
 // this proportional to the number of chunks rather than the sequence length.
 func (i *sequenceIndex) rawPosition(target opset.OpID) (int, bool) {
@@ -604,7 +604,7 @@ func (i *sequenceIndex) rawPosition(target opset.OpID) (int, bool) {
 	return 0, false
 }
 
-// FTR: eachRaw walks a localized raw-order range. Marks and tombstones are included
+// eachRaw walks a localized raw-order range. Marks and tombstones are included
 // because both influence insertion anchoring despite occupying no visible
 // UTF-16 width.
 func (i *sequenceIndex) eachRaw(start int, yield func(sequenceIndexEntry) bool) {
@@ -795,7 +795,7 @@ func (i *sequenceIndex) insertEntryDeferred(
 	return false
 }
 
-// FTR: appendEntry inserts entry after every existing entry. A nil deferred map
+// appendEntry inserts entry after every existing entry. A nil deferred map
 // refreshes summaries immediately; otherwise the touched chunks are recorded
 // for finishDeferredMutations.
 func (i *sequenceIndex) appendEntry(
@@ -987,7 +987,7 @@ func (i *sequenceIndex) insertionPosition(operation opset.Operation, local bool)
 		return position, true
 	}
 
-	// FTR: Remote siblings sort by descending operation ID, with each sibling's
+	// Remote siblings sort by descending operation ID, with each sibling's
 	// descendants immediately following it. Walk only the branches rooted at
 	// this anchor until the incoming branch's ordered position is reached.
 	walk := newSequenceBranchWalk(operation)
@@ -1060,7 +1060,7 @@ func (s *State) updateSequenceIndex(operation opset.Operation, local bool) {
 	index.replaceEntry(position, entry)
 }
 
-// FTR: updateSequenceIndexes applies a pending operation batch to the transaction's
+// updateSequenceIndexes applies a pending operation batch to the transaction's
 // chunk overlay. A chunk touched by both insertion and deletion is summarized
 // once after the full splice, which avoids rebuilding its prefix arrays for
 // every semantic operation in the edit.

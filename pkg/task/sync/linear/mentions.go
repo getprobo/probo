@@ -266,7 +266,7 @@ func (s *Service) contentFromLinearMarkdown(
 	return content, canonical, nil
 }
 
-// FTR: markdownHasResolvableProfileLink reports whether markdown has a Linear
+// markdownHasResolvableProfileLink reports whether markdown has a Linear
 // profile link outside code spans and code blocks. A profile URL that only
 // appears as code text can never become a mention, so this must stay false
 // for that case rather than trigger a Linear client resolution that is not

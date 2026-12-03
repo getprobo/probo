@@ -272,7 +272,7 @@ func tallyRoles() []string {
 	return []string{"Invited"}
 }
 
-// FTR: tallyNameResolver labels the source from the current-user profile. Tally
+// tallyNameResolver labels the source from the current-user profile. Tally
 // has no organization-name API (organizations are unnamed in its model), so
 // the closest stable label is the organization owner's identity, falling
 // back to the key's user.
@@ -298,7 +298,7 @@ func (r *tallyNameResolver) ResolveInstanceName(ctx context.Context) (string, er
 		return "", err
 	}
 
-	// FTR: Prefer the owner's identity entirely (name, then email) before
+	// Prefer the owner's identity entirely (name, then email) before
 	// falling back to the key's user, so a non-owner key still labels
 	// the source with the owner.
 	if user.OrganizationOwner != nil {

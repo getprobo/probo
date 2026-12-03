@@ -39,7 +39,7 @@ func TestIncidentIODriver(t *testing.T) {
 	driver := NewIncidentIODriver(client, "https://api.incident.io/v2")
 	records, err := driver.ListAccounts(context.Background())
 	require.NoError(t, err)
-	// FTR: Three records spread across two pages: the cassette's first page is
+	// Three records spread across two pages: the cassette's first page is
 	// short (2 < page_size) but carries a non-empty `after`, so getting all
 	// three proves the driver follows the cursor instead of stopping early.
 	require.Len(t, records, 3)
@@ -51,7 +51,7 @@ func TestIncidentIODriver(t *testing.T) {
 	assert.Equal(t, []string{"Owner"}, owner.Roles)
 	assert.Equal(t, new(true), owner.IsAdmin)
 	assert.Equal(t, coredata.AccessReviewEntryAccountTypeUser, owner.AccountType)
-	// FTR: /v2/users carries no account-status field, so Active stays nil.
+	// /v2/users carries no account-status field, so Active stays nil.
 	assert.Nil(t, owner.Active)
 
 	// Live base_role + custom_roles are unioned; a responder is not an admin.

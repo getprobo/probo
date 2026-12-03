@@ -36,7 +36,7 @@ import (
 )
 
 const (
-	// FTR: twingateUsersPageSize is the page size requested from the users
+	// twingateUsersPageSize is the page size requested from the users
 	// connection, and it is the largest Twingate's cursor pagination is
 	// documented to serve.
 	//
@@ -63,7 +63,7 @@ const (
 	twingateStatePending  = "PENDING"
 	twingateStateDisabled = "DISABLED"
 
-	// FTR: The seven values of Twingate's UserRole enum, confirmed by introspecting
+	// The seven values of Twingate's UserRole enum, confirmed by introspecting
 	// a live network. An unrecognised eighth is preserved verbatim rather than
 	// dropped, but naming these keeps a reviewer from reading SCREAMING_CASE.
 	twingateRoleAdmin          = "ADMIN"
@@ -84,7 +84,7 @@ const (
 }`
 )
 
-// FTR: twingateNetworkPattern is the shape of a Twingate network name: it is a DNS
+// twingateNetworkPattern is the shape of a Twingate network name: it is a DNS
 // label in <network>.twingate.com, so it is what a hostname label may hold and
 // no longer. Validating it here is what keeps a settings value out of the
 // host position of a URL.
@@ -297,7 +297,7 @@ func (d *TwingateDriver) queryUsers(ctx context.Context, after string) (*twingat
 	return &resp, nil
 }
 
-// FTR: twingateActive reads Twingate's own lifecycle state. PENDING is an invited
+// twingateActive reads Twingate's own lifecycle state. PENDING is an invited
 // user who has not joined yet and DISABLED is a revoked one; both are reported
 // inactive, and an unrecognised future state reports no signal rather than
 // guessing that it means active.
@@ -312,7 +312,7 @@ func twingateActive(u twingateUser) *bool {
 	}
 }
 
-// FTR: twingateAuthMethod reads how the account came to exist. SYNCED means an
+// twingateAuthMethod reads how the account came to exist. SYNCED means an
 // identity provider provisioned it, which is the SSO case. MANUAL means an
 // admin typed it in, which says nothing about how that person then signs in —
 // they may still use the network's SSO — so it reports no signal rather than
@@ -325,7 +325,7 @@ func twingateAuthMethod(u twingateUser) coredata.AccessReviewEntryAuthMethod {
 	return coredata.AccessReviewEntryAuthMethodUnknown
 }
 
-// FTR: twingateRoles maps the user's network role to a display label. isAdmin is
+// twingateRoles maps the user's network role to a display label. isAdmin is
 // reported separately on the record rather than folded in here: Twingate sets
 // it for ADMIN and DEVOPS alike, so it answers "can this person change the
 // network" while role answers "as what".
@@ -354,7 +354,7 @@ func twingateRoles(u twingateUser) []string {
 	}
 }
 
-// FTR: twingateNameResolver names the source after the customer's Twingate network.
+// twingateNameResolver names the source after the customer's Twingate network.
 // The network is the tenant's own subdomain and is already in connector
 // settings, so no request is needed — and none would be better: Twingate's
 // schema exposes no account-name field.

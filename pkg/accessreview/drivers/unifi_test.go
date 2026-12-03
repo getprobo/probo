@@ -258,7 +258,7 @@ func TestUniFiDriverSurfacesConnectorRefusal(t *testing.T) {
 	assert.Equal(t, UniFiConsoleUnreachable, rejected.Code)
 }
 
-// FTR: unifiStubDriver answers path with status and body, and every other legacy
+// unifiStubDriver answers path with status and body, and every other legacy
 // read with an empty success: one default site, no admins, no RADIUS users.
 func unifiStubDriver(t *testing.T, path string, status int, body string) *UniFiDriver {
 	t.Helper()
@@ -332,7 +332,7 @@ func TestUniFiNameResolverTerminalOnClientError(t *testing.T) {
 	assert.True(t, errors.Is(err, ErrTerminalNameResolution))
 }
 
-// FTR: sanitizeUniFi rewrites every identity a UniFi recording carries: the console
+// sanitizeUniFi rewrites every identity a UniFi recording carries: the console
 // ID in request paths, admin ids, emails and names, site ids, RADIUS account
 // ids and usernames, and the RADIUS password, which the API returns in
 // plaintext. The real console ID comes from the record-time environment.
@@ -468,7 +468,7 @@ func sanitizeUniFiSites(raw string, recorded *[]string) (string, error) {
 			return "", err
 		}
 
-		// FTR: The RADIUS path is addressed by this name, so only the default
+		// The RADIUS path is addressed by this name, so only the default
 		// site's generic one can be kept in a recorded URL.
 		if site["name"] != "default" || site["desc"] != "Default" {
 			return "", fmt.Errorf("refusing to record a unifi site other than the default site")
@@ -527,7 +527,7 @@ func sanitizeUniFiRadiusAccounts(raw string, recorded *[]string) (string, error)
 	return unifiEncode(resp)
 }
 
-// FTR: sanitizeUniFiHost keeps only what the name resolver reads: a host record
+// sanitizeUniFiHost keeps only what the name resolver reads: a host record
 // carries the console's addresses, location and hardware.
 func sanitizeUniFiHost(raw string, recorded *[]string) (string, error) {
 	var resp unifiHostResponse
@@ -552,7 +552,7 @@ func sanitizeUniFiHost(raw string, recorded *[]string) (string, error) {
 	})
 }
 
-// FTR: unifiRejectUnknownFields refuses a field the sanitizer does not classify, so
+// unifiRejectUnknownFields refuses a field the sanitizer does not classify, so
 // an identity UniFi adds later is never recorded verbatim.
 func unifiRejectUnknownFields(object map[string]any, what string, known ...string) error {
 	for field := range object {

@@ -55,7 +55,7 @@ const (
 	gitlabAllMembersPath = "members/all"
 )
 
-// FTR: gitlabDefaultBaseURL is the GitLab SaaS API root. It backs only the
+// gitlabDefaultBaseURL is the GitLab SaaS API root. It backs only the
 // exported ListGitLabOrganizations, and only when its caller resolves no
 // APIBase for the provider (unregistered, or registered without one).
 // Every other path goes through the injected baseURL instead.
@@ -175,7 +175,7 @@ func (d *GitLabDriver) queryMembers(ctx context.Context, endpoint string) ([]git
 	return members, httpResp.Header.Get("Link"), nil
 }
 
-// FTR: gitlabRoles maps GitLab numeric access levels to human
+// gitlabRoles maps GitLab numeric access levels to human
 // labels. Source: https://docs.gitlab.com/api/members/#roles
 func gitlabRoles(level int) []string {
 	switch level {

@@ -309,7 +309,7 @@ func NewMux(
 		),
 	)
 
-	// FTR: Public, unauthenticated: the OAuth Client ID Metadata Document (CIMD)
+	// Public, unauthenticated: the OAuth Client ID Metadata Document (CIMD)
 	// is fetched server-to-server by public-client providers (PostHog)
 	// during authorization, with no Probo credentials. Mounted outside the
 	// auth group above.

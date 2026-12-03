@@ -46,7 +46,7 @@ const (
 	cloudflareMembersSegment = "members"
 )
 
-// FTR: cloudflareDefaultBaseURL is the Cloudflare API root. It backs only the
+// cloudflareDefaultBaseURL is the Cloudflare API root. It backs only the
 // exported ListCloudflareOrganizations, and only when its caller resolves no
 // APIBase for the provider (unregistered, or registered without one). Every
 // other path goes through the injected baseURL instead.

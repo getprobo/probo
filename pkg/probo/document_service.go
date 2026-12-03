@@ -190,7 +190,7 @@ func (req *PublishDocumentRequest) Validate() error {
 	})
 	v.Check(req.Changelog, "changelog", validator.Required(), validator.SafeText(5000))
 
-	// FTR: approver_ids must be an explicit choice for a major publish (an empty list
+	// approver_ids must be an explicit choice for a major publish (an empty list
 	// publishes directly without approval, a non-empty list requests approval)
 	// and must be omitted for a minor publish, which ignores approvers.
 	if req.Minor && req.ApproverIDs != nil {
@@ -1575,7 +1575,7 @@ func (s *DocumentService) deleteDocumentEntityMappings(
 	return nil
 }
 
-// FTR: clearDocumentReferences nullifies references to the given document IDs in
+// clearDocumentReferences nullifies references to the given document IDs in
 // generated_documents, statements_of_applicability, and risk_analyses. This must be called
 // inside a transaction before soft-deleting or archiving documents, because
 // those operations are UPDATEs and do not trigger ON DELETE SET NULL.
@@ -3369,7 +3369,7 @@ func (s *DocumentService) finalizePublish(
 	return nil
 }
 
-// FTR: publishMajor publishes the document's draft as a new major version
+// publishMajor publishes the document's draft as a new major version
 // (currentMajor+1.0) and emits the version-published webhook. ignoreExisting is
 // set by bulk publish to treat an already-published version as an idempotent
 // no-op.
@@ -3536,7 +3536,7 @@ func (s *DocumentService) cancelPreviousMajorSignatureRequestsInTx(
 		return fmt.Errorf("cannot cancel signature requests from previous major versions: %w", err)
 	}
 
-	// FTR: The inbox row is per document. A removed request stops reminders
+	// The inbox row is per document. A removed request stops reminders
 	// unless this recipient still has another open request.
 	seen := make(map[gid.GID]struct{}, len(deleted))
 	for _, signature := range deleted {
@@ -3561,7 +3561,7 @@ func (s *DocumentService) cancelPreviousMajorSignatureRequestsInTx(
 	return nil
 }
 
-// FTR: publishMinor publishes the document's draft as a minor version and emits the
+// publishMinor publishes the document's draft as a minor version and emits the
 // version-published webhook. ignoreExisting is set by bulk publish to treat an
 // already-published version as an idempotent no-op.
 func (s *DocumentService) publishMinor(

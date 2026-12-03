@@ -132,7 +132,7 @@ func TestInterpretEnrichmentAttribution(t *testing.T) {
 			expectedRejection: attributionRejectedAggregator,
 		},
 		{
-			// FTR: A catalog pattern has no scanned site, so the scanned-site
+			// A catalog pattern has no scanned site, so the scanned-site
 			// backstop cannot fire and a vendor whose name resembles some
 			// domain is still attributed.
 			name:              "scanned-site backstop cannot fire on a catalog pattern",
@@ -187,7 +187,7 @@ func TestPersistTerminalVerdict_DoesNotRequeue(t *testing.T) {
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	requested := now.Add(-time.Hour)
 
-	// FTR: Stage a claimed row: an attempt recorded, a vendor still linked, and
+	// Stage a claimed row: an attempt recorded, a vendor still linked, and
 	// a description that names it. All three must be undone.
 	cp := coredata.CommonTrackerPattern{
 		ID:                      gid.New(gid.NilTenant, coredata.CommonTrackerPatternEntityType),
@@ -254,7 +254,7 @@ func TestPersistTerminalVerdict_DoesNotRequeue(t *testing.T) {
 		return err
 	}))
 
-	// FTR: The fence: this sweep re-queues every claimed row that carries no
+	// The fence: this sweep re-queues every claimed row that carries no
 	// payload, so a first-party verdict that skipped the payload would be
 	// re-armed here and loop forever.
 	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
@@ -271,7 +271,7 @@ func TestPersistTerminalVerdict_DoesNotRequeue(t *testing.T) {
 	assert.Equal(t, coredata.CommonTrackerPatternAttributionFirstParty, afterSweep.Attribution)
 }
 
-// FTR: seedEnricherCommonThirdParty inserts a catalog vendor with a
+// seedEnricherCommonThirdParty inserts a catalog vendor with a
 // collision-free name and slug. The catalog is global and uniquely indexed
 // on slug, so parallel tests must namespace their rows.
 func seedEnricherCommonThirdParty(

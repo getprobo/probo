@@ -46,7 +46,7 @@ func (e ErrDocumentVersionGenerated) Error() string {
 	return "cannot edit content of a generated document version"
 }
 
-// FTR: assertDraftEditable checks that documentID can currently be edited,
+// assertDraftEditable checks that documentID can currently be edited,
 // and returns its organization id. Editability is the document: it is not
 // archived and it is not generated.
 func assertDraftEditable(
@@ -71,7 +71,7 @@ func assertDraftEditable(
 	return document.OrganizationID, nil
 }
 
-// FTR: writeLiveContent stores the materialized CRDT text on the document. Versions
+// writeLiveContent stores the materialized CRDT text on the document. Versions
 // stay frozen snapshots; this is the projection readers use without opening
 // the CRDT.
 func writeLiveContent(

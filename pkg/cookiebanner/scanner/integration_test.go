@@ -363,7 +363,7 @@ func serve(t *testing.T, handler http.Handler) *httptest.Server {
 	return server
 }
 
-// FTR: testHTTPClient fetches the page the browser will open. The SSRF
+// testHTTPClient fetches the page the browser will open. The SSRF
 // client allows the loopback server. When Chrome runs in a container,
 // CHROME_TEST_HOST is a name this process cannot resolve, so that name
 // is dialed as loopback, where the test server listens. The protected
@@ -387,7 +387,7 @@ func httpClientForHost(host string) *http.Client {
 	return client
 }
 
-// FTR: rewriteTestHost sends the container-visible test hostname to loopback.
+// rewriteTestHost sends the container-visible test hostname to loopback.
 // Other hosts keep the SSRF dial check on the wrapped transport.
 type rewriteTestHost struct {
 	host string
@@ -419,7 +419,7 @@ func (r rewriteTestHost) RoundTrip(req *http.Request) (*http.Response, error) {
 	return resp, err
 }
 
-// FTR: chromeURL rewrites a test server URL when Chrome runs in a container.
+// chromeURL rewrites a test server URL when Chrome runs in a container.
 // Set CHROME_TEST_HOST=host.docker.internal so the container can reach it.
 func chromeURL(t *testing.T, server *httptest.Server) string {
 	t.Helper()

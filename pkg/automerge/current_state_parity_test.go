@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: The tests in this file reproduce upstream Rust current-state tests from
+// The tests in this file reproduce upstream Rust current-state tests from
 // automerge 0.11 (rust/automerge/src/automerge/current_state.rs). Each builds
 // the same document on the native and Rust/WASM reference engines and asserts
 // their materialization patch streams agree.
@@ -265,7 +265,7 @@ func TestRustCurrentState_Counters(t *testing.T) {
 		other, err := document.Fork(actor(0xaa))
 		require.NoError(t, err)
 		closeDocument(t, other)
-		// FTR: Fork copies history; give the conflicting value its own change.
+		// Fork copies history; give the conflicting value its own change.
 		require.NoError(
 			t,
 			other.Root().PutScalar(
@@ -391,7 +391,7 @@ func TestRustCurrentState_DeletedOpsOmitted(t *testing.T) {
 
 	assert.Equal(t, referencePatches, nativePatches)
 
-	// FTR: The deleted scalar, nested key, and list element must not appear; only the
+	// The deleted scalar, nested key, and list element must not appear; only the
 	// three surviving empty objects remain.
 	for _, patch := range nativePatches {
 		assert.NotEqual(t, "key", patch.Key)

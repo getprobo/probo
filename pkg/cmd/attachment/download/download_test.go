@@ -89,7 +89,7 @@ func TestDownloadCommand_WritesFileFromDescriptionLink(t *testing.T) {
 func TestDownloadCommand_WritesDashPrefixedFileID(t *testing.T) {
 	t.Parallel()
 
-	// FTR: The id from the failing run. pflag reads the leading "-m" as a shorthand.
+	// The id from the failing run. pflag reads the leading "-m" as a shorthand.
 	const fileID = "-moh-17gAAEAGQAAAaHl6p43StpYd7PR"
 
 	_, err := gid.ParseGID(fileID)
@@ -134,7 +134,7 @@ func assertDownloadedFile(t *testing.T, fileID string) {
 
 	dest := filepath.Join(t.TempDir(), "saved.pdf")
 	cmd := NewCmdDownload(factory)
-	// FTR: Base64url ids can start with '-'. End flag parsing before the id.
+	// Base64url ids can start with '-'. End flag parsing before the id.
 	cmd.SetArgs([]string{"--", fileID, dest})
 
 	require.NoError(t, cmd.Execute())

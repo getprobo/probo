@@ -77,7 +77,7 @@ func slackRegistration() *Registration {
 	}
 }
 
-// FTR: slackBotToken reports a connection made before the connector asked for a
+// slackBotToken reports a connection made before the connector asked for a
 // user token.
 func slackBotToken(dbConnector *coredata.Connector) bool {
 	conn, ok := dbConnector.Connection.(*connectorprotocol.SlackConnection)
@@ -85,7 +85,7 @@ func slackBotToken(dbConnector *coredata.Connector) bool {
 	return ok && !conn.IsUserToken()
 }
 
-// FTR: slackLegacyMessaging reports a bot-token connection that still posts
+// slackLegacyMessaging reports a bot-token connection that still posts
 // legacy Slack messages: a user token has no chat:write, so it must keep its
 // token.
 func slackLegacyMessaging(dbConnector *coredata.Connector) bool {
@@ -94,7 +94,7 @@ func slackLegacyMessaging(dbConnector *coredata.Connector) bool {
 	return ok && !conn.IsUserToken() && conn.Settings.ChannelID != ""
 }
 
-// FTR: slackNeedsReconnect asks bot-token connections to reconnect, except one
+// slackNeedsReconnect asks bot-token connections to reconnect, except one
 // that still posts legacy Slack messages, whatever scopes it misses.
 func slackNeedsReconnect(dbConnector *coredata.Connector, missingScopes []string) bool {
 	if slackLegacyMessaging(dbConnector) {
@@ -108,7 +108,7 @@ func slackNeedsReconnect(dbConnector *coredata.Connector, missingScopes []string
 	return len(missingScopes) > 0
 }
 
-// FTR: slackProbeVerdict maps a Slack check onto the probe's verdicts. Slack
+// slackProbeVerdict maps a Slack check onto the probe's verdicts. Slack
 // answers a dead token with HTTP 200 and ok=false. Any other failure, such as
 // throttling, an outage or a workspace migration, stays inconclusive, as it
 // is for the plain GET probe.

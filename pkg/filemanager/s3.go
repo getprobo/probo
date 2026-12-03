@@ -188,7 +188,7 @@ func (s *Service) OpenFile(
 		obj.LastModified = *result.LastModified
 	}
 
-	// FTR: A Range that S3 honors comes back as 206 Partial Content with a
+	// A Range that S3 honors comes back as 206 Partial Content with a
 	// Content-Range header and a ContentLength scoped to the returned slice. An
 	// unranged request (or one whose Range we dropped above after an If-Range
 	// mismatch) yields a normal 200 with the full object, so we only override
@@ -328,7 +328,7 @@ func (s *Service) GeneratePresignedURL(
 	return presignedReq.URL, nil
 }
 
-// FTR: ifRangeMatches reports whether an If-Range validator still matches the
+// ifRangeMatches reports whether an If-Range validator still matches the
 // current representation, following the strong-comparison rules of RFC 9110
 // section 13.1.3. S3 has no native If-Range support, so callers evaluate it
 // before deciding whether to forward a Range header. An entity-tag validator

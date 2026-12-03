@@ -44,7 +44,7 @@ type (
 	RoomPeer struct {
 		connectionID string
 		wake         chan Wake
-		// FTR: ephemeral carries opaque automerge-repo gossip frames (presence,
+		// ephemeral carries opaque automerge-repo gossip frames (presence,
 		// cursors) destined for this peer. Delivery is best-effort: a full
 		// buffer drops the frame.
 		ephemeral chan []byte
@@ -92,11 +92,11 @@ type (
 		documents     Documents
 		scope         coredata.Scoper
 		documentID    gid.GID
-		// FTR: position is how far the room document has caught up with the
+		// position is how far the room document has caught up with the
 		// canonical document. Only the room goroutine reads or writes it
 		// once the room runs.
 		position collaboration.Position
-		// FTR: refresh asks the room goroutine to catch up with the canonical
+		// refresh asks the room goroutine to catch up with the canonical
 		// document now, instead of at its next poll.
 		refresh    chan struct{}
 		peers      map[uint64]RoomPeer
@@ -415,7 +415,7 @@ func (h *Hub) notifyExternal(payload string) {
 		return
 	}
 
-	// FTR: The room catches up once for all its peers, then wakes those whose
+	// The room catches up once for all its peers, then wakes those whose
 	// document changed. A pending request already covers this one.
 	select {
 	case room.refresh <- struct{}{}:
@@ -531,7 +531,7 @@ func (r *Room) run() {
 		case <-r.dirty:
 			dirty = true
 
-			// FTR: A failing persist is already scheduled with a backoff. New
+			// A failing persist is already scheduled with a backoff. New
 			// edits must not pull that retry forward.
 			if failures > 0 {
 				continue
@@ -577,7 +577,7 @@ func (r *Room) run() {
 	}
 }
 
-// FTR: persistRetryDelay doubles the wait after each consecutive failure so a
+// persistRetryDelay doubles the wait after each consecutive failure so a
 // persist that cannot succeed stops contending for the document row.
 func persistRetryDelay(failures int) time.Duration {
 	delay := PersistDebounce
@@ -599,7 +599,7 @@ func (r *Room) persist() error {
 	)
 	defer cancel()
 
-	// FTR: The room position is left alone: the next refresh reads the rows this
+	// The room position is left alone: the next refresh reads the rows this
 	// persist appended, which the document already holds, so applying them
 	// moves nothing and wakes no peer.
 	_, err := r.documents.Persist(
@@ -617,7 +617,7 @@ func (r *Room) persist() error {
 	return err
 }
 
-// FTR: refreshOnce catches the room document up with changes other writers
+// refreshOnce catches the room document up with changes other writers
 // persisted, once for all its peers. The canonical read runs without the
 // document lock, so a joining peer's request never waits behind it. The lock
 // covers only applying the delta, which reads no database and, for the rows
@@ -639,7 +639,7 @@ func (r *Room) refreshOnce() {
 	r.docMu.Unlock()
 
 	if err != nil {
-		// FTR: The change log no longer holds a change the room lacks, or the
+		// The change log no longer holds a change the room lacks, or the
 		// delta could not be applied. The zero position makes the next
 		// refresh rebuild from the snapshot instead of retrying this delta.
 		r.position = collaboration.Position{}
@@ -647,7 +647,7 @@ func (r *Room) refreshOnce() {
 		r.position = delta.Position
 	}
 
-	// FTR: A delta that fails to cover the canonical heads can still have merged
+	// A delta that fails to cover the canonical heads can still have merged
 	// changes into the document, which peers must receive.
 	if !changed {
 		return

@@ -188,7 +188,7 @@ func (s *InstallationService) persistInstallationCredentials(
 				return ErrSlackbotNotInstalled
 			}
 
-			// FTR: Organization upserts preserve the row ID across reinstalls, so
+			// Organization upserts preserve the row ID across reinstalls, so
 			// UpdatedAt is the revision signal for concurrent OAuth/refresh.
 			if current.ID != installation.ID ||
 				!current.UpdatedAt.Equal(originalUpdatedAt) {

@@ -115,7 +115,7 @@ func mapCloudFrontDistribution(item types.DistributionSummary) (AssetObservation
 	}, nil
 }
 
-// FTR: collectPages gathers every page. A truncated list that never ends returns
+// collectPages gathers every page. A truncated list that never ends returns
 // errAssetPageLimit and no items, so the caller writes nothing.
 func collectPages[T any](
 	ctx context.Context,

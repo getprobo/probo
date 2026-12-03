@@ -48,7 +48,7 @@ import (
 const (
 	frameworkExportEmailExpiresIn = 24 * time.Hour
 
-	// FTR: frameworkDocumentExportBatchSize bounds how many document bodies are
+	// frameworkDocumentExportBatchSize bounds how many document bodies are
 	// held between the read and the PDF render.
 	frameworkDocumentExportBatchSize = 10
 )

@@ -37,7 +37,7 @@ func nukiRegistration() *Registration {
 		APIKey: &APIKeyConfig{
 			CredentialPage: &CredentialPage{URL: "https://web.nuki.io/#/pages/web-api"},
 		},
-		// FTR: Nuki Web API token (Menu > API). Required scopes: account,
+		// Nuki Web API token (Menu > API). Required scopes: account,
 		// smartlock.auth. Optional: smartlock.readOnly (door names). OAuth2
 		// implicit flow has no refreshable credential, so only API tokens are
 		// supported. One token = one account; nothing to pick (Pattern 3).

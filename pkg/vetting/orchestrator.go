@@ -42,18 +42,18 @@ var (
 )
 
 const (
-	// FTR: orchestratorMaxTurns bounds the orchestrator loop. Each turn typically
+	// orchestratorMaxTurns bounds the orchestrator loop. Each turn typically
 	// dispatches one sub-agent in parallel; with 16 sub-agents and a few
 	// retries we need ~140 turns of headroom before timing out.
 	orchestratorMaxTurns = 140
 
-	// FTR: orchestratorThinkingBudget is the extended-thinking budget for the
+	// orchestratorThinkingBudget is the extended-thinking budget for the
 	// orchestrator. It is high because the orchestrator must reason over
 	// the outputs of all 16 sub-agents to produce the final report.
 	orchestratorThinkingBudget = 40000
 )
 
-// FTR: subAgentEntry binds a sub-agent's LLM-facing name and description to
+// subAgentEntry binds a sub-agent's LLM-facing name and description to
 // the tools it needs and a typed builder. The orchestrator iterates over
 // a slice of these and turns each into an agent + AsTool wrapper.
 type subAgentEntry struct {
@@ -76,7 +76,7 @@ func newOrchestratorAgent(
 ) (*agent.Agent, error) {
 	readOnlyBrowserTools := browser.NewReadOnlyToolset(webBrowser).Tools()
 
-	// FTR: Interactive browser tools for sub-agents that follow links off the
+	// Interactive browser tools for sub-agents that follow links off the
 	// vendor site (subprocessor lists on OneTrust/Transcend, research).
 	unrestrictedBrowserTools := browser.NewInteractiveToolset(webBrowser).Tools()
 
@@ -96,7 +96,7 @@ func newOrchestratorAgent(
 
 	hasFirecrawl := firecrawlAPIKey != ""
 
-	// FTR: Subprocessor agent benefits from web search when available so it can
+	// Subprocessor agent benefits from web search when available so it can
 	// find subprocessor pages hosted on third-party platforms.
 	subprocessorTools := unrestrictedBrowserTools
 	if hasFirecrawl {

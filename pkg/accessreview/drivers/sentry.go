@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/rfc5988"
 )
 
-// FTR: errSentryOrgNotAccessible signals a 404 scoped under an organization
+// errSentryOrgNotAccessible signals a 404 scoped under an organization
 // slug; Sentry uses 404 (not 403) so this also covers revoked memberships.
 var errSentryOrgNotAccessible = errors.New("sentry organization is not accessible by this connector's token")
 
@@ -47,7 +47,7 @@ const (
 	sentryMembersPath       = "members/"
 )
 
-// FTR: sentryDefaultBaseURL is the Sentry SaaS API root. It backs only the
+// sentryDefaultBaseURL is the Sentry SaaS API root. It backs only the
 // exported ListSentryOrganizations, and only when its caller resolves no
 // APIBase for the provider (unregistered, or registered without one).
 // Every driver path goes through the injected baseURL instead.
@@ -282,7 +282,7 @@ func (r *sentryNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 		return "", nil
 	}
 
-	// FTR: Trailing slash required; see the sentryOrganizationsPath const.
+	// Trailing slash required; see the sentryOrganizationsPath const.
 	endpoint, err := url.JoinPath(r.baseURL, sentryOrganizationsPath, url.PathEscape(r.orgSlug)+"/")
 	if err != nil {
 		return "", fmt.Errorf("cannot build sentry organization URL: %w", err)

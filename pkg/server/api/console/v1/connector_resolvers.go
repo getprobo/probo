@@ -220,7 +220,7 @@ func (r *connectorResolver) DiscoveredAccounts(ctx context.Context, obj *types.C
 		return nil, err
 	}
 
-	// FTR: A failed listing and a missing permission stay an empty list so this
+	// A failed listing and a missing permission stay an empty list so this
 	// field does not fail connector creation. accountDiscovery has the status.
 	if discovery.Status == types.AccountDiscoveryStatusUnavailable ||
 		discovery.Status == types.AccountDiscoveryStatusNotPermitted {
@@ -234,7 +234,7 @@ func (r *connectorResolver) DiscoveredAccounts(ctx context.Context, obj *types.C
 func (r *connectorResolver) AccountDiscovery(ctx context.Context, obj *types.Connector) (*types.AccountDiscovery, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorDiscover)
 	if err != nil {
-		// FTR: The field sits on Connector next to data the caller can already
+		// The field sits on Connector next to data the caller can already
 		// read. A missing permission must not fail that query. Skip the probe.
 		if gqlx.IsForbidden(err) {
 			return &types.AccountDiscovery{
@@ -252,7 +252,7 @@ func (r *connectorResolver) AccountDiscovery(ctx context.Context, obj *types.Con
 			return nil, gqlx.NotFound(ctx, err)
 		}
 
-		// FTR: A failed listing must not fail connector creation, which selects this
+		// A failed listing must not fail connector creation, which selects this
 		// field on the new connector. Not-found still errors.
 		r.logger.WarnCtx(
 			ctx,
@@ -477,7 +477,7 @@ func (r *mutationResolver) CreateAPIKeyConnector(ctx context.Context, input type
 		return nil, gqlx.Invalid(ctx, err)
 	}
 
-	// FTR: Tally has no settings input: the key itself is validated against
+	// Tally has no settings input: the key itself is validated against
 	// GET /users/me and the organization id it returns becomes the
 	// persisted settings. Runs before any write, so a rejected key
 	// leaves no row.

@@ -27,7 +27,7 @@ import (
 	"go.probo.inc/probo/pkg/llm"
 )
 
-// FTR: subAgentSpec describes a vetting sub-agent. The generic builder
+// subAgentSpec describes a vetting sub-agent. The generic builder
 // `newSubAgent[T]` reads it once and constructs the agent. This avoids
 // duplicating the same option boilerplate across 16 constructor functions.
 type subAgentSpec struct {
@@ -44,7 +44,7 @@ type subAgentSpec struct {
 // returned from buildFor[T].
 type subAgentBuilder func(client *llm.Client, model string, tools []agent.Tool, extraOpts ...agent.Option) (*agent.Agent, error)
 
-// FTR: buildFor returns a subAgentBuilder bound to a structured output type T
+// buildFor returns a subAgentBuilder bound to a structured output type T
 // and a spec. This lets the orchestrator hold a slice of entries whose
 // build closures only differ in their type parameter.
 func buildFor[T any](spec subAgentSpec) subAgentBuilder {

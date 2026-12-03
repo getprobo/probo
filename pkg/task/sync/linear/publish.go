@@ -245,7 +245,7 @@ func (s *Service) PublishToLinear(
 	return link, nil
 }
 
-// FTR: projectForPublish resolves the Linear project a published issue is created
+// projectForPublish resolves the Linear project a published issue is created
 // in. A nil requested project selects the default project, a blank one
 // selects no project, and any other value must be a project of the team.
 func (s *Service) projectForPublish(
@@ -277,7 +277,7 @@ func (s *Service) projectForPublish(
 	return project.ID, nil
 }
 
-// FTR: defaultProjectForPublish returns the default project when teamID is the
+// defaultProjectForPublish returns the default project when teamID is the
 // default team and the project still exists in Linear, and "" otherwise.
 func (s *Service) defaultProjectForPublish(
 	ctx context.Context,

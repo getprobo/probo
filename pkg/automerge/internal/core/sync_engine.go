@@ -122,7 +122,7 @@ func (b *Engine) GenerateSyncMessage(
 		state.InFlight = false
 	}
 
-	// FTR: The first message for a sync state is always sent so the peer learns our
+	// The first message for a sync state is always sent so the peer learns our
 	// heads and capabilities, matching upstream Rust's first_response_is_some
 	// behavior. Subsequent messages may be suppressed when nothing is pending.
 	if state.Sent {

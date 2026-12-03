@@ -86,7 +86,7 @@ func TestAnalyticsRetentionHandler_DeletesDaysOutsideMaxWindow(t *testing.T) {
 	assert.Equal(t, kept, storedPatternHits(t, ctx, client, fx, "_ga"))
 }
 
-// FTR: storedPageLoads reads every stored day, ignoring the API window that
+// storedPageLoads reads every stored day, ignoring the API window that
 // retention is aligned with.
 func storedPageLoads(
 	t *testing.T,

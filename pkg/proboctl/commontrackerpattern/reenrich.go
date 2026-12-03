@@ -135,7 +135,7 @@ func newCmdReenrich(f *cmdutil.Factory) *cobra.Command {
 	return cmd
 }
 
-// FTR: resolveReenrichIDs turns the selection flags into the set of common
+// resolveReenrichIDs turns the selection flags into the set of common
 // tracker pattern IDs to re-enrich. At most one selection anchor may be
 // provided: --id, --linked-banner, --linked-org, or --common-third-party.
 // The --tracker-type, --keyword, --state, and --without-description flags

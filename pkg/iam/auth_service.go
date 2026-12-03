@@ -479,7 +479,7 @@ func (s AuthService) ResetPassword(
 		return fmt.Errorf("cannot hash password: %w", err)
 	}
 
-	// FTR: A stale link is consumed (the transaction commits the token deletion)
+	// A stale link is consumed (the transaction commits the token deletion)
 	// and then reported as invalid.
 	stale := false
 

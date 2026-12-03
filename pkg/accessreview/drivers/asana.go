@@ -181,7 +181,7 @@ func (d *AsanaDriver) queryMemberships(ctx context.Context, endpoint string) (*a
 	return &page, nil
 }
 
-// FTR: asanaRoles derives the workspace role from the membership flags. A set flag
+// asanaRoles derives the workspace role from the membership flags. A set flag
 // classifies on its own, but "Member" means "none of the three", so it is only
 // reachable once all three came back false. Inferring it from a partial
 // response would assert precisely what Asana withheld: an account whose

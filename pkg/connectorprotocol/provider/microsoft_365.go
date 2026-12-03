@@ -33,7 +33,7 @@ func microsoft365Registration() *Registration {
 	return &Registration{
 		Provider:    coredata.ConnectorProviderMicrosoft365,
 		DisplayName: "Microsoft 365",
-		// FTR: See Registration.EndpointOverrideUnsupported: the SCIM bridge
+		// See Registration.EndpointOverrideUnsupported: the SCIM bridge
 		// (pkg/iam/scim/bridge/provider/microsoft365) is a second consumer of
 		// this very connector row — bridge_runner_sync hands it the row's
 		// OAuth2 client — and it dials graphBaseURL, a const pinned in that
@@ -46,7 +46,7 @@ func microsoft365Registration() *Registration {
 			Auth:  "https://login.microsoftonline.com/common/oauth2/v2.0/authorize",
 			Token: "https://login.microsoftonline.com/common/oauth2/v2.0/token",
 			Probe: "https://graph.microsoft.com/v1.0/organization?$top=1",
-			// FTR: Microsoft Graph, a different host from the
+			// Microsoft Graph, a different host from the
 			// login.microsoftonline.com OAuth endpoints above. The scopes
 			// below only look like URLs — they are Graph permission
 			// identifiers, not endpoints, and must not be derived from this.

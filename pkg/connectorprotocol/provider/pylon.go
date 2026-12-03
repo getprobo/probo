@@ -39,7 +39,7 @@ func pylonRegistration() *Registration {
 		},
 		Endpoints: Endpoints{
 			APIBase: "https://api.usepylon.com",
-			// FTR: Pylon authenticates with an account API token presented as
+			// Pylon authenticates with an account API token presented as
 			// Authorization: Bearer, the default APIKeyConnection scheme. There
 			// is no third-party OAuth2 flow for the Users API. The token is bound
 			// to one Pylon organization, so there is nothing to pick (Pattern 3):
@@ -50,7 +50,7 @@ func pylonRegistration() *Registration {
 			// a dead token returns 401/403.
 			Probe: "https://api.usepylon.com/users?limit=1",
 		},
-		// FTR: No NewNameResolver: GET /users carries no organization name, so the
+		// No NewNameResolver: GET /users carries no organization name, so the
 		// source keeps its generic name (the source-name worker degrades
 		// gracefully).
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {

@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: mongoDBAtlasRegistration describes the MongoDB Atlas access-review
+// mongoDBAtlasRegistration describes the MongoDB Atlas access-review
 // connector: OAuth2 client credentials from a service account the customer
 // creates in their own organization.
 //

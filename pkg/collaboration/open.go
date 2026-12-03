@@ -87,7 +87,7 @@ func lockCollaborationDocument(
 	return doc, nil
 }
 
-// FTR: lockOrCreateCollaborationDocument returns the locked collaboration document
+// lockOrCreateCollaborationDocument returns the locked collaboration document
 // of a document, creating an empty one when the document has none yet. The
 // caller writes the first content in the same transaction.
 func lockOrCreateCollaborationDocument(

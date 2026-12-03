@@ -32,7 +32,7 @@ import (
 )
 
 const (
-	// FTR: supportBundleMode keeps the bundle owner-readable. It holds the
+	// supportBundleMode keeps the bundle owner-readable. It holds the
 	// host serial number and hardware UUID.
 	supportBundleMode = 0o600
 )

@@ -84,7 +84,7 @@ var FileTypes = []FileType{
 	{MimeType: "text/json", Extensions: []string{".json"}, Category: CategoryData},
 	{MimeType: "text/csv", Extensions: []string{".csv"}, Category: CategoryData},
 	{MimeType: "application/csv", Extensions: []string{".csv"}, Category: CategoryData},
-	// FTR: Windows browsers report .csv as the legacy Excel type.
+	// Windows browsers report .csv as the legacy Excel type.
 	{MimeType: "application/vnd.ms-excel", Extensions: []string{".csv"}, Category: CategoryData},
 
 	{MimeType: "video/mp4", Extensions: []string{".mp4"}, Category: CategoryVideo},

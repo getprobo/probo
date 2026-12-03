@@ -141,7 +141,7 @@ func (a *Agent) Clone(opts ...Option) *Agent {
 	return &cp
 }
 
-// FTR: clone creates a shallow copy suitable for overriding pointer fields
+// clone creates a shallow copy suitable for overriding pointer fields
 // (e.g. responseFormat) without affecting the original. Slice fields remain
 // shared; use the exported Clone method when slice mutations are needed.
 func (a *Agent) clone() *Agent {

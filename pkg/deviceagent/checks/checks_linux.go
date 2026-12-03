@@ -772,7 +772,7 @@ func linuxFirewall(ctx context.Context) Result {
 		case rules == 0:
 			keep(fail(ev))
 		default:
-			// FTR: ACCEPT policy with some rules means the operator is filtering,
+			// ACCEPT policy with some rules means the operator is filtering,
 			// but we cannot tell from -S whether the rules are restrictive
 			// or permissive without modelling the chain.
 			keep(unknown(ev))
@@ -929,7 +929,7 @@ func linuxRemoteLogin(ctx context.Context) Result {
 	}
 }
 
-// FTR: linuxMalwareProtection tracks AV/EDR agent services, not MAC frameworks.
+// linuxMalwareProtection tracks AV/EDR agent services, not MAC frameworks.
 func linuxMalwareProtection(ctx context.Context) Result {
 	candidates := []struct {
 		unit string

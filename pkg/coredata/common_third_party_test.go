@@ -51,7 +51,7 @@ func TestCommonThirdPartyUpsert_SyncsReceiverToWrittenRow(t *testing.T) {
 
 	existing := seedCommonThirdParty(t, ctx, client)
 
-	// FTR: A second row sharing the name but not the slug: the state that made
+	// A second row sharing the name but not the slug: the state that made
 	// the old reload-by-name ambiguous.
 	decoy := coredata.CommonThirdParty{
 		ID:             gid.New(gid.NilTenant, coredata.CommonThirdPartyEntityType),
@@ -74,7 +74,7 @@ func TestCommonThirdPartyUpsert_SyncsReceiverToWrittenRow(t *testing.T) {
 		})
 	})
 
-	// FTR: Re-seeding mints a fresh GID and conflicts on the existing slug,
+	// Re-seeding mints a fresh GID and conflicts on the existing slug,
 	// exactly as the seed command does on a second run.
 	now := time.Now().UTC().Truncate(time.Microsecond)
 	reseeded := coredata.CommonThirdParty{
@@ -131,7 +131,7 @@ func TestLoadAllUnreferencedIDs_DomainsDoNotProtectAnEntry(t *testing.T) {
 		return domain.Insert(ctx, tx)
 	}))
 
-	// FTR: Back-date past the in-flight window so the age guard does not hide it.
+	// Back-date past the in-flight window so the age guard does not hide it.
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		_, err := tx.Exec(
 			ctx,
@@ -342,7 +342,7 @@ func TestCommonThirdPartyUpsert_LoadedReceiverKeepsItsRow(t *testing.T) {
 			return err
 		}
 
-		// FTR: What the CLI does: patch a field on the loaded row, keeping the
+		// What the CLI does: patch a field on the loaded row, keeping the
 		// created_at the database already holds.
 		loaded.Category = coredata.ThirdPartyCategoryOther
 		loaded.UpdatedAt = time.Now().UTC().Truncate(time.Microsecond)

@@ -36,7 +36,7 @@ import (
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
 )
 
-// FTR: sanitizeTwingateUsers replaces member identity in a recorded response with
+// sanitizeTwingateUsers replaces member identity in a recorded response with
 // synthetic values.
 //
 // It walks the decoded JSON rather than re-marshalling twingateUsersResponse,
@@ -125,7 +125,7 @@ func sanitizeTwingateUsers(i *cassette.Interaction) error {
 		}
 	}
 
-	// FTR: The cursor is derived from the tenant's own record ordering; it is not
+	// The cursor is derived from the tenant's own record ordering; it is not
 	// identity, but it is replayed verbatim so it must stay a valid string.
 	if pageInfo, ok := users["pageInfo"].(map[string]any); ok {
 		if _, ok := pageInfo["endCursor"].(string); ok {
@@ -155,7 +155,7 @@ func TestTwingateDriver(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, records, 1)
 
-	// FTR: Cassette recorded live, then anonymized: one active ADMIN, created
+	// Cassette recorded live, then anonymized: one active ADMIN, created
 	// manually rather than synced from an identity provider.
 	admin := records[0]
 	assert.Equal(t, "twingate-user-0001", admin.ExternalID)
@@ -177,12 +177,12 @@ func TestTwingateEndpoint(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://acme.twingate.com/api/graphql/", endpoint)
 
-	// FTR: Surrounding whitespace is the shape a pasted setting arrives in.
+	// Surrounding whitespace is the shape a pasted setting arrives in.
 	trimmed, err := TwingateEndpoint("  acme  ")
 	require.NoError(t, err)
 	assert.Equal(t, "https://acme.twingate.com/api/graphql/", trimmed)
 
-	// FTR: The network lands in the host, so anything that is not a DNS label is
+	// The network lands in the host, so anything that is not a DNS label is
 	// refused here rather than reaching a URL.
 	for _, invalid := range []string{
 		"",
@@ -199,7 +199,7 @@ func TestTwingateEndpoint(t *testing.T) {
 		require.Errorf(t, err, "expected %q to be refused", invalid)
 	}
 
-	// FTR: 63 characters is the longest a DNS label may be.
+	// 63 characters is the longest a DNS label may be.
 	_, err = TwingateEndpoint(strings.Repeat("a", 63))
 	require.NoError(t, err)
 }
@@ -216,7 +216,7 @@ func TestTwingateRoles(t *testing.T) {
 	assert.Equal(t, []string{"Member"}, twingateRoles(twingateUser{Role: twingateRoleMember}))
 	// An unrecognised future role is preserved rather than dropped.
 	assert.Equal(t, []string{"AUDITOR"}, twingateRoles(twingateUser{Role: "AUDITOR"}))
-	// FTR: No role at all is no role, never a nil slice.
+	// No role at all is no role, never a nil slice.
 	assert.Equal(t, []string{}, twingateRoles(twingateUser{}))
 }
 
@@ -224,7 +224,7 @@ func TestTwingateActive(t *testing.T) {
 	t.Parallel()
 
 	assert.Equal(t, new(true), twingateActive(twingateUser{State: twingateStateActive}))
-	// FTR: An invited user has not joined and a disabled one has been revoked;
+	// An invited user has not joined and a disabled one has been revoked;
 	// neither is a live seat.
 	assert.Equal(t, new(false), twingateActive(twingateUser{State: twingateStatePending}))
 	assert.Equal(t, new(false), twingateActive(twingateUser{State: twingateStateDisabled}))
@@ -329,7 +329,7 @@ func TestTwingateDriverFallsBackToEmailForName(t *testing.T) {
 func TestTwingateDriverRefusesNextPageWithoutCursor(t *testing.T) {
 	t.Parallel()
 
-	// FTR: Twingate says there is more and will not say where to resume. Returning
+	// Twingate says there is more and will not say where to resume. Returning
 	// what we have would be a short roster with no error, and a member missing
 	// from a campaign is reviewed by nobody.
 	server, _ := twingateStub(t, twingatePage("u1", "one@example.com", true, ""))
@@ -343,13 +343,13 @@ func TestTwingateDriverRefusesNextPageWithoutCursor(t *testing.T) {
 func TestTwingateAuthMethod(t *testing.T) {
 	t.Parallel()
 
-	// FTR: SYNCED means an identity provider provisioned the account.
+	// SYNCED means an identity provider provisioned the account.
 	assert.Equal(
 		t,
 		coredata.AccessReviewEntryAuthMethodSSO,
 		twingateAuthMethod(twingateUser{Type: twingateTypeSynced}),
 	)
-	// FTR: MANUAL says how the record was created, not how the person signs in.
+	// MANUAL says how the record was created, not how the person signs in.
 	assert.Equal(
 		t,
 		coredata.AccessReviewEntryAuthMethodUnknown,
@@ -365,7 +365,7 @@ func TestTwingateAuthMethod(t *testing.T) {
 func TestTwingateNetworkCanonicalises(t *testing.T) {
 	t.Parallel()
 
-	// FTR: One network must not be storable as three different-looking sources.
+	// One network must not be storable as three different-looking sources.
 	for _, raw := range []string{"acme", "ACME", "  Acme  "} {
 		network, err := TwingateNetwork(raw)
 		require.NoErrorf(t, err, "%q", raw)

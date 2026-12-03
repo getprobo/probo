@@ -30,7 +30,7 @@ import (
 
 const oldSuffix = ".old"
 
-// FTR: replaceBinary swaps dst with src on Windows.
+// replaceBinary swaps dst with src on Windows.
 //
 // Windows blocks deletion / replacement of the running .exe but does
 // allow renaming a locked .exe out of the way. We:

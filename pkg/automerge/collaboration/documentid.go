@@ -35,7 +35,7 @@ const AutomergeURLPrefix = "automerge:"
 // base58check-encodes: a 16-byte (128-bit) identifier.
 const DocumentIDByteLength = 16
 
-// FTR: base58Alphabet is the Bitcoin base58 alphabet automerge-repo's bs58check uses.
+// base58Alphabet is the Bitcoin base58 alphabet automerge-repo's bs58check uses.
 const base58Alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
 
 const maxDocumentIDLength = 28
@@ -188,7 +188,7 @@ func base58Encode(input []byte) string {
 		reversed = append(reversed, base58Alphabet[remainder.Int64()])
 	}
 
-	// FTR: Each leading zero byte is encoded as the alphabet's first character.
+	// Each leading zero byte is encoded as the alphabet's first character.
 	for _, b := range input {
 		if b != 0 {
 			break
@@ -228,7 +228,7 @@ func base58Decode(encoded string) ([]byte, error) {
 
 	decoded := value.Bytes()
 
-	// FTR: Restore the leading zero bytes the encoder wrote as leading '1's.
+	// Restore the leading zero bytes the encoder wrote as leading '1's.
 	zeros := 0
 	for zeros < len(encoded) && encoded[zeros] == base58Alphabet[0] {
 		zeros++

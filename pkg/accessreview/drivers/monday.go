@@ -31,7 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: mondayUsersListQuery paginates Monday.com users by `page` (1-indexed).
+// mondayUsersListQuery paginates Monday.com users by `page` (1-indexed).
 // MFA is exposed only via SCIM Enterprise — leave MFAStatus=Unknown.
 const mondayUsersListQuery = `query($p: Int!) { users(limit: 200, page: $p) { id email name enabled is_admin is_guest is_pending last_activity created_at title } }`
 

@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	// FTR: gcpRoleOwner is the only IAM role this driver treats as an explicit
+	// gcpRoleOwner is the only IAM role this driver treats as an explicit
 	// admin signal. A custom role can grant the same permissions under any
 	// name, so anything else reports no signal rather than false.
 	gcpRoleOwner = "roles/owner"
@@ -107,7 +107,7 @@ func gcpIdentityRecord(identity gcpIdentity) AccountRecord {
 	}
 }
 
-// FTR: gcpIsAdmin reports admin only when a binding names roles/owner. It returns
+// gcpIsAdmin reports admin only when a binding names roles/owner. It returns
 // nil rather than false otherwise, because a custom role can grant the same
 // privileges under any name.
 func gcpIsAdmin(roles []string) *bool {
@@ -118,7 +118,7 @@ func gcpIsAdmin(roles []string) *bool {
 	return nil
 }
 
-// FTR: gcpActive reports the service-account disabled flag when the identity was
+// gcpActive reports the service-account disabled flag when the identity was
 // listed. Users and groups have no enabled flag on the project policy, so
 // they stay unknown.
 func gcpActive(identity gcpIdentity) *bool {

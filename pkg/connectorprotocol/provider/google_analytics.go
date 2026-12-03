@@ -43,7 +43,7 @@ func googleAnalyticsRegistration() *Registration {
 		Endpoints: Endpoints{
 			Auth:  "https://accounts.google.com/o/oauth2/v2/auth",
 			Token: "https://oauth2.googleapis.com/token",
-			// FTR: The Analytics Admin API, a different host from the Google OAuth
+			// The Analytics Admin API, a different host from the Google OAuth
 			// endpoints above. v1alpha is part of the root because it is the
 			// only version exposing accessBindings. The scopes below only look
 			// like URLs — they are Google scope identifiers, not endpoints, and

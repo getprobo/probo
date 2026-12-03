@@ -54,7 +54,7 @@ func (s *State) observeLoadedSequenceOperation(operation opset.Operation) {
 	s.sequenceTailCache[object] = tail
 }
 
-// FTR: finalizeSequenceTails takes only the final insertion identifier from the
+// finalizeSequenceTails takes only the final insertion identifier from the
 // canonical order; widths and safety were accumulated during normal load.
 func (s *State) finalizeSequenceTails(order []opset.OpID) {
 	remaining := make(map[opset.OpID]struct{})
@@ -149,7 +149,7 @@ func (s *State) insertOrder(object opset.OpID) []opset.OpID {
 	var head []opset.Operation
 
 	s.eachObjectOperation(opset.ObjectID{OpID: object}, func(operation opset.Operation) bool {
-		// FTR: Mark begin and end operations occupy positions in the sequence so
+		// Mark begin and end operations occupy positions in the sequence so
 		// insertions can anchor relative to them; element views filter them out.
 		if !operation.Insert {
 			return true
@@ -186,7 +186,7 @@ func (s *State) insertOrder(object opset.OpID) []opset.OpID {
 	return order
 }
 
-// FTR: spliceInsertOrder inserts a locally created insertion operation into the
+// spliceInsertOrder inserts a locally created insertion operation into the
 // cached RGA order. Local operations always carry the current maximum operation
 // ID, so they sort ahead of every existing sibling: a head-anchored insertion
 // goes to the front and an element-anchored one goes immediately after its
@@ -206,7 +206,7 @@ func (s *State) spliceInsertOrder(operation opset.Operation) {
 
 	if operation.Key.IsHead {
 		s.insertOrderCache[object] = append([]opset.OpID{operation.ID}, order...)
-		// FTR: A prepend shifts every position, so the index is rebuilt on demand.
+		// A prepend shifts every position, so the index is rebuilt on demand.
 		delete(s.insertOrderPositionCache, object)
 
 		return
@@ -224,7 +224,7 @@ func (s *State) spliceInsertOrder(operation opset.Operation) {
 	if len(order) > 0 && order[len(order)-1] == anchor {
 		s.insertOrderCache[object] = append(order, operation.ID)
 
-		// FTR: Appending at the end keeps every existing index, so extend the position
+		// Appending at the end keeps every existing index, so extend the position
 		// index in step to keep sequential typing constant time.
 		if positions, ok := s.insertOrderPositionCache[object]; ok &&
 			len(positions) == len(order) {
@@ -245,13 +245,13 @@ func (s *State) spliceInsertOrder(operation opset.Operation) {
 		copy(updated[position+1:], updated[position:])
 		updated[position] = operation.ID
 		s.insertOrderCache[object] = updated
-		// FTR: An insertion in the middle shifts later positions; rebuild on demand.
+		// An insertion in the middle shifts later positions; rebuild on demand.
 		delete(s.insertOrderPositionCache, object)
 
 		return
 	}
 
-	// FTR: The anchor is not present in the cached order; rebuild lazily.
+	// The anchor is not present in the cached order; rebuild lazily.
 	delete(s.insertOrderCache, object)
 	delete(s.insertOrderPositionCache, object)
 }
@@ -260,7 +260,7 @@ func (s *State) sequenceValues(object opset.OpID) []sequenceValue {
 	return s.sequenceIndex(object).values()
 }
 
-// FTR: insertOrderPositions returns each insert-order operation's index. Insert order
+// insertOrderPositions returns each insert-order operation's index. Insert order
 // only ever grows, so a length mismatch is a sufficient staleness check.
 func (s *State) insertOrderPositions(object opset.OpID) map[opset.OpID]int {
 	order := s.insertOrder(object)
@@ -279,7 +279,7 @@ func (s *State) insertOrderPositions(object opset.OpID) map[opset.OpID]int {
 	return positions
 }
 
-// FTR: visibleSequenceElementOperations returns every visible value operation whose
+// visibleSequenceElementOperations returns every visible value operation whose
 // list element is the given insertion, in ascending operation-ID order. This is
 // the conflict set that a subsequent put, delete, or increment must reference as
 // its predecessors, matching upstream Rust which references all visible ops.
@@ -313,7 +313,7 @@ func (s *State) visibleSequenceElementOperations(element opset.OpID) []opset.Ope
 	return result
 }
 
-// FTR: sequenceConflicts returns every visible value operation at the given visible
+// sequenceConflicts returns every visible value operation at the given visible
 // list index, i.e. the conflict set that get_all(index) exposes. The boolean is
 // false when the index is out of range.
 func (s *State) sequenceConflicts(object opset.OpID, index uint64) ([]opset.Operation, bool) {

@@ -50,7 +50,7 @@ type duplicateEntryJSON struct {
 	Reason          string  `json:"reason,omitempty"`
 }
 
-// FTR: duplicateClusterJSON is one cluster in the JSON report, shaped so a
+// duplicateClusterJSON is one cluster in the JSON report, shaped so a
 // consumer can build a merge invocation from it directly.
 type duplicateClusterJSON struct {
 	Winner duplicateEntryJSON   `json:"winner"`
@@ -266,7 +266,7 @@ func loadCatalogEntries(
 	return entries, nil
 }
 
-// FTR: filterSeededClusters keeps only clusters touching a curated entry, which
+// filterSeededClusters keeps only clusters touching a curated entry, which
 // is where merging is both safest and most valuable: the curated row is the
 // one the next seed run recreates.
 func filterSeededClusters(clusters []thirdparty.DuplicateCluster) []thirdparty.DuplicateCluster {

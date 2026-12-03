@@ -31,7 +31,7 @@ func linearSyncRegistration() *Registration {
 		Endpoints: Endpoints{
 			Auth:  "https://linear.app/oauth/authorize",
 			Token: "https://api.linear.app/oauth/token",
-			// FTR: Same GraphQL host as LINEAR. Task sync follows this
+			// Same GraphQL host as LINEAR. Task sync follows this
 			// registration's APIBase so a LINEAR_SYNC override moves
 			// issue write calls with the OAuth app that mints the token.
 			APIBase: "https://api.linear.app/graphql",

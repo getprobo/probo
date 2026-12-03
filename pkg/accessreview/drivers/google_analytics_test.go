@@ -40,7 +40,7 @@ func TestGoogleAnalyticsDriver(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, records, 4)
 
-	// FTR: alice holds an account-level admin binding AND a property-level viewer
+	// alice holds an account-level admin binding AND a property-level viewer
 	// binding: roles are merged, deduplicated, sorted, prefix-stripped, and the
 	// admin role sets IsAdmin. GA4 has no active signal → Active is nil.
 	alice := records[0]
@@ -63,7 +63,7 @@ func TestGoogleAnalyticsDriver(t *testing.T) {
 	assert.Equal(t, new(false), carol.IsAdmin)
 	assert.Equal(t, []string{"analyst"}, carol.Roles)
 
-	// FTR: dave holds a binding only on properties/99999, a subproperty parented to
+	// dave holds a binding only on properties/99999, a subproperty parented to
 	// another property rather than to the account. He is reachable only through
 	// the ancestor filter, so his presence is what proves subproperties are
 	// walked. A third property (55555) returns 403 and is skipped rather than

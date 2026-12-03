@@ -64,7 +64,7 @@ import (
 	"go.probo.inc/probo/pkg/thirdparty"
 )
 
-// FTR: maxDeviceListSize caps the listDevices page size: with include_postures the
+// maxDeviceListSize caps the listDevices page size: with include_postures the
 // resolver runs one posture query per returned device.
 const maxDeviceListSize = 100
 

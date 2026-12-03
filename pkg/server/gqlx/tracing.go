@@ -79,7 +79,7 @@ func (t TracingExtension) InterceptField(ctx context.Context, next graphql.Resol
 	return next(ctx)
 }
 
-// FTR: loggedOperationName prefers the request operationName, then the name on
+// loggedOperationName prefers the request operationName, then the name on
 // the operation. A single named operation is selected even when the
 // request omits operationName, and that name is what the log should show.
 func loggedOperationName(opCtx *graphql.OperationContext) string {
@@ -189,7 +189,7 @@ func (t TracingExtension) InterceptOperation(ctx context.Context, next graphql.O
 		finish()
 	}
 
-	// FTR: A single-response transport such as POST stops after the first
+	// A single-response transport such as POST stops after the first
 	// payload even when it says hasNext, so the request closes whatever the
 	// stream did not.
 	if operations := openOperationsFromContext(ctx); operations != nil {
@@ -201,7 +201,7 @@ func (t TracingExtension) InterceptOperation(ctx context.Context, next graphql.O
 
 		resp := handler(ctx)
 
-		// FTR: A nil response also ends a stream, so only a context error is a cancel.
+		// A nil response also ends a stream, so only a context error is a cancel.
 		if resp == nil {
 			if err := ctx.Err(); err != nil {
 				duration := time.Since(startTime)
@@ -223,7 +223,7 @@ func (t TracingExtension) InterceptOperation(ctx context.Context, next graphql.O
 
 		errs = append(errs, resp.Errors...)
 
-		// FTR: With @defer the operation yields one response per payload; only the
+		// With @defer the operation yields one response per payload; only the
 		// last one, without hasNext, marks the end of the operation.
 		if resp.HasNext == nil || !*resp.HasNext {
 			report(ctx)
@@ -270,7 +270,7 @@ var safeGraphQLErrorCodes = map[string]struct{}{
 	"UNAVAILABLE":               {},
 }
 
-// FTR: graphqlErrorCodes retains only server-owned, stable codes. gqlerror
+// graphqlErrorCodes retains only server-owned, stable codes. gqlerror
 // extensions can otherwise contain submitted validation values.
 func graphqlErrorCodes(errs gqlerror.List) string {
 	codes := make([]string, 0, len(errs))
@@ -315,7 +315,7 @@ func (o *openOperations) add(closer func()) {
 	o.closers = append(o.closers, closer)
 }
 
-// FTR: close runs after the transport has returned, so no response handler is
+// close runs after the transport has returned, so no response handler is
 // still running for these operations.
 func (o *openOperations) close() {
 	o.mu.Lock()

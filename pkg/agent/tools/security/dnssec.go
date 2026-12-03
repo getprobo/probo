@@ -84,7 +84,7 @@ func CheckDNSSECTool() agent.Tool {
 				if key, ok := answer.(*dns.DNSKEY); ok {
 					keyCount++
 					flags := "ZSK"
-					// FTR: SEP (Secure Entry Point) flag is bit 15 (value 1)
+					// SEP (Secure Entry Point) flag is bit 15 (value 1)
 					if key.Flags&0x0001 != 0 {
 						flags = "KSK"
 					}

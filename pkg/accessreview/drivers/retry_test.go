@@ -109,7 +109,7 @@ func TestRetryRoundTripper(t *testing.T) {
 		assert.Equal(t, 2, stub.calls)
 	})
 
-	// FTR: The exhausted response must still be readable: callers decode the error
+	// The exhausted response must still be readable: callers decode the error
 	// body to report the provider's message.
 	t.Run("returns a readable body after exhausting retries", func(t *testing.T) {
 		t.Parallel()
@@ -126,7 +126,7 @@ func TestRetryRoundTripper(t *testing.T) {
 		assert.Equal(t, "upstream failed", string(body))
 	})
 
-	// FTR: The final attempt has nothing after it, so the old code's trailing sleep
+	// The final attempt has nothing after it, so the old code's trailing sleep
 	// only spent the caller's deadline to return a response it already had.
 	t.Run("does not sleep after the final attempt", func(t *testing.T) {
 		t.Parallel()
@@ -141,12 +141,12 @@ func TestRetryRoundTripper(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusServiceUnavailable, resp.StatusCode)
 		assert.Equal(t, 3, stub.calls)
-		// FTR: Two waits (250ms + 500ms), never a third after the last attempt.
+		// Two waits (250ms + 500ms), never a third after the last attempt.
 		assert.Less(t, elapsed, 900*time.Millisecond)
 		assert.GreaterOrEqual(t, elapsed, 750*time.Millisecond)
 	})
 
-	// FTR: A long Retry-After cannot be honoured inside a per-source budget, so the
+	// A long Retry-After cannot be honoured inside a per-source budget, so the
 	// throttled response is surfaced immediately rather than slept through.
 	t.Run("returns immediately when Retry-After exceeds the cap", func(t *testing.T) {
 		t.Parallel()
@@ -186,11 +186,11 @@ func TestRetryRoundTripper(t *testing.T) {
 
 		require.NoError(t, err)
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
-		// FTR: 1s from Retry-After, not the 250ms exponential step.
+		// 1s from Retry-After, not the 250ms exponential step.
 		assert.GreaterOrEqual(t, elapsed, 1*time.Second)
 	})
 
-	// FTR: Sleeping past the deadline turns a reportable 429 into an opaque
+	// Sleeping past the deadline turns a reportable 429 into an opaque
 	// "context deadline exceeded".
 	t.Run("returns the response rather than sleeping past the deadline", func(t *testing.T) {
 		t.Parallel()

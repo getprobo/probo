@@ -43,7 +43,7 @@ func TestGetCrispSubscription(t *testing.T) {
 		t.Parallel()
 
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			// FTR: The plugin subscription endpoint is plugins (plural) with both
+			// The plugin subscription endpoint is plugins (plural) with both
 			// website_id and plugin_id in the path.
 			assert.Equal(t, http.MethodGet, r.Method)
 			assert.Equal(t, "/v1/plugins/subscription/"+websiteID+"/"+pluginID+"/settings", r.URL.Path)
@@ -116,7 +116,7 @@ func TestGetCrispSubscription(t *testing.T) {
 		assert.Equal(t, http.StatusInternalServerError, statusErr.Code)
 	})
 
-	// FTR: The install callback must classify this one as terminal; without the
+	// The install callback must classify this one as terminal; without the
 	// typed status it is indistinguishable from the retryable 500 above.
 	t.Run("401 returns a typed status error", func(t *testing.T) {
 		t.Parallel()
@@ -153,7 +153,7 @@ func TestGetCrispSubscription(t *testing.T) {
 		require.Error(t, err)
 		assert.Nil(t, sub)
 
-		// FTR: No status to classify, so the callback treats it as transient.
+		// No status to classify, so the callback treats it as transient.
 		_, ok := errors.AsType[*CrispStatusError](err)
 		assert.False(t, ok)
 	})

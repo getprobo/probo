@@ -234,7 +234,7 @@ func printEnrichmentDetails(out io.Writer, label lipgloss.Style, party coredata.
 	}
 }
 
-// FTR: reviewSummary renders the review state, appending the terminal verdict a
+// reviewSummary renders the review state, appending the terminal verdict a
 // rejection carries: the state alone does not say what patterns resolving to
 // this row will be attributed, which is the reason to look.
 func reviewSummary(party *coredata.CommonThirdParty) string {

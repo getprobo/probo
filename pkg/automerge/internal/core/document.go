@@ -26,7 +26,7 @@ import (
 	"go.probo.inc/probo/pkg/automerge/internal/opset"
 )
 
-// FTR: compact serializes the whole history as one document chunk, the form save()
+// compact serializes the whole history as one document chunk, the form save()
 // produces in the other implementations, followed by any retained orphan changes
 // as trailing change chunks (which is how a snapshot carries changes it cannot
 // place in the operation set because their dependencies are missing).
@@ -65,7 +65,7 @@ func (b *Engine) compact(retainOrphans, deflate bool) ([]byte, bool, error) {
 	return data, true, nil
 }
 
-// FTR: documentOperationOrder returns the operation-set order a document chunk is
+// documentOperationOrder returns the operation-set order a document chunk is
 // written in: the root map first, then every object in identifier order, with a
 // map's operations grouped by property and a sequence's following the order a
 // reader sees. Deletes are left out because a snapshot records them only as
@@ -151,7 +151,7 @@ func (s *State) mapObjectOrder(object opset.ObjectID) []opset.OpID {
 }
 
 func (s *State) sequenceObjectOrder(object opset.ObjectID) []opset.OpID {
-	// FTR: Operations that address an element rather than create it, such as an
+	// Operations that address an element rather than create it, such as an
 	// overwrite, follow the element they target.
 	byElement := make(map[opset.OpID][]opset.OpID)
 

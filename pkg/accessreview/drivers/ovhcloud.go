@@ -36,7 +36,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: maxOVHcloudCollection bounds every per-item fan-out: OVHcloud lists
+// maxOVHcloudCollection bounds every per-item fan-out: OVHcloud lists
 // collections as bare identifiers, so each entry costs one request.
 const maxOVHcloudCollection = 2000
 
@@ -62,7 +62,7 @@ type (
 		Role string `json:"role"`
 	}
 
-	// FTR: ovhcloudAccount is the subset of nichandle.Nichandle describing the
+	// ovhcloudAccount is the subset of nichandle.Nichandle describing the
 	// account owner, who is not a local user and so never appears in
 	// /me/identity/user.
 	ovhcloudAccount struct {
@@ -72,7 +72,7 @@ type (
 		Name      string `json:"name"`
 	}
 
-	// FTR: ovhcloudOAuth2Client is oauth2.client. Identity is the IAM URN a
+	// ovhcloudOAuth2Client is oauth2.client. Identity is the IAM URN a
 	// client-credentials client is bound to, and is null for an
 	// authorization-code client, which acts as whoever authorises it.
 	ovhcloudOAuth2Client struct {
@@ -82,7 +82,7 @@ type (
 		Identity *string `json:"identity"`
 	}
 
-	// FTR: ovhcloudAPIApplication is api.Application, the registration a classic
+	// ovhcloudAPIApplication is api.Application, the registration a classic
 	// API credential belongs to. It carries the only human-readable name a
 	// credential has.
 	ovhcloudAPIApplication struct {
@@ -92,7 +92,7 @@ type (
 		Status        string `json:"status"`
 	}
 
-	// FTR: ovhcloudAPICredential is api.Credential: one issued consumer key, which
+	// ovhcloudAPICredential is api.Credential: one issued consumer key, which
 	// is standing API access to the account independent of any IAM identity.
 	ovhcloudAPICredential struct {
 		CredentialID  int64      `json:"credentialId"`
@@ -139,7 +139,7 @@ type (
 	ovhcloudSignIn struct {
 		lastLogin time.Time
 		mfa       coredata.MFAStatus
-		// FTR: kind is audit.LogAuthUserTypeEnum: ACCOUNT, USER or PROVIDER. It is
+		// kind is audit.LogAuthUserTypeEnum: ACCOUNT, USER or PROVIDER. It is
 		// the only evidence of HOW an identity authenticated.
 		kind string
 	}
@@ -238,7 +238,7 @@ func (d *OVHcloudDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 	return records, nil
 }
 
-// FTR: ovhcloudOwnerSignInKey is the audit-log bucket for the account owner. Owner
+// ovhcloudOwnerSignInKey is the audit-log bucket for the account owner. Owner
 // sign-ins carry userDetails.type ACCOUNT with a null user, so they have no
 // login to key on.
 var ovhcloudOwnerSignInKey = ovhcloudSignInKey{kind: "ACCOUNT"}
@@ -252,7 +252,7 @@ func (d *OVHcloudDriver) fetchOwner(ctx context.Context) (ovhcloudAccount, error
 	return account, nil
 }
 
-// FTR: ovhcloudFetchEach resolves one detail document per identifier, bounded and
+// ovhcloudFetchEach resolves one detail document per identifier, bounded and
 // cancelling its siblings on the first failure: a partial roster must never be
 // returned as a whole one.
 func ovhcloudFetchEach[T any](ctx context.Context, d *OVHcloudDriver, noun string, ids []string, segments ...string) ([]T, error) {
@@ -287,7 +287,7 @@ func ovhcloudFetchEach[T any](ctx context.Context, d *OVHcloudDriver, noun strin
 	return out, nil
 }
 
-// FTR: ovhcloudFetchEachSub is ovhcloudFetchEach for a sub-resource hanging off each
+// ovhcloudFetchEachSub is ovhcloudFetchEach for a sub-resource hanging off each
 // identifier, e.g. /me/api/credential/{id}/application.
 func ovhcloudFetchEachSub[T any](ctx context.Context, d *OVHcloudDriver, noun, sub string, ids []string, segments ...string) ([]T, error) {
 	if len(ids) > maxOVHcloudCollection {
@@ -332,7 +332,7 @@ func (d *OVHcloudDriver) fetchUsers(ctx context.Context) ([]ovhcloudUser, error)
 		return nil, err
 	}
 
-	// FTR: The detail payload omits the login it was addressed by.
+	// The detail payload omits the login it was addressed by.
 	for i := range users {
 		users[i].Login = logins[i]
 	}
@@ -340,7 +340,7 @@ func (d *OVHcloudDriver) fetchUsers(ctx context.Context) ([]ovhcloudUser, error)
 	return users, nil
 }
 
-// FTR: fetchServiceAccounts lists the account's OAuth2 clients, keeping only
+// fetchServiceAccounts lists the account's OAuth2 clients, keeping only
 // CLIENT_CREDENTIALS: an authorization-code client binds to no identity and
 // acts as whoever authorises it.
 func (d *OVHcloudDriver) fetchServiceAccounts(ctx context.Context) ([]ovhcloudOAuth2Client, error) {
@@ -417,7 +417,7 @@ func (d *OVHcloudDriver) fetchGroupRoles(ctx context.Context) (map[string]string
 	return roles, nil
 }
 
-// FTR: fetchSignIns reduces the audit log to the most recent successful sign-in per
+// fetchSignIns reduces the audit log to the most recent successful sign-in per
 // identity. The MFA reading is what the login actually used, not what the
 // identity has enrolled — OVHcloud exposes no per-user enrolment state.
 func (d *OVHcloudDriver) fetchSignIns(ctx context.Context, nichandle string) (map[ovhcloudSignInKey]ovhcloudSignIn, error) {
@@ -465,7 +465,7 @@ func (d *OVHcloudDriver) fetchSignIns(ctx context.Context, nichandle string) (ma
 	return signIns, nil
 }
 
-// FTR: ovhcloudAuditLogin maps an audit identity onto the login /me/identity/user is
+// ovhcloudAuditLogin maps an audit identity onto the login /me/identity/user is
 // keyed by: auth.User.login is the SUFFIX, but a local user signs in as
 // "<nichandle>/<suffix>", so strip the handle when present. Only a USER login
 // follows that convention; a PROVIDER subject is opaque and passes through.
@@ -481,7 +481,7 @@ func ovhcloudAuditLogin(kind, login, nichandle string) string {
 	return login
 }
 
-// FTR: ovhcloudMFAStatus reads audit.LogAuthMFATypeEnum. NONE means the sign-in used
+// ovhcloudMFAStatus reads audit.LogAuthMFATypeEnum. NONE means the sign-in used
 // no second factor, which is as close as OVHcloud comes to reporting unprotected.
 func ovhcloudMFAStatus(mfaType string) coredata.MFAStatus {
 	switch mfaType {
@@ -521,7 +521,7 @@ func ovhcloudOwnerRecord(account ovhcloudAccount, signIn ovhcloudSignIn) Account
 }
 
 func ovhcloudUserRecord(u ovhcloudUser, roles map[string]string, signIn ovhcloudSignIn) AccountRecord {
-	// FTR: DISABLED is the only status that denies access; PASSWORD_CHANGE_REQUIRED
+	// DISABLED is the only status that denies access; PASSWORD_CHANGE_REQUIRED
 	// still authenticates once the password is rotated.
 	active := u.Status != "DISABLED"
 
@@ -553,7 +553,7 @@ func ovhcloudUserRecord(u ovhcloudUser, roles map[string]string, signIn ovhcloud
 	return record
 }
 
-// FTR: ovhcloudServiceAccountRecord describes a client-credentials OAuth2 client.
+// ovhcloudServiceAccountRecord describes a client-credentials OAuth2 client.
 // Its privilege lives in IAM policy the API does not expose per client, so
 // IsAdmin stays unknown rather than false.
 func ovhcloudServiceAccountRecord(c ovhcloudOAuth2Client) AccountRecord {
@@ -576,7 +576,7 @@ func ovhcloudServiceAccountRecord(c ovhcloudOAuth2Client) AccountRecord {
 	return record
 }
 
-// FTR: ovhcloudFederatedRecord describes an SSO identity known only from the audit
+// ovhcloudFederatedRecord describes an SSO identity known only from the audit
 // log. OVHcloud does not manage federated users, so nothing beyond the sign-in
 // evidence is knowable.
 func ovhcloudFederatedRecord(login string, signIn ovhcloudSignIn) AccountRecord {
@@ -588,7 +588,7 @@ func ovhcloudFederatedRecord(login string, signIn ovhcloudSignIn) AccountRecord 
 		ExternalID:  login,
 	}
 
-	// FTR: A federated login is the subject the IdP asserted, usually an email.
+	// A federated login is the subject the IdP asserted, usually an email.
 	if strings.Contains(login, "@") {
 		record.Email = login
 	}
@@ -604,7 +604,7 @@ func ovhcloudFederatedRecord(login string, signIn ovhcloudSignIn) AccountRecord 
 	return record
 }
 
-// FTR: ovhcloudAPICredentialRecord describes one classic API credential. Its access
+// ovhcloudAPICredentialRecord describes one classic API credential. Its access
 // rules stand in for a role: they are all OVHcloud says about its reach.
 func ovhcloudAPICredentialRecord(c ovhcloudAPICredential, app ovhcloudAPIApplication, now time.Time) AccountRecord {
 	active := c.Status == "validated" &&
@@ -664,7 +664,7 @@ func ovhcloudRoles(u ovhcloudUser) []string {
 	}
 
 	if groups == nil {
-		// FTR: Empty slice, not nil, so callers need not distinguish the two.
+		// Empty slice, not nil, so callers need not distinguish the two.
 		return []string{}
 	}
 
@@ -673,7 +673,7 @@ func ovhcloudRoles(u ovhcloudUser) []string {
 	return slices.Compact(groups)
 }
 
-// FTR: ovhcloudIsAdmin is true when ANY group confers ADMIN: auth.User carries both
+// ovhcloudIsAdmin is true when ANY group confers ADMIN: auth.User carries both
 // `group` (the main one) and `groups`, and reading only the former under-reports
 // privilege. An unresolvable group returns nil, not false — "unknown" must not
 // read as a cleared row.

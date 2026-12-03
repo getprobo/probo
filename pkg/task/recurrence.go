@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/timespan"
 )
 
-// FTR: errRecurrenceCannotAdvance means this deadline and interval can never
+// errRecurrenceCannotAdvance means this deadline and interval can never
 // produce a later occurrence. Retrying the same row would block the queue.
 var errRecurrenceCannotAdvance = errors.New("recurrence interval cannot advance the deadline")
 
@@ -157,7 +157,7 @@ func insertNextRecurringTask(
 	return next, nil
 }
 
-// FTR: Late runs collapse missed cycles into one occurrence. Clock intervals
+// Late runs collapse missed cycles into one occurrence. Clock intervals
 // jump in O(1); calendar months binary-search to avoid spinning.
 func nextRecurrenceDeadline(
 	deadline time.Time,
@@ -291,7 +291,7 @@ func occurrenceAfterCycles(
 	return next, nil
 }
 
-// FTR: latestComputableOccurrence returns the greatest cycle count below limit
+// latestComputableOccurrence returns the greatest cycle count below limit
 // that TimeSpan.Times can represent. limit itself already failed.
 func latestComputableOccurrence(
 	deadline time.Time,
@@ -351,7 +351,7 @@ func calendarCatchUpBound(deadline time.Time, interval timespan.TimeSpan, now ti
 	return months
 }
 
-// FTR: A month is 30 days in RangeDuration, so P1M-29D looks positive while
+// A month is 30 days in RangeDuration, so P1M-29D looks positive while
 // January 31 plus that span clamps backward to January 30.
 func recurrenceAdvancesDeadline(deadline time.Time, interval timespan.TimeSpan) bool {
 	return interval.AddTo(deadline).After(deadline)

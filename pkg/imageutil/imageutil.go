@@ -41,7 +41,7 @@ const (
 
 	jpegQuality = 85
 
-	// FTR: 4096². DecodeConfig is checked before allocating pixels so a
+	// 4096². DecodeConfig is checked before allocating pixels so a
 	// compressed bomb cannot expand past this.
 	maxPixels = 16_777_216
 )

@@ -71,7 +71,7 @@ func TestSupabaseDriverUnknownOrganization(t *testing.T) {
 func TestSupabaseDriverInaccessibleOrganization(t *testing.T) {
 	t.Parallel()
 
-	// FTR: Not recorded: only a real organization answers 403, and its slug would
+	// Not recorded: only a real organization answers 403, and its slug would
 	// identify it.
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		assert.Equal(t, "/v1/organizations/acmeorgslug/members", r.URL.Path)

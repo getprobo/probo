@@ -273,7 +273,7 @@ func LoadReference(
 
 	load := reference.Load
 	if config.convertStringsToText {
-		// FTR: The reference applies the migration during load through its own WASM
+		// The reference applies the migration during load through its own WASM
 		// entry point rather than as a post-load pass.
 		load = reference.LoadConvertingStrings
 	}
@@ -291,7 +291,7 @@ func LoadReference(
 	return &Document{engine: b}, nil
 }
 
-// FTR: convertStringsToText replaces every string scalar reachable from the root in
+// convertStringsToText replaces every string scalar reachable from the root in
 // a map or list with a text object holding that string, then commits the
 // conversion when anything changed. It backs the string-to-text load migration.
 func (d *Document) convertStringsToText() error {

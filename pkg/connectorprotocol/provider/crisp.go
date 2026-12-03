@@ -44,7 +44,7 @@ func crispRegistration() *Registration {
 		),
 		DisplayName:      "Crisp",
 		DocumentationURL: accessReviewDocsURL("crisp"),
-		// FTR: Model B: the plugin token is Probo's own Crisp Marketplace plugin
+		// Model B: the plugin token is Probo's own Crisp Marketplace plugin
 		// credential, held server-side in bootstrap config, not pasted by
 		// the customer. ManagedAPIKey injects it at connect time; the customer
 		// supplies nothing at all, the install ceremony below yielding the
@@ -55,11 +55,11 @@ func crispRegistration() *Registration {
 		// change once the token is set.
 		APIKey: &APIKeyConfig{
 			Auth: APIKeyAuth{Mode: APIKeyAuthBasicUserPass},
-			// FTR: No ExtraSettings: the install ceremony supplies the website id,
+			// No ExtraSettings: the install ceremony supplies the website id,
 			// so there is no customer-typed value and no dialog to render.
 			Managed: &ManagedAPIKey{RequiresResourceID: true},
 		},
-		// FTR: The per-website plugin API also needs the plugin ID (a distinct value
+		// The per-website plugin API also needs the plugin ID (a distinct value
 		// from the token identifier), supplied via bootstrap alongside the
 		// token. Require it so Crisp stays hidden until both are configured
 		// rather than surfacing as connectable and failing at connect time; it
@@ -75,15 +75,15 @@ func crispRegistration() *Registration {
 		// directly rather than APIBase.
 		EndpointOverrideUnsupported: "its plugin-install flow pins app.crisp.chat and GetCrispSubscription pins a host outside APIBase",
 		Endpoints: Endpoints{
-			// FTR: Every endpoint the driver calls shares the /v1 prefix, so the
+			// Every endpoint the driver calls shares the /v1 prefix, so the
 			// version segment stays in APIBase.
 			APIBase: "https://api.crisp.chat/v1",
-			// FTR: Crisp forces https and takes one callback URL per plugin, so each
+			// Crisp forces https and takes one callback URL per plugin, so each
 			// Probo deployment registers its own Crisp Marketplace plugin. %s
 			// is the plugin id.
 			Install: "https://app.crisp.chat/initiate/plugin/%s/",
 		},
-		// FTR: Crisp carries no redirect_uri of its own: the return URL is typed into
+		// Crisp carries no redirect_uri of its own: the return URL is typed into
 		// the Marketplace plugin's own settings, once per plugin. Each Probo
 		// deployment therefore needs its own plugin, whose Callback URL must be
 		// exactly
@@ -94,7 +94,7 @@ func crispRegistration() *Registration {
 		// the scheme to https unconditionally, so a local stack has to serve
 		// TLS rather than plain http.
 		Install: &InstallConfig{
-			StateParam:          "payload", // FTR: Crisp echoes it byte-identical
+			StateParam:          "payload", // Crisp echoes it byte-identical
 			SettingsResourceKey: "website_id",
 			Verify: func(ctx context.Context, c *http.Client, pluginID string, q url.Values) (string, error) {
 				// FTR: Parse AND re-spell. uuid.Parse accepts canonical, uppercase,
@@ -124,7 +124,7 @@ func crispRegistration() *Registration {
 				// burns their ten-minute window over a vendor blip.
 				sub, err := drivers.GetCrispSubscription(ctx, c, websiteID, pluginID)
 				if err != nil {
-					// FTR: Probo's plugin is not subscribed to this website. No
+					// Probo's plugin is not subscribed to this website. No
 					// retry installs it for them.
 					if errors.Is(err, drivers.ErrCrispPluginNotSubscribed) {
 						return "", err
@@ -148,7 +148,7 @@ func crispRegistration() *Registration {
 							// comparison, never a 401.
 							return "", fmt.Errorf("%w: %w", ErrInstallVerificationTransient, err)
 						default:
-							// FTR: Every other 4xx is a request this code would keep
+							// Every other 4xx is a request this code would keep
 							// making identically. Terminal.
 							return "", err
 						}

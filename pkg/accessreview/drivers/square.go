@@ -181,7 +181,7 @@ func (d *SquareDriver) searchTeamMembers(ctx context.Context, cursor string) (*s
 	return &resp, nil
 }
 
-// FTR: squareNameResolver resolves the Square merchant's business name via
+// squareNameResolver resolves the Square merchant's business name via
 // GET /v2/merchants/me. A Square token — OAuth or PAT — is scoped to a single
 // merchant, so "me" resolves it for both connection kinds.
 type squareNameResolver struct {

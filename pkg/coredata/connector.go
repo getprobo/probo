@@ -38,7 +38,7 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
-// FTR: jsonRawMessageOrNull is a json.RawMessage that scans NULL as an empty
+// jsonRawMessageOrNull is a json.RawMessage that scans NULL as an empty
 // slice and serialises an empty/nil value as SQL NULL.  This avoids the
 // need for *json.RawMessage and keeps the zero-value useful.
 type jsonRawMessageOrNull json.RawMessage

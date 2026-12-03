@@ -217,7 +217,7 @@ func New() *Implm {
 				},
 				Weekly: WeeklyNotificationConfig{
 					Weekday: int(time.Monday),
-					Hour:    16, // FTR: 16:00 UTC: late afternoon in Paris, morning in San Francisco
+					Hour:    16, // 16:00 UTC: late afternoon in Paris, morning in San Francisco
 				},
 			},
 			TaskRecurrence: TaskRecurrenceConfig{
@@ -426,7 +426,7 @@ func (impl *Implm) Run(
 	}
 
 	for p := range endpointOverrides {
-		// FTR: Endpoint overrides are the difference between a connector reaching
+		// Endpoint overrides are the difference between a connector reaching
 		// the real vendor and reaching a sandbox, so record which providers a
 		// deployment has repointed. The provider name is operator config, not
 		// tenant data.
@@ -618,7 +618,7 @@ func (impl *Implm) Run(
 		return err
 	}
 
-	// FTR: Auto-register public-client (CIMD) connectors, which need no operator
+	// Auto-register public-client (CIMD) connectors, which need no operator
 	// credentials: the client_id is this deployment's hosted CIMD metadata
 	// URL and the OAuth2 state token is signed with a key derived from the
 	// active OAuth2 server signing key. Providers an operator configured
@@ -1815,7 +1815,7 @@ func (impl *Implm) Run(
 		},
 	)
 
-	// FTR: The common-pattern enrichment worker needs an LLM client (it
+	// The common-pattern enrichment worker needs an LLM client (it
 	// researches descriptions via the agent), so it is only started when
 	// the tracker agents are configured.
 	stopCommonPatternEnrichmentWorker := func() {}
@@ -1845,7 +1845,7 @@ func (impl *Implm) Run(
 		)
 	}
 
-	// FTR: The common-third-party enrichment worker fills catalog metadata
+	// The common-third-party enrichment worker fills catalog metadata
 	// (URLs, address, certifications, logo) via two agents plus a
 	// deterministic logo step. It needs an LLM client, so it is only
 	// started when its agent config is present.
@@ -2461,10 +2461,10 @@ func oauth2ServerOptions(cfg OAuth2ServerConfig) []oauth2.Option {
 	return opts
 }
 
-// FTR: defaultSigningKeyID names a configured key that carries no explicit kid.
+// defaultSigningKeyID names a configured key that carries no explicit kid.
 const defaultSigningKeyID = "default"
 
-// FTR: newSigningKey turns one configured OAuth2 key into a key ring entry.
+// newSigningKey turns one configured OAuth2 key into a key ring entry.
 //
 // The key material is already decoded by the configuration; a key left empty
 // there arrives nil and is rejected by jose.NewKeyRing.
@@ -2480,7 +2480,7 @@ func newSigningKey(privateKey RSAPrivateKey, kid string, active bool) jose.Signi
 	}
 }
 
-// FTR: buildIdentityFederationIssuer returns the outbound OIDC issuer, or nil when the
+// buildIdentityFederationIssuer returns the outbound OIDC issuer, or nil when the
 // identity federation issuer is disabled. A deployment that never federates into a
 // customer cloud account needs no signing key of its own.
 func (impl *Implm) buildIdentityFederationIssuer(

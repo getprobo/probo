@@ -103,7 +103,7 @@ func TestOnePassword_NewDriver_DispatchByGrantType(t *testing.T) {
 		assert.IsType(t, &drivers.OnePasswordUsersAPIDriver{}, drv)
 	})
 
-	// FTR: The production API-key path: an *APIKeyConnection makes GrantType()
+	// The production API-key path: an *APIKeyConnection makes GrantType()
 	// return "", so it falls through to the SCIM-bridge driver and reads the
 	// SCIMBridgeURL that APIKeyExtraSettings collects.
 	t.Run("api key uses SCIM-bridge driver", func(t *testing.T) {

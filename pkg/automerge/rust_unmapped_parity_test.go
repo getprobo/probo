@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: These tests reproduce the Rust automerge 0.11 cases that were still pending
+// These tests reproduce the Rust automerge 0.11 cases that were still pending
 // in the parity ledger. Each scenario runs on the native engine and the
 // Rust/WASM reference, and the observable heads, hydrated values, and patches
 // must agree.

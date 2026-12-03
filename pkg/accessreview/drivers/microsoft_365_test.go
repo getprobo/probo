@@ -72,7 +72,7 @@ func TestMicrosoft365Driver(t *testing.T) {
 	require.NotNil(t, bob.Active)
 	assert.True(t, *bob.Active)
 
-	// FTR: Carol: no directory role (defaults to User); MFA matched by
+	// Carol: no directory role (defaults to User); MFA matched by
 	// case-insensitive UPN fallback when the report id differs.
 	carol := recordsByEmail["carol@example.com"]
 	assert.Equal(t, []string{"User"}, carol.Roles)

@@ -140,7 +140,7 @@ func (b *Engine) SpliceText(
 		}
 	}
 
-	// FTR: Resolve every local text edit through the chunked overlay. Mark boundaries
+	// Resolve every local text edit through the chunked overlay. Mark boundaries
 	// and concurrent branches are represented in raw RGA order by the same
 	// index, while visible UTF-16 summaries skip their zero-width entries.
 	editRange, err := b.state.sequenceIndex(object.OpID).rangeAt(
@@ -167,7 +167,7 @@ func (b *Engine) SpliceText(
 			key.Element = new(*previous)
 		}
 
-		// FTR: Only the first character resolves its anchor against neighbouring
+		// Only the first character resolves its anchor against neighbouring
 		// mark boundaries; the rest chain onto the character before them.
 		if offset == 0 {
 			key = b.state.insertAnchorKey(object.OpID, key)
@@ -293,7 +293,7 @@ func (item blockOrGrapheme) width() int {
 	return utf16Width(item.grapheme)
 }
 
-// FTR: blockTokens renders each unit to a comparison token so the grapheme-based
+// blockTokens renders each unit to a comparison token so the grapheme-based
 // Myers diff can compare blocks by their attributes and text by its clusters.
 func blockTokens(items []blockOrGrapheme) []string {
 	tokens := make([]string, len(items))
@@ -312,7 +312,7 @@ func blockTokens(items []blockOrGrapheme) []string {
 	return tokens
 }
 
-// FTR: blockForComparison drops null-valued entries of the block attrs map. The
+// blockForComparison drops null-valued entries of the block attrs map. The
 // editor writes those nulls explicitly (colwidth, language) where this side
 // omits the key. Nested values are kept, so a real nested change still differs.
 func blockForComparison(value any) any {
@@ -555,7 +555,7 @@ func desiredMarks(spans []updateSpanInput) ([]desiredMark, error) {
 	return marks, nil
 }
 
-// FTR: reconcileMarks removes marks that are not desired and adds the ones that are
+// reconcileMarks removes marks that are not desired and adds the ones that are
 // missing, matching the two-phase reconciliation upstream performs.
 func (b *Engine) reconcileMarks(
 	handle uint32,
@@ -751,7 +751,7 @@ func (b *Engine) insertListValue(
 	}
 }
 
-// FTR: hydrateScalar maps a decoded JSON scalar to an Automerge scalar, treating
+// hydrateScalar maps a decoded JSON scalar to an Automerge scalar, treating
 // integral numbers as integers to match the reference block hydration.
 func hydrateScalar(value any) (opset.Scalar, error) {
 	switch typed := value.(type) {

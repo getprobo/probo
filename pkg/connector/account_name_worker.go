@@ -151,7 +151,7 @@ func (h *accountNameHandler) Process(ctx context.Context, account coredata.Conne
 				return fmt.Errorf("cannot load connector %s: %w", account.ConnectorID, err)
 			}
 
-			// FTR: The connection decides which credential the resolver can be
+			// The connection decides which credential the resolver can be
 			// built from. A protocol without a factory lands in the default
 			// arm rather than falling through to the other kind.
 			switch dbConnector.Connection.(type) {
@@ -230,7 +230,7 @@ func (h *accountNameHandler) Process(ctx context.Context, account coredata.Conne
 
 	instanceName, err := resolver.ResolveInstanceName(resolveCtx)
 	if err != nil {
-		// FTR: Retiring a known-permanent failure on its first attempt spares the
+		// Retiring a known-permanent failure on its first attempt spares the
 		// budget four pointless requests. It is only that shortcut: the
 		// budget below, not this branch, is what bounds the claim.
 		if errors.Is(err, drivers.ErrTerminalNameResolution) {

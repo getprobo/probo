@@ -32,7 +32,7 @@ import (
 )
 
 func zendeskRegistration() *Registration {
-	// FTR: Zendesk is multi-tenant via per-customer subdomain
+	// Zendesk is multi-tenant via per-customer subdomain
 	// (<subdomain>.zendesk.com). The subdomain is collected at initiate (the
 	// customer types it; it drives the authorize host) and rides the signed
 	// OAuth state to the callback, where it builds the token host and is

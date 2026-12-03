@@ -53,7 +53,7 @@ func ClientBrandingFromClient(client *coredata.OAuth2Client) *ClientBranding {
 		Name: client.ClientName,
 	}
 
-	// FTR: Only expose absolute http(s) URLs. Metadata may historically contain
+	// Only expose absolute http(s) URLs. Metadata may historically contain
 	// non-web schemes; branding must not surface those as links or image src.
 	if client.ClientURI != nil && client.ClientURI.IsHTTP() {
 		clientURL := client.ClientURI.String()

@@ -20,7 +20,7 @@
 
 package prosemirror
 
-// FTR: testDocumentSchema is the built-in document shape used by package tests.
+// testDocumentSchema is the built-in document shape used by package tests.
 // Image, file, and mention live in pkg/richtext and are covered there.
 var testDocumentSchema = NewSchema(
 	[]NodeSpec{

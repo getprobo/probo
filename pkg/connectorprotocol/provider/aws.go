@@ -36,7 +36,7 @@ import (
 	"go.probo.inc/probo/pkg/identityfederation"
 )
 
-// FTR: awsRegistration declares AWS as a workload identity provider: Probo holds no
+// awsRegistration declares AWS as a workload identity provider: Probo holds no
 // AWS credential and mints an assertion the customer's STS exchanges for
 // temporary ones. It therefore declares no OAuth2, API-key or
 // client-credentials path — there is no credential for a customer to paste or
@@ -50,7 +50,7 @@ func awsRegistration(apiEndpoint string) *Registration {
 		DisplayName:        "Amazon Web Services",
 		InitialAccountFunc: awsInitialAccount,
 		DocumentationURL:   accessReviewDocsURL("aws"),
-		// FTR: See Registration.EndpointOverrideUnsupported: the AWS SDK resolves every host it dials from the session's region and partition, so there is no host in Endpoints for an override to move.
+		// See Registration.EndpointOverrideUnsupported: the AWS SDK resolves every host it dials from the session's region and partition, so there is no host in Endpoints for an override to move.
 		EndpointOverrideUnsupported: "the AWS SDK resolves its own endpoints from the session region, not from values in Endpoints",
 		WorkloadIdentity: &WorkloadIdentityConfig{
 			NewSession:       awsNewSession(apiEndpoint),
@@ -112,7 +112,7 @@ func awsNewSession(apiEndpoint string) func(
 	}
 }
 
-// FTR: newAWSSession opens a session on the account the connector names, by
+// newAWSSession opens a session on the account the connector names, by
 // assuming the role the customer created for Probo there.
 //
 // The organization comes from the connector row, never from its settings: it
@@ -167,7 +167,7 @@ func newAWSDriver(
 	return drivers.NewAWSDriver(awsSession, logger), nil
 }
 
-// FTR: probeAWS checks the connection by asking AWS who we are. It reaches for the
+// probeAWS checks the connection by asking AWS who we are. It reaches for the
 // concrete session because a cloud.Session deliberately exposes only which
 // cloud and which account it names.
 func probeAWS(ctx context.Context, session cloud.Session, _ *coredata.Connector) error {
@@ -232,7 +232,7 @@ func discoverAWSAccounts(
 	return accounts, nil
 }
 
-// FTR: awsListAccountsEnded reports ListAccounts errors that end the walk on the
+// awsListAccountsEnded reports ListAccounts errors that end the walk on the
 // session account. The role cannot list an organization.
 func awsListAccountsEnded(code string) bool {
 	switch code {

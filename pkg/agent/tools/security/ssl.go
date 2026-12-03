@@ -130,7 +130,7 @@ func CheckSSLCertificateTool() agent.Tool {
 			cert := state.PeerCertificates[0]
 			now := time.Now()
 
-			// FTR: Manually verify the certificate since we connected
+			// Manually verify the certificate since we connected
 			// with InsecureSkipVerify to retrieve cert details
 			// even for expired/invalid certificates.
 			valid := now.Before(cert.NotAfter) && now.After(cert.NotBefore)

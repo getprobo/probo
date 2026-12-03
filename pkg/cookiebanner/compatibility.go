@@ -27,7 +27,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: This file isolates the SDK-version-based backward-compatibility logic for the
+// This file isolates the SDK-version-based backward-compatibility logic for the
 // served banner config, so the rest of the service stays free of shims.
 //
 // There are three eras of client, keyed off the SDK version:
@@ -39,7 +39,7 @@ import (
 //   - >=0.11 ("layout-aware"): understand the structured layout and select
 //     their own wording from layout.presentation; they receive the raw keys.
 
-// FTR: applyBannerTextCompat adapts the config's text keys for clients that cannot
+// applyBannerTextCompat adapts the config's text keys for clients that cannot
 // consume the structured layout. Layout-aware and pre-remap clients receive the
 // config untouched; only remap-shim clients get the presentation's wording
 // folded onto the generic keys.
@@ -60,7 +60,7 @@ func applyBannerTextCompat(config *BannerConfig, sdkVersion string) {
 	remapTextsForPresentation(config.Texts, presentation)
 }
 
-// FTR: supportsLayout reports whether the SDK version understands the structured
+// supportsLayout reports whether the SDK version understands the structured
 // layout / presentation fields, which shipped in 0.11. Empty or unparseable
 // versions are treated as current (and therefore layout-aware).
 func supportsLayout(version string) bool {
@@ -80,7 +80,7 @@ func supportsLayout(version string) bool {
 	return minor >= 11
 }
 
-// FTR: supportsTextRemap reports whether the SDK version relies on the server folding
+// supportsTextRemap reports whether the SDK version relies on the server folding
 // variant wording onto the generic text keys, which began in 0.3. Clients older
 // than that (<=0.2) render text on their own and must receive the raw keys
 // untouched. Empty or unparseable versions are treated as current.
@@ -101,7 +101,7 @@ func supportsTextRemap(version string) bool {
 	return minor >= 3
 }
 
-// FTR: remapTextsForPresentation overrides the generic banner text keys with the
+// remapTextsForPresentation overrides the generic banner text keys with the
 // presentation-specific wording so remap-shim clients, which infer their UI from
 // the generic keys, render the appropriate copy without presentation awareness.
 //

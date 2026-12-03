@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/netcheck"
 )
 
-// FTR: origin is a scheme, host and port. The host has no leading "www." and
+// origin is a scheme, host and port. The host has no leading "www." and
 // no trailing DNS dot, and default ports are dropped, matching
 // CanonicalizeOrigin plus port folding. Userinfo is rejected.
 type origin struct {
@@ -100,7 +100,7 @@ func (o origin) pathURL(path string) string {
 	return (&url.URL{Scheme: o.scheme, Host: o.hostPort(), Path: path}).String()
 }
 
-// FTR: contains reports whether rawURL has this origin. "www." and default ports
+// contains reports whether rawURL has this origin. "www." and default ports
 // do not make a URL a different origin.
 func (o origin) contains(rawURL string) bool {
 	other, ok := parseOrigin(rawURL)
@@ -111,7 +111,7 @@ func (o origin) contains(rawURL string) bool {
 	return o == other
 }
 
-// FTR: chooseStart picks the URL of the first page. When the apex host does not
+// chooseStart picks the URL of the first page. When the apex host does not
 // resolve, the www host is used instead. A private apex is not replaced.
 func chooseStart(site origin, apex, www hostVerdict) (string, error) {
 	switch apex {

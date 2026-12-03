@@ -98,7 +98,7 @@ func (s *Service) importCreatedLinearIssue(
 	return nil
 }
 
-// FTR: loadImportConnectors returns the connectors that import this issue: those
+// loadImportConnectors returns the connectors that import this issue: those
 // importing its team, narrowed to the default project when one is set.
 func loadImportConnectors(
 	ctx context.Context,

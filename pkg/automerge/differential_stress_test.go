@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: This file drives randomized differential stress tests: identical random
+// This file drives randomized differential stress tests: identical random
 // operation sequences are applied in lockstep to a native Go document and a
 // Rust/WASM reference document, and their full observable state must match after
 // every commit, after save/load round trips, and after concurrent merges. It
@@ -47,7 +47,7 @@ const stressTextKey = "text"
 
 var stressMapKeys = []string{"a", "b", "c", "d"}
 
-// FTR: canonicalDocument renders the comparable observable state of a document: its
+// canonicalDocument renders the comparable observable state of a document: its
 // sorted heads, every root map key with its scalar value, the list contents,
 // and the text contents. Nested object identities are excluded because they are
 // engine-specific; their materialized values are what must agree.
@@ -58,7 +58,7 @@ func canonicalDocument(t *testing.T, document *automerge.Document) string {
 		canonicalValues(t, document)
 }
 
-// FTR: canonicalValues renders the materialized state without heads, for the few
+// canonicalValues renders the materialized state without heads, for the few
 // assertions that deliberately compare only observable values.
 func canonicalValues(t *testing.T, document *automerge.Document) string {
 	t.Helper()
@@ -163,7 +163,7 @@ func randomScalar(random *rand.Rand) automerge.Scalar {
 	}
 }
 
-// FTR: applyStressOperation performs one deterministic operation, described by the
+// applyStressOperation performs one deterministic operation, described by the
 // random source, on the given actor. The same random draws applied to two
 // actors produce identical operations, keeping the engines in lockstep.
 func applyStressOperation(
@@ -212,7 +212,7 @@ type stressOperation struct {
 	scalar automerge.Scalar
 }
 
-// FTR: nextStressOperation chooses a valid operation from the current model lengths so
+// nextStressOperation chooses a valid operation from the current model lengths so
 // indices stay in range for both engines.
 func nextStressOperation(random *rand.Rand, listLen, textLen uint64, present map[string]bool) stressOperation {
 	for {
@@ -328,7 +328,7 @@ func TestDifferentialStress_SingleDocument(t *testing.T) {
 			)
 		}
 
-		// FTR: A save/load round trip rebuilds every cache from scratch; the reloaded
+		// A save/load round trip rebuilds every cache from scratch; the reloaded
 		// state must equal the pre-save state and still match the reference.
 		saved, err := native.document.Save()
 		require.NoError(t, err)
@@ -347,7 +347,7 @@ func TestDifferentialStress_SingleDocument(t *testing.T) {
 	}
 }
 
-// FTR: tolerantCommit commits and reports whether a change was produced. A step whose
+// tolerantCommit commits and reports whether a change was produced. A step whose
 // operation was a no-op (for example, a put of the identical value) yields no
 // change on both engines, which is expected and not an error.
 func tolerantCommit(t *testing.T, document *automerge.Document) bool {
@@ -383,7 +383,7 @@ func TestDifferentialStress_ConcurrentMerge(t *testing.T) {
 		nativeLeft := newStressActor(t, rustParityEngines()[0], 0x01)
 		referenceLeft := newStressActor(t, rustParityEngines()[1], 0x01)
 
-		// FTR: Both peers start from the same seeded document so their concurrent
+		// Both peers start from the same seeded document so their concurrent
 		// edits build on shared history.
 		seedSaved, err := nativeLeft.document.Save()
 		require.NoError(t, err)
@@ -534,7 +534,7 @@ func FuzzDifferentialOperations(f *testing.F) {
 	)
 }
 
-// FTR: scriptOperation decodes a two-byte instruction into a valid operation for the
+// scriptOperation decodes a two-byte instruction into a valid operation for the
 // current model sizes, or nil when the instruction cannot form a valid one.
 func scriptOperation(selector, param byte, listLen, textLen uint64, present map[string]bool) *stressOperation {
 	key := stressMapKeys[int(param)%len(stressMapKeys)]

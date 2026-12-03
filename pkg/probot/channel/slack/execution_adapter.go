@@ -201,7 +201,7 @@ func (a *ExecutionAdapter) registryForRun(
 	return probot.NewStaticAgentRegistry(startAgentName, base.Clone(options...)), nil
 }
 
-// FTR: assistantStatusHook derives the status indicator coordinates the same way
+// assistantStatusHook derives the status indicator coordinates the same way
 // ingress does when it sets the indicator, so a turn always clears what it set.
 func (a *ExecutionAdapter) assistantStatusHook(
 	organizationID gid.GID,

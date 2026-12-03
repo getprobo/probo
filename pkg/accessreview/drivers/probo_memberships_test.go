@@ -35,7 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
-// FTR: proboMember describes one seeded identity. A nil State seeds no
+// proboMember describes one seeded identity. A nil State seeds no
 // profile and an empty Role seeds no membership.
 type proboMember struct {
 	Name  string
@@ -62,7 +62,7 @@ func insertProboMembersOrganization(t *testing.T, ctx context.Context, client *p
 	return coredata.NewScope(tenantID, gid.Nil), organization.ID
 }
 
-// FTR: insertProboMembers seeds the members of one organization and returns
+// insertProboMembers seeds the members of one organization and returns
 // their membership IDs by name. identities reuses an identity across
 // organizations when the name is already in it.
 func insertProboMembers(
@@ -155,7 +155,7 @@ func TestProboMembershipsDriverListAccounts(t *testing.T) {
 	ctx := context.Background()
 	tenantID := gid.NewTenantID()
 	scope, organizationID := insertProboMembersOrganization(t, ctx, client, tenantID)
-	// FTR: Same tenant, so only the organization filter keeps it out.
+	// Same tenant, so only the organization filter keeps it out.
 	otherScope, otherOrganizationID := insertProboMembersOrganization(t, ctx, client, tenantID)
 	identities := map[string]gid.GID{}
 

@@ -41,7 +41,7 @@ type encodedColumn struct {
 // EncodeChange encodes a change chunk from the operations the change holds,
 // and records the resulting hash and bytes on the change.
 func EncodeChange(change *opset.Change) ([]byte, error) {
-	// FTR: Encoding such a change as it stands would produce a change that wrote
+	// Encoding such a change as it stands would produce a change that wrote
 	// nothing, under a different hash.
 	if change.OperationsDeferred {
 		return nil, fmt.Errorf("change operations are not loaded")
@@ -50,7 +50,7 @@ func EncodeChange(change *opset.Change) ([]byte, error) {
 	return encodeChange(change, slices.All(change.Operations))
 }
 
-// FTR: encodeChange encodes a change chunk whose operations come from a sequence,
+// encodeChange encodes a change chunk whose operations come from a sequence,
 // which is read twice. It lets a caller that stores operations elsewhere
 // encode a change without first assembling them into one slice.
 func encodeChange(
@@ -108,7 +108,7 @@ func encodeChange(
 	body = appendColumns(body, columns)
 	body = append(body, change.ExtraBytes...)
 
-	// FTR: A change's hash covers its chunk type, body length and body.
+	// A change's hash covers its chunk type, body length and body.
 	header := appendULEB([]byte{byte(opset.ChunkChange)}, uint64(len(body)))
 
 	digest := sha256.New()
@@ -136,7 +136,7 @@ func changeActorTable(
 ) ([]opset.ActorID, map[opset.ActorID]uint64, error) {
 	actorSet := make(map[opset.ActorID]struct{})
 
-	// FTR: Nearly every reference names the actor the previous one did, so the
+	// Nearly every reference names the actor the previous one did, so the
 	// set is only consulted when the actor changes.
 	previous := change.Actor
 	add := func(actor opset.ActorID) {
@@ -198,13 +198,13 @@ func changeActorTable(
 	return actors, indexes, nil
 }
 
-// FTR: changeColumnWriter encodes the operation columns of a change chunk. Each
+// changeColumnWriter encodes the operation columns of a change chunk. Each
 // column is written as its operations arrive, so encoding costs the encoded
 // size and not one table entry per operation and column.
 type changeColumnWriter struct {
 	actorIndexes map[opset.ActorID]uint64
 
-	// FTR: Consecutive references nearly always name the same actor, so its index
+	// Consecutive references nearly always name the same actor, so its index
 	// is remembered instead of looked up again.
 	cachedActor opset.ActorID
 	cachedIndex uint64
@@ -318,7 +318,7 @@ func (w *changeColumnWriter) append(i int, operation *opset.Operation) error {
 		w.predCounters.append(int64(predecessor.Counter))
 	}
 
-	// FTR: An all-false expand column carries no information and is left out, so a
+	// An all-false expand column carries no information and is left out, so a
 	// mark that expands in neither direction encodes without one.
 	expands := operation.MarkExpand != nil && *operation.MarkExpand
 	w.hasMarkExpand = w.hasMarkExpand || expands
@@ -333,7 +333,7 @@ func (w *changeColumnWriter) append(i int, operation *opset.Operation) error {
 	return nil
 }
 
-// FTR: columns returns the non-empty encoded columns. The writer must not be used
+// columns returns the non-empty encoded columns. The writer must not be used
 // afterwards.
 func (w *changeColumnWriter) columns() []encodedColumn {
 	var markExpandData []byte
@@ -389,7 +389,7 @@ func encodeScalar(value *opset.Scalar) (optional[uint64], []byte, error) {
 	return meta, data, err
 }
 
-// FTR: appendScalar appends a value's payload to data and returns its metadata,
+// appendScalar appends a value's payload to data and returns its metadata,
 // which packs the payload length with the scalar type.
 func appendScalar(
 	data []byte,

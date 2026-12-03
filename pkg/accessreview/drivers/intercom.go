@@ -127,7 +127,7 @@ func (d *IntercomDriver) fetchAdmins(ctx context.Context) (*intercomAdminsRespon
 	return &resp, nil
 }
 
-// FTR: intercomRole returns a role label based on whether the admin has an inbox
+// intercomRole returns a role label based on whether the admin has an inbox
 // seat. The Intercom API does not expose a proper role field, so this is the
 // best approximation available: users with inbox seats are active agents,
 // those without are limited/viewer users.

@@ -328,7 +328,7 @@ func (s *Server) shouldCompressWithGzip(r *http.Request) bool {
 	return false
 }
 
-// FTR: acceptsGzip reports whether the client accepts a gzip body. A quality of
+// acceptsGzip reports whether the client accepts a gzip body. A quality of
 // zero means the client refused that encoding.
 func acceptsGzip(header string) bool {
 	for part := range strings.SplitSeq(header, ",") {

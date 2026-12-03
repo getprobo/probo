@@ -49,7 +49,7 @@ const (
 	feedbackEventType      = "feedback:submitted"
 )
 
-// FTR: feedbackPayload is the webhook delivery body. submit_feedback has no
+// feedbackPayload is the webhook delivery body. submit_feedback has no
 // subscription and no organization, so those fields are left out, and
 // the call is not signed.
 type (
@@ -96,7 +96,7 @@ func (c FeedbackConfig) client(logger *log.Logger) *http.Client {
 	)
 }
 
-// FTR: feedbackDeliveryError drops the request URL. http.Client errors are
+// feedbackDeliveryError drops the request URL. http.Client errors are
 // *url.Error values whose text includes the full URL, and a feedback URL
 // can carry a token in its path or query.
 func feedbackDeliveryError(err error) error {

@@ -109,7 +109,7 @@ func TestRLEWriter_MatchesSliceEncoder(t *testing.T) {
 func TestRLEWriter_LongLiteralRun(t *testing.T) {
 	t.Parallel()
 
-	// FTR: A literal run's length is written into a one-byte slot once the run
+	// A literal run's length is written into a one-byte slot once the run
 	// ends. These lengths sit on either side of each point where the length
 	// needs another byte and the run's values have to move up.
 	for _, length := range []int{63, 64, 65, 66, 8191, 8192, 8193, 8194, 1 << 20} {

@@ -47,7 +47,7 @@ func TestSegmentDriver(t *testing.T) {
 	assert.Equal(t, "papi@example.com", owner.FullName)
 	assert.Equal(t, new(true), owner.IsAdmin)
 	assert.Equal(t, []string{"Workspace Owner"}, owner.Roles)
-	// FTR: Segment exposes no active/suspended status, so confirmed members carry
+	// Segment exposes no active/suspended status, so confirmed members carry
 	// no Active signal (nil), unlike pending invites below.
 	assert.Nil(t, owner.Active)
 

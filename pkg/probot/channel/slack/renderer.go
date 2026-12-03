@@ -53,7 +53,7 @@ func RenderMessageIntent(intent bot.MessageIntent) map[string]any {
 			continue
 		}
 
-		// FTR: A group costs a divider and a title before its first row, and one
+		// A group costs a divider and a title before its first row, and one
 		// block stays free for the truncation notice.
 		if len(blocks)+4 > messageBlockLimit {
 			truncated = true

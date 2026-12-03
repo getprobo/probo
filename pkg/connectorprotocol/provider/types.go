@@ -355,7 +355,7 @@ type KeyFormat struct {
 	Example string
 }
 
-// FTR: apiKeyPrefix is the KeyFormat of a provider that mints every key with one
+// apiKeyPrefix is the KeyFormat of a provider that mints every key with one
 // fixed prefix. It quotes and anchors the prefix and asks for one character
 // after it, so a registration cannot reach past the prefix into the random
 // part and a key copied no further than the prefix is not well formed. Stop

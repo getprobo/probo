@@ -177,7 +177,7 @@ func remainingQuota(tokens float64, limit int, window time.Duration) (int, int) 
 	return remaining, int(seconds)
 }
 
-// FTR: dropIdle removes buckets that have been silent for a full window. By then
+// dropIdle removes buckets that have been silent for a full window. By then
 // the bucket would be full again, so the next request can start a new one.
 // The scan runs at most once a minute.
 func (l *Limiter) dropIdle(now time.Time) {

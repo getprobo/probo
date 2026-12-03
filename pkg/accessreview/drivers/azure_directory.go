@@ -252,7 +252,7 @@ func azureDirectoryObjectResolved(object azureDirectoryObject) bool {
 		return false
 	}
 
-	// FTR: getByIds returns id with everything else null when the app lacks
+	// getByIds returns id with everything else null when the app lacks
 	// permission on that object type. That shape is not a resolved object.
 	return object.DisplayName != "" ||
 		object.Mail != "" ||

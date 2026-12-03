@@ -190,7 +190,7 @@ func metabaseRoles(isSuperuser bool) []string {
 	return []string{"User"}
 }
 
-// FTR: metabaseNameResolver resolves the Metabase site name by querying
+// metabaseNameResolver resolves the Metabase site name by querying
 // /api/session/properties on the configured Metabase instance, which
 // exposes the site-name setting to any authenticated session.
 type metabaseNameResolver struct {

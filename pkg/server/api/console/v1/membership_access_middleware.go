@@ -32,7 +32,7 @@ import (
 	"go.probo.inc/probo/pkg/server/gqlx"
 )
 
-// FTR: newMembershipAccessMiddleware refuses console requests from an authenticated
+// newMembershipAccessMiddleware refuses console requests from an authenticated
 // identity that belongs to no organization, but only when public signup is
 // disabled. It closes the gap where a self-service magic-link or OIDC sign-in
 // creates an identity that can then reach the console (and create an

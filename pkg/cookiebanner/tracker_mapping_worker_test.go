@@ -35,7 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// FTR: promotionFixture extends workerFixture with a CommonThirdParty and a
+// promotionFixture extends workerFixture with a CommonThirdParty and a
 // CommonTrackerPattern linking the catalog to the test pattern. It is
 // catalog scaffolding for mapping-worker tests, not org-promotion setup.
 type promotionFixture struct {
@@ -283,7 +283,7 @@ func TestProcess_UnlinkedExtensionPatternStaysUnlinked(t *testing.T) {
 	source := coredata.CookieSourceExtension
 	patternName := "ext_unlinked_" + fx.scope.GetTenantID().String()
 
-	// FTR: A catalog row with the same name would be linked if Process
+	// A catalog row with the same name would be linked if Process
 	// ran deterministic matching. The early return must skip it.
 	seedCommonTrackerPattern(t, ctx, client, patternName)
 
@@ -1015,7 +1015,7 @@ func TestProcess_SiblingPromotionOnFirstPartyOrigin(t *testing.T) {
 		UpdatedAt:              now,
 	}
 
-	// FTR: The banner origin in seedWorkerFixture is an *.example.com host, so
+	// The banner origin in seedWorkerFixture is an *.example.com host, so
 	// its eTLD+1 (the first-party domain) is "example.com". Detecting both
 	// patterns on that domain means uri.FilterFirstPartyDomains would strip
 	// it — the regression this test guards against.
@@ -1456,7 +1456,7 @@ func TestProcess_FirstPartyVerdictIsTerminal(t *testing.T) {
 		UpdatedAt:   now,
 	}
 
-	// FTR: An org pattern with no catalog link yet, so matchByPattern resolves
+	// An org pattern with no catalog link yet, so matchByPattern resolves
 	// the FIRST_PARTY row by (tracker_type, pattern, max_age).
 	target := coredata.TrackerPattern{
 		ID:               gid.New(fx.scope.GetTenantID(), coredata.TrackerPatternEntityType),
@@ -1538,7 +1538,7 @@ func TestProcess_LowConfidenceCatalogVendorNotAdopted(t *testing.T) {
 		UpdatedAt:      now,
 	}
 
-	// FTR: Agent-tier (0.8) attribution: below the 0.9 trusted bar.
+	// Agent-tier (0.8) attribution: below the 0.9 trusted bar.
 	lowConfCommon := coredata.CommonTrackerPattern{
 		ID:                 gid.New(gid.NilTenant, coredata.CommonTrackerPatternEntityType),
 		CommonThirdPartyID: &commonThirdPartyID,
@@ -1600,7 +1600,7 @@ func TestProcess_LowConfidenceCatalogVendorNotAdopted(t *testing.T) {
 	require.NotNil(t, reloaded.CommonTrackerPatternID, "the pattern must still be linked to the catalog row")
 	assert.Equal(t, lowConfCommon.ID, *reloaded.CommonTrackerPatternID)
 
-	// FTR: The catalog row is untouched: its low-confidence vendor remains for
+	// The catalog row is untouched: its low-confidence vendor remains for
 	// a later evidence-backed corroboration.
 	reloadedCommon := coredata.CommonTrackerPattern{}
 

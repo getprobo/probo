@@ -83,7 +83,7 @@ func dailyHitsSeries(rows []coredata.DailyPatternHit, since time.Time, days int)
 	return series
 }
 
-// FTR: dailyPageLoadsSeries returns exactly days entries, oldest first, starting
+// dailyPageLoadsSeries returns exactly days entries, oldest first, starting
 // at since. since must be a UTC midnight. Rows on other days are dropped,
 // and days with no rows keep an empty family list.
 func dailyPageLoadsSeries(rows []coredata.DailyPageLoad, since time.Time, days int) []DailyPageLoads {

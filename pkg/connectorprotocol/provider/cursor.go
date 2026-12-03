@@ -43,7 +43,7 @@ func cursorRegistration() *Registration {
 			Auth:           APIKeyAuth{Mode: APIKeyAuthBasic},
 			CredentialPage: &CredentialPage{URL: "https://cursor.com/dashboard/api"},
 		},
-		// FTR: Cursor's Admin API has no third-party OAuth2 flow; it
+		// Cursor's Admin API has no third-party OAuth2 flow; it
 		// authenticates with a team admin key (key_...) presented as the
 		// HTTP Basic auth username with an empty password ("-u <key>:")
 		// and rejects Bearer tokens. APIKeyBasicAuth selects that scheme
@@ -54,7 +54,7 @@ func cursorRegistration() *Registration {
 			APIBase: cursorAPIBaseURL,
 			Probe:   cursorMembersEndpoint,
 		},
-		// FTR: No NewNameResolver: the Admin API exposes no team/organization
+		// No NewNameResolver: the Admin API exposes no team/organization
 		// name endpoint, so the source keeps its generic name (the
 		// source-name worker degrades gracefully when no resolver is set).
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {

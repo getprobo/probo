@@ -103,7 +103,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 			}
 		}
 
-		// FTR: max_age_seconds is part of the natural key, so an unset flag means
+		// max_age_seconds is part of the natural key, so an unset flag means
 		// "the row with no max age" rather than "leave it untouched".
 		var maxAge *int
 		if cmd.Flags().Changed("max-age-seconds") {
@@ -165,7 +165,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 					if flagCommonThirdParty == "" {
 						pattern.CommonThirdPartyID = nil
 
-						// FTR: Removing the vendor invalidates a THIRD_PARTY
+						// Removing the vendor invalidates a THIRD_PARTY
 						// verdict, which by definition carries one. When the
 						// operator did not set an explicit --attribution,
 						// downgrade the now-stale verdict to UNDETERMINED so
@@ -184,7 +184,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 
 						pattern.CommonThirdPartyID = &thirdPartyID
 
-						// FTR: A vendor-linked row is, by definition, attributed to
+						// A vendor-linked row is, by definition, attributed to
 						// a third party. When the operator did not set an
 						// explicit --attribution, normalize the verdict to
 						// THIRD_PARTY so the row never persists with an

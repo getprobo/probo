@@ -20,7 +20,7 @@
 
 package coredata
 
-// FTR: Statements backing a catalog third party merge, one per affected table.
+// Statements backing a catalog third party merge, one per affected table.
 //
 // The ordering these must be applied in, and the reporting of what moved,
 // belong to the caller that orchestrates them: see thirdparty.MergeCatalog.

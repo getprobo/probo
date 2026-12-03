@@ -35,7 +35,7 @@ import (
 
 const (
 	incidentIOUsersPath = "/users"
-	// FTR: incidentIOPageSize is the page size requested from GET /v2/users (the
+	// incidentIOPageSize is the page size requested from GET /v2/users (the
 	// API defaults to 25 and accepts up to 10000).
 	incidentIOPageSize = 100
 )
@@ -165,7 +165,7 @@ func (d *IncidentIODriver) fetchUsersPage(ctx context.Context, after string) (*i
 	return &resp, nil
 }
 
-// FTR: incidentIORoles returns the user's roles, preferring the live RBAC roles
+// incidentIORoles returns the user's roles, preferring the live RBAC roles
 // (base_role + custom_roles) and falling back to the deprecated `role` enum
 // only when no RBAC role is present.
 func incidentIORoles(u incidentIOUser) []string {

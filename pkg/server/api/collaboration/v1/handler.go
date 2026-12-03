@@ -123,7 +123,7 @@ type (
 	}
 )
 
-// FTR: collaborationAccess is the write access for this socket. Viewing is the
+// collaborationAccess is the write access for this socket. Viewing is the
 // default. A generated or archived document stays in that mode.
 func collaborationAccess(
 	mode string,
@@ -312,7 +312,7 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// FTR: authorize returns the identity's document access. A dry run writes no audit
+// authorize returns the identity's document access. A dry run writes no audit
 // log entry, for checks the identity did not ask for.
 func (h *Handler) authorize(
 	ctx context.Context,
@@ -393,7 +393,7 @@ func (h *Handler) reauthorize(
 	return canUpdate, canComment, nil
 }
 
-// FTR: verifyCredential checks the session or access token that opened the socket.
+// verifyCredential checks the session or access token that opened the socket.
 // Authorize checks only the organization session, so a root session that was
 // signed out or revoked must be checked here.
 func (h *Handler) verifyCredential(ctx context.Context) error {
@@ -416,7 +416,7 @@ func (h *Handler) verifyCredential(ctx context.Context) error {
 	return ErrAccessRevoked
 }
 
-// FTR: classifyReauthorizeError wraps the errors that mean the identity lost access
+// classifyReauthorizeError wraps the errors that mean the identity lost access
 // in ErrAccessRevoked. Other errors are transient.
 func classifyReauthorizeError(err error) error {
 	if errors.Is(err, ErrAccessRevoked) {
@@ -443,13 +443,13 @@ func classifyReauthorizeError(err error) error {
 	return fmt.Errorf("%w: %w", ErrAccessRevoked, err)
 }
 
-// FTR: accessReduced reports whether the socket lost update or comment access.
+// accessReduced reports whether the socket lost update or comment access.
 // Gained access is ignored: the socket keeps the access it opened with.
 func accessReduced(canUpdate, canComment, nextCanUpdate, nextCanComment bool) bool {
 	return (canUpdate && !nextCanUpdate) || (canComment && !nextCanComment)
 }
 
-// FTR: reauthorizeDelay spreads checks so sockets that opened together, as after a
+// reauthorizeDelay spreads checks so sockets that opened together, as after a
 // deploy, do not check together. The upgrade just authorized the socket, so
 // the first check falls in the second half of the interval.
 func reauthorizeDelay(interval time.Duration, first bool) time.Duration {
@@ -524,7 +524,7 @@ func (h *Handler) closeOpenError(
 	_ = connection.Close(websocket.StatusInternalError, "collaboration failed")
 }
 
-// FTR: collaborationOpenUnavailable reports whether a room could not be opened
+// collaborationOpenUnavailable reports whether a room could not be opened
 // because the document has no collaboration document, as generated documents
 // do not.
 func collaborationOpenUnavailable(err error) bool {
@@ -729,7 +729,7 @@ func ServeRepoCollaboration(
 	syncState *automerge.SyncState,
 	config RepoConfig,
 ) error {
-	// FTR: Viewers apply nothing, including changes outside the body, and do not persist.
+	// Viewers apply nothing, including changes outside the body, and do not persist.
 	readOnly := !config.CanUpdate && !config.CanComment
 	if readOnly {
 		if err := syncState.SetReadOnly(true); err != nil {
@@ -761,7 +761,7 @@ func ServeRepoCollaboration(
 
 	initialSyncPending := true
 
-	// FTR: An actor never changes owner, so a claimed one skips the database.
+	// An actor never changes owner, so a claimed one skips the database.
 	claimedActors := map[string]struct{}{}
 
 	var (
@@ -910,7 +910,7 @@ func ServeRepoCollaboration(
 				return err
 			}
 		case <-lease.WakeCh:
-			// FTR: The room document changed, through another peer here or a
+			// The room document changed, through another peer here or a
 			// refresh the room ran for changes persisted elsewhere.
 			if !readOnly {
 				if err := lease.PersistError(); err != nil {
@@ -930,7 +930,7 @@ func ServeRepoCollaboration(
 	}
 }
 
-// FTR: reauthorizeRepo re-checks the socket's access and closes the socket when
+// reauthorizeRepo re-checks the socket's access and closes the socket when
 // access was revoked or reduced: the client reconnects and the upgrade grants
 // the current access. It reports whether the socket is done.
 func reauthorizeRepo(
@@ -1136,7 +1136,7 @@ func repoReadResult(err error) error {
 	}
 }
 
-// FTR: A joined rollback is ignored when the operation itself was canceled.
+// A joined rollback is ignored when the operation itself was canceled.
 func requestCanceled(err error) bool {
 	for err != nil {
 		type joined interface{ Unwrap() []error }
@@ -1247,7 +1247,7 @@ func claimFrameActors(
 	return nil
 }
 
-// FTR: newChangeActors skips changes document already holds: they are relays of
+// newChangeActors skips changes document already holds: they are relays of
 // earlier edits and keep their recorded author.
 func newChangeActors(document *automerge.Document, frame []byte) ([][]byte, error) {
 	kind, err := collabpkg.FrameKind(frame)

@@ -167,7 +167,7 @@ func TestSCIMBridgeConnectorUnique(t *testing.T) {
 
 	now := time.Now().UTC()
 
-	// FTR: A configuration is unique per organization, so the second bridge
+	// A configuration is unique per organization, so the second bridge
 	// needs its own organization; the connector unique index must refuse
 	// it all the same.
 	insertBridge := func(scope coredata.Scoper, organizationID gid.GID) error {

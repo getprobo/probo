@@ -41,11 +41,11 @@ import (
 )
 
 const (
-	// FTR: maxRunningScans caps scans in flight on one database. Every probod
+	// maxRunningScans caps scans in flight on one database. Every probod
 	// on that database shares one Chrome, so the cap is not per process.
 	maxRunningScans = 1
 
-	// FTR: scanHeartbeatInterval keeps updated_at moving between pages. A page
+	// scanHeartbeatInterval keeps updated_at moving between pages. A page
 	// that never finishes would otherwise look stale and get paused while
 	// this process is still scanning it.
 	scanHeartbeatInterval = 30 * time.Second

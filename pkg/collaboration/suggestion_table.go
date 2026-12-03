@@ -400,7 +400,7 @@ func insertTable(
 	return spliceSpans(spans, position, inserted), nil
 }
 
-// FTR: quoteBlock returns the index of the block marker holding the quote's first
+// quoteBlock returns the index of the block marker holding the quote's first
 // character. The visible text matches suggestionUnits, so a quote and
 // occurrence resolve to the same place for text and table redlines.
 func quoteBlock(spans []automerge.Span, quote string, occurrence int) (int, error) {
@@ -569,7 +569,7 @@ func splitIsPending(span automerge.Span) bool {
 	return kind == suggestionSplitDeletion || kind == suggestionSplitInsertion
 }
 
-// FTR: structuralSplitBlocks reports that index already carries another
+// structuralSplitBlocks reports that index already carries another
 // suggestion, or a deletion from this one. An insertion nested there is
 // discarded when that suggestion is decided.
 func structuralSplitBlocks(spans []automerge.Span, index int, suggestionID string) bool {
@@ -605,7 +605,7 @@ func (t tableLayout) columnIsHeader(spans []automerge.Span, column int) bool {
 	return true
 }
 
-// FTR: newRowCellTypes follows prosemirror-tables addRow: copy the cell types of
+// newRowCellTypes follows prosemirror-tables addRow: copy the cell types of
 // the row above (or below at the top), except beside a header row at the
 // table edge, where the new row holds plain cells.
 func (t tableLayout) newRowCellTypes(spans []automerge.Span, at int) []string {
@@ -668,7 +668,7 @@ func (t tableLayout) newColumnCellTypes(spans []automerge.Span, at int) []string
 	return types
 }
 
-// FTR: insertedCell builds a cell whose first line is the cell's own inline text.
+// insertedCell builds a cell whose first line is the cell's own inline text.
 // Further lines become paragraphs inside the cell, as the editor stores them.
 func insertedCell(cellType string, rowPath []string, text string, suggestionID string) []automerge.Span {
 	attrs := map[string]any{"colspan": 1, "rowspan": 1}
@@ -714,7 +714,7 @@ func insertedText(text string, suggestionID string) automerge.Span {
 	}
 }
 
-// FTR: markSubtreeDeleted redlines spans[from:to] for removal. A span that already
+// markSubtreeDeleted redlines spans[from:to] for removal. A span that already
 // belongs to a suggestion would be swallowed by this one, so it is refused.
 func markSubtreeDeleted(
 	spans []automerge.Span,
@@ -784,7 +784,7 @@ func isTableCell(span automerge.Span) bool {
 	return kind == blockTypeTableCell || kind == blockTypeTableHeader
 }
 
-// FTR: subtreeEnd returns the index just past the block at index and everything
+// subtreeEnd returns the index just past the block at index and everything
 // nested under it: the first later block whose parents leave its path.
 func subtreeEnd(spans []automerge.Span, index int) int {
 	if spans[index].Type != automerge.SpanTypeBlock {

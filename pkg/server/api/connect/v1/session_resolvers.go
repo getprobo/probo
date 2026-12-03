@@ -78,7 +78,7 @@ func (r *mutationResolver) SignIn(ctx context.Context, input types.SignInInput) 
 
 		_, _, err = r.iam.SessionService.OpenPasswordChildSessionForOrganization(ctx, session.ID, *input.OrganizationID)
 		if err != nil {
-			// FTR: Here session middleware already took care of expired/nil root session so we only handle membership related errors
+			// Here session middleware already took care of expired/nil root session so we only handle membership related errors
 			if _, ok := errors.AsType[*iam.ErrMembershipNotFound](err); ok {
 				return nil, gqlx.Forbiddenf(ctx, "forbidden")
 			}
@@ -87,7 +87,7 @@ func (r *mutationResolver) SignIn(ctx context.Context, input types.SignInInput) 
 				return nil, gqlx.Forbiddenf(ctx, "forbidden")
 			}
 
-			// FTR: The organization enforces SAML (or the root session is bound to a
+			// The organization enforces SAML (or the root session is bound to a
 			// different IdP): a password session for it must not be opened. The
 			// root session stands, and the post-sign-in assume flow performs the
 			// SAML step-up redirect, so this is not a sign-in failure.

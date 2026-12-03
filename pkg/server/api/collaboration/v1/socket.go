@@ -35,7 +35,7 @@ func ReadMessages(
 ) error {
 	for {
 		messageType, data, err := connection.Read(ctx)
-		// FTR: Cancellation unblocks Read with ctx.Err(). That is not a connection failure.
+		// Cancellation unblocks Read with ctx.Err(). That is not a connection failure.
 		if err != nil && ctx.Err() != nil {
 			return nil
 		}

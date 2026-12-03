@@ -62,7 +62,7 @@ func hostOfOrigin(origin string) string {
 	return strings.ToLower(parsed.Hostname())
 }
 
-// FTR: cookieDomainCoversHost reports whether a cookie set for cookieDomain is
+// cookieDomainCoversHost reports whether a cookie set for cookieDomain is
 // sent to host. A public suffix never covers a host.
 func cookieDomainCoversHost(cookieDomain, host string) bool {
 	cookieDomain = strings.ToLower(strings.TrimPrefix(strings.TrimSpace(cookieDomain), "."))
@@ -233,7 +233,7 @@ type siblingSourceCandidate struct {
 	source    coredata.CookieSource
 }
 
-// FTR: cookieDomainSet is the pre-existing detections of one pattern. A nil
+// cookieDomainSet is the pre-existing detections of one pattern. A nil
 // cookie domain matches every sibling domain.
 type cookieDomainSet struct {
 	anyDomain bool

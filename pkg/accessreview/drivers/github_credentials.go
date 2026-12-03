@@ -160,7 +160,7 @@ type (
 	}
 )
 
-// FTR: githubDeployKeysQuery batches the first page of deploy keys for every
+// githubDeployKeysQuery batches the first page of deploy keys for every
 // repository. Repositories with more than 100 keys are uncommon; those
 // specific connections are continued separately by githubRepositoryDeployKeysQuery.
 const githubDeployKeysQuery = `query AccessReviewGitHubDeployKeys($org: String!, $after: String) { organization(login: $org) { repositories(first: 100, after: $after) { nodes { name deployKeys(first: 100) { nodes { id title createdAt readOnly } pageInfo { hasNextPage endCursor } } } pageInfo { hasNextPage endCursor } } } }`

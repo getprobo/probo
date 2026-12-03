@@ -216,7 +216,7 @@ func (d *UpCloudDriver) fetchAccountDetails(ctx context.Context, username string
 	return &resp.Account, nil
 }
 
-// FTR: upcloudRoles copies the account's role list, mapping a missing/empty role
+// upcloudRoles copies the account's role list, mapping a missing/empty role
 // list to an empty (non-nil) slice rather than nil.
 func upcloudRoles(roles []string) []string {
 	out := make([]string, 0, len(roles))
@@ -233,7 +233,7 @@ func upcloudIsMainAccount(accountType string) bool {
 	return !strings.EqualFold(strings.TrimSpace(accountType), "sub")
 }
 
-// FTR: upcloudNameResolver names the source after the username the API token
+// upcloudNameResolver names the source after the username the API token
 // belongs to, via GET /1.3/account. UpCloud exposes no organisation or
 // workspace name, and account/list carries no marker for which of its rows
 // the token authenticated as.

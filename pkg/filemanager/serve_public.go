@@ -35,7 +35,7 @@ import (
 
 var ErrPublicFileNotFound = errors.New("public file not found")
 
-// FTR: publicFileContentSecurityPolicy stops script in a public file opened
+// publicFileContentSecurityPolicy stops script in a public file opened
 // directly, since public files share the app origin. Inline styles stay
 // allowed so SVG logos render.
 const publicFileContentSecurityPolicy = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"

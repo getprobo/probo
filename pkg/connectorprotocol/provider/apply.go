@@ -51,7 +51,7 @@ func (r *Registry) ApplyOAuth2Defaults(p string, redirectURI string, c *connecto
 	c.AuthURL = reg.Endpoints.Auth
 	c.TokenURL = reg.Endpoints.Token
 
-	// FTR: A provider with no OAuth2 path has no metadata to apply; the endpoints
+	// A provider with no OAuth2 path has no metadata to apply; the endpoints
 	// above are all an OAuth2Connector can take from it.
 	oauth2 := reg.OAuth2
 	if oauth2 == nil {

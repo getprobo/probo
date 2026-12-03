@@ -236,7 +236,7 @@ func (a *Assessor) Assess(ctx context.Context, websiteURL string, procedure stri
 
 	document := orchestratorResult.FinalMessage().Text()
 
-	// FTR: Extraction is LLM-only; release Chrome before it runs.
+	// Extraction is LLM-only; release Chrome before it runs.
 	webBrowser.Close()
 
 	reportProgress(ctx, reporter, "extract_third_party_info", agent.ProgressEventStepStarted)

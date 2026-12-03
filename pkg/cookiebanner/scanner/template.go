@@ -32,7 +32,7 @@ var (
 	hexSegment  = regexp.MustCompile(`(?i)^[0-9a-f]{16,}$`)
 )
 
-// FTR: templateKey collapses variable path segments so one URL stands for a
+// templateKey collapses variable path segments so one URL stands for a
 // template. The query and fragment are ignored. The host is folded the same
 // way as origin, so the apex and its www host share a template.
 func templateKey(raw string) (string, bool) {

@@ -31,7 +31,7 @@ import (
 )
 
 const (
-	// FTR: Minted by packages/cookie-banner-tcf encodeTCString (CMP ID 4095, 2.3).
+	// Minted by packages/cookie-banner-tcf encodeTCString (CMP ID 4095, 2.3).
 	validTCStringV23 = "CQqvPYAQqvPYA__ABBENAqFgAAAAAAAAAAAAAAAAAAAA.IAaQAQAaAAAA.YAAAAAAAAAAA"
 	coreOnlyTCString = "CPzqA4APzqA4AEsAAAENAwCAAAAAAAAAAAAAAAAAAAAA"
 )

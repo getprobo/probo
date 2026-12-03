@@ -57,7 +57,7 @@ func newTenantGenerator() *tenantGenerator {
 	}
 
 	if _, err := rand.Read(g.machineID[:]); err != nil {
-		// FTR: Fallback if random source fails
+		// Fallback if random source fails
 		hostname, _ := os.Hostname()
 		copy(g.machineID[:], []byte(hostname))
 

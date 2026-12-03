@@ -46,11 +46,11 @@ func frontRegistration() *Registration {
 			APIBase: "https://api2.frontapp.com",
 		},
 		OAuth2: &OAuth2Config{
-			// FTR: Front takes the grant (teammates:read) from the app's
+			// Front takes the grant (teammates:read) from the app's
 			// configuration; the authorize request has no scope parameter.
 			TokenEndpointAuth: "basic-form",
 		},
-		// FTR: A company API token presented as a bearer token. No KeyFormat:
+		// A company API token presented as a bearer token. No KeyFormat:
 		// Front documents no prefix.
 		APIKey: &APIKeyConfig{
 			CredentialPage: &CredentialPage{URL: "https://app.frontapp.com/settings/developers/tokens/new"},

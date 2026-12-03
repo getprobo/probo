@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// FTR: nameSuffixPattern matches a trailing " (path)" suffix on a stored third party
+// nameSuffixPattern matches a trailing " (path)" suffix on a stored third party
 // name. It mirrors the console UI regex so backend and frontend agree on how a
 // hierarchy-qualified name is split back into its bare base.
 var nameSuffixPattern = regexp.MustCompile(`\s*\([^)]*\)\s*$`)
@@ -63,7 +63,7 @@ func PersistAssessmentResult(
 				return fmt.Errorf("cannot load third party: %w", err)
 			}
 
-			// FTR: Sub third parties store hierarchy-qualified names ("aws (Probo)").
+			// Sub third parties store hierarchy-qualified names ("aws (Probo)").
 			// Load the ancestor chain so the vetted third party and any
 			// discovered sub-processors are named consistently with the console.
 			ancestorBaseNames, err := loadAncestorBaseNames(ctx, conn, scope, thirdParty.ID)
@@ -78,7 +78,7 @@ func PersistAssessmentResult(
 				return fmt.Errorf("cannot update third party: %w", err)
 			}
 
-			// FTR: The suffix for children of this third party is the ancestor path
+			// The suffix for children of this third party is the ancestor path
 			// plus the third party itself (computed after applySaveParams so a
 			// freshly canonicalized name is reflected).
 			childNamePath := make([]string, 0, len(ancestorBaseNames)+1)
@@ -688,7 +688,7 @@ func applySaveParams(
 	nameSuffixPath []string,
 ) {
 	if p.Name != "" {
-		// FTR: Keep the name hierarchy-qualified for sub third parties; a top-level
+		// Keep the name hierarchy-qualified for sub third parties; a top-level
 		// third party (empty suffix path) keeps the bare name.
 		thirdParty.Name = qualifyThirdPartyName(p.Name, nameSuffixPath)
 	}
@@ -767,13 +767,13 @@ func linkSubThirdParty(
 		return nil
 	}
 
-	// FTR: Auto-discovered subprocessors must not nest beyond the maximum level.
+	// Auto-discovered subprocessors must not nest beyond the maximum level.
 	// Stop descending here rather than creating an invalid child.
 	if parentLevel+1 > coredata.MaxThirdPartyLevel {
 		return nil
 	}
 
-	// FTR: Store and match the child under its hierarchy-qualified name so vetting
+	// Store and match the child under its hierarchy-qualified name so vetting
 	// agrees with names created from the console (e.g. "aws (Probo)").
 	qualifiedName := qualifyThirdPartyName(p.Name, parentNamePath)
 
@@ -824,14 +824,14 @@ func linkSubThirdParty(
 	return nil
 }
 
-// FTR: baseThirdPartyName strips a trailing " (path)" suffix so a stored,
+// baseThirdPartyName strips a trailing " (path)" suffix so a stored,
 // hierarchy-qualified name is reduced to its bare base, mirroring the console
 // UI convention.
 func baseThirdPartyName(name string) string {
 	return strings.TrimSpace(nameSuffixPattern.ReplaceAllString(name, ""))
 }
 
-// FTR: qualifyThirdPartyName appends the parent path as a parenthesized suffix, e.g.
+// qualifyThirdPartyName appends the parent path as a parenthesized suffix, e.g.
 // ("aws", ["Probo", "Acme"]) → "aws (Probo/Acme)". An empty path leaves the
 // name unchanged, so top-level third parties are never suffixed.
 func qualifyThirdPartyName(base string, path []string) string {
@@ -842,7 +842,7 @@ func qualifyThirdPartyName(base string, path []string) string {
 	return fmt.Sprintf("%s (%s)", base, strings.Join(path, "/"))
 }
 
-// FTR: loadAncestorBaseNames returns the base names of a third party's ancestors,
+// loadAncestorBaseNames returns the base names of a third party's ancestors,
 // ordered root → immediate parent. It is the suffix path used to qualify the
 // third party's own name; append the third party's own base name to it to get
 // the suffix path for its children.

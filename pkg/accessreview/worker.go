@@ -35,23 +35,23 @@ import (
 )
 
 const (
-	// FTR: sourceFetchFailureMessage is the generic, user-facing message persisted on a
+	// sourceFetchFailureMessage is the generic, user-facing message persisted on a
 	// failed fetch attempt. The raw error is only ever written to the logs so that
 	// internal connector details are never surfaced through the API or UI.
 	sourceFetchFailureMessage = "We couldn't fetch accounts from this source. Verify the source configuration and try again."
 
 	campaignNotInProgressFetchMessage = "The campaign is no longer in progress, so this source was not fetched."
 
-	// FTR: maxSourceFetchAttempts bounds the total attempts of a source; past it, a
+	// maxSourceFetchAttempts bounds the total attempts of a source; past it, a
 	// stale attempt is failed instead of re-queued.
 	maxSourceFetchAttempts = 3
 
-	// FTR: staleFetchRecoveryBatchSize caps the campaigns one stale sweep locks; the
+	// staleFetchRecoveryBatchSize caps the campaigns one stale sweep locks; the
 	// rest wait for the next sweep.
 	staleFetchRecoveryBatchSize = 100
 )
 
-// FTR: fetchFailureMessage is the user-facing message for a failed fetch: a refused
+// fetchFailureMessage is the user-facing message for a failed fetch: a refused
 // setting's own explanation, which is Probo's fixed text, or the generic one.
 func fetchFailureMessage(err error) string {
 	if rejected, ok := errors.AsType[*drivers.SettingRejectedError](err); ok && rejected != nil {
@@ -166,7 +166,7 @@ func (h *sourceFetchHandler) RecoverStale(ctx context.Context) error {
 	)
 }
 
-// FTR: recoverStaleCampaignFetches fails the campaign's stale attempts and queues a
+// recoverStaleCampaignFetches fails the campaign's stale attempts and queues a
 // retry for each one below maxSourceFetchAttempts while the campaign is in
 // progress. Once a source exhausts its attempts the campaign is finalized.
 func (h *sourceFetchHandler) recoverStaleCampaignFetches(
@@ -310,7 +310,7 @@ func (h *sourceFetchHandler) loadCampaignSource(
 	)
 }
 
-// FTR: commitFailedSourceFetch marks the in-flight attempt as failed with a
+// commitFailedSourceFetch marks the in-flight attempt as failed with a
 // user-facing message and logs the raw error so the internal detail stays in the
 // logs only.
 func (h *sourceFetchHandler) commitFailedSourceFetch(
@@ -319,7 +319,7 @@ func (h *sourceFetchHandler) commitFailedSourceFetch(
 	campaignSource *coredata.AccessReviewCampaignSource,
 	failureErr error,
 ) error {
-	// FTR: campaignSource is nil when the snapshot itself failed to load.
+	// campaignSource is nil when the snapshot itself failed to load.
 	fields := []log.Attr{
 		log.String("access_review_campaign_source_id", attempt.AccessReviewCampaignSourceID.String()),
 		log.String("fetch_attempt_id", attempt.ID.String()),
@@ -400,7 +400,7 @@ func (h *sourceFetchHandler) finalizeCampaignFetchLifecycle(
 	)
 }
 
-// FTR: finalizeCampaign moves an in-progress campaign to PENDING_ACTIONS once the
+// finalizeCampaign moves an in-progress campaign to PENDING_ACTIONS once the
 // latest attempt of every source is terminal.
 func finalizeCampaign(ctx context.Context, tx pg.Tx, scope coredata.Scoper, campaignID gid.GID) error {
 	if err := lockCampaignForUpdate(ctx, tx, scope, campaignID); err != nil {

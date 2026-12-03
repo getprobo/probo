@@ -62,7 +62,7 @@ func docusignRegistration() *Registration {
 			Scopes:            []string{"signature", "extended"},
 			RequiresPKCE:      true,
 		},
-		// FTR: signature grants the eSignature REST API (the userinfo probe and
+		// signature grants the eSignature REST API (the userinfo probe and
 		// the account users list). extended rolls the 30-day refresh-token
 		// window on every refresh so the connection survives long-term — the
 		// review engine persists the rotated token on each poll. Without it

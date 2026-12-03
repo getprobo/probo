@@ -467,7 +467,7 @@ func (f *batchFetcher) fetchCompliancePortalDocuments(
 			return nil, fmt.Errorf("cannot batch load compliance portal documents: %w", err)
 		}
 
-		// FTR: Return every link. Presence of a row is the console's
+		// Return every link. Presence of a row is the console's
 		// linked-vs-unlinked signal; callers filter displayed rows.
 		for _, link := range links {
 			result[CompliancePortalDocumentKey{
@@ -513,7 +513,7 @@ func (f *batchFetcher) fetchCompliancePortalAudits(
 			return nil, fmt.Errorf("cannot batch load compliance portal audits: %w", err)
 		}
 
-		// FTR: Return every link. Presence of a row is the console's
+		// Return every link. Presence of a row is the console's
 		// linked-vs-unlinked signal; callers filter displayed rows.
 		for _, link := range links {
 			result[CompliancePortalAuditKey{
@@ -1343,7 +1343,7 @@ func (f *batchFetcher) fetchThirdPartyAdministratorIDs(ctx context.Context, keys
 	return result, nil
 }
 
-// FTR: fetchAuthorizes evaluates the batch with a single AuthorizeMulti call and
+// fetchAuthorizes evaluates the batch with a single AuthorizeMulti call and
 // surfaces per-key denials via dataloadgen.MappedFetchError. When
 // AuthorizeMulti cannot evaluate the batch as a whole (e.g. mixed
 // organizations), we fall back to per-item Authorize so every key still

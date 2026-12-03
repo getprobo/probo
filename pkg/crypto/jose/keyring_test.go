@@ -54,7 +54,7 @@ var keyRingTestKeys = sync.OnceValue(
 	},
 )
 
-// FTR: weakRSAKey returns a key whose modulus is below the floor jose enforces.
+// weakRSAKey returns a key whose modulus is below the floor jose enforces.
 // NewKeyRing reads only the public half, so nothing is generated.
 func weakRSAKey() *rsa.PrivateKey {
 	return &rsa.PrivateKey{
@@ -183,7 +183,7 @@ func TestNewKeyRing_Errors(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			// FTR: Both entries are published, and a verifier stops at the first
+			// Both entries are published, and a verifier stops at the first
 			// match, so the collision breaks verification even though only one
 			// of the two ever signs.
 			_, err := jose.NewKeyRing(
@@ -241,7 +241,7 @@ func TestNewKeyRing_IgnoresLaterMutationOfTheInputSlice(t *testing.T) {
 	keyRing, err := jose.NewKeyRing(signingKeys)
 	require.NoError(t, err)
 
-	// FTR: Nothing validated the replacement, so the ring must keep the key it
+	// Nothing validated the replacement, so the ring must keep the key it
 	// accepted rather than read the caller's slice at signing time.
 	signingKeys[0] = jose.SigningKey{PrivateKey: weakRSAKey(), KID: "evil", Active: true}
 
@@ -317,7 +317,7 @@ func TestKeyRing_Sign(t *testing.T) {
 func TestKeyRing_JWKS(t *testing.T) {
 	t.Parallel()
 
-	// FTR: A retired key stays published, which is what lets a token already minted
+	// A retired key stays published, which is what lets a token already minted
 	// with it keep verifying while a verifier holds a cached key set.
 	keyRing := testKeyRing(t, false, true)
 

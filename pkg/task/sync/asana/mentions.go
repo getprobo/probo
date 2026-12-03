@@ -400,7 +400,7 @@ func prefixAsanaAuthor(authorName, body string) string {
 		return body
 	}
 
-	// FTR: Asana rejects br. A newline is a line break inside the comment.
+	// Asana rejects br. A newline is a line break inside the comment.
 	inner := strings.TrimSuffix(strings.TrimPrefix(body, "<body>"), "</body>")
 	if strings.TrimSpace(inner) == "" {
 		inner = ""

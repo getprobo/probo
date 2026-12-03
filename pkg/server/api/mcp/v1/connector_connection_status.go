@@ -31,7 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/mcp/v1/types"
 )
 
-// FTR: connectorConnectionStatus reports whether the connector's credential is
+// connectorConnectionStatus reports whether the connector's credential is
 // usable right now, by probing the provider and comparing the granted OAuth
 // scopes against the current registration.
 //
@@ -55,7 +55,7 @@ func (r *Resolver) connectorConnectionStatus(
 				status = types.ConnectorConnectionStatusNOTAUTHORIZED
 			}
 
-			// FTR: Not Probo's failure, so not in the error budget.
+			// Not Probo's failure, so not in the error budget.
 			r.logger.WarnCtx(
 				ctx,
 				"connector credential probe failed",

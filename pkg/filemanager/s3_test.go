@@ -237,7 +237,7 @@ func TestOpenFile_IfRangeMismatchServesFullContent(t *testing.T) {
 				return
 			}
 
-			// FTR: The stale If-Range guard must have dropped the Range so S3
+			// The stale If-Range guard must have dropped the Range so S3
 			// returns the full object rather than a 206 of the fresh bytes.
 			assert.Empty(t, r.Header.Get("Range"))
 
@@ -367,13 +367,13 @@ func TestOpenFile_NotModifiedByModifiedSince(t *testing.T) {
 	assert.Nil(t, obj.Body)
 }
 
-// FTR: unseekableReader hides io.Seeker so the SDK takes the streaming path, which is
+// unseekableReader hides io.Seeker so the SDK takes the streaming path, which is
 // what a real multipart form upload looks like.
 type unseekableReader struct{ r io.Reader }
 
 func (u unseekableReader) Read(p []byte) (int, error) { return u.r.Read(p) }
 
-// FTR: requestCarriesChecksum reports whether an upload request asks the server to
+// requestCarriesChecksum reports whether an upload request asks the server to
 // verify an AWS checksum, in any of the forms the SDK can use: a declared
 // algorithm, a precomputed header, or a chunked body with a trailing checksum.
 func requestCarriesChecksum(h http.Header) bool {
@@ -446,7 +446,7 @@ func TestPutFile_HonoursRequestChecksumCalculation(t *testing.T) {
 						return
 					}
 
-					// FTR: HeadObject, which PutFile issues to learn the stored size.
+					// HeadObject, which PutFile issues to learn the stored size.
 					w.Header().Set("Content-Length", "16")
 					w.WriteHeader(http.StatusOK)
 				},

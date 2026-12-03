@@ -438,7 +438,7 @@ func TestRunTyped(t *testing.T) {
 				},
 			)
 
-			// FTR: Three responses: (1) tool call, (2) free-text summary
+			// Three responses: (1) tool call, (2) free-text summary
 			// that triggers promotion to the synthesis turn, (3) the
 			// forced structured output produced on the synthesis turn
 			// with ToolChoice=none + schema enforced.

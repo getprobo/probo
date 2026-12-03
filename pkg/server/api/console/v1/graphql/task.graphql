@@ -430,7 +430,7 @@ type AsanaProjectSetup {
     project: AsanaProject!
     sections: [AsanaSection!]!
     enumFields: [AsanaEnumField!]!
-    # FTR: False when the connected Asana workspace does not include custom fields.
+    # False when the connected Asana workspace does not include custom fields.
     customFieldsAvailable: Boolean!
     mapping: AsanaProjectMapping
 }
@@ -467,14 +467,14 @@ type UpdateAsanaSettingsPayload {
 input AsanaStateMappingInput {
     state: TaskState!
     sectionId: String!
-    # FTR: Ignored. A shared section uses the first mapped state.
+    # Ignored. A shared section uses the first mapped state.
     inbound: Boolean!
 }
 
 input AsanaPriorityMappingInput {
     priority: TaskPriority!
     optionId: String!
-    # FTR: Ignored. A shared option uses the first mapped priority.
+    # Ignored. A shared option uses the first mapped priority.
     inbound: Boolean!
 }
 

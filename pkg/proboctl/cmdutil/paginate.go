@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
-// FTR: defaultPageSize is the forward page size used when neither --first nor
+// defaultPageSize is the forward page size used when neither --first nor
 // --last is provided.
 const defaultPageSize = 50
 

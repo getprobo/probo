@@ -66,7 +66,7 @@ func NewCmdCommonThirdParty(f *cmdutil.Factory) *cobra.Command {
 	return cmd
 }
 
-// FTR: enrichmentState classifies a common third party's position in the
+// enrichmentState classifies a common third party's position in the
 // enrichment lifecycle for display. A row that has been through the
 // workflow (it carries an enrichment payload) reads "enriched" only when
 // every field the last run recorded an outcome for resolved a value;
@@ -87,7 +87,7 @@ func enrichmentState(p *coredata.CommonThirdParty) string {
 	}
 }
 
-// FTR: resolvedFieldStatuses are the per-field enrichment statuses that carry a
+// resolvedFieldStatuses are the per-field enrichment statuses that carry a
 // value, as opposed to not_found / low_confidence.
 var resolvedFieldStatuses = map[string]struct{}{
 	"found":                 {},
@@ -95,7 +95,7 @@ var resolvedFieldStatuses = map[string]struct{}{
 	"fallback_display_name": {},
 }
 
-// FTR: enrichmentCompleteness counts how many of the fields the last enrichment
+// enrichmentCompleteness counts how many of the fields the last enrichment
 // run recorded an outcome for resolved a value (X) versus the total it
 // recorded (Y), parsed from the enrichment payload's per-field provenance.
 func enrichmentCompleteness(p *coredata.CommonThirdParty) (resolved, total int) {
@@ -124,7 +124,7 @@ func enrichmentCompleteness(p *coredata.CommonThirdParty) (resolved, total int) 
 	return resolved, total
 }
 
-// FTR: enrichmentStatus returns the run-level status recorded in the
+// enrichmentStatus returns the run-level status recorded in the
 // enrichment payload (done, partial, failed), or an empty string when
 // the row has never been enriched or the payload is malformed.
 func enrichmentStatus(p *coredata.CommonThirdParty) string {
@@ -164,7 +164,7 @@ var validEnrichmentStatuses = map[string]struct{}{
 	"failed":  {},
 }
 
-// FTR: resolveCommonThirdPartyID accepts either a common third party GID or a
+// resolveCommonThirdPartyID accepts either a common third party GID or a
 // slug and returns the corresponding id.
 func resolveCommonThirdPartyID(ctx context.Context, conn pg.Querier, value string) (gid.GID, error) {
 	if id, err := gid.ParseGID(value); err == nil {
@@ -209,7 +209,7 @@ func resolveCommonThirdParty(ctx context.Context, conn pg.Querier, value string)
 	return party, nil
 }
 
-// FTR: parseOrderBy maps the --sort/--order flags to a page.OrderBy. Name
+// parseOrderBy maps the --sort/--order flags to a page.OrderBy. Name
 // defaults to ascending; the time fields default to descending.
 func parseOrderBy(sort, order string) (page.OrderBy[coredata.CommonThirdPartyOrderField], error) {
 	var (

@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/automerge/internal/storage"
 )
 
-// FTR: concurrentHistory builds a document two actors edited concurrently: text
+// concurrentHistory builds a document two actors edited concurrently: text
 // inserted and deleted, marks, a counter, and map keys written and removed.
 // It returns the engine, which has never been saved, and the heads recorded
 // after each merge.
@@ -57,7 +57,7 @@ func concurrentHistory(t *testing.T, seed uint64) (*Engine, [][][32]byte) {
 	_, err = first.Commit("seed", time.Unix(1, 0))
 	require.NoError(t, err)
 
-	// FTR: The second actor sorts before the first, so actor order and the order
+	// The second actor sorts before the first, so actor order and the order
 	// the actors joined in disagree.
 	second, err := first.Fork([]byte("\x10second-actor"))
 	require.NoError(t, err)
@@ -141,7 +141,7 @@ func concurrentHistory(t *testing.T, seed uint64) (*Engine, [][][32]byte) {
 	return first, checkpoints
 }
 
-// FTR: withoutSuccessors drops what an operation's row gains after it is written,
+// withoutSuccessors drops what an operation's row gains after it is written,
 // leaving what its change recorded.
 func withoutSuccessors(operations []opset.Operation) []opset.Operation {
 	stripped := slices.Clone(operations)
@@ -179,7 +179,7 @@ func TestLoadEngine_KeepsEachOperationOnce(t *testing.T) {
 			change, ok := loaded.state.change(*want.Hash)
 			require.True(t, ok, "change %d", i)
 
-			// FTR: The change itself holds nothing: its operations are the
+			// The change itself holds nothing: its operations are the
 			// snapshot's rows.
 			assert.True(t, change.OperationsDeferred, "change %d", i)
 			assert.Empty(t, change.Operations, "change %d", i)
@@ -214,7 +214,7 @@ func TestLoadEngine_KeepsEachOperationOnce(t *testing.T) {
 		},
 	)
 
-	// FTR: Later edits supersede loaded operations and move their rows. A loaded
+	// Later edits supersede loaded operations and move their rows. A loaded
 	// change still names the same operations, however its rows have moved.
 	// There are enough commits for the row index to be flattened on the way,
 	// which replaces the lookup the load built.
@@ -317,7 +317,7 @@ func TestLoadEngine_ReadsHistoryLikeAnUnsavedEngine(t *testing.T) {
 					assert.JSONEq(t, string(wantDiff), string(gotDiff), "diff to checkpoint %d", i)
 				}
 
-				// FTR: An isolated view replays the pinned changes into columns of
+				// An isolated view replays the pinned changes into columns of
 				// its own, and a write made there lands on top of them.
 				pinned := checkpoints[1]
 
@@ -359,7 +359,7 @@ func TestLoadEngine_ReadsHistoryLikeAnUnsavedEngine(t *testing.T) {
 				require.NoError(t, err)
 				assert.Len(t, gotHistory, len(wantHistory))
 
-				// FTR: Anonymizing replaces every name and value, so the two results
+				// Anonymizing replaces every name and value, so the two results
 				// are compared by shape.
 				wantKeys, err := anonymizedSource.Keys(0)
 				require.NoError(t, err)
@@ -373,7 +373,7 @@ func TestLoadEngine_ReadsHistoryLikeAnUnsavedEngine(t *testing.T) {
 					anonymizedLoaded.state.operationCount(),
 				)
 
-				// FTR: The same edits made by the same actor on both engines must
+				// The same edits made by the same actor on both engines must
 				// produce the same document, byte for byte.
 				for name, engine := range map[string]*Engine{"source": source, "loaded": loaded} {
 					require.NoError(t, engine.SetActor([]byte("\x25later-actor")), name)
@@ -419,7 +419,7 @@ func TestState_ApplyChangeRejectsChangeWithoutItsOperations(t *testing.T) {
 	require.NotEmpty(t, changes)
 	require.True(t, changes[0].OperationsDeferred)
 
-	// FTR: Applying such a change as it stands would record a change that wrote
+	// Applying such a change as it stands would record a change that wrote
 	// nothing, so it is refused rather than silently emptied.
 	err = NewState().ApplyChange(changes[0])
 	require.ErrorContains(t, err, "change operations are not loaded")
@@ -440,7 +440,7 @@ func TestLoadEngine_MergesLikeAnUnsavedEngine(t *testing.T) {
 	loaded, err := LoadEngine(saved)
 	require.NoError(t, err)
 
-	// FTR: A peer that shares the history writes on, and both engines merge what
+	// A peer that shares the history writes on, and both engines merge what
 	// it saved: once as a whole snapshot, once as the changes alone.
 	peer, err := source.Fork([]byte("\x40peer-actor"))
 	require.NoError(t, err)
@@ -468,7 +468,7 @@ func TestLoadEngine_MergesLikeAnUnsavedEngine(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, wantSaved, gotSaved)
 
-	// FTR: The other direction: an empty engine merges what the loaded one saves,
+	// The other direction: an empty engine merges what the loaded one saves,
 	// which makes the loaded engine hand over every change it holds.
 	empty, err := NewEngine()
 	require.NoError(t, err)
@@ -480,7 +480,7 @@ func TestLoadEngine_MergesLikeAnUnsavedEngine(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, gotSaved, emptySaved)
 
-	// FTR: Handing the changes over one by one reads each loaded change's bytes,
+	// Handing the changes over one by one reads each loaded change's bytes,
 	// which must be the ones an engine that never saved would send.
 	wantBatch, err := source.PrepareMerge(nil)
 	require.NoError(t, err)
@@ -534,7 +534,7 @@ func TestEncodeChange_RejectsChangeWithoutItsOperations(t *testing.T) {
 	for i, change := range changes {
 		require.True(t, change.OperationsDeferred, "change %d", i)
 
-		// FTR: Encoded as it stands, the change would come out empty under a hash
+		// Encoded as it stands, the change would come out empty under a hash
 		// no peer knows.
 		clone := *change
 
@@ -584,7 +584,7 @@ func TestColumnMutationBatch_LeavesSharedDeleteListsUntouched(t *testing.T) {
 	before := slices.Clone(fork.columns.nonCanonicalObjects[object])
 	require.Len(t, before, 3)
 
-	// FTR: One commit that deletes many elements of one object appends to that
+	// One commit that deletes many elements of one object appends to that
 	// object's list repeatedly.
 	require.NoError(t, engine.SpliceText(body, 0, 12, ""))
 
@@ -593,7 +593,7 @@ func TestColumnMutationBatch_LeavesSharedDeleteListsUntouched(t *testing.T) {
 
 	assert.Equal(t, before, fork.columns.nonCanonicalObjects[object])
 
-	// FTR: The fork then deletes on its own. Had the engine appended into the
+	// The fork then deletes on its own. Had the engine appended into the
 	// list both started from, the fork would now overwrite the engine's
 	// entries.
 	forkBody, _, err := fork.GetObject(0, "body")

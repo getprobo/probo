@@ -79,7 +79,7 @@ func isPublicAddr(addr netip.Addr) bool {
 		return false
 	}
 
-	// FTR: Unwrap IPv4-in-IPv6 (::ffff:a.b.c.d) so a single check covers both
+	// Unwrap IPv4-in-IPv6 (::ffff:a.b.c.d) so a single check covers both
 	// representations.
 	if addr.Is4In6() {
 		addr = addr.Unmap()

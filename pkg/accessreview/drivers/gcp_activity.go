@@ -37,7 +37,7 @@ import (
 )
 
 const (
-	// FTR: gcpActivityLookback is Cloud Audit Logs Admin Activity retention
+	// gcpActivityLookback is Cloud Audit Logs Admin Activity retention
 	// that this driver will walk. Older project actions are invisible,
 	// not absent.
 	gcpActivityLookback = 90 * 24 * time.Hour

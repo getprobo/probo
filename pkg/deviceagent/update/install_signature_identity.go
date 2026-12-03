@@ -25,14 +25,14 @@ import (
 	"strings"
 )
 
-// FTR: codeSigningIdentity is the Apple code-signing identity fields that
+// codeSigningIdentity is the Apple code-signing identity fields that
 // Background Task Management uses to key a background item.
 type codeSigningIdentity struct {
 	Team       string
 	Identifier string
 }
 
-// FTR: codeSigningIdentitiesCompatible refuses an update that would change
+// codeSigningIdentitiesCompatible refuses an update that would change
 // the BTM identity of a Developer ID-signed agent. Both Team ID and
 // signing Identifier must match. Machines already running an unsigned
 // (ad-hoc) binary are allowed to upgrade onto a signed release.

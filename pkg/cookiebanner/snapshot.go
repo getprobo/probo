@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// FTR: resolveTranslations converts raw DB translations into the resolved map
+// resolveTranslations converts raw DB translations into the resolved map
 // used by buildBannerConfig at serve time. Categories are filtered and sorted
 // in snapshot order so the positional category translations align.
 func resolveTranslations(
@@ -41,7 +41,7 @@ func resolveTranslations(
 	return buildSnapshotTranslations(translations, categories)
 }
 
-// FTR: snapshotsEqual reports whether two version snapshots are visitor-identical.
+// snapshotsEqual reports whether two version snapshots are visitor-identical.
 // buildSnapshot already normalises empty slices and nil maps, so reflect.DeepEqual
 // is sufficient and is the single chokepoint we'd extend if we ever wanted to
 // ignore particular fields.
@@ -49,7 +49,7 @@ func snapshotsEqual(a, b coredata.CookieBannerVersionSnapshot) bool {
 	return reflect.DeepEqual(a, b)
 }
 
-// FTR: snapshotCategoryKindOrder returns a stable weight per Kind so the snapshot
+// snapshotCategoryKindOrder returns a stable weight per Kind so the snapshot
 // keeps the visitor-facing layout invariants (NECESSARY first, then NORMAL
 // sorted by ID) without depending on the admin-controlled rank.
 func snapshotCategoryKindOrder(k coredata.CookieCategoryKind) int {
@@ -63,7 +63,7 @@ func snapshotCategoryKindOrder(k coredata.CookieCategoryKind) int {
 	}
 }
 
-// FTR: sortConsentCategories sorts categories in snapshot order: NECESSARY first,
+// sortConsentCategories sorts categories in snapshot order: NECESSARY first,
 // then NORMAL sorted by ID. The caller is expected to have already excluded
 // UNCATEGORISED at load time.
 func sortConsentCategories(categories coredata.CookieCategories) {

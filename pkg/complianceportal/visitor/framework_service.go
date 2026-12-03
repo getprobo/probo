@@ -112,7 +112,7 @@ func (s *Service) GetFrameworkForCompliancePortalID(
 	return framework, nil
 }
 
-// FTR: frameworkNamesByAuditID loads every framework linked to the given audits in
+// frameworkNamesByAuditID loads every framework linked to the given audits in
 // two queries. Names stay in framework creation order, matching
 // ListFrameworksForAuditID.
 func (s *Service) frameworkNamesByAuditID(

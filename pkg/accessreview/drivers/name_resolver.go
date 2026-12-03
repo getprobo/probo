@@ -39,7 +39,7 @@ type NameResolver interface {
 // Transient failures (5xx, network) stay plain errors so they keep retrying.
 var ErrTerminalNameResolution = errors.New("terminal name resolution failure")
 
-// FTR: nameStatusError classifies a non-2xx response from a name-resolution
+// nameStatusError classifies a non-2xx response from a name-resolution
 // request. Permanent client errors (400, 401, 403, 404) wrap
 // ErrTerminalNameResolution; everything else (notably 5xx) stays retryable.
 func nameStatusError(what string, statusCode int) error {

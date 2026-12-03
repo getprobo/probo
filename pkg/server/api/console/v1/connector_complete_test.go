@@ -80,7 +80,7 @@ func TestFinishConnectorCompletion_FailedInstallCheck(t *testing.T) {
 				return host == "console.example"
 			})
 
-			// FTR: A nil probo service panics if the connection reaches Create.
+			// A nil probo service panics if the connection reaches Create.
 			finishConnectorCompletion(
 				recorder,
 				req,

@@ -40,11 +40,11 @@ func anthropicRegistration() *Registration {
 			CredentialPage: &CredentialPage{URL: "https://platform.claude.com/settings/admin-keys"},
 		},
 		Endpoints: Endpoints{
-			// FTR: Every Admin API endpoint the driver calls shares the /v1
+			// Every Admin API endpoint the driver calls shares the /v1
 			// prefix, so the version segment stays in APIBase.
 			APIBase: "https://api.anthropic.com/v1",
 		},
-		// FTR: Anthropic's Admin API authenticates with the admin key in the
+		// Anthropic's Admin API authenticates with the admin key in the
 		// x-api-key header; it rejects Authorization: Bearer and returns
 		// 400 when both headers are present. APIKeyHeader makes the
 		// APIKeyConnection send x-api-key instead of Bearer. There is no

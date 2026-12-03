@@ -32,7 +32,7 @@ import (
 func TestDocuSignDriver(t *testing.T) {
 	t.Parallel()
 
-	// FTR: Account UUID matches the userinfo cassette: the driver resolves the
+	// Account UUID matches the userinfo cassette: the driver resolves the
 	// selected account's data-center base URI before listing its users.
 	const accountID = "a1a1a1a1-1111-4111-8111-111111111111"
 

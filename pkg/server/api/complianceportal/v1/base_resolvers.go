@@ -128,7 +128,7 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 		return types.NewSubprocessor(thirdParty), nil
 
 	case coredata.CompliancePortalEntityType:
-		// FTR: An organization can run several portals; a visitor only ever sees the
+		// An organization can run several portals; a visitor only ever sees the
 		// one they are visiting.
 		if id != compliancePortal.ID {
 			return nil, gqlx.NotFoundf(ctx, "node %q not found", id)

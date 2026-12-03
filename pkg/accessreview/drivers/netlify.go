@@ -52,7 +52,7 @@ const (
 	netlifyMembersSegment  = "members"
 )
 
-// FTR: netlifyDefaultBaseURL is the Netlify API root. It backs only the exported
+// netlifyDefaultBaseURL is the Netlify API root. It backs only the exported
 // ListNetlifyOrganizations, and only when its caller resolves no APIBase for
 // the provider (unregistered, or registered without one). Every other path
 // goes through the injected baseURL instead.
@@ -78,7 +78,7 @@ type netlifyMember struct {
 func (d *NetlifyDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error) {
 	var records []AccountRecord
 
-	// FTR: The members endpoint hangs the account slug straight off the version
+	// The members endpoint hangs the account slug straight off the version
 	// root — there is no "accounts" segment, unlike the account endpoint.
 	u, err := url.JoinPath(d.baseURL, url.PathEscape(d.accountSlug), netlifyMembersSegment)
 	if err != nil {

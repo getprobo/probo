@@ -231,7 +231,7 @@ func NewServer(cfg Config) (*Server, error) {
 	// is HMAC, not cookies, so CSRF does not apply.
 	csrf.AddInsecureBypassPattern("POST /linear/v1/webhooks")
 
-	// FTR: Asana webhooks are signed POSTs from Asana's servers. The handshake
+	// Asana webhooks are signed POSTs from Asana's servers. The handshake
 	// echoes X-Hook-Secret and later requests carry X-Hook-Signature.
 	csrf.AddInsecureBypassPattern("POST /asana/v1/webhooks/{rest...}")
 
@@ -436,7 +436,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		AllowedHeaders:     []string{"content-type", "traceparent", "authorization"},
 		ExposedHeaders:     []string{"x-request-id"},
 		AllowCredentials:   true,
-		MaxAge:             600, // FTR: 10 minutes (chrome >= 76 maximum value c.f. https://source.chromium.org/chromium/chromium/src/+/main:services/network/public/cpp/cors/preflight_result.cc;drc=52002151773d8cd9ffc5f557cd7cc880fddcae3e;l=36)
+		MaxAge:             600, // 10 minutes (chrome >= 76 maximum value c.f. https://source.chromium.org/chromium/chromium/src/+/main:services/network/public/cpp/cors/preflight_result.cc;drc=52002151773d8cd9ffc5f557cd7cc880fddcae3e;l=36)
 		OptionsPassthrough: false,
 		Debug:              false,
 	}

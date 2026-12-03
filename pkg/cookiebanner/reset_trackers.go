@@ -139,7 +139,7 @@ func ResetBannerTrackers(
 	return result, nil
 }
 
-// FTR: decomposeGlobs turns every uncategorised, non-excluded glob pattern of
+// decomposeGlobs turns every uncategorised, non-excluded glob pattern of
 // the banner back into exact patterns derived from its detected trackers,
 // relinking each detection to its exact and deleting the emptied glob.
 // Globs are claimed in SKIP LOCKED batches so a mapping worker holding
@@ -335,7 +335,7 @@ func isDeadlock(err error) bool {
 	return ok && pgErr.Code == "40P01"
 }
 
-// FTR: ensureExactPattern finds or creates the exact pattern for a detection
+// ensureExactPattern finds or creates the exact pattern for a detection
 // (keyed by banner, tracker type, identifier, and max-age) in the
 // uncategorised category, returning its id and whether it was created.
 func ensureExactPattern(

@@ -28,7 +28,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: Provenance sources and per-field statuses recorded in the enrichment
+// Provenance sources and per-field statuses recorded in the enrichment
 // JSON. The "source" distinguishes values written by this enricher from
 // values owned externally (curated seed data or a human edit), which the
 // enricher must never overwrite.
@@ -109,7 +109,7 @@ type scalarField struct {
 	result EnrichedField
 }
 
-// FTR: parseEnrichmentFields extracts the prior per-field provenance from a
+// parseEnrichmentFields extracts the prior per-field provenance from a
 // row's enrichment payload. A missing or malformed payload yields an
 // empty map, which the merge treats as "no field is enrichment-owned".
 func parseEnrichmentFields(raw json.RawMessage) map[string]EnrichmentFieldMeta {
@@ -129,7 +129,7 @@ func parseEnrichmentFields(raw json.RawMessage) map[string]EnrichmentFieldMeta {
 	return meta.Fields
 }
 
-// FTR: applyScalarField merges one resolved scalar field into party, honoring
+// applyScalarField merges one resolved scalar field into party, honoring
 // the confidence threshold and prior provenance, and records the
 // resulting per-field metadata. A value already present that this
 // enricher did not write (curated seed data or a human edit) is left
@@ -248,7 +248,7 @@ func applyCertifications(
 	}
 }
 
-// FTR: applyLegalNameFallback fills legal_name with the catalog display name
+// applyLegalNameFallback fills legal_name with the catalog display name
 // when the merge left the column empty, so it is never blank. A real
 // value (agent-resolved or external) already on the row is left
 // untouched. The fallback is recorded as enrichment-owned so a later run
@@ -302,7 +302,7 @@ func normalizeCertifications(values []string) []string {
 	return out
 }
 
-// FTR: scalarFields returns the descriptor list pairing each *string column
+// scalarFields returns the descriptor list pairing each *string column
 // with the resolved value from the two agents. website_url comes from
 // the company-profile agent; the document and page URLs come from the
 // compliance-docs agent.

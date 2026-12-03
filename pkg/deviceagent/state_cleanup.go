@@ -73,7 +73,7 @@ func RemoveLocalState(dir string) error {
 	)
 }
 
-// FTR: resolveCleanupDir resolves dir and rejects filesystem roots.
+// resolveCleanupDir resolves dir and rejects filesystem roots.
 // Missing paths return ("", nil).
 func resolveCleanupDir(dir string) (string, error) {
 	abs, err := filepath.Abs(dir)

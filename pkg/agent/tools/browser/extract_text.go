@@ -76,7 +76,7 @@ func ExtractPageTextTool(b *Browser) agent.Tool {
 				tabCtx,
 				chromedp.Navigate(p.URL),
 				waitForPage(),
-				// FTR: Scroll to bottom to trigger lazy-loaded content,
+				// Scroll to bottom to trigger lazy-loaded content,
 				// then back to top and wait briefly for rendering.
 				chromedp.Evaluate[chromedp.Void](`window.scrollTo(0, document.body.scrollHeight)`),
 				chromedp.Sleep(500*time.Millisecond),

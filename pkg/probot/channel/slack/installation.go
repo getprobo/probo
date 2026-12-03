@@ -337,7 +337,7 @@ func (s *InstallationService) Uninstall(
 			return fmt.Errorf("cannot load Slack client for uninstall: %w", err)
 		}
 
-		// FTR: Token refresh during client load advances UpdatedAt; use that
+		// Token refresh during client load advances UpdatedAt; use that
 		// revision so local cleanup is not skipped as a stale reinstall.
 		installationUpdatedAt = loaded.UpdatedAt
 
@@ -366,7 +366,7 @@ func (s *InstallationService) Uninstall(
 				return fmt.Errorf("cannot lock Slack installation for uninstall: %w", err)
 			}
 
-			// FTR: Organization upserts preserve the row ID, so a reinstall during
+			// Organization upserts preserve the row ID, so a reinstall during
 			// apps.uninstall is only visible via UpdatedAt (or other field) drift.
 			if installation.ID != installationID ||
 				!installation.UpdatedAt.Equal(installationUpdatedAt) {
@@ -493,7 +493,7 @@ func (s *InstallationService) DisableByTeamID(
 	)
 }
 
-// FTR: shouldDisableInstallationForEvent compares install and event times at second
+// shouldDisableInstallationForEvent compares install and event times at second
 // precision because Slack event_time is unix seconds. Same-second token
 // revocations also require a bot-user match so a reinstall in that second is
 // not disabled by a stale revocation for a previous bot.

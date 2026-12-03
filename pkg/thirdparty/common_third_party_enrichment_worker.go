@@ -43,22 +43,22 @@ import (
 )
 
 const (
-	// FTR: defaultEnrichmentAgentTimeout caps a single enrichment agent run.
+	// defaultEnrichmentAgentTimeout caps a single enrichment agent run.
 	// It is generous because Agent B browses several pages on top of the
 	// LLM round-trips.
 	defaultEnrichmentAgentTimeout = 90 * time.Second
 
-	// FTR: defaultEnrichmentMaxTurns bounds an agent's reasoning loop (LLM
+	// defaultEnrichmentMaxTurns bounds an agent's reasoning loop (LLM
 	// call plus tool round-trips). Agent B may navigate the site footer
 	// and trust portal across several turns before synthesizing.
 	defaultEnrichmentMaxTurns = 12
 
-	// FTR: defaultEnrichmentMaxTokens caps agent output. The structured
+	// defaultEnrichmentMaxTokens caps agent output. The structured
 	// output is moderate; the budget leaves headroom for reasoning
 	// models whose reasoning tokens count against max_tokens.
 	defaultEnrichmentMaxTokens = 8192
 
-	// FTR: defaultEnrichmentConfidenceThreshold is the floor a resolved value
+	// defaultEnrichmentConfidenceThreshold is the floor a resolved value
 	// must clear before it is written to its column. Values below it are
 	// recorded in the enrichment metadata but not promoted.
 	defaultEnrichmentConfidenceThreshold = 0.7
@@ -70,18 +70,18 @@ const (
 	// domain mis-attributes every tracker served from it.
 	defaultEnrichmentDomainConfidenceThreshold = 0.85
 
-	// FTR: defaultEnrichmentStaleAfter is the idle window after which a
+	// defaultEnrichmentStaleAfter is the idle window after which a
 	// claimed-but-unfinished enrichment is re-armed.
 	defaultEnrichmentStaleAfter = 15 * time.Minute
 
-	// FTR: defaultEnrichmentMaxAttempts caps how many times a row is retried
+	// defaultEnrichmentMaxAttempts caps how many times a row is retried
 	// before stale recovery leaves it alone, so a permanently failing
 	// row does not loop forever.
 	defaultEnrichmentMaxAttempts = 3
 
 	enrichmentLogoUserAgent = "Probo-Enricher/1.0"
 
-	// FTR: maxEnrichmentErrorLen bounds the per-agent error text persisted in
+	// maxEnrichmentErrorLen bounds the per-agent error text persisted in
 	// enrichment metadata so a verbose or hostile agent/tool error cannot
 	// leak unbounded internal detail into the column.
 	maxEnrichmentErrorLen = 500
@@ -326,7 +326,7 @@ func (h *enrichmentHandler) Process(ctx context.Context, party coredata.CommonTh
 		anySuccess = true
 	}
 
-	// FTR: Agent C: domains the vendor owns and operates. Anchored on the
+	// Agent C: domains the vendor owns and operates. Anchored on the
 	// resolved website, so it runs only on this website-resolved path.
 	var owned []ownedDomain
 
@@ -386,7 +386,7 @@ func (h *enrichmentHandler) Process(ctx context.Context, party coredata.CommonTh
 	return h.persist(ctx, party, payload, logoFile, domainRows, now)
 }
 
-// FTR: persist marshals the enrichment payload onto the row and writes it in a
+// persist marshals the enrichment payload onto the row and writes it in a
 // single transaction, inserting the logo File row and linking it when one
 // was prepared and upserting the discovered owned domains. It always
 // writes an enrichment payload, even on a no-result run, so stale
@@ -624,7 +624,7 @@ func (h *enrichmentHandler) runDomains(
 	return result.Output, nil
 }
 
-// FTR: effectiveWebsiteURL is the website passed to Agent B and the logo step.
+// effectiveWebsiteURL is the website passed to Agent B and the logo step.
 // A curated value already on the row wins (seed data and human edits are
 // trusted); otherwise Agent A's value is used when it clears the
 // confidence threshold.
@@ -646,7 +646,7 @@ func effectiveWebsiteURL(
 	return ""
 }
 
-// FTR: effectiveLegalName is the legal name hint passed to Agent B, resolved
+// effectiveLegalName is the legal name hint passed to Agent B, resolved
 // the same way as effectiveWebsiteURL.
 func effectiveLegalName(
 	party coredata.CommonThirdParty,

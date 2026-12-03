@@ -131,7 +131,7 @@ func TestCSPOrigin(t *testing.T) {
 func TestBaseURL_CSPOrigin_RejectsSemicolonHost(t *testing.T) {
 	t.Parallel()
 
-	// FTR: Parse still accepts this host; CSPOrigin must not.
+	// Parse still accepts this host; CSPOrigin must not.
 	b, err := baseurl.Parse("https://evil.com;frame-ancestors")
 	require.NoError(t, err)
 

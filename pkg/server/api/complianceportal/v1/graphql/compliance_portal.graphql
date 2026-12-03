@@ -21,7 +21,7 @@ type CompliancePortal implements Node {
 
   viewerSubscription: MailingListSubscriber @goField(forceResolver: true)
 
-  # FTR: True once the signed-in visitor has requested private access (document,
+  # True once the signed-in visitor has requested private access (document,
   # report, or file) via the visitor request flow. Admin-granted rows alone do
   # not flip this; used to defer NDA prompts until the visitor asks for access.
   viewerHasRequestedAccess: Boolean! @goField(forceResolver: true)
@@ -519,7 +519,7 @@ type RequestFileAccessPayload {
   compliancePortal: CompliancePortal!
 }
 
-# FTR: Returns the affected nodes so the client can update each row in place. Mirrors
+# Returns the affected nodes so the client can update each row in place. Mirrors
 # the per-resource payloads but for a selection-scoped batch request.
 type RequestAccessesResultPayload {
   documents: [Document!]!

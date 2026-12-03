@@ -70,7 +70,7 @@ func registerAutoStart(exePath string, runDir string) (string, error) {
 		return "", fmt.Errorf("cannot access GUI executable %s: %w", guiExePath, err)
 	}
 
-	// FTR: HKLM Run is the machine-wide equivalent of /Library/LaunchAgents:
+	// HKLM Run is the machine-wide equivalent of /Library/LaunchAgents:
 	// every interactive user gets the tray at logon, including after an
 	// MSI install that had no GUI session yet.
 	command := trayRunCommand(guiExePath, runDir)

@@ -179,7 +179,7 @@ func normalizeStoredAttachment(name, contentType string, size int64) (string, st
 	name = pathBase(name)
 	media := filevalidation.ResolveContentType(contentType, name)
 
-	// FTR: A supported extension must agree with the downloaded media type.
+	// A supported extension must agree with the downloaded media type.
 	// A PDF named diagram.png is rejected instead of stored as an image.
 	if _, ok := filevalidation.ContentTypeForAttachment(name); ok {
 		if err := filevalidation.NewAttachmentValidator().Validate(name, media, size); err != nil {

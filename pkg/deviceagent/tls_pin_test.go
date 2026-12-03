@@ -45,7 +45,7 @@ var amazonRootBundle []byte
 //go:embed testdata/retired-console-leaves.bundle
 var retiredConsoleLeafBundle []byte
 
-// FTR: Leaf SPKI SHA-256 values pinned before the trust anchor change.
+// Leaf SPKI SHA-256 values pinned before the trust anchor change.
 var retiredConsoleLeafSPKIs = []string{
 	"bc0eedef1d599ad6a77372303b8cc80b3e849c5142a94e8eaec21e369b07b370",
 	"8df5e1fd2cf07827d75ad186510f5bb203b438617640ecbfc0543ef81c029dad",

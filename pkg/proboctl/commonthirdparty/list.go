@@ -251,7 +251,7 @@ func optionalString(s string) *string {
 	return &s
 }
 
-// FTR: summarisePatterns renders the few keys that decide a verdict. Highest
+// summarisePatterns renders the few keys that decide a verdict. Highest
 // confidence first (the loader orders them), capped because a handful is
 // enough to classify a row and a shared-library namespace runs to dozens.
 func summarisePatterns(summaries []coredata.PatternSummary) string {
@@ -275,7 +275,7 @@ func summarisePatterns(summaries []coredata.PatternSummary) string {
 	return strings.Join(parts, ", ")
 }
 
-// FTR: storageAbbrev keeps the storage kind visible without the column dominating
+// storageAbbrev keeps the storage kind visible without the column dominating
 // the row: where a key lives distinguishes a cookie sent to a vendor from
 // local state that never leaves the browser.
 func storageAbbrev(trackerType coredata.TrackerType) string {

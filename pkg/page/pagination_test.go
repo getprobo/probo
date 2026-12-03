@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// FTR: testOrderField is the sort column. Column() is the SQL expression the
+// testOrderField is the sort column. Column() is the SQL expression the
 // keyset compares; the cursor value stays the raw value from the row.
 type testOrderField string
 
@@ -51,7 +51,7 @@ var (
 	_ Paginable[testOrderField] = record{}
 )
 
-// FTR: The loader over-fetches so NewPage can see the page boundary.
+// The loader over-fetches so NewPage can see the page boundary.
 //
 // Head, no cursor: at most size+1 rows in display order. The extra row is
 // the lookahead. NewPage drops it and sets HasNext.
@@ -278,7 +278,7 @@ func TestPage_ForwardAndBack(t *testing.T) {
 	rows := newRecords("a", "b", "c", "d", "e")
 	orderBy := OrderBy[testOrderField]{Field: "name", Direction: OrderDirectionAsc}
 
-	// FTR: Windows a size-2 head scan would return, including the boundary row
+	// Windows a size-2 head scan would return, including the boundary row
 	// and the lookahead. Each window starts at the previous page's last row.
 	forward := [][]record{
 		rows[0:3],
@@ -309,7 +309,7 @@ func TestPage_ForwardAndBack(t *testing.T) {
 
 	assert.Equal(t, []string{"a", "b", "c", "d", "e"}, seen)
 
-	// FTR: The last page was d, e. Walking back starts with no cursor (the end
+	// The last page was d, e. Walking back starts with no cursor (the end
 	// of the list) and then resumes from each page's first row.
 	backward := []struct {
 		window []record

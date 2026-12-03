@@ -26,7 +26,7 @@ import (
 	"go.probo.inc/probo/pkg/uri"
 )
 
-// FTR: siblingOrigin reports the canonical origin of raw when it is an http(s)
+// siblingOrigin reports the canonical origin of raw when it is an http(s)
 // URL under the site's ICANN registrable domain but not the site itself
 // and not the API. Hosts on a platform suffix share that suffix. The crawl
 // does not follow it. www and default ports are folded.

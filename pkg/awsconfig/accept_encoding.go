@@ -30,13 +30,13 @@ import (
 
 const acceptEncodingHeader = "Accept-Encoding"
 
-// FTR: signingMiddlewareID is the ID every AWS SDK v2 service client registers for
+// signingMiddlewareID is the ID every AWS SDK v2 service client registers for
 // its SigV4/SigV4a signing middleware in the Finalize step. The strip/restore
 // pair below is positioned relative to it by name so the ordering is explicit
 // rather than a consequence of registration order.
 const signingMiddlewareID = "Signing"
 
-// FTR: acceptEncodingValueKey carries the stripped header value from the middleware
+// acceptEncodingValueKey carries the stripped header value from the middleware
 // that runs before signing to the one that runs after it.
 type acceptEncodingValueKey struct{}
 

@@ -81,7 +81,7 @@ func endChatSpan(span trace.Span, resp *ChatCompletionResponse, err error) {
 	span.End()
 }
 
-// FTR: tracedStream wraps a ChatCompletionStream and manages the OTel span
+// tracedStream wraps a ChatCompletionStream and manages the OTel span
 // lifecycle for streaming calls. The span is ended when Close is called
 // or when Next returns false (whichever comes first).
 type tracedStream struct {

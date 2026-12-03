@@ -82,7 +82,7 @@ func (c *TSAClient) Timestamp(ctx context.Context, data []byte) ([]byte, error) 
 		return nil, fmt.Errorf("esign: cannot read TSA response: %w", err)
 	}
 
-	// FTR: Validate the response: checks PKIStatus and parses the signed TSTInfo.
+	// Validate the response: checks PKIStatus and parses the signed TSTInfo.
 	if _, err := timestamp.ParseResponse(respBytes); err != nil {
 		return nil, fmt.Errorf("esign: invalid TSA response: %w", err)
 	}

@@ -36,7 +36,7 @@ const (
 	// differs and it comes from configuration.
 	PathPrefix = "/federation"
 
-	// FTR: maxIssuerURLLength is the ceiling AWS enforces on an OIDC provider URL.
+	// maxIssuerURLLength is the ceiling AWS enforces on an OIDC provider URL.
 	maxIssuerURLLength = 255
 )
 
@@ -119,7 +119,7 @@ func ValidateIssuerBaseURL(issuerBaseURL, appBaseURL *baseurl.BaseURL) error {
 		return fmt.Errorf("cannot validate identity federation issuer base URL: %w", err)
 	}
 
-	// FTR: A bare "?" leaves RawQuery empty and sets ForceQuery instead, and it
+	// A bare "?" leaves RawQuery empty and sets ForceQuery instead, and it
 	// survives url.JoinPath into the per-organization issuer, so refuse both.
 	if parsed.RawQuery != "" || parsed.ForceQuery {
 		return fmt.Errorf("cannot validate identity federation issuer base URL: query string is not allowed")
@@ -129,7 +129,7 @@ func ValidateIssuerBaseURL(issuerBaseURL, appBaseURL *baseurl.BaseURL) error {
 		return fmt.Errorf("cannot validate identity federation issuer base URL: fragment is not allowed")
 	}
 
-	// FTR: The issuer is a public identifier: it is logged at startup, served in the
+	// The issuer is a public identifier: it is logged at startup, served in the
 	// discovery document and minted into the "iss" claim. Credentials in it
 	// would leak everywhere it appears, and no provider would accept them.
 	if parsed.User != nil {
@@ -153,7 +153,7 @@ func ValidateIssuerBaseURL(issuerBaseURL, appBaseURL *baseurl.BaseURL) error {
 		)
 	}
 
-	// FTR: probod matches on path only, so an issuer on the application host is
+	// probod matches on path only, so an issuer on the application host is
 	// reachable at exactly one path. Any other path serves the console SPA's
 	// HTML, and a root path serves the OAuth2 server's discovery document with
 	// the wrong issuer and key set. Another host is unconstrained: it arrives
@@ -180,7 +180,7 @@ func ValidateIssuerBaseURL(issuerBaseURL, appBaseURL *baseurl.BaseURL) error {
 	return nil
 }
 
-// FTR: servedIssuerPath returns the only path on the application host where probod
+// servedIssuerPath returns the only path on the application host where probod
 // serves the route tree. Derived like the default issuer base, so an application
 // base URL that already carries a path keeps working.
 func servedIssuerPath(appBaseURL *baseurl.BaseURL) (string, error) {

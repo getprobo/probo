@@ -35,7 +35,7 @@ import (
 // refused team name against.
 const betterStackTeamNameSetting = "teamName"
 
-// FTR: betterStackRegistration wires the Better Stack Uptime access-review
+// betterStackRegistration wires the Better Stack Uptime access-review
 // connector. Better Stack has no third-party OAuth app for listing team
 // members (its OAuth is an end-user MCP sign-in), so the connector is
 // API-key only: the operator supplies a Bearer API token plus the team

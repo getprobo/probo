@@ -54,7 +54,7 @@ func NewClient(resolverAddr string) *Client {
 	}
 }
 
-// FTR: withExchangeTimeout returns a child context limited to ExchangeTimeout for a
+// withExchangeTimeout returns a child context limited to ExchangeTimeout for a
 // single DNS lookup. A zero or negative timeout leaves ctx unchanged.
 func (c *Client) withExchangeTimeout(ctx context.Context) (context.Context, context.CancelFunc) {
 	if c.ExchangeTimeout <= 0 {

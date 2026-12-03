@@ -162,7 +162,7 @@ func formatACMESubproblems(subproblems []acme.Subproblem) string {
 	return strings.Join(parts, "; ")
 }
 
-// FTR: formatACMESubproblem mirrors acme.Subproblem.String but also includes
+// formatACMESubproblem mirrors acme.Subproblem.String but also includes
 // Instance, which String omits.
 func formatACMESubproblem(subproblem acme.Subproblem) string {
 	formatted := subproblem.String()
@@ -173,7 +173,7 @@ func formatACMESubproblem(subproblem acme.Subproblem) string {
 	return formatted + " (instance: " + subproblem.Instance + ")"
 }
 
-// FTR: parseRetryAfter reports the Retry-After delay and whether the header was
+// parseRetryAfter reports the Retry-After delay and whether the header was
 // present and parseable. It mirrors the delta-seconds and HTTP-date forms the
 // ACME client understands. An absent or unparseable value returns ok=false so
 // callers can apply their own fallback.

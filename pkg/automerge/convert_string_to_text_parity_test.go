@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: The tests in this file reproduce the string-to-text load migration from
+// The tests in this file reproduce the string-to-text load migration from
 // upstream Rust automerge 0.11 (rust/automerge/tests/convert_string_to_text.rs),
 // asserting the native Go and Rust/WASM reference engines both convert string
 // scalars into text objects when loading with the migration enabled.

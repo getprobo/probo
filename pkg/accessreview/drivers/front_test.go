@@ -60,7 +60,7 @@ func TestFrontDriver(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, records, 2)
 
-	// FTR: Record mode asserts against the live company; only the sanitized
+	// Record mode asserts against the live company; only the sanitized
 	// cassette may reach a failure message.
 	if os.Getenv("FRONT_TOKEN") != "" {
 		return
@@ -280,7 +280,7 @@ func TestSanitizeFront(t *testing.T) {
 	)
 }
 
-// FTR: sanitizeFront rewrites every identity a Front response carries: teammate
+// sanitizeFront rewrites every identity a Front response carries: teammate
 // ids, emails, usernames and names, the company id and name, and the company
 // subdomain Front puts in every _links URL.
 func sanitizeFront(i *cassette.Interaction) error {
@@ -391,13 +391,13 @@ func sanitizeFront(i *cassette.Interaction) error {
 
 	replaceCassetteBody(i, string(sanitized))
 
-	// FTR: The Etag hashes the body as recorded, before sanitizing.
+	// The Etag hashes the body as recorded, before sanitizing.
 	i.Response.Headers.Del("Etag")
 
 	return nil
 }
 
-// FTR: frontRejectUnknownFields refuses a field the sanitizer does not classify, so
+// frontRejectUnknownFields refuses a field the sanitizer does not classify, so
 // an identity Front adds later is never recorded verbatim.
 func frontRejectUnknownFields(object map[string]any, what string, known ...string) error {
 	for field := range object {

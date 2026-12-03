@@ -310,7 +310,7 @@ func (s AccountService) confirmEmail(ctx context.Context, data EmailConfirmation
 	return identity, newlyVerified, nil
 }
 
-// FTR: confirmEmailChange applies the change once: the token is deleted with the
+// confirmEmailChange applies the change once: the token is deleted with the
 // change. It also requires the identity to still have the address the token
 // was issued for, so a token from an earlier change cannot apply after a
 // later one.
@@ -806,7 +806,7 @@ func (s AccountService) DeleteAvatar(
 				return fmt.Errorf("cannot load identity: %w", err)
 			}
 
-			// FTR: Forget the directory photo so the next SCIM sync sends it again.
+			// Forget the directory photo so the next SCIM sync sends it again.
 			scimPhoto := &coredata.SCIMProfilePhoto{}
 			if err := scimPhoto.DeleteByIdentityID(ctx, tx, identityID); err != nil {
 				return fmt.Errorf("cannot reset scim profile photos: %w", err)

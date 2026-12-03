@@ -64,7 +64,7 @@ func InboundState(
 	return inboundStateFromSection(sectionGID, completed, current, mapping)
 }
 
-// FTR: Import passes a placeholder state, so the remote section still applies.
+// Import passes a placeholder state, so the remote section still applies.
 func inboundStateFromSection(
 	sectionGID string,
 	completed bool,

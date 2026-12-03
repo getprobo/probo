@@ -53,10 +53,10 @@ func TestQoveryDriverListAccounts(t *testing.T) {
 	records, err := driver.ListAccounts(context.Background())
 	require.NoError(t, err)
 
-	// FTR: Three members in the cassette; the third has no email and is dropped.
+	// Three members in the cassette; the third has no email and is dropped.
 	require.Len(t, records, 2)
 
-	// FTR: Owner: built-in OWNER role → admin; name + both timestamps populated.
+	// Owner: built-in OWNER role → admin; name + both timestamps populated.
 	// Qovery member IDs are the IdP subject (e.g. "google-oauth2|<sub>").
 	assert.Equal(t, "jane.doe@example.com", records[0].Email)
 	assert.Equal(t, "Jane Doe", records[0].FullName)
@@ -67,7 +67,7 @@ func TestQoveryDriverListAccounts(t *testing.T) {
 	require.NotNil(t, records[0].CreatedAt)
 	assert.Nil(t, records[0].Active)
 
-	// FTR: Developer: empty name falls back to nickname; null last_activity_at
+	// Developer: empty name falls back to nickname; null last_activity_at
 	// leaves LastLogin nil.
 	assert.Equal(t, "john.smith@example.com", records[1].Email)
 	assert.Equal(t, "john", records[1].FullName)

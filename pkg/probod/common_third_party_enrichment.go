@@ -31,7 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/thirdparty"
 )
 
-// FTR: buildCommonThirdPartyEnrichmentConfig wires the common-third-party
+// buildCommonThirdPartyEnrichmentConfig wires the common-third-party
 // enrichment worker config: the LLM client for its two agents plus the
 // worker tuning, browser endpoint, and logo-storage dependencies. It is
 // opt-in: a deployment that does not set

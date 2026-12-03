@@ -48,7 +48,7 @@ type ServerSession struct {
 	joined       bool
 	remotePeerID string
 
-	// FTR: highestCount tracks, per ephemeral session, the greatest count applied.
+	// highestCount tracks, per ephemeral session, the greatest count applied.
 	// The protocol guarantees a session's count strictly increases, so a count
 	// at or below the highest already seen is a gossip duplicate. This bounds
 	// memory to one entry per session rather than one per message.
@@ -242,7 +242,7 @@ func (s *ServerSession) receive(
 
 		return Inbound{Kind: InboundDocUnavailable, Message: message}, nil
 	default:
-		// FTR: remote-subscription-change, remote-heads-changed, or anything a newer
+		// remote-subscription-change, remote-heads-changed, or anything a newer
 		// peer introduces: acknowledged as a valid frame but not acted on.
 		return Inbound{Kind: InboundIgnored}, nil
 	}
@@ -268,7 +268,7 @@ func (s *ServerSession) validateRoute(message Message) error {
 	return nil
 }
 
-// FTR: seenEphemeral records an ephemeral message and reports whether it is a gossip
+// seenEphemeral records an ephemeral message and reports whether it is a gossip
 // duplicate. A message whose count is at or below the highest already recorded
 // for its session has been seen; the protocol guarantees counts increase.
 func (s *ServerSession) seenEphemeral(message Message) (bool, error) {

@@ -36,7 +36,7 @@ import (
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
 )
 
-// FTR: langfuseFieldCarriesIdentity reports whether an optional membership field
+// langfuseFieldCarriesIdentity reports whether an optional membership field
 // holds a value that has to be replaced, and rejects one that is not a string.
 //
 // Absent or blank is left exactly as recorded, because the driver acts on it:
@@ -84,7 +84,7 @@ func sanitizeLangfuseMemberships(i *cassette.Interaction) error {
 		return fmt.Errorf("recorded langfuse response lists no members")
 	}
 
-	// FTR: Every identity value seen, so the sanitized body can be checked for
+	// Every identity value seen, so the sanitized body can be checked for
 	// leftovers below.
 	var recorded []string
 
@@ -102,7 +102,7 @@ func sanitizeLangfuseMemberships(i *cassette.Interaction) error {
 			return fmt.Errorf("recorded langfuse membership %d has a non-string userId: %w", idx, err)
 		}
 
-		// FTR: Unmarshalling JSON null into a string is a no-op in Go rather than
+		// Unmarshalling JSON null into a string is a no-op in Go rather than
 		// an error, so emptiness is the check that catches both null and "".
 		if strings.TrimSpace(userID) == "" {
 			return fmt.Errorf("recorded langfuse membership %d has an empty userId", idx)
@@ -151,7 +151,7 @@ func sanitizeLangfuseMemberships(i *cassette.Interaction) error {
 		return fmt.Errorf("cannot re-encode langfuse response: %w", err)
 	}
 
-	// FTR: Unknown fields are preserved verbatim to keep the recorded shape, so
+	// Unknown fields are preserved verbatim to keep the recorded shape, so
 	// identity Langfuse returns outside the three known keys (a top-level
 	// user object, an invited-by record) would otherwise survive. Aborting
 	// here writes no cassette, which is the right way to fail: a short name
@@ -174,7 +174,7 @@ func TestLangfuseDriver(t *testing.T) {
 	t.Parallel()
 
 	rec := newRecorder(t, "testdata/langfuse", "LANGFUSE_API_KEY", sanitizeLangfuseMemberships)
-	// FTR: Langfuse authenticates with HTTP Basic (publicKey:secretKey). The
+	// Langfuse authenticates with HTTP Basic (publicKey:secretKey). The
 	// matcher ignores Authorization, so replay needs no auth.
 	client := newVCRClient(rec, basicAuthUserPass(os.Getenv("LANGFUSE_API_KEY")))
 
@@ -217,7 +217,7 @@ func TestSanitizeLangfuseMemberships(t *testing.T) {
 	assert.NotContains(t, interaction.Response.Body, "real-id")
 	assert.Contains(t, interaction.Response.Body, "member1@example.com")
 
-	// FTR: Identity outside the three known keys is exactly what the verbatim
+	// Identity outside the three known keys is exactly what the verbatim
 	// preservation of unknown fields would otherwise leak, so the save aborts.
 	leaky := &cassette.Interaction{}
 	leaky.Response.Code = http.StatusOK
@@ -227,7 +227,7 @@ func TestSanitizeLangfuseMemberships(t *testing.T) {
 
 	require.Error(t, sanitizeLangfuseMemberships(leaky))
 
-	// FTR: A blank name is what the driver falls back on, so like a blank email it
+	// A blank name is what the driver falls back on, so like a blank email it
 	// must survive intact rather than gaining a synthetic value.
 	blankName := &cassette.Interaction{}
 	blankName.Response.Code = http.StatusOK
@@ -239,7 +239,7 @@ func TestSanitizeLangfuseMemberships(t *testing.T) {
 	assert.NotContains(t, blankName.Response.Body, "real@corp.example")
 	assert.NotContains(t, blankName.Response.Body, "real-9")
 
-	// FTR: A blank email is what the driver skips on, so it must survive intact:
+	// A blank email is what the driver skips on, so it must survive intact:
 	// substituting one would keep a member the live call dropped.
 	blank := &cassette.Interaction{}
 	blank.Response.Code = http.StatusOK
@@ -262,7 +262,7 @@ func TestSanitizeLangfuseMemberships(t *testing.T) {
 func TestSanitizeLangfuseMembershipsRefusesUnexpectedResponses(t *testing.T) {
 	t.Parallel()
 
-	// FTR: A sanitizer error aborts the save, so an unrecognised response is
+	// A sanitizer error aborts the save, so an unrecognised response is
 	// never committed as if it were a member list.
 	for name, body := range map[string]string{
 		"no memberships field":      `{"error":"forbidden"}`,

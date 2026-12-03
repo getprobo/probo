@@ -30,7 +30,7 @@ import (
 )
 
 func pagerdutyRegistration() *Registration {
-	// FTR: PagerDuty Scoped OAuth requires PKCE (RFC 7636). The customer
+	// PagerDuty Scoped OAuth requires PKCE (RFC 7636). The customer
 	// subdomain surfaces as a callback query parameter (or
 	// occasionally in the token response body) and is persisted on
 	// PagerDutyConnectorSettings by the OAuth callback handler.
@@ -46,7 +46,7 @@ func pagerdutyRegistration() *Registration {
 			Auth:  "https://identity.pagerduty.com/oauth/authorize",
 			Token: "https://identity.pagerduty.com/oauth/token",
 			Probe: "https://api.pagerduty.com/users/me",
-			// FTR: The REST API lives on api.pagerduty.com, a different host from
+			// The REST API lives on api.pagerduty.com, a different host from
 			// the identity.pagerduty.com OAuth endpoints above.
 			APIBase: "https://api.pagerduty.com",
 		},
@@ -55,7 +55,7 @@ func pagerdutyRegistration() *Registration {
 			RequiresPKCE: true,
 		},
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {
-			// FTR: PagerDuty's REST API uses the regional api.pagerduty.com host;
+			// PagerDuty's REST API uses the regional api.pagerduty.com host;
 			// the driver does not consume the per-tenant subdomain.
 			return drivers.NewPagerDutyDriver(c, ep.APIBase), nil
 		},

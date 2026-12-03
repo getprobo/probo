@@ -113,7 +113,7 @@ func FuzzRender(f *testing.F) {
 				t.Fatalf("Render returned an error for JSON-decoded spans: %v", err)
 			}
 
-			// FTR: Rendering must never emit a document the canonical consumers reject:
+			// Rendering must never emit a document the canonical consumers reject:
 			// those renderers error on unknown or misplaced nodes, so a document that
 			// fails here would break publishing and export for the whole document.
 			node, err := prosemirror.Parse(content)

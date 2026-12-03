@@ -43,7 +43,7 @@ func gitlabRegistration() *Registration {
 			Auth:  "https://gitlab.com/oauth/authorize",
 			Token: "https://gitlab.com/oauth/token",
 			Probe: "https://gitlab.com/api/v4/user",
-			// FTR: Every data endpoint the driver calls shares the /api/v4
+			// Every data endpoint the driver calls shares the /api/v4
 			// prefix, so the version segment stays in APIBase.
 			APIBase: "https://gitlab.com/api/v4",
 		},

@@ -68,7 +68,7 @@ func TestSentryDriverRequestsTrailingSlashPaths(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		gotPaths = append(gotPaths, r.URL.Path)
 
-		// FTR: Mimic Sentry: unslashed paths do not route.
+		// Mimic Sentry: unslashed paths do not route.
 		if !strings.HasSuffix(r.URL.Path, "/") {
 			w.WriteHeader(http.StatusNotFound)
 			_, _ = w.Write([]byte(`{"detail":"The requested resource does not exist"}`))

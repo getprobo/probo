@@ -47,7 +47,7 @@ type (
 		encryptionKey     cipher.EncryptionKey
 		connectorRegistry *connectorprotocol.Registry
 		baseURL           string
-		// FTR: linearAPIBaseURL is the LINEAR_SYNC provider registration's
+		// linearAPIBaseURL is the LINEAR_SYNC provider registration's
 		// Endpoints.APIBase, threaded in by probod so a deployment that
 		// repoints the Linear Sync connector moves these calls too. See
 		// linear.NewClient.

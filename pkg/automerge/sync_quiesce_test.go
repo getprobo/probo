@@ -28,7 +28,7 @@ import (
 	"go.probo.inc/probo/pkg/automerge/internal/sync"
 )
 
-// FTR: drainSyncMessages mirrors the server's sendAvailableSyncMessages: it generates
+// drainSyncMessages mirrors the server's sendAvailableSyncMessages: it generates
 // messages until the protocol quiesces, bounded so a non-quiescing state fails
 // loudly instead of looping forever.
 func drainSyncMessages(t *testing.T, state *automerge.SyncState) int {
@@ -56,7 +56,7 @@ func drainSyncMessages(t *testing.T, state *automerge.SyncState) int {
 func TestSyncState_QuiescesWithOrphanedChange(t *testing.T) {
 	t.Parallel()
 
-	// FTR: Build two dependent changes, then apply only the second so its base is
+	// Build two dependent changes, then apply only the second so its base is
 	// missing and it stays queued as an orphan.
 	source, err := automerge.New(actor(1))
 	require.NoError(t, err)
@@ -82,7 +82,7 @@ func TestSyncState_QuiescesWithOrphanedChange(t *testing.T) {
 	require.NoError(t, err)
 	closeDocument(t, orphanHost)
 
-	// FTR: Give the host its own history first so the incoming orphan takes the
+	// Give the host its own history first so the incoming orphan takes the
 	// change-queue path rather than initializing an empty document.
 	hostText, err := orphanHost.CreateText("host")
 	require.NoError(t, err)
@@ -91,7 +91,7 @@ func TestSyncState_QuiescesWithOrphanedChange(t *testing.T) {
 	_, err = orphanHost.Commit("host", commitTime)
 	require.NoError(t, err)
 
-	// FTR: The child change depends on the base the host never received, so it is
+	// The child change depends on the base the host never received, so it is
 	// retained as an orphan rather than applied.
 	require.NoError(t, orphanHost.ApplyChanges([]automerge.Change{childChanges[0]}))
 
@@ -106,7 +106,7 @@ func TestSyncState_QuiescesWithOrphanedChange(t *testing.T) {
 	peerState, err := peer.NewSyncState()
 	require.NoError(t, err)
 
-	// FTR: Exchange a few rounds. Each round the host recomputes the same Need for the
+	// Exchange a few rounds. Each round the host recomputes the same Need for the
 	// missing base; the send loop must still quiesce every time.
 	for round := range 5 {
 		peerMessage, ok, err := peerState.GenerateMessage()
@@ -156,7 +156,7 @@ func TestSyncState_QuiescesWhenReadOnlyPeerRequestsChanges(t *testing.T) {
 
 	requested[0] = 1
 
-	// FTR: Model the message found by the chaos test: a peer advertises read-only and
+	// Model the message found by the chaos test: a peer advertises read-only and
 	// still carries a stale Need from its previous writable mode.
 	message, err := (sync.Message{
 		Version: sync.MessageVersion2,

@@ -148,7 +148,7 @@ func (d *DatadogDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 				Active:    &active,
 				IsAdmin:   new(isAdmin),
 				MFAStatus: mfaStatus,
-				// FTR: Datadog's /api/v2/users does not expose the login method
+				// Datadog's /api/v2/users does not expose the login method
 				// used (no allowed_login_methods in the schema), so the
 				// auth method is unknown.
 				AuthMethod:  coredata.AccessReviewEntryAuthMethodUnknown,

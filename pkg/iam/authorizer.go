@@ -304,14 +304,14 @@ func (a *Authorizer) authorizeMulti(
 	}
 
 	if denial != nil {
-		// FTR: Commit the denial rows and still return the authorization error.
+		// Commit the denial rows and still return the authorization error.
 		return nil, pg.NoRollback(denial)
 	}
 
 	return scope, nil
 }
 
-// FTR: evaluateMultiInTx evaluates every item in params against the loaded
+// evaluateMultiInTx evaluates every item in params against the loaded
 // policies and resource attributes. It returns the shared scope, the merged
 // per-item resource attributes (used for both evaluation and audit log
 // building), and a parallel slice of per-item decisions (nil = allowed).
@@ -371,7 +371,7 @@ func (a *Authorizer) evaluateMultiInTx(
 		return nil, nil, nil, fmt.Errorf("cannot load memberships for principal: %w", err)
 	}
 
-	// FTR: The assumption check is a property of (principal, membership, session),
+	// The assumption check is a property of (principal, membership, session),
 	// so it only runs once even though SkipAssumptionCheck is per-item.
 	// On failure, ErrAssumptionRequired is recorded only against items that
 	// did not opt out.
@@ -803,7 +803,7 @@ func uniqueSortedEntityTypes(values []uint16) []uint16 {
 	return unique
 }
 
-// FTR: resourceTypeFromAction extracts the PascalCase resource type from an
+// resourceTypeFromAction extracts the PascalCase resource type from an
 // action string, e.g. "core:webhook-subscription:delete" -> "WebhookSubscription".
 func resourceTypeFromAction(action string) string {
 	parts := strings.Split(action, ":")
@@ -913,7 +913,7 @@ func (a *Authorizer) loadAuditActor(
 	}, nil
 }
 
-// FTR: buildAuditLogEntry returns nil when no entry should be recorded
+// buildAuditLogEntry returns nil when no entry should be recorded
 // (dry run or missing/invalid organization id).
 func (a *Authorizer) buildAuditLogEntry(
 	ctx context.Context,

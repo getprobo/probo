@@ -43,7 +43,7 @@ const (
 	unifiLegacyOK = "ok"
 )
 
-// FTR: unifiConsoleIDPattern is a Site Manager host ID, a hex hardware part and a
+// unifiConsoleIDPattern is a Site Manager host ID, a hex hardware part and a
 // number, as it appears in unifi.ui.com/consoles/<id>/. It becomes a path
 // segment on api.ui.com.
 var unifiConsoleIDPattern = regexp.MustCompile(`^[0-9A-F]+:[0-9]+$`)
@@ -62,20 +62,20 @@ type (
 		hostURL    string
 	}
 
-	// FTR: unifiStatusError carries the status of a non-2xx response so the name
+	// unifiStatusError carries the status of a non-2xx response so the name
 	// resolver can classify it while the driver reports it plainly.
 	unifiStatusError struct {
 		what string
 		code int
 	}
 
-	// FTR: unifiConnectorError is the envelope Site Manager answers with when the
+	// unifiConnectorError is the envelope Site Manager answers with when the
 	// connector itself refuses a request, before it reaches the console.
 	unifiConnectorError struct {
 		HTTPStatusCode int `json:"httpStatusCode"`
 	}
 
-	// FTR: unifiLegacyResponse is the legacy API envelope, which can carry an error
+	// unifiLegacyResponse is the legacy API envelope, which can carry an error
 	// flag on a 200.
 	unifiLegacyResponse[T any] struct {
 		Meta struct {
@@ -301,7 +301,7 @@ func (d *UniFiDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error)
 	return records, nil
 }
 
-// FTR: unifiGetLegacy reads a legacy API list, which is never paginated.
+// unifiGetLegacy reads a legacy API list, which is never paginated.
 func unifiGetLegacy[T any](ctx context.Context, httpClient *http.Client, endpoint, what string) ([]T, error) {
 	var resp unifiLegacyResponse[T]
 	if err := unifiGetJSON(ctx, httpClient, endpoint, what, &resp); err != nil {
@@ -387,7 +387,7 @@ func unifiAdminRecord(a unifiAdmin) (AccountRecord, error) {
 	return record, nil
 }
 
-// FTR: unifiAdminRoles names the console-wide role first, then each site role once.
+// unifiAdminRoles names the console-wide role first, then each site role once.
 func unifiAdminRoles(a unifiAdmin) []string {
 	roles := []string{}
 

@@ -299,7 +299,7 @@ func IsProviderVerdict(err error) bool {
 		return true
 	}
 
-	// FTR: The server answered, just not with its API: the URL the customer gave
+	// The server answered, just not with its API: the URL the customer gave
 	// points somewhere else. That is their configuration, not our failure.
 	if notAPI, ok := errors.AsType[*provider.NotAnAPIEndpointError](err); ok && notAPI != nil {
 		return true
@@ -312,7 +312,7 @@ func IsProviderVerdict(err error) bool {
 			return false
 		}
 
-		// FTR: url.Parse failures arrive as a *url.Error too, with nothing sent.
+		// url.Parse failures arrive as a *url.Error too, with nothing sent.
 		return urlErr.Op != "parse"
 	}
 
@@ -320,13 +320,13 @@ func IsProviderVerdict(err error) bool {
 		return true
 	}
 
-	// FTR: A workload identity connector never makes an HTTP request of its own:
+	// A workload identity connector never makes an HTTP request of its own:
 	// STS answers through the AWS SDK, so its API errors are the verdict.
 	if _, ok := errors.AsType[smithy.APIError](err); ok {
 		return true
 	}
 
-	// FTR: STS rejects an assertion with 400. The probe's only Google clients
+	// STS rejects an assertion with 400. The probe's only Google clients
 	// are STS Token and IAM GenerateAccessToken, so 400 is their answer.
 	if apiErr, ok := errors.AsType[*googleapi.Error](err); ok && apiErr != nil {
 		switch apiErr.Code {
@@ -349,7 +349,7 @@ func IsProbeOperationRefused(err error) bool {
 		return true
 	}
 
-	// FTR: A refused setting comes after the credential was accepted.
+	// A refused setting comes after the credential was accepted.
 	if setting, ok := errors.AsType[*drivers.SettingRejectedError](err); ok && setting != nil {
 		return true
 	}
@@ -385,7 +385,7 @@ func ProbeFailureCode(err error) string {
 		return "transport_error"
 	}
 
-	// FTR: An AWS error code is a fixed identifier such as AccessDenied, so it is
+	// An AWS error code is a fixed identifier such as AccessDenied, so it is
 	// safe to report where the surrounding message is not.
 	if apiErr, ok := errors.AsType[smithy.APIError](err); ok && apiErr != nil {
 		return fmt.Sprintf("aws_%s", apiErr.ErrorCode())

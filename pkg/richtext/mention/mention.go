@@ -80,7 +80,7 @@ func (nodeSpec) TextLength(n prosemirror.Node) int {
 
 var labelKey = []byte(`"label"`)
 
-// FTR: labelRunes counts the label without allocating. It reports false when the
+// labelRunes counts the label without allocating. It reports false when the
 // JSON uses escapes, so the caller can fall back to Unmarshal.
 func labelRunes(raw []byte) (int, bool) {
 	rest := raw

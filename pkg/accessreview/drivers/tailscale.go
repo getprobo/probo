@@ -33,7 +33,7 @@ import (
 )
 
 const (
-	// FTR: tailscaleDefaultTailnet is the "-" shorthand Tailscale accepts in the
+	// tailscaleDefaultTailnet is the "-" shorthand Tailscale accepts in the
 	// tailnet path segment; it resolves to the access token's own tailnet, so
 	// the connector never needs to know the organization name up front.
 	tailscaleDefaultTailnet = "-"
@@ -106,7 +106,7 @@ func (d *TailscaleDriver) ListAccounts(ctx context.Context) ([]AccountRecord, er
 			IsAdmin:    new(tailscaleUserIsAdmin(role)),
 			ExternalID: u.ID,
 			MFAStatus:  coredata.MFAStatusUnknown,
-			// FTR: Tailscale has no local credentials; it always delegates
+			// Tailscale has no local credentials; it always delegates
 			// authentication to an upstream identity provider, so every
 			// account is SSO regardless of which IdP backs the tailnet.
 			AuthMethod:  coredata.AccessReviewEntryAuthMethodSSO,
@@ -194,7 +194,7 @@ func tailscaleUserIsAdmin(role string) bool {
 	}
 }
 
-// FTR: tailscaleNameResolver derives the tailnet name from the email domain shared
+// tailscaleNameResolver derives the tailnet name from the email domain shared
 // by the tailnet's users. Tailscale exposes no API endpoint that returns the
 // tailnet/organization name directly, and the connector targets the "-"
 // default tailnet so the identifier is never captured up front. For tailnets

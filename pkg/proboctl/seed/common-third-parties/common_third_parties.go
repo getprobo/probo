@@ -92,7 +92,7 @@ func NewCmdCommonThirdParties(f *cmdutil.Factory) *cobra.Command {
 					now := time.Now()
 
 					for _, tp := range thirdParties {
-						// FTR: Curated by definition, so the seed asserts it on
+						// Curated by definition, so the seed asserts it on
 						// every run: this is the one caller that should move
 						// a row's review state without a human doing it.
 						validatedReview := coredata.CommonThirdPartyReviewValidated
@@ -112,7 +112,7 @@ func NewCmdCommonThirdParties(f *cmdutil.Factory) *cobra.Command {
 							BusinessAssociateAgreementURL: tp.BusinessAssociateAgreementURL,
 							SubprocessorsListURL:          tp.SubprocessorsListURL,
 							Certifications:                tp.Certifications,
-							// FTR: Seed entries are curated by definition, so they
+							// Seed entries are curated by definition, so they
 							// start where a review would put them and stay out
 							// of the unreviewed backlog. This is also why prune
 							// refuses to delete them.

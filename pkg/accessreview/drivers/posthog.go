@@ -50,7 +50,7 @@ const (
 	posthogMembersPath     = "/api/organizations/@current/members/"
 	posthogMembersPageSize = 100
 
-	// FTR: PostHog Cloud regional data hosts. OAuth connections carry no region
+	// PostHog Cloud regional data hosts. OAuth connections carry no region
 	// (empty baseURL): the region-agnostic oauth.posthog.com gateway used
 	// for the OAuth handshake does NOT serve the data API, so the driver
 	// discovers the region by probing these hosts with the connection's
@@ -102,7 +102,7 @@ func NewPostHogDriver(httpClient *http.Client, baseURL string) *PostHogDriver {
 	return &PostHogDriver{httpClient: httpClient, baseURL: baseURL}
 }
 
-// FTR: resolveBaseURL ensures the driver has a concrete data host. Explicit hosts
+// resolveBaseURL ensures the driver has a concrete data host. Explicit hosts
 // (API-key region / self-hosted) are used as-is; an empty baseURL (cloud
 // OAuth) is resolved by probing the PostHog Cloud regions with the
 // connection's token, since the oauth.posthog.com gateway does not serve /api.
@@ -261,7 +261,7 @@ func ResolvePostHogRegion(ctx context.Context, client *http.Client) (string, err
 			return host, nil
 		}
 
-		// FTR: Only 401/403 is a credential rejection; a 5xx/429 is transient and
+		// Only 401/403 is a credential rejection; a 5xx/429 is transient and
 		// leaves the verdict inconclusive rather than rejected.
 		if status != http.StatusUnauthorized && status != http.StatusForbidden {
 			allRejected = false

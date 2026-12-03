@@ -105,7 +105,7 @@ func SetOperatingFrequency(cmd *cobra.Command, input map[string]any, mode, inter
 
 		value["interval"] = span.String()
 	case "EVENT":
-		// FTR: An omitted event flag keeps the description the caller already
+		// An omitted event flag keeps the description the caller already
 		// resolved. An explicit empty value clears it.
 		if cmd.Flags().Changed("operating-event") {
 			if event == "" {

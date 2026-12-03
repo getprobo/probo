@@ -66,14 +66,14 @@ func NewBrowser(ctx context.Context, addr string) *Browser {
 func (b *Browser) SetAllowedDomain(domain string) {
 	domain = strings.ToLower(strings.TrimSpace(domain))
 
-	// FTR: Strip "www." prefix so that setting either "www.example.com" or
+	// Strip "www." prefix so that setting either "www.example.com" or
 	// "example.com" allows navigation to *.example.com.
 	domain = strings.TrimPrefix(domain, "www.")
 
 	b.allowedDomains = []string{domain}
 }
 
-// FTR: checkURL validates that the URL is allowed. It returns an error tool result
+// checkURL validates that the URL is allowed. It returns an error tool result
 // if the URL uses a disallowed scheme, resolves to a non-public IP, or is
 // outside the allowed domains.
 func (b *Browser) checkURL(rawURL string) *agent.ToolResult {
@@ -120,7 +120,7 @@ func (b *Browser) checkURL(rawURL string) *agent.ToolResult {
 	}
 }
 
-// FTR: checkAlive returns a tool error result if the browser connection has been
+// checkAlive returns a tool error result if the browser connection has been
 // lost. Call this at the start of every tool to fail fast with a clear
 // message instead of waiting for the tool timeout.
 func (b *Browser) checkAlive() *agent.ToolResult {
@@ -134,7 +134,7 @@ func (b *Browser) checkAlive() *agent.ToolResult {
 	return nil
 }
 
-// FTR: classifyError inspects the caller's timeout context and the browser's
+// classifyError inspects the caller's timeout context and the browser's
 // allocator context to produce a human-readable error message. Without this,
 // both a tool timeout and a dropped Chrome connection appear as the opaque
 // "context canceled".
@@ -160,7 +160,7 @@ func (b *Browser) classifyError(timeoutCtx context.Context, rawURL string, err e
 func (b *Browser) NewTab(ctx context.Context) (context.Context, context.CancelFunc) {
 	tabCtx, tabCancel := chromedp.NewContext(b.allocCtx)
 
-	// FTR: Propagate the caller's cancellation to the Chrome tab so that
+	// Propagate the caller's cancellation to the Chrome tab so that
 	// tool-level timeouts and context deadlines actually stop the browser.
 	go func() {
 		select {

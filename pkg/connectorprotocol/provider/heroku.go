@@ -42,7 +42,7 @@ func herokuRegistration() *Registration {
 		Endpoints: Endpoints{
 			Auth:  "https://id.heroku.com/oauth/authorize",
 			Token: "https://id.heroku.com/oauth/token",
-			// FTR: The Platform API lives on api.heroku.com, a different host
+			// The Platform API lives on api.heroku.com, a different host
 			// from the id.heroku.com OAuth endpoints above; it carries no
 			// version segment (the version is negotiated through the Accept
 			// media type instead).
@@ -61,7 +61,7 @@ func herokuRegistration() *Registration {
 				return nil, fmt.Errorf("cannot read heroku connector settings: %w", err)
 			}
 
-			// FTR: TeamID may be empty or the personal-account slug for a solo
+			// TeamID may be empty or the personal-account slug for a solo
 			// Heroku account (no Team); the driver runs in personal mode
 			// (app owner + collaborators) in that case.
 			return drivers.NewHerokuDriver(c, s.TeamID, ep.APIBase), nil

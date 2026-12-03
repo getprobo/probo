@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/richtext"
 )
 
-// FTR: hostileText exercises the template escaping every generated document relies
+// hostileText exercises the template escaping every generated document relies
 // on: a double quote, a backslash, a control character and an HTML tag all
 // break the emitted JSON if a field is interpolated unescaped.
 const hostileText = "quote \" backslash \\ newline \n tag <script> ampersand &"

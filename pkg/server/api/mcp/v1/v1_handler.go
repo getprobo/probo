@@ -174,7 +174,7 @@ func UnwrapOmittable[T any](field mcpgenmcp.Omittable[T]) *T {
 	return &value
 }
 
-// FTR: replaceInternalControlIDs turns an omittable nullable internal control list
+// replaceInternalControlIDs turns an omittable nullable internal control list
 // into the task service's replace-or-omit pointer. An unset field leaves links
 // unchanged. A null or empty list clears them.
 func replaceInternalControlIDs(ids **[]gid.GID) *[]gid.GID {

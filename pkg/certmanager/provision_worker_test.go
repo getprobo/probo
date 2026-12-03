@@ -40,7 +40,7 @@ func TestClassifyProvisioningError(t *testing.T) {
 	assert.Equal(t, ProvisioningErrorDNSCNAME, classifyProvisioningError(errors.New("cname target mismatch")))
 	assert.Equal(t, ProvisioningErrorDNSCAA, classifyProvisioningError(fmt.Errorf("%w: domain %q", ErrCAANotPermitted, "example.com")))
 	assert.Equal(t, ProvisioningErrorACMETemporary, classifyProvisioningError(errors.New("network timeout")))
-	// FTR: A CAA resolver/transport failure shares the "caa records" wording with a
+	// A CAA resolver/transport failure shares the "caa records" wording with a
 	// real CAA misconfiguration but must consume the normal retry budget.
 	assert.Equal(t, ProvisioningErrorACMETemporary, classifyProvisioningError(errors.New("cannot exchange dns message for caa records: i/o timeout")))
 	assert.Equal(
@@ -57,7 +57,7 @@ func TestClassifyProvisioningError(t *testing.T) {
 			),
 		),
 	)
-	// FTR: Unrelated errors that happen to mention "unauthorized" must stay temporary
+	// Unrelated errors that happen to mention "unauthorized" must stay temporary
 	// so we do not clear a resumable ACME order URL.
 	assert.Equal(
 		t,
@@ -98,7 +98,7 @@ func TestDecideProvisioningOutcome_RateLimitThenTransientDoesNotFail(t *testing.
 	certificate.SSLRetryCount = rateLimited.retryCount
 	certificate.Status = rateLimited.status
 
-	// FTR: Previously rate-limit floored ssl_retry_count to 5, so the next transient
+	// Previously rate-limit floored ssl_retry_count to 5, so the next transient
 	// immediately crossed maxProvisioningRetries and marked FAILED.
 	transient := decideProvisioningOutcome(certificate, ProvisioningErrorACMETemporary)
 
@@ -196,7 +196,7 @@ func TestNextPollAttemptAt_StoresIntervalMinusLease(t *testing.T) {
 
 	now := time.Date(2026, 11, 10, 12, 0, 0, 0, time.UTC)
 
-	// FTR: Timestamp arithmetic only. Eligibility is the SQL predicate in
+	// Timestamp arithmetic only. Eligibility is the SQL predicate in
 	// LoadNextForPollOrderForUpdateSkipLocked.
 	assert.Equal(
 		t,

@@ -29,7 +29,7 @@ import (
 	automerge "go.probo.inc/probo/pkg/automerge/internal/testsupport"
 )
 
-// FTR: buildSnapshotHistory authors a multi-commit history exercising the operations
+// buildSnapshotHistory authors a multi-commit history exercising the operations
 // a snapshot stores differently from a change: marks, whose expand column is
 // shared across every change, and deletes, which a snapshot keeps only as
 // successor entries on the operations they removed.
@@ -107,7 +107,7 @@ func TestLoadedSnapshotExposesEveryChange(t *testing.T) {
 
 	buildSnapshotHistory(t, reference)
 
-	// FTR: The browser client persists exactly this: a document chunk, not a stream of
+	// The browser client persists exactly this: a document chunk, not a stream of
 	// change chunks.
 	snapshot, err := reference.Save()
 	require.NoError(t, err)
@@ -127,7 +127,7 @@ func TestLoadedSnapshotExposesEveryChange(t *testing.T) {
 	require.NoError(t, err, "every change in a loaded snapshot must be reachable")
 	assert.Len(t, changes, 6, "each commit must survive as an addressable change")
 
-	// FTR: Replaying the rebuilt changes has to land on the same frontier, which only
+	// Replaying the rebuilt changes has to land on the same frontier, which only
 	// holds when each one carries the bytes the original writer hashed.
 	replayed, err := automerge.New(actor(13))
 	require.NoError(t, err)
@@ -139,7 +139,7 @@ func TestLoadedSnapshotExposesEveryChange(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, referenceHeads, replayedHeads, "rebuilt changes must reproduce the frontier")
 
-	// FTR: Concatenated change chunks are a document the reference can load, so this
+	// Concatenated change chunks are a document the reference can load, so this
 	// proves Rust accepts the rebuilt bytes as the changes it originally wrote.
 	var concatenated []byte
 	for _, change := range changes {

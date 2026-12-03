@@ -66,11 +66,11 @@ func TestHandleConnectorOAuth2ClientMetadata(t *testing.T) {
 	}
 	require.NoError(t, json.NewDecoder(res.Body).Decode(&doc))
 
-	// FTR: Functional fields are deployment-derived (must match where the OAuth
+	// Functional fields are deployment-derived (must match where the OAuth
 	// flow actually runs)...
 	assert.Equal(t, "https://probo.example.com/api/console/v1/connectors/oauth-client-metadata", doc.ClientID)
 	assert.Equal(t, []string{"https://probo.example.com/api/console/v1/connectors/complete"}, doc.RedirectURIs)
-	// FTR: ...while the brand fields shown on the consent screen are the canonical
+	// ...while the brand fields shown on the consent screen are the canonical
 	// Probo product identity, NOT the per-tenant deployment URL.
 	assert.Equal(t, "Probo", doc.ClientName)
 	assert.Equal(t, "https://www.probo.com", doc.ClientURI)

@@ -378,7 +378,7 @@ func TestFork_CommitsPendingEditsBeforeFork(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "pending", forkValue)
 
-	// FTR: AutoCommit::fork closes the open transaction, so the parent no longer
+	// AutoCommit::fork closes the open transaction, so the parent no longer
 	// has a pending change and the fork already contains the committed edit.
 	_, err = document.Commit("already committed", commitTime)
 	assert.ErrorContains(t, err, "no operations")

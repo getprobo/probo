@@ -32,13 +32,13 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: datadogKeyPattern accepts the two token classes that authenticate alone as a
+// datadogKeyPattern accepts the two token classes that authenticate alone as a
 // Bearer: service access tokens and personal access tokens. It turns away an
 // application key, which works only paired with an API key.
 var datadogKeyPattern = regexp.MustCompile(`^dd[ps]at_[\s\S]`)
 
 func datadogRegistration() *Registration {
-	// FTR: Datadog is multi-site: the customer's region drives the authorize
+	// Datadog is multi-site: the customer's region drives the authorize
 	// host (built at initiate from the region pick) and the token + API
 	// host (built at callback from Datadog's `domain` param). AuthURL and
 	// TokenURL are empty — the closures build the per-customer hosts.
@@ -59,7 +59,7 @@ func datadogRegistration() *Registration {
 			BuildAuthURLForSite:    connectorprotocol.DatadogAuthorizeURL,
 			BuildTokenURLForDomain: connectorprotocol.DatadogTokenURL,
 		},
-		// FTR: A token does not reveal its site, so the customer picks it; the
+		// A token does not reveal its site, so the customer picks it; the
 		// settings resolver maps it to the same domain OAuth stores.
 		APIKey: &APIKeyConfig{
 			KeyFormat: &KeyFormat{

@@ -32,7 +32,7 @@ import (
 func TestDecodeGooglePhoto(t *testing.T) {
 	t.Parallel()
 
-	// FTR: 0xfb, 0xff encodes as "+/8=", which uses the alphabet and padding
+	// 0xfb, 0xff encodes as "+/8=", which uses the alphabet and padding
 	// Google rewrites before the photo is stored.
 	raw := []byte{0xfb, 0xff}
 	encoded := base64.StdEncoding.EncodeToString(raw)

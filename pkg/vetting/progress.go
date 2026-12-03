@@ -354,7 +354,7 @@ func reportProgress(
 	reporter(ctx, event)
 }
 
-// FTR: progressHooks translates tool events into progress events. When
+// progressHooks translates tool events into progress events. When
 // parentStep is non-empty, emitted events are scoped under a parent
 // step (sub-agent mode); otherwise they are top-level orchestrator
 // events.

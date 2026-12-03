@@ -1,4 +1,4 @@
-# FTR: rateLimit directive for GraphQL APIs
+# rateLimit directive for GraphQL APIs
 # Include this schema in your gqlgen configuration to bound how often one
 # client IP may resolve a field.
 #

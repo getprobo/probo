@@ -43,7 +43,7 @@ func collectChangeOperations(index *ChangeOperationIndex, change int) []opset.Op
 	return operations
 }
 
-// FTR: assertEngineDecodeMatches requires a snapshot decoded for an engine to
+// assertEngineDecodeMatches requires a snapshot decoded for an engine to
 // describe exactly the history Decode does, with each change's operations
 // located among the rows instead of copied into the change.
 func assertEngineDecodeMatches(t *testing.T, saved []byte) {
@@ -143,7 +143,7 @@ func TestDecodeForEngine_MatchesDecodeOnReferenceHistories(t *testing.T) {
 					require.NoError(t, err)
 				}
 
-				// FTR: The first actor sorts between the two that join later, so
+				// The first actor sorts between the two that join later, so
 				// actor order and join order disagree.
 				first := newReference(t, 0x20)
 
@@ -226,7 +226,7 @@ func TestDecodeForEngine_MatchesDecodeOnReferenceHistories(t *testing.T) {
 						}
 					}
 
-					// FTR: Each round one replica catches up with another, so the
+					// Each round one replica catches up with another, so the
 					// histories stay concurrent and keep distinct frontiers.
 					source := replicas[(round+1)%len(replicas)]
 					target := replicas[round%len(replicas)]
@@ -279,7 +279,7 @@ func TestDecodeForEngine_KeepsOperationsWhenChangesFollowTheSnapshot(t *testing.
 	got, err := DecodeForEngine(data)
 	require.NoError(t, err)
 
-	// FTR: A change chunk after the snapshot sends the stream down the replay
+	// A change chunk after the snapshot sends the stream down the replay
 	// path, which reads every change's operations.
 	require.Len(t, got.Changes, 2)
 	assert.Nil(t, got.Canonical)
@@ -292,7 +292,7 @@ func TestDecodeForEngine_KeepsOperationsWhenChangesFollowTheSnapshot(t *testing.
 	assert.Equal(t, want.Changes, got.Changes)
 }
 
-// FTR: snapshotTables builds the decoded tables of a linear history: one change per
+// snapshotTables builds the decoded tables of a linear history: one change per
 // entry of sizes, written by the actors in turn. Every operation sets one of a
 // few root keys and supersedes the operations visible there, and about one in
 // four is a delete, which the snapshot keeps only as a successor entry.
@@ -364,7 +364,7 @@ func snapshotTables(
 		changes = append(changes, change)
 	}
 
-	// FTR: A snapshot stores rows in document order, which is unrelated to the
+	// A snapshot stores rows in document order, which is unrelated to the
 	// order the changes wrote them in.
 	random.Shuffle(len(rows), func(i, j int) { rows[i], rows[j] = rows[j], rows[i] })
 
@@ -391,7 +391,7 @@ func TestIndexChangeOperations_MatchesGeneralPath(t *testing.T) {
 	for range 200 {
 		sizes := make([]int, 1+random.IntN(12))
 		for i := range sizes {
-			// FTR: An empty change is legal and owns no counter.
+			// An empty change is legal and owns no counter.
 			sizes[i] = random.IntN(6)
 		}
 
@@ -449,7 +449,7 @@ func TestIndexChangeOperations_MatchesGeneralPath(t *testing.T) {
 			assert.Equal(t, row, found)
 		}
 
-		// FTR: A delete has no row, and neither has an identifier nobody wrote.
+		// A delete has no row, and neither has an identifier nobody wrote.
 		for _, operation := range index.Deletes() {
 			_, ok := lookup.Row(operation.ID)
 			assert.False(t, ok, "delete %v", operation.ID)
@@ -553,7 +553,7 @@ func TestIndexChangeOperations_LeavesIrregularSnapshotsToTheGeneralPath(t *testi
 
 				assert.False(t, ok)
 				assert.Nil(t, index)
-				// FTR: Whatever the attempt charged is handed back, so the general
+				// Whatever the attempt charged is handed back, so the general
 				// path starts from the budget it would have had anyway.
 				assert.Equal(t, testCase.budget, budget.used)
 			},
@@ -576,7 +576,7 @@ func TestIndexChangeOperations_ReleasesWorkingMemory(t *testing.T) {
 		successors += uint64(len(rows[i].Successors))
 	}
 
-	// FTR: What stays charged is what the index and the rows keep: one key per
+	// What stays charged is what the index and the rows keep: one key per
 	// operation, one identifier per successor entry, the deletes, and the
 	// per-change and per-actor tables. The tables used to invert the
 	// successor lists, and the first set of keys, are released.

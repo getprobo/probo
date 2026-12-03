@@ -26,13 +26,13 @@ import (
 	"go.probo.inc/probo/pkg/automerge/internal/opset"
 )
 
-// FTR: stateFromSharedColumns builds fork-local query indexes without cloning the
+// stateFromSharedColumns builds fork-local query indexes without cloning the
 // immutable canonical change graph.
 func stateFromSharedColumns(columns *columnarState) (*State, error) {
 	return stateFromCanonicalColumns(columns)
 }
 
-// FTR: newIsolationView filters the canonical columns to the ancestry of heads and
+// newIsolationView filters the canonical columns to the ancestry of heads and
 // builds query indexes over that pinned columnar view. The full columns remain
 // untouched and continue to own changes outside the selected frontier.
 func newIsolationView(

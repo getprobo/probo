@@ -556,7 +556,7 @@ type SearchRequest struct {
 	ListableEntityTypes []uint16
 }
 
-// FTR: entityTypesForSearch intersects the query's type filter with the types the
+// entityTypesForSearch intersects the query's type filter with the types the
 // caller may list. An empty query filter means every listable type. An empty
 // listable set matches nothing, because the SQL filter treats an empty type
 // list as every type.

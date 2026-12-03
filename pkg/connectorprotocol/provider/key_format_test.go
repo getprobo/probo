@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: keyTail stands in for the random part of a key: long, mixed case, and using
+// keyTail stands in for the random part of a key: long, mixed case, and using
 // every separator providers put in one. A pattern that rejects it is asserting
 // something about the random part, which is the way this check locks out a
 // customer holding a perfectly good key.
@@ -51,7 +51,7 @@ func TestAPIKeyFormatInvariants(t *testing.T) {
 
 			format := reg.APIKey.KeyFormat
 
-			// FTR: Register already refuses an example its own pattern rejects.
+			// Register already refuses an example its own pattern rejects.
 			// Asserting it through ValidateAPIKey covers the path the console
 			// actually takes, where the example is the placeholder.
 			assert.NoError(
@@ -72,7 +72,7 @@ func TestAPIKeyFormatInvariants(t *testing.T) {
 func TestAPIKeyFormatsAcceptAndReject(t *testing.T) {
 	t.Parallel()
 
-	// FTR: One row per provider that declares a shape. accepted holds a key whose
+	// One row per provider that declares a shape. accepted holds a key whose
 	// random part is deliberately awkward, because the pattern must assert the
 	// prefix and the separator and nothing else. rejected holds the prefix on
 	// its own wherever the shape has one, which is a key the customer stopped
@@ -86,7 +86,7 @@ func TestAPIKeyFormatsAcceptAndReject(t *testing.T) {
 	}{
 		{
 			provider: coredata.ConnectorProviderAnthropic,
-			// FTR: The Admin API takes an unscoped personal or service account
+			// The Admin API takes an unscoped personal or service account
 			// key as well as an admin key, so sk-ant- is the whole of what
 			// every credential that can work here shares. The version
 			// segment sits outside the prefix either way.
@@ -105,14 +105,14 @@ func TestAPIKeyFormatsAcceptAndReject(t *testing.T) {
 		},
 		{
 			provider: coredata.ConnectorProviderCalCom,
-			// FTR: Live and test keys part company only after the prefix they
+			// Live and test keys part company only after the prefix they
 			// share.
 			accepted: []string{"cal_live_" + keyTail, "cal_" + keyTail},
 			rejected: []string{"cal_", keyTail},
 		},
 		{
 			provider: coredata.ConnectorProviderClickHouse,
-			// FTR: Neither half carries a prefix, so the separator is all there is
+			// Neither half carries a prefix, so the separator is all there is
 			// to assert; a secret holding a colon of its own still passes.
 			accepted: []string{"keyid:" + keyTail, "keyid:secret:with:colons", "keyid:sec\rret"},
 			rejected: []string{"keyid", keyTail, ":secret", "keyid:"},
@@ -120,7 +120,7 @@ func TestAPIKeyFormatsAcceptAndReject(t *testing.T) {
 		{
 			provider: coredata.ConnectorProviderDatadog,
 			accepted: []string{"ddsat_" + keyTail, "ddpat_" + keyTail},
-			// FTR: An API key alone, or an application key (legacy or ddapp_),
+			// An API key alone, or an application key (legacy or ddapp_),
 			// which needs an API key beside it.
 			rejected: []string{
 				"ddsat_",
@@ -139,7 +139,7 @@ func TestAPIKeyFormatsAcceptAndReject(t *testing.T) {
 		},
 		{
 			provider: coredata.ConnectorProviderLangfuse,
-			// FTR: Langfuse mints organization and project keys with the same two
+			// Langfuse mints organization and project keys with the same two
 			// prefixes, so both pairs are well formed here and only one of
 			// them can list an organization's members. The pattern must not
 			// pretend to know which; the probe finds out.
@@ -164,19 +164,19 @@ func TestAPIKeyFormatsAcceptAndReject(t *testing.T) {
 		{
 			provider: coredata.ConnectorProviderOpenAI,
 			accepted: []string{"sk-admin-" + keyTail},
-			// FTR: A project key cannot reach the organization endpoints.
+			// A project key cannot reach the organization endpoints.
 			rejected: []string{"sk-admin-", "sk-proj-" + keyTail, "sk-ant-admin01-" + keyTail},
 		},
 		{
 			provider: coredata.ConnectorProviderQovery,
-			// FTR: Both organization token classes ride the same Token scheme.
+			// Both organization token classes ride the same Token scheme.
 			accepted: []string{"qov_" + keyTail, "sk-qov-01-" + keyTail},
-			// FTR: The Console's own credential is a JWT sent as Bearer.
+			// The Console's own credential is a JWT sent as Bearer.
 			rejected: []string{"qov_", "sk-qov-", "eyJhbGciOiJSUzI1NiJ9.e30.sig", keyTail},
 		},
 		{
 			provider: coredata.ConnectorProviderResend,
-			// FTR: apiKeyPrefix builds thirteen of these patterns the same way, so
+			// apiKeyPrefix builds thirteen of these patterns the same way, so
 			// this one case pins the helper: what follows the prefix is not
 			// the check's business, line terminators included.
 			accepted: []string{"re_" + keyTail, "re_\r" + keyTail},
@@ -191,13 +191,13 @@ func TestAPIKeyFormatsAcceptAndReject(t *testing.T) {
 		{
 			provider: coredata.ConnectorProviderSupabase,
 			accepted: []string{"sbp_" + keyTail},
-			// FTR: Project keys authenticate one project, not the Management API.
+			// Project keys authenticate one project, not the Management API.
 			rejected: []string{"sbp_", "sb_secret_" + keyTail, "sb_publishable_" + keyTail},
 		},
 		{
 			provider: coredata.ConnectorProviderTailscale,
 			accepted: []string{"tskey-api-" + keyTail},
-			// FTR: The other tskey- credentials onboard a device or need an OAuth
+			// The other tskey- credentials onboard a device or need an OAuth
 			// exchange first.
 			rejected: []string{"tskey-api-", "tskey-auth-" + keyTail, "tskey-client-" + keyTail},
 		},
@@ -220,7 +220,7 @@ func TestAPIKeyFormatsAcceptAndReject(t *testing.T) {
 		covered[tc.provider] = true
 	}
 
-	// FTR: A pattern is a hard block on a paying customer's paste, so the next
+	// A pattern is a hard block on a paying customer's paste, so the next
 	// provider to declare one arrives here rather than shipping unexercised.
 	for _, reg := range r.All() {
 		if reg.APIKey != nil && reg.APIKey.KeyFormat != nil {
@@ -232,7 +232,7 @@ func TestAPIKeyFormatsAcceptAndReject(t *testing.T) {
 		t.Run(string(tc.provider), func(t *testing.T) {
 			t.Parallel()
 
-			// FTR: ValidateAPIKey passes anything for a provider that declares no
+			// ValidateAPIKey passes anything for a provider that declares no
 			// shape, so a stale row here would sail through the accepted loop
 			// below rather than fail. Check the row is real first.
 			reg, ok := r.Get(tc.provider)
@@ -250,12 +250,12 @@ func TestAPIKeyFormatsAcceptAndReject(t *testing.T) {
 					continue
 				}
 
-				// FTR: The rejection has to say what to paste instead, and must
+				// The rejection has to say what to paste instead, and must
 				// never repeat the credential back: it travels to the console
 				// as a GraphQL error.
 				assert.Contains(t, err.Error(), reg.APIKey.KeyFormat.Example)
 
-				// FTR: A rejected key that is part of the example is no secret, and
+				// A rejected key that is part of the example is no secret, and
 				// the message names the example on purpose.
 				if key != "" && !strings.Contains(reg.APIKey.KeyFormat.Example, key) {
 					assert.NotContains(t, err.Error(), key)

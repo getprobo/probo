@@ -38,7 +38,7 @@ import (
 	"go.probo.inc/probo/pkg/automerge/collaboration"
 )
 
-// FTR: The document id both sides agree on: the real repo client requests this URL
+// The document id both sides agree on: the real repo client requests this URL
 // and the gateway serves its seeded document under the same id.
 const (
 	interopDocumentID  = "34YWzjYt5gPJpq5RfXAkPfPcUj1r"
@@ -107,7 +107,7 @@ func TestInterop_RealRepoClientLoadsGoDocument(t *testing.T) {
 	assert.Equal(t, largeBody, document["body"])
 }
 
-// FTR: serveGateway is a minimal repo gateway for the interop test: it accepts a
+// serveGateway is a minimal repo gateway for the interop test: it accepts a
 // binary WebSocket, runs the ServerConn handshake and sync loop for the seeded
 // document, and echoes each peer's own ephemerals (there is a single client, so
 // fan-out is a no-op).

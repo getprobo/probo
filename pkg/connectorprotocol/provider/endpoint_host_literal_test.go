@@ -42,7 +42,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: allowedLiteral names one string literal that contains a provider's endpoint
+// allowedLiteral names one string literal that contains a provider's endpoint
 // host but is not a request target, so the scan below must not fail on it. The
 // exception is keyed by file AND by the exact literal — never by file alone —
 // so allowing a scope identifier in a file cannot mask a genuine endpoint
@@ -53,7 +53,7 @@ type allowedLiteral struct {
 	reason  string
 }
 
-// FTR: literalAllowlist holds every literal that spells out a connector provider's
+// literalAllowlist holds every literal that spells out a connector provider's
 // endpoint host without being that connector's traffic. Each entry is keyed by
 // file AND literal so it cannot mask a genuine endpoint pin elsewhere in the
 // same file, and each carries the reason it is safe.
@@ -169,7 +169,7 @@ func TestNoEndpointHostLiteralsOutsideOwningFiles(t *testing.T) {
 
 	declarers, overridable := endpointHosts(t, r)
 	require.NotEmpty(t, overridable, "registry declared no overridable endpoint hosts, the scan would be vacuous")
-	// FTR: Endpoints.Install is the only templated field, so it is the only one a
+	// Endpoints.Install is the only templated field, so it is the only one a
 	// refactor can silently drop from the list above without breaking a parse.
 	// Pin that the scan still sees the host it contributes.
 	require.Contains(
@@ -290,7 +290,7 @@ func scanFile(t *testing.T, rel string, src []byte, declarers, overridable map[s
 
 	f, err := parser.ParseFile(fset, rel, src, parser.SkipObjectResolution)
 	if err != nil {
-		// FTR: A file this package cannot parse is not a file it can clear, so
+		// A file this package cannot parse is not a file it can clear, so
 		// surface it rather than skip it.
 		t.Fatalf("cannot parse %s: %v", rel, err)
 	}
@@ -308,7 +308,7 @@ func scanFile(t *testing.T, rel string, src []byte, declarers, overridable map[s
 			return true
 		}
 
-		// FTR: An exact OAuth2 scope identifier is a permission name that happens
+		// An exact OAuth2 scope identifier is a permission name that happens
 		// to be spelled as a URI (Microsoft Graph, Google), not a host the
 		// connector dials. The set comes from the registry itself, so a new
 		// scope needs no test change.
@@ -325,7 +325,7 @@ func scanFile(t *testing.T, rel string, src []byte, declarers, overridable map[s
 				continue
 			}
 
-			// FTR: Ownership is checked against every provider that declares the
+			// Ownership is checked against every provider that declares the
 			// host, not just the overridable ones: two providers can sit on one
 			// vendor origin (Google Analytics and Google Workspace both
 			// authorize on accounts.google.com), each writes it down in its own
@@ -355,7 +355,7 @@ func scanFile(t *testing.T, rel string, src []byte, declarers, overridable map[s
 	return findings
 }
 
-// FTR: endpointHosts maps each host an Endpoints field names to the providers that
+// endpointHosts maps each host an Endpoints field names to the providers that
 // name it. A host is shared when two providers sit on the same vendor origin,
 // so the values are slices.
 //
@@ -406,14 +406,14 @@ func endpointHosts(t *testing.T, r *provider.Registry) (declarers, overridable m
 	return declarers, overridable
 }
 
-// FTR: endpointHostPlaceholderAppID stands in for the deployment's app id so a
+// endpointHostPlaceholderAppID stands in for the deployment's app id so a
 // templated endpoint can be parsed for its host. url.Parse rejects a bare "%s"
 // ("invalid URL escape"), and this scan parses before it checks
 // EndpointOverrideUnsupported, so an unexpanded template fails the test for
 // every provider -- exempt ones included.
 const endpointHostPlaceholderAppID = "00000000-0000-0000-0000-000000000000"
 
-// FTR: expandEndpointTemplate fills the app-id placeholder of a templated endpoint.
+// expandEndpointTemplate fills the app-id placeholder of a templated endpoint.
 // It is deliberately a constant and never operator config: the scan only needs
 // the host, and a real app id has no business in a test fixture.
 func expandEndpointTemplate(raw string) string {
@@ -424,7 +424,7 @@ func expandEndpointTemplate(raw string) string {
 	return fmt.Sprintf(raw, endpointHostPlaceholderAppID)
 }
 
-// FTR: knownOAuth2Scopes collects every scope string the registry declares, so the
+// knownOAuth2Scopes collects every scope string the registry declares, so the
 // scan can tell a Graph permission identifier from a Graph endpoint.
 func knownOAuth2Scopes(r *provider.Registry) map[string]bool {
 	scopes := make(map[string]bool)
@@ -442,7 +442,7 @@ func knownOAuth2Scopes(r *provider.Registry) map[string]bool {
 	return scopes
 }
 
-// FTR: literalPinsHost reports whether value targets host, i.e. contains
+// literalPinsHost reports whether value targets host, i.e. contains
 // "https://<host>" ending on a URL boundary. The boundary check is what keeps
 // "https://slack.com" from matching "https://slack.community".
 func literalPinsHost(value, host string) bool {
@@ -464,7 +464,7 @@ func literalPinsHost(value, host string) bool {
 	}
 }
 
-// FTR: ownsHostLiteral reports whether rel is one of the two files allowed to spell
+// ownsHostLiteral reports whether rel is one of the two files allowed to spell
 // out provider p's host: its registration in pkg/connectorprotocol/provider and its
 // driver in pkg/accessreview/drivers. File names normalise the provider
 // constant loosely (ONE_PASSWORD is one_password.go in one directory and
@@ -491,7 +491,7 @@ func ownsHostLiteral(rel string, p coredata.ConnectorProvider) bool {
 	return false
 }
 
-// FTR: allowedLiteralFor matches an exception on file AND literal, never on file
+// allowedLiteralFor matches an exception on file AND literal, never on file
 // alone, so an entry cannot cover a literal it was not argued about.
 func allowedLiteralFor(rel, value string) bool {
 	for _, a := range literalAllowlist {
@@ -503,7 +503,7 @@ func allowedLiteralFor(rel, value string) bool {
 	return false
 }
 
-// FTR: skipDir excludes trees whose Go the deployment never runs: third-party code
+// skipDir excludes trees whose Go the deployment never runs: third-party code
 // (vendor, node_modules) and fixtures (testdata, which Go itself excludes from
 // the build).
 func skipDir(name string) bool {
@@ -512,11 +512,11 @@ func skipDir(name string) bool {
 		return true
 	}
 
-	// FTR: .git, .github and friends hold no Go the build ever sees.
+	// .git, .github and friends hold no Go the build ever sees.
 	return strings.HasPrefix(name, ".") && name != "."
 }
 
-// FTR: isGenerated reports the standard machine-generated header. A generated file
+// isGenerated reports the standard machine-generated header. A generated file
 // mirrors a schema or a spec, so a host in it is a symptom to fix upstream,
 // not a call site anyone can thread.
 func isGenerated(src []byte) bool {
@@ -533,7 +533,7 @@ func isGenerated(src []byte) bool {
 	return false
 }
 
-// FTR: repoRoot walks up from the test's working directory to the module root, so
+// repoRoot walks up from the test's working directory to the module root, so
 // the scan works from any package directory and skips cleanly when the source
 // tree is not present (a packaged or source-less CI context).
 func repoRoot(t *testing.T) (string, bool) {

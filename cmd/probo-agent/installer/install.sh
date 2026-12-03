@@ -39,14 +39,14 @@
 # Never pass the enrollment token in the curl URL.
 
 set -eu
-# FTR: pipefail is a bash/ksh extension; enable when available.
+# pipefail is a bash/ksh extension; enable when available.
 # shellcheck disable=SC3040
 (set -o pipefail 2>/dev/null) && set -o pipefail
 
 BINARY_PATH="/usr/local/bin/probo-agent"
 GITHUB_RELEASES_URL="https://github.com/getprobo/probo/releases/download"
 
-# FTR: Injected at release time by .github/workflows/release-probo-agent.yaml
+# Injected at release time by .github/workflows/release-probo-agent.yaml
 RELEASE_TAG="__PROBO_AGENT_RELEASE_TAG__"
 if [ -n "${PROBO_AGENT_RELEASE_TAG:-}" ]; then
   RELEASE_TAG="$PROBO_AGENT_RELEASE_TAG"

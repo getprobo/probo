@@ -160,7 +160,7 @@ func UnregisterAutoStart() error {
 	return nil
 }
 
-// FTR: bootstrapTrayForUIDs best-effort loads the tray LaunchAgent into each
+// bootstrapTrayForUIDs best-effort loads the tray LaunchAgent into each
 // GUI session. Failures are warnings only: the plist is enough for the
 // next login (same policy as Windows startTrayBestEffort).
 func bootstrapTrayForUIDs(uids []int) {

@@ -39,7 +39,7 @@ func incidentioRegistration() *Registration {
 		},
 		Endpoints: Endpoints{
 			APIBase: "https://api.incident.io/v2",
-			// FTR: incident.io publishes an OAuth2 flow, but it is outbound-only (for
+			// incident.io publishes an OAuth2 flow, but it is outbound-only (for
 			// incident.io to call other apps), so access review authenticates
 			// with an API key presented as Authorization: Bearer, the default
 			// APIKeyConnection scheme. The key is bound to one organization, so
@@ -51,7 +51,7 @@ func incidentioRegistration() *Registration {
 			// key returns 401/403.
 			Probe: "https://api.incident.io/v2/users?page_size=1",
 		},
-		// FTR: No NewNameResolver: GET /v2/users carries no organization name, so
+		// No NewNameResolver: GET /v2/users carries no organization name, so
 		// the source keeps its generic name.
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {
 			return drivers.NewIncidentIODriver(c, ep.APIBase), nil

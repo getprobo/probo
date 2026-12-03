@@ -162,7 +162,7 @@ func TestLoadSlackMessagingConnector(t *testing.T) {
 			AccessToken: "test-token",
 			TokenType:   "Bearer",
 		}
-		// FTR: Insert copies the channel from the connection's settings into
+		// Insert copies the channel from the connection's settings into
 		// the connector settings column the selector orders by.
 		if channelID != "" {
 			conn.Settings.Channel = "#compliance"

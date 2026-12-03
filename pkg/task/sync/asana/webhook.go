@@ -151,7 +151,7 @@ func (s *Service) registerAsanaWebhook(
 				scope,
 				connectorID,
 				func(settings *coredata.AsanaConnectorSettings) error {
-					// FTR: Another registration won the row lock; keep its webhook.
+					// Another registration won the row lock; keep its webhook.
 					if registeredAsanaWebhook(settings, projectGID) {
 						return errAsanaWebhookAlreadyRegistered
 					}

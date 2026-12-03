@@ -37,7 +37,7 @@ import (
 	"go.probo.inc/probo/pkg/probodconfig"
 )
 
-// FTR: connectorEndpointFields are the field segments buildConnectorEndpoints reads
+// connectorEndpointFields are the field segments buildConnectorEndpoints reads
 // off PROBOD_CONNECTOR_<PROVIDER>_ENDPOINT_<FIELD>. checkConnectorEndpointEnvTypos
 // keys off the same list so the two never drift apart.
 var connectorEndpointFields = []string{"AUTH", "TOKEN", "PROBE", "IDENTITY", "API_BASE"}
@@ -683,7 +683,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		)
 	}
 
-	// FTR: Crisp is a ManagedAPIKey (Model B) connector: Probo holds one
+	// Crisp is a ManagedAPIKey (Model B) connector: Probo holds one
 	// Marketplace plugin token (the verbatim "identifier:key" pair) shared
 	// across all customer connections, and each connection carries only a
 	// Website ID. The plugin ID is a separate value (the token's Basic
@@ -748,7 +748,7 @@ func (b *Builder) validateRequired() error {
 		missing = append(missing, "PROBOD_OAUTH2_SERVER_SIGNING_KEY")
 	}
 
-	// FTR: The identity federation issuer is opt-in, so its key is only required once an
+	// The identity federation issuer is opt-in, so its key is only required once an
 	// operator turns it on. A deployment that never federates to a cloud
 	// provider needs no second key.
 	if b.resolver.getEnvBoolOrDefault("PROBOD_IDENTITY_FEDERATION_ENABLED", false) &&
@@ -958,7 +958,7 @@ func (b *Builder) getOAuth2SigningKey() (probodconfig.RSAPrivateKey, error) {
 	return probodconfig.ParseRSAPrivateKey(keyPEM)
 }
 
-// FTR: buildIdentityFederationSigningKeys returns the keys published in the identity
+// buildIdentityFederationSigningKeys returns the keys published in the identity
 // federation JWKS. The previous key is optional and never signs: it stays
 // published across a rotation so that a cloud provider holding a cached key set
 // can still verify a token minted before the swap.
@@ -1143,7 +1143,7 @@ func (b *Builder) buildConnectorEndpoints() (map[string]probodconfig.ConnectorEn
 	return endpoints, nil
 }
 
-// FTR: checkConnectorEndpointEnvTypos scans the environment (when the resolver has
+// checkConnectorEndpointEnvTypos scans the environment (when the resolver has
 // an enumerator — production always does, via NewResolver(nil)) for
 // PROBOD_CONNECTOR_*_ENDPOINT_* keys and rejects any whose provider segment is
 // not in known or whose field segment is not one of connectorEndpointFields.

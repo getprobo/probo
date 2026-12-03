@@ -51,7 +51,7 @@ const (
 	idTokenType            = "urn:ietf:params:oauth:token-type:id_token"
 	accessTokenType        = "urn:ietf:params:oauth:token-type:access_token"
 	cloudPlatformScope     = "https://www.googleapis.com/auth/cloud-platform"
-	// FTR: Admin Directory is a Workspace API; cloud-platform does not cover it.
+	// Admin Directory is a Workspace API; cloud-platform does not cover it.
 	adminDirectoryUserReadonlyScope = "https://www.googleapis.com/auth/admin.directory.user.readonly"
 	serviceAccountLifetime          = "3600s"
 )

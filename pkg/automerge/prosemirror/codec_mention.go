@@ -22,7 +22,7 @@ package prosemirror
 
 import "go.probo.inc/probo/pkg/prosemirror"
 
-// FTR: mentionCodec is an inline embed: a mention never becomes a standalone block.
+// mentionCodec is an inline embed: a mention never becomes a standalone block.
 // The forward traversal emits it from within a text block (see emitInline) and
 // the reverse traversal appends it to the current block while collecting spans
 // (see collectBlocks), so Render is never consulted.

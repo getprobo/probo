@@ -201,7 +201,7 @@ func (d *VercelDriver) queryMembers(ctx context.Context, cursor string) (*vercel
 	return &page, nil
 }
 
-// FTR: vercelNameResolver resolves the Vercel team name. When the captured
+// vercelNameResolver resolves the Vercel team name. When the captured
 // TeamID is a personal-account UID, the v2 teams endpoint returns 404;
 // the resolver falls back to /v2/user and uses `username` (or `name`)
 // as the display name.
@@ -261,7 +261,7 @@ func (r *vercelNameResolver) ResolveInstanceName(ctx context.Context) (string, e
 		return "", nameStatusError("vercel team", teamResp.StatusCode)
 	}
 
-	// FTR: Personal-account fallback: /v2/teams/<uid> returns 404, but
+	// Personal-account fallback: /v2/teams/<uid> returns 404, but
 	// /v2/user works with the same Bearer token.
 	user, err := connectorprotocol.FetchVercelUser(ctx, r.httpClient, r.baseURL)
 	if err != nil {

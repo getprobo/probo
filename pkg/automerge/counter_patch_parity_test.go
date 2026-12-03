@@ -94,7 +94,7 @@ func TestRustAutomerge_ObserveCounterChangeApplication(t *testing.T) {
 
 	reference := result["reference"]
 
-	// FTR: The reference collapses the create-and-increment sequence into a single
+	// The reference collapses the create-and-increment sequence into a single
 	// put of the counter's materialized value; native reproduces it exactly.
 	require.Len(t, reference, 1)
 	assert.Equal(t, automerge.PatchPutMap, reference[0].Action)

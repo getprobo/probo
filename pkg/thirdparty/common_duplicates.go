@@ -66,7 +66,7 @@ const (
 	minBrandPrefixRunes  = 5
 )
 
-// FTR: parentheticalSuffix matches a trailing parenthesised group. Any content
+// parentheticalSuffix matches a trailing parenthesised group. Any content
 // counts: "(UK)", "(EU)", and "(legacy)" are all the same kind of
 // disambiguating noise appended to make a second row for one vendor.
 var parentheticalSuffix = regexp.MustCompile(`\s*\([^)]*\)\s*$`)
@@ -196,7 +196,7 @@ func catalogItems(entries []*CatalogEntry) []normalized {
 	return items
 }
 
-// FTR: candidateBuckets groups entries by the signals that can be indexed in
+// candidateBuckets groups entries by the signals that can be indexed in
 // one pass. value is the part that may be empty; key carries a prefix so
 // the three bucket kinds cannot collide. Guarding on value matters: an
 // empty normalized name or slug is shared by every such row, so bucketing
@@ -226,7 +226,7 @@ func candidateBuckets(items []normalized) map[string][]int {
 	return buckets
 }
 
-// FTR: scorePairs returns every pair scoring at least minScore.
+// scorePairs returns every pair scoring at least minScore.
 //
 // Candidates come from three buckets — normalized name, normalized slug,
 // and each domain — so the exact, normalized, slug, and domain signals cost
@@ -337,7 +337,7 @@ func scorePair(a, b normalized) (float64, string) {
 	}
 }
 
-// FTR: isBrandPrefix reports whether the shorter token sequence is a leading
+// isBrandPrefix reports whether the shorter token sequence is a leading
 // whole-token prefix of the longer one, e.g. ["google"] against
 // ["google","analytics"]. Whole tokens only, so "Goo" does not prefix
 // "Google", and the shorter side must clear the distinctiveness bounds.
@@ -489,7 +489,7 @@ func preferAsWinner(a, b *CatalogEntry) bool {
 	return a.Party.ID.String() < b.Party.ID.String()
 }
 
-// FTR: nameNoise scores how much disambiguating clutter a name carries, lower being
+// nameNoise scores how much disambiguating clutter a name carries, lower being
 // cleaner. It only breaks ties between rows the reference counts could not
 // separate, so it never overrides how widely an entry is actually used.
 func nameNoise(name string) int {
@@ -499,13 +499,13 @@ func nameNoise(name string) int {
 		noise += 2
 	}
 
-	// FTR: A slash joins two brands into one row ("WooCommerce / Jetpack"), which is
+	// A slash joins two brands into one row ("WooCommerce / Jetpack"), which is
 	// the same kind of clutter as a parenthetical.
 	if strings.Contains(name, "/") {
 		noise += 2
 	}
 
-	// FTR: Length breaks the remaining ties, so "h265ify" beats a longer variant
+	// Length breaks the remaining ties, so "h265ify" beats a longer variant
 	// that carries no parentheses either.
 	return noise*100 + len(name)
 }
@@ -528,7 +528,7 @@ func enrichmentResolvedFields(e *CatalogEntry) int {
 	return resolved
 }
 
-// FTR: enrichmentFieldResolved reports whether a per-field status carries a value,
+// enrichmentFieldResolved reports whether a per-field status carries a value,
 // as opposed to recording that the enricher looked and found nothing.
 func enrichmentFieldResolved(status string) bool {
 	switch status {

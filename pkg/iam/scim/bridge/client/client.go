@@ -267,7 +267,7 @@ func buildUserPayload(user *User) map[string]any {
 	return payload
 }
 
-// FTR: photoDataURI labels anything but PNG as JPEG. Probo ignores the label and
+// photoDataURI labels anything but PNG as JPEG. Probo ignores the label and
 // detects the real format from the bytes, so it only has to be a plausible
 // image type.
 func photoDataURI(mime string, body []byte) string {

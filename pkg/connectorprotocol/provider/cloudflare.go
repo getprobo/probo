@@ -119,7 +119,7 @@ func probeCloudflare(
 		_ = resp.Body.Close()
 	}()
 
-	// FTR: 400 is the malformed-token answer. 401 is a well-formed dead token.
+	// 400 is the malformed-token answer. 401 is a well-formed dead token.
 	// 403 means Cloudflare accepted the credential and refused the call.
 	if resp.StatusCode == http.StatusBadRequest ||
 		resp.StatusCode == http.StatusUnauthorized ||
@@ -127,7 +127,7 @@ func probeCloudflare(
 		return newCredentialRejected(resp.StatusCode)
 	}
 
-	// FTR: Any other non-2xx keeps the default probe contract: it is not a
+	// Any other non-2xx keeps the default probe contract: it is not a
 	// credential verdict, so it counts as connected. A 2xx still has to say
 	// the token is active.
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {

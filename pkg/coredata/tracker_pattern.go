@@ -1205,7 +1205,7 @@ WHERE id IN (
 		"cookie_banner_id":   cookieBannerID,
 		"exclude_pattern_id": excludePatternID,
 		"extension_source":   CookieSourceExtension,
-		// FTR: A terminal catalog verdict suppresses the cascade the same way a
+		// A terminal catalog verdict suppresses the cascade the same way a
 		// resolved vendor does: the question is settled either way.
 		"terminal_attributions": terminalAttributions(),
 		"domains":               domains,

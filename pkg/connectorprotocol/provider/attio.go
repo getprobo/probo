@@ -47,14 +47,14 @@ func attioRegistration() *Registration {
 			APIBase: "https://api.attio.com/v2",
 		},
 		OAuth2: &OAuth2Config{
-			// FTR: The scope Attio's OpenAPI requires for the members endpoint.
+			// The scope Attio's OpenAPI requires for the members endpoint.
 			// Attio takes an app's real grant from its configuration at
 			// build.attio.com rather than from the authorize request, which
 			// accepts this parameter without acting on it, so the value
 			// records what the app must be configured with.
 			Scopes: []string{"user_management:read"},
 		},
-		// FTR: A workspace-scoped key presented as a bearer token: the default auth
+		// A workspace-scoped key presented as a bearer token: the default auth
 		// mode applies and no settings are needed. No KeyFormat, because Attio
 		// documents no prefix for it.
 		APIKey: &APIKeyConfig{},

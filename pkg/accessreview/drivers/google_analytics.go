@@ -40,14 +40,14 @@ const (
 	googleAnalyticsAccountsSegment       = "accounts"
 	googleAnalyticsPropertiesSegment     = "properties"
 	googleAnalyticsAccessBindingsSegment = "accessBindings"
-	// FTR: googleAnalyticsAdminRole is the only GA4 predefined role that grants
+	// googleAnalyticsAdminRole is the only GA4 predefined role that grants
 	// administrative access; viewer/analyst/editor do not, and no-cost-data /
 	// no-revenue-data are data restrictions rather than access levels.
 	googleAnalyticsAdminRole  = "predefinedRoles/admin"
 	googleAnalyticsRolePrefix = "predefinedRoles/"
 )
 
-// FTR: googleAnalyticsDefaultBaseURL is the versioned Analytics Admin API root
+// googleAnalyticsDefaultBaseURL is the versioned Analytics Admin API root
 // (v1alpha is the only version exposing accessBindings). It backs only the
 // exported ListGoogleAnalyticsOrganizations, and only when its caller
 // resolves no APIBase for the provider (unregistered, or registered without
@@ -214,7 +214,7 @@ func (d *GoogleAnalyticsDriver) listProperties(ctx context.Context) ([]string, e
 	return nil, fmt.Errorf("cannot list all google analytics properties: %w", ErrPaginationLimitReached)
 }
 
-// FTR: googleAnalyticsStatusError carries the HTTP status of a failed Admin API call
+// googleAnalyticsStatusError carries the HTTP status of a failed Admin API call
 // so callers can tell a per-resource permission problem apart from a failure
 // that invalidates the whole fetch.
 type googleAnalyticsStatusError struct {
@@ -253,7 +253,7 @@ func (d *GoogleAnalyticsDriver) getJSON(ctx context.Context, endpoint string, ou
 	return nil
 }
 
-// FTR: googleAnalyticsURL builds an Admin API URL under baseURL from path
+// googleAnalyticsURL builds an Admin API URL under baseURL from path
 // segments, adding the shared pageSize, an optional page token, and any extra
 // query values. Keys present in extra replace the default rather than adding
 // to it.
@@ -333,7 +333,7 @@ func addGoogleAnalyticsBinding(members map[string]*googleAnalyticsMember, user s
 	}
 }
 
-// FTR: googleAnalyticsRecords turns the merged member map into a deterministically
+// googleAnalyticsRecords turns the merged member map into a deterministically
 // ordered slice of AccountRecords. GA4 access bindings identify a user only by
 // email — there is no stable per-user ID and no display name exposed — so the
 // email is used as both ExternalID and FullName. Active is left nil: bindings

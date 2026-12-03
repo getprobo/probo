@@ -39,7 +39,7 @@ func brevoRegistration() *Registration {
 			KeyFormat:      apiKeyPrefix("xkeysib-", "xkeysib-…"),
 			CredentialPage: &CredentialPage{URL: "https://app.brevo.com/settings/keys/api"},
 		},
-		// FTR: Brevo authenticates with an API key sent in the api-key header
+		// Brevo authenticates with an API key sent in the api-key header
 		// rather than Authorization: Bearer. APIKeyHeader makes the
 		// APIKeyConnection send api-key instead and omit Authorization. There
 		// is no OAuth2 flow needed: the key is bound to one Brevo account, so
@@ -47,12 +47,12 @@ func brevoRegistration() *Registration {
 		// picker.
 		Endpoints: Endpoints{
 			APIBase: "https://api.brevo.com/v3",
-			// FTR: ProbeURL lets the connection-status check confirm the key with a
+			// ProbeURL lets the connection-status check confirm the key with a
 			// lightweight GET; the transport attaches the api-key header and a
 			// dead key returns 401/403.
 			Probe: "https://api.brevo.com/v3/organization/invited/users",
 		},
-		// FTR: No NewNameResolver: the invited-users endpoint carries no account
+		// No NewNameResolver: the invited-users endpoint carries no account
 		// name, so the source keeps its generic name.
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {
 			return drivers.NewBrevoDriver(c, ep.APIBase), nil

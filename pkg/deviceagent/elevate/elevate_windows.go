@@ -56,7 +56,7 @@ func runElevatedUninstall(opts UninstallOptions) error {
 	return runPowerShellCommand(elevatedStartProcess(opts.ExePath, args))
 }
 
-// FTR: elevatedStartProcess builds a PowerShell script that launches exePath elevated
+// elevatedStartProcess builds a PowerShell script that launches exePath elevated
 // via UAC. Launch failures (including UAC cancel) are terminating and exit
 // nonzero before $p.ExitCode is inspected.
 func elevatedStartProcess(exePath string, args []string) string {

@@ -153,7 +153,7 @@ func (s *Service) PutContent(
 		return err
 	}
 
-	// FTR: A collaboration document created just above has no heads and no body
+	// A collaboration document created just above has no heads and no body
 	// text object yet.
 	fresh := len(doc.Heads) == 0
 
@@ -196,7 +196,7 @@ func (s *Service) PutContent(
 		return err
 	}
 
-	// FTR: Rewriting a document with the content it already has produces no
+	// Rewriting a document with the content it already has produces no
 	// operations. That is a successful replace: the live CRDT already matches.
 	if _, err := automergeDocument.Commit("Set document content", time.Now()); err != nil {
 		if errors.Is(err, automerge.ErrNoOperations) && !fresh {

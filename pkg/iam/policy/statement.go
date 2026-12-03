@@ -161,7 +161,7 @@ func (c Condition) Evaluate(ctx ConditionContext) bool {
 				continue
 			}
 
-			// FTR: Support a comma-separated "set" value, e.g.
+			// Support a comma-separated "set" value, e.g.
 			// principal.organization_ids = "org_1,org_2"
 			if strings.Contains(resolved, ",") {
 				for item := range strings.SplitSeq(resolved, ",") {
@@ -209,7 +209,7 @@ func (c Condition) Evaluate(ctx ConditionContext) bool {
 	}
 }
 
-// FTR: resolveKey extracts a value from the context based on a key path.
+// resolveKey extracts a value from the context based on a key path.
 // Key format: "principal.id", "resource.owner_id", etc.
 func resolveKey(key string, ctx ConditionContext) (string, bool) {
 	if len(key) > 10 && key[:10] == "principal." {
@@ -229,7 +229,7 @@ func resolveKey(key string, ctx ConditionContext) (string, bool) {
 	return "", false
 }
 
-// FTR: resolveValue returns either a context reference (e.g. "principal.id")
+// resolveValue returns either a context reference (e.g. "principal.id")
 // resolved against ctx, or the value itself when it is a literal.
 func resolveValue(value string, ctx ConditionContext) (string, bool) {
 	if len(value) > 10 && value[:10] == "principal." {

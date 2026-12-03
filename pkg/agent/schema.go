@@ -64,7 +64,7 @@ func mustJSONSchemaFor[T any]() json.RawMessage {
 	return schema
 }
 
-// FTR: normalizeRequiredJSON ensures every property key in an object schema also
+// normalizeRequiredJSON ensures every property key in an object schema also
 // appears in its required array.  Properties that were not originally required
 // are made nullable (their "type" becomes ["T","null"]) so the LLM knows it
 // may pass null for them.  The transformation is applied recursively so nested
@@ -151,7 +151,7 @@ func normalizeRequiredJSON(data []byte) ([]byte, error) {
 	return json.Marshal(obj)
 }
 
-// FTR: makeNullableJSON adds "null" to the "type" field of a JSON Schema object so
+// makeNullableJSON adds "null" to the "type" field of a JSON Schema object so
 // that the LLM understands it may pass null for optional properties.
 func makeNullableJSON(data []byte) ([]byte, error) {
 	var obj map[string]json.RawMessage
@@ -190,7 +190,7 @@ func makeNullableJSON(data []byte) ([]byte, error) {
 	return data, nil
 }
 
-// FTR: stripNullTypes removes "null" from union types produced by pointer fields
+// stripNullTypes removes "null" from union types produced by pointer fields
 // (e.g. ["null","string"] becomes "string") and clears integer bounds so that
 // LLM providers receive a clean schema without Go-specific type constraints.
 func stripNullTypes(s *jsonschema.Schema) {

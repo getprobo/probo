@@ -226,7 +226,7 @@ func (u *Updater) CheckLatest(ctx context.Context) (*Release, error) {
 			continue
 		}
 
-		// FTR: Skip anything that is not strictly newer than the running
+		// Skip anything that is not strictly newer than the running
 		// version. When running a dev build (`current` is empty)
 		// every published release is considered newer.
 		if current != "" && semver.Compare(normalizeSemver(ver), current) <= 0 {
@@ -457,7 +457,7 @@ func (u *Updater) apply(ctx context.Context, rel *Release, replaceConsole bool) 
 	return nil
 }
 
-// FTR: resolveVerifier returns a non-nil Verifier, lazily building the
+// resolveVerifier returns a non-nil Verifier, lazily building the
 // default cosign-backed verifier when none was injected.
 func (u *Updater) resolveVerifier() (Verifier, error) {
 	if u.Verifier != nil {
@@ -631,7 +631,7 @@ func parseTag(tag, prefix string) (string, bool) {
 	return v, true
 }
 
-// FTR: normalizeSemver returns the canonical form expected by golang.org/x/mod/semver
+// normalizeSemver returns the canonical form expected by golang.org/x/mod/semver
 // (a "v" prefix), or "" when the input is empty / invalid.
 func normalizeSemver(v string) string {
 	v = strings.TrimSpace(v)
@@ -706,7 +706,7 @@ func readChecksum(path, archiveName string) (string, error) {
 			continue
 		}
 
-		// FTR: `sha256sum` output is `<hex>  <name>`; the GNU tool also
+		// `sha256sum` output is `<hex>  <name>`; the GNU tool also
 		// supports a single-space separator and a leading `*` flag
 		// for binary mode. Handle both.
 		fields := strings.Fields(line)

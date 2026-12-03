@@ -24,7 +24,7 @@ import (
 	"go.probo.inc/probo/pkg/netcheck"
 )
 
-// FTR: validatePublicURL checks that a URL uses an http(s) scheme and that its
+// validatePublicURL checks that a URL uses an http(s) scheme and that its
 // host does not resolve to a private, loopback, or link-local IP address.
 // This prevents SSRF attacks where the LLM could be tricked into requesting
 // internal network endpoints.

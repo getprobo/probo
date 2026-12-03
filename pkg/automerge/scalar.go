@@ -65,7 +65,7 @@ const (
 	ScalarTypeTimestamp ScalarType = "timestamp"
 )
 
-// FTR: The constructors below build a Scalar with its type and matching field set
+// The constructors below build a Scalar with its type and matching field set
 // together, so a caller cannot pair a type with the wrong field.
 
 // NullScalar returns the null scalar.

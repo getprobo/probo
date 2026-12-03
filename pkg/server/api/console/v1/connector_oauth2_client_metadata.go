@@ -28,7 +28,7 @@ import (
 	"go.probo.inc/probo/pkg/connectorprotocol"
 )
 
-// FTR: oauth2ClientMetadata is the OAuth2 Client ID Metadata Document (CIMD)
+// oauth2ClientMetadata is the OAuth2 Client ID Metadata Document (CIMD)
 // published for public-client connector. The deployment's
 // (baseURL + CIMDMetadataPath) URL is the OAuth client_id; providers such as
 // PostHog fetch this document server-to-server during authorization to learn
@@ -54,7 +54,7 @@ type oauth2ClientMetadata struct {
 	ResponseTypes           []string `json:"response_types"`
 }
 
-// FTR: handleConnectorOAuth2ClientMetadata serves the public, unauthenticated CIMD
+// handleConnectorOAuth2ClientMetadata serves the public, unauthenticated CIMD
 // document. It is intentionally outside the auth middleware group: the OAuth2
 // provider fetches it without any Probo credentials.
 func handleConnectorOAuth2ClientMetadata(baseURL *baseurl.BaseURL) http.HandlerFunc {

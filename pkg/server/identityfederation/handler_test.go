@@ -122,7 +122,7 @@ func TestJWKS_IgnoresRequestHost(t *testing.T) {
 
 	require.Equal(t, http.StatusOK, recorder.Code)
 
-	// FTR: Echoing the request Host would let any caller obtain a document claiming
+	// Echoing the request Host would let any caller obtain a document claiming
 	// to be an issuer they control.
 	assert.NotContains(t, recorder.Body.String(), "evil.example.com")
 }

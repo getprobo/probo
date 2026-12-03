@@ -54,11 +54,11 @@ var (
 
 func init() {
 	decoder, err := cbor.DecOptions{
-		// FTR: Reject streaming payloads: every length must be known up front.
+		// Reject streaming payloads: every length must be known up front.
 		IndefLength: cbor.IndefLengthForbidden,
-		// FTR: A repeated map key is a malformed or hostile payload, not a merge.
+		// A repeated map key is a malformed or hostile payload, not a merge.
 		DupMapKey: cbor.DupMapKeyEnforcedAPF,
-		// FTR: The presence and repo protocols use no CBOR tags; cbor-x emits none
+		// The presence and repo protocols use no CBOR tags; cbor-x emits none
 		// because it is configured with tagUint8Array:false, so any tag is
 		// unexpected and rejected.
 		TagsMd:           cbor.TagsForbidden,

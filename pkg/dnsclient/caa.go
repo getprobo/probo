@@ -92,7 +92,7 @@ func caaRecordsOwnedBy(resp *dns.Msg, owner string) []*dns.CAA {
 	return records
 }
 
-// FTR: caaPermitsIssuer reports whether a non-empty CAA RRset permits ordinary
+// caaPermitsIssuer reports whether a non-empty CAA RRset permits ordinary
 // (non-wildcard) issuance by permittedIssuer per RFC 8659.
 //
 // Relevant rules for non-wildcard requests:
@@ -111,7 +111,7 @@ func caaPermitsIssuer(records []*dns.CAA, permittedIssuer string) bool {
 		case strings.EqualFold(caa.Tag, "issue"):
 			issueValues = append(issueValues, caa.Value)
 		case strings.EqualFold(caa.Tag, "issuewild"):
-			// FTR: issuewild applies only to wildcard issuance.
+			// issuewild applies only to wildcard issuance.
 		default:
 			if caa.Flag&1 != 0 {
 				return false
@@ -137,7 +137,7 @@ func caaPermitsIssuer(records []*dns.CAA, permittedIssuer string) bool {
 	return false
 }
 
-// FTR: parseCAAIssueValue parses an RFC 8659 issue / issuewild property value.
+// parseCAAIssueValue parses an RFC 8659 issue / issuewild property value.
 // Malformed values return ok=false and must be treated like an empty
 // issuer-domain-name (no authorization from that property).
 func parseCAAIssueValue(value string) (issuer string, ok bool) {
@@ -195,7 +195,7 @@ func consumeCAAParameters(s string) bool {
 
 		s = trimCAALeadingWSP(s[1:])
 		if s == "" {
-			// FTR: Trailing ";" with no following parameter is not in the ABNF.
+			// Trailing ";" with no following parameter is not in the ABNF.
 			return false
 		}
 	}
@@ -272,7 +272,7 @@ func isCAAIssuerLabel(label string) bool {
 }
 
 func isCAAParameterValueByte(b byte) bool {
-	// FTR: value = *(%x21-3A / %x3C-7E) — printable ASCII except space and ";".
+	// value = *(%x21-3A / %x3C-7E) — printable ASCII except space and ";".
 	return (b >= 0x21 && b <= 0x3A) || (b >= 0x3C && b <= 0x7E)
 }
 

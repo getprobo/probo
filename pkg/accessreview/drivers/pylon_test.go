@@ -56,7 +56,7 @@ func TestPylonDriver(t *testing.T) {
 	assert.Equal(t, []string{"Member"}, member.Roles)
 	assert.Equal(t, new(false), member.IsAdmin)
 
-	// FTR: No name → display name falls back to the email; "deactivated" status →
+	// No name → display name falls back to the email; "deactivated" status →
 	// Active false.
 	deactivated := records[2]
 	assert.Equal(t, "carol@example.com", deactivated.FullName)
@@ -71,7 +71,7 @@ func TestPylonIsAdmin(t *testing.T) {
 	// The stable slug is preferred when present.
 	assert.True(t, pylonIsAdmin(pylonRole{Slug: "admin", Name: "Admin"}))
 	assert.False(t, pylonIsAdmin(pylonRole{Slug: "member", Name: "Member"}))
-	// FTR: A custom role named like an admin but with a non-admin slug is NOT an
+	// A custom role named like an admin but with a non-admin slug is NOT an
 	// admin — the slug wins.
 	assert.False(t, pylonIsAdmin(pylonRole{Slug: "billing", Name: "Billing Admin"}))
 	// With no slug, the exact (case-insensitive) name is used.

@@ -67,7 +67,7 @@ func TestDecodeFileContent(t *testing.T) {
 	t.Run("rejects an oversized encoded string before reading it all", func(t *testing.T) {
 		t.Parallel()
 
-		// FTR: A valid prefix plus a huge tail. The reader stops once the decoded
+		// A valid prefix plus a huge tail. The reader stops once the decoded
 		// size passes the limit, so the tail is never decoded.
 		encoded := base64.StdEncoding.EncodeToString(bytes.Repeat([]byte("a"), 8)) + strings.Repeat("A", 1<<20)
 		payload, err := decodeFileContent(encoded, 5)

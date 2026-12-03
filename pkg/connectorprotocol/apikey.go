@@ -129,7 +129,7 @@ func (c *APIKeyConnection) Client(ctx context.Context) (*http.Client, error) {
 	}, nil
 }
 
-// FTR: schemeAuthTransport presents the API key in the Authorization header
+// schemeAuthTransport presents the API key in the Authorization header
 // under a non-Bearer scheme (`Authorization: <scheme> <token>`).
 // Providers such as Okta document the `SSWS` scheme for their API tokens
 // and reject Bearer, so neither oauth2Transport (which hardcodes Bearer)
@@ -147,7 +147,7 @@ func (t *schemeAuthTransport) RoundTrip(req *http.Request) (*http.Response, erro
 	return t.underlying.RoundTrip(req2)
 }
 
-// FTR: apiKeyHeaderTransport injects the API key into a custom request header
+// apiKeyHeaderTransport injects the API key into a custom request header
 // (for example "x-api-key") and, unlike oauth2Transport, never sets
 // Authorization. Providers such as Anthropic require the key in their
 // own header and reject requests that carry both that header and
@@ -165,7 +165,7 @@ func (t *apiKeyHeaderTransport) RoundTrip(req *http.Request) (*http.Response, er
 	return t.underlying.RoundTrip(req2)
 }
 
-// FTR: basicAuthTransport presents the API key as the username of an HTTP
+// basicAuthTransport presents the API key as the username of an HTTP
 // Basic credential with an empty password. Providers such as Cursor
 // document `-u <key>:` Basic auth for their Admin API and reject Bearer
 // tokens, so neither oauth2Transport nor apiKeyHeaderTransport fits.
@@ -181,7 +181,7 @@ func (t *basicAuthTransport) RoundTrip(req *http.Request) (*http.Response, error
 	return t.underlying.RoundTrip(req2)
 }
 
-// FTR: basicAuthUserPassTransport presents a complete HTTP Basic credential whose
+// basicAuthUserPassTransport presents a complete HTTP Basic credential whose
 // `username:password` pair is already encoded in the stored key
 // (`Authorization: Basic base64(<credential>)`). Providers such as
 // ClickHouse Cloud (keyId:keySecret) and Langfuse (publicKey:secretKey)

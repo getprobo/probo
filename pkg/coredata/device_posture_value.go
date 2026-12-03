@@ -27,7 +27,7 @@ import (
 	"unicode/utf8"
 )
 
-// FTR: devicePostureValueTextMax bounds a TEXT value. Evidence literals we surface
+// devicePostureValueTextMax bounds a TEXT value. Evidence literals we surface
 // are short by nature (a version, an engine name, a few agent names); the cap
 // only guards against a pathological host.
 const devicePostureValueTextMax = 80
@@ -140,13 +140,13 @@ func minPasswordLengthValue(length int) DevicePostureValue {
 	}
 }
 
-// FTR: backendOf returns the tool the agent used to gather the evidence. Checks that
+// backendOf returns the tool the agent used to gather the evidence. Checks that
 // probe a single tool on every platform do not set it.
 func backendOf(ev map[string]any) string {
 	return strings.ToLower(stringEvidence(ev, "backend"))
 }
 
-// FTR: hasAnyKey discriminates platforms for checks where the agent sets no backend
+// hasAnyKey discriminates platforms for checks where the agent sets no backend
 // key but the key set itself is distinctive.
 func hasAnyKey(ev map[string]any, keys ...string) bool {
 	for _, key := range keys {
@@ -372,7 +372,7 @@ func parseLeadingInt(s string) (int, bool) {
 	return n, true
 }
 
-// FTR: truncateValue collapses whitespace and caps the length on a rune boundary so
+// truncateValue collapses whitespace and caps the length on a rune boundary so
 // the result stays valid UTF-8 for JSON encoding.
 func truncateValue(v string, max int) string {
 	v = strings.Join(strings.Fields(v), " ")

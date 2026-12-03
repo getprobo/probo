@@ -51,7 +51,7 @@ func TestBuiltinRegistry_ProbeCoverage(t *testing.T) {
 	r := NewBuiltinRegistry()
 
 	for _, reg := range r.All() {
-		// FTR: A workload identity provider's credential is a cloud SDK
+		// A workload identity provider's credential is a cloud SDK
 		// credential, so its probe is a cloud call rather than an HTTP one and
 		// none of the three HTTP forms can express it.
 		hasProbe := reg.Probe != nil || reg.Endpoints.Probe != "" || reg.BuildProbeURL != nil
@@ -84,7 +84,7 @@ func TestBuildDatadogProbeURL(t *testing.T) {
 func TestBuildSigNozProbeURL(t *testing.T) {
 	t.Parallel()
 
-	// FTR: A trailing slash is how the console form commonly submits it.
+	// A trailing slash is how the console form commonly submits it.
 	conn := &coredata.Connector{Provider: coredata.ConnectorProviderSigNoz}
 	require.NoError(t, conn.SetSettings(&coredata.SigNozConnectorSettings{
 		BaseURL: "https://acme.us.signoz.cloud/",
@@ -368,7 +368,7 @@ func TestProbeOnePassword(t *testing.T) {
 func TestProbePostHog(t *testing.T) {
 	t.Parallel()
 
-	// FTR: A cloud OAuth connection carries no region (empty BaseURL): the token is
+	// A cloud OAuth connection carries no region (empty BaseURL): the token is
 	// valid on exactly one PostHog region and the other rejects it with
 	// 401/403. The probe must try every region and only report the credential
 	// rejected when none accept it — mirroring the access-review driver — so an
@@ -483,7 +483,7 @@ func TestBuildSegmentProbeURL(t *testing.T) {
 func TestProbeOpenRouter(t *testing.T) {
 	t.Parallel()
 
-	// FTR: probeOpenRouter must reject 401/403 (bad key) and 404 (a valid but
+	// probeOpenRouter must reject 401/403 (bad key) and 404 (a valid but
 	// personal/non-organization key, which the members endpoint rejects with
 	// 404), while letting 2xx pass.
 	cases := []struct {
@@ -525,7 +525,7 @@ func TestProbeOpenRouter(t *testing.T) {
 func TestProbeHeroku(t *testing.T) {
 	t.Parallel()
 
-	// FTR: The fix's contract: probeHeroku must send Heroku's versioned Accept
+	// The fix's contract: probeHeroku must send Heroku's versioned Accept
 	// header — a plain "application/json" returns 400, which doProbeRequest
 	// reads as connected and masks a dead token — and it must map 401/403 to
 	// a rejection while letting 2xx pass.
@@ -569,7 +569,7 @@ func TestProbeHeroku(t *testing.T) {
 func TestProbeRailway(t *testing.T) {
 	t.Parallel()
 
-	// FTR: Railway returns HTTP 200 with a populated errors array (data.me null) for
+	// Railway returns HTTP 200 with a populated errors array (data.me null) for
 	// a rejected token instead of 401/403, so the probe must inspect the body —
 	// the generic 401/403-only contract would falsely accept a dead token.
 	cases := []struct {
@@ -577,12 +577,12 @@ func TestProbeRailway(t *testing.T) {
 		status     int
 		body       string
 		wantReject bool
-		// FTR: wantCredentialRejected separates a token Railway refused from an
+		// wantCredentialRejected separates a token Railway refused from an
 		// outage. Both are errors, but only the first may reach the caller as
 		// a credential rejection: reporting a 502 that way would tell a
 		// customer to reconnect a working token.
 		wantCredentialRejected bool
-		// FTR: wantRefused holds Railway to the same reading of a 403 as
+		// wantRefused holds Railway to the same reading of a 403 as
 		// every provider probed through doProbeRequest: the credential was
 		// taken and the operation refused.
 		wantRefused bool
@@ -639,7 +639,7 @@ func TestProbeRailway(t *testing.T) {
 func TestProbeCrisp(t *testing.T) {
 	t.Parallel()
 
-	// FTR: probeCrisp must send the non-auth X-Crisp-Tier header (the generic
+	// probeCrisp must send the non-auth X-Crisp-Tier header (the generic
 	// probeGET does not) and hit the configured website's operators/list
 	// endpoint; 401/403 mean a rejected credential, and 404 means a valid token
 	// pointed at a wrong/unbound website_id — a permanent misconfiguration that
@@ -777,7 +777,7 @@ func TestProbeClosureURL(t *testing.T) {
 func TestDoProbeRequest_RejectsHTMLBody(t *testing.T) {
 	t.Parallel()
 
-	// FTR: A base URL the customer supplies can reach a server that is not the
+	// A base URL the customer supplies can reach a server that is not the
 	// provider's API: a single-page app serving its index for any unknown
 	// path, an SSO portal, a proxy error page. Those answer 200, so the
 	// status alone reports a healthy connector against which no request will
@@ -801,7 +801,7 @@ func TestDoProbeRequest_RejectsHTMLBody(t *testing.T) {
 		{"html padded past the first read", http.StatusOK, strings.Repeat(" ", 600) + "<!doctype html>", true},
 		{"proxy maintenance page on 5xx stays transient", http.StatusBadGateway, "<html><h1>502 Bad Gateway</h1></html>", false},
 		{"not found html page stays a pass", http.StatusNotFound, "<html>404</html>", false},
-		// FTR: An XML API is a legitimate thing to reach. Rejecting it would retire
+		// An XML API is a legitimate thing to reach. Rejecting it would retire
 		// a working connector, which is worse than missing a misconfiguration.
 		{"xml declaration", http.StatusOK, `<?xml version="1.0"?><Error/>`, false},
 		{"bare xml element", http.StatusOK, "<soap:Envelope><soap:Body/></soap:Envelope>", false},
@@ -842,7 +842,7 @@ func TestDoProbeRequest_RejectsHTMLBody(t *testing.T) {
 func TestDoProbeRequest_RefusalVerdict(t *testing.T) {
 	t.Parallel()
 
-	// FTR: The two rejections a customer fixes in different places: a credential
+	// The two rejections a customer fixes in different places: a credential
 	// the provider will not take at all, and one it takes before refusing the
 	// operation. An extra status a provider opts into is the former — it
 	// opted in precisely because the status is unambiguous there.
@@ -882,7 +882,7 @@ func TestDoProbeRequest_RefusalVerdict(t *testing.T) {
 			assert.Equal(t, tc.status, rejected.StatusCode)
 			assert.Equal(t, tc.wantRefused, rejected.OperationRefused)
 
-			// FTR: Only a 403 is ever reclassified, so only a 403 pays to keep the
+			// Only a 403 is ever reclassified, so only a 403 pays to keep the
 			// provider's explanation.
 			if tc.status == http.StatusForbidden {
 				assert.Equal(t, `{"error":"nope"}`, string(rejected.body))
@@ -895,7 +895,7 @@ func TestDoProbeRequest_RefusalVerdict(t *testing.T) {
 	t.Run("a talkative provider is cut off at the limit", func(t *testing.T) {
 		t.Parallel()
 
-		// FTR: The hosts this reads from are customer-supplied for Langfuse,
+		// The hosts this reads from are customer-supplied for Langfuse,
 		// Metabase and SigNoz, so the body is bounded rather than trusted.
 		client := &http.Client{Transport: probeRoundTripFunc(func(_ *http.Request) (*http.Response, error) {
 			return &http.Response{
@@ -918,7 +918,7 @@ func TestDoProbeRequest_RefusalVerdict(t *testing.T) {
 func TestClassifyRejection(t *testing.T) {
 	t.Parallel()
 
-	// FTR: The classifier only ever sees a 403, and its verdict replaces the one
+	// The classifier only ever sees a 403, and its verdict replaces the one
 	// the status gave. Anything else — a 401, a failure that is not a
 	// rejection, a provider that registers no classifier — is left alone.
 	// Every case carries a body, so the assertion that classification drops it
@@ -999,7 +999,7 @@ func TestClassifyRejection(t *testing.T) {
 		})
 	}
 
-	// FTR: Seven providers answer through a custom Probe closure, and that branch of
+	// Seven providers answer through a custom Probe closure, and that branch of
 	// ProbeConnection is the only other place a rejection carrying provider
 	// text can escape. Driven through the registry, not classifyRejection, so
 	// removing the call at either branch fails here.
@@ -1054,7 +1054,7 @@ func TestClassifyRejection(t *testing.T) {
 func TestDoProbeRequest_CredentialRejectionWinsOverMarkup(t *testing.T) {
 	t.Parallel()
 
-	// FTR: A 401 that renders a login page is still a rejected credential, which
+	// A 401 that renders a login page is still a rejected credential, which
 	// is the more actionable verdict of the two.
 	client := &http.Client{Transport: probeRoundTripFunc(func(_ *http.Request) (*http.Response, error) {
 		return &http.Response{
@@ -1078,7 +1078,7 @@ func TestBuildRetoolProbeURL(t *testing.T) {
 
 	endpoints := Endpoints{APIBase: "https://api.retool.com/api/v2"}
 
-	// FTR: Retool Cloud: the token routes to its own organization through the
+	// Retool Cloud: the token routes to its own organization through the
 	// shared gateway, so an empty setting is the cloud case and the probe must
 	// compose from ep.APIBase rather than a literal — an APIBase override has
 	// to move the check along with the driver.
@@ -1089,7 +1089,7 @@ func TestBuildRetoolProbeURL(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://api.retool.com/api/v2/users?limit=1", probeURL)
 
-	// FTR: Self-hosted: the instance origin plus Retool's own /api/v2 prefix.
+	// Self-hosted: the instance origin plus Retool's own /api/v2 prefix.
 	selfHosted := &coredata.Connector{Provider: coredata.ConnectorProviderRetool}
 	require.NoError(t, selfHosted.SetSettings(&coredata.RetoolConnectorSettings{
 		BaseURL: "https://retool.acme.internal",
@@ -1099,7 +1099,7 @@ func TestBuildRetoolProbeURL(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://retool.acme.internal/api/v2/users?limit=1", probeURL)
 
-	// FTR: Retool's own docs write a base URL as https://retool.example.com/api/v2,
+	// Retool's own docs write a base URL as https://retool.example.com/api/v2,
 	// so the prefix arriving already attached is the likeliest paste of all.
 	// Appending unconditionally would build /api/v2/api/v2/users.
 	withPrefix := &coredata.Connector{Provider: coredata.ConnectorProviderRetool}
@@ -1122,7 +1122,7 @@ func TestBuildRetoolProbeURL(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://retool.acme.internal/api/v2/users?limit=1", probeURL)
 
-	// FTR: Shapes a person really does paste, each of which slipped past a plain
+	// Shapes a person really does paste, each of which slipped past a plain
 	// suffix comparison: a dot segment kept the prefix and got a second one,
 	// and a bare "?" survived as ForceQuery and swallowed the prefix into the
 	// query string. Percent-encoding hides the same suffix from a raw compare.
@@ -1169,7 +1169,7 @@ func TestNewRelicEndpointFromSettings(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://api.eu.newrelic.com/graphql", endpoint)
 
-	// FTR: An unset region must not silently default to the US endpoint: an EU
+	// An unset region must not silently default to the US endpoint: an EU
 	// customer's key answers 403 there, which reads as a permissions problem
 	// rather than the misconfiguration it is.
 	missing := &coredata.Connector{Provider: coredata.ConnectorProviderNewRelic}
@@ -1189,7 +1189,7 @@ func TestTwingateEndpointFromSettings(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "https://acme.twingate.com/api/graphql/", endpoint)
 
-	// FTR: The network becomes the host label, so a value that is not a DNS label
+	// The network becomes the host label, so a value that is not a DNS label
 	// is refused before it can reach a URL.
 	hostile := &coredata.Connector{Provider: coredata.ConnectorProviderTwingate}
 	require.NoError(t, hostile.SetSettings(&coredata.TwingateConnectorSettings{
@@ -1232,7 +1232,7 @@ func TestSlackNeedsReconnect(t *testing.T) {
 	assert.True(t, needsReconnect(withToken("bot", ""), nil))
 	assert.False(t, needsReconnect(withToken(connectorprotocol.SlackTokenTypeUser, ""), nil))
 	assert.True(t, needsReconnect(withToken(connectorprotocol.SlackTokenTypeUser, ""), missing))
-	// FTR: A reconnect would swap the token that posts legacy messages, whatever
+	// A reconnect would swap the token that posts legacy messages, whatever
 	// scopes that bot token misses.
 	assert.False(t, needsReconnect(withToken("bot", "C123"), missing))
 }
@@ -1306,7 +1306,7 @@ func TestProbeSlack(t *testing.T) {
 
 		server, requested := newServer(t, "", `{"ok":true,"members":[]}`)
 		require.NoError(t, probe(server, "bot"))
-		// FTR: A bot is never an admin, so its probe skips the installer check.
+		// A bot is never an admin, so its probe skips the installer check.
 		assert.Equal(t, []string{"/users.list"}, requested())
 	})
 
@@ -1333,7 +1333,7 @@ func TestProbeSlack(t *testing.T) {
 	t.Run("live legacy messaging row", func(t *testing.T) {
 		t.Parallel()
 
-		// FTR: users.list would answer missing_scope, which must not show up.
+		// users.list would answer missing_scope, which must not show up.
 		server, requested := newServer(t, `{"ok":true,"user_id":"B1"}`, `{"ok":false,"error":"missing_scope"}`)
 		require.NoError(t, legacyProbe(server))
 		assert.Equal(t, []string{"/auth.test"}, requested())
@@ -1384,7 +1384,7 @@ func TestSlackProbeVerdict(t *testing.T) {
 		})
 	}
 
-	// FTR: Throttling, outages and migrations say nothing about the credential.
+	// Throttling, outages and migrations say nothing about the credential.
 	for _, err := range []error{
 		nil,
 		&drivers.SlackAPIError{Method: "/auth.test", Code: "ratelimited"},
@@ -1402,7 +1402,7 @@ func TestProbeElevenLabs(t *testing.T) {
 	conn := &coredata.Connector{Provider: coredata.ConnectorProviderElevenLabs}
 	endpoints := Endpoints{APIBase: "https://api.elevenlabs.io/v1"}
 
-	// FTR: ElevenLabs refuses a key with 400 and an authentication_error body rather
+	// ElevenLabs refuses a key with 400 and an authentication_error body rather
 	// than 401. Without that status in the reject set the badge would stay
 	// green on a dead key, which is the whole reason this probe is a closure.
 	for _, status := range []int{
@@ -1419,7 +1419,7 @@ func TestProbeElevenLabs(t *testing.T) {
 		rejected, ok := errors.AsType[*CredentialRejectedError](err)
 		require.Truef(t, ok, "status %d should reject the credential, got %v", status, err)
 		assert.Equal(t, status, rejected.StatusCode)
-		// FTR: Only a 403 means the provider took the key and refused the call.
+		// Only a 403 means the provider took the key and refused the call.
 		assert.Equal(t, status == http.StatusForbidden, rejected.OperationRefused)
 
 		require.Len(t, seen, 1)
@@ -1454,7 +1454,7 @@ func TestProbeTwingate(t *testing.T) {
 		assert.Equal(t, http.MethodPost, seen[0].Method)
 	}
 
-	// FTR: A network that does not exist answers 404, and that is the one thing the
+	// A network that does not exist answers 404, and that is the one thing the
 	// customer types that a credential check cannot vet. It must not report as
 	// a dead token, or they go and rotate a key that was fine.
 	var missingSeen []*http.Request
@@ -1474,7 +1474,7 @@ func TestProbeTwingate(t *testing.T) {
 	_, isCredential := errors.AsType[*CredentialRejectedError](err)
 	assert.False(t, isCredential, "a wrong network must not read as a rejected credential")
 
-	// FTR: Twingate answers a refused query with 200 and an errors array, which the
+	// Twingate answers a refused query with 200 and an errors array, which the
 	// status alone cannot show: a token that authenticates but cannot read the
 	// roster would otherwise probe healthy and fail every campaign after.
 	var refusedSeen []*http.Request
@@ -1503,7 +1503,7 @@ func TestProbeNewRelic(t *testing.T) {
 	conn := &coredata.Connector{Provider: coredata.ConnectorProviderNewRelic}
 	require.NoError(t, conn.SetSettings(&coredata.NewRelicConnectorSettings{Region: "eu"}))
 
-	// FTR: Any live user key can answer a trivial query, but reading the roster
+	// Any live user key can answer a trivial query, but reading the roster
 	// needs organization user management, which NerdGraph refuses with 200 and
 	// an errors array. Reported as the operation being refused: the key is
 	// good, the role is not, and those are fixed differently.
@@ -1521,7 +1521,7 @@ func TestProbeNewRelic(t *testing.T) {
 	assert.True(t, rejected.OperationRefused)
 
 	require.Len(t, seen, 1)
-	// FTR: The region setting, not a fixed host: a key from the other region is
+	// The region setting, not a fixed host: a key from the other region is
 	// answered with 403 there.
 	assert.Equal(t, "https://api.eu.newrelic.com/graphql", seen[0].URL.String())
 
@@ -1571,7 +1571,7 @@ func TestProbeSupabase(t *testing.T) {
 		assert.Equal(t, http.StatusUnauthorized, rejected.StatusCode)
 	})
 
-	// FTR: A 404 is the slug's fault; a 403 is the token's reach, left for the key.
+	// A 404 is the slug's fault; a 403 is the token's reach, left for the key.
 	for status, tc := range map[int]struct {
 		code    string
 		setting string

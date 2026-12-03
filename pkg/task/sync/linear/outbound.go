@@ -270,7 +270,7 @@ func (h *outboundHandler) processUpdate(
 			markdown,
 			task.Content,
 		)
-		// FTR: A failed attachment stays in the text. The issue update still sends
+		// A failed attachment stays in the text. The issue update still sends
 		// the title, priority, and assignee, and the status when Probo
 		// changed it. The job retries the file.
 		if embedErr != nil && !isPartialLinearEmbed(embedErr) {

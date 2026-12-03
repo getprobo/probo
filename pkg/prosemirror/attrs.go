@@ -26,7 +26,7 @@ import (
 	"fmt"
 )
 
-// FTR: decodeAttrs unmarshals raw into a copy of fallback. An empty raw value
+// decodeAttrs unmarshals raw into a copy of fallback. An empty raw value
 // returns fallback, which is how omitted Tiptap attributes take their defaults.
 func decodeAttrs[T any](raw json.RawMessage, fallback T, what string) (T, error) {
 	if len(raw) == 0 {
@@ -40,7 +40,7 @@ func decodeAttrs[T any](raw json.RawMessage, fallback T, what string) (T, error)
 	return fallback, nil
 }
 
-// FTR: writeAttrs re-encodes v. It leaves dst untouched when the bytes match,
+// writeAttrs re-encodes v. It leaves dst untouched when the bytes match,
 // so an unchanged node keeps its original JSON.
 func writeAttrs(dst *json.RawMessage, v any) error {
 	raw, err := json.Marshal(v)

@@ -158,7 +158,7 @@ func (c *ServerConn) Start(joinFrame []byte) (out [][]byte, accepted bool, err e
 	c.started = true
 	c.remotePeerID = handshake.RemotePeerID
 
-	// FTR: In adopt mode the document id is unknown until the client asks for it, so
+	// In adopt mode the document id is unknown until the client asks for it, so
 	// there is nothing to announce yet: the client drives with a request frame.
 	if c.adoptDocID {
 		return out, true, nil
@@ -211,7 +211,7 @@ func (c *ServerConn) Receive(frame []byte) (reply [][]byte, fanout []byte, err e
 
 		return nil, frame, nil
 	default:
-		// FTR: InboundDocUnavailable and InboundIgnored need no server action: the
+		// InboundDocUnavailable and InboundIgnored need no server action: the
 		// gateway is the document authority.
 		return nil, nil, nil
 	}
@@ -228,7 +228,7 @@ func (c *ServerConn) SyncChanged() ([][]byte, error) {
 	return c.drainSync()
 }
 
-// FTR: adoptDocumentID binds the connection to the document id the client asked for.
+// adoptDocumentID binds the connection to the document id the client asked for.
 // A fixed-id connection rejects a mismatching id; an adopting one records the
 // first non-empty id it sees and then holds the peer to it. This guarantees one
 // connection only ever serves a single document.
@@ -267,7 +267,7 @@ func (c *ServerConn) adoptDocumentID(id string) error {
 	return nil
 }
 
-// FTR: drainSync generates sync frames until the peer is up to date. The server is
+// drainSync generates sync frames until the peer is up to date. The server is
 // always the document authority, so every generated message is a sync frame,
 // never a request. Before the document id is known (adopt mode, prior to the
 // client's first request) there is nothing to send.

@@ -25,7 +25,7 @@ import (
 	"strings"
 )
 
-// FTR: parseWindowsJoinedPairs parses "K=V;K2=V2" produced by PowerShell
+// parseWindowsJoinedPairs parses "K=V;K2=V2" produced by PowerShell
 // `-join ";"`. Malformed segments and empty keys are skipped. SplitN
 // with n=2 keeps BitLocker keys like "C:" intact in "C:=On".
 func parseWindowsJoinedPairs(s string) map[string]string {
@@ -73,7 +73,7 @@ func parseWindowsBitLockerVolumes(s string) (map[string]string, bool) {
 	return volumes, windowsAllValuesEqualFold(volumes, "on")
 }
 
-// FTR: windowsFirewallOn reports whether every firewall profile is enabled, and
+// windowsFirewallOn reports whether every firewall profile is enabled, and
 // whether the values could be read at all. A profile set that is empty or holds
 // anything other than a boolean must not be reported as a disabled firewall.
 func windowsFirewallOn(profiles map[string]string) (bool, bool) {
@@ -111,7 +111,7 @@ func windowsTimeSyncOn(serviceStart, typ string) bool {
 	return false
 }
 
-// FTR: windowsScreenLockOn resolves screen lock from machine-wide policy, which
+// windowsScreenLockOn resolves screen lock from machine-wide policy, which
 // applies to every user and is readable without a loaded user hive. It names
 // the source that decided so a change of source is not mistaken for a change of
 // state, and reports whether any source answered at all.
@@ -139,7 +139,7 @@ func windowsScreenLockOn(values map[string]string) (string, bool, bool) {
 	return "", false, false
 }
 
-// FTR: windowsInteractiveUserSID reports whether a HKEY_USERS child is a real
+// windowsInteractiveUserSID reports whether a HKEY_USERS child is a real
 // interactive account. Local and AD users are S-1-5-21-*; Entra users are
 // S-1-12-1-*. The _Classes suffix is a per-user COM hive, not a login.
 func windowsInteractiveUserSID(sid string) bool {
@@ -156,7 +156,7 @@ func windowsInteractiveUserSID(sid string) bool {
 	return strings.HasPrefix(upper, "S-1-5-21-") || strings.HasPrefix(upper, "S-1-12-1-")
 }
 
-// FTR: parseWindowsUserScreenLock parses one "SID=secure:active:timeout" line per
+// parseWindowsUserScreenLock parses one "SID=secure:active:timeout" line per
 // user from the registry enumeration and reports whether each user has screen
 // saver locking enforced. A user whose values cannot be read counts as
 // disabled, so one unprotected account fails the host.
@@ -206,7 +206,7 @@ func splitWindowsUserScreenLock(value string) (string, string, string) {
 	return parts[0], parts[1], parts[2]
 }
 
-// FTR: windowsScreenSaverLockOn evaluates the screensaver trio shared by the machine
+// windowsScreenSaverLockOn evaluates the screensaver trio shared by the machine
 // policy and the per-user hives. A secure screensaver only locks anything when
 // it is also active with a non-zero timeout.
 func windowsScreenSaverLockOn(secure, active, timeout string) (bool, bool) {
@@ -235,7 +235,7 @@ func windowsInt(s string) (int, bool) {
 	return n, true
 }
 
-// FTR: parseWindowsSeceditMinPasswordLength reads the first MinimumPasswordLength
+// parseWindowsSeceditMinPasswordLength reads the first MinimumPasswordLength
 // assignment from a secedit INF export. The key is locale-stable; surrounding
 // whitespace and a missing key must not look like a zero-length policy.
 func parseWindowsSeceditMinPasswordLength(inf string) (int, bool) {
@@ -255,7 +255,7 @@ func parseWindowsSeceditMinPasswordLength(inf string) (int, bool) {
 	return 0, false
 }
 
-// FTR: windowsPasswordPolicyOn picks the stricter of the local SAM policy and the
+// windowsPasswordPolicyOn picks the stricter of the local SAM policy and the
 // MDM DeviceLock PIN length. Both sources are optional: domain-joined hosts
 // often have only secedit, Entra-joined hosts often have only DeviceLock.
 func windowsPasswordPolicyOn(inf, mdm string) (int, string, bool) {
@@ -303,7 +303,7 @@ func windowsNinjaAgentRunning(status string) bool {
 	return strings.EqualFold(strings.TrimSpace(status), "Running")
 }
 
-// FTR: A stopped NinjaOne agent is not patching, so Windows Update stays the reading.
+// A stopped NinjaOne agent is not patching, so Windows Update stays the reading.
 func windowsAutoUpdateVerdict(
 	ninjaStatus string,
 	noAutoUpdate string,
@@ -341,7 +341,7 @@ var windowsEndpointProducts = []windowsEndpointProduct{
 		name: "CrowdStrike Falcon",
 		services: []windowsEndpointService{
 			{name: "csagent", protects: true},
-			// FTR: The user-mode service stays up when the sensor itself is stopped.
+			// The user-mode service stays up when the sensor itself is stopped.
 			{name: "CSFalconService", protects: false},
 		},
 	},

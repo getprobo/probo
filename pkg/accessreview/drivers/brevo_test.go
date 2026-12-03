@@ -85,7 +85,7 @@ func TestBrevoExternalID(t *testing.T) {
 func TestBrevoIsOwner(t *testing.T) {
 	t.Parallel()
 
-	// FTR: The live API returns a JSON boolean; older docs/SDK show a string.
+	// The live API returns a JSON boolean; older docs/SDK show a string.
 	// Both must be tolerated.
 	assert.True(t, brevoIsOwner(json.RawMessage(`true`)))
 	assert.False(t, brevoIsOwner(json.RawMessage(`false`)))

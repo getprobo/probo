@@ -50,7 +50,7 @@ type importedFileMeta struct {
 	Size     int64
 }
 
-// FTR: linearImport is markdown with Linear uploads already copied into Probo.
+// linearImport is markdown with Linear uploads already copied into Probo.
 type linearImport struct {
 	connectorID      gid.GID
 	organizationID   gid.GID
@@ -64,7 +64,7 @@ type linearImport struct {
 	released         bool
 }
 
-// FTR: createdInboundFile is a file this import holds. Concurrent imports of the
+// createdInboundFile is a file this import holds. Concurrent imports of the
 // same Linear asset share the row. It is deleted only after every holder
 // releases it and none of them kept it.
 type createdInboundFile struct {
@@ -73,7 +73,7 @@ type createdInboundFile struct {
 	assetURL    string
 }
 
-// FTR: inboundFileCache remembers a Linear upload stored during this process.
+// inboundFileCache remembers a Linear upload stored during this process.
 // The file row commits on its own connection, so a rolled-back task import
 // would otherwise download and store the same upload again. One in-flight
 // import per connector and URL keeps concurrent webhooks from storing it twice.
@@ -83,7 +83,7 @@ type inboundFileCache struct {
 	mu       sync.Mutex
 	files    map[string]cachedInboundFile
 	inflight map[string]*inboundFlight
-	// FTR: pending is keyed by file id. A failed delete must not be dropped when a
+	// pending is keyed by file id. A failed delete must not be dropped when a
 	// newer import already owns the connector and asset URL.
 	pending map[gid.GID]pendingInboundDelete
 }
@@ -109,7 +109,7 @@ type cachedInboundFile struct {
 
 const inboundFileCleanupTimeout = 15 * time.Second
 
-// FTR: importLinearMarkdown downloads Linear uploads referenced by markdown and
+// importLinearMarkdown downloads Linear uploads referenced by markdown and
 // rewrites them to stored file paths. known maps a file id to an asset URL
 // already stored for this task. Images become image nodes. Other files become
 // file nodes when the link is the whole paragraph.
@@ -141,7 +141,7 @@ func (s *Service) importLinearMarkdown(
 	return markdown, files, metas, nil
 }
 
-// FTR: importLinearMarkdownBestEffort keeps going when one upload cannot be
+// importLinearMarkdownBestEffort keeps going when one upload cannot be
 // stored. The task or comment is still saved, and the Linear URL stays in
 // the text so a later event can try that file again.
 func (s *Service) importLinearMarkdownBestEffort(
@@ -611,7 +611,7 @@ func (s *Service) abandonInboundHold(connectorID gid.GID, assetURL string) {
 	s.inboundFiles.files[key] = file
 }
 
-// FTR: rememberInboundFile puts file back under its connector and asset URL.
+// rememberInboundFile puts file back under its connector and asset URL.
 // It reports false when a different row already owns that key. The caller
 // still has to delete file.
 func (s *Service) rememberInboundFile(file createdInboundFile) bool {

@@ -203,7 +203,7 @@ if (-not (Test-Path -LiteralPath $Output)) {
     throw "error: expected MSI was not produced at $Output"
 }
 
-# FTR: Package.wxs sets MediaTemplate EmbedCab=yes; fail loudly if WiX still
+# Package.wxs sets MediaTemplate EmbedCab=yes; fail loudly if WiX still
 # emits a sidecar cabinet (users would need both files to install).
 $outputDir = Split-Path -Parent $Output
 if (-not $outputDir) {

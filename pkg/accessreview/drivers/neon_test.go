@@ -52,7 +52,7 @@ func TestNeonDriverListAccounts(t *testing.T) {
 	// email and is dropped.
 	require.Len(t, records, 3)
 
-	// FTR: Admin with MFA enabled and no deactivated_at. Neon exposes no
+	// Admin with MFA enabled and no deactivated_at. Neon exposes no
 	// display name on the members endpoint, so FullName is the email;
 	// ExternalID is the stable account UUID (member.user_id).
 	assert.Equal(t, "jane.doe@example.com", records[0].Email)

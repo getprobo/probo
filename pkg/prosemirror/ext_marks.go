@@ -97,7 +97,7 @@ func (codeMark) Check(_ *Mark, _ CheckMode) error {
 	return nil
 }
 
-// FTR: Markdown renders inline code through the writer's code-text path, so these
+// Markdown renders inline code through the writer's code-text path, so these
 // hooks are never invoked.
 
 type linkMark struct{}

@@ -43,7 +43,7 @@ var (
 	errPhotoUpload      = errors.New("photo upload failed")
 )
 
-// FTR: selectPhotoURI returns the primary photo value of a SCIM photos attribute,
+// selectPhotoURI returns the primary photo value of a SCIM photos attribute,
 // else the first one, or an empty string when there is none.
 func selectPhotoURI(raw any) string {
 	items, _ := raw.([]any)
@@ -152,7 +152,7 @@ func (s *Service) syncProfilePhoto(
 		}
 	}
 
-	// FTR: Only a missing avatar or the one SCIM set is replaced. A picture the
+	// Only a missing avatar or the one SCIM set is replaced. A picture the
 	// person uploaded is kept.
 	if identity.AvatarFileID != nil &&
 		(photo.AvatarFileID == nil || *identity.AvatarFileID != *photo.AvatarFileID) {
@@ -181,7 +181,7 @@ func (s *Service) discardStagedPhoto(ctx context.Context, staged *coredata.File)
 	}
 }
 
-// FTR: stageProfilePhoto uploads before the transaction opens, so it only links
+// stageProfilePhoto uploads before the transaction opens, so it only links
 // the file.
 func (s *Service) stageProfilePhoto(ctx context.Context, body []byte) (*coredata.File, error) {
 	normalized, err := imageutil.Downscale(bytes.NewReader(body), avatar.MaxEdge)

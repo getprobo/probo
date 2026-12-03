@@ -40,7 +40,7 @@ import (
 )
 
 const (
-	// FTR: identityCenterLoginLookback is CloudTrail Event History's retention.
+	// identityCenterLoginLookback is CloudTrail Event History's retention.
 	// Older Identity Center sign-ins are invisible, not absent.
 	identityCenterLoginLookback = 90 * 24 * time.Hour
 

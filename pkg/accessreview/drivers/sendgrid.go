@@ -114,7 +114,7 @@ func (d *SendGridDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 				FullName: sendGridFullName(teammate.FirstName, teammate.LastName),
 				Roles:    sendGridRoles(teammate.UserType, teammate.IsAdmin),
 				IsAdmin:  new(teammate.IsAdmin),
-				// FTR: SendGrid exposes no UUID for teammates; the username is the
+				// SendGrid exposes no UUID for teammates; the username is the
 				// only stable handle. For unified accounts it equals the email.
 				ExternalID:  strings.TrimSpace(teammate.Username),
 				MFAStatus:   mfaStatus,
@@ -201,7 +201,7 @@ func (d *SendGridDriver) fetchTeammate(ctx context.Context, username string) (*s
 		return nil, fmt.Errorf("cannot fetch sendgrid teammate details: unexpected status %d", httpResp.StatusCode)
 	}
 
-	// FTR: The teammate detail endpoint returns a bare teammate object, NOT a
+	// The teammate detail endpoint returns a bare teammate object, NOT a
 	// {"result": {...}} envelope (the list endpoint is the wrapped one).
 	var resp sendGridTeammate
 	if err := json.NewDecoder(httpResp.Body).Decode(&resp); err != nil {
@@ -242,7 +242,7 @@ func sendGridRoles(userType string, isAdmin bool) []string {
 	}
 }
 
-// FTR: sendGridAuthMethod maps SendGrid's SSO flags to an auth method. A teammate
+// sendGridAuthMethod maps SendGrid's SSO flags to an auth method. A teammate
 // authenticated through SSO (native or partner) is SSO; otherwise they sign in
 // with SendGrid's own credentials. Both flags are always present on the
 // teammate payload, so this is a definitive signal.
@@ -254,7 +254,7 @@ func sendGridAuthMethod(t sendGridTeammate) coredata.AccessReviewEntryAuthMethod
 	return coredata.AccessReviewEntryAuthMethodPassword
 }
 
-// FTR: sendGridMFAStatus derives a teammate's MFA status from the auto-set 2fa
+// sendGridMFAStatus derives a teammate's MFA status from the auto-set 2fa
 // scopes SendGrid attaches to the teammate detail. A restricted teammate
 // carries exactly one of them to reflect their real status. Full-access
 // users (the account owner and full-access teammates) are the exception:

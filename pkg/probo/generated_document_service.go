@@ -46,7 +46,7 @@ type GeneratedDocumentService struct {
 	svc *Service
 }
 
-// FTR: omitEmptyText drops text nodes whose text is empty. Generated templates emit
+// omitEmptyText drops text nodes whose text is empty. Generated templates emit
 // one for each blank field, and a text node must carry text.
 func omitEmptyText(raw string) (string, error) {
 	node, err := prosemirror.Parse(raw)
@@ -4972,7 +4972,7 @@ func formatInternalControlState(state coredata.InternalControlState) string {
 	}
 }
 
-// FTR: publishOrRequestApproval finalises a freshly built generated document
+// publishOrRequestApproval finalises a freshly built generated document
 // version. The version's Major, Minor, Status and PublishedAt fields are
 // computed here based on the document's current published state, the minor
 // flag, and whether approvers were provided. When minor is true the version
@@ -5083,7 +5083,7 @@ func (s *GeneratedDocumentService) publishOrRequestApproval(
 	return nil
 }
 
-// FTR: saveGeneratedDraft writes a freshly built generated document to the live
+// saveGeneratedDraft writes a freshly built generated document to the live
 // document without publishing a version. The document stays unpublished, or
 // keeps its last published version, until someone publishes it. Later saves
 // also take the generated title.
@@ -5130,7 +5130,7 @@ func (s *GeneratedDocumentService) saveGeneratedDraft(
 	return nil
 }
 
-// FTR: writeGeneratedLiveDocument copies a generated version onto the live
+// writeGeneratedLiveDocument copies a generated version onto the live
 // document and its collaboration content. It reports whether this is the
 // document's first write.
 func (s *GeneratedDocumentService) writeGeneratedLiveDocument(

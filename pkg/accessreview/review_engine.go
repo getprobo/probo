@@ -55,7 +55,7 @@ func (s *Service) FetchSource(
 ) (int, error) {
 	fetchedCount := 0
 
-	// FTR: Best effort: a cancel committing after this check is caught by the
+	// Best effort: a cancel committing after this check is caught by the
 	// share-locked status check before the entries are written.
 	if campaign.Status != coredata.AccessReviewCampaignStatusInProgress {
 		return 0, errCampaignNotInProgress
@@ -182,7 +182,7 @@ func normalizeAccountKey(email, externalID string) string {
 	return emailKey
 }
 
-// FTR: resolveDriver creates a Driver for the given AccessReviewSource based on
+// resolveDriver creates a Driver for the given AccessReviewSource based on
 // connector_account_id (null = CSV or built-in, set = connector-backed).
 func (s *Service) resolveDriver(
 	ctx context.Context,
@@ -213,7 +213,7 @@ func (s *Service) resolveDriver(
 		return nil, fmt.Errorf("cannot resolve driver: provider %q is not registered", dbConnector.Provider)
 	}
 
-	// FTR: The connection decides which credential the driver can be built from, so
+	// The connection decides which credential the driver can be built from, so
 	// it decides which factory runs. A protocol added later without a factory
 	// lands in the default arm and fails loudly rather than fetching nothing.
 	switch dbConnector.Connection.(type) {
@@ -247,7 +247,7 @@ func (s *Service) newCloudDriver(
 	return reg.WorkloadIdentity.NewDriver(ctx, session, dbConnector, s.logger)
 }
 
-// FTR: newHTTPDriver builds the driver for a connector whose credential rides on an
+// newHTTPDriver builds the driver for a connector whose credential rides on an
 // HTTP client, refreshing and persisting an OAuth2 token on the way.
 func (s *Service) newHTTPDriver(
 	ctx context.Context,

@@ -45,7 +45,7 @@ func (m *ActionMatcher) Matches(pattern, target string) bool {
 	patternParts := strings.Split(pattern, ":")
 	targetParts := strings.Split(target, ":")
 
-	// FTR: Both should have the same number of parts (3) for service:resource:operation
+	// Both should have the same number of parts (3) for service:resource:operation
 	if len(targetParts) != 3 {
 		return false
 	}

@@ -197,7 +197,7 @@ func (r *BridgeRunner) createProvider(
 	}
 }
 
-// FTR: createOAuth2BridgeProvider builds an HTTP client (refreshable when
+// createOAuth2BridgeProvider builds an HTTP client (refreshable when
 // supported) for an OAuth2-backed connector and hands it to the
 // caller-supplied factory. All bridge providers share this scaffolding;
 // only the directory API consumed differs.

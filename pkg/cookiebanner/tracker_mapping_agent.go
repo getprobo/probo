@@ -35,7 +35,7 @@ import (
 )
 
 const (
-	// FTR: defaultAgentTimeout caps a single mapping or enrichment agent run
+	// defaultAgentTimeout caps a single mapping or enrichment agent run
 	// when the worker config does not supply one. It guards against a
 	// hung LLM provider or a slow web search.
 	defaultAgentTimeout = 45 * time.Second
@@ -62,14 +62,14 @@ const (
 	defaultAgentMaxTokens = 4096
 
 	agentThirdPartyConfidenceThreshold = 0.6
-	// FTR: agentSourceConfidence is the fixed confidence stored on catalog
+	// agentSourceConfidence is the fixed confidence stored on catalog
 	// rows the agent attributes to a third party. The agent's own
 	// confidence now gauges the attribution (see ThirdPartyConfidence)
 	// rather than the pattern, so the stored row confidence is a
 	// constant like the other heuristic signals (domain, sibling).
 	agentSourceConfidence = 0.8
 
-	// FTR: trustedAttributionConfidence is the bar a catalog row must meet for
+	// trustedAttributionConfidence is the bar a catalog row must meet for
 	// its third party to be adopted deterministically by another pattern
 	// (the existing-link and matchByPattern paths). Only curated/seed rows
 	// and operator links (confidence 1.0) clear it; agent (0.8) and
@@ -85,7 +85,7 @@ const (
 //go:embed prompts/tracker_identification.txt.tmpl
 var trackerIdentificationPrompt string
 
-// FTR: Tracker-mapping evidence kinds. The agent must report which concrete
+// Tracker-mapping evidence kinds. The agent must report which concrete
 // evidence backs a vendor attribution; an attribution without one of the
 // substantive kinds (i.e. "none" or empty) is discarded so the agent
 // never attributes a vendor from general knowledge or vague similarity.
@@ -108,7 +108,7 @@ type TrackerMappingAgentResult struct {
 	IsNotAttributable    bool                        `json:"is_not_attributable" jsonschema:"True when the artifact comes from software the visitor installed rather than the site: a browser extension key (e.g. '__darkreader__*', 'h265ify', a key embedding a chrome-extension origin), a userscript, or other visitor-side tooling. The site operator did not write it and cannot remove it, so it is neither theirs nor a vendor they engaged. Leave false for anything the site itself loads, including bundled libraries and vendor SDKs."`
 }
 
-// FTR: evidenceSupportsAttribution reports whether the agent supplied a
+// evidenceSupportsAttribution reports whether the agent supplied a
 // concrete evidence kind for a vendor attribution. An empty value or
 // "none" (or any unrecognized value) does not support an attribution.
 func evidenceSupportsAttribution(evidenceSource string) bool {
@@ -124,7 +124,7 @@ func evidenceSupportsAttribution(evidenceSource string) bool {
 	return false
 }
 
-// FTR: buildTrackerMappingAgent builds the tracker-mapping agent. extraTools
+// buildTrackerMappingAgent builds the tracker-mapping agent. extraTools
 // carries the browser read-only toolset when a headless Chrome endpoint
 // is configured; it is empty otherwise, in which case the agent relies on
 // the DB search tools and web search alone. The browser lets it open
@@ -200,7 +200,7 @@ func trackerMappingInstructions(_ context.Context, _ *agent.Agent) string {
 	)
 }
 
-// FTR: buildTrackerIdentificationPrompt renders the base mapping-agent input
+// buildTrackerIdentificationPrompt renders the base mapping-agent input
 // shared by live tracker patterns and global catalog patterns: the four
 // XML signal tags plus the max-age preamble. Callers append any extra
 // signals (e.g. observed domains) to the returned prompt.

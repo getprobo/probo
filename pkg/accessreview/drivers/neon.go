@@ -35,7 +35,7 @@ const (
 	neonOrganizationsPath = "organizations"
 	neonMembersPath       = "members"
 
-	// FTR: neonMembersPageLimit is the largest page size the Neon
+	// neonMembersPageLimit is the largest page size the Neon
 	// list-members endpoint documents (limit: 1..500).
 	neonMembersPageLimit = "500"
 )
@@ -98,7 +98,7 @@ func (d *NeonDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error) 
 
 			records = append(records, AccountRecord{
 				Email: m.User.Email,
-				// FTR: The members endpoint exposes no display name;
+				// The members endpoint exposes no display name;
 				// fall back to the email.
 				FullName: m.User.Email,
 				Roles:    neonRoles(m.Member.Role),
@@ -209,7 +209,7 @@ func neonMFAStatus(hasMFA *bool) coredata.MFAStatus {
 	}
 }
 
-// FTR: neonExternalID prefers the stable Neon account UUID over the
+// neonExternalID prefers the stable Neon account UUID over the
 // membership ID.
 func neonExternalID(m neonOrgMember) string {
 	if m.Member.UserID != "" {

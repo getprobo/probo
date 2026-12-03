@@ -160,7 +160,7 @@ func TestAccessReviewCampaigns_LoadWithStaleFetchAttemptsForUpdateSkipLocked(t *
 		ownLocked coredata.AccessReviewCampaigns
 	)
 
-	// FTR: Holds the campaign lock the way DeleteCampaign does before its cascade.
+	// Holds the campaign lock the way DeleteCampaign does before its cascade.
 	go func() {
 		done <- client.WithTx(
 			ctx,

@@ -30,7 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/validator"
 )
 
-// FTR: internalControlLinkEvidenceUpload builds the same text/uri-list file the
+// internalControlLinkEvidenceUpload builds the same text/uri-list file the
 // console link form uploads. The console GraphQL API stays a file upload.
 func internalControlLinkEvidenceUpload(input *types.AddInternalControlLinkEvidenceInput) (probo.UploadInternalControlEvidenceRequest, error) {
 	name := strings.TrimSpace(input.Name)

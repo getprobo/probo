@@ -109,7 +109,7 @@ func (d *BrexDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error) 
 	return nil, fmt.Errorf("cannot list all brex accounts: %w", ErrPaginationLimitReached)
 }
 
-// FTR: brexIsAdmin classifies only the user_role values observed on the wire: the
+// brexIsAdmin classifies only the user_role values observed on the wire: the
 // Team API spec does not document the field, so other roles stay unknown.
 func brexIsAdmin(role string) *bool {
 	switch role {

@@ -189,7 +189,7 @@ func ICANNRegistrableDomain(host string) string {
 	return prefix + "." + suffix
 }
 
-// FTR: icannPublicSuffix returns the longest ICANN public suffix of host. When
+// icannPublicSuffix returns the longest ICANN public suffix of host. When
 // the prevailing rule is private, it walks to the next shorter suffix until
 // that suffix itself is an ICANN public suffix. A shorter match is not
 // enough: PublicSuffix can report an ICANN bit for a private rule's parent.

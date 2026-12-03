@@ -635,7 +635,7 @@ func TestInstallationUninstall_IgnoresReplacedInstallation(t *testing.T) {
 					return err
 				}
 
-				// FTR: Simulate OAuth reinstall: organization upsert preserves the
+				// Simulate OAuth reinstall: organization upsert preserves the
 				// row ID while refreshing credentials and UpdatedAt.
 				replacement := coredata.NewSlackbotInstallation(scope, organization.ID)
 				replacement.TeamID = teamID
@@ -721,7 +721,7 @@ func TestPersistInstallationCredentials_DisabledReturnsNotInstalled(t *testing.T
 				original = *installation
 				originalUpdatedAt := installation.UpdatedAt
 
-				// FTR: Disable bumps UpdatedAt the same way DisableByTeamID does,
+				// Disable bumps UpdatedAt the same way DisableByTeamID does,
 				// which previously looked like a concurrent revision race.
 				installation.Status = coredata.SlackbotInstallationStatusDisabled
 

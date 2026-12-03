@@ -2277,7 +2277,7 @@ func (s *Service) assertBoundaryInDiagram(
 	return nil
 }
 
-// FTR: assertNoBoundaryCycle walks the ancestor chain starting from the proposed
+// assertNoBoundaryCycle walks the ancestor chain starting from the proposed
 // parent. If it reaches the boundary being updated, the new parent would make
 // the boundary an ancestor of itself (a cycle), which is rejected. A visited
 // set guards against any pre-existing cycle in stored data.

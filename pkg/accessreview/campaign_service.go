@@ -330,7 +330,7 @@ func (s *Service) syncCampaignSources(
 	return nil
 }
 
-// FTR: snapshotSourceNames copies each source and replaces the name with the
+// snapshotSourceNames copies each source and replaces the name with the
 // connector account name, the same value upsertCampaignSource stores. The
 // live access_review_sources row is left unchanged.
 func snapshotSourceNames(
@@ -374,7 +374,7 @@ func snapshotSourceNames(
 	return snapshotted, nil
 }
 
-// FTR: unconfiguredCampaignSources resolves each connector from the live source,
+// unconfiguredCampaignSources resolves each connector from the live source,
 // as the fetch does, not from the campaign source snapshot.
 func unconfiguredCampaignSources(
 	ctx context.Context,
@@ -683,7 +683,7 @@ func lockCampaignForUpdate(ctx context.Context, tx pg.Tx, scope coredata.Scoper,
 	return nil
 }
 
-// FTR: upsertCampaignSource snapshots a live access source into the campaign's scope
+// upsertCampaignSource snapshots a live access source into the campaign's scope
 // so the review keeps the source identity even if the source is later deleted.
 func (s *Service) upsertCampaignSource(
 	ctx context.Context,

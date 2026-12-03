@@ -122,7 +122,7 @@ func TestServiceProtectedResource(t *testing.T) {
 func TestServiceProtectedResource_TrailingSlash(t *testing.T) {
 	t.Parallel()
 
-	// FTR: RFC 3986 section 6.2.3: for http(s) an empty path and "/" denote the same
+	// RFC 3986 section 6.2.3: for http(s) an empty path and "/" denote the same
 	// resource. A client that round-trips the advertised identifier through a
 	// URL library sends the "/" spelling, so both must be accepted whichever
 	// way the issuer itself is configured, and both must resolve to the
@@ -190,7 +190,7 @@ func TestServiceProtectedResource_TrailingSlash(t *testing.T) {
 func TestServiceProtectedResource_NormalizationIsNarrow(t *testing.T) {
 	t.Parallel()
 
-	// FTR: Only the root case is equivalent. A trailing slash on a longer path is a
+	// Only the root case is equivalent. A trailing slash on a longer path is a
 	// different path, and a different host is still a different resource.
 	service := &Service{baseURL: "https://auth.example.com"}
 
@@ -208,7 +208,7 @@ func TestServiceProtectedResource_NormalizationIsNarrow(t *testing.T) {
 func TestNormalizeResource_NonHTTPSchemeUnaffected(t *testing.T) {
 	t.Parallel()
 
-	// FTR: RFC 3986 section 6.2.3 only defines the empty-path/"/" equivalence for
+	// RFC 3986 section 6.2.3 only defines the empty-path/"/" equivalence for
 	// http and https. A non-http(s) resource must be returned unchanged, even
 	// when its path is a bare "/".
 	for _, value := range []uri.URI{

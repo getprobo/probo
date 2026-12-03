@@ -31,7 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: ovhcloudRegistration is OVHcloud in the EU region.
+// ovhcloudRegistration is OVHcloud in the EU region.
 //
 // Two connect paths, both single-tenant: an OVHcloud credential is bound to
 // exactly one account, so there is no organisation to pick. US is a

@@ -78,7 +78,7 @@ func removeManagedPath(path string) error {
 	return nil
 }
 
-// FTR: removePrivilegedHelper boots out and deletes the PKG-installed XPC helper.
+// removePrivilegedHelper boots out and deletes the PKG-installed XPC helper.
 // Missing artifacts are treated as success so uninstall stays idempotent.
 func removePrivilegedHelper() error {
 	_ = exec.Command("launchctl", "bootout", "system/"+helperLabel).Run()

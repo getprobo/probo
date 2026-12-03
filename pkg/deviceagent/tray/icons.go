@@ -25,7 +25,7 @@ import (
 	"image/color"
 )
 
-// FTR: Icons are embedded PNGs; systray does not accept SVG.
+// Icons are embedded PNGs; systray does not accept SVG.
 //
 // icon_template.png is the macOS menu-bar silhouette (black + alpha) and
 // the source for tinted status menu icons on every platform.

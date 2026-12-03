@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// FTR: This file reproduces the upstream marks_are_okay property test
+// This file reproduces the upstream marks_are_okay property test
 // (rust/automerge/tests/text.rs). Like the upstream proptest, many random
 // sequences of insert, delete, split-block, and mark operations are applied and
 // the resulting spans must (1) stay consolidated (no two adjacent text spans

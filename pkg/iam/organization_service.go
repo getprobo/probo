@@ -1172,7 +1172,7 @@ func (s *OrganizationService) CreateUser(ctx context.Context, scope coredata.Sco
 				Kind:                     req.Kind,
 				AdditionalEmailAddresses: req.AdditionalEmailAddresses,
 				Position:                 req.Position,
-				// FTR: User is pending until they accept an invitation.
+				// User is pending until they accept an invitation.
 				State:     coredata.ProfileStatePending,
 				CreatedAt: now,
 				UpdatedAt: now,
@@ -1898,7 +1898,7 @@ func (s OrganizationService) CreateSCIMConfiguration(
 	return config, bridge, token, nil
 }
 
-// FTR: connectorAuditSourceCount is the audit modules that must not share a
+// connectorAuditSourceCount is the audit modules that must not share a
 // connector with SCIM. Access review is the only one today; a later asset
 // or security source adds its count here.
 func connectorAuditSourceCount(
@@ -2090,7 +2090,7 @@ func (s OrganizationService) ReactivateSCIMBridge(
 			bridge.ConsecutiveFailures = 0
 			bridge.SyncError = nil
 
-			// FTR: The runner claims ACTIVE and FAILED bridges, plus stale SYNCING
+			// The runner claims ACTIVE and FAILED bridges, plus stale SYNCING
 			// rows. DISABLED and PENDING are never selected, so any other
 			// state is returned to ACTIVE with the next sync due immediately.
 			if bridge.State != coredata.SCIMBridgeStateActive {

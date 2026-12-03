@@ -39,7 +39,7 @@ const (
 	crispInstallToken     = "s3cr3t-subscription-token"
 )
 
-// FTR: installHostRewriter points the driver's pinned Crisp host at a test server.
+// installHostRewriter points the driver's pinned Crisp host at a test server.
 // GetCrispSubscription reaches crispDefaultBaseURL directly — that is why Crisp
 // declares EndpointOverrideUnsupported — so there is no Endpoints field to move
 // and the transport is the only seam.
@@ -145,7 +145,7 @@ func TestCrispInstallVerify_CanonicalizesWebsiteID(t *testing.T) {
 			)
 			require.NoError(t, err)
 
-			// FTR: Both the persisted id AND the id the vendor call used must be
+			// Both the persisted id AND the id the vendor call used must be
 			// canonical: a canonical return over a non-canonical lookup would
 			// verify a different website than the one it records.
 			assert.Equal(t, crispInstallWebsiteID, resourceID)
@@ -210,7 +210,7 @@ func TestCrispInstallVerify_Terminal(t *testing.T) {
 		assert.NotErrorIs(t, err, provider.ErrInstallVerificationTransient)
 	})
 
-	// FTR: Every 4xx that is not about Probo's own credential is a request this
+	// Every 4xx that is not about Probo's own credential is a request this
 	// code would keep making identically.
 	for name, status := range map[string]int{
 		"400 bad request":   http.StatusBadRequest,
@@ -242,7 +242,7 @@ func TestCrispInstallVerify_Terminal(t *testing.T) {
 		})
 	}
 
-	// FTR: 404 is Crisp saying Probo's plugin is not subscribed to this website. No
+	// 404 is Crisp saying Probo's plugin is not subscribed to this website. No
 	// retry installs it for them.
 	t.Run("404 plugin not subscribed", func(t *testing.T) {
 		t.Parallel()
@@ -275,7 +275,7 @@ func TestCrispInstallVerify_Terminal(t *testing.T) {
 func TestCrispInstallVerify_Transient(t *testing.T) {
 	t.Parallel()
 
-	// FTR: 401/403 are Crisp refusing PROBO's plugin credential, never the
+	// 401/403 are Crisp refusing PROBO's plugin credential, never the
 	// customer's proof, so they release too: the customer cannot fix a token
 	// mid-rotation, and burning their state over it would cost them a ceremony
 	// they completed correctly.
@@ -312,7 +312,7 @@ func TestCrispInstallVerify_Transient(t *testing.T) {
 		})
 	}
 
-	// FTR: No status reached us at all: a dial, TLS or timeout failure. Releasing is
+	// No status reached us at all: a dial, TLS or timeout failure. Releasing is
 	// the safe direction — the state still expires on its own.
 	t.Run("transport failure", func(t *testing.T) {
 		t.Parallel()

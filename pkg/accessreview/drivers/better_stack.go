@@ -114,7 +114,7 @@ func (d *BetterStackDriver) ListAccounts(ctx context.Context) ([]AccountRecord, 
 			if t, ok := parseBetterStackTimestamp(member.Attributes.CreatedAt); ok {
 				record.CreatedAt = &t
 			} else if t, ok := parseBetterStackTimestamp(member.Attributes.InvitedAt); ok {
-				// FTR: Invitations carry invited_at but no created_at; keep the
+				// Invitations carry invited_at but no created_at; keep the
 				// first-seen timestamp in CreatedAt for review context.
 				record.CreatedAt = &t
 			}
@@ -211,7 +211,7 @@ func BetterStackTeamMembersRejection(resp *http.Response) *SettingRejectedError 
 	}
 }
 
-// FTR: betterStackRoles maps a Better Stack role token to a human-readable label.
+// betterStackRoles maps a Better Stack role token to a human-readable label.
 // Unknown roles (including the Enterprise "custom" roles) are passed through
 // unchanged so the reviewer still sees the source value.
 func betterStackRoles(role string) []string {
@@ -235,14 +235,14 @@ func betterStackRoles(role string) []string {
 	}
 }
 
-// FTR: betterStackIsAdmin flags roles with administrative control over team access:
+// betterStackIsAdmin flags roles with administrative control over team access:
 // admin (full control) and team_lead (can manage team members and roles).
 // billing_admin is billing-only, so it is not flagged.
 func betterStackIsAdmin(role string) bool {
 	return role == "admin" || role == "team_lead"
 }
 
-// FTR: betterStackActive maps the member record type to an explicit active signal:
+// betterStackActive maps the member record type to an explicit active signal:
 // confirmed members are active, pending invitations are not, and unknown
 // types leave the signal nil rather than fabricate one.
 func betterStackActive(memberType string) *bool {
@@ -261,7 +261,7 @@ func parseBetterStackTimestamp(value string) (time.Time, bool) {
 		return time.Time{}, false
 	}
 
-	// FTR: time.Parse accepts a fractional second even when the layout omits it,
+	// time.Parse accepts a fractional second even when the layout omits it,
 	// so RFC3339 covers Better Stack's ".000Z" timestamps too.
 	t, err := time.Parse(time.RFC3339, value)
 	if err != nil {
@@ -271,7 +271,7 @@ func parseBetterStackTimestamp(value string) (time.Time, bool) {
 	return t, true
 }
 
-// FTR: betterStackNameResolver returns the Better Stack team name captured when
+// betterStackNameResolver returns the Better Stack team name captured when
 // the API-key connector was created. The team name is the human-readable
 // instance identifier, so no HTTP call is required.
 type betterStackNameResolver struct {

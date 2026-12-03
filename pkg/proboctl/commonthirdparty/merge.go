@@ -214,7 +214,7 @@ func newCmdMerge(f *cmdutil.Factory) *cobra.Command {
 	return cmd
 }
 
-// FTR: resolveMergeLosers resolves the loser references, rejecting the winner
+// resolveMergeLosers resolves the loser references, rejecting the winner
 // among them and de-duplicating repeats so a slug passed twice is merged
 // once.
 func resolveMergeLosers(
@@ -296,7 +296,7 @@ func previewMerges(
 	return err
 }
 
-// FTR: printMergeResult renders one merge's per-table account. The skipped
+// printMergeResult renders one merge's per-table account. The skipped
 // organization third parties are named because they are the one outcome
 // needing follow-up: they end up unlinked rather than moved.
 func printMergeResult(
@@ -354,7 +354,7 @@ func printMergeResult(
 	_, _ = fmt.Fprintf(out, "  logo:               %s\n", logo)
 }
 
-// FTR: formatGIDs renders ids for an operator, capped so a wide blast radius
+// formatGIDs renders ids for an operator, capped so a wide blast radius
 // stays readable while still reporting the true total.
 func formatGIDs(ids []gid.GID) string {
 	const sampleSize = 10

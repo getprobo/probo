@@ -42,16 +42,16 @@ func TestAttioRegistration(t *testing.T) {
 	assert.False(t, reg.OAuth2.PublicClient)
 	assert.Equal(t, []string{"user_management:read"}, reg.OAuth2.Scopes)
 
-	// FTR: Attio has nothing to pick and nothing to capture: every credential is
+	// Attio has nothing to pick and nothing to capture: every credential is
 	// bound to one workspace.
 	assert.Nil(t, reg.SetOrganizationSettings)
 
-	// FTR: The probe must be the members endpoint. /v2/self answers 200 with
+	// The probe must be the members endpoint. /v2/self answers 200 with
 	// {"active": false} for a revoked token and 400 for a malformed one, both
 	// of which a status-only check reads as connected.
 	assert.Equal(t, "https://api.attio.com/v2/workspace_members", reg.Endpoints.Probe)
 
-	// FTR: No shape is asserted on a pasted key: Attio documents no prefix.
+	// No shape is asserted on a pasted key: Attio documents no prefix.
 	assert.Nil(t, reg.APIKey.KeyFormat)
 
 	oauthConnector := &connectorprotocol.OAuth2Connector{}

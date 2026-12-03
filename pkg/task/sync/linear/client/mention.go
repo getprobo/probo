@@ -317,7 +317,7 @@ func pickMentionUser(rawURL string, byDisplayName []mentionUserNode, byName []me
 	return user
 }
 
-// FTR: matchUniqueMentionUser finds the single user in users matching match,
+// matchUniqueMentionUser finds the single user in users matching match,
 // identified before the active/email check so a deactivated or email-less
 // namesake still makes the match ambiguous rather than letting a different
 // active user stand in for them. The second result is true only when two or

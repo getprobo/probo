@@ -39,7 +39,7 @@ func TestRenderDriverListAccounts(t *testing.T) {
 	rec := newRecorder(t, "testdata/render", "RENDER_API_KEY")
 	client := newVCRClient(rec, bearerAuth(os.Getenv("RENDER_API_KEY")))
 
-	// FTR: RENDER_OWNER_ID supplies the live workspace id when recording; the
+	// RENDER_OWNER_ID supplies the live workspace id when recording; the
 	// default matches the anonymized cassette URL for replay.
 	ownerID := os.Getenv("RENDER_OWNER_ID")
 	if ownerID == "" {
@@ -50,10 +50,10 @@ func TestRenderDriverListAccounts(t *testing.T) {
 	records, err := driver.ListAccounts(context.Background())
 	require.NoError(t, err)
 
-	// FTR: Four members in the cassette; the fourth has no email and is dropped.
+	// Four members in the cassette; the fourth has no email and is dropped.
 	require.Len(t, records, 3)
 
-	// FTR: Admin: active with MFA enabled. ExternalID is Render's stable "usr-" id,
+	// Admin: active with MFA enabled. ExternalID is Render's stable "usr-" id,
 	// never the email.
 	assert.Equal(t, "jane.doe@example.com", records[0].Email)
 	assert.Equal(t, "Jane Doe", records[0].FullName)
@@ -76,7 +76,7 @@ func TestRenderDriverListAccounts(t *testing.T) {
 	require.NotNil(t, records[1].Active)
 	assert.True(t, *records[1].Active)
 
-	// FTR: Workspace viewer: inactive → Active false; empty name falls back to the
+	// Workspace viewer: inactive → Active false; empty name falls back to the
 	// email so the row is never nameless.
 	assert.Equal(t, "sam.viewer@example.com", records[2].Email)
 	assert.Equal(t, "sam.viewer@example.com", records[2].FullName)
@@ -107,7 +107,7 @@ func TestRenderDriverListAccountsError(t *testing.T) {
 	_, err := driver.ListAccounts(context.Background())
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "unexpected status 401")
-	// FTR: The raw third-party body must never leak into the returned error.
+	// The raw third-party body must never leak into the returned error.
 	assert.NotContains(t, err.Error(), "unauthorized")
 }
 
@@ -158,7 +158,7 @@ func TestRenderActive(t *testing.T) {
 		{name: "active uppercase", in: "ACTIVE", wantSet: true, wantValue: true},
 		{name: "inactive", in: "inactive", wantSet: true, wantValue: false},
 		{name: "inactive mixed case", in: "Inactive", wantSet: true, wantValue: false},
-		// FTR: Undocumented / missing statuses must leave Active unset (unknown),
+		// Undocumented / missing statuses must leave Active unset (unknown),
 		// not fabricate a deactivated signal.
 		{name: "empty", in: "", wantSet: false},
 		{name: "pending", in: "pending", wantSet: false},

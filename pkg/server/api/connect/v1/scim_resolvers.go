@@ -198,7 +198,7 @@ func (r *sCIMBridgeResolver) Connector(ctx context.Context, obj *types.SCIMBridg
 		return nil, nil
 	}
 
-	// FTR: Authorize based on the SCIM configuration (connector accessed via bridge is a sub-resource)
+	// Authorize based on the SCIM configuration (connector accessed via bridge is a sub-resource)
 	if _, err := r.authorize(ctx, obj.ScimConfiguration.ID, iam.ActionSCIMConfigurationGet); err != nil {
 		return nil, err
 	}

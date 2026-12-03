@@ -43,7 +43,7 @@ import (
 
 const elasticCloudTestBaseURL = "https://api.elastic-cloud.com/api/v1"
 
-// FTR: Synthetic identity the sanitizer writes over the recorded organization. The
+// Synthetic identity the sanitizer writes over the recorded organization. The
 // organization id is rewritten in request URLs as well as bodies: the driver
 // discovers it from GET /organizations and builds the members URL from it, so
 // a cassette sanitized only in its bodies would stop matching its own
@@ -52,7 +52,7 @@ const (
 	elasticCloudFixtureOrgID   = "00000000000000000000000000000001"
 	elasticCloudFixtureOrgName = "Example Organization"
 
-	// FTR: GET /organizations returns a cursor even with a single organization.
+	// GET /organizations returns a cursor even with a single organization.
 	// It is opaque and may encode what it points at, so the sanitizer writes
 	// this over it in the response and in the request that follows it.
 	elasticCloudFixtureCursor = "example-organizations-cursor"
@@ -60,7 +60,7 @@ const (
 
 var elasticCloudOrgIDInPath = regexp.MustCompile(`/organizations/[^/]+`)
 
-// FTR: The fields the sanitizer knows how to rewrite or keep. Anything else in a
+// The fields the sanitizer knows how to rewrite or keep. Anything else in a
 // recording is refused: a field the provider adds later may carry identity.
 var (
 	elasticCloudOrganizationFields = []string{
@@ -125,14 +125,14 @@ func TestElasticCloudDriver(t *testing.T) {
 	client := newVCRClient(rec, elasticCloudAuth(os.Getenv("ELASTIC_CLOUD_API_KEY")))
 	driver := NewElasticCloudDriver(client, elasticCloudTestBaseURL)
 
-	// FTR: The recorded keys expire a month after the recording; the clock stays
+	// The recorded keys expire a month after the recording; the clock stays
 	// on the recording day so the replay does not age.
 	driver.now = func() time.Time { return time.Date(2026, 10, 28, 12, 0, 0, 0, time.UTC) }
 
 	records, err := driver.ListAccounts(context.Background())
 	require.NoError(t, err)
 
-	// FTR: While recording, the records hold the live identities the sanitizer
+	// While recording, the records hold the live identities the sanitizer
 	// only rewrites on save; a failed assertion would print them.
 	if os.Getenv("ELASTIC_CLOUD_API_KEY") != "" {
 		return
@@ -149,13 +149,13 @@ func TestElasticCloudDriver(t *testing.T) {
 	assert.True(t, *owner.IsAdmin)
 	require.NotNil(t, owner.CreatedAt)
 
-	// FTR: No status, last login or MFA anywhere on the members API. Asserting it
+	// No status, last login or MFA anywhere on the members API. Asserting it
 	// keeps a future mapping change from quietly inventing one.
 	assert.Nil(t, owner.Active)
 	assert.Nil(t, owner.LastLogin)
 	assert.Equal(t, coredata.MFAStatusUnknown, owner.MFAStatus)
 
-	// FTR: The key the recording authenticated with is itself a principal holding
+	// The key the recording authenticated with is itself a principal holding
 	// Organization owner; listing only the members would hide it.
 	key := records[1]
 	assert.Equal(t, "ec-key-1", key.ExternalID)
@@ -170,7 +170,7 @@ func TestElasticCloudDriver(t *testing.T) {
 	assert.True(t, *key.Active)
 	require.NotNil(t, key.CreatedAt)
 
-	// FTR: Billing admin and Viewer on every deployment are both real reach, and
+	// Billing admin and Viewer on every deployment are both real reach, and
 	// neither makes the key an administrator of the organization.
 	narrow := records[2]
 	assert.Equal(t, "ec-key-2", narrow.ExternalID)
@@ -239,7 +239,7 @@ func TestSanitizeElasticCloudFailsClosed(t *testing.T) {
 			body:   `{"keys":[{"id":"a","description":"b","creation_date":"c","key":"secret"}]}`,
 		},
 		{
-			// FTR: A cursor is opaque and may encode what it points at.
+			// A cursor is opaque and may encode what it points at.
 			name:   "a paginated request",
 			url:    elasticCloudTestBaseURL + "/users/auth/keys?next_page=abc",
 			status: http.StatusOK,
@@ -309,7 +309,7 @@ func TestSanitizeElasticCloudRewritesIdentity(t *testing.T) {
 	assert.Equal(t, "member1@example.com", body.Members[0].Email)
 	assert.Equal(t, "2026-01-02T03:04:05Z", body.Members[0].MemberSince)
 
-	// FTR: The same deployment and the same custom role named twice must still
+	// The same deployment and the same custom role named twice must still
 	// read as one each, or the sanitized labels would disagree with the live
 	// ones.
 	grants, err := elasticCloudGrants(body.Members[0].RoleAssignments)
@@ -387,7 +387,7 @@ func sanitizeElasticCloud(i *cassette.Interaction) error {
 
 	parsed.Path = elasticCloudOrgIDInPath.ReplaceAllString(parsed.Path, "/organizations/"+elasticCloudFixtureOrgID)
 
-	// FTR: The organizations cursor is the one query a recording may carry. Any
+	// The organizations cursor is the one query a recording may carry. Any
 	// other means more API keys than fit on a page, and a cursor this
 	// sanitizer does not rewrite consistently would break replay.
 	if query := parsed.Query(); len(query) > 0 {
@@ -397,7 +397,7 @@ func sanitizeElasticCloud(i *cassette.Interaction) error {
 
 		parsed.RawQuery = url.Values{"next_page": {elasticCloudFixtureCursor}}.Encode()
 
-		// FTR: The recorder keeps the parsed query beside the URL, and the matcher
+		// The recorder keeps the parsed query beside the URL, and the matcher
 		// compares it: rewriting only the URL would commit the real cursor and
 		// fail the replay.
 		i.Request.Form = parsed.Query()
@@ -407,7 +407,7 @@ func sanitizeElasticCloud(i *cassette.Interaction) error {
 
 	ids := &elasticCloudSyntheticIDs{seen: map[string]string{}, next: map[string]int{}}
 
-	// FTR: Dispatch on the whole URL, so a known path behind another host or
+	// Dispatch on the whole URL, so a known path behind another host or
 	// prefix is refused rather than taken for the roster.
 	switch i.Request.URL {
 	case elasticCloudTestBaseURL + "/organizations",
@@ -433,7 +433,7 @@ func elasticCloudTestBasePath() string {
 	return base.Path
 }
 
-// FTR: elasticCloudSyntheticIDs hands out one synthetic id per recorded id, so a
+// elasticCloudSyntheticIDs hands out one synthetic id per recorded id, so a
 // deployment named in two assignments still reads as one after rewriting. It
 // lives for one interaction and is never written anywhere.
 type elasticCloudSyntheticIDs struct {
@@ -473,7 +473,7 @@ func sanitizeElasticCloudBody(
 		return fmt.Errorf("cannot re-encode elastic cloud response: %w", err)
 	}
 
-	// FTR: A second guard behind the declared-field check, for a value rewritten in
+	// A second guard behind the declared-field check, for a value rewritten in
 	// one place and repeated somewhere the rewriter does not treat as identity.
 	for _, value := range recorded {
 		if strings.Contains(string(sanitized), value) {
@@ -673,7 +673,7 @@ func sanitizeElasticCloudAssignments(assignments []map[string]json.RawMessage, i
 		recorded = append(recorded, elasticCloudRecorded(assignment, "organization_id")...)
 		elasticCloudSetIfPresent(assignment, "organization_id", elasticCloudFixtureOrgID)
 
-		// FTR: Application roles include custom ones, whose names are the
+		// Application roles include custom ones, whose names are the
 		// customer's to choose.
 		for field, prefix := range map[string]string{
 			"deployment_ids":    "deployment",
@@ -704,7 +704,7 @@ func sanitizeElasticCloudAssignments(assignments []map[string]json.RawMessage, i
 	return recorded, nil
 }
 
-// FTR: elasticCloudLastPage reads a paged envelope and refuses one that is not the
+// elasticCloudLastPage reads a paged envelope and refuses one that is not the
 // last page: a cursor is opaque, and a recording that needs one cannot be
 // sanitized with confidence.
 func elasticCloudLastPage(body map[string]json.RawMessage, field string) ([]map[string]json.RawMessage, error) {
@@ -764,7 +764,7 @@ func elasticCloudString(object map[string]json.RawMessage, field string) string 
 	return value
 }
 
-// FTR: elasticCloudRecorded collects the string values about to be overwritten, for
+// elasticCloudRecorded collects the string values about to be overwritten, for
 // the post-rewrite check that none of them survived elsewhere in the body.
 func elasticCloudRecorded(object map[string]json.RawMessage, fields ...string) []string {
 	var values []string
@@ -846,11 +846,11 @@ func elasticCloudRoleAssignments(t *testing.T, raw string) map[string]json.RawMe
 	return assignments
 }
 
-// FTR: elasticCloudOwnerMembers is a roster as an Organization owner key sees it:
+// elasticCloudOwnerMembers is a roster as an Organization owner key sees it:
 // the owner's role assignments are visible.
 const elasticCloudOwnerMembers = `{"members":[{"organization_id":"org-1","user_id":"u-1","name":"Alice","email":"alice@example.com","member_since":"2026-01-02T03:04:05Z","role_assignments":{"organization":[{"organization_id":"org-1","role_id":"organization-admin"}]}}]}`
 
-// FTR: elasticCloudOneOrganization answers GET /organizations the way Elastic does:
+// elasticCloudOneOrganization answers GET /organizations the way Elastic does:
 // the only organization on the first page, with a cursor that leads to an
 // empty one.
 func elasticCloudOneOrganization(req *http.Request) (int, string) {
@@ -985,7 +985,7 @@ func TestElasticCloudDriverRefusesARestrictedKey(t *testing.T) {
 	records, err := NewElasticCloudDriver(client, elasticCloudTestBaseURL).ListAccounts(context.Background())
 	assert.Nil(t, records)
 
-	// FTR: A SettingRejectedError, so the fetch failure shows the customer what to
+	// A SettingRejectedError, so the fetch failure shows the customer what to
 	// fix rather than the generic message.
 	rejected, ok := errors.AsType[*SettingRejectedError](err)
 	require.True(t, ok)
@@ -1072,7 +1072,7 @@ func TestElasticCloudGrantLabels(t *testing.T) {
 			want: []string{"Deployment viewer (all deployments; application roles: ingest, reporting)"},
 		},
 		{
-			// FTR: Application roles are bound to the assignment's own resources,
+			// Application roles are bound to the assignment's own resources,
 			// so merging would claim admin on every project.
 			name: "one role with different application roles is listed per set",
 			raw:  `{"project":{"elasticsearch":[{"role_id":"elasticsearch-viewer","all":true},{"role_id":"elasticsearch-viewer","project_ids":["p-1"],"application_roles":["admin"]}]}}`,

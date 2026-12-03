@@ -32,27 +32,27 @@ import (
 )
 
 const (
-	// FTR: serverErrorRetryAttempts is the total number of tries, including the
+	// serverErrorRetryAttempts is the total number of tries, including the
 	// first. Directory reads are paginated, so the budget stays small.
 	serverErrorRetryAttempts = 3
 
 	// serverErrorRetryBackoff is the first wait; it doubles after each 5xx.
 	serverErrorRetryBackoff = 250 * time.Millisecond
 
-	// FTR: serverErrorRetryMaxWait caps one wait. A longer Retry-After cannot fit
+	// serverErrorRetryMaxWait caps one wait. A longer Retry-After cannot fit
 	// a sync deadline, so the 5xx is returned to the caller instead.
 	serverErrorRetryMaxWait = 5 * time.Second
 
-	// FTR: saturatedRetryAfter is above serverErrorRetryMaxWait. Oversized
+	// saturatedRetryAfter is above serverErrorRetryMaxWait. Oversized
 	// Retry-After values use it so the wait cap still applies.
 	saturatedRetryAfter = serverErrorRetryMaxWait + time.Second
 
-	// FTR: maxRetryAfterSeconds is the largest delta-seconds that fits in a
+	// maxRetryAfterSeconds is the largest delta-seconds that fits in a
 	// time.Duration. A larger value wraps negative when converted.
 	maxRetryAfterSeconds = int64(math.MaxInt64 / int64(time.Second))
 )
 
-// FTR: retryRoundTripper retries transient 5xx responses from identity providers.
+// retryRoundTripper retries transient 5xx responses from identity providers.
 // Google Workspace occasionally fails a directory read with 5xx, and the
 // Admin SDK does not retry, so the status fails the whole sync.
 type retryRoundTripper struct {
@@ -60,7 +60,7 @@ type retryRoundTripper struct {
 	attempts    int
 	baseBackoff time.Duration
 	maxWait     time.Duration
-	// FTR: sleep waits between attempts. Nil uses a timer. Tests replace it.
+	// sleep waits between attempts. Nil uses a timer. Tests replace it.
 	sleep func(ctx context.Context, wait time.Duration) error
 }
 
@@ -115,7 +115,7 @@ func (rt *retryRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 			return resp, nil
 		}
 
-		// FTR: Drop the body without reading it. Only a response we return stays open.
+		// Drop the body without reading it. Only a response we return stays open.
 		_ = resp.Body.Close()
 
 		if err := rt.sleepFor(req.Context(), wait); err != nil {
@@ -126,7 +126,7 @@ func (rt *retryRoundTripper) RoundTrip(req *http.Request) (*http.Response, error
 	panic("retry round tripper finished without a response")
 }
 
-// FTR: nextWait reports the delay before another attempt. The bool is false when
+// nextWait reports the delay before another attempt. The bool is false when
 // this response is the one to return, body still unread.
 func (rt *retryRoundTripper) nextWait(
 	req *http.Request,
@@ -189,7 +189,7 @@ func (rt *retryRoundTripper) waitCap() time.Duration {
 	return serverErrorRetryMaxWait
 }
 
-// FTR: retryAfter reads Retry-After as delta-seconds or an HTTP-date. A date
+// retryAfter reads Retry-After as delta-seconds or an HTTP-date. A date
 // already in the past yields a zero wait.
 func retryAfter(resp *http.Response) (time.Duration, bool) {
 	value := strings.TrimSpace(resp.Header.Get("Retry-After"))

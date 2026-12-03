@@ -51,7 +51,7 @@ type ComplianceDocsResult struct {
 	Certifications                CertificationsField `json:"certifications" jsonschema:"Certifications and compliance frameworks the vendor publicly claims."`
 }
 
-// FTR: buildComplianceDocsAgent builds Agent B. extraTools carries the browser
+// buildComplianceDocsAgent builds Agent B. extraTools carries the browser
 // read-only toolset when a headless Chrome endpoint is configured; it is
 // empty otherwise, in which case the agent relies on web_search alone.
 func buildComplianceDocsAgent(
@@ -90,7 +90,7 @@ func buildComplianceDocsAgent(
 	return agent.New("common-third-party-compliance-docs", cfg.LLMClient, opts...)
 }
 
-// FTR: buildComplianceDocsPrompt renders the per-row input for Agent B,
+// buildComplianceDocsPrompt renders the per-row input for Agent B,
 // seeding it with the vendor name and the website/legal name resolved by
 // Agent A so it can scope its search to the vendor's own domain.
 func buildComplianceDocsPrompt(name, websiteURL, legalName string) string {

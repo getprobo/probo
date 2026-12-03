@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/identityfederation"
 )
 
-// FTR: azureRegistration declares Azure as a workload identity provider: Probo
+// azureRegistration declares Azure as a workload identity provider: Probo
 // holds no Azure credential and mints an assertion the customer's Entra
 // federated identity credential exchanges. It therefore declares no OAuth2,
 // API-key or client-credentials path — there is no credential for a customer
@@ -51,7 +51,7 @@ func azureRegistration() *Registration {
 		),
 		DisplayName:      "Microsoft Azure",
 		DocumentationURL: accessReviewDocsURL("azure"),
-		// FTR: See Registration.EndpointOverrideUnsupported: the Azure SDK resolves
+		// See Registration.EndpointOverrideUnsupported: the Azure SDK resolves
 		// every host from the cloud configuration on the session, so there is
 		// no host in Endpoints for an override to move.
 		EndpointOverrideUnsupported: "the Azure SDK resolves its hosts from the session cloud configuration, not values in Endpoints",
@@ -71,7 +71,7 @@ func azureRegistration() *Registration {
 	}
 }
 
-// FTR: newAzureSession opens a session on the subscription the connector names, by
+// newAzureSession opens a session on the subscription the connector names, by
 // exchanging an assertion the customer's federated identity credential trusts.
 //
 // The organization comes from the connector row, never from its settings: it
@@ -143,7 +143,7 @@ func newAzureDriver(
 	), nil
 }
 
-// FTR: probeAzure checks the connection by acquiring an ARM token. It reaches for
+// probeAzure checks the connection by acquiring an ARM token. It reaches for
 // the concrete session because a cloud.Session deliberately exposes only which
 // cloud and which account it names.
 func probeAzure(ctx context.Context, session cloud.Session, _ *coredata.Connector) error {

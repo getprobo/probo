@@ -37,7 +37,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/authz"
 )
 
-// FTR: handleConnectorInstallInitiate sends the customer to the vendor to install
+// handleConnectorInstallInitiate sends the customer to the vendor to install
 // Probo's app. It is the authenticated leg: the identity it authorizes here is
 // signed into the state and re-checked on the callback, which is public.
 func handleConnectorInstallInitiate(
@@ -61,7 +61,7 @@ func handleConnectorInstallInitiate(
 			return
 		}
 
-		// FTR: A deployment with no vendor app configured has no ceremony to offer,
+		// A deployment with no vendor app configured has no ceremony to offer,
 		// and the callback it would redirect to answers 404 for the same reason.
 		if !providerRegistry.ManagedConnectorReady(p) {
 			httpserver.RenderError(w, http.StatusNotFound, fmt.Errorf("connector is disabled"))
@@ -116,7 +116,7 @@ func handleConnectorInstallInitiate(
 			return
 		}
 
-		// FTR: The identity in the state is load-bearing, not audit metadata: the
+		// The identity in the state is load-bearing, not audit metadata: the
 		// callback rejects a browser whose session belongs to anyone else.
 		name, err := connector.NormalizeConnectorName(r.URL.Query().Get("name"))
 		if err != nil {

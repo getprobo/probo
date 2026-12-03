@@ -111,7 +111,7 @@ func (s *Service) authorizePortalNDASignature(
 	return nil
 }
 
-// FTR: requireVerifiedEmail returns ErrEmailNotVerified when the identity's email
+// requireVerifiedEmail returns ErrEmailNotVerified when the identity's email
 // address is not verified. Portal NDA signatures and access requests carry
 // that address, so it must be one the visitor has proven they own.
 func requireVerifiedEmail(ctx context.Context, conn pg.Querier, identityID gid.GID) error {

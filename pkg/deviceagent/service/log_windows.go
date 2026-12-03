@@ -72,7 +72,7 @@ func installServiceLog() error {
 	return nil
 }
 
-// FTR: uninstallServiceLog drops the source registration. Application events
+// uninstallServiceLog drops the source registration. Application events
 // already written stay in the log.
 func uninstallServiceLog() error {
 	err := eventlog.Remove(DefaultWindowsName)

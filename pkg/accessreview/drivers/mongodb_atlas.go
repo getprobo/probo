@@ -38,10 +38,10 @@ import (
 const (
 	mongoDBAtlasOrgsPath = "orgs"
 
-	// FTR: Atlas clamps anything larger to 500 without saying so.
+	// Atlas clamps anything larger to 500 without saying so.
 	mongoDBAtlasPageSize = 500
 
-	// FTR: Atlas negotiates its resource version through the Accept media type and
+	// Atlas negotiates its resource version through the Accept media type and
 	// answers 406 without one. 2025-02-19 is the first version reporting
 	// orgMembershipStatus.
 	mongoDBAtlasAPIVersion = "2025-02-19"
@@ -54,7 +54,7 @@ const (
 	mongoDBAtlasStatusActive  = "ACTIVE"
 	mongoDBAtlasStatusPending = "PENDING"
 
-	// FTR: The only organization role conferring full administrative control.
+	// The only organization role conferring full administrative control.
 	mongoDBAtlasOrgOwnerRole = "ORG_OWNER"
 )
 
@@ -88,11 +88,11 @@ type MongoDBAtlasDriver struct {
 
 var _ Driver = (*MongoDBAtlasDriver)(nil)
 
-// FTR: errMongoDBAtlasNoSoleOrg marks a credential that does not resolve to exactly
+// errMongoDBAtlasNoSoleOrg marks a credential that does not resolve to exactly
 // one organization. Retrying cannot change what a credential is scoped to.
 var errMongoDBAtlasNoSoleOrg = errors.New("mongodb atlas credential does not resolve to exactly one organization")
 
-// FTR: mongoDBAtlasStatusError carries the status of a non-2xx response so the name
+// mongoDBAtlasStatusError carries the status of a non-2xx response so the name
 // resolver can classify it with nameStatusError while the driver reports it
 // plainly.
 type mongoDBAtlasStatusError struct {
@@ -123,7 +123,7 @@ type mongoDBAtlasRoleAssignments struct {
 	GroupRoleAssignments []mongoDBAtlasGroupRoleAssignment `json:"groupRoleAssignments"`
 }
 
-// FTR: mongoDBAtlasUser is the union of the ACTIVE and pending variants of
+// mongoDBAtlasUser is the union of the ACTIVE and pending variants of
 // OrgUserResponse. firstName, lastName and createdAt belong to the ACTIVE
 // variant alone; invitationCreatedAt to the pending one.
 type mongoDBAtlasUser struct {
@@ -162,7 +162,7 @@ type mongoDBAtlasAPIKeyRole struct {
 	RoleName string `json:"roleName"`
 }
 
-// FTR: mongoDBAtlasAPIKey is a programmatic API key, the older non-human principal.
+// mongoDBAtlasAPIKey is a programmatic API key, the older non-human principal.
 // It exposes no creation or last-use timestamp and no enabled state.
 type mongoDBAtlasAPIKey struct {
 	ID        string                   `json:"id"`
@@ -231,7 +231,7 @@ func (d *MongoDBAtlasDriver) ListAccounts(ctx context.Context) ([]AccountRecord,
 	return records, nil
 }
 
-// FTR: fetchOrganization returns the organization the credential belongs to. An
+// fetchOrganization returns the organization the credential belongs to. An
 // Atlas service account is scoped to exactly one, so anything other than a
 // single result means the credential is not the one this connector is built
 // for, and guessing which organization to review would be worse than refusing.
@@ -379,7 +379,7 @@ func mongoDBAtlasCollectionURL(baseURL, orgID, collection string, page int, extr
 	return parsed.String(), nil
 }
 
-// FTR: mongoDBAtlasGetJSON issues one authenticated GET and decodes the body. The
+// mongoDBAtlasGetJSON issues one authenticated GET and decodes the body. The
 // connection transport supplies the bearer token; what this adds is the
 // versioned Accept header Atlas requires on every request.
 func mongoDBAtlasGetJSON(ctx context.Context, httpClient *http.Client, endpoint, what string, out any) error {
@@ -414,7 +414,7 @@ func mongoDBAtlasUserRecord(u mongoDBAtlasUser) AccountRecord {
 	active := u.OrgMembershipStatus == mongoDBAtlasStatusActive
 	isAdmin := mongoDBAtlasHasOrgOwner(u.Roles.OrgRoles)
 
-	// FTR: A pending invitation carries invitationCreatedAt in place of createdAt
+	// A pending invitation carries invitationCreatedAt in place of createdAt
 	// and no name at all. The name stays empty rather than borrowing the
 	// email, which would read as a real one.
 	createdAt := u.CreatedAt
@@ -423,7 +423,7 @@ func mongoDBAtlasUserRecord(u mongoDBAtlasUser) AccountRecord {
 	}
 
 	return AccountRecord{
-		// FTR: Atlas has no separate email field on this version: username is the
+		// Atlas has no separate email field on this version: username is the
 		// email, typed as format "email" in the schema.
 		Email:       u.Username,
 		FullName:    joinName(u.FirstName, u.LastName),
@@ -446,7 +446,7 @@ func mongoDBAtlasServiceAccountRecord(sa mongoDBAtlasServiceAccount) AccountReco
 		Email:    "",
 		FullName: strings.TrimSpace(sa.Name),
 		Roles:    mongoDBAtlasRoles(sa.Roles),
-		// FTR: Atlas states no enabled/disabled status for a service account, and
+		// Atlas states no enabled/disabled status for a service account, and
 		// secret expiry would be an inference rather than a status: an expired
 		// secret can be replaced without the principal ever being disabled.
 		// Note the entry is still stored active — coredata COALESCEs a nil
@@ -471,7 +471,7 @@ func mongoDBAtlasAPIKeyRecord(k mongoDBAtlasAPIKey) AccountRecord {
 
 	isAdmin := mongoDBAtlasHasOrgOwner(roleNames)
 
-	// FTR: desc is what the console labels the key with; the public half of the key
+	// desc is what the console labels the key with; the public half of the key
 	// identifies it when the description is blank.
 	name := strings.TrimSpace(k.Desc)
 	if name == "" {
@@ -482,7 +482,7 @@ func mongoDBAtlasAPIKeyRecord(k mongoDBAtlasAPIKey) AccountRecord {
 		Email:    "",
 		FullName: name,
 		Roles:    mongoDBAtlasRoles(roleNames),
-		// FTR: Atlas exposes no enabled state, no creation date and no last use for
+		// Atlas exposes no enabled state, no creation date and no last use for
 		// a programmatic API key. Active nil is stored as TRUE, as above.
 		Active:      nil,
 		IsAdmin:     &isAdmin,
@@ -493,7 +493,7 @@ func mongoDBAtlasAPIKeyRecord(k mongoDBAtlasAPIKey) AccountRecord {
 	}
 }
 
-// FTR: mongoDBAtlasLastSecretUse reports the most recent use of any of the service
+// mongoDBAtlasLastSecretUse reports the most recent use of any of the service
 // account's secrets, the closest thing Atlas offers to a last login for a
 // non-human principal. A secret never used carries an empty lastUsedAt and is
 // skipped rather than counted as an ancient one.
@@ -514,7 +514,7 @@ func mongoDBAtlasLastSecretUse(sa mongoDBAtlasServiceAccount) *time.Time {
 	return latest
 }
 
-// FTR: mongoDBAtlasUserRoles lists the organization roles, then the distinct project
+// mongoDBAtlasUserRoles lists the organization roles, then the distinct project
 // roles held anywhere in the organization. Project roles are included because
 // an Organization Member who owns the production project holds far more access
 // than the organization role alone suggests. They carry no project name:
@@ -574,7 +574,7 @@ func mongoDBAtlasRoleLabel(raw string) string {
 	return mongoDBAtlasHumanizeRole(role)
 }
 
-// FTR: mongoDBAtlasHumanizeRole reads an unmapped role identifier without pretending
+// mongoDBAtlasHumanizeRole reads an unmapped role identifier without pretending
 // to know its console label: GROUP_DATA_ACCESS_ADMIN becomes "Project Data
 // Access Admin". A "group" in the API is what the console calls a project.
 func mongoDBAtlasHumanizeRole(role string) string {
@@ -626,13 +626,13 @@ func NewMongoDBAtlasNameResolver(httpClient *http.Client, baseURL string) NameRe
 func (r *mongoDBAtlasNameResolver) ResolveInstanceName(ctx context.Context) (string, error) {
 	org, err := mongoDBAtlasFetchOrganization(ctx, r.httpClient, r.baseURL)
 	if err != nil {
-		// FTR: A 4xx is the credential's own answer; nameStatusError retires the
+		// A 4xx is the credential's own answer; nameStatusError retires the
 		// resolver on those and leaves everything else retryable.
 		if statusErr, ok := errors.AsType[*mongoDBAtlasStatusError](err); ok && statusErr != nil {
 			return "", nameStatusError("mongodb atlas "+statusErr.what, statusErr.code)
 		}
 
-		// FTR: A credential reaching any number of organizations other than one
+		// A credential reaching any number of organizations other than one
 		// keeps the generic title; retrying cannot change its scope.
 		if errors.Is(err, errMongoDBAtlasNoSoleOrg) {
 			return "", nil

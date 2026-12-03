@@ -55,7 +55,7 @@ func TestScalewayDriver(t *testing.T) {
 	assert.NotNil(t, owner.LastLogin)
 	assert.Equal(t, coredata.AccessReviewEntryAccountTypeUser, owner.AccountType)
 
-	// FTR: Owner is the only admin; an invitation-pending member is inactive with no
+	// Owner is the only admin; an invitation-pending member is inactive with no
 	// last-login timestamp.
 	member := records[1]
 	assert.Equal(t, "c7e2a9d4-5f6b-4c3a-9e8d-2b1c0a9f8e7d", member.ExternalID)
@@ -74,7 +74,7 @@ func TestScalewayMFAStatus(t *testing.T) {
 	enabled := true
 	disabled := false
 
-	// FTR: The always-present mfa boolean is the fallback; the newer
+	// The always-present mfa boolean is the fallback; the newer
 	// two_factor_enabled pointer wins when set.
 	assert.Equal(t, coredata.MFAStatusEnabled, scalewayMFAStatus(scalewayUser{MFA: true}))
 	assert.Equal(t, coredata.MFAStatusDisabled, scalewayMFAStatus(scalewayUser{MFA: false}))

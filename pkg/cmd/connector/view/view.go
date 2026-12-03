@@ -117,7 +117,7 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 
 			var viewed *connectorView
 
-			// FTR: Walk every page. Paginate stops at this limit, which is not a page size.
+			// Walk every page. Paginate stops at this limit, which is not a page size.
 			accounts, totalCount, _, err := api.Paginate(
 				client,
 				viewQuery,

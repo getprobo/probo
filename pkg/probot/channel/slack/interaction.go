@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// FTR: claimEventID records a completed immediate event side effect, currently the
+// claimEventID records a completed immediate event side effect, currently the
 // identity-binding CTA. Agent inputs use their own source-event uniqueness.
 func claimEventID(ctx context.Context, pgClient *pg.Client, eventID string) (bool, error) {
 	if eventID == "" {

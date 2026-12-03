@@ -71,7 +71,7 @@ func TestApiKeyConnectorSettings_SegmentRejectsUnknownRegion(t *testing.T) {
 			"empty":      "",
 			"whitespace": "   ",
 			"apac":       "APAC",
-			// FTR: The region Segment's own UI shows for the EU workspace; it must
+			// The region Segment's own UI shows for the EU workspace; it must
 			// not silently fall through to a wrong host.
 			"eu1":  "EU1",
 			"host": "https://eu1.api.segmentapis.com",

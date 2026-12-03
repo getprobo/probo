@@ -364,7 +364,7 @@ func (a *Agent) Run(ctx context.Context) error {
 	}
 }
 
-// FTR: autoUpdateEnabled reports whether the agent should periodically
+// autoUpdateEnabled reports whether the agent should periodically
 // self-update. Disabled when no Updater is wired in or the operator
 // flipped UpdatesDisabled in config.
 func (a *Agent) autoUpdateEnabled() bool {
@@ -379,7 +379,7 @@ func (a *Agent) autoUpdateEnabled() bool {
 	return a.Updater != nil
 }
 
-// FTR: newUpdateTicker returns the periodic ticker used to drive
+// newUpdateTicker returns the periodic ticker used to drive
 // auto-update checks. When auto-update is disabled we return a
 // (nil, nil) channel pair so the select in Run never fires.
 func (a *Agent) newUpdateTicker() (*time.Ticker, <-chan time.Time) {
@@ -392,7 +392,7 @@ func (a *Agent) newUpdateTicker() (*time.Ticker, <-chan time.Time) {
 	return t, t.C
 }
 
-// FTR: tryAutoUpdate runs one auto-update cycle and returns true when the
+// tryAutoUpdate runs one auto-update cycle and returns true when the
 // agent binary was successfully replaced and the process should
 // restart.
 func (a *Agent) tryAutoUpdate(parent context.Context) bool {
@@ -477,7 +477,7 @@ func (a *Agent) rememberChecks(ctx context.Context, results []checks.Result) []c
 	if err != nil {
 		a.Logger.WarnCtx(ctx, "cannot load check memory", log.Error(err))
 
-		// FTR: An unreadable file must not be replaced with a partial map.
+		// An unreadable file must not be replaced with a partial map.
 		return results
 	}
 
