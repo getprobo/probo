@@ -94,6 +94,7 @@ export class CookieBannerClient {
   private detectors: Detector[] = [];
   private reportQueue: ReportQueue | null = null;
   private _gpcApplied = false;
+  private destroyed = false;
 
   constructor(config: CookieBannerClientOptions) {
     let base = config.baseUrl;
@@ -130,6 +131,7 @@ export class CookieBannerClient {
       this.discardDetectors();
       throw err;
     }
+    if (this.destroyed) return;
     this.bannerConfig = config;
     this.syncReportGrant();
 
@@ -175,6 +177,7 @@ export class CookieBannerClient {
           throw err;
         },
       );
+      if (this.destroyed) return;
 
       if (apiConsent && apiConsent.version === config.version) {
         this.consent = apiConsent;
@@ -494,6 +497,7 @@ export class CookieBannerClient {
   }
 
   destroy(): void {
+    this.destroyed = true;
     this.stopDetectors();
     if (this.observer) {
       this.observer.disconnect();

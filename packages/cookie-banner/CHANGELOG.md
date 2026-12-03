@@ -4,6 +4,12 @@ All notable changes to the `@probo/cookie-banner` SDK will be documented in this
 
 ## Unreleased
 
+### Fixed
+
+- A banner removed from the page while it was still loading no longer
+  applies the config or the stored consent that arrive afterwards, so
+  they cannot overwrite a choice made in a banner mounted later
+
 ## [0.24.0] - 2026-11-25
 
 ### Changed
