@@ -19,7 +19,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# FTR: Seed a fresh fakecloud with one organization of three accounts and a
+# Seed a fresh fakecloud with one organization of three accounts and a
 # ProboAudit role in each. Run it, do not source it:
 #
 #   ./contrib/fakecloud-seed.sh http://localhost:8080/federation/<organization-id>

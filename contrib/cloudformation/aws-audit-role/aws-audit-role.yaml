@@ -181,7 +181,7 @@ Resources:
     Condition: ShouldCreateOIDCProvider
     Properties:
       Url: !Ref ProboIssuerURL
-      # FTR: Probo always mints this audience; the connector cannot be told another.
+      # Probo always mints this audience; the connector cannot be told another.
       ClientIdList:
         - "sts.amazonaws.com"
       # FTR: ThumbprintList is documented as optional, but CloudFormation validation
@@ -235,14 +235,14 @@ Resources:
         - !Sub "arn:${AWS::Partition}:iam::aws:policy/SecurityAudit"
         - !Sub "arn:${AWS::Partition}:iam::aws:policy/job-function/ViewOnlyAccess"
       Policies:
-        # FTR: Keep in sync with the member-account template embedded in
+        # Keep in sync with the member-account template embedded in
         # ProboAuditStackSet below. CloudFormation has no way to share a
         # fragment between a stack and its StackSet's template body.
         - PolicyName: ProboAuditIdentityRead
           PolicyDocument:
             Version: "2012-10-17"
             Statement:
-              # FTR: SecurityAudit and ViewOnlyAccess between them miss IAM Identity
+              # SecurityAudit and ViewOnlyAccess between them miss IAM Identity
               # Center, which is where the human access in an organization
               # actually lives. Every action listed is a read.
               - Effect: Allow
@@ -257,7 +257,7 @@ Resources:
                   - "sso-directory:List*"
                   - "sso-directory:Search*"
                 Resource: "*"
-              # FTR: Credential state is only readable through a generated report.
+              # Credential state is only readable through a generated report.
               # The Generate* calls write nothing outside IAM's own report
               # store and are the documented way to read it.
               - Effect: Allow
@@ -299,7 +299,7 @@ Resources:
       CallAs: !If [ShouldCallAsDelegatedAdmin, "DELEGATED_ADMIN", "SELF"]
       Capabilities:
         - CAPABILITY_NAMED_IAM
-      # FTR: Accounts joining the organization later are onboarded without anyone
+      # Accounts joining the organization later are onboarded without anyone
       # revisiting this stack, which is the point of covering the organization
       # rather than a list of accounts.
       AutoDeployment:
@@ -321,7 +321,7 @@ Resources:
           # more would attempt the same named role again and fail.
           Regions:
             - !Ref AWS::Region
-      # FTR: Inside this Fn::Sub, ${!Foo} renders as the literal ${Foo} for the
+      # Inside this Fn::Sub, ${!Foo} renders as the literal ${Foo} for the
       # member-account template to resolve per account, while ${Foo} is
       # substituted here and once. Every AWS pseudo-parameter below is escaped
       # for that reason; the Probo values deliberately are not.

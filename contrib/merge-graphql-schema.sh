@@ -1,5 +1,5 @@
 #!/bin/sh
-# FTR: Merge split GraphQL schema files into a single file for Relay.
+# Merge split GraphQL schema files into a single file for Relay.
 # Strips "type Mutation" and "extend type Mutation { ... }" blocks,
 # then appends a single "type Mutation { ... }" with all collected fields.
 #

@@ -20,7 +20,7 @@
 # OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 # SOFTWARE.
 
-# FTR: Print the "Verifying this release" section of a GitHub release note.
+# Print the "Verifying this release" section of a GitHub release note.
 #
 # Usage: release-verify-notes.sh <example-archive> [<image:tag>]
 #

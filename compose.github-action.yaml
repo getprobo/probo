@@ -1,4 +1,4 @@
-# FTR: CI-only compose override: pull Docker Hub images through the Harbor proxy
+# CI-only compose override: pull Docker Hub images through the Harbor proxy
 # cache (artifact.probo.inc/dockerhub). Used with compose.yaml in GitHub Actions.
 #
 # Harbor resolves digest refs as <repo>@sha256:..., not <repo>:tag@sha256:...

@@ -2,7 +2,7 @@
 # https://trivy.dev/docs/latest/configuration/filtering/
 
 licenses:
-  # FTR: n8n packages - manually reviewed, custom license acceptable for our use case
+  # n8n packages - manually reviewed, custom license acceptable for our use case
   - id: "SEE LICENSE IN LICENSE.md"
     paths:
       - "package-lock.json"

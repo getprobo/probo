@@ -99,7 +99,7 @@ for changed_file in "${changed_files[@]}"; do
       ;;
   esac
 
-  # FTR: javascript gates lint-js, which is the only PR job that runs
+  # javascript gates lint-js, which is the only PR job that runs
   # make relay. Schema files, relay.config.json, and the merge
   # script must match here or a schema-only PR skips Relay.
   case "$changed_file" in
@@ -154,7 +154,7 @@ for changed_file in "${changed_files[@]}"; do
       ;;
   esac
 
-  # FTR: Image + scanner config. Snapshot builds the Docker image (Trivy)
+  # Image + scanner config. Snapshot builds the Docker image (Trivy)
   # and runs snapshot-scan (Grype). E2E uses Compose + host bin/probod.
   case "$changed_file" in
     Dockerfile | entrypoint.sh | .trivyignore.yaml | .grype.yaml)

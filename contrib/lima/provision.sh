@@ -138,7 +138,7 @@ PROBOD_BASE_URL="http://${VM_IP}:8080" \
   PROBOD_ACME_ROOT_CA="$(cat /workspace/compose/step-ca/certs/root_ca.crt)" \
   /workspace/bin/probod-bootstrap -output /etc/probod/config.yml
 
-# FTR: probod runs as ${LIMA_USER} but bootstrap writes config.yml as root with 0600
+# probod runs as ${LIMA_USER} but bootstrap writes config.yml as root with 0600
 # because it contains secrets. Transfer ownership so probod can read it.
 chown "${LIMA_USER}:${LIMA_USER}" /etc/probod/config.yml "${OAUTH2_SIGNING_KEY_PATH}" "${IDENTITY_FEDERATION_SIGNING_KEY_PATH}"
 
@@ -164,7 +164,7 @@ EOF
 systemctl daemon-reload
 systemctl enable --now probo-node-modules.service
 
-# FTR: Populate VM-local node_modules with Linux-native binaries (esbuild, etc.).
+# Populate VM-local node_modules with Linux-native binaries (esbuild, etc.).
 # The host's node_modules is macOS; `probo-node-modules.service` bind-mounts an
 # empty tree over /workspace/node_modules, and we install into it once here so
 # the dev servers can run without cross-platform mismatches.

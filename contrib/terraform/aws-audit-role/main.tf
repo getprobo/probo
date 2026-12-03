@@ -26,7 +26,7 @@ terraform {
   required_providers {
     aws = {
       source = "hashicorp/aws"
-      # FTR: 5.x is where thumbprint_list became optional on
+      # 5.x is where thumbprint_list became optional on
       # aws_iam_openid_connect_provider. See the resource below.
       version = ">= 5.0"
     }
@@ -45,7 +45,7 @@ locals {
 
   oidc_provider_arn = "arn:${data.aws_partition.current.partition}:iam::${data.aws_caller_identity.current.account_id}:oidc-provider/${local.issuer_host_path}"
 
-  # FTR: Probo always mints this audience; the connector cannot be told another.
+  # Probo always mints this audience; the connector cannot be told another.
   audience = "sts.amazonaws.com"
 }
 
@@ -117,7 +117,7 @@ resource "aws_iam_role_policy_attachment" "view_only_access" {
 }
 
 data "aws_iam_policy_document" "identity_read" {
-  # FTR: SecurityAudit and ViewOnlyAccess between them miss IAM Identity Center,
+  # SecurityAudit and ViewOnlyAccess between them miss IAM Identity Center,
   # which is where the human access in an organization actually lives. Every
   # action listed is a read.
   statement {
@@ -138,7 +138,7 @@ data "aws_iam_policy_document" "identity_read" {
     resources = ["*"]
   }
 
-  # FTR: Credential state is only readable through a generated report. The Generate*
+  # Credential state is only readable through a generated report. The Generate*
   # calls write nothing outside IAM's own report store and are the documented
   # way to read it.
   statement {

@@ -131,7 +131,7 @@ services:
     pull_policy: missing
     ports:
       - "80:80"
-      - "9000:9000" # FTR: step-ca ACME API (network_mode: service:… below)
+      - "9000:9000" # step-ca ACME API (network_mode: service:… below)
     volumes:
       - "./compose/caddy/Caddyfile:/etc/caddy/Caddyfile:ro"
     extra_hosts:

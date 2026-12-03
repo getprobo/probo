@@ -52,7 +52,7 @@ resource "google_iam_workload_identity_pool_provider" "probo" {
   display_name                       = "Probo"
   description                        = "OIDC provider for Probo (${var.probo_issuer_url})"
 
-  # FTR: google.subject is the only attribute Probo needs. The condition pins the
+  # google.subject is the only attribute Probo needs. The condition pins the
   # subject to this organization; CEL == is StringEquals, not a prefix match.
   attribute_mapping = {
     "google.subject" = "assertion.sub"
