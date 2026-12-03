@@ -35,7 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/llm"
 )
 
-// FTR: agentExecutionSeed describes the agent execution row inserted directly into the test
+// agentExecutionSeed describes the agent execution row inserted directly into the test
 // database. Agent executions have no creation mutation on the console API (they are
 // produced by the agent execution worker), so e2e coverage seeds them straight into
 // Postgres, mirroring the common-third-party catalog seeding helper.

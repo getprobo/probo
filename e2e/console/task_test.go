@@ -1306,7 +1306,7 @@ func TestTask_OmittableDeadline(t *testing.T) {
 		WithName("Task Deadline Test").
 		Create()
 
-	// FTR: Create task with deadline via mutation (factory doesn't support deadline)
+	// Create task with deadline via mutation (factory doesn't support deadline)
 	query := `
 		mutation CreateTask($input: CreateTaskInput!) {
 			createTask(input: $input) {

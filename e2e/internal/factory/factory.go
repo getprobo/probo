@@ -754,7 +754,7 @@ func CreateTaskComment(c *testutil.Client, taskID string, attrs ...Attrs) string
 
 	commentID := result.CreateTaskComment.TaskCommentEdge.Node.ID
 
-	// FTR: The API always records the caller as the comment author, so a test that
+	// The API always records the caller as the comment author, so a test that
 	// needs a comment written by another profile (for example a viewer, who
 	// cannot create comments) seeds the author directly in the database.
 	if ownerID, ok := a["ownerId"].(string); ok && ownerID != "" {

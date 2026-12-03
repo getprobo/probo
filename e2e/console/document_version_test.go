@@ -287,7 +287,7 @@ type (
 func TestDocumentVersion(t *testing.T) {
 	t.Parallel()
 
-	// FTR: Shared owner/viewer clients are intentional: each parallel subtest creates
+	// Shared owner/viewer clients are intentional: each parallel subtest creates
 	// its own documents and mutable resources in this organization. net/http
 	// Client and cookiejar.Jar are safe for concurrent use; the full suite runs
 	// without race instrumentation for speed while ./e2e/internal/... is

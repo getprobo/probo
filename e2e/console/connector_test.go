@@ -296,7 +296,7 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	orgID := owner.GetOrganizationID().String()
 
-	// FTR: displayName and documentationUrl are selected here and connectionStatus
+	// displayName and documentationUrl are selected here and connectionStatus
 	// is not: the first two read the provider registration, while the third
 	// would probe Brex live from a test.
 	const query = `

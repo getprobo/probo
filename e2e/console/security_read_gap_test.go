@@ -32,7 +32,7 @@ import (
 	"go.probo.inc/probo/internal/test"
 )
 
-// FTR: injectCrossTenantFK bypasses the application entirely and writes a foreign
+// injectCrossTenantFK bypasses the application entirely and writes a foreign
 // key directly via SQL against the same Postgres database the e2e probod
 // instance is running against. This simulates a cross-tenant reference that
 // exists in the row despite the application's own write-time validation --
@@ -258,7 +258,7 @@ func TestSecurity_ReadGap_ApplicabilityStatementControl(t *testing.T) {
 
 	injectCrossTenantFK(t, "applicability_statements", "control_id", asID, org2ControlID)
 
-	// FTR: ApplicabilityStatement is not reachable via node(id:...) directly (a
+	// ApplicabilityStatement is not reachable via node(id:...) directly (a
 	// separate, unrelated gap: coredata.ApplicabilityStatementEntityType has
 	// no case in queryResolver.Node's dispatch switch, so it always denies
 	// with an empty action regardless of tenant). Reach the same

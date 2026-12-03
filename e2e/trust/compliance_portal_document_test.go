@@ -57,7 +57,7 @@ func TestCompliancePortal_DocumentPageLoadsPublishedSnapshot(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	compliancePortalID := lookupCompliancePortalID(t, owner)
 	trustHost := lookupTrustHost(t, owner, compliancePortalID)
-	// FTR: Issuance is asynchronous, so a busy provisioner can miss the default 30s wait.
+	// Issuance is asynchronous, so a busy provisioner can miss the default 30s wait.
 	testutil.WaitForCompliancePortalHTTPSWithin(t, trustHost, 3*time.Minute)
 
 	publishedTitle := factory.SafeName("Published policy")

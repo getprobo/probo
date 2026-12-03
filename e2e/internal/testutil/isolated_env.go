@@ -104,7 +104,7 @@ func StartIsolatedEnv(t testing.TB, opts IsolatedEnvOptions) *IsolatedEnv {
 	binaryPath := os.Getenv("PROBO_E2E_BINARY")
 	require.NotEmpty(t, binaryPath, "PROBO_E2E_BINARY is required")
 
-	// FTR: Serialize allocate → config → release → start so parallel isolated envs
+	// Serialize allocate → config → release → start so parallel isolated envs
 	// cannot steal each other's briefly-freed ports.
 	startUnlocked := false
 

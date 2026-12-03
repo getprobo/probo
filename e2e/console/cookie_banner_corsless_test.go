@@ -306,7 +306,7 @@ func TestCookieBanner_Corsless(t *testing.T) {
 				),
 			)
 
-			// FTR: Publishing no longer queues a policy. Request one labeled with
+			// Publishing no longer queues a policy. Request one labeled with
 			// the origin, and wait until that render commits before enabling
 			// corsless, so the in-flight render cannot finish later and
 			// become the latest version.

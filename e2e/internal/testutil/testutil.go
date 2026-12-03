@@ -44,7 +44,7 @@ var (
 	testEnv   *TestEnv
 	setupOnce sync.Once
 
-	// FTR: Every probod started by this test binary shares one database and so one
+	// Every probod started by this test binary shares one database and so one
 	// certificate queue. A row claimed by one process is polled by another,
 	// and the CA rejects an order requested by a different account with 401.
 	acmeAccountKey = sync.OnceValues(generateACMEAccountKey)
@@ -437,7 +437,7 @@ func generateConfig(opts configOptions) (string, error) {
 		"PROBOD_ACME_ACCOUNT_KEY":            acmeKey,
 	}
 
-	// FTR: Parallel tests share one client address, so the built-in window would
+	// Parallel tests share one client address, so the built-in window would
 	// reject ordinary sign-ups. The limit is the largest integer the YAML
 	// config can store: a bigger value is rounded past MaxInt and rejected.
 	// The window is the largest second count that fits in a time.Duration.
