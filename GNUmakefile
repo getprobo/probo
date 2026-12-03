@@ -33,7 +33,7 @@ SHFMTCMD ?= shfmt
 SHFMTFLAGS ?= -i 2 -ci -bn
 RUST_TOOLCHAIN ?= 1.90.0
 
-# FTR: First-party shell scripts linted by lint-shell / fmt-shell (CI).
+# First-party shell scripts linted by lint-shell / fmt-shell (CI).
 # Add every new first-party *.sh here; do not include vendored/submodule scripts.
 SHELL_SCRIPTS := \
 	.claude/skills/delete-comment/scripts/run.sh \
@@ -82,7 +82,7 @@ GO_VET=	$(GO_BASE) vet
 GO_TOOL=	$(GO_BASE) tool
 
 TEST_FLAGS?=	-race -cover -coverprofile=coverage.out
-# FTR: CI sets this so ./pkg/automerge/... runs in .github/workflows/automerge.yaml.
+# CI sets this so ./pkg/automerge/... runs in .github/workflows/automerge.yaml.
 # Spot reclaim SIGTERMs the main test job while that package is still running.
 SKIP_AUTOMERGE?=
 E2E_TEST_FLAGS?=
@@ -137,7 +137,7 @@ PROBOCTL_SRC=	cmd/proboctl/main.go
 
 PROBO_AGENT_BIN=	bin/probo-agent
 PROBO_AGENT_SRC=	./cmd/probo-agent
-# FTR: Menu bar / tray enrollment is macOS and Windows; only macOS needs CGO.
+# Menu bar / tray enrollment is macOS and Windows; only macOS needs CGO.
 PROBO_AGENT_TARGET_OS=	$(if $(GOOS),$(GOOS),$(shell $(GO) env GOOS))
 PROBO_AGENT_BINS=	$(PROBO_AGENT_BIN)
 PROBO_AGENT_CGO=	0
@@ -171,11 +171,11 @@ lint-js:
 	$(NPM) run lint
 
 .PHONY: lint-comments
-lint-comments: ## Check FTR:/FIX: comment tags against the baseline (usage: make lint-comments [COMMENTS_DIFF=origin/main])
+lint-comments: ## Check comment tags, excuses and tautologies against the baseline (usage: make lint-comments [COMMENTS_DIFF=origin/main])
 	$(GO_BASE) run ./internal/cmd/commentlint check $(if $(COMMENTS_DIFF),-diff $(COMMENTS_DIFF))
 
 .PHONY: comments-baseline
-comments-baseline: ## Lower the untagged comment baselines after deleting or tagging comments
+comments-baseline: ## Lower the comment finding baselines after fixing findings
 	$(GO_BASE) run ./internal/cmd/commentlint update
 	$(NPM) run lint:prune-suppressions
 
@@ -429,7 +429,7 @@ $(CFG_DEV_ACME_ACCOUNT_KEY):
 	@$(MKDIR) $(@D)
 	$(OPENSSL) ecparam -name prime256v1 -genkey -noout -out $@
 
-# FTR: Connect @rateLimit is 10 requests per 60 seconds when unset. The dev budget
+# Connect @rateLimit is 10 requests per 60 seconds when unset. The dev budget
 # is the largest limit YAML stores exactly (2^53-1) and the largest window, in
 # seconds, that fits in a time.Duration.
 cfg/dev.yaml: bin/probod-bootstrap $(CFG_DEV_OAUTH2_KEY) $(CFG_DEV_IDENTITY_FEDERATION_KEY) $(CFG_DEV_ACME_ACCOUNT_KEY) compose/step-ca/certs/root_ca.crt $(wildcard $(DEV_ENV))

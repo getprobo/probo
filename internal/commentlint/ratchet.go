@@ -35,11 +35,12 @@ import (
 )
 
 type (
-	// Baseline maps an area to the number of untagged comments it may
-	// hold. Areas absent from the baseline may hold none.
+	// Baseline maps an area to the number of comment findings (excuses
+	// and suspected tautologies left from before the check existed) it
+	// may hold. Areas absent from the baseline may hold none.
 	Baseline map[string]int
 
-	// AreaDelta is an area whose untagged count differs from the
+	// AreaDelta is an area whose finding count differs from the
 	// baseline.
 	AreaDelta struct {
 		Area     string
@@ -110,12 +111,12 @@ func ScanRepo(root string, prefixes []string) ([]Comment, error) {
 	return out, nil
 }
 
-// Count returns the number of untagged comments per area.
+// Count returns the number of comment findings per area.
 func Count(comments []Comment) Baseline {
 	counts := Baseline{}
 
 	for _, c := range comments {
-		if c.Untagged() {
+		if c.Finding() != "" {
 			counts[Area(c.File)]++
 		}
 	}

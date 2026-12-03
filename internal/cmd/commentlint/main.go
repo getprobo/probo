@@ -18,8 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Command commentlint enforces the FTR:/FIX: comment tags on Go and
-// non-JavaScript files with a per-area ratchet.
+// Command commentlint checks comments in Go and non-JavaScript files:
+// FTR:/FIX: tags must be well formed, TODO-style excuses must be tagged
+// FIX:, and comments that restate the code are reported. Findings left
+// from before the check existed are carried by a per-area baseline that
+// only goes down.
 //
 //	commentlint check [-baseline file] [-diff rev]
 //	commentlint update [-baseline file] [-allow-increase]
@@ -41,7 +44,15 @@ import (
 
 const defaultBaseline = "internal/commentlint/baseline.json"
 
-var errFailed = errors.New("comment check failed")
+var (
+	errFailed = errors.New("comment check failed")
+
+	findingMessage = map[string]string{
+		commentlint.FindingInvalidTag: `malformed tag, write "FTR: " or "FIX: " followed by text`,
+		commentlint.FindingExcuse:     "TODO-style comment, start it with FIX: instead",
+		commentlint.FindingTautology:  "comment restates the code, delete it",
+	}
+)
 
 func main() {
 	if len(os.Args) < 2 {
@@ -82,11 +93,11 @@ func usage() {
 		`usage: commentlint <command> [flags]
 
 commands:
-  check   fail when an area has more untagged comments than the baseline,
-          when the baseline is above the current count, or (with -diff)
-          when a changed line holds an untagged comment
+  check   fail when an area has more findings than the baseline, when
+          the baseline is above the current count, or (with -diff) when a
+          changed line holds a finding
   update  rewrite the baseline from the current tree
-  list    print untagged comments, optionally under the given paths
+  list    print findings, optionally under the given paths
   dump    print every comment as JSON lines, optionally under the given paths
   verify  check that files modified since -rev changed only in comments`,
 	)
@@ -95,7 +106,7 @@ commands:
 func check(args []string) error {
 	fs := flag.NewFlagSet("check", flag.ExitOnError)
 	baselinePath := fs.String("baseline", defaultBaseline, "baseline file")
-	rev := fs.String("diff", "", "also reject untagged comments on lines changed since this revision")
+	rev := fs.String("diff", "", "also reject findings on lines changed since this revision")
 	_ = fs.Parse(args)
 
 	comments, err := commentlint.ScanRepo(".", nil)
@@ -115,13 +126,13 @@ func check(args []string) error {
 	for _, d := range increased {
 		failed = true
 
-		fmt.Printf("%s: %d untagged comments, baseline allows %d\n", d.Area, d.Current, d.Baseline)
+		fmt.Printf("%s: %d comment findings, baseline allows %d\n", d.Area, d.Current, d.Baseline)
 	}
 
 	for _, d := range decreased {
 		failed = true
 
-		fmt.Printf("%s: %d untagged comments, baseline still allows %d; lower it with `make comments-baseline`\n", d.Area, d.Current, d.Baseline)
+		fmt.Printf("%s: %d comment findings, baseline still allows %d; lower it with `make comments-baseline`\n", d.Area, d.Current, d.Baseline)
 	}
 
 	if *rev != "" {
@@ -131,22 +142,22 @@ func check(args []string) error {
 		}
 
 		for _, c := range comments {
-			if c.Untagged() && c.Touches(added[c.File]) {
+			if f := c.Finding(); f != "" && c.Touches(added[c.File]) {
 				failed = true
 
-				fmt.Printf("%s:%d: changed comment needs a FTR: or FIX: tag: %s\n", c.File, c.Start, firstLine(c.Text))
+				fmt.Printf("%s:%d: %s: %s\n", c.File, c.Start, findingMessage[f], firstLine(c.Text))
 			}
 		}
 	}
 
 	if failed {
-		fmt.Println("\nTag each comment that documents a non-obvious decision with FTR: and each known shortcut with FIX:,")
-		fmt.Println("and delete comments that restate the code. See .claude/skills/delete-comment/SKILL.md.")
+		fmt.Println("\nDelete comments that restate the code, start TODO-style shortcuts with FIX:, and write tags as")
+		fmt.Println("\"FTR: \" or \"FIX: \" followed by text. See .claude/skills/delete-comment/SKILL.md.")
 
 		return errFailed
 	}
 
-	fmt.Printf("commentlint: %d untagged comments within the baseline\n", current.Total())
+	fmt.Printf("commentlint: %d comment findings within the baseline\n", current.Total())
 
 	return nil
 }
@@ -167,7 +178,7 @@ func update(args []string) error {
 	if previous, err := commentlint.LoadBaseline(*baselinePath); err == nil && !*allowIncrease {
 		increased, _ := commentlint.Compare(current, previous)
 		for _, d := range increased {
-			fmt.Printf("%s: %d untagged comments, baseline allows %d\n", d.Area, d.Current, d.Baseline)
+			fmt.Printf("%s: %d comment findings, baseline allows %d\n", d.Area, d.Current, d.Baseline)
 		}
 
 		if len(increased) > 0 {
@@ -181,14 +192,14 @@ func update(args []string) error {
 		return err
 	}
 
-	fmt.Printf("commentlint: baseline set to %d untagged comments in %d areas\n", current.Total(), len(current))
+	fmt.Printf("commentlint: baseline set to %d comment findings in %d areas\n", current.Total(), len(current))
 
 	return nil
 }
 
 func list(args []string) error {
 	fs := flag.NewFlagSet("list", flag.ExitOnError)
-	all := fs.Bool("all", false, "include tagged and exempt comments")
+	all := fs.Bool("all", false, "include every comment, with its tag or exemption")
 	_ = fs.Parse(args)
 
 	comments, err := commentlint.ScanRepo(".", fs.Args())
@@ -197,9 +208,9 @@ func list(args []string) error {
 	}
 
 	for _, c := range comments {
-		switch {
-		case c.Untagged():
-			fmt.Printf("%s:%d: %s\n", c.File, c.Start, firstLine(c.Text))
+		switch f := c.Finding(); {
+		case f != "":
+			fmt.Printf("%s:%d: [%s] %s\n", c.File, c.Start, f, firstLine(c.Text))
 		case *all:
 			fmt.Printf("%s:%d: [%s%s] %s\n", c.File, c.Start, c.Tag, c.Exempt, firstLine(c.Text))
 		}

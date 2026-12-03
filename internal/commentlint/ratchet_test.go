@@ -35,11 +35,12 @@ func TestCount(t *testing.T) {
 	t.Parallel()
 
 	comments := []commentlint.Comment{
-		{File: "pkg/iam/a.go"},
-		{File: "pkg/iam/b.go"},
-		{File: "pkg/iam/c.go", Tag: commentlint.TagFTR},
-		{File: "pkg/iam/d.go", Exempt: commentlint.ExemptLicense},
-		{File: "README.md"},
+		{File: "pkg/iam/a.go", Text: "// TODO: drop this"},
+		{File: "pkg/iam/b.go", Text: "// Create user", Next: "createUser(ctx)"},
+		{File: "pkg/iam/c.go", Text: "// FTR: kept for the v1 API", Tag: commentlint.TagFTR},
+		{File: "pkg/iam/d.go", Text: "// TODO: exempt", Exempt: commentlint.ExemptLicense},
+		{File: "pkg/iam/e.go", Text: "// Retries share one deadline.", Next: "for {"},
+		{File: "README.md", Text: "# ftr: lower case"},
 	}
 
 	assert.Equal(

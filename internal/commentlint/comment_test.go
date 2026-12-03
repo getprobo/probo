@@ -290,7 +290,7 @@ func TestScan_SQLMigration(t *testing.T) {
 	comments, err = commentlint.Scan("pkg/coredata/query.sql", src)
 	require.NoError(t, err)
 	require.NotEmpty(t, comments)
-	assert.True(t, comments[0].Untagged())
+	assert.Empty(t, comments[0].Exempt)
 }
 
 func TestScan_MakeHelp(t *testing.T) {
@@ -303,5 +303,5 @@ func TestScan_MakeHelp(t *testing.T) {
 
 	got := byFirstLine(comments)
 	assert.Equal(t, commentlint.ExemptMakeHelp, got["Build everything"].Exempt)
-	assert.True(t, got["internal note"].Untagged())
+	assert.Empty(t, got["internal note"].Exempt)
 }

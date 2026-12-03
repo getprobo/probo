@@ -18,14 +18,15 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Package commentlint finds code comments and checks that every comment
-// which is not exempt carries a FTR: (decision record) or FIX: (known
-// shortcut) tag.
+// Package commentlint finds code comments and reports the ones that
+// should not stay as they are: malformed FTR:/FIX: tags, TODO-style
+// excuses that are not tagged FIX:, and comments that restate the code.
+// Plain documentation comments are fine and stay untagged.
 //
 // Go files are read with go/ast. SQL, YAML, shell, Makefile, CSS,
 // GraphQL, Terraform, templates and similar files are read with a
 // line-based scanner. TypeScript and JavaScript are checked by the
-// @probo/eslint-config comment-tag rule instead.
+// @probo/eslint-config comment-check rule instead.
 package commentlint
 
 import (
@@ -83,11 +84,6 @@ var (
 			`|\.min\.`,
 	)
 )
-
-// Untagged reports whether c must carry a tag but does not.
-func (c Comment) Untagged() bool {
-	return c.Exempt == "" && c.Tag == ""
-}
 
 // ContentLines returns the comment text with comment markers removed and
 // leading and trailing blank lines dropped.
