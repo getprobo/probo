@@ -168,12 +168,14 @@ func TestMessageText(t *testing.T) {
 func TestUsageAdd(t *testing.T) {
 	t.Parallel()
 
-	a := llm.Usage{InputTokens: 10, OutputTokens: 5}
-	b := llm.Usage{InputTokens: 20, OutputTokens: 15}
-	c := a.Add(b)
+	a := llm.Usage{InputTokens: 10, OutputTokens: 5, CacheReadInputTokens: 4, CacheWriteInputTokens: 3}
+	b := llm.Usage{InputTokens: 20, OutputTokens: 15, CacheReadInputTokens: 6, CacheWriteInputTokens: 2}
 
-	assert.Equal(t, 30, c.InputTokens)
-	assert.Equal(t, 20, c.OutputTokens)
+	assert.Equal(
+		t,
+		llm.Usage{InputTokens: 30, OutputTokens: 20, CacheReadInputTokens: 10, CacheWriteInputTokens: 5},
+		a.Add(b),
+	)
 }
 
 // ---------------------------------------------------------------------------
@@ -334,7 +336,7 @@ func TestChatCompletion(t *testing.T) {
 			chatResp: &llm.ChatCompletionResponse{
 				Model:        "gpt-4",
 				FinishReason: llm.FinishReasonStop,
-				Usage:        llm.Usage{InputTokens: 50, OutputTokens: 25},
+				Usage:        llm.Usage{InputTokens: 50, OutputTokens: 25, CacheReadInputTokens: 30, CacheWriteInputTokens: 10},
 				Message: llm.Message{
 					Role:  llm.RoleAssistant,
 					Parts: []llm.Part{llm.TextPart{Text: "ok"}},
@@ -360,6 +362,8 @@ func TestChatCompletion(t *testing.T) {
 		assert.Equal(t, int64(1024), attrs["gen_ai.request.max_tokens"])
 		assert.Equal(t, 0.9, attrs["gen_ai.request.top_p"])
 		assert.Equal(t, []string{"END", "STOP"}, attrs["gen_ai.request.stop_sequences"])
+		assert.Equal(t, int64(30), attrs["gen_ai.usage.cache_read.input_tokens"])
+		assert.Equal(t, int64(10), attrs["gen_ai.usage.cache_creation.input_tokens"])
 	})
 
 	t.Run("error sets span status", func(t *testing.T) {
@@ -538,7 +542,7 @@ func TestChatCompletionStream(t *testing.T) {
 			{Delta: llm.MessageDelta{Content: "done"}},
 			{
 				FinishReason: new(llm.FinishReasonLength),
-				Usage:        &llm.Usage{InputTokens: 100, OutputTokens: 50},
+				Usage:        &llm.Usage{InputTokens: 100, OutputTokens: 50, CacheReadInputTokens: 60, CacheWriteInputTokens: 20},
 			},
 		}
 
@@ -567,6 +571,8 @@ func TestChatCompletionStream(t *testing.T) {
 
 		assert.Equal(t, int64(100), attrs["gen_ai.usage.input_tokens"])
 		assert.Equal(t, int64(50), attrs["gen_ai.usage.output_tokens"])
+		assert.Equal(t, int64(60), attrs["gen_ai.usage.cache_read.input_tokens"])
+		assert.Equal(t, int64(20), attrs["gen_ai.usage.cache_creation.input_tokens"])
 		assert.Equal(t, []string{"length"}, attrs["gen_ai.response.finish_reasons"])
 	})
 }

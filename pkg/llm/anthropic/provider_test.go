@@ -975,3 +975,166 @@ func TestProvider_LogsEachChangeOnce(t *testing.T) {
 	assert.NotContains(t, bodies[1], "temperature")
 	assert.Equal(t, 1, strings.Count(logs.String(), "dropped temperature"))
 }
+
+func TestBuildParams_SetsAutoCache(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		autoCache *llm.CacheHint
+		want      any
+	}{
+		{name: "no hint leaves caching off", autoCache: nil, want: nil},
+		{name: "an empty hint keeps the default TTL", autoCache: &llm.CacheHint{}, want: map[string]any{"type": "ephemeral"}},
+		{
+			name:      "a TTL is sent",
+			autoCache: &llm.CacheHint{TTL: llm.CacheTTL1h},
+			want:      map[string]any{"type": "ephemeral", "ttl": "1h"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			params, _, err := buildParams(&llm.ChatCompletionRequest{
+				Model:     "claude-opus-5-5",
+				Messages:  []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Hi"}}}},
+				MaxTokens: new(1024),
+				AutoCache: tt.autoCache,
+			})
+			require.NoError(t, err)
+
+			data, err := json.Marshal(params)
+			require.NoError(t, err)
+
+			var body map[string]any
+			require.NoError(t, json.Unmarshal(data, &body))
+
+			assert.Equal(t, tt.want, body["cache_control"])
+		})
+	}
+}
+
+func TestBuildTools_EncodesASchemaTheSameWayEachTime(t *testing.T) {
+	t.Parallel()
+
+	tools := []llm.Tool{{
+		Name: "search",
+		Parameters: json.RawMessage(`{
+			"title": "Search",
+			"description": "Search input",
+			"additionalProperties": false,
+			"$schema": "https://json-schema.org/draft/2020-12/schema",
+			"$defs": {"filter": {"type": "string"}},
+			"properties": {"query": {"type": "string"}},
+			"required": ["query"]
+		}`),
+	}}
+
+	want := `[{"input_schema":{"$defs":{"filter":{"type":"string"}},` +
+		`"$schema":"https://json-schema.org/draft/2020-12/schema","additionalProperties":false,` +
+		`"description":"Search input","properties":{"query":{"type":"string"}},"required":["query"],` +
+		`"title":"Search","type":"object"},"name":"search","description":""}]`
+
+	for range 20 {
+		data, err := json.Marshal(buildTools(tools))
+		require.NoError(t, err)
+		assert.Equal(t, want, string(data))
+	}
+}
+
+func TestBuildTools_SendsAnObjectSchemaForAToolWithoutOne(t *testing.T) {
+	t.Parallel()
+
+	for _, params := range []json.RawMessage{nil, json.RawMessage(`null`)} {
+		data, err := json.Marshal(buildTools([]llm.Tool{{Name: "ping", Parameters: params}}))
+		require.NoError(t, err)
+		assert.JSONEq(t, `[{"input_schema":{"type":"object"},"name":"ping","description":""}]`, string(data), string(params))
+	}
+}
+
+func TestMapResponse_CountsCachedInput(t *testing.T) {
+	t.Parallel()
+
+	var msg anthropic.Message
+	require.NoError(
+		t,
+		json.Unmarshal(
+			[]byte(`{
+				"id": "msg_1",
+				"type": "message",
+				"role": "assistant",
+				"model": "claude-opus-5-5",
+				"content": [{"type": "text", "text": "answer"}],
+				"stop_reason": "end_turn",
+				"usage": {"input_tokens": 5, "cache_creation_input_tokens": 100, "cache_read_input_tokens": 200, "output_tokens": 7}
+			}`),
+			&msg,
+		),
+	)
+
+	assert.Equal(
+		t,
+		llm.Usage{InputTokens: 305, OutputTokens: 7, CacheReadInputTokens: 200, CacheWriteInputTokens: 100},
+		mapResponse(&msg).Usage,
+	)
+}
+
+func TestMapStreamEvent_KeepsUsageAcrossEvents(t *testing.T) {
+	t.Parallel()
+
+	const start = `{"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant",` +
+		`"model":"claude-opus-5-5","content":[],` +
+		`"usage":{"input_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":200,"output_tokens":1}}}`
+
+	tests := []struct {
+		name  string
+		delta string
+		want  llm.Usage
+	}{
+		{
+			name:  "a delta with only the output keeps the start's input",
+			delta: `{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":7}}`,
+			want:  llm.Usage{InputTokens: 305, OutputTokens: 7, CacheReadInputTokens: 200, CacheWriteInputTokens: 100},
+		},
+		{
+			name: "a delta repeating the totals does not add them again",
+			delta: `{"type":"message_delta","delta":{"stop_reason":"end_turn"},` +
+				`"usage":{"input_tokens":5,"cache_creation_input_tokens":100,"cache_read_input_tokens":200,"output_tokens":7}}`,
+			want: llm.Usage{InputTokens: 305, OutputTokens: 7, CacheReadInputTokens: 200, CacheWriteInputTokens: 100},
+		},
+		{
+			name: "a count the delta sets replaces the start's",
+			delta: `{"type":"message_delta","delta":{"stop_reason":"end_turn"},` +
+				`"usage":{"cache_read_input_tokens":0,"output_tokens":7}}`,
+			want: llm.Usage{InputTokens: 105, OutputTokens: 7, CacheWriteInputTokens: 100},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			stream := &anthropicStream{}
+
+			var event anthropic.MessageStreamEventUnion
+			require.NoError(t, json.Unmarshal([]byte(start), &event))
+
+			got, ok := stream.mapStreamEvent(&event)
+			require.True(t, ok)
+			assert.Equal(
+				t,
+				&llm.Usage{InputTokens: 305, OutputTokens: 1, CacheReadInputTokens: 200, CacheWriteInputTokens: 100},
+				got.Usage,
+			)
+
+			event = anthropic.MessageStreamEventUnion{}
+			require.NoError(t, json.Unmarshal([]byte(tt.delta), &event))
+
+			got, ok = stream.mapStreamEvent(&event)
+			require.True(t, ok)
+			assert.Equal(t, &tt.want, got.Usage)
+		})
+	}
+}

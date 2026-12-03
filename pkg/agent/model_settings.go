@@ -32,5 +32,6 @@ type ModelSettings struct {
 	ParallelToolCalls *bool
 	Thinking          *llm.ThinkingConfig
 	Effort            llm.Effort
+	AutoCache         *llm.CacheHint
 	ProviderOptions   map[string]llm.ProviderOptions
 }

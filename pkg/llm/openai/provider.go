@@ -31,6 +31,7 @@ import (
 	"net/http"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -580,10 +581,7 @@ func mapResponse(response *responses.Response) *llm.ChatCompletionResponse {
 			Role:  llm.RoleAssistant,
 			Parts: parts,
 		},
-		Usage: llm.Usage{
-			InputTokens:  int(response.Usage.InputTokens),
-			OutputTokens: int(response.Usage.OutputTokens),
-		},
+		Usage:        mapUsage(response.Usage),
 		FinishReason: mapFinishReason(response),
 	}
 
@@ -893,10 +891,25 @@ func finalStreamEvent(response *responses.Response) llm.ChatCompletionStreamEven
 			ThinkingSignature: reasoningSignature(response),
 			ThinkingProvider:  ProviderName,
 		},
-		Usage: &llm.Usage{
-			InputTokens:  int(response.Usage.InputTokens),
-			OutputTokens: int(response.Usage.OutputTokens),
-		},
+		Usage:        new(mapUsage(response.Usage)),
 		FinishReason: &finishReason,
 	}
+}
+
+// mapUsage keeps OpenAI's input count, which already includes cached
+// tokens.
+func mapUsage(u responses.ResponseUsage) llm.Usage {
+	usage := llm.Usage{
+		InputTokens:          int(u.InputTokens),
+		OutputTokens:         int(u.OutputTokens),
+		CacheReadInputTokens: int(u.InputTokensDetails.CachedTokens),
+	}
+
+	// shortcut: openai-go v1.12.0 has no field for the cache writes newer
+	// models report; read it raw until the SDK has one.
+	if f, ok := u.InputTokensDetails.JSON.ExtraFields["cache_write_tokens"]; ok {
+		usage.CacheWriteInputTokens, _ = strconv.Atoi(f.Raw())
+	}
+
+	return usage
 }

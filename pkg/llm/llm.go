@@ -111,6 +111,8 @@ func (c *Client) ChatCompletion(ctx context.Context, req *ChatCompletionRequest)
 		log.String("model", resp.Model),
 		log.Int("input_tokens", resp.Usage.InputTokens),
 		log.Int("output_tokens", resp.Usage.OutputTokens),
+		log.Int("cache_read_input_tokens", resp.Usage.CacheReadInputTokens),
+		log.Int("cache_write_input_tokens", resp.Usage.CacheWriteInputTokens),
 		log.String("finish_reason", string(resp.FinishReason)),
 		log.Duration("duration", duration),
 	)

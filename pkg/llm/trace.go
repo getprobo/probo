@@ -27,7 +27,7 @@ import (
 
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
-	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.opentelemetry.io/otel/trace"
 )
 
@@ -76,6 +76,8 @@ func endChatSpan(span trace.Span, resp *ChatCompletionResponse, err error) {
 		semconv.GenAIResponseModel(resp.Model),
 		semconv.GenAIUsageInputTokens(resp.Usage.InputTokens),
 		semconv.GenAIUsageOutputTokens(resp.Usage.OutputTokens),
+		semconv.GenAIUsageCacheReadInputTokens(resp.Usage.CacheReadInputTokens),
+		semconv.GenAIUsageCacheCreationInputTokens(resp.Usage.CacheWriteInputTokens),
 		semconv.GenAIResponseFinishReasons(string(resp.FinishReason)),
 	)
 	span.End()
@@ -153,6 +155,8 @@ func (s *tracedStream) finalizeSpan() {
 			attrs = append(attrs,
 				semconv.GenAIUsageInputTokens(s.usage.InputTokens),
 				semconv.GenAIUsageOutputTokens(s.usage.OutputTokens),
+				semconv.GenAIUsageCacheReadInputTokens(s.usage.CacheReadInputTokens),
+				semconv.GenAIUsageCacheCreationInputTokens(s.usage.CacheWriteInputTokens),
 			)
 		}
 

@@ -309,6 +309,20 @@ func buildToolChoice(tc *llm.ToolChoice) types.ToolChoice {
 	}
 }
 
+// mapUsage counts cached tokens in the input, which Converse reports
+// apart.
+func mapUsage(u *types.TokenUsage) llm.Usage {
+	read := int(aws.ToInt32(u.CacheReadInputTokens))
+	write := int(aws.ToInt32(u.CacheWriteInputTokens))
+
+	return llm.Usage{
+		InputTokens:           int(aws.ToInt32(u.InputTokens)) + read + write,
+		OutputTokens:          int(aws.ToInt32(u.OutputTokens)),
+		CacheReadInputTokens:  read,
+		CacheWriteInputTokens: write,
+	}
+}
+
 func mapResponse(output *bedrockruntime.ConverseOutput, model string) *llm.ChatCompletionResponse {
 	resp := &llm.ChatCompletionResponse{
 		Model:        model,
@@ -319,10 +333,7 @@ func mapResponse(output *bedrockruntime.ConverseOutput, model string) *llm.ChatC
 	}
 
 	if output.Usage != nil {
-		resp.Usage = llm.Usage{
-			InputTokens:  int(aws.ToInt32(output.Usage.InputTokens)),
-			OutputTokens: int(aws.ToInt32(output.Usage.OutputTokens)),
-		}
+		resp.Usage = mapUsage(output.Usage)
 	}
 
 	// Extract message content from the response output union.
@@ -531,10 +542,7 @@ func (s *bedrockStream) mapEvent(event types.ConverseStreamOutput) (llm.ChatComp
 	case *types.ConverseStreamOutputMemberMetadata:
 		if e.Value.Usage != nil {
 			return llm.ChatCompletionStreamEvent{
-				Usage: &llm.Usage{
-					InputTokens:  int(aws.ToInt32(e.Value.Usage.InputTokens)),
-					OutputTokens: int(aws.ToInt32(e.Value.Usage.OutputTokens)),
-				},
+				Usage: new(mapUsage(e.Value.Usage)),
 			}, true
 		}
 

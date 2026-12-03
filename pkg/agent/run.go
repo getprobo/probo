@@ -256,6 +256,8 @@ func (s *loopState) finishRun(ctx context.Context, result *Result, err error) (*
 		attribute.Int("agent.turns", result.Turns),
 		attribute.Int("agent.usage.input_tokens", result.Usage.InputTokens),
 		attribute.Int("agent.usage.output_tokens", result.Usage.OutputTokens),
+		attribute.Int("agent.usage.cache_read_input_tokens", result.Usage.CacheReadInputTokens),
+		attribute.Int("agent.usage.cache_write_input_tokens", result.Usage.CacheWriteInputTokens),
 	)
 
 	s.logger.InfoCtx(
@@ -265,6 +267,8 @@ func (s *loopState) finishRun(ctx context.Context, result *Result, err error) (*
 		log.Int("turns", result.Turns),
 		log.Int("input_tokens", result.Usage.InputTokens),
 		log.Int("output_tokens", result.Usage.OutputTokens),
+		log.Int("cache_read_input_tokens", result.Usage.CacheReadInputTokens),
+		log.Int("cache_write_input_tokens", result.Usage.CacheWriteInputTokens),
 	)
 
 	s.opts.onEvent(ctx, StreamEvent{Type: StreamEventComplete, Agent: s.agent, Result: result})
@@ -539,6 +543,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			ResponseFormat:    responseFormat,
 			Thinking:          s.agent.modelSettings.Thinking,
 			Effort:            s.agent.modelSettings.Effort,
+			AutoCache:         s.agent.modelSettings.AutoCache,
 			ProviderOptions:   s.agent.modelSettings.ProviderOptions,
 		}
 
@@ -564,6 +569,8 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			log.String("finish_reason", string(resp.FinishReason)),
 			log.Int("input_tokens", resp.Usage.InputTokens),
 			log.Int("output_tokens", resp.Usage.OutputTokens),
+			log.Int("cache_read_input_tokens", resp.Usage.CacheReadInputTokens),
+			log.Int("cache_write_input_tokens", resp.Usage.CacheWriteInputTokens),
 		)
 
 		s.messages = append(s.messages, resp.Message)

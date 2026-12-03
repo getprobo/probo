@@ -23,6 +23,7 @@ package agent
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 
@@ -113,8 +114,10 @@ func normalizeRequiredJSON(data []byte) ([]byte, error) {
 		requiredSet[r] = true
 	}
 
-	for name, propRaw := range props {
-		n, err := normalizeRequiredJSON(propRaw)
+	// Sorted, so the optional names join required in the same order
+	// each time and the schema's bytes do not change between runs.
+	for _, name := range slices.Sorted(maps.Keys(props)) {
+		n, err := normalizeRequiredJSON(props[name])
 		if err != nil {
 			return nil, err
 		}

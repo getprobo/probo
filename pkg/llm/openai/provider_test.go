@@ -84,7 +84,7 @@ func TestProvider_UsesResponsesEndpoint(t *testing.T) {
 							"input_tokens": 12,
 							"output_tokens": 4,
 							"total_tokens": 16,
-							"input_tokens_details": {"cached_tokens": 0},
+							"input_tokens_details": {"cached_tokens": 4, "cache_write_tokens": 3},
 							"output_tokens_details": {"reasoning_tokens": 0}
 						}
 					}`,
@@ -179,7 +179,7 @@ func TestProvider_UsesResponsesEndpoint(t *testing.T) {
 	assert.Equal(t, "gpt-5.6", response.Model)
 	assert.Equal(t, "done", response.Message.Text())
 	assert.Equal(t, llm.FinishReasonToolCalls, response.FinishReason)
-	assert.Equal(t, llm.Usage{InputTokens: 12, OutputTokens: 4}, response.Usage)
+	assert.Equal(t, llm.Usage{InputTokens: 12, OutputTokens: 4, CacheReadInputTokens: 4, CacheWriteInputTokens: 3}, response.Usage)
 	assert.Equal(
 		t,
 		[]llm.ToolCall{
@@ -271,7 +271,7 @@ func TestProvider_StreamsResponsesEvents(t *testing.T) {
 						"data: "+`{"type":"response.function_call_arguments.delta","sequence_number":2,"output_index":1,"item_id":"fc_1","delta":"{\"id\":"}`+"\n\n"+
 						"data: "+`{"type":"response.function_call_arguments.delta","sequence_number":3,"output_index":1,"item_id":"fc_1","delta":"\"1\"}"}`+"\n\n"+
 						"data: "+`{"type":"response.output_text.delta","sequence_number":4,"output_index":2,"content_index":0,"item_id":"msg_1","delta":"done"}`+"\n\n"+
-						"data: "+`{"type":"response.completed","sequence_number":5,"response":{"model":"gpt-5.6","status":"completed","output":[{"type":"function_call","call_id":"call_1","name":"lookup","arguments":"{\"id\":\"1\"}"}],"usage":{"input_tokens":8,"output_tokens":3,"total_tokens":11,"input_tokens_details":{"cached_tokens":0},"output_tokens_details":{"reasoning_tokens":0}}}}`+"\n\n"+
+						"data: "+`{"type":"response.completed","sequence_number":5,"response":{"model":"gpt-5.6","status":"completed","output":[{"type":"function_call","call_id":"call_1","name":"lookup","arguments":"{\"id\":\"1\"}"}],"usage":{"input_tokens":8,"output_tokens":3,"total_tokens":11,"input_tokens_details":{"cached_tokens":5},"output_tokens_details":{"reasoning_tokens":0}}}}`+"\n\n"+
 						"data: [DONE]\n\n",
 				)
 				require.NoError(t, err)
@@ -314,7 +314,7 @@ func TestProvider_StreamsResponsesEvents(t *testing.T) {
 	assert.Equal(t, `{"id":`, events[2].Delta.ToolCalls[0].Arguments)
 	assert.Equal(t, `"1"}`, events[3].Delta.ToolCalls[0].Arguments)
 	assert.Equal(t, "done", events[4].Delta.Content)
-	assert.Equal(t, &llm.Usage{InputTokens: 8, OutputTokens: 3}, events[5].Usage)
+	assert.Equal(t, &llm.Usage{InputTokens: 8, OutputTokens: 3, CacheReadInputTokens: 5}, events[5].Usage)
 	assert.Equal(t, new(llm.FinishReasonToolCalls), events[5].FinishReason)
 }
 

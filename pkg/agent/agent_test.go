@@ -263,7 +263,7 @@ func TestRun(t *testing.T) {
 	)
 
 	t.Run(
-		"sends provider options and effort with each request",
+		"sends provider options, effort and auto cache with each request",
 		func(t *testing.T) {
 			t.Parallel()
 
@@ -291,6 +291,7 @@ func TestRun(t *testing.T) {
 				agent.WithTools(noopTool),
 				agent.WithProviderOptions(opts),
 				agent.WithEffort(llm.EffortLow),
+				agent.WithAutoCache(llm.CacheHint{TTL: llm.CacheTTL1h}),
 			)
 
 			_, err := ag.Run(
@@ -306,6 +307,7 @@ func TestRun(t *testing.T) {
 			for _, req := range requests {
 				assert.Equal(t, opts, req.ProviderOptions)
 				assert.Equal(t, llm.EffortLow, req.Effort)
+				assert.Equal(t, &llm.CacheHint{TTL: llm.CacheTTL1h}, req.AutoCache)
 			}
 		},
 	)

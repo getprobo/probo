@@ -299,6 +299,15 @@ func WithEffort(e llm.Effort) Option {
 	}
 }
 
+// WithAutoCache caches each request's prompt so the next turn reads it
+// back for less. It pays off for agents that run several turns; a
+// one-shot agent pays for the write and never reads it.
+func WithAutoCache(hint llm.CacheHint) Option {
+	return func(a *Agent) {
+		a.modelSettings.AutoCache = &hint
+	}
+}
+
 // WithProviderOptions sends opts with every model request, for provider
 // settings that ModelSettings does not model, such as beta headers.
 func WithProviderOptions(opts map[string]llm.ProviderOptions) Option {

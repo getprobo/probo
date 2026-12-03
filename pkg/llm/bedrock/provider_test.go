@@ -31,6 +31,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/credentials"
+	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime"
 	"github.com/aws/aws-sdk-go-v2/service/bedrockruntime/types"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 	"github.com/stretchr/testify/assert"
@@ -196,4 +197,25 @@ func TestMapError_TypesRetryableErrors(t *testing.T) {
 
 	_, streamErr := errors.AsType[*llm.ErrServer](mapError(&types.ModelStreamErrorException{}))
 	assert.True(t, streamErr, "a model stream exception is a server error")
+}
+
+func TestMapUsage_CountsCachedInput(t *testing.T) {
+	t.Parallel()
+
+	usage := &types.TokenUsage{
+		InputTokens:           aws.Int32(5),
+		OutputTokens:          aws.Int32(7),
+		CacheReadInputTokens:  aws.Int32(200),
+		CacheWriteInputTokens: aws.Int32(100),
+	}
+	want := llm.Usage{InputTokens: 305, OutputTokens: 7, CacheReadInputTokens: 200, CacheWriteInputTokens: 100}
+
+	resp := mapResponse(&bedrockruntime.ConverseOutput{Usage: usage}, "anthropic.claude-opus-5-5")
+	assert.Equal(t, want, resp.Usage)
+
+	event, ok := (&bedrockStream{}).mapEvent(&types.ConverseStreamOutputMemberMetadata{
+		Value: types.ConverseStreamMetadataEvent{Usage: usage},
+	})
+	require.True(t, ok)
+	assert.Equal(t, &want, event.Usage)
 }

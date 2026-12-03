@@ -228,6 +228,13 @@ func buildParams(req *llm.ChatCompletionRequest) (anthropic.MessageNewParams, []
 		params.ToolChoice = buildToolChoice(req.ToolChoice)
 	}
 
+	if c := req.AutoCache; c != nil {
+		// The constructor sets the type: a zero param is left out of the
+		// body, which would leave caching off.
+		params.CacheControl = anthropic.NewCacheControlEphemeralParam()
+		params.CacheControl.TTL = anthropic.CacheControlEphemeralTTL(c.TTL)
+	}
+
 	if t := req.Thinking; t != nil && t.Enabled {
 		if profile.adaptive && (t.BudgetTokens <= 0 || !profile.budget) {
 			params.Thinking = anthropic.ThinkingConfigParamUnion{
@@ -457,40 +464,19 @@ func buildTools(tools []llm.Tool) []anthropic.ToolUnionParam {
 			Description: param.NewOpt(t.Description),
 		}
 
-		if t.Parameters != nil {
-			var schema map[string]any
-			if err := json.Unmarshal(t.Parameters, &schema); err == nil {
-				props := schema["properties"]
-				required, _ := schema["required"].([]any)
-
-				reqStrings := make([]string, 0, len(required))
-				for _, r := range required {
-					if s, ok := r.(string); ok {
-						reqStrings = append(reqStrings, s)
-					}
-				}
-
-				extra := make(map[string]any)
-
-				for k, v := range schema {
-					switch k {
-					case "type", "properties", "required":
-					default:
-						extra[k] = v
-					}
-				}
-
-				inputSchema := anthropic.ToolInputSchemaParam{
-					Properties: props,
-					Required:   reqStrings,
-				}
-				if len(extra) > 0 {
-					inputSchema.ExtraFields = extra
-				}
-
-				tool.InputSchema = inputSchema
-			}
+		var schema map[string]any
+		if err := json.Unmarshal(t.Parameters, &schema); err != nil || schema == nil {
+			// A tool without a schema, such as an MCP tool listed
+			// without one, takes no input; Anthropic still requires
+			// an object schema.
+			schema = map[string]any{}
 		}
+
+		schema["type"] = "object"
+		// A map is encoded with sorted keys. The schema's extra fields
+		// would be written in map order, changing the tools' bytes, and
+		// so the cached prompt, on each request.
+		tool.InputSchema = param.Override[anthropic.ToolInputSchemaParam](schema)
 
 		out[i] = anthropic.ToolUnionParam{OfTool: &tool}
 	}
@@ -513,14 +499,22 @@ func buildToolChoice(tc *llm.ToolChoice) anthropic.ToolChoiceUnionParam {
 	}
 }
 
+// mapUsage counts cached tokens in the input, which Anthropic reports
+// apart.
+func mapUsage(u anthropic.Usage) llm.Usage {
+	return llm.Usage{
+		InputTokens:           int(u.InputTokens + u.CacheCreationInputTokens + u.CacheReadInputTokens),
+		OutputTokens:          int(u.OutputTokens),
+		CacheReadInputTokens:  int(u.CacheReadInputTokens),
+		CacheWriteInputTokens: int(u.CacheCreationInputTokens),
+	}
+}
+
 func mapResponse(msg *anthropic.Message) *llm.ChatCompletionResponse {
 	resp := &llm.ChatCompletionResponse{
 		Model:        string(msg.Model),
 		FinishReason: mapStopReason(msg.StopReason),
-		Usage: llm.Usage{
-			InputTokens:  int(msg.Usage.InputTokens),
-			OutputTokens: int(msg.Usage.OutputTokens),
-		},
+		Usage:        mapUsage(msg.Usage),
 		Message: llm.Message{
 			Role: llm.RoleAssistant,
 		},
@@ -622,6 +616,8 @@ type anthropicStream struct {
 	// Track tool call indices for mapping content_block_start events.
 	toolCallIndex int
 	inToolUse     bool
+	// usage is the message's usage so far.
+	usage anthropic.Usage
 }
 
 func (s *anthropicStream) Next() bool {
@@ -734,30 +730,31 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 	case "message_delta":
 		fr := mapStopReason(anthropic.StopReason(event.Delta.StopReason))
 
-		evt := llm.ChatCompletionStreamEvent{
-			FinishReason: &fr,
-		}
-		if event.Usage.OutputTokens > 0 || event.Usage.InputTokens > 0 {
-			evt.Usage = &llm.Usage{
-				InputTokens:  int(event.Usage.InputTokens),
-				OutputTokens: int(event.Usage.OutputTokens),
-			}
+		// Delta counts are totals for the whole message. A count the
+		// delta leaves out keeps its message_start value, as in the
+		// SDK's Message.Accumulate.
+		s.usage.OutputTokens = event.Usage.OutputTokens
+		if event.Usage.JSON.InputTokens.Valid() {
+			s.usage.InputTokens = event.Usage.InputTokens
 		}
 
-		return evt, true
+		if event.Usage.JSON.CacheCreationInputTokens.Valid() {
+			s.usage.CacheCreationInputTokens = event.Usage.CacheCreationInputTokens
+		}
+
+		if event.Usage.JSON.CacheReadInputTokens.Valid() {
+			s.usage.CacheReadInputTokens = event.Usage.CacheReadInputTokens
+		}
+
+		usage := mapUsage(s.usage)
+
+		return llm.ChatCompletionStreamEvent{FinishReason: &fr, Usage: &usage}, true
 
 	case "message_start":
-		evt := llm.ChatCompletionStreamEvent{
-			Model: string(event.Message.Model),
-		}
-		if event.Message.Usage.InputTokens > 0 || event.Message.Usage.OutputTokens > 0 {
-			evt.Usage = &llm.Usage{
-				InputTokens:  int(event.Message.Usage.InputTokens),
-				OutputTokens: int(event.Message.Usage.OutputTokens),
-			}
-		}
+		s.usage = event.Message.Usage
+		usage := mapUsage(s.usage)
 
-		return evt, true
+		return llm.ChatCompletionStreamEvent{Model: string(event.Message.Model), Usage: &usage}, true
 
 	default:
 		return llm.ChatCompletionStreamEvent{}, false

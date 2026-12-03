@@ -47,6 +47,12 @@ type (
 		// thinking on, the budget then sets the level. A model that does
 		// not take the level gets the nearest lower one it takes, or none.
 		Effort Effort
+		// AutoCache asks the provider to cache the prompt up to its last
+		// block, so a next request that starts with the same prompt reads
+		// it back for less. It pays off for runs of several turns: a
+		// one-shot request pays for the write and never reads it. Only
+		// Anthropic takes it; OpenAI caches on its own.
+		AutoCache *CacheHint
 		// ProviderOptions carries settings this package does not model,
 		// keyed by provider name, such as anthropic.ProviderName. Each
 		// provider reads only its own entry.
@@ -106,9 +112,25 @@ type (
 
 	FinishReason string
 
+	// CacheHint asks for a prompt cache entry.
+	CacheHint struct {
+		// TTL is how long the entry lives, counted from the start of
+		// the last request that wrote or read it, so the response's
+		// generation time uses part of it. Empty leaves the provider's
+		// default, 5 minutes on Anthropic.
+		TTL CacheTTL
+	}
+
+	CacheTTL string
+
+	// Usage counts tokens. InputTokens is the whole prompt, cached or
+	// not; the cache fields are the parts of it read from and written to
+	// the provider's prompt cache.
 	Usage struct {
-		InputTokens  int `json:"input_tokens"`
-		OutputTokens int `json:"output_tokens"`
+		InputTokens           int `json:"input_tokens"`
+		OutputTokens          int `json:"output_tokens"`
+		CacheReadInputTokens  int `json:"cache_read_input_tokens"`
+		CacheWriteInputTokens int `json:"cache_write_input_tokens"`
 	}
 
 	ChatCompletionResponse struct {
@@ -140,7 +162,7 @@ type (
 	ChatCompletionStreamEvent struct {
 		Model        string // present on first event if provider supports it
 		Delta        MessageDelta
-		Usage        *Usage        // present on final event if provider supports it
+		Usage        *Usage        // the usage so far, which replaces any earlier one
 		FinishReason *FinishReason // present on final event
 	}
 
@@ -180,6 +202,9 @@ const (
 	ThinkingDisplaySummarized ThinkingDisplay = "summarized"
 	ThinkingDisplayOmitted    ThinkingDisplay = "omitted"
 
+	CacheTTL5m CacheTTL = "5m"
+	CacheTTL1h CacheTTL = "1h"
+
 	ToolChoiceAuto     ToolChoiceType = "auto"
 	ToolChoiceNone     ToolChoiceType = "none"
 	ToolChoiceRequired ToolChoiceType = "required"
@@ -201,8 +226,10 @@ const (
 
 func (u Usage) Add(other Usage) Usage {
 	return Usage{
-		InputTokens:  u.InputTokens + other.InputTokens,
-		OutputTokens: u.OutputTokens + other.OutputTokens,
+		InputTokens:           u.InputTokens + other.InputTokens,
+		OutputTokens:          u.OutputTokens + other.OutputTokens,
+		CacheReadInputTokens:  u.CacheReadInputTokens + other.CacheReadInputTokens,
+		CacheWriteInputTokens: u.CacheWriteInputTokens + other.CacheWriteInputTokens,
 	}
 }
 
