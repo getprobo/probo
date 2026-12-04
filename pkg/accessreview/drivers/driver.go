@@ -84,7 +84,7 @@ func (e *InstallRejectedError) Error() string {
 	return "connection rejected: " + e.Message
 }
 
-// sameHostNextPageURL pins a server-supplied next-page URL to the host the
+// FTR: sameHostNextPageURL pins a server-supplied next-page URL to the host the
 // driver was configured with, returning it unchanged when it is safe to
 // follow. The connection's bearer token is attached to every request, so an
 // absolute `next` pointing at a different host — a compromised or spoofed API
@@ -131,7 +131,7 @@ func sameHostNextPageURL(provider, baseURL, next string) (string, error) {
 		}
 	}
 
-	// Resolving normalizes only literal dot segments, so percent-encoded ones
+	// FTR: Resolving normalizes only literal dot segments, so percent-encoded ones
 	// ("%2e%2e", "..%2f") survive with the base prefix intact and pass the
 	// check above — then reach the wire still encoded, where a server that
 	// decodes before routing lands the bearer token on the path that check just
@@ -205,7 +205,6 @@ func parseRFC3339Ptr(s string) *time.Time {
 	return &t
 }
 
-// joinName joins trimmed first and last names with one space.
 func joinName(first, last string) string {
 	return strings.TrimSpace(strings.TrimSpace(first) + " " + strings.TrimSpace(last))
 }

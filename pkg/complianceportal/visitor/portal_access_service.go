@@ -1026,7 +1026,6 @@ func filterExistingIDs(allIDs []gid.GID, existingIDs []gid.GID) []gid.GID {
 	return newIDs
 }
 
-// filterPresentIDs returns the subset of allIDs that already exist.
 func filterPresentIDs(allIDs []gid.GID, existingIDs []gid.GID) []gid.GID {
 	existingMap := make(map[gid.GID]bool)
 	for _, id := range existingIDs {

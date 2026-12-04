@@ -54,36 +54,30 @@ type FileType struct {
 
 // FileTypes is a list of all supported file types
 var FileTypes = []FileType{
-	// Document types
 	{MimeType: "application/pdf", Extensions: []string{".pdf"}, Category: CategoryDocument},
 	{MimeType: "application/msword", Extensions: []string{".doc"}, Category: CategoryDocument},
 	{MimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", Extensions: []string{".docx"}, Category: CategoryDocument},
 	{MimeType: "application/vnd.oasis.opendocument.text", Extensions: []string{".odt"}, Category: CategoryDocument},
 
-	// Spreadsheet types
 	{MimeType: "application/vnd.ms-excel", Extensions: []string{".xls"}, Category: CategorySpreadsheet},
 	{MimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", Extensions: []string{".xlsx"}, Category: CategorySpreadsheet},
 	{MimeType: "application/vnd.oasis.opendocument.spreadsheet", Extensions: []string{".ods"}, Category: CategorySpreadsheet},
 
-	// Presentation types
 	{MimeType: "application/vnd.ms-powerpoint", Extensions: []string{".ppt"}, Category: CategoryPresentation},
 	{MimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", Extensions: []string{".pptx"}, Category: CategoryPresentation},
 	{MimeType: "application/vnd.oasis.opendocument.presentation", Extensions: []string{".odp"}, Category: CategoryPresentation},
 
-	// Text types
 	{MimeType: "text/markdown", Extensions: []string{".md"}, Category: CategoryText},
 	{MimeType: "text/plain", Extensions: []string{".txt", ".log"}, Category: CategoryText},
 	{MimeType: "text/x-log", Extensions: []string{".log"}, Category: CategoryText},
 	{MimeType: "text/uri-list", Extensions: []string{".uri"}, Category: CategoryText},
 	{MimeType: "text/uri-list; charset=utf-8", Extensions: []string{".uri"}, Category: CategoryText},
 
-	// Image types
 	{MimeType: "image/jpeg", Extensions: []string{".jpg", ".jpeg"}, Category: CategoryImage},
 	{MimeType: "image/png", Extensions: []string{".png"}, Category: CategoryImage},
 	{MimeType: "image/svg+xml", Extensions: []string{".svg"}, Category: CategoryImage},
 	{MimeType: "image/webp", Extensions: []string{".webp"}, Category: CategoryImage},
 
-	// Data types
 	{MimeType: "application/yaml", Extensions: []string{".yaml", ".yml"}, Category: CategoryData},
 	{MimeType: "application/json", Extensions: []string{".json"}, Category: CategoryData},
 	{MimeType: "text/yaml", Extensions: []string{".yaml", ".yml"}, Category: CategoryData},
@@ -93,7 +87,6 @@ var FileTypes = []FileType{
 	// Windows browsers report .csv as the legacy Excel type.
 	{MimeType: "application/vnd.ms-excel", Extensions: []string{".csv"}, Category: CategoryData},
 
-	// Video types
 	{MimeType: "video/mp4", Extensions: []string{".mp4"}, Category: CategoryVideo},
 	{MimeType: "video/mpeg", Extensions: []string{".mpeg", ".mpg"}, Category: CategoryVideo},
 	{MimeType: "video/quicktime", Extensions: []string{".mov"}, Category: CategoryVideo},

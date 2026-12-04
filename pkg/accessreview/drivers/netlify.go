@@ -162,7 +162,6 @@ func (d *NetlifyDriver) queryMembers(ctx context.Context, endpoint string) ([]ne
 	return members, httpResp.Header.Get("Link"), nil
 }
 
-// netlifyNameResolver resolves the Netlify account name.
 type netlifyNameResolver struct {
 	httpClient  *http.Client
 	accountSlug string

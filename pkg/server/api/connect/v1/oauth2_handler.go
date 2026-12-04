@@ -104,8 +104,6 @@ func (h *OAuth2Handler) BearerTokenMiddleware(next http.Handler) http.Handler {
 	})
 }
 
-// --- Handlers ---
-
 // DiscoveryHandler serves the OpenID Connect Discovery document.
 // GET /.well-known/openid-configuration
 func (h *OAuth2Handler) DiscoveryHandler(w http.ResponseWriter, r *http.Request) {
@@ -442,8 +440,6 @@ func (h *OAuth2Handler) UserInfoHandler(w http.ResponseWriter, r *http.Request) 
 
 	httpserver.RenderJSON(w, http.StatusOK, claims)
 }
-
-// --- Internal helpers ---
 
 func (h *OAuth2Handler) authenticateClient(r *http.Request) (*coredata.OAuth2Client, error) {
 	if err := r.ParseForm(); err != nil {

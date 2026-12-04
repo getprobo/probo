@@ -90,7 +90,7 @@ export function ViewerDropdown({ identityKey }: ViewerDropdownProps) {
 
   function handleSignOut() {
     void signOut({ variables: {} }).then(() => {
-      // Full reload rather than a client navigation, so no Relay store
+      // FTR: Full reload rather than a client navigation, so no Relay store
       // survives the session it belonged to.
       window.location.href = "/auth/login";
     }).catch(() => {

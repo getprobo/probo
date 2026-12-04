@@ -96,7 +96,6 @@ func TestObligation_Update(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	profileID := factory.CreateUser(owner)
 
-	// Create an obligation to update
 	createQuery := `
 		mutation CreateObligation($input: CreateObligationInput!) {
 			createObligation(input: $input) {
@@ -177,7 +176,6 @@ func TestObligation_Delete(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	profileID := factory.CreateUser(owner)
 
-	// Create an obligation to delete
 	createQuery := `
 		mutation CreateObligation($input: CreateObligationInput!) {
 			createObligation(input: $input) {
@@ -241,7 +239,6 @@ func TestObligation_List(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	profileID := factory.CreateUser(owner)
 
-	// Create multiple obligations
 	areas := []string{"Area A", "Area B", "Area C"}
 	for _, area := range areas {
 		query := `

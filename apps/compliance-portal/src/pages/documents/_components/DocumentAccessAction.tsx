@@ -32,7 +32,6 @@ interface DocumentAccessActionProps {
   viewHref: string;
   // Requests access for this entry (gated behind sign-in when needed).
   onGetAccess: () => void;
-  // Whether the access request is in flight.
   isRequesting: boolean;
   // When false, render a non-interactive status icon (used as the mobile
   // affordance while the row itself handles the hit target).

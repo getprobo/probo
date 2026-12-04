@@ -590,7 +590,7 @@ func directDivergedSequenceInsertion(
 	}, true
 }
 
-// sequenceBranchWalk finds, for the insertions that follow an incoming
+// FTR: sequenceBranchWalk finds, for the insertions that follow an incoming
 // insertion's anchor in document order, the branch of the anchor each one
 // belongs to. A branch is a direct child of the anchor together with its
 // descendants.
@@ -730,7 +730,7 @@ func directObjectInsertionRow(
 	return len(columns.operations)
 }
 
-// directObjectReplacement treats retained map rows as canonical input instead
+// FTR: directObjectReplacement treats retained map rows as canonical input instead
 // of trusting the lazily-built map key index. Applied histories can therefore
 // mutate an object even when that query index only contains incoming rows.
 func directObjectReplacement(

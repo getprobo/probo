@@ -170,7 +170,7 @@ func newCmdList(f *cmdutil.Factory) *cobra.Command {
 			return nil
 		}
 
-		// The pattern keys are what a review is judged on, so with
+		// FTR: The pattern keys are what a review is judged on, so with
 		// --with-patterns they replace the enrichment columns rather than
 		// widening an already wide table. One grouped query serves the whole
 		// page: per-row lookups are what make reading the evidence slower

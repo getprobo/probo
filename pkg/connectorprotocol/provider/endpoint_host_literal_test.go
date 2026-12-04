@@ -279,7 +279,7 @@ func TestEndpointHostLiteralAllowlistIsLive(t *testing.T) {
 	}
 }
 
-// scanFile reports every string literal in src that pins one of the overridable
+// FTR: scanFile reports every string literal in src that pins one of the overridable
 // hosts outside the files that own it. It parses rather than greps so a host
 // named in a doc comment — pkg/accessreview/drivers/microsoft_365.go documents
 // the Graph origin in prose — is not mistaken for a request target.

@@ -358,7 +358,6 @@ func TestNoHTML(t *testing.T) {
 			t.Error("expected validation errors")
 		}
 
-		// Should have error from NoHTML
 		errors := v.Error().(ValidationErrors)
 		found := false
 

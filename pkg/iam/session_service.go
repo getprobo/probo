@@ -146,7 +146,7 @@ func (s SessionService) RevokeSession(ctx context.Context, identityID gid.GID, s
 				return fmt.Errorf("cannot load session: %w", err)
 			}
 
-			// TODO: move to dedicated query instead of LoadByID
+			// FIX: move to dedicated query instead of LoadByID
 			if session.IdentityID != identityID {
 				return NewSessionNotFoundError(sessionID)
 			}
@@ -409,7 +409,6 @@ func (s SessionService) OpenPasswordChildSessionForOrganization(
 				return fmt.Errorf("cannot insert child session: %w", err)
 			}
 
-			// Change root session auth method to password
 			rootSession.UpdatedAt = now
 			rootSession.AuthMethod = coredata.AuthMethodPassword
 

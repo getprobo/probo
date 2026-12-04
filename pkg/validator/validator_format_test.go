@@ -379,7 +379,6 @@ func TestDomain(t *testing.T) {
 }
 
 func TestGID(t *testing.T) {
-	// Create a valid GID for testing
 	tenantID := gid.TenantID([8]byte{1, 2, 3, 4, 5, 6, 7, 8})
 	validGID := gid.New(tenantID, 100)
 

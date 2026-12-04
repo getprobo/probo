@@ -117,7 +117,7 @@ export function DocumentsPage({ queryRef }: DocumentsPageProps) {
   const { tab } = useDocumentTab();
   const [isRefetching, startTransition] = useTransition();
 
-  // Keep the displayed slice in sync with the active tab. Seed from the tab the
+  // FTR: Keep the displayed slice in sync with the active tab. Seed from the tab the
   // preloaded query actually loaded with (`queryRef.variables`) instead of
   // assuming the first render matches the URL: if the tab changed while the
   // initial preload was in flight, this reconciles by refetching rather than

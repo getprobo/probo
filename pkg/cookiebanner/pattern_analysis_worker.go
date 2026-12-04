@@ -62,13 +62,13 @@ var durationUnits = [...]struct {
 	seconds int
 	snap    int
 }{
-	{365 * 24 * 3600, 21 * 24 * 3600}, // years, snap +-21 days
-	{30 * 24 * 3600, 2 * 24 * 3600},   // months, snap +-2 days
-	{7 * 24 * 3600, 12 * 3600},        // weeks, snap +-12 hours
-	{24 * 3600, 2 * 3600},             // days, snap +-2 hours
-	{3600, 5 * 60},                    // hours, snap +-5 minutes
-	{60, 5},                           // minutes, snap +-5 seconds
-	{1, 0},                            // seconds, no snap
+	{365 * 24 * 3600, 21 * 24 * 3600},
+	{30 * 24 * 3600, 2 * 24 * 3600},
+	{7 * 24 * 3600, 12 * 3600},
+	{24 * 3600, 2 * 3600},
+	{3600, 5 * 60},
+	{60, 5},
+	{1, 0},
 }
 
 func durationBucket(maxAge *int) int {
@@ -428,7 +428,6 @@ func heuristicTemplate(name string) (string, bool) {
 		seps = seps[1:]
 	}
 
-	// Trim trailing empty tokens.
 	var suffix string
 	for len(tokens) > 1 && tokens[len(tokens)-1] == "" {
 		suffix = string(seps[len(seps)-1]) + suffix

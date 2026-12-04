@@ -106,7 +106,7 @@ func (b *Engine) ChangesSince(
 		knownHeads[i] = opset.ChangeHash(head)
 	}
 
-	// A change in the frontier's ancestry may occasionally be unreachable, for
+	// FTR: A change in the frontier's ancestry may occasionally be unreachable, for
 	// example after a merge that rebuilt the graph. changesSince then returns the
 	// consistent, replayable prefix it can produce rather than nothing: reporting
 	// every change that can be emitted keeps collaboration alive, where failing

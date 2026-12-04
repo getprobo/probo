@@ -29,7 +29,6 @@ import (
 	"go.probo.inc/probo/e2e/internal/testutil"
 )
 
-// compliancePortalID creates a compliance portal for the caller's organization.
 func compliancePortalID(t *testing.T, c *testutil.Client) string {
 	t.Helper()
 

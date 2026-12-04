@@ -103,7 +103,7 @@ export function TopBarUserMenu({
 
   function handleSignOut() {
     void signOut({ variables: {} }).then(() => {
-      // Full reload rather than a client navigation, so no Relay store
+      // FTR: Full reload rather than a client navigation, so no Relay store
       // survives the session it belonged to. Site-root path — basename
       // would prefix /employee-portal.
       window.location.href = "/auth/login";

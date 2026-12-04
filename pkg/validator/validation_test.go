@@ -276,7 +276,6 @@ func TestStandardErrorPattern(t *testing.T) {
 			t.Fatal("expected validation errors")
 		}
 
-		// Standard error handling
 		t.Logf("validation failed: %v", err)
 
 		// Can get detailed errors if needed

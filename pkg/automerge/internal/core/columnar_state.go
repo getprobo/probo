@@ -169,7 +169,7 @@ func (c *columnarState) prepareMutationCapacity() {
 func newColumnarState(document *opset.Document) (*columnarState, error) {
 	if decoded, ok := document.Canonical.(*storage.DecodedDocument); ok &&
 		decoded.Snapshot != nil {
-		// The decoded rows are adopted rather than copied: a decoded document
+		// FTR: The decoded rows are adopted rather than copied: a decoded document
 		// backs exactly one columnar state, and nothing else reads its rows.
 		// Rows decoded without spare capacity are copied to gain it.
 		operations := decoded.Operations
@@ -792,8 +792,6 @@ func (c *columnarState) adoptDecodedDeletes() {
 	c.nonCanonicalObjects = objects
 }
 
-// changeOperationCount returns the number of operations the committed change
-// at the given row wrote.
 func (c *columnarState) changeOperationCount(row int) int {
 	change := &c.changes[row]
 	if !change.OperationsDeferred {

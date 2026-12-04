@@ -35,7 +35,7 @@ import (
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
 )
 
-// sanitizeElevenLabsMembers replaces member identity in a recorded response
+// FTR: sanitizeElevenLabsMembers replaces member identity in a recorded response
 // with synthetic values.
 //
 // It edits the decoded JSON in place rather than re-marshalling

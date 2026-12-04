@@ -142,7 +142,6 @@ func (b *BaseURL) WithPath(path string) *URLBuilder {
 		return &URLBuilder{err: fmt.Errorf("base URL is nil")}
 	}
 
-	// Ensure path starts with /
 	if !strings.HasPrefix(path, "/") {
 		path = "/" + path
 	}
@@ -166,7 +165,6 @@ func (b *BaseURL) AppendPath(path string) *URLBuilder {
 
 	basePath := strings.TrimSuffix(b.parsed.Path, "/")
 
-	// Ensure path starts with /
 	if !strings.HasPrefix(path, "/") {
 		path = "/" + path
 	}

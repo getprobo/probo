@@ -444,7 +444,7 @@ func (r *mutationResolver) CreateAPIKeyConnector(ctx context.Context, input type
 		return nil, err
 	}
 
-	// A provider connected by installing Probo's app at the vendor is bound by
+	// FTR: A provider connected by installing Probo's app at the vendor is bound by
 	// the ceremony, which proves control of the vendor tenant server-side AND
 	// binds the result to the identity that started it. Accepting a tenant id
 	// here instead would let any member holding ActionConnectorCreate bind any

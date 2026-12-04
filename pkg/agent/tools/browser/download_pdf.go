@@ -124,7 +124,6 @@ func DownloadPDFTool() agent.Tool {
 				), nil
 			}
 
-			// Get page count.
 			conf := model.NewDefaultConfiguration()
 
 			pageCount, err := api.PageCountFile(ctx, tmpFile)

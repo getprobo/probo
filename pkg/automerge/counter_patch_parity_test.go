@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// This file corresponds to observe_counter_change_application
+// FTR: This file corresponds to observe_counter_change_application
 // (rust/automerge/src/automerge/tests.rs). The upstream test applies a change
 // that creates and then increments a counter and expects diff_incremental to
 // replay per-operation patches (a put of the base value followed by two

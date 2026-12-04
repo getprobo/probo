@@ -33,7 +33,7 @@ import (
 	"go.gearno.de/kit/log"
 )
 
-// Slack Web API methods, joined onto the API base the caller supplies. They
+// FTR: Slack Web API methods, joined onto the API base the caller supplies. They
 // are paths rather than absolute URLs because the notification client talks to
 // the workspace the SLACK connector row was minted against: its access token
 // comes from that connector's Endpoints.Token, so a deployment that repoints
@@ -45,7 +45,7 @@ const (
 	methodConversationJoin = "conversations.join"
 )
 
-// slackWebhookHost is an inbound host CHECK, not an outbound endpoint.
+// FTR: slackWebhookHost is an inbound host CHECK, not an outbound endpoint.
 // UpdateInteractiveMessage posts to the response_url carried in the
 // interaction payload Slack sends us, so this is the guard that stops a forged
 // payload from making Probo POST to an attacker-chosen host. It is

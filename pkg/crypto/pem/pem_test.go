@@ -43,7 +43,6 @@ import (
 )
 
 func TestEncodeCertificate(t *testing.T) {
-	// Generate a test certificate
 	priv, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	require.NoError(t, err, "failed to generate private key")
 
@@ -63,17 +62,14 @@ func TestEncodeCertificate(t *testing.T) {
 	certDER, err := x509.CreateCertificate(rand.Reader, &template, &template, &priv.PublicKey, priv)
 	require.NoError(t, err, "failed to create certificate")
 
-	// Test encoding
 	pemBytes := pem.EncodeCertificate(certDER)
 
-	// Verify the result is valid PEM
 	block, rest := stdpem.Decode(pemBytes)
 	require.NotNil(t, block, "failed to decode PEM block")
 	assert.Empty(t, rest, "unexpected remaining bytes")
 	assert.Equal(t, "CERTIFICATE", block.Type, "incorrect block type")
 	assert.True(t, bytes.Equal(block.Bytes, certDER), "certificate DER bytes don't match")
 
-	// Verify we can parse the certificate back
 	cert, err := x509.ParseCertificate(block.Bytes)
 	require.NoError(t, err, "failed to parse certificate from PEM")
 	assert.Equal(t, "test.example.com", cert.Subject.CommonName, "incorrect common name")
@@ -141,26 +137,21 @@ func TestEncodePrivateKey(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// Generate key
 			key, err := tt.generateKey()
 			require.NoError(t, err, "failed to generate key")
 
-			// Encode to PEM
 			pemBytes, err := pem.EncodePrivateKey(key)
 			require.NoError(t, err, "failed to encode key")
 
-			// Verify the result is valid PEM
 			block, rest := stdpem.Decode(pemBytes)
 			require.NotNil(t, block, "failed to decode PEM block")
 			assert.Empty(t, rest, "unexpected remaining bytes")
 			assert.Equal(t, tt.expectedType, block.Type, "incorrect block type")
 
-			// Verify we can parse the key back
 			parsedKey, err := tt.parseFunc(block.Bytes)
 			require.NoError(t, err, "failed to parse key from PEM")
 			require.NotNil(t, parsedKey, "parsed key is nil")
 
-			// For ECDSA keys, verify the curves match
 			if ecKey, ok := key.(*ecdsa.PrivateKey); ok {
 				parsedECKey, ok := parsedKey.(*ecdsa.PrivateKey)
 				require.True(t, ok, "parsed key is not ECDSA")
@@ -171,7 +162,6 @@ func TestEncodePrivateKey(t *testing.T) {
 }
 
 func TestEncodePrivateKeyUnsupportedType(t *testing.T) {
-	// Test with an unsupported key type
 	type unsupportedKey struct {
 		crypto.Signer
 	}
@@ -199,19 +189,15 @@ func TestRoundTrip(t *testing.T) {
 
 	for _, kt := range keyTypes {
 		t.Run(kt.name, func(t *testing.T) {
-			// Generate original key
 			originalKey, err := kt.gen()
 			require.NoError(t, err, "failed to generate key")
 
-			// Encode to PEM
 			pemBytes, err := pem.EncodePrivateKey(originalKey)
 			require.NoError(t, err, "failed to encode key")
 
-			// Decode PEM
 			block, _ := stdpem.Decode(pemBytes)
 			require.NotNil(t, block, "failed to decode PEM block")
 
-			// Parse key based on type
 			var parsedKey crypto.Signer
 
 			switch block.Type {
@@ -284,7 +270,6 @@ func TestRoundTrip(t *testing.T) {
 }
 
 func TestEncodeCertificateEmptyDER(t *testing.T) {
-	// Test with empty DER bytes
 	pemBytes := pem.EncodeCertificate([]byte{})
 
 	block, _ := stdpem.Decode(pemBytes)
@@ -294,7 +279,6 @@ func TestEncodeCertificateEmptyDER(t *testing.T) {
 }
 
 func TestEncodeCertificateLargeDER(t *testing.T) {
-	// Test with large DER bytes
 	largeDER := make([]byte, 10000)
 	for i := range largeDER {
 		largeDER[i] = byte(i % 256)
@@ -309,7 +293,6 @@ func TestEncodeCertificateLargeDER(t *testing.T) {
 }
 
 func BenchmarkEncodeCertificate(b *testing.B) {
-	// Generate a test certificate DER
 	priv, _ := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	template := x509.Certificate{
 		SerialNumber: big.NewInt(1),

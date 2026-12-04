@@ -353,7 +353,6 @@ func TestCookieCategory_Delete(t *testing.T) {
 
 		bannerID := factory.CreateCookieBanner(owner)
 
-		// Fetch the NECESSARY category
 		const listQuery = `
 			query($id: ID!) {
 				node(id: $id) {

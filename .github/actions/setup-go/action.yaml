@@ -46,7 +46,7 @@ runs:
         path: |
           ${{ runner.temp }}/go-build
           ${{ runner.temp }}/go-mod
-        # End with a hash of the files that change compiled objects, not
+        # FTR: End with a hash of the files that change compiled objects, not
         # the run id. A run id made every success a new key, so the post
         # step uploaded the cache again. An exact hit skips that upload,
         # which is what a rerun of the same sources should do. A source

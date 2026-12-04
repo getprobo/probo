@@ -124,7 +124,7 @@ func NewIssuer(
 		log.String("issuer_base_url", issuer.BaseURL()),
 	)
 
-	// A derived issuer is not held to the provider rules, so localhost and CI
+	// FTR: A derived issuer is not held to the provider rules, so localhost and CI
 	// still start. Warn instead of failing, rather than staying silent.
 	if err := ValidateConfig(issuerBaseURL); err != nil {
 		logger.Warn(

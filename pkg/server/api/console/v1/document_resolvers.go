@@ -1566,7 +1566,7 @@ func (r *mutationResolver) BulkExportDocuments(ctx context.Context, input types.
 		return nil, gqlx.Internal(ctx)
 	}
 
-	// TODO have a way to batch authorize for resources
+	// FIX: have a way to batch authorize for resources
 	var scope *coredata.Scope
 
 	for _, documentID := range input.DocumentIds {

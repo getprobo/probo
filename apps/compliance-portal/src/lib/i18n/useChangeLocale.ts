@@ -44,7 +44,7 @@ export function useChangeLocale() {
     locale: UrlLocale,
     options: ChangeLocaleOptions = {},
   ) => {
-    // Persist + navigate as one transition so React can keep the previous UI
+    // FTR: Persist + navigate as one transition so React can keep the previous UI
     // until both have settled. Await-then-navigate painted a one-frame
     // Identity↔URL desync that flashed the mismatch callout.
     startTransition(() => {

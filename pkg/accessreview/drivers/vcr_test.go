@@ -118,7 +118,7 @@ func newRecorderWithMatcher(
 	return rec
 }
 
-// replaySafeRequestHeaders are the request headers a cassette may keep. It is
+// FTR: replaySafeRequestHeaders are the request headers a cassette may keep. It is
 // an allowlist, and that direction is the whole point: a credential travels in
 // a header whose name only its provider knows, so a list of headers to REMOVE
 // is fail-open — the first provider to authenticate through a name nobody

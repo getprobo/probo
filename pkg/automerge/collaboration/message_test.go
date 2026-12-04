@@ -214,9 +214,9 @@ func TestMessage_Validation(t *testing.T) {
 	t.Parallel()
 
 	cases := []Message{
-		{Type: MessageSync, SenderID: "a", TargetID: "b", DocumentID: "doc"},      // no data
-		{Type: MessageSync, SenderID: "a", TargetID: "b", Data: []byte{1}},        // no doc
-		{Type: MessageEphemeral, SenderID: "a", DocumentID: "d", Data: []byte{1}}, // no session
+		{Type: MessageSync, SenderID: "a", TargetID: "b", DocumentID: "doc"},
+		{Type: MessageSync, SenderID: "a", TargetID: "b", Data: []byte{1}},
+		{Type: MessageEphemeral, SenderID: "a", DocumentID: "d", Data: []byte{1}},
 		{Type: MessageType("bogus"), SenderID: "a"},
 		{Type: MessageSync},
 	}

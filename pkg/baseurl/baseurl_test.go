@@ -191,7 +191,6 @@ func TestBaseURL_WithQuery(t *testing.T) {
 		t.Fatalf("WithPath().WithQuery().String() error = %v", err)
 	}
 
-	// Parse the result to check query parameters
 	parsed, err := url.Parse(got)
 	if err != nil {
 		t.Fatalf("Failed to parse result URL: %v", err)
@@ -235,13 +234,11 @@ func TestBaseURL_WithQueryValues(t *testing.T) {
 func TestBaseURL_JSON(t *testing.T) {
 	original := MustParse("https://example.com:8443")
 
-	// Marshal
 	data, err := json.Marshal(original)
 	if err != nil {
 		t.Fatalf("json.Marshal() error = %v", err)
 	}
 
-	// Unmarshal
 	var restored BaseURL
 	if err := json.Unmarshal(data, &restored); err != nil {
 		t.Fatalf("json.Unmarshal() error = %v", err)

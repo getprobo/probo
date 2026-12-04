@@ -20,7 +20,7 @@
 
 import type { BannerConfig, BannerLayout, BannerText, Presentation } from "./types";
 
-// Strict, GDPR-safe layout used only as a defensive fallback: a config without a
+// FTR: Strict, GDPR-safe layout used only as a defensive fallback: a config without a
 // `layout` means the (self-hosted) Probo backend predates probod v0.246.0, the
 // first release that sends it. We keep the banner functional and compliant
 // rather than crashing, and surface the mismatch so operators know to update.

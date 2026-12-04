@@ -178,7 +178,7 @@ export class ScrollLock {
       this.prevBodyOverflow = body.style.overflow;
       this.prevBodyPaddingRight = body.style.paddingRight;
 
-      // Pin the body in place. Unlike `overflow: hidden`, this removes the
+      // FTR: Pin the body in place. Unlike `overflow: hidden`, this removes the
       // viewport's scroll distance entirely, so JS-driven smooth-scroll
       // libraries (Lenis, Locomotive, ...) have nothing left to animate even
       // when they intercept wheel/touch in the capture phase before us.

@@ -37,7 +37,6 @@ import (
 	"go.probo.inc/probo/pkg/thirdparty"
 )
 
-// duplicateEntryJSON is one catalog row in the JSON report.
 type duplicateEntryJSON struct {
 	ID              string  `json:"id"`
 	Name            string  `json:"name"`
@@ -186,7 +185,7 @@ func newCmdFindDuplicates(f *cmdutil.Factory) *cobra.Command {
 	return cmd
 }
 
-// loadCatalogEntries assembles the whole catalog with the reference counts
+// FTR: loadCatalogEntries assembles the whole catalog with the reference counts
 // and domains duplicate detection ranks on.
 //
 // The reference counts are fetched as two histograms rather than per row:

@@ -50,7 +50,6 @@ jobs:
           HEAD_SHA: "${{ github.event.pull_request.head.sha || github.sha }}"
         run: "contrib/ci/classify-changes.sh \"$BASE_SHA\" \"$HEAD_SHA\" >> \"$GITHUB_OUTPUT\""
 
-  # ── Snapshot: build frontend apps ──────────────────────────────────
   build-apps:
     name: "build-apps"
     if: github.event_name == 'push' && needs.changes.outputs.snapshot == 'true'
@@ -145,7 +144,6 @@ jobs:
           path: "dist/"
           retention-days: 1
 
-  # ── Snapshot: build the Linux/amd64 Docker image ───────────────────
   build-snapshot-docker:
     name: "docker (${{ matrix.arch }})"
     if: github.event_name == 'push'
@@ -189,7 +187,6 @@ jobs:
         with:
           image-ref: "artifact.probo.inc/probo/probo:snapshot-${{ matrix.arch }}"
 
-  # ── Snapshot: SBOM & vulnerability scan ────────────────────────────
   snapshot-scan:
     name: "snapshot-scan"
     if: github.event_name == 'push'

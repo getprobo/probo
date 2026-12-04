@@ -643,7 +643,6 @@ func TestFinding_CreateAuditMapping(t *testing.T) {
 	frameworkID := factory.CreateFramework(owner)
 	auditID := factory.CreateAudit(owner, frameworkID)
 
-	// Create a finding first
 	createQuery := `
 		mutation CreateFinding($input: CreateFindingInput!) {
 			createFinding(input: $input) {
@@ -680,7 +679,6 @@ func TestFinding_CreateAuditMapping(t *testing.T) {
 
 	findingID := createResult.CreateFinding.FindingEdge.Node.ID
 
-	// Link finding to audit
 	linkQuery := `
 		mutation CreateFindingAuditMapping($input: CreateFindingAuditMappingInput!) {
 			createFindingAuditMapping(input: $input) {
@@ -737,7 +735,6 @@ func TestFinding_CreateAuditMapping(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "MinNC/002", linkResult.CreateFindingAuditMapping.AuditEdge.ReferenceID)
 
-	// Verify audits appear on finding
 	auditsQuery := `
 		query GetFinding($id: ID!) {
 			node(id: $id) {
@@ -786,7 +783,6 @@ func TestFinding_DeleteAuditMapping(t *testing.T) {
 	frameworkID := factory.CreateFramework(owner)
 	auditID := factory.CreateAudit(owner, frameworkID)
 
-	// Create a finding
 	createQuery := `
 		mutation CreateFinding($input: CreateFindingInput!) {
 			createFinding(input: $input) {
@@ -823,7 +819,6 @@ func TestFinding_DeleteAuditMapping(t *testing.T) {
 
 	findingID := createResult.CreateFinding.FindingEdge.Node.ID
 
-	// Link finding to audit
 	linkQuery := `
 		mutation CreateFindingAuditMapping($input: CreateFindingAuditMappingInput!) {
 			createFindingAuditMapping(input: $input) {
@@ -861,7 +856,6 @@ func TestFinding_DeleteAuditMapping(t *testing.T) {
 	}, &linkResult)
 	require.NoError(t, err)
 
-	// Delete the mapping
 	unlinkQuery := `
 		mutation DeleteFindingAuditMapping($input: DeleteFindingAuditMappingInput!) {
 			deleteFindingAuditMapping(input: $input) {
@@ -888,7 +882,6 @@ func TestFinding_DeleteAuditMapping(t *testing.T) {
 	assert.Equal(t, findingID, unlinkResult.DeleteFindingAuditMapping.DeletedFindingID)
 	assert.Equal(t, auditID, unlinkResult.DeleteFindingAuditMapping.DeletedAuditID)
 
-	// Verify no audits on finding
 	auditsQuery := `
 		query GetFinding($id: ID!) {
 			node(id: $id) {

@@ -244,7 +244,7 @@ func apiKeyConnectorSettings(input types.CreateAPIKeyConnectorInput) (json.RawMe
 			return nil, fmt.Errorf("cannot create new relic connector: newRelicRegion is required")
 		}
 
-		// The region selects which of New Relic's three NerdGraph endpoints
+		// FTR: The region selects which of New Relic's three NerdGraph endpoints
 		// the driver talks to, so it goes into a URL: accept only the three
 		// the driver knows and reject anything else here rather than at first use.
 		if _, err := drivers.NewRelicEndpoint(*input.NewRelicRegion); err != nil {

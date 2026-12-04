@@ -402,7 +402,7 @@ RETURNING
 		"attribution":           p.Attribution,
 		"created_at":            p.CreatedAt,
 		"updated_at":            p.UpdatedAt,
-		// A terminal verdict is never overwritten by a later mapping-side
+		// FTR: A terminal verdict is never overwritten by a later mapping-side
 		// upsert. Passed as a set rather than compared against one value, so
 		// adding a terminal verdict does not silently make it re-probeable.
 		"terminal_attributions": terminalAttributions(),

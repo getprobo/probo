@@ -219,7 +219,6 @@ func loadCommonThirdPartyLogo(
 	return party.LogoFileID
 }
 
-// seedCommonThirdPartyDomain attaches a domain to a catalog third party.
 func seedCommonThirdPartyDomain(
 	t *testing.T,
 	ctx context.Context,

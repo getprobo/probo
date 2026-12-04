@@ -136,7 +136,6 @@ type fakeReleaseServer struct {
 	t      *testing.T
 	server *httptest.Server
 
-	// release plumbing
 	tag        string
 	prerelease bool
 	draft      bool
@@ -145,7 +144,6 @@ type fakeReleaseServer struct {
 	// in the GitHub API response.
 	listed []listedRelease
 
-	// archive plumbing
 	binaryContent    []byte
 	guiBinaryContent []byte
 	archiveBytes     []byte

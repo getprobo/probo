@@ -68,7 +68,7 @@ const (
 	installMessageInternal     = "Something went wrong while finishing the installation. Please try again."
 )
 
-// installAuthorizationDenied reports whether the authorizer refused the caller,
+// FTR: installAuthorizationDenied reports whether the authorizer refused the caller,
 // as opposed to failing to reach a decision at all. Authorize returns both
 // through the same error, and they deserve opposite answers: a refusal is the
 // caller's answer, while a Postgres failure reported as 403 would hide an
@@ -410,7 +410,7 @@ func handleConnectorInstallComplete(
 			return
 		}
 
-		// Rebuilt server-side from the state's organization rather than copied
+		// FTR: Rebuilt server-side from the state's organization rather than copied
 		// from a callback parameter: this flow has one entry point, so there is
 		// no continue URL to honour and none to validate.
 		redirectURL, err := baseURL.

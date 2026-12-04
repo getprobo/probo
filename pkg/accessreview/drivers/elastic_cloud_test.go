@@ -182,7 +182,7 @@ func TestElasticCloudDriver(t *testing.T) {
 func TestElasticCloudNameResolverReplay(t *testing.T) {
 	t.Parallel()
 
-	// A cassette of its own, not the driver's: two recorders writing one path
+	// FTR: A cassette of its own, not the driver's: two recorders writing one path
 	// race and silently drop interactions when the package is re-recorded.
 	rec := newRecorder(t, "testdata/elastic_cloud_name", "ELASTIC_CLOUD_API_KEY", sanitizeElasticCloud, dropResponseHeaders("Set-Cookie"))
 	client := newVCRClient(rec, elasticCloudAuth(os.Getenv("ELASTIC_CLOUD_API_KEY")))

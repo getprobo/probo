@@ -24,7 +24,7 @@ package provider
 // connectors; each documented provider's page lives at this base + its slug.
 const accessReviewDocsBaseURL = "https://www.probo.com/docs/product/access-review/"
 
-// accessReviewDocsURL builds the public documentation URL for an access-review
+// FTR: accessReviewDocsURL builds the public documentation URL for an access-review
 // connector from its page slug (e.g. "anthropic"). The slug is passed explicitly
 // by each registration rather than derived from the provider enum, so an enum
 // containing an underscore (e.g. BETTER_STACK) cannot produce a wrong URL.

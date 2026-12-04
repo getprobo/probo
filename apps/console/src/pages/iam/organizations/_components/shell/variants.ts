@@ -116,7 +116,7 @@ export const navRail = tv({
         spotlightKeycap: "opacity-0",
       },
     },
-    // data-popup-open keeps the rail open while a menu portaled out of it has
+    // FTR: data-popup-open keeps the rail open while a menu portaled out of it has
     // focus. focus-visible rather than focus-within: closing a menu restores
     // focus to its in-rail trigger, which would leave the rail stuck open.
     expandable: {

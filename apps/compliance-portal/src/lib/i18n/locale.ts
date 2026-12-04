@@ -147,7 +147,6 @@ export function replaceLocaleInPathname(pathname: string, locale: UrlLocale): st
   return `/${locale}/${segments.join("/")}`;
 }
 
-// Strip a leading locale segment from a basename-relative pathname.
 export function stripLocaleFromPathname(pathname: string): string {
   const segments = pathname.split("/").filter(Boolean);
   if (segments.length === 0) {

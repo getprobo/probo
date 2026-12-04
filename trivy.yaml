@@ -1,6 +1,6 @@
 scan:
   scanners:
-    # - license  # Disabled for now
+    # FIX: - license  # Disabled for now
 
 license:
   forbidden:

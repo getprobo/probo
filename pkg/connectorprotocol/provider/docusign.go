@@ -39,7 +39,7 @@ func docusignRegistration() *Registration {
 			},
 		),
 		DisplayName: "DocuSign",
-		// APIBase is deliberately empty. account.docusign.com above is the
+		// FTR: APIBase is deliberately empty. account.docusign.com above is the
 		// identity host only; the eSignature data host is per account,
 		// discovered at runtime from the `base_uri` field of the userinfo
 		// response (drivers.DocuSignDriver.discoverBaseURI). Recording the

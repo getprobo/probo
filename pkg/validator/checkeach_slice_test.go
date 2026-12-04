@@ -53,7 +53,7 @@ func TestCheckEach_NonEmptyTypedSlice(t *testing.T) {
 
 	v.CheckEach(slice, "items", func(index int, item any) {
 		callCount++
-		// Verify the item is the correct type
+
 		str, ok := item.(CustomType)
 		if !ok {
 			t.Errorf("expected CustomType, got %T", item)
@@ -192,7 +192,6 @@ func TestCheckEach_DoublePointerToSlice(t *testing.T) {
 func TestCheckEach_NonSliceValue(t *testing.T) {
 	v := New()
 
-	// Pass a non-slice value
 	notASlice := "this is a string"
 
 	v.CheckEach(notASlice, "items", func(index int, item any) {

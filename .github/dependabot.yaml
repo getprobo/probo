@@ -1,6 +1,5 @@
 version: 2
 updates:
-  # Go modules
   - package-ecosystem: "gomod"
     directory: "/"
     schedule:
@@ -13,7 +12,6 @@ updates:
         patterns:
           - "*"
 
-  # npm packages (root)
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
@@ -26,7 +24,6 @@ updates:
         patterns:
           - "*"
 
-  # Docker base images
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
@@ -35,7 +32,6 @@ updates:
       default-days: 7
     open-pull-requests-limit: 5
 
-  # GitHub Actions
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

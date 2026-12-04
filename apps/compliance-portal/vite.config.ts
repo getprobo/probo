@@ -192,8 +192,6 @@ function fileStorageOriginFromEnv(env: Record<string, string>): string {
 function goHtmlTemplateDevDefaults(): Plugin {
   return {
     name: "go-html-template-dev-defaults",
-    // Only register during `vite` / `vite serve` — production builds must keep
-    // the Go html/template actions for pkg/server/trust.
     apply: "serve",
     transformIndexHtml: {
       order: "pre",
@@ -277,7 +275,7 @@ export default defineConfig(({ mode, command }) => {
         },
       },
     },
-    // Absolute base: host-routed SPA lives at site root (`/:lang/...`). A
+    // FTR: Absolute base: host-routed SPA lives at site root (`/:lang/...`). A
     // relative base (`./`) makes nested routes request `/en/documents/assets/`
     // instead of `/assets/`, so the SPA fallback serves HTML and browsers
     // block JS/CSS for the wrong MIME type.

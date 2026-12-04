@@ -20,7 +20,6 @@
 
 import { useEffect, useState } from "react";
 
-// useElementHeight follows the height of the attached element.
 export function useElementHeight() {
   const [element, setElement] = useState<HTMLElement | null>(null);
   const [height, setHeight] = useState(0);

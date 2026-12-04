@@ -143,8 +143,6 @@ func enrichmentStatus(p *coredata.CommonThirdParty) string {
 	return meta.Status
 }
 
-// parseEnrichmentState maps the --state flag to a coredata enrichment
-// state.
 func parseEnrichmentState(value string) (coredata.CommonThirdPartyEnrichmentState, error) {
 	switch value {
 	case "queued":
@@ -185,7 +183,6 @@ func resolveCommonThirdPartyID(ctx context.Context, conn pg.Querier, value strin
 	return party.ID, nil
 }
 
-// resolveCommonThirdParty loads a common third party by GID or slug.
 func resolveCommonThirdParty(ctx context.Context, conn pg.Querier, value string) (coredata.CommonThirdParty, error) {
 	var party coredata.CommonThirdParty
 

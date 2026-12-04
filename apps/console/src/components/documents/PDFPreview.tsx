@@ -37,7 +37,7 @@ import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/TextLayer.css";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 
-// Bundle the pdf.js worker with the app (via Vite's `?url`) instead of loading
+// FTR: Bundle the pdf.js worker with the app (via Vite's `?url`) instead of loading
 // it from a CDN, so the viewer works under a strict console CSP.
 // apps/vite/pdfjsDistDir.ts aliases `pdfjs-dist` to react-pdf's own copy.
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -165,7 +165,7 @@ export function PDFPreview({ src, file, name }: { src: string; file?: Blob; name
               className="w-max h-max mx-auto shadow-mid"
               key={index.toString()}
               pageNumber={index + 1}
-              scale={scale} // Apply zoom via scale prop
+              scale={scale}
             />
           ))}
         </Document>

@@ -208,7 +208,7 @@ type VendorStatus
     | { kind: "changed"; added: number; removed: number };
 
 /**
- * Compares the draft and published vendor sets by id rather than by size, so a
+ * FTR: Compares the draft and published vendor sets by id rather than by size, so a
  * swap of one vendor for another is reported as a pending change instead of
  * reading as synced.
  */

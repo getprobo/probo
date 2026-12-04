@@ -230,7 +230,6 @@ func linearRoles(owner, admin, guest bool) []string {
 	}
 }
 
-// linearNameResolver resolves the Linear organization name via GraphQL.
 type linearNameResolver struct {
 	httpClient *http.Client
 	endpoint   string

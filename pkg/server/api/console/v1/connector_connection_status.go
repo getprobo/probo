@@ -62,7 +62,7 @@ func (r *Resolver) connectorConnectionStatus(
 				status = types.ConnectorConnectionStatusNotAuthorized
 			}
 
-			// Not Probo's failure, so not in the error budget. The status is
+			// FTR: Not Probo's failure, so not in the error budget. The status is
 			// logged rather than spelled into the message, which would then
 			// have to agree with what is returned below.
 			r.logger.WarnCtx(

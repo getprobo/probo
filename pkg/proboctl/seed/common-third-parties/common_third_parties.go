@@ -130,7 +130,7 @@ func NewCmdCommonThirdParties(f *cmdutil.Factory) *cobra.Command {
 							return fmt.Errorf("cannot upsert common third party %q: %w", tp.Name, err)
 						}
 
-						// Upsert returns the written row and syncs the
+						// FTR: Upsert returns the written row and syncs the
 						// receiver, so party.ID identifies the row the
 						// domains below belong to on both paths. Do not
 						// reload by name here: lower(name) is not unique,

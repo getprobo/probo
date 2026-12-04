@@ -875,7 +875,7 @@ func (s *OrganizationService) UpdateOrganization(ctx context.Context, organizati
 		organization       = &coredata.Organization{}
 	)
 
-	// TODO: s3 upload happen before we validate the tenantID
+	// FIX: s3 upload happen before we validate the tenantID
 
 	if req.LogoFile != nil {
 		var (

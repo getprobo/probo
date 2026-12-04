@@ -50,7 +50,6 @@ func pylonRegistration() *Registration {
 			// a dead token returns 401/403.
 			Probe: "https://api.usepylon.com/users?limit=1",
 		},
-		//
 		// No NewNameResolver: GET /users carries no organization name, so the
 		// source keeps its generic name (the source-name worker degrades
 		// gracefully).

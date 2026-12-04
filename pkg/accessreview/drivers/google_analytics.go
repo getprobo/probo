@@ -115,7 +115,6 @@ func NewGoogleAnalyticsDriver(httpClient *http.Client, accountID, baseURL string
 func (d *GoogleAnalyticsDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error) {
 	members := make(map[string]*googleAnalyticsMember)
 
-	// Account-level bindings.
 	if err := d.collectBindings(ctx, members, googleAnalyticsAccountsSegment, url.PathEscape(d.accountID), googleAnalyticsAccessBindingsSegment); err != nil {
 		return nil, fmt.Errorf("cannot list google analytics access bindings for account %q: %w", d.accountID, err)
 	}
@@ -177,7 +176,7 @@ func (d *GoogleAnalyticsDriver) collectBindings(ctx context.Context, members map
 	return fmt.Errorf("cannot list all google analytics access bindings: %w", ErrPaginationLimitReached)
 }
 
-// listProperties returns the numeric IDs of every property under the account,
+// FTR: listProperties returns the numeric IDs of every property under the account,
 // including subproperties and roll-up properties. The ancestor filter walks the
 // whole account hierarchy (parent: would return only properties whose direct
 // parent is the account, silently dropping subproperties parented to another
@@ -374,7 +373,6 @@ func googleAnalyticsRecords(members map[string]*googleAnalyticsMember) []Account
 	return records
 }
 
-// googleAnalyticsNameResolver resolves a GA4 account's display name.
 type googleAnalyticsNameResolver struct {
 	httpClient *http.Client
 	accountID  string

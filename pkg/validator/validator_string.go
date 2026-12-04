@@ -139,12 +139,10 @@ func OneOfSlice[T any](allowed []T) ValidatorFunc {
 	}
 
 	return func(value any) *ValidationError {
-		// Handle nil values first
 		if value == nil {
 			return nil
 		}
 
-		// Dereference all pointer levels
 		actualValue := value
 
 		val := reflect.ValueOf(value)

@@ -104,7 +104,7 @@ func NewAccountService(svc *Service) *AccountService {
 func (req ChangeEmailRequest) Validate() error {
 	v := validator.New()
 
-	v.Check(req.Password, "password", validator.NotEmpty(), validator.MaxLen(255)) // We cannot use PasswordValidator here because legacy password may not be aligned with the current password policy, therefore we at least enforce a maximum length to mitigate DDoS attacks.
+	v.Check(req.Password, "password", validator.NotEmpty(), validator.MaxLen(255)) // FTR: We cannot use PasswordValidator here because legacy password may not be aligned with the current password policy, therefore we at least enforce a maximum length to mitigate DDoS attacks.
 
 	return v.Error()
 }
@@ -512,7 +512,7 @@ func (s AccountService) ChangePassword(ctx context.Context, identityID gid.GID, 
 				return fmt.Errorf("cannot expire other sessions: %w", err)
 			}
 
-			// TODO: email to notify identity that their password has been changed
+			// FIX: email to notify identity that their password has been changed
 
 			return nil
 		},

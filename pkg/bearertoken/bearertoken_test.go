@@ -36,7 +36,6 @@ func TestParse(t *testing.T) {
 		wantToken   string
 		wantErr     error
 	}{
-		// Valid credentials
 		{
 			name:        "valid simple token",
 			credentials: "Bearer abc123",
@@ -128,7 +127,6 @@ func TestParse(t *testing.T) {
 			wantErr:     nil,
 		},
 
-		// Case insensitive scheme
 		{
 			name:        "lowercase scheme",
 			credentials: "bearer abc123",
@@ -148,7 +146,6 @@ func TestParse(t *testing.T) {
 			wantErr:     nil,
 		},
 
-		// Invalid credentials (scheme errors)
 		{
 			name:        "empty string",
 			credentials: "",
@@ -192,7 +189,6 @@ func TestParse(t *testing.T) {
 			wantErr:     ErrInvalidCredentials,
 		},
 
-		// Missing token
 		{
 			name:        "missing token after single space",
 			credentials: "Bearer ",
@@ -206,7 +202,6 @@ func TestParse(t *testing.T) {
 			wantErr:     ErrMissingToken,
 		},
 
-		// Invalid token characters
 		{
 			name:        "invalid char @",
 			credentials: "Bearer abc@123",
@@ -256,7 +251,6 @@ func TestParse(t *testing.T) {
 			wantErr:     ErrInvalidToken,
 		},
 
-		// Invalid padding
 		{
 			name:        "token starting with equals",
 			credentials: "Bearer =abc",

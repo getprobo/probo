@@ -615,7 +615,7 @@ type DiscoveredAccount struct {
 	Name              string
 }
 
-// The Supports* predicates below are derived from the presence of a connect
+// FTR: The Supports* predicates below are derived from the presence of a connect
 // path rather than declared beside it, so a flag can never disagree with the
 // block it describes.
 

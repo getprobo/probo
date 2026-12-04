@@ -154,7 +154,7 @@ func lsblkHasCryptDevice(raw string) bool {
 }
 
 func parseScreenLockValue(ev map[string]any) DevicePostureValue {
-	// Windows resolves a layered policy where the deciding source varies per
+	// FTR: Windows resolves a layered policy where the deciding source varies per
 	// host, so the agent states the outcome rather than the server guessing
 	// which key to read. Agents before 0.6.5 set no such key.
 	if enforced, ok := boolEvidence(ev, "screen_lock_enforced"); ok {

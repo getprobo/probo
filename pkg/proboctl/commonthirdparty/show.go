@@ -37,7 +37,7 @@ import (
 	"go.probo.inc/probo/pkg/proboctl/cmdutil"
 )
 
-// enrichmentMetadataView mirrors the subset of the enrichment payload
+// FTR: enrichmentMetadataView mirrors the subset of the enrichment payload
 // (written by the common-third-party enrichment worker) that show
 // renders. It is decoded locally to avoid a dependency on the thirdparty
 // package.

@@ -436,12 +436,10 @@ func (c *Client) ExecuteWithFiles(query string, variables map[string]any, files 
 }
 
 func (c *Client) executeMultipart(endpoint string, query string, variables map[string]any, files map[string]UploadFile, result any) error {
-	// Create multipart writer using standard library
 	var buf bytes.Buffer
 
 	writer := multipart.NewWriter(&buf)
 
-	// Build the operations JSON
 	operations := map[string]any{
 		"query":     query,
 		"variables": variables,
@@ -452,7 +450,6 @@ func (c *Client) executeMultipart(endpoint string, query string, variables map[s
 		return fmt.Errorf("cannot marshal operations: %w", err)
 	}
 
-	// Add operations part
 	if err := writer.WriteField("operations", string(operationsJSON)); err != nil {
 		return fmt.Errorf("cannot write operations field: %w", err)
 	}
@@ -475,17 +472,14 @@ func (c *Client) executeMultipart(endpoint string, query string, variables map[s
 		return fmt.Errorf("cannot marshal map: %w", err)
 	}
 
-	// Add map part
 	if err := writer.WriteField("map", string(mapJSON)); err != nil {
 		return fmt.Errorf("cannot write map field: %w", err)
 	}
 
-	// Add file parts
 	for i, path := range fileOrder {
 		file := files[path]
 		fieldName := fmt.Sprintf("%d", i)
 
-		// Create form file part with proper headers
 		h := make(textproto.MIMEHeader)
 		h.Set("Content-Disposition", fmt.Sprintf(`form-data; name="%s"; filename="%s"`, fieldName, file.Filename))
 		h.Set("Content-Type", file.ContentType)
@@ -504,7 +498,6 @@ func (c *Client) executeMultipart(endpoint string, query string, variables map[s
 		return fmt.Errorf("cannot close multipart writer: %w", err)
 	}
 
-	// Create request
 	req, err := http.NewRequest("POST", c.baseURL+endpoint, &buf)
 	if err != nil {
 		return fmt.Errorf("cannot create request: %w", err)
@@ -512,7 +505,6 @@ func (c *Client) executeMultipart(endpoint string, query string, variables map[s
 
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 
-	// Execute request
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
 		return fmt.Errorf("request failed: %w", err)

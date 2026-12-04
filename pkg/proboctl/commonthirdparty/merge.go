@@ -112,7 +112,7 @@ func newCmdMerge(f *cmdutil.Factory) *cobra.Command {
 			return nil
 		}
 
-		// A seeded slug is recreated by the next seed run, so merging one
+		// FTR: A seeded slug is recreated by the next seed run, so merging one
 		// away silently reintroduces the duplicate on the following deploy.
 		// That is a hard error rather than a warning: in a scripted run a
 		// warning goes unread, and the failure resurfaces long after.
@@ -251,7 +251,7 @@ func resolveMergeLosers(
 	return losers, nil
 }
 
-// previewMerges runs the real merge sequence in a rollback-only transaction.
+// FTR: previewMerges runs the real merge sequence in a rollback-only transaction.
 // Each loser therefore sees the winner left by the preceding merges, while
 // reusing the apply path rather than maintaining a second merge model.
 func previewMerges(

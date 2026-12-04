@@ -120,7 +120,6 @@ func NewMCPClientWithAccessToken(t require.TestingT, owner *Client, accessToken 
 	return mc
 }
 
-// jsonrpcRequest is a JSON-RPC 2.0 request.
 type jsonrpcRequest struct {
 	JSONRPC string `json:"jsonrpc"`
 	ID      int    `json:"id"`
@@ -128,7 +127,6 @@ type jsonrpcRequest struct {
 	Params  any    `json:"params,omitempty"`
 }
 
-// jsonrpcResponse is a JSON-RPC 2.0 response.
 type jsonrpcResponse struct {
 	JSONRPC string          `json:"jsonrpc"`
 	ID      int             `json:"id"`
@@ -187,7 +185,6 @@ func (mc *MCPClient) doRequest(method string, params any) (json.RawMessage, erro
 		return nil, fmt.Errorf("unexpected status %d: %s", resp.StatusCode, string(respBody))
 	}
 
-	// Store session ID from response
 	if sid := resp.Header.Get("Mcp-Session-Id"); sid != "" {
 		mc.sessionID = sid
 	}

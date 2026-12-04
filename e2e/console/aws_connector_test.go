@@ -64,7 +64,7 @@ const createWorkloadIdentityConnectorMutation = `
 	}
 `
 
-// Selected apart from createWorkloadIdentityConnectorMutation: connectionStatus
+// FTR: Selected apart from createWorkloadIdentityConnectorMutation: connectionStatus
 // probes the provider live, so only the tests that assert on it should pay for
 // the round trip.
 const createWorkloadIdentityConnectorWithStatusMutation = `

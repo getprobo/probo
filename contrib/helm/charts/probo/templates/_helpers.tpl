@@ -1,6 +1,3 @@
-{{/*
-Expand the name of the chart.
-*/}}
 {{- define "probo.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
@@ -21,16 +18,10 @@ Create a default fully qualified app name.
 {{- end }}
 {{- end }}
 
-{{/*
-Create chart name and version as used by the chart label.
-*/}}
 {{- define "probo.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
-{{/*
-Common labels
-*/}}
 {{- define "probo.labels" -}}
 helm.sh/chart: {{ include "probo.chart" . }}
 {{ include "probo.selectorLabels" . }}
@@ -40,17 +31,11 @@ app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
-{{/*
-Selector labels
-*/}}
 {{- define "probo.selectorLabels" -}}
 app.kubernetes.io/name: {{ include "probo.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
-{{/*
-Create the name of the service account to use
-*/}}
 {{- define "probo.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create }}
 {{- default (include "probo.fullname" .) .Values.serviceAccount.name }}
@@ -59,9 +44,6 @@ Create the name of the service account to use
 {{- end }}
 {{- end }}
 
-{{/*
-PostgreSQL hostname
-*/}}
 {{- define "probo.postgresql.host" -}}
 {{- if .Values.postgresql.enabled }}
 {{- printf "%s-postgresql-demo" .Release.Name }}
@@ -70,9 +52,6 @@ PostgreSQL hostname
 {{- end }}
 {{- end }}
 
-{{/*
-PostgreSQL port
-*/}}
 {{- define "probo.postgresql.port" -}}
 {{- if .Values.postgresql.enabled }}
 {{- 5432 }}
@@ -81,9 +60,6 @@ PostgreSQL port
 {{- end }}
 {{- end }}
 
-{{/*
-PostgreSQL database name
-*/}}
 {{- define "probo.postgresql.database" -}}
 {{- if .Values.postgresql.enabled }}
 {{- .Values.postgresql.auth.database | default "probod" }}
@@ -92,9 +68,6 @@ PostgreSQL database name
 {{- end }}
 {{- end }}
 
-{{/*
-PostgreSQL username
-*/}}
 {{- define "probo.postgresql.username" -}}
 {{- if .Values.postgresql.enabled }}
 {{- .Values.postgresql.auth.postgresUser | default "probod" }}
@@ -114,9 +87,6 @@ PostgreSQL password (from subchart or external config)
 {{- end }}
 {{- end }}
 
-{{/*
-S3 endpoint
-*/}}
 {{- define "probo.s3.endpoint" -}}
 {{- if .Values.seaweedfs.enabled }}
 {{- printf "http://%s-seaweedfs:8333" (include "probo.fullname" .) }}
@@ -125,9 +95,6 @@ S3 endpoint
 {{- end }}
 {{- end }}
 
-{{/*
-S3 access key
-*/}}
 {{- define "probo.s3.accessKeyId" -}}
 {{- if .Values.seaweedfs.enabled }}
 {{- .Values.seaweedfs.auth.accessKey | required "seaweedfs.auth.accessKey is required when seaweedfs.enabled=true" }}
@@ -140,9 +107,6 @@ S3 access key
 {{- end }}
 {{- end }}
 
-{{/*
-S3 secret key
-*/}}
 {{- define "probo.s3.secretAccessKey" -}}
 {{- if .Values.seaweedfs.enabled }}
 {{- .Values.seaweedfs.auth.secretKey | required "seaweedfs.auth.secretKey is required when seaweedfs.enabled=true" }}
@@ -182,9 +146,6 @@ Validate a required 32-byte base64 secret.
 {{- $value -}}
 {{- end }}
 
-{{/*
-Validate a required PEM private key.
-*/}}
 {{- define "probo.requirePEMPrivateKey" -}}
 {{- $name := .name -}}
 {{- $value := .value | required (printf "%s is required" $name) -}}
@@ -197,9 +158,6 @@ Validate a required PEM private key.
 {{- $value -}}
 {{- end }}
 
-{{/*
-Validate the trust center TLS mode.
-*/}}
 {{- define "probo.validateTrustCenterTLSMode" -}}
 {{- $mode := .Values.probo.trustCenter.tlsMode -}}
 {{- if not (has $mode (list "direct" "external")) -}}

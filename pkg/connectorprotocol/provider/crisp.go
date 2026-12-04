@@ -117,7 +117,7 @@ func crispRegistration() *Registration {
 					return "", fmt.Errorf("crisp callback carries no subscription token")
 				}
 
-				// Terminal vs retryable, decided on the STATUS and not on the
+				// FTR: Terminal vs retryable, decided on the STATUS and not on the
 				// error string. A terminal error wrongly marked transient
 				// releases the customer's single-use state into a retry loop
 				// that cannot succeed; a retryable one wrongly marked terminal
@@ -154,7 +154,7 @@ func crispRegistration() *Registration {
 						}
 					}
 
-					// No status reached us: a dial/TLS/timeout failure, or a
+					// FTR: No status reached us: a dial/TLS/timeout failure, or a
 					// body that would not decode. The first is plainly
 					// retryable, the second is not, but the two are
 					// indistinguishable here and releasing is the safe

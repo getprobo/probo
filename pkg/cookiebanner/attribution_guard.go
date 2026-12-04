@@ -31,7 +31,7 @@ type attributionContext struct {
 	SiteOrigin *string
 }
 
-// attributionRejection names the guard that discarded an attribution, or
+// FTR: attributionRejection names the guard that discarded an attribution, or
 // attributionAccepted when all passed. Named rather than a bool so both call
 // sites log one reason vocabulary and tests assert which guard fired.
 type attributionRejection string

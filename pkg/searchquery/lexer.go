@@ -81,7 +81,7 @@ func (l *Lexer) scanIdent(start int) Token {
 }
 
 func (l *Lexer) scanString(start int) Token {
-	l.pos++ // skip opening quote
+	l.pos++
 
 	var b strings.Builder
 

@@ -259,7 +259,6 @@ func (w *changeColumnWriter) actorIndex(actor opset.ActorID) (uint64, bool) {
 	return index, ok
 }
 
-// append writes the operation at position i of the change.
 func (w *changeColumnWriter) append(i int, operation *opset.Operation) error {
 	if operation.Object.IsRoot {
 		w.objActors.appendNull()

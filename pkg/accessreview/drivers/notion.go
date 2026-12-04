@@ -157,7 +157,6 @@ func (d *NotionDriver) queryUsers(ctx context.Context, startCursor *string) (*no
 	return &resp, nil
 }
 
-// notionNameResolver resolves the Notion workspace name via /v1/users/me.
 type notionNameResolver struct {
 	httpClient *http.Client
 	baseURL    string

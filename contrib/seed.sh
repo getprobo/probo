@@ -34,7 +34,6 @@ PASSWORD="seed@dev.probo.test"
 FULL_NAME="Seed Admin"
 ORG_NAME="Acme Corp"
 
-# Helpers
 gql_connect() {
   local query="$1"
   local variables="${2:-"{}"}"
@@ -338,7 +337,6 @@ create_control() {
     --description "$desc" >/dev/null
 }
 
-# ISO 27001:2022
 ISO_ID=$(create_framework \
   "ISO 27001:2022" \
   "International standard for information security management systems")
@@ -418,7 +416,6 @@ create_control "$ISO_ID" \
 
 echo "    ISO 27001:2022 — 18 controls"
 
-# SOC 2
 SOC2_ID=$(create_framework \
   "SOC 2" \
   "Service Organization Control 2 trust services criteria")
@@ -486,7 +483,6 @@ create_control "$SOC2_ID" \
 
 echo "    SOC 2 — 15 controls"
 
-# GDPR
 GDPR_ID=$(create_framework \
   "GDPR" \
   "General Data Protection Regulation")
@@ -854,7 +850,7 @@ agent_heartbeat() {
   local agent_version="$6"
   local serial="${7:-}"
 
-  # Build with jq (not jo) so numeric-looking values like os_version "14.5"
+  # FTR: Build with jq (not jo) so numeric-looking values like os_version "14.5"
   # stay JSON strings; jo would coerce them to numbers and fail decoding.
   local body
   body=$(jq -n \

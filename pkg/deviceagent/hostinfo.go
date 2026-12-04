@@ -98,7 +98,6 @@ func firstStableMAC() string {
 	return ""
 }
 
-// runQuiet runs a command and returns trimmed stdout.
 func runQuiet(ctx context.Context, name string, args ...string) (string, error) {
 	cmd := exec.CommandContext(ctx, name, args...)
 	out, err := cmd.Output()

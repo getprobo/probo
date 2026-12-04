@@ -188,7 +188,7 @@ func (h *trackerMappingHandler) Process(ctx context.Context, tp coredata.Tracker
 	commonThirdPartyID := det.commonThirdPartyID
 	firstParty := det.firstParty
 
-	// A rejected catalog row still matches by name. Apply the review's
+	// FTR: A rejected catalog row still matches by name. Apply the review's
 	// verdict instead of linking the vendor; the agent would re-derive
 	// the same wrong attribution.
 	if commonThirdPartyID != nil {

@@ -39,11 +39,9 @@ func (v *Validator) Check(value any, field string, validators ...ValidatorFunc) 
 		return
 	}
 
-	// Dereference pointer values to get the actual value for validation
 	actualValue := value
 	if value != nil {
 		val := reflect.ValueOf(value)
-		// Dereference all pointer levels
 		for val.Kind() == reflect.Pointer && !val.IsNil() {
 			val = val.Elem()
 			actualValue = val.Interface()
@@ -124,7 +122,6 @@ func dereferenceValue(value any) (any, bool) {
 	}
 
 	val := reflect.ValueOf(value)
-	// Dereference all pointer levels
 	for val.Kind() == reflect.Pointer {
 		if val.IsNil() {
 			return nil, true

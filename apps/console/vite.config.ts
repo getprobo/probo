@@ -353,7 +353,7 @@ export default defineConfig(({ mode, command }) => {
         "/employee-portal": proxyTo("http://localhost:5175"),
       },
     },
-    // Dev only. `vite build` emits Automerge's wasm as its own asset,
+    // FTR: Dev only. `vite build` emits Automerge's wasm as its own asset,
     // which Chrome loads. The base64 entry avoids the dev server's wasm
     // loader (it throws WebAssembly.Exception) but would inline the
     // module into production bundles.

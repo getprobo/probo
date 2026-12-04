@@ -48,7 +48,7 @@ type installHostRewriter struct {
 	transport *http.Transport
 }
 
-// newInstallHostRewriter gives every case its own transport. http.DefaultTransport
+// FTR: newInstallHostRewriter gives every case its own transport. http.DefaultTransport
 // would put all of them in one idle-connection pool, and httptest.Server.Close
 // drains that pool process-wide — so a sibling case tearing down its server can
 // break this case's connection and report a transport failure where the test is

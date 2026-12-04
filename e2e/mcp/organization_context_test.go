@@ -34,7 +34,6 @@ func TestMCP_OrganizationContext(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Get
 	var getResult struct {
 		OrganizationContext struct {
 			OrganizationID string `json:"organization_id"`
@@ -45,7 +44,6 @@ func TestMCP_OrganizationContext(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, orgID, getResult.OrganizationContext.OrganizationID)
 
-	// Update
 	var updateResult struct {
 		OrganizationContext struct {
 			OrganizationID string  `json:"organization_id"`

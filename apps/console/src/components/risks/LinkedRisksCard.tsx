@@ -56,13 +56,10 @@ type Mutation<Params> = (p: {
 }) => void;
 
 type Props<Params> = {
-  // Risks linked to the element
   risks: (LinkedRisksCardFragment$key & { id: string })[];
-  // Extra params to send to the mutation
   params: Params;
   // Disable (action when loading for instance)
   disabled?: boolean;
-  // ID of the connection to update
   connectionId: string;
   // Mutation to attach a risk (will receive {riskId, ...params})
   onAttach: Mutation<Params>;

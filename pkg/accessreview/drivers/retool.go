@@ -37,7 +37,7 @@ import (
 const (
 	retoolUsersSegment = "users"
 
-	// retoolUsersPageSize is the page size requested from GET /users. The
+	// FTR: retoolUsersPageSize is the page size requested from GET /users. The
 	// endpoint returns every user when `limit` is omitted, but an explicit
 	// page size keeps one response bounded on large organizations.
 	retoolUsersPageSize = 100
@@ -139,7 +139,7 @@ func (d *RetoolDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error
 			return records, nil
 		}
 
-		// Retool says there is more but will not say where to resume. Returning
+		// FTR: Retool says there is more but will not say where to resume. Returning
 		// what we have would be a short roster with no error, and a member
 		// missing from a campaign is reviewed by nobody. Erroring also stops
 		// the loop replaying page one forever.

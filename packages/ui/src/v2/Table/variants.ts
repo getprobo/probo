@@ -60,7 +60,7 @@ export const table = tv({
       },
     },
     variant: {
-      // Same chrome as List / Card `soft`. No thead wash: sand-a2 on sand-1
+      // FTR: Same chrome as List / Card `soft`. No thead wash: sand-a2 on sand-1
       // reconstitutes the page canvas (sand-2) and the header disappears.
       surface: {
         root: "border border-sand-a3 bg-sand-1",

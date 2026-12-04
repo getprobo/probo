@@ -34,8 +34,6 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// seedConnectorOrg creates an organization for connector tests and
-// returns its scope and ID.
 func seedConnectorOrg(t *testing.T, ctx context.Context, client *pg.Client) (coredata.Scoper, gid.GID) {
 	t.Helper()
 

@@ -37,7 +37,6 @@ func TestMCP_DPIA_CRUD(t *testing.T) {
 
 	paID := factory.CreateProcessingActivity(owner)
 
-	// Create
 	var addResult struct {
 		DataProtectionImpactAssessment struct {
 			ID string `json:"id"`
@@ -48,7 +47,6 @@ func TestMCP_DPIA_CRUD(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.DataProtectionImpactAssessment.ID)
 
-	// Get
 	var getResult struct {
 		DataProtectionImpactAssessment struct {
 			ID string `json:"id"`
@@ -59,7 +57,6 @@ func TestMCP_DPIA_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, addResult.DataProtectionImpactAssessment.ID, getResult.DataProtectionImpactAssessment.ID)
 
-	// Update
 	var updateResult struct {
 		DataProtectionImpactAssessment struct {
 			ID          string `json:"id"`
@@ -72,7 +69,6 @@ func TestMCP_DPIA_CRUD(t *testing.T) {
 	}, &updateResult)
 	assert.Equal(t, "Updated DPIA", updateResult.DataProtectionImpactAssessment.Description)
 
-	// List
 	var listResult struct {
 		DataProtectionImpactAssessments []struct {
 			ID string `json:"id"`
@@ -83,7 +79,6 @@ func TestMCP_DPIA_CRUD(t *testing.T) {
 	}, &listResult)
 	assert.NotEmpty(t, listResult.DataProtectionImpactAssessments)
 
-	// Delete
 	var deleteResult struct {
 		DeletedDataProtectionImpactAssessmentID string `json:"deleted_data_protection_impact_assessment_id"`
 	}
@@ -101,7 +96,6 @@ func TestMCP_TIA_CRUD(t *testing.T) {
 
 	paID := factory.CreateProcessingActivity(owner)
 
-	// Create
 	var addResult struct {
 		TransferImpactAssessment struct {
 			ID string `json:"id"`
@@ -112,7 +106,6 @@ func TestMCP_TIA_CRUD(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.TransferImpactAssessment.ID)
 
-	// Get
 	var getResult struct {
 		TransferImpactAssessment struct {
 			ID string `json:"id"`
@@ -123,7 +116,6 @@ func TestMCP_TIA_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, addResult.TransferImpactAssessment.ID, getResult.TransferImpactAssessment.ID)
 
-	// Update
 	var updateResult struct {
 		TransferImpactAssessment struct {
 			ID           string `json:"id"`
@@ -136,7 +128,6 @@ func TestMCP_TIA_CRUD(t *testing.T) {
 	}, &updateResult)
 	assert.Equal(t, "EU Residents", updateResult.TransferImpactAssessment.DataSubjects)
 
-	// List
 	var listResult struct {
 		TransferImpactAssessments []struct {
 			ID string `json:"id"`
@@ -147,7 +138,6 @@ func TestMCP_TIA_CRUD(t *testing.T) {
 	}, &listResult)
 	assert.NotEmpty(t, listResult.TransferImpactAssessments)
 
-	// Delete
 	var deleteResult struct {
 		DeletedTransferImpactAssessmentID string `json:"deleted_transfer_impact_assessment_id"`
 	}

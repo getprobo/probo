@@ -166,7 +166,6 @@ func (s *Service) CreateFile(
 		return nil, err
 	}
 
-	// Validate file
 	filename := req.File.Filename
 	contentType := req.File.ContentType
 

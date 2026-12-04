@@ -77,7 +77,7 @@ WHERE
 		return 0, 0, fmt.Errorf("cannot move common third party domains: %w", err)
 	}
 
-	// Delete explicitly instead of relying on ON DELETE CASCADE: the count
+	// FTR: Delete explicitly instead of relying on ON DELETE CASCADE: the count
 	// of dropped duplicates is part of the operator's account of the merge,
 	// and a cascade would discard it silently.
 	deleteQuery := `

@@ -120,7 +120,7 @@ func retoolAPIBase(conn *coredata.Connector, ep Endpoints) (string, error) {
 		return "", fmt.Errorf("cannot resolve retool base URL: %w", err)
 	}
 
-	// Reduce to the origin plus a clean path before deciding anything about
+	// FTR: Reduce to the origin plus a clean path before deciding anything about
 	// the suffix. Comparing against the raw path instead lets shapes a person
 	// really does paste slip past: a "/api/v2/." keeps the prefix and gets a
 	// second one appended, and a bare "/?" survives as ForceQuery and swallows
@@ -135,7 +135,7 @@ func retoolAPIBase(conn *coredata.Connector, ep Endpoints) (string, error) {
 		cleaned = ""
 	}
 
-	// Retool's own docs write the base URL as https://retool.example.com/api/v2,
+	// FTR: Retool's own docs write the base URL as https://retool.example.com/api/v2,
 	// so a self-hosted admin copying it lands here with the prefix already on.
 	// Appending unconditionally would build /api/v2/api/v2/users, which answers
 	// 404 and reads as an unreachable instance rather than a mistyped setting.

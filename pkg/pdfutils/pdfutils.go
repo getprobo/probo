@@ -88,7 +88,7 @@ func AddWatermarkWithTimestamp(
 		return nil, fmt.Errorf("cannot generate watermark image: %w", err)
 	}
 
-	// Apply rotation before pdfcpu scaling instead of using pdfcpu's rotation API
+	// FTR: Apply rotation before pdfcpu scaling instead of using pdfcpu's rotation API
 	// to ensure the scaled watermark covers the full page properly
 	imageData, err := rotateImage(textImage, watermarkRotationDegree)
 	if err != nil {

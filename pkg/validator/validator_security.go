@@ -90,7 +90,6 @@ func PrintableText() ValidatorFunc {
 
 		// Check each rune for invisible or problematic characters
 		for i, r := range str {
-			// Allow normal space
 			if r == ' ' {
 				continue
 			}

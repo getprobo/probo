@@ -65,7 +65,6 @@ func clickhouseRegistration() *Registration {
 			// credential and a dead key/secret returns 401/403.
 			Probe: "https://api.clickhouse.cloud/v1/organizations",
 		},
-		//
 		// No NewNameResolver: the organization name is available but would
 		// duplicate the driver's discovery call; the source keeps its
 		// generic name.

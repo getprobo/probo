@@ -36,7 +36,6 @@ func TestMCP_Task_CRUD(t *testing.T) {
 	orgID := owner.GetOrganizationID().String()
 	internalControlID := factory.CreateInternalControl(owner)
 
-	// Create
 	var addResult struct {
 		Task struct {
 			ID   string `json:"id"`
@@ -50,7 +49,6 @@ func TestMCP_Task_CRUD(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.Task.ID)
 
-	// Get
 	var getResult struct {
 		Task struct {
 			ID string `json:"id"`
@@ -61,7 +59,6 @@ func TestMCP_Task_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, addResult.Task.ID, getResult.Task.ID)
 
-	// Update
 	var updateResult struct {
 		Task struct {
 			ID      string  `json:"id"`
@@ -78,7 +75,6 @@ func TestMCP_Task_CRUD(t *testing.T) {
 	require.NotNil(t, updateResult.Task.Content)
 	assert.Equal(t, "Task **description**\n", *updateResult.Task.Content)
 
-	// List
 	var listResult struct {
 		Tasks []struct {
 			ID string `json:"id"`
@@ -90,7 +86,6 @@ func TestMCP_Task_CRUD(t *testing.T) {
 	}, &listResult)
 	assert.NotEmpty(t, listResult.Tasks)
 
-	// Delete
 	var deleteResult struct {
 		DeletedTaskID string `json:"deleted_task_id"`
 	}

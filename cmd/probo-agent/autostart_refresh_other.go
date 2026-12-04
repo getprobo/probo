@@ -22,7 +22,7 @@
 
 package main
 
-// NOTE: Remove with refreshTrayRegistration after all supported installs
+// FIX: Remove with refreshTrayRegistration after all supported installs
 // register probo-agentw.exe.
 func refreshTrayAutoStart(_ string, _ string) error {
 	return nil

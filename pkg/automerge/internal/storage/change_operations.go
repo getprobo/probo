@@ -376,7 +376,6 @@ func (x *ChangeOperationIndex) buildKeys(
 	return segments, true
 }
 
-// row returns the row holding the operation with the given identifier.
 func (x *ChangeOperationIndex) row(
 	segments []int,
 	numbers *actorNumbers,

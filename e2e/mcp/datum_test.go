@@ -36,7 +36,6 @@ func TestMCP_Datum_CRUD(t *testing.T) {
 	orgID := owner.GetOrganizationID().String()
 	profileID := factory.CreateUser(owner)
 
-	// Create
 	var addResult struct {
 		Datum struct {
 			ID   string `json:"id"`
@@ -51,7 +50,6 @@ func TestMCP_Datum_CRUD(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.Datum.ID)
 
-	// Get
 	var getResult struct {
 		Datum struct {
 			ID string `json:"id"`
@@ -62,7 +60,6 @@ func TestMCP_Datum_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, addResult.Datum.ID, getResult.Datum.ID)
 
-	// Update
 	var updateResult struct {
 		Datum struct {
 			ID   string `json:"id"`
@@ -75,7 +72,6 @@ func TestMCP_Datum_CRUD(t *testing.T) {
 	}, &updateResult)
 	assert.Equal(t, "Updated Datum", updateResult.Datum.Name)
 
-	// List
 	var listResult struct {
 		Data []struct {
 			ID string `json:"id"`
@@ -86,7 +82,6 @@ func TestMCP_Datum_CRUD(t *testing.T) {
 	}, &listResult)
 	assert.NotEmpty(t, listResult.Data)
 
-	// Delete
 	var deleteResult struct {
 		DeletedDatumID string `json:"deleted_datum_id"`
 	}

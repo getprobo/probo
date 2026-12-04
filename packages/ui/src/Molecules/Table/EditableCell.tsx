@@ -43,9 +43,7 @@ export function useEditableCellRef() {
 export function EditableCell(props: {
   // Name of the field (used to retrieve errors)
   name?: string;
-  // Label displayed inside the cell
   label: ReactNode;
-  // Callback when the edit is dismissed
   onClose: () => void;
   // Content of the popover (e.g. a field)
   children: ReactNode;
@@ -79,7 +77,6 @@ export function EditableCell(props: {
     }
   });
 
-  // Handle keyboard navigation inside the cells
   const onKeyDown: KeyboardEventHandler<HTMLButtonElement> = (e) => {
     if (e.key === "ArrowRight") {
       focusSiblingElement(1);

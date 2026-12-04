@@ -341,7 +341,7 @@ function AccessReviewSourceRow({
           oauth2Scopes: connector.oauth2Scopes,
         },
       );
-  // Stated as what a healthy source is, not as a list of the ways it can
+  // FTR: Stated as what a healthy source is, not as a list of the ways it can
   // break: a status added to the enum after this bundle shipped would match
   // no branch of such a list and silently render nothing at all for a source
   // that is in fact broken. An unrecognised one is treated as DISCONNECTED is.

@@ -70,7 +70,6 @@ func CheckWaybackTool() agent.Tool {
 		func(ctx context.Context, p waybackParams) (agent.ToolResult, error) {
 			var result waybackResult
 
-			// Check availability.
 			availURL, err := url.Parse("https://archive.org/wayback/available")
 			if err != nil {
 				result.ErrorDetail = fmt.Sprintf("cannot parse Wayback Machine URL: %s", err)
@@ -96,7 +95,6 @@ func CheckWaybackTool() agent.Tool {
 				return agent.ResultJSON(result), nil
 			}
 
-			// Get oldest snapshot.
 			oldestURL := fmt.Sprintf(
 				"https://web.archive.org/cdx/search/cdx?url=%s&output=json&fl=timestamp,original&limit=1",
 				url.QueryEscape(p.URL),
@@ -107,7 +105,6 @@ func CheckWaybackTool() agent.Tool {
 				}
 			}
 
-			// Get newest snapshot.
 			newestURL := fmt.Sprintf(
 				"https://web.archive.org/cdx/search/cdx?url=%s&output=json&fl=timestamp,original&limit=1&sort=reverse",
 				url.QueryEscape(p.URL),

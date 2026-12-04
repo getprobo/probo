@@ -37,7 +37,7 @@ import (
 	"go.probo.inc/probo/pkg/iam/scim/bridge/provider"
 )
 
-// graphBaseURL is the Microsoft Graph v1.0 endpoint. The bridge uses raw
+// FTR: graphBaseURL is the Microsoft Graph v1.0 endpoint. The bridge uses raw
 // HTTP rather than the official SDK because the SDK pulls in a large
 // dependency tree for what is a small set of read-only calls.
 const graphBaseURL = "https://graph.microsoft.com/v1.0"
@@ -95,7 +95,7 @@ func (p *Provider) isExcluded(email string) bool {
 	return false
 }
 
-// graphUser is the subset of the Microsoft Graph user resource the
+// FTR: graphUser is the subset of the Microsoft Graph user resource the
 // bridge consumes. Managers are intentionally not fetched here: the
 // /users endpoint does not return them and per-user lookups would
 // multiply the call volume by the directory size. Manager data can be

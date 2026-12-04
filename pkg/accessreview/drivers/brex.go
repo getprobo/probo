@@ -165,7 +165,6 @@ func (d *BrexDriver) queryUsers(ctx context.Context, cursor *string) (*brexUsers
 
 const brexCompanyPath = "/v2/company"
 
-// brexNameResolver resolves the Brex company name.
 type brexNameResolver struct {
 	httpClient *http.Client
 	baseURL    string

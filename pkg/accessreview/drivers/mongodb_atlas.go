@@ -58,7 +58,7 @@ const (
 	mongoDBAtlasOrgOwnerRole = "ORG_OWNER"
 )
 
-// mongoDBAtlasReviewedStatuses is sent on the wire rather than left to the
+// FTR: mongoDBAtlasReviewedStatuses is sent on the wire rather than left to the
 // endpoint's default, which is MongoDB's to change. The statuses left out are
 // invitations that never became access.
 var mongoDBAtlasReviewedStatuses = []string{
@@ -66,7 +66,7 @@ var mongoDBAtlasReviewedStatuses = []string{
 	mongoDBAtlasStatusPending,
 }
 
-// mongoDBAtlasRoleLabels carries the labels the Atlas console shows. It is a
+// FTR: mongoDBAtlasRoleLabels carries the labels the Atlas console shows. It is a
 // map rather than a transformation because two cannot be derived from the
 // identifier: ORG_GROUP_CREATOR displays as "Project Creator" and
 // ORG_BILLING_READ_ONLY as "Billing Viewer". Anything absent falls back to
@@ -295,7 +295,7 @@ func (d *MongoDBAtlasDriver) listUsers(ctx context.Context, orgID string) ([]mon
 			return nil, err
 		}
 
-		// Terminate on an empty page, not on a short one and not on
+		// FTR: Terminate on an empty page, not on a short one and not on
 		// totalCount: itemsPerPage clamps silently, and the schema documents
 		// totalCount as an estimate. Either would truncate the roster.
 		if len(resp.Results) == 0 {

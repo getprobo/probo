@@ -213,7 +213,7 @@ export function AuthMethodStatus({
   );
 }
 
-// Spelled out rather than a check/cross icon: next to MFA a green check reads as
+// FTR: Spelled out rather than a check/cross icon: next to MFA a green check reads as
 // "compliant", but holding admin rights is the risk signal a reviewer looks for.
 export function AdminStatus({
   isAdmin,

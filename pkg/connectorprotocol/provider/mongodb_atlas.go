@@ -45,7 +45,7 @@ func mongoDBAtlasRegistration() *Registration {
 			Token:   "https://cloud.mongodb.com/api/oauth/token",
 			APIBase: "https://cloud.mongodb.com/api/atlas/v2",
 		},
-		// A closure rather than Endpoints.Probe: the check must send Atlas's
+		// FTR: A closure rather than Endpoints.Probe: the check must send Atlas's
 		// versioned Accept header.
 		Probe: probeMongoDBAtlas,
 		ClientCredentials: &ClientCredentialsConfig{

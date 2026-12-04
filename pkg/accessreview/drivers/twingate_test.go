@@ -241,7 +241,7 @@ func twingateStub(t *testing.T, bodies ...string) (*httptest.Server, *[]any) {
 	cursors := &[]any{}
 	calls := 0
 
-	// t.Errorf rather than require: this runs on the server's goroutine, where
+	// FTR: t.Errorf rather than require: this runs on the server's goroutine, where
 	// require's FailNow unwinds only that goroutine, leaving the handler dead
 	// without a response and the test hanging on it rather than failing.
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// attioRegistration wires Attio. Every Attio credential is bound to exactly one
+// FTR: attioRegistration wires Attio. Every Attio credential is bound to exactly one
 // workspace, so there is nothing to pick and nothing to capture (Pattern 3).
 //
 // The probe is the members endpoint, not the /v2/self introspection endpoint:

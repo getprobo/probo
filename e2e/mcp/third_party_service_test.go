@@ -60,7 +60,6 @@ func TestMCP_UpdateThirdPartyService(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	thirdPartyID := factory.CreateThirdParty(owner)
 
-	// Create
 	var addResult struct {
 		ThirdPartyService thirdPartyService `json:"third_party_service"`
 	}
@@ -70,7 +69,6 @@ func TestMCP_UpdateThirdPartyService(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.ThirdPartyService.ID)
 
-	// Update
 	var updateResult struct {
 		ThirdPartyService thirdPartyService `json:"third_party_service"`
 	}
@@ -89,7 +87,6 @@ func TestMCP_DeleteThirdPartyService(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	thirdPartyID := factory.CreateThirdParty(owner)
 
-	// Create
 	var addResult struct {
 		ThirdPartyService thirdPartyService `json:"third_party_service"`
 	}
@@ -99,7 +96,6 @@ func TestMCP_DeleteThirdPartyService(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.ThirdPartyService.ID)
 
-	// Delete
 	var deleteResult struct {
 		DeletedThirdPartyServiceID string `json:"deleted_third_party_service_id"`
 	}
@@ -116,7 +112,6 @@ func TestMCP_ListThirdPartyServices(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	thirdPartyID := factory.CreateThirdParty(owner)
 
-	// Create services
 	for i := range 3 {
 		var result struct {
 			ThirdPartyService thirdPartyService `json:"third_party_service"`
@@ -130,7 +125,6 @@ func TestMCP_ListThirdPartyServices(t *testing.T) {
 		_ = i
 	}
 
-	// List
 	var listResult struct {
 		ThirdPartyServices []thirdPartyService `json:"third_party_services"`
 	}

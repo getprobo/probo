@@ -65,7 +65,7 @@ type Registry struct {
 	managedResourceIDs map[coredata.ConnectorProvider]string
 }
 
-// installAppIDPlaceholder is what Endpoints.Install carries in place of this
+// FTR: installAppIDPlaceholder is what Endpoints.Install carries in place of this
 // deployment's app id. It is substituted literally rather than formatted, so a
 // vendor URL containing a percent-encoded literal survives intact.
 const installAppIDPlaceholder = "%s"
@@ -548,7 +548,7 @@ func (r *Registry) InstallURL(p coredata.ConnectorProvider, state string) (strin
 		return "", fmt.Errorf("cannot build install URL: connector provider %q has no managed resource id configured", p)
 	}
 
-	// Endpoints.Install is a %s template, so it only becomes parseable here.
+	// FTR: Endpoints.Install is a %s template, so it only becomes parseable here.
 	//
 	// Substituted, not formatted: a vendor URL may legitimately carry a
 	// percent-encoded literal, which fmt.Sprintf would read as a verb and

@@ -1293,7 +1293,7 @@ func (s *Service) RemoveCookieBannerGVLVendor(
 				return fmt.Errorf("cannot load cookie banner: %w", err)
 			}
 
-			// Removal stays available even when TCF is off, so vendors linked
+			// FTR: Removal stays available even when TCF is off, so vendors linked
 			// while it was on can still be cleaned up. Gating it too would leave
 			// those rows undeletable while ensureDraftVersion keeps folding them
 			// into every new snapshot.

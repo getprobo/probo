@@ -61,7 +61,7 @@ interface SharedDocumentWorkspaceProps {
   request: ReactNode;
 }
 
-// commitMutation does not update component state, so the page can start an
+// FTR: commitMutation does not update component state, so the page can start an
 // export before it mounts. useState does not survive that first suspend, so
 // the map keeps the promise until a committed workspace unmounts. A failed
 // export is dropped so the next visit can try again. The key includes the
@@ -116,7 +116,7 @@ function loadSharedDocumentPdf(
   return promise;
 }
 
-// Suspends on the export, then mounts the PDF in that same render. An effect
+// FTR: Suspends on the export, then mounts the PDF in that same render. An effect
 // that started the export would let the workspace commit first, and react-pdf
 // would suspend the loader skeleton again.
 function SharedDocumentWorkspace({

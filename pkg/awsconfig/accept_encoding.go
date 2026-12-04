@@ -40,7 +40,7 @@ const signingMiddlewareID = "Signing"
 // that runs before signing to the one that runs after it.
 type acceptEncodingValueKey struct{}
 
-// unsignedAcceptEncoding keeps Accept-Encoding out of the SigV4 SignedHeaders list
+// FTR: unsignedAcceptEncoding keeps Accept-Encoding out of the SigV4 SignedHeaders list
 // while still sending it on the wire.
 //
 // aws-sdk-go-v2 sets "Accept-Encoding: identity" from a Finalize middleware

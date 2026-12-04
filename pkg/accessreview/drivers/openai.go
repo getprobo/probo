@@ -166,7 +166,6 @@ func openaiRoles(role string) []string {
 	}
 }
 
-// openaiNameResolver resolves the OpenAI organization name.
 type openaiNameResolver struct {
 	httpClient *http.Client
 	baseURL    string

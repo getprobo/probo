@@ -129,7 +129,7 @@ func TestAttioAccessLevelMapping(t *testing.T) {
 func TestAttioNameResolver(t *testing.T) {
 	t.Parallel()
 
-	// Its own cassette rather than a second interaction in testdata/attio:
+	// FTR: Its own cassette rather than a second interaction in testdata/attio:
 	// go-vcr writes the whole file on Stop, so two recorders sharing a path
 	// race and the last one to finish drops the other's interaction.
 	rec := newRecorder(t, "testdata/attio_self", "ATTIO_TOKEN", sanitizeAttio)
@@ -186,7 +186,7 @@ func sanitizeAttio(i *cassette.Interaction) error {
 	}
 }
 
-// sanitizeAttioBody decodes the recorded body into a raw field map, hands it to
+// FTR: sanitizeAttioBody decodes the recorded body into a raw field map, hands it to
 // the endpoint's rewriter, and writes the result back.
 //
 // It edits the decoded JSON in place rather than re-marshalling the driver's

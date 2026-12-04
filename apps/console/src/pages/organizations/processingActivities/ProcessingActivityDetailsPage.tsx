@@ -113,7 +113,6 @@ export default function ProcessingActivityDetailsPage(props: Props) {
     thirdPartyIds: z.array(z.string()).optional(),
   });
 
-  // Get initial tab from URL hash
   const getInitialTab = (): "overview" | "dpia" | "tia" => {
     const hash = window.location.hash.slice(1);
     if (hash === "dpia" || hash === "tia") return hash;
@@ -307,7 +306,6 @@ export default function ProcessingActivityDetailsPage(props: Props) {
       const isCreating
         = !activity?.dataProtectionImpactAssessment?.id || dpiaDeleted;
       if (!isCreating) {
-        // Update existing DPIA
         await updateDPIA({
           id: activity.dataProtectionImpactAssessment.id,
           description: formData.description || undefined,
@@ -325,7 +323,6 @@ export default function ProcessingActivityDetailsPage(props: Props) {
           type: "success",
         });
       } else {
-        // Create new DPIA
         await createDPIA({
           processingActivityId: activity.id!,
           description: formData.description || undefined,
@@ -364,7 +361,6 @@ export default function ProcessingActivityDetailsPage(props: Props) {
     try {
       const isCreating = !activity?.transferImpactAssessment?.id || tiaDeleted;
       if (!isCreating) {
-        // Update existing TIA
         await updateTIA({
           id: activity.transferImpactAssessment.id,
           dataSubjects: formData.dataSubjects || undefined,
@@ -379,7 +375,6 @@ export default function ProcessingActivityDetailsPage(props: Props) {
           type: "success",
         });
       } else {
-        // Create new TIA
         await createTIA({
           processingActivityId: activity.id!,
           dataSubjects: formData.dataSubjects || undefined,

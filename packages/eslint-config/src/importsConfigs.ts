@@ -35,7 +35,6 @@ export const importsConfigs: FlatConfig.ConfigArray = [
           "newlines-between": "always",
           "pathGroups": [
             {
-              // Aliases
               pattern: "#/**",
               group: "external",
               position: "after",
@@ -53,7 +52,7 @@ export const importsConfigs: FlatConfig.ConfigArray = [
     settings: {
       "import-x/resolver-next": createTypeScriptImportResolver({
         alwaysTryTypes: true,
-        // Linting runs from the repo root, so resolve every workspace's
+        // FTR: Linting runs from the repo root, so resolve every workspace's
         // tsconfig rather than a single cwd-relative one. The `#/*` path
         // aliases live in the per-app `tsconfig.app.json`, so match all
         // tsconfig variants, not just the references-only `tsconfig.json`.

@@ -193,7 +193,7 @@ export class ProboTrigger implements INodeType {
 				// subscription keeps delivering the old event set to the same n8n URL,
 				// so drop it here and let n8n re-create one matching the current config.
 				if (!(await deleteSubscription.call(this, subscriptionId))) {
-					// Keep the existing subscription rather than creating a second one
+					// FTR: Keep the existing subscription rather than creating a second one
 					// that would deliver duplicates to the same URL; a later activation
 					// retries the cleanup.
 					return true;
@@ -293,7 +293,7 @@ export class ProboTrigger implements INodeType {
 				return { noWebhookResponse: true };
 			}
 
-			// n8n's webhook pipeline calls parseBody() -> req.readRawBody() before
+			// FTR: n8n's webhook pipeline calls parseBody() -> req.readRawBody() before
 			// invoking this handler for application/json payloads (which Probo always
 			// sends), so req.rawBody holds the exact bytes the signature was computed
 			// over. Re-serializing the parsed body would not match Go's json.Marshal

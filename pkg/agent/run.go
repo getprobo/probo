@@ -649,7 +649,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 	// formatAgent is the agent whose output schema structuredFormat holds.
 	formatAgent := s.agent
 
-	// When the agent has both tools and a structured output request,
+	// FTR: When the agent has both tools and a structured output request,
 	// we delay structured output enforcement until a dedicated
 	// synthesis turn. Enforcing the schema during tool exploration
 	// causes models with extended thinking to stuff planning prose

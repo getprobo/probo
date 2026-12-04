@@ -198,7 +198,7 @@ export function NDAPage({ queryRef }: NDAPageProps) {
       }).catch(() => {});
     }
 
-    // Consent + acceptance are the critical steps: surface failures (via the
+    // FTR: Consent + acceptance are the critical steps: surface failures (via the
     // default mutation error toast) so the user can retry, instead of leaving
     // the sign button apparently inert. The fire-and-forget events above stay
     // silent (errorToast: false on the hook).

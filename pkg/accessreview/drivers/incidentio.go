@@ -107,7 +107,7 @@ func (d *IncidentIODriver) ListAccounts(ctx context.Context) ([]AccountRecord, e
 			})
 		}
 
-		// The `after` cursor is the authoritative end-of-results signal: stop
+		// FTR: The `after` cursor is the authoritative end-of-results signal: stop
 		// when it is empty. A short page is NOT treated as the end (incident.io
 		// may return fewer than page_size rows while more pages remain). The
 		// empty-page guard is only a backstop against an API that never clears

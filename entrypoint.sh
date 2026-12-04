@@ -1,7 +1,6 @@
 #!/bin/bash
 set -e
 
-# Configuration file path
 CONFIG_FILE="${CONFIG_FILE:-/etc/probod/config.yml}"
 
 # When PROBOD_ENCRYPTION_KEY is set, always (re)generate the config from env vars.
@@ -20,5 +19,4 @@ else
   exit 1
 fi
 
-# Execute probod with the generated config
 exec probod -cfg-file "$CONFIG_FILE" "$@"

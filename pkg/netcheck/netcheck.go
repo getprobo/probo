@@ -35,7 +35,7 @@ import (
 // to a blocked range.
 var ErrBlockedAddress = errors.New("netcheck: address blocked by SSRF protection")
 
-// blockedPrefixes are reserved or otherwise unsafe ranges that netip.Addr's
+// FTR: blockedPrefixes are reserved or otherwise unsafe ranges that netip.Addr's
 // helper predicates do not cover. RFC 1918 private, ULA, loopback, link-local,
 // multicast, and unspecified are handled by the stdlib helpers in isPublicAddr.
 //

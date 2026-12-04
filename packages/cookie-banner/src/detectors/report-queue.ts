@@ -393,7 +393,7 @@ export class ReportQueue {
     }
   }
 
-  // attachLifecycleListeners wires the queue to `pagehide` and
+  // FTR: attachLifecycleListeners wires the queue to `pagehide` and
   // `visibilitychange:hidden` so a tab close, navigation, or
   // mobile-Safari background drains the queue synchronously instead of
   // losing the last 0--DEBOUNCE_MS window of detections. Both events
@@ -432,7 +432,7 @@ export class ReportQueue {
     }
   }
 
-  // flushSync drains up to MAX_ITEMS_PER_REQUEST items via a transport
+  // FTR: flushSync drains up to MAX_ITEMS_PER_REQUEST items via a transport
   // that survives the document unloading. `navigator.sendBeacon` is
   // tried first; if it is unavailable or refuses the payload (queue
   // full / size cap exceeded), we fall back to `fetch` with

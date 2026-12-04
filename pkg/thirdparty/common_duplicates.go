@@ -108,7 +108,7 @@ type (
 	}
 )
 
-// normalized is an entry with its comparison keys precomputed. Normalizing
+// FTR: normalized is an entry with its comparison keys precomputed. Normalizing
 // costs two regexes and two suffix scans, so it is done once per entry
 // rather than once per pair.
 type normalized struct {
@@ -120,7 +120,7 @@ type normalized struct {
 	domains    map[string]struct{}
 }
 
-// normalizeCatalogName lowercases a name and removes a trailing parenthesised
+// FTR: normalizeCatalogName lowercases a name and removes a trailing parenthesised
 // group and legal form, neither of which carries identity. Legal-form removal
 // runs twice because the parentheses can hide one behind them: "Hotjar Ltd
 // (UK)".
@@ -510,7 +510,7 @@ func nameNoise(name string) int {
 	return noise*100 + len(name)
 }
 
-// enrichmentResolvedFields counts how many fields the last enrichment run
+// FTR: enrichmentResolvedFields counts how many fields the last enrichment run
 // actually resolved, so a row that filled ten of them outranks one that filled
 // one. Reading the run-level status instead would score both merely "partial"
 // and let the emptier row win a tie.

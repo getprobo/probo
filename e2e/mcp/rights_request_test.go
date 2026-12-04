@@ -68,7 +68,6 @@ func TestMCP_GetRightsRequest(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Create
 	var addResult struct {
 		RightsRequest rightsRequest `json:"rights_request"`
 	}
@@ -80,7 +79,6 @@ func TestMCP_GetRightsRequest(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.RightsRequest.ID)
 
-	// Get
 	var getResult struct {
 		RightsRequest rightsRequest `json:"rights_request"`
 	}
@@ -99,7 +97,6 @@ func TestMCP_UpdateRightsRequest(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Create
 	var addResult struct {
 		RightsRequest rightsRequest `json:"rights_request"`
 	}
@@ -111,7 +108,6 @@ func TestMCP_UpdateRightsRequest(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.RightsRequest.ID)
 
-	// Update
 	var updateResult struct {
 		RightsRequest rightsRequest `json:"rights_request"`
 	}
@@ -132,7 +128,6 @@ func TestMCP_DeleteRightsRequest(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Create
 	var addResult struct {
 		RightsRequest rightsRequest `json:"rights_request"`
 	}
@@ -144,7 +139,6 @@ func TestMCP_DeleteRightsRequest(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.RightsRequest.ID)
 
-	// Delete
 	var deleteResult struct {
 		DeletedRightsRequestID string `json:"deleted_rights_request_id"`
 	}
@@ -161,7 +155,6 @@ func TestMCP_ListRightsRequests(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Create multiple rights requests
 	for _, reqType := range []string{"ACCESS", "DELETION", "PORTABILITY"} {
 		var result struct {
 			RightsRequest rightsRequest `json:"rights_request"`
@@ -175,7 +168,6 @@ func TestMCP_ListRightsRequests(t *testing.T) {
 		require.NotEmpty(t, result.RightsRequest.ID)
 	}
 
-	// List
 	var listResult struct {
 		RightsRequests []rightsRequest `json:"rights_requests"`
 	}

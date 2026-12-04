@@ -357,7 +357,7 @@ func (d *NewRelicDriver) drainGroupMembers(
 	return fmt.Errorf("cannot list all new relic members of a group: %w", ErrPaginationLimitReached)
 }
 
-// newRelicFindDomain picks the requested domain out of a targeted response
+// FTR: newRelicFindDomain picks the requested domain out of a targeted response
 // rather than trusting its position, so a provider that ignores the id filter
 // cannot silently graft another domain's page onto this one.
 //
@@ -429,7 +429,7 @@ func newRelicIsAdminGroup(group string) bool {
 	return group == newRelicAdminGroup
 }
 
-// newRelicRoles reports the groups a user belongs to, which is where New Relic
+// FTR: newRelicRoles reports the groups a user belongs to, which is where New Relic
 // keeps what a user may do.
 //
 // The user type is deliberately left out. New Relic documents it as a billing
@@ -536,7 +536,7 @@ func (r *newRelicNameResolver) ResolveInstanceName(ctx context.Context) (string,
 			return "", nameStatusError("new relic organization", statusErr.statusCode)
 		}
 
-		// A GraphQL errors array stays retryable. NerdGraph reports execution
+		// FTR: A GraphQL errors array stays retryable. NerdGraph reports execution
 		// failures that way as well as refusals, and the two are not
 		// distinguishable without reading provider text this driver refuses to
 		// read. The worker's attempt budget bounds a genuine refusal anyway,

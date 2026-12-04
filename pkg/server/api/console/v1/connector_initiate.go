@@ -113,7 +113,7 @@ func handleConnectorInitiate(
 			return
 		}
 
-		// Hand the earlier grant to the connector rather than unioning it
+		// FTR: Hand the earlier grant to the connector rather than unioning it
 		// here: whether a reconnect may widen the request or must ask for
 		// exactly the registered scopes is a per-provider OAuth trait. No
 		// short-circuit either way — every reconnect runs the full OAuth

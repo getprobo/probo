@@ -69,7 +69,7 @@ func newNewRelicSanitizer() *newRelicSanitizer {
 	}
 }
 
-// synthetic maps one real identifier to a stable stand-in, so the same domain
+// FTR: synthetic maps one real identifier to a stable stand-in, so the same domain
 // or group keeps one id across every interaction in the cassette. Numbering by
 // position instead would renumber it per page, and a targeted follow-up whose
 // domain came back as domain-0001 on one page and domain-0002 on another can
@@ -130,7 +130,6 @@ func newRelicChild(parent map[string]any, field, what string) (map[string]any, e
 	return child, nil
 }
 
-// newRelicList returns a nested array of objects.
 func newRelicList(parent map[string]any, field, what string) ([]map[string]any, error) {
 	raw, ok := parent[field]
 	if !ok {
@@ -453,7 +452,7 @@ func newRelicStub(t *testing.T, responses map[string]string) (*httptest.Server, 
 
 	asked := &[]string{}
 
-	// t.Errorf rather than require: this runs on the server's goroutine, where
+	// FTR: t.Errorf rather than require: this runs on the server's goroutine, where
 	// require's FailNow unwinds only that goroutine, leaving the handler dead
 	// without a response and the test hanging on it rather than failing.
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

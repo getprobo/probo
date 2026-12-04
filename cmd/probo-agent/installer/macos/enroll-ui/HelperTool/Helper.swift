@@ -34,7 +34,7 @@ final class Helper: NSObject, ProboAgentHelperProtocol, NSXPCListenerDelegate {
             return
         }
 
-        // Pass the token via env rather than argv so it does not show up in
+        // FTR: Pass the token via env rather than argv so it does not show up in
         // process listings (ps / Activity Monitor). Install already accepts
         // PROBO_ENROLLMENT_TOKEN when --enrollment-token is omitted.
         // Pin --dir so a replaced preflight binary cannot choose the state tree.

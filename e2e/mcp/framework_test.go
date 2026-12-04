@@ -35,7 +35,6 @@ func TestMCP_Framework_CRUD(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Create
 	var addResult struct {
 		Framework struct {
 			ID   string `json:"id"`
@@ -48,7 +47,6 @@ func TestMCP_Framework_CRUD(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.Framework.ID)
 
-	// Get
 	var getResult struct {
 		Framework struct {
 			ID string `json:"id"`
@@ -59,7 +57,6 @@ func TestMCP_Framework_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, addResult.Framework.ID, getResult.Framework.ID)
 
-	// Update
 	var updateResult struct {
 		Framework struct {
 			ID          string `json:"id"`
@@ -72,7 +69,6 @@ func TestMCP_Framework_CRUD(t *testing.T) {
 	}, &updateResult)
 	assert.Equal(t, "Updated description", updateResult.Framework.Description)
 
-	// List
 	var listResult struct {
 		Frameworks []struct {
 			ID string `json:"id"`
@@ -92,7 +88,6 @@ func TestMCP_Control_CRUD(t *testing.T) {
 
 	frameworkID := factory.CreateFramework(owner)
 
-	// Create
 	var addResult struct {
 		Control struct {
 			ID   string `json:"id"`
@@ -110,7 +105,6 @@ func TestMCP_Control_CRUD(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.Control.ID)
 
-	// Get
 	var getResult struct {
 		Control struct {
 			ID string `json:"id"`
@@ -121,7 +115,6 @@ func TestMCP_Control_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, addResult.Control.ID, getResult.Control.ID)
 
-	// Update
 	var updateResult struct {
 		Control struct {
 			ID          string `json:"id"`
@@ -134,7 +127,6 @@ func TestMCP_Control_CRUD(t *testing.T) {
 	}, &updateResult)
 	assert.Equal(t, "Updated control", updateResult.Control.Description)
 
-	// List
 	var listResult struct {
 		Controls []struct {
 			ID string `json:"id"`

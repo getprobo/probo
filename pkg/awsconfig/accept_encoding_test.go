@@ -39,7 +39,6 @@ import (
 
 var signedHeadersRe = regexp.MustCompile(`SignedHeaders=([^,]+)`)
 
-// signedHeaders returns the SigV4 SignedHeaders list from an Authorization header.
 func signedHeaders(t *testing.T, h http.Header) string {
 	t.Helper()
 

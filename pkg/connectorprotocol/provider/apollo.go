@@ -52,7 +52,6 @@ func apolloRegistration() *Registration {
 			// dead, or non-master key returns 401/403.
 			Probe: "https://api.apollo.io/api/v1/users/search?page=1&per_page=1",
 		},
-		//
 		// No NewNameResolver: Apollo exposes no stable account-name
 		// endpoint reachable with the master key, so the source keeps its
 		// generic name.

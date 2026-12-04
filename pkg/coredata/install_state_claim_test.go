@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// installStateClaimStaleAfter is the PRODUCTION window, not a test-local one:
+// FTR: installStateClaimStaleAfter is the PRODUCTION window, not a test-local one:
 // binding to it is what makes a future tuning of the constant show up here
 // rather than pass silently against a window nothing runs under. The offsets
 // below are derived from it for the same reason.

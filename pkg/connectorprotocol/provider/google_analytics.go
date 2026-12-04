@@ -61,7 +61,7 @@ func googleAnalyticsRegistration() *Registration {
 				"https://www.googleapis.com/auth/analytics.manage.users.readonly",
 			},
 		},
-		// analytics.readonly is required to LIST accounts and properties (the
+		// FTR: analytics.readonly is required to LIST accounts and properties (the
 		// picker and the probe); analytics.manage.users.readonly is required to
 		// read the access bindings. The manage.users scope alone cannot list
 		// accounts (it returns 403), so both are requested.
