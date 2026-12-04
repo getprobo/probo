@@ -34,7 +34,8 @@
       "allProviders": "Alle providers",
       "selectedProviderCount": "{{count}} providers",
       "allKinds": "Alle soorten",
-      "selectedKindCount": "{{count}} soorten",
+      "selectedKindCount_one": "{{count}} soort",
+      "selectedKindCount_other": "{{count}} soorten",
       "allOwners": "Alle eigenaren",
       "empty": "Geen assets komen overeen met deze filters."
     },
@@ -60,7 +61,7 @@
       "previous": "Vorige",
       "next": "Volgende",
       "save": "Opslaan",
-      "saving": "Opslaan",
+      "saving": "Bezig met opslaan...",
       "loadMore": "Meer laden"
     },
     "messages": {

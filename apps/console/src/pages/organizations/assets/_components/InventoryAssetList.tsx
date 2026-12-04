@@ -18,30 +18,20 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { type RefObject, useEffect, useMemo } from "react";
-import { useTranslation } from "react-i18next";
+import { type RefObject } from "react";
 import { useRefetchableFragment } from "react-relay";
 import { graphql } from "relay-runtime";
 
 import type { InventoryAssetList_organization$key } from "#/__generated__/core/InventoryAssetList_organization.graphql";
 import type { InventoryAssetListRefetchQuery } from "#/__generated__/core/InventoryAssetListRefetchQuery.graphql";
-import {
-  type CursorPaginationVariables,
-  useCursorPagination,
-} from "#/lib/relay/useCursorPagination";
 
-import {
-  type InventoryAssetListFilter,
-} from "../_lib/useInventoryAssetListFilters";
-import {
-  ASSET_PAGE_SIZE,
-  useInventoryAssetListRefresh,
-} from "../_lib/useInventoryAssetListRefresh";
+import type { InventoryAssetListFilter } from "../_lib/useInventoryAssetListFilters";
+import { ASSET_PAGE_SIZE } from "../_lib/useInventoryAssetListRefresh";
 
-import { AssetTable } from "./AssetTable";
-import { InventoryAssetListItem } from "./InventoryAssetListItem";
+import { AssetConnectionList, type InventoryAssetListSelection } from "./AssetConnectionList";
 
 export { ASSET_PAGE_SIZE };
+export type { InventoryAssetListSelection };
 
 export const inventoryAssetListFragment = graphql`
   fragment InventoryAssetList_organization on Organization
@@ -61,30 +51,10 @@ export const inventoryAssetListFragment = graphql`
       orderBy: { field: CREATED_AT, direction: DESC }
       filter: $filter
     ) @required(action: THROW) {
-      totalCount
-      pageInfo {
-        hasNextPage
-        hasPreviousPage
-        startCursor
-        endCursor
-      }
-      edges {
-        node {
-          id
-          name
-          ...InventoryAssetListItem_asset
-        }
-      }
+      ...AssetConnectionList_connection
     }
   }
 `;
-
-export interface InventoryAssetListSelection {
-  selectedIds: readonly string[];
-  onSelectedChange: (id: string, checked: boolean) => void;
-  onSelectVisible: (ids: readonly string[], checked: boolean) => void;
-  onVisibleAssetsChange: (assets: readonly { id: string; name: string }[]) => void;
-}
 
 interface InventoryAssetListProps {
   organizationKey: InventoryAssetList_organization$key;
@@ -99,91 +69,20 @@ interface InventoryAssetListProps {
 }
 
 export function InventoryAssetList(props: InventoryAssetListProps) {
-  const {
-    organizationKey,
-    refetchRef,
-    filter,
-    loadedFilter,
-    loadOnMount,
-    hasFilter,
-    editing,
-    onTotalCount,
-    selection,
-  } = props;
-  const { t } = useTranslation("organizations/assets");
+  const { organizationKey, ...listProps } = props;
   const [organization, refetch] = useRefetchableFragment<
     InventoryAssetListRefetchQuery,
     InventoryAssetList_organization$key
   >(inventoryAssetListFragment, organizationKey);
-  const connection = organization.inventoryAssets;
-  useEffect(() => {
-    onTotalCount(connection.totalCount);
-  }, [connection.totalCount, onTotalCount]);
-  const { isRefreshing, refetchCurrent } = useInventoryAssetListRefresh(
-    (variables, options) => {
-      refetch(variables, options);
-    },
-    filter,
-    loadedFilter,
-    loadOnMount,
-  );
-  useEffect(() => {
-    refetchRef.current = refetchCurrent;
-
-    return () => {
-      refetchRef.current = null;
-    };
-  }, [refetchCurrent, refetchRef]);
-  const visibleAssets = useMemo(
-    () => connection.edges.map(edge => ({ id: edge.node.id, name: edge.node.name })),
-    [connection.edges],
-  );
-  const visibleKey = visibleAssets.map(asset => `${asset.id}\0${asset.name}`).join("\n");
-  const onVisibleAssetsChange = selection?.onVisibleAssetsChange;
-  useEffect(() => {
-    onVisibleAssetsChange?.(visibleAssets);
-  }, [onVisibleAssetsChange, visibleAssets, visibleKey]);
-  const visibleIds = visibleAssets.map(asset => asset.id);
-  const selectedIdSet = new Set(selection?.selectedIds ?? []);
-  const selectedVisibleCount = visibleIds.filter(id => selectedIdSet.has(id)).length;
-  const { isPending, goPrevious, goNext } = useCursorPagination(
-    (variables: CursorPaginationVariables) => {
-      refetch({ ...variables, filter }, { fetchPolicy: "store-or-network" });
-    },
-    connection.pageInfo,
-    ASSET_PAGE_SIZE,
-  );
 
   return (
-    <AssetTable
-      pending={isPending || isRefreshing}
-      pageInfo={connection.pageInfo}
-      emptyLabel={hasFilter ? t("list.filters.empty") : t("list.empty")}
-      isEmpty={connection.edges.length === 0}
-      selection={selection == null
-        ? undefined
-        : {
-            allSelected: visibleIds.length > 0 && selectedVisibleCount === visibleIds.length,
-            indeterminate: selectedVisibleCount > 0 && selectedVisibleCount < visibleIds.length,
-            disabled: visibleIds.length === 0,
-            onCheckedChange: checked => selection.onSelectVisible(visibleIds, checked),
-          }}
-      onPrevious={goPrevious}
-      onNext={goNext}
-    >
-      {connection.edges.map(edge => (
-        <InventoryAssetListItem
-          key={edge.node.id}
-          assetKey={edge.node}
-          deactivated={false}
-          editing={editing}
-          selected={selectedIdSet.has(edge.node.id)}
-          onSelectedChange={selection == null
-            ? undefined
-            : checked => selection.onSelectedChange(edge.node.id, checked)}
-          onChanged={refetchCurrent}
-        />
-      ))}
-    </AssetTable>
+    <AssetConnectionList
+      {...listProps}
+      connectionKey={organization.inventoryAssets}
+      deactivated={false}
+      refetch={(variables, options) => {
+        refetch(variables, options);
+      }}
+    />
   );
 }

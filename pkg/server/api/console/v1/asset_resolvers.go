@@ -94,7 +94,16 @@ func (r *assetResolver) Connector(ctx context.Context, obj *types.Asset) (*types
 		return nil, err
 	}
 
-	connector, err := r.probo.Connectors.Get(ctx, scope, obj.Connector.ID)
+	if obj.Organization == nil {
+		return nil, nil
+	}
+
+	connector, err := r.probo.Connectors.GetForOrganizationID(
+		ctx,
+		scope,
+		obj.Organization.ID,
+		obj.Connector.ID,
+	)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil

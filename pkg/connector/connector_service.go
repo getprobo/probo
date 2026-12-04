@@ -474,6 +474,36 @@ func (s *Service) Get(
 	return connector, nil
 }
 
+// GetForOrganizationID loads connector metadata that belongs to organizationID.
+// A connector id stored on another row is only a reference, so the organization
+// predicate keeps a same-tenant connector from a different organization out.
+func (s *Service) GetForOrganizationID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	connectorID gid.GID,
+) (*coredata.Connector, error) {
+	connector := &coredata.Connector{}
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return connector.LoadMetadataByOrganizationID(
+				ctx,
+				conn,
+				scope,
+				organizationID,
+				connectorID,
+			)
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot get connector: %w", err)
+	}
+
+	return connector, nil
+}
+
 func (s *Service) Delete(
 	ctx context.Context, scope coredata.Scoper,
 	connectorID gid.GID,

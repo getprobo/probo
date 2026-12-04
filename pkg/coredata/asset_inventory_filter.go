@@ -73,7 +73,7 @@ func (f *InventoryAssetFilter) SQLFragment() string {
 AND
 (
 	CASE
-		WHEN @filter_providers::text[] IS NULL THEN TRUE
+		WHEN @filter_providers::connector_provider[] IS NULL THEN TRUE
 		ELSE connector_id IN (
 			SELECT id
 			FROM connectors

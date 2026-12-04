@@ -86,7 +86,7 @@ interface InventoryAssetDetailsPageProps {
 export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps) {
   const { t } = useTranslation("organizations/assets");
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const data = usePreloadedQuery<InventoryAssetDetailsPageQuery>(
     inventoryAssetDetailsPageQuery,
@@ -153,6 +153,11 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
               onClick={() => {
                 void restoreAsset({
                   variables: { input: { id: asset.id, status: "ACTIVE" } },
+                }).then(() => {
+                  setSearchParams(
+                    previous => new URLSearchParams(assetListSearch(previous, false)),
+                    { replace: true },
+                  );
                 }).catch(() => {});
               }}
             >

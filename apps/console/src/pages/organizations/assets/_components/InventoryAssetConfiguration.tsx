@@ -26,6 +26,7 @@ import { graphql } from "relay-runtime";
 
 import type { InventoryAssetConfiguration_asset$key } from "#/__generated__/core/InventoryAssetConfiguration_asset.graphql";
 import { TonedCard } from "#/components/TonedCard/TonedCard";
+import { formatJSON } from "#/lib/formatJSON";
 
 import { inventoryAssetsPage } from "./variants";
 
@@ -34,14 +35,6 @@ const inventoryAssetConfigurationFragment = graphql`
     configuration
   }
 `;
-
-function formatConfiguration(value: string) {
-  try {
-    return JSON.stringify(JSON.parse(value), null, 2);
-  } catch {
-    return value;
-  }
-}
 
 interface InventoryAssetConfigurationProps {
   assetKey: InventoryAssetConfiguration_asset$key;
@@ -67,7 +60,7 @@ export function InventoryAssetConfiguration(props: InventoryAssetConfigurationPr
         </Heading>
       )}
     >
-      <pre className={configuration()}>{formatConfiguration(asset.configuration)}</pre>
+      <pre className={configuration()}>{formatJSON(asset.configuration)}</pre>
     </TonedCard>
   );
 }

@@ -787,14 +787,18 @@ func (s *GeneratedDocumentService) GetAssetListDocumentID(
 }
 
 // loadPublishAssets returns the rows a publish writes into the asset-list
-// document. A selection limits the document to those active assets. An empty
-// selection includes every active asset, including discovered rows.
+// document. A selection must name active assets of the organization. An
+// inactive asset, or one from another organization, rejects the publish
+// instead of being left out. An empty selection includes every active asset
+// the organization list shows. Discovered rows are included only when
+// inventory is enabled.
 func loadPublishAssets(
 	ctx context.Context,
 	conn pg.Querier,
 	scope coredata.Scoper,
 	organizationID gid.GID,
 	assetIDs []gid.GID,
+	includeDiscovered bool,
 ) ([]*coredata.Asset, error) {
 	if len(assetIDs) == 0 {
 		return page.LoadAll(
@@ -811,7 +815,7 @@ func loadPublishAssets(
 					scope,
 					organizationID,
 					coredata.AssetStatusActive,
-					true,
+					includeDiscovered,
 					nil,
 					cursor,
 				); err != nil {
@@ -830,13 +834,21 @@ func loadPublishAssets(
 	}
 
 	selected := make([]*coredata.Asset, 0, len(loaded))
+	accepted := make(map[gid.GID]struct{}, len(loaded))
 
 	for _, asset := range loaded {
 		if asset.OrganizationID != organizationID || asset.Status != coredata.AssetStatusActive {
-			continue
+			return nil, fmt.Errorf("cannot load selected asset: %w", coredata.ErrResourceNotFound)
 		}
 
 		selected = append(selected, asset)
+		accepted[asset.ID] = struct{}{}
+	}
+
+	for _, id := range assetIDs {
+		if _, ok := accepted[id]; !ok {
+			return nil, fmt.Errorf("cannot load selected asset: %w", coredata.ErrResourceNotFound)
+		}
 	}
 
 	slices.SortFunc(selected, func(left, right *coredata.Asset) int {
@@ -852,7 +864,14 @@ func (s *GeneratedDocumentService) buildAssetListDocumentData(
 	organization *coredata.Organization,
 	assetIDs []gid.GID,
 ) (docgen.AssetListData, error) {
-	assets, err := loadPublishAssets(ctx, conn, scope, organization.ID, assetIDs)
+	assets, err := loadPublishAssets(
+		ctx,
+		conn,
+		scope,
+		organization.ID,
+		assetIDs,
+		organization.AssetInventoryEnabled,
+	)
 	if err != nil {
 		return docgen.AssetListData{}, err
 	}

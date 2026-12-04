@@ -18,11 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Suspense, useEffect, useRef } from "react";
-import { type PreloadedQuery, usePreloadedQuery, useQueryLoader } from "react-relay";
+import { Suspense, useEffect, useMemo, useRef } from "react";
+import { type PreloadedQuery, useLazyLoadQuery, usePreloadedQuery, useQueryLoader } from "react-relay";
 import { graphql } from "relay-runtime";
 
 import type { AssetGraphListQuery } from "#/__generated__/core/AssetGraphListQuery.graphql";
+import type { AssetsPageLoaderProvidersQuery } from "#/__generated__/core/AssetsPageLoaderProvidersQuery.graphql";
 import type { AssetsPageLoaderQuery } from "#/__generated__/core/AssetsPageLoaderQuery.graphql";
 import type { InventoryAssetsPageQuery } from "#/__generated__/core/InventoryAssetsPageQuery.graphql";
 import { PageSkeleton } from "#/components/skeletons/PageSkeleton";
@@ -31,7 +32,10 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
 
 import { ASSET_PAGE_SIZE } from "./_components/InventoryAssetList";
-import { useInventoryAssetListFilters } from "./_lib/useInventoryAssetListFilters";
+import {
+  InventoryAssetProvidersProvider,
+  useInventoryAssetListFilters,
+} from "./_lib/useInventoryAssetListFilters";
 import { AssetsPage } from "./AssetsPage";
 import { AssetsPageSkeleton } from "./AssetsPageSkeleton";
 import { InventoryAssetsPage, inventoryAssetsPageQuery } from "./InventoryAssetsPage";
@@ -42,6 +46,19 @@ const assetsPageFlagQuery = graphql`
       __typename
       ... on Organization {
         assetInventoryEnabled
+      }
+    }
+  }
+`;
+
+const inventoryAssetProvidersQuery = graphql`
+  query AssetsPageLoaderProvidersQuery($organizationId: ID!) {
+    node(id: $organizationId) @required(action: THROW) {
+      __typename
+      ... on Organization {
+        inventoryAssetProviders {
+          provider
+        }
       }
     }
   }
@@ -109,6 +126,38 @@ function LegacyAssetsLoader(props: { organizationId: string }) {
 }
 
 function InventoryAssetsLoader(props: { organizationId: string }) {
+  return (
+    <Suspense fallback={<AssetsPageSkeleton />}>
+      <InventoryAssetsWithProviders organizationId={props.organizationId} />
+    </Suspense>
+  );
+}
+
+function InventoryAssetsWithProviders(props: { organizationId: string }) {
+  const { organizationId } = props;
+  const data = useLazyLoadQuery<AssetsPageLoaderProvidersQuery>(
+    inventoryAssetProvidersQuery,
+    { organizationId },
+  );
+
+  if (data.node.__typename !== "Organization") {
+    throw new NotFoundError("invalid type for organization node");
+  }
+
+  const listed = data.node.inventoryAssetProviders;
+  const knownProviders = useMemo(
+    () => listed.map(provider => provider.provider),
+    [listed],
+  );
+
+  return (
+    <InventoryAssetProvidersProvider providers={knownProviders}>
+      <InventoryAssetsQuery organizationId={organizationId} />
+    </InventoryAssetProvidersProvider>
+  );
+}
+
+function InventoryAssetsQuery(props: { organizationId: string }) {
   const { organizationId } = props;
   const filters = useInventoryAssetListFilters();
   const loadedOrganizationId = useRef<string | null>(null);

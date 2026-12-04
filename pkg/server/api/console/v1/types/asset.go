@@ -106,6 +106,7 @@ func NewAsset(asset *coredata.Asset) *Asset {
 		SchemaVersion:   asset.SchemaVersion,
 		LastSeenAt:      asset.LastSeenAt,
 		Status:          asset.Status,
+		Organization:    &Organization{ID: asset.OrganizationID},
 		CreatedAt:       asset.CreatedAt,
 		UpdatedAt:       asset.UpdatedAt,
 	}

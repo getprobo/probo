@@ -185,7 +185,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const canUpdate = organization.canUpdateAsset ?? false;
   const canDelete = organization.canDeleteAsset ?? false;
   const canPublish = organization.canPublishAssets ?? false;
-  const canSelect = canPublish || canDelete;
+  const canSelect = view === "active" && (canPublish || canDelete);
   const visibleIds = visibleAssets.map(asset => asset.id);
   const visibleIdSet = new Set(visibleIds);
   const selectedIds = canSelect ? selection.filter(id => visibleIdSet.has(id)) : [];
