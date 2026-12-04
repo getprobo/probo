@@ -198,17 +198,18 @@ func (d *Microsoft365Driver) ListAccounts(ctx context.Context) ([]AccountRecord,
 		return nil, fmt.Errorf("cannot list users: %w", err)
 	}
 
-	// MFA registration details require AuditLog.Read.All. A failure here
-	// must not abort the account fetch — leave MFA unknown so the campaign
-	// can still proceed. Context cancel/deadline still fail the fetch so a
-	// timed-out source does not commit an incomplete result as success.
+	// MFA registration details require AuditLog.Read.All and an Entra ID
+	// P1/P2 licence. A failure here must not abort the account fetch — leave
+	// MFA unknown so the campaign can still proceed. Context cancel/deadline
+	// still fail the fetch so a timed-out source does not commit an
+	// incomplete result as success.
 	mfaStatuses, err := d.listMFAStatuses(ctx)
 	if err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			return nil, fmt.Errorf("cannot list MFA statuses: %w", err)
 		}
 
-		d.logger.ErrorCtx(ctx, "cannot list microsoft 365 MFA statuses, reporting MFA unknown", log.Error(err))
+		d.logger.WarnCtx(ctx, "cannot list microsoft 365 MFA statuses, reporting MFA unknown", log.Error(err))
 
 		mfaStatuses = map[string]coredata.MFAStatus{}
 	}

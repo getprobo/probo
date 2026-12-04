@@ -30,7 +30,8 @@ import (
 // SettingRejectedError reports a connector setting the provider refused, or one
 // Probo cannot fetch without. Code and Message are Probo's own text, safe to
 // log and to show. Setting is the ExtraSetting key the connection check blames,
-// empty when the credential cannot reach what the setting names.
+// empty when the credential cannot reach what the setting names. StatusCode is
+// the provider's answer, zero when the setting is missing before any request.
 type SettingRejectedError struct {
 	Code       string
 	Setting    string
