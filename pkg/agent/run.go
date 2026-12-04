@@ -944,12 +944,18 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			// cut-off answer ends the run as it is.
 			contextFull := resp.FinishReason == llm.FinishReasonContextExceeded
 
-			if exploring && !contextFull && s.turns < s.maxTurns() {
-				exploring = false
-
+			if exploring && !contextFull {
 				if resp.Message.Text() == "" {
 					s.messages = s.messages[:len(s.messages)-1]
 				}
+
+				// At the limit, the limit check asks for the output on the
+				// extra turn.
+				if s.turns >= s.maxTurns() {
+					continue
+				}
+
+				exploring = false
 
 				s.messages = append(
 					s.messages,

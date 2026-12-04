@@ -471,3 +471,33 @@ func (p *cancelOnCall) ChatCompletion(ctx context.Context, req *llm.ChatCompleti
 
 	return p.Provider.ChatCompletion(ctx, req)
 }
+
+func TestRunTyped_AnswerInProseOnTheLastTurn(t *testing.T) {
+	t.Parallel()
+
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(call("tc1", "read")),
+			llmtest.StopResponse("Everything is checked."),
+			llmtest.StopResponse(`{"Done":true}`),
+		},
+	}
+
+	ag := agent.New(
+		"assistant",
+		newTestClient(provider),
+		agent.WithModel("test-model"),
+		agent.WithTools(&annotatedTool{name: "read", annotations: llm.ToolAnnotations{ReadOnly: true}}),
+		agent.WithMaxTurns(2),
+	)
+
+	result, err := agent.RunTyped[struct{ Done bool }](context.Background(), ag, []llm.Message{userMessage("Check it")})
+	require.NoError(t, err)
+	assert.True(t, result.Output.Done)
+	assert.Equal(t, agent.StopReasonMaxTurns, result.StopReason)
+
+	requests := provider.Requests()
+	require.Len(t, requests, 3, "the last turn still asks for the output")
+	assert.Equal(t, llm.ToolChoiceNone, requests[2].ToolChoice.Type)
+	assert.NotNil(t, requests[2].ResponseFormat)
+}
