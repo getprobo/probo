@@ -24,6 +24,10 @@ export function assetsPath(organizationId: string) {
   return `/organizations/${organizationId}/registries/assets`;
 }
 
+export function newAssetPath(organizationId: string) {
+  return `${assetsPath(organizationId)}/new`;
+}
+
 export function deactivatedAssetsPath(organizationId: string) {
   return `${assetsPath(organizationId)}/deactivated`;
 }

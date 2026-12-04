@@ -1,4 +1,4 @@
-// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -18,98 +18,62 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { UserCircleDashedIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
+import { usePageTitle } from "@probo/hooks";
 import { taskListItem, TaskListItemAssignee } from "@probo/tasks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
-import { Dialog } from "@probo/ui/src/v2/Dialog/Dialog";
-import { DialogBody } from "@probo/ui/src/v2/Dialog/DialogBody";
-import { DialogClose } from "@probo/ui/src/v2/Dialog/DialogClose";
-import { DialogFooter } from "@probo/ui/src/v2/Dialog/DialogFooter";
-import { DialogHeader } from "@probo/ui/src/v2/Dialog/DialogHeader";
-import { DialogPopup } from "@probo/ui/src/v2/Dialog/DialogPopup";
-import { DialogTitle } from "@probo/ui/src/v2/Dialog/DialogTitle";
-import { DialogTrigger } from "@probo/ui/src/v2/Dialog/DialogTrigger";
+import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
+import { Card } from "@probo/ui/src/v2/Card/Card";
 import { Field } from "@probo/ui/src/v2/form/Field";
 import { TextField } from "@probo/ui/src/v2/form/TextField";
 import { TextFieldSkeleton } from "@probo/ui/src/v2/form/TextFieldSkeleton";
+import { Link } from "@probo/ui/src/v2/Link/Link";
 import { Select } from "@probo/ui/src/v2/Select/Select";
 import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
 import { SelectPopup } from "@probo/ui/src/v2/Select/SelectPopup";
 import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
-import { type FormEvent, type ReactElement, Suspense, useState } from "react";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { type FormEvent, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router";
 
+import type { NewAssetPageQuery } from "#/__generated__/core/NewAssetPageQuery.graphql";
 import { PeopleMenu } from "#/components/people/PeopleMenu";
 import { useCreateAsset } from "#/hooks/graph/AssetGraph";
+import { useOrganizationId } from "#/hooks/useOrganizationId";
+import { NotFoundError } from "#/lib/relay/errors";
 
-import { AssetThirdPartySelect } from "../_components/AssetThirdPartySelect";
-import { inventoryAssetsPage } from "../_components/variants";
+import { AssetThirdPartySelect } from "./_components/AssetThirdPartySelect";
+import { newAssetPage } from "./_components/variants";
+import { assetsPath, isDeactivatedOrigin } from "./_lib/assetPath";
 
 type AssetType = "PHYSICAL" | "VIRTUAL";
 
-interface CreateAssetDialogProps {
-  children?: ReactElement;
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  connection?: string;
-  organizationId: string;
-  onCreated?: () => void;
-}
-
-export function CreateAssetDialog({
-  children,
-  open: openProp,
-  onOpenChange,
-  connection,
-  organizationId,
-  onCreated,
-}: CreateAssetDialogProps) {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
-  const [session, setSession] = useState(0);
-  const open = openProp ?? uncontrolledOpen;
-
-  function handleOpenChange(next: boolean) {
-    onOpenChange?.(next);
-    if (openProp == null) {
-      setUncontrolledOpen(next);
-    }
-    if (next) {
-      setSession(current => current + 1);
+export const newAssetPageQuery = graphql`
+  query NewAssetPageQuery($organizationId: ID!) {
+    node(id: $organizationId) @required(action: THROW) {
+      __typename
+      ... on Organization {
+        canCreateAsset: permission(action: "core:asset:create")
+      }
     }
   }
+`;
 
-  return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      {children != null && <DialogTrigger render={children} />}
-      <DialogPopup>
-        {open && (
-          <CreateAssetForm
-            key={session}
-            connection={connection}
-            organizationId={organizationId}
-            onCreated={onCreated}
-            onDone={() => handleOpenChange(false)}
-          />
-        )}
-      </DialogPopup>
-    </Dialog>
-  );
+interface NewAssetPageProps {
+  queryRef: PreloadedQuery<NewAssetPageQuery>;
 }
 
-type FormProps = {
-  connection?: string;
-  organizationId: string;
-  onCreated?: () => void;
-  onDone: () => void;
-};
-
-function CreateAssetForm({
-  connection,
-  organizationId,
-  onCreated,
-  onDone,
-}: FormProps) {
+export function NewAssetPage(props: NewAssetPageProps) {
+  const { queryRef } = props;
+  const data = usePreloadedQuery<NewAssetPageQuery>(newAssetPageQuery, queryRef);
   const { t } = useTranslation("organizations/assets");
+  const organizationId = useOrganizationId();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const title = t("createAssetDialog.breadcrumb.newAsset");
   const [name, setName] = useState("");
   const [amount, setAmount] = useState("");
   const [assetType, setAssetType] = useState<AssetType>("VIRTUAL");
@@ -120,9 +84,25 @@ function CreateAssetForm({
   const [thirdPartyIds, setThirdPartyIds] = useState<string[]>([]);
   const [nameError, setNameError] = useState<string>();
   const [amountError, setAmountError] = useState<string>();
-  const [createAsset, isCreating] = useCreateAsset(connection);
-  const { dialogForm, dialogBody } = inventoryAssetsPage();
+  const [createAsset, isCreating] = useCreateAsset();
+  const { root, back, form, actions } = newAssetPage();
   const { stateOption } = taskListItem({ field: true });
+  const fromDeactivated = isDeactivatedOrigin(searchParams.get("view"))
+    || isDeactivatedOrigin(searchParams.get("from"));
+  const listTarget = {
+    pathname: assetsPath(organizationId),
+    search: location.search,
+  };
+
+  usePageTitle(title);
+
+  if (data.node.__typename !== "Organization") {
+    throw new NotFoundError("invalid type for organization node");
+  }
+
+  if (!data.node.canCreateAsset) {
+    return <Navigate to={listTarget} replace />;
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -150,20 +130,29 @@ function CreateAssetForm({
         thirdPartyIds,
         dataTypesStored,
       });
-      onDone();
-      onCreated?.();
+      void navigate(listTarget);
     } catch (error) {
       console.error("Failed to create asset:", error);
     }
   }
 
   return (
-    <form className={dialogForm()} onSubmit={event => void onSubmit(event)}>
-      <DialogHeader>
-        <DialogTitle>{t("createAssetDialog.breadcrumb.newAsset")}</DialogTitle>
-      </DialogHeader>
-      <DialogBody>
-        <div className={dialogBody()}>
+    <div className={root()}>
+      <Link
+        to={listTarget}
+        size={2}
+        color="neutral"
+        underline={false}
+        iconStart={<CaretLeftIcon />}
+        className={back()}
+      >
+        {fromDeactivated ? t("details.backDeactivated") : t("details.back")}
+      </Link>
+      <Heading level={1} size={6} weight="medium" highContrast>
+        {title}
+      </Heading>
+      <Card variant="soft" size={2}>
+        <form className={form()} onSubmit={event => void onSubmit(event)}>
           <Field
             label={t("createAssetDialog.fields.name")}
             required
@@ -275,20 +264,20 @@ function CreateAssetForm({
               onValueChange={setThirdPartyIds}
             />
           </Suspense>
-        </div>
-      </DialogBody>
-      <DialogFooter>
-        <DialogClose
-          render={(
-            <Button type="button" variant="soft" color="neutral">
+          <div className={actions()}>
+            <ButtonLink
+              to={listTarget}
+              variant="soft"
+              color="neutral"
+            >
               {t("createAssetDialog.actions.cancel")}
+            </ButtonLink>
+            <Button type="submit" loading={isCreating}>
+              {t("createAssetDialog.actions.create")}
             </Button>
-          )}
-        />
-        <Button type="submit" loading={isCreating}>
-          {t("createAssetDialog.actions.create")}
-        </Button>
-      </DialogFooter>
-    </form>
+          </div>
+        </form>
+      </Card>
+    </div>
   );
 }

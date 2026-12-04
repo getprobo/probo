@@ -41,7 +41,7 @@ import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type PreloadedQuery, usePreloadedQuery } from "react-relay";
-import { useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 import { graphql } from "relay-runtime";
 
 import type {
@@ -57,12 +57,12 @@ import { InventoryAssetList } from "./_components/InventoryAssetList";
 import { InventoryAssetListSearch } from "./_components/InventoryAssetListSearch";
 import { InventoryAssetOwnerFilter } from "./_components/InventoryAssetOwnerFilter";
 import { inventoryAssetsPage } from "./_components/variants";
+import { newAssetPath } from "./_lib/assetPath";
 import {
   type InventoryAssetListFilter,
   isInventoryAssetListView,
   useInventoryAssetListFilters,
 } from "./_lib/useInventoryAssetListFilters";
-import { CreateAssetDialog } from "./dialogs/CreateAssetDialog";
 import { PublishAssetListDialog } from "./dialogs/PublishAssetListDialog";
 
 export const inventoryAssetsPageQuery = graphql`
@@ -127,10 +127,10 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const { t } = useTranslation("organizations/assets");
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
+  const location = useLocation();
   const listRefetchRef = useRef<(() => void) | null>(null);
   const { list: selection, toggle, reset } = useList<string>([]);
   const [visibleAssets, setVisibleAssets] = useState<readonly { id: string; name: string }[]>([]);
-  const [createOpen, setCreateOpen] = useState(false);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [editing, setEditing] = useState(false);
   const [reloadOnMount, setReloadOnMount] = useState(false);
@@ -303,7 +303,14 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 {canCreate && (
                   <DropdownItem
                     iconStart={<PlusIcon />}
-                    onClick={() => setCreateOpen(true)}
+                    render={(
+                      <Link
+                        to={{
+                          pathname: newAssetPath(organizationId),
+                          search: location.search,
+                        }}
+                      />
+                    )}
                   >
                     {t("list.actions.add")}
                   </DropdownItem>
@@ -323,14 +330,6 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
           )}
         </div>
       </div>
-      {canCreate && (
-        <CreateAssetDialog
-          open={createOpen}
-          onOpenChange={setCreateOpen}
-          organizationId={organizationId}
-          onCreated={refetchList}
-        />
-      )}
       <DeactivateAssetsDialog
         open={deactivateOpen}
         assets={selectedAssets}

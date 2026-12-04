@@ -39,8 +39,6 @@ export const inventoryAssetsPage = tv({
     list: "flex flex-col gap-4 transition-opacity",
     section: "flex flex-col gap-4",
     configuration: "overflow-x-auto rounded-2 bg-sand-2 p-4 font-mono text-1 text-sand-12",
-    dialogForm: "contents",
-    dialogBody: "flex flex-col gap-4",
     history: "flex flex-col gap-4",
     skeletonTitle: "w-32",
     skeletonIntro: "w-80",
@@ -71,6 +69,22 @@ export const assetChangeLine = tv({
       removed: "bg-red-3 text-red-11",
       added: "bg-green-3 text-green-11",
     },
+  },
+});
+
+export const newAssetPage = tv({
+  slots: {
+    root: "flex flex-col gap-6",
+    back: "self-start",
+    form: "flex flex-col gap-4",
+    actions: "flex justify-end gap-2",
+  },
+});
+
+export const newAssetPageSkeleton = tv({
+  slots: {
+    root: "flex flex-col gap-6",
+    form: "flex flex-col gap-4",
   },
 });
 

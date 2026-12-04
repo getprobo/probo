@@ -25,6 +25,7 @@ import { redirect } from "react-router";
 
 import { AssetDetailsPageSkeleton } from "./AssetDetailsPageSkeleton";
 import { AssetsPageSkeleton } from "./AssetsPageSkeleton";
+import { NewAssetPageSkeleton } from "./NewAssetPageSkeleton";
 
 export const assetRoutes = [
   {
@@ -44,6 +45,13 @@ export const assetRoutes = [
       throw redirect(`../assets?${search.toString()}`);
     },
     Component: Fragment,
+  },
+  {
+    path: "assets/new",
+    Fallback: NewAssetPageSkeleton,
+    Component: lazy(
+      () => import("#/pages/organizations/assets/NewAssetPageLoader"),
+    ),
   },
   {
     path: "assets/:assetId",

@@ -33,7 +33,7 @@ import {
   usePaginationFragment,
   usePreloadedQuery,
 } from "react-relay";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import type { AssetGraphListQuery } from "#/__generated__/core/AssetGraphListQuery.graphql";
 import type { AssetsListQuery } from "#/__generated__/core/AssetsListQuery.graphql";
@@ -44,7 +44,7 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { AssetsTable } from "../../../components/assets/AssetsTable";
 import { ReadOnlyAssetsTable } from "../../../components/assets/ReadOnlyAssetsTable";
 
-import { CreateAssetDialog } from "./dialogs/CreateAssetDialog";
+import { newAssetPath } from "./_lib/assetPath";
 import { PublishAssetListDialog } from "./dialogs/PublishAssetListDialog";
 
 const paginatedAssetsFragment = graphql`
@@ -115,6 +115,7 @@ export function AssetsPage(props: Props) {
   const { t } = useTranslation();
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const data = usePreloadedQuery<AssetGraphListQuery>(
     assetsQuery,
@@ -162,14 +163,17 @@ export function AssetsPage(props: Props) {
             </PublishAssetListDialog>
           )}
           {data.node.canCreateAsset && (
-            <CreateAssetDialog
-              connection={connectionId}
-              organizationId={organizationId}
-            >
-              <Button icon={IconPlusLarge}>
+            <Button asChild>
+              <Link
+                to={{
+                  pathname: newAssetPath(organizationId),
+                  search: location.search,
+                }}
+              >
+                <IconPlusLarge size={16} />
                 {t("assetsPage.actions.addAsset")}
-              </Button>
-            </CreateAssetDialog>
+              </Link>
+            </Button>
           )}
         </div>
       </PageHeader>
