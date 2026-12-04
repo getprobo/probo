@@ -30,6 +30,10 @@ import (
 // agent with WithHooks, they fire while the run is on that agent: after a
 // handoff, the new agent's fire instead. Given to the run with
 // WithRunHooks, they fire for the whole run.
+//
+// The run waits for each callback, so one that talks to a slow service
+// hands that work off. In OnToolStart and OnToolEnd, ToolCallIDFrom(ctx)
+// gives the call's ID.
 type RunHooks interface {
 	OnRunStart(ctx context.Context, agent *Agent, messages []llm.Message)
 	OnRunEnd(ctx context.Context, agent *Agent, result *Result, err error)

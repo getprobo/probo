@@ -1454,6 +1454,9 @@ func executeSingleTool(
 		return preset.result, nil
 	}
 
+	// Hooks and events see the call's ID too, to match an end to its start.
+	ctx = WithToolCallID(ctx, tc.ID)
+
 	onEvent(ctx, StreamEvent{Type: StreamEventToolStart, Agent: agent, Tool: tool})
 
 	emitHook(ctx, agent, func(h RunHooks) { h.OnToolStart(ctx, agent, tool, tc.Function.Arguments) })
@@ -1476,8 +1479,6 @@ func executeSingleTool(
 
 	execCtx, cleanupExecCtx := withSuspendableToolContext(toolCtx, tool)
 	defer cleanupExecCtx()
-
-	execCtx = WithToolCallID(execCtx, tc.ID)
 
 	result, err := runTool(execCtx, tool, tc.Function.Arguments, logger)
 	if err != nil {

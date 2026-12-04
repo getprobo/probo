@@ -41,7 +41,9 @@ output schema.
 them again to `Resume` and `Restore`. Hooks given with `WithRunHooks` see the
 whole run, through handoffs, up to `OnRunEnd`, but not the runs of `AsTool`
 sub-agents. Hooks given to an agent with `WithHooks` fire only while the run
-is on that agent.
+is on that agent. The run waits for each hook, so a hook that calls a slow
+service hands that work off. In `OnToolStart` and `OnToolEnd`,
+`ToolCallIDFrom(ctx)` gives the call's ID.
 
 ## Tool interface
 
