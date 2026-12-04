@@ -77,6 +77,13 @@ again. Wrappers run concurrently for the calls of one batch, as tools do.
 `WithToolSearch(core...)` defers every other tool, except handoffs, behind the
 provider's tool search, on Anthropic. Other providers send every tool.
 
+`NewHTTPMCPServer(name, url, client)` reaches an MCP server over streamable
+HTTP, at MCP 2026-07-28 or later: an older server is refused. Every run shares
+its session and its tool list, which expires with the server's hint. Each
+request carries the ctx given to `Run`, `Resume` or `Restore`, so the client's
+transport sets that run's credentials. A request answered with HTTP 401 ends
+the run with an `*MCPAuthError` inside an `*AbortRunError`.
+
 ## Cancellation semantics
 
 `ctx.Done()` is a **graceful-suspend signal**, not a hard abort. When

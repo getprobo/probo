@@ -64,6 +64,13 @@ type (
 		Err error
 	}
 
+	// MCPAuthError reports that an MCP server refused a request's
+	// credentials with HTTP 401. It ends the run inside an
+	// *AbortRunError.
+	MCPAuthError struct {
+		Server string
+	}
+
 	InterruptedError struct {
 		ToolCalls        []llm.ToolCall
 		PendingApprovals []llm.ToolCall
@@ -135,6 +142,10 @@ func (e *AbortRunError) Error() string {
 }
 
 func (e *AbortRunError) Unwrap() error { return e.Err }
+
+func (e *MCPAuthError) Error() string {
+	return fmt.Sprintf("MCP server %q refused the credentials", e.Server)
+}
 
 func (e *InterruptedError) Error() string {
 	return fmt.Sprintf("run interrupted: %d tool call(s) require approval", len(e.PendingApprovals))
