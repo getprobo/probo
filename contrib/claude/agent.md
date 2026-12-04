@@ -183,5 +183,11 @@ func trackerMappingInstructions(_ context.Context, _ *agent.Agent) string {
   `StopReasonMaxTurns`, or `StopReasonContextExceeded` if the answer filled
   the context window. Tool calls on that turn do not run. To go on, run again on `Result.Messages` (or the
   session): the count starts over.
+- `WithRunMaxTurns(n)` sets one run's limit in place of each agent's, through
+  handoffs. Pass it again to `Resume` and `Restore`. On `Restore` it can grant
+  more turns, or end a suspended run: `Restore(..., WithRunMaxTurns(1))` on an
+  agent that wraps up makes one more call for its answer, once approved calls
+  have run and any suspended `AsTool` sub-agent has finished under its own
+  limit. `AsTool` sub-agents keep their own limit.
 - Max tool depth: 16 (default)
 - Depth tracking prevents infinite recursion in handoffs

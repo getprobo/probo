@@ -325,6 +325,136 @@ func TestRun_ForcedSynthesisStopsAtMaxTurns(t *testing.T) {
 	assert.Equal(t, agent.StopReasonMaxTurns, result.StopReason)
 }
 
+func TestWithRunMaxTurns(t *testing.T) {
+	t.Parallel()
+
+	read := func() agent.Tool {
+		return &annotatedTool{name: "read", annotations: llm.ToolAnnotations{ReadOnly: true}}
+	}
+
+	t.Run(
+		"replaces the agent's limit",
+		func(t *testing.T) {
+			t.Parallel()
+
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(call("tc1", "read")),
+					llmtest.ToolCallResponse(call("tc2", "read")),
+				},
+			}
+
+			ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"), agent.WithTools(read()))
+
+			_, err := ag.Run(context.Background(), []llm.Message{userMessage("go")}, agent.WithRunMaxTurns(2))
+
+			var maxTurns *agent.MaxTurnsExceededError
+			require.ErrorAs(t, err, &maxTurns)
+			assert.Equal(t, 2, maxTurns.MaxTurns)
+		},
+	)
+
+	t.Run(
+		"on Restore, grants more turns",
+		func(t *testing.T) {
+			t.Parallel()
+
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("All five controls are read.")},
+			}
+
+			ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"), agent.WithTools(read()))
+
+			store := newMemoryCheckpointer()
+			require.NoError(t, store.Save(context.Background(), "run", &agent.Checkpoint{
+				Status:    agent.AgentStatusSuspended,
+				AgentName: "assistant",
+				Config:    agent.AgentConfig{MaxTurns: 3},
+				Messages:  []llm.Message{userMessage("Prepare the audit")},
+				Turns:     3,
+			}))
+
+			result, err := agent.Restore(
+				context.Background(),
+				store,
+				"run",
+				&simpleRegistry{agents: map[string]*agent.Agent{"assistant": ag}},
+				agent.WithRunMaxTurns(10),
+			)
+			require.NoError(t, err)
+			assert.Equal(t, agent.StopReasonStop, result.StopReason)
+			assert.Equal(t, 4, result.Turns)
+		},
+	)
+
+	t.Run(
+		"on Restore, wraps a suspended run up at once",
+		func(t *testing.T) {
+			t.Parallel()
+
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("Read three controls; two are left.")},
+			}
+
+			ag := agent.New(
+				"assistant",
+				newTestClient(provider),
+				agent.WithModel("test-model"),
+				agent.WithTools(read()),
+				agent.WithWrapUpAtMaxTurns(true),
+			)
+
+			store := newMemoryCheckpointer()
+			require.NoError(t, store.Save(context.Background(), "run", &agent.Checkpoint{
+				Status:    agent.AgentStatusSuspended,
+				AgentName: "assistant",
+				Config:    agent.AgentConfig{MaxTurns: 60},
+				Messages:  []llm.Message{userMessage("Prepare the audit")},
+				Turns:     3,
+			}))
+
+			result, err := agent.Restore(
+				context.Background(),
+				store,
+				"run",
+				&simpleRegistry{agents: map[string]*agent.Agent{"assistant": ag}},
+				agent.WithRunMaxTurns(3),
+			)
+			require.NoError(t, err)
+			assert.Equal(t, agent.StopReasonMaxTurns, result.StopReason)
+			assert.Equal(t, 1, provider.Calls())
+			assert.Equal(t, llm.ToolChoiceNone, provider.Requests()[0].ToolChoice.Type)
+		},
+	)
+}
+
+func TestWithRunMaxTurns_HoldsAcrossHandoffs(t *testing.T) {
+	t.Parallel()
+
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(call("h1", "transfer_to_specialist")),
+			llmtest.ToolCallResponse(call("tc1", "read")),
+			llmtest.StopResponse("Done."),
+		},
+	}
+
+	// Alone, the specialist's limit of 1 would end the run at its first turn.
+	specialist := agent.New(
+		"specialist",
+		newTestClient(provider),
+		agent.WithModel("test-model"),
+		agent.WithTools(&annotatedTool{name: "read", annotations: llm.ToolAnnotations{ReadOnly: true}}),
+		agent.WithMaxTurns(1),
+	)
+	triage := agent.New("triage", newTestClient(provider), agent.WithModel("test-model"), agent.WithHandoffs(specialist))
+
+	result, err := triage.Run(context.Background(), []llm.Message{userMessage("go")}, agent.WithRunMaxTurns(5))
+	require.NoError(t, err)
+	assert.Equal(t, agent.StopReasonStop, result.StopReason)
+	assert.Equal(t, 3, result.Turns)
+}
+
 // cancelOnCall cancels the run's context when the model is called for
 // the call-th time, as a shutdown would.
 type cancelOnCall struct {

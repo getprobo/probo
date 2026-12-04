@@ -64,6 +64,7 @@ type (
 		skipSessionLoad     bool
 		initialUsage        llm.Usage
 		initialTurns        int
+		maxTurns            int
 		checkpointer        Checkpointer
 		runID               string
 		toolUsedInRun       bool
@@ -120,6 +121,20 @@ func WithCheckpointer(cp Checkpointer, runID string) RunOption {
 	return func(o *runOpts) {
 		o.checkpointer = cp
 		o.runID = runID
+	}
+}
+
+// WithRunMaxTurns limits the run to n turns, in place of each agent's
+// own limit, through handoffs. Pass it again to Resume and Restore, as
+// every run option. On Restore it replaces the limit the checkpoint kept,
+// so a limit at or below the turns already taken ends the run at its next
+// model call, with its wrap-up answer when the agent asks for one: tool
+// calls in progress finish first, and an AsTool sub-agent among them runs
+// under its own limit. AsTool sub-agents keep their own limit. n < 1
+// changes nothing.
+func WithRunMaxTurns(n int) RunOption {
+	return func(o *runOpts) {
+		o.maxTurns = n
 	}
 }
 
@@ -255,6 +270,15 @@ func (s *loopState) resolveAgentTools(ctx context.Context) error {
 	s.toolDefs = toolDefs
 
 	return nil
+}
+
+// maxTurns is the run's turn limit.
+func (s *loopState) maxTurns() int {
+	if s.opts.maxTurns > 0 {
+		return s.opts.maxTurns
+	}
+
+	return s.agent.maxTurns
 }
 
 func (s *loopState) finishRun(ctx context.Context, result *Result, err error) (*Result, error) {
@@ -678,7 +702,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		ctx,
 		"agent run started",
 		log.String("model", s.agent.model),
-		log.Int("max_turns", s.agent.maxTurns),
+		log.Int("max_turns", s.maxTurns()),
 		log.Int("tool_count", len(s.toolDefs)),
 	)
 
@@ -748,7 +772,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		default:
 		}
 
-		if s.turns >= s.agent.maxTurns {
+		if s.turns >= s.maxTurns() {
 			// The turn limit is reached. An agent still exploring with
 			// tools that owes a structured output, or one that wraps up at
 			// the limit, spends one more turn without tools on the best
@@ -756,7 +780,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			// failing with nothing. This runs at most once; the next
 			// iteration falls through to the error below.
 			if wrappingUp || !exploring && !s.agent.wrapUpAtMaxTurns {
-				return s.finishRun(ctx, nil, &MaxTurnsExceededError{MaxTurns: s.agent.maxTurns})
+				return s.finishRun(ctx, nil, &MaxTurnsExceededError{MaxTurns: s.maxTurns()})
 			}
 
 			// The wrap-up request is the engine's, not the person's, and it
@@ -782,7 +806,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 				ctx,
 				"max turns reached: asking for the answer without tools",
 				log.Int("turn", s.turns),
-				log.Int("max_turns", s.agent.maxTurns),
+				log.Int("max_turns", s.maxTurns()),
 			)
 		}
 
@@ -920,7 +944,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			// cut-off answer ends the run as it is.
 			contextFull := resp.FinishReason == llm.FinishReasonContextExceeded
 
-			if exploring && !contextFull && s.turns < s.agent.maxTurns {
+			if exploring && !contextFull && s.turns < s.maxTurns() {
 				exploring = false
 
 				if resp.Message.Text() == "" {
@@ -951,7 +975,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			// emit the required JSON output. The empty assistant turn must be
 			// dropped from history because Anthropic rejects requests where
 			// the last message is a thinking-only assistant turn.
-			if structuredFormat != nil && !contextFull && resp.Message.Text() == "" && emptyOutputRetries < s.agent.maxEmptyOutputRetries && s.turns < s.agent.maxTurns {
+			if structuredFormat != nil && !contextFull && resp.Message.Text() == "" && emptyOutputRetries < s.agent.maxEmptyOutputRetries && s.turns < s.maxTurns() {
 				emptyOutputRetries++
 				s.messages = s.messages[:len(s.messages)-1]
 				s.logger.WarnCtx(
@@ -994,7 +1018,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		case llm.FinishReasonToolCalls:
 			// Calls a provider let through past the limit do not run.
 			if wrappingUp {
-				return s.finishRun(ctx, nil, &MaxTurnsExceededError{MaxTurns: s.agent.maxTurns})
+				return s.finishRun(ctx, nil, &MaxTurnsExceededError{MaxTurns: s.maxTurns()})
 			}
 
 			s.toolUsedInRun = true
@@ -1019,7 +1043,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			// The turn past the limit does not go on, so no checkpoint or
 			// restore can ask for the answer twice.
 			if wrappingUp {
-				return s.finishRun(ctx, nil, &MaxTurnsExceededError{MaxTurns: s.agent.maxTurns})
+				return s.finishRun(ctx, nil, &MaxTurnsExceededError{MaxTurns: s.maxTurns()})
 			}
 
 			// The provider paused its own tool loop. Sending the turn
