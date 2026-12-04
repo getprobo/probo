@@ -31,6 +31,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
 	"go.probo.inc/probo/pkg/agent"
 	"go.probo.inc/probo/pkg/llm"
 	"go.probo.inc/probo/pkg/llm/llmtest"
@@ -368,7 +370,8 @@ func TestRun_ApprovalPauseIsNotAFailure(t *testing.T) {
 	assertInterrupted := func(t *testing.T, ag *agent.Agent, logs interface{ String() string }) {
 		t.Helper()
 
-		sr := ag.RunStreamed(context.Background(), []llm.Message{userMessage("go")})
+		ctx, runSpans := traced(t)
+		sr := ag.RunStreamed(ctx, []llm.Message{userMessage("go")})
 
 		var events []agent.StreamEvent
 		for ev := range sr.Events {
@@ -389,6 +392,16 @@ func TestRun_ApprovalPauseIsNotAFailure(t *testing.T) {
 		}
 
 		assert.NotContains(t, logs.String(), "agent run failed")
+
+		// The top run, and a paused sub-agent's own, are traced as paused.
+		runs := runSpans()
+		require.NotEmpty(t, runs)
+
+		for _, s := range runs {
+			assert.NotEqual(t, codes.Error, s.Status().Code, s.Name())
+			assert.Contains(t, s.Attributes(), attribute.Bool("agent.interrupted", true), s.Name())
+			assert.Empty(t, s.Events(), "no error is recorded on %s", s.Name())
+		}
 	}
 
 	t.Run(
@@ -433,7 +446,8 @@ func TestRun_ApprovalPauseIsNotAFailure(t *testing.T) {
 				),
 			)
 
-			sr := ag.RunStreamed(context.Background(), []llm.Message{userMessage("go")})
+			ctx, runSpans := traced(t)
+			sr := ag.RunStreamed(ctx, []llm.Message{userMessage("go")})
 
 			var last agent.StreamEvent
 			for ev := range sr.Events {
@@ -446,6 +460,11 @@ func TestRun_ApprovalPauseIsNotAFailure(t *testing.T) {
 			require.ErrorAs(t, err, &aborted)
 			assert.Equal(t, agent.StreamEventError, last.Type, "a fatal error stays a failure")
 			assert.Contains(t, logs.String(), "agent run failed")
+
+			runs := runSpans()
+			require.Len(t, runs, 1)
+			assert.Equal(t, codes.Error, runs[0].Status().Code)
+			assert.NotContains(t, runs[0].Attributes(), attribute.Bool("agent.interrupted", true))
 		},
 	)
 
