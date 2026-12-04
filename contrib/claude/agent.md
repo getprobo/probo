@@ -14,7 +14,7 @@ agent := agent.NewAgent(
 )
 ```
 
-Functional options: `WithTools`, `WithHandoffs`, `WithInstructions`, `WithModel`, `WithModelSettings`, `WithMCPServers`, `WithToolsets`, `WithToolSearch`, `WithInputGuardrails`, `WithOutputGuardrails`, `WithApproval`, `WithSession`.
+Functional options: `WithTools`, `WithHandoffs`, `WithInstructions`, `WithModel`, `WithModelSettings`, `WithMCPServers`, `WithToolsets`, `WithToolSearch`, `WithToolResultLimit`, `WithInputGuardrails`, `WithOutputGuardrails`, `WithApproval`, `WithSession`.
 
 ## Execution
 
@@ -53,6 +53,16 @@ A tool's error, or its panic, answers the call with an `Error: ...` result
 marked `IsError`, and the run goes on. A call to a tool the agent does not
 have gets the closest tool names. To end the run instead, a tool returns
 `*AbortRunError`.
+
+## Tool result limit
+
+`WithToolResultLimit(ToolResultLimit{MaxChars, PerTool})` caps, in
+characters, the tool results the model sees. A longer result keeps its start
+and its end under a first line that gives its size and asks the model to
+narrow the request. The cut happens once, when the result enters the history.
+Hooks, stream events, the tool-use behavior and checkpointed calls keep the
+whole result. A sub-agent with an output type always answers in full. The
+limit is off by default and each agent sets its own.
 
 ## Agent-as-tool
 

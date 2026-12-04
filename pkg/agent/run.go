@@ -1092,6 +1092,15 @@ func executeToolCalls(
 		results, msgs, err = executeParallel(ctx, tracer, agent, toolCalls, tools, onEvent, logger)
 	}
 
+	// The model sees each result cut to its tool's cap; results, hooks and
+	// events keep it whole. Messages line up with the calls they answer.
+	for i := range msgs {
+		limit := agent.toolResultCap(toolCalls[i].Function.Name, toolMap)
+		if tp, ok := msgs[i].Parts[0].(llm.TextPart); ok && len(msgs[i].Parts) == 1 && limit > 0 {
+			msgs[i].Parts = []llm.Part{llm.TextPart{Text: clampToolResult(tp.Text, limit)}}
+		}
+	}
+
 	// A refused call never ran, so the tool-use behavior does not see it.
 	// Results line up with the calls they answer, up to a handoff.
 	var ran []ToolCallResult

@@ -158,6 +158,19 @@ func restoreNestedSuspended(
 		err                 error
 	}
 
+	// Only the result limit needs the tools, to spare typed sub-agents.
+	// Resolved before any sub-agent runs, so a failure loses no work.
+	var toolMap map[string]ToolDescriptor
+
+	if agent.toolResultLimit.MaxChars > 0 || len(agent.toolResultLimit.PerTool) > 0 {
+		_, tm, err := agent.resolveTools(saveCtx)
+		if err != nil {
+			return nil, fmt.Errorf("cannot resolve tools for restore: %w", err)
+		}
+
+		toolMap = tm
+	}
+
 	completedByID := make(map[string]ToolResult, len(cp.CompletedCalls))
 	for _, cc := range cp.CompletedCalls {
 		completedByID[cc.ToolCallID] = cc.Result
@@ -271,7 +284,7 @@ func restoreNestedSuspended(
 			llm.Message{
 				Role:       llm.RoleTool,
 				ToolCallID: entry.toolCall.ID,
-				Parts:      []llm.Part{llm.TextPart{Text: entry.result.Content}},
+				Parts:      []llm.Part{llm.TextPart{Text: clampToolResult(entry.result.Content, agent.toolResultCap(entry.toolCall.Function.Name, toolMap))}},
 				IsError:    entry.result.IsError,
 			},
 		)

@@ -66,6 +66,7 @@ type (
 		resetToolChoice       bool
 		responseFormat        *llm.ResponseFormat
 		approval              *ApprovalConfig
+		toolResultLimit       ToolResultLimit
 	}
 )
 
@@ -399,6 +400,15 @@ func WithToolsets(toolsets ...Toolset) Option {
 				a.toolsets = append(a.toolsets, ts)
 			}
 		}
+	}
+}
+
+// WithToolResultLimit caps the tool results the model sees. A result is
+// cut once, when it enters the history, so every later request sends the
+// same bytes. A sub-agent with an output type always answers in full.
+func WithToolResultLimit(l ToolResultLimit) Option {
+	return func(a *Agent) {
+		a.toolResultLimit = l
 	}
 }
 
