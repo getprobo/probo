@@ -1057,12 +1057,12 @@ func deleteOrganizationDependencies(
 		return fmt.Errorf("cannot delete risk internal control mappings: %w", err)
 	}
 
-	if err := new(coredata.TreatmentPlanEvents).DeleteByOrganizationID(ctx, tx, scope, organizationID); err != nil {
-		return fmt.Errorf("cannot delete treatment plan events: %w", err)
+	if err := new(coredata.MitigationEvents).DeleteByOrganizationID(ctx, tx, scope, organizationID); err != nil {
+		return fmt.Errorf("cannot delete mitigation events: %w", err)
 	}
 
-	if err := new(coredata.TreatmentPlans).DeleteByOrganizationID(ctx, tx, scope, organizationID); err != nil {
-		return fmt.Errorf("cannot delete treatment plans: %w", err)
+	if err := new(coredata.Mitigations).DeleteByOrganizationID(ctx, tx, scope, organizationID); err != nil {
+		return fmt.Errorf("cannot delete mitigations: %w", err)
 	}
 
 	if err := new(coredata.RiskAnalysisScenarioRisks).DeleteByOrganizationID(ctx, tx, scope, organizationID); err != nil {

@@ -426,14 +426,14 @@ type Organization implements Node {
         orderBy: RiskAnalysisOrder
     ): RiskAnalysisConnection @goField(forceResolver: true)
 
-    treatmentPlans(
+    mitigations(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TreatmentPlanOrder
-        filter: TreatmentPlanFilter
-    ): TreatmentPlanConnection @goField(forceResolver: true)
+        orderBy: MitigationOrder
+        filter: MitigationFilter
+    ): MitigationConnection @goField(forceResolver: true)
 
     riskAnalysisScenarios(
         first: Int

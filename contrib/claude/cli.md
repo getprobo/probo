@@ -108,7 +108,7 @@ Call `cmdutil.ValidateLimit` before creating the client. A non-positive `--limit
 
 Use the variant that matches the response:
 
-- `NodeConnectionOrMissing` when a wrong `__typename` is also not-found (risk and treatment-plan lists choose the parent at runtime).
+- `NodeConnectionOrMissing` when a wrong `__typename` is also not-found (risk and mitigation lists choose the parent at runtime).
 - `NodeConnectionRequired` when a null connection means the list is unavailable (`employee-portal list`).
 - `NodeNestedConnection` when the connection sits under a child object (`node.trustCenter.commitmentGroups`).
 - `ViewerConnection` for `data.viewer.<field>` (`org list`).

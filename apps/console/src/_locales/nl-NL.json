@@ -4248,7 +4248,7 @@
       "controls": "Controls",
       "obligations": "Verplichtingen",
       "scenarios": "Scenario's",
-      "treatmentPlans": "Behandelplannen"
+      "mitigations": "Mitigaties"
     }
   },
   "risksPage": {
@@ -4269,7 +4269,7 @@
     }
   },
   "riskOverviewPage": {
-    "emptyScores": "Scores worden ingesteld op een behandelplan in een risicoanalyse.",
+    "emptyScores": "Scores worden ingesteld op een mitigatie in een risicoanalyse.",
     "fields": {
       "owner": "Eigenaar",
       "treatment": "Behandeling",
@@ -4433,11 +4433,11 @@
       "description": "Beschrijving"
     },
     "diagrams": "Diagrammen",
-    "treatmentPlans": "Risico's en behandelplannen",
+    "mitigations": "Risico's en mitigaties",
     "emptyDiagrams": "Nog geen diagrammen. Maak een diagram aan om nodes, processen en dreigingen te definiëren.",
     "tabs": {
       "diagrams": "Diagrammen",
-      "treatmentPlans": "Risico's en behandelplannen"
+      "mitigations": "Risico's en mitigaties"
     }
   },
   "riskAnalysesPage": {
@@ -4696,10 +4696,10 @@
       "add": "Toevoegen"
     }
   },
-  "createTreatmentPlanDialog": {
+  "createMitigationDialog": {
     "breadcrumb": {
-      "treatmentPlans": "Risico's en behandelplannen",
-      "new": "Nieuw behandelplan"
+      "mitigations": "Risico's en mitigaties",
+      "new": "Nieuwe mitigatie"
     },
     "fields": {
       "risk": "Risico",
@@ -4724,14 +4724,14 @@
     "hint": "Alleen risico’s die aan een scenario van deze analyse zijn gekoppeld.",
     "emptyEligible": "Koppel eerst een risico aan een scenario op een diagram.",
     "actions": {
-      "add": "Behandelplan toevoegen",
-      "create": "Behandelplan aanmaken"
+      "add": "Mitigatie toevoegen",
+      "create": "Mitigatie aanmaken"
     }
   },
-  "updateTreatmentPlanDialog": {
+  "updateMitigationDialog": {
     "breadcrumb": {
-      "treatmentPlans": "Risico's en behandelplannen",
-      "edit": "Behandelplan bewerken"
+      "mitigations": "Risico's en mitigaties",
+      "edit": "Mitigatie bewerken"
     },
     "fields": {
       "risk": "Risico",
@@ -4752,10 +4752,10 @@
     },
     "properties": "Eigenschappen",
     "actions": {
-      "update": "Behandelplan bijwerken"
+      "update": "Mitigatie bijwerken"
     }
   },
-  "riskAnalysisTreatmentPlansPage": {
+  "riskAnalysisMitigationsPage": {
     "columns": {
       "risk": "Risico",
       "category": "Categorie",
@@ -4766,8 +4766,8 @@
     },
     "empty": "Er zijn nog geen risico’s gekoppeld aan een scenario van deze analyse.",
     "emptyFilter": "Geen gekoppelde risico’s komen overeen met deze cel.",
-    "unplannedWarning_one": "{{count}} gekoppeld risico heeft nog geen behandelplan.",
-    "unplannedWarning_other": "{{count}} gekoppelde risico’s hebben nog geen behandelplan.",
+    "unplannedWarning_one": "{{count}} gekoppeld risico heeft nog geen mitigatie.",
+    "unplannedWarning_other": "{{count}} gekoppelde risico’s hebben nog geen mitigatie.",
     "filter": "{{state}} · L{{likelihood}} × I{{impact}}",
     "asOf": "Per",
     "search": "Zoek risico's",
@@ -4788,13 +4788,13 @@
     "cell": "{{count}} met waarschijnlijkheid {{likelihood}} en impact {{impact}}"
   },
   "linkedRiskListItem": {
-    "empty": "Nog geen behandelplan",
+    "empty": "Nog geen mitigatie",
     "actions": {
-      "create": "Plan toevoegen"
+      "create": "Mitigatie toevoegen"
     }
   },
-  "treatmentPlanListItem": {
-    "deleteConfirmation": "Dit verwijdert het behandelplan voor \"{{name}}\" permanent. Deze actie kan niet ongedaan worden gemaakt.",
+  "mitigationListItem": {
+    "deleteConfirmation": "Dit verwijdert de mitigatie voor \"{{name}}\" permanent. Deze actie kan niet ongedaan worden gemaakt.",
     "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "progress": "{{done}}/{{total}}",
     "progressEmpty": "Geen interne controles",
@@ -4806,17 +4806,17 @@
       "collapse": "Interne controles verbergen"
     }
   },
-  "riskTreatmentPlansPage": {
+  "riskMitigationsPage": {
     "columns": {
       "analysis": "Risicoanalyse",
       "treatment": "Behandeling",
       "owner": "Eigenaar",
       "scores": "Inherent / Residueel"
     },
-    "empty": "Dit risico heeft nog geen behandelplannen."
+    "empty": "Dit risico heeft nog geen mitigaties."
   },
-  "riskTreatmentPlanListItem": {
-    "deleteConfirmation": "Dit verwijdert het behandelplan voor \"{{name}}\" permanent. Deze actie kan niet ongedaan worden gemaakt.",
+  "riskMitigationListItem": {
+    "deleteConfirmation": "Dit verwijdert de mitigatie voor \"{{name}}\" permanent. Deze actie kan niet ongedaan worden gemaakt.",
     "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "actions": {
       "internalControls": "Interne controles",
@@ -4824,7 +4824,7 @@
       "delete": "Verwijderen"
     }
   },
-  "treatmentPlanInternalControlList": {
+  "mitigationInternalControlList": {
     "title": "Interne controles",
     "empty": "Nog geen interne controles gekoppeld.",
     "deleted": "Verwijderde interne controle",
@@ -4836,8 +4836,8 @@
       "showMore": "Meer tonen"
     }
   },
-  "treatmentPlanInternalControlsDialog": {
-    "title": "Interne controles van het behandelplan",
+  "mitigationInternalControlsDialog": {
+    "title": "Interne controles van de mitigatie",
     "loading": "Interne controles laden…",
     "netScore": "Netto {{score}} ({{likelihood}} × {{impact}})"
   },

@@ -2414,7 +2414,7 @@
     "deleteConfirmationWithHistory_one": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This risk is still in the history of {{count}} analysis. Deleting it will remove that history.",
     "deleteConfirmationWithHistory_other": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This risk is still in the history of {{count}} analyses. Deleting it will remove that history.",
     "actions": { "edit": "Edit", "delete": "Delete" },
-    "tabs": { "overview": "Overview", "internalControls": "Internal Controls", "documents": "Documents", "controls": "Controls", "obligations": "Obligations", "scenarios": "Scenarios", "treatmentPlans": "Treatment Plans" }
+    "tabs": { "overview": "Overview", "internalControls": "Internal Controls", "documents": "Documents", "controls": "Controls", "obligations": "Obligations", "scenarios": "Scenarios", "mitigations": "Mitigations" }
   },
   "risksPage": {
     "description": "Risks are potential threats to your organization. Manage them by identifying, assessing, and implementing mitigation measures.",
@@ -2422,7 +2422,7 @@
     "columns": { "referenceId": "Reference ID", "name": "Risk name", "category": "Category", "treatment": "Treatment", "initialRisk": "Initial Risk", "residualRisk": "Residual Risk", "owner": "Owner" }
   },
   "riskOverviewPage": {
-    "emptyScores": "Scores are set on a treatment plan in a risk analysis.",
+    "emptyScores": "Scores are set on a mitigation in a risk analysis.",
     "fields": { "owner": "Owner", "treatment": "Treatment", "initialRiskScore": "Initial score", "residualRiskScore": "Residual score", "note": "Note" },
     "treatments": { "mitigated": "Mitigate", "accepted": "Accept", "transferred": "Transfer", "avoided": "Avoid", "unknown": "Unknown" }
   },
@@ -2484,9 +2484,9 @@
     "noDescription": "No description",
     "fields": { "period": "Period", "matrixSize": "Matrix size", "createdAt": "Created at", "description": "Description" },
     "diagrams": "Diagrams",
-    "treatmentPlans": "Risks and Treatment Plans",
+    "mitigations": "Risks and Mitigations",
     "emptyDiagrams": "No diagrams yet. Create a diagram to start defining nodes, processes, and threats.",
-    "tabs": { "diagrams": "Diagrams", "treatmentPlans": "Risks and Treatment Plans" }
+    "tabs": { "diagrams": "Diagrams", "mitigations": "Risks and Mitigations" }
   },
   "riskAnalysesPage": {
     "title": "Risk Analyses",
@@ -2595,8 +2595,8 @@
     "placeholders": { "process": "Select process", "name": "e.g. SQL injection", "category": "e.g. Confidentiality" },
     "actions": { "add": "Add" }
   },
-  "createTreatmentPlanDialog": {
-    "breadcrumb": { "treatmentPlans": "Risks and Treatment Plans", "new": "New Treatment Plan" },
+  "createMitigationDialog": {
+    "breadcrumb": { "mitigations": "Risks and Mitigations", "new": "New Mitigation" },
     "fields": {
       "risk": "Risk",
       "treatment": "Treatment",
@@ -2613,10 +2613,10 @@
     "properties": "Properties",
     "hint": "Only risks linked to a scenario on this analysis.",
     "emptyEligible": "Link a risk to a scenario on a diagram first.",
-    "actions": { "add": "Add treatment plan", "create": "Create treatment plan" }
+    "actions": { "add": "Add mitigation", "create": "Create mitigation" }
   },
-  "updateTreatmentPlanDialog": {
-    "breadcrumb": { "treatmentPlans": "Risks and Treatment Plans", "edit": "Edit Treatment Plan" },
+  "updateMitigationDialog": {
+    "breadcrumb": { "mitigations": "Risks and Mitigations", "edit": "Edit Mitigation" },
     "fields": {
       "risk": "Risk",
       "treatment": "Treatment",
@@ -2631,14 +2631,14 @@
     "placeholders": { "treatment": "Select a treatment" },
     "validation": { "ownerRequired": "Select an owner" },
     "properties": "Properties",
-    "actions": { "update": "Update treatment plan" }
+    "actions": { "update": "Update mitigation" }
   },
-  "riskAnalysisTreatmentPlansPage": {
+  "riskAnalysisMitigationsPage": {
     "columns": { "risk": "Risk", "category": "Category", "treatment": "Treatment", "owner": "Owner", "scores": "Inherent / Residual", "progress": "Progress" },
     "empty": "No risks are linked to a scenario on this analysis yet.",
     "emptyFilter": "No linked risks match this matrix cell.",
-    "unplannedWarning_one": "{{count}} linked risk has no treatment plan yet.",
-    "unplannedWarning_other": "{{count}} linked risks have no treatment plan yet.",
+    "unplannedWarning_one": "{{count}} linked risk has no mitigation yet.",
+    "unplannedWarning_other": "{{count}} linked risks have no mitigation yet.",
     "filter": "{{state}} · L{{likelihood}} × I{{impact}}",
     "asOf": "As of",
     "search": "Search risks",
@@ -2652,11 +2652,11 @@
     "cell": "{{count}} at likelihood {{likelihood}}, impact {{impact}}"
   },
   "linkedRiskListItem": {
-    "empty": "No treatment plan yet",
-    "actions": { "create": "Add plan" }
+    "empty": "No mitigation yet",
+    "actions": { "create": "Add mitigation" }
   },
-  "treatmentPlanListItem": {
-    "deleteConfirmation": "This will permanently delete the treatment plan for \"{{name}}\". This action cannot be undone.",
+  "mitigationListItem": {
+    "deleteConfirmation": "This will permanently delete the mitigation for \"{{name}}\". This action cannot be undone.",
     "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "progress": "{{done}}/{{total}}",
     "progressEmpty": "No internal controls",
@@ -2668,24 +2668,24 @@
       "collapse": "Hide internal controls"
     }
   },
-  "riskTreatmentPlansPage": {
+  "riskMitigationsPage": {
     "columns": { "analysis": "Risk analysis", "treatment": "Treatment", "owner": "Owner", "scores": "Inherent / Residual" },
-    "empty": "This risk has no treatment plans yet."
+    "empty": "This risk has no mitigations yet."
   },
-  "riskTreatmentPlanListItem": {
-    "deleteConfirmation": "This will permanently delete the treatment plan for \"{{name}}\". This action cannot be undone.",
+  "riskMitigationListItem": {
+    "deleteConfirmation": "This will permanently delete the mitigation for \"{{name}}\". This action cannot be undone.",
     "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "actions": { "internalControls": "Internal controls", "edit": "Edit", "delete": "Delete" }
   },
-  "treatmentPlanInternalControlList": {
+  "mitigationInternalControlList": {
     "title": "Internal controls",
     "empty": "No internal controls linked yet.",
     "deleted": "Deleted internal control",
     "acceptedEmpty": "Accepted risks cannot have linked internal controls.",
     "actions": { "create": "New internal control", "link": "Link internal control", "unlink": "Unlink", "showMore": "Show more" }
   },
-  "treatmentPlanInternalControlsDialog": {
-    "title": "Treatment plan internal controls",
+  "mitigationInternalControlsDialog": {
+    "title": "Mitigation internal controls",
     "loading": "Loading internal controls…",
     "netScore": "Net {{score}} ({{likelihood}} × {{impact}})"
   },

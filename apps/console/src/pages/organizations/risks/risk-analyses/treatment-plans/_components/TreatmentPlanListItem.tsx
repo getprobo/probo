@@ -49,8 +49,8 @@ import { TreatmentPlanProgressBar } from "./TreatmentPlanProgressBar";
 import { TreatmentPlanScoreTags } from "./TreatmentPlanScoreTags";
 import { UpdateTreatmentPlanDialog } from "./UpdateTreatmentPlanDialog";
 
-export const treatmentPlanListItemFragment = graphql`
-  fragment TreatmentPlanListItem_treatmentPlan on TreatmentPlan
+export const mitigationListItemFragment = graphql`
+  fragment TreatmentPlanListItem_treatmentPlan on Mitigation
   @argumentDefinitions(asOf: { type: "Datetime", defaultValue: null }) {
     id
     treatment
@@ -67,8 +67,8 @@ export const treatmentPlanListItemFragment = graphql`
       referenceId
       name
     }
-    canUpdate: permission(action: "risk-management:treatment-plan:update")
-    canDelete: permission(action: "risk-management:treatment-plan:delete")
+    canUpdate: permission(action: "risk-management:mitigation:update")
+    canDelete: permission(action: "risk-management:mitigation:delete")
     progress @required(action: THROW) {
       done
       inProgress
@@ -83,11 +83,11 @@ export const treatmentPlanListItemFragment = graphql`
 
 const deleteMutation = graphql`
   mutation TreatmentPlanListItemDeleteMutation(
-    $input: DeleteTreatmentPlanInput!
+    $input: DeleteMitigationInput!
     $connections: [ID!]!
   ) {
-    deleteTreatmentPlan(input: $input) {
-      deletedTreatmentPlanId @deleteEdge(connections: $connections)
+    deleteMitigation(input: $input) {
+      deletedMitigationId @deleteEdge(connections: $connections)
     }
   }
 `;
@@ -115,7 +115,7 @@ export function TreatmentPlanListItem({
   const confirm = useConfirm();
   const formDialogRef = useDialogRef();
   const [expanded, setExpanded] = useState(false);
-  const treatmentPlan = useFragment(treatmentPlanListItemFragment, treatmentPlanKey);
+  const treatmentPlan = useFragment(mitigationListItemFragment, treatmentPlanKey);
   const relayEnv = useRelayEnvironment();
   const [deleteTreatmentPlan] = useMutation<TreatmentPlanListItemDeleteMutation>(deleteMutation);
   const progress = treatmentPlan.progress;
@@ -129,17 +129,17 @@ export function TreatmentPlanListItem({
       async () => {
         await deleteTreatmentPlan({
           variables: {
-            input: { treatmentPlanId: treatmentPlan.id },
+            input: { mitigationId: treatmentPlan.id },
             connections: [connectionId],
           },
         });
         if (riskAnalysisId) {
-          updateStoreCounter(relayEnv, riskAnalysisId, "treatmentPlans(first:0)", -1);
+          updateStoreCounter(relayEnv, riskAnalysisId, "mitigations(first:0)", -1);
         }
         onChanged?.();
       },
       {
-        message: t("treatmentPlanListItem.deleteConfirmation", {
+        message: t("mitigationListItem.deleteConfirmation", {
           name: treatmentPlan.risk.name,
         }),
       },
@@ -166,8 +166,8 @@ export function TreatmentPlanListItem({
               className="shrink-0 text-txt-secondary"
               aria-expanded={expanded}
               aria-label={expanded
-                ? t("treatmentPlanListItem.actions.collapse")
-                : t("treatmentPlanListItem.actions.expand")}
+                ? t("mitigationListItem.actions.collapse")
+                : t("mitigationListItem.actions.expand")}
               onClick={(event) => {
                 event.stopPropagation();
                 setExpanded(open => !open);
@@ -221,7 +221,7 @@ export function TreatmentPlanListItem({
                     icon={IconPencil}
                     onClick={() => formDialogRef.current?.open()}
                   >
-                    {t("treatmentPlanListItem.actions.edit")}
+                    {t("mitigationListItem.actions.edit")}
                   </DropdownItem>
                 )}
                 {treatmentPlan.canDelete && (
@@ -230,7 +230,7 @@ export function TreatmentPlanListItem({
                     icon={IconTrashCan}
                     onClick={onDelete}
                   >
-                    {t("treatmentPlanListItem.actions.delete")}
+                    {t("mitigationListItem.actions.delete")}
                   </DropdownItem>
                 )}
               </ActionDropdown>

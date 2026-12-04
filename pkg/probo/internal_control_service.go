@@ -218,10 +218,10 @@ func (s InternalControlService) ListForRiskID(
 	return page.NewPage(internalControls, cursor), nil
 }
 
-func (s InternalControlService) CountForTreatmentPlanID(
+func (s InternalControlService) CountForMitigationID(
 	ctx context.Context,
 	scope coredata.Scoper,
-	treatmentPlanID gid.GID,
+	mitigationID gid.GID,
 	filter *coredata.InternalControlFilter,
 ) (int, error) {
 	var count int
@@ -231,7 +231,7 @@ func (s InternalControlService) CountForTreatmentPlanID(
 		func(ctx context.Context, conn pg.Querier) (err error) {
 			internalControls := &coredata.InternalControls{}
 
-			count, err = internalControls.CountByTreatmentPlanID(ctx, conn, scope, treatmentPlanID, filter)
+			count, err = internalControls.CountByMitigationID(ctx, conn, scope, mitigationID, filter)
 			if err != nil {
 				return fmt.Errorf("cannot count internalControls: %w", err)
 			}
@@ -246,10 +246,10 @@ func (s InternalControlService) CountForTreatmentPlanID(
 	return count, nil
 }
 
-func (s InternalControlService) ListForTreatmentPlanID(
+func (s InternalControlService) ListForMitigationID(
 	ctx context.Context,
 	scope coredata.Scoper,
-	treatmentPlanID gid.GID,
+	mitigationID gid.GID,
 	cursor *page.Cursor[coredata.InternalControlOrderField],
 	filter *coredata.InternalControlFilter,
 ) (*page.Page[*coredata.InternalControl, coredata.InternalControlOrderField], error) {
@@ -258,12 +258,12 @@ func (s InternalControlService) ListForTreatmentPlanID(
 	err := s.svc.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
-			tp := &coredata.TreatmentPlan{}
-			if err := tp.LoadByID(ctx, conn, scope, treatmentPlanID); err != nil {
-				return fmt.Errorf("cannot load treatment plan: %w", err)
+			tp := &coredata.Mitigation{}
+			if err := tp.LoadByID(ctx, conn, scope, mitigationID); err != nil {
+				return fmt.Errorf("cannot load mitigation: %w", err)
 			}
 
-			err := internalControls.LoadByTreatmentPlanID(ctx, conn, scope, tp.ID, cursor, filter)
+			err := internalControls.LoadByMitigationID(ctx, conn, scope, tp.ID, cursor, filter)
 			if err != nil {
 				return fmt.Errorf("cannot load internalControls: %w", err)
 			}

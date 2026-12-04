@@ -63,8 +63,8 @@ export function TreatmentPlanProgressBar({
       </div>
       <span className="text-xs tabular-nums text-txt-secondary">
         {total === 0
-          ? t("treatmentPlanListItem.progressEmpty")
-          : t("treatmentPlanListItem.progress", {
+          ? t("mitigationListItem.progressEmpty")
+          : t("mitigationListItem.progress", {
               done,
               total,
             })}

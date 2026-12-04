@@ -4263,7 +4263,7 @@
       "controls": "Contrôles",
       "obligations": "Obligations",
       "scenarios": "Scénarios",
-      "treatmentPlans": "Plans de traitement"
+      "mitigations": "Mitigations"
     }
   },
   "risksPage": {
@@ -4284,7 +4284,7 @@
     }
   },
   "riskOverviewPage": {
-    "emptyScores": "Les scores sont définis sur un plan de traitement dans une analyse de risques.",
+    "emptyScores": "Les scores sont définis sur une mitigation dans une analyse de risques.",
     "fields": {
       "owner": "Propriétaire",
       "treatment": "Traitement",
@@ -4448,11 +4448,11 @@
       "description": "Description"
     },
     "diagrams": "Diagrammes",
-    "treatmentPlans": "Risques et plans de traitement",
+    "mitigations": "Risques et mitigations",
     "emptyDiagrams": "Aucun diagramme pour l’instant. Créez un diagramme pour commencer à définir des nœuds, des processus et des menaces.",
     "tabs": {
       "diagrams": "Diagrammes",
-      "treatmentPlans": "Risques et plans de traitement"
+      "mitigations": "Risques et mitigations"
     }
   },
   "riskAnalysesPage": {
@@ -4711,10 +4711,10 @@
       "add": "Ajouter"
     }
   },
-  "createTreatmentPlanDialog": {
+  "createMitigationDialog": {
     "breadcrumb": {
-      "treatmentPlans": "Risques et plans de traitement",
-      "new": "Nouveau plan de traitement"
+      "mitigations": "Risques et mitigations",
+      "new": "Nouvelle mitigation"
     },
     "fields": {
       "risk": "Risque",
@@ -4739,14 +4739,14 @@
     "hint": "Uniquement les risques liés à un scénario de cette analyse.",
     "emptyEligible": "Liez d’abord un risque à un scénario sur un diagramme.",
     "actions": {
-      "add": "Ajouter un plan de traitement",
-      "create": "Créer le plan de traitement"
+      "add": "Ajouter une mitigation",
+      "create": "Créer la mitigation"
     }
   },
-  "updateTreatmentPlanDialog": {
+  "updateMitigationDialog": {
     "breadcrumb": {
-      "treatmentPlans": "Risques et plans de traitement",
-      "edit": "Modifier le plan de traitement"
+      "mitigations": "Risques et mitigations",
+      "edit": "Modifier la mitigation"
     },
     "fields": {
       "risk": "Risque",
@@ -4767,10 +4767,10 @@
     },
     "properties": "Propriétés",
     "actions": {
-      "update": "Mettre à jour le plan de traitement"
+      "update": "Mettre à jour la mitigation"
     }
   },
-  "riskAnalysisTreatmentPlansPage": {
+  "riskAnalysisMitigationsPage": {
     "columns": {
       "risk": "Risque",
       "category": "Catégorie",
@@ -4781,8 +4781,8 @@
     },
     "empty": "Aucun risque n’est lié à un scénario de cette analyse.",
     "emptyFilter": "Aucun risque lié ne correspond à cette cellule.",
-    "unplannedWarning_one": "{{count}} risque lié n’a pas encore de plan de traitement.",
-    "unplannedWarning_other": "{{count}} risques liés n’ont pas encore de plan de traitement.",
+    "unplannedWarning_one": "{{count}} risque lié n’a pas encore de mitigation.",
+    "unplannedWarning_other": "{{count}} risques liés n’ont pas encore de mitigation.",
     "filter": "{{state}} · L{{likelihood}} × I{{impact}}",
     "asOf": "En date du",
     "search": "Rechercher des risques",
@@ -4803,13 +4803,13 @@
     "cell": "{{count}} avec une probabilité {{likelihood}} et un impact {{impact}}"
   },
   "linkedRiskListItem": {
-    "empty": "Aucun plan de traitement",
+    "empty": "Aucune mitigation",
     "actions": {
-      "create": "Ajouter un plan"
+      "create": "Ajouter une mitigation"
     }
   },
-  "treatmentPlanListItem": {
-    "deleteConfirmation": "Cela supprimera définitivement le plan de traitement de « {{name}} ». Cette action est irréversible.",
+  "mitigationListItem": {
+    "deleteConfirmation": "Cela supprimera définitivement la mitigation de « {{name}} ». Cette action est irréversible.",
     "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "progress": "{{done}}/{{total}}",
     "progressEmpty": "Aucun contrôle interne",
@@ -4821,17 +4821,17 @@
       "collapse": "Masquer les contrôles internes"
     }
   },
-  "riskTreatmentPlansPage": {
+  "riskMitigationsPage": {
     "columns": {
       "analysis": "Analyse de risque",
       "treatment": "Traitement",
       "owner": "Responsable",
       "scores": "Inhérent / Résiduel"
     },
-    "empty": "Ce risque n'a pas encore de plan de traitement."
+    "empty": "Ce risque n'a pas encore de mitigation."
   },
-  "riskTreatmentPlanListItem": {
-    "deleteConfirmation": "Cela supprimera définitivement le plan de traitement de « {{name}} ». Cette action est irréversible.",
+  "riskMitigationListItem": {
+    "deleteConfirmation": "Cela supprimera définitivement la mitigation de « {{name}} ». Cette action est irréversible.",
     "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "actions": {
       "internalControls": "Contrôles internes",
@@ -4839,7 +4839,7 @@
       "delete": "Supprimer"
     }
   },
-  "treatmentPlanInternalControlList": {
+  "mitigationInternalControlList": {
     "title": "Contrôles internes",
     "empty": "Aucun contrôle interne lié pour le moment.",
     "deleted": "Contrôle interne supprimé",
@@ -4851,8 +4851,8 @@
       "showMore": "Afficher plus"
     }
   },
-  "treatmentPlanInternalControlsDialog": {
-    "title": "Contrôles internes du plan de traitement",
+  "mitigationInternalControlsDialog": {
+    "title": "Contrôles internes de la mitigation",
     "loading": "Chargement des contrôles internes…",
     "netScore": "Net {{score}} ({{likelihood}} × {{impact}})"
   },

@@ -93,8 +93,8 @@ func (s *Service) Fork(
 				return fmt.Errorf("cannot copy diagrams: %w", err)
 			}
 
-			if err := copyTreatmentPlans(ctx, tx, scope, source.ID, forked, now, idMap); err != nil {
-				return fmt.Errorf("cannot copy treatment plans: %w", err)
+			if err := copyMitigations(ctx, tx, scope, source.ID, forked, now, idMap); err != nil {
+				return fmt.Errorf("cannot copy mitigations: %w", err)
 			}
 
 			return nil
@@ -552,7 +552,7 @@ func copyScenarioRisks(
 	return nil
 }
 
-func copyTreatmentPlans(
+func copyMitigations(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
@@ -563,36 +563,36 @@ func copyTreatmentPlans(
 ) error {
 	plans, err := page.LoadAll(
 		ctx,
-		page.OrderBy[coredata.TreatmentPlanOrderField]{
-			Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
+		page.OrderBy[coredata.MitigationOrderField]{
+			Field:     coredata.MitigationOrderFieldCreatedAt,
 			Direction: page.OrderDirectionAsc,
 		},
-		func(ctx context.Context, cursor *page.Cursor[coredata.TreatmentPlanOrderField]) ([]*coredata.TreatmentPlan, error) {
-			var batch coredata.TreatmentPlans
+		func(ctx context.Context, cursor *page.Cursor[coredata.MitigationOrderField]) ([]*coredata.Mitigation, error) {
+			var batch coredata.Mitigations
 			if err := batch.LoadByRiskAnalysisID(
 				ctx,
 				tx,
 				scope,
 				sourceAnalysisID,
 				cursor,
-				coredata.NewTreatmentPlanFilter(nil, nil, nil),
+				coredata.NewMitigationFilter(nil, nil, nil),
 			); err != nil {
-				return nil, fmt.Errorf("cannot load treatment plans: %w", err)
+				return nil, fmt.Errorf("cannot load mitigations: %w", err)
 			}
 
 			return batch, nil
 		},
 	)
 	if err != nil {
-		return fmt.Errorf("cannot load all treatment plans: %w", err)
+		return fmt.Errorf("cannot load all mitigations: %w", err)
 	}
 
 	sourcePlanIDs := make([]gid.GID, 0, len(plans))
-	copiedPlans := make(map[gid.GID]*coredata.TreatmentPlan, len(plans))
+	copiedPlans := make(map[gid.GID]*coredata.Mitigation, len(plans))
 
 	for _, source := range plans {
-		copied := &coredata.TreatmentPlan{
-			ID:                 gid.New(scope.GetTenantID(), coredata.TreatmentPlanEntityType),
+		copied := &coredata.Mitigation{
+			ID:                 gid.New(scope.GetTenantID(), coredata.MitigationEntityType),
 			OrganizationID:     forked.OrganizationID,
 			RiskID:             source.RiskID,
 			RiskAnalysisID:     forked.ID,
@@ -611,47 +611,47 @@ func copyTreatmentPlans(
 		sourcePlanIDs = append(sourcePlanIDs, source.ID)
 
 		if err := copied.Insert(ctx, tx, scope); err != nil {
-			return fmt.Errorf("cannot insert treatment plan: %w", err)
+			return fmt.Errorf("cannot insert mitigation: %w", err)
 		}
 	}
 
-	var mappings coredata.TreatmentPlanInternalControls
-	if err := mappings.LoadByTreatmentPlanIDs(ctx, tx, scope, sourcePlanIDs); err != nil {
-		return fmt.Errorf("cannot load treatment plan internal controls: %w", err)
+	var mappings coredata.MitigationInternalControls
+	if err := mappings.LoadByMitigationIDs(ctx, tx, scope, sourcePlanIDs); err != nil {
+		return fmt.Errorf("cannot load mitigation internal controls: %w", err)
 	}
 
 	internalControlIDsByPlan := make(map[gid.GID][]gid.GID, len(copiedPlans))
 
 	for _, mapping := range mappings {
-		planID, err := remapID(idMap, mapping.TreatmentPlanID)
+		planID, err := remapID(idMap, mapping.MitigationID)
 		if err != nil {
-			return fmt.Errorf("cannot remap treatment plan internal control: %w", err)
+			return fmt.Errorf("cannot remap mitigation internal control: %w", err)
 		}
 
-		copied := coredata.TreatmentPlanInternalControl{
-			TreatmentPlanID:   planID,
+		copied := coredata.MitigationInternalControl{
+			MitigationID:      planID,
 			InternalControlID: mapping.InternalControlID,
 			OrganizationID:    forked.OrganizationID,
 			CreatedAt:         now,
 		}
 		if err := copied.Insert(ctx, tx, scope); err != nil {
-			return fmt.Errorf("cannot insert treatment plan internal control: %w", err)
+			return fmt.Errorf("cannot insert mitigation internal control: %w", err)
 		}
 
 		internalControlIDsByPlan[planID] = append(internalControlIDsByPlan[planID], copied.InternalControlID)
 	}
 
 	for planID, copied := range copiedPlans {
-		if err := insertTreatmentPlanEvent(
+		if err := insertMitigationEvent(
 			ctx,
 			tx,
 			scope,
 			copied,
-			coredata.TreatmentPlanEventTypeCreated,
+			coredata.MitigationEventTypeCreated,
 			internalControlIDsByPlan[planID],
 			now,
 		); err != nil {
-			return fmt.Errorf("cannot record forked treatment plan created event: %w", err)
+			return fmt.Errorf("cannot record forked mitigation created event: %w", err)
 		}
 	}
 

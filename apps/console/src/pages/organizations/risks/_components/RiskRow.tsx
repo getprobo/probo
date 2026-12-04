@@ -118,7 +118,7 @@ export function RiskRow(props: RiskRowProps) {
     );
   };
 
-  const riskUrl = `/organizations/${organizationId}/risk-management/risks/${risk.id}/treatment-plans`;
+  const riskUrl = `/organizations/${organizationId}/risk-management/risks/${risk.id}/mitigations`;
 
   return (
     <>

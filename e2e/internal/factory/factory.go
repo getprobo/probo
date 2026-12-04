@@ -1980,7 +1980,7 @@ func defaultScoreLevelsInput(rows, cols int) []map[string]any {
 	return items
 }
 
-func CreateTreatmentPlan(c *testutil.Client, riskID, riskAnalysisID string, attrs ...Attrs) string {
+func CreateMitigation(c *testutil.Client, riskID, riskAnalysisID string, attrs ...Attrs) string {
 	c.T.Helper()
 
 	var a Attrs
@@ -1989,9 +1989,9 @@ func CreateTreatmentPlan(c *testutil.Client, riskID, riskAnalysisID string, attr
 	}
 
 	const query = `
-		mutation($input: CreateTreatmentPlanInput!) {
-			createTreatmentPlan(input: $input) {
-				treatmentPlanEdge { node { id } }
+		mutation($input: CreateMitigationInput!) {
+			createMitigation(input: $input) {
+				mitigationEdge { node { id } }
 			}
 		}
 	`
@@ -2014,75 +2014,75 @@ func CreateTreatmentPlan(c *testutil.Client, riskID, riskAnalysisID string, attr
 	}
 
 	var result struct {
-		CreateTreatmentPlan struct {
-			TreatmentPlanEdge struct {
+		CreateMitigation struct {
+			MitigationEdge struct {
 				Node struct {
 					ID string `json:"id"`
 				} `json:"node"`
-			} `json:"treatmentPlanEdge"`
-		} `json:"createTreatmentPlan"`
+			} `json:"mitigationEdge"`
+		} `json:"createMitigation"`
 	}
 
 	err := c.Execute(query, map[string]any{"input": input}, &result)
-	require.NoError(c.T, err, "createTreatmentPlan mutation failed")
+	require.NoError(c.T, err, "createMitigation mutation failed")
 
-	return result.CreateTreatmentPlan.TreatmentPlanEdge.Node.ID
+	return result.CreateMitigation.MitigationEdge.Node.ID
 }
 
-func LinkTreatmentPlanInternalControl(c *testutil.Client, treatmentPlanID, internalControlID string) {
+func LinkMitigationInternalControl(c *testutil.Client, mitigationID, internalControlID string) {
 	c.T.Helper()
 
 	const query = `
-		mutation($input: CreateTreatmentPlanInternalControlMappingInput!) {
-			createTreatmentPlanInternalControlMapping(input: $input) {
+		mutation($input: CreateMitigationInternalControlMappingInput!) {
+			createMitigationInternalControlMapping(input: $input) {
 				internalControlEdge { node { id } }
 			}
 		}
 	`
 
 	var result struct {
-		CreateTreatmentPlanInternalControlMapping struct {
+		CreateMitigationInternalControlMapping struct {
 			InternalControlEdge struct {
 				Node struct {
 					ID string `json:"id"`
 				} `json:"node"`
 			} `json:"internalControlEdge"`
-		} `json:"createTreatmentPlanInternalControlMapping"`
+		} `json:"createMitigationInternalControlMapping"`
 	}
 
 	err := c.Execute(query, map[string]any{
 		"input": map[string]any{
-			"treatmentPlanId":   treatmentPlanID,
+			"mitigationId":      mitigationID,
 			"internalControlId": internalControlID,
 		},
 	}, &result)
-	require.NoError(c.T, err, "createTreatmentPlanInternalControlMapping mutation failed")
+	require.NoError(c.T, err, "createMitigationInternalControlMapping mutation failed")
 }
 
-func UnlinkTreatmentPlanInternalControl(c *testutil.Client, treatmentPlanID, internalControlID string) {
+func UnlinkMitigationInternalControl(c *testutil.Client, mitigationID, internalControlID string) {
 	c.T.Helper()
 
 	const query = `
-		mutation($input: DeleteTreatmentPlanInternalControlMappingInput!) {
-			deleteTreatmentPlanInternalControlMapping(input: $input) {
+		mutation($input: DeleteMitigationInternalControlMappingInput!) {
+			deleteMitigationInternalControlMapping(input: $input) {
 				deletedInternalControlId
 			}
 		}
 	`
 
 	var result struct {
-		DeleteTreatmentPlanInternalControlMapping struct {
+		DeleteMitigationInternalControlMapping struct {
 			DeletedInternalControlID string `json:"deletedInternalControlId"`
-		} `json:"deleteTreatmentPlanInternalControlMapping"`
+		} `json:"deleteMitigationInternalControlMapping"`
 	}
 
 	err := c.Execute(query, map[string]any{
 		"input": map[string]any{
-			"treatmentPlanId":   treatmentPlanID,
+			"mitigationId":      mitigationID,
 			"internalControlId": internalControlID,
 		},
 	}, &result)
-	require.NoError(c.T, err, "deleteTreatmentPlanInternalControlMapping mutation failed")
+	require.NoError(c.T, err, "deleteMitigationInternalControlMapping mutation failed")
 }
 
 func CreateRiskAnalysisDiagram(c *testutil.Client, riskAnalysisID string, attrs ...Attrs) string {

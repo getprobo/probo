@@ -125,7 +125,7 @@ export function ScenarioLinkedRiskSelect<
   if (risks.length === 0 && !hasNext && !isLoadingNext && search === "") {
     return (
       <p className="text-sm text-txt-secondary">
-        {t("createTreatmentPlanDialog.emptyEligible")}
+        {t("createMitigationDialog.emptyEligible")}
       </p>
     );
   }
@@ -133,8 +133,8 @@ export function ScenarioLinkedRiskSelect<
   return (
     <Field
       error={error}
-      help={t("createTreatmentPlanDialog.hint")}
-      label={t("createTreatmentPlanDialog.fields.risk")}
+      help={t("createMitigationDialog.hint")}
+      label={t("createMitigationDialog.fields.risk")}
       name="riskId"
     >
       <Controller
@@ -151,7 +151,7 @@ export function ScenarioLinkedRiskSelect<
               name={field.name}
               ref={field.ref}
               onBlur={field.onBlur}
-              placeholder={t("createTreatmentPlanDialog.placeholders.risk")}
+              placeholder={t("createMitigationDialog.placeholders.risk")}
               value={search || (selected ? `${selected.referenceId} ${selected.name}` : "")}
               onSearch={(query) => {
                 setSearch(query);

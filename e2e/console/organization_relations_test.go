@@ -55,7 +55,7 @@ type organizationRelationGraph struct {
 	riskID                 string
 	riskAnalysisID         string
 	riskScenarioID         string
-	treatmentPlanID        string
+	mitigationID           string
 	obligationID           string
 	aiSystemID             string
 	businessFunctionID     string
@@ -171,7 +171,7 @@ func populateOrganizationRelationGraph(
 		factory.Attrs{"name": marker + " scenario"},
 	)
 	factory.LinkRiskAnalysisScenarioRisk(owner, g.riskScenarioID, g.riskID)
-	g.treatmentPlanID = factory.CreateTreatmentPlan(
+	g.mitigationID = factory.CreateMitigation(
 		owner,
 		g.riskID,
 		g.riskAnalysisID,
@@ -1203,14 +1203,14 @@ func orgRelationsOwnedPrivacyAndReviews(
 					} `json:"node"`
 				} `json:"edges"`
 			} `json:"devices"`
-			TreatmentPlans struct {
+			Mitigations struct {
 				TotalCount int `json:"totalCount"`
 				Edges      []struct {
 					Node struct {
 						ID string `json:"id"`
 					} `json:"node"`
 				} `json:"edges"`
-			} `json:"treatmentPlans"`
+			} `json:"mitigations"`
 			CookieBanners struct {
 				TotalCount int `json:"totalCount"`
 				Edges      []struct {
@@ -1258,7 +1258,7 @@ func orgRelationsOwnedPrivacyAndReviews(
 						totalCount
 						edges { node { id } }
 					}
-					treatmentPlans(first: 50) {
+					mitigations(first: 50) {
 						totalCount
 						edges { node { id } }
 					}
@@ -1288,8 +1288,8 @@ func orgRelationsOwnedPrivacyAndReviews(
 	assert.True(t, collectRelationNodeIDs(result.Node.AiSystems.Edges)[g.aiSystemID])
 	assert.GreaterOrEqual(t, result.Node.Devices.TotalCount, 1)
 	assert.True(t, collectRelationNodeIDs(result.Node.Devices.Edges)[g.deviceID])
-	assert.GreaterOrEqual(t, result.Node.TreatmentPlans.TotalCount, 1)
-	assert.True(t, collectRelationNodeIDs(result.Node.TreatmentPlans.Edges)[g.treatmentPlanID])
+	assert.GreaterOrEqual(t, result.Node.Mitigations.TotalCount, 1)
+	assert.True(t, collectRelationNodeIDs(result.Node.Mitigations.Edges)[g.mitigationID])
 	assert.GreaterOrEqual(t, result.Node.CookieBanners.TotalCount, 1)
 	assert.True(t, collectRelationNodeIDs(result.Node.CookieBanners.Edges)[g.cookieBannerID])
 	assert.GreaterOrEqual(t, result.Node.AccessReviewSources.TotalCount, 1)

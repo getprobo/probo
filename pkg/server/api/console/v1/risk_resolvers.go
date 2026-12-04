@@ -487,20 +487,20 @@ func (r *riskResolver) Scenarios(ctx context.Context, obj *types.Risk, first *in
 	return types.NewRiskAnalysisScenarioConnection(p, r, obj.ID), nil
 }
 
-// TreatmentPlans is the resolver for the treatmentPlans field.
-func (r *riskResolver) TreatmentPlans(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TreatmentPlanOrderBy, filter *types.TreatmentPlanFilter) (*types.TreatmentPlanConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanList)
+// Mitigations is the resolver for the mitigations field.
+func (r *riskResolver) Mitigations(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.MitigationOrderBy, filter *types.MitigationFilter) (*types.MitigationConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionMitigationList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TreatmentPlanOrderField]{
-		Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
+	pageOrderBy := page.OrderBy[coredata.MitigationOrderField]{
+		Field:     coredata.MitigationOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
 
 	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TreatmentPlanOrderField]{
+		pageOrderBy = page.OrderBy[coredata.MitigationOrderField]{
 			Field:     orderBy.Field,
 			Direction: orderBy.Direction,
 		}
@@ -508,23 +508,23 @@ func (r *riskResolver) TreatmentPlans(ctx context.Context, obj *types.Risk, firs
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	planFilter := coredata.NewTreatmentPlanFilter(nil, nil, nil)
+	planFilter := coredata.NewMitigationFilter(nil, nil, nil)
 	if filter != nil {
-		planFilter = coredata.NewTreatmentPlanFilter(filter.ScoreType, filter.Likelihood, filter.Impact)
+		planFilter = coredata.NewMitigationFilter(filter.ScoreType, filter.Likelihood, filter.Impact)
 	}
 
-	p, err := r.riskManagement.ListTreatmentPlansForRiskID(ctx, scope, obj.ID, cursor, planFilter)
+	p, err := r.riskManagement.ListMitigationsForRiskID(ctx, scope, obj.ID, cursor, planFilter)
 	if err != nil {
 		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
 			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 		}
 
-		r.logger.ErrorCtx(ctx, "cannot list treatment plans", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot list mitigations", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewTreatmentPlanConnection(p, r, obj.ID, planFilter), nil
+	return types.NewMitigationConnection(p, r, obj.ID, planFilter), nil
 }
 
 // RiskAnalysisHistoryCount is the resolver for the riskAnalysisHistoryCount field.

@@ -66,7 +66,7 @@ export const riskDetailLayoutQuery = graphql`
         scenariosInfo: scenarios(first: 0) @required(action: THROW) {
           totalCount
         }
-        treatmentPlansInfo: treatmentPlans(first: 0) @required(action: THROW) {
+        mitigationsInfo: mitigations(first: 0) @required(action: THROW) {
           totalCount @required(action: THROW)
         }
         riskAnalysisHistoryCount @required(action: THROW)
@@ -158,7 +158,7 @@ export default function RiskDetailLayout(props: RiskDetailLayoutProps) {
   const controlsCount = risk.controlsInfo?.totalCount ?? 0;
   const obligationsCount = risk.obligationsInfo?.totalCount ?? 0;
   const scenariosCount = risk.scenariosInfo?.totalCount ?? 0;
-  const treatmentPlansCount = risk.treatmentPlansInfo?.totalCount ?? 0;
+  const mitigationsCount = risk.mitigationsInfo?.totalCount ?? 0;
 
   const baseTabUrl = `/organizations/${organizationId}/risk-management/risks/${riskId}`;
 
@@ -200,9 +200,9 @@ export default function RiskDetailLayout(props: RiskDetailLayoutProps) {
         description={risk.description}
       />
       <Tabs>
-        <TabLink to={`${baseTabUrl}/treatment-plans`}>
-          {t("riskDetailLayout.tabs.treatmentPlans")}
-          <TabBadge>{treatmentPlansCount}</TabBadge>
+        <TabLink to={`${baseTabUrl}/mitigations`}>
+          {t("riskDetailLayout.tabs.mitigations")}
+          <TabBadge>{mitigationsCount}</TabBadge>
         </TabLink>
         <TabLink to={`${baseTabUrl}/internal-controls`}>
           {t("riskDetailLayout.tabs.internalControls")}

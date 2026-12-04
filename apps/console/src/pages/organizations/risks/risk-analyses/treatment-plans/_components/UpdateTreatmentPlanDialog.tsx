@@ -42,8 +42,8 @@ import type { MatrixSize } from "../../_components/matrixSize";
 
 import { TreatmentPlanDialogFields } from "./TreatmentPlanDialogFields";
 
-export const updateTreatmentPlanDialogFragment = graphql`
-  fragment UpdateTreatmentPlanDialog_treatmentPlan on TreatmentPlan {
+export const updateMitigationDialogFragment = graphql`
+  fragment UpdateTreatmentPlanDialog_treatmentPlan on Mitigation {
     id
     treatment
     owner @required(action: THROW) {
@@ -60,9 +60,9 @@ export const updateTreatmentPlanDialogFragment = graphql`
 `;
 
 const updateMutation = graphql`
-  mutation UpdateTreatmentPlanDialogMutation($input: UpdateTreatmentPlanInput!) {
-    updateTreatmentPlan(input: $input) {
-      treatmentPlan {
+  mutation UpdateTreatmentPlanDialogMutation($input: UpdateMitigationInput!) {
+    updateMitigation(input: $input) {
+      mitigation {
         id
         netLikelihood
         netImpact
@@ -98,7 +98,7 @@ export function UpdateTreatmentPlanDialog({
   const { t } = useTranslation();
   const localDialogRef = useDialogRef();
   const dialogRef = dialogRefFromParent ?? localDialogRef;
-  const treatmentPlan = useFragment(updateTreatmentPlanDialogFragment, treatmentPlanKey);
+  const treatmentPlan = useFragment(updateMitigationDialogFragment, treatmentPlanKey);
   const [updateTreatmentPlan, isUpdating]
     = useMutation<UpdateTreatmentPlanDialogMutation>(updateMutation);
   const { control, handleSubmit, setError } = useForm<FormData>({
@@ -116,7 +116,7 @@ export function UpdateTreatmentPlanDialog({
     if (!data.ownerId) {
       setError("ownerId", {
         type: "required",
-        message: t("updateTreatmentPlanDialog.validation.ownerRequired"),
+        message: t("updateMitigationDialog.validation.ownerRequired"),
       });
       return;
     }
@@ -148,8 +148,8 @@ export function UpdateTreatmentPlanDialog({
       title={(
         <Breadcrumb
           items={[
-            t("updateTreatmentPlanDialog.breadcrumb.treatmentPlans"),
-            t("updateTreatmentPlanDialog.breadcrumb.edit"),
+            t("updateMitigationDialog.breadcrumb.mitigations"),
+            t("updateMitigationDialog.breadcrumb.edit"),
           ]}
         />
       )}
@@ -157,19 +157,19 @@ export function UpdateTreatmentPlanDialog({
       <form onSubmit={e => void handleSubmit(onSubmit)(e)}>
         <TreatmentPlanDialogFields
           control={control}
-          copy="updateTreatmentPlanDialog"
+          copy="updateMitigationDialog"
           matrixSize={matrixSize}
         >
           <Field
             disabled
-            label={t("updateTreatmentPlanDialog.fields.risk")}
+            label={t("updateMitigationDialog.fields.risk")}
             type="text"
             value={treatmentPlan.risk.name}
           />
         </TreatmentPlanDialogFields>
         <DialogFooter>
           <Button type="submit" disabled={isUpdating}>
-            {t("updateTreatmentPlanDialog.actions.update")}
+            {t("updateMitigationDialog.actions.update")}
           </Button>
         </DialogFooter>
       </form>

@@ -84,8 +84,8 @@ func TestNetScores(t *testing.T) {
 func plan(
 	action coredata.RiskTreatment,
 	inherentL, inherentI, residualL, residualI int,
-) *coredata.TreatmentPlan {
-	return &coredata.TreatmentPlan{
+) *coredata.Mitigation {
+	return &coredata.Mitigation{
 		Treatment:          action,
 		InherentLikelihood: inherentL,
 		InherentImpact:     inherentI,

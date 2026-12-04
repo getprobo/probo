@@ -50,8 +50,8 @@ type (
 		State coredata.InternalControlState
 	}
 
-	TreatmentPlansAsOfPage struct {
-		Page                 *page.Page[*coredata.TreatmentPlan, coredata.TreatmentPlanOrderField]
+	MitigationsAsOfPage struct {
+		Page                 *page.Page[*coredata.Mitigation, coredata.MitigationOrderField]
 		TotalCount           int
 		ProgressByID         map[gid.GID]TreatmentProgress
 		InternalControlsByID map[gid.GID][]RiskAnalysisMatrixInternalControl
@@ -74,22 +74,22 @@ func (s *Service) loadMatrixCellsAsOf(
 				return fmt.Errorf("cannot load risk analysis: %w", err)
 			}
 
-			folded, states, err := loadTreatmentPlansAsOf(ctx, conn, scope, analysisID, asOf)
+			folded, states, err := loadMitigationsAsOf(ctx, conn, scope, analysisID, asOf)
 			if err != nil {
-				return fmt.Errorf("cannot load treatment plans as of: %w", err)
+				return fmt.Errorf("cannot load mitigations as of: %w", err)
 			}
 
 			entries := make([]RiskAnalysisMatrixEntry, 0, len(folded))
 			for _, event := range folded {
 				internalControlIDs, err := event.LinkedInternalControlIDs()
 				if err != nil {
-					return fmt.Errorf("cannot parse treatment plan internal control ids: %w", err)
+					return fmt.Errorf("cannot parse mitigation internal control ids: %w", err)
 				}
 
 				entries = append(
 					entries,
 					matrixEntryFromPlan(
-						event.TreatmentPlan(),
+						event.Mitigation(),
 						progressFromStates(internalControlIDs, states),
 					),
 				)
@@ -107,21 +107,21 @@ func (s *Service) loadMatrixCellsAsOf(
 	return cells, nil
 }
 
-func loadTreatmentPlansAsOf(
+func loadMitigationsAsOf(
 	ctx context.Context,
 	conn pg.Querier,
 	scope coredata.Scoper,
 	analysisID gid.GID,
 	asOf time.Time,
-) ([]*coredata.TreatmentPlanEvent, map[gid.GID]coredata.InternalControlState, error) {
-	var events coredata.TreatmentPlanEvents
+) ([]*coredata.MitigationEvent, map[gid.GID]coredata.InternalControlState, error) {
+	var events coredata.MitigationEvents
 	if err := events.LoadLatestByRiskAnalysisIDAsOf(ctx, conn, scope, analysisID, asOf); err != nil {
-		return nil, nil, fmt.Errorf("cannot load treatment plan events: %w", err)
+		return nil, nil, fmt.Errorf("cannot load mitigation events: %w", err)
 	}
 
 	internalControlIDs, err := uniqueEventInternalControlIDs(events)
 	if err != nil {
-		return nil, nil, fmt.Errorf("cannot collect treatment plan internal control ids: %w", err)
+		return nil, nil, fmt.Errorf("cannot collect mitigation internal control ids: %w", err)
 	}
 
 	internalControlEvents, err := loadInternalControlEventsAsOf(ctx, conn, scope, internalControlIDs, asOf)
@@ -132,14 +132,14 @@ func loadTreatmentPlansAsOf(
 	return events, internalControlStatesFromEvents(internalControlEvents), nil
 }
 
-func uniqueEventInternalControlIDs(events []*coredata.TreatmentPlanEvent) ([]gid.GID, error) {
+func uniqueEventInternalControlIDs(events []*coredata.MitigationEvent) ([]gid.GID, error) {
 	seen := make(map[gid.GID]struct{})
 	ids := make([]gid.GID, 0)
 
 	for _, event := range events {
 		internalControlIDs, err := event.LinkedInternalControlIDs()
 		if err != nil {
-			return nil, fmt.Errorf("cannot parse treatment plan internal control ids: %w", err)
+			return nil, fmt.Errorf("cannot parse mitigation internal control ids: %w", err)
 		}
 
 		for _, internalControlID := range internalControlIDs {
@@ -218,7 +218,7 @@ func progressFromStates(
 }
 
 func matrixEntryFromPlan(
-	plan *coredata.TreatmentPlan,
+	plan *coredata.Mitigation,
 	progress TreatmentProgress,
 ) RiskAnalysisMatrixEntry {
 	netLikelihood, netImpact, _ := NetScores(plan, progress)
@@ -280,16 +280,16 @@ func compareMatrixInternalControls(a, b RiskAnalysisMatrixInternalControl) int {
 
 func cellsFromMatrixEntries(entries []RiskAnalysisMatrixEntry) []*coredata.RiskAnalysisMatrixCell {
 	type cellKey struct {
-		scoreType  coredata.TreatmentPlanScoreType
+		scoreType  coredata.MitigationScoreType
 		likelihood int
 		impact     int
 	}
 
 	counts := make(map[cellKey]int, len(entries)*3)
 	for _, entry := range entries {
-		counts[cellKey{coredata.TreatmentPlanScoreTypeInherent, entry.InherentLikelihood, entry.InherentImpact}]++
-		counts[cellKey{coredata.TreatmentPlanScoreTypeNet, entry.NetLikelihood, entry.NetImpact}]++
-		counts[cellKey{coredata.TreatmentPlanScoreTypeResidual, entry.ResidualLikelihood, entry.ResidualImpact}]++
+		counts[cellKey{coredata.MitigationScoreTypeInherent, entry.InherentLikelihood, entry.InherentImpact}]++
+		counts[cellKey{coredata.MitigationScoreTypeNet, entry.NetLikelihood, entry.NetImpact}]++
+		counts[cellKey{coredata.MitigationScoreTypeResidual, entry.ResidualLikelihood, entry.ResidualImpact}]++
 	}
 
 	cells := make([]*coredata.RiskAnalysisMatrixCell, 0, len(counts))
@@ -317,21 +317,21 @@ func cellsFromMatrixEntries(entries []RiskAnalysisMatrixEntry) []*coredata.RiskA
 	return cells
 }
 
-func (s *Service) ListTreatmentPlansAsOf(
+func (s *Service) ListMitigationsAsOf(
 	ctx context.Context,
 	scope coredata.Scoper,
 	analysisID gid.GID,
 	asOf time.Time,
-	cursor *page.Cursor[coredata.TreatmentPlanOrderField],
-	filter *coredata.TreatmentPlanFilter,
+	cursor *page.Cursor[coredata.MitigationOrderField],
+	filter *coredata.MitigationFilter,
 	includeInternalControls bool,
-) (*TreatmentPlansAsOfPage, error) {
-	filter, err := prepareTreatmentPlanFilter(filter)
+) (*MitigationsAsOfPage, error) {
+	filter, err := prepareMitigationFilter(filter)
 	if err != nil {
-		return nil, fmt.Errorf("cannot list treatment plans as of: %w", err)
+		return nil, fmt.Errorf("cannot list mitigations as of: %w", err)
 	}
 
-	result := &TreatmentPlansAsOfPage{}
+	result := &MitigationsAsOfPage{}
 
 	err = s.pg.WithConn(
 		ctx,
@@ -341,7 +341,7 @@ func (s *Service) ListTreatmentPlansAsOf(
 				return fmt.Errorf("cannot load risk analysis: %w", err)
 			}
 
-			var plans coredata.TreatmentPlans
+			var plans coredata.Mitigations
 			if err := plans.LoadByRiskAnalysisIDAsOf(
 				ctx,
 				conn,
@@ -351,7 +351,7 @@ func (s *Service) ListTreatmentPlansAsOf(
 				cursor,
 				filter,
 			); err != nil {
-				return fmt.Errorf("cannot load treatment plans as of: %w", err)
+				return fmt.Errorf("cannot load mitigations as of: %w", err)
 			}
 
 			total, err := plans.CountByRiskAnalysisIDAsOf(
@@ -363,7 +363,7 @@ func (s *Service) ListTreatmentPlansAsOf(
 				filter,
 			)
 			if err != nil {
-				return fmt.Errorf("cannot count treatment plans as of: %w", err)
+				return fmt.Errorf("cannot count mitigations as of: %w", err)
 			}
 
 			paged := page.NewPage(plans, cursor)
@@ -390,31 +390,31 @@ func (s *Service) ListTreatmentPlansAsOf(
 		},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("cannot list treatment plans as of: %w", err)
+		return nil, fmt.Errorf("cannot list mitigations as of: %w", err)
 	}
 
 	return result, nil
 }
 
-func (s *Service) ListTreatmentPlansForInternalControlIDAsOf(
+func (s *Service) ListMitigationsForInternalControlIDAsOf(
 	ctx context.Context,
 	scope coredata.Scoper,
 	internalControlID gid.GID,
 	asOf time.Time,
-	cursor *page.Cursor[coredata.TreatmentPlanOrderField],
-	filter *coredata.TreatmentPlanFilter,
-) (*TreatmentPlansAsOfPage, error) {
-	filter, err := prepareTreatmentPlanFilter(filter)
+	cursor *page.Cursor[coredata.MitigationOrderField],
+	filter *coredata.MitigationFilter,
+) (*MitigationsAsOfPage, error) {
+	filter, err := prepareMitigationFilter(filter)
 	if err != nil {
-		return nil, fmt.Errorf("cannot list treatment plans as of: %w", err)
+		return nil, fmt.Errorf("cannot list mitigations as of: %w", err)
 	}
 
-	result := &TreatmentPlansAsOfPage{}
+	result := &MitigationsAsOfPage{}
 
 	err = s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
-			var plans coredata.TreatmentPlans
+			var plans coredata.Mitigations
 			if err := plans.LoadByInternalControlIDAsOf(
 				ctx,
 				conn,
@@ -424,7 +424,7 @@ func (s *Service) ListTreatmentPlansForInternalControlIDAsOf(
 				cursor,
 				filter,
 			); err != nil {
-				return fmt.Errorf("cannot load treatment plans as of: %w", err)
+				return fmt.Errorf("cannot load mitigations as of: %w", err)
 			}
 
 			total, err := plans.CountByInternalControlIDAsOf(
@@ -436,12 +436,12 @@ func (s *Service) ListTreatmentPlansForInternalControlIDAsOf(
 				filter,
 			)
 			if err != nil {
-				return fmt.Errorf("cannot count treatment plans as of: %w", err)
+				return fmt.Errorf("cannot count mitigations as of: %w", err)
 			}
 
 			paged := page.NewPage(plans, cursor)
 			progressByID := make(map[gid.GID]TreatmentProgress, len(paged.Data))
-			byAnalysis := make(map[gid.GID][]*coredata.TreatmentPlan)
+			byAnalysis := make(map[gid.GID][]*coredata.Mitigation)
 
 			for _, plan := range paged.Data {
 				byAnalysis[plan.RiskAnalysisID] = append(byAnalysis[plan.RiskAnalysisID], plan)
@@ -472,7 +472,7 @@ func (s *Service) ListTreatmentPlansForInternalControlIDAsOf(
 		},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("cannot list internal control treatment plans as of: %w", err)
+		return nil, fmt.Errorf("cannot list internal control mitigations as of: %w", err)
 	}
 
 	return result, nil
@@ -484,7 +484,7 @@ func loadAsOfPlanExtras(
 	scope coredata.Scoper,
 	analysisID gid.GID,
 	asOf time.Time,
-	plans []*coredata.TreatmentPlan,
+	plans []*coredata.Mitigation,
 	includeInternalControls bool,
 ) (map[gid.GID]TreatmentProgress, map[gid.GID][]RiskAnalysisMatrixInternalControl, error) {
 	progressByID := make(map[gid.GID]TreatmentProgress, len(plans))
@@ -499,8 +499,8 @@ func loadAsOfPlanExtras(
 		planIDs = append(planIDs, plan.ID)
 	}
 
-	var events coredata.TreatmentPlanEvents
-	if err := events.LoadLatestByTreatmentPlanIDsAsOf(
+	var events coredata.MitigationEvents
+	if err := events.LoadLatestByMitigationIDsAsOf(
 		ctx,
 		conn,
 		scope,
@@ -508,12 +508,12 @@ func loadAsOfPlanExtras(
 		planIDs,
 		asOf,
 	); err != nil {
-		return nil, nil, fmt.Errorf("cannot load treatment plan events: %w", err)
+		return nil, nil, fmt.Errorf("cannot load mitigation events: %w", err)
 	}
 
 	internalControlIDs, err := uniqueEventInternalControlIDs(events)
 	if err != nil {
-		return nil, nil, fmt.Errorf("cannot collect treatment plan internal control ids: %w", err)
+		return nil, nil, fmt.Errorf("cannot collect mitigation internal control ids: %w", err)
 	}
 
 	internalControlEvents, err := loadInternalControlEventsAsOf(ctx, conn, scope, internalControlIDs, asOf)
@@ -531,12 +531,12 @@ func loadAsOfPlanExtras(
 	for _, event := range events {
 		linked, err := event.LinkedInternalControlIDs()
 		if err != nil {
-			return nil, nil, fmt.Errorf("cannot parse treatment plan internal control ids: %w", err)
+			return nil, nil, fmt.Errorf("cannot parse mitigation internal control ids: %w", err)
 		}
 
-		progressByID[event.TreatmentPlanID] = progressFromStates(linked, states)
+		progressByID[event.MitigationID] = progressFromStates(linked, states)
 		if includeInternalControls {
-			internalControlsByID[event.TreatmentPlanID] = internalControlsFromIDs(linked, names, states)
+			internalControlsByID[event.MitigationID] = internalControlsFromIDs(linked, names, states)
 		}
 	}
 
@@ -569,8 +569,8 @@ func (s *Service) ListInternalControlsAsOf(
 				return fmt.Errorf("cannot load risk analysis: %w", err)
 			}
 
-			var events coredata.TreatmentPlanEvents
-			if err := events.LoadLatestByTreatmentPlanIDsAsOf(
+			var events coredata.MitigationEvents
+			if err := events.LoadLatestByMitigationIDsAsOf(
 				ctx,
 				conn,
 				scope,
@@ -578,7 +578,7 @@ func (s *Service) ListInternalControlsAsOf(
 				[]gid.GID{planID},
 				asOf,
 			); err != nil {
-				return fmt.Errorf("cannot load treatment plan events: %w", err)
+				return fmt.Errorf("cannot load mitigation events: %w", err)
 			}
 
 			if len(events) == 0 {
@@ -588,7 +588,7 @@ func (s *Service) ListInternalControlsAsOf(
 
 			linked, err := events[0].LinkedInternalControlIDs()
 			if err != nil {
-				return fmt.Errorf("cannot parse treatment plan internal control ids: %w", err)
+				return fmt.Errorf("cannot parse mitigation internal control ids: %w", err)
 			}
 
 			var internalControls coredata.InternalControls

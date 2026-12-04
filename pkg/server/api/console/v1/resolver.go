@@ -347,19 +347,19 @@ func (r *Resolver) listableSearchEntityTypes(ctx context.Context, organizationID
 	return entityTypes, nil
 }
 
-func (r *Resolver) treatmentPlanNetScores(
+func (r *Resolver) mitigationNetScores(
 	ctx context.Context,
-	obj *types.TreatmentPlan,
+	obj *types.Mitigation,
 ) (*int, *int, *int, error) {
 	if obj.AsOf != nil {
-		if _, err := r.authorize(ctx, obj.RiskAnalysis.ID, riskmanagement.ActionTreatmentPlanList); err != nil {
+		if _, err := r.authorize(ctx, obj.RiskAnalysis.ID, riskmanagement.ActionMitigationList); err != nil {
 			return nil, nil, nil, err
 		}
 
 		return obj.NetLikelihood, obj.NetImpact, obj.NetRiskScore, nil
 	}
 
-	if _, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanGet); err != nil {
+	if _, err := r.authorize(ctx, obj.ID, riskmanagement.ActionMitigationGet); err != nil {
 		return nil, nil, nil, err
 	}
 
@@ -372,7 +372,7 @@ func (r *Resolver) treatmentPlanNetScores(
 	}
 
 	likelihood, impact, score := riskmanagement.NetScores(
-		&coredata.TreatmentPlan{
+		&coredata.Mitigation{
 			InherentLikelihood: obj.InherentLikelihood,
 			InherentImpact:     obj.InherentImpact,
 			ResidualLikelihood: obj.ResidualLikelihood,

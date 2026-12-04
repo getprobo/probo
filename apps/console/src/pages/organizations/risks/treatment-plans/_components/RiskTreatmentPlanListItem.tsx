@@ -43,8 +43,8 @@ import { TreatmentPlanInternalControlsDialog } from "../../risk-analyses/treatme
 import { TreatmentPlanScoreTags } from "../../risk-analyses/treatment-plans/_components/TreatmentPlanScoreTags";
 import { UpdateTreatmentPlanDialog } from "../../risk-analyses/treatment-plans/_components/UpdateTreatmentPlanDialog";
 
-export const riskTreatmentPlanListItemFragment = graphql`
-  fragment RiskTreatmentPlanListItem_treatmentPlan on TreatmentPlan {
+export const riskMitigationListItemFragment = graphql`
+  fragment RiskTreatmentPlanListItem_treatmentPlan on Mitigation {
     id
     treatment
     inherentLikelihood
@@ -66,19 +66,19 @@ export const riskTreatmentPlanListItemFragment = graphql`
         minScore
       }
     }
-    canUpdate: permission(action: "risk-management:treatment-plan:update")
-    canDelete: permission(action: "risk-management:treatment-plan:delete")
+    canUpdate: permission(action: "risk-management:mitigation:update")
+    canDelete: permission(action: "risk-management:mitigation:delete")
     ...UpdateTreatmentPlanDialog_treatmentPlan
   }
 `;
 
 const deleteMutation = graphql`
   mutation RiskTreatmentPlanListItemDeleteMutation(
-    $input: DeleteTreatmentPlanInput!
+    $input: DeleteMitigationInput!
     $connections: [ID!]!
   ) {
-    deleteTreatmentPlan(input: $input) {
-      deletedTreatmentPlanId @deleteEdge(connections: $connections)
+    deleteMitigation(input: $input) {
+      deletedMitigationId @deleteEdge(connections: $connections)
     }
   }
 `;
@@ -98,7 +98,7 @@ export function RiskTreatmentPlanListItem({
   const confirm = useConfirm();
   const formDialogRef = useDialogRef();
   const internalControlsDialogRef = useDialogRef();
-  const treatmentPlan = useFragment(riskTreatmentPlanListItemFragment, treatmentPlanKey);
+  const treatmentPlan = useFragment(riskMitigationListItemFragment, treatmentPlanKey);
   const relayEnv = useRelayEnvironment();
   const [deleteTreatmentPlan]
     = useMutation<RiskTreatmentPlanListItemDeleteMutation>(deleteMutation);
@@ -108,16 +108,16 @@ export function RiskTreatmentPlanListItem({
       async () => {
         await deleteTreatmentPlan({
           variables: {
-            input: { treatmentPlanId: treatmentPlan.id },
+            input: { mitigationId: treatmentPlan.id },
             connections: [connectionId],
           },
         });
         if (riskId) {
-          updateStoreCounter(relayEnv, riskId, "treatmentPlans(first:0)", -1);
+          updateStoreCounter(relayEnv, riskId, "mitigations(first:0)", -1);
         }
       },
       {
-        message: t("riskTreatmentPlanListItem.deleteConfirmation", {
+        message: t("riskMitigationListItem.deleteConfirmation", {
           name: treatmentPlan.riskAnalysis.name,
         }),
       },
@@ -142,7 +142,7 @@ export function RiskTreatmentPlanListItem({
         dialogRef={internalControlsDialogRef}
         treatmentPlanId={treatmentPlan.id}
       />
-      <Tr to={`/organizations/${organizationId}/risk-management/risk-analyses/${treatmentPlan.riskAnalysis.id}/treatment-plans`}>
+      <Tr to={`/organizations/${organizationId}/risk-management/risk-analyses/${treatmentPlan.riskAnalysis.id}/mitigations`}>
         <Td className="font-medium">{treatmentPlan.riskAnalysis.name}</Td>
         <Td>
           {t(`formRiskDialog.treatments.${treatmentPlan.treatment.toLowerCase()}`)}
@@ -171,7 +171,7 @@ export function RiskTreatmentPlanListItem({
                   icon={IconCircleCheck}
                   onClick={() => internalControlsDialogRef.current?.open()}
                 >
-                  {t("riskTreatmentPlanListItem.actions.internalControls")}
+                  {t("riskMitigationListItem.actions.internalControls")}
                 </DropdownItem>
               )}
               {treatmentPlan.canUpdate && matrixSize && (
@@ -179,7 +179,7 @@ export function RiskTreatmentPlanListItem({
                   icon={IconPencil}
                   onClick={() => formDialogRef.current?.open()}
                 >
-                  {t("riskTreatmentPlanListItem.actions.edit")}
+                  {t("riskMitigationListItem.actions.edit")}
                 </DropdownItem>
               )}
               {treatmentPlan.canDelete && (
@@ -188,7 +188,7 @@ export function RiskTreatmentPlanListItem({
                   icon={IconTrashCan}
                   onClick={onDelete}
                 >
-                  {t("riskTreatmentPlanListItem.actions.delete")}
+                  {t("riskMitigationListItem.actions.delete")}
                 </DropdownItem>
               )}
             </ActionDropdown>

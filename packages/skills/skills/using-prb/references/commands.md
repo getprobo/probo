@@ -16,7 +16,7 @@ only.
 | `soa` | Statement of applicability |
 | `risk` | Risks |
 | `risk-analysis` | Risk analysis diagrams |
-| `treatment-plan` | Treatment plans |
+| `mitigation` | Mitigations |
 | `task` | Tasks |
 | `document` | Documents |
 | `evidence` | Evidence |

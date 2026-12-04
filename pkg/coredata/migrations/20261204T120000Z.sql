@@ -1,0 +1,86 @@
+-- Copyright (c) 2026 Probo Inc <hello@probo.com>.
+--
+-- Permission is hereby granted, free of charge, to any person obtaining a copy
+-- of this software and associated documentation files (the "Software"), to deal
+-- in the Software without restriction, including without limitation the rights
+-- to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-- copies of the Software, and to permit persons to whom the Software is
+-- furnished to do so, subject to the following conditions:
+--
+-- The above copyright notice and this permission notice shall be included in
+-- all copies or substantial portions of the Software.
+--
+-- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-- FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-- AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-- LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-- SOFTWARE.
+
+-- Risk analysis treatment plans become mitigations, which frees
+-- the treatment plan name for the plans that findings and tasks share.
+
+ALTER TABLE treatment_plans RENAME TO mitigations;
+ALTER TABLE treatment_plans_internal_controls RENAME TO mitigations_internal_controls;
+ALTER TABLE treatment_plan_events RENAME TO mitigation_events;
+
+ALTER TABLE mitigations_internal_controls RENAME COLUMN treatment_plan_id TO mitigation_id;
+ALTER TABLE mitigation_events RENAME COLUMN treatment_plan_id TO mitigation_id;
+ALTER TABLE mitigation_events RENAME COLUMN treatment_plan_created_at TO mitigation_created_at;
+ALTER TABLE mitigation_events RENAME COLUMN treatment_plan_updated_at TO mitigation_updated_at;
+
+ALTER TYPE treatment_plan_event_type RENAME TO mitigation_event_type;
+
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_category_not_null TO mitigation_events_category_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_created_at_not_null TO mitigation_events_created_at_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_event_type_not_null TO mitigation_events_event_type_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_inherent_impact_not_null TO mitigation_events_inherent_impact_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_inherent_likelihood_not_null TO mitigation_events_inherent_likelihood_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_internal_control_ids_not_null TO mitigation_events_internal_control_ids_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_organization_id_fkey TO mitigation_events_organization_id_fkey;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_organization_id_not_null TO mitigation_events_organization_id_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_owner_profile_id_fkey TO mitigation_events_owner_profile_id_fkey;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_owner_profile_id_not_null TO mitigation_events_owner_profile_id_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_residual_impact_not_null TO mitigation_events_residual_impact_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_residual_likelihood_not_null TO mitigation_events_residual_likelihood_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_risk_analysis_id_fkey TO mitigation_events_risk_analysis_id_fkey;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_risk_analysis_id_not_null TO mitigation_events_risk_analysis_id_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_risk_id_fkey TO mitigation_events_risk_id_fkey;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_risk_id_not_null TO mitigation_events_risk_id_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_tenant_id_not_null TO mitigation_events_tenant_id_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_treatment_not_null TO mitigation_events_treatment_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_treatment_plan_created_at_not_null TO mitigation_events_mitigation_created_at_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_treatment_plan_id_not_null TO mitigation_events_mitigation_id_not_null;
+ALTER TABLE mitigation_events RENAME CONSTRAINT treatment_plan_events_treatment_plan_updated_at_not_null TO mitigation_events_mitigation_updated_at_not_null;
+
+ALTER TABLE mitigations_internal_controls RENAME CONSTRAINT treatment_plans_internal_controls_created_at_not_null TO mitigations_internal_controls_created_at_not_null;
+ALTER TABLE mitigations_internal_controls RENAME CONSTRAINT treatment_plans_internal_controls_internal_control_id_fkey TO mitigations_internal_controls_internal_control_id_fkey;
+ALTER TABLE mitigations_internal_controls RENAME CONSTRAINT treatment_plans_internal_controls_internal_control_id_not_null TO mitigations_internal_controls_internal_control_id_not_null;
+ALTER TABLE mitigations_internal_controls RENAME CONSTRAINT treatment_plans_internal_controls_organization_id_fkey TO mitigations_internal_controls_organization_id_fkey;
+ALTER TABLE mitigations_internal_controls RENAME CONSTRAINT treatment_plans_internal_controls_organization_id_not_null TO mitigations_internal_controls_organization_id_not_null;
+ALTER TABLE mitigations_internal_controls RENAME CONSTRAINT treatment_plans_internal_controls_pkey TO mitigations_internal_controls_pkey;
+ALTER TABLE mitigations_internal_controls RENAME CONSTRAINT treatment_plans_internal_controls_tenant_id_not_null TO mitigations_internal_controls_tenant_id_not_null;
+ALTER TABLE mitigations_internal_controls RENAME CONSTRAINT treatment_plans_internal_controls_treatment_plan_id_fkey TO mitigations_internal_controls_mitigation_id_fkey;
+ALTER TABLE mitigations_internal_controls RENAME CONSTRAINT treatment_plans_internal_controls_treatment_plan_id_not_null TO mitigations_internal_controls_mitigation_id_not_null;
+
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_created_at_not_null TO mitigations_created_at_not_null;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_id_not_null TO mitigations_id_not_null;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_inherent_impact_not_null TO mitigations_inherent_impact_not_null;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_inherent_likelihood_not_null TO mitigations_inherent_likelihood_not_null;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_organization_id_fkey TO mitigations_organization_id_fkey;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_organization_id_not_null TO mitigations_organization_id_not_null;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_owner_profile_id_fkey TO mitigations_owner_profile_id_fkey;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_owner_profile_id_not_null TO mitigations_owner_profile_id_not_null;
+ALTER TABLE internal_controls RENAME CONSTRAINT mitigations_pkey TO internal_controls_pkey;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_pkey TO mitigations_pkey;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_residual_impact_not_null TO mitigations_residual_impact_not_null;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_residual_likelihood_not_null TO mitigations_residual_likelihood_not_null;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_risk_analysis_id_fkey TO mitigations_risk_analysis_id_fkey;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_risk_analysis_id_not_null TO mitigations_risk_analysis_id_not_null;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_risk_analysis_unique TO mitigations_risk_analysis_unique;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_risk_id_fkey TO mitigations_risk_id_fkey;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_risk_id_not_null TO mitigations_risk_id_not_null;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_tenant_id_not_null TO mitigations_tenant_id_not_null;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_treatment_not_null TO mitigations_treatment_not_null;
+ALTER TABLE mitigations RENAME CONSTRAINT treatment_plans_updated_at_not_null TO mitigations_updated_at_not_null;

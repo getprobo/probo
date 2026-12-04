@@ -263,6 +263,11 @@ export class Probo implements INodeType {
 						description: 'Manage internal controls',
 					},
 					{
+						name: 'Mitigation',
+						value: 'mitigation',
+						description: 'Manage mitigations',
+					},
+					{
 						name: 'Obligation',
 						value: 'obligation',
 						description: 'Manage obligations',
@@ -341,11 +346,6 @@ export class Probo implements INodeType {
 						name: 'Tracker Pattern',
 						value: 'trackerPattern',
 						description: 'Manage tracker patterns',
-					},
-					{
-						name: 'Treatment Plan',
-						value: 'treatmentPlan',
-						description: 'Manage treatment plans',
 					},
 					{
 						name: 'User',
