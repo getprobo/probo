@@ -347,19 +347,19 @@ func (r *Resolver) listableSearchEntityTypes(ctx context.Context, organizationID
 	return entityTypes, nil
 }
 
-func (r *Resolver) treatmentPlanNetScores(
+func (r *Resolver) riskTreatmentPlanNetScores(
 	ctx context.Context,
-	obj *types.TreatmentPlan,
+	obj *types.RiskTreatmentPlan,
 ) (int, int, int, error) {
 	if obj.AsOf != nil {
-		if _, err := r.authorize(ctx, obj.RiskAnalysis.ID, riskmanagement.ActionTreatmentPlanList); err != nil {
+		if _, err := r.authorize(ctx, obj.RiskAnalysis.ID, riskmanagement.ActionRiskTreatmentPlanList); err != nil {
 			return 0, 0, 0, err
 		}
 
 		return obj.NetLikelihood, obj.NetImpact, obj.NetRiskScore, nil
 	}
 
-	if _, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanGet); err != nil {
+	if _, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskTreatmentPlanGet); err != nil {
 		return 0, 0, 0, err
 	}
 
@@ -367,12 +367,12 @@ func (r *Resolver) treatmentPlanNetScores(
 
 	progress, err := loaders.TreatmentProgress.Load(ctx, obj.ID)
 	if err != nil {
-		r.logger.ErrorCtx(ctx, "cannot get treatment plan progress", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot get risk treatment plan progress", log.Error(err))
 		return 0, 0, 0, gqlx.Internal(ctx)
 	}
 
 	likelihood, impact, score := riskmanagement.NetScores(
-		&coredata.TreatmentPlan{
+		&coredata.RiskTreatmentPlan{
 			InherentLikelihood: obj.InherentLikelihood,
 			InherentImpact:     obj.InherentImpact,
 			ResidualLikelihood: obj.ResidualLikelihood,

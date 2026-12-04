@@ -161,7 +161,7 @@ export const description: INodeProperties[] = [
 			{
 				name: 'Fork',
 				value: 'fork',
-				description: 'Fork a risk analysis, copying diagrams and treatment plans',
+				description: 'Fork a risk analysis, copying diagrams and risk treatment plans',
 				action: 'Fork a risk analysis',
 			},
 			{

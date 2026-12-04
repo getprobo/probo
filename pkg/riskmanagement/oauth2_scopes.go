@@ -24,7 +24,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// Risk analyses and treatment plans share the existing v1:risk OAuth2
+// Risk analyses and risk treatment plans share the existing v1:risk OAuth2
 // namespace. Do not introduce a new scope pair.
 const (
 	scopeV1RiskRead coredata.OAuth2Scope = "v1:risk:read"

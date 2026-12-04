@@ -33,10 +33,10 @@ import type { TreatmentPlanInternalControlsDialogQuery } from "#/__generated__/c
 import { TreatmentPlanInternalControlList } from "./TreatmentPlanInternalControlList";
 
 const treatmentPlanInternalControlsDialogQuery = graphql`
-  query TreatmentPlanInternalControlsDialogQuery($treatmentPlanId: ID!) {
-    node(id: $treatmentPlanId) @required(action: THROW) {
+  query TreatmentPlanInternalControlsDialogQuery($riskTreatmentPlanId: ID!) {
+    node(id: $riskTreatmentPlanId) @required(action: THROW) {
       __typename
-      ... on TreatmentPlan {
+      ... on RiskTreatmentPlan {
         netLikelihood
         netImpact
         netRiskScore
@@ -62,7 +62,7 @@ export function TreatmentPlanInternalControlsDialog({
   );
 
   const reload = useCallback((policy: "store-and-network" | "network-only") => {
-    loadQuery({ treatmentPlanId }, { fetchPolicy: policy });
+    loadQuery({ riskTreatmentPlanId: treatmentPlanId }, { fetchPolicy: policy });
   }, [loadQuery, treatmentPlanId]);
 
   return (
@@ -101,7 +101,7 @@ function TreatmentPlanInternalControlsDialogBody({
     treatmentPlanInternalControlsDialogQuery,
     queryRef,
   );
-  if (data.node.__typename !== "TreatmentPlan") {
+  if (data.node.__typename !== "RiskTreatmentPlan") {
     throw new Error("invalid node type");
   }
 

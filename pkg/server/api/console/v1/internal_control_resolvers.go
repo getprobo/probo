@@ -250,24 +250,24 @@ func (r *internalControlResolver) ThirdParties(ctx context.Context, obj *types.I
 	return types.NewThirdPartyConnection(page, r, obj.ID, nil), nil
 }
 
-// TreatmentPlans is the resolver for the treatmentPlans field.
-func (r *internalControlResolver) TreatmentPlans(ctx context.Context, obj *types.InternalControl, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TreatmentPlanOrderBy, filter *types.TreatmentPlanFilter, asOf *time.Time) (*types.TreatmentPlanConnection, error) {
+// RiskTreatmentPlans is the resolver for the riskTreatmentPlans field.
+func (r *internalControlResolver) RiskTreatmentPlans(ctx context.Context, obj *types.InternalControl, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskTreatmentPlanOrderBy, filter *types.RiskTreatmentPlanFilter, asOf *time.Time) (*types.RiskTreatmentPlanConnection, error) {
 	if asOf == nil {
 		asOf = obj.AsOf
 	}
 
-	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanList)
+	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskTreatmentPlanList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TreatmentPlanOrderField]{
-		Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
+	pageOrderBy := page.OrderBy[coredata.RiskTreatmentPlanOrderField]{
+		Field:     coredata.RiskTreatmentPlanOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
 
 	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TreatmentPlanOrderField]{
+		pageOrderBy = page.OrderBy[coredata.RiskTreatmentPlanOrderField]{
 			Field:     orderBy.Field,
 			Direction: orderBy.Direction,
 		}
@@ -275,13 +275,13 @@ func (r *internalControlResolver) TreatmentPlans(ctx context.Context, obj *types
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	planFilter := coredata.NewTreatmentPlanFilter(nil, nil, nil)
+	planFilter := coredata.NewRiskTreatmentPlanFilter(nil, nil, nil)
 	if filter != nil {
-		planFilter = coredata.NewTreatmentPlanFilter(filter.ScoreType, filter.Likelihood, filter.Impact)
+		planFilter = coredata.NewRiskTreatmentPlanFilter(filter.ScoreType, filter.Likelihood, filter.Impact)
 	}
 
 	if asOf != nil {
-		asOfPage, err := r.riskManagement.ListTreatmentPlansForInternalControlIDAsOf(
+		asOfPage, err := r.riskManagement.ListRiskTreatmentPlansForInternalControlIDAsOf(
 			ctx,
 			scope,
 			obj.ID,
@@ -294,12 +294,12 @@ func (r *internalControlResolver) TreatmentPlans(ctx context.Context, obj *types
 				return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 			}
 
-			r.logger.ErrorCtx(ctx, "cannot list internal control treatment plans as of", log.Error(err))
+			r.logger.ErrorCtx(ctx, "cannot list internal control risk treatment plans as of", log.Error(err))
 
 			return nil, gqlx.Internal(ctx)
 		}
 
-		return types.NewTreatmentPlanConnectionAsOf(
+		return types.NewRiskTreatmentPlanConnectionAsOf(
 			asOfPage.Page,
 			r,
 			obj.ID,
@@ -310,18 +310,18 @@ func (r *internalControlResolver) TreatmentPlans(ctx context.Context, obj *types
 		), nil
 	}
 
-	page, err := r.riskManagement.ListTreatmentPlansForInternalControlID(ctx, scope, obj.ID, cursor, planFilter)
+	page, err := r.riskManagement.ListRiskTreatmentPlansForInternalControlID(ctx, scope, obj.ID, cursor, planFilter)
 	if err != nil {
 		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
 			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 		}
 
-		r.logger.ErrorCtx(ctx, "cannot list internal control treatment plans", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot list internal control risk treatment plans", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewTreatmentPlanConnection(page, r, obj.ID, planFilter), nil
+	return types.NewRiskTreatmentPlanConnection(page, r, obj.ID, planFilter), nil
 }
 
 // Permission is the resolver for the permission field.
@@ -377,8 +377,8 @@ func (r *internalControlConnectionResolver) TotalCount(ctx context.Context, obj 
 		}
 
 		return count, nil
-	case *treatmentPlanResolver:
-		count, err := r.probo.InternalControls.CountForTreatmentPlanID(ctx, scope, obj.ParentID, obj.Filters)
+	case *riskTreatmentPlanResolver:
+		count, err := r.probo.InternalControls.CountForRiskTreatmentPlanID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count internal controls", log.Error(err))
 			return 0, gqlx.Internal(ctx)

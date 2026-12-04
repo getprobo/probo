@@ -69,11 +69,11 @@ const riskAnalysisPlansSectionPlansFragment = graphql`
     after: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
-    filter: { type: "TreatmentPlanFilter", defaultValue: null }
-    orderBy: { type: "TreatmentPlanOrder", defaultValue: null }
+    filter: { type: "RiskTreatmentPlanFilter", defaultValue: null }
+    orderBy: { type: "RiskTreatmentPlanOrder", defaultValue: null }
     asOf: { type: "Datetime", defaultValue: null }
   ) {
-    treatmentPlans(
+    riskTreatmentPlans(
       first: $first
       after: $after
       last: $last
@@ -82,7 +82,7 @@ const riskAnalysisPlansSectionPlansFragment = graphql`
       orderBy: $orderBy
       asOf: $asOf
     )
-      @connection(key: "RiskAnalysisPlansSection_treatmentPlans", filters: ["filter", "orderBy", "asOf"]) {
+      @connection(key: "RiskAnalysisPlansSection_riskTreatmentPlans", filters: ["filter", "orderBy", "asOf"]) {
       __id
       totalCount
       edges {
@@ -127,10 +127,10 @@ export const riskAnalysisPlansSectionFragment = graphql`
   fragment RiskAnalysisPlansSection_analysis on RiskAnalysis
   @refetchable(queryName: "RiskAnalysisPlansSectionRefetchQuery")
   @argumentDefinitions(
-    filter: { type: "TreatmentPlanFilter", defaultValue: null }
+    filter: { type: "RiskTreatmentPlanFilter", defaultValue: null }
     asOf: { type: "Datetime", defaultValue: null }
     includeUnplanned: { type: "Boolean!" }
-    orderBy: { type: "TreatmentPlanOrder", defaultValue: null }
+    orderBy: { type: "RiskTreatmentPlanOrder", defaultValue: null }
   ) {
     id
     createdAt
@@ -341,8 +341,8 @@ function RiskAnalysisPlansTable({
     level: level.level,
     minScore: level.minScore,
   }));
-  const plans = plansData.treatmentPlans?.edges.map(edge => edge.node) ?? [];
-  const connectionId = plansData.treatmentPlans?.__id ?? "";
+  const plans = plansData.riskTreatmentPlans?.edges.map(edge => edge.node) ?? [];
+  const connectionId = plansData.riskTreatmentPlans?.__id ?? "";
 
   const renderTable = (unplanned: UnplannedPlans | null) => {
     const visibleUnplannedRisks = hasAsOf || cell ? [] : (unplanned?.risks ?? []);

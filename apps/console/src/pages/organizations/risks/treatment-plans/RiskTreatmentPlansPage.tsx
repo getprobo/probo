@@ -56,8 +56,8 @@ const riskTreatmentPlansPageFragment = graphql`
     before: { type: "CursorKey", defaultValue: null }
   ) {
     id
-    treatmentPlans(first: $first, after: $after, last: $last, before: $before)
-      @connection(key: "RiskTreatmentPlansPage_treatmentPlans", filters: []) {
+    riskTreatmentPlans(first: $first, after: $after, last: $last, before: $before)
+      @connection(key: "RiskTreatmentPlansPage_riskTreatmentPlans", filters: []) {
       __id
       edges {
         node {
@@ -88,8 +88,8 @@ export default function RiskTreatmentPlansPage({ queryRef }: RiskTreatmentPlansP
   if (!risk) {
     throw new Error("Risk not found");
   }
-  const plans = risk.treatmentPlans.edges.map(edge => edge.node);
-  const connectionId = risk.treatmentPlans.__id;
+  const plans = risk.riskTreatmentPlans.edges.map(edge => edge.node);
+  const connectionId = risk.riskTreatmentPlans.__id;
 
   return (
     <div className="space-y-4">

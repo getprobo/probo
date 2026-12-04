@@ -50,7 +50,7 @@ import { TreatmentPlanScoreTags } from "./TreatmentPlanScoreTags";
 import { UpdateTreatmentPlanDialog } from "./UpdateTreatmentPlanDialog";
 
 export const treatmentPlanListItemFragment = graphql`
-  fragment TreatmentPlanListItem_treatmentPlan on TreatmentPlan
+  fragment TreatmentPlanListItem_treatmentPlan on RiskTreatmentPlan
   @argumentDefinitions(asOf: { type: "Datetime", defaultValue: null }) {
     id
     treatment
@@ -67,8 +67,8 @@ export const treatmentPlanListItemFragment = graphql`
       referenceId
       name
     }
-    canUpdate: permission(action: "risk-management:treatment-plan:update")
-    canDelete: permission(action: "risk-management:treatment-plan:delete")
+    canUpdate: permission(action: "risk-management:risk-treatment-plan:update")
+    canDelete: permission(action: "risk-management:risk-treatment-plan:delete")
     progress {
       done
       inProgress
@@ -83,11 +83,11 @@ export const treatmentPlanListItemFragment = graphql`
 
 const deleteMutation = graphql`
   mutation TreatmentPlanListItemDeleteMutation(
-    $input: DeleteTreatmentPlanInput!
+    $input: DeleteRiskTreatmentPlanInput!
     $connections: [ID!]!
   ) {
-    deleteTreatmentPlan(input: $input) {
-      deletedTreatmentPlanId @deleteEdge(connections: $connections)
+    deleteRiskTreatmentPlan(input: $input) {
+      deletedRiskTreatmentPlanId @deleteEdge(connections: $connections)
     }
   }
 `;
@@ -129,12 +129,12 @@ export function TreatmentPlanListItem({
       async () => {
         await deleteTreatmentPlan({
           variables: {
-            input: { treatmentPlanId: treatmentPlan.id },
+            input: { riskTreatmentPlanId: treatmentPlan.id },
             connections: [connectionId],
           },
         });
         if (riskAnalysisId) {
-          updateStoreCounter(relayEnv, riskAnalysisId, "treatmentPlans(first:0)", -1);
+          updateStoreCounter(relayEnv, riskAnalysisId, "riskTreatmentPlans(first:0)", -1);
         }
         onChanged?.();
       },

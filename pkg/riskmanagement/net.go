@@ -33,7 +33,7 @@ type (
 	}
 )
 
-func NetScores(tp *coredata.TreatmentPlan, progress TreatmentProgress) (int, int, int) {
+func NetScores(tp *coredata.RiskTreatmentPlan, progress TreatmentProgress) (int, int, int) {
 	likelihood, impact := tp.InherentLikelihood, tp.InherentImpact
 	if progress.Total > 0 && progress.Done == progress.Total {
 		likelihood, impact = tp.ResidualLikelihood, tp.ResidualImpact

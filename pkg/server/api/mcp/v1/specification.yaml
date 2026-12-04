@@ -2320,7 +2320,7 @@ components:
           $ref: "#/components/schemas/GID"
           description: Deleted risk ID
 
-    TreatmentPlanOrderField:
+    RiskTreatmentPlanOrderField:
       type: string
       enum:
         - CREATED_AT
@@ -2328,35 +2328,35 @@ components:
         - CATEGORY
         - INHERENT_RISK_SCORE
         - RESIDUAL_RISK_SCORE
-      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.TreatmentPlanOrderField
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.RiskTreatmentPlanOrderField
 
-    TreatmentPlanOrderBy:
+    RiskTreatmentPlanOrderBy:
       type: object
       required:
         - field
         - direction
       properties:
         field:
-          $ref: "#/components/schemas/TreatmentPlanOrderField"
+          $ref: "#/components/schemas/RiskTreatmentPlanOrderField"
         direction:
           $ref: "#/components/schemas/OrderDirection"
 
-    TreatmentPlanScoreType:
+    RiskTreatmentPlanScoreType:
       type: string
       enum:
         - INHERENT
         - NET
         - RESIDUAL
-      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.TreatmentPlanScoreType
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.RiskTreatmentPlanScoreType
 
-    TreatmentPlanFilter:
+    RiskTreatmentPlanFilter:
       type: object
       description: >
         Matrix cell to match. When set, score_type, likelihood, and impact are
         all required.
       properties:
         score_type:
-          $ref: "#/components/schemas/TreatmentPlanScoreType"
+          $ref: "#/components/schemas/RiskTreatmentPlanScoreType"
           description: Score type to match (inherent, net, or residual)
         likelihood:
           type: integer
@@ -2374,7 +2374,7 @@ components:
         - count
       properties:
         type:
-          $ref: "#/components/schemas/TreatmentPlanScoreType"
+          $ref: "#/components/schemas/RiskTreatmentPlanScoreType"
         likelihood:
           type: integer
         impact:
@@ -2382,7 +2382,7 @@ components:
         count:
           type: integer
 
-    TreatmentPlan:
+    RiskTreatmentPlan:
       type: object
       required:
         - id
@@ -2410,7 +2410,7 @@ components:
       properties:
         id:
           $ref: "#/components/schemas/GID"
-          description: Treatment plan ID
+          description: Risk treatment plan ID
         organization_id:
           $ref: "#/components/schemas/GID"
           description: Organization ID
@@ -2425,7 +2425,7 @@ components:
           description: Risk treatment
         category:
           type: string
-          description: Risk category stored on the treatment plan
+          description: Risk category stored on the risk treatment plan
         owner_id:
           $ref: "#/components/schemas/GID"
           description: Owner profile ID
@@ -2472,7 +2472,7 @@ components:
           type: array
           description: Linked internal controls as of the requested instant. Present when listing with as_of.
           items:
-            $ref: "#/components/schemas/TreatmentPlanInternalControl"
+            $ref: "#/components/schemas/RiskTreatmentPlanInternalControl"
         created_at:
           type: string
           format: date-time
@@ -2482,7 +2482,7 @@ components:
           format: date-time
           description: Last update timestamp
 
-    ListTreatmentPlansInput:
+    ListRiskTreatmentPlansInput:
       type: object
       required:
         - organization_id
@@ -2497,8 +2497,8 @@ components:
           $ref: "#/components/schemas/GID"
           description: Filter by risk analysis ID
         order_by:
-          $ref: "#/components/schemas/TreatmentPlanOrderBy"
-          description: Treatment plan order by
+          $ref: "#/components/schemas/RiskTreatmentPlanOrderBy"
+          description: Risk treatment plan order by
         size:
           type: integer
           description: Page size
@@ -2506,45 +2506,45 @@ components:
           $ref: "#/components/schemas/CursorKey"
           description: Page cursor
         filter:
-          $ref: "#/components/schemas/TreatmentPlanFilter"
-          description: Filter treatment plans by matrix cell. All three fields are required when set.
+          $ref: "#/components/schemas/RiskTreatmentPlanFilter"
+          description: Filter risk treatment plans by matrix cell. All three fields are required when set.
         as_of:
           type: string
           format: date-time
           go.probo.inc/mcpgen/type: time.Time
           description: Reconstruct plans as of this instant. Only valid with risk_analysis_id. Omit to use live tables.
 
-    ListTreatmentPlansOutput:
+    ListRiskTreatmentPlansOutput:
       type: object
       required:
-        - treatment_plans
+        - risk_treatment_plans
       properties:
         next_cursor:
           $ref: "#/components/schemas/CursorKey"
           description: Next cursor
-        treatment_plans:
+        risk_treatment_plans:
           type: array
           items:
-            $ref: "#/components/schemas/TreatmentPlan"
+            $ref: "#/components/schemas/RiskTreatmentPlan"
 
-    GetTreatmentPlanInput:
+    GetRiskTreatmentPlanInput:
       type: object
       required:
         - id
       properties:
         id:
           $ref: "#/components/schemas/GID"
-          description: Treatment plan ID
+          description: Risk treatment plan ID
 
-    GetTreatmentPlanOutput:
+    GetRiskTreatmentPlanOutput:
       type: object
       required:
-        - treatment_plan
+        - risk_treatment_plan
       properties:
-        treatment_plan:
-          $ref: "#/components/schemas/TreatmentPlan"
+        risk_treatment_plan:
+          $ref: "#/components/schemas/RiskTreatmentPlan"
 
-    AddTreatmentPlanInput:
+    AddRiskTreatmentPlanInput:
       type: object
       required:
         - risk_id
@@ -2579,22 +2579,22 @@ components:
           type: integer
           description: Residual impact
 
-    AddTreatmentPlanOutput:
+    AddRiskTreatmentPlanOutput:
       type: object
       required:
-        - treatment_plan
+        - risk_treatment_plan
       properties:
-        treatment_plan:
-          $ref: "#/components/schemas/TreatmentPlan"
+        risk_treatment_plan:
+          $ref: "#/components/schemas/RiskTreatmentPlan"
 
-    UpdateTreatmentPlanInput:
+    UpdateRiskTreatmentPlanInput:
       type: object
       required:
         - id
       properties:
         id:
           $ref: "#/components/schemas/GID"
-          description: Treatment plan ID
+          description: Risk treatment plan ID
         treatment:
           $ref: "#/components/schemas/RiskTreatment"
           description: Risk treatment
@@ -2618,33 +2618,33 @@ components:
           type: integer
           description: Residual impact
 
-    UpdateTreatmentPlanOutput:
+    UpdateRiskTreatmentPlanOutput:
       type: object
       required:
-        - treatment_plan
+        - risk_treatment_plan
       properties:
-        treatment_plan:
-          $ref: "#/components/schemas/TreatmentPlan"
+        risk_treatment_plan:
+          $ref: "#/components/schemas/RiskTreatmentPlan"
 
-    DeleteTreatmentPlanInput:
+    DeleteRiskTreatmentPlanInput:
       type: object
       required:
         - id
       properties:
         id:
           $ref: "#/components/schemas/GID"
-          description: Treatment plan ID
+          description: Risk treatment plan ID
 
-    DeleteTreatmentPlanOutput:
+    DeleteRiskTreatmentPlanOutput:
       type: object
       required:
-        - deleted_treatment_plan_id
+        - deleted_risk_treatment_plan_id
       properties:
-        deleted_treatment_plan_id:
+        deleted_risk_treatment_plan_id:
           $ref: "#/components/schemas/GID"
-          description: Deleted treatment plan ID
+          description: Deleted risk treatment plan ID
 
-    TreatmentPlanInternalControl:
+    RiskTreatmentPlanInternalControl:
       type: object
       required:
         - id
@@ -3209,7 +3209,7 @@ components:
           description: Internal control ID
         resource_id:
           $ref: "#/components/schemas/GID"
-          description: ID of the resource to link (control, risk, document, third party, or treatment plan)
+          description: ID of the resource to link (control, risk, document, third party, or risk treatment plan)
 
     LinkInternalControlOutput:
       type: object
@@ -3225,7 +3225,7 @@ components:
           description: Internal control ID
         resource_id:
           $ref: "#/components/schemas/GID"
-          description: ID of the resource to unlink (control, risk, document, third party, or treatment plan)
+          description: ID of the resource to unlink (control, risk, document, third party, or risk treatment plan)
 
     UnlinkInternalControlOutput:
       type: object
@@ -20870,7 +20870,7 @@ tools:
       $ref: "#/components/schemas/DeleteEvidenceOutput"
   - name: linkInternalControl
     title: Link Internal control
-    description: Link an internal control to a resource (control, risk, document, third party, or treatment plan). The resource type is determined from the resource_id GID.
+    description: Link an internal control to a resource (control, risk, document, third party, or risk treatment plan). The resource type is determined from the resource_id GID.
     hints:
       readonly: false
       destructive: false
@@ -20882,7 +20882,7 @@ tools:
       $ref: "#/components/schemas/LinkInternalControlOutput"
   - name: unlinkInternalControl
     title: Unlink Internal control
-    description: Unlink an internal control from a resource (control, risk, document, third party, or treatment plan). The resource type is determined from the resource_id GID.
+    description: Unlink an internal control from a resource (control, risk, document, third party, or risk treatment plan). The resource type is determined from the resource_id GID.
     hints:
       readonly: false
       destructive: true
@@ -24945,7 +24945,7 @@ tools:
       $ref: "#/components/schemas/DeleteRiskAnalysisOutput"
   - name: forkRiskAnalysis
     title: Fork Risk Analysis
-    description: Fork a risk analysis, copying diagrams, treatment plans, and their relations
+    description: Fork a risk analysis, copying diagrams, risk treatment plans, and their relations
     hints:
       readonly: false
       destructive: false
@@ -25375,66 +25375,66 @@ tools:
       $ref: "#/components/schemas/UnlinkRiskAnalysisScenarioRiskInput"
     outputSchema:
       $ref: "#/components/schemas/UnlinkRiskAnalysisScenarioRiskOutput"
-  - name: listTreatmentPlans
-    title: List Treatment Plans
-    description: List treatment plans for an organization, risk, or risk analysis
+  - name: listRiskTreatmentPlans
+    title: List Risk Treatment Plans
+    description: List risk treatment plans for an organization, risk, or risk analysis
     hints:
       readonly: true
       destructive: false
       idempotent: true
       openWorld: false
     inputSchema:
-      $ref: "#/components/schemas/ListTreatmentPlansInput"
+      $ref: "#/components/schemas/ListRiskTreatmentPlansInput"
     outputSchema:
-      $ref: "#/components/schemas/ListTreatmentPlansOutput"
-  - name: getTreatmentPlan
-    title: Get Treatment Plan
-    description: Get a treatment plan by ID
+      $ref: "#/components/schemas/ListRiskTreatmentPlansOutput"
+  - name: getRiskTreatmentPlan
+    title: Get Risk Treatment Plan
+    description: Get a risk treatment plan by ID
     hints:
       readonly: true
       destructive: false
       idempotent: true
       openWorld: false
     inputSchema:
-      $ref: "#/components/schemas/GetTreatmentPlanInput"
+      $ref: "#/components/schemas/GetRiskTreatmentPlanInput"
     outputSchema:
-      $ref: "#/components/schemas/GetTreatmentPlanOutput"
-  - name: addTreatmentPlan
-    title: Add Treatment Plan
-    description: Create a treatment plan for a risk on a risk analysis
+      $ref: "#/components/schemas/GetRiskTreatmentPlanOutput"
+  - name: addRiskTreatmentPlan
+    title: Add Risk Treatment Plan
+    description: Create a risk treatment plan for a risk on a risk analysis
     hints:
       readonly: false
       destructive: false
       idempotent: false
       openWorld: false
     inputSchema:
-      $ref: "#/components/schemas/AddTreatmentPlanInput"
+      $ref: "#/components/schemas/AddRiskTreatmentPlanInput"
     outputSchema:
-      $ref: "#/components/schemas/AddTreatmentPlanOutput"
-  - name: updateTreatmentPlan
-    title: Update Treatment Plan
-    description: Update an existing treatment plan
+      $ref: "#/components/schemas/AddRiskTreatmentPlanOutput"
+  - name: updateRiskTreatmentPlan
+    title: Update Risk Treatment Plan
+    description: Update an existing risk treatment plan
     hints:
       readonly: false
       destructive: false
       idempotent: true
       openWorld: false
     inputSchema:
-      $ref: "#/components/schemas/UpdateTreatmentPlanInput"
+      $ref: "#/components/schemas/UpdateRiskTreatmentPlanInput"
     outputSchema:
-      $ref: "#/components/schemas/UpdateTreatmentPlanOutput"
-  - name: deleteTreatmentPlan
-    title: Delete Treatment Plan
-    description: Delete a treatment plan
+      $ref: "#/components/schemas/UpdateRiskTreatmentPlanOutput"
+  - name: deleteRiskTreatmentPlan
+    title: Delete Risk Treatment Plan
+    description: Delete a risk treatment plan
     hints:
       readonly: false
       destructive: true
       idempotent: true
       openWorld: false
     inputSchema:
-      $ref: "#/components/schemas/DeleteTreatmentPlanInput"
+      $ref: "#/components/schemas/DeleteRiskTreatmentPlanInput"
     outputSchema:
-      $ref: "#/components/schemas/DeleteTreatmentPlanOutput"
+      $ref: "#/components/schemas/DeleteRiskTreatmentPlanOutput"
   - name: getMailingList
     title: Get Mailing List
     description: Get the mailing list for a compliance portal

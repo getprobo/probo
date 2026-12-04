@@ -437,7 +437,7 @@ func TestCLI_ResourceLifecycles(t *testing.T) {
 		"--risk-id", riskID,
 	)
 	session.recordLifecycle(
-		[]string{"treatment-plan"},
+		[]string{"risk-treatment-plan"},
 		[]string{
 			"--risk", riskID,
 			"--risk-analysis", analysisID,

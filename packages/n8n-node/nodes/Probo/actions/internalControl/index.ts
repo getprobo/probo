@@ -26,10 +26,10 @@ import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
 import * as linkDocumentOp from './linkDocument.operation';
 import * as linkThirdPartyOp from './linkThirdParty.operation';
-import * as linkTreatmentPlanOp from './linkTreatmentPlan.operation';
+import * as linkRiskTreatmentPlanOp from './linkRiskTreatmentPlan.operation';
 import * as unlinkDocumentOp from './unlinkDocument.operation';
 import * as unlinkThirdPartyOp from './unlinkThirdParty.operation';
-import * as unlinkTreatmentPlanOp from './unlinkTreatmentPlan.operation';
+import * as unlinkRiskTreatmentPlanOp from './unlinkRiskTreatmentPlan.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -74,16 +74,16 @@ export const description: INodeProperties[] = [
 				action: 'Link a document to an internal control',
 			},
 			{
+				name: 'Link Risk Treatment Plan',
+				value: 'linkRiskTreatmentPlan',
+				description: 'Link a risk treatment plan to an internal control',
+				action: 'Link a risk treatment plan to an internal control',
+			},
+			{
 				name: 'Link Third Party',
 				value: 'linkThirdParty',
 				description: 'Link a third party to an internal control',
 				action: 'Link a third party to an internal control',
-			},
-			{
-				name: 'Link Treatment Plan',
-				value: 'linkTreatmentPlan',
-				description: 'Link a treatment plan to an internal control',
-				action: 'Link a treatment plan to an internal control',
 			},
 			{
 				name: 'Unlink Document',
@@ -92,16 +92,16 @@ export const description: INodeProperties[] = [
 				action: 'Unlink a document from an internal control',
 			},
 			{
+				name: 'Unlink Risk Treatment Plan',
+				value: 'unlinkRiskTreatmentPlan',
+				description: 'Unlink a risk treatment plan from an internal control',
+				action: 'Unlink a risk treatment plan from an internal control',
+			},
+			{
 				name: 'Unlink Third Party',
 				value: 'unlinkThirdParty',
 				description: 'Unlink a third party from an internal control',
 				action: 'Unlink a third party from an internal control',
-			},
-			{
-				name: 'Unlink Treatment Plan',
-				value: 'unlinkTreatmentPlan',
-				description: 'Unlink a treatment plan from an internal control',
-				action: 'Unlink a treatment plan from an internal control',
 			},
 			{
 				name: 'Update',
@@ -119,10 +119,10 @@ export const description: INodeProperties[] = [
 	...getAllOp.description,
 	...linkDocumentOp.description,
 	...linkThirdPartyOp.description,
-	...linkTreatmentPlanOp.description,
+	...linkRiskTreatmentPlanOp.description,
 	...unlinkDocumentOp.description,
 	...unlinkThirdPartyOp.description,
-	...unlinkTreatmentPlanOp.description,
+	...unlinkRiskTreatmentPlanOp.description,
 ];
 
 export {
@@ -134,7 +134,7 @@ export {
 	linkDocumentOp as linkDocument,
 	unlinkDocumentOp as unlinkDocument,
 	linkThirdPartyOp as linkThirdParty,
-	linkTreatmentPlanOp as linkTreatmentPlan,
+	linkRiskTreatmentPlanOp as linkRiskTreatmentPlan,
 	unlinkThirdPartyOp as unlinkThirdParty,
-	unlinkTreatmentPlanOp as unlinkTreatmentPlan,
+	unlinkRiskTreatmentPlanOp as unlinkRiskTreatmentPlan,
 };

@@ -83,7 +83,7 @@ func parseDatetime(t *testing.T, value string) time.Time {
 func TestRiskAnalysis_Fork(t *testing.T) {
 	t.Parallel()
 
-	t.Run("copies diagrams treatment plans and relations", func(t *testing.T) {
+	t.Run("copies diagrams risk treatment plans and relations", func(t *testing.T) {
 		t.Parallel()
 		owner := testutil.NewClient(t, testutil.RoleOwner)
 		graph := populateRiskAnalysisRelationGraph(t, owner)
@@ -96,13 +96,13 @@ func TestRiskAnalysis_Fork(t *testing.T) {
 			},
 		)
 		internalControlID := factory.CreateInternalControl(owner)
-		tpID := factory.CreateTreatmentPlan(
+		tpID := factory.CreateRiskTreatmentPlan(
 			owner,
 			graph.riskID,
 			graph.assessmentID,
 			factory.Attrs{"inherentLikelihood": 3, "inherentImpact": 4},
 		)
-		factory.LinkTreatmentPlanInternalControl(owner, tpID, internalControlID)
+		factory.LinkRiskTreatmentPlanInternalControl(owner, tpID, internalControlID)
 
 		var sourcePlan struct {
 			Node struct {
@@ -111,7 +111,7 @@ func TestRiskAnalysis_Fork(t *testing.T) {
 		}
 
 		err := owner.Execute(
-			`query($id: ID!) { node(id: $id) { ... on TreatmentPlan { createdAt } } }`,
+			`query($id: ID!) { node(id: $id) { ... on RiskTreatmentPlan { createdAt } } }`,
 			map[string]any{"id": tpID},
 			&sourcePlan,
 		)
@@ -213,7 +213,7 @@ func TestRiskAnalysis_Fork(t *testing.T) {
 						} `json:"node"`
 					} `json:"edges"`
 				} `json:"diagrams"`
-				TreatmentPlans struct {
+				RiskTreatmentPlans struct {
 					Edges []struct {
 						Node struct {
 							ID                 string `json:"id"`
@@ -232,7 +232,7 @@ func TestRiskAnalysis_Fork(t *testing.T) {
 							} `json:"internalControls"`
 						} `json:"node"`
 					} `json:"edges"`
-				} `json:"treatmentPlans"`
+				} `json:"riskTreatmentPlans"`
 				AsOfPlans struct {
 					Edges []struct {
 						Node struct {
@@ -285,7 +285,7 @@ func TestRiskAnalysis_Fork(t *testing.T) {
 								}
 							}
 						}
-						treatmentPlans(first: 10) {
+						riskTreatmentPlans(first: 10) {
 							edges {
 								node {
 									id
@@ -297,7 +297,7 @@ func TestRiskAnalysis_Fork(t *testing.T) {
 								}
 							}
 						}
-						asOfPlans: treatmentPlans(first: 10, asOf: $asOf) {
+						asOfPlans: riskTreatmentPlans(first: 10, asOf: $asOf) {
 							edges {
 								node {
 									id
@@ -388,8 +388,8 @@ func TestRiskAnalysis_Fork(t *testing.T) {
 		require.Len(t, scenario.Risks.Edges, 1)
 		assert.Equal(t, graph.riskID, scenario.Risks.Edges[0].Node.ID)
 
-		require.Len(t, copied.Node.TreatmentPlans.Edges, 1)
-		copiedTP := copied.Node.TreatmentPlans.Edges[0].Node
+		require.Len(t, copied.Node.RiskTreatmentPlans.Edges, 1)
+		copiedTP := copied.Node.RiskTreatmentPlans.Edges[0].Node
 		assert.NotEqual(t, tpID, copiedTP.ID)
 		assert.Equal(t, graph.riskID, copiedTP.Risk.ID)
 		assert.Equal(t, 3, copiedTP.InherentLikelihood)
@@ -406,13 +406,13 @@ func TestRiskAnalysis_Fork(t *testing.T) {
 
 		var beforeFork struct {
 			Node struct {
-				TreatmentPlans struct {
+				RiskTreatmentPlans struct {
 					Edges []struct {
 						Node struct {
 							ID string `json:"id"`
 						} `json:"node"`
 					} `json:"edges"`
-				} `json:"treatmentPlans"`
+				} `json:"riskTreatmentPlans"`
 			} `json:"node"`
 		}
 
@@ -420,7 +420,7 @@ func TestRiskAnalysis_Fork(t *testing.T) {
 			query($id: ID!, $asOf: Datetime) {
 				node(id: $id) {
 					... on RiskAnalysis {
-						treatmentPlans(first: 10, asOf: $asOf) {
+						riskTreatmentPlans(first: 10, asOf: $asOf) {
 							edges { node { id } }
 						}
 					}
@@ -431,7 +431,7 @@ func TestRiskAnalysis_Fork(t *testing.T) {
 			"asOf": sourceCreatedAt.Add(-time.Second).UTC().Format(time.RFC3339Nano),
 		}, &beforeFork)
 		require.NoError(t, err)
-		assert.Empty(t, beforeFork.Node.TreatmentPlans.Edges)
+		assert.Empty(t, beforeFork.Node.RiskTreatmentPlans.Edges)
 	})
 
 	t.Run("copies scenario threats linked across diagrams", func(t *testing.T) {

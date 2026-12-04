@@ -980,19 +980,19 @@ func (r *riskAnalysisResolver) Organization(ctx context.Context, obj *types.Risk
 	return types.NewOrganization(organization), nil
 }
 
-// TreatmentPlans is the resolver for the treatmentPlans field.
-func (r *riskAnalysisResolver) TreatmentPlans(ctx context.Context, obj *types.RiskAnalysis, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TreatmentPlanOrderBy, filter *types.TreatmentPlanFilter, asOf *time.Time) (*types.TreatmentPlanConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanList)
+// RiskTreatmentPlans is the resolver for the riskTreatmentPlans field.
+func (r *riskAnalysisResolver) RiskTreatmentPlans(ctx context.Context, obj *types.RiskAnalysis, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskTreatmentPlanOrderBy, filter *types.RiskTreatmentPlanFilter, asOf *time.Time) (*types.RiskTreatmentPlanConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskTreatmentPlanList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TreatmentPlanOrderField]{
-		Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
+	pageOrderBy := page.OrderBy[coredata.RiskTreatmentPlanOrderField]{
+		Field:     coredata.RiskTreatmentPlanOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
 	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TreatmentPlanOrderField]{
+		pageOrderBy = page.OrderBy[coredata.RiskTreatmentPlanOrderField]{
 			Field:     orderBy.Field,
 			Direction: orderBy.Direction,
 		}
@@ -1000,13 +1000,13 @@ func (r *riskAnalysisResolver) TreatmentPlans(ctx context.Context, obj *types.Ri
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	planFilter := coredata.NewTreatmentPlanFilter(nil, nil, nil)
+	planFilter := coredata.NewRiskTreatmentPlanFilter(nil, nil, nil)
 	if filter != nil {
-		planFilter = coredata.NewTreatmentPlanFilter(filter.ScoreType, filter.Likelihood, filter.Impact)
+		planFilter = coredata.NewRiskTreatmentPlanFilter(filter.ScoreType, filter.Likelihood, filter.Impact)
 	}
 
 	if asOf != nil {
-		asOfPage, err := r.riskManagement.ListTreatmentPlansAsOf(
+		asOfPage, err := r.riskManagement.ListRiskTreatmentPlansAsOf(
 			ctx,
 			scope,
 			obj.ID,
@@ -1024,12 +1024,12 @@ func (r *riskAnalysisResolver) TreatmentPlans(ctx context.Context, obj *types.Ri
 				return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 			}
 
-			r.logger.ErrorCtx(ctx, "cannot list treatment plans as of", log.Error(err))
+			r.logger.ErrorCtx(ctx, "cannot list risk treatment plans as of", log.Error(err))
 
 			return nil, gqlx.Internal(ctx)
 		}
 
-		return types.NewTreatmentPlanConnectionAsOf(
+		return types.NewRiskTreatmentPlanConnectionAsOf(
 			asOfPage.Page,
 			r,
 			obj.ID,
@@ -1040,23 +1040,23 @@ func (r *riskAnalysisResolver) TreatmentPlans(ctx context.Context, obj *types.Ri
 		), nil
 	}
 
-	p, err := r.riskManagement.ListTreatmentPlansForRiskAnalysisID(ctx, scope, obj.ID, cursor, planFilter)
+	p, err := r.riskManagement.ListRiskTreatmentPlansForRiskAnalysisID(ctx, scope, obj.ID, cursor, planFilter)
 	if err != nil {
 		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
 			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 		}
 
-		r.logger.ErrorCtx(ctx, "cannot list treatment plans", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot list risk treatment plans", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewTreatmentPlanConnection(p, r, obj.ID, planFilter), nil
+	return types.NewRiskTreatmentPlanConnection(p, r, obj.ID, planFilter), nil
 }
 
 // MatrixCells is the resolver for the matrixCells field.
 func (r *riskAnalysisResolver) MatrixCells(ctx context.Context, obj *types.RiskAnalysis, asOf *time.Time) ([]*coredata.RiskAnalysisMatrixCell, error) {
-	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanList)
+	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskTreatmentPlanList)
 	if err != nil {
 		return nil, err
 	}
@@ -1067,7 +1067,7 @@ func (r *riskAnalysisResolver) MatrixCells(ctx context.Context, obj *types.RiskA
 			return nil, gqlx.NotFound(ctx, err)
 		}
 
-		r.logger.ErrorCtx(ctx, "cannot get treatment plan matrix cells", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot get risk treatment plan matrix cells", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}

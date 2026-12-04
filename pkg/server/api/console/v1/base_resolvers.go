@@ -239,15 +239,15 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewRiskAnalysis(ra), nil
 		}
-	case coredata.TreatmentPlanEntityType:
-		action = riskmanagement.ActionTreatmentPlanGet
+	case coredata.RiskTreatmentPlanEntityType:
+		action = riskmanagement.ActionRiskTreatmentPlanGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
-			tp, err := r.riskManagement.GetTreatmentPlan(ctx, scope, id)
+			tp, err := r.riskManagement.GetRiskTreatmentPlan(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}
 
-			return types.NewTreatmentPlan(tp), nil
+			return types.NewRiskTreatmentPlan(tp), nil
 		}
 	case coredata.RiskAnalysisNodeEntityType:
 		action = riskmanagement.ActionRiskAnalysisNodeGet
