@@ -151,6 +151,7 @@ func restoreNestedSuspended(
 		toolCall            llm.ToolCall
 		originalCheckpoint  *Checkpoint
 		suspendedCheckpoint *Checkpoint
+		paused              *InterruptedError
 		result              ToolResult
 		completed           bool
 		err                 error
@@ -229,6 +230,13 @@ func restoreNestedSuspended(
 					return
 				}
 
+				// The sub-agent's own pause, not an error that wraps one.
+				if ie, ok := err.(*InterruptedError); ok {
+					entries[i].paused = ie
+
+					return
+				}
+
 				entries[i].err = fmt.Errorf("cannot restore nested tool call %q: %w", tc.ID, err)
 
 				return
@@ -249,9 +257,31 @@ func restoreNestedSuspended(
 	completedCalls := make([]CompletedCall, 0, len(cp.AllToolCalls))
 	remainingInner := make(map[string]*Checkpoint)
 
-	var restoreErr error
+	var (
+		restoreErr error
+		paused     *InterruptedError
+	)
 
 	for _, entry := range entries {
+		if entry.paused != nil && paused == nil {
+			// Kept as the pause it reached, so restoring it again waits on
+			// the same approvals without calling the sub-agent's model.
+			inner, err := approvalCheckpoint(entry.paused)
+			if err != nil {
+				entry.err = fmt.Errorf("cannot restore nested tool call %q: %w", entry.toolCall.ID, err)
+			} else {
+				paused = entry.paused
+				remainingInner[entry.toolCall.ID] = inner
+
+				continue
+			}
+		} else if entry.paused != nil {
+			// A run waits on one sub-agent: the others are answered as Run
+			// answers them.
+			entry.result = ToolResult{Content: fmt.Sprintf("Error: %s", entry.paused.Error()), IsError: true}
+			entry.completed = true
+		}
+
 		switch {
 		case entry.err != nil:
 			if entry.originalCheckpoint != nil {
@@ -308,8 +338,17 @@ func restoreNestedSuspended(
 		next.Version = checkpointVersion
 		next.InnerCheckpoints = remainingInner
 		next.Extensions = maps.Clone(cp.Extensions)
-
 		next.CompletedCalls = completedCalls
+
+		// Only the paused call is left: the run waits on its approvals.
+		if paused != nil && restoreErr == nil && len(remainingInner) == 1 {
+			next.Status = AgentStatusAwaitingApproval
+			next.PendingToolCalls = paused.ToolCalls
+			next.PendingApprovals = paused.PendingApprovals
+			next.Denied = paused.Denied
+			next.ApprovalInput = nil
+		}
+
 		if ro.checkpointer != nil && ro.runID != "" {
 			if err := ro.checkpointer.Save(saveCtx, ro.runID, &next); err != nil {
 				return nil, fmt.Errorf("cannot save nested restore progress: %w", err)
@@ -333,6 +372,10 @@ func restoreNestedSuspended(
 		next, err := saveProgress()
 		if err != nil {
 			return nil, err
+		}
+
+		if next.Status == AgentStatusAwaitingApproval {
+			return restoreAwaitingApproval(ctx, agent, next, registry, ro)
 		}
 
 		return nil, &SuspendedError{RunID: ro.runID, Checkpoint: next}

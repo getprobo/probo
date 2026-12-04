@@ -135,7 +135,8 @@ fails, the run fails with the save error instead, so a worker never parks a
 run it cannot restore; an approval pause does the same. A run without a
 `Checkpointer` returns its checkpoint on `SuspendedError.Checkpoint`. A
 durable approval more than one `AsTool` sub-agent deep is not supported and
-fails the run. The framework
+fails the run. A restored `AsTool` sub-agent that pauses for approval saves the
+run awaiting that approval, as if the run had paused there. The framework
 shields downstream calls (LLM, tools, hooks, guardrails, save) from
 the cancellation so they complete naturally; the cancel is only
 observed at the next safe boundary.
