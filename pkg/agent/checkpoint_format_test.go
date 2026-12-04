@@ -22,9 +22,11 @@ package agent_test
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"os"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -117,6 +119,29 @@ func TestCheckpoint_StoredBeforeVersions(t *testing.T) {
 	)
 
 	t.Run(
+		"restores a run that already used its tools",
+		func(t *testing.T) {
+			t.Parallel()
+
+			_, _, readTool := tools()
+			provider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("Nothing is left.")}}
+			ag := agent.New(
+				"assistant",
+				newTestClient(provider),
+				agent.WithModel("test-model"),
+				agent.WithTools(readTool),
+				agent.WithToolChoice(llm.ToolChoice{Type: llm.ToolChoiceRequired}),
+				agent.WithResetToolChoice(true),
+			)
+			store := &jsonCheckpointer{raw: map[string][]byte{"run": storedCheckpoint(t, "suspended")}}
+
+			_, err := agent.Restore(context.Background(), store, "run", &simpleRegistry{agents: map[string]*agent.Agent{"assistant": ag}})
+			require.NoError(t, err)
+			assert.Nil(t, provider.Requests()[0].ToolChoice, "the required tool choice was spent before the suspension")
+		},
+	)
+
+	t.Run(
 		"restores a decided approval",
 		func(t *testing.T) {
 			t.Parallel()
@@ -195,4 +220,223 @@ func withoutNewFields(v any) any {
 	default:
 		return v
 	}
+}
+
+func TestCheckpoint_Version(t *testing.T) {
+	t.Parallel()
+
+	t.Run(
+		"is written",
+		func(t *testing.T) {
+			t.Parallel()
+
+			_, _, readTool := tools()
+			provider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.ToolCallResponse(call("tc1", "read")), llmtest.StopResponse("Done.")}}
+			ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"), agent.WithTools(readTool))
+			store := newMemoryCheckpointer()
+
+			_, err := ag.Run(context.Background(), []llm.Message{userMessage("Read it")}, agent.WithCheckpointer(store, "run"))
+			require.NoError(t, err)
+
+			cp, err := store.Load(context.Background(), "run")
+			require.NoError(t, err)
+			assert.Equal(t, 1, cp.Version)
+		},
+	)
+
+	t.Run(
+		"newer than the engine's is refused",
+		func(t *testing.T) {
+			t.Parallel()
+
+			store := newMemoryCheckpointer()
+			require.NoError(t, store.Save(context.Background(), "run", &agent.Checkpoint{Version: 2, Status: agent.AgentStatusSuspended, AgentName: "assistant"}))
+
+			ag := agent.New("assistant", newTestClient(&llmtest.Provider{}), agent.WithModel("test-model"))
+			_, err := agent.Restore(context.Background(), store, "run", &simpleRegistry{agents: map[string]*agent.Agent{"assistant": ag}})
+			require.ErrorContains(t, err, "checkpoint version 2 is newer than 1")
+
+			_, err = agent.MergeApprovalDecisions(json.RawMessage(`{"Version":2}`), nil)
+			require.ErrorContains(t, err, "checkpoint version 2 is newer than 1")
+		},
+	)
+}
+
+func TestRestore_KeepsExtensions(t *testing.T) {
+	t.Parallel()
+
+	extensions := map[string]json.RawMessage{"notes": json.RawMessage(`{"seen":3}`)}
+
+	// resume restores the run and, when it pauses, decides the pending
+	// approval in process.
+	resume := func(t *testing.T, store agent.Checkpointer, registry agent.AgentRegistry, pauses bool) {
+		t.Helper()
+
+		_, err := agent.Restore(context.Background(), store, "run", registry)
+		if !pauses {
+			require.NoError(t, err)
+
+			return
+		}
+
+		var interrupted *agent.InterruptedError
+		require.ErrorAs(t, err, &interrupted)
+
+		approvals := make(map[string]agent.ApprovalResult)
+		for _, tc := range interrupted.PendingApprovals {
+			approvals[tc.ID] = agent.ApprovalResult{Approved: true}
+		}
+
+		_, err = agent.Resume(context.Background(), interrupted, agent.ResumeInput{Approvals: approvals}, agent.WithCheckpointer(store, "run"))
+		require.NoError(t, err)
+	}
+
+	tests := []struct {
+		name    string
+		fixture string
+		// next is the model's answer once the run goes on.
+		next *llm.ChatCompletionResponse
+		// pauses is whether the restore stops for an approval.
+		pauses bool
+	}{
+		{name: "suspended", fixture: "suspended", next: llmtest.ToolCallResponse(call("tc9", "read"))},
+		{name: "decided approval", fixture: "approval_decided", next: llmtest.ToolCallResponse(call("tc9", "read"))},
+		{name: "approval decided in process", fixture: "approval", next: llmtest.ToolCallResponse(call("tc9", "read")), pauses: true},
+		{name: "a pause after the restore", fixture: "suspended", next: llmtest.ToolCallResponse(call("tc9", "update")), pauses: true},
+		{name: "a sub-agent's pause after the restore", fixture: "suspended", next: llmtest.ToolCallResponse(callWorker("tc9")), pauses: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				var cp agent.Checkpoint
+				require.NoError(t, json.Unmarshal(storedCheckpoint(t, tt.fixture), &cp))
+
+				cp.Extensions = extensions
+
+				store := newMemoryCheckpointer()
+				require.NoError(t, store.Save(context.Background(), "run", &cp))
+
+				deleteTool, updateTool, readTool := tools()
+				worker := newWorker(&annotatedTool{name: "risky"}, llmtest.ToolCallResponse(call("in1", "risky")), llmtest.StopResponse("Cleaned up."))
+				provider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{tt.next, llmtest.StopResponse("Done.")}}
+				ag := agent.New(
+					"assistant",
+					newTestClient(provider),
+					agent.WithModel("test-model"),
+					agent.WithTools(deleteTool, updateTool, readTool, worker.AsTool("worker", "Cleans up")),
+					agent.WithApproval(agent.ApprovalConfig{
+						ShouldApproveTool: func(ctx context.Context, def llm.Tool, tc llm.ToolCall) agent.ApprovalRequirement {
+							// The worker asks before its own calls.
+							if def.Name == "worker" {
+								return agent.ApprovalRequirement{}
+							}
+
+							return policy().ShouldApproveTool(ctx, def, tc)
+						},
+					}),
+				)
+
+				resume(t, store, &simpleRegistry{agents: map[string]*agent.Agent{"assistant": ag, "worker": worker}}, tt.pauses)
+
+				saved, err := store.Load(context.Background(), "run")
+				require.NoError(t, err)
+				assert.Equal(t, 1, saved.Version)
+				assert.Equal(t, extensions, saved.Extensions)
+			},
+		)
+	}
+}
+
+// scribbler writes into the extensions of the checkpoints it is given: of
+// each snapshot at once, and of the restored one once the run goes on.
+type scribbler struct {
+	agent.NoOpHooks
+
+	mu       sync.Mutex
+	restored *agent.Checkpoint
+}
+
+func (h *scribbler) OnRunRestore(_ context.Context, _ *agent.Agent, cp *agent.Checkpoint) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	h.restored = cp
+}
+
+func (h *scribbler) OnLLMStart(context.Context, *agent.Agent, []llm.Message) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	h.restored.Extensions["restored"] = json.RawMessage(`true`)
+}
+
+func (h *scribbler) OnRunSnapshot(_ context.Context, _ *agent.Agent, cp *agent.Checkpoint) {
+	cp.Extensions["snapshot"] = json.RawMessage(`true`)
+}
+
+func TestRestore_CheckpointsDoNotShareExtensions(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	// stops asks the run to stop and waits for the worker's run to see it.
+	stops := agent.FunctionTool("stops", "Stops the run", func(ctx context.Context, _ struct{}) (agent.ToolResult, error) {
+		cancel()
+
+		select {
+		case <-agent.SuspendSignalFrom(ctx).Done():
+		case <-time.After(5 * time.Second):
+		}
+
+		return agent.ToolResult{Content: "stopped"}, nil
+	})
+	_, _, readTool := tools()
+	worker := agent.New(
+		"worker",
+		newTestClient(&llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.ToolCallResponse(call("w1", "stops")), llmtest.StopResponse("Cleaned up.")}}),
+		agent.WithModel("test-model"),
+		agent.WithTools(stops),
+	)
+	outer := agent.New(
+		"outer",
+		newTestClient(&llmtest.Provider{Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(callWorker("o1")),
+			llmtest.ToolCallResponse(call("r1", "read")),
+			llmtest.StopResponse("Done."),
+		}}),
+		agent.WithModel("test-model"),
+		agent.WithTools(worker.AsTool("worker", "Cleans up"), readTool),
+	)
+	store := &jsonCheckpointer{raw: map[string][]byte{}}
+
+	_, err := outer.Run(ctx, []llm.Message{userMessage("go")}, agent.WithCheckpointer(store, "run"))
+
+	var suspended *agent.SuspendedError
+	require.ErrorAs(t, err, &suspended)
+
+	cp, err := store.Load(context.Background(), "run")
+	require.NoError(t, err)
+	require.Contains(t, cp.InnerCheckpoints, "o1", "the worker suspended")
+
+	extensions := map[string]json.RawMessage{"notes": json.RawMessage(`{"seen":3}`)}
+	cp.Extensions = maps.Clone(extensions)
+	require.NoError(t, store.Save(context.Background(), "run", cp))
+
+	_, err = agent.Restore(
+		context.Background(),
+		store,
+		"run",
+		&simpleRegistry{agents: map[string]*agent.Agent{"outer": outer, "worker": worker}},
+		agent.WithRunHooks(&scribbler{}),
+	)
+	require.NoError(t, err)
+
+	saved, err := store.Load(context.Background(), "run")
+	require.NoError(t, err)
+	assert.Equal(t, extensions, saved.Extensions, "no write into a checkpoint it was given reaches a later one")
 }

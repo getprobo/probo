@@ -83,6 +83,9 @@ type (
 		Turns    int
 
 		outerState *outerLoopState
+		// state is the run's checkpoint at the pause, whose loop state
+		// Resume takes up.
+		state *Checkpoint
 	}
 
 	needsApprovalError struct {

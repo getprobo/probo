@@ -23,6 +23,7 @@ package agent
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -67,8 +68,10 @@ type (
 		maxTurns            int
 		checkpointer        Checkpointer
 		runID               string
-		toolUsedInRun       bool
 		hooks               []RunHooks
+		// restored is the checkpoint the run goes on from, whose loop
+		// state it takes up.
+		restored *Checkpoint
 		// resumed is the interrupted turn's batch, which a resumed run
 		// executes before its first model call.
 		resumed *resumeBatch
@@ -91,6 +94,8 @@ type (
 		totalUsage    llm.Usage
 		turns         int
 		toolUsedInRun bool
+		// extensions is the restored checkpoint's, kept in each save.
+		extensions map[string]json.RawMessage
 		// repairReported records that the run reported its transcript
 		// repair, which every later request repeats.
 		repairReported bool
@@ -373,6 +378,7 @@ func (s *loopState) buildCheckpoint(status AgentStatus) *Checkpoint {
 	copy(msgsCopy, s.messages)
 
 	return &Checkpoint{
+		Version:   checkpointVersion,
 		Status:    status,
 		AgentName: s.agent.name,
 		Config: AgentConfig{
@@ -382,6 +388,7 @@ func (s *loopState) buildCheckpoint(status AgentStatus) *Checkpoint {
 		Usage:         s.totalUsage,
 		Turns:         s.turns,
 		ToolUsedInRun: s.toolUsedInRun,
+		Extensions:    maps.Clone(s.extensions),
 	}
 }
 
@@ -442,12 +449,12 @@ func (s *loopState) awaitApproval(ctx context.Context, nae *needsApprovalError) 
 	msgsCopy := make([]llm.Message, len(s.messages))
 	copy(msgsCopy, s.messages)
 
-	if s.opts.checkpointer != nil {
-		cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
-		cp.PendingToolCalls = nae.allToolCalls
-		cp.PendingApprovals = nae.pendingApprovals
-		cp.Denied = nae.denied
+	cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
+	cp.PendingToolCalls = nae.allToolCalls
+	cp.PendingApprovals = nae.pendingApprovals
+	cp.Denied = nae.denied
 
+	if s.opts.checkpointer != nil {
 		if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
 			s.logger.ErrorCtx(ctx, "cannot save approval checkpoint", llm.ErrorAttr(ctx, saveErr))
 
@@ -468,6 +475,7 @@ func (s *loopState) awaitApproval(ctx context.Context, nae *needsApprovalError) 
 			Messages:         msgsCopy,
 			Usage:            s.totalUsage,
 			Turns:            s.turns,
+			state:            cp,
 		},
 	)
 }
@@ -519,26 +527,28 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 			msgsCopy := make([]llm.Message, len(s.messages))
 			copy(msgsCopy, s.messages)
 
-			if s.opts.checkpointer != nil {
-				cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
-				cp.PendingToolCalls = nie.inner.ToolCalls
-				cp.PendingApprovals = nie.inner.PendingApprovals
-				cp.Denied = nie.inner.Denied
-				cp.AllToolCalls = nie.allToolCalls
-				cp.CompletedCalls = nie.completedCalls
+			cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
+			cp.PendingToolCalls = nie.inner.ToolCalls
+			cp.PendingApprovals = nie.inner.PendingApprovals
+			cp.Denied = nie.inner.Denied
+			cp.AllToolCalls = nie.allToolCalls
+			cp.CompletedCalls = nie.completedCalls
 
-				cp.InnerCheckpoints = map[string]*Checkpoint{
-					nie.toolCallID: {
-						Status:           AgentStatusAwaitingApproval,
-						AgentName:        nie.inner.Agent.name,
-						Messages:         nie.inner.Messages,
-						Usage:            nie.inner.Usage,
-						Turns:            nie.inner.Turns,
-						PendingToolCalls: nie.inner.ToolCalls,
-						PendingApprovals: nie.inner.PendingApprovals,
-						Denied:           nie.inner.Denied,
-					},
-				}
+			cp.InnerCheckpoints = map[string]*Checkpoint{
+				nie.toolCallID: {
+					Version:          checkpointVersion,
+					Status:           AgentStatusAwaitingApproval,
+					AgentName:        nie.inner.Agent.name,
+					Messages:         nie.inner.Messages,
+					Usage:            nie.inner.Usage,
+					Turns:            nie.inner.Turns,
+					PendingToolCalls: nie.inner.ToolCalls,
+					PendingApprovals: nie.inner.PendingApprovals,
+					Denied:           nie.inner.Denied,
+				},
+			}
+
+			if s.opts.checkpointer != nil {
 				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
 					s.logger.ErrorCtx(ctx, "cannot save nested approval checkpoint", llm.ErrorAttr(ctx, saveErr))
 
@@ -559,6 +569,7 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 					Messages:         nie.inner.Messages,
 					Usage:            nie.inner.Usage,
 					Turns:            nie.inner.Turns,
+					state:            cp,
 					outerState: &outerLoopState{
 						agent:          s.agent,
 						messages:       msgsCopy,
@@ -639,10 +650,13 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		systemPrompt:  startAgent.buildSystemPrompt(ctx),
 		totalUsage:    opts.initialUsage,
 		turns:         opts.initialTurns,
-		toolUsedInRun: opts.toolUsedInRun,
 		tracer:        otel.GetTracerProvider().Tracer(tracerName),
 		opts:          opts,
 		logger:        startAgent.logger,
+	}
+
+	if cp := opts.restored; cp != nil {
+		s.toolUsedInRun, s.extensions = cp.ToolUsedInRun, maps.Clone(cp.Extensions)
 	}
 
 	s.messages = make([]llm.Message, 0, len(inputMessages))
@@ -1817,6 +1831,8 @@ func Resume(ctx context.Context, interrupted *InterruptedError, input ResumeInpu
 }
 
 func resumeWithOpts(ctx context.Context, interrupted *InterruptedError, input ResumeInput, ro runOpts) (*Result, error) {
+	ro.restored = interrupted.state
+
 	if interrupted.outerState != nil {
 		return resumeNested(ctx, interrupted, input, ro)
 	}

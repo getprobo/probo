@@ -22,9 +22,16 @@ package agent
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 
 	"go.probo.inc/probo/pkg/llm"
 )
+
+// checkpointVersion is the format of the checkpoints this engine saves.
+// Raise it for a change an older engine would misread; a field whose zero
+// value keeps the old behavior does not need it.
+const checkpointVersion = 1
 
 type (
 	AgentStatus string
@@ -44,7 +51,13 @@ type (
 		MaxTurns int
 	}
 
+	// Checkpoint is stored as JSON under its Go field names: checkpoints
+	// saved before Version existed use them, so fields get no JSON tags.
 	Checkpoint struct {
+		// Version is the format the checkpoint was saved in. One saved
+		// before formats were numbered has 0 and reads as it is. Restore
+		// refuses a newer one.
+		Version       int
 		Status        AgentStatus
 		AgentName     string
 		Config        AgentConfig
@@ -63,6 +76,14 @@ type (
 		AllToolCalls     []llm.ToolCall
 		InnerCheckpoints map[string]*Checkpoint
 		CompletedCalls   []CompletedCall
+
+		// Extensions holds the state of features outside the loop, by
+		// feature name. A restored run keeps it in the checkpoints it
+		// saves, even when this engine does not know the feature, and so
+		// does a run resumed from one of its pauses. Each checkpoint has
+		// its own map, but they share the payloads: replace a payload
+		// instead of writing into it.
+		Extensions map[string]json.RawMessage
 	}
 
 	CompletedCall struct {
@@ -98,4 +119,14 @@ const (
 
 func (e *SuspendedError) Error() string {
 	return "agent run suspended"
+}
+
+// checkVersion refuses a checkpoint saved by a newer engine, which this
+// one could misread.
+func checkVersion(cp *Checkpoint) error {
+	if cp.Version > checkpointVersion {
+		return fmt.Errorf("checkpoint version %d is newer than %d", cp.Version, checkpointVersion)
+	}
+
+	return nil
 }

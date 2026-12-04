@@ -673,6 +673,7 @@ func TestRestore(t *testing.T) {
 			cp, loadErr := store.Load(context.Background(), "run-nested-missing-inner")
 			require.NoError(t, loadErr)
 			require.NotNil(t, cp)
+			assert.Equal(t, 1, cp.Version, "saved in this engine's format")
 
 			// The unresolved tool call is retained for a future retry.
 			require.Contains(t, cp.InnerCheckpoints, "tc_missing")
