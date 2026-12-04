@@ -1399,8 +1399,9 @@ func TestSlackProbeVerdict(t *testing.T) {
 func TestProbeElevenLabs(t *testing.T) {
 	t.Parallel()
 
+	// No settings is elevenlabs.io: every connector created before the region.
 	conn := &coredata.Connector{Provider: coredata.ConnectorProviderElevenLabs}
-	endpoints := Endpoints{APIBase: "https://api.elevenlabs.io/v1"}
+	endpoints := Endpoints{}
 
 	// ElevenLabs refuses a key with 400 and an authentication_error body rather
 	// than 401. Without that status in the reject set the badge would stay
@@ -1431,6 +1432,47 @@ func TestProbeElevenLabs(t *testing.T) {
 
 	require.NoError(t, probeElevenLabs(t.Context(), probeStubClient(&seen, http.StatusOK, `[]`), conn, endpoints))
 	require.Len(t, seen, 1)
+
+	// A residency key only works on its own region's host.
+	eu := &coredata.Connector{Provider: coredata.ConnectorProviderElevenLabs}
+	require.NoError(t, eu.SetSettings(&coredata.ElevenLabsConnectorSettings{Region: "eu"}))
+
+	seen = nil
+
+	require.NoError(t, probeElevenLabs(t.Context(), probeStubClient(&seen, http.StatusOK, `[]`), eu, endpoints))
+	require.Len(t, seen, 1)
+	assert.Equal(t, "https://api.eu.residency.elevenlabs.io/v1/workspace/members", seen[0].URL.String())
+
+	// An unknown region sends nothing rather than a key to the wrong host.
+	unknown := &coredata.Connector{Provider: coredata.ConnectorProviderElevenLabs}
+	require.NoError(t, unknown.SetSettings(&coredata.ElevenLabsConnectorSettings{Region: "us"}))
+
+	seen = nil
+
+	require.Error(t, probeElevenLabs(t.Context(), probeStubClient(&seen, http.StatusOK, `[]`), unknown, endpoints))
+	assert.Empty(t, seen)
+}
+
+func TestElevenLabsDriverFollowsRegion(t *testing.T) {
+	t.Parallel()
+
+	conn := &coredata.Connector{Provider: coredata.ConnectorProviderElevenLabs}
+	require.NoError(t, conn.SetSettings(&coredata.ElevenLabsConnectorSettings{Region: "sg"}))
+
+	reg := elevenLabsRegistration()
+
+	var seen []*http.Request
+
+	driver, err := reg.NewDriver(t.Context(), probeStubClient(&seen, http.StatusOK, `[]`), conn, nil, reg.Endpoints)
+	require.NoError(t, err)
+
+	_, err = driver.ListAccounts(t.Context())
+	require.NoError(t, err)
+
+	// The driver and the probe resolve the same host, so the badge cannot
+	// read healthy for a region the fetch never reaches.
+	require.Len(t, seen, 1)
+	assert.Equal(t, "https://api.sg.residency.elevenlabs.io/v1/workspace/members", seen[0].URL.String())
 }
 
 func TestProbeTwingate(t *testing.T) {

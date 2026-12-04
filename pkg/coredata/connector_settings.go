@@ -278,6 +278,13 @@ type (
 		Region string `json:"region"`
 	}
 
+	// ElevenLabsConnectorSettings holds the data residency region of the
+	// workspace the API key belongs to. Empty means elevenlabs.io, which is
+	// how every connector created before the region existed reads.
+	ElevenLabsConnectorSettings struct {
+		Region string `json:"region"`
+	}
+
 	// RetoolConnectorSettings optionally holds the base URL of a self-hosted
 	// Retool instance. It is empty for Retool Cloud, whose API token already
 	// routes to its own organization through the shared api.retool.com

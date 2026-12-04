@@ -87,6 +87,42 @@ func TestApiKeyConnectorSettings_OptionalSettingsAreOptional(t *testing.T) {
 	}
 }
 
+func TestApiKeyConnectorSettings_ElevenLabsRegion(t *testing.T) {
+	t.Parallel()
+
+	reg, ok := provider.NewBuiltinRegistry().Get(coredata.ConnectorProviderElevenLabs)
+	require.True(t, ok)
+	require.Len(t, reg.APIKeyExtraSettings(), 1)
+	require.Equal(t, "region", reg.APIKeyExtraSettings()[0].Key)
+	require.False(t, reg.APIKeyExtraSettings()[0].Required)
+
+	// No region stores no settings, as for connectors created before it.
+	for _, region := range []*string{nil, new(""), new("  ")} {
+		raw, err := apiKeyConnectorSettings(types.CreateAPIKeyConnectorInput{
+			Provider:         coredata.ConnectorProviderElevenLabs,
+			ElevenLabsRegion: region,
+		})
+		require.NoError(t, err)
+		assert.Nil(t, raw)
+	}
+
+	raw, err := apiKeyConnectorSettings(types.CreateAPIKeyConnectorInput{
+		Provider:         coredata.ConnectorProviderElevenLabs,
+		ElevenLabsRegion: new(" EU "),
+	})
+	require.NoError(t, err)
+
+	var settings coredata.ElevenLabsConnectorSettings
+	require.NoError(t, json.Unmarshal(raw, &settings))
+	assert.Equal(t, "eu", settings.Region)
+
+	_, err = apiKeyConnectorSettings(types.CreateAPIKeyConnectorInput{
+		Provider:         coredata.ConnectorProviderElevenLabs,
+		ElevenLabsRegion: new("us"),
+	})
+	require.EqualError(t, err, "cannot create elevenlabs connector: elevenLabsRegion must be eu, in or sg")
+}
+
 func TestApiKeyConnectorSettings_UniFiConsoleID(t *testing.T) {
 	t.Parallel()
 

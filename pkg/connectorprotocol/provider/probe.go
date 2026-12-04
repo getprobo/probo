@@ -1180,14 +1180,20 @@ func probeGitHub(
 // for both a malformed key and a well-formed one that is simply wrong. Without
 // the extra status a dead key would read as connected, which is the failure
 // this check exists to catch. The endpoint takes no parameters, so a 400 from
-// it cannot mean a bad request of ours.
+// it cannot mean a bad request of ours. It targets the host of the connector's
+// region, like the driver.
 func probeElevenLabs(
 	ctx context.Context,
 	httpClient *http.Client,
-	_ *coredata.Connector,
-	ep Endpoints,
+	conn *coredata.Connector,
+	_ Endpoints,
 ) error {
-	endpoint, err := drivers.ElevenLabsMembersURL(ep.APIBase)
+	baseURL, err := elevenLabsBaseURL(conn)
+	if err != nil {
+		return fmt.Errorf("cannot build elevenlabs probe URL: %w", err)
+	}
+
+	endpoint, err := drivers.ElevenLabsMembersURL(baseURL)
 	if err != nil {
 		return fmt.Errorf("cannot build elevenlabs probe URL: %w", err)
 	}

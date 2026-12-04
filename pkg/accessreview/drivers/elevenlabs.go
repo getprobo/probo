@@ -64,6 +64,24 @@ type elevenLabsMember struct {
 	IsLocked  bool   `json:"is_locked"`
 }
 
+// ElevenLabsBaseURL maps a data residency region to its API base. A residency
+// workspace lives in a separate environment with its own keys, so a key only
+// works against its own region's host. The empty region is elevenlabs.io.
+func ElevenLabsBaseURL(region string) (string, error) {
+	switch strings.ToLower(strings.TrimSpace(region)) {
+	case "":
+		return "https://api.elevenlabs.io/v1", nil
+	case "eu":
+		return "https://api.eu.residency.elevenlabs.io/v1", nil
+	case "in":
+		return "https://api.in.residency.elevenlabs.io/v1", nil
+	case "sg":
+		return "https://api.sg.residency.elevenlabs.io/v1", nil
+	default:
+		return "", fmt.Errorf("unsupported elevenlabs region")
+	}
+}
+
 // ElevenLabsMembersURL builds the workspace-members URL from an API origin. It
 // is exported because the connection probe checks this same endpoint from
 // another package: were it to re-derive the path, moving the driver's would

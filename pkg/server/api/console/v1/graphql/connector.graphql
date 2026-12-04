@@ -693,6 +693,11 @@ input CreateAPIKeyConnectorInput {
     datadogSite: String
     authentikBaseUrl: String
     newRelicRegion: String
+    """
+    The ElevenLabs data residency region: eu, in or sg. Omit it for a
+    workspace on elevenlabs.io.
+    """
+    elevenLabsRegion: String
     retoolBaseUrl: String
     twingateNetwork: String
     unifiConsoleId: String

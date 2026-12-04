@@ -132,6 +132,26 @@ func TestElevenLabsDriver(t *testing.T) {
 	assert.Equal(t, coredata.AccessReviewEntryAccountTypeUser, owner.AccountType)
 }
 
+func TestElevenLabsBaseURL(t *testing.T) {
+	t.Parallel()
+
+	for region, want := range map[string]string{
+		"":     "https://api.elevenlabs.io/v1",
+		"eu":   "https://api.eu.residency.elevenlabs.io/v1",
+		" IN ": "https://api.in.residency.elevenlabs.io/v1",
+		"sg":   "https://api.sg.residency.elevenlabs.io/v1",
+	} {
+		got, err := ElevenLabsBaseURL(region)
+		require.NoError(t, err, region)
+		assert.Equal(t, want, got, region)
+	}
+
+	// An unknown region must not fall back to elevenlabs.io: a residency key
+	// sent there is rejected, which reads as a dead key.
+	_, err := ElevenLabsBaseURL("us")
+	require.Error(t, err)
+}
+
 func TestElevenLabsRoles(t *testing.T) {
 	t.Parallel()
 
