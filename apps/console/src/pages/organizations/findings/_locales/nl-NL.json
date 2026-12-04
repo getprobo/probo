@@ -107,6 +107,28 @@
       "linkError": "Taak koppelen mislukt",
       "unlinkError": "Taak ontkoppelen mislukt"
     },
+    "plans": {
+      "title": "Behandelplannen",
+      "hint": "Plannen pakken deze bevinding aan. Koppel taken aan een plan om de voortgang te volgen.",
+      "empty": "Geen behandelplannen",
+      "newTitle": "Titel van nieuw plan",
+      "add": "Toevoegen",
+      "delete": "Plan verwijderen",
+      "deleteConfirmation": "Hiermee wordt het plan \"{{title}}\" definitief verwijderd. Deze actie kan niet ongedaan worden gemaakt.",
+      "cancel": "Annuleren",
+      "due": "Vervalt {{date}}",
+      "tasks": "Taken",
+      "noTasks": "Geen taken gekoppeld",
+      "progress": "Voortgang",
+      "progressSummary": "{{done}} van {{total}} afgerond",
+      "progressEmpty": "Geen taken om op te volgen",
+      "unlinkTask": "Taak ontkoppelen",
+      "loadMore": "Meer laden",
+      "createError": "Behandelplan aanmaken mislukt",
+      "deleteError": "Behandelplan verwijderen mislukt",
+      "linkError": "Taak koppelen mislukt",
+      "unlinkError": "Taak ontkoppelen mislukt"
+    },
     "audits": {
       "title": "Gekoppelde audits",
       "empty": "Geen gekoppelde audits",

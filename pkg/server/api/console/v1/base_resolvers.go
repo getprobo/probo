@@ -429,6 +429,16 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewAiSystem(aiSystem), nil
 		}
+	case coredata.TreatmentPlanEntityType:
+		action = probo.ActionTreatmentPlanGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			plan, err := r.probo.TreatmentPlans.Get(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewTreatmentPlan(plan), nil
+		}
 	case coredata.FindingEntityType:
 		action = probo.ActionFindingList
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {

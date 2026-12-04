@@ -33,29 +33,30 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-type FindingTask struct {
-	FindingID      gid.GID   `db:"finding_id"`
-	TaskID         gid.GID   `db:"task_id"`
-	OrganizationID gid.GID   `db:"organization_id"`
-	CreatedAt      time.Time `db:"created_at"`
+type TreatmentPlanTask struct {
+	TreatmentPlanID gid.GID      `db:"treatment_plan_id"`
+	TaskID          gid.GID      `db:"task_id"`
+	OrganizationID  gid.GID      `db:"organization_id"`
+	TenantID        gid.TenantID `db:"tenant_id"`
+	CreatedAt       time.Time    `db:"created_at"`
 }
 
-func (ft *FindingTask) Insert(
+func (m TreatmentPlanTask) Insert(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
 ) error {
 	q := `
 INSERT INTO
-    findings_tasks (
-        finding_id,
+    treatment_plans_tasks (
+        treatment_plan_id,
         task_id,
         organization_id,
         tenant_id,
         created_at
     )
 VALUES (
-    @finding_id,
+    @treatment_plan_id,
     @task_id,
     @organization_id,
     @tenant_id,
@@ -64,51 +65,54 @@ VALUES (
 `
 
 	args := pgx.StrictNamedArgs{
-		"finding_id":      ft.FindingID,
-		"task_id":         ft.TaskID,
-		"organization_id": ft.OrganizationID,
-		"tenant_id":       scope.GetTenantID(),
-		"created_at":      ft.CreatedAt,
+		"treatment_plan_id": m.TreatmentPlanID,
+		"task_id":           m.TaskID,
+		"organization_id":   m.OrganizationID,
+		"tenant_id":         scope.GetTenantID(),
+		"created_at":        m.CreatedAt,
 	}
 
 	_, err := conn.Exec(ctx, q, args)
 	if err != nil {
-		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "findings_tasks_pkey" {
-			return ErrResourceAlreadyExists
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok {
+			if pgErr.Code == "23505" && pgErr.ConstraintName == "treatment_plans_tasks_pkey" {
+				return ErrResourceAlreadyExists
+			}
 		}
 
-		return fmt.Errorf("cannot insert finding task: %w", err)
+		return fmt.Errorf("cannot insert treatment plan task: %w", err)
 	}
 
 	return nil
 }
 
-func (ft FindingTask) Delete(
+func (m TreatmentPlanTask) Delete(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
-	findingID gid.GID,
+	treatmentPlanID gid.GID,
 	taskID gid.GID,
 ) error {
 	q := `
-DELETE FROM
-    findings_tasks
+DELETE
+FROM
+    treatment_plans_tasks
 WHERE
     %s
-    AND finding_id = @finding_id
-    AND task_id = @task_id
+    AND treatment_plan_id = @treatment_plan_id
+    AND task_id = @task_id;
 `
 
-	args := pgx.StrictNamedArgs{
-		"finding_id": findingID,
-		"task_id":    taskID,
-	}
-	maps.Copy(args, scope.SQLArguments())
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	_, err := conn.Exec(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot delete finding task: %w", err)
+	args := pgx.StrictNamedArgs{
+		"treatment_plan_id": treatmentPlanID,
+		"task_id":           taskID,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	if _, err := conn.Exec(ctx, q, args); err != nil {
+		return fmt.Errorf("cannot delete treatment plan task: %w", err)
 	}
 
 	return nil

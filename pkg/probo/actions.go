@@ -217,9 +217,18 @@ const (
 	ActionFindingDelete             = "core:finding:delete"
 	ActionFindingAuditMappingCreate = "core:finding:create-audit-mapping"
 	ActionFindingAuditMappingDelete = "core:finding:delete-audit-mapping"
-	ActionFindingTaskMappingCreate  = "core:finding:create-task-mapping"
-	ActionFindingTaskMappingDelete  = "core:finding:delete-task-mapping"
 	ActionFindingPublish            = "core:finding:publish"
+
+	// TreatmentPlan actions
+	ActionTreatmentPlanGet                  = "core:treatment-plan:get"
+	ActionTreatmentPlanList                 = "core:treatment-plan:list"
+	ActionTreatmentPlanCreate               = "core:treatment-plan:create"
+	ActionTreatmentPlanUpdate               = "core:treatment-plan:update"
+	ActionTreatmentPlanDelete               = "core:treatment-plan:delete"
+	ActionTreatmentPlanFindingMappingCreate = "core:treatment-plan:create-finding-mapping"
+	ActionTreatmentPlanFindingMappingDelete = "core:treatment-plan:delete-finding-mapping"
+	ActionTreatmentPlanTaskMappingCreate    = "core:treatment-plan:create-task-mapping"
+	ActionTreatmentPlanTaskMappingDelete    = "core:treatment-plan:delete-task-mapping"
 
 	// Obligation actions
 	ActionObligationGet     = "core:obligation:get"
