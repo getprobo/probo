@@ -135,7 +135,7 @@ func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRe
 
 	p.warn(ctx, req.Model, changes)
 
-	msg, err := p.client.Messages.New(ctx, params, requestOptions(req)...)
+	msg, err := p.client.Messages.New(ctx, params, requestOptions(ctx, req)...)
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -151,7 +151,7 @@ func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatComple
 
 	p.warn(ctx, req.Model, changes)
 
-	stream := p.client.Messages.NewStreaming(ctx, params, requestOptions(req)...)
+	stream := p.client.Messages.NewStreaming(ctx, params, requestOptions(ctx, req)...)
 
 	return &anthropicStream{stream: stream}, nil
 }
@@ -169,7 +169,7 @@ func (p *Provider) warn(ctx context.Context, model string, changes []string) {
 	}
 }
 
-func requestOptions(req *llm.ChatCompletionRequest) []option.RequestOption {
+func requestOptions(ctx context.Context, req *llm.ChatCompletionRequest) []option.RequestOption {
 	opts := req.ProviderOptions[ProviderName]
 	reqOpts := make([]option.RequestOption, 0, len(opts.Headers)+len(opts.Body))
 
@@ -182,6 +182,12 @@ func requestOptions(req *llm.ChatCompletionRequest) []option.RequestOption {
 	// Sorted, so a field is set before a path inside it.
 	for _, key := range slices.Sorted(maps.Keys(opts.Body)) {
 		reqOpts = append(reqOpts, option.WithJSONSet(key, opts.Body[key]))
+	}
+
+	// The SDK traces each call itself, with the messages when
+	// ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE asks for them.
+	if !llm.ContentLogging(ctx) {
+		reqOpts = append(reqOpts, option.WithOpenTelemetryTracesContentMode(option.OpenTelemetryContentModeMetadataOnly))
 	}
 
 	return reqOpts

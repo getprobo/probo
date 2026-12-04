@@ -38,6 +38,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.gearno.de/kit/log"
+	"go.opentelemetry.io/otel"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 	"go.probo.inc/probo/pkg/llm"
 )
 
@@ -1616,4 +1619,103 @@ func TestBuildMessages_MarksFailedToolResults(t *testing.T) {
 		]`,
 		string(data),
 	)
+}
+
+// Not parallel: it sets an environment variable and the global tracer
+// provider, which the SDK traces its calls to.
+func TestProvider_WithoutContentLoggingKeepsSDKSpansFree(t *testing.T) {
+	const secret = "Acme's unreleased audit finding"
+
+	t.Setenv("ANTHROPIC_OPEN_TELEMETRY_TRACES_CONTENT_MODE", "content")
+
+	recorder := tracetest.NewSpanRecorder()
+	otel.SetTracerProvider(sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder)))
+
+	server := httptest.NewServer(
+		http.HandlerFunc(
+			func(w http.ResponseWriter, r *http.Request) {
+				var body struct{ Stream bool }
+				assert.NoError(t, json.NewDecoder(r.Body).Decode(&body))
+
+				if body.Stream {
+					w.Header().Set("Content-Type", "text/event-stream")
+					_, _ = fmt.Fprint(
+						w,
+						"event: message_start\n"+
+							`data: {"type": "message_start", "message": {"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-test", "content": [], "stop_reason": null, "usage": {"input_tokens": 1, "output_tokens": 0}}}`+"\n\n"+
+							"event: message_delta\n"+
+							`data: {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 1}}`+"\n\n"+
+							"event: message_stop\n"+
+							`data: {"type": "message_stop"}`+"\n\n",
+					)
+
+					return
+				}
+
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = fmt.Fprint(w, `{"id":"msg_1","type":"message","role":"assistant","model":"claude-test","content":[{"type":"text","text":"Hello"}],"stop_reason":"end_turn","usage":{"input_tokens":1,"output_tokens":1}}`)
+			},
+		),
+	)
+	t.Cleanup(server.Close)
+
+	provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
+	maxTokens := 64
+	request := &llm.ChatCompletionRequest{
+		Model:     "claude-test",
+		Messages:  []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: secret}}}},
+		MaxTokens: &maxTokens,
+	}
+
+	calls := map[string]func(context.Context) error{
+		"blocking": func(ctx context.Context) error {
+			_, err := provider.ChatCompletion(ctx, request)
+
+			return err
+		},
+		"streaming": func(ctx context.Context) error {
+			stream, err := provider.ChatCompletionStream(ctx, request)
+			if err != nil {
+				return err
+			}
+
+			for stream.Next() {
+			}
+
+			return errors.Join(stream.Err(), stream.Close())
+		},
+	}
+
+	for name, call := range calls {
+		for _, content := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s, content %t", name, content), func(t *testing.T) {
+				ctx, root := sdktrace.NewTracerProvider().Tracer("test").Start(context.Background(), "test")
+				defer root.End()
+
+				if !content {
+					ctx = llm.WithoutContentLogging(ctx)
+				}
+
+				require.NoError(t, call(ctx))
+
+				var attrs strings.Builder
+
+				for _, s := range recorder.Ended() {
+					if s.SpanContext().TraceID() == root.SpanContext().TraceID() {
+						fmt.Fprintln(&attrs, s.Attributes())
+					}
+				}
+
+				require.NotEmpty(t, attrs.String(), "the SDK traced the call")
+
+				if content {
+					assert.Contains(t, attrs.String(), secret)
+
+					return
+				}
+
+				assert.NotContains(t, attrs.String(), secret)
+			})
+		}
+	}
 }

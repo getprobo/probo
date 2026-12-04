@@ -26,7 +26,6 @@ import (
 	"sync"
 
 	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/codes"
 	semconv "go.opentelemetry.io/otel/semconv/v1.40.0"
 	"go.opentelemetry.io/otel/trace"
 )
@@ -51,7 +50,8 @@ func startChatSpan(ctx context.Context, tracer trace.Tracer, system string, req 
 		attrs = append(attrs, semconv.GenAIRequestTopP(*req.TopP))
 	}
 
-	if len(req.StopSequences) > 0 {
+	// A stop sequence can be text taken from the conversation.
+	if len(req.StopSequences) > 0 && ContentLogging(ctx) {
 		attrs = append(attrs, semconv.GenAIRequestStopSequences(req.StopSequences...))
 	}
 
@@ -63,10 +63,9 @@ func startChatSpan(ctx context.Context, tracer trace.Tracer, system string, req 
 	)
 }
 
-func endChatSpan(span trace.Span, resp *ChatCompletionResponse, err error) {
+func endChatSpan(ctx context.Context, span trace.Span, resp *ChatCompletionResponse, err error) {
 	if err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
+		SetSpanError(ctx, span, err)
 		span.End()
 
 		return
@@ -93,12 +92,15 @@ type tracedStream struct {
 	closeOnce    sync.Once
 	finishReason *FinishReason
 	usage        *Usage
+	// content is whether the span may carry error text.
+	content bool
 }
 
-func newTracedStream(inner ChatCompletionStream, span trace.Span) *tracedStream {
+func newTracedStream(inner ChatCompletionStream, span trace.Span, content bool) *tracedStream {
 	return &tracedStream{
-		inner: inner,
-		span:  span,
+		inner:   inner,
+		span:    span,
+		content: content,
 	}
 }
 
@@ -131,8 +133,7 @@ func (s *tracedStream) Err() error {
 func (s *tracedStream) Close() error {
 	err := s.inner.Close()
 	if err != nil {
-		s.span.RecordError(err)
-		s.span.SetStatus(codes.Error, err.Error())
+		setSpanError(s.span, err, s.content)
 	}
 
 	s.finalizeSpan()
@@ -143,8 +144,7 @@ func (s *tracedStream) Close() error {
 func (s *tracedStream) finalizeSpan() {
 	s.closeOnce.Do(func() {
 		if err := s.inner.Err(); err != nil {
-			s.span.RecordError(err)
-			s.span.SetStatus(codes.Error, err.Error())
+			setSpanError(s.span, err, s.content)
 			s.span.End()
 
 			return
