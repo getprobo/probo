@@ -20,15 +20,27 @@
 
 import type { ReactElement } from "react";
 import { useTranslation } from "react-i18next";
-import { useMutation } from "react-relay";
+import { useFragment } from "react-relay";
 import { graphql } from "relay-runtime";
 
+import type { PublishAssetListDialog_organization$key } from "#/__generated__/core/PublishAssetListDialog_organization.graphql";
 import type { PublishAssetListDialogMutation } from "#/__generated__/core/PublishAssetListDialogMutation.graphql";
 import {
   PublishListDialog,
-  type PublishListDialogApprovers,
   type PublishListDialogInput,
 } from "#/components/dialogs/PublishListDialog";
+import { useOrganizationId } from "#/hooks/useOrganizationId";
+import { useMutation } from "#/lib/relay/useMutation";
+
+const publishAssetListDialogFragment = graphql`
+  fragment PublishAssetListDialog_organization on Organization {
+    assetListDocument {
+      defaultApprovers {
+        ...PublishListDialog_approver
+      }
+    }
+  }
+`;
 
 const publishMutation = graphql`
   mutation PublishAssetListDialogMutation(
@@ -44,37 +56,41 @@ const publishMutation = graphql`
   }
 `;
 
-type Props = {
+interface PublishAssetListDialogProps {
   children: ReactElement;
-  organizationId: string;
-  defaultApprovers: PublishListDialogApprovers;
+  organizationKey: PublishAssetListDialog_organization$key;
+  assetIds?: readonly string[];
   onPublished?: (documentId: string) => void;
-};
+}
 
 export function PublishAssetListDialog({
   children,
-  organizationId,
-  defaultApprovers,
+  organizationKey,
+  assetIds,
   onPublished,
-}: Props) {
-  const { t } = useTranslation();
-  const [publish, isPublishing] = useMutation<PublishAssetListDialogMutation>(publishMutation);
+}: PublishAssetListDialogProps) {
+  const { t } = useTranslation("organizations/assets");
+  const organizationId = useOrganizationId();
+  const organization = useFragment(publishAssetListDialogFragment, organizationKey);
+  const [publish, isPublishing] = useMutation<PublishAssetListDialogMutation>(
+    publishMutation,
+    { errorToast: false },
+  );
 
   const onPublish = (input: PublishListDialogInput) =>
-    new Promise<string | null | undefined>((resolve, reject) => {
-      publish({
-        variables: { input },
-        onCompleted: (response) => {
-          resolve(response.publishAssetList?.documentEdge?.node?.id);
+    publish({
+      variables: {
+        input: {
+          ...input,
+          assetIds: assetIds == null || assetIds.length === 0 ? null : [...assetIds],
         },
-        onError: reject,
-      });
-    });
+      },
+    }).then(response => response.publishAssetList?.documentEdge?.node?.id);
 
   return (
     <PublishListDialog
       organizationId={organizationId}
-      defaultApprovers={defaultApprovers}
+      defaultApprovers={organization.assetListDocument?.defaultApprovers ?? []}
       isPublishing={isPublishing}
       onPublish={onPublish}
       onPublished={onPublished}

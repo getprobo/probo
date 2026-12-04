@@ -1,0 +1,165 @@
+{
+  "list": {
+    "title": "Actifs",
+    "description": "Actifs saisis et découverts dans le registre.",
+    "empty": "Aucun actif actif pour le moment.",
+    "deactivatedEmpty": "Aucun actif désactivé.",
+    "emptyValue": "—",
+    "columns": {
+      "name": "Nom",
+      "type": "Type",
+      "provider": "Fournisseur",
+      "kind": "Nature",
+      "region": "Région",
+      "owner": "Propriétaire",
+      "thirdParties": "Tiers",
+      "status": "Statut",
+      "lastSeen": "Vu pour la dernière fois"
+    },
+    "types": {
+      "physical": "Physique",
+      "virtual": "Virtuel"
+    },
+    "statuses": {
+      "active": "Actif",
+      "deactivated": "Désactivé"
+    },
+    "views": {
+      "ariaLabel": "Listes d'actifs",
+      "active": "Actifs",
+      "deactivated": "Désactivés"
+    },
+    "filters": {
+      "search": "Rechercher des actifs",
+      "allProviders": "Tous les fournisseurs",
+      "selectedProviderCount": "{{count}} fournisseurs",
+      "allKinds": "Toutes les natures",
+      "selectedKindCount": "{{count}} natures",
+      "allOwners": "Tous les responsables",
+      "empty": "Aucun actif ne correspond à ces filtres."
+    },
+    "placeholders": {
+      "noThirdParties": "Aucun tiers",
+      "noPeople": "Aucune personne",
+      "noThirdPartyMatches": "Aucun tiers"
+    },
+    "actions": {
+      "add": "Ajouter un actif",
+      "editFields": "Modifier les responsables et les tiers",
+      "doneEditing": "Terminer la modification",
+      "publish": "Publier",
+      "publishCount": "Publier ({{count}})",
+      "more": "Autres actions",
+      "selectAll": "Sélectionner tous les actifs",
+      "selectAsset": "Sélectionner {{name}}",
+      "document": "Document",
+      "menu": "Actions de l'actif",
+      "deactivate": "Désactiver",
+      "restore": "Restaurer",
+      "cancel": "Annuler",
+      "previous": "Précédent",
+      "next": "Suivant",
+      "save": "Enregistrer",
+      "saving": "Enregistrement",
+      "loadMore": "Charger plus"
+    },
+    "messages": {
+      "deactivated": "Actif désactivé",
+      "deactivatedMany": "{{count}} actifs désactivés",
+      "restored": "Actif restauré",
+      "saved": "Actif enregistré"
+    },
+    "errors": {
+      "deactivate": "Impossible de désactiver l'actif",
+      "restore": "Impossible de restaurer l'actif",
+      "save": "Impossible d'enregistrer l'actif"
+    },
+    "deactivateConfirmation": "Désactiver {{name}} ? Il quitte le registre actif et pourra être restauré.",
+    "deactivateManyConfirmation": "Désactiver {{count}} actifs ? Ils quittent le registre actif et pourront être restaurés."
+  },
+  "details": {
+    "title": "Détails",
+    "back": "Actifs",
+    "backDeactivated": "Actifs désactivés",
+    "fields": {
+      "name": "Nom",
+      "amount": "Quantité",
+      "type": "Type",
+      "owner": "Propriétaire",
+      "thirdParties": "Tiers",
+      "dataTypes": "Types de données stockées",
+      "externalId": "Identifiant externe",
+      "region": "Région"
+    },
+    "placeholders": {
+      "owner": "Aucun propriétaire",
+      "noOwner": "Aucun propriétaire"
+    },
+    "validation": {
+      "nameRequired": "Le nom est obligatoire",
+      "amountRequired": "La quantité est obligatoire"
+    },
+    "configuration": {
+      "title": "Configuration"
+    },
+    "connector": {
+      "title": "Connecteur",
+      "empty": "Aucun connecteur"
+    },
+    "history": {
+      "title": "Historique des modifications",
+      "empty": "Aucune modification pour le moment.",
+      "showMore": "Afficher plus",
+      "before": "Avant",
+      "after": "Après",
+      "sync": "Synchronisation",
+      "columns": {
+        "time": "Heure",
+        "change": "Modification",
+        "actor": "Acteur"
+      },
+      "types": {
+        "CREATED": "Créé",
+        "UPDATED": "Mis à jour",
+        "DEACTIVATED": "Désactivé"
+      }
+    }
+  },
+  "createAssetDialog": {
+    "breadcrumb": {
+      "assets": "Actifs",
+      "newAsset": "Nouvel actif"
+    },
+    "validation": {
+      "nameRequired": "Le nom est requis",
+      "amountRequired": "Le montant est requis",
+      "ownerRequired": "Le propriétaire est requis",
+      "dataTypesStoredRequired": "Les types de données stockées sont requis"
+    },
+    "fields": {
+      "name": "Nom",
+      "amount": "Montant",
+      "assetType": "Type d’actif",
+      "dataTypesStored": "Types de données stockées",
+      "owner": "Propriétaire",
+      "thirdParties": "Tiers"
+    },
+    "assetTypes": {
+      "physical": "Physique",
+      "virtual": "Virtuel"
+    },
+    "actions": {
+      "cancel": "Annuler",
+      "create": "Créer"
+    }
+  },
+  "publishAssetListDialog": {
+    "title": "Publier la liste des actifs",
+    "errors": {
+      "publish": "Échec de la publication de la liste des actifs"
+    },
+    "messages": {
+      "published": "Liste des actifs publiée avec succès."
+    }
+  }
+}

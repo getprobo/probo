@@ -57,6 +57,7 @@ const paginatedAssetsFragment = graphql`
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
   ) {
+    ...PublishAssetListDialog_organization
     assets(
       first: $first
       after: $after
@@ -110,7 +111,7 @@ type Props = {
   queryRef: PreloadedQuery<AssetGraphListQuery>;
 };
 
-export default function AssetsPage(props: Props) {
+export function AssetsPage(props: Props) {
   const { t } = useTranslation();
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
@@ -125,7 +126,6 @@ export default function AssetsPage(props: Props) {
   );
   const assets = pagination.data.assets?.edges.map(edge => edge.node);
   const connectionId = pagination.data.assets.__id;
-  const defaultApprovers = data.node.assetListDocument?.defaultApprovers ?? [];
 
   const canWrite = assets.some(asset => asset.canDelete || asset.canUpdate);
   usePageTitle(t("assetsPage.title"));
@@ -149,8 +149,7 @@ export default function AssetsPage(props: Props) {
           )}
           {data.node.canPublishAssets && (
             <PublishAssetListDialog
-              organizationId={organizationId}
-              defaultApprovers={defaultApprovers}
+              organizationKey={pagination.data}
               onPublished={(documentId) => {
                 void navigate(
                   `/organizations/${organizationId}/governance/documents/${documentId}`,

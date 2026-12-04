@@ -219,6 +219,147 @@ func (s AssetService) ListForOrganizationID(
 	return page.NewPage(assets, cursor), nil
 }
 
+func (s AssetService) CountInventoryForOrganizationID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	status coredata.AssetStatus,
+	includeDiscovered bool,
+	filter *coredata.InventoryAssetFilter,
+) (int, error) {
+	var count int
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) (err error) {
+			assets := coredata.Assets{}
+
+			count, err = assets.CountInventoryByOrganizationID(
+				ctx,
+				conn,
+				scope,
+				organizationID,
+				status,
+				includeDiscovered,
+				filter,
+			)
+			if err != nil {
+				return fmt.Errorf("cannot count inventory assets: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
+
+func (s AssetService) ListInventoryForOrganizationID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	status coredata.AssetStatus,
+	includeDiscovered bool,
+	filter *coredata.InventoryAssetFilter,
+	cursor *page.Cursor[coredata.AssetOrderField],
+) (*page.Page[*coredata.Asset, coredata.AssetOrderField], error) {
+	var assets coredata.Assets
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return assets.LoadInventoryByOrganizationID(
+				ctx,
+				conn,
+				scope,
+				organizationID,
+				status,
+				includeDiscovered,
+				filter,
+				cursor,
+			)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return page.NewPage(assets, cursor), nil
+}
+
+func (s AssetService) ListInventoryKindsForOrganizationID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	includeDiscovered bool,
+) ([]string, error) {
+	var kinds []string
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			var assets coredata.Assets
+
+			loaded, err := assets.LoadInventoryKindsByOrganizationID(
+				ctx,
+				conn,
+				scope,
+				organizationID,
+				includeDiscovered,
+			)
+			if err != nil {
+				return fmt.Errorf("cannot load inventory asset kinds: %w", err)
+			}
+
+			kinds = loaded
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return kinds, nil
+}
+
+func (s AssetService) ListInventoryProvidersForOrganizationID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	includeDiscovered bool,
+) ([]coredata.ConnectorProvider, error) {
+	var providers []coredata.ConnectorProvider
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			loaded, err := coredata.LoadInventoryProvidersByOrganizationID(
+				ctx,
+				conn,
+				scope,
+				organizationID,
+				includeDiscovered,
+			)
+			if err != nil {
+				return fmt.Errorf("cannot load inventory asset providers: %w", err)
+			}
+
+			providers = loaded
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return providers, nil
+}
+
 func (s AssetService) Update(
 	ctx context.Context, scope coredata.Scoper,
 	req UpdateAssetRequest,

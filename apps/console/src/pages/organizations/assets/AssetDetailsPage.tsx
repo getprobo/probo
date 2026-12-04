@@ -49,13 +49,11 @@ import {
   useUpdateAsset,
 } from "../../../hooks/graph/AssetGraph";
 
-import { AssetChangeHistory } from "./AssetChangeHistory";
-
 type Props = {
   queryRef: PreloadedQuery<AssetGraphNodeQuery>;
 };
 
-export default function AssetDetailsPage(props: Props) {
+export function AssetDetailsPage(props: Props) {
   const asset = usePreloadedQuery<AssetGraphNodeQuery>(
     assetNodeQuery,
     props.queryRef,
@@ -201,10 +199,6 @@ export default function AssetDetailsPage(props: Props) {
           )}
         </div>
       </form>
-
-      {assetEntry.organization?.assetInventoryEnabled && (
-        <AssetChangeHistory asset={assetEntry} />
-      )}
     </div>
   );
 }

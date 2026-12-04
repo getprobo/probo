@@ -38,6 +38,11 @@ export type SelectPopupProps
       side?: ComponentProps<typeof BaseSelect.Positioner>["side"];
       align?: ComponentProps<typeof BaseSelect.Positioner>["align"];
       sideOffset?: ComponentProps<typeof BaseSelect.Positioner>["sideOffset"];
+      // Default lines the selected item up with the trigger and stretches the
+      // popup to the viewport. Turn it off when the popup also holds a search
+      // field or a load-more control: that stretch leaves empty space, and the
+      // popup jumps when the item list grows.
+      alignItemWithTrigger?: ComponentProps<typeof BaseSelect.Positioner>["alignItemWithTrigger"];
     };
 
 // Portal + positioner + styled popup holding the select items.
@@ -45,6 +50,7 @@ export function SelectPopup(props: SelectPopupProps) {
   const {
     className, children, container,
     side = "bottom", align = "start", sideOffset = 4,
+    alignItemWithTrigger,
     ...popupProps
   } = props;
   const overlayRoot = useContext(OverlayPortalRootContext);
@@ -52,7 +58,13 @@ export function SelectPopup(props: SelectPopupProps) {
   return (
     <BaseSelect.Portal container={overlayPortalContainer(container, overlayRoot)}>
       {/* z-3 on the Positioner so the portaled root wins over in-page z-1. */}
-      <BaseSelect.Positioner className="z-3" side={side} align={align} sideOffset={sideOffset}>
+      <BaseSelect.Positioner
+        className="z-3"
+        side={side}
+        align={align}
+        sideOffset={sideOffset}
+        alignItemWithTrigger={alignItemWithTrigger}
+      >
         <BaseSelect.Popup className={selectPopup({ className })} {...popupProps}>
           {children}
         </BaseSelect.Popup>

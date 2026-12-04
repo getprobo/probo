@@ -2974,20 +2974,6 @@
       "delete": "Supprimer",
       "update": "Mettre à jour",
       "updating": "Mise à jour..."
-    },
-    "changeHistory": {
-      "title": "Historique des modifications",
-      "empty": "Aucune modification pour le moment.",
-      "previous": "Précédent",
-      "next": "Suivant",
-      "before": "Avant",
-      "after": "Après",
-      "sync": "Synchronisation",
-      "types": {
-        "CREATED": "Créé",
-        "UPDATED": "Mis à jour",
-        "DEACTIVATED": "Désactivé"
-      }
     }
   },
   "assetsPage": {
@@ -3185,42 +3171,6 @@
     },
     "messages": {
       "published": "Liste des systèmes d'IA publiée avec succès."
-    }
-  },
-  "createAssetDialog": {
-    "breadcrumb": {
-      "assets": "Actifs",
-      "newAsset": "Nouvel actif"
-    },
-    "validation": {
-      "nameRequired": "Le nom est requis",
-      "amountRequired": "Le montant est requis",
-      "ownerRequired": "Le propriétaire est requis",
-      "dataTypesStoredRequired": "Les types de données stockées sont requis"
-    },
-    "fields": {
-      "name": "Nom",
-      "amount": "Montant",
-      "assetType": "Type d’actif",
-      "dataTypesStored": "Types de données stockées",
-      "owner": "Propriétaire",
-      "thirdParties": "Tiers"
-    },
-    "assetTypes": {
-      "physical": "Physique",
-      "virtual": "Virtuel"
-    },
-    "actions": {
-      "create": "Créer"
-    }
-  },
-  "publishAssetListDialog": {
-    "title": "Publier la liste des actifs",
-    "errors": {
-      "publish": "Échec de la publication de la liste des actifs"
-    },
-    "messages": {
-      "published": "Liste des actifs publiée avec succès."
     }
   },
   "auditDetailsPage": {

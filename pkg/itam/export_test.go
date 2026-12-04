@@ -256,6 +256,16 @@ func ListByRegionAccessErrorKeepsEarlierForTest() ([]int, error) {
 	return flat, nil
 }
 
+func EC2InstanceInRegionForTest(az string, region string) bool {
+	var placement *ec2types.Placement
+
+	if az != "" {
+		placement = &ec2types.Placement{AvailabilityZone: &az}
+	}
+
+	return ec2InstanceInRegion(ec2types.Instance{Placement: placement}, region)
+}
+
 func EC2InstanceTerminatedForTest(state string) bool {
 	name := ec2types.InstanceStateName(state)
 

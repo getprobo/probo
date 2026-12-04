@@ -2973,20 +2973,6 @@
       "delete": "Verwijderen",
       "update": "Bijwerken",
       "updating": "Bijwerken..."
-    },
-    "changeHistory": {
-      "title": "Wijzigingsgeschiedenis",
-      "empty": "Nog geen wijzigingen.",
-      "previous": "Vorige",
-      "next": "Volgende",
-      "before": "Voor",
-      "after": "Na",
-      "sync": "Synchronisatie",
-      "types": {
-        "CREATED": "Aangemaakt",
-        "UPDATED": "Bijgewerkt",
-        "DEACTIVATED": "Gedeactiveerd"
-      }
     }
   },
   "assetsPage": {
@@ -3180,42 +3166,6 @@
     },
     "messages": {
       "published": "AI-systemenlijst succesvol gepubliceerd."
-    }
-  },
-  "createAssetDialog": {
-    "breadcrumb": {
-      "assets": "Assets",
-      "newAsset": "Nieuwe asset"
-    },
-    "validation": {
-      "nameRequired": "Naam is verplicht",
-      "amountRequired": "Aantal is verplicht",
-      "ownerRequired": "Eigenaar is verplicht",
-      "dataTypesStoredRequired": "Opgeslagen gegevenstypen zijn verplicht"
-    },
-    "fields": {
-      "name": "Naam",
-      "amount": "Aantal",
-      "assetType": "Assettype",
-      "dataTypesStored": "Opgeslagen gegevenstypen",
-      "owner": "Eigenaar",
-      "thirdParties": "Derde partijen"
-    },
-    "assetTypes": {
-      "physical": "Fysiek",
-      "virtual": "Virtueel"
-    },
-    "actions": {
-      "create": "Aanmaken"
-    }
-  },
-  "publishAssetListDialog": {
-    "title": "Assetlijst publiceren",
-    "errors": {
-      "publish": "Publiceren van assetlijst mislukt"
-    },
-    "messages": {
-      "published": "Assetlijst succesvol gepubliceerd."
     }
   },
   "auditDetailsPage": {
