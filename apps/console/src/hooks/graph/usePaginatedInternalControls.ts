@@ -30,7 +30,7 @@ const internalControlsQuery = graphql`
   query usePaginatedInternalControlsQuery(
     $organizationId: ID!
     $first: Int = 20
-    $order: InternalControlOrder
+    $order: [InternalControlOrder!]
     $filter: InternalControlFilter
   ) {
     organization: node(id: $organizationId) {
@@ -47,7 +47,7 @@ const internalControlsFragment = graphql`
   @refetchable(queryName: "usePaginatedInternalControlsQuery_fragment")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 20 }
-    order: { type: "InternalControlOrder", defaultValue: null }
+    order: { type: "[InternalControlOrder!]", defaultValue: null }
     filter: { type: "InternalControlFilter", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
@@ -90,7 +90,7 @@ export function usePaginatedInternalControls(
     {
       organizationId,
       first: options?.first,
-      order: options?.order,
+      order: options?.order ? [options.order] : undefined,
       filter: options?.filter,
     },
     { fetchPolicy: "network-only" },

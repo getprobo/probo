@@ -19,11 +19,12 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
 // Tags is the resolver for the tags field.
-func (r *assetResolver) Tags(ctx context.Context, obj *types.Asset, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *assetResolver) Tags(ctx context.Context, obj *types.Asset, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -54,25 +55,19 @@ func (r *assetResolver) Owner(ctx context.Context, obj *types.Asset) (*types.Pro
 }
 
 // ThirdParties is the resolver for the thirdParties field.
-func (r *assetResolver) ThirdParties(ctx context.Context, obj *types.Asset, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ThirdPartyOrderBy) (*types.ThirdPartyConnection, error) {
+func (r *assetResolver) ThirdParties(ctx context.Context, obj *types.Asset, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ThirdPartyOrderField]) (*types.ThirdPartyConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionThirdPartyList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ThirdPartyOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ThirdPartyOrderField]{
 		Field:     coredata.ThirdPartyOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.probo.ThirdParties.ListForAssetID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -111,25 +106,19 @@ func (r *assetResolver) Organization(ctx context.Context, obj *types.Asset) (*ty
 }
 
 // ChangeEvents is the resolver for the changeEvents field.
-func (r *assetResolver) ChangeEvents(ctx context.Context, obj *types.Asset, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AssetChangeEventOrderBy) (*types.AssetChangeEventConnection, error) {
+func (r *assetResolver) ChangeEvents(ctx context.Context, obj *types.Asset, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.AssetChangeEventOrderField]) (*types.AssetChangeEventConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.AssetChangeEventOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.AssetChangeEventOrderField]{
 		Field:     coredata.AssetChangeEventOrderFieldObservedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AssetChangeEventOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	events, err := r.probo.Assets.ListChangeEvents(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -178,7 +167,7 @@ func (r *assetConnectionResolver) TotalCount(ctx context.Context, obj *types.Ass
 }
 
 // Tags is the resolver for the tags field.
-func (r *datumResolver) Tags(ctx context.Context, obj *types.Datum, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *datumResolver) Tags(ctx context.Context, obj *types.Datum, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -205,25 +194,19 @@ func (r *datumResolver) Owner(ctx context.Context, obj *types.Datum) (*types.Pro
 }
 
 // ThirdParties is the resolver for the thirdParties field.
-func (r *datumResolver) ThirdParties(ctx context.Context, obj *types.Datum, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ThirdPartyOrderBy) (*types.ThirdPartyConnection, error) {
+func (r *datumResolver) ThirdParties(ctx context.Context, obj *types.Datum, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ThirdPartyOrderField]) (*types.ThirdPartyConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionThirdPartyList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ThirdPartyOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ThirdPartyOrderField]{
 		Field:     coredata.ThirdPartyOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.probo.Data.ListThirdParties(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -315,7 +298,7 @@ func (r *mutationResolver) CreateAsset(ctx context.Context, input types.CreateAs
 	}
 
 	return &types.CreateAssetPayload{
-		AssetEdge: types.NewAssetEdge(asset, coredata.AssetOrderFieldCreatedAt),
+		AssetEdge: types.NewAssetEdge(asset, asset.CursorKey(coredata.AssetOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -400,7 +383,7 @@ func (r *mutationResolver) CreateDatum(ctx context.Context, input types.CreateDa
 	}
 
 	return &types.CreateDatumPayload{
-		DatumEdge: types.NewDatumEdge(data, coredata.DatumOrderFieldCreatedAt),
+		DatumEdge: types.NewDatumEdge(data, data.CursorKey(coredata.DatumOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -482,8 +465,8 @@ func (r *mutationResolver) PublishDataList(ctx context.Context, input types.Publ
 	}
 
 	return &types.PublishDataListPayload{
-		DocumentEdge:        types.NewDocumentEdge(document, coredata.DocumentOrderFieldCreatedAt),
-		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, coredata.DocumentVersionOrderFieldCreatedAt),
+		DocumentEdge:        types.NewDocumentEdge(document, document.CursorKey(coredata.DocumentOrderFieldCreatedAt)),
+		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, documentVersion.CursorKey(coredata.DocumentVersionOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -516,8 +499,8 @@ func (r *mutationResolver) PublishAssetList(ctx context.Context, input types.Pub
 	}
 
 	return &types.PublishAssetListPayload{
-		DocumentEdge:        types.NewDocumentEdge(document, coredata.DocumentOrderFieldCreatedAt),
-		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, coredata.DocumentVersionOrderFieldCreatedAt),
+		DocumentEdge:        types.NewDocumentEdge(document, document.CursorKey(coredata.DocumentOrderFieldCreatedAt)),
+		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, documentVersion.CursorKey(coredata.DocumentVersionOrderFieldCreatedAt)),
 	}, nil
 }
 

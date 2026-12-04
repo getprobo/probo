@@ -20,6 +20,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -73,7 +74,7 @@ func (r *mutationResolver) CreateRiskAnalysis(ctx context.Context, input types.C
 	}
 
 	return &types.CreateRiskAnalysisPayload{
-		RiskAnalysisEdge: types.NewRiskAnalysisConnectionEdge(ra, coredata.RiskAnalysisOrderFieldCreatedAt),
+		RiskAnalysisEdge: types.NewRiskAnalysisConnectionEdge(ra, ra.CursorKey(coredata.RiskAnalysisOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -211,7 +212,7 @@ func (r *mutationResolver) ForkRiskAnalysis(ctx context.Context, input types.For
 	}
 
 	return &types.ForkRiskAnalysisPayload{
-		RiskAnalysisEdge: types.NewRiskAnalysisConnectionEdge(ra, coredata.RiskAnalysisOrderFieldCreatedAt),
+		RiskAnalysisEdge: types.NewRiskAnalysisConnectionEdge(ra, ra.CursorKey(coredata.RiskAnalysisOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -245,7 +246,7 @@ func (r *mutationResolver) CreateRiskAnalysisDiagram(ctx context.Context, input 
 	}
 
 	return &types.CreateRiskAnalysisDiagramPayload{
-		RiskAnalysisDiagramEdge: types.NewRiskAnalysisDiagramConnectionEdge(raDiagram, coredata.RiskAnalysisDiagramOrderFieldCreatedAt),
+		RiskAnalysisDiagramEdge: types.NewRiskAnalysisDiagramConnectionEdge(raDiagram, raDiagram.CursorKey(coredata.RiskAnalysisDiagramOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -922,13 +923,13 @@ func (r *mutationResolver) PublishRiskAnalysis(ctx context.Context, input types.
 	}
 
 	return &types.PublishRiskAnalysisPayload{
-		DocumentEdge:        types.NewDocumentEdge(document, coredata.DocumentOrderFieldCreatedAt),
-		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, coredata.DocumentVersionOrderFieldCreatedAt),
+		DocumentEdge:        types.NewDocumentEdge(document, document.CursorKey(coredata.DocumentOrderFieldCreatedAt)),
+		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, documentVersion.CursorKey(coredata.DocumentVersionOrderFieldCreatedAt)),
 	}, nil
 }
 
 // Tags is the resolver for the tags field.
-func (r *riskAnalysisResolver) Tags(ctx context.Context, obj *types.RiskAnalysis, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *riskAnalysisResolver) Tags(ctx context.Context, obj *types.RiskAnalysis, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -981,24 +982,19 @@ func (r *riskAnalysisResolver) Organization(ctx context.Context, obj *types.Risk
 }
 
 // TreatmentPlans is the resolver for the treatmentPlans field.
-func (r *riskAnalysisResolver) TreatmentPlans(ctx context.Context, obj *types.RiskAnalysis, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TreatmentPlanOrderBy, filter *types.TreatmentPlanFilter, asOf *time.Time) (*types.TreatmentPlanConnection, error) {
+func (r *riskAnalysisResolver) TreatmentPlans(ctx context.Context, obj *types.RiskAnalysis, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TreatmentPlanOrderField], filter *types.TreatmentPlanFilter, asOf *time.Time) (*types.TreatmentPlanConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TreatmentPlanOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TreatmentPlanOrderField]{
 		Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TreatmentPlanOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	planFilter := coredata.NewTreatmentPlanFilter(nil, nil, nil)
 	if filter != nil {
@@ -1076,24 +1072,19 @@ func (r *riskAnalysisResolver) MatrixCells(ctx context.Context, obj *types.RiskA
 }
 
 // ScenarioRisks is the resolver for the scenarioRisks field.
-func (r *riskAnalysisResolver) ScenarioRisks(ctx context.Context, obj *types.RiskAnalysis, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskOrderBy, filter *types.RiskFilter) (*types.RiskConnection, error) {
+func (r *riskAnalysisResolver) ScenarioRisks(ctx context.Context, obj *types.RiskAnalysis, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.RiskOrderField], filter *types.RiskFilter) (*types.RiskConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionRiskList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.RiskOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.RiskOrderField]{
 		Field:     coredata.RiskOrderFieldName,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	riskFilter := coredata.NewRiskFilter(nil)
 	if filter != nil {
@@ -1110,21 +1101,19 @@ func (r *riskAnalysisResolver) ScenarioRisks(ctx context.Context, obj *types.Ris
 }
 
 // Diagrams is the resolver for the diagrams field.
-func (r *riskAnalysisResolver) Diagrams(ctx context.Context, obj *types.RiskAnalysis, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskAnalysisDiagramOrderBy) (*types.RiskAnalysisDiagramConnection, error) {
+func (r *riskAnalysisResolver) Diagrams(ctx context.Context, obj *types.RiskAnalysis, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.RiskAnalysisDiagramOrderField]) (*types.RiskAnalysisDiagramConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskAnalysisDiagramList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.RiskAnalysisDiagramOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.RiskAnalysisDiagramOrderField]{
 		Field:     coredata.RiskAnalysisDiagramOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisDiagramOrderField]{Field: orderBy.Field, Direction: orderBy.Direction}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.riskManagement.ListDiagramsForRiskAnalysisID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -1173,21 +1162,19 @@ func (r *riskAnalysisConnectionResolver) TotalCount(ctx context.Context, obj *ty
 }
 
 // Nodes is the resolver for the nodes field.
-func (r *riskAnalysisDiagramResolver) Nodes(ctx context.Context, obj *types.RiskAnalysisDiagram, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskAnalysisNodeOrderBy) (*types.RiskAnalysisNodeConnection, error) {
+func (r *riskAnalysisDiagramResolver) Nodes(ctx context.Context, obj *types.RiskAnalysisDiagram, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.RiskAnalysisNodeOrderField]) (*types.RiskAnalysisNodeConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskAnalysisNodeList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.RiskAnalysisNodeOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.RiskAnalysisNodeOrderField]{
 		Field:     coredata.RiskAnalysisNodeOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisNodeOrderField]{Field: orderBy.Field, Direction: orderBy.Direction}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.riskManagement.ListNodesForDiagramID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -1199,21 +1186,19 @@ func (r *riskAnalysisDiagramResolver) Nodes(ctx context.Context, obj *types.Risk
 }
 
 // Boundaries is the resolver for the boundaries field.
-func (r *riskAnalysisDiagramResolver) Boundaries(ctx context.Context, obj *types.RiskAnalysisDiagram, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskAnalysisBoundaryOrderBy) (*types.RiskAnalysisBoundaryConnection, error) {
+func (r *riskAnalysisDiagramResolver) Boundaries(ctx context.Context, obj *types.RiskAnalysisDiagram, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.RiskAnalysisBoundaryOrderField]) (*types.RiskAnalysisBoundaryConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskAnalysisBoundaryList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.RiskAnalysisBoundaryOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.RiskAnalysisBoundaryOrderField]{
 		Field:     coredata.RiskAnalysisBoundaryOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisBoundaryOrderField]{Field: orderBy.Field, Direction: orderBy.Direction}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.riskManagement.ListBoundariesForDiagramID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -1225,21 +1210,19 @@ func (r *riskAnalysisDiagramResolver) Boundaries(ctx context.Context, obj *types
 }
 
 // Processes is the resolver for the processes field.
-func (r *riskAnalysisDiagramResolver) Processes(ctx context.Context, obj *types.RiskAnalysisDiagram, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskAnalysisProcessOrderBy) (*types.RiskAnalysisProcessConnection, error) {
+func (r *riskAnalysisDiagramResolver) Processes(ctx context.Context, obj *types.RiskAnalysisDiagram, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.RiskAnalysisProcessOrderField]) (*types.RiskAnalysisProcessConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskAnalysisProcessList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.RiskAnalysisProcessOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.RiskAnalysisProcessOrderField]{
 		Field:     coredata.RiskAnalysisProcessOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisProcessOrderField]{Field: orderBy.Field, Direction: orderBy.Direction}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.riskManagement.ListProcessesForDiagramID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -1251,21 +1234,19 @@ func (r *riskAnalysisDiagramResolver) Processes(ctx context.Context, obj *types.
 }
 
 // Threats is the resolver for the threats field.
-func (r *riskAnalysisDiagramResolver) Threats(ctx context.Context, obj *types.RiskAnalysisDiagram, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskAnalysisThreatOrderBy) (*types.RiskAnalysisThreatConnection, error) {
+func (r *riskAnalysisDiagramResolver) Threats(ctx context.Context, obj *types.RiskAnalysisDiagram, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.RiskAnalysisThreatOrderField]) (*types.RiskAnalysisThreatConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskAnalysisThreatList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.RiskAnalysisThreatOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.RiskAnalysisThreatOrderField]{
 		Field:     coredata.RiskAnalysisThreatOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisThreatOrderField]{Field: orderBy.Field, Direction: orderBy.Direction}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.riskManagement.ListThreatsForDiagramID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -1277,21 +1258,19 @@ func (r *riskAnalysisDiagramResolver) Threats(ctx context.Context, obj *types.Ri
 }
 
 // Scenarios is the resolver for the scenarios field.
-func (r *riskAnalysisDiagramResolver) Scenarios(ctx context.Context, obj *types.RiskAnalysisDiagram, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskAnalysisScenarioOrderBy) (*types.RiskAnalysisScenarioConnection, error) {
+func (r *riskAnalysisDiagramResolver) Scenarios(ctx context.Context, obj *types.RiskAnalysisDiagram, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.RiskAnalysisScenarioOrderField]) (*types.RiskAnalysisScenarioConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskAnalysisScenarioList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.RiskAnalysisScenarioOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.RiskAnalysisScenarioOrderField]{
 		Field:     coredata.RiskAnalysisScenarioOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisScenarioOrderField]{Field: orderBy.Field, Direction: orderBy.Direction}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.riskManagement.ListScenariosForDiagramID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -1383,21 +1362,19 @@ func (r *riskAnalysisScenarioResolver) Diagram(ctx context.Context, obj *types.R
 }
 
 // Threats is the resolver for the threats field.
-func (r *riskAnalysisScenarioResolver) Threats(ctx context.Context, obj *types.RiskAnalysisScenario, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskAnalysisThreatOrderBy) (*types.RiskAnalysisThreatConnection, error) {
+func (r *riskAnalysisScenarioResolver) Threats(ctx context.Context, obj *types.RiskAnalysisScenario, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.RiskAnalysisThreatOrderField]) (*types.RiskAnalysisThreatConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskAnalysisThreatList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.RiskAnalysisThreatOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.RiskAnalysisThreatOrderField]{
 		Field:     coredata.RiskAnalysisThreatOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisThreatOrderField]{Field: orderBy.Field, Direction: orderBy.Direction}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.riskManagement.ListThreatsForScenarioID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -1409,21 +1386,19 @@ func (r *riskAnalysisScenarioResolver) Threats(ctx context.Context, obj *types.R
 }
 
 // Risks is the resolver for the risks field.
-func (r *riskAnalysisScenarioResolver) Risks(ctx context.Context, obj *types.RiskAnalysisScenario, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskOrderBy) (*types.RiskConnection, error) {
+func (r *riskAnalysisScenarioResolver) Risks(ctx context.Context, obj *types.RiskAnalysisScenario, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.RiskOrderField]) (*types.RiskConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionRiskList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.RiskOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.RiskOrderField]{
 		Field:     coredata.RiskOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskOrderField]{Field: orderBy.Field, Direction: orderBy.Direction}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.riskManagement.ListRisksForScenarioID(ctx, scope, obj.ID, cursor)
 	if err != nil {

@@ -144,7 +144,7 @@ type ProcessingActivity implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection! @goField(forceResolver: true)
 
     id: ID!
@@ -173,7 +173,7 @@ type ProcessingActivity implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyOrder
+        orderBy: [ThirdPartyOrder!]
     ): ThirdPartyConnection! @goField(forceResolver: true)
     dataProtectionImpactAssessment: DataProtectionImpactAssessment
         @goField(forceResolver: true)

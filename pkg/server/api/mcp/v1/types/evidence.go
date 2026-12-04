@@ -65,7 +65,7 @@ func NewListInternalControlEvidencesOutput(
 	var nextCursor *page.CursorKey
 
 	if len(evidencePage.Data) > 0 {
-		cursorKey := evidencePage.Data[len(evidencePage.Data)-1].CursorKey(evidencePage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(evidencePage.Cursor, evidencePage.Data[len(evidencePage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

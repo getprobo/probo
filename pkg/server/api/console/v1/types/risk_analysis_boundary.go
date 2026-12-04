@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	RiskAnalysisBoundaryOrderBy OrderBy[coredata.RiskAnalysisBoundaryOrderField]
+	RiskAnalysisBoundaryOrderBy = OrderBy[coredata.RiskAnalysisBoundaryOrderField]
 
 	RiskAnalysisBoundaryConnection struct {
 		TotalCount int
@@ -46,7 +46,7 @@ func NewRiskAnalysisBoundaryConnection(
 	edges := make([]*RiskAnalysisBoundaryConnectionEdge, len(p.Data))
 	for i := range edges {
 		edges[i] = &RiskAnalysisBoundaryConnectionEdge{
-			Cursor: p.Data[i].CursorKey(p.Cursor.OrderBy.Field),
+			Cursor: page.KeyFor(p.Cursor, p.Data[i]),
 			Node:   NewRiskAnalysisBoundary(p.Data[i]),
 		}
 	}

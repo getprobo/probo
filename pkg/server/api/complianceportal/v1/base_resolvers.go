@@ -261,7 +261,11 @@ func (r *queryResolver) MyRightsRequests(ctx context.Context, first *int, after 
 		Field:     coredata.RightsRequestOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	compliancePage := complianceportal.CompliancePortalFromContext(ctx)
 	if !compliancePage.Capabilities.RightsRequests {

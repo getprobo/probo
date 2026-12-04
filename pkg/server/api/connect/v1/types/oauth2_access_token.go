@@ -66,7 +66,7 @@ func NewOAuth2AccessTokenConnection(
 ) *OAuth2AccessTokenConnection {
 	edges := make([]*OAuth2AccessTokenEdge, len(p.Data))
 	for i, token := range p.Data {
-		edges[i] = NewOAuth2AccessTokenEdge(token, p.Cursor.OrderBy.Field)
+		edges[i] = NewOAuth2AccessTokenEdge(token, page.KeyFor(p.Cursor, token))
 	}
 
 	return &OAuth2AccessTokenConnection{
@@ -80,11 +80,11 @@ func NewOAuth2AccessTokenConnection(
 
 func NewOAuth2AccessTokenEdge(
 	token *coredata.OAuth2AccessToken,
-	orderField coredata.OAuth2AccessTokenOrderField,
+	cursor page.CursorKey,
 ) *OAuth2AccessTokenEdge {
 	return &OAuth2AccessTokenEdge{
 		Node:   NewOAuth2AccessToken(token),
-		Cursor: token.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

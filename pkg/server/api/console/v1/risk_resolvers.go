@@ -20,6 +20,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -55,7 +56,7 @@ func (r *mutationResolver) CreateRisk(ctx context.Context, input types.CreateRis
 	}
 
 	return &types.CreateRiskPayload{
-		RiskEdge: types.NewRiskEdge(risk, coredata.RiskOrderFieldCreatedAt),
+		RiskEdge: types.NewRiskEdge(risk, risk.CursorKey(coredata.RiskOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -127,8 +128,8 @@ func (r *mutationResolver) CreateRiskInternalControlMapping(ctx context.Context,
 	}
 
 	return &types.CreateRiskInternalControlMappingPayload{
-		RiskEdge:            types.NewRiskEdge(risk, coredata.RiskOrderFieldCreatedAt),
-		InternalControlEdge: types.NewInternalControlEdge(internalControl, coredata.InternalControlOrderFieldCreatedAt),
+		RiskEdge:            types.NewRiskEdge(risk, risk.CursorKey(coredata.RiskOrderFieldCreatedAt)),
+		InternalControlEdge: types.NewInternalControlEdge(internalControl, internalControl.CursorKey(coredata.InternalControlOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -165,8 +166,8 @@ func (r *mutationResolver) CreateRiskDocumentMapping(ctx context.Context, input 
 	}
 
 	return &types.CreateRiskDocumentMappingPayload{
-		RiskEdge:     types.NewRiskEdge(risk, coredata.RiskOrderFieldCreatedAt),
-		DocumentEdge: types.NewDocumentEdge(document, coredata.DocumentOrderFieldTitle),
+		RiskEdge:     types.NewRiskEdge(risk, risk.CursorKey(coredata.RiskOrderFieldCreatedAt)),
+		DocumentEdge: types.NewDocumentEdge(document, document.CursorKey(coredata.DocumentOrderFieldTitle)),
 	}, nil
 }
 
@@ -203,8 +204,8 @@ func (r *mutationResolver) CreateRiskObligationMapping(ctx context.Context, inpu
 	}
 
 	return &types.CreateRiskObligationMappingPayload{
-		RiskEdge:       types.NewRiskEdge(risk, coredata.RiskOrderFieldCreatedAt),
-		ObligationEdge: types.NewObligationEdge(obligation, coredata.ObligationOrderFieldCreatedAt),
+		RiskEdge:       types.NewRiskEdge(risk, risk.CursorKey(coredata.RiskOrderFieldCreatedAt)),
+		ObligationEdge: types.NewObligationEdge(obligation, obligation.CursorKey(coredata.ObligationOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -256,13 +257,13 @@ func (r *mutationResolver) PublishRiskList(ctx context.Context, input types.Publ
 	}
 
 	return &types.PublishRiskListPayload{
-		DocumentEdge:        types.NewDocumentEdge(document, coredata.DocumentOrderFieldCreatedAt),
-		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, coredata.DocumentVersionOrderFieldCreatedAt),
+		DocumentEdge:        types.NewDocumentEdge(document, document.CursorKey(coredata.DocumentOrderFieldCreatedAt)),
+		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, documentVersion.CursorKey(coredata.DocumentVersionOrderFieldCreatedAt)),
 	}, nil
 }
 
 // Tags is the resolver for the tags field.
-func (r *riskResolver) Tags(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *riskResolver) Tags(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -315,25 +316,19 @@ func (r *riskResolver) Organization(ctx context.Context, obj *types.Risk) (*type
 }
 
 // Internal controls is the resolver for the internal controls field.
-func (r *riskResolver) InternalControls(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.InternalControlOrderBy, filter *types.InternalControlFilter) (*types.InternalControlConnection, error) {
+func (r *riskResolver) InternalControls(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.InternalControlOrderField], filter *types.InternalControlFilter) (*types.InternalControlConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionInternalControlList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.InternalControlOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.InternalControlOrderField]{
 		Field:     coredata.InternalControlOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.InternalControlOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var internalControlFilter = coredata.NewInternalControlFilter(nil, nil, nil, nil, nil, nil, nil)
 	if filter != nil {
@@ -358,25 +353,19 @@ func (r *riskResolver) InternalControls(ctx context.Context, obj *types.Risk, fi
 }
 
 // Documents is the resolver for the documents field.
-func (r *riskResolver) Documents(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentOrderBy, filter *types.DocumentFilter) (*types.DocumentConnection, error) {
+func (r *riskResolver) Documents(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DocumentOrderField], filter *types.DocumentFilter) (*types.DocumentConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.DocumentOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.DocumentOrderField]{
 		Field:     coredata.DocumentOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var documentFilter = coredata.NewDocumentFilter(nil)
 	if filter != nil {
@@ -396,25 +385,19 @@ func (r *riskResolver) Documents(ctx context.Context, obj *types.Risk, first *in
 }
 
 // Controls is the resolver for the controls field.
-func (r *riskResolver) Controls(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ControlOrderBy, filter *types.ControlFilter) (*types.ControlConnection, error) {
+func (r *riskResolver) Controls(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ControlOrderField], filter *types.ControlFilter) (*types.ControlConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionControlList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ControlOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ControlOrderField]{
 		Field:     coredata.ControlOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ControlOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var filters = coredata.NewControlFilter(nil)
 	if filter != nil {
@@ -431,25 +414,19 @@ func (r *riskResolver) Controls(ctx context.Context, obj *types.Risk, first *int
 }
 
 // Obligations is the resolver for the obligations field.
-func (r *riskResolver) Obligations(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ObligationOrderBy) (*types.ObligationConnection, error) {
+func (r *riskResolver) Obligations(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ObligationOrderField]) (*types.ObligationConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionObligationList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ObligationOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ObligationOrderField]{
 		Field:     coredata.ObligationOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ObligationOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.probo.Obligations.ListForRiskID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -461,22 +438,19 @@ func (r *riskResolver) Obligations(ctx context.Context, obj *types.Risk, first *
 }
 
 // Scenarios is the resolver for the scenarios field.
-func (r *riskResolver) Scenarios(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskAnalysisScenarioOrderBy) (*types.RiskAnalysisScenarioConnection, error) {
+func (r *riskResolver) Scenarios(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.RiskAnalysisScenarioOrderField]) (*types.RiskAnalysisScenarioConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskAnalysisScenarioList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.RiskAnalysisScenarioOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.RiskAnalysisScenarioOrderField]{
 		Field:     coredata.RiskAnalysisScenarioOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisScenarioOrderField]{Field: orderBy.Field, Direction: orderBy.Direction}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.riskManagement.ListScenariosForRiskID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -488,25 +462,19 @@ func (r *riskResolver) Scenarios(ctx context.Context, obj *types.Risk, first *in
 }
 
 // TreatmentPlans is the resolver for the treatmentPlans field.
-func (r *riskResolver) TreatmentPlans(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TreatmentPlanOrderBy, filter *types.TreatmentPlanFilter) (*types.TreatmentPlanConnection, error) {
+func (r *riskResolver) TreatmentPlans(ctx context.Context, obj *types.Risk, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TreatmentPlanOrderField], filter *types.TreatmentPlanFilter) (*types.TreatmentPlanConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TreatmentPlanOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TreatmentPlanOrderField]{
 		Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TreatmentPlanOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	planFilter := coredata.NewTreatmentPlanFilter(nil, nil, nil)
 	if filter != nil {

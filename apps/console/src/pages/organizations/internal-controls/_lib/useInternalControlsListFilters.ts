@@ -41,7 +41,7 @@ export interface InternalControlsListVariables {
   order: {
     field: "NAME" | "NEXT_DUE";
     direction: "ASC" | "DESC";
-  };
+  }[];
   query: string | null;
   implementationStatuses: InternalControlImplementationStatus[] | null;
   category: string | null;
@@ -102,10 +102,10 @@ export function internalControlsListVariables(input: {
     after: before ? null : after,
     last: before ? internalControlsPageSize : null,
     before,
-    order: {
+    order: [{
       field: input.sort === "nextDue" ? "NEXT_DUE" : "NAME",
       direction: input.direction,
-    },
+    }],
     query: trimmed === "" ? null : trimmed,
     implementationStatuses: input.statuses.length === 0 ? null : [...input.statuses],
     category: input.category,

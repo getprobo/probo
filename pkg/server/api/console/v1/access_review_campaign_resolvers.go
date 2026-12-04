@@ -23,6 +23,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -71,25 +72,19 @@ func (r *accessReviewCampaignResolver) Sources(ctx context.Context, obj *types.A
 }
 
 // Entries is the resolver for the entries field.
-func (r *accessReviewCampaignResolver) Entries(ctx context.Context, obj *types.AccessReviewCampaign, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AccessReviewEntryOrder, filter *coredata.AccessReviewEntryFilter) (*types.AccessReviewEntryConnection, error) {
+func (r *accessReviewCampaignResolver) Entries(ctx context.Context, obj *types.AccessReviewCampaign, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.AccessReviewEntryOrderField], filter *coredata.AccessReviewEntryFilter) (*types.AccessReviewEntryConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionEntryList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.AccessReviewEntryOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.AccessReviewEntryOrderField]{
 		Field:     coredata.AccessReviewEntryOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AccessReviewEntryOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.accessReview.ListEntriesForCampaignID(ctx, scope, obj.ID, cursor, filter)
 	if err != nil {
@@ -194,25 +189,19 @@ func (r *accessReviewCampaignSourceResolver) Source(ctx context.Context, obj *ty
 }
 
 // FetchAttempts is the resolver for the fetchAttempts field.
-func (r *accessReviewCampaignSourceResolver) FetchAttempts(ctx context.Context, obj *types.AccessReviewCampaignSource, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AccessReviewCampaignSourceFetchAttemptOrder) (*types.AccessReviewCampaignSourceFetchAttemptConnection, error) {
+func (r *accessReviewCampaignSourceResolver) FetchAttempts(ctx context.Context, obj *types.AccessReviewCampaignSource, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.AccessReviewCampaignSourceFetchAttemptOrderField]) (*types.AccessReviewCampaignSourceFetchAttemptConnection, error) {
 	scope, err := r.authorize(ctx, obj.Campaign.ID, accessreview.ActionCampaignGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.AccessReviewCampaignSourceFetchAttemptOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.AccessReviewCampaignSourceFetchAttemptOrderField]{
 		Field:     coredata.AccessReviewCampaignSourceFetchAttemptOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AccessReviewCampaignSourceFetchAttemptOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.accessReview.ListFetchAttemptsForCampaignSourceID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -225,25 +214,19 @@ func (r *accessReviewCampaignSourceResolver) FetchAttempts(ctx context.Context, 
 }
 
 // Entries is the resolver for the entries field.
-func (r *accessReviewCampaignSourceResolver) Entries(ctx context.Context, obj *types.AccessReviewCampaignSource, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AccessReviewEntryOrder, filter *coredata.AccessReviewEntryFilter) (*types.AccessReviewEntryConnection, error) {
+func (r *accessReviewCampaignSourceResolver) Entries(ctx context.Context, obj *types.AccessReviewCampaignSource, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.AccessReviewEntryOrderField], filter *coredata.AccessReviewEntryFilter) (*types.AccessReviewEntryConnection, error) {
 	scope, err := r.authorize(ctx, obj.Campaign.ID, accessreview.ActionEntryList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.AccessReviewEntryOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.AccessReviewEntryOrderField]{
 		Field:     coredata.AccessReviewEntryOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AccessReviewEntryOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.accessReview.ListEntriesForCampaignIDAndSourceID(ctx, scope, obj.Campaign.ID, obj.ID, cursor, filter)
 	if err != nil {
@@ -808,7 +791,7 @@ func (r *mutationResolver) CreateAccessReviewSources(ctx context.Context, input 
 		r.accessReview.AutoSelectDefaultOrganization(ctx, scope, item.Source)
 
 		results[i] = &types.CreateAccessReviewSourceResult{
-			AccessReviewSourceEdge: types.NewAccessReviewSourceEdge(item.Source, coredata.AccessReviewSourceOrderFieldCreatedAt),
+			AccessReviewSourceEdge: types.NewAccessReviewSourceEdge(item.Source, item.Source.CursorKey(coredata.AccessReviewSourceOrderFieldCreatedAt)),
 			Created:                item.Created,
 		}
 	}
@@ -952,7 +935,7 @@ func (r *mutationResolver) CreateAccessReviewCampaign(ctx context.Context, input
 	}
 
 	return &types.CreateAccessReviewCampaignPayload{
-		AccessReviewCampaignEdge: types.NewAccessReviewCampaignEdge(campaign, coredata.AccessReviewCampaignOrderFieldCreatedAt),
+		AccessReviewCampaignEdge: types.NewAccessReviewCampaignEdge(campaign, campaign.CursorKey(coredata.AccessReviewCampaignOrderFieldCreatedAt)),
 	}, nil
 }
 

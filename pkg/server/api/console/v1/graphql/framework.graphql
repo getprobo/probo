@@ -20,7 +20,7 @@ type Framework implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection! @goField(forceResolver: true)
 
     id: ID!
@@ -34,7 +34,7 @@ type Framework implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AuditOrder
+        orderBy: [AuditOrder!]
     ): AuditConnection! @goField(forceResolver: true)
 
     controls(
@@ -42,7 +42,7 @@ type Framework implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ControlOrder
+        orderBy: [ControlOrder!]
         filter: ControlFilter
     ): ControlConnection! @goField(forceResolver: true)
     lightLogo: File @goField(forceResolver: true)

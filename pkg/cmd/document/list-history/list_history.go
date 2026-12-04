@@ -30,7 +30,7 @@ import (
 )
 
 const listQuery = `
-query DocumentListHistory($id: ID!, $first: Int, $after: CursorKey, $orderBy: DocumentRevisionOrder, $filter: DocumentRevisionFilter) {
+query DocumentListHistory($id: ID!, $first: Int, $after: CursorKey, $orderBy: [DocumentRevisionOrder!], $filter: DocumentRevisionFilter) {
   node(id: $id) {
     __typename
     ... on Document {
@@ -81,7 +81,7 @@ func NewCmdListHistory(f *cmdutil.Factory) *cobra.Command {
 	var (
 		flagLimit     int
 		flagAfter     string
-		flagOrderBy   string
+		flagOrderBy   []string
 		flagOrderDir  string
 		flagVersioned bool
 		flagOutput    *string
@@ -121,19 +121,13 @@ the revision it was taken at. The VERSIONS column shows each tag as
 				"id": args[0],
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum(
-					"order-by",
-					flagOrderBy,
-					[]string{"ENDED_AT"},
-				); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"ENDED_AT"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			if flagVersioned {
@@ -192,7 +186,7 @@ the revision it was taken at. The VERSIONS column shows each tag as
 
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of sessions to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (ENDED_AT)")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", nil, "Order by field (ENDED_AT); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().BoolVar(&flagVersioned, "versioned", false, "Only list revisions tagged by a version")
 	flagOutput = cmdutil.AddOutputFlag(cmd)

@@ -122,9 +122,11 @@ func TestNewListInternalControlEvidencesOutput_AttachesFile(t *testing.T) {
 				},
 			},
 			Cursor: &page.Cursor[coredata.EvidenceOrderField]{
-				OrderBy: page.OrderBy[coredata.EvidenceOrderField]{
-					Field:     coredata.EvidenceOrderFieldCreatedAt,
-					Direction: page.OrderDirectionDesc,
+				OrderBy: []page.OrderBy[coredata.EvidenceOrderField]{
+					{
+						Field:     coredata.EvidenceOrderFieldCreatedAt,
+						Direction: page.OrderDirectionDesc,
+					},
 				},
 			},
 		},

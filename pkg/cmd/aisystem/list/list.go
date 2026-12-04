@@ -29,7 +29,7 @@ import (
 )
 
 const listQuery = `
-query AisystemList($id: ID!, $first: Int, $after: CursorKey, $orderBy: AiSystemOrder, $filter: AiSystemFilter) {
+query AisystemList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [AiSystemOrder!], $filter: AiSystemFilter) {
   node(id: $id) {
     __typename
     ... on Organization {
@@ -69,7 +69,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagOrg                string
 		flagLimit              int
 		flagAfter              string
-		flagOrderBy            string
+		flagOrderBy            []string
 		flagOrderDir           string
 		flagStatus             string
 		flagRiskClassification string
@@ -109,19 +109,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				"id": flagOrg,
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum(
-					"order-by",
-					flagOrderBy,
-					[]string{"CREATED_AT", "NAME", "STATUS"},
-				); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"CREATED_AT", "NAME", "STATUS"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			filter := map[string]any{}
@@ -211,11 +205,11 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmdutil.AddOrganizationFlag(cmd, &flagOrg, "Organization ID")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of AI systems to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(
+	cmd.Flags().StringSliceVar(
 		&flagOrderBy,
 		"order-by",
-		"",
-		"Order by field (CREATED_AT, NAME, STATUS)",
+		nil,
+		"Order by field (CREATED_AT, NAME, STATUS); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers",
 	)
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().StringVar(&flagStatus, "status", "", "Filter by status (ACTIVE, IN_DEVELOPMENT, DECOMMISSIONED)")

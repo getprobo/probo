@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	AuditLogEntryOrderBy OrderBy[coredata.AuditLogEntryOrderField]
+	AuditLogEntryOrderBy = OrderBy[coredata.AuditLogEntryOrderField]
 
 	AuditLogEntryConnection struct {
 		TotalCount int
@@ -49,7 +49,7 @@ func NewAuditLogEntryConnection(
 	edges := make([]*AuditLogEntryEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewAuditLogEntryEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewAuditLogEntryEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &AuditLogEntryConnection{
@@ -62,9 +62,9 @@ func NewAuditLogEntryConnection(
 	}
 }
 
-func NewAuditLogEntryEdge(e *coredata.AuditLogEntry, orderBy coredata.AuditLogEntryOrderField) *AuditLogEntryEdge {
+func NewAuditLogEntryEdge(e *coredata.AuditLogEntry, cursor page.CursorKey) *AuditLogEntryEdge {
 	return &AuditLogEntryEdge{
-		Cursor: e.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewAuditLogEntry(e),
 	}
 }

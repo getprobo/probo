@@ -29,7 +29,7 @@ import (
 )
 
 const listQuery = `
-query ThirdPartyList($id: ID!, $first: Int, $after: CursorKey, $orderBy: ThirdPartyOrder, $filter: ThirdPartyFilter) {
+query ThirdPartyList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [ThirdPartyOrder!], $filter: ThirdPartyFilter) {
   node(id: $id) {
     __typename
     ... on Organization {
@@ -63,7 +63,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagOrg      string
 		flagLimit    int
 		flagAfter    string
-		flagOrderBy  string
+		flagOrderBy  []string
 		flagOrderDir string
 		flagLevel    int
 		flagOutput   *string
@@ -112,15 +112,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				}
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum("order-by", flagOrderBy, []string{"NAME", "CREATED_AT", "UPDATED_AT"}); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"NAME", "CREATED_AT", "UPDATED_AT"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			thirdParties, totalCount, nextCursor, err := api.Paginate(
@@ -160,7 +158,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmdutil.AddOrganizationFlag(cmd, &flagOrg, "Organization ID")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of third parties to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (NAME, CREATED_AT, UPDATED_AT)")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", nil, "Order by field (NAME, CREATED_AT, UPDATED_AT); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().IntVar(&flagLevel, "level", 0, "Filter by third party level (1 = direct, 2+ = indirect)")
 	flagOutput = cmdutil.AddOutputFlag(cmd)

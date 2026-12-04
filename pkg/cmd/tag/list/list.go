@@ -32,7 +32,7 @@ import (
 
 const (
 	listOrganizationQuery = `
-query TagList($id: ID!, $first: Int, $after: CursorKey, $orderBy: TagOrder) {
+query TagList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [TagOrder!]) {
   node(id: $id) {
     __typename
     ... on Organization {
@@ -57,7 +57,7 @@ query TagList($id: ID!, $first: Int, $after: CursorKey, $orderBy: TagOrder) {
 `
 
 	listResourceQuery = `
-query TagListForResource($id: ID!, $first: Int, $after: CursorKey, $orderBy: TagOrder) {
+query TagListForResource($id: ID!, $first: Int, $after: CursorKey, $orderBy: [TagOrder!]) {
   node(id: $id) {
     __typename
     ... on Taggable {
@@ -95,7 +95,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagResource string
 		flagLimit    int
 		flagAfter    string
-		flagOrderBy  string
+		flagOrderBy  []string
 		flagOrderDir string
 		flagOutput   *string
 	)
@@ -142,15 +142,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 
 			variables := map[string]any{}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum("order-by", flagOrderBy, []string{"CREATED_AT", "NAME"}); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"CREATED_AT", "NAME"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			var (
@@ -236,7 +234,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagResource, "resource", "", "Resource ID whose attached tags to list")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of tags to list")
 	cmd.Flags().StringVar(&flagAfter, "after", "", "Cursor to continue listing from")
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT, NAME)")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", nil, "Order by field (CREATED_AT, NAME); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 

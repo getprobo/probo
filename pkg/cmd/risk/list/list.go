@@ -30,7 +30,7 @@ import (
 )
 
 const listByOrgQuery = `
-query RiskListByOrg($id: ID!, $first: Int, $after: CursorKey, $orderBy: RiskOrder, $filter: RiskFilter) {
+query RiskListByOrg($id: ID!, $first: Int, $after: CursorKey, $orderBy: [RiskOrder!], $filter: RiskFilter) {
   node(id: $id) {
     __typename
     ... on Organization {
@@ -58,7 +58,7 @@ query RiskListByOrg($id: ID!, $first: Int, $after: CursorKey, $orderBy: RiskOrde
 `
 
 const listByAnalysisQuery = `
-query RiskListByAnalysis($id: ID!, $first: Int, $after: CursorKey, $orderBy: RiskOrder, $filter: RiskFilter) {
+query RiskListByAnalysis($id: ID!, $first: Int, $after: CursorKey, $orderBy: [RiskOrder!], $filter: RiskFilter) {
   node(id: $id) {
     __typename
     ... on RiskAnalysis {
@@ -101,7 +101,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagRiskAnalysis string
 		flagLimit        int
 		flagAfter        string
-		flagOrderBy      string
+		flagOrderBy      []string
 		flagOrderDir     string
 		flagFilter       string
 		flagOutput       *string
@@ -159,15 +159,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				"id": parentID,
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum("order-by", flagOrderBy, []string{"CREATED_AT", "REFERENCE_ID", "NAME", "CATEGORY", "TREATMENT", "INHERENT_RISK_SCORE", "RESIDUAL_RISK_SCORE"}); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"CREATED_AT", "REFERENCE_ID", "NAME", "CATEGORY", "TREATMENT", "INHERENT_RISK_SCORE", "RESIDUAL_RISK_SCORE"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			if flagFilter != "" {
@@ -227,7 +225,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagRiskAnalysis, "risk-analysis", "", "List unplanned scenario-linked risks on a risk analysis")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of risks to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT, REFERENCE_ID, NAME, CATEGORY, TREATMENT, INHERENT_RISK_SCORE, RESIDUAL_RISK_SCORE)")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", nil, "Order by field (CREATED_AT, REFERENCE_ID, NAME, CATEGORY, TREATMENT, INHERENT_RISK_SCORE, RESIDUAL_RISK_SCORE); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().StringVarP(&flagFilter, "filter", "q", "", "Filter risks by search query")
 	flagOutput = cmdutil.AddOutputFlag(cmd)

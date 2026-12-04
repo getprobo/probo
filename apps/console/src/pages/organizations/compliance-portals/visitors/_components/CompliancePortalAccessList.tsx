@@ -49,7 +49,7 @@ import { CompliancePortalAccessListItem } from "./CompliancePortalAccessListItem
 const accessListQuery = graphql`
   query CompliancePortalAccessListQuery(
     $compliancePortalId: ID!
-    $order: CompliancePortalAccessOrder
+    $order: [CompliancePortalAccessOrder!]
     $filter: CompliancePortalAccessFilter
   ) {
     node(id: $compliancePortalId) {
@@ -67,7 +67,7 @@ const fragment = graphql`
     first: { type: "Int", defaultValue: 50 }
     after: { type: "CursorKey", defaultValue: null }
     order: {
-      type: "CompliancePortalAccessOrder"
+      type: "[CompliancePortalAccessOrder!]"
       defaultValue: { field: PENDING_REQUEST_COUNT, direction: DESC }
     }
     filter: { type: "CompliancePortalAccessFilter", defaultValue: null }

@@ -46,9 +46,9 @@ func NewMailingListUpdate(mlu *coredata.MailingListUpdate) *MailingListUpdate {
 	}
 }
 
-func NewMailingListUpdateEdge(mlu *coredata.MailingListUpdate, orderBy coredata.MailingListUpdateOrderField) *MailingListUpdateEdge {
+func NewMailingListUpdateEdge(mlu *coredata.MailingListUpdate, cursor page.CursorKey) *MailingListUpdateEdge {
 	return &MailingListUpdateEdge{
-		Cursor: mlu.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewMailingListUpdate(mlu),
 	}
 }
@@ -60,7 +60,7 @@ func NewMailingListUpdateConnection(
 ) *MailingListUpdateConnection {
 	edges := make([]*MailingListUpdateEdge, len(p.Data))
 	for i := range edges {
-		edges[i] = NewMailingListUpdateEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewMailingListUpdateEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &MailingListUpdateConnection{

@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	EmployeePortalOrderBy OrderBy[coredata.EmployeePortalOrderField]
+	EmployeePortalOrderBy = OrderBy[coredata.EmployeePortalOrderField]
 
 	EmployeePortalConnection struct {
 		TotalCount int
@@ -69,7 +69,7 @@ func NewEmployeePortalConnection(
 	edges := make([]*EmployeePortalEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewEmployeePortalEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewEmployeePortalEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &EmployeePortalConnection{
@@ -81,10 +81,10 @@ func NewEmployeePortalConnection(
 
 func NewEmployeePortalEdge(
 	p *coredata.EmployeePortal,
-	orderBy coredata.EmployeePortalOrderField,
+	cursor page.CursorKey,
 ) *EmployeePortalEdge {
 	return &EmployeePortalEdge{
-		Cursor: p.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewEmployeePortal(p),
 	}
 }

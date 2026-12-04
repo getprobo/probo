@@ -141,7 +141,7 @@ type InternalControl implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection! @goField(forceResolver: true)
 
     id: ID!
@@ -167,7 +167,7 @@ type InternalControl implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: EvidenceOrder
+        orderBy: [EvidenceOrder!]
     ): EvidenceConnection! @goField(forceResolver: true)
 
     tasks(
@@ -175,7 +175,7 @@ type InternalControl implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TaskOrder
+        orderBy: [TaskOrder!]
         filter: TaskFilter
     ): TaskConnection! @goField(forceResolver: true)
 
@@ -184,7 +184,7 @@ type InternalControl implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: RiskOrder
+        orderBy: [RiskOrder!]
         filter: RiskFilter
     ): RiskConnection! @goField(forceResolver: true)
 
@@ -193,7 +193,7 @@ type InternalControl implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ControlOrder
+        orderBy: [ControlOrder!]
         filter: ControlFilter
     ): ControlConnection! @goField(forceResolver: true)
 
@@ -202,7 +202,7 @@ type InternalControl implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentOrder
+        orderBy: [DocumentOrder!]
         filter: DocumentFilter
     ): DocumentConnection! @goField(forceResolver: true)
 
@@ -211,7 +211,7 @@ type InternalControl implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyOrder
+        orderBy: [ThirdPartyOrder!]
     ): ThirdPartyConnection! @goField(forceResolver: true)
 
     treatmentPlans(
@@ -219,7 +219,7 @@ type InternalControl implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TreatmentPlanOrder
+        orderBy: [TreatmentPlanOrder!]
         filter: TreatmentPlanFilter
         asOf: Datetime
     ): TreatmentPlanConnection! @goField(forceResolver: true)

@@ -27,8 +27,8 @@ import (
 )
 
 type (
-	DeviceOrderBy              OrderBy[coredata.DeviceOrderField]
-	DevicePostureReportOrderBy OrderBy[coredata.DevicePostureReportOrderField]
+	DeviceOrderBy              = OrderBy[coredata.DeviceOrderField]
+	DevicePostureReportOrderBy = OrderBy[coredata.DevicePostureReportOrderField]
 
 	DeviceConnection struct {
 		TotalCount int
@@ -68,7 +68,7 @@ func NewDeviceConnection(
 ) *DeviceConnection {
 	edges := make([]*DeviceEdge, len(p.Data))
 	for i := range edges {
-		edges[i] = NewDeviceEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewDeviceEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &DeviceConnection{
@@ -85,7 +85,7 @@ func NewEmployeeDeviceConnection(
 ) *EmployeeDeviceConnection {
 	edges := make([]*EmployeeDeviceEdge, len(p.Data))
 	for i := range edges {
-		edges[i] = NewEmployeeDeviceEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewEmployeeDeviceEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &EmployeeDeviceConnection{
@@ -94,19 +94,19 @@ func NewEmployeeDeviceConnection(
 	}
 }
 
-func NewDeviceEdge(d *coredata.Device, orderBy coredata.DeviceOrderField) *DeviceEdge {
+func NewDeviceEdge(d *coredata.Device, cursor page.CursorKey) *DeviceEdge {
 	return &DeviceEdge{
-		Cursor: d.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewDevice(d),
 	}
 }
 
 func NewEmployeeDeviceEdge(
 	d *coredata.Device,
-	orderBy coredata.DeviceOrderField,
+	cursor page.CursorKey,
 ) *EmployeeDeviceEdge {
 	return &EmployeeDeviceEdge{
-		Cursor: d.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewDevice(d),
 	}
 }
@@ -170,10 +170,10 @@ func NewDevicePostureReport(
 
 func NewDevicePostureReportEdge(
 	s *coredata.DevicePostureReport,
-	orderBy coredata.DevicePostureReportOrderField,
+	cursor page.CursorKey,
 ) *DevicePostureReportEdge {
 	return &DevicePostureReportEdge{
-		Cursor: s.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewDevicePostureReport(s),
 	}
 }
@@ -185,7 +185,7 @@ func NewDevicePostureReportConnection(
 ) *DevicePostureReportConnection {
 	edges := make([]*DevicePostureReportEdge, len(p.Data))
 	for i := range edges {
-		edges[i] = NewDevicePostureReportEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewDevicePostureReportEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &DevicePostureReportConnection{

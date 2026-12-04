@@ -30,7 +30,7 @@ func NewCursor[O page.OrderField](
 	after *page.CursorKey,
 	last *int,
 	before *page.CursorKey,
-	orderBy page.OrderBy[O],
-) *page.Cursor[O] {
-	return cursor.NewCursor(first, after, last, before, orderBy)
+	orderBy ...page.OrderBy[O],
+) (*page.Cursor[O], error) {
+	return cursor.NewCursor(first, after, last, before, orderBy...)
 }

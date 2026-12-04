@@ -20,6 +20,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -49,7 +50,7 @@ func (r *mutationResolver) CreateWebhookSubscription(ctx context.Context, input 
 	}
 
 	return &types.CreateWebhookSubscriptionPayload{
-		WebhookSubscriptionEdge: types.NewWebhookSubscriptionEdge(wc, coredata.WebhookSubscriptionOrderFieldCreatedAt),
+		WebhookSubscriptionEdge: types.NewWebhookSubscriptionEdge(wc, wc.CursorKey(coredata.WebhookSubscriptionOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -155,25 +156,19 @@ func (r *webhookSubscriptionResolver) SigningSecret(ctx context.Context, obj *ty
 }
 
 // Events is the resolver for the events field.
-func (r *webhookSubscriptionResolver) Events(ctx context.Context, obj *types.WebhookSubscription, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.WebhookEventOrderBy, filter *types.WebhookEventFilter) (*types.WebhookEventConnection, error) {
+func (r *webhookSubscriptionResolver) Events(ctx context.Context, obj *types.WebhookSubscription, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.WebhookEventOrderField], filter *types.WebhookEventFilter) (*types.WebhookEventConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionWebhookSubscriptionGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.WebhookEventOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.WebhookEventOrderField]{
 		Field:     coredata.WebhookEventOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.WebhookEventOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var status *coredata.WebhookEventStatus
 	if filter != nil {

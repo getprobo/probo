@@ -58,7 +58,7 @@ const riskAnalysesFragment = graphql`
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
     order: {
-      type: "RiskAnalysisOrder"
+      type: "[RiskAnalysisOrder!]"
       defaultValue: { direction: DESC, field: CREATED_AT }
     }
     after: { type: "CursorKey", defaultValue: null }
@@ -111,14 +111,11 @@ export default function RiskAnalysesPage({ queryRef }: RiskAnalysesPageProps) {
   const refetch = ({
     order,
   }: {
-    order: { direction: string; field: string };
+    order: { direction: string; field: string }[];
   }) => {
     pagination.refetch(
       {
-        order: {
-          direction: order.direction as "ASC" | "DESC",
-          field: order.field as "NAME" | "CREATED_AT",
-        },
+        order: order.map(o => ({ direction: o.direction as "ASC" | "DESC", field: o.field as "NAME" | "CREATED_AT" })),
       },
       { fetchPolicy: "network-only" },
     );
