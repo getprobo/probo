@@ -29,7 +29,11 @@ const agreementTypes = [
 	{ name: 'Business Associate Agreement', value: 'BUSINESS_ASSOCIATE' },
 	{ name: 'Data Privacy Agreement', value: 'DATA_PRIVACY' },
 	{ name: 'Master Service Agreement', value: 'MASTER_SERVICE' },
+	{ name: 'Non-Disclosure Agreement', value: 'NON_DISCLOSURE' },
+	{ name: 'Order Form', value: 'ORDER_FORM' },
 	{ name: 'Other', value: 'OTHER' },
+	{ name: 'Service Level Agreement', value: 'SERVICE_LEVEL' },
+	{ name: 'Statement of Work', value: 'STATEMENT_OF_WORK' },
 	{ name: 'Terms (CGV/CGU)', value: 'TERMS' },
 ];
 
@@ -112,6 +116,35 @@ export const description: INodeProperties[] = [
 		default: '',
 		description: 'End of the validity period (ISO 8601). Leave empty for no end date.',
 	},
+	{
+		displayName: 'Additional Fields',
+		name: 'additionalFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['thirdParty'],
+				operation: ['uploadAgreement'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Auto-Renew',
+				name: 'autoRenew',
+				type: 'boolean',
+				default: false,
+				description: 'Whether the agreement renews at the end of its validity period unless notice is given',
+			},
+			{
+				displayName: 'Notice Period (Days)',
+				name: 'noticePeriodDays',
+				type: 'string',
+				default: '',
+				description: 'Days of notice needed before the end of the validity period, from 0 to 3650. Leave empty for no notice period.',
+			},
+		],
+	},
 ];
 
 export async function execute(
@@ -126,6 +159,10 @@ export async function execute(
 	const binaryPropertyName = this.getNodeParameter('binaryPropertyName', itemIndex) as string;
 	const validFrom = this.getNodeParameter('validFrom', itemIndex, '') as string;
 	const validUntil = this.getNodeParameter('validUntil', itemIndex, '') as string;
+	const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as {
+		autoRenew?: boolean;
+		noticePeriodDays?: string;
+	};
 
 	const binaryData = this.helpers.assertBinaryData(itemIndex, binaryPropertyName);
 	const fileBuffer = await this.helpers.getBinaryDataBuffer(itemIndex, binaryPropertyName);
@@ -148,6 +185,9 @@ export async function execute(
 							start
 							end
 						}
+						autoRenew
+						noticePeriodDays
+						noticeDeadline
 						file {
 							fileName
 							downloadUrl
@@ -169,6 +209,16 @@ export async function execute(
 	const validity = toPeriod(validFrom, validUntil);
 	if (validity) {
 		input.validity = validity;
+	}
+	if (additionalFields.autoRenew !== undefined) {
+		input.autoRenew = additionalFields.autoRenew;
+	}
+	const noticePeriodDays = additionalFields.noticePeriodDays?.trim() ?? '';
+	if (noticePeriodDays !== '') {
+		if (!/^\d+$/.test(noticePeriodDays) || Number(noticePeriodDays) > 3650) {
+			throw new NodeOperationError(this.getNode(), 'Notice Period (Days) must be a whole number of days from 0 to 3650');
+		}
+		input.noticePeriodDays = Number(noticePeriodDays);
 	}
 
 	const responseData = await proboApiMultipartRequest.call(

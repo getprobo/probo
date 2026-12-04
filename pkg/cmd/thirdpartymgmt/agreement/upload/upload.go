@@ -52,7 +52,11 @@ var defaultTitles = map[string]string{
 	"BUSINESS_ASSOCIATE": "Business associate agreement",
 	"DATA_PRIVACY":       "Data privacy agreement",
 	"MASTER_SERVICE":     "Master service agreement",
+	"NON_DISCLOSURE":     "Non-disclosure agreement",
+	"ORDER_FORM":         "Order form",
 	"OTHER":              "Other agreement",
+	"SERVICE_LEVEL":      "Service level agreement",
+	"STATEMENT_OF_WORK":  "Statement of work",
 	"TERMS":              "Terms and conditions",
 }
 
@@ -62,7 +66,11 @@ var agreementTypes = []string{
 	"BUSINESS_ASSOCIATE",
 	"DATA_PRIVACY",
 	"MASTER_SERVICE",
+	"NON_DISCLOSURE",
+	"ORDER_FORM",
 	"OTHER",
+	"SERVICE_LEVEL",
+	"STATEMENT_OF_WORK",
 	"TERMS",
 }
 
@@ -85,6 +93,8 @@ func NewCmdUpload(f *cmdutil.Factory) *cobra.Command {
 		flagType       string
 		flagValidFrom  string
 		flagValidUntil string
+		flagAutoRenew  bool
+		flagNotice     int
 	)
 
 	cmd := &cobra.Command{
@@ -94,7 +104,15 @@ func NewCmdUpload(f *cmdutil.Factory) *cobra.Command {
   prb third-party agreement upload ./msa.pdf \
     --third-party <third-party-id> \
     --type MASTER_SERVICE \
-    --title "Master service agreement 2026"`,
+    --title "Master service agreement 2026"
+
+  # Upload a yearly subscription that renews unless cancelled 60 days ahead
+  prb third-party agreement upload ./order-form.pdf \
+    --third-party <third-party-id> \
+    --type ORDER_FORM \
+    --valid-until 2027-03-31 \
+    --auto-renew \
+    --notice-period-days 60`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.ValidateEnum("type", flagType, agreementTypes); err != nil {
@@ -144,6 +162,14 @@ func NewCmdUpload(f *cmdutil.Factory) *cobra.Command {
 				input["validity"] = period
 			}
 
+			if cmd.Flags().Changed("auto-renew") {
+				input["autoRenew"] = flagAutoRenew
+			}
+
+			if cmd.Flags().Changed("notice-period-days") {
+				input["noticePeriodDays"] = flagNotice
+			}
+
 			data, err := client.DoUpload(
 				uploadMutation,
 				map[string]any{"input": input},
@@ -169,9 +195,11 @@ func NewCmdUpload(f *cmdutil.Factory) *cobra.Command {
 
 	cmd.Flags().StringVar(&flagThirdParty, "third-party", "", "Third party ID")
 	cmd.Flags().StringVar(&flagTitle, "title", "", "Agreement title (defaults to the English name of the type)")
-	cmd.Flags().StringVar(&flagType, "type", "", "Agreement type (AMENDMENT, ANNEX, BUSINESS_ASSOCIATE, DATA_PRIVACY, MASTER_SERVICE, OTHER, TERMS)")
+	cmd.Flags().StringVar(&flagType, "type", "", "Agreement type (AMENDMENT, ANNEX, BUSINESS_ASSOCIATE, DATA_PRIVACY, MASTER_SERVICE, NON_DISCLOSURE, ORDER_FORM, OTHER, SERVICE_LEVEL, STATEMENT_OF_WORK, TERMS)")
 	cmd.Flags().StringVar(&flagValidFrom, "valid-from", "", "Validity start (YYYY-MM-DD or RFC3339)")
 	cmd.Flags().StringVar(&flagValidUntil, "valid-until", "", "Validity end (YYYY-MM-DD or RFC3339)")
+	cmd.Flags().BoolVar(&flagAutoRenew, "auto-renew", false, "The agreement renews at the end of its validity unless notice is given")
+	cmd.Flags().IntVar(&flagNotice, "notice-period-days", 0, "Days of notice needed before the end of the validity")
 	_ = cmd.MarkFlagRequired("third-party")
 	_ = cmd.MarkFlagRequired("type")
 

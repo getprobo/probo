@@ -2975,8 +2975,19 @@
   },
   "editThirdPartyAgreementDialog": {
     "title": "Edit agreement",
-    "fields": { "title": "Title", "type": "Type", "validFrom": "Valid from", "validUntil": "Valid until" },
-    "validation": { "titleRequired": "Title is required" },
+    "fields": {
+      "title": "Title",
+      "type": "Type",
+      "validFrom": "Valid from",
+      "validUntil": "Valid until",
+      "noticePeriodDays": "Notice period (days)",
+      "autoRenew": "Renews automatically"
+    },
+    "noticeHelp": "The notice deadline is the valid until date minus the notice period.",
+    "validation": {
+      "titleRequired": "Title is required",
+      "noticePeriodDays": "Enter a whole number of days from 0 to {{max}}"
+    },
     "messages": { "success": "Success", "error": "Error", "updated": "Agreement updated" },
     "errors": { "update": "Failed to update agreement" },
     "actions": { "update": "Update" }
@@ -2985,8 +2996,19 @@
     "title": "Add agreement",
     "fileHelp": "PDF files up to 30MB",
     "selectedFile": "Selected file:",
-    "fields": { "title": "Title", "type": "Type", "validFrom": "Valid from", "validUntil": "Valid until" },
-    "validation": { "titleRequired": "Title is required" },
+    "fields": {
+      "title": "Title",
+      "type": "Type",
+      "validFrom": "Valid from",
+      "validUntil": "Valid until",
+      "noticePeriodDays": "Notice period (days)",
+      "autoRenew": "Renews automatically"
+    },
+    "noticeHelp": "The notice deadline is the valid until date minus the notice period.",
+    "validation": {
+      "titleRequired": "Title is required",
+      "noticePeriodDays": "Enter a whole number of days from 0 to {{max}}"
+    },
     "messages": { "success": "Success", "error": "Error", "uploaded": "Agreement added" },
     "errors": { "upload": "Failed to add agreement" },
     "actions": { "upload": "Add", "preview": "Preview" }
@@ -3126,13 +3148,24 @@
       "BUSINESS_ASSOCIATE": "Business associate agreement",
       "DATA_PRIVACY": "Data privacy agreement",
       "MASTER_SERVICE": "Master service agreement",
+      "NON_DISCLOSURE": "Non-disclosure agreement",
+      "ORDER_FORM": "Order form",
       "OTHER": "Other",
+      "SERVICE_LEVEL": "Service level agreement",
+      "STATEMENT_OF_WORK": "Statement of work",
       "TERMS": "Terms (CGV/CGU)"
     },
     "validity": {
       "range": "Valid from {{from}} until {{until}}",
       "from": "Valid from {{date}}",
       "until": "Valid until {{date}}"
+    },
+    "renewal": {
+      "autoRenew": "Renews automatically",
+      "noticeDeadline_one": "Give notice by {{date}} ({{count}} day before the end)",
+      "noticeDeadline_other": "Give notice by {{date}} ({{count}} days before the end)",
+      "noticePeriod_one": "{{count}} day notice period",
+      "noticePeriod_other": "{{count}} days notice period"
     },
     "actions": { "add": "Add agreement", "showMore": "Show more" }
   },

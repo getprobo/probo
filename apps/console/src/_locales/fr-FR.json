@@ -5531,10 +5531,14 @@
       "title": "Titre",
       "type": "Type",
       "validFrom": "Valide à partir de",
-      "validUntil": "Valide jusqu’au"
+      "validUntil": "Valide jusqu’au",
+      "noticePeriodDays": "Préavis (jours)",
+      "autoRenew": "Renouvellement automatique"
     },
+    "noticeHelp": "La date limite de préavis est la date de fin de validité moins le préavis.",
     "validation": {
-      "titleRequired": "Le titre est requis"
+      "titleRequired": "Le titre est requis",
+      "noticePeriodDays": "Saisissez un nombre entier de jours entre 0 et {{max}}"
     },
     "messages": {
       "success": "Succès",
@@ -5556,10 +5560,14 @@
       "title": "Titre",
       "type": "Type",
       "validFrom": "Valide à partir de",
-      "validUntil": "Valide jusqu’au"
+      "validUntil": "Valide jusqu’au",
+      "noticePeriodDays": "Préavis (jours)",
+      "autoRenew": "Renouvellement automatique"
     },
+    "noticeHelp": "La date limite de préavis est la date de fin de validité moins le préavis.",
     "validation": {
-      "titleRequired": "Le titre est requis"
+      "titleRequired": "Le titre est requis",
+      "noticePeriodDays": "Saisissez un nombre entier de jours entre 0 et {{max}}"
     },
     "messages": {
       "success": "Succès",
@@ -5734,13 +5742,24 @@
       "BUSINESS_ASSOCIATE": "Accord de partenaire commercial",
       "DATA_PRIVACY": "Accord de confidentialité des données",
       "MASTER_SERVICE": "Contrat cadre (MSA)",
+      "NON_DISCLOSURE": "Accord de non-divulgation (NDA)",
+      "ORDER_FORM": "Bon de commande",
       "OTHER": "Autre",
+      "SERVICE_LEVEL": "Accord de niveau de service (SLA)",
+      "STATEMENT_OF_WORK": "Énoncé des travaux (SOW)",
       "TERMS": "Conditions générales (CGV/CGU)"
     },
     "validity": {
       "range": "Valable du {{from}} au {{until}}",
       "from": "Valable à partir du {{date}}",
       "until": "Valable jusqu’au {{date}}"
+    },
+    "renewal": {
+      "autoRenew": "Renouvellement automatique",
+      "noticeDeadline_one": "Préavis à donner au plus tard le {{date}} ({{count}} jour avant la fin)",
+      "noticeDeadline_other": "Préavis à donner au plus tard le {{date}} ({{count}} jours avant la fin)",
+      "noticePeriod_one": "Préavis de {{count}} jour",
+      "noticePeriod_other": "Préavis de {{count}} jours"
     },
     "actions": { "add": "Ajouter un accord", "showMore": "Afficher plus" }
   },

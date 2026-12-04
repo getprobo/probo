@@ -36,16 +36,19 @@ import (
 
 type (
 	ThirdPartyAgreement struct {
-		ID             gid.GID                 `db:"id"`
-		OrganizationID gid.GID                 `db:"organization_id"`
-		ThirdPartyID   gid.GID                 `db:"third_party_id"`
-		Title          string                  `db:"title"`
-		Type           ThirdPartyAgreementType `db:"type"`
-		ValidFrom      *time.Time              `db:"valid_from"`
-		ValidUntil     *time.Time              `db:"valid_until"`
-		FileID         gid.GID                 `db:"file_id"`
-		CreatedAt      time.Time               `db:"created_at"`
-		UpdatedAt      time.Time               `db:"updated_at"`
+		ID               gid.GID                 `db:"id"`
+		OrganizationID   gid.GID                 `db:"organization_id"`
+		ThirdPartyID     gid.GID                 `db:"third_party_id"`
+		Title            string                  `db:"title"`
+		Type             ThirdPartyAgreementType `db:"type"`
+		ValidFrom        *time.Time              `db:"valid_from"`
+		ValidUntil       *time.Time              `db:"valid_until"`
+		AutoRenew        bool                    `db:"auto_renew"`
+		NoticePeriodDays *int                    `db:"notice_period_days"`
+		NoticeDeadline   *time.Time              `db:"notice_deadline"`
+		FileID           gid.GID                 `db:"file_id"`
+		CreatedAt        time.Time               `db:"created_at"`
+		UpdatedAt        time.Time               `db:"updated_at"`
 	}
 
 	ThirdPartyAgreements []*ThirdPartyAgreement
@@ -55,6 +58,10 @@ func (a ThirdPartyAgreement) CursorKey(orderBy ThirdPartyAgreementOrderField) pa
 	switch orderBy {
 	case ThirdPartyAgreementOrderFieldCreatedAt:
 		return page.NewCursorKey(a.ID, a.CreatedAt)
+	case ThirdPartyAgreementOrderFieldValidUntil:
+		return page.NewCursorKey(a.ID, a.ValidUntil)
+	case ThirdPartyAgreementOrderFieldNoticeDeadline:
+		return page.NewCursorKey(a.ID, a.NoticeDeadline)
 	}
 
 	panic(fmt.Sprintf("unsupported order by: %s", orderBy))
@@ -115,6 +122,9 @@ SELECT
 	type,
 	valid_from,
 	valid_until,
+	auto_renew,
+	notice_period_days,
+	notice_deadline,
 	file_id,
 	created_at,
 	updated_at
@@ -167,6 +177,9 @@ SELECT
 	type,
 	valid_from,
 	valid_until,
+	auto_renew,
+	notice_period_days,
+	notice_deadline,
 	file_id,
 	created_at,
 	updated_at
@@ -219,6 +232,9 @@ SELECT
 	type,
 	valid_from,
 	valid_until,
+	auto_renew,
+	notice_period_days,
+	notice_deadline,
 	file_id,
 	created_at,
 	updated_at
@@ -270,6 +286,8 @@ INSERT INTO
 		type,
 		valid_from,
 		valid_until,
+		auto_renew,
+		notice_period_days,
 		file_id,
 		created_at,
 		updated_at
@@ -283,27 +301,32 @@ VALUES (
 	@type,
 	@valid_from,
 	@valid_until,
+	@auto_renew,
+	@notice_period_days,
 	@file_id,
 	@created_at,
 	@updated_at
 )
+RETURNING notice_deadline
 `
 
 	args := pgx.StrictNamedArgs{
-		"id":              a.ID,
-		"organization_id": a.OrganizationID,
-		"tenant_id":       scope.GetTenantID(),
-		"third_party_id":  a.ThirdPartyID,
-		"title":           a.Title,
-		"type":            a.Type,
-		"valid_from":      a.ValidFrom,
-		"valid_until":     a.ValidUntil,
-		"file_id":         a.FileID,
-		"created_at":      a.CreatedAt,
-		"updated_at":      a.UpdatedAt,
+		"id":                 a.ID,
+		"organization_id":    a.OrganizationID,
+		"tenant_id":          scope.GetTenantID(),
+		"third_party_id":     a.ThirdPartyID,
+		"title":              a.Title,
+		"type":               a.Type,
+		"valid_from":         a.ValidFrom,
+		"valid_until":        a.ValidUntil,
+		"auto_renew":         a.AutoRenew,
+		"notice_period_days": a.NoticePeriodDays,
+		"file_id":            a.FileID,
+		"created_at":         a.CreatedAt,
+		"updated_at":         a.UpdatedAt,
 	}
 
-	_, err := conn.Exec(ctx, q, args)
+	err := conn.QueryRow(ctx, q, args).Scan(&a.NoticeDeadline)
 	if err != nil {
 		return fmt.Errorf("cannot insert third party agreement: %w", err)
 	}
@@ -324,31 +347,36 @@ SET
 	type = @type,
 	valid_from = @valid_from,
 	valid_until = @valid_until,
+	auto_renew = @auto_renew,
+	notice_period_days = @notice_period_days,
 	updated_at = @updated_at
 WHERE
 	%s
 	AND id = @id
+RETURNING notice_deadline
 `
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{
-		"id":          a.ID,
-		"title":       a.Title,
-		"type":        a.Type,
-		"valid_from":  a.ValidFrom,
-		"valid_until": a.ValidUntil,
-		"updated_at":  a.UpdatedAt,
+		"id":                 a.ID,
+		"title":              a.Title,
+		"type":               a.Type,
+		"valid_from":         a.ValidFrom,
+		"valid_until":        a.ValidUntil,
+		"auto_renew":         a.AutoRenew,
+		"notice_period_days": a.NoticePeriodDays,
+		"updated_at":         a.UpdatedAt,
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
+	err := conn.QueryRow(ctx, q, args).Scan(&a.NoticeDeadline)
 	if err != nil {
-		return fmt.Errorf("cannot update third party agreement: %w", err)
-	}
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
 
-	if result.RowsAffected() == 0 {
-		return ErrResourceNotFound
+		return fmt.Errorf("cannot update third party agreement: %w", err)
 	}
 
 	return nil

@@ -46,6 +46,9 @@ const (
 			start
 			end
 		}
+		autoRenew
+		noticePeriodDays
+		noticeDeadline
 		createdAt
 		updatedAt
 		thirdParty { id }
@@ -57,13 +60,16 @@ const (
 
 type (
 	thirdPartyAgreementWireNode struct {
-		ID         string      `json:"id"`
-		Title      string      `json:"title"`
-		Type       string      `json:"type"`
-		Validity   *periodWire `json:"validity"`
-		CreatedAt  time.Time   `json:"createdAt"`
-		UpdatedAt  time.Time   `json:"updatedAt"`
-		ThirdParty struct {
+		ID               string      `json:"id"`
+		Title            string      `json:"title"`
+		Type             string      `json:"type"`
+		Validity         *periodWire `json:"validity"`
+		AutoRenew        bool        `json:"autoRenew"`
+		NoticePeriodDays *int        `json:"noticePeriodDays"`
+		NoticeDeadline   *time.Time  `json:"noticeDeadline"`
+		CreatedAt        time.Time   `json:"createdAt"`
+		UpdatedAt        time.Time   `json:"updatedAt"`
+		ThirdParty       struct {
 			ID string `json:"id"`
 		} `json:"thirdParty"`
 		File struct {

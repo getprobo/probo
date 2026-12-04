@@ -11,6 +11,7 @@ import (
 
 	"github.com/vikstrous/dataloadgen"
 	"go.gearno.de/kit/log"
+	"go.gearno.de/x/ref"
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
@@ -403,10 +404,12 @@ func (r *mutationResolver) UploadThirdPartyAgreement(ctx context.Context, input 
 				Content:     input.File.File,
 				ContentType: input.File.ContentType,
 			},
-			Title:      input.Title,
-			Type:       input.Type,
-			ValidFrom:  validFrom,
-			ValidUntil: validUntil,
+			Title:            input.Title,
+			Type:             input.Type,
+			ValidFrom:        validFrom,
+			ValidUntil:       validUntil,
+			AutoRenew:        ref.UnrefOrZero(input.AutoRenew),
+			NoticePeriodDays: input.NoticePeriodDays,
 		},
 	)
 	if err != nil {
@@ -432,10 +435,12 @@ func (r *mutationResolver) UpdateThirdPartyAgreement(ctx context.Context, input 
 		scope,
 		input.ID,
 		&probo.ThirdPartyAgreementUpdateRequest{
-			Title:      input.Title,
-			Type:       input.Type,
-			ValidFrom:  validFrom,
-			ValidUntil: validUntil,
+			Title:            input.Title,
+			Type:             input.Type,
+			ValidFrom:        validFrom,
+			ValidUntil:       validUntil,
+			AutoRenew:        input.AutoRenew,
+			NoticePeriodDays: gqlx.UnwrapOmittable(input.NoticePeriodDays),
 		},
 	)
 	if err != nil {

@@ -22,6 +22,7 @@ package update
 
 import (
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -35,6 +36,8 @@ mutation ThirdPartyAgreementUpdate($input: UpdateThirdPartyAgreementInput!) {
       id
       title
       type
+      autoRenew
+      noticePeriodDays
     }
   }
 }
@@ -46,6 +49,8 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		flagType       string
 		flagValidFrom  string
 		flagValidUntil string
+		flagAutoRenew  bool
+		flagNotice     string
 	)
 
 	cmd := &cobra.Command{
@@ -56,8 +61,10 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 			if !cmd.Flags().Changed("title") &&
 				!cmd.Flags().Changed("type") &&
 				!cmd.Flags().Changed("valid-from") &&
-				!cmd.Flags().Changed("valid-until") {
-				return fmt.Errorf("nothing to update: set --title, --type, --valid-from, or --valid-until")
+				!cmd.Flags().Changed("valid-until") &&
+				!cmd.Flags().Changed("auto-renew") &&
+				!cmd.Flags().Changed("notice-period-days") {
+				return fmt.Errorf("nothing to update: set --title, --type, --valid-from, --valid-until, --auto-renew, or --notice-period-days")
 			}
 
 			if cmd.Flags().Changed("type") {
@@ -67,7 +74,11 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 					"BUSINESS_ASSOCIATE",
 					"DATA_PRIVACY",
 					"MASTER_SERVICE",
+					"NON_DISCLOSURE",
+					"ORDER_FORM",
 					"OTHER",
+					"SERVICE_LEVEL",
+					"STATEMENT_OF_WORK",
 					"TERMS",
 				}); err != nil {
 					return err
@@ -122,6 +133,23 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				input["validity"] = period
 			}
 
+			if cmd.Flags().Changed("auto-renew") {
+				input["autoRenew"] = flagAutoRenew
+			}
+
+			if cmd.Flags().Changed("notice-period-days") {
+				if flagNotice == "" {
+					input["noticePeriodDays"] = nil
+				} else {
+					days, err := strconv.Atoi(flagNotice)
+					if err != nil {
+						return fmt.Errorf("invalid --notice-period-days: use a whole number of days")
+					}
+
+					input["noticePeriodDays"] = days
+				}
+			}
+
 			if _, err := client.Do(updateMutation, map[string]any{"input": input}); err != nil {
 				return err
 			}
@@ -133,9 +161,11 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&flagTitle, "title", "", "Agreement title")
-	cmd.Flags().StringVar(&flagType, "type", "", "Agreement type (AMENDMENT, ANNEX, BUSINESS_ASSOCIATE, DATA_PRIVACY, MASTER_SERVICE, OTHER, TERMS)")
+	cmd.Flags().StringVar(&flagType, "type", "", "Agreement type (AMENDMENT, ANNEX, BUSINESS_ASSOCIATE, DATA_PRIVACY, MASTER_SERVICE, NON_DISCLOSURE, ORDER_FORM, OTHER, SERVICE_LEVEL, STATEMENT_OF_WORK, TERMS)")
 	cmd.Flags().StringVar(&flagValidFrom, "valid-from", "", "Validity start (YYYY-MM-DD or RFC3339). Empty value clears it.")
 	cmd.Flags().StringVar(&flagValidUntil, "valid-until", "", "Validity end (YYYY-MM-DD or RFC3339). Empty value clears it.")
+	cmd.Flags().BoolVar(&flagAutoRenew, "auto-renew", false, "The agreement renews at the end of its validity unless notice is given (--auto-renew=false turns it off)")
+	cmd.Flags().StringVar(&flagNotice, "notice-period-days", "", "Days of notice needed before the end of the validity. Empty value clears it.")
 
 	return cmd
 }
