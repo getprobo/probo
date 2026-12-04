@@ -75,6 +75,11 @@ type (
 		// resumed is the interrupted turn's batch, which a resumed run
 		// executes before its first model call.
 		resumed *resumeBatch
+		// appended are the messages Resume adds after that batch.
+		appended []llm.Message
+		// pendingChecked records that the restored messages to add passed
+		// the input guardrails before the run started.
+		pendingChecked bool
 	}
 
 	// resumeBatch is a batch of tool calls whose approvals are decided.
@@ -103,6 +108,9 @@ type (
 		emptyOutputRetries int
 		// extensions is the restored checkpoint's, kept in each save.
 		extensions map[string]json.RawMessage
+		// pending are the caller's messages still to follow the resumed
+		// batch's results; each save keeps them until then.
+		pending []llm.Message
 		// repairReported records that the run reported its transcript
 		// repair, which every later request repeats.
 		repairReported bool
@@ -398,6 +406,7 @@ func (s *loopState) buildCheckpoint(status AgentStatus) *Checkpoint {
 		Synthesis:          s.synthesis,
 		EmptyOutputRetries: s.emptyOutputRetries,
 		Extensions:         maps.Clone(s.extensions),
+		PendingMessages:    s.pending,
 	}
 }
 
@@ -611,6 +620,10 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 		return s.finishRun(ctx, nil, err)
 	}
 
+	// Every call has its result, so the caller's messages come next, kept
+	// even when the batch ends the run or hands it off.
+	s.messages, s.pending = append(s.messages, s.pending...), nil
+
 	finalOutput, isFinal, behaviorErr := s.agent.toolUseBehavior(ctx, toolResults)
 	if behaviorErr != nil {
 		return s.finishRun(ctx, nil, fmt.Errorf("cannot evaluate tool use behavior: %w", behaviorErr))
@@ -680,7 +693,10 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 	if cp := opts.restored; cp != nil {
 		s.toolUsedInRun, s.extensions = cp.ToolUsedInRun, maps.Clone(cp.Extensions)
 		s.synthesis, s.emptyOutputRetries = cp.Synthesis, cp.EmptyOutputRetries
+		s.pending = cp.PendingMessages
 	}
+
+	s.pending = append(slices.Clip(s.pending), opts.appended...)
 
 	s.messages = make([]llm.Message, 0, len(inputMessages))
 
@@ -702,8 +718,9 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 
 	s.messages = append(s.messages, inputMessages...)
 
-	if !opts.skipInputGuardrails {
-		if err := runInputGuardrails(ctx, s.agent, s.messages); err != nil {
+	// A run that goes on was checked when it started: what it adds is new.
+	if !opts.skipInputGuardrails || len(s.pending) > 0 && !opts.pendingChecked {
+		if err := runInputGuardrails(ctx, s.agent, append(slices.Clip(s.messages), s.pending...)); err != nil {
 			opts.onEvent(ctx, StreamEvent{Type: StreamEventError, Agent: s.agent, Err: err})
 
 			s.logger.ErrorCtx(
@@ -777,6 +794,11 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			return result, err
 		}
 	}
+
+	// With no batch to resume, they follow the history. shortcut: after a
+	// paused turn they end it, which a provider may refuse; record the
+	// pause in the checkpoint if restores mid-pause turn up.
+	s.messages, s.pending = append(s.messages, s.pending...), nil
 
 	for {
 		// A handoff changes the agent, and with it the output schema.
@@ -1856,10 +1878,10 @@ func runOutputGuardrails(ctx context.Context, agent *Agent, message llm.Message)
 // Resume continues an interrupted run after human approval decisions have
 // been collected. It runs the interrupted turn's tool calls as Run would
 // have, answering each denied call with its refusal instead, then
-// re-enters the agent loop. Input guardrails are not re-evaluated because
-// the messages were already validated in the original Run call. ctx
-// follows Run's graceful-suspend contract. The interrupted run's options
-// are not kept: pass them again.
+// re-enters the agent loop. input.Messages follow the batch's results;
+// the input guardrails check them with the history, which Run checked
+// before. ctx follows Run's graceful-suspend contract. The interrupted
+// run's options are not kept: pass them again.
 func Resume(ctx context.Context, interrupted *InterruptedError, input ResumeInput, opts ...RunOption) (*Result, error) {
 	ro := newRunOpts(opts)
 
@@ -1867,7 +1889,13 @@ func Resume(ctx context.Context, interrupted *InterruptedError, input ResumeInpu
 }
 
 func resumeWithOpts(ctx context.Context, interrupted *InterruptedError, input ResumeInput, ro runOpts) (*Result, error) {
+	if err := checkPersonMessages(input.Messages); err != nil {
+		return nil, fmt.Errorf("cannot resume run: %w", err)
+	}
+
 	ro.restored = interrupted.state
+	// They go to the run the caller resumes, never into a sub-agent's.
+	ro.appended, input.Messages = input.Messages, nil
 
 	if interrupted.outerState != nil {
 		return resumeNested(ctx, interrupted, input, ro)

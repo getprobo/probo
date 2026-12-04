@@ -176,11 +176,24 @@ keep their Go names, with no JSON tags, and a new field must keep the old
 behavior at its zero value. `Version` numbers the format of the whole
 stored checkpoint, its sub-agents' checkpoints included: raise
 `checkpointVersion` only for a change an older engine would misread.
-`Restore` and `MergeApprovalDecisions` refuse a newer version. State of a
-feature outside the loop goes in `Extensions`, which a restored run keeps,
-as does a run resumed with `Resume` from a pause it reached.
+`Restore`, `MergeApprovalDecisions` and `SteerCheckpoint` refuse a newer
+version. State of a feature outside the loop goes in `Extensions`, which a
+restored run keeps, as does a run resumed with `Resume` from a pause it
+reached.
 `pkg/agent/testdata` holds checkpoints from before `Version`; they must keep
 loading.
+
+A person may write instead of deciding on an approval. `ResumeInput.Messages`
+in process, or `SteerCheckpoint` on a stored checkpoint, adds their messages:
+each pending call without a decision is denied, and the messages follow the
+batch's results, or a suspended run's history, before the next model call.
+When a sub-agent's call paused, the sub-agent gets only the decisions and the
+outer run gets the messages, after that call returns. A pause before then keeps
+them in `PendingMessages`, so a retried restore adds them once. Steer only a run
+that is not going on. The input guardrails check the messages before anything
+runs; if one trips, `Restore` saves nothing, and storing the checkpoint from
+before `SteerCheckpoint` drops them. An engine from before `PendingMessages`
+ignores them, so deploy this engine before any caller writes them.
 
 ## Prompt templates
 
