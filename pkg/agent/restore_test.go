@@ -1085,6 +1085,55 @@ func TestRestore_SubAgentKeepsItsDepth(t *testing.T) {
 	assert.Contains(t, toolResultText(t, requests[1], "in1"), "Error:")
 }
 
+func TestRestore_SubAgentPausedForApprovalFails(t *testing.T) {
+	t.Parallel()
+
+	inner := newWorker(&annotatedTool{name: "risky"}, llmtest.ToolCallResponse(call("in1", "risky")))
+	outer := agent.New(
+		"assistant",
+		newTestClient(&llmtest.Provider{}),
+		agent.WithModel("test-model"),
+		agent.WithTools(inner.AsTool("worker", "Cleans up")),
+	)
+	store := newMemoryCheckpointer()
+	o1 := callWorker("o1")
+	require.NoError(
+		t,
+		store.Save(
+			context.Background(),
+			"run-1",
+			&agent.Checkpoint{
+				Status:       agent.AgentStatusSuspended,
+				AgentName:    "assistant",
+				Messages:     []llm.Message{userMessage("Clean up"), {Role: llm.RoleAssistant, ToolCalls: []llm.ToolCall{o1}}},
+				Turns:        1,
+				AllToolCalls: []llm.ToolCall{o1},
+				InnerCheckpoints: map[string]*agent.Checkpoint{
+					"o1": {Status: agent.AgentStatusSuspended, AgentName: "worker", Messages: []llm.Message{userMessage("clean up")}},
+				},
+			},
+		),
+	)
+
+	_, err := agent.Restore(
+		context.Background(),
+		store,
+		"run-1",
+		&simpleRegistry{agents: map[string]*agent.Agent{"assistant": outer, "worker": inner}},
+	)
+	require.Error(t, err)
+
+	// No approval checkpoint was saved, so the run must not look paused.
+	_, ok := errors.AsType[*agent.InterruptedError](err)
+	assert.False(t, ok, "a pause nobody can approve is a failure")
+	assert.ErrorContains(t, err, "sub-agent paused for approval")
+
+	cp, err := store.Load(context.Background(), "run-1")
+	require.NoError(t, err)
+	assert.Equal(t, agent.AgentStatusSuspended, cp.Status)
+	assert.Contains(t, cp.InnerCheckpoints, "o1", "the call can be restored again")
+}
+
 // customWorker is a caller's suspendable tool that runs a sub-agent
 // itself, at its own depth.
 type customWorker struct{ child *agent.Agent }
