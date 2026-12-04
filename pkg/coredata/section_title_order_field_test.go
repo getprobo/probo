@@ -55,7 +55,7 @@ func TestControlOrderField_SectionTitle(t *testing.T) {
 			SectionTitle: "A.10",
 		}
 
-		assert.Equal(t, "A.10", control.CursorKey(coredata.ControlOrderFieldSectionTitle).Value)
+		assert.Equal(t, "A.10", control.CursorKey(coredata.ControlOrderFieldSectionTitle).FieldValue())
 	})
 
 	t.Run("other fields bind the cursor value unchanged", func(t *testing.T) {
@@ -101,7 +101,7 @@ func TestApplicabilityStatementOrderField_ControlSectionTitle(t *testing.T) {
 		assert.Equal(
 			t,
 			"A.5.12 foo",
-			statement.CursorKey(coredata.ApplicabilityStatementOrderFieldControlSectionTitle).Value,
+			statement.CursorKey(coredata.ApplicabilityStatementOrderFieldControlSectionTitle).FieldValue(),
 		)
 	})
 

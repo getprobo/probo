@@ -62,7 +62,7 @@ const (
 	`
 
 	riskAnalysisPlansAsOfQuery = `
-		query($id: ID!, $asOf: Datetime, $first: Int, $orderBy: MitigationOrder) {
+		query($id: ID!, $asOf: Datetime, $first: Int, $orderBy: [MitigationOrder!]) {
 			node(id: $id) {
 				... on RiskAnalysis {
 					mitigations(asOf: $asOf, first: $first, orderBy: $orderBy) {

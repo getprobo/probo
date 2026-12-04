@@ -231,7 +231,10 @@ enum AccessReviewCampaignSourceFetchAttemptOrderField
         )
 }
 
-input AccessReviewCampaignSourceFetchAttemptOrder {
+input AccessReviewCampaignSourceFetchAttemptOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessReviewCampaignSourceFetchAttemptOrderBy"
+    ) {
     direction: OrderDirection!
     field: AccessReviewCampaignSourceFetchAttemptOrderField!
 }
@@ -248,17 +251,26 @@ enum AccessReviewSourceConnectionStatus {
     NOT_APPLICABLE
 }
 
-input AccessReviewSourceOrder {
+input AccessReviewSourceOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessReviewSourceOrderBy"
+    ) {
     direction: OrderDirection!
     field: AccessReviewSourceOrderField!
 }
 
-input AccessReviewCampaignOrder {
+input AccessReviewCampaignOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessReviewCampaignOrderBy"
+    ) {
     direction: OrderDirection!
     field: AccessReviewCampaignOrderField!
 }
 
-input AccessReviewEntryOrder {
+input AccessReviewEntryOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessReviewEntryOrderBy"
+    ) {
     direction: OrderDirection!
     field: AccessReviewEntryOrderField!
 }
@@ -382,7 +394,7 @@ type AccessReviewCampaignSource implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AccessReviewCampaignSourceFetchAttemptOrder
+        orderBy: [AccessReviewCampaignSourceFetchAttemptOrder!]
     ): AccessReviewCampaignSourceFetchAttemptConnection
         @goField(forceResolver: true)
 
@@ -391,7 +403,7 @@ type AccessReviewCampaignSource implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AccessReviewEntryOrder
+        orderBy: [AccessReviewEntryOrder!]
         filter: AccessReviewEntryFilter
     ): AccessReviewEntryConnection @goField(forceResolver: true)
 
@@ -416,7 +428,7 @@ type AccessReviewCampaign implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AccessReviewEntryOrder
+        orderBy: [AccessReviewEntryOrder!]
         filter: AccessReviewEntryFilter
     ): AccessReviewEntryConnection @goField(forceResolver: true)
 

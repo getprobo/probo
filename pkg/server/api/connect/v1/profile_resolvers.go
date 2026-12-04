@@ -62,7 +62,7 @@ func (r *mutationResolver) CreateUser(ctx context.Context, input types.CreateUse
 	}
 
 	return &types.CreateUserPayload{
-		ProfileEdge: types.NewProfileEdge(profile, coredata.MembershipProfileOrderFieldCreatedAt),
+		ProfileEdge: types.NewProfileEdge(profile, page.KeyForField(profile, coredata.MembershipProfileOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -255,17 +255,18 @@ func (r *profileResolver) Membership(ctx context.Context, obj *types.Profile) (*
 }
 
 // PendingInvitations is the resolver for the pendingInvitations field.
-func (r *profileResolver) PendingInvitations(ctx context.Context, obj *types.Profile, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.InvitationOrderBy) (*types.InvitationConnection, error) {
+func (r *profileResolver) PendingInvitations(ctx context.Context, obj *types.Profile, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.InvitationOrderField]) (*types.InvitationConnection, error) {
 	if _, err := r.authorize(ctx, obj.ID, iam.ActionInvitationList); err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.InvitationOrderField]{
+	cursor, err := cursor.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.InvitationOrderField]{
 		Field:     coredata.InvitationOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	cursor := cursor.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.iam.AccountService.ListPendingInvitations(ctx, obj.ID, cursor)
 	if err != nil {

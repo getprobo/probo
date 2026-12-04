@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	SCIMEventOrderBy OrderBy[coredata.SCIMEventOrderField]
+	SCIMEventOrderBy = OrderBy[coredata.SCIMEventOrderField]
 
 	SCIMEventConnection struct {
 		TotalCount int
@@ -46,7 +46,7 @@ func NewSCIMEventConnection(
 ) *SCIMEventConnection {
 	edges := make([]*SCIMEventEdge, len(p.Data))
 	for i, scimEvent := range p.Data {
-		edges[i] = NewSCIMEventEdge(scimEvent, p.Cursor.OrderBy.Field)
+		edges[i] = NewSCIMEventEdge(scimEvent, page.KeyFor(p.Cursor, scimEvent))
 	}
 
 	return &SCIMEventConnection{
@@ -58,10 +58,10 @@ func NewSCIMEventConnection(
 	}
 }
 
-func NewSCIMEventEdge(scimEvent *coredata.SCIMEvent, orderField coredata.SCIMEventOrderField) *SCIMEventEdge {
+func NewSCIMEventEdge(scimEvent *coredata.SCIMEvent, cursor page.CursorKey) *SCIMEventEdge {
 	return &SCIMEventEdge{
 		Node:   NewSCIMEvent(scimEvent),
-		Cursor: scimEvent.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

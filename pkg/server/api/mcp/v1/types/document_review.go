@@ -135,7 +135,7 @@ func NewListDocumentCommentThreadsOutput(
 
 	return ListDocumentCommentThreadsOutput{
 		NextCursor: nextCursor(threadPage.Info.HasNext, threadPage.Data, func(thread *coredata.DocumentCommentThread) page.CursorKey {
-			return thread.CursorKey(threadPage.Cursor.OrderBy.Field)
+			return page.KeyFor(threadPage.Cursor, thread)
 		}),
 		Threads: threads,
 	}
@@ -151,7 +151,7 @@ func NewListDocumentCommentsOutput(
 
 	return ListDocumentCommentsOutput{
 		NextCursor: nextCursor(commentPage.Info.HasNext, commentPage.Data, func(comment *coredata.DocumentComment) page.CursorKey {
-			return comment.CursorKey(commentPage.Cursor.OrderBy.Field)
+			return page.KeyFor(commentPage.Cursor, comment)
 		}),
 		Comments: comments,
 	}
@@ -168,7 +168,7 @@ func NewListDocumentSuggestionsOutput(
 
 	return ListDocumentSuggestionsOutput{
 		NextCursor: nextCursor(suggestionPage.Info.HasNext, suggestionPage.Data, func(suggestion *coredata.DocumentSuggestion) page.CursorKey {
-			return suggestion.CursorKey(suggestionPage.Cursor.OrderBy.Field)
+			return page.KeyFor(suggestionPage.Cursor, suggestion)
 		}),
 		Suggestions: suggestions,
 	}

@@ -27,9 +27,10 @@ import (
 )
 
 type (
-	AccessReviewSourceOrderBy   OrderBy[coredata.AccessReviewSourceOrderField]
-	AccessReviewCampaignOrderBy OrderBy[coredata.AccessReviewCampaignOrderField]
-	AccessReviewEntryOrderBy    OrderBy[coredata.AccessReviewEntryOrderField]
+	AccessReviewSourceOrderBy                     = OrderBy[coredata.AccessReviewSourceOrderField]
+	AccessReviewCampaignOrderBy                   = OrderBy[coredata.AccessReviewCampaignOrderField]
+	AccessReviewEntryOrderBy                      = OrderBy[coredata.AccessReviewEntryOrderField]
+	AccessReviewCampaignSourceFetchAttemptOrderBy = OrderBy[coredata.AccessReviewCampaignSourceFetchAttemptOrderField]
 
 	AccessReviewSourceConnection struct {
 		TotalCount int
@@ -80,7 +81,7 @@ func NewAccessReviewSourceConnection(
 	edges := make([]*AccessReviewSourceEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewAccessReviewSourceEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewAccessReviewSourceEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &AccessReviewSourceConnection{
@@ -92,9 +93,9 @@ func NewAccessReviewSourceConnection(
 	}
 }
 
-func NewAccessReviewSourceEdge(s *coredata.AccessReviewSource, orderBy coredata.AccessReviewSourceOrderField) *AccessReviewSourceEdge {
+func NewAccessReviewSourceEdge(s *coredata.AccessReviewSource, cursor page.CursorKey) *AccessReviewSourceEdge {
 	return &AccessReviewSourceEdge{
-		Cursor: s.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewAccessReviewSource(s),
 	}
 }
@@ -162,7 +163,7 @@ func NewAccessReviewCampaignSourceFetchAttemptConnection(
 	edges := make([]*AccessReviewCampaignSourceFetchAttemptEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewAccessReviewCampaignSourceFetchAttemptEdge(p.Data[i], p.Cursor.OrderBy.Field, 0)
+		edges[i] = NewAccessReviewCampaignSourceFetchAttemptEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]), 0)
 	}
 
 	return &AccessReviewCampaignSourceFetchAttemptConnection{
@@ -176,11 +177,11 @@ func NewAccessReviewCampaignSourceFetchAttemptConnection(
 
 func NewAccessReviewCampaignSourceFetchAttemptEdge(
 	a *coredata.AccessReviewCampaignSourceFetchAttempt,
-	orderBy coredata.AccessReviewCampaignSourceFetchAttemptOrderField,
+	cursor page.CursorKey,
 	attemptNumber int,
 ) *AccessReviewCampaignSourceFetchAttemptEdge {
 	return &AccessReviewCampaignSourceFetchAttemptEdge{
-		Cursor: a.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewAccessReviewCampaignSourceFetchAttempt(a, attemptNumber),
 	}
 }
@@ -195,7 +196,7 @@ func NewAccessReviewCampaignConnection(
 	edges := make([]*AccessReviewCampaignEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewAccessReviewCampaignEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewAccessReviewCampaignEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &AccessReviewCampaignConnection{
@@ -207,9 +208,9 @@ func NewAccessReviewCampaignConnection(
 	}
 }
 
-func NewAccessReviewCampaignEdge(c *coredata.AccessReviewCampaign, orderBy coredata.AccessReviewCampaignOrderField) *AccessReviewCampaignEdge {
+func NewAccessReviewCampaignEdge(c *coredata.AccessReviewCampaign, cursor page.CursorKey) *AccessReviewCampaignEdge {
 	return &AccessReviewCampaignEdge{
-		Cursor: c.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewAccessReviewCampaign(c),
 	}
 }
@@ -260,7 +261,7 @@ func NewAccessReviewEntryConnection(
 	edges := make([]*AccessReviewEntryEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewAccessReviewEntryEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewAccessReviewEntryEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &AccessReviewEntryConnection{
@@ -274,9 +275,9 @@ func NewAccessReviewEntryConnection(
 	}
 }
 
-func NewAccessReviewEntryEdge(e *coredata.AccessReviewEntry, orderBy coredata.AccessReviewEntryOrderField) *AccessReviewEntryEdge {
+func NewAccessReviewEntryEdge(e *coredata.AccessReviewEntry, cursor page.CursorKey) *AccessReviewEntryEdge {
 	return &AccessReviewEntryEdge{
-		Cursor: e.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewAccessReviewEntry(e),
 	}
 }

@@ -57,7 +57,7 @@ func TestRisk_CursorKey(t *testing.T) {
 			var key page.CursorKey
 
 			require.NotPanics(t, func() { key = risk.CursorKey(coredata.RiskOrderFieldUpdatedAt) })
-			assert.Equal(t, updatedAt, key.Value)
+			assert.Equal(t, updatedAt, key.FieldValue())
 		},
 	)
 }

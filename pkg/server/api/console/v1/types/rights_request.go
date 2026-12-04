@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	RightsRequestOrderBy OrderBy[coredata.RightsRequestOrderField]
+	RightsRequestOrderBy = OrderBy[coredata.RightsRequestOrderField]
 
 	RightsRequestConnection struct {
 		TotalCount int
@@ -46,7 +46,7 @@ func NewRightsRequestConnection(
 ) *RightsRequestConnection {
 	edges := make([]*RightsRequestEdge, len(p.Data))
 	for i, request := range p.Data {
-		edges[i] = NewRightsRequestEdge(request, p.Cursor.OrderBy.Field)
+		edges[i] = NewRightsRequestEdge(request, page.KeyFor(p.Cursor, request))
 	}
 
 	return &RightsRequestConnection{
@@ -73,9 +73,9 @@ func NewRightsRequest(rr *coredata.RightsRequest) *RightsRequest {
 	}
 }
 
-func NewRightsRequestEdge(rr *coredata.RightsRequest, orderField coredata.RightsRequestOrderField) *RightsRequestEdge {
+func NewRightsRequestEdge(rr *coredata.RightsRequest, cursor page.CursorKey) *RightsRequestEdge {
 	return &RightsRequestEdge{
 		Node:   NewRightsRequest(rr),
-		Cursor: rr.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }

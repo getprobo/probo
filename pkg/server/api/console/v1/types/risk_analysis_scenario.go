@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	RiskAnalysisScenarioOrderBy OrderBy[coredata.RiskAnalysisScenarioOrderField]
+	RiskAnalysisScenarioOrderBy = OrderBy[coredata.RiskAnalysisScenarioOrderField]
 
 	RiskAnalysisScenarioConnection struct {
 		TotalCount int
@@ -46,7 +46,7 @@ func NewRiskAnalysisScenarioConnection(
 	edges := make([]*RiskAnalysisScenarioConnectionEdge, len(p.Data))
 	for i := range edges {
 		edges[i] = &RiskAnalysisScenarioConnectionEdge{
-			Cursor: p.Data[i].CursorKey(p.Cursor.OrderBy.Field),
+			Cursor: page.KeyFor(p.Cursor, p.Data[i]),
 			Node:   NewRiskAnalysisScenario(p.Data[i]),
 		}
 	}

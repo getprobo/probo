@@ -93,7 +93,7 @@ func NewListDevicesOutput(
 	var nextCursor *page.CursorKey
 
 	if len(devicePage.Data) > 0 {
-		cursorKey := devicePage.Data[len(devicePage.Data)-1].CursorKey(devicePage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(devicePage.Cursor, devicePage.Data[len(devicePage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

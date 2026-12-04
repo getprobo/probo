@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	ObligationOrderBy OrderBy[coredata.ObligationOrderField]
+	ObligationOrderBy = OrderBy[coredata.ObligationOrderField]
 
 	ObligationConnection struct {
 		TotalCount int
@@ -46,7 +46,7 @@ func NewObligationConnection(
 ) *ObligationConnection {
 	edges := make([]*ObligationEdge, len(p.Data))
 	for i, obligation := range p.Data {
-		edges[i] = NewObligationEdge(obligation, p.Cursor.OrderBy.Field)
+		edges[i] = NewObligationEdge(obligation, page.KeyFor(p.Cursor, obligation))
 	}
 
 	return &ObligationConnection{
@@ -81,9 +81,9 @@ func NewObligation(cr *coredata.Obligation) *Obligation {
 	}
 }
 
-func NewObligationEdge(cr *coredata.Obligation, orderField coredata.ObligationOrderField) *ObligationEdge {
+func NewObligationEdge(cr *coredata.Obligation, cursor page.CursorKey) *ObligationEdge {
 	return &ObligationEdge{
 		Node:   NewObligation(cr),
-		Cursor: cr.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }

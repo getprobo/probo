@@ -55,7 +55,7 @@ export default function CookieBannerResourcesPageLoader() {
       cookieBannerId,
       first: RESOURCES_PAGE_SIZE,
       filter: filterRef.current,
-      order: orderRef.current,
+      order: [orderRef.current],
     });
   }, [loadQuery, cookieBannerId]);
 

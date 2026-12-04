@@ -42,7 +42,7 @@ export default function CookieBannerConsentRecordsPageLoader() {
     loadQuery({
       cookieBannerId,
       first: CONSENT_RECORDS_PAGE_SIZE,
-      order: CONSENT_RECORDS_DEFAULT_ORDER,
+      order: [CONSENT_RECORDS_DEFAULT_ORDER],
     });
   }, [loadQuery, cookieBannerId]);
 

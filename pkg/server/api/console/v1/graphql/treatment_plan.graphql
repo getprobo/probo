@@ -68,7 +68,7 @@ type TreatmentPlan implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: FindingOrder
+        orderBy: [FindingOrder!]
         filter: FindingFilter
     ): FindingConnection @goField(forceResolver: true)
 
@@ -77,7 +77,7 @@ type TreatmentPlan implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TaskOrder
+        orderBy: [TaskOrder!]
         filter: TaskFilter
     ): TreatmentPlanTaskConnection @goField(forceResolver: true)
 

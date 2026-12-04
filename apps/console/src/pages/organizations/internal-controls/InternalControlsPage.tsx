@@ -70,7 +70,7 @@ export const internalControlsPageQuery = graphql`
     $after: CursorKey
     $last: Int
     $before: CursorKey
-    $order: InternalControlOrder
+    $order: [InternalControlOrder!]
     $query: String
     $implementationStatuses: [InternalControlImplementationStatus!]
     $category: String

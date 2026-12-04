@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	TransferImpactAssessmentOrderBy OrderBy[coredata.TransferImpactAssessmentOrderField]
+	TransferImpactAssessmentOrderBy = OrderBy[coredata.TransferImpactAssessmentOrderField]
 
 	TransferImpactAssessmentConnection struct {
 		TotalCount int
@@ -46,7 +46,7 @@ func NewTransferImpactAssessmentConnection(
 ) *TransferImpactAssessmentConnection {
 	edges := make([]*TransferImpactAssessmentEdge, len(p.Data))
 	for i, tia := range p.Data {
-		edges[i] = NewTransferImpactAssessmentEdge(tia, p.Cursor.OrderBy.Field)
+		edges[i] = NewTransferImpactAssessmentEdge(tia, page.KeyFor(p.Cursor, tia))
 	}
 
 	return &TransferImpactAssessmentConnection{
@@ -58,10 +58,10 @@ func NewTransferImpactAssessmentConnection(
 	}
 }
 
-func NewTransferImpactAssessmentEdge(tia *coredata.TransferImpactAssessment, orderField coredata.TransferImpactAssessmentOrderField) *TransferImpactAssessmentEdge {
+func NewTransferImpactAssessmentEdge(tia *coredata.TransferImpactAssessment, cursor page.CursorKey) *TransferImpactAssessmentEdge {
 	return &TransferImpactAssessmentEdge{
 		Node:   NewTransferImpactAssessment(tia),
-		Cursor: tia.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

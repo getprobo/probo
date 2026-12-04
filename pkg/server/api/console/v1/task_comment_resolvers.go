@@ -14,6 +14,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
+	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
@@ -55,8 +56,8 @@ func (r *mutationResolver) CreateTaskComment(ctx context.Context, input types.Cr
 	}
 
 	return &types.CreateTaskCommentPayload{
-		TaskCommentEdge:  types.NewTaskCommentEdge(taskComment, coredata.TaskCommentOrderFieldCreatedAt),
-		TaskActivityEdge: types.NewTaskActivityEdge(activity, coredata.TaskActivityOrderFieldCreatedAt),
+		TaskCommentEdge:  types.NewTaskCommentEdge(taskComment, page.KeyForField(taskComment, coredata.TaskCommentOrderFieldCreatedAt)),
+		TaskActivityEdge: types.NewTaskActivityEdge(activity, page.KeyForField(activity, coredata.TaskActivityOrderFieldCreatedAt)),
 	}, nil
 }
 

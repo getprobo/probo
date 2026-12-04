@@ -38,7 +38,7 @@ export const cookieBannerConsentRecordsPageQuery = graphql`
     $last: Int
     $before: CursorKey
     $filter: CookieConsentRecordFilter
-    $order: CookieConsentRecordOrder
+    $order: [CookieConsentRecordOrder!]
   ) {
     node(id: $cookieBannerId) @required(action: THROW) {
       __typename

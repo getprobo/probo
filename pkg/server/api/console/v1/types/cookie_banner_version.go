@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	CookieBannerVersionOrderBy OrderBy[coredata.CookieBannerVersionOrderField]
+	CookieBannerVersionOrderBy = OrderBy[coredata.CookieBannerVersionOrderField]
 
 	CookieBannerVersionConnection struct {
 		TotalCount int
@@ -47,7 +47,7 @@ func NewCookieBannerVersionConnection(
 	edges := make([]*CookieBannerVersionEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewCookieBannerVersionEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewCookieBannerVersionEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &CookieBannerVersionConnection{
@@ -61,10 +61,10 @@ func NewCookieBannerVersionConnection(
 
 func NewCookieBannerVersionEdge(
 	v *coredata.CookieBannerVersion,
-	orderBy coredata.CookieBannerVersionOrderField,
+	cursor page.CursorKey,
 ) *CookieBannerVersionEdge {
 	return &CookieBannerVersionEdge{
-		Cursor: v.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewCookieBannerVersion(v),
 	}
 }

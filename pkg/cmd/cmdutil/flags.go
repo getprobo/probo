@@ -203,6 +203,46 @@ func ValidateOrderDirection(value string) error {
 	return ValidateEnum("order-direction", value, []string{"ASC", "DESC"})
 }
 
+// MaxOrderLevels is the most --order-by entries the API accepts.
+const MaxOrderLevels = 4
+
+// OrderByVariable builds the orderBy GraphQL variable from the values of a
+// repeatable --order-by flag. Each entry is FIELD or FIELD:DIR; an entry
+// without a direction takes defaultDirection (the --order-direction value).
+// The first entry is the primary order and each next one breaks ties in the
+// ones before it.
+func OrderByVariable(entries []string, defaultDirection string, allowed []string) ([]map[string]any, error) {
+	if len(entries) > MaxOrderLevels {
+		return nil, fmt.Errorf("invalid --order-by: at most %d levels are supported", MaxOrderLevels)
+	}
+
+	orderBy := make([]map[string]any, 0, len(entries))
+	for _, entry := range entries {
+		field, direction, hasDirection := strings.Cut(strings.TrimSpace(entry), ":")
+		if !hasDirection {
+			direction = defaultDirection
+		}
+
+		field = strings.ToUpper(field)
+		direction = strings.ToUpper(direction)
+
+		if err := ValidateEnum("order-by", field, allowed); err != nil {
+			return nil, err
+		}
+
+		if err := ValidateEnum("order-by direction", direction, []string{"ASC", "DESC"}); err != nil {
+			return nil, err
+		}
+
+		orderBy = append(orderBy, map[string]any{
+			"field":     field,
+			"direction": direction,
+		})
+	}
+
+	return orderBy, nil
+}
+
 // ValidateEnum checks that value is one of the allowed values. It returns a
 // user-friendly error mentioning the flag name and the valid choices.
 func ValidateEnum(flag string, value string, allowed []string) error {

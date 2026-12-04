@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	TrackerResourceOrderBy OrderBy[coredata.TrackerResourceOrderField]
+	TrackerResourceOrderBy = OrderBy[coredata.TrackerResourceOrderField]
 
 	TrackerResourceConnection struct {
 		TotalCount int
@@ -53,7 +53,7 @@ func NewTrackerResourceConnection(
 	edges := make([]*TrackerResourceEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewTrackerResourceEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewTrackerResourceEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &TrackerResourceConnection{
@@ -77,9 +77,9 @@ func NewTrackerResourceConnectionWithFilter(
 	return conn
 }
 
-func NewTrackerResourceEdge(tr *coredata.TrackerResource, orderBy coredata.TrackerResourceOrderField) *TrackerResourceEdge {
+func NewTrackerResourceEdge(tr *coredata.TrackerResource, cursor page.CursorKey) *TrackerResourceEdge {
 	return &TrackerResourceEdge{
-		Cursor: tr.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewTrackerResourceNode(tr),
 	}
 }

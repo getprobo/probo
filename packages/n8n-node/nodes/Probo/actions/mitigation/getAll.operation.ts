@@ -58,7 +58,7 @@ function mitigationsQuery(parentType: 'Organization' | 'Risk' | 'RiskAnalysis'):
 	const asOfField = parentType === 'RiskAnalysis' ? ', asOf: $asOf' : '';
 
 	return `
-		query GetMitigations($id: ID!, $first: Int, $after: CursorKey, $orderBy: MitigationOrder, $filter: MitigationFilter${asOfArg}) {
+		query GetMitigations($id: ID!, $first: Int, $after: CursorKey, $orderBy: [MitigationOrder!], $filter: MitigationFilter${asOfArg}) {
 			node(id: $id) {
 				... on ${parentType} {
 					mitigations(first: $first, after: $after, orderBy: $orderBy, filter: $filter${asOfField}) {

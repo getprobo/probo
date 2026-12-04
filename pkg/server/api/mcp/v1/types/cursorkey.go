@@ -28,12 +28,13 @@ import (
 func NewCursor[O page.OrderField](
 	first *int,
 	after *page.CursorKey,
-	orderBy page.OrderBy[O],
-) *page.Cursor[O] {
+	order page.OrderBy[O],
+	more ...page.OrderBy[O],
+) (*page.Cursor[O], error) {
 	firstValue := new(100)
 	if first != nil {
 		firstValue = new(int(*first))
 	}
 
-	return cursor.NewCursor(firstValue, after, nil, nil, orderBy)
+	return cursor.NewCursor(firstValue, after, nil, nil, order, more...)
 }

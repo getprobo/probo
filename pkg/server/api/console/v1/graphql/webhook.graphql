@@ -138,7 +138,7 @@ type WebhookSubscription implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: WebhookEventOrder
+        orderBy: [WebhookEventOrder!]
         filter: WebhookEventFilter
     ): WebhookEventConnection @goField(forceResolver: true)
 

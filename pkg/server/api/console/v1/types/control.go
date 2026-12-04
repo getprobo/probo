@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	ControlOrderBy OrderBy[coredata.ControlOrderField]
+	ControlOrderBy = OrderBy[coredata.ControlOrderField]
 
 	ControlConnection struct {
 		TotalCount int
@@ -48,7 +48,7 @@ func NewControlConnection(
 ) *ControlConnection {
 	edges := make([]*ControlEdge, len(p.Data))
 	for i, control := range p.Data {
-		edges[i] = NewControlEdge(control, p.Cursor.OrderBy.Field)
+		edges[i] = NewControlEdge(control, page.KeyFor(p.Cursor, control))
 	}
 
 	return &ControlConnection{
@@ -61,10 +61,10 @@ func NewControlConnection(
 	}
 }
 
-func NewControlEdge(control *coredata.Control, orderField coredata.ControlOrderField) *ControlEdge {
+func NewControlEdge(control *coredata.Control, cursor page.CursorKey) *ControlEdge {
 	return &ControlEdge{
 		Node:   NewControl(control),
-		Cursor: control.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

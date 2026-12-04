@@ -70,7 +70,7 @@ export function SortableTable({
   initialOrder = defaultOrder,
   ...props
 }: ComponentProps<typeof Table> & {
-  refetch: (o: { order: Order }) => void;
+  refetch: (o: { order: Order[] }) => void;
   hasNext?: boolean;
   loadNext?: LoadMoreFn<OperationType>;
   isLoadingNext?: boolean;
@@ -83,7 +83,7 @@ export function SortableTable({
   const changeOrder = (o: Order) => {
     startTransition(() => {
       setOrder(o);
-      refetch({ order: o });
+      refetch({ order: [o] });
     });
   };
   return (

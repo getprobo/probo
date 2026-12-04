@@ -117,7 +117,7 @@ func seedAgentExecution(t *testing.T, organizationID gid.GID, seed agentExecutio
 }
 
 const agentExecutionListQuery = `
-	query($orgId: ID!, $orderBy: AgentExecutionOrder) {
+	query($orgId: ID!, $orderBy: [AgentExecutionOrder!]) {
 		node(id: $orgId) {
 			... on Organization {
 				agentExecutions(first: 50, orderBy: $orderBy) {

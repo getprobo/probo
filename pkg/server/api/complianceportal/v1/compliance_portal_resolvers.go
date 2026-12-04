@@ -325,7 +325,11 @@ func (r *compliancePortalResolver) Documents(ctx context.Context, obj *types.Com
 		Field:     coredata.DocumentOrderFieldTitle,
 		Direction: page.OrderDirectionAsc,
 	}
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	documentFilter := coredata.NewDocumentCompliancePortalFilter()
 	if filter != nil && filter.Visibility != nil {
@@ -350,7 +354,11 @@ func (r *compliancePortalResolver) Audits(ctx context.Context, obj *types.Compli
 		Field:     coredata.AuditOrderFieldValidFrom,
 		Direction: page.OrderDirectionDesc,
 	}
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	auditFilter := coredata.NewAuditCompliancePortalFilter()
 	if filter != nil && filter.Visibility != nil {
@@ -375,7 +383,11 @@ func (r *compliancePortalResolver) Subprocessors(ctx context.Context, obj *types
 		Field:     coredata.ThirdPartyOrderFieldName,
 		Direction: page.OrderDirectionAsc,
 	}
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	var (
 		query    *string
@@ -441,7 +453,11 @@ func (r *compliancePortalResolver) References(ctx context.Context, obj *types.Co
 		Field:     coredata.CompliancePortalReferenceOrderFieldRank,
 		Direction: page.OrderDirectionAsc,
 	}
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	referencePage, err := visitorService.ListPortalReferencesForPortalID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -460,7 +476,11 @@ func (r *compliancePortalResolver) CommitmentGroups(ctx context.Context, obj *ty
 		Field:     coredata.CompliancePortalCommitmentGroupOrderFieldRank,
 		Direction: page.OrderDirectionAsc,
 	}
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	groupPage, err := visitorService.ListCommitmentGroupsForPortalID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -480,7 +500,11 @@ func (r *compliancePortalResolver) CompliancePortalFiles(ctx context.Context, ob
 		Field:     coredata.CompliancePortalFileOrderFieldName,
 		Direction: page.OrderDirectionAsc,
 	}
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	visibilities := []coredata.CompliancePortalVisibility{
 		coredata.CompliancePortalVisibilityPublic,
@@ -511,7 +535,11 @@ func (r *compliancePortalResolver) ComplianceFrameworks(ctx context.Context, obj
 		Field:     coredata.ComplianceFrameworkOrderFieldRank,
 		Direction: page.OrderDirectionAsc,
 	}
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	cfPage, err := visitorService.ListComplianceFrameworksByPortalID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -530,7 +558,11 @@ func (r *compliancePortalResolver) CustomLinks(ctx context.Context, obj *types.C
 		Field:     coredata.ComplianceCustomLinkOrderFieldRank,
 		Direction: page.OrderDirectionAsc,
 	}
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	result, err := visitorService.ListCustomLinksForPortalID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -556,7 +588,11 @@ func (r *compliancePortalResolver) Updates(ctx context.Context, obj *types.Compl
 		Field:     coredata.MailingListUpdateOrderFieldUpdatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	result, err := r.mailman.ListSentMailingListUpdates(ctx, tc.MailingListID, cursor)
 	if err != nil {
@@ -576,7 +612,11 @@ func (r *compliancePortalCommitmentGroupResolver) Commitments(ctx context.Contex
 		Field:     coredata.CompliancePortalCommitmentOrderFieldRank,
 		Direction: page.OrderDirectionAsc,
 	}
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	commitmentPage, err := visitorService.ListCommitmentsForCompliancePortalGroupID(
 		ctx,

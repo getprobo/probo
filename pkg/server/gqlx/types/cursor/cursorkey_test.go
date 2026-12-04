@@ -46,7 +46,8 @@ func TestNewCursor_BeforeWinsOverLeakedFirst(t *testing.T) {
 		Direction: page.OrderDirectionDesc,
 	}
 
-	cursor := NewCursor(&first, nil, &last, &before, orderBy)
+	cursor, err := NewCursor(&first, nil, &last, &before, orderBy)
+	require.NoError(t, err)
 
 	require.NotNil(t, cursor.Key)
 	assert.Equal(t, page.Tail, cursor.Position)
@@ -65,7 +66,8 @@ func TestNewCursor_AfterWinsOverLeakedLast(t *testing.T) {
 		Direction: page.OrderDirectionDesc,
 	}
 
-	cursor := NewCursor(&first, &after, &last, nil, orderBy)
+	cursor, err := NewCursor(&first, &after, &last, nil, orderBy)
+	require.NoError(t, err)
 
 	require.NotNil(t, cursor.Key)
 	assert.Equal(t, page.Head, cursor.Position)
@@ -83,7 +85,8 @@ func TestNewCursor_FirstWinsOverLastWithoutCursor(t *testing.T) {
 		Direction: page.OrderDirectionDesc,
 	}
 
-	cursor := NewCursor(&first, nil, &last, nil, orderBy)
+	cursor, err := NewCursor(&first, nil, &last, nil, orderBy)
+	require.NoError(t, err)
 
 	assert.Nil(t, cursor.Key)
 	assert.Equal(t, page.Head, cursor.Position)
@@ -99,9 +102,102 @@ func TestNewCursor_FirstPageIgnoresEmptyCursors(t *testing.T) {
 		Direction: page.OrderDirectionDesc,
 	}
 
-	cursor := NewCursor(&first, nil, nil, nil, orderBy)
+	cursor, err := NewCursor(&first, nil, nil, nil, orderBy)
+	require.NoError(t, err)
 
 	assert.Nil(t, cursor.Key)
 	assert.Equal(t, page.Head, cursor.Position)
 	assert.Equal(t, first, cursor.Size)
+}
+
+func TestNewCursor_RefusesKeyFromAnotherOrder(t *testing.T) {
+	t.Parallel()
+
+	first := 10
+	byCreatedAt := page.OrderBy[testOrderField]{Field: "created_at", Direction: page.OrderDirectionDesc}
+	byName := page.OrderBy[testOrderField]{Field: "name", Direction: page.OrderDirectionAsc}
+
+	issued, err := NewCursor(&first, nil, nil, nil, byName, byCreatedAt)
+	require.NoError(t, err)
+
+	key := page.NewCursorKey(gid.New(gid.NewTenantID(), 1), "a", "b")
+	key.Order = page.KeyFor(issued, keyedRow{key: key}).Order
+
+	_, err = NewCursor(&first, &key, nil, nil, byName, byCreatedAt)
+	require.NoError(t, err)
+
+	_, err = NewCursor(&first, &key, nil, nil, byCreatedAt)
+	assert.ErrorIs(t, err, page.ErrCursorOrderMismatch)
+
+	_, err = NewCursor(nil, nil, &first, &key, byCreatedAt, byName)
+	assert.ErrorIs(t, err, page.ErrCursorOrderMismatch)
+}
+
+type keyedRow struct {
+	key page.CursorKey
+}
+
+func (r keyedRow) CursorKey(field testOrderField) page.CursorKey {
+	return r.key
+}
+
+func TestNewOrderedCursor(t *testing.T) {
+	t.Parallel()
+
+	first := 10
+	def := page.OrderBy[testOrderField]{Field: "created_at", Direction: page.OrderDirectionDesc}
+	byName := &OrderBy[testOrderField]{Field: "name", Direction: page.OrderDirectionAsc}
+	byCreatedAt := &OrderBy[testOrderField]{Field: "created_at", Direction: page.OrderDirectionAsc}
+
+	t.Run("no order uses the default", func(t *testing.T) {
+		t.Parallel()
+
+		c, err := NewOrderedCursor(&first, nil, nil, nil, nil, def)
+		require.NoError(t, err)
+		assert.Equal(t, []page.OrderBy[testOrderField]{def}, c.OrderBy)
+		assert.Equal(t, first, c.Size)
+	})
+
+	t.Run("the client order becomes the levels", func(t *testing.T) {
+		t.Parallel()
+
+		c, err := NewOrderedCursor(&first, nil, nil, nil, []*OrderBy[testOrderField]{byName, byCreatedAt}, def)
+		require.NoError(t, err)
+		assert.Equal(
+			t,
+			[]page.OrderBy[testOrderField]{
+				{Field: "name", Direction: page.OrderDirectionAsc},
+				{Field: "created_at", Direction: page.OrderDirectionAsc},
+			},
+			c.OrderBy,
+		)
+	})
+
+	t.Run("too many levels are refused", func(t *testing.T) {
+		t.Parallel()
+
+		orderBy := make([]*OrderBy[testOrderField], MaxOrderLevels+1)
+		for i := range orderBy {
+			orderBy[i] = byName
+		}
+
+		_, err := NewOrderedCursor(&first, nil, nil, nil, orderBy, def)
+		assert.ErrorIs(t, err, ErrTooManyOrderLevels)
+	})
+
+	t.Run("a cursor from another order is refused", func(t *testing.T) {
+		t.Parallel()
+
+		issued, err := NewOrderedCursor(&first, nil, nil, nil, []*OrderBy[testOrderField]{byName}, def)
+		require.NoError(t, err)
+
+		key := page.NewCursorKey(gid.New(gid.NewTenantID(), 1), "a")
+		key.Order = page.KeyFor(issued, keyedRow{key: key}).Order
+
+		_, err = NewOrderedCursor(&first, &key, nil, nil, []*OrderBy[testOrderField]{byName}, def)
+		require.NoError(t, err)
+
+		_, err = NewOrderedCursor(&first, &key, nil, nil, nil, def)
+		assert.ErrorIs(t, err, page.ErrCursorOrderMismatch)
+	})
 }
