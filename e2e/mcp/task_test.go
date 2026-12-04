@@ -367,3 +367,83 @@ func TestMCP_Task_Recurrence(t *testing.T) {
 		assert.Contains(t, errText, "deadline")
 	})
 }
+
+func TestMCP_Task_AuditorReadOnly(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	auditor := testutil.NewClientInOrg(t, testutil.RoleAuditor, owner)
+	auditorMC := testutil.NewMCPClient(t, auditor)
+	orgID := owner.GetOrganizationID().String()
+	taskID := factory.NewTaskWithoutInternalControl(owner).
+		WithName(factory.SafeName("Corrective action")).
+		Create()
+	commentID := factory.NewTaskComment(owner, taskID).
+		WithContent("Restore test done").
+		Create()
+
+	var listResult struct {
+		Tasks []struct {
+			ID string `json:"id"`
+		} `json:"tasks"`
+	}
+	auditorMC.CallToolInto("listTasks", map[string]any{
+		"organization_id": orgID,
+	}, &listResult)
+
+	ids := make([]string, 0, len(listResult.Tasks))
+	for _, task := range listResult.Tasks {
+		ids = append(ids, task.ID)
+	}
+
+	assert.Contains(t, ids, taskID)
+
+	var getResult struct {
+		Task struct {
+			ID string `json:"id"`
+		} `json:"task"`
+	}
+	auditorMC.CallToolInto("getTask", map[string]any{
+		"id": taskID,
+	}, &getResult)
+	assert.Equal(t, taskID, getResult.Task.ID)
+
+	var commentsResult struct {
+		TaskComments []struct {
+			ID string `json:"id"`
+		} `json:"task_comments"`
+	}
+	auditorMC.CallToolInto("listTaskComments", map[string]any{
+		"task_id": taskID,
+	}, &commentsResult)
+	require.Len(t, commentsResult.TaskComments, 1)
+	assert.Equal(t, commentID, commentsResult.TaskComments[0].ID)
+
+	msg := auditorMC.CallToolExpectToolError("addTask", map[string]any{
+		"organization_id": orgID,
+		"name":            factory.SafeName("Auditor task"),
+	})
+	assert.Contains(t, msg, "permission denied")
+
+	msg = auditorMC.CallToolExpectToolError("addTaskComment", map[string]any{
+		"task_id": taskID,
+		"content": "Auditor comment",
+	})
+	assert.Contains(t, msg, "permission denied")
+
+	msg = auditorMC.CallToolExpectToolError("updateTask", map[string]any{
+		"id":   taskID,
+		"name": factory.SafeName("Renamed by the auditor"),
+	})
+	assert.Contains(t, msg, "permission denied")
+
+	msg = auditorMC.CallToolExpectToolError("assignTask", map[string]any{
+		"id":             taskID,
+		"assigned_to_id": auditor.GetProfileID().String(),
+	})
+	assert.Contains(t, msg, "permission denied")
+
+	msg = auditorMC.CallToolExpectToolError("deleteTask", map[string]any{
+		"id": taskID,
+	})
+	assert.Contains(t, msg, "permission denied")
+}

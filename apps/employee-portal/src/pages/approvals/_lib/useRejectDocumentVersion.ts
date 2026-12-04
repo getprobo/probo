@@ -34,15 +34,16 @@ const rejectDocumentVersionMutation = graphql`
   }
 `;
 
-// Rejects the given document version and updates the Relay store so the
-// request panel switches to the rejected state in place.
+// Rejects the given document version with the approver's reason and updates
+// the Relay store so the request panel switches to the rejected state in
+// place.
 export function useRejectDocumentVersion(documentId: string) {
   const [rejectDocumentVersion, isRejecting]
     = useMutation<useRejectDocumentVersionMutation>(rejectDocumentVersionMutation);
 
   return [
-    (documentVersionId: string) => rejectDocumentVersion({
-      variables: { input: { documentVersionId } },
+    (documentVersionId: string, comment: string) => rejectDocumentVersion({
+      variables: { input: { documentVersionId, comment } },
       updater: (store) => {
         store.get(documentId)?.setValue("REJECTED", "approvalState");
       },

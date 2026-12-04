@@ -2260,7 +2260,7 @@
       "owner": "Volledige toegang tot alles",
       "admin": "Volledige toegang, behalve organisatie-instellingen en API-sleutels",
       "viewer": "Alleen-lezen toegang",
-      "auditor": "Alleen-lezen toegang zonder instellingen en taken",
+      "auditor": "Alleen-lezen toegang zonder instellingen",
       "employee": "Toegang tot de medewerkerspagina",
       "compliancePortalManager": "Kan het compliance-portaal beheren",
       "compliancePortalAccessManager": "Kan bezoekers toegang tot het compliance-portaal beheren"

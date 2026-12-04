@@ -406,7 +406,7 @@ func TestTaskComment_CreateValidation(t *testing.T) {
 	}
 }
 
-func TestTaskComment_AuditorCannotAccess(t *testing.T) {
+func TestTaskComment_AuditorReadOnly(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	auditor := testutil.NewClientInOrg(t, testutil.RoleAuditor, owner)
@@ -435,7 +435,7 @@ func TestTaskComment_AuditorCannotAccess(t *testing.T) {
 		testutil.RequireForbiddenError(t, err, "auditor cannot create task comments")
 	})
 
-	t.Run("cannot list", func(t *testing.T) {
+	t.Run("can list", func(t *testing.T) {
 		t.Parallel()
 
 		query := `
@@ -452,11 +452,25 @@ func TestTaskComment_AuditorCannotAccess(t *testing.T) {
 			}
 		`
 
-		_, err := auditor.Do(query, map[string]any{"id": taskID})
-		require.Error(t, err)
+		var result struct {
+			Node struct {
+				Comments struct {
+					Edges []struct {
+						Node struct {
+							ID string `json:"id"`
+						} `json:"node"`
+					} `json:"edges"`
+				} `json:"comments"`
+			} `json:"node"`
+		}
+
+		err := auditor.Execute(query, map[string]any{"id": taskID}, &result)
+		require.NoError(t, err)
+		require.Len(t, result.Node.Comments.Edges, 1)
+		assert.Equal(t, commentID, result.Node.Comments.Edges[0].Node.ID)
 	})
 
-	t.Run("cannot get", func(t *testing.T) {
+	t.Run("can get", func(t *testing.T) {
 		t.Parallel()
 
 		query := `
@@ -477,7 +491,9 @@ func TestTaskComment_AuditorCannotAccess(t *testing.T) {
 		}
 
 		err := auditor.Execute(query, map[string]any{"id": commentID}, &result)
-		testutil.AssertNodeNotAccessible(t, err, result.Node == nil, "task comment")
+		require.NoError(t, err)
+		require.NotNil(t, result.Node)
+		assert.Equal(t, commentID, result.Node.ID)
 	})
 }
 

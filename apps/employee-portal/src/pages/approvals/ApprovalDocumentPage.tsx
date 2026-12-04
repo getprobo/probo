@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { catchResultValue } from "@probo/helpers";
 import { useMemo, useState } from "react";
 import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
 import { useParams } from "react-router";
@@ -34,9 +35,11 @@ import {
 } from "#/pages/_lib/DocumentQueueContext";
 import { useExportEmployeeDocumentPdf } from "#/pages/_lib/useExportEmployeeDocumentPdf";
 
+import { ApprovalCommentsSection } from "./_components/ApprovalCommentsSection";
 import { ApprovalRequestPanel } from "./_components/ApprovalRequestPanel";
 import { useApproveDocumentVersion } from "./_lib/useApproveDocumentVersion";
 import { useRejectDocumentVersion } from "./_lib/useRejectDocumentVersion";
+import { approvalDocumentPage } from "./variants";
 
 export const approvalDocumentPageQuery = graphql`
   query ApprovalDocumentPageQuery(
@@ -80,6 +83,12 @@ export const approvalDocumentPageQuery = graphql`
             id
           }
         }
+      }
+    }
+    # Readable only while the viewer's decision is pending.
+    reviewDocument: node(id: $documentId) @catch(to: RESULT) {
+      ... on Document {
+        ...ApprovalCommentsSection_document
       }
     }
   }
@@ -134,12 +143,14 @@ export function ApprovalDocumentPage({ queryRef }: ApprovalDocumentPageProps) {
     pendingPage,
   });
 
+  const reviewDocument = catchResultValue(data.reviewDocument, "cannot load document comments");
   const [approveDocumentVersion, isApproving] = useApproveDocumentVersion(document.id);
   const [rejectDocumentVersion, isRejecting] = useRejectDocumentVersion(document.id);
   const currentVersion = selectedVersionId === version.id;
   const dataUri = useExportEmployeeDocumentPdf(selectedVersionId);
 
   const hasNext = snapshot != null && canGoForward(snapshot, documentId);
+  const slots = approvalDocumentPage();
 
   return (
     <DocumentWorkspace
@@ -156,31 +167,37 @@ export function ApprovalDocumentPage({ queryRef }: ApprovalDocumentPageProps) {
         />
       )}
       request={(
-        <ApprovalRequestPanel
-          title={document.title}
-          state={state}
-          consentText={version.consentText}
-          queueActive={queueActive}
-          hasNext={hasNext}
-          isApproving={isApproving}
-          isRejecting={isRejecting}
-          advancing={advancing}
-          isCurrentVersion={currentVersion}
-          onApprove={() => {
-            if (!currentVersion) {
-              return;
-            }
-            void approveDocumentVersion(version.id);
-          }}
-          onReject={() => {
-            if (!currentVersion) {
-              return;
-            }
-            void rejectDocumentVersion(version.id);
-          }}
-          onNext={goForward}
-          onFinish={() => close("approvals")}
-        />
+        <div className={slots.request()}>
+          <ApprovalRequestPanel
+            key={document.id}
+            title={document.title}
+            state={state}
+            consentText={version.consentText}
+            queueActive={queueActive}
+            hasNext={hasNext}
+            isApproving={isApproving}
+            isRejecting={isRejecting}
+            advancing={advancing}
+            isCurrentVersion={currentVersion}
+            onApprove={(comment) => {
+              if (!currentVersion) {
+                return;
+              }
+              void approveDocumentVersion(version.id, comment);
+            }}
+            onReject={(comment) => {
+              if (!currentVersion) {
+                return;
+              }
+              void rejectDocumentVersion(version.id, comment);
+            }}
+            onNext={goForward}
+            onFinish={() => close("approvals")}
+          />
+          {state === "PENDING" && reviewDocument != null && (
+            <ApprovalCommentsSection documentKey={reviewDocument} isCurrentVersion={currentVersion} />
+          )}
+        </div>
       )}
     />
   );

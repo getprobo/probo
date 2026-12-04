@@ -20,7 +20,10 @@
 
 import { CaretLeftIcon, CaretRightIcon, CheckCircleIcon, CheckIcon, MinusCircleIcon, ProhibitIcon } from "@phosphor-icons/react";
 import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Field } from "@probo/ui/src/v2/form/Field";
+import { Textarea } from "@probo/ui/src/v2/form/Textarea";
 import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DocumentRequestPanel } from "#/pages/_components/DocumentRequestPanel";
@@ -57,14 +60,16 @@ interface ApprovalRequestPanelProps {
   isRejecting: boolean;
   advancing?: boolean;
   isCurrentVersion?: boolean;
-  onApprove: () => void;
-  onReject: () => void;
+  // The comment is optional when approving; a rejection always has one.
+  onApprove: (comment: string | null) => void;
+  onReject: (comment: string) => void;
   onNext: () => void;
   onFinish: () => void;
 }
 
-// Left-column approval chrome: approve / reject, queue Finish / Go to next,
-// or back to the list when viewing a decided document outside the queue.
+// Left-column approval chrome: decision comment and approve / reject, queue
+// Finish / Go to next, or back to the list when viewing a decided document
+// outside the queue.
 export function ApprovalRequestPanel({
   title,
   state,
@@ -82,6 +87,8 @@ export function ApprovalRequestPanel({
 }: ApprovalRequestPanelProps) {
   const { t } = useTranslation("approvals");
   const { employeePortalId } = useEmployeePortalRoute();
+  const [comment, setComment] = useState("");
+  const [commentError, setCommentError] = useState<string>();
   const decided = state === "APPROVED" || state === "REJECTED" || state === "VOIDED";
   const status = approvalStatus[state === "REJECTED" || state === "VOIDED" ? state : "APPROVED"];
   const slots = documentRequestPanel({ tone: status.tone });
@@ -133,6 +140,18 @@ export function ApprovalRequestPanel({
           )
         : (
             <div className={slots.actions()}>
+              <Field label={t("document.comment.label")} error={commentError}>
+                <Textarea
+                  rows={3}
+                  value={comment}
+                  disabled={busy || !isCurrentVersion}
+                  placeholder={t("document.comment.placeholder")}
+                  onChange={(event) => {
+                    setComment(event.target.value);
+                    setCommentError(undefined);
+                  }}
+                />
+              </Field>
               <div className={slots.actionRow()}>
                 <Button
                   variant="soft"
@@ -142,7 +161,14 @@ export function ApprovalRequestPanel({
                   iconStart={<ProhibitIcon />}
                   loading={isRejecting}
                   disabled={busy || !isCurrentVersion}
-                  onClick={onReject}
+                  onClick={() => {
+                    const reason = comment.trim();
+                    if (reason === "") {
+                      setCommentError(t("document.comment.reasonRequired"));
+                      return;
+                    }
+                    onReject(reason);
+                  }}
                 >
                   {t("document.reject")}
                 </Button>
@@ -154,7 +180,10 @@ export function ApprovalRequestPanel({
                   iconStart={<CheckIcon />}
                   loading={isApproving}
                   disabled={busy || !isCurrentVersion}
-                  onClick={onApprove}
+                  onClick={() => {
+                    const note = comment.trim();
+                    onApprove(note === "" ? null : note);
+                  }}
                 >
                   {t("document.reviewAndApprove")}
                 </Button>

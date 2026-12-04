@@ -536,3 +536,59 @@ func TestMCP_Document_StartingVersion(t *testing.T) {
 	assert.Equal(t, 3, published.DocumentVersion.Major)
 	assert.Equal(t, 2, published.DocumentVersion.Minor)
 }
+
+func TestMCP_Document_PendingApproverComments(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	approver := testutil.NewClientInOrg(t, testutil.RoleEmployee, owner)
+	bystander := testutil.NewClientInOrg(t, testutil.RoleEmployee, owner)
+	mc := testutil.NewMCPClient(t, owner)
+	approverMC := testutil.NewMCPClient(t, approver)
+	bystanderMC := testutil.NewMCPClient(t, bystander)
+
+	var addResult struct {
+		Document struct {
+			ID string `json:"id"`
+		} `json:"document"`
+	}
+	mc.CallToolInto("addDocument", map[string]any{
+		"organization_id":      owner.GetOrganizationID().String(),
+		"title":                factory.SafeName("Document"),
+		"content":              proseMirrorDoc("Keep this sentence."),
+		"classification":       "INTERNAL",
+		"document_type":        "POLICY",
+		"default_approver_ids": []string{approver.GetProfileID().String()},
+	}, &addResult)
+	documentID := addResult.Document.ID
+
+	var publishResult struct {
+		ApprovalQuorum *struct {
+			ID string `json:"id"`
+		} `json:"approval_quorum"`
+	}
+	mc.CallToolInto("publishDocument", map[string]any{
+		"document_id": documentID,
+		"minor":       false,
+		"changelog":   "Initial major",
+	}, &publishResult)
+	require.NotNil(t, publishResult.ApprovalQuorum)
+
+	var threadResult struct {
+		Thread struct {
+			ID string `json:"id"`
+		} `json:"thread"`
+	}
+	approverMC.CallToolInto("createDocumentCommentThread", map[string]any{
+		"document_id": documentID,
+		"content":     "Which teams does this cover?",
+		"quote":       "Keep this sentence.",
+	}, &threadResult)
+	assert.NotEmpty(t, threadResult.Thread.ID)
+
+	msg := bystanderMC.CallToolExpectToolError("createDocumentCommentThread", map[string]any{
+		"document_id": documentID,
+		"content":     "Not asked to approve",
+		"quote":       "Keep this sentence.",
+	})
+	assert.Contains(t, msg, "permission denied")
+}

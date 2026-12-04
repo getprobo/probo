@@ -33,6 +33,36 @@
     "voided": "Deze goedkeuring is niet langer vereist.",
     "goToNext": "Naar het volgende document",
     "finish": "Goedkeuringen afronden",
-    "backToList": "Terug naar goedkeuringen"
+    "backToList": "Terug naar goedkeuringen",
+    "comment": {
+      "label": "Opmerking",
+      "placeholder": "Optioneel bij goedkeuren, verplicht bij afwijzen.",
+      "reasonRequired": "Geef aan waarom u dit document afwijst."
+    }
+  },
+  "comments": {
+    "title": "Opmerkingen",
+    "selectText": "Selecteer tekst in het document om erop te reageren.",
+    "openCurrentVersion": "Open de versie die u beoordeelt om op de tekst te reageren.",
+    "new": "Nieuwe opmerking",
+    "newPlaceholder": "Stel een vraag of wijs op een probleem",
+    "comment": "Reageren",
+    "reply": "Antwoorden",
+    "replyPlaceholder": "Schrijf een antwoord",
+    "send": "Versturen",
+    "cancel": "Annuleren",
+    "resolve": "Oplossen",
+    "empty": "Geen open opmerkingen.",
+    "loadMore": "Meer tonen",
+    "loadMoreReplies": "Meer antwoorden tonen",
+    "justNow": "zojuist",
+    "contentError": "Deze opmerking kan niet worden weergegeven.",
+    "contentRequired": "Schrijf een opmerking.",
+    "contentTooLong": "De opmerking mag maximaal {{max}} tekens bevatten.",
+    "errors": {
+      "create": "Kan de opmerking niet toevoegen. Selecteer tekst in de hoofdtekst van het document en probeer het opnieuw.",
+      "reply": "Kan het antwoord niet versturen.",
+      "resolve": "Kan de opmerking niet oplossen."
+    }
   }
 }

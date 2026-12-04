@@ -112,3 +112,14 @@ func NotEquals(key string, values ...string) Condition {
 		Values:   values,
 	}
 }
+
+// In creates an In condition. A value that resolves to a comma-separated
+// list, such as a resource attribute holding several IDs, matches any of
+// its items.
+func In(key string, values ...string) Condition {
+	return Condition{
+		Operator: ConditionIn,
+		Key:      key,
+		Values:   values,
+	}
+}

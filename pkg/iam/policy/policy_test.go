@@ -65,6 +65,36 @@ func TestStatement_WithResources(t *testing.T) {
 	}
 }
 
+func TestIn(t *testing.T) {
+	t.Parallel()
+
+	condition := In("principal.profile_id", "resource.approver_profile_ids")
+
+	if condition.Operator != ConditionIn {
+		t.Fatalf("expected operator %q, got %q", ConditionIn, condition.Operator)
+	}
+
+	resource := map[string]string{"approver_profile_ids": "profile_1,profile_2"}
+
+	if !condition.Evaluate(
+		ConditionContext{
+			Principal: map[string]string{"profile_id": "profile_2"},
+			Resource:  resource,
+		},
+	) {
+		t.Errorf("expected a profile in the resource set to match")
+	}
+
+	if condition.Evaluate(
+		ConditionContext{
+			Principal: map[string]string{"profile_id": "profile_3"},
+			Resource:  resource,
+		},
+	) {
+		t.Errorf("expected a profile outside the resource set not to match")
+	}
+}
+
 func TestEvaluator_Evaluate_ResourcePatternFilters(t *testing.T) {
 	evaluator := NewEvaluator()
 	tenantID := gid.NewTenantID()

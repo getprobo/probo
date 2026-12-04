@@ -27,6 +27,11 @@ import (
 
 var (
 	organizationCondition = policy.Equals("principal.organization_id", "resource.organization_id")
+	// pendingApproverCondition matches a member who has a pending approval
+	// decision on a version of the document the resource belongs to.
+	pendingApproverCondition = policy.In("principal.profile_id", "resource.pending_approver_profile_ids")
+	// threadAuthorCondition matches the member who started a comment thread.
+	threadAuthorCondition = policy.Equals("principal.profile_id", "resource.author_profile_id")
 )
 
 // OwnerPolicy defines permissions for organization owners.
@@ -224,6 +229,27 @@ var EmployeePolicy = policy.NewPolicy(
 	).WithSID("document-version-approval").When(organizationCondition),
 ).WithDescription("Employee access - can sign documents, approve documents, and view internal content")
 
+// DocumentApproverPolicy lets a member who must decide on a document version
+// read that document and discuss it in comment threads, whatever their role.
+// Like the assigned-task condition of the task employee policy, it follows
+// the approval: the rights end when the member decides or the request is
+// voided, and threads already written stay on the document. The document
+// service still limits editing and deleting a comment to its author.
+var DocumentApproverPolicy = policy.NewPolicy(
+	"probo:document-approver",
+	"Probo Document Approver",
+	policy.Allow(
+		ActionDocumentGet,
+		ActionDocumentComment,
+		ActionDocumentCommentUpdate,
+		ActionDocumentCommentDelete,
+	).WithSID("pending-approver-comment").When(organizationCondition, pendingApproverCondition),
+
+	policy.Allow(
+		ActionDocumentCommentResolve,
+	).WithSID("pending-approver-resolve-own-thread").When(organizationCondition, pendingApproverCondition, threadAuthorCondition),
+).WithDescription("Approvers with a pending decision can read the document and comment on it")
+
 // CompliancePortalManagerPolicy defines permissions needed to manage the
 // compliance portal and toggle portal visibility on related core entities.
 var CompliancePortalManagerPolicy = policy.NewPolicy(
@@ -303,7 +329,7 @@ func ProboPolicySet() *iam.PolicySet {
 		AddRolePolicy("ADMIN", AdminPolicy).
 		AddRolePolicy("VIEWER", ViewerPolicy).
 		AddRolePolicy("AUDITOR", AuditorPolicy).
-		AddRolePolicy("EMPLOYEE", EmployeePolicy).
+		AddRolePolicy("EMPLOYEE", EmployeePolicy, DocumentApproverPolicy).
 		AddRolePolicy("COMPLIANCE_PORTAL_MANAGER", CompliancePortalManagerPolicy).
 		AddRolePolicy("COMPLIANCE_PORTAL_ACCESS_MANAGER", CompliancePortalAccessManagerPolicy).
 		AddIdentityScopedPolicy(CommonThirdPartyCatalogPolicy).

@@ -33,6 +33,11 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
   major version directly. It never changes the default approvers
 - The publish dialog sets the version number and the approval request
   separately
+- Auditors can read tasks, with their comments, activity and attachments.
+  They cannot create, edit, assign, comment on or delete tasks
+- The organization's connector list is empty, instead of an error, for a
+  member who cannot list connectors, so pages that read it, such as the
+  task list, load for auditors
 
 ### Added
 
@@ -45,6 +50,14 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - Versions published before this change are linked to the history by
   running `link-document-versions`. A version that matches no revision
   stays out of the history
+- A member with the Employee role who is asked to approve a document
+  version can read the document and discuss it in comment threads until
+  they decide or the request is voided. In the employee portal, the
+  approver comments on text selected in the document, replies to threads
+  and resolves the threads they started
+- The employee portal approval page takes a comment with the decision:
+  optional when approving, required when rejecting. The console approvals
+  card shows each approver's comment
 
 ### Fixed
 

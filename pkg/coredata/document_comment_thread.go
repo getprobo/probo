@@ -46,6 +46,7 @@ type (
 		AnchorQuote         string     `db:"anchor_quote"`
 		ResolvedAt          *time.Time `db:"resolved_at"`
 		ResolvedByProfileID *gid.GID   `db:"resolved_by_profile_id"`
+		AuthorProfileID     *gid.GID   `db:"author_profile_id"`
 		CreatedAt           time.Time  `db:"created_at"`
 		UpdatedAt           time.Time  `db:"updated_at"`
 	}
@@ -62,6 +63,10 @@ func (t DocumentCommentThread) CursorKey(orderBy DocumentCommentThreadOrderField
 	panic(fmt.Sprintf("unsupported order by: %s", orderBy))
 }
 
+// AuthorizationAttributes returns the authorization attributes for policy
+// evaluation. author_profile_id is the member who started the thread;
+// pending_approver_profile_ids lists, comma-separated, the profiles with a
+// pending approval decision on a version of the thread's document.
 func (t *DocumentCommentThread) AuthorizationAttributes(
 	ctx context.Context,
 	conn pg.Querier,
@@ -70,7 +75,9 @@ func (t *DocumentCommentThread) AuthorizationAttributes(
 	q := `
 SELECT
     id,
-    organization_id
+    organization_id,
+    document_id,
+    author_profile_id
 FROM
     document_comment_threads
 WHERE
@@ -85,24 +92,77 @@ WHERE
 	defer rows.Close()
 
 	attrsByID := make(policy.AttributesByID, len(resourceIDs))
+	documentIDByThread := make(map[gid.GID]gid.GID, len(resourceIDs))
 
 	for rows.Next() {
-		var id, organizationID gid.GID
+		var (
+			id, organizationID, documentID gid.GID
+			authorProfileID                *gid.GID
+		)
 
-		if err := rows.Scan(&id, &organizationID); err != nil {
+		if err := rows.Scan(&id, &organizationID, &documentID, &authorProfileID); err != nil {
 			return nil, fmt.Errorf("cannot scan comment thread authorization attributes: %w", err)
 		}
 
-		attrsByID[id] = policy.Attributes{
-			"organization_id": organizationID.String(),
+		attrs := policy.Attributes{
+			"organization_id":   organizationID.String(),
+			"author_profile_id": "",
 		}
+		if authorProfileID != nil {
+			attrs["author_profile_id"] = authorProfileID.String()
+		}
+
+		attrsByID[id] = attrs
+		documentIDByThread[id] = documentID
 	}
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("cannot iterate comment thread authorization attributes: %w", err)
 	}
 
+	if err := applyDocumentPendingApproversAttribute(ctx, conn, attrsByID, documentIDByThread); err != nil {
+		return nil, err
+	}
+
 	return attrsByID, nil
+}
+
+// LoadDocumentIDsByThreadIDs maps comment thread IDs to their document IDs.
+// It is unscoped: authorization reads it before the tenant is known.
+func LoadDocumentIDsByThreadIDs(
+	ctx context.Context,
+	conn pg.Querier,
+	threadIDs []gid.GID,
+) (map[gid.GID]gid.GID, error) {
+	documentIDByThread := make(map[gid.GID]gid.GID, len(threadIDs))
+	if len(threadIDs) == 0 {
+		return documentIDByThread, nil
+	}
+
+	q := `SELECT id, document_id FROM document_comment_threads WHERE id = ANY(@thread_ids)`
+
+	rows, err := conn.Query(ctx, q, pgx.StrictNamedArgs{"thread_ids": threadIDs})
+	if err != nil {
+		return nil, fmt.Errorf("cannot query comment thread documents: %w", err)
+	}
+
+	defer rows.Close()
+
+	for rows.Next() {
+		var threadID, documentID gid.GID
+
+		if err := rows.Scan(&threadID, &documentID); err != nil {
+			return nil, fmt.Errorf("cannot scan comment thread document: %w", err)
+		}
+
+		documentIDByThread[threadID] = documentID
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("cannot iterate comment thread documents: %w", err)
+	}
+
+	return documentIDByThread, nil
 }
 
 func (t *DocumentCommentThread) LoadByID(
@@ -122,6 +182,7 @@ SELECT
     anchor_quote,
     resolved_at,
     resolved_by_profile_id,
+    author_profile_id,
     created_at,
     updated_at
 FROM
@@ -154,6 +215,7 @@ SELECT
     anchor_quote,
     resolved_at,
     resolved_by_profile_id,
+    author_profile_id,
     created_at,
     updated_at
 FROM
@@ -237,6 +299,7 @@ SELECT
     anchor_quote,
     resolved_at,
     resolved_by_profile_id,
+    author_profile_id,
     created_at,
     updated_at
 FROM
@@ -298,6 +361,7 @@ SELECT DISTINCT ON (suggestion_id)
     anchor_quote,
     resolved_at,
     resolved_by_profile_id,
+    author_profile_id,
     created_at,
     updated_at
 FROM
@@ -456,6 +520,7 @@ SELECT
     anchor_quote,
     resolved_at,
     resolved_by_profile_id,
+    author_profile_id,
     created_at,
     updated_at
 FROM
@@ -544,6 +609,7 @@ INSERT INTO
         anchor_quote,
         resolved_at,
         resolved_by_profile_id,
+        author_profile_id,
         created_at,
         updated_at
     )
@@ -558,6 +624,7 @@ VALUES (
     @anchor_quote,
     @resolved_at,
     @resolved_by_profile_id,
+    @author_profile_id,
     @created_at,
     @updated_at
 )
@@ -574,6 +641,7 @@ VALUES (
 		"anchor_quote":           t.AnchorQuote,
 		"resolved_at":            t.ResolvedAt,
 		"resolved_by_profile_id": t.ResolvedByProfileID,
+		"author_profile_id":      t.AuthorProfileID,
 		"created_at":             t.CreatedAt,
 		"updated_at":             t.UpdatedAt,
 	}

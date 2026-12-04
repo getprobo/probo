@@ -65,8 +65,9 @@ var FullAccessPolicy = policy.NewPolicy(
 		When(organizationCondition),
 ).WithDescription("Full task, comment, and activity access")
 
-// ReadAccessPolicy grants read-only task, comment, and activity access to
-// organization viewers.
+// ReadAccessPolicy grants read-only access to every task of the organization,
+// with its comments, activity and files, to viewers and auditors. Auditors
+// follow the corrective actions linked to findings and internal controls.
 var ReadAccessPolicy = policy.NewPolicy(
 	"task:read-access",
 	"Task Read Access",
@@ -126,5 +127,6 @@ func PolicySet() *iam.PolicySet {
 		AddRolePolicy("OWNER", FullAccessPolicy, TaskCommentOwnershipPolicy).
 		AddRolePolicy("ADMIN", FullAccessPolicy, TaskCommentOwnershipPolicy).
 		AddRolePolicy("VIEWER", ReadAccessPolicy, TaskCommentOwnershipPolicy).
+		AddRolePolicy("AUDITOR", ReadAccessPolicy).
 		AddRolePolicy("EMPLOYEE", EmployeePolicy, TaskCommentOwnershipPolicy)
 }

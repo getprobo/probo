@@ -35,15 +35,16 @@ const approveDocumentVersionMutation = graphql`
   }
 `;
 
-// Approves the given document version and updates the Relay store so the
-// request panel switches to the approved state in place.
+// Approves the given document version, with the approver's optional comment,
+// and updates the Relay store so the request panel switches to the approved
+// state in place.
 export function useApproveDocumentVersion(documentId: string) {
   const [approveDocumentVersion, isApproving]
     = useMutation<useApproveDocumentVersionMutation>(approveDocumentVersionMutation);
 
   return [
-    (documentVersionId: string) => approveDocumentVersion({
-      variables: { input: { documentVersionId } },
+    (documentVersionId: string, comment: string | null) => approveDocumentVersion({
+      variables: { input: { documentVersionId, comment } },
       updater: (store) => {
         store.get(documentId)?.setValue("APPROVED", "approvalState");
       },
