@@ -626,8 +626,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 	)
 
 	if err := s.resolveAgentTools(ctx); err != nil {
-		s.runSpan.End()
-		return nil, err
+		return s.finishRun(ctx, nil, err)
 	}
 
 	s.logger.InfoCtx(

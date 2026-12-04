@@ -463,11 +463,13 @@ func TestRun(t *testing.T) {
 				},
 			}
 
+			hook := &recordingHook{}
 			ag := agent.New(
 				"assistant",
 				newTestClient(provider),
 				agent.WithModel("test-model"),
 				agent.WithTools(makeTool("search"), makeTool("search")),
+				agent.WithHooks(hook),
 			)
 
 			_, err := ag.Run(
@@ -477,6 +479,7 @@ func TestRun(t *testing.T) {
 
 			require.Error(t, err)
 			assert.Contains(t, err.Error(), "duplicate tool name")
+			assert.True(t, hook.runEnded, "a run that started also ends")
 		},
 	)
 
