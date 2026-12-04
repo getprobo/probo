@@ -445,6 +445,36 @@ func (s *loopState) applyHandoff(ctx context.Context, handoffTarget *Handoff) er
 	return nil
 }
 
+// save stores cp under the run's ID and reports it to the run's hooks.
+func (s *loopState) save(ctx context.Context, cp *Checkpoint) error {
+	if err := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); err != nil {
+		return err
+	}
+
+	emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
+
+	return nil
+}
+
+// approvalCheckpoint returns the checkpoint of a sub-agent paused for
+// approval, which its parent's checkpoint holds under the call.
+func approvalCheckpoint(ie *InterruptedError) (*Checkpoint, error) {
+	// shortcut: one sub-agent level; save the chain of outer states when
+	// a deeper durable approval is needed.
+	if ie.outerState != nil {
+		return nil, errors.New("cannot save an approval more than one sub-agent deep")
+	}
+
+	// A pause the engine made carries it; a tool's own may not.
+	if ie.state == nil {
+		return nil, errors.New("cannot save an approval without its checkpoint")
+	}
+
+	// The sub-agent's own checkpoint keeps its turn limit, loop state and
+	// extensions.
+	return ie.state, nil
+}
+
 // awaitApproval ends the run at a batch whose calls wait for a person.
 func (s *loopState) awaitApproval(ctx context.Context, nae *needsApprovalError) (*Result, error) {
 	s.logger.InfoCtx(
@@ -462,12 +492,9 @@ func (s *loopState) awaitApproval(ctx context.Context, nae *needsApprovalError) 
 	cp.Denied = nae.denied
 
 	if s.opts.checkpointer != nil {
-		if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
-			s.logger.ErrorCtx(ctx, "cannot save approval checkpoint", llm.ErrorAttr(ctx, saveErr))
-
-			llm.RecordSpanError(ctx, s.runSpan, saveErr)
-		} else {
-			emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
+		// A pause nobody can resume must not look like one.
+		if err := s.save(ctx, cp); err != nil {
+			return s.finishRun(ctx, nil, fmt.Errorf("cannot save approval checkpoint: %w", err))
 		}
 	}
 
@@ -513,10 +540,8 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 			}
 
 			if s.opts.checkpointer != nil {
-				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, outerCP); saveErr != nil {
-					s.logger.ErrorCtx(ctx, "cannot save checkpoint", llm.ErrorAttr(ctx, saveErr))
-				} else {
-					emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, outerCP) })
+				if err := s.save(ctx, outerCP); err != nil {
+					return s.finishRun(ctx, nil, fmt.Errorf("cannot save suspension checkpoint: %w", err))
 				}
 			}
 
@@ -541,27 +566,16 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 			cp.AllToolCalls = nie.allToolCalls
 			cp.CompletedCalls = nie.completedCalls
 
-			cp.InnerCheckpoints = map[string]*Checkpoint{
-				nie.toolCallID: {
-					Version:          checkpointVersion,
-					Status:           AgentStatusAwaitingApproval,
-					AgentName:        nie.inner.Agent.name,
-					Messages:         nie.inner.Messages,
-					Usage:            nie.inner.Usage,
-					Turns:            nie.inner.Turns,
-					PendingToolCalls: nie.inner.ToolCalls,
-					PendingApprovals: nie.inner.PendingApprovals,
-					Denied:           nie.inner.Denied,
-				},
-			}
-
 			if s.opts.checkpointer != nil {
-				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
-					s.logger.ErrorCtx(ctx, "cannot save nested approval checkpoint", llm.ErrorAttr(ctx, saveErr))
+				inner, err := approvalCheckpoint(nie.inner)
+				if err != nil {
+					return s.finishRun(ctx, nil, err)
+				}
 
-					llm.RecordSpanError(ctx, s.runSpan, saveErr)
-				} else {
-					emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
+				cp.InnerCheckpoints = map[string]*Checkpoint{nie.toolCallID: inner}
+
+				if err := s.save(ctx, cp); err != nil {
+					return s.finishRun(ctx, nil, fmt.Errorf("cannot save approval checkpoint: %w", err))
 				}
 			}
 
@@ -629,13 +643,11 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 		}
 	}
 
-	// Save incremental checkpoint after completed tool-call turn.
+	// Save incremental checkpoint after completed tool-call turn. The run
+	// can go on without it: the next pause saves or fails.
 	if s.opts.checkpointer != nil {
-		cp := s.buildCheckpoint(AgentStatusSuspended)
-		if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
-			s.logger.ErrorCtx(ctx, "cannot save checkpoint", llm.ErrorAttr(ctx, saveErr))
-		} else {
-			emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
+		if err := s.save(ctx, s.buildCheckpoint(AgentStatusSuspended)); err != nil {
+			s.logger.ErrorCtx(ctx, "cannot save checkpoint", llm.ErrorAttr(ctx, err))
 		}
 	}
 
@@ -776,16 +788,10 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			cp := s.buildCheckpoint(AgentStatusSuspended)
 			se := &SuspendedError{RunID: s.opts.runID}
 
-			if s.opts.checkpointer != nil {
-				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
-					s.logger.ErrorCtx(ctx, "cannot save suspension checkpoint", llm.ErrorAttr(ctx, saveErr))
-
-					se.Checkpoint = cp
-				} else {
-					emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
-				}
-			} else {
+			if s.opts.checkpointer == nil {
 				se.Checkpoint = cp
+			} else if err := s.save(ctx, cp); err != nil {
+				return s.finishRun(ctx, nil, fmt.Errorf("cannot save suspension checkpoint: %w", err))
 			}
 
 			return s.finishRun(ctx, nil, se)

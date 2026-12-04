@@ -130,7 +130,12 @@ the switch.
 `ctx.Done()` is a **graceful-suspend signal**, not a hard abort. When
 the caller cancels `ctx`, `Run`/`RunStreamed`/`Resume`/`Restore` let
 the in-flight LLM call and tool finish, persist a checkpoint via the
-configured `Checkpointer`, and return `*SuspendedError`. The framework
+configured `Checkpointer`, and return `*SuspendedError`. If that save
+fails, the run fails with the save error instead, so a worker never parks a
+run it cannot restore; an approval pause does the same. A run without a
+`Checkpointer` returns its checkpoint on `SuspendedError.Checkpoint`. A
+durable approval more than one `AsTool` sub-agent deep is not supported and
+fails the run. The framework
 shields downstream calls (LLM, tools, hooks, guardrails, save) from
 the cancellation so they complete naturally; the cancel is only
 observed at the next safe boundary.

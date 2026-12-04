@@ -382,6 +382,7 @@ func restoreAwaitingApproval(
 				Messages:         innerCP.Messages,
 				Usage:            innerCP.Usage,
 				Turns:            innerCP.Turns,
+				state:            innerCP,
 			}
 
 			ie.Agent = innerAgent
