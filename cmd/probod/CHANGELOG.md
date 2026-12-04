@@ -45,6 +45,12 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - Versions published before this change are linked to the history by
   running `link-document-versions`. A version that matches no revision
   stays out of the history
+- A risk analysis can let risks get a treatment plan without a scenario
+  link, for teams that score risks on the matrix without threat
+  modelling. The "Require a scenario for each treatment plan" setting is
+  on by default and keeps the current behaviour. When it is off, every
+  risk without a plan in the analysis can be scored there, in the
+  console, GraphQL, MCP, `prb` and n8n
 
 ### Fixed
 

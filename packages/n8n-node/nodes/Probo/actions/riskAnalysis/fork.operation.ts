@@ -121,6 +121,7 @@ export async function execute(
 							cols
 						}
 						${scoreLevelsSelection}
+						scenarioRequired
 						createdAt
 						updatedAt
 					}

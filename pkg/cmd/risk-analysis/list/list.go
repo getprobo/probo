@@ -53,6 +53,7 @@ query RiskAnalysisList($id: ID!, $first: Int, $after: CursorKey, $orderBy: RiskA
               level
               minScore
             }
+            scenarioRequired
             createdAt
             updatedAt
           }
@@ -83,8 +84,9 @@ type riskAnalysis struct {
 		Level    string `json:"level"`
 		MinScore int    `json:"minScore"`
 	} `json:"scoreLevels"`
-	CreatedAt string `json:"createdAt"`
-	UpdatedAt string `json:"updatedAt"`
+	ScenarioRequired bool   `json:"scenarioRequired"`
+	CreatedAt        string `json:"createdAt"`
+	UpdatedAt        string `json:"updatedAt"`
 }
 
 func NewCmdList(f *cmdutil.Factory) *cobra.Command {
@@ -162,7 +164,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 					Empty:      "No risk analyses found.",
 					Noun:       "risk analyses",
 					NextCursor: nextCursor,
-					Headers:    []string{"ID", "NAME", "DESCRIPTION", "PERIOD START", "PERIOD END", "MATRIX SIZE", "SCORE LEVELS", "CREATED AT"},
+					Headers:    []string{"ID", "NAME", "DESCRIPTION", "PERIOD START", "PERIOD END", "MATRIX SIZE", "SCORE LEVELS", "SCENARIO REQUIRED", "CREATED AT"},
 					Row: func(r riskAnalysis) ([]string, error) {
 						desc := ""
 
@@ -180,6 +182,11 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 
 						periodStart := ""
 						periodEnd := ""
+						scenarioRequired := "no"
+
+						if r.ScenarioRequired {
+							scenarioRequired = "yes"
+						}
 
 						if r.Period != nil {
 							if r.Period.Start != nil {
@@ -199,6 +206,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 							periodEnd,
 							fmt.Sprintf("%d×%d", r.MatrixSize.Rows, r.MatrixSize.Cols),
 							formatScoreLevels(r.ScoreLevels),
+							scenarioRequired,
 							cmdutil.FormatTime(r.CreatedAt),
 						}, nil
 					},

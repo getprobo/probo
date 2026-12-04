@@ -57,6 +57,7 @@ const analysisFragment = graphql`
     before: { type: "CursorKey", defaultValue: null }
     filter: { type: "RiskFilter", defaultValue: null }
   ) {
+    scenarioRequired
     scenarioRisks(
       first: $first
       after: $after
@@ -122,10 +123,14 @@ export function ScenarioLinkedRiskSelect<
     [analysis?.scenarioRisks?.edges],
   );
 
+  const scenarioRequired = analysis?.scenarioRequired ?? true;
+
   if (risks.length === 0 && !hasNext && !isLoadingNext && search === "") {
     return (
       <p className="text-sm text-txt-secondary">
-        {t("createTreatmentPlanDialog.emptyEligible")}
+        {scenarioRequired
+          ? t("createTreatmentPlanDialog.emptyEligible")
+          : t("createTreatmentPlanDialog.emptyEligibleWithoutScenario")}
       </p>
     );
   }
@@ -133,7 +138,9 @@ export function ScenarioLinkedRiskSelect<
   return (
     <Field
       error={error}
-      help={t("createTreatmentPlanDialog.hint")}
+      help={scenarioRequired
+        ? t("createTreatmentPlanDialog.hint")
+        : t("createTreatmentPlanDialog.hintWithoutScenario")}
       label={t("createTreatmentPlanDialog.fields.risk")}
       name="riskId"
     >

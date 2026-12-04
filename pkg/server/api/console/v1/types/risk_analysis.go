@@ -68,12 +68,13 @@ func NewRiskAnalysisConnectionEdge(ra *coredata.RiskAnalysis, orderBy coredata.R
 
 func NewRiskAnalysis(ra *coredata.RiskAnalysis) *RiskAnalysis {
 	result := &RiskAnalysis{
-		ID:          ra.ID,
-		Name:        ra.Name,
-		Description: ra.Description,
-		Period:      NewPeriod(ra.PeriodStart, ra.PeriodEnd),
-		MatrixSize:  NewMatrixSize(ra.MatrixRows, ra.MatrixCols),
-		ScoreLevels: newScoreLevels(ra.ScoreLevels),
+		ID:               ra.ID,
+		Name:             ra.Name,
+		Description:      ra.Description,
+		Period:           NewPeriod(ra.PeriodStart, ra.PeriodEnd),
+		MatrixSize:       NewMatrixSize(ra.MatrixRows, ra.MatrixCols),
+		ScoreLevels:      newScoreLevels(ra.ScoreLevels),
+		ScenarioRequired: ra.ScenarioRequired,
 		Organization: &Organization{
 			ID: ra.OrganizationID,
 		},

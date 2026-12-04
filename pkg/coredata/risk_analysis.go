@@ -42,18 +42,19 @@ var (
 
 type (
 	RiskAnalysis struct {
-		ID             gid.GID     `db:"id"`
-		OrganizationID gid.GID     `db:"organization_id"`
-		Name           string      `db:"name"`
-		Description    *string     `db:"description"`
-		PeriodStart    *time.Time  `db:"period_start"`
-		PeriodEnd      *time.Time  `db:"period_end"`
-		MatrixRows     int         `db:"matrix_rows"`
-		MatrixCols     int         `db:"matrix_cols"`
-		ScoreLevels    ScoreLevels `db:"score_levels"`
-		DocumentID     *gid.GID    `db:"document_id"`
-		CreatedAt      time.Time   `db:"created_at"`
-		UpdatedAt      time.Time   `db:"updated_at"`
+		ID               gid.GID     `db:"id"`
+		OrganizationID   gid.GID     `db:"organization_id"`
+		Name             string      `db:"name"`
+		Description      *string     `db:"description"`
+		PeriodStart      *time.Time  `db:"period_start"`
+		PeriodEnd        *time.Time  `db:"period_end"`
+		MatrixRows       int         `db:"matrix_rows"`
+		MatrixCols       int         `db:"matrix_cols"`
+		ScoreLevels      ScoreLevels `db:"score_levels"`
+		ScenarioRequired bool        `db:"scenario_required"`
+		DocumentID       *gid.GID    `db:"document_id"`
+		CreatedAt        time.Time   `db:"created_at"`
+		UpdatedAt        time.Time   `db:"updated_at"`
 	}
 
 	RiskAnalyses []*RiskAnalysis
@@ -156,6 +157,7 @@ SELECT
 	matrix_rows,
 	matrix_cols,
 	score_levels,
+	scenario_required,
 	document_id,
 	created_at,
 	updated_at
@@ -202,6 +204,7 @@ SELECT
 	matrix_rows,
 	matrix_cols,
 	score_levels,
+	scenario_required,
 	document_id,
 	created_at,
 	updated_at
@@ -251,6 +254,7 @@ SELECT
 	matrix_rows,
 	matrix_cols,
 	score_levels,
+	scenario_required,
 	document_id,
 	created_at,
 	updated_at
@@ -299,6 +303,7 @@ INSERT INTO risk_analyses (
 	matrix_rows,
 	matrix_cols,
 	score_levels,
+	scenario_required,
 	document_id,
 	created_at,
 	updated_at
@@ -314,6 +319,7 @@ VALUES (
 	@matrix_rows,
 	@matrix_cols,
 	@score_levels,
+	@scenario_required,
 	@document_id,
 	@created_at,
 	@updated_at
@@ -321,19 +327,20 @@ VALUES (
 `
 
 	args := pgx.StrictNamedArgs{
-		"id":              ra.ID,
-		"tenant_id":       scope.GetTenantID(),
-		"organization_id": ra.OrganizationID,
-		"name":            ra.Name,
-		"description":     ra.Description,
-		"period_start":    ra.PeriodStart,
-		"period_end":      ra.PeriodEnd,
-		"matrix_rows":     ra.MatrixRows,
-		"matrix_cols":     ra.MatrixCols,
-		"score_levels":    ra.ScoreLevels,
-		"document_id":     ra.DocumentID,
-		"created_at":      ra.CreatedAt,
-		"updated_at":      ra.UpdatedAt,
+		"id":                ra.ID,
+		"tenant_id":         scope.GetTenantID(),
+		"organization_id":   ra.OrganizationID,
+		"name":              ra.Name,
+		"description":       ra.Description,
+		"period_start":      ra.PeriodStart,
+		"period_end":        ra.PeriodEnd,
+		"matrix_rows":       ra.MatrixRows,
+		"matrix_cols":       ra.MatrixCols,
+		"score_levels":      ra.ScoreLevels,
+		"scenario_required": ra.ScenarioRequired,
+		"document_id":       ra.DocumentID,
+		"created_at":        ra.CreatedAt,
+		"updated_at":        ra.UpdatedAt,
 	}
 
 	_, err := conn.Exec(ctx, q, args)
@@ -365,6 +372,7 @@ SET
 	matrix_rows = @matrix_rows,
 	matrix_cols = @matrix_cols,
 	score_levels = @score_levels,
+	scenario_required = @scenario_required,
 	document_id = @document_id,
 	updated_at = @updated_at
 WHERE %s
@@ -373,16 +381,17 @@ WHERE %s
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{
-		"id":           ra.ID,
-		"name":         ra.Name,
-		"description":  ra.Description,
-		"period_start": ra.PeriodStart,
-		"period_end":   ra.PeriodEnd,
-		"matrix_rows":  ra.MatrixRows,
-		"matrix_cols":  ra.MatrixCols,
-		"score_levels": ra.ScoreLevels,
-		"document_id":  ra.DocumentID,
-		"updated_at":   ra.UpdatedAt,
+		"id":                ra.ID,
+		"name":              ra.Name,
+		"description":       ra.Description,
+		"period_start":      ra.PeriodStart,
+		"period_end":        ra.PeriodEnd,
+		"matrix_rows":       ra.MatrixRows,
+		"matrix_cols":       ra.MatrixCols,
+		"score_levels":      ra.ScoreLevels,
+		"scenario_required": ra.ScenarioRequired,
+		"document_id":       ra.DocumentID,
+		"updated_at":        ra.UpdatedAt,
 	}
 	maps.Copy(args, scope.SQLArguments())
 

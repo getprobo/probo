@@ -117,7 +117,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
   # Filter risks by name
   prb risk list --filter "data breach"
 
-  # List unplanned scenario-linked risks on an analysis
+  # List the risks that can get a treatment plan on an analysis
   prb risk ls --risk-analysis <id>
 
   # List risks sorted by inherent score
@@ -224,7 +224,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	}
 
 	cmdutil.AddOrganizationFlag(cmd, &flagOrg, "Organization ID")
-	cmd.Flags().StringVar(&flagRiskAnalysis, "risk-analysis", "", "List unplanned scenario-linked risks on a risk analysis")
+	cmd.Flags().StringVar(&flagRiskAnalysis, "risk-analysis", "", "List the risks that can get a treatment plan on a risk analysis")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of risks to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
 	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT, REFERENCE_ID, NAME, CATEGORY, TREATMENT, INHERENT_RISK_SCORE, RESIDUAL_RISK_SCORE)")

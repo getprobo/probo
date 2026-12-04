@@ -99,6 +99,13 @@ export const description: INodeProperties[] = [
 				default: '',
 				description: 'End of the analysis period',
 			},
+			{
+				displayName: 'Scenario Required',
+				name: 'scenarioRequired',
+				type: 'boolean',
+				default: true,
+				description: 'Whether a risk must be linked to a scenario of this analysis before it gets a treatment plan. Defaults to true when omitted.',
+			},
 		],
 	},
 ];
@@ -116,6 +123,7 @@ export async function execute(
 		description?: string;
 		periodStart?: string;
 		periodEnd?: string;
+		scenarioRequired?: boolean;
 	};
 
 	const query = `
@@ -135,6 +143,7 @@ export async function execute(
 							cols
 						}
 						${scoreLevelsSelection}
+						scenarioRequired
 						createdAt
 						updatedAt
 					}
@@ -155,6 +164,9 @@ export async function execute(
 			...(additionalFields.periodStart ? { start: additionalFields.periodStart } : {}),
 			...(additionalFields.periodEnd ? { end: additionalFields.periodEnd } : {}),
 		};
+	}
+	if (additionalFields.scenarioRequired !== undefined) {
+		input.scenarioRequired = additionalFields.scenarioRequired;
 	}
 
 	const responseData = await proboApiRequest.call(this, query, { input });

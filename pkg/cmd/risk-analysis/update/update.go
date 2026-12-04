@@ -78,17 +78,23 @@ type updateResponse struct {
 
 func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagName        string
-		flagDescription string
-		flagPeriodStart string
-		flagPeriodEnd   string
-		flagScoreLevels string
+		flagName             string
+		flagDescription      string
+		flagPeriodStart      string
+		flagPeriodEnd        string
+		flagScoreLevels      string
+		flagScenarioRequired bool
 	)
 
 	cmd := &cobra.Command{
 		Use:   "update <id>",
 		Short: "Update a risk analysis",
-		Args:  cobra.ExactArgs(1),
+		Example: `  # Rename a risk analysis
+  prb risk-analysis update <id> --name "Annual Risk Analysis"
+
+  # Let risks get a treatment plan without a scenario link
+  prb risk-analysis update <id> --scenario-required=false`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cfg, err := f.Config()
 			if err != nil {
@@ -151,6 +157,10 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				input["period"] = period
 			}
 
+			if cmd.Flags().Changed("scenario-required") {
+				input["scenarioRequired"] = flagScenarioRequired
+			}
+
 			if len(input) == 1 {
 				return fmt.Errorf("at least one field must be specified for update")
 			}
@@ -185,6 +195,7 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagPeriodStart, "period-start", "", "Period start date (e.g. 2026-01-01)")
 	cmd.Flags().StringVar(&flagPeriodEnd, "period-end", "", "Period end date (e.g. 2026-12-31)")
 	cmd.Flags().StringVar(&flagScoreLevels, "score-levels", "", "Score levels as LEVEL=minimum, for example LOW=1,MEDIUM=6,HIGH=13")
+	cmd.Flags().BoolVar(&flagScenarioRequired, "scenario-required", false, "Require a scenario link before a risk gets a treatment plan")
 
 	return cmd
 }

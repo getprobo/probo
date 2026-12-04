@@ -134,6 +134,7 @@ export const riskAnalysisPlansSectionFragment = graphql`
   ) {
     id
     createdAt
+    scenarioRequired
     matrixSize {
       rows
       cols
@@ -371,9 +372,13 @@ function RiskAnalysisPlansTable({
         {unplannedTotal > 0 && (
           <div className="flex items-center gap-3 rounded-lg bg-warning px-4 py-3 text-sm text-txt-warning">
             <IconWarning size={16} className="shrink-0" />
-            {t("riskAnalysisTreatmentPlansPage.unplannedWarning", {
-              count: unplannedTotal,
-            })}
+            {analysis.scenarioRequired
+              ? t("riskAnalysisTreatmentPlansPage.unplannedWarning", {
+                  count: unplannedTotal,
+                })
+              : t("riskAnalysisTreatmentPlansPage.unplannedWarningWithoutScenario", {
+                  count: unplannedTotal,
+                })}
           </div>
         )}
         <SortableContext value={{ order, changeOrder: onOrderChange }}>
@@ -400,7 +405,9 @@ function RiskAnalysisPlansTable({
                   >
                     {cell
                       ? t("riskAnalysisTreatmentPlansPage.emptyFilter")
-                      : t("riskAnalysisTreatmentPlansPage.empty")}
+                      : analysis.scenarioRequired
+                        ? t("riskAnalysisTreatmentPlansPage.empty")
+                        : t("riskAnalysisTreatmentPlansPage.emptyWithoutScenario")}
                   </Td>
                 </Tr>
               )}
