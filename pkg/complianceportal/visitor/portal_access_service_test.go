@@ -22,6 +22,7 @@ package visitor
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -36,6 +37,7 @@ func TestRequestPortalAccessBotEnqueue(t *testing.T) {
 	firstDocumentID := gid.New(tenantID, coredata.DocumentEntityType)
 	secondDocumentID := gid.New(tenantID, coredata.DocumentEntityType)
 	reportID := gid.New(tenantID, coredata.DocumentEntityType)
+	now := time.Now()
 
 	t.Run(
 		"skips enqueue when every requested target already exists",
@@ -49,6 +51,8 @@ func TestRequestPortalAccessBotEnqueue(t *testing.T) {
 				nil,
 				nil,
 				nil,
+				nil,
+				now,
 			)
 
 			assert.False(t, enqueue)
@@ -69,6 +73,8 @@ func TestRequestPortalAccessBotEnqueue(t *testing.T) {
 				[]gid.GID{firstDocumentID},
 				nil,
 				nil,
+				nil,
+				now,
 			)
 
 			require.True(t, enqueue)
@@ -86,6 +92,8 @@ func TestRequestPortalAccessBotEnqueue(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
+			recentlyPosted := now.Add(-time.Hour)
+
 			firstKey, firstPurpose, firstEnqueue := requestPortalAccessBotEnqueue(
 				nil,
 				nil,
@@ -93,6 +101,8 @@ func TestRequestPortalAccessBotEnqueue(t *testing.T) {
 				[]gid.GID{firstDocumentID},
 				nil,
 				nil,
+				nil,
+				now,
 			)
 			secondKey, secondPurpose, secondEnqueue := requestPortalAccessBotEnqueue(
 				[]gid.GID{firstDocumentID},
@@ -101,6 +111,8 @@ func TestRequestPortalAccessBotEnqueue(t *testing.T) {
 				[]gid.GID{secondDocumentID},
 				[]gid.GID{reportID},
 				nil,
+				&recentlyPosted,
+				now,
 			)
 
 			require.True(t, firstEnqueue)
@@ -110,4 +122,83 @@ func TestRequestPortalAccessBotEnqueue(t *testing.T) {
 			assert.NotEqual(t, firstKey, secondKey)
 		},
 	)
+
+	t.Run(
+		"posts a new message when the previous one is older than 6 hours",
+		func(t *testing.T) {
+			t.Parallel()
+
+			stale := now.Add(-staleAccessMessageAge - time.Minute)
+
+			_, purpose, enqueue := requestPortalAccessBotEnqueue(
+				[]gid.GID{firstDocumentID},
+				nil,
+				nil,
+				[]gid.GID{secondDocumentID},
+				nil,
+				nil,
+				&stale,
+				now,
+			)
+
+			require.True(t, enqueue)
+			assert.Equal(t, coredata.BotMessagePurposePost, purpose)
+		},
+	)
+
+	t.Run(
+		"updates when no previous message is bound yet",
+		func(t *testing.T) {
+			t.Parallel()
+
+			_, purpose, enqueue := requestPortalAccessBotEnqueue(
+				[]gid.GID{firstDocumentID},
+				nil,
+				nil,
+				[]gid.GID{secondDocumentID},
+				nil,
+				nil,
+				nil,
+				now,
+			)
+
+			require.True(t, enqueue)
+			assert.Equal(t, coredata.BotMessagePurposeUpdate, purpose)
+		},
+	)
+
+	t.Run(
+		"updates when the previous message is exactly 6 hours old",
+		func(t *testing.T) {
+			t.Parallel()
+
+			boundary := now.Add(-staleAccessMessageAge)
+
+			_, purpose, enqueue := requestPortalAccessBotEnqueue(
+				[]gid.GID{firstDocumentID},
+				nil,
+				nil,
+				[]gid.GID{secondDocumentID},
+				nil,
+				nil,
+				&boundary,
+				now,
+			)
+
+			require.True(t, enqueue)
+			assert.Equal(t, coredata.BotMessagePurposeUpdate, purpose)
+		},
+	)
+}
+
+func TestPostedAtFromSlackTS(t *testing.T) {
+	t.Parallel()
+
+	postedAt, ok := postedAtFromSlackTS("1700000000.000100")
+
+	require.True(t, ok)
+	assert.Equal(t, time.Unix(1700000000, 0), postedAt)
+
+	_, ok = postedAtFromSlackTS("not-a-timestamp")
+	assert.False(t, ok)
 }
