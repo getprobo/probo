@@ -224,6 +224,14 @@ func restoreNestedSuspended(
 					return
 				}
 
+				// shortcut: nothing saves an approval checkpoint for a pause
+				// found here, so the run fails rather than wait on approvals
+				// it cannot resume; save one as runToolCalls does when needed.
+				if _, ok := err.(*InterruptedError); ok {
+					entries[i].err = fmt.Errorf("cannot restore nested tool call %q: sub-agent paused for approval: %v", tc.ID, err)
+					return
+				}
+
 				entries[i].err = fmt.Errorf("cannot restore nested tool call %q: %w", tc.ID, err)
 
 				return
