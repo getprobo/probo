@@ -32,6 +32,9 @@ type (
 		Parts      []Part
 		ToolCalls  []ToolCall
 		ToolCallID string // set when Role is RoleTool
+		// IsError marks a tool result as a failure. The Anthropic provider
+		// sends it as is_error; the others do not send it yet.
+		IsError bool
 	}
 
 	ToolCall struct {
@@ -100,6 +103,7 @@ type messageJSON struct {
 	Parts      []partEnvelope `json:"parts,omitempty"`
 	ToolCalls  []toolCallJSON `json:"tool_calls,omitempty"`
 	ToolCallID string         `json:"tool_call_id,omitempty"`
+	IsError    bool           `json:"is_error,omitempty"`
 }
 
 // toolCallJSON stores a ToolCallPart as the Position of its call rather
@@ -121,6 +125,7 @@ func (m Message) MarshalJSON() ([]byte, error) {
 	mj := messageJSON{
 		Role:       m.Role,
 		ToolCallID: m.ToolCallID,
+		IsError:    m.IsError,
 	}
 
 	calls := make(map[string]bool, len(m.ToolCalls))
@@ -192,6 +197,7 @@ func (m *Message) UnmarshalJSON(data []byte) error {
 
 	m.Role = mj.Role
 	m.ToolCallID = mj.ToolCallID
+	m.IsError = mj.IsError
 	m.ToolCalls = nil
 	m.Parts = nil
 

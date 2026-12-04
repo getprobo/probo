@@ -272,8 +272,18 @@ func restoreNestedSuspended(
 				Role:       llm.RoleTool,
 				ToolCallID: entry.toolCall.ID,
 				Parts:      []llm.Part{llm.TextPart{Text: entry.result.Content}},
+				IsError:    entry.result.IsError,
 			},
 		)
+	}
+
+	// A fatal error ends the run, whatever the other calls did.
+	for _, entry := range entries {
+		if _, ok := errors.AsType[*AbortRunError](entry.err); ok {
+			restoreErr = entry.err
+
+			break
+		}
 	}
 
 	saveProgress := func() (*Checkpoint, error) {

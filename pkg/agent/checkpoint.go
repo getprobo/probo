@@ -68,6 +68,9 @@ type (
 	CompletedCall struct {
 		ToolCallID string
 		Result     ToolResult
+		// Refused marks a call that never ran: it was denied, or named no
+		// tool. The tool-use behavior does not see it.
+		Refused bool
 	}
 
 	// Checkpointer is worker-internal. Implementations may use raw

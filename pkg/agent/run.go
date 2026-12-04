@@ -21,12 +21,17 @@
 package agent
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"runtime/debug"
 	"slices"
+	"strings"
 	"sync"
 
+	"github.com/agnivade/levenshtein"
 	"go.gearno.de/kit/log"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
@@ -1058,7 +1063,10 @@ func executeToolCalls(
 		}
 
 		if !ok {
-			return nil, nil, nil, fmt.Errorf("cannot dispatch tool call: unknown tool %q", tc.Function.Name)
+			logger.WarnCtx(ctx, "model called an unknown tool", log.String("tool", tc.Function.Name))
+
+			// Like a refused call, it never runs.
+			desc = &presetTool{name: tc.Function.Name, result: unknownTool(tc.Function.Name, toolMap, agent.coreTools != nil), refused: true}
 		}
 
 		descriptors[i] = desc
@@ -1130,6 +1138,7 @@ func executeWithHandoff(
 						CompletedCall{
 							ToolCallID: toolCalls[j].ID,
 							Result:     results[j].Result,
+							Refused:    isRefused(descriptors[j]),
 						},
 					)
 				}
@@ -1142,6 +1151,7 @@ func executeWithHandoff(
 							CompletedCall{
 								ToolCallID: toolCalls[j].ID,
 								Result:     preset.result,
+								Refused:    preset.refused,
 							},
 						)
 					}
@@ -1164,6 +1174,7 @@ func executeWithHandoff(
 				Role:       llm.RoleTool,
 				ToolCallID: toolCalls[i].ID,
 				Parts:      []llm.Part{llm.TextPart{Text: tr.Content}},
+				IsError:    tr.IsError,
 			},
 		)
 
@@ -1240,6 +1251,13 @@ func executeParallel(
 
 	wg.Wait()
 
+	// A fatal error ends the run, whatever the other calls did.
+	for _, entry := range entries {
+		if _, ok := errors.AsType[*AbortRunError](entry.err); ok {
+			return nil, nil, entry.err
+		}
+	}
+
 	for i, entry := range entries {
 		ie, ok := errors.AsType[*InterruptedError](entry.err)
 		if !ok {
@@ -1273,6 +1291,7 @@ func executeParallel(
 				CompletedCall{
 					ToolCallID: toolCalls[j].ID,
 					Result:     other.result,
+					Refused:    isRefused(tools[j]),
 				},
 			)
 		}
@@ -1352,34 +1371,11 @@ func executeParallel(
 	)
 
 	for i, tc := range toolCalls {
-		entry := entries[i]
+		result := entries[i].result
 
-		if entry.err != nil {
-			msgs = append(
-				msgs,
-				llm.Message{
-					Role:       llm.RoleTool,
-					ToolCallID: tc.ID,
-					Parts: []llm.Part{
-						llm.TextPart{
-							Text: fmt.Sprintf("Error: %s", entry.err.Error()),
-						},
-					},
-				},
-			)
-			results = append(
-				results,
-				ToolCallResult{
-					ToolName:  tc.Function.Name,
-					Arguments: tc.Function.Arguments,
-					Result: ToolResult{
-						Content: fmt.Sprintf("Error: %s", entry.err.Error()),
-						IsError: true,
-					},
-				},
-			)
-
-			continue
+		// Only a suspension without a checkpoint is left to answer.
+		if err := entries[i].err; err != nil {
+			result = ToolResult{Content: fmt.Sprintf("Error: %s", err.Error()), IsError: true}
 		}
 
 		msgs = append(
@@ -1387,7 +1383,8 @@ func executeParallel(
 			llm.Message{
 				Role:       llm.RoleTool,
 				ToolCallID: tc.ID,
-				Parts:      []llm.Part{llm.TextPart{Text: entry.result.Content}},
+				Parts:      []llm.Part{llm.TextPart{Text: result.Content}},
+				IsError:    result.IsError,
 			},
 		)
 
@@ -1396,7 +1393,7 @@ func executeParallel(
 			ToolCallResult{
 				ToolName:  tc.Function.Name,
 				Arguments: tc.Function.Arguments,
-				Result:    entry.result,
+				Result:    result,
 			},
 		)
 	}
@@ -1443,7 +1440,7 @@ func executeSingleTool(
 
 	execCtx = WithToolCallID(execCtx, tc.ID)
 
-	result, err := tool.Execute(execCtx, tc.Function.Arguments)
+	result, err := runTool(execCtx, tool, tc.Function.Arguments, logger)
 	if err != nil {
 		if _, ok := errors.AsType[*InterruptedError](err); ok {
 			toolSpan.SetAttributes(attribute.Bool("tool.interrupted", true))
@@ -1482,7 +1479,13 @@ func executeSingleTool(
 			log.Error(err),
 		)
 
-		return ToolResult{}, fmt.Errorf("cannot execute tool %q: %w", tool.Name(), err)
+		err = fmt.Errorf("cannot execute tool %q: %w", tool.Name(), err)
+		if _, ok := errors.AsType[*AbortRunError](err); ok {
+			return ToolResult{}, err
+		}
+
+		// The model answers for the failure, as for any other result.
+		return ToolResult{Content: "Error: " + err.Error(), IsError: true}, nil
 	}
 
 	toolSpan.SetAttributes(attribute.Bool("tool.is_error", result.IsError))
@@ -1516,6 +1519,46 @@ func executeSingleTool(
 	return result, nil
 }
 
+// runTool runs the call, turning a panic into its error: one faulty tool
+// must not crash every run in the process.
+func runTool(ctx context.Context, tool Tool, arguments string, logger *log.Logger) (result ToolResult, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			logger.ErrorCtx(
+				ctx,
+				"tool panicked",
+				log.String("tool", tool.Name()),
+				log.Any("panic", r),
+				log.String("stack", string(debug.Stack())),
+			)
+
+			err = fmt.Errorf("tool panicked: %v", r)
+		}
+	}()
+
+	return tool.Execute(ctx, arguments)
+}
+
+// unknownTool answers a call to a tool the agent does not have, naming the
+// closest tools it has.
+func unknownTool(name string, toolMap map[string]ToolDescriptor, toolSearch bool) ToolResult {
+	names := slices.Sorted(maps.Keys(toolMap))
+	slices.SortStableFunc(names, func(a, b string) int {
+		return cmp.Compare(levenshtein.ComputeDistance(name, a), levenshtein.ComputeDistance(name, b))
+	})
+
+	content := fmt.Sprintf("Error: there is no tool named %q.", name)
+	if len(names) > 0 {
+		content += " Did you mean " + strings.Join(names[:min(3, len(names))], ", ") + "?"
+	}
+
+	if toolSearch {
+		content += " Search the tools to find one by what it does."
+	}
+
+	return ToolResult{Content: content, IsError: true}
+}
+
 // checkApproval applies the approval policy to each call. It returns the
 // refusal of each denied call, by tool call ID. When a call needs a
 // person's approval, it returns a needsApprovalError that carries the
@@ -1536,14 +1579,13 @@ func checkApproval(
 	)
 
 	for _, tc := range toolCalls {
-		// An unknown tool is judged by its name alone, and fails at
-		// dispatch if it runs.
-		def := llm.Tool{Name: tc.Function.Name}
-		if desc, ok := toolMap[tc.Function.Name]; ok {
-			def = desc.Definition()
+		// A call to no tool never runs, so nobody needs to decide on it.
+		desc, ok := toolMap[tc.Function.Name]
+		if !ok {
+			continue
 		}
 
-		switch req := a.approval.requirement(ctx, def, tc); {
+		switch req := a.approval.requirement(ctx, desc.Definition(), tc); {
 		case req.Deny != "":
 			a.logger.InfoCtx(
 				ctx,
@@ -1564,6 +1606,19 @@ func checkApproval(
 	}
 
 	if len(pending) > 0 {
+		// Answer calls to no tool now: a tool added by the resume must not
+		// run unjudged. shortcut: across the pause the answer loses IsError,
+		// as refusals have none; carry the result if a provider needs it.
+		for _, tc := range toolCalls {
+			if _, ok := toolMap[tc.Function.Name]; !ok {
+				if denied == nil {
+					denied = make(map[string]string)
+				}
+
+				denied[tc.ID] = unknownTool(tc.Function.Name, toolMap, a.coreTools != nil).Content
+			}
+		}
+
 		return nil, &needsApprovalError{
 			allToolCalls:     toolCalls,
 			pendingApprovals: pending,
@@ -1718,18 +1773,24 @@ func resumeNested(ctx context.Context, interrupted *InterruptedError, input Resu
 		return nil, fmt.Errorf("cannot resolve tools for resume: %w", err)
 	}
 
-	completed := make(map[string]ToolResult, len(outer.completedCalls))
+	completed := make(map[string]CompletedCall, len(outer.completedCalls))
 	for _, cc := range outer.completedCalls {
-		completed[cc.ToolCallID] = cc.Result
+		completed[cc.ToolCallID] = cc
 	}
 
 	substitutes := make(map[string]Tool, len(outer.allToolCalls))
 
 	for _, tc := range outer.allToolCalls {
 		if tc.ID == outer.toolCallID {
-			tool, ok := toolMap[tc.Function.Name].(Tool)
+			desc, ok := toolMap[tc.Function.Name]
 			if !ok {
-				return nil, fmt.Errorf("cannot resume call to unknown tool %q", tc.Function.Name)
+				// Gone since the pause: dispatch answers it as unknown.
+				continue
+			}
+
+			tool, ok := desc.(Tool)
+			if !ok {
+				return nil, fmt.Errorf("cannot resume call to %q: not a tool", tc.Function.Name)
 			}
 
 			// The sub-agent's run saves nothing of its own: the outer run's
@@ -1744,8 +1805,8 @@ func resumeNested(ctx context.Context, interrupted *InterruptedError, input Resu
 			continue
 		}
 
-		if result, ok := completed[tc.ID]; ok {
-			substitutes[tc.ID] = &presetTool{name: tc.Function.Name, result: result}
+		if cc, ok := completed[tc.ID]; ok {
+			substitutes[tc.ID] = &presetTool{name: tc.Function.Name, result: cc.Result, refused: cc.Refused}
 		}
 	}
 

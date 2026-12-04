@@ -314,3 +314,36 @@ func TestRun_PausedTurnBeforeStructuredOutput(t *testing.T) {
 		},
 	)
 }
+
+func TestWithToolSearch_UnknownToolPointsToSearch(t *testing.T) {
+	t.Parallel()
+
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "lookup", Arguments: `{}`}}),
+			llmtest.StopResponse("Sorry."),
+		},
+	}
+
+	type Params struct{}
+
+	noop := func(context.Context, Params) (agent.ToolResult, error) { return agent.ToolResult{Content: "ok"}, nil }
+
+	ag := agent.New(
+		"assistant",
+		newTestClient(provider),
+		agent.WithModel("test-model"),
+		agent.WithTools(
+			agent.FunctionTool[Params]("look", "Looks", noop),
+			agent.FunctionTool[Params]("deferred", "Deferred", noop),
+		),
+		agent.WithToolSearch("look"),
+	)
+
+	result, err := ag.Run(context.Background(), []llm.Message{userMessage("hi")})
+	require.NoError(t, err)
+
+	answer := result.Messages[len(result.Messages)-2]
+	assert.True(t, answer.IsError)
+	assert.Equal(t, `Error: there is no tool named "lookup". Did you mean look, deferred? Search the tools to find one by what it does.`, answer.Text())
+}

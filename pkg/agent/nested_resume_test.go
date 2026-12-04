@@ -966,3 +966,82 @@ func TestHandoff_TargetWithToolsExploresBeforeItsOutput(t *testing.T) {
 	assert.Nil(t, requests[0].ResponseFormat)
 	assert.NotNil(t, requests[1].ResponseFormat)
 }
+
+func TestResume_CallThatNeverRanStaysUnusedAfterAPausedSubAgent(t *testing.T) {
+	t.Parallel()
+
+	transfer := call("o3", "transfer_to_billing")
+
+	tests := []struct {
+		name     string
+		calls    []llm.ToolCall
+		behavior agent.ToolUseBehavior
+		want     string
+	}{
+		{
+			name:     "unknown",
+			calls:    []llm.ToolCall{call("o1", "nope"), callWorker("o2")},
+			behavior: agent.StopOnFirstTool(),
+			want:     "inner done",
+		},
+		{
+			name:     "denied",
+			calls:    []llm.ToolCall{call("o1", "delete"), callWorker("o2")},
+			behavior: agent.StopOnFirstTool(),
+			want:     "inner done",
+		},
+		{
+			name:     "unknown before the sub-agent, with a handoff",
+			calls:    []llm.ToolCall{call("o1", "nope"), callWorker("o2"), transfer},
+			behavior: agent.StopOnFirstTool(),
+			want:     "inner done",
+		},
+		{
+			name:     "unknown after the sub-agent, with a handoff",
+			calls:    []llm.ToolCall{callWorker("o2"), call("o1", "nope"), transfer},
+			behavior: agent.StopAtTools("nope"),
+			want:     "billing done",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			inner := newWorker(
+				&annotatedTool{name: "risky"},
+				llmtest.ToolCallResponse(call("in1", "risky")),
+				llmtest.StopResponse("inner done"),
+			)
+			billing := agent.New(
+				"billing",
+				newTestClient(&llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("billing done")}}),
+				agent.WithModel("test-model"),
+			)
+			outer := agent.New(
+				"assistant",
+				newTestClient(&llmtest.Provider{
+					Responses: []*llm.ChatCompletionResponse{llmtest.ToolCallResponse(tt.calls...)},
+				}),
+				agent.WithModel("test-model"),
+				agent.WithTools(inner.AsTool("worker", "Cleans up"), &annotatedTool{name: "delete"}),
+				agent.WithHandoffs(billing),
+				agent.WithApproval(askAndDeny("", "delete")),
+				agent.WithToolUseBehavior(tt.behavior),
+			)
+
+			_, err := outer.Run(context.Background(), []llm.Message{userMessage("clean up")})
+
+			var interrupted *agent.InterruptedError
+			require.ErrorAs(t, err, &interrupted)
+
+			result, err := agent.Resume(
+				context.Background(),
+				interrupted,
+				agent.ResumeInput{Approvals: map[string]agent.ApprovalResult{"in1": {Approved: true}}},
+			)
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, result.FinalMessage().Text(), "a call that never ran is not a tool use")
+		})
+	}
+}

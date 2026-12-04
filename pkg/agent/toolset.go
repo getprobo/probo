@@ -91,11 +91,11 @@ func FilterToolset(ts Toolset, keep func(def llm.Tool) bool) Toolset {
 // a person is asked belongs in ApprovalConfig.ShouldApproveTool's Deny,
 // and wrap only fills in or narrows what was approved.
 //
-// If next returns an *InterruptedError or a *SuspendedError, wrap must
-// return it, as is or wrapped with %w, so a sub-agent's pause reaches the
-// run; other errors may become a result. A sub-agent call resumed after
-// such a pause does not go through wrap again, so wrap cannot change its
-// answer.
+// If next returns an *InterruptedError, a *SuspendedError or an
+// *AbortRunError, wrap must return it, as is or wrapped with %w, so a
+// sub-agent's pause or a fatal error reaches the run; other errors may
+// become a result. A sub-agent call resumed after such a pause does not
+// go through wrap again, so wrap cannot change its answer.
 //
 // wrap is shared by every tool of ts, and runs concurrently for the calls
 // of one batch, as Tool.Execute does.

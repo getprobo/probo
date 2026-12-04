@@ -57,6 +57,13 @@ type (
 		Details llm.StopDetails
 	}
 
+	// AbortRunError, returned by a tool, ends the run with Err instead of
+	// answering the call, for a failure the model cannot work around. Any
+	// other error a tool returns becomes the call's result.
+	AbortRunError struct {
+		Err error
+	}
+
 	InterruptedError struct {
 		ToolCalls        []llm.ToolCall
 		PendingApprovals []llm.ToolCall
@@ -122,6 +129,12 @@ func (e *RefusalError) Error() string {
 	// text reaches logs and traces.
 	return msg
 }
+
+func (e *AbortRunError) Error() string {
+	return fmt.Sprintf("run aborted: %v", e.Err)
+}
+
+func (e *AbortRunError) Unwrap() error { return e.Err }
 
 func (e *InterruptedError) Error() string {
 	return fmt.Sprintf("run interrupted: %d tool call(s) require approval", len(e.PendingApprovals))

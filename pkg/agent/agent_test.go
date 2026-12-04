@@ -683,6 +683,8 @@ func TestRun(t *testing.T) {
 			assert.Equal(t, "success_result", toolMsgs[0].Text())
 			assert.Equal(t, "tc_fail", toolMsgs[1].ToolCallID)
 			assert.Contains(t, toolMsgs[1].Text(), "Error:")
+			assert.False(t, toolMsgs[0].IsError)
+			assert.True(t, toolMsgs[1].IsError)
 		},
 	)
 
@@ -1396,6 +1398,44 @@ func TestRun_ToolUseBehavior(t *testing.T) {
 			assert.Equal(t, "computed_result", result.FinalMessage().Text())
 			assert.Equal(t, 1, result.Turns)
 			assert.Equal(t, 1, provider.Calls())
+		},
+	)
+
+	t.Run(
+		"a call to an unknown tool does not stop the run",
+		func(t *testing.T) {
+			t.Parallel()
+
+			type Params struct{}
+
+			tool := agent.FunctionTool[Params](
+				"compute",
+				"Compute something",
+				func(_ context.Context, _ Params) (agent.ToolResult, error) {
+					return agent.ToolResult{Content: "computed_result"}, nil
+				},
+			)
+
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "comptue", Arguments: `{}`}}),
+					llmtest.ToolCallResponse(llm.ToolCall{ID: "tc_2", Function: llm.FunctionCall{Name: "compute", Arguments: `{}`}}),
+				},
+			}
+
+			ag := agent.New(
+				"assistant",
+				newTestClient(provider),
+				agent.WithModel("test-model"),
+				agent.WithTools(tool),
+				agent.WithToolUseBehavior(agent.StopOnFirstTool()),
+			)
+
+			result, err := ag.Run(context.Background(), []llm.Message{userMessage("compute")})
+
+			require.NoError(t, err)
+			assert.Equal(t, "computed_result", result.FinalMessage().Text())
+			assert.Equal(t, 2, provider.Calls())
 		},
 	)
 
@@ -2675,6 +2715,7 @@ func TestRun_UnknownToolCall(t *testing.T) {
 				ID:       "tc_1",
 				Function: llm.FunctionCall{Name: "nonexistent_tool", Arguments: `{}`},
 			}),
+			llmtest.StopResponse("Sorry."),
 		},
 	}
 
@@ -2695,14 +2736,154 @@ func TestRun_UnknownToolCall(t *testing.T) {
 		agent.WithTools(tool),
 	)
 
-	_, err := ag.Run(
+	result, err := ag.Run(
 		context.Background(),
 		[]llm.Message{userMessage("test")},
 	)
+	require.NoError(t, err)
 
-	require.Error(t, err)
-	assert.Contains(t, err.Error(), "unknown tool")
-	assert.Contains(t, err.Error(), "nonexistent_tool")
+	answer := result.Messages[len(result.Messages)-2]
+	assert.Equal(t, llm.RoleTool, answer.Role)
+	assert.True(t, answer.IsError)
+	assert.Equal(t, `Error: there is no tool named "nonexistent_tool". Did you mean real_tool?`, answer.Text())
+}
+
+func TestRun_UnknownToolNeedsNoApproval(t *testing.T) {
+	t.Parallel()
+
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{ID: "tc_1", Function: llm.FunctionCall{Name: "delete_al", Arguments: `{}`}}),
+			llmtest.StopResponse("Sorry."),
+		},
+	}
+
+	type Params struct{}
+
+	ag := agent.New(
+		"assistant",
+		newTestClient(provider),
+		agent.WithModel("test-model"),
+		agent.WithTools(
+			agent.FunctionTool[Params]("delete_all", "Deletes", func(context.Context, Params) (agent.ToolResult, error) {
+				return agent.ToolResult{Content: "deleted"}, nil
+			}),
+		),
+		agent.WithApproval(agent.RequireApprovalForDestructive()),
+	)
+
+	result, err := ag.Run(context.Background(), []llm.Message{userMessage("clean up")})
+	require.NoError(t, err, "nobody is asked to approve a call to no tool")
+	assert.Contains(t, result.Messages[len(result.Messages)-2].Text(), "Did you mean delete_all?")
+}
+
+func TestRun_ToolPanic(t *testing.T) {
+	t.Parallel()
+
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(
+				llm.ToolCall{ID: "tc_ok", Function: llm.FunctionCall{Name: "ok", Arguments: `{}`}},
+				llm.ToolCall{ID: "tc_panic", Function: llm.FunctionCall{Name: "faulty", Arguments: `{}`}},
+			),
+			llmtest.StopResponse("Done."),
+		},
+	}
+
+	type Params struct{}
+
+	ag := agent.New(
+		"assistant",
+		newTestClient(provider),
+		agent.WithModel("test-model"),
+		agent.WithTools(
+			agent.FunctionTool[Params]("ok", "Works", func(context.Context, Params) (agent.ToolResult, error) {
+				return agent.ToolResult{Content: "fine"}, nil
+			}),
+			agent.FunctionTool[Params]("faulty", "Panics", func(context.Context, Params) (agent.ToolResult, error) {
+				panic("boom")
+			}),
+		),
+	)
+
+	result, err := ag.Run(context.Background(), []llm.Message{userMessage("go")})
+	require.NoError(t, err)
+
+	answer := result.Messages[len(result.Messages)-2]
+	assert.Equal(t, "tc_panic", answer.ToolCallID)
+	assert.True(t, answer.IsError)
+	assert.Equal(t, `Error: cannot execute tool "faulty": tool panicked: boom`, answer.Text())
+}
+
+func TestRun_AbortRunError(t *testing.T) {
+	t.Parallel()
+
+	errUnlinked := errors.New("account not linked")
+
+	type Params struct{}
+
+	abort := agent.FunctionTool[Params]("read", "Reads", func(context.Context, Params) (agent.ToolResult, error) {
+		return agent.ToolResult{}, &agent.AbortRunError{Err: errUnlinked}
+	})
+	ok := agent.FunctionTool[Params]("ok", "Works", func(context.Context, Params) (agent.ToolResult, error) {
+		return agent.ToolResult{Content: "fine"}, nil
+	})
+
+	t.Run(
+		"a tool ends the run",
+		func(t *testing.T) {
+			t.Parallel()
+
+			provider := &llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(
+						llm.ToolCall{ID: "tc_ok", Function: llm.FunctionCall{Name: "ok", Arguments: `{}`}},
+						llm.ToolCall{ID: "tc_read", Function: llm.FunctionCall{Name: "read", Arguments: `{}`}},
+					),
+				},
+			}
+
+			ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"), agent.WithTools(ok, abort))
+
+			_, err := ag.Run(context.Background(), []llm.Message{userMessage("read")})
+
+			var abortErr *agent.AbortRunError
+			require.ErrorAs(t, err, &abortErr)
+			assert.ErrorIs(t, err, errUnlinked)
+			assert.Len(t, provider.Requests(), 1, "the model is not called again")
+		},
+	)
+
+	t.Run(
+		"a sub-agent's tool ends the outer run",
+		func(t *testing.T) {
+			t.Parallel()
+
+			inner := agent.New(
+				"inner",
+				newTestClient(&llmtest.Provider{
+					Responses: []*llm.ChatCompletionResponse{
+						llmtest.ToolCallResponse(llm.ToolCall{ID: "in_1", Function: llm.FunctionCall{Name: "read", Arguments: `{}`}}),
+					},
+				}),
+				agent.WithModel("test-model"),
+				agent.WithTools(abort),
+			)
+			outer := agent.New(
+				"outer",
+				newTestClient(&llmtest.Provider{
+					Responses: []*llm.ChatCompletionResponse{
+						llmtest.ToolCallResponse(llm.ToolCall{ID: "out_1", Function: llm.FunctionCall{Name: "ask_inner", Arguments: `{"input":"read"}`}}),
+					},
+				}),
+				agent.WithModel("test-model"),
+				agent.WithTools(inner.AsTool("ask_inner", "Asks inner")),
+			)
+
+			_, err := outer.Run(context.Background(), []llm.Message{userMessage("read")})
+			assert.ErrorIs(t, err, errUnlinked)
+		},
+	)
 }
 
 func TestRun_SessionLoadFailure(t *testing.T) {
@@ -2940,7 +3121,7 @@ func TestRun_HandoffWithPreHandoffTools(t *testing.T) {
 	)
 
 	t.Run(
-		"pre-handoff tool error aborts handoff",
+		"pre-handoff tool error answers its call",
 		func(t *testing.T) {
 			t.Parallel()
 
@@ -2966,6 +3147,7 @@ func TestRun_HandoffWithPreHandoffTools(t *testing.T) {
 							Function: llm.FunctionCall{Name: "transfer_to_specialist", Arguments: `{}`},
 						},
 					),
+					llmtest.StopResponse("Specialist here."),
 				},
 			}
 
@@ -2985,14 +3167,17 @@ func TestRun_HandoffWithPreHandoffTools(t *testing.T) {
 				agent.WithHandoffs(specialist),
 			)
 
-			_, err := router.Run(
+			result, err := router.Run(
 				context.Background(),
 				[]llm.Message{userMessage("prepare and transfer")},
 			)
+			require.NoError(t, err)
+			assert.Equal(t, "specialist", result.LastAgent.Name())
 
-			require.Error(t, err)
-			assert.Contains(t, err.Error(), "cannot execute tool")
-			assert.Contains(t, err.Error(), "preparation failed")
+			answer := result.Messages[2]
+			assert.Equal(t, "tc_1", answer.ToolCallID)
+			assert.True(t, answer.IsError)
+			assert.Equal(t, `Error: cannot execute tool "prepare": preparation failed`, answer.Text())
 		},
 	)
 }

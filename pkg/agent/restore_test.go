@@ -846,3 +846,186 @@ func TestRestore(t *testing.T) {
 		},
 	)
 }
+
+func TestRestore_NestedApprovalToolChanged(t *testing.T) {
+	t.Parallel()
+
+	// restore parks a sub-agent's approval under a call to toolName, then
+	// restores it on an outer agent that no longer has that tool.
+	restore := func(t *testing.T, toolName string, outerOpts ...agent.Option) (*agent.Result, error) {
+		t.Helper()
+
+		call := llm.ToolCall{ID: "tc_inner", Function: llm.FunctionCall{Name: toolName, Arguments: `{"input":"go"}`}}
+		provider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("done")}}
+
+		outerAgent := agent.New("outer-agent", newTestClient(provider), append([]agent.Option{agent.WithModel("test-model")}, outerOpts...)...)
+		innerAgent := agent.New("inner-agent", newTestClient(&llmtest.Provider{}), agent.WithModel("test-model"))
+
+		pending := llm.ToolCall{ID: "in1", Function: llm.FunctionCall{Name: "danger", Arguments: `{}`}}
+
+		store := newMemoryCheckpointer()
+		require.NoError(t, store.Save(context.Background(), "run-tool-changed", &agent.Checkpoint{
+			Status:    agent.AgentStatusAwaitingApproval,
+			AgentName: "outer-agent",
+			Messages: []llm.Message{
+				{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "go"}}},
+				{Role: llm.RoleAssistant, ToolCalls: []llm.ToolCall{call}},
+			},
+			AllToolCalls: []llm.ToolCall{call},
+			InnerCheckpoints: map[string]*agent.Checkpoint{
+				"tc_inner": {
+					Status:           agent.AgentStatusAwaitingApproval,
+					AgentName:        "inner-agent",
+					PendingToolCalls: []llm.ToolCall{pending},
+					PendingApprovals: []llm.ToolCall{pending},
+				},
+			},
+			ApprovalInput: map[string]agent.ApprovalResult{"in1": {Approved: true}},
+		}))
+
+		registry := &simpleRegistry{agents: map[string]*agent.Agent{"outer-agent": outerAgent, "inner-agent": innerAgent}}
+
+		return agent.Restore(context.Background(), store, "run-tool-changed", registry)
+	}
+
+	t.Run(
+		"a removed tool answers the call as unknown",
+		func(t *testing.T) {
+			t.Parallel()
+
+			result, err := restore(t, "call_inner")
+			require.NoError(t, err)
+
+			answer := result.Messages[2]
+			assert.Equal(t, "tc_inner", answer.ToolCallID)
+			assert.True(t, answer.IsError)
+			assert.Contains(t, answer.Text(), `there is no tool named "call_inner"`)
+		},
+	)
+
+	t.Run(
+		"a name now taken by a handoff fails the restore",
+		func(t *testing.T) {
+			t.Parallel()
+
+			specialist := agent.New("specialist", newTestClient(&llmtest.Provider{}), agent.WithModel("test-model"))
+
+			_, err := restore(t, "transfer_to_specialist", agent.WithHandoffs(specialist))
+			require.Error(t, err)
+			assert.Contains(t, err.Error(), `cannot resume call to "transfer_to_specialist": not a tool`)
+		},
+	)
+}
+
+func TestRestore_NestedSuspendedKeepsFailedFlag(t *testing.T) {
+	t.Parallel()
+
+	failed := llm.ToolCall{ID: "tc_failed", Function: llm.FunctionCall{Name: "call_failed", Arguments: `{"input":"go"}`}}
+	inner := llm.ToolCall{ID: "tc_inner", Function: llm.FunctionCall{Name: "call_inner", Arguments: `{"input":"go"}`}}
+
+	outerAgent := agent.New(
+		"outer-agent",
+		newTestClient(&llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("all done")}}),
+		agent.WithModel("test-model"),
+	)
+	innerAgent := agent.New(
+		"inner-agent",
+		newTestClient(&llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("inner done")}}),
+		agent.WithModel("test-model"),
+	)
+
+	store := newMemoryCheckpointer()
+	require.NoError(t, store.Save(context.Background(), "run-failed-flag", &agent.Checkpoint{
+		Status:    agent.AgentStatusSuspended,
+		AgentName: "outer-agent",
+		Messages: []llm.Message{
+			{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "go"}}},
+			{Role: llm.RoleAssistant, ToolCalls: []llm.ToolCall{failed, inner}},
+		},
+		AllToolCalls: []llm.ToolCall{failed, inner},
+		CompletedCalls: []agent.CompletedCall{
+			{ToolCallID: "tc_failed", Result: agent.ToolResult{Content: "Error: timeout", IsError: true}},
+		},
+		InnerCheckpoints: map[string]*agent.Checkpoint{
+			"tc_inner": {
+				Status:    agent.AgentStatusSuspended,
+				AgentName: "inner-agent",
+				Messages:  []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "go"}}}},
+			},
+		},
+	}))
+
+	registry := &simpleRegistry{agents: map[string]*agent.Agent{"outer-agent": outerAgent, "inner-agent": innerAgent}}
+
+	result, err := agent.Restore(context.Background(), store, "run-failed-flag", registry)
+	require.NoError(t, err)
+
+	assert.Equal(t, "tc_failed", result.Messages[2].ToolCallID)
+	assert.True(t, result.Messages[2].IsError)
+	assert.Equal(t, "tc_inner", result.Messages[3].ToolCallID)
+	assert.False(t, result.Messages[3].IsError)
+}
+
+func TestRestore_AbortWinsOverAPause(t *testing.T) {
+	t.Parallel()
+
+	type Params struct{}
+
+	errUnlinked := errors.New("account not linked")
+	read := agent.FunctionTool[Params]("read", "Reads", func(context.Context, Params) (agent.ToolResult, error) {
+		return agent.ToolResult{}, &agent.AbortRunError{Err: errUnlinked}
+	})
+
+	callA := llm.ToolCall{ID: "tc_a", Function: llm.FunctionCall{Name: "ask_a", Arguments: `{"input":"go"}`}}
+	callB := llm.ToolCall{ID: "tc_b", Function: llm.FunctionCall{Name: "ask_b", Arguments: `{"input":"go"}`}}
+
+	for _, order := range [][]llm.ToolCall{{callA, callB}, {callB, callA}} {
+		t.Run(order[0].ID+" first", func(t *testing.T) {
+			t.Parallel()
+
+			// inner-a pauses for approval, inner-b aborts.
+			innerA := agent.New(
+				"inner-a",
+				newTestClient(&llmtest.Provider{Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{ID: "a1", Function: llm.FunctionCall{Name: "risky", Arguments: `{}`}}),
+				}}),
+				agent.WithModel("test-model"),
+				agent.WithTools(&annotatedTool{name: "risky"}),
+				agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"risky"}}),
+			)
+			innerB := agent.New(
+				"inner-b",
+				newTestClient(&llmtest.Provider{Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{ID: "b1", Function: llm.FunctionCall{Name: "read", Arguments: `{}`}}),
+				}}),
+				agent.WithModel("test-model"),
+				agent.WithTools(read),
+			)
+			outer := agent.New("outer", newTestClient(&llmtest.Provider{}), agent.WithModel("test-model"))
+
+			started := []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "go"}}}}
+			store := newMemoryCheckpointer()
+			require.NoError(t, store.Save(context.Background(), "run-abort", &agent.Checkpoint{
+				Status:    agent.AgentStatusSuspended,
+				AgentName: "outer",
+				Messages: []llm.Message{
+					{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "go"}}},
+					{Role: llm.RoleAssistant, ToolCalls: order},
+				},
+				AllToolCalls: order,
+				InnerCheckpoints: map[string]*agent.Checkpoint{
+					"tc_a": {Status: agent.AgentStatusSuspended, AgentName: "inner-a", Messages: started},
+					"tc_b": {Status: agent.AgentStatusSuspended, AgentName: "inner-b", Messages: started},
+				},
+			}))
+
+			registry := &simpleRegistry{agents: map[string]*agent.Agent{"outer": outer, "inner-a": innerA, "inner-b": innerB}}
+
+			_, err := agent.Restore(context.Background(), store, "run-abort", registry)
+
+			var abortErr *agent.AbortRunError
+			require.ErrorAs(t, err, &abortErr)
+			assert.ErrorIs(t, err, errUnlinked)
+		})
+	}
+}

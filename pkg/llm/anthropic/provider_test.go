@@ -1590,3 +1590,30 @@ func TestBuildMessages_SkipsAnotherProvidersOpaquePart(t *testing.T) {
 	require.NoError(t, err)
 	assert.JSONEq(t, `[{"type":"text","text":"ok"}]`, string(data))
 }
+
+func TestBuildMessages_MarksFailedToolResults(t *testing.T) {
+	t.Parallel()
+
+	messages := []llm.Message{
+		{
+			Role: llm.RoleAssistant,
+			ToolCalls: []llm.ToolCall{
+				{ID: "t1", Function: llm.FunctionCall{Name: "search", Arguments: "{}"}},
+				{ID: "t2", Function: llm.FunctionCall{Name: "search", Arguments: "{}"}},
+			},
+		},
+		{Role: llm.RoleTool, ToolCallID: "t1", Parts: []llm.Part{llm.TextPart{Text: "found"}}},
+		{Role: llm.RoleTool, ToolCallID: "t2", Parts: []llm.Part{llm.TextPart{Text: "Error: timeout"}}, IsError: true},
+	}
+
+	data, err := json.Marshal(buildMessages(messages, true)[1:])
+	require.NoError(t, err)
+	assert.JSONEq(
+		t,
+		`[
+			{"role":"user","content":[{"type":"tool_result","tool_use_id":"t1","is_error":false,"content":[{"type":"text","text":"found"}]}]},
+			{"role":"user","content":[{"type":"tool_result","tool_use_id":"t2","is_error":true,"content":[{"type":"text","text":"Error: timeout"}]}]}
+		]`,
+		string(data),
+	)
+}

@@ -47,6 +47,13 @@ type Tool interface {
 }
 ```
 
+## Tool failures
+
+A tool's error, or its panic, answers the call with an `Error: ...` result
+marked `IsError`, and the run goes on. A call to a tool the agent does not
+have gets the closest tool names. To end the run instead, a tool returns
+`*AbortRunError`.
+
 ## Agent-as-tool
 
 `agent.AsTool(name, description)` wraps an agent as a tool for composition.
@@ -61,11 +68,11 @@ A wrapper runs when the call runs, once the approval policy and any person
 have approved the model's arguments. A refusal that must come before a person
 is asked belongs in `ApprovalConfig.ShouldApproveTool`'s `Deny`. A wrapper fills
 in or narrows what was approved, and says so in the result when it changed
-the arguments. It returns a `*InterruptedError` or `*SuspendedError` from
-`next`, as is or wrapped with `%w`, so a sub-agent's pause reaches the run;
-other errors may become a result. A sub-agent call resumed after such a pause
-does not go through the wrapper again. Wrappers run concurrently for the calls
-of one batch, as tools do.
+the arguments. It returns a `*InterruptedError`, `*SuspendedError` or
+`*AbortRunError` from `next`, as is or wrapped with `%w`, so a sub-agent's
+pause or a fatal error reaches the run; other errors may become a result. A
+sub-agent call resumed after such a pause does not go through the wrapper
+again. Wrappers run concurrently for the calls of one batch, as tools do.
 
 `WithToolSearch(core...)` defers every other tool, except handoffs, behind the
 provider's tool search, on Anthropic. Other providers send every tool.

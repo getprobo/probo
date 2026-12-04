@@ -441,3 +441,51 @@ func TestRun_DeniedCallInANestedAgentStaysDenied(t *testing.T) {
 		},
 	)
 }
+
+func TestResume_UnknownCallStaysAnsweredWhenTheToolAppears(t *testing.T) {
+	t.Parallel()
+
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(call("tc1", "update"), call("tc2", "delete_record")),
+			llmtest.StopResponse("Done."),
+		},
+	}
+	update := &annotatedTool{name: "update"}
+	deleteRecord := &annotatedTool{name: "delete_record"}
+
+	ag := agent.New(
+		"assistant",
+		newTestClient(provider),
+		agent.WithModel("test-model"),
+		agent.WithTools(update),
+		agent.WithApproval(agent.RequireApprovalForDestructive()),
+	)
+
+	_, err := ag.Run(context.Background(), []llm.Message{userMessage("Update, then delete")})
+
+	var interrupted *agent.InterruptedError
+	require.ErrorAs(t, err, &interrupted)
+	assert.Equal(t, []llm.ToolCall{call("tc1", "update")}, interrupted.PendingApprovals)
+
+	// A deploy adds delete_record before the person answers, as Restore
+	// would load the live agent.
+	interrupted.Agent = agent.New(
+		"assistant",
+		newTestClient(provider),
+		agent.WithModel("test-model"),
+		agent.WithTools(update, deleteRecord),
+		agent.WithApproval(agent.RequireApprovalForDestructive()),
+	)
+
+	_, err = agent.Resume(
+		context.Background(),
+		interrupted,
+		agent.ResumeInput{Approvals: map[string]agent.ApprovalResult{"tc1": {Approved: true}}},
+	)
+	require.NoError(t, err)
+
+	assert.EqualValues(t, 1, update.runs.Load())
+	assert.EqualValues(t, 0, deleteRecord.runs.Load(), "a call nobody judged never runs")
+	assert.Contains(t, toolResultText(t, provider.Requests()[1], "tc2"), `there is no tool named "delete_record"`)
+}

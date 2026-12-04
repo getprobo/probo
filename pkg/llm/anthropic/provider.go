@@ -484,7 +484,7 @@ func buildMessages(messages []llm.Message, systemTurns bool) []anthropic.Message
 					anthropic.NewToolResultBlock(
 						msg.ToolCallID,
 						msg.Text(),
-						false,
+						msg.IsError,
 					),
 				),
 			)

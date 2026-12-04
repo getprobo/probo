@@ -181,7 +181,8 @@ func (t *functionTool[P]) Execute(ctx context.Context, arguments string) (ToolRe
 type presetTool struct {
 	name   string
 	result ToolResult
-	// refused marks a call that was denied, and so never ran.
+	// refused marks a call that never ran: it was denied, or named no
+	// tool.
 	refused bool
 }
 
@@ -190,3 +191,10 @@ func (t *presetTool) Name() string { return t.name }
 func (t *presetTool) Definition() llm.Tool { return llm.Tool{Name: t.name} }
 
 func (t *presetTool) Execute(context.Context, string) (ToolResult, error) { return t.result, nil }
+
+// isRefused reports whether d stands in for a call that never ran.
+func isRefused(d ToolDescriptor) bool {
+	preset, ok := d.(*presetTool)
+
+	return ok && preset.refused
+}

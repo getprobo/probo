@@ -88,6 +88,15 @@ func TestMessageJSONRoundTrip(t *testing.T) {
 			},
 		},
 		{
+			name: "failed tool response",
+			msg: Message{
+				Role:       RoleTool,
+				ToolCallID: "call_1",
+				Parts:      []Part{TextPart{Text: "Error: not found"}},
+				IsError:    true,
+			},
+		},
+		{
 			name: "thinking with signature",
 			msg: Message{
 				Role:  RoleAssistant,
