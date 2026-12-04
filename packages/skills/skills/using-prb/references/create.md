@@ -22,6 +22,7 @@ default saved by `prb auth login --org`.
 | `ai-system create` | `--name`, `--status`, `--risk-classification` |
 | `audit create` | `--name`, `--framework` (repeat `--framework` for another framework) |
 | `finding create` | `--kind`, `--title`, `--status`, `--priority` |
+| `treatment-plan create` | `--title` |
 | `third-party create` | `--name`, `--category` |
 | `webhook create` | `--url`, `--event` (repeat `--event` for another event) |
 

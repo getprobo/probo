@@ -22,6 +22,7 @@ only.
 | `evidence` | Evidence |
 | `audit` | Audits |
 | `finding` | Findings |
+| `treatment-plan` | Treatment plans linked to findings and tasks |
 | `asset` | Assets |
 | `datum` | Data |
 | `third-party` | Vendors |

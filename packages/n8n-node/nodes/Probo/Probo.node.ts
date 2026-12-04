@@ -348,6 +348,11 @@ export class Probo implements INodeType {
 						description: 'Manage tracker patterns',
 					},
 					{
+						name: 'Treatment Plan',
+						value: 'treatmentPlan',
+						description: 'Manage treatment plans linked to findings and tasks',
+					},
+					{
 						name: 'User',
 						value: 'user',
 						description: 'Manage organization users (profiles)',

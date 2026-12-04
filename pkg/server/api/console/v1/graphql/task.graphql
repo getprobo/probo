@@ -91,6 +91,14 @@ type Task implements Node & Taggable {
         filter: FindingFilter
     ): FindingConnection @goField(forceResolver: true)
 
+    treatmentPlans(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: TreatmentPlanOrder
+    ): TreatmentPlanConnection @goField(forceResolver: true)
+
     evidences(
         first: Int
         after: CursorKey

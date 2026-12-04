@@ -247,6 +247,13 @@ type Finding implements Node & Taggable {
     priority: FindingPriority!
     risk: Risk @goField(forceResolver: true)
     effectivenessCheck: String
+    treatmentPlans(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: TreatmentPlanOrder
+    ): TreatmentPlanConnection @goField(forceResolver: true)
     tasks(
         first: Int
         after: CursorKey
@@ -310,12 +317,6 @@ extend type Mutation {
     deleteFindingAuditMapping(
         input: DeleteFindingAuditMappingInput!
     ): DeleteFindingAuditMappingPayload
-    createFindingTaskMapping(
-        input: CreateFindingTaskMappingInput!
-    ): CreateFindingTaskMappingPayload!
-    deleteFindingTaskMapping(
-        input: DeleteFindingTaskMappingInput!
-    ): DeleteFindingTaskMappingPayload!
     createAuditFrameworkMapping(
         input: CreateAuditFrameworkMappingInput!
     ): CreateAuditFrameworkMappingPayload
@@ -421,26 +422,6 @@ input CreateFindingAuditMappingInput {
 input DeleteFindingAuditMappingInput {
     findingId: ID!
     auditId: ID!
-}
-
-input CreateFindingTaskMappingInput {
-    findingId: ID!
-    taskId: ID!
-}
-
-type CreateFindingTaskMappingPayload {
-    findingEdge: FindingEdge!
-    taskEdge: TaskEdge!
-}
-
-input DeleteFindingTaskMappingInput {
-    findingId: ID!
-    taskId: ID!
-}
-
-type DeleteFindingTaskMappingPayload {
-    deletedFindingId: ID!
-    deletedTaskId: ID!
 }
 
 type CreateAuditPayload {

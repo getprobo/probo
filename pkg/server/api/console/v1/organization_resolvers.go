@@ -1935,6 +1935,35 @@ func (r *organizationResolver) Mitigations(ctx context.Context, obj *types.Organ
 	return types.NewMitigationConnection(p, r, obj.ID, planFilter), nil
 }
 
+// TreatmentPlans is the resolver for the treatmentPlans field.
+func (r *organizationResolver) TreatmentPlans(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TreatmentPlanOrderBy) (*types.TreatmentPlanConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionTreatmentPlanList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.TreatmentPlanOrderField]{
+		Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.TreatmentPlanOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	p, err := r.probo.TreatmentPlans.ListForOrganizationID(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot list organization treatment plans", err)
+	}
+
+	return types.NewTreatmentPlanConnection(p, r, obj.ID), nil
+}
+
 // RiskAnalysisScenarios is the resolver for the riskAnalysisScenarios field.
 func (r *organizationResolver) RiskAnalysisScenarios(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskAnalysisScenarioOrderBy) (*types.RiskAnalysisScenarioConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskAnalysisScenarioList)

@@ -1,0 +1,186 @@
+# Copyright (c) 2026 Probo Inc <hello@probo.com>.
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+enum TreatmentPlanOrderField
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.TreatmentPlanOrderField"
+    ) {
+    CREATED_AT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.TreatmentPlanOrderFieldCreatedAt"
+        )
+    DUE_DATE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.TreatmentPlanOrderFieldDueDate"
+        )
+}
+
+input TreatmentPlanOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.TreatmentPlanOrderBy"
+    ) {
+    direction: OrderDirection!
+    field: TreatmentPlanOrderField!
+}
+
+type TreatmentPlan implements Node {
+    id: ID!
+    title: String!
+    description: String
+    dueDate: Datetime
+    owner: Profile @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
+
+    findings(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: FindingOrder
+        filter: FindingFilter
+    ): FindingConnection @goField(forceResolver: true)
+
+    tasks(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: TaskOrder
+        filter: TaskFilter
+    ): TaskConnection @goField(forceResolver: true)
+
+    createdAt: Datetime!
+    updatedAt: Datetime!
+
+    permission(action: String!): Boolean! @goField(forceResolver: true)
+}
+
+type TreatmentPlanConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.TreatmentPlanConnection"
+    ) {
+    totalCount: Int @goField(forceResolver: true)
+    edges: [TreatmentPlanEdge!]!
+    pageInfo: PageInfo!
+}
+
+type TreatmentPlanEdge {
+    cursor: CursorKey!
+    node: TreatmentPlan!
+}
+
+extend type Mutation {
+    createTreatmentPlan(
+        input: CreateTreatmentPlanInput!
+    ): CreateTreatmentPlanPayload!
+    updateTreatmentPlan(
+        input: UpdateTreatmentPlanInput!
+    ): UpdateTreatmentPlanPayload!
+    deleteTreatmentPlan(
+        input: DeleteTreatmentPlanInput!
+    ): DeleteTreatmentPlanPayload!
+    createTreatmentPlanFindingMapping(
+        input: CreateTreatmentPlanFindingMappingInput!
+    ): CreateTreatmentPlanFindingMappingPayload!
+    deleteTreatmentPlanFindingMapping(
+        input: DeleteTreatmentPlanFindingMappingInput!
+    ): DeleteTreatmentPlanFindingMappingPayload!
+    createTreatmentPlanTaskMapping(
+        input: CreateTreatmentPlanTaskMappingInput!
+    ): CreateTreatmentPlanTaskMappingPayload!
+    deleteTreatmentPlanTaskMapping(
+        input: DeleteTreatmentPlanTaskMappingInput!
+    ): DeleteTreatmentPlanTaskMappingPayload!
+}
+
+input CreateTreatmentPlanInput {
+    organizationId: ID!
+    findingId: ID
+    title: String!
+    description: String
+    ownerId: ID
+    dueDate: Datetime
+}
+
+input UpdateTreatmentPlanInput {
+    id: ID!
+    title: String
+    description: String @goField(omittable: true)
+    ownerId: ID @goField(omittable: true)
+    dueDate: Datetime @goField(omittable: true)
+}
+
+input DeleteTreatmentPlanInput {
+    treatmentPlanId: ID!
+}
+
+input CreateTreatmentPlanFindingMappingInput {
+    treatmentPlanId: ID!
+    findingId: ID!
+}
+
+input DeleteTreatmentPlanFindingMappingInput {
+    treatmentPlanId: ID!
+    findingId: ID!
+}
+
+input CreateTreatmentPlanTaskMappingInput {
+    treatmentPlanId: ID!
+    taskId: ID!
+}
+
+input DeleteTreatmentPlanTaskMappingInput {
+    treatmentPlanId: ID!
+    taskId: ID!
+}
+
+type CreateTreatmentPlanPayload {
+    treatmentPlanEdge: TreatmentPlanEdge!
+}
+
+type UpdateTreatmentPlanPayload {
+    treatmentPlan: TreatmentPlan!
+}
+
+type DeleteTreatmentPlanPayload {
+    deletedTreatmentPlanId: ID!
+}
+
+type CreateTreatmentPlanFindingMappingPayload {
+    treatmentPlanEdge: TreatmentPlanEdge!
+    findingEdge: FindingEdge!
+}
+
+type DeleteTreatmentPlanFindingMappingPayload {
+    deletedTreatmentPlanId: ID!
+    deletedFindingId: ID!
+    treatmentPlan: TreatmentPlan!
+}
+
+type CreateTreatmentPlanTaskMappingPayload {
+    treatmentPlanEdge: TreatmentPlanEdge!
+    taskEdge: TaskEdge!
+}
+
+type DeleteTreatmentPlanTaskMappingPayload {
+    deletedTreatmentPlanId: ID!
+    deletedTaskId: ID!
+    treatmentPlan: TreatmentPlan!
+}

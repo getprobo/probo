@@ -76,6 +76,27 @@ export const findingsPage = tv({
   },
 });
 
+export const treatmentPlans = tv({
+  slots: {
+    section: "flex flex-col gap-4",
+    intro: "flex flex-col gap-1",
+    plans: "flex flex-col gap-4",
+    plan: "flex flex-col gap-4 rounded-4 border border-sand-a3 bg-sand-1 p-4",
+    heading: "flex min-w-0 flex-col gap-1",
+    header: "flex items-start justify-between gap-3",
+    meta: "min-w-0",
+    description: "whitespace-pre-line break-words text-sand-11",
+    group: "flex min-w-0 flex-col gap-2",
+    tasks: "flex flex-col gap-2",
+    taskRow: "flex min-w-0 items-center gap-2",
+    taskName: "min-w-0 flex-1 truncate",
+    progressRow: "flex items-center gap-3",
+    progressMeter: "min-w-0 flex-1",
+    progressCount: "shrink-0 tabular-nums",
+    createForm: "flex items-center gap-2",
+  },
+});
+
 export const auditFilterSelect = tv({
   slots: {
     loadMore: "w-full",
