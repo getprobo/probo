@@ -385,10 +385,20 @@ func TestServeRepoCollaboration_ActorAttribution(t *testing.T) {
 			persistedCh: make(chan struct{}, 32),
 		}
 
+		scope := coredata.NewScope(tenantID, gid.Nil)
+		hub := NewHub(documents, nil)
+
+		// The hub closes the document once its last peer leaves. Holding a
+		// lease keeps the room open so the test can still read the document
+		// after the socket under test has been closed.
+		lease, err := hub.Acquire(context.Background(), scope, documentID, "test-observer")
+		require.NoError(t, err)
+		t.Cleanup(lease.Close)
+
 		server := newRepoTestServerWithConfig(
 			t,
-			NewHub(documents, nil),
-			coredata.NewScope(tenantID, gid.Nil),
+			hub,
+			scope,
 			documentID,
 			RepoConfig{
 				Logger:      log.NewLogger(log.WithOutput(io.Discard)),
