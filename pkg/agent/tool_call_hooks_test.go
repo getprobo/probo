@@ -345,3 +345,136 @@ func TestToolHooks_FollowTheApprovedCall(t *testing.T) {
 		},
 	)
 }
+
+func TestRun_ApprovalPauseIsNotAFailure(t *testing.T) {
+	t.Parallel()
+
+	// toolCallStream scripts one streamed turn that calls name.
+	toolCallStream := func(id, name, arguments string) *llm.Client {
+		return newTestClient(
+			&llmtest.Provider{
+				Streams: [][]llm.ChatCompletionStreamEvent{
+					{
+						{
+							Delta:        llm.MessageDelta{ToolCalls: []llm.ToolCallDelta{{Index: 0, ID: id, Name: name, Arguments: arguments}}},
+							FinishReason: new(llm.FinishReasonToolCalls),
+						},
+					},
+				},
+			},
+		)
+	}
+
+	assertInterrupted := func(t *testing.T, ag *agent.Agent, logs interface{ String() string }) {
+		t.Helper()
+
+		sr := ag.RunStreamed(context.Background(), []llm.Message{userMessage("go")})
+
+		var events []agent.StreamEvent
+		for ev := range sr.Events {
+			events = append(events, ev)
+		}
+
+		_, err := sr.Wait()
+
+		var interrupted *agent.InterruptedError
+		require.ErrorAs(t, err, &interrupted)
+
+		last := events[len(events)-1]
+		assert.Equal(t, agent.StreamEventInterrupted, last.Type)
+		assert.ErrorAs(t, last.Err, &interrupted)
+
+		for _, ev := range events {
+			assert.NotEqual(t, agent.StreamEventError, ev.Type)
+		}
+
+		assert.NotContains(t, logs.String(), "agent run failed")
+	}
+
+	t.Run(
+		"own call",
+		func(t *testing.T) {
+			t.Parallel()
+
+			logger, logs := logBuffer()
+
+			assertInterrupted(
+				t,
+				agent.New(
+					"assistant",
+					toolCallStream("t1", "risky", `{}`),
+					agent.WithModel("test-model"),
+					agent.WithLogger(logger),
+					agent.WithTools(&annotatedTool{name: "risky"}),
+					agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"risky"}}),
+				),
+				logs,
+			)
+		},
+	)
+
+	t.Run(
+		"abort that wraps a sub-agent's pause",
+		func(t *testing.T) {
+			t.Parallel()
+
+			type params struct{}
+
+			logger, logs := logBuffer()
+			ag := agent.New(
+				"assistant",
+				toolCallStream("t1", "delegate", `{}`),
+				agent.WithModel("test-model"),
+				agent.WithLogger(logger),
+				agent.WithTools(
+					agent.FunctionTool[params]("delegate", "Delegates", func(context.Context, params) (agent.ToolResult, error) {
+						return agent.ToolResult{}, &agent.AbortRunError{Err: &agent.InterruptedError{}}
+					}),
+				),
+			)
+
+			sr := ag.RunStreamed(context.Background(), []llm.Message{userMessage("go")})
+
+			var last agent.StreamEvent
+			for ev := range sr.Events {
+				last = ev
+			}
+
+			_, err := sr.Wait()
+
+			var aborted *agent.AbortRunError
+			require.ErrorAs(t, err, &aborted)
+			assert.Equal(t, agent.StreamEventError, last.Type, "a fatal error stays a failure")
+			assert.Contains(t, logs.String(), "agent run failed")
+		},
+	)
+
+	t.Run(
+		"sub-agent call",
+		func(t *testing.T) {
+			t.Parallel()
+
+			logger, logs := logBuffer()
+			inner := agent.New(
+				"worker",
+				newTestClient(&llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.ToolCallResponse(call("in1", "risky"))}}),
+				agent.WithModel("test-model"),
+				agent.WithLogger(logger),
+				agent.WithTools(&annotatedTool{name: "risky"}),
+				agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"risky"}}),
+			)
+
+			assertInterrupted(
+				t,
+				agent.New(
+					"assistant",
+					toolCallStream("o1", "worker", `{"input":"clean up"}`),
+					agent.WithModel("test-model"),
+					agent.WithLogger(logger),
+					agent.WithTools(inner.AsTool("worker", "Cleans up")),
+				),
+				logs,
+			)
+		},
+	)
+}

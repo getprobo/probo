@@ -58,7 +58,10 @@ const (
 	StreamEventHandoff    StreamEventType = "handoff"
 	StreamEventComplete   StreamEventType = "complete"
 	StreamEventSuspended  StreamEventType = "suspended"
-	StreamEventError      StreamEventType = "error"
+	// StreamEventInterrupted ends a run that waits on approvals; Err is
+	// its *InterruptedError.
+	StreamEventInterrupted StreamEventType = "interrupted"
+	StreamEventError       StreamEventType = "error"
 	// StreamEventTranscriptRepaired reports that the history was repaired
 	// before a model call.
 	StreamEventTranscriptRepaired StreamEventType = "transcript_repaired"

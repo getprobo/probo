@@ -43,7 +43,9 @@ whole run, through handoffs, up to `OnRunEnd`, but not the runs of `AsTool`
 sub-agents. Hooks given to an agent with `WithHooks` fire only while the run
 is on that agent. The run waits for each hook, so a hook that calls a slow
 service hands that work off. In `OnToolStart` and `OnToolEnd`,
-`ToolCallIDFrom(ctx)` gives the call's ID.
+`ToolCallIDFrom(ctx)` gives the call's ID. A run that waits on approvals ends
+with `OnRunEnd` and an `*InterruptedError`, and is not logged or traced as a
+failure.
 
 ## Tool interface
 

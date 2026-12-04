@@ -275,6 +275,15 @@ func (s *loopState) finishRun(ctx context.Context, result *Result, err error) (*
 			return result, err
 		}
 
+		// A run waiting on a person did not fail; where it paused logs it.
+		// Only the run's own pause counts: a fatal error may wrap one.
+		if _, ok := err.(*InterruptedError); ok {
+			s.runSpan.SetAttributes(attribute.Bool("agent.interrupted", true))
+			s.opts.onEvent(ctx, StreamEvent{Type: StreamEventInterrupted, Agent: s.agent, Err: err})
+
+			return result, err
+		}
+
 		s.runSpan.RecordError(err)
 		s.runSpan.SetStatus(codes.Error, err.Error())
 		s.opts.onEvent(ctx, StreamEvent{Type: StreamEventError, Agent: s.agent, Err: err})
@@ -416,6 +425,7 @@ func (s *loopState) awaitApproval(ctx context.Context, nae *needsApprovalError) 
 
 		if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
 			s.logger.ErrorCtx(ctx, "cannot save approval checkpoint", log.Error(saveErr))
+			s.runSpan.RecordError(saveErr)
 		} else {
 			emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
 		}
@@ -505,6 +515,7 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 				}
 				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
 					s.logger.ErrorCtx(ctx, "cannot save nested approval checkpoint", log.Error(saveErr))
+					s.runSpan.RecordError(saveErr)
 				} else {
 					emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
 				}

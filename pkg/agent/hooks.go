@@ -33,7 +33,8 @@ import (
 //
 // The run waits for each callback, so one that talks to a slow service
 // hands that work off. In OnToolStart and OnToolEnd, ToolCallIDFrom(ctx)
-// gives the call's ID.
+// gives the call's ID. A run that waits on approvals ends with OnRunEnd
+// and an *InterruptedError.
 type RunHooks interface {
 	OnRunStart(ctx context.Context, agent *Agent, messages []llm.Message)
 	OnRunEnd(ctx context.Context, agent *Agent, result *Result, err error)
