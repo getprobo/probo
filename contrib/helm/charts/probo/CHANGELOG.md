@@ -4,6 +4,8 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+## [0.35.0] - 2026-12-04
+
 ### Upgrading
 
 - `probo.openai.modelName` and `probo.openai.maxTokens` now take
@@ -27,6 +29,8 @@ All notable changes to the Probo Helm chart will be documented in this file.
   `probo.openai.maxTokens` to `32768`. OpenAI shuts down GPT-4o on
   2027-01-14, and GPT-6 reasoning tokens count against the output
   limit
+- Default `appVersion` is now `0.364.0`, which drops the temperature and
+  top_p that GPT-6 models reject
 
 ### Fixed
 
