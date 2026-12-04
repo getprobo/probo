@@ -1009,3 +1009,64 @@ ORDER BY
 
 	return ids, nil
 }
+
+// LoadInventoryProvidersByOrganizationID lists providers that own an
+// inventory row. Fully discovered rows are included only when
+// includeDiscovered is true, matching the inventory asset lists.
+func LoadInventoryProvidersByOrganizationID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	includeDiscovered bool,
+) ([]ConnectorProvider, error) {
+	q := fmt.Sprintf(`
+SELECT DISTINCT
+	provider
+FROM
+	connectors
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND id IN (
+		SELECT
+			connector_id
+		FROM
+			assets
+		WHERE
+			%s
+			AND organization_id = @organization_id
+			AND connector_id IS NOT NULL
+			AND (
+				@include_discovered::boolean
+				OR connector_id IS NULL
+				OR kind IS NULL
+				OR external_id IS NULL
+			)
+	)
+ORDER BY
+	provider ASC
+`, scope.SQLFragment(), scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":    organizationID,
+		"include_discovered": includeDiscovered,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot query inventory asset providers: %w", err)
+	}
+
+	providers, err := pgx.CollectRows(rows, pgx.RowTo[ConnectorProvider])
+	if err != nil {
+		return nil, fmt.Errorf("cannot collect inventory asset providers: %w", err)
+	}
+
+	if providers == nil {
+		return []ConnectorProvider{}, nil
+	}
+
+	return providers, nil
+}

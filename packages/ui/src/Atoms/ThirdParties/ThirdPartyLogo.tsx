@@ -196,6 +196,10 @@ type ThirdPartyLogoProps = ComponentProps<"svg"> & {
   tint?: boolean;
 };
 
+export function hasThirdPartyLogo(thirdParty: string): boolean {
+  return thirdParties[thirdParty.toUpperCase()] != null;
+}
+
 export function ThirdPartyLogo({ thirdParty, tint, ...props }: ThirdPartyLogoProps) {
   const Component = thirdParties[thirdParty.toUpperCase()];
   if (!Component) return null;

@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"go.gearno.de/kit/log"
@@ -291,6 +292,87 @@ func (r *organizationResolver) Assets(ctx context.Context, obj *types.Organizati
 	}
 
 	return types.NewAssetConnection(page, r, obj.ID), nil
+}
+
+// InventoryAssetKinds is the resolver for the inventoryAssetKinds field.
+func (r *organizationResolver) InventoryAssetKinds(ctx context.Context, obj *types.Organization) ([]string, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetList)
+	if err != nil {
+		return nil, err
+	}
+
+	organization, err := r.probo.Organizations.Get(ctx, scope, obj.ID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot get organization", err)
+	}
+
+	kinds, err := r.probo.Assets.ListInventoryKindsForOrganizationID(
+		ctx,
+		scope,
+		obj.ID,
+		organization.AssetInventoryEnabled,
+	)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list inventory asset kinds", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return kinds, nil
+}
+
+// InventoryAssetProviders is the resolver for the inventoryAssetProviders field.
+func (r *organizationResolver) InventoryAssetProviders(ctx context.Context, obj *types.Organization) ([]*types.InventoryAssetProvider, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetList)
+	if err != nil {
+		return nil, err
+	}
+
+	organization, err := r.probo.Organizations.Get(ctx, scope, obj.ID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot get organization", err)
+	}
+
+	providers, err := r.probo.Assets.ListInventoryProvidersForOrganizationID(
+		ctx,
+		scope,
+		obj.ID,
+		organization.AssetInventoryEnabled,
+	)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list inventory asset providers", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	listed := make([]*types.InventoryAssetProvider, len(providers))
+	for i, provider := range providers {
+		listed[i] = &types.InventoryAssetProvider{
+			Provider:    provider,
+			DisplayName: r.providerRegistry.ProviderDisplayName(provider),
+		}
+	}
+
+	slices.SortFunc(
+		listed,
+		func(left, right *types.InventoryAssetProvider) int {
+			if order := strings.Compare(left.DisplayName, right.DisplayName); order != 0 {
+				return order
+			}
+
+			return strings.Compare(string(left.Provider), string(right.Provider))
+		},
+	)
+
+	return listed, nil
+}
+
+// InventoryAssets is the resolver for the inventoryAssets field.
+func (r *organizationResolver) InventoryAssets(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AssetOrderBy, filter *types.InventoryAssetFilter) (*types.AssetConnection, error) {
+	return r.listInventoryAssets(ctx, obj, coredata.AssetStatusActive, first, after, last, before, orderBy, filter)
+}
+
+// DeactivatedAssets is the resolver for the deactivatedAssets field.
+func (r *organizationResolver) DeactivatedAssets(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AssetOrderBy, filter *types.InventoryAssetFilter) (*types.AssetConnection, error) {
+	return r.listInventoryAssets(ctx, obj, coredata.AssetStatusDeactivated, first, after, last, before, orderBy, filter)
 }
 
 // DataListDocument is the resolver for the dataListDocument field.

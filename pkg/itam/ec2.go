@@ -67,6 +67,13 @@ func ListEC2Instances(
 				continue
 			}
 
+			// fakecloud returns an instance from every regional endpoint.
+			// The placement zone names the region it was launched in, so a
+			// copy listed under another region is the same instance.
+			if !ec2InstanceInRegion(instance, page.region) {
+				continue
+			}
+
 			item, err := mapEC2Instance(session, page.region, instance)
 			if err != nil {
 				return nil, err
@@ -118,6 +125,28 @@ func listEC2InstancesInRegion(
 
 func ec2InstanceTerminated(item types.Instance) bool {
 	return item.State != nil && item.State.Name == types.InstanceStateNameTerminated
+}
+
+func ec2InstanceInRegion(item types.Instance, region string) bool {
+	placed := ec2PlacementRegion(item)
+	if placed == "" {
+		return true
+	}
+
+	return placed == region
+}
+
+func ec2PlacementRegion(item types.Instance) string {
+	if item.Placement == nil || item.Placement.AvailabilityZone == nil {
+		return ""
+	}
+
+	az := *item.Placement.AvailabilityZone
+	if len(az) < 2 || az[len(az)-1] < 'a' || az[len(az)-1] > 'z' {
+		return ""
+	}
+
+	return az[:len(az)-1]
 }
 
 func mapEC2Instance(

@@ -116,7 +116,6 @@ type Organization implements Node {
     legalName: String
     logo: File @goField(forceResolver: true)
     horizontalLogo: File @goField(forceResolver: true)
-    assetInventoryEnabled: Boolean!
 
     context: OrganizationContext @goField(forceResolver: true)
 
@@ -149,12 +148,58 @@ type Organization implements Node {
 
     assetListDocument: Document @goField(forceResolver: true)
 
+    """
+    True when the console shows the inventory assets page. There is no
+    mutation and no console control. Turning it on is a database update.
+    """
+    assetInventoryEnabled: Boolean!
+
     assets(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
         orderBy: AssetOrder
+    ): AssetConnection! @goField(forceResolver: true)
+
+    """
+    Distinct kinds on rows the inventory lists can show. Discovered kinds
+    are included only while assetInventoryEnabled is true.
+    """
+    inventoryAssetKinds: [String!]! @goField(forceResolver: true)
+
+    """
+    Distinct providers on rows the inventory lists can show. Discovered
+    providers are included only while assetInventoryEnabled is true.
+    """
+    inventoryAssetProviders: [InventoryAssetProvider!]!
+        @goField(forceResolver: true)
+
+    """
+    Active manual and, when assetInventoryEnabled is true, discovered rows.
+    Discovered rows stay out of this list while the flag is false.
+    """
+    inventoryAssets(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AssetOrder
+        filter: InventoryAssetFilter
+    ): AssetConnection! @goField(forceResolver: true)
+
+    """
+    Deactivated rows. This is a separate read, not a filter on assets or
+    inventoryAssets. Discovered rows are included only while
+    assetInventoryEnabled is true.
+    """
+    deactivatedAssets(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AssetOrder
+        filter: InventoryAssetFilter
     ): AssetConnection! @goField(forceResolver: true)
 
     dataListDocument: Document @goField(forceResolver: true)

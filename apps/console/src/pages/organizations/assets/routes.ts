@@ -1,4 +1,4 @@
-// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -19,43 +19,37 @@
 // SOFTWARE.
 
 import { lazy } from "@probo/react-lazy";
-import {
-  type AppRoute,
-  loaderFromQueryLoader,
-  withQueryRef,
-} from "@probo/routes";
-import { loadQuery } from "react-relay";
+import type { AppRoute } from "@probo/routes";
+import { Fragment } from "react";
+import { redirect } from "react-router";
 
-import type { AssetGraphListQuery } from "#/__generated__/core/AssetGraphListQuery.graphql";
-import type { AssetGraphNodeQuery } from "#/__generated__/core/AssetGraphNodeQuery.graphql";
-import { PageSkeleton } from "#/components/skeletons/PageSkeleton";
-import { coreEnvironment } from "#/environments";
-
-import { assetNodeQuery, assetsQuery } from "../hooks/graph/AssetGraph";
+import { AssetDetailsPageSkeleton } from "./AssetDetailsPageSkeleton";
+import { AssetsPageSkeleton } from "./AssetsPageSkeleton";
 
 export const assetRoutes = [
   {
     path: "assets",
-    Fallback: PageSkeleton,
-    loader: loaderFromQueryLoader(({ organizationId }) =>
-      loadQuery<AssetGraphListQuery>(coreEnvironment, assetsQuery, {
-        organizationId,
-      }),
-    ),
-    Component: withQueryRef(
-      lazy(() => import("#/pages/organizations/assets/AssetsPage")),
+    Fallback: AssetsPageSkeleton,
+    Component: lazy(
+      () => import("#/pages/organizations/assets/AssetsPageLoader"),
     ),
   },
   {
+    path: "assets/deactivated",
+    loader: ({ request }) => {
+      const url = new URL(request.url);
+      const search = new URLSearchParams(url.search);
+      search.set("view", "deactivated");
+      // eslint-disable-next-line
+      throw redirect(`../assets?${search.toString()}`);
+    },
+    Component: Fragment,
+  },
+  {
     path: "assets/:assetId",
-    Fallback: PageSkeleton,
-    loader: loaderFromQueryLoader(({ assetId }) =>
-      loadQuery<AssetGraphNodeQuery>(coreEnvironment, assetNodeQuery, {
-        assetId,
-      }),
-    ),
-    Component: withQueryRef(
-      lazy(() => import("#/pages/organizations/assets/AssetDetailsPage")),
+    Fallback: AssetDetailsPageSkeleton,
+    Component: lazy(
+      () => import("#/pages/organizations/assets/AssetDetailsPageLoader"),
     ),
   },
 ] satisfies AppRoute[];

@@ -49,6 +49,14 @@ func TestListByRegion_AccessErrorKeepsOtherRegions(t *testing.T) {
 	assert.Equal(t, []int{1, 3}, items)
 }
 
+func TestEC2Instance_OtherRegionIsSkipped(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, itam.EC2InstanceInRegionForTest("us-east-1a", "us-east-1"))
+	assert.False(t, itam.EC2InstanceInRegionForTest("us-east-1a", "us-west-2"))
+	assert.True(t, itam.EC2InstanceInRegionForTest("", "us-west-2"))
+}
+
 func TestEC2Instance_TerminatedIsSkipped(t *testing.T) {
 	t.Parallel()
 
