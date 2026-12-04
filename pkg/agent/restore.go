@@ -32,13 +32,20 @@ import (
 // Restore continues a previously suspended or approval-interrupted agent run
 // from its last persisted checkpoint. The registry must contain all agents
 // that may have been active (including handoff targets). ctx follows Run's
-// graceful-suspend contract.
+// graceful-suspend contract. The run's options are not in the checkpoint:
+// pass them again. The run keeps saving to store under runID, whatever
+// WithCheckpointer says.
 func Restore(
 	ctx context.Context,
 	store Checkpointer,
 	runID string,
 	registry AgentRegistry,
+	opts ...RunOption,
 ) (*Result, error) {
+	ro := newRunOpts(opts)
+
+	ro.checkpointer, ro.runID = store, runID
+
 	cp, err := store.Load(ctx, runID)
 	if err != nil {
 		return nil, fmt.Errorf("cannot load checkpoint: %w", err)
@@ -55,7 +62,7 @@ func Restore(
 
 	agent = applyCheckpointConfig(agent, cp.Config)
 
-	return restoreCheckpoint(ctx, agent, cp, store, runID, registry)
+	return restoreCheckpoint(ctx, agent, cp, registry, ro)
 }
 
 // applyCheckpointConfig returns a clone of agent with the bounds from
@@ -75,18 +82,19 @@ func restoreCheckpoint(
 	ctx context.Context,
 	agent *Agent,
 	cp *Checkpoint,
-	store Checkpointer,
-	runID string,
 	registry AgentRegistry,
+	ro runOpts,
 ) (*Result, error) {
-	emitHook(agent, func(h RunHooks) { h.OnRunRestore(ctx, agent, cp) })
+	ctx = withRunHooks(ctx, ro.hooks)
+
+	emitHook(ctx, agent, func(h RunHooks) { h.OnRunRestore(ctx, agent, cp) })
 
 	switch cp.Status {
 	case AgentStatusSuspended:
-		return restoreSuspended(ctx, agent, cp, store, runID, registry)
+		return restoreSuspended(ctx, agent, cp, registry, ro)
 
 	case AgentStatusAwaitingApproval:
-		return restoreAwaitingApproval(ctx, agent, cp, store, runID, registry)
+		return restoreAwaitingApproval(ctx, agent, cp, registry, ro)
 
 	default:
 		return nil, fmt.Errorf("cannot restore: unknown checkpoint status %q", cp.Status)
@@ -97,15 +105,14 @@ func restoreSuspended(
 	ctx context.Context,
 	agent *Agent,
 	cp *Checkpoint,
-	store Checkpointer,
-	runID string,
 	registry AgentRegistry,
+	ro runOpts,
 ) (*Result, error) {
 	if len(cp.InnerCheckpoints) > 0 {
-		return restoreNestedSuspended(ctx, agent, cp, store, runID, registry)
+		return restoreNestedSuspended(ctx, agent, cp, registry, ro)
 	}
 
-	return continueFromMessages(ctx, agent, cp.Messages, cp, store, runID)
+	return continueFromMessages(ctx, agent, cp.Messages, cp, ro)
 }
 
 func continueFromMessages(
@@ -113,37 +120,23 @@ func continueFromMessages(
 	agent *Agent,
 	messages []llm.Message,
 	cp *Checkpoint,
-	store Checkpointer,
-	runID string,
+	ro runOpts,
 ) (*Result, error) {
 	messagesCopy := make([]llm.Message, len(messages))
 	copy(messagesCopy, messages)
 
-	return coreLoop(
-		ctx,
-		agent,
-		messagesCopy,
-		runOpts{
-			callLLM:             blockingCallLLM,
-			onEvent:             noopEvent,
-			skipInputGuardrails: true,
-			skipSessionLoad:     true,
-			initialUsage:        cp.Usage,
-			initialTurns:        cp.Turns,
-			checkpointer:        store,
-			runID:               runID,
-			toolUsedInRun:       cp.ToolUsedInRun,
-		},
-	)
+	ro = ro.continued(cp.Usage, cp.Turns)
+	ro.toolUsedInRun = cp.ToolUsedInRun
+
+	return coreLoop(ctx, agent, messagesCopy, ro)
 }
 
 func restoreNestedSuspended(
 	ctx context.Context,
 	agent *Agent,
 	cp *Checkpoint,
-	store Checkpointer,
-	runID string,
 	registry AgentRegistry,
+	ro runOpts,
 ) (*Result, error) {
 	// saveCtx survives an outer cancel so partial restore progress
 	// is persisted before SuspendedError surfaces.
@@ -212,7 +205,9 @@ func restoreNestedSuspended(
 		go func(i int, tc llm.ToolCall, innerAgent *Agent, innerCP *Checkpoint) {
 			defer wg.Done()
 
-			result, err := restoreCheckpoint(ctx, innerAgent, innerCP, nil, "", registry)
+			// As in Run, the sub-agent saves nothing and fires none of the
+			// run's hooks.
+			result, err := restoreCheckpoint(ctx, innerAgent, innerCP, registry, runOpts{callLLM: ro.callLLM, onEvent: ro.onEvent})
 			if err != nil {
 				if se, ok := errors.AsType[*SuspendedError](err); ok {
 					if se.Checkpoint == nil {
@@ -304,12 +299,12 @@ func restoreNestedSuspended(
 		next.InnerCheckpoints = remainingInner
 
 		next.CompletedCalls = completedCalls
-		if store != nil && runID != "" {
-			if err := store.Save(saveCtx, runID, &next); err != nil {
+		if ro.checkpointer != nil && ro.runID != "" {
+			if err := ro.checkpointer.Save(saveCtx, ro.runID, &next); err != nil {
 				return nil, fmt.Errorf("cannot save nested restore progress: %w", err)
 			}
 
-			emitHook(agent, func(h RunHooks) { h.OnRunSnapshot(saveCtx, agent, &next) })
+			emitHook(saveCtx, agent, func(h RunHooks) { h.OnRunSnapshot(saveCtx, agent, &next) })
 		}
 
 		return &next, nil
@@ -329,19 +324,18 @@ func restoreNestedSuspended(
 			return nil, err
 		}
 
-		return nil, &SuspendedError{RunID: runID, Checkpoint: next}
+		return nil, &SuspendedError{RunID: ro.runID, Checkpoint: next}
 	}
 
-	return continueFromMessages(ctx, agent, messages, cp, store, runID)
+	return continueFromMessages(ctx, agent, messages, cp, ro)
 }
 
 func restoreAwaitingApproval(
 	ctx context.Context,
 	agent *Agent,
 	cp *Checkpoint,
-	store Checkpointer,
-	runID string,
 	registry AgentRegistry,
+	ro runOpts,
 ) (*Result, error) {
 	// Reconstruct an InterruptedError from the checkpoint.
 	ie := &InterruptedError{
@@ -402,17 +396,7 @@ func restoreAwaitingApproval(
 	}
 
 	if len(cp.ApprovalInput) > 0 {
-		return resumeWithOpts(
-			ctx,
-			ie,
-			ResumeInput{Approvals: cp.ApprovalInput},
-			runOpts{
-				callLLM:      blockingCallLLM,
-				onEvent:      noopEvent,
-				checkpointer: store,
-				runID:        runID,
-			},
-		)
+		return resumeWithOpts(ctx, ie, ResumeInput{Approvals: cp.ApprovalInput}, ro)
 	}
 
 	return nil, ie

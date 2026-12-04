@@ -26,7 +26,10 @@ import (
 	"go.probo.inc/probo/pkg/llm"
 )
 
-// RunHooks receives callbacks on lifecycle events for the entire agent run.
+// RunHooks receives callbacks on lifecycle events of a run. Given to an
+// agent with WithHooks, they fire while the run is on that agent: after a
+// handoff, the new agent's fire instead. Given to the run with
+// WithRunHooks, they fire for the whole run.
 type RunHooks interface {
 	OnRunStart(ctx context.Context, agent *Agent, messages []llm.Message)
 	OnRunEnd(ctx context.Context, agent *Agent, result *Result, err error)

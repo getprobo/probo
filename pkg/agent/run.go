@@ -64,6 +64,7 @@ type (
 		checkpointer        Checkpointer
 		runID               string
 		toolUsedInRun       bool
+		hooks               []RunHooks
 		// resumed is the interrupted turn's batch, which a resumed run
 		// executes before its first model call.
 		resumed *resumeBatch
@@ -109,6 +110,7 @@ type (
 	}
 
 	suspendSignalKey struct{}
+	runHooksKey      struct{}
 )
 
 func WithCheckpointer(cp Checkpointer, runID string) RunOption {
@@ -118,7 +120,41 @@ func WithCheckpointer(cp Checkpointer, runID string) RunOption {
 	}
 }
 
+// WithRunHooks adds hooks that see the whole run, whichever agent it is on:
+// after a handoff they keep firing, up to OnRunEnd. They fire after the
+// current agent's own hooks. A sub-agent run through AsTool does not fire
+// them; its call shows as the parent's OnToolStart and OnToolEnd. Resume
+// and Restore do not keep them: pass them again.
+//
+// OnToolStart and OnToolEnd fire concurrently for the calls of one batch,
+// so the hooks must be safe for concurrent use. OnRunEnd follows every
+// OnRunStart. A Restore that stops before the run goes on (an error, a
+// sub-agent still suspended, or an approval with no decision yet) fires
+// only OnRunRestore, and OnRunSnapshot if it saved.
+func WithRunHooks(hooks ...RunHooks) RunOption {
+	return func(o *runOpts) {
+		o.hooks = append(o.hooks, hooks...)
+	}
+}
+
+// withRunHooks sets the hooks of the run ctx belongs to, replacing those of
+// any run around it, so a sub-agent's run does not fire its parent's.
+func withRunHooks(ctx context.Context, hooks []RunHooks) context.Context {
+	return context.WithValue(ctx, runHooksKey{}, hooks)
+}
+
 func noopEvent(_ context.Context, _ StreamEvent) {}
+
+// newRunOpts returns the options of a blocking run with no events, then
+// opts.
+func newRunOpts(opts []RunOption) runOpts {
+	ro := runOpts{callLLM: blockingCallLLM, onEvent: noopEvent}
+	for _, opt := range opts {
+		opt(&ro)
+	}
+
+	return ro
+}
 
 func withSuspendSignal(ctx context.Context, signal context.Context) context.Context {
 	return context.WithValue(ctx, suspendSignalKey{}, signal)
@@ -191,13 +227,7 @@ func blockingCallLLM(ctx context.Context, agent *Agent, req *llm.ChatCompletionR
 // suspend: the loop checkpoints at the next safe boundary and returns
 // *SuspendedError. There is no in-process hard-abort path.
 func (a *Agent) Run(ctx context.Context, messages []llm.Message, opts ...RunOption) (*Result, error) {
-	ro := runOpts{
-		callLLM: blockingCallLLM,
-		onEvent: noopEvent,
-	}
-	for _, opt := range opts {
-		opt(&ro)
-	}
+	ro := newRunOpts(opts)
 
 	return coreLoop(ctx, a, messages, ro)
 }
@@ -227,7 +257,7 @@ func (s *loopState) resolveAgentTools(ctx context.Context) error {
 func (s *loopState) finishRun(ctx context.Context, result *Result, err error) (*Result, error) {
 	defer s.runSpan.End()
 	defer func() {
-		emitHook(s.agent, func(h RunHooks) { h.OnRunEnd(ctx, s.agent, result, err) })
+		emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunEnd(ctx, s.agent, result, err) })
 	}()
 
 	if err != nil {
@@ -322,7 +352,7 @@ func (s *loopState) buildCheckpoint(status AgentStatus) *Checkpoint {
 }
 
 func (s *loopState) applyHandoff(ctx context.Context, handoffTarget *Handoff) error {
-	emitHook(s.agent, func(h RunHooks) { h.OnHandoff(ctx, s.agent, handoffTarget.Agent) })
+	emitHook(ctx, s.agent, func(h RunHooks) { h.OnHandoff(ctx, s.agent, handoffTarget.Agent) })
 	emitAgentHook(handoffTarget.Agent, func(h AgentHooks) { h.OnHandoff(ctx, handoffTarget.Agent, s.agent) })
 
 	s.opts.onEvent(ctx, StreamEvent{Type: StreamEventHandoff, Agent: handoffTarget.Agent})
@@ -387,7 +417,7 @@ func (s *loopState) awaitApproval(ctx context.Context, nae *needsApprovalError) 
 		if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
 			s.logger.ErrorCtx(ctx, "cannot save approval checkpoint", log.Error(saveErr))
 		} else {
-			emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
+			emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
 		}
 	}
 
@@ -435,7 +465,7 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, outerCP); saveErr != nil {
 					s.logger.ErrorCtx(ctx, "cannot save checkpoint", log.Error(saveErr))
 				} else {
-					emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, outerCP) })
+					emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, outerCP) })
 				}
 			}
 
@@ -476,7 +506,7 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
 					s.logger.ErrorCtx(ctx, "cannot save nested approval checkpoint", log.Error(saveErr))
 				} else {
-					emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
+					emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
 				}
 			}
 
@@ -549,7 +579,7 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 		if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
 			s.logger.ErrorCtx(ctx, "cannot save checkpoint", log.Error(saveErr))
 		} else {
-			emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
+			emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
 		}
 	}
 
@@ -563,6 +593,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 	// requested.
 	outerCtx, ctx := ctx, context.WithoutCancel(ctx)
 	ctx = withSuspendSignal(ctx, outerCtx)
+	ctx = withRunHooks(ctx, opts.hooks)
 
 	s := &loopState{
 		agent:         startAgent,
@@ -610,7 +641,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		}
 	}
 
-	emitHook(s.agent, func(h RunHooks) { h.OnRunStart(ctx, s.agent, s.messages) })
+	emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunStart(ctx, s.agent, s.messages) })
 	emitAgentHook(s.agent, func(h AgentHooks) { h.OnStart(ctx, s.agent) })
 
 	opts.onEvent(ctx, StreamEvent{Type: StreamEventAgentStart, Agent: s.agent})
@@ -694,7 +725,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 
 					se.Checkpoint = cp
 				} else {
-					emitHook(s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
+					emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
 				}
 			} else {
 				se.Checkpoint = cp
@@ -1009,18 +1040,18 @@ func callLLMWithHooks(
 	req *llm.ChatCompletionRequest,
 	opts runOpts,
 ) (*llm.ChatCompletionResponse, error) {
-	emitHook(agent, func(h RunHooks) { h.OnLLMStart(ctx, agent, req.Messages) })
+	emitHook(ctx, agent, func(h RunHooks) { h.OnLLMStart(ctx, agent, req.Messages) })
 	emitAgentHook(agent, func(h AgentHooks) { h.OnLLMStart(ctx, agent, req.Messages) })
 
 	resp, err := opts.callLLM(ctx, agent, req)
 	if err != nil {
-		emitHook(agent, func(h RunHooks) { h.OnLLMEnd(ctx, agent, nil, err) })
+		emitHook(ctx, agent, func(h RunHooks) { h.OnLLMEnd(ctx, agent, nil, err) })
 		emitAgentHook(agent, func(h AgentHooks) { h.OnLLMEnd(ctx, agent, nil, err) })
 
 		return nil, err
 	}
 
-	emitHook(agent, func(h RunHooks) { h.OnLLMEnd(ctx, agent, resp, nil) })
+	emitHook(ctx, agent, func(h RunHooks) { h.OnLLMEnd(ctx, agent, resp, nil) })
 	emitAgentHook(agent, func(h AgentHooks) { h.OnLLMEnd(ctx, agent, resp, nil) })
 
 	return resp, nil
@@ -1425,7 +1456,7 @@ func executeSingleTool(
 
 	onEvent(ctx, StreamEvent{Type: StreamEventToolStart, Agent: agent, Tool: tool})
 
-	emitHook(agent, func(h RunHooks) { h.OnToolStart(ctx, agent, tool, tc.Function.Arguments) })
+	emitHook(ctx, agent, func(h RunHooks) { h.OnToolStart(ctx, agent, tool, tc.Function.Arguments) })
 	emitAgentHook(agent, func(h AgentHooks) { h.OnToolStart(ctx, agent, tool) })
 
 	toolCtx, toolSpan := tracer.Start(
@@ -1455,7 +1486,7 @@ func executeSingleTool(
 			toolSpan.End()
 
 			onEvent(ctx, StreamEvent{Type: StreamEventToolEnd, Agent: agent, Tool: tool, Err: err})
-			emitHook(agent, func(h RunHooks) { h.OnToolEnd(ctx, agent, tool, ToolResult{}, err) })
+			emitHook(ctx, agent, func(h RunHooks) { h.OnToolEnd(ctx, agent, tool, ToolResult{}, err) })
 			emitAgentHook(agent, func(h AgentHooks) { h.OnToolEnd(ctx, agent, tool, ToolResult{}) })
 
 			return ToolResult{}, err
@@ -1466,7 +1497,7 @@ func executeSingleTool(
 			toolSpan.End()
 
 			onEvent(ctx, StreamEvent{Type: StreamEventToolEnd, Agent: agent, Tool: tool, Err: err})
-			emitHook(agent, func(h RunHooks) { h.OnToolEnd(ctx, agent, tool, ToolResult{}, err) })
+			emitHook(ctx, agent, func(h RunHooks) { h.OnToolEnd(ctx, agent, tool, ToolResult{}, err) })
 			emitAgentHook(agent, func(h AgentHooks) { h.OnToolEnd(ctx, agent, tool, ToolResult{}) })
 
 			return ToolResult{}, err
@@ -1477,7 +1508,7 @@ func executeSingleTool(
 		toolSpan.End()
 
 		onEvent(ctx, StreamEvent{Type: StreamEventToolEnd, Agent: agent, Tool: tool, Err: err})
-		emitHook(agent, func(h RunHooks) { h.OnToolEnd(ctx, agent, tool, result, err) })
+		emitHook(ctx, agent, func(h RunHooks) { h.OnToolEnd(ctx, agent, tool, result, err) })
 		emitAgentHook(agent, func(h AgentHooks) { h.OnToolEnd(ctx, agent, tool, result) })
 
 		logger.ErrorCtx(
@@ -1501,7 +1532,7 @@ func executeSingleTool(
 
 	onEvent(ctx, StreamEvent{Type: StreamEventToolEnd, Agent: agent, Tool: tool, ToolResult: &result})
 
-	emitHook(agent, func(h RunHooks) { h.OnToolEnd(ctx, agent, tool, result, nil) })
+	emitHook(ctx, agent, func(h RunHooks) { h.OnToolEnd(ctx, agent, tool, result, nil) })
 	emitAgentHook(agent, func(h AgentHooks) { h.OnToolEnd(ctx, agent, tool, result) })
 
 	if result.IsError {
@@ -1645,7 +1676,7 @@ func runInputGuardrails(ctx context.Context, agent *Agent, messages []llm.Messag
 		}
 
 		if result != nil && result.Tripwire {
-			emitHook(agent, func(h RunHooks) { h.OnGuardrailTripped(ctx, agent, g.Name(), result) })
+			emitHook(ctx, agent, func(h RunHooks) { h.OnGuardrailTripped(ctx, agent, g.Name(), result) })
 
 			return &InputGuardrailTrippedError{
 				Guardrail: g.Name(),
@@ -1665,7 +1696,7 @@ func runOutputGuardrails(ctx context.Context, agent *Agent, message llm.Message)
 		}
 
 		if result != nil && result.Tripwire {
-			emitHook(agent, func(h RunHooks) { h.OnGuardrailTripped(ctx, agent, g.Name(), result) })
+			emitHook(ctx, agent, func(h RunHooks) { h.OnGuardrailTripped(ctx, agent, g.Name(), result) })
 
 			return &OutputGuardrailTrippedError{
 				Guardrail: g.Name(),
@@ -1682,15 +1713,10 @@ func runOutputGuardrails(ctx context.Context, agent *Agent, message llm.Message)
 // have, answering each denied call with its refusal instead, then
 // re-enters the agent loop. Input guardrails are not re-evaluated because
 // the messages were already validated in the original Run call. ctx
-// follows Run's graceful-suspend contract.
+// follows Run's graceful-suspend contract. The interrupted run's options
+// are not kept: pass them again.
 func Resume(ctx context.Context, interrupted *InterruptedError, input ResumeInput, opts ...RunOption) (*Result, error) {
-	ro := runOpts{
-		callLLM: blockingCallLLM,
-		onEvent: noopEvent,
-	}
-	for _, opt := range opts {
-		opt(&ro)
-	}
+	ro := newRunOpts(opts)
 
 	return resumeWithOpts(ctx, interrupted, input, ro)
 }
@@ -1742,22 +1768,10 @@ func resumeWithOpts(ctx context.Context, interrupted *InterruptedError, input Re
 		substitutes[tc.ID] = &presetTool{name: tc.Function.Name, result: ToolResult{Content: reason}, refused: true}
 	}
 
-	return coreLoop(
-		ctx,
-		interrupted.Agent,
-		interrupted.Messages,
-		runOpts{
-			callLLM:             ro.callLLM,
-			onEvent:             ro.onEvent,
-			skipInputGuardrails: true,
-			skipSessionLoad:     true,
-			initialUsage:        interrupted.Usage,
-			initialTurns:        interrupted.Turns,
-			checkpointer:        ro.checkpointer,
-			runID:               ro.runID,
-			resumed:             &resumeBatch{toolCalls: interrupted.ToolCalls, substitutes: substitutes},
-		},
-	)
+	ro = ro.continued(interrupted.Usage, interrupted.Turns)
+	ro.resumed = &resumeBatch{toolCalls: interrupted.ToolCalls, substitutes: substitutes}
+
+	return coreLoop(ctx, interrupted.Agent, interrupted.Messages, ro)
 }
 
 // resumeNested runs the outer turn whose sub-agent call paused again,
@@ -1818,26 +1832,31 @@ func resumeNested(ctx context.Context, interrupted *InterruptedError, input Resu
 		}
 	}
 
-	return coreLoop(
-		ctx,
-		outer.agent,
-		outer.messages,
-		runOpts{
-			callLLM:             ro.callLLM,
-			onEvent:             ro.onEvent,
-			skipInputGuardrails: true,
-			skipSessionLoad:     true,
-			initialUsage:        outer.usage,
-			initialTurns:        outer.turns,
-			checkpointer:        ro.checkpointer,
-			runID:               ro.runID,
-			resumed:             &resumeBatch{toolCalls: outer.allToolCalls, substitutes: substitutes},
-		},
-	)
+	ro = ro.continued(outer.usage, outer.turns)
+	ro.resumed = &resumeBatch{toolCalls: outer.allToolCalls, substitutes: substitutes}
+
+	return coreLoop(ctx, outer.agent, outer.messages, ro)
 }
 
-func emitHook(agent *Agent, fn func(RunHooks)) {
+// continued returns the caller's options for a run that goes on from saved
+// state, whose input was already checked and loaded. Every other option,
+// such as the run's hooks, carries over.
+func (ro runOpts) continued(usage llm.Usage, turns int) runOpts {
+	ro.skipInputGuardrails = true
+	ro.skipSessionLoad = true
+	ro.initialUsage = usage
+	ro.initialTurns = turns
+
+	return ro
+}
+
+func emitHook(ctx context.Context, agent *Agent, fn func(RunHooks)) {
 	for _, h := range agent.hooks {
+		fn(h)
+	}
+
+	hooks, _ := ctx.Value(runHooksKey{}).([]RunHooks)
+	for _, h := range hooks {
 		fn(h)
 	}
 }

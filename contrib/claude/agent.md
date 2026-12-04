@@ -36,6 +36,13 @@ identification := result.Output  // already typed, no json.Unmarshal needed
 Only fall back to `agent.Run` when the agent produces free-form text with no
 output schema.
 
+`Run`, `RunStreamed`, `RunTyped`, `Resume` and `Restore` take run options
+(`WithCheckpointer`, `WithRunHooks`). A checkpoint does not keep them: pass
+them again to `Resume` and `Restore`. Hooks given with `WithRunHooks` see the
+whole run, through handoffs, up to `OnRunEnd`, but not the runs of `AsTool`
+sub-agents. Hooks given to an agent with `WithHooks` fire only while the run
+is on that agent.
+
 ## Tool interface
 
 ```go
