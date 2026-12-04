@@ -4,6 +4,38 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.364.0] - 2026-12-04
+
+### Changed
+
+- **Breaking**: the ElevenLabs connector's `PROBOD_CONNECTOR_ELEVENLABS_ENDPOINT_*`
+  variables are no longer read, and probod refuses to start while any is set.
+  Remove them. The data residency region is set on each connector instead
+- The default agent model is `gpt-6.2-sol`, with an output limit of 32768 tokens
+  so that its reasoning does not use up the answer
+- Anthropic and Bedrock agents keep a later system message in its place in the
+  conversation, so the prompt cache holds from the start of the conversation
+- A run that pauses for approval is no longer logged as a failed run, and its
+  trace span is marked as interrupted
+- The OpenRouter model registry is refreshed with current models, such as
+  GPT-6.2 Sol and Claude Fable 5.2, and drops retired ones, such as o1 and GPT-4 Turbo
+
+### Added
+
+- ElevenLabs connectors take an optional data residency region (EU, India or
+  Singapore). A connector without one keeps using elevenlabs.io
+
+### Fixed
+
+- Agents no longer fail on GPT-6 and other OpenAI reasoning models when a
+  temperature or top_p is configured: the provider drops the settings they reject
+- Evidence descriptions no longer fail under a model ID the registry does not
+  know, such as an Azure deployment name: the temperature is sent only when set
+- A refused answer fails the run instead of being returned as a complete answer,
+  and an answer cut off by the output limit is no longer taken as whole
+- Anthropic's "prompt is too long" error is recognized as a context window
+  overflow, as on the other providers
+
 ## [0.363.0] - 2026-12-03
 
 ### Changed
