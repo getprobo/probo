@@ -21,6 +21,10 @@
     "TASK_MENTIONED": {
       "label": "Mentions dans une tâche",
       "description": "Lorsque vous êtes mentionné dans une tâche."
+    },
+    "TASK_COMMENTED": {
+      "label": "Commentaires sur les tâches",
+      "description": "Lorsque quelqu’un commente une tâche qui vous est attribuée."
     }
   },
   "emailOptions": {

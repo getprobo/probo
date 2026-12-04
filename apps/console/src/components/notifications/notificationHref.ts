@@ -24,7 +24,8 @@ export type ConsoleNotificationType
   = | "DOCUMENT_SIGNATURE_REQUESTED"
     | "DOCUMENT_APPROVAL_REQUESTED"
     | "TASK_ASSIGNED"
-    | "TASK_MENTIONED";
+    | "TASK_MENTIONED"
+    | "TASK_COMMENTED";
 
 export type NotificationDestination
   = | { external: false; to: string }
@@ -36,7 +37,7 @@ export function notificationHref(
   type: ConsoleNotificationType,
   subjectId: string,
 ): NotificationDestination {
-  if (type === "TASK_ASSIGNED" || type === "TASK_MENTIONED") {
+  if (type === "TASK_ASSIGNED" || type === "TASK_MENTIONED" || type === "TASK_COMMENTED") {
     return {
       external: false,
       to: `/organizations/${organizationId}/governance/tasks/${subjectId}`,

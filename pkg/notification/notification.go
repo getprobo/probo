@@ -24,11 +24,13 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"time"
 
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/richtext/mention"
 )
 
 type (
@@ -109,6 +111,65 @@ func InsertTaskAssignment(
 		},
 	); err != nil {
 		return fmt.Errorf("cannot insert task assignment notification: %w", err)
+	}
+
+	return nil
+}
+
+// InsertTaskComment notifies the assignee of a new comment on their task.
+// The comment author is never notified, and a deactivated or foreign
+// assignee is skipped. An assignee the comment mentions is skipped too:
+// InsertTaskMentions already notifies them for the same task.
+func InsertTaskComment(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	task *coredata.Task,
+	content string,
+	actorProfileID *gid.GID,
+) error {
+	if task.AssignedToID == nil {
+		return nil
+	}
+
+	assigneeID := *task.AssignedToID
+	if actorProfileID != nil && *actorProfileID == assigneeID {
+		return nil
+	}
+
+	mentionedIDs, err := mention.NewProfileIDs("", content)
+	if err != nil {
+		return fmt.Errorf("cannot collect comment mentions: %w", err)
+	}
+
+	if slices.Contains(mentionedIDs, assigneeID) {
+		return nil
+	}
+
+	var profiles coredata.MembershipProfiles
+	if err := profiles.LoadExistingByIDs(ctx, tx, scope, []gid.GID{assigneeID}); err != nil {
+		return fmt.Errorf("cannot load task assignee: %w", err)
+	}
+
+	for _, profile := range profiles {
+		if profile.OrganizationID != task.OrganizationID || profile.State == coredata.ProfileStateDeactivated {
+			continue
+		}
+
+		if err := Insert(
+			ctx,
+			tx,
+			scope,
+			InsertRequest{
+				OrganizationID:     task.OrganizationID,
+				RecipientProfileID: profile.ID,
+				Type:               coredata.NotificationTypeTaskCommented,
+				SubjectID:          task.ID,
+				Title:              task.Name,
+			},
+		); err != nil {
+			return fmt.Errorf("cannot insert task comment notification: %w", err)
+		}
 	}
 
 	return nil

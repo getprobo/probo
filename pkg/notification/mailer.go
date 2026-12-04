@@ -54,6 +54,7 @@ type (
 const (
 	TaskEmailAssigned  TaskEmailReason = "assigned"
 	TaskEmailMentioned TaskEmailReason = "mentioned"
+	TaskEmailCommented TaskEmailReason = "commented"
 )
 
 func NewMailer(rawBaseURL string, tokenSecret string, invitationValidity time.Duration) (*Mailer, error) {
@@ -184,6 +185,14 @@ func (m *Mailer) SendTasks(
 		)
 	case TaskEmailMentioned:
 		subject, textBody, htmlBody, err = presenter.RenderTaskMentioned(
+			ctx,
+			linkedMainURL,
+			organizationName,
+			linkedTasks,
+			settingsURL,
+		)
+	case TaskEmailCommented:
+		subject, textBody, htmlBody, err = presenter.RenderTaskCommented(
 			ctx,
 			linkedMainURL,
 			organizationName,

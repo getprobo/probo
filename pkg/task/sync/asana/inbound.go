@@ -874,6 +874,17 @@ func (s *Service) saveAsanaComment(
 				); err != nil {
 					return fmt.Errorf("cannot notify synced comment mentions: %w", err)
 				}
+
+				if err := internal.NotifyNewComment(
+					ctx,
+					tx,
+					scope,
+					comment.TaskID,
+					comment.Content,
+					comment.OwnerID,
+				); err != nil {
+					return fmt.Errorf("cannot notify synced comment: %w", err)
+				}
 			} else if err := internal.UpdateImportedComment(ctx, tx, scope, mapping, content, hash, mapping.RemoteUpdatedAt, nil); err != nil {
 				return fmt.Errorf("cannot update Asana comment: %w", err)
 			}

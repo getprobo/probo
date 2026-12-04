@@ -21,6 +21,10 @@
     "TASK_MENTIONED": {
       "label": "Task mentions",
       "description": "When you are mentioned in a task."
+    },
+    "TASK_COMMENTED": {
+      "label": "Task comments",
+      "description": "When someone comments on a task assigned to you."
     }
   },
   "emailOptions": {

@@ -119,6 +119,7 @@ const (
 	subjectDocumentSigning                        = "Action Required – Please review and sign %s compliance documents"
 	subjectTaskAssigned                           = "Action Required – Tasks assigned to you at %s"
 	subjectTaskMentioned                          = "You were mentioned in tasks at %s"
+	subjectTaskCommented                          = "New comments on your tasks at %s"
 	subjectNotificationDigest                     = "Your weekly Probo notifications at %s"
 	subjectDocumentExport                         = "Your document export is ready"
 	subjectFrameworkExport                        = "Your framework export is ready"
@@ -167,6 +168,8 @@ var (
 	taskAssignedTextTemplate                           = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/task-assigned.txt.tmpl"))
 	taskMentionedHTMLTemplate                          = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/task-mentioned.html.tmpl"))
 	taskMentionedTextTemplate                          = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/task-mentioned.txt.tmpl"))
+	taskCommentedHTMLTemplate                          = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/task-commented.html.tmpl"))
+	taskCommentedTextTemplate                          = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/task-commented.txt.tmpl"))
 	notificationDigestHTMLTemplate                     = htmltemplate.Must(htmltemplate.ParseFS(Templates, "dist/notification-digest.html.tmpl"))
 	notificationDigestTextTemplate                     = texttemplate.Must(texttemplate.ParseFS(Templates, "dist/notification-digest.txt.tmpl"))
 )
@@ -387,6 +390,37 @@ func (p *Presenter) RenderTaskMentioned(
 	textBody, htmlBody, err = renderEmail(taskMentionedTextTemplate, taskMentionedHTMLTemplate, data)
 
 	return fmt.Sprintf(subjectTaskMentioned, organizationName), textBody, htmlBody, err
+}
+
+func (p *Presenter) RenderTaskCommented(
+	ctx context.Context,
+	tasksURL string,
+	organizationName string,
+	tasks []TaskSummary,
+	notificationSettingsURL string,
+) (subject string, textBody string, htmlBody *string, err error) {
+	vars, err := p.getCommonVariables()
+	if err != nil {
+		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
+	}
+
+	data := struct {
+		*CommonVariables
+		TasksUrl                string
+		OrganizationName        string
+		Tasks                   []TaskSummary
+		NotificationSettingsUrl string
+	}{
+		CommonVariables:         vars,
+		TasksUrl:                tasksURL,
+		OrganizationName:        organizationName,
+		Tasks:                   tasks,
+		NotificationSettingsUrl: notificationSettingsURL,
+	}
+
+	textBody, htmlBody, err = renderEmail(taskCommentedTextTemplate, taskCommentedHTMLTemplate, data)
+
+	return fmt.Sprintf(subjectTaskCommented, organizationName), textBody, htmlBody, err
 }
 
 func (p *Presenter) RenderNotificationDigest(
