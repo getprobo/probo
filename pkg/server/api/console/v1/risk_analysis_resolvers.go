@@ -46,13 +46,18 @@ func (r *mutationResolver) CreateRiskAnalysis(ctx context.Context, input types.C
 		scoreLevels = &converted
 	}
 
+	description, err := optionalRichTextContent(ctx, "description", input.Description, input.DescriptionFormat)
+	if err != nil {
+		return nil, err
+	}
+
 	ra, err := r.riskManagement.Create(
 		ctx,
 		scope,
 		riskmanagement.CreateRiskAnalysisRequest{
 			OrganizationID: input.OrganizationID,
 			Name:           input.Name,
-			Description:    input.Description,
+			Description:    description,
 			Period:         period,
 			MatrixSize:     input.MatrixSize,
 			ScoreLevels:    scoreLevels,
@@ -101,13 +106,23 @@ func (r *mutationResolver) UpdateRiskAnalysis(ctx context.Context, input types.U
 		scoreLevels = &converted
 	}
 
+	description, err := omittableRichTextContent(
+		ctx,
+		"description",
+		gqlx.UnwrapOmittable(input.Description),
+		input.DescriptionFormat,
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	ra, err := r.riskManagement.Update(
 		ctx,
 		scope,
 		riskmanagement.UpdateRiskAnalysisRequest{
 			ID:          input.ID,
 			Name:        input.Name,
-			Description: gqlx.UnwrapOmittable(input.Description),
+			Description: description,
 			Period:      period,
 			ScoreLevels: scoreLevels,
 		},
@@ -182,13 +197,18 @@ func (r *mutationResolver) ForkRiskAnalysis(ctx context.Context, input types.For
 		}
 	}
 
+	description, err := optionalRichTextContent(ctx, "description", input.Description, input.DescriptionFormat)
+	if err != nil {
+		return nil, err
+	}
+
 	ra, err := r.riskManagement.Fork(
 		ctx,
 		scope,
 		riskmanagement.ForkRiskAnalysisRequest{
 			RiskAnalysisID: input.RiskAnalysisID,
 			Name:           input.Name,
-			Description:    input.Description,
+			Description:    description,
 			Period:         period,
 		},
 	)

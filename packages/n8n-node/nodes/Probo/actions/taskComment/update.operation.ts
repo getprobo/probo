@@ -20,6 +20,7 @@
 
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { proboApiRequest } from '../../GenericFunctions';
+import { richTextFormatField, richTextFormatInput, type RichTextFormat } from '../../richTextFormat';
 import { organizationLocator } from '../../locators';
 
 export const description: INodeProperties[] = [
@@ -64,8 +65,13 @@ export const description: INodeProperties[] = [
 					rows: 6,
 				},
 				default: '',
-				description: 'The comment content as a ProseMirror document JSON string. An image node sets fileId from an attachment upload. A file node sets fileId, fileName, mimeType, and size',
+				description: 'The comment content in the Content Format. As ProseMirror JSON, an image node sets fileId from an attachment upload and a file node sets fileId, fileName, mimeType, and size.',
 			},
+			richTextFormatField({
+				name: 'contentFormat',
+				displayName: 'Content Format',
+				default: 'PROSEMIRROR_JSON',
+			}),
 		],
 	},
 ];
@@ -77,6 +83,7 @@ export async function execute(
 	const commentId = this.getNodeParameter('commentId', itemIndex) as string;
 	const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as {
 		content?: string;
+		contentFormat?: RichTextFormat;
 	};
 
 	const query = `
@@ -102,6 +109,9 @@ export async function execute(
 		input.content = additionalFields.content === ''
 			? null
 			: additionalFields.content;
+	}
+	if (additionalFields.content) {
+		Object.assign(input, richTextFormatInput('contentFormat', additionalFields.contentFormat ?? 'PROSEMIRROR_JSON'));
 	}
 	const responseData = await proboApiRequest.call(this, query, { input });
 

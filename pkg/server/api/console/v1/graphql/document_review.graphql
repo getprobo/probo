@@ -518,6 +518,8 @@ extend type Mutation {
 input CreateDocumentCommentThreadInput {
     documentId: ID!
     content: String!
+    "Format of content. Defaults to PROSEMIRROR_JSON."
+    contentFormat: RichTextFormat
     quote: String
     anchorStart: String
     anchorEnd: String
@@ -533,11 +535,15 @@ input CreateDocumentCommentThreadInput {
 input CreateDocumentCommentInput {
     threadId: ID!
     content: String!
+    "Format of content. Defaults to PROSEMIRROR_JSON."
+    contentFormat: RichTextFormat
 }
 
 input UpdateDocumentCommentInput {
     commentId: ID!
     content: String!
+    "Format of content. Defaults to PROSEMIRROR_JSON."
+    contentFormat: RichTextFormat
 }
 
 input DeleteDocumentCommentInput {

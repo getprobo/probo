@@ -20,8 +20,8 @@
 
 import type { IExecuteFunctions, INodeExecutionData, INodeProperties } from 'n8n-workflow';
 import { NodeOperationError } from 'n8n-workflow';
-import { fromPlainText } from '../../fromPlainText';
 import { proboApiRequest } from '../../GenericFunctions';
+import { commentContentInput, richTextFormatField, type RichTextFormat } from '../../richTextFormat';
 
 export const description: INodeProperties[] = [
 	{
@@ -41,6 +41,13 @@ export const description: INodeProperties[] = [
 		default: '',
 		displayOptions: { show: { resource: ['documentComment'], operation: ['create'] } },
 	},
+	richTextFormatField({
+		name: 'contentFormat',
+		displayName: 'Content Format',
+		default: 'PLAIN_TEXT',
+		resource: ['documentComment'],
+		operation: ['create'],
+	}),
 	{
 		displayName: 'Quote',
 		name: 'quote',
@@ -70,6 +77,7 @@ export const description: INodeProperties[] = [
 export async function execute(this: IExecuteFunctions, itemIndex: number): Promise<INodeExecutionData> {
 	const documentId = this.getNodeParameter('documentId', itemIndex) as string;
 	const content = this.getNodeParameter('content', itemIndex) as string;
+	const contentFormat = this.getNodeParameter('contentFormat', itemIndex, 'PLAIN_TEXT') as RichTextFormat;
 	const quote = this.getNodeParameter('quote', itemIndex, '') as string;
 	const quoteOccurrence = this.getNodeParameter('quoteOccurrence', itemIndex, 0) as number;
 	const suggestionId = this.getNodeParameter('suggestionId', itemIndex, '') as string;
@@ -80,7 +88,10 @@ export async function execute(this: IExecuteFunctions, itemIndex: number): Promi
 			{ itemIndex },
 		);
 	}
-	const input: Record<string, string | number> = { documentId, content: fromPlainText(content) };
+	const input: Record<string, string | number> = {
+		documentId,
+		...commentContentInput(content, contentFormat),
+	};
 	if (quote) {
 		input.quote = quote;
 		input.quoteOccurrence = quoteOccurrence;

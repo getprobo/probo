@@ -20,6 +20,7 @@
 
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { proboApiRequest } from '../../GenericFunctions';
+import { richTextFormatField, richTextFormatInput, type RichTextFormat } from '../../richTextFormat';
 import { scoreLevelsSelection } from './scoreLevels';
 
 export const description: INodeProperties[] = [
@@ -72,8 +73,13 @@ export const description: INodeProperties[] = [
 					rows: 6,
 				},
 				default: '',
-				description: 'The description of the forked risk analysis as a ProseMirror document JSON string. An image node sets fileId from an attachment upload. A file node sets fileId, fileName, mimeType, and size',
+				description: 'The description of the forked risk analysis in the Description Format. As ProseMirror JSON, an image node sets fileId from an attachment upload and a file node sets fileId, fileName, mimeType, and size.',
 			},
+			richTextFormatField({
+				name: 'descriptionFormat',
+				displayName: 'Description Format',
+				default: 'PROSEMIRROR_JSON',
+			}),
 			{
 				displayName: 'Period Start',
 				name: 'periodStart',
@@ -100,6 +106,7 @@ export async function execute(
 	const name = this.getNodeParameter('name', itemIndex) as string;
 	const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as {
 		description?: string;
+		descriptionFormat?: RichTextFormat;
 		periodStart?: string;
 		periodEnd?: string;
 	};
@@ -133,7 +140,10 @@ export async function execute(
 		riskAnalysisId,
 		name,
 	};
-	if (additionalFields.description) input.description = additionalFields.description;
+	if (additionalFields.description) {
+		input.description = additionalFields.description;
+		Object.assign(input, richTextFormatInput('descriptionFormat', additionalFields.descriptionFormat ?? 'PROSEMIRROR_JSON'));
+	}
 	if (additionalFields.periodStart || additionalFields.periodEnd) {
 		input.period = {
 			...(additionalFields.periodStart ? { start: additionalFields.periodStart } : {}),

@@ -249,6 +249,8 @@ input CreateTaskInput {
     internalControlIds: [ID!]
     name: String!
     content: String
+    "Format of content. Defaults to PROSEMIRROR_JSON."
+    contentFormat: RichTextFormat
     state: TaskState
     priority: TaskPriority!
     timeEstimate: TimeSpan
@@ -275,6 +277,8 @@ input UpdateTaskInput {
     taskId: ID!
     name: String
     content: String @goField(omittable: true)
+    "Format of content. Defaults to PROSEMIRROR_JSON."
+    contentFormat: RichTextFormat
     state: TaskState
     priority: TaskPriority
     rank: Int

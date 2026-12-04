@@ -45,6 +45,15 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - Versions published before this change are linked to the history by
   running `link-document-versions`. A version that matches no revision
   stays out of the history
+- GraphQL rich text inputs for documents, document comments, tasks,
+  task comments and risk analyses take an optional `contentFormat`
+  (`descriptionFormat` on risk analyses): `PROSEMIRROR_JSON`,
+  `MARKDOWN` or `PLAIN_TEXT`. Probo converts Markdown and plain text to
+  ProseMirror JSON before the usual validation. Without the field,
+  content is ProseMirror JSON as before
+- MCP `addDocument` and the document comment tools take
+  `content_format`, so an agent can send Markdown. `addDocument` still
+  defaults to ProseMirror JSON and the comment tools to plain text
 
 ### Fixed
 

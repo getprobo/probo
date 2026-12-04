@@ -21,6 +21,7 @@
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { organizationLocator } from '../../locators';
 import { proboApiRequest } from '../../GenericFunctions';
+import { richTextFormatField, richTextFormatInput, type RichTextFormat } from '../../richTextFormat';
 import { parseRiskAnalysisMatrixSize, riskAnalysisMatrixSizeOptions } from './matrixSize';
 import { resolveCreateScoreLevels, scoreLevelsProperty, scoreLevelsSelection } from './scoreLevels';
 
@@ -83,8 +84,13 @@ export const description: INodeProperties[] = [
 					rows: 6,
 				},
 				default: '',
-				description: 'The description of the risk analysis as a ProseMirror document JSON string. An image node sets fileId from an attachment upload. A file node sets fileId, fileName, mimeType, and size',
+				description: 'The description of the risk analysis in the Description Format. As ProseMirror JSON, an image node sets fileId from an attachment upload and a file node sets fileId, fileName, mimeType, and size.',
 			},
+			richTextFormatField({
+				name: 'descriptionFormat',
+				displayName: 'Description Format',
+				default: 'PROSEMIRROR_JSON',
+			}),
 			{
 				displayName: 'Period Start',
 				name: 'periodStart',
@@ -114,6 +120,7 @@ export async function execute(
 	const matrix = parseRiskAnalysisMatrixSize(matrixSize);
 	const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as {
 		description?: string;
+		descriptionFormat?: RichTextFormat;
 		periodStart?: string;
 		periodEnd?: string;
 	};
@@ -149,7 +156,10 @@ export async function execute(
 		matrixSize: matrix,
 		scoreLevels: resolveCreateScoreLevels(scoreLevels, matrix.rows, matrix.cols),
 	};
-	if (additionalFields.description) input.description = additionalFields.description;
+	if (additionalFields.description) {
+		input.description = additionalFields.description;
+		Object.assign(input, richTextFormatInput('descriptionFormat', additionalFields.descriptionFormat ?? 'PROSEMIRROR_JSON'));
+	}
 	if (additionalFields.periodStart || additionalFields.periodEnd) {
 		input.period = {
 			...(additionalFields.periodStart ? { start: additionalFields.periodStart } : {}),

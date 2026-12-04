@@ -19,8 +19,8 @@
 // SOFTWARE.
 
 import type { IExecuteFunctions, INodeExecutionData, INodeProperties } from 'n8n-workflow';
-import { fromPlainText } from '../../fromPlainText';
 import { proboApiRequest } from '../../GenericFunctions';
+import { commentContentInput, richTextFormatField, type RichTextFormat } from '../../richTextFormat';
 
 export const description: INodeProperties[] = [
 	{
@@ -40,18 +40,26 @@ export const description: INodeProperties[] = [
 		default: '',
 		displayOptions: { show: { resource: ['documentComment'], operation: ['update'] } },
 	},
+	richTextFormatField({
+		name: 'contentFormat',
+		displayName: 'Content Format',
+		default: 'PLAIN_TEXT',
+		resource: ['documentComment'],
+		operation: ['update'],
+	}),
 ];
 
 export async function execute(this: IExecuteFunctions, itemIndex: number): Promise<INodeExecutionData> {
 	const commentId = this.getNodeParameter('commentId', itemIndex) as string;
 	const content = this.getNodeParameter('content', itemIndex) as string;
+	const contentFormat = this.getNodeParameter('contentFormat', itemIndex, 'PLAIN_TEXT') as RichTextFormat;
 	const query = `
 		mutation UpdateDocumentComment($input: UpdateDocumentCommentInput!) {
 			updateDocumentComment(input: $input) { documentComment { id content updatedAt } }
 		}
 	`;
 	const responseData = await proboApiRequest.call(this, query, {
-		input: { commentId, content: fromPlainText(content) },
+		input: { commentId, ...commentContentInput(content, contentFormat) },
 	});
 	return { json: responseData, pairedItem: { item: itemIndex } };
 }

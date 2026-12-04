@@ -21,6 +21,7 @@
 import { NodeOperationError, type INodeProperties, type IExecuteFunctions, type INodeExecutionData } from 'n8n-workflow';
 import { organizationLocator } from '../../locators';
 import { proboApiRequest } from '../../GenericFunctions';
+import { richTextFormatField, richTextFormatInput, type RichTextFormat } from '../../richTextFormat';
 
 export const description: INodeProperties[] = [
 	organizationLocator({
@@ -100,8 +101,15 @@ export const description: INodeProperties[] = [
 			},
 		},
 		default: '',
-		description: 'The content of the document as a ProseMirror document JSON string. An image node sets fileId from an attachment upload. A file node sets fileId, fileName, mimeType, and size',
+		description: 'The content of the document in the Content Format. As ProseMirror JSON, an image node sets fileId from an attachment upload and a file node sets fileId, fileName, mimeType, and size.',
 	},
+	richTextFormatField({
+		name: 'contentFormat',
+		displayName: 'Content Format',
+		default: 'PROSEMIRROR_JSON',
+		resource: ['document'],
+		operation: ['create'],
+	}),
 	{
 		displayName: 'Additional Fields',
 		name: 'additionalFields',
@@ -143,6 +151,7 @@ export async function execute(
 	const documentType = this.getNodeParameter('documentType', itemIndex) as string;
 	const classification = this.getNodeParameter('classification', itemIndex) as string;
 	const content = this.getNodeParameter('content', itemIndex, '') as string;
+	const contentFormat = this.getNodeParameter('contentFormat', itemIndex, 'PROSEMIRROR_JSON') as RichTextFormat;
 	const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as {
 		defaultApproverIds?: string;
 		startingVersion?: string;
@@ -190,7 +199,10 @@ export async function execute(
 		documentType,
 		classification,
 	};
-	if (content) input.content = content;
+	if (content) {
+		input.content = content;
+		Object.assign(input, richTextFormatInput('contentFormat', contentFormat));
+	}
 	if (additionalFields.defaultApproverIds) {
 		input.defaultApproverIds = additionalFields.defaultApproverIds.split(',').map(id => id.trim()).filter(Boolean);
 	}

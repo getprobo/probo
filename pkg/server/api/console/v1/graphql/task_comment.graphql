@@ -73,11 +73,15 @@ extend type Mutation {
 input CreateTaskCommentInput {
     taskId: ID!
     content: String!
+    "Format of content. Defaults to PROSEMIRROR_JSON."
+    contentFormat: RichTextFormat
 }
 
 input UpdateTaskCommentInput {
     taskCommentId: ID!
     content: String @goField(omittable: true)
+    "Format of content. Defaults to PROSEMIRROR_JSON."
+    contentFormat: RichTextFormat
 }
 
 input DeleteTaskCommentInput {
