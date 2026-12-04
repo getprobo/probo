@@ -47,6 +47,9 @@ const (
 	// exploration completes, asking the model to produce the final
 	// structured output on the next (synthesis) turn.
 	synthesisNudge = "Based on everything you have gathered, produce the final structured output now."
+
+	// wrapUpNudge asks a run at its turn limit for its answer.
+	wrapUpNudge = "You have reached the turn limit for this request and cannot call tools anymore. Answer now: say what you did, what you found, and what is left to do."
 )
 
 type (
@@ -681,11 +684,10 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 
 	emptyOutputRetries := 0
 
-	// forcedSynthesis records that the turn budget was exhausted while
-	// the agent was still exploring with a pending structured output, so
-	// the last turn was spent forcing the schema rather than failing
-	// outright. It guards against looping past the cap more than once.
-	forcedSynthesis := false
+	// wrappingUp records that the turn limit was reached and the run is
+	// on its one extra turn, without tools. It guards against looping past
+	// the cap more than once.
+	wrappingUp := false
 	// paused is set while the last turn waits for its continuation.
 	// shortcut: a run restored just after a pause does not know it paused;
 	// record it in the checkpoint if restores mid-pause turn up.
@@ -747,37 +749,38 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		}
 
 		if s.turns >= s.agent.maxTurns {
-			// The turn budget is exhausted. If the agent is still
-			// exploring with tools and owes a structured output, spend
-			// one final turn forcing the schema (ToolChoice=none) so it
-			// emits the best answer it can from what it has gathered,
-			// rather than failing with nothing. This runs at most once;
-			// the next iteration falls through to the error below.
-			if !exploring || forcedSynthesis || structuredFormat == nil || len(s.toolDefs) == 0 {
+			// The turn limit is reached. An agent still exploring with
+			// tools that owes a structured output, or one that wraps up at
+			// the limit, spends one more turn without tools on the best
+			// answer it can give from what it has gathered, rather than
+			// failing with nothing. This runs at most once; the next
+			// iteration falls through to the error below.
+			if wrappingUp || !exploring && !s.agent.wrapUpAtMaxTurns {
 				return s.finishRun(ctx, nil, &MaxTurnsExceededError{MaxTurns: s.agent.maxTurns})
 			}
 
-			forcedSynthesis = true
+			// The wrap-up request is the engine's, not the person's, and it
+			// stays in the history a later run continues.
+			nudge := llm.Message{Role: llm.RoleSystem, Parts: []llm.Part{llm.TextPart{Text: wrapUpNudge}}}
+			if structuredFormat != nil {
+				nudge = llm.Message{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: synthesisNudge}}}
+			}
+
+			wrappingUp = true
 			exploring = false
 
 			// Nothing may follow a paused turn but its continuation, so
-			// the synthesis does without it.
+			// the last turn does without it.
 			if paused {
 				s.messages = s.messages[:len(s.messages)-1]
 				paused = false
 			}
 
-			s.messages = append(
-				s.messages,
-				llm.Message{
-					Role:  llm.RoleUser,
-					Parts: []llm.Part{llm.TextPart{Text: synthesisNudge}},
-				},
-			)
+			s.messages = append(s.messages, nudge)
 
 			s.logger.WarnCtx(
 				ctx,
-				"max turns reached while exploring: forcing final synthesis turn",
+				"max turns reached: asking for the answer without tools",
 				log.Int("turn", s.turns),
 				log.Int("max_turns", s.agent.maxTurns),
 			)
@@ -815,9 +818,11 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			toolChoice = nil
 		}
 
-		if !exploring && structuredFormat != nil && len(s.toolDefs) > 0 {
-			// On the synthesis turn, forbid further tool calls so the
-			// model is forced to convert what it has into JSON.
+		if (wrappingUp || !exploring && structuredFormat != nil) && len(s.toolDefs) > 0 {
+			// On the synthesis turn and the turn past the limit, forbid
+			// tool calls. The tools stay listed where the provider allows
+			// it: the history holds calls to them, and the prompt cache and
+			// thinking are bound to them.
 			none := llm.ToolChoice{Type: llm.ToolChoiceNone}
 			toolChoice = &none
 		}
@@ -974,6 +979,12 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 				LastAgent:  s.agent,
 			}
 
+			// A full context window says more than the limit: going on
+			// would not fit.
+			if wrappingUp && !contextFull {
+				result.StopReason = StopReasonMaxTurns
+			}
+
 			emitAgentHook(s.agent, func(h AgentHooks) { h.OnEnd(ctx, s.agent, resp.Message.Text()) })
 
 			opts.onEvent(ctx, StreamEvent{Type: StreamEventAgentEnd, Agent: s.agent})
@@ -981,6 +992,11 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			return s.finishRun(ctx, result, nil)
 
 		case llm.FinishReasonToolCalls:
+			// Calls a provider let through past the limit do not run.
+			if wrappingUp {
+				return s.finishRun(ctx, nil, &MaxTurnsExceededError{MaxTurns: s.agent.maxTurns})
+			}
+
 			s.toolUsedInRun = true
 			emptyOutputRetries = 0
 
@@ -1000,6 +1016,12 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			}
 
 		case llm.FinishReasonPaused:
+			// The turn past the limit does not go on, so no checkpoint or
+			// restore can ask for the answer twice.
+			if wrappingUp {
+				return s.finishRun(ctx, nil, &MaxTurnsExceededError{MaxTurns: s.agent.maxTurns})
+			}
+
 			// The provider paused its own tool loop. Sending the turn
 			// back last, with nothing after it, continues it; each
 			// continuation counts as a turn.

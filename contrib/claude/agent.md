@@ -175,6 +175,13 @@ func trackerMappingInstructions(_ context.Context, _ *agent.Agent) string {
 
 ## Limits
 
-- Max turns: 10 (default)
+- Max turns: 10 (default). At the limit the run fails with
+  `*MaxTurnsExceededError`, except an agent with tools and an output type,
+  which gets one more turn without tools to produce it.
+  `WithWrapUpAtMaxTurns(true)` gives every agent that extra turn: the model
+  says what it did and what is left, and the run ends in success with
+  `StopReasonMaxTurns`, or `StopReasonContextExceeded` if the answer filled
+  the context window. Tool calls on that turn do not run. To go on, run again on `Result.Messages` (or the
+  session): the count starts over.
 - Max tool depth: 16 (default)
 - Depth tracking prevents infinite recursion in handoffs

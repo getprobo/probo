@@ -46,6 +46,9 @@ const (
 	// StopReasonToolFinal is a tool result that the agent's tool use
 	// behavior made the final output.
 	StopReasonToolFinal StopReason = "tool_final"
+	// StopReasonMaxTurns is the answer of the extra turn a run gets at its
+	// turn limit, with tool calls turned off. Turns counts that turn.
+	StopReasonMaxTurns StopReason = "max_turns"
 )
 
 func (r *Result) FinalMessage() llm.Message {

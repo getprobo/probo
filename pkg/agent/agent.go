@@ -51,6 +51,7 @@ type (
 		// tool search off.
 		coreTools             map[string]bool
 		maxTurns              int
+		wrapUpAtMaxTurns      bool
 		maxEmptyOutputRetries int
 		maxToolDepth          int
 		client                *llm.Client
@@ -205,6 +206,18 @@ func WithMaxTurns(n int) Option {
 		}
 
 		a.maxTurns = n
+	}
+}
+
+// WithWrapUpAtMaxTurns makes a run that reaches its turn limit end with an
+// answer instead of *MaxTurnsExceededError: one more model call, with tool
+// calls turned off, asks the model what it did and what is left, and the
+// run returns that answer with StopReasonMaxTurns, or with
+// StopReasonContextExceeded if it filled the context window. The history
+// keeps the work, so a new run on Result.Messages goes on with a new count.
+func WithWrapUpAtMaxTurns(wrapUp bool) Option {
+	return func(a *Agent) {
+		a.wrapUpAtMaxTurns = wrapUp
 	}
 }
 
