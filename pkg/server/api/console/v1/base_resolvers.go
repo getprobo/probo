@@ -139,6 +139,16 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewTaskComment(taskComment), nil
 		}
+	case coredata.DocumentReviewEntityType:
+		action = probo.ActionDocumentGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			review, err := r.probo.Documents.GetReview(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewDocumentReview(review), nil
+		}
 	case coredata.DocumentCommentThreadEntityType:
 		action = probo.ActionDocumentGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {

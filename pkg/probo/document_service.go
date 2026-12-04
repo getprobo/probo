@@ -52,6 +52,7 @@ import (
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/pdfutils"
 	"go.probo.inc/probo/pkg/richtext"
+	"go.probo.inc/probo/pkg/timespan"
 	"go.probo.inc/probo/pkg/validator"
 	"go.probo.inc/probo/pkg/webhook"
 	webhooktypes "go.probo.inc/probo/pkg/webhook/types"
@@ -108,12 +109,15 @@ type (
 	}
 
 	UpdateDocumentRequest struct {
-		DocumentID         gid.GID
-		Title              *string
-		Content            *string
-		Classification     *coredata.DocumentClassification
-		DocumentType       *coredata.DocumentType
-		DefaultApproverIDs *[]gid.GID
+		DocumentID           gid.GID
+		Title                *string
+		Content              *string
+		Classification       *coredata.DocumentClassification
+		DocumentType         *coredata.DocumentType
+		DefaultApproverIDs   *[]gid.GID
+		ReviewFrequency      **timespan.TimeSpan
+		ReviewOwnerProfileID **gid.GID
+		NextReviewDate       **time.Time
 	}
 
 	RequestSignatureRequest struct {
@@ -269,6 +273,12 @@ func (udr *UpdateDocumentRequest) Validate() error {
 		validator.ProseMirrorDocumentMaxTextLength(documentContentMaxTextLength),
 	)
 	v.Check(udr.DocumentType, "document_type", validator.OneOfSlice(coredata.DocumentTypes()))
+	v.Check(
+		udr.ReviewFrequency,
+		"review_frequency",
+		validator.RangeDuration(documentReviewFrequencyMin, documentReviewFrequencyMax),
+	)
+	v.Check(udr.ReviewOwnerProfileID, "review_owner_id", validator.GID(coredata.MembershipProfileEntityType))
 
 	return v.Error()
 }
@@ -2284,6 +2294,50 @@ func (s *DocumentService) Update(
 				changed = true
 			}
 
+			if req.ReviewFrequency != nil {
+				document.ReviewFrequency = *req.ReviewFrequency
+				changed = true
+			}
+
+			if req.ReviewOwnerProfileID != nil {
+				if *req.ReviewOwnerProfileID != nil {
+					profile := &coredata.MembershipProfile{}
+					if err := profile.LoadByID(ctx, tx, scope, **req.ReviewOwnerProfileID); err != nil {
+						return fmt.Errorf("cannot load review owner profile: %w", err)
+					}
+
+					if profile.OrganizationID != document.OrganizationID {
+						return fmt.Errorf("cannot load review owner profile: %w", coredata.ErrResourceNotFound)
+					}
+				}
+
+				document.ReviewOwnerProfileID = *req.ReviewOwnerProfileID
+				changed = true
+			}
+
+			if req.NextReviewDate != nil {
+				document.NextReviewDate = nil
+				if *req.NextReviewDate != nil {
+					date := reviewDate(**req.NextReviewDate)
+					document.NextReviewDate = &date
+				}
+
+				changed = true
+			} else if req.ReviewFrequency != nil {
+				switch {
+				case *req.ReviewFrequency == nil:
+					// Without a review cycle, no review is due.
+					document.NextReviewDate = nil
+				case document.NextReviewDate == nil:
+					next, err := s.firstReviewDateInTx(ctx, scope, tx, document, now)
+					if err != nil {
+						return err
+					}
+
+					document.NextReviewDate = next
+				}
+			}
+
 			if req.DefaultApproverIDs != nil {
 				if len(*req.DefaultApproverIDs) > 0 {
 					profiles := &coredata.MembershipProfiles{}
@@ -2331,6 +2385,16 @@ func (s *DocumentService) Update(
 				document.UpdatedAt = now
 				if err := document.UpdateContent(ctx, tx, scope); err != nil {
 					return fmt.Errorf("cannot update document content: %w", err)
+				}
+			}
+
+			reviewCycleChanged := req.ReviewFrequency != nil ||
+				req.ReviewOwnerProfileID != nil ||
+				req.NextReviewDate != nil
+			if reviewCycleChanged {
+				document.UpdatedAt = now
+				if err := document.UpdateReviewCycle(ctx, tx, scope); err != nil {
+					return fmt.Errorf("cannot update document review cycle: %w", err)
 				}
 			}
 
@@ -3530,6 +3594,12 @@ func (s *DocumentService) insertSnapshot(
 		return nil, fmt.Errorf("cannot insert document snapshot: %w", err)
 	}
 
+	if status == coredata.DocumentVersionStatusPublished {
+		if err := s.recordPublicationReviewInTx(ctx, scope, tx, document, version, now); err != nil {
+			return nil, err
+		}
+	}
+
 	return version, nil
 }
 
@@ -3568,6 +3638,10 @@ func (s *DocumentService) finalizePublish(
 
 	if err := documentVersion.Update(ctx, tx, scope); err != nil {
 		return fmt.Errorf("cannot update document version: %w", err)
+	}
+
+	if err := s.recordPublicationReviewInTx(ctx, scope, tx, document, documentVersion, now); err != nil {
+		return err
 	}
 
 	return nil

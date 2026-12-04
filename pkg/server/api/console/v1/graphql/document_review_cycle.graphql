@@ -1,0 +1,129 @@
+# Copyright (c) 2026 Probo Inc <hello@probo.com>.
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+enum DocumentReviewOutcome
+    @goModel(model: "go.probo.inc/probo/pkg/coredata.DocumentReviewOutcome") {
+    NO_CHANGES
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentReviewOutcomeNoChanges"
+        )
+    UPDATED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentReviewOutcomeUpdated"
+        )
+    CHANGES_NEEDED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentReviewOutcomeChangesNeeded"
+        )
+}
+
+"""
+The outcome a reviewer records with markDocumentReviewed. Publishing a
+version records UPDATED, so it is not an input.
+"""
+enum MarkDocumentReviewedOutcome
+    @goModel(model: "go.probo.inc/probo/pkg/coredata.DocumentReviewOutcome") {
+    NO_CHANGES
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentReviewOutcomeNoChanges"
+        )
+    CHANGES_NEEDED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentReviewOutcomeChangesNeeded"
+        )
+}
+
+enum DocumentReviewOrderField
+    @goModel(model: "go.probo.inc/probo/pkg/coredata.DocumentReviewOrderField") {
+    REVIEWED_AT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentReviewOrderFieldReviewedAt"
+        )
+}
+
+input DocumentReviewOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentReviewOrderBy"
+    ) {
+    direction: OrderDirection!
+    field: DocumentReviewOrderField!
+}
+
+"""
+A periodic review of a document. A review confirms the published version
+without creating a version. Publishing a version records a review with the
+UPDATED outcome and no reviewer.
+"""
+type DocumentReview implements Node {
+    id: ID!
+    document: Document! @goField(forceResolver: true)
+    "The published version that was reviewed."
+    documentVersion: DocumentVersion @goField(forceResolver: true)
+    reviewer: Profile @goField(forceResolver: true)
+    outcome: DocumentReviewOutcome!
+    comment: String
+    reviewedAt: Datetime!
+    "The next review date this review set."
+    nextReviewDate: Datetime
+    createdAt: Datetime!
+    updatedAt: Datetime!
+    permission(action: String!): Boolean! @goField(forceResolver: true)
+}
+
+type DocumentReviewConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentReviewConnection"
+    ) {
+    totalCount: Int! @goField(forceResolver: true)
+    edges: [DocumentReviewEdge!]!
+    pageInfo: PageInfo!
+}
+
+type DocumentReviewEdge {
+    cursor: CursorKey!
+    node: DocumentReview!
+}
+
+extend type Mutation {
+    """
+    Record that the current published version of a document was reviewed.
+    No version is created, and approvals and signatures stay as they are.
+    """
+    markDocumentReviewed(
+        input: MarkDocumentReviewedInput!
+    ): MarkDocumentReviewedPayload!
+}
+
+input MarkDocumentReviewedInput {
+    documentId: ID!
+    outcome: MarkDocumentReviewedOutcome!
+    comment: String
+    """
+    The date the next review is due. Defaults to the review date plus the
+    review frequency for NO_CHANGES, and to the current next review date for
+    CHANGES_NEEDED.
+    """
+    nextReviewDate: Datetime
+}
+
+type MarkDocumentReviewedPayload {
+    documentReviewEdge: DocumentReviewEdge!
+    document: Document!
+}

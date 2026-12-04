@@ -296,6 +296,7 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionDocumentDelete,
 		ActionDocumentArchive,
 		ActionDocumentUnarchive,
+		ActionDocumentMarkReviewed,
 		ActionDocumentSuggestAccept,
 		ActionDocumentSuggestReject,
 		ActionDocumentVersionSign,

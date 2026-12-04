@@ -190,7 +190,10 @@
       "searchPlaceholder": "Documenten zoeken op titel...",
       "allSources": "Alle bronnen",
       "allTypes": "Alle typen",
-      "allClassifications": "Alle classificaties"
+      "allClassifications": "Alle classificaties",
+      "allReviews": "Alle beoordelingen",
+      "reviewOverdue": "Beoordeling te laat",
+      "reviewDueSoon": "Beoordeling binnen 30 dagen"
     },
     "writeModes": {
       "authored": "Opgesteld",
@@ -221,6 +224,7 @@
       "type": "Type",
       "classification": "Classificatie",
       "approvers": "Goedkeurders",
+      "nextReview": "Volgende beoordeling",
       "lastUpdate": "Laatste update",
       "signatures": "Handtekeningen"
     },
@@ -255,6 +259,10 @@
       "pendingApproval": "In afwachting van goedkeuring",
       "published": "Gepubliceerd",
       "rejected": "Afgewezen"
+    },
+    "review": {
+      "overdue": "Te laat",
+      "dueSoon": "Binnenkort"
     },
     "documentTypes": {
       "other": "Overig",

@@ -67,10 +67,13 @@ type updateResponse struct {
 
 func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagTitle          string
-		flagContent        string
-		flagDocumentType   string
-		flagClassification string
+		flagTitle           string
+		flagContent         string
+		flagDocumentType    string
+		flagClassification  string
+		flagReviewFrequency string
+		flagReviewOwner     string
+		flagNextReviewDate  string
 	)
 
 	cmd := &cobra.Command{
@@ -141,6 +144,35 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				input["classification"] = flagClassification
 			}
 
+			if cmd.Flags().Changed("review-frequency") {
+				if flagReviewFrequency == "" {
+					input["reviewFrequency"] = nil
+				} else {
+					input["reviewFrequency"] = flagReviewFrequency
+				}
+			}
+
+			if cmd.Flags().Changed("review-owner") {
+				if flagReviewOwner == "" {
+					input["reviewOwnerId"] = nil
+				} else {
+					input["reviewOwnerId"] = flagReviewOwner
+				}
+			}
+
+			if cmd.Flags().Changed("next-review-date") {
+				if flagNextReviewDate == "" {
+					input["nextReviewDate"] = nil
+				} else {
+					nextReviewDate, err := cmdutil.NormalizeDay(flagNextReviewDate)
+					if err != nil {
+						return fmt.Errorf("invalid --next-review-date: %w", err)
+					}
+
+					input["nextReviewDate"] = nextReviewDate
+				}
+			}
+
 			if len(input) == 1 {
 				return fmt.Errorf("at least one field must be specified for update")
 			}
@@ -184,6 +216,9 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagContent, "content", "", "Document content as markdown or ProseMirror JSON. Images and links to /api/files/v1/{id} are kept")
 	cmd.Flags().StringVar(&flagDocumentType, "document-type", "", "Document type: OTHER, GOVERNANCE, POLICY, PROCEDURE, PLAN, REGISTER, RECORD, REPORT, TEMPLATE, STATEMENT_OF_APPLICABILITY")
 	cmd.Flags().StringVar(&flagClassification, "classification", "", "Classification: PUBLIC, INTERNAL, CONFIDENTIAL, SECRET")
+	cmd.Flags().StringVar(&flagReviewFrequency, "review-frequency", "", "Time between periodic reviews as an ISO-8601 duration, e.g. P6M or P1Y (empty removes the review cycle)")
+	cmd.Flags().StringVar(&flagReviewOwner, "review-owner", "", "Review owner profile ID (empty leaves the review to the default approvers)")
+	cmd.Flags().StringVar(&flagNextReviewDate, "next-review-date", "", "Next review date (YYYY-MM-DD or RFC3339, empty clears it)")
 
 	return cmd
 }

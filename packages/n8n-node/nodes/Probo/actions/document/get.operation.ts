@@ -49,6 +49,13 @@ export async function execute(
 					status
 					currentPublishedMajor
 					currentPublishedMinor
+					reviewFrequency
+					nextReviewDate
+					reviewOwner {
+						id
+						fullName
+						emailAddress
+					}
 					archivedAt
 					createdAt
 					updatedAt

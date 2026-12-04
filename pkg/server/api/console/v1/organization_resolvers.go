@@ -1315,7 +1315,8 @@ func (r *organizationResolver) Documents(ctx context.Context, obj *types.Organiz
 			WithDocumentTypes(filter.DocumentTypes).
 			WithClassifications(filter.Classifications).
 			WithStatus(filter.Status).
-			WithPublished(filter.Published)
+			WithPublished(filter.Published).
+			WithNextReviewBefore(filter.NextReviewBefore)
 	}
 
 	page, err := r.probo.Documents.ListByOrganizationID(ctx, scope, obj.ID, cursor, documentFilter)

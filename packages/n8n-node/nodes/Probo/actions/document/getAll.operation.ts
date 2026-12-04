@@ -121,6 +121,13 @@ export const description: INodeProperties[] = [
 				],
 			},
 			{
+				displayName: 'Next Review Before',
+				name: 'nextReviewBefore',
+				type: 'dateTime',
+				default: '',
+				description: 'Limit to documents whose next periodic review is due before this date',
+			},
+			{
 				displayName: 'Published',
 				name: 'published',
 				type: 'options',
@@ -176,6 +183,7 @@ export async function execute(
 								status
 								currentPublishedMajor
 								currentPublishedMinor
+								nextReviewDate
 								archivedAt
 								createdAt
 								updatedAt

@@ -182,6 +182,7 @@ const (
 	ThirdPartyAgreementEntityType                    uint16 = 150
 	AssetSyncEntityType                              uint16 = 151
 	AssetChangeEventEntityType                       uint16 = 152
+	DocumentReviewEntityType                         uint16 = 153
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -458,6 +459,8 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &AssetSync{ID: id}, true
 	case AssetChangeEventEntityType:
 		return &AssetChangeEvent{ID: id}, true
+	case DocumentReviewEntityType:
+		return &DocumentReview{ID: id}, true
 	default:
 		return nil, false
 	}

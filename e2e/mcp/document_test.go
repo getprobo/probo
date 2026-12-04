@@ -536,3 +536,91 @@ func TestMCP_Document_StartingVersion(t *testing.T) {
 	assert.Equal(t, 3, published.DocumentVersion.Major)
 	assert.Equal(t, 2, published.DocumentVersion.Minor)
 }
+
+func TestMCP_Document_ReviewCycle(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	mc := testutil.NewMCPClient(t, owner)
+
+	var addResult struct {
+		Document struct {
+			ID string `json:"id"`
+		} `json:"document"`
+	}
+	mc.CallToolInto("addDocument", map[string]any{
+		"organization_id": owner.GetOrganizationID().String(),
+		"title":           factory.SafeName("Document"),
+		"content":         proseMirrorDoc("Keep this sentence."),
+		"classification":  "INTERNAL",
+		"document_type":   "POLICY",
+	}, &addResult)
+	documentID := addResult.Document.ID
+
+	msg := mc.CallToolExpectToolError("markDocumentReviewed", map[string]any{
+		"document_id": documentID,
+		"outcome":     "NO_CHANGES",
+	})
+	assert.Contains(t, msg, "no published version")
+
+	mc.CallToolInto("publishDocument", map[string]any{
+		"document_id": documentID,
+		"minor":       false,
+		"changelog":   "Initial major",
+	}, &struct{}{})
+
+	var updateResult struct {
+		Document struct {
+			ReviewFrequency *string `json:"review_frequency"`
+			ReviewOwnerID   *string `json:"review_owner_id"`
+			NextReviewDate  *string `json:"next_review_date"`
+		} `json:"document"`
+	}
+	mc.CallToolInto("updateDocument", map[string]any{
+		"id":               documentID,
+		"review_frequency": "P6M",
+		"review_owner_id":  owner.GetProfileID().String(),
+	}, &updateResult)
+	require.NotNil(t, updateResult.Document.ReviewFrequency)
+	assert.Equal(t, "P6M", *updateResult.Document.ReviewFrequency)
+	require.NotNil(t, updateResult.Document.ReviewOwnerID)
+	assert.Equal(t, owner.GetProfileID().String(), *updateResult.Document.ReviewOwnerID)
+	assert.NotNil(t, updateResult.Document.NextReviewDate)
+
+	var reviewResult struct {
+		Review struct {
+			ID         string  `json:"id"`
+			Outcome    string  `json:"outcome"`
+			Comment    *string `json:"comment"`
+			ReviewerID *string `json:"reviewer_id"`
+		} `json:"review"`
+		Document struct {
+			NextReviewDate *string `json:"next_review_date"`
+		} `json:"document"`
+	}
+	mc.CallToolInto("markDocumentReviewed", map[string]any{
+		"document_id":      documentID,
+		"outcome":          "NO_CHANGES",
+		"comment":          "Still accurate.",
+		"next_review_date": "2030-01-15T00:00:00Z",
+	}, &reviewResult)
+	assert.Equal(t, "NO_CHANGES", reviewResult.Review.Outcome)
+	require.NotNil(t, reviewResult.Review.Comment)
+	assert.Equal(t, "Still accurate.", *reviewResult.Review.Comment)
+	require.NotNil(t, reviewResult.Review.ReviewerID)
+	assert.Equal(t, owner.GetProfileID().String(), *reviewResult.Review.ReviewerID)
+	require.NotNil(t, reviewResult.Document.NextReviewDate)
+	assert.Equal(t, "2030-01-15T00:00:00Z", *reviewResult.Document.NextReviewDate)
+
+	var listResult struct {
+		Reviews []struct {
+			ID      string `json:"id"`
+			Outcome string `json:"outcome"`
+		} `json:"reviews"`
+	}
+	mc.CallToolInto("listDocumentReviews", map[string]any{
+		"document_id": documentID,
+	}, &listResult)
+	require.Len(t, listResult.Reviews, 2)
+	assert.Equal(t, reviewResult.Review.ID, listResult.Reviews[0].ID)
+	assert.Equal(t, "UPDATED", listResult.Reviews[1].Outcome)
+}

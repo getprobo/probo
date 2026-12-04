@@ -126,6 +126,9 @@ const (
 	ActionDocumentDelete    = "core:document:delete"
 	ActionDocumentArchive   = "core:document:archive"
 	ActionDocumentUnarchive = "core:document:unarchive"
+	// ActionDocumentMarkReviewed records a periodic review of a document.
+	// Reading reviews takes ActionDocumentGet.
+	ActionDocumentMarkReviewed = "core:document:mark-reviewed"
 	// Document comment actions
 	ActionDocumentComment        = "core:document:comment"
 	ActionDocumentCommentUpdate  = "core:document:comment-update"

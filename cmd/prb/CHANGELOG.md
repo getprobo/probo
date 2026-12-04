@@ -19,6 +19,11 @@ All notable changes to the `prb` CLI will be documented in this file.
   history
 - `document list-history` shows the versions tagging each revision in a
   `VERSIONS` column, and `--versioned` lists only the tagged revisions
+- `document mark-reviewed` records a periodic review of a document, and
+  `document list-reviews` lists its reviews
+- `document update` sets the review frequency, review owner and next
+  review date, `document view` shows them, and `document list` shows the
+  next review date and filters on it with `--next-review-before`
 
 ### Removed
 

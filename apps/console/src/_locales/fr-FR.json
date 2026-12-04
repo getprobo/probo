@@ -191,7 +191,10 @@
       "searchPlaceholder": "Rechercher des documents par titre...",
       "allSources": "Toutes les sources",
       "allTypes": "Tous les types",
-      "allClassifications": "Toutes les classifications"
+      "allClassifications": "Toutes les classifications",
+      "allReviews": "Toutes les revues",
+      "reviewOverdue": "Revue en retard",
+      "reviewDueSoon": "Revue à effectuer sous 30 jours"
     },
     "writeModes": {
       "authored": "Rédigé",
@@ -222,6 +225,7 @@
       "type": "Type",
       "classification": "Classification",
       "approvers": "Approbateurs",
+      "nextReview": "Prochaine revue",
       "lastUpdate": "Dernière mise à jour",
       "signatures": "Signatures"
     },
@@ -256,6 +260,10 @@
       "pendingApproval": "En attente d’approbation",
       "published": "Publié",
       "rejected": "Rejeté"
+    },
+    "review": {
+      "overdue": "En retard",
+      "dueSoon": "Échéance proche"
     },
     "documentTypes": {
       "other": "Autre",

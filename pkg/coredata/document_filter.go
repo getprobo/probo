@@ -21,6 +21,8 @@
 package coredata
 
 import (
+	"time"
+
 	"github.com/jackc/pgx/v5"
 	"go.probo.inc/probo/pkg/gid"
 )
@@ -39,6 +41,7 @@ type (
 		classifications              []DocumentClassification
 		writeModes                   []DocumentWriteMode
 		status                       []DocumentStatus
+		nextReviewBefore             *time.Time
 	}
 )
 
@@ -117,6 +120,13 @@ func (f *DocumentFilter) WithStatus(status []DocumentStatus) *DocumentFilter {
 	return f
 }
 
+// WithNextReviewBefore keeps the documents whose next review date is before
+// the given date.
+func (f *DocumentFilter) WithNextReviewBefore(date *time.Time) *DocumentFilter {
+	f.nextReviewBefore = date
+	return f
+}
+
 func (f *DocumentFilter) SQLArguments() pgx.NamedArgs {
 	var visibilities []string
 	if f.compliancePortalVisibilities != nil {
@@ -190,6 +200,7 @@ func (f *DocumentFilter) SQLArguments() pgx.NamedArgs {
 		"classifications":                         classifications,
 		"write_modes":                             writeModes,
 		"document_status":                         status,
+		"next_review_before":                      f.nextReviewBefore,
 	}
 }
 
@@ -317,6 +328,11 @@ func (f *DocumentFilter) SQLFragment() string {
 	CASE
 		WHEN @document_status::text[] IS NULL THEN TRUE
 		ELSE status::text = ANY(@document_status::text[])
+	END
+	AND
+	CASE
+		WHEN @next_review_before::date IS NULL THEN TRUE
+		ELSE documents.next_review_date < @next_review_before::date
 	END
 )`
 }
