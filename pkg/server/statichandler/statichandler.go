@@ -58,14 +58,17 @@ type (
 	}
 
 	Server struct {
-		spaFS         http.FileSystem
-		etags         map[string]string
-		indexETag     string
-		indexContent  []byte
-		gzipOptions   GzipOptions
-		fileRenderers map[string]FileRenderer
+		spaFS            http.FileSystem
+		etags            map[string]string
+		indexETag        string
+		indexContent     []byte
+		gzipOptions      GzipOptions
+		fileRenderers    map[string]FileRenderer
+		documentEnriched func(*http.Request) bool
 	}
 )
+
+const htmlDocumentCacheControl = "no-cache, no-store, must-revalidate"
 
 // WithFileRenderer registers a dynamic renderer for the given path (e.g.
 // "/index.html"). When the server would serve that file, it calls the
@@ -73,6 +76,63 @@ type (
 func WithFileRenderer(path string, renderer FileRenderer) Option {
 	return func(s *Server) {
 		s.fileRenderers[path] = renderer
+	}
+}
+
+// WithDocumentEnriched reports whether the HTML document for this request is
+// UA-dependent (bot enrichment). When true, responses include
+// Vary: User-Agent in addition to any Accept-Encoding vary from gzip.
+func WithDocumentEnriched(fn func(*http.Request) bool) Option {
+	return func(s *Server) {
+		s.documentEnriched = fn
+	}
+}
+
+// AppendVary adds value to the Vary header unless it is already present
+// (case-insensitive). Values are kept in a single comma-separated header.
+func AppendVary(h http.Header, value string) {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return
+	}
+
+	parts := make([]string, 0)
+	seen := make(map[string]struct{})
+
+	for _, existing := range h.Values("Vary") {
+		for part := range strings.SplitSeq(existing, ",") {
+			trimmed := strings.TrimSpace(part)
+			if trimmed == "" {
+				continue
+			}
+
+			key := strings.ToLower(trimmed)
+			if _, ok := seen[key]; ok {
+				continue
+			}
+
+			seen[key] = struct{}{}
+
+			parts = append(parts, trimmed)
+		}
+	}
+
+	key := strings.ToLower(value)
+	if _, ok := seen[key]; !ok {
+		parts = append(parts, value)
+	}
+
+	h.Set("Vary", strings.Join(parts, ", "))
+}
+
+// SetDocumentHTMLHeaders sets Cache-Control for SPA/index HTML. When
+// enriched is true, also varies on User-Agent so caches never mix bot and
+// human document bodies.
+func SetDocumentHTMLHeaders(w http.ResponseWriter, enriched bool) {
+	w.Header().Set("Cache-Control", htmlDocumentCacheControl)
+
+	if enriched {
+		AppendVary(w.Header(), "User-Agent")
 	}
 }
 
@@ -209,7 +269,7 @@ func NewServer(staticFiles fs.FS, distPath string, gzipOptions GzipOptions, opts
 
 func (s *Server) serveIndex(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+	SetDocumentHTMLHeaders(w, s.isDocumentEnriched(r))
 
 	if renderer, ok := s.fileRenderers["/index.html"]; ok {
 		var buf bytes.Buffer
@@ -233,6 +293,14 @@ func (s *Server) serveIndex(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(s.indexContent)
+}
+
+func (s *Server) isDocumentEnriched(r *http.Request) bool {
+	if s.documentEnriched == nil {
+		return false
+	}
+
+	return s.documentEnriched(r)
 }
 
 func (s *Server) ServeSPA(w http.ResponseWriter, r *http.Request) {
@@ -265,7 +333,7 @@ func (s *Server) ServeSPA(w http.ResponseWriter, r *http.Request) {
 		}
 
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-cache, no-store, must-revalidate")
+		SetDocumentHTMLHeaders(w, s.isDocumentEnriched(r))
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(buf.Bytes())
 
@@ -364,7 +432,7 @@ func acceptsGzip(header string) bool {
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s.shouldCompressWithGzip(r) {
 		w.Header().Set("Content-Encoding", "gzip")
-		w.Header().Set("Vary", "Accept-Encoding")
+		AppendVary(w.Header(), "Accept-Encoding")
 		gz := gzip.NewWriter(w)
 
 		defer func() { _ = gz.Close() }()
