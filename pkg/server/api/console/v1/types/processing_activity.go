@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	ProcessingActivityOrderBy OrderBy[coredata.ProcessingActivityOrderField]
+	ProcessingActivityOrderBy = OrderBy[coredata.ProcessingActivityOrderField]
 
 	ProcessingActivityConnection struct {
 		TotalCount int
@@ -46,7 +46,7 @@ func NewProcessingActivityConnection(
 ) *ProcessingActivityConnection {
 	edges := make([]*ProcessingActivityEdge, len(p.Data))
 	for i, processingActivity := range p.Data {
-		edges[i] = NewProcessingActivityEdge(processingActivity, p.Cursor.OrderBy.Field)
+		edges[i] = NewProcessingActivityEdge(processingActivity, page.KeyFor(p.Cursor, processingActivity))
 	}
 
 	return &ProcessingActivityConnection{
@@ -58,10 +58,10 @@ func NewProcessingActivityConnection(
 	}
 }
 
-func NewProcessingActivityEdge(par *coredata.ProcessingActivity, orderField coredata.ProcessingActivityOrderField) *ProcessingActivityEdge {
+func NewProcessingActivityEdge(par *coredata.ProcessingActivity, cursor page.CursorKey) *ProcessingActivityEdge {
 	return &ProcessingActivityEdge{
 		Node:   NewProcessingActivity(par),
-		Cursor: par.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

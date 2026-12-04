@@ -27,6 +27,8 @@ import (
 )
 
 type (
+	SessionOrderBy = OrderBy[coredata.SessionOrderField]
+
 	SessionConnection struct {
 		TotalCount int
 		Edges      []*SessionEdge
@@ -44,7 +46,7 @@ func NewSessionConnection(
 ) *SessionConnection {
 	edges := make([]*SessionEdge, len(p.Data))
 	for i, session := range p.Data {
-		edges[i] = NewSessionEdge(session, p.Cursor.OrderBy.Field)
+		edges[i] = NewSessionEdge(session, page.KeyFor(p.Cursor, session))
 	}
 
 	return &SessionConnection{
@@ -56,10 +58,10 @@ func NewSessionConnection(
 	}
 }
 
-func NewSessionEdge(session *coredata.Session, orderField coredata.SessionOrderField) *SessionEdge {
+func NewSessionEdge(session *coredata.Session, cursor page.CursorKey) *SessionEdge {
 	return &SessionEdge{
 		Node:   NewSession(session),
-		Cursor: session.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

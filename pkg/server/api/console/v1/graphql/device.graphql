@@ -99,7 +99,7 @@ type Device implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection @goField(forceResolver: true)
 
     id: ID!
@@ -123,7 +123,7 @@ type Device implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DevicePostureReportOrder
+        orderBy: [DevicePostureReportOrder!]
     ): DevicePostureReportConnection @goField(forceResolver: true)
 }
 

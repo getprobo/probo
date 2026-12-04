@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	InvitationOrderBy OrderBy[coredata.InvitationOrderField]
+	InvitationOrderBy = OrderBy[coredata.InvitationOrderField]
 
 	InvitationConnection struct {
 		Edges    []*InvitationEdge
@@ -47,7 +47,7 @@ func NewInvitationConnection(
 ) *InvitationConnection {
 	edges := make([]*InvitationEdge, len(p.Data))
 	for i, invitation := range p.Data {
-		edges[i] = NewInvitationEdge(invitation, p.Cursor.OrderBy.Field)
+		edges[i] = NewInvitationEdge(invitation, page.KeyFor(p.Cursor, invitation))
 	}
 
 	return &InvitationConnection{
@@ -60,10 +60,10 @@ func NewInvitationConnection(
 	}
 }
 
-func NewInvitationEdge(invitation *coredata.Invitation, orderField coredata.InvitationOrderField) *InvitationEdge {
+func NewInvitationEdge(invitation *coredata.Invitation, cursor page.CursorKey) *InvitationEdge {
 	return &InvitationEdge{
 		Node:   NewInvitation(invitation),
-		Cursor: invitation.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

@@ -52,7 +52,7 @@ const fragment = graphql`
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
     order: {
-      type: "DocumentOrder"
+      type: "[DocumentOrder!]"
       defaultValue: { field: TITLE, direction: ASC }
     }
     after: { type: "CursorKey", defaultValue: null }
@@ -304,7 +304,7 @@ export function DocumentList(props: {
         organizationId,
         "DocumentsListQuery_documents",
         {
-          orderBy: order,
+          orderBy: [order],
           filter: {
             status: [tab],
             documentTypes: documentTypeFilter ? [documentTypeFilter] : null,
@@ -319,7 +319,7 @@ export function DocumentList(props: {
 
   const refetchWithFilters: ComponentProps<typeof SortableTable>["refetch"] = ({ order }) => {
     pagination.refetch({
-      order: { direction: order.direction, field: order.field as DocumentOrderField },
+      order: order.map(o => ({ direction: o.direction, field: o.field as DocumentOrderField })),
       status: [tab],
       documentTypes: documentTypeFilter ? [documentTypeFilter] : null,
       classifications: classificationFilter ? [classificationFilter] : null,

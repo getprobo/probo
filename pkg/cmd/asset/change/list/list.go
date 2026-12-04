@@ -29,7 +29,7 @@ import (
 )
 
 const listQuery = `
-query AssetChangeEventList($id: ID!, $first: Int, $after: CursorKey, $orderBy: AssetChangeEventOrder) {
+query AssetChangeEventList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [AssetChangeEventOrder!]) {
   node(id: $id) {
     __typename
     ... on Asset {

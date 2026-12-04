@@ -46,7 +46,7 @@ func NewSubprocessorConnection(
 ) *SubprocessorConnection {
 	edges := make([]*SubprocessorEdge, len(p.Data))
 	for i, thirdParty := range p.Data {
-		edges[i] = NewSubprocessorEdge(thirdParty, p.Cursor.OrderBy.Field)
+		edges[i] = NewSubprocessorEdge(thirdParty, page.KeyFor(p.Cursor, thirdParty))
 	}
 
 	return &SubprocessorConnection{
@@ -71,9 +71,9 @@ func NewSubprocessor(v *coredata.ThirdParty) *Subprocessor {
 	}
 }
 
-func NewSubprocessorEdge(v *coredata.ThirdParty, orderField coredata.ThirdPartyOrderField) *SubprocessorEdge {
+func NewSubprocessorEdge(v *coredata.ThirdParty, cursor page.CursorKey) *SubprocessorEdge {
 	return &SubprocessorEdge{
 		Node:   NewSubprocessor(v),
-		Cursor: v.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }

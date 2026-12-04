@@ -35,6 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/tag"
 	"go.probo.inc/probo/pkg/task"
 	"go.probo.inc/probo/pkg/validator"
@@ -974,7 +975,7 @@ func (r *queryResolver) Search(ctx context.Context, organizationID gid.GID, quer
 		ListableEntityTypes: entityTypes,
 	}
 
-	cursor := types.NewCursor(
+	cursor, err := types.NewCursor(
 		first,
 		after,
 		last,
@@ -984,6 +985,9 @@ func (r *queryResolver) Search(ctx context.Context, organizationID gid.GID, quer
 			Direction: page.OrderDirectionAsc,
 		},
 	)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	pageResult, err := r.tag.Search(ctx, scope, req, cursor)
 	if err != nil {
@@ -1027,25 +1031,20 @@ func (r *queryResolver) CommonThirdParties(ctx context.Context, name string) ([]
 }
 
 // CommonGVLVendors is the resolver for the commonGVLVendors field.
-func (r *queryResolver) CommonGVLVendors(ctx context.Context, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.CommonGVLVendorOrderBy, filter *types.CommonGVLVendorFilter) (*types.CommonGVLVendorConnection, error) {
+func (r *queryResolver) CommonGVLVendors(ctx context.Context, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.CommonGVLVendorOrderField], filter *types.CommonGVLVendorFilter) (*types.CommonGVLVendorConnection, error) {
 	identity := authn.IdentityFromContext(ctx)
 
 	if _, err := r.authorize(ctx, identity.ID, probo.ActionCommonGVLVendorList); err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.CommonGVLVendorOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.CommonGVLVendorOrderField]{
 		Field:     coredata.CommonGVLVendorOrderFieldName,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CommonGVLVendorOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	cdFilter, err := commonGVLVendorFilter(ctx, r, filter)
 	if err != nil {

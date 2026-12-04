@@ -262,3 +262,60 @@ func TestResolveOrganizationOrgOnly(t *testing.T) {
 		assert.NotContains(t, err.Error(), "--organization")
 	})
 }
+
+func TestOrderByVariable(t *testing.T) {
+	t.Parallel()
+
+	allowed := []string{"TITLE", "CREATED_AT"}
+
+	t.Run("single entry takes the default direction", func(t *testing.T) {
+		t.Parallel()
+
+		got, err := cmdutil.OrderByVariable([]string{"TITLE"}, "DESC", allowed)
+		require.NoError(t, err)
+		assert.Equal(t, []map[string]any{{"field": "TITLE", "direction": "DESC"}}, got)
+	})
+
+	t.Run("entries keep their order and own direction", func(t *testing.T) {
+		t.Parallel()
+
+		got, err := cmdutil.OrderByVariable([]string{"title:asc", "CREATED_AT"}, "DESC", allowed)
+		require.NoError(t, err)
+		assert.Equal(
+			t,
+			[]map[string]any{
+				{"field": "TITLE", "direction": "ASC"},
+				{"field": "CREATED_AT", "direction": "DESC"},
+			},
+			got,
+		)
+	})
+
+	t.Run("unknown field is refused", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := cmdutil.OrderByVariable([]string{"NOPE"}, "DESC", allowed)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "--order-by")
+	})
+
+	t.Run("unknown direction is refused", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := cmdutil.OrderByVariable([]string{"TITLE:UP"}, "DESC", allowed)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "direction")
+	})
+
+	t.Run("too many entries are refused", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := cmdutil.OrderByVariable(
+			[]string{"TITLE", "CREATED_AT", "TITLE", "CREATED_AT", "TITLE"},
+			"DESC",
+			allowed,
+		)
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "at most")
+	})
+}

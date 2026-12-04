@@ -81,7 +81,7 @@ const paginatedFragment = graphql`
   @refetchable(queryName: "ThirdPartySupplyChainPagePaginationQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
-    order: { type: "ThirdPartyOrder", defaultValue: null }
+    order: { type: "[ThirdPartyOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }

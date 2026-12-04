@@ -41,7 +41,7 @@ export const deactivatedAssetListFragment = graphql`
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     filter: { type: "InventoryAssetFilter", defaultValue: null }
-    order: { type: "AssetOrder", defaultValue: { field: LAST_SEEN_AT, direction: DESC } }
+    order: { type: "[AssetOrder!]", defaultValue: [{ field: LAST_SEEN_AT, direction: DESC }] }
   ) {
     deactivatedAssets(
       first: $first
@@ -82,7 +82,7 @@ export function DeactivatedAssetList(props: DeactivatedAssetListProps) {
       connectionKey={organization.deactivatedAssets}
       deactivated
       refetch={(variables, options) => {
-        refetch(variables, options);
+        refetch({ ...variables, order: [variables.order] }, options);
       }}
     />
   );

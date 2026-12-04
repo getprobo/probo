@@ -64,7 +64,7 @@ const paginatedFragment = graphql`
   @argumentDefinitions(
       first: { type: "Int", defaultValue: 50 }
       order: {
-          type: "StatementOfApplicabilityOrder"
+          type: "[StatementOfApplicabilityOrder!]"
           defaultValue: { direction: DESC, field: CREATED_AT }
       }
       after: { type: "CursorKey", defaultValue: null }

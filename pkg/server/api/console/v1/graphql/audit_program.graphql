@@ -42,7 +42,7 @@ type AuditProgram implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AuditOrder
+        orderBy: [AuditOrder!]
     ): AuditConnection @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!

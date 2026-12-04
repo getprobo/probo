@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	DataProtectionImpactAssessmentOrderBy OrderBy[coredata.DataProtectionImpactAssessmentOrderField]
+	DataProtectionImpactAssessmentOrderBy = OrderBy[coredata.DataProtectionImpactAssessmentOrderField]
 
 	DataProtectionImpactAssessmentConnection struct {
 		TotalCount int
@@ -46,7 +46,7 @@ func NewDataProtectionImpactAssessmentConnection(
 ) *DataProtectionImpactAssessmentConnection {
 	edges := make([]*DataProtectionImpactAssessmentEdge, len(p.Data))
 	for i, dpia := range p.Data {
-		edges[i] = NewDataProtectionImpactAssessmentEdge(dpia, p.Cursor.OrderBy.Field)
+		edges[i] = NewDataProtectionImpactAssessmentEdge(dpia, page.KeyFor(p.Cursor, dpia))
 	}
 
 	return &DataProtectionImpactAssessmentConnection{
@@ -58,10 +58,10 @@ func NewDataProtectionImpactAssessmentConnection(
 	}
 }
 
-func NewDataProtectionImpactAssessmentEdge(dpia *coredata.DataProtectionImpactAssessment, orderField coredata.DataProtectionImpactAssessmentOrderField) *DataProtectionImpactAssessmentEdge {
+func NewDataProtectionImpactAssessmentEdge(dpia *coredata.DataProtectionImpactAssessment, cursor page.CursorKey) *DataProtectionImpactAssessmentEdge {
 	return &DataProtectionImpactAssessmentEdge{
 		Node:   NewDataProtectionImpactAssessment(dpia),
-		Cursor: dpia.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

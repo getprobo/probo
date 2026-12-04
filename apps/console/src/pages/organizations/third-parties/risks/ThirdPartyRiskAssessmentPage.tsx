@@ -47,7 +47,7 @@ const riskAssessmentsFragment = graphql`
   @refetchable(queryName: "ThirdPartyRiskAssessmentPageRefetchQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
-    order: { type: "ThirdPartyRiskAssessmentOrder", defaultValue: null }
+    order: { type: "[ThirdPartyRiskAssessmentOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }

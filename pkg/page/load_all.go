@@ -67,7 +67,7 @@ func WalkAll[T Paginable[U], U OrderField, S ~[]T](
 			return nil
 		}
 
-		k := p.Last().CursorKey(orderBy.Field)
+		k := KeyFor(cursor, p.Last())
 		key = &k
 	}
 }

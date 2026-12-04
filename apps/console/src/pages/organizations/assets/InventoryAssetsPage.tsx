@@ -81,7 +81,7 @@ export const inventoryAssetsPageQuery = graphql`
     $last: Int
     $before: CursorKey
     $filter: InventoryAssetFilter
-    $order: AssetOrder
+    $order: [AssetOrder!]
   ) {
     node(id: $organizationId) @required(action: THROW) {
       __typename
@@ -767,8 +767,9 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
 }
 
 function inventoryOrderFromVariables(
-  order: { field: string; direction: string } | null | undefined,
+  orderBy: ReadonlyArray<{ field: string; direction: string }> | null | undefined,
 ): InventoryAssetListOrder {
+  const order = orderBy?.[0];
   if (
     order?.field === "LAST_SEEN_AT"
     && (order.direction === "ASC" || order.direction === "DESC")

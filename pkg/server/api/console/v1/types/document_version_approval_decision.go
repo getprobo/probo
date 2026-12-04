@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	DocumentVersionApprovalDecisionOrderBy OrderBy[coredata.DocumentVersionApprovalDecisionOrderField]
+	DocumentVersionApprovalDecisionOrderBy = OrderBy[coredata.DocumentVersionApprovalDecisionOrderField]
 
 	DocumentVersionApprovalDecisionConnection struct {
 		TotalCount int
@@ -41,19 +41,19 @@ type (
 )
 
 func NewDocumentVersionApprovalDecisionConnection(
-	page *page.Page[*coredata.DocumentVersionApprovalDecision, coredata.DocumentVersionApprovalDecisionOrderField],
+	p *page.Page[*coredata.DocumentVersionApprovalDecision, coredata.DocumentVersionApprovalDecisionOrderField],
 	parentType any,
 	parentID gid.GID,
 	filter *coredata.DocumentVersionApprovalDecisionFilter,
 ) *DocumentVersionApprovalDecisionConnection {
-	edges := make([]*DocumentVersionApprovalDecisionEdge, len(page.Data))
-	for i, decision := range page.Data {
-		edges[i] = NewDocumentVersionApprovalDecisionEdge(decision, page.Cursor.OrderBy.Field)
+	edges := make([]*DocumentVersionApprovalDecisionEdge, len(p.Data))
+	for i, decision := range p.Data {
+		edges[i] = NewDocumentVersionApprovalDecisionEdge(decision, page.KeyFor(p.Cursor, decision))
 	}
 
 	return &DocumentVersionApprovalDecisionConnection{
 		Edges:    edges,
-		PageInfo: *NewPageInfo(page),
+		PageInfo: *NewPageInfo(p),
 
 		Resolver: parentType,
 		ParentID: parentID,
@@ -61,9 +61,9 @@ func NewDocumentVersionApprovalDecisionConnection(
 	}
 }
 
-func NewDocumentVersionApprovalDecisionEdge(decision *coredata.DocumentVersionApprovalDecision, orderBy coredata.DocumentVersionApprovalDecisionOrderField) *DocumentVersionApprovalDecisionEdge {
+func NewDocumentVersionApprovalDecisionEdge(decision *coredata.DocumentVersionApprovalDecision, cursor page.CursorKey) *DocumentVersionApprovalDecisionEdge {
 	return &DocumentVersionApprovalDecisionEdge{
-		Cursor: decision.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewDocumentVersionApprovalDecision(decision),
 	}
 }

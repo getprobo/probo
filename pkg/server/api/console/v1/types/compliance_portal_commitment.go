@@ -59,10 +59,10 @@ func NewCompliancePortalCommitmentGroup(g *coredata.CompliancePortalCommitmentGr
 
 func NewCompliancePortalCommitmentGroupEdge(
 	g *coredata.CompliancePortalCommitmentGroup,
-	orderBy coredata.CompliancePortalCommitmentGroupOrderField,
+	cursor page.CursorKey,
 ) *CompliancePortalCommitmentGroupEdge {
 	return &CompliancePortalCommitmentGroupEdge{
-		Cursor: g.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewCompliancePortalCommitmentGroup(g),
 	}
 }
@@ -74,7 +74,7 @@ func NewCompliancePortalCommitmentGroupConnection(
 	edges := make([]*CompliancePortalCommitmentGroupEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewCompliancePortalCommitmentGroupEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewCompliancePortalCommitmentGroupEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &CompliancePortalCommitmentGroupConnection{
@@ -99,10 +99,10 @@ func NewCompliancePortalCommitment(c *coredata.CompliancePortalCommitment) *Comp
 
 func NewCompliancePortalCommitmentEdge(
 	c *coredata.CompliancePortalCommitment,
-	orderBy coredata.CompliancePortalCommitmentOrderField,
+	cursor page.CursorKey,
 ) *CompliancePortalCommitmentEdge {
 	return &CompliancePortalCommitmentEdge{
-		Cursor: c.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewCompliancePortalCommitment(c),
 	}
 }
@@ -114,7 +114,7 @@ func NewCompliancePortalCommitmentConnection(
 	edges := make([]*CompliancePortalCommitmentEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewCompliancePortalCommitmentEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewCompliancePortalCommitmentEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &CompliancePortalCommitmentConnection{

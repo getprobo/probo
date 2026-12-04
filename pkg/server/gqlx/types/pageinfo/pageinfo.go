@@ -38,8 +38,8 @@ func NewPageInfo[T page.Paginable[O], O page.OrderField](p *page.Page[T, O]) *Pa
 	)
 
 	if len(p.Data) > 0 {
-		startCursor = new(p.First().CursorKey(p.Cursor.OrderBy.Field))
-		endCursor = new(p.Last().CursorKey(p.Cursor.OrderBy.Field))
+		startCursor = new(page.KeyFor(p.Cursor, p.First()))
+		endCursor = new(page.KeyFor(p.Cursor, p.Last()))
 	}
 
 	return &PageInfo{

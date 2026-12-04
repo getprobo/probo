@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	ApplicabilityStatementOrderBy OrderBy[coredata.ApplicabilityStatementOrderField]
+	ApplicabilityStatementOrderBy = OrderBy[coredata.ApplicabilityStatementOrderField]
 
 	ApplicabilityStatementConnection struct {
 		TotalCount int
@@ -46,7 +46,7 @@ func NewApplicabilityStatementConnection(
 ) *ApplicabilityStatementConnection {
 	edges := make([]*ApplicabilityStatementEdge, len(p.Data))
 	for i, statement := range p.Data {
-		edges[i] = NewApplicabilityStatementEdge(statement, p.Cursor.OrderBy.Field)
+		edges[i] = NewApplicabilityStatementEdge(statement, page.KeyFor(p.Cursor, statement))
 	}
 
 	return &ApplicabilityStatementConnection{
@@ -60,10 +60,10 @@ func NewApplicabilityStatementConnection(
 
 func NewApplicabilityStatementEdge(
 	statement *coredata.ApplicabilityStatement,
-	orderBy coredata.ApplicabilityStatementOrderField,
+	cursor page.CursorKey,
 ) *ApplicabilityStatementEdge {
 	return &ApplicabilityStatementEdge{
-		Cursor: statement.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewApplicabilityStatement(statement),
 	}
 }

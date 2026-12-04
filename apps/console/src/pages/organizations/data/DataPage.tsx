@@ -66,7 +66,7 @@ const paginatedDataFragment = graphql`
   @refetchable(queryName: "DataListQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 10 }
-    order: { type: "DatumOrder", defaultValue: null }
+    order: { type: "[DatumOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
@@ -132,13 +132,10 @@ export default function DataPage(props: Props) {
   const refetch = ({
     order,
   }: {
-    order: { direction: string; field: string };
+    order: { direction: string; field: string }[];
   }) => {
     pagination.refetch({
-      order: {
-        direction: order.direction as "ASC" | "DESC",
-        field: order.field as "CREATED_AT" | "DATA_CLASSIFICATION" | "NAME",
-      },
+      order: order.map(o => ({ direction: o.direction as "ASC" | "DESC", field: o.field as "CREATED_AT" | "DATA_CLASSIFICATION" | "NAME" })),
     });
   };
 

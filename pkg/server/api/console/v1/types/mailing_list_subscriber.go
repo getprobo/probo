@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	MailingListSubscriberOrderBy OrderBy[coredata.MailingListSubscriberOrderField]
+	MailingListSubscriberOrderBy = OrderBy[coredata.MailingListSubscriberOrderField]
 
 	MailingListSubscriberConnection struct {
 		TotalCount int
@@ -50,9 +50,9 @@ func NewMailingListSubscriber(s *coredata.MailingListSubscriber) *MailingListSub
 	}
 }
 
-func NewMailingListSubscriberEdge(s *coredata.MailingListSubscriber, orderBy coredata.MailingListSubscriberOrderField) *MailingListSubscriberEdge {
+func NewMailingListSubscriberEdge(s *coredata.MailingListSubscriber, cursor page.CursorKey) *MailingListSubscriberEdge {
 	return &MailingListSubscriberEdge{
-		Cursor: s.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewMailingListSubscriber(s),
 	}
 }
@@ -65,7 +65,7 @@ func NewMailingListSubscriberConnection(
 	var edges = make([]*MailingListSubscriberEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewMailingListSubscriberEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewMailingListSubscriberEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &MailingListSubscriberConnection{

@@ -30,9 +30,9 @@ import (
 )
 
 type (
-	DocumentCommentThreadOrderBy OrderBy[coredata.DocumentCommentThreadOrderField]
-	DocumentCommentOrderBy       OrderBy[coredata.DocumentCommentOrderField]
-	DocumentSuggestionOrderBy    OrderBy[coredata.DocumentSuggestionOrderField]
+	DocumentCommentThreadOrderBy = OrderBy[coredata.DocumentCommentThreadOrderField]
+	DocumentCommentOrderBy       = OrderBy[coredata.DocumentCommentOrderField]
+	DocumentSuggestionOrderBy    = OrderBy[coredata.DocumentSuggestionOrderField]
 
 	DocumentCommentThreadConnection struct {
 		TotalCount int
@@ -72,7 +72,7 @@ func NewDocumentCommentThreadConnection(
 ) *DocumentCommentThreadConnection {
 	edges := make([]*DocumentCommentThreadEdge, len(p.Data))
 	for i := range edges {
-		edges[i] = NewDocumentCommentThreadEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewDocumentCommentThreadEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &DocumentCommentThreadConnection{
@@ -86,10 +86,10 @@ func NewDocumentCommentThreadConnection(
 
 func NewDocumentCommentThreadEdge(
 	thread *coredata.DocumentCommentThread,
-	orderBy coredata.DocumentCommentThreadOrderField,
+	cursor page.CursorKey,
 ) *DocumentCommentThreadEdge {
 	return &DocumentCommentThreadEdge{
-		Cursor: thread.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewDocumentCommentThread(thread),
 	}
 }
@@ -125,7 +125,7 @@ func NewDocumentCommentConnection(
 ) *DocumentCommentConnection {
 	edges := make([]*DocumentCommentEdge, len(p.Data))
 	for i := range edges {
-		edges[i] = NewDocumentCommentEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewDocumentCommentEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &DocumentCommentConnection{
@@ -138,10 +138,10 @@ func NewDocumentCommentConnection(
 
 func NewDocumentCommentEdge(
 	comment *coredata.DocumentComment,
-	orderBy coredata.DocumentCommentOrderField,
+	cursor page.CursorKey,
 ) *DocumentCommentEdge {
 	return &DocumentCommentEdge{
-		Cursor: comment.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewDocumentComment(comment),
 	}
 }
@@ -165,7 +165,7 @@ func NewDocumentSuggestionConnection(
 ) *DocumentSuggestionConnection {
 	edges := make([]*DocumentSuggestionEdge, len(p.Data))
 	for i := range edges {
-		edges[i] = NewDocumentSuggestionEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewDocumentSuggestionEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &DocumentSuggestionConnection{
@@ -179,10 +179,10 @@ func NewDocumentSuggestionConnection(
 
 func NewDocumentSuggestionEdge(
 	suggestion *coredata.DocumentSuggestion,
-	orderBy coredata.DocumentSuggestionOrderField,
+	cursor page.CursorKey,
 ) *DocumentSuggestionEdge {
 	return &DocumentSuggestionEdge{
-		Cursor: suggestion.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewDocumentSuggestion(suggestion),
 	}
 }

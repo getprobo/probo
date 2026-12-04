@@ -34,7 +34,7 @@ query AccessInventoryGrantChangeEventList(
   $id: ID!,
   $first: Int,
   $after: CursorKey,
-  $orderBy: AccessInventoryChangeEventOrder,
+  $orderBy: [AccessInventoryChangeEventOrder!],
   $filter: AccessInventoryChangeEventFilter
 ) {
   node(id: $id) {
@@ -103,7 +103,7 @@ func NewCmdListGrantChangeEvents(f *cmdutil.Factory) *cobra.Command {
 	var (
 		flagLimit                int
 		flagAfter                string
-		flagOrderBy              string
+		flagOrderBy              []string
 		flagOrderDir             string
 		flagChangeType           []string
 		flagObservedAtOnOrAfter  string
@@ -129,16 +129,13 @@ func NewCmdListGrantChangeEvents(f *cmdutil.Factory) *cobra.Command {
 				return err
 			}
 
-			orderBy := flagOrderBy
-			if orderBy == "" {
-				orderBy = "EFFECTIVE_AT"
+			orderByEntries := flagOrderBy
+			if len(orderByEntries) == 0 {
+				orderByEntries = []string{"EFFECTIVE_AT"}
 			}
 
-			if err := cmdutil.ValidateEnum(
-				"order-by",
-				orderBy,
-				[]string{"CREATED_AT", "OBSERVED_AT", "EFFECTIVE_AT"},
-			); err != nil {
+			orderBy, err := cmdutil.OrderByVariable(orderByEntries, flagOrderDir, []string{"CREATED_AT", "OBSERVED_AT", "EFFECTIVE_AT"})
+			if err != nil {
 				return err
 			}
 
@@ -153,11 +150,8 @@ func NewCmdListGrantChangeEvents(f *cmdutil.Factory) *cobra.Command {
 			}
 
 			variables := map[string]any{
-				"id": args[0],
-				"orderBy": map[string]any{
-					"field":     orderBy,
-					"direction": flagOrderDir,
-				},
+				"id":      args[0],
+				"orderBy": orderBy,
 			}
 
 			filter, err := changefilter.BuildChangeEventFilter(
@@ -217,7 +211,7 @@ func NewCmdListGrantChangeEvents(f *cmdutil.Factory) *cobra.Command {
 
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of items")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "EFFECTIVE_AT", "Order field")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", []string{"EFFECTIVE_AT"}, "Order by field (CREATED_AT, OBSERVED_AT, EFFECTIVE_AT); FIELD:DIR sets a direction and bare fields use --order-direction; repeat or comma-separate for up to 4 levels")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().StringSliceVar(
 		&flagChangeType,

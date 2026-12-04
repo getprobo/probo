@@ -58,7 +58,10 @@ enum SessionOrderField
     @goEnum(value: "go.probo.inc/probo/pkg/coredata.SessionOrderFieldUpdatedAt")
 }
 
-input SessionOrder {
+input SessionOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/connect/v1/types.SessionOrderBy"
+    ) {
   direction: OrderDirection!
   field: SessionOrderField!
 }

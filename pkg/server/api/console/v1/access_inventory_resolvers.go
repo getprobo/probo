@@ -20,6 +20,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -248,25 +249,19 @@ func (r *accessInventoryGrantResolver) Resource(ctx context.Context, obj *types.
 }
 
 // ChangeEvents is the resolver for the changeEvents field.
-func (r *accessInventoryGrantResolver) ChangeEvents(ctx context.Context, obj *types.AccessInventoryGrant, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AccessInventoryChangeEventOrder, filter *coredata.AccessInventoryChangeEventFilter) (*types.AccessInventoryChangeEventConnection, error) {
+func (r *accessInventoryGrantResolver) ChangeEvents(ctx context.Context, obj *types.AccessInventoryGrant, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.AccessInventoryChangeEventOrderField], filter *coredata.AccessInventoryChangeEventFilter) (*types.AccessInventoryChangeEventConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionInventoryChangeEventList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
 		Field:     coredata.AccessInventoryChangeEventOrderFieldEffectiveAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AccessInventoryChangeEventOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.accessReview.ListInventoryChangeEventsForGrantID(ctx, scope, obj.ID, cursor, filter)
 	if err != nil {

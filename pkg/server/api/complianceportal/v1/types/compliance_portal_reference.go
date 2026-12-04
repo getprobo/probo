@@ -40,7 +40,7 @@ func NewCompliancePortalReferenceConnection(
 	edges := make([]*CompliancePortalReferenceEdge, len(p.Data))
 
 	for i, item := range p.Data {
-		edges[i] = NewCompliancePortalReferenceEdge(item, p.Cursor.OrderBy.Field)
+		edges[i] = NewCompliancePortalReferenceEdge(item, page.KeyFor(p.Cursor, item))
 	}
 
 	return &CompliancePortalReferenceConnection{
@@ -51,10 +51,10 @@ func NewCompliancePortalReferenceConnection(
 
 func NewCompliancePortalReferenceEdge(
 	ref *coredata.CompliancePortalReference,
-	orderBy coredata.CompliancePortalReferenceOrderField,
+	cursor page.CursorKey,
 ) *CompliancePortalReferenceEdge {
 	return &CompliancePortalReferenceEdge{
-		Cursor: ref.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewCompliancePortalReference(ref),
 	}
 }

@@ -50,7 +50,7 @@ const organizationFragment = graphql`
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
     order: {
-      type: "ThirdPartyOrder"
+      type: "[ThirdPartyOrder!]"
       defaultValue: { field: NAME, direction: ASC }
     }
     compliancePortalId: { type: "ID!" }
@@ -96,10 +96,7 @@ export function CompliancePortalThirdPartyList(props: {
   const refetch: ComponentProps<typeof SortableTable>["refetch"] = ({ order }) => {
     pagination.refetch({
       compliancePortalId: compliancePortal.id,
-      order: {
-        direction: order.direction,
-        field: order.field as ThirdPartyOrderField,
-      },
+      order: order.map(o => ({ direction: o.direction, field: o.field as ThirdPartyOrderField })),
     });
   };
 

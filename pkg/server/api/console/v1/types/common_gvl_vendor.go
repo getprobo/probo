@@ -28,7 +28,7 @@ import (
 )
 
 type (
-	CommonGVLVendorOrderBy OrderBy[coredata.CommonGVLVendorOrderField]
+	CommonGVLVendorOrderBy = OrderBy[coredata.CommonGVLVendorOrderField]
 
 	CommonGVLVendorFilter struct {
 		Query          *string
@@ -79,7 +79,7 @@ func NewCommonGVLVendorConnection(
 	edges := make([]*CommonGVLVendorEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewCommonGVLVendorEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewCommonGVLVendorEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &CommonGVLVendorConnection{
@@ -91,9 +91,9 @@ func NewCommonGVLVendorConnection(
 	}
 }
 
-func NewCommonGVLVendorEdge(v *coredata.CommonGVLVendor, orderBy coredata.CommonGVLVendorOrderField) *CommonGVLVendorEdge {
+func NewCommonGVLVendorEdge(v *coredata.CommonGVLVendor, cursor page.CursorKey) *CommonGVLVendorEdge {
 	return &CommonGVLVendorEdge{
-		Cursor: v.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewCommonGVLVendor(v),
 	}
 }

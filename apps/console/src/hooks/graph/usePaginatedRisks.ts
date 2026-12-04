@@ -42,7 +42,7 @@ const risksFragment = graphql`
   @refetchable(queryName: "usePaginatedRisksQuery_fragment")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
-    order: { type: "RiskOrder", defaultValue: null }
+    order: { type: "[RiskOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }

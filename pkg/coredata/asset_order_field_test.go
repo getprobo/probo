@@ -51,9 +51,9 @@ func TestAsset_CursorKeyUsesDisplayName(t *testing.T) {
 	}
 
 	key := asset.CursorKey(AssetOrderFieldName)
-	assert.Equal(t, "Web server", key.Value)
+	assert.Equal(t, []any{"Web server"}, key.Values)
 
 	asset.DisplayName = nil
 	key = asset.CursorKey(AssetOrderFieldName)
-	assert.Nil(t, key.Value)
+	assert.Equal(t, []any{nil}, key.Values)
 }

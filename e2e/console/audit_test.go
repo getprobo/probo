@@ -1235,7 +1235,7 @@ func TestAudit_Ordering(t *testing.T) {
 
 	t.Run("order by created_at descending", func(t *testing.T) {
 		query := `
-			query($id: ID!, $orderBy: AuditOrder) {
+			query($id: ID!, $orderBy: [AuditOrder!]) {
 				node(id: $id) {
 					... on Organization {
 						audits(first: 100, orderBy: $orderBy) {

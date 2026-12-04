@@ -53,7 +53,7 @@ func NewListAuditProgramsOutput(
 	var nextCursor *page.CursorKey
 
 	if len(auditProgramPage.Data) > 0 {
-		cursorKey := auditProgramPage.Data[len(auditProgramPage.Data)-1].CursorKey(auditProgramPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(auditProgramPage.Cursor, auditProgramPage.Data[len(auditProgramPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

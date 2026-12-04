@@ -33,7 +33,7 @@ query AccessInventoryGrantList(
   $id: ID!,
   $first: Int,
   $after: CursorKey,
-  $orderBy: AccessInventoryGrantOrder,
+  $orderBy: [AccessInventoryGrantOrder!],
   $filter: AccessInventoryGrantFilter
 ) {
   node(id: $id) {
@@ -86,7 +86,7 @@ func NewCmdListGrants(f *cmdutil.Factory) *cobra.Command {
 		flagOrg                string
 		flagLimit              int
 		flagAfter              string
-		flagOrderBy            string
+		flagOrderBy            []string
 		flagOrderDir           string
 		flagSourceID           string
 		flagPrincipalID        string
@@ -123,21 +123,19 @@ func NewCmdListGrants(f *cmdutil.Factory) *cobra.Command {
 				return fmt.Errorf("cannot determine organization, use --org or 'prb auth login'")
 			}
 
-			orderBy := flagOrderBy
-			if orderBy == "" {
-				orderBy = "CREATED_AT"
+			orderByEntries := flagOrderBy
+			if len(orderByEntries) == 0 {
+				orderByEntries = []string{"CREATED_AT"}
 			}
 
-			if err := cmdutil.ValidateEnum("order-by", orderBy, []string{"CREATED_AT"}); err != nil {
+			orderBy, err := cmdutil.OrderByVariable(orderByEntries, flagOrderDir, []string{"CREATED_AT"})
+			if err != nil {
 				return err
 			}
 
 			variables := map[string]any{
-				"id": flagOrg,
-				"orderBy": map[string]any{
-					"field":     orderBy,
-					"direction": flagOrderDir,
-				},
+				"id":      flagOrg,
+				"orderBy": orderBy,
 			}
 
 			filter := map[string]any{}
@@ -217,7 +215,7 @@ func NewCmdListGrants(f *cmdutil.Factory) *cobra.Command {
 	cmdutil.AddOrganizationFlag(cmd, &flagOrg, "Organization ID")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of grants to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT)")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", nil, "Order by field (CREATED_AT); FIELD:DIR sets a direction and bare fields use --order-direction; repeat or comma-separate for up to 4 levels")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().StringVar(&flagSourceID, "source-id", "", "Filter by access review source ID")
 	cmd.Flags().StringVar(&flagPrincipalID, "principal-id", "", "Filter by access inventory principal ID")

@@ -45,7 +45,7 @@ export const inventoryAssetListFragment = graphql`
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     filter: { type: "InventoryAssetFilter", defaultValue: null }
-    order: { type: "AssetOrder", defaultValue: { field: LAST_SEEN_AT, direction: DESC } }
+    order: { type: "[AssetOrder!]", defaultValue: [{ field: LAST_SEEN_AT, direction: DESC }] }
   ) {
     inventoryAssets(
       first: $first
@@ -86,7 +86,7 @@ export function InventoryAssetList(props: InventoryAssetListProps) {
       connectionKey={organization.inventoryAssets}
       deactivated={false}
       refetch={(variables, options) => {
-        refetch(variables, options);
+        refetch({ ...variables, order: [variables.order] }, options);
       }}
     />
   );

@@ -28,7 +28,7 @@ import (
 )
 
 type (
-	WebhookEventOrderBy OrderBy[coredata.WebhookEventOrderField]
+	WebhookEventOrderBy = OrderBy[coredata.WebhookEventOrderField]
 
 	WebhookEventConnection struct {
 		TotalCount int
@@ -51,7 +51,7 @@ func NewWebhookEventConnection(
 	var edges = make([]*WebhookEventEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewWebhookEventEdge(p.Data[i], p.Cursor.OrderBy.Field, dataByID[p.Data[i].WebhookDataID])
+		edges[i] = NewWebhookEventEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]), dataByID[p.Data[i].WebhookDataID])
 	}
 
 	return &WebhookEventConnection{
@@ -66,11 +66,11 @@ func NewWebhookEventConnection(
 
 func NewWebhookEventEdge(
 	we *coredata.WebhookEvent,
-	orderBy coredata.WebhookEventOrderField,
+	cursor page.CursorKey,
 	data *coredata.WebhookData,
 ) *WebhookEventEdge {
 	return &WebhookEventEdge{
-		Cursor: we.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewWebhookEvent(we, data),
 	}
 }

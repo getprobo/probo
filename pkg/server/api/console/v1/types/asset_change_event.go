@@ -40,7 +40,7 @@ type (
 		After       *string                  `json:"after,omitempty"`
 	}
 
-	AssetChangeEventOrderBy OrderBy[coredata.AssetChangeEventOrderField]
+	AssetChangeEventOrderBy = OrderBy[coredata.AssetChangeEventOrderField]
 
 	AssetChangeEventConnection struct {
 		TotalCount int
@@ -68,7 +68,7 @@ func NewAssetChangeEventConnection(
 	edges := make([]*AssetChangeEventEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewAssetChangeEventEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewAssetChangeEventEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &AssetChangeEventConnection{
@@ -82,10 +82,10 @@ func NewAssetChangeEventConnection(
 
 func NewAssetChangeEventEdge(
 	event *coredata.AssetChangeEvent,
-	orderBy coredata.AssetChangeEventOrderField,
+	cursor page.CursorKey,
 ) *AssetChangeEventEdge {
 	return &AssetChangeEventEdge{
-		Cursor: event.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewAssetChangeEvent(event),
 	}
 }
