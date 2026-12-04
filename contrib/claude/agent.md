@@ -105,6 +105,22 @@ request carries the ctx given to `Run`, `Resume` or `Restore`, so the client's
 transport sets that run's credentials. A request answered with HTTP 401 ends
 the run with an `*MCPAuthError` inside an `*AbortRunError`.
 
+## Content in logs and traces
+
+By default the engine's logs and spans may quote content: error text, a
+failing tool's answer, denial reasons and panic values. A caller whose
+conversations must stay out of telemetry runs the agent under
+`ctx = llm.WithoutContentLogging(ctx)`. Every log line and span under that
+ctx, from the LLM client, sub-agents and guardrails included, then keeps only
+names, IDs, counts, durations and error types (`error_type`, such as
+`*llm.ErrServer: *apierror.Error`). Pass it to `Resume` and `Restore` as well.
+Code that logs errors under it uses `llm.ErrorAttr(ctx, err)` and
+`llm.SetSpanError(ctx, span, err)`. Errors returned to the caller, hooks and
+stream events keep their full text. The Anthropic provider also keeps the
+SDK's own spans to metadata under that ctx; telemetry a caller turns on in
+another provider's SDK, such as body logging on an `aws.Config`, is outside
+the switch.
+
 ## Cancellation semantics
 
 `ctx.Done()` is a **graceful-suspend signal**, not a hard abort. When

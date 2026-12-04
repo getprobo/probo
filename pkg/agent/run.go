@@ -26,6 +26,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"runtime"
 	"runtime/debug"
 	"slices"
 	"strings"
@@ -35,7 +36,6 @@ import (
 	"go.gearno.de/kit/log"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
 	"go.probo.inc/probo/pkg/llm"
 )
@@ -284,8 +284,7 @@ func (s *loopState) finishRun(ctx context.Context, result *Result, err error) (*
 			return result, err
 		}
 
-		s.runSpan.RecordError(err)
-		s.runSpan.SetStatus(codes.Error, err.Error())
+		llm.SetSpanError(ctx, s.runSpan, err)
 		s.opts.onEvent(ctx, StreamEvent{Type: StreamEventError, Agent: s.agent, Err: err})
 
 		s.logger.ErrorCtx(
@@ -293,7 +292,7 @@ func (s *loopState) finishRun(ctx context.Context, result *Result, err error) (*
 			"agent run failed",
 			log.String("agent", s.agent.name),
 			log.Int("turns", s.turns),
-			log.Error(err),
+			llm.ErrorAttr(ctx, err),
 		)
 
 		return result, err
@@ -304,15 +303,14 @@ func (s *loopState) finishRun(ctx context.Context, result *Result, err error) (*
 			err = fmt.Errorf("cannot save session: %w", saveErr)
 			result = nil
 
-			s.runSpan.RecordError(err)
-			s.runSpan.SetStatus(codes.Error, err.Error())
+			llm.SetSpanError(ctx, s.runSpan, err)
 			s.opts.onEvent(ctx, StreamEvent{Type: StreamEventError, Agent: s.agent, Err: err})
 
 			s.logger.ErrorCtx(
 				ctx,
 				"cannot save session",
 				log.String("agent", s.agent.name),
-				log.Error(err),
+				llm.ErrorAttr(ctx, err),
 			)
 
 			return result, err
@@ -424,8 +422,9 @@ func (s *loopState) awaitApproval(ctx context.Context, nae *needsApprovalError) 
 		cp.Denied = nae.denied
 
 		if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
-			s.logger.ErrorCtx(ctx, "cannot save approval checkpoint", log.Error(saveErr))
-			s.runSpan.RecordError(saveErr)
+			s.logger.ErrorCtx(ctx, "cannot save approval checkpoint", llm.ErrorAttr(ctx, saveErr))
+
+			llm.RecordSpanError(ctx, s.runSpan, saveErr)
 		} else {
 			emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
 		}
@@ -473,7 +472,7 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 
 			if s.opts.checkpointer != nil {
 				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, outerCP); saveErr != nil {
-					s.logger.ErrorCtx(ctx, "cannot save checkpoint", log.Error(saveErr))
+					s.logger.ErrorCtx(ctx, "cannot save checkpoint", llm.ErrorAttr(ctx, saveErr))
 				} else {
 					emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, outerCP) })
 				}
@@ -514,8 +513,9 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 					},
 				}
 				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
-					s.logger.ErrorCtx(ctx, "cannot save nested approval checkpoint", log.Error(saveErr))
-					s.runSpan.RecordError(saveErr)
+					s.logger.ErrorCtx(ctx, "cannot save nested approval checkpoint", llm.ErrorAttr(ctx, saveErr))
+
+					llm.RecordSpanError(ctx, s.runSpan, saveErr)
 				} else {
 					emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
 				}
@@ -588,7 +588,7 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 	if s.opts.checkpointer != nil {
 		cp := s.buildCheckpoint(AgentStatusSuspended)
 		if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
-			s.logger.ErrorCtx(ctx, "cannot save checkpoint", log.Error(saveErr))
+			s.logger.ErrorCtx(ctx, "cannot save checkpoint", llm.ErrorAttr(ctx, saveErr))
 		} else {
 			emitHook(ctx, s.agent, func(h RunHooks) { h.OnRunSnapshot(ctx, s.agent, cp) })
 		}
@@ -645,7 +645,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			s.logger.ErrorCtx(
 				ctx,
 				"input guardrail tripped",
-				log.Error(err),
+				llm.ErrorAttr(ctx, err),
 			)
 
 			return nil, err
@@ -732,7 +732,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 
 			if s.opts.checkpointer != nil {
 				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
-					s.logger.ErrorCtx(ctx, "cannot save suspension checkpoint", log.Error(saveErr))
+					s.logger.ErrorCtx(ctx, "cannot save suspension checkpoint", llm.ErrorAttr(ctx, saveErr))
 
 					se.Checkpoint = cp
 				} else {
@@ -1104,7 +1104,13 @@ func executeToolCalls(
 		}
 
 		if !ok {
-			logger.WarnCtx(ctx, "model called an unknown tool", log.String("tool", tc.Function.Name))
+			// The model made the name up, so it can hold anything.
+			nameAttr := log.String("tool", tc.Function.Name)
+			if !llm.ContentLogging(ctx) {
+				nameAttr = log.String("tool_call_id", tc.ID)
+			}
+
+			logger.WarnCtx(ctx, "model called an unknown tool", nameAttr)
 
 			// Like a refused call, it never runs.
 			desc = &presetTool{name: tc.Function.Name, result: unknownTool(tc.Function.Name, toolMap, agent.coreTools != nil), refused: true}
@@ -1515,8 +1521,7 @@ func executeSingleTool(
 			return ToolResult{}, err
 		}
 
-		toolSpan.RecordError(err)
-		toolSpan.SetStatus(codes.Error, err.Error())
+		llm.SetSpanError(ctx, toolSpan, err)
 		toolSpan.End()
 
 		onEvent(ctx, StreamEvent{Type: StreamEventToolEnd, Agent: agent, Tool: tool, Err: err})
@@ -1527,7 +1532,7 @@ func executeSingleTool(
 			ctx,
 			"tool execution failed",
 			log.String("tool", tool.Name()),
-			log.Error(err),
+			llm.ErrorAttr(ctx, err),
 		)
 
 		err = fmt.Errorf("cannot execute tool %q: %w", tool.Name(), err)
@@ -1548,17 +1553,18 @@ func executeSingleTool(
 	emitAgentHook(agent, func(h AgentHooks) { h.OnToolEnd(ctx, agent, tool, result) })
 
 	if result.IsError {
-		content := result.Content
-		if len(content) > 200 {
-			content = content[:200] + "... (truncated)"
+		attrs := []log.Attr{log.String("tool", tool.Name())}
+
+		if llm.ContentLogging(ctx) {
+			content := result.Content
+			if len(content) > 200 {
+				content = content[:200] + "... (truncated)"
+			}
+
+			attrs = append(attrs, log.String("content", content))
 		}
 
-		logger.ErrorCtx(
-			ctx,
-			"tool returned error",
-			log.String("tool", tool.Name()),
-			log.String("content", content),
-		)
+		logger.ErrorCtx(ctx, "tool returned error", attrs...)
 	} else {
 		logger.InfoCtx(
 			ctx,
@@ -1570,17 +1576,42 @@ func executeSingleTool(
 	return result, nil
 }
 
+// callers renders the stack from its caller down as functions and lines,
+// without the argument words debug.Stack prints.
+func callers() string {
+	pcs := make([]uintptr, 64)
+	frames := runtime.CallersFrames(pcs[:runtime.Callers(2, pcs)])
+
+	var b strings.Builder
+
+	for {
+		f, more := frames.Next()
+		fmt.Fprintf(&b, "%s\n\t%s:%d\n", f.Function, f.File, f.Line)
+
+		if !more {
+			return b.String()
+		}
+	}
+}
+
 // runTool runs the call, turning a panic into its error: one faulty tool
 // must not crash every run in the process.
 func runTool(ctx context.Context, tool Tool, arguments string, logger *log.Logger) (result ToolResult, err error) {
 	defer func() {
 		if r := recover(); r != nil {
+			// The panic value can quote the call's arguments, and the stack
+			// prints the words they were passed in.
+			panicAttr, stack := log.Any("panic", r), string(debug.Stack())
+			if !llm.ContentLogging(ctx) {
+				panicAttr, stack = log.String("panic_type", fmt.Sprintf("%T", r)), callers()
+			}
+
 			logger.ErrorCtx(
 				ctx,
 				"tool panicked",
 				log.String("tool", tool.Name()),
-				log.Any("panic", r),
-				log.String("stack", string(debug.Stack())),
+				panicAttr,
+				log.String("stack", stack),
 			)
 
 			err = fmt.Errorf("tool panicked: %v", r)
@@ -1638,13 +1669,13 @@ func checkApproval(
 
 		switch req := a.approval.requirement(ctx, desc.Definition(), tc); {
 		case req.Deny != "":
-			a.logger.InfoCtx(
-				ctx,
-				"tool call denied by policy",
-				log.String("tool", tc.Function.Name),
-				log.String("tool_call_id", tc.ID),
-				log.String("reason", req.Deny),
-			)
+			// A policy can word its refusal from the call's arguments.
+			attrs := []log.Attr{log.String("tool", tc.Function.Name), log.String("tool_call_id", tc.ID)}
+			if llm.ContentLogging(ctx) {
+				attrs = append(attrs, log.String("reason", req.Deny))
+			}
+
+			a.logger.InfoCtx(ctx, "tool call denied by policy", attrs...)
 
 			if denied == nil {
 				denied = make(map[string]string)
@@ -1769,13 +1800,12 @@ func resumeWithOpts(ctx context.Context, interrupted *InterruptedError, input Re
 			reason = approval.Message
 		}
 
-		logger.InfoCtx(
-			logCtx,
-			"tool call denied",
-			log.String("tool", tc.Function.Name),
-			log.String("tool_call_id", tc.ID),
-			log.String("reason", reason),
-		)
+		attrs := []log.Attr{log.String("tool", tc.Function.Name), log.String("tool_call_id", tc.ID)}
+		if llm.ContentLogging(logCtx) {
+			attrs = append(attrs, log.String("reason", reason))
+		}
+
+		logger.InfoCtx(logCtx, "tool call denied", attrs...)
 
 		substitutes[tc.ID] = &presetTool{name: tc.Function.Name, result: ToolResult{Content: reason}, refused: true}
 	}

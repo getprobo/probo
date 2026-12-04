@@ -89,7 +89,7 @@ func (g *PromptInjectionGuardrail) Check(ctx context.Context, messages []llm.Mes
 		g.logger.WarnCtx(
 			ctx,
 			"prompt injection classifier failed, allowing message through",
-			log.Error(err),
+			llm.ErrorAttr(ctx, err),
 		)
 
 		return &agent.GuardrailResult{Tripwire: false}, nil
