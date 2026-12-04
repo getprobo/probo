@@ -116,6 +116,7 @@ const (
 
 	// Evidence actions
 	ActionEvidenceList   = "core:evidence:list"
+	ActionEvidenceUpdate = "core:evidence:update"
 	ActionEvidenceDelete = "core:evidence:delete"
 
 	// Document actions

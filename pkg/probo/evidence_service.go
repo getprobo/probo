@@ -46,6 +46,13 @@ type (
 		URL               *string
 		File              FileUpload
 	}
+
+	UpdateEvidenceRequest struct {
+		ID          gid.GID
+		PeriodStart **time.Time
+		PeriodEnd   **time.Time
+		ValidUntil  **time.Time
+	}
 )
 
 func (umer *UploadInternalControlEvidenceRequest) Validate() error {
@@ -55,6 +62,14 @@ func (umer *UploadInternalControlEvidenceRequest) Validate() error {
 	v.Check(umer.URL, "url", validator.URL())
 	v.Check(umer.File, "file", validator.Required())
 	v.Check(umer.File.Size, "file.size", validator.Min(1))
+
+	return v.Error()
+}
+
+func (uer *UpdateEvidenceRequest) Validate() error {
+	v := validator.New()
+
+	v.Check(uer.ID, "id", validator.Required(), validator.GID(coredata.EvidenceEntityType))
 
 	return v.Error()
 }
@@ -169,6 +184,7 @@ func (s EvidenceService) UploadInternalControlEvidence(
 			evidence.OrganizationID = internalControl.OrganizationID
 			evidence.EvidenceFileId = &file.ID
 			evidence.InternalControlID = req.InternalControlID
+			evidence.ValidUntil = coredata.NextInternalControlDue(now, internalControl.EvidenceCadence)
 
 			if err := evidence.Insert(ctx, conn, scope); err != nil {
 				return fmt.Errorf("cannot insert evidence: %w", err)
@@ -313,6 +329,63 @@ func (s EvidenceService) ListForTaskID(
 	}
 
 	return page.NewPage(evidences, cursor), nil
+}
+
+func (s EvidenceService) Update(
+	ctx context.Context,
+	scope coredata.Scoper,
+	req UpdateEvidenceRequest,
+) (*coredata.Evidence, error) {
+	if err := req.Validate(); err != nil {
+		return nil, fmt.Errorf("invalid request: %w", err)
+	}
+
+	evidence := &coredata.Evidence{}
+
+	err := s.svc.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := coredata.LockID(ctx, tx, scope, "evidences", req.ID); err != nil {
+				return fmt.Errorf("cannot lock evidence: %w", err)
+			}
+
+			if err := evidence.LoadByID(ctx, tx, scope, req.ID); err != nil {
+				return fmt.Errorf("cannot load evidence: %w", err)
+			}
+
+			if req.PeriodStart != nil {
+				evidence.PeriodStart = *req.PeriodStart
+			}
+
+			if req.PeriodEnd != nil {
+				evidence.PeriodEnd = *req.PeriodEnd
+			}
+
+			if req.ValidUntil != nil {
+				evidence.ValidUntil = *req.ValidUntil
+			}
+
+			v := validator.New()
+			v.Check(evidence.PeriodEnd, "period_end", validator.AfterOrEqual(evidence.PeriodStart))
+
+			if err := v.Error(); err != nil {
+				return fmt.Errorf("invalid period: %w", err)
+			}
+
+			evidence.UpdatedAt = time.Now()
+
+			if err := evidence.UpdateValidity(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot update evidence validity: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot update evidence: %w", err)
+	}
+
+	return evidence, nil
 }
 
 func (s *EvidenceService) Delete(

@@ -213,6 +213,7 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionInternalControlDelete,
 		ActionInternalControlEvidenceUpload,
 		ActionEvidenceList,
+		ActionEvidenceUpdate,
 		ActionEvidenceDelete,
 		ActionInternalControlImport,
 		ActionInternalControlDocumentMappingCreate,

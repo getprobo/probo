@@ -54,6 +54,9 @@ type (
 		Description                    *string                   `db:"description"`
 		DescriptionStatus              EvidenceDescriptionStatus `db:"description_status"`
 		DescriptionProcessingStartedAt *time.Time                `db:"description_processing_started_at"`
+		PeriodStart                    *time.Time                `db:"period_start"`
+		PeriodEnd                      *time.Time                `db:"period_end"`
+		ValidUntil                     *time.Time                `db:"valid_until"`
 		CreatedAt                      time.Time                 `db:"created_at"`
 		UpdatedAt                      time.Time                 `db:"updated_at"`
 	}
@@ -222,6 +225,9 @@ INSERT INTO
         description,
         description_status,
         description_processing_started_at,
+        period_start,
+        period_end,
+        valid_until,
         created_at,
         updated_at
     )
@@ -239,6 +245,9 @@ VALUES (
     @description,
     @description_status,
     @description_processing_started_at,
+    @period_start,
+    @period_end,
+    @valid_until,
     @created_at,
     @updated_at
 )
@@ -260,6 +269,9 @@ VALUES (
 		"description":                       e.Description,
 		"description_status":                e.DescriptionStatus,
 		"description_processing_started_at": e.DescriptionProcessingStartedAt,
+		"period_start":                      e.PeriodStart,
+		"period_end":                        e.PeriodEnd,
+		"valid_until":                       e.ValidUntil,
 	}
 
 	_, err := conn.Exec(ctx, q, args)
@@ -296,6 +308,9 @@ SELECT
     description,
     description_status,
     description_processing_started_at,
+    period_start,
+    period_end,
+    valid_until,
     created_at,
     updated_at
 FROM
@@ -351,6 +366,9 @@ SELECT
 	description,
 	description_status,
 	description_processing_started_at,
+	period_start,
+	period_end,
+	valid_until,
 	created_at,
 	updated_at
 FROM
@@ -485,6 +503,9 @@ SELECT
 	description,
 	description_status,
 	description_processing_started_at,
+	period_start,
+	period_end,
+	valid_until,
 	created_at,
 	updated_at
 FROM
@@ -570,6 +591,9 @@ SELECT
     description,
     description_status,
     description_processing_started_at,
+    period_start,
+    period_end,
+    valid_until,
     created_at,
     updated_at
 FROM
@@ -650,6 +674,49 @@ WHERE
 	return nil
 }
 
+// UpdateValidity writes the period covered and the valid until date on their
+// own, so it cannot revert a concurrent update of the description.
+func (e Evidence) UpdateValidity(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+) error {
+	q := `
+UPDATE
+    evidences
+SET
+	period_start = @period_start,
+	period_end = @period_end,
+	valid_until = @valid_until,
+	updated_at = @updated_at
+WHERE
+    %s
+	AND id = @evidence_id
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"evidence_id":  e.ID,
+		"period_start": e.PeriodStart,
+		"period_end":   e.PeriodEnd,
+		"valid_until":  e.ValidUntil,
+		"updated_at":   e.UpdatedAt,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	result, err := conn.Exec(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot update evidence validity: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrResourceNotFound
+	}
+
+	return nil
+}
+
 func (e Evidence) Delete(
 	ctx context.Context,
 	conn pg.Tx,
@@ -698,6 +765,9 @@ SELECT
     description,
     description_status,
     description_processing_started_at,
+    period_start,
+    period_end,
+    valid_until,
     created_at,
     updated_at
 FROM

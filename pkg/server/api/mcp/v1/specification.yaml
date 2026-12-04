@@ -3171,6 +3171,18 @@ components:
           type: string
           description: Description
           nullable: true
+        period:
+          $ref: "#/components/schemas/Period"
+          description: Period the evidence covers
+        valid_until:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: >
+            Date the evidence stops counting for its internal control.
+            Evidence added to an internal control with an evidence cadence
+            is valid for one cadence.
         created_at:
           type: string
           format: date-time
@@ -3179,6 +3191,38 @@ components:
           type: string
           format: date-time
           description: Update timestamp
+
+    UpdateEvidenceInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Evidence ID
+        period_start:
+          type: ["string", "null"]
+          format: date-time
+          description: Start of the period the evidence covers. Null clears it.
+          go.probo.inc/mcpgen/omittable: true
+        period_end:
+          type: ["string", "null"]
+          format: date-time
+          description: End of the period the evidence covers. Null clears it.
+          go.probo.inc/mcpgen/omittable: true
+        valid_until:
+          type: ["string", "null"]
+          format: date-time
+          description: Date the evidence stops counting. Null removes the limit.
+          go.probo.inc/mcpgen/omittable: true
+
+    UpdateEvidenceOutput:
+      type: object
+      required:
+        - evidence
+      properties:
+        evidence:
+          $ref: "#/components/schemas/Evidence"
 
     DeleteEvidenceInput:
       type: object
@@ -20856,6 +20900,18 @@ tools:
       $ref: "#/components/schemas/AddInternalControlLinkEvidenceInput"
     outputSchema:
       $ref: "#/components/schemas/AddInternalControlLinkEvidenceOutput"
+  - name: updateEvidence
+    title: Update Evidence
+    description: Set the period an evidence covers and the date until which it is valid
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateEvidenceInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateEvidenceOutput"
   - name: deleteEvidence
     title: Delete Evidence
     description: Delete an evidence

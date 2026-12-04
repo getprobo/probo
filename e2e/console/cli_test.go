@@ -726,6 +726,54 @@ func TestCLI_EmployeePortalDocuments(t *testing.T) {
 	assert.Contains(t, removedAgain, linkID)
 }
 
+func TestCLI_EvidenceValidity(t *testing.T) {
+	t.Parallel()
+
+	session := newPRBSession(t)
+
+	internalControlID := session.mustID(
+		"internal-control", "create",
+		"--org", session.orgID,
+		"--name", factory.SafeName("cli-evidence-validity"),
+		"--category", "Security",
+	)
+	evidenceID := session.mustID(
+		"evidence", "link",
+		"--internal-control", internalControlID,
+		"--url", "https://example.com/access-review",
+		"--name", "Q1 access review",
+	)
+
+	session.must(
+		"evidence", "update", evidenceID,
+		"--period-start", "2026-01-01",
+		"--period-end", "2026-03-31",
+		"--valid-until", "2026-06-30",
+	)
+
+	var view struct {
+		Period *struct {
+			Start *string `json:"start"`
+			End   *string `json:"end"`
+		} `json:"period"`
+		ValidUntil *string `json:"validUntil"`
+	}
+
+	require.NoError(t, json.Unmarshal([]byte(session.must("evidence", "view", evidenceID, "--json")), &view))
+	require.NotNil(t, view.Period)
+	require.NotNil(t, view.Period.Start)
+	assert.Contains(t, *view.Period.Start, "2026-01-01")
+	require.NotNil(t, view.ValidUntil)
+	assert.Contains(t, *view.ValidUntil, "2026-06-30")
+
+	session.must("evidence", "update", evidenceID, "--valid-until", "")
+	require.NoError(t, json.Unmarshal([]byte(session.must("evidence", "view", evidenceID, "--json")), &view))
+	assert.Nil(t, view.ValidUntil)
+
+	_, _, err := session.run("evidence", "update", evidenceID)
+	require.Error(t, err)
+}
+
 func employeePortalDocumentLinkID(t *testing.T, stdout string) string {
 	t.Helper()
 

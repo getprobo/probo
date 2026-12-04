@@ -12898,3 +12898,36 @@ func (r *Resolver) GetAssetChangeEventTool(ctx context.Context, req *mcp.CallToo
 		AssetChangeEvent: types.NewAssetChangeEvent(event),
 	}, nil
 }
+
+func (r *Resolver) UpdateEvidenceTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateEvidenceInput) (*mcp.CallToolResult, types.UpdateEvidenceOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionEvidenceUpdate)
+	if err != nil {
+		return nil, types.UpdateEvidenceOutput{}, err
+	}
+
+	evidence, err := r.proboSvc.Evidences.Update(
+		ctx,
+		scope,
+		probo.UpdateEvidenceRequest{
+			ID:          input.ID,
+			PeriodStart: UnwrapOmittable(input.PeriodStart),
+			PeriodEnd:   UnwrapOmittable(input.PeriodEnd),
+			ValidUntil:  UnwrapOmittable(input.ValidUntil),
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateEvidenceOutput{}, mcpx.MapError(ctx, r.logger, "cannot update evidence", err)
+	}
+
+	var file *types.File
+	if evidence.EvidenceFileId != nil {
+		file, err = r.loadFile(ctx, scope, *evidence.EvidenceFileId)
+		if err != nil {
+			return nil, types.UpdateEvidenceOutput{}, mcpx.MapError(ctx, r.logger, "cannot load evidence file", err)
+		}
+	}
+
+	return nil, types.UpdateEvidenceOutput{
+		Evidence: types.NewEvidence(evidence, file),
+	}, nil
+}

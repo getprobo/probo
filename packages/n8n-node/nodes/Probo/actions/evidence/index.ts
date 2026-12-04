@@ -23,6 +23,7 @@ import * as createLinkOp from './createLink.operation';
 import * as deleteOp from './delete.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
+import * as updateOp from './update.operation';
 import * as uploadOp from './upload.operation';
 
 export const description: INodeProperties[] = [
@@ -62,6 +63,12 @@ export const description: INodeProperties[] = [
 				action: 'Get many evidences',
 			},
 			{
+				name: 'Update',
+				value: 'update',
+				description: 'Update the period an evidence covers and its validity',
+				action: 'Update an evidence',
+			},
+			{
 				name: 'Upload',
 				value: 'upload',
 				description: 'Upload evidence for an internal control',
@@ -74,6 +81,7 @@ export const description: INodeProperties[] = [
 	...deleteOp.description,
 	...getOp.description,
 	...getAllOp.description,
+	...updateOp.description,
 	...uploadOp.description,
 ];
 
@@ -82,5 +90,6 @@ export {
 	deleteOp as delete,
 	getOp as get,
 	getAllOp as getAll,
+	updateOp as update,
 	uploadOp as upload,
 };
