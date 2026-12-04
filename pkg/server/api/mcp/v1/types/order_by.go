@@ -20,11 +20,44 @@
 
 package types
 
-import "go.probo.inc/probo/pkg/page"
-
-type (
-	OrderBy[T page.OrderField] struct {
-		Field     T
-		Direction page.OrderDirection
-	}
+import (
+	"go.probo.inc/probo/pkg/page"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 )
+
+// orderLevel matches the generated <Entity>OrderBy structs, whatever the
+// entity, so one NewOrderedCursor serves every list tool.
+type orderLevel[T page.OrderField] interface {
+	~struct {
+		Direction page.OrderDirection `json:"direction"`
+		Field     T                   `json:"field"`
+	}
+}
+
+// pageOrderBy returns the page order a tool's order_by selects, most
+// significant entry first. An empty list keeps def.
+func pageOrderBy[T page.OrderField, S orderLevel[T]](orderBy []*S, def page.OrderBy[T]) ([]page.OrderBy[T], error) {
+	levels := make([]*cursor.OrderBy[T], len(orderBy))
+	for i, level := range orderBy {
+		converted := cursor.OrderBy[T](*level)
+		levels[i] = &converted
+	}
+
+	return cursor.PageOrderBy(levels, def)
+}
+
+// NewOrderedCursor returns the cursor for a list tool's size, cursor and
+// order_by inputs, using def when order_by is empty.
+func NewOrderedCursor[T page.OrderField, S orderLevel[T]](
+	size *int,
+	after *page.CursorKey,
+	orderBy []*S,
+	def page.OrderBy[T],
+) (*page.Cursor[T], error) {
+	levels, err := pageOrderBy(orderBy, def)
+	if err != nil {
+		return nil, err
+	}
+
+	return NewCursor(size, after, levels...)
+}

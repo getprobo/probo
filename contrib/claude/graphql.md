@@ -99,6 +99,29 @@ enum OrderDirection
 
 Each entity defines: `enum XxxOrderField`, `input XxxOrder`, `type XxxConnection` (with `@goModel`), `type XxxEdge`.
 
+### Multi-level order (`orderBy` as a list)
+
+Every connection's `orderBy` is a list, ordered by the first entry and then by each following one: `orderBy: [{ field: NAME, direction: ASC }, { field: CREATED_AT, direction: DESC }]`. The argument is declared `orderBy: [XxxOrder!]` and the input stays a plain `{ field, direction }`. A single object still works as a literal or a variable value, because GraphQL coerces it to a one-entry list. A variable is declared with the list type: `$orderBy: [XxxOrder!]`.
+
+- Bind `input XxxOrder` with `@goModel` to `types.XxxOrderBy`, and define that type as an **alias**, `XxxOrderBy = OrderBy[coredata.XxxOrderField]`, never a defined type. The resolver's `[]*XxxOrderBy` must be the type `NewOrderedCursor` infers.
+- The resolver builds its cursor in one call and returns `gqlx.Invalid(ctx, err)` on error:
+
+  ```go
+  cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ThingOrderField]{
+  	Field:     coredata.ThingOrderFieldCreatedAt,
+  	Direction: page.OrderDirectionDesc,
+  })
+  if err != nil {
+  	return nil, gqlx.Invalid(ctx, err)
+  }
+  ```
+
+  The last argument is the default order, used when the client sends none. The call refuses more than `cursor.MaxOrderLevels` entries and a cursor issued for another order. A field with a fixed order uses `types.NewCursor(first, after, last, before, order)`.
+- Edge builders take a `page.CursorKey`, and the connection builder passes `page.KeyFor(p.Cursor, node)`. Do not call `node.CursorKey(field)` there, because the cursor must carry one value per level or the next page repeats or skips rows that tie on an earlier level. Mutation payload edges, which are not paginated, may use `node.CursorKey(field)`.
+- Name a paged parameter `p`, not `page`, in a connection builder, so the `page` package stays reachable for `page.KeyFor`.
+- Relay arguments and variables are typed `"[XxxOrder!]"` (quoted in `@argumentDefinitions`). A default stays a single object, for example `defaultValue: { field: CREATED_AT, direction: DESC }`. Code that passes the variable at runtime wraps it in an array.
+- Changing an argument from `XxxOrder` to `[XxxOrder!]` is a breaking schema change: the standard validator rejects a variable declared `$orderBy: XxxOrder` in a position that takes a list. Update every client query (CLI, console, n8n, e2e) to declare `[XxxOrder!]`.
+
 Connection fields on parent types use standard Relay arguments:
 
 ```graphql
@@ -108,7 +131,7 @@ type Organization {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyOrder
+        orderBy: [ThirdPartyOrder!]
         filter: ThirdPartyFilter
     ): ThirdPartyConnection @goField(forceResolver: true)
 }
@@ -120,7 +143,7 @@ Each connection type lives in `types/*_connection.go` and follows this structure
 
 ```go
 type (
-    ThirdPartyOrderBy OrderBy[coredata.ThirdPartyOrderField]
+    ThirdPartyOrderBy = OrderBy[coredata.ThirdPartyOrderField]
 
     ThirdPartyConnection struct {
         TotalCount int
@@ -139,7 +162,7 @@ func NewThirdPartyConnection(
 ) *ThirdPartyConnection {
     edges := make([]*ThirdPartyEdge, len(p.Data))
     for i, v := range p.Data {
-        edges[i] = NewThirdPartyEdge(v, p.Cursor.OrderBy.Field)
+        edges[i] = NewThirdPartyEdge(v, page.KeyFor(p.Cursor, v))
     }
 
     return &ThirdPartyConnection{
@@ -153,10 +176,10 @@ func NewThirdPartyConnection(
 
 func NewThirdPartyEdge(
     v *coredata.ThirdParty,
-    orderBy coredata.ThirdPartyOrderField,
+    cursor page.CursorKey,
 ) *ThirdPartyEdge {
     return &ThirdPartyEdge{
-        Cursor: v.CursorKey(orderBy),
+        Cursor: cursor,
         Node:   NewThirdParty(v),
     }
 }
@@ -167,8 +190,10 @@ func NewThirdPartyEdge(
 Cursors are opaque `CursorKey` scalars. Internally they encode as base64url(JSON):
 
 ```
-["<entity_global_id>", <sort_field_value>]
+["<entity_global_id>", <sort_field_value>, <next_level_value>, ...]
 ```
+
+There is one sort value per order level. A single-level order has exactly one.
 
 This enables keyset pagination — the database seeks directly to the right position instead of using OFFSET.
 
@@ -191,7 +216,7 @@ Default page size is **25** when neither `first` nor `last` is provided.
 
 1. **Schema** — add `enum XxxOrderField` (with `@goModel`/`@goEnum`), `input XxxOrder`, `type XxxConnection` (with `@goModel` and `totalCount` using `@goField(forceResolver: true)`), `type XxxEdge`, and the connection field with Relay arguments on the parent type
 2. **Coredata** — add `*_order_field.go` (with `Column()`, `IsValid()`, marshaling), `CursorKey(field)` method on the entity, and the `LoadAllBy`* query using cursor SQL fragments + `page.NewPage()`
-3. **API types** — add `*_connection.go` with `OrderBy` alias, connection struct, `NewXxxConnection`, `NewXxxEdge`
+3. **API types** — add `*_connection.go` with the `OrderBy` alias, connection struct, `NewXxxConnection`, `NewXxxEdge`
 4. **Resolver** — implement the resolver (authorize, build order, build cursor, call service, build connection)
 5. **Codegen** — run `go generate` for the relevant API package
 

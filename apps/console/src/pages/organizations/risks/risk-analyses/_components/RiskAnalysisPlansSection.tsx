@@ -70,7 +70,7 @@ const riskAnalysisPlansSectionPlansFragment = graphql`
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     filter: { type: "MitigationFilter", defaultValue: null }
-    orderBy: { type: "MitigationOrder", defaultValue: null }
+    orderBy: { type: "[MitigationOrder!]", defaultValue: null }
     asOf: { type: "Datetime", defaultValue: null }
   ) {
     mitigations(
@@ -103,7 +103,7 @@ const riskAnalysisPlansSectionUnplannedFragment = graphql`
     after: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
-    orderBy: { type: "RiskOrder", defaultValue: null }
+    orderBy: { type: "[RiskOrder!]", defaultValue: null }
   ) {
     scenarioRisks(
       first: $first
@@ -130,7 +130,7 @@ export const riskAnalysisPlansSectionFragment = graphql`
     filter: { type: "MitigationFilter", defaultValue: null }
     asOf: { type: "Datetime", defaultValue: null }
     includeUnplanned: { type: "Boolean!" }
-    orderBy: { type: "MitigationOrder", defaultValue: null }
+    orderBy: { type: "[MitigationOrder!]", defaultValue: null }
   ) {
     id
     createdAt
@@ -517,8 +517,8 @@ function categoryOrder(order: Order) {
     return null;
   }
 
-  return {
+  return [{
     field: "CATEGORY" as const,
     direction: order.direction,
-  };
+  }];
 }

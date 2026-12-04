@@ -98,7 +98,7 @@ type Control implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection @goField(forceResolver: true)
 
     id: ID!
@@ -120,7 +120,7 @@ type Control implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: InternalControlOrder
+        orderBy: [InternalControlOrder!]
         filter: InternalControlFilter
     ): InternalControlConnection @goField(forceResolver: true)
 
@@ -129,7 +129,7 @@ type Control implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentOrder
+        orderBy: [DocumentOrder!]
         filter: DocumentFilter
     ): DocumentConnection @goField(forceResolver: true)
 
@@ -138,7 +138,7 @@ type Control implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AuditOrder
+        orderBy: [AuditOrder!]
     ): AuditConnection @goField(forceResolver: true)
 
     obligations(
@@ -146,7 +146,7 @@ type Control implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ObligationOrder
+        orderBy: [ObligationOrder!]
     ): ObligationConnection @goField(forceResolver: true)
 
     createdAt: Datetime!
@@ -175,7 +175,7 @@ type StatementOfApplicability implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection @goField(forceResolver: true)
 
     id: ID!
@@ -190,7 +190,7 @@ type StatementOfApplicability implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ApplicabilityStatementOrder
+        orderBy: [ApplicabilityStatementOrder!]
     ): ApplicabilityStatementConnection @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)

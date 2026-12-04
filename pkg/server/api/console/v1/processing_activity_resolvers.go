@@ -19,6 +19,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 )
 
 // CreateProcessingActivity is the resolver for the createProcessingActivity field.
@@ -58,7 +59,7 @@ func (r *mutationResolver) CreateProcessingActivity(ctx context.Context, input t
 	}
 
 	return &types.CreateProcessingActivityPayload{
-		ProcessingActivityEdge: types.NewProcessingActivityEdge(activity, coredata.ProcessingActivityOrderFieldCreatedAt),
+		ProcessingActivityEdge: types.NewProcessingActivityEdge(activity, activity.CursorKey(coredata.ProcessingActivityOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -149,13 +150,13 @@ func (r *mutationResolver) PublishProcessingActivityList(ctx context.Context, in
 	}
 
 	return &types.PublishProcessingActivityListPayload{
-		DocumentEdge:        types.NewDocumentEdge(document, coredata.DocumentOrderFieldCreatedAt),
-		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, coredata.DocumentVersionOrderFieldCreatedAt),
+		DocumentEdge:        types.NewDocumentEdge(document, document.CursorKey(coredata.DocumentOrderFieldCreatedAt)),
+		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, documentVersion.CursorKey(coredata.DocumentVersionOrderFieldCreatedAt)),
 	}, nil
 }
 
 // Tags is the resolver for the tags field.
-func (r *processingActivityResolver) Tags(ctx context.Context, obj *types.ProcessingActivity, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *processingActivityResolver) Tags(ctx context.Context, obj *types.ProcessingActivity, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -208,25 +209,19 @@ func (r *processingActivityResolver) DataProtectionOfficer(ctx context.Context, 
 }
 
 // ThirdParties is the resolver for the thirdParties field.
-func (r *processingActivityResolver) ThirdParties(ctx context.Context, obj *types.ProcessingActivity, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ThirdPartyOrderBy) (*types.ThirdPartyConnection, error) {
+func (r *processingActivityResolver) ThirdParties(ctx context.Context, obj *types.ProcessingActivity, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ThirdPartyOrderField]) (*types.ThirdPartyConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionThirdPartyList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ThirdPartyOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ThirdPartyOrderField]{
 		Field:     coredata.ThirdPartyOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.probo.ThirdParties.ListForProcessingActivityID(ctx, scope, obj.ID, cursor)
 	if err != nil {

@@ -354,7 +354,7 @@ type CookieBannerScan implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DetectedTrackerOrder
+        orderBy: [DetectedTrackerOrder!]
         filter: DetectedTrackerFilter
     ): DetectedTrackerConnection @goField(forceResolver: true)
 
@@ -363,7 +363,7 @@ type CookieBannerScan implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TrackerResourceOrder
+        orderBy: [TrackerResourceOrder!]
     ): TrackerResourceConnection @goField(forceResolver: true)
 }
 
@@ -407,7 +407,7 @@ type CookieBanner implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CookieCategoryOrder
+        orderBy: [CookieCategoryOrder!]
         filter: CookieCategoryFilter
     ): CookieCategoryConnection @goField(forceResolver: true)
 
@@ -421,7 +421,7 @@ type CookieBanner implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CookieBannerVersionOrder
+        orderBy: [CookieBannerVersionOrder!]
     ): CookieBannerVersionConnection @goField(forceResolver: true)
 
     policyDocument: Document @goField(forceResolver: true)
@@ -431,7 +431,7 @@ type CookieBanner implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CookieConsentRecordOrder
+        orderBy: [CookieConsentRecordOrder!]
         filter: CookieConsentRecordFilter
     ): CookieConsentRecordConnection @goField(forceResolver: true)
 
@@ -440,7 +440,7 @@ type CookieBanner implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TrackerPatternOrder
+        orderBy: [TrackerPatternOrder!]
         filter: TrackerPatternFilter
     ): TrackerPatternConnection @goField(forceResolver: true)
 
@@ -457,7 +457,7 @@ type CookieBanner implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CommonGVLVendorOrder
+        orderBy: [CommonGVLVendorOrder!]
     ): CommonGVLVendorConnection @goField(forceResolver: true)
 
     gvlVendorIds: [Int!] @goField(forceResolver: true)
@@ -475,7 +475,7 @@ type CookieBanner implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TrackerResourceOrder
+        orderBy: [TrackerResourceOrder!]
         filter: TrackerResourceFilter
     ): TrackerResourceConnection @goField(forceResolver: true)
 
@@ -489,7 +489,7 @@ type CookieBanner implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CookieBannerScanOrder
+        orderBy: [CookieBannerScanOrder!]
         filter: CookieBannerScanFilter
     ): CookieBannerScanConnection @goField(forceResolver: true)
 
@@ -524,7 +524,7 @@ type CookieCategory implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TrackerPatternOrder
+        orderBy: [TrackerPatternOrder!]
     ): TrackerPatternConnection @goField(forceResolver: true)
 
     trackerResources(
@@ -532,7 +532,7 @@ type CookieCategory implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TrackerResourceOrder
+        orderBy: [TrackerResourceOrder!]
     ): TrackerResourceConnection @goField(forceResolver: true)
 
     createdAt: Datetime!
@@ -665,7 +665,7 @@ type TrackerPattern implements Node
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DetectedTrackerOrder
+        orderBy: [DetectedTrackerOrder!]
     ): DetectedTrackerConnection @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)

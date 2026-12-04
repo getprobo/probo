@@ -30,7 +30,7 @@ import (
 )
 
 type (
-	MitigationOrderBy OrderBy[coredata.MitigationOrderField]
+	MitigationOrderBy = OrderBy[coredata.MitigationOrderField]
 
 	MitigationConnection struct {
 		TotalCount int
@@ -51,7 +51,7 @@ func NewMitigationConnection(
 ) *MitigationConnection {
 	edges := make([]*MitigationEdge, len(p.Data))
 	for i := range edges {
-		edges[i] = NewMitigationEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewMitigationEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &MitigationConnection{
@@ -63,9 +63,9 @@ func NewMitigationConnection(
 	}
 }
 
-func NewMitigationEdge(tp *coredata.Mitigation, orderBy coredata.MitigationOrderField) *MitigationEdge {
+func NewMitigationEdge(tp *coredata.Mitigation, cursor page.CursorKey) *MitigationEdge {
 	return &MitigationEdge{
-		Cursor: tp.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewMitigation(tp),
 	}
 }
@@ -128,7 +128,7 @@ func NewMitigationConnectionAsOf(
 	edges := make([]*MitigationEdge, len(p.Data))
 	for i := range edges {
 		edges[i] = &MitigationEdge{
-			Cursor: p.Data[i].CursorKey(p.Cursor.OrderBy.Field),
+			Cursor: page.KeyFor(p.Cursor, p.Data[i]),
 			Node:   NewMitigationAsOf(p.Data[i], asOf, progressByID[p.Data[i].ID]),
 		}
 	}

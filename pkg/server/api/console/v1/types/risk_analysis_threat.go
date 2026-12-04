@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	RiskAnalysisThreatOrderBy OrderBy[coredata.RiskAnalysisThreatOrderField]
+	RiskAnalysisThreatOrderBy = OrderBy[coredata.RiskAnalysisThreatOrderField]
 
 	RiskAnalysisThreatConnection struct {
 		TotalCount int
@@ -46,7 +46,7 @@ func NewRiskAnalysisThreatConnection(
 	edges := make([]*RiskAnalysisThreatConnectionEdge, len(p.Data))
 	for i := range edges {
 		edges[i] = &RiskAnalysisThreatConnectionEdge{
-			Cursor: p.Data[i].CursorKey(p.Cursor.OrderBy.Field),
+			Cursor: page.KeyFor(p.Cursor, p.Data[i]),
 			Node:   NewRiskAnalysisThreat(p.Data[i]),
 		}
 	}

@@ -48,7 +48,7 @@ func NewComplianceCustomLinkConnection(
 ) *ComplianceCustomLinkConnection {
 	edges := make([]*ComplianceCustomLinkEdge, len(p.Data))
 	for i := range edges {
-		edges[i] = NewComplianceCustomLinkEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewComplianceCustomLinkEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &ComplianceCustomLinkConnection{
@@ -57,9 +57,9 @@ func NewComplianceCustomLinkConnection(
 	}
 }
 
-func NewComplianceCustomLinkEdge(c *coredata.ComplianceCustomLink, orderBy coredata.ComplianceCustomLinkOrderField) *ComplianceCustomLinkEdge {
+func NewComplianceCustomLinkEdge(c *coredata.ComplianceCustomLink, cursor page.CursorKey) *ComplianceCustomLinkEdge {
 	return &ComplianceCustomLinkEdge{
-		Cursor: c.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewComplianceCustomLink(c),
 	}
 }

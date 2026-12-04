@@ -18,6 +18,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -79,7 +80,7 @@ func (r *employeePortalResolver) Permission(ctx context.Context, obj *types.Empl
 }
 
 // Documents is the resolver for the documents field.
-func (r *employeePortalResolver) Documents(ctx context.Context, obj *types.EmployeePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.EmployeePortalDocumentOrderBy) (*types.EmployeePortalDocumentConnection, error) {
+func (r *employeePortalResolver) Documents(ctx context.Context, obj *types.EmployeePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.EmployeePortalDocumentOrderField]) (*types.EmployeePortalDocumentConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, employeeportalmgmt.ActionEmployeePortalGet)
 	if err != nil {
 		return nil, err
@@ -89,18 +90,13 @@ func (r *employeePortalResolver) Documents(ctx context.Context, obj *types.Emplo
 		return &types.EmployeePortalDocumentConnection{ParentID: obj.ID}, nil
 	}
 
-	pageOrderBy := page.OrderBy[coredata.EmployeePortalDocumentOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.EmployeePortalDocumentOrderField]{
 		Field:     coredata.EmployeePortalDocumentOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.EmployeePortalDocumentOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	documentPage, err := r.employeePortal.ListDocuments(ctx, scope, obj.ID, cursor)
 	if err != nil {

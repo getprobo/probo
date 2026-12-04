@@ -29,7 +29,7 @@ import (
 )
 
 const listQuery = `
-query AuditProgramList($id: ID!, $first: Int, $after: CursorKey, $orderBy: AuditProgramOrder) {
+query AuditProgramList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [AuditProgramOrder!]) {
   node(id: $id) {
     __typename
     ... on Organization {
@@ -83,7 +83,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagOrg      string
 		flagLimit    int
 		flagAfter    string
-		flagOrderBy  string
+		flagOrderBy  []string
 		flagOrderDir string
 		flagOutput   *string
 	)
@@ -96,7 +96,10 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
   prb audit-program list
 
   # List audit programs sorted by name
-  prb audit-program ls --order-by NAME --order-direction ASC --json`,
+  prb audit-program ls --order-by NAME --order-direction ASC --json
+
+  # Sort by validity end, then by name for programs ending the same day
+  prb audit-program ls --order-by VALID_UNTIL:ASC,NAME:ASC`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.ValidateOutputFlag(flagOutput); err != nil {
@@ -121,15 +124,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				"id": flagOrg,
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum("order-by", flagOrderBy, []string{"CREATED_AT", "NAME", "VALID_FROM", "VALID_UNTIL"}); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"CREATED_AT", "NAME", "VALID_FROM", "VALID_UNTIL"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			auditPrograms, totalCount, nextCursor, err := api.Paginate(
@@ -189,7 +190,12 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmdutil.AddOrganizationFlag(cmd, &flagOrg, "Organization ID")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of audit programs to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT, NAME, VALID_FROM, VALID_UNTIL)")
+	cmd.Flags().StringSliceVar(
+		&flagOrderBy,
+		"order-by",
+		nil,
+		"Order by field (CREATED_AT, NAME, VALID_FROM, VALID_UNTIL); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers",
+	)
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 

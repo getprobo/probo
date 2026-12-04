@@ -21,6 +21,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -182,7 +183,7 @@ func (r *mitigationResolver) Organization(ctx context.Context, obj *types.Mitiga
 }
 
 // Internal controls is the resolver for the internal controls field.
-func (r *mitigationResolver) InternalControls(ctx context.Context, obj *types.Mitigation, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.InternalControlOrderBy, filter *types.InternalControlFilter, asOf *time.Time) (*types.InternalControlConnection, error) {
+func (r *mitigationResolver) InternalControls(ctx context.Context, obj *types.Mitigation, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.InternalControlOrderField], filter *types.InternalControlFilter, asOf *time.Time) (*types.InternalControlConnection, error) {
 	if asOf == nil {
 		asOf = obj.AsOf
 	}
@@ -200,19 +201,13 @@ func (r *mitigationResolver) InternalControls(ctx context.Context, obj *types.Mi
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.InternalControlOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.InternalControlOrderField]{
 		Field:     coredata.InternalControlOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.InternalControlOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var internalControlFilter = coredata.NewInternalControlFilter(nil, nil, nil, nil, nil, nil, nil)
 	if filter != nil {
@@ -384,7 +379,7 @@ func (r *mutationResolver) CreateMitigation(ctx context.Context, input types.Cre
 	}
 
 	return &types.CreateMitigationPayload{
-		MitigationEdge: types.NewMitigationEdge(tp, coredata.MitigationOrderFieldCreatedAt),
+		MitigationEdge: types.NewMitigationEdge(tp, tp.CursorKey(coredata.MitigationOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -473,8 +468,8 @@ func (r *mutationResolver) CreateMitigationInternalControlMapping(ctx context.Co
 	}
 
 	return &types.CreateMitigationInternalControlMappingPayload{
-		MitigationEdge:      types.NewMitigationEdge(tp, coredata.MitigationOrderFieldCreatedAt),
-		InternalControlEdge: types.NewInternalControlEdge(internalControl, coredata.InternalControlOrderFieldCreatedAt),
+		MitigationEdge:      types.NewMitigationEdge(tp, tp.CursorKey(coredata.MitigationOrderFieldCreatedAt)),
+		InternalControlEdge: types.NewInternalControlEdge(internalControl, internalControl.CursorKey(coredata.InternalControlOrderFieldCreatedAt)),
 	}, nil
 }
 

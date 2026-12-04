@@ -58,7 +58,7 @@ type DataProtectionImpactAssessment implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection @goField(forceResolver: true)
 
     id: ID!
@@ -81,7 +81,7 @@ type TransferImpactAssessment implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection @goField(forceResolver: true)
 
     id: ID!

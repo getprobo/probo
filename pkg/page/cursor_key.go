@@ -28,9 +28,21 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
+// CursorKey is the position of one row in a paginated scan. Values holds the
+// row's sort value for each order level, most significant first. Order
+// fingerprints the order the key was built for; Cursor.CheckKey compares it.
 type CursorKey struct {
-	ID    gid.GID
-	Value any
+	ID     gid.GID
+	Values []any
+	Order  string
+}
+
+// cursorKeyWire is the encoded form of a CursorKey. Keys issued before
+// order fingerprints are a JSON array [id, value, ...] and still decode.
+type cursorKeyWire struct {
+	ID     string `json:"i"`
+	Values []any  `json:"v"`
+	Order  string `json:"o,omitempty"`
 }
 
 // StringCursorKey is a cursor key for string IDs
@@ -51,40 +63,18 @@ func ParseCursorKey(s string) (CursorKey, error) {
 		return CursorKeyNil, ErrInvalidFormat
 	}
 
-	var arr []json.RawMessage
-	if err := json.Unmarshal(data, &arr); err != nil {
+	var ck CursorKey
+	if err := ck.UnmarshalBinary(data); err != nil {
 		return CursorKeyNil, ErrInvalidFormat
 	}
 
-	if len(arr) != 2 {
-		return CursorKeyNil, ErrInvalidFormat
-	}
-
-	var idStr string
-	if err := json.Unmarshal(arr[0], &idStr); err != nil {
-		return CursorKeyNil, ErrInvalidFormat
-	}
-
-	id, err := gid.ParseGID(idStr)
-	if err != nil {
-		return CursorKeyNil, ErrInvalidFormat
-	}
-
-	var value any
-	if err := json.Unmarshal(arr[1], &value); err != nil {
-		return CursorKeyNil, ErrInvalidFormat
-	}
-
-	return CursorKey{
-		ID:    id,
-		Value: value,
-	}, nil
+	return ck, nil
 }
 
-func NewCursorKey(id gid.GID, value any) CursorKey {
+func NewCursorKey(id gid.GID, values ...any) CursorKey {
 	return CursorKey{
-		ID:    id,
-		Value: value,
+		ID:     id,
+		Values: values,
 	}
 }
 
@@ -102,8 +92,13 @@ func (ck CursorKey) String() string {
 	return base64.RawURLEncoding.EncodeToString(data)
 }
 
+// FieldValue returns the sort value of the primary order level.
 func (ck CursorKey) FieldValue() any {
-	return ck.Value
+	if len(ck.Values) == 0 {
+		return nil
+	}
+
+	return ck.Values[0]
 }
 
 func (ck CursorKey) MarshalText() ([]byte, error) {
@@ -122,38 +117,56 @@ func (ck *CursorKey) UnmarshalText(data []byte) error {
 }
 
 func (ck CursorKey) MarshalBinary() ([]byte, error) {
-	arr := []any{ck.ID.String(), ck.Value}
-	return json.Marshal(arr)
+	return json.Marshal(
+		cursorKeyWire{
+			ID:     ck.ID.String(),
+			Values: ck.Values,
+			Order:  ck.Order,
+		},
+	)
 }
 
 func (ck *CursorKey) UnmarshalBinary(data []byte) error {
-	var arr []json.RawMessage
-	if err := json.Unmarshal(data, &arr); err != nil {
-		return err
+	var wire cursorKeyWire
+	if err := json.Unmarshal(data, &wire); err != nil {
+		if err := unmarshalLegacyCursorKey(data, &wire); err != nil {
+			return err
+		}
 	}
 
-	if len(arr) != 2 {
+	if len(wire.Values) == 0 {
 		return ErrInvalidFormat
 	}
 
-	// Parse the ID
-	var idStr string
-	if err := json.Unmarshal(arr[0], &idStr); err != nil {
-		return ErrInvalidFormat
-	}
-
-	id, err := gid.ParseGID(idStr)
+	id, err := gid.ParseGID(wire.ID)
 	if err != nil {
 		return ErrInvalidFormat
 	}
 
-	var value any
-	if err := json.Unmarshal(arr[1], &value); err != nil {
+	ck.ID = id
+	ck.Values = wire.Values
+	ck.Order = wire.Order
+
+	return nil
+}
+
+func unmarshalLegacyCursorKey(data []byte, wire *cursorKeyWire) error {
+	var arr []any
+	if err := json.Unmarshal(data, &arr); err != nil {
+		return err
+	}
+
+	if len(arr) < 2 {
 		return ErrInvalidFormat
 	}
 
-	ck.ID = id
-	ck.Value = value
+	id, ok := arr[0].(string)
+	if !ok {
+		return ErrInvalidFormat
+	}
+
+	wire.ID = id
+	wire.Values = arr[1:]
 
 	return nil
 }

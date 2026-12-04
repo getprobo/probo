@@ -50,7 +50,7 @@ func NewListTreatmentPlansOutput(
 	var nextCursor *page.CursorKey
 
 	if len(planPage.Data) > 0 {
-		cursorKey := planPage.Data[len(planPage.Data)-1].CursorKey(planPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(planPage.Cursor, planPage.Data[len(planPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -71,7 +71,7 @@ func NewListFindingTreatmentPlansOutput(
 	var nextCursor *page.CursorKey
 
 	if len(planPage.Data) > 0 {
-		cursorKey := planPage.Data[len(planPage.Data)-1].CursorKey(planPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(planPage.Cursor, planPage.Data[len(planPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -92,7 +92,7 @@ func NewListTaskTreatmentPlansOutput(
 	var nextCursor *page.CursorKey
 
 	if len(planPage.Data) > 0 {
-		cursorKey := planPage.Data[len(planPage.Data)-1].CursorKey(planPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(planPage.Cursor, planPage.Data[len(planPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

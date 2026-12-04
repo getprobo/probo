@@ -58,7 +58,7 @@ type Task implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection @goField(forceResolver: true)
 
     id: ID!
@@ -78,7 +78,7 @@ type Task implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: InternalControlOrder
+        orderBy: [InternalControlOrder!]
         filter: InternalControlFilter
     ): InternalControlConnection @goField(forceResolver: true)
 
@@ -87,7 +87,7 @@ type Task implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: FindingOrder
+        orderBy: [FindingOrder!]
         filter: FindingFilter
     ): FindingConnection @goField(forceResolver: true)
 
@@ -96,7 +96,7 @@ type Task implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TreatmentPlanOrder
+        orderBy: [TreatmentPlanOrder!]
     ): TreatmentPlanConnection @goField(forceResolver: true)
 
     evidences(
@@ -104,7 +104,7 @@ type Task implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: EvidenceOrder
+        orderBy: [EvidenceOrder!]
     ): EvidenceConnection @goField(forceResolver: true)
 
     comments(
@@ -112,7 +112,7 @@ type Task implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TaskCommentOrder
+        orderBy: [TaskCommentOrder!]
     ): TaskCommentConnection @goField(forceResolver: true)
 
     activities(
@@ -120,7 +120,7 @@ type Task implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TaskActivityOrder
+        orderBy: [TaskActivityOrder!]
     ): TaskActivityConnection @goField(forceResolver: true)
 
     externalLink: TaskExternalLink @goField(forceResolver: true)

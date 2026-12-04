@@ -19,6 +19,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -55,7 +56,7 @@ func (r *mutationResolver) CreateObligation(ctx context.Context, input types.Cre
 	}
 
 	return &types.CreateObligationPayload{
-		ObligationEdge: types.NewObligationEdge(obligation, coredata.ObligationOrderFieldCreatedAt),
+		ObligationEdge: types.NewObligationEdge(obligation, obligation.CursorKey(coredata.ObligationOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -142,13 +143,13 @@ func (r *mutationResolver) PublishObligationList(ctx context.Context, input type
 	}
 
 	return &types.PublishObligationListPayload{
-		DocumentEdge:        types.NewDocumentEdge(document, coredata.DocumentOrderFieldCreatedAt),
-		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, coredata.DocumentVersionOrderFieldCreatedAt),
+		DocumentEdge:        types.NewDocumentEdge(document, document.CursorKey(coredata.DocumentOrderFieldCreatedAt)),
+		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, documentVersion.CursorKey(coredata.DocumentVersionOrderFieldCreatedAt)),
 	}, nil
 }
 
 // Tags is the resolver for the tags field.
-func (r *obligationResolver) Tags(ctx context.Context, obj *types.Obligation, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *obligationResolver) Tags(ctx context.Context, obj *types.Obligation, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 

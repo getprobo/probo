@@ -18,6 +18,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -84,25 +85,19 @@ func (r *auditProgramResolver) Cycle(ctx context.Context, obj *types.AuditProgra
 }
 
 // Audits is the resolver for the audits field.
-func (r *auditProgramResolver) Audits(ctx context.Context, obj *types.AuditProgram, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AuditOrderBy) (*types.AuditConnection, error) {
+func (r *auditProgramResolver) Audits(ctx context.Context, obj *types.AuditProgram, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.AuditOrderField]) (*types.AuditConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionAuditList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.AuditOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.AuditOrderField]{
 		Field:     coredata.AuditOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AuditOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.probo.AuditPrograms.ListAuditsForAuditProgramID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -170,7 +165,7 @@ func (r *mutationResolver) CreateAuditProgram(ctx context.Context, input types.C
 	}
 
 	return &types.CreateAuditProgramPayload{
-		AuditProgramEdge: types.NewAuditProgramEdge(auditProgram, coredata.AuditProgramOrderFieldCreatedAt),
+		AuditProgramEdge: types.NewAuditProgramEdge(auditProgram, auditProgram.CursorKey(coredata.AuditProgramOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -260,7 +255,7 @@ func (r *mutationResolver) PlanNextAudit(ctx context.Context, input types.PlanNe
 	}
 
 	return &types.PlanNextAuditPayload{
-		AuditEdge: types.NewAuditEdge(audit, coredata.AuditOrderFieldCreatedAt),
+		AuditEdge: types.NewAuditEdge(audit, audit.CursorKey(coredata.AuditOrderFieldCreatedAt)),
 	}, nil
 }
 

@@ -21,6 +21,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/thirdparty"
 	"go.probo.inc/probo/pkg/validator"
 )
@@ -78,7 +79,7 @@ func (r *mutationResolver) CreateThirdParty(ctx context.Context, input types.Cre
 	}
 
 	return &types.CreateThirdPartyPayload{
-		ThirdPartyEdge: types.NewThirdPartyEdge(thirdParty, coredata.ThirdPartyOrderFieldName),
+		ThirdPartyEdge: types.NewThirdPartyEdge(thirdParty, thirdParty.CursorKey(coredata.ThirdPartyOrderFieldName)),
 	}, nil
 }
 
@@ -107,7 +108,7 @@ func (r *mutationResolver) ImportThirdPartyFromCommon(ctx context.Context, input
 	}
 
 	return &types.ImportThirdPartyFromCommonPayload{
-		ThirdPartyEdge: types.NewThirdPartyEdge(thirdParty, coredata.ThirdPartyOrderFieldName),
+		ThirdPartyEdge: types.NewThirdPartyEdge(thirdParty, thirdParty.CursorKey(coredata.ThirdPartyOrderFieldName)),
 		Created:        created,
 	}, nil
 }
@@ -207,7 +208,7 @@ func (r *mutationResolver) CreateThirdPartyContact(ctx context.Context, input ty
 	}
 
 	return &types.CreateThirdPartyContactPayload{
-		ThirdPartyContactEdge: types.NewThirdPartyContactEdge(thirdPartyContact, coredata.ThirdPartyContactOrderFieldCreatedAt),
+		ThirdPartyContactEdge: types.NewThirdPartyContactEdge(thirdPartyContact, thirdPartyContact.CursorKey(coredata.ThirdPartyContactOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -284,7 +285,7 @@ func (r *mutationResolver) CreateThirdPartyService(ctx context.Context, input ty
 	}
 
 	return &types.CreateThirdPartyServicePayload{
-		ThirdPartyServiceEdge: types.NewThirdPartyServiceEdge(thirdPartyService, coredata.ThirdPartyServiceOrderFieldCreatedAt),
+		ThirdPartyServiceEdge: types.NewThirdPartyServiceEdge(thirdPartyService, thirdPartyService.CursorKey(coredata.ThirdPartyServiceOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -362,7 +363,7 @@ func (r *mutationResolver) UploadThirdPartyComplianceReport(ctx context.Context,
 	}
 
 	return &types.UploadThirdPartyComplianceReportPayload{
-		ThirdPartyComplianceReportEdge: types.NewThirdPartyComplianceReportEdge(thirdPartyComplianceReport, coredata.ThirdPartyComplianceReportOrderFieldCreatedAt),
+		ThirdPartyComplianceReportEdge: types.NewThirdPartyComplianceReportEdge(thirdPartyComplianceReport, thirdPartyComplianceReport.CursorKey(coredata.ThirdPartyComplianceReportOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -414,7 +415,7 @@ func (r *mutationResolver) UploadThirdPartyAgreement(ctx context.Context, input 
 	}
 
 	return &types.UploadThirdPartyAgreementPayload{
-		ThirdPartyAgreementEdge: types.NewThirdPartyAgreementEdge(agreement, coredata.ThirdPartyAgreementOrderFieldCreatedAt),
+		ThirdPartyAgreementEdge: types.NewThirdPartyAgreementEdge(agreement, agreement.CursorKey(coredata.ThirdPartyAgreementOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -491,7 +492,7 @@ func (r *mutationResolver) CreateThirdPartyRiskAssessment(ctx context.Context, i
 	}
 
 	return &types.CreateThirdPartyRiskAssessmentPayload{
-		ThirdPartyRiskAssessmentEdge: types.NewThirdPartyRiskAssessmentEdge(thirdPartyRiskAssessment, coredata.ThirdPartyRiskAssessmentOrderFieldCreatedAt),
+		ThirdPartyRiskAssessmentEdge: types.NewThirdPartyRiskAssessmentEdge(thirdPartyRiskAssessment, thirdPartyRiskAssessment.CursorKey(coredata.ThirdPartyRiskAssessmentOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -566,13 +567,13 @@ func (r *mutationResolver) PublishThirdPartyList(ctx context.Context, input type
 	}
 
 	return &types.PublishThirdPartyListPayload{
-		DocumentEdge:        types.NewDocumentEdge(document, coredata.DocumentOrderFieldCreatedAt),
-		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, coredata.DocumentVersionOrderFieldCreatedAt),
+		DocumentEdge:        types.NewDocumentEdge(document, document.CursorKey(coredata.DocumentOrderFieldCreatedAt)),
+		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, documentVersion.CursorKey(coredata.DocumentVersionOrderFieldCreatedAt)),
 	}, nil
 }
 
 // Tags is the resolver for the tags field.
-func (r *thirdPartyResolver) Tags(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *thirdPartyResolver) Tags(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -627,25 +628,19 @@ func (r *thirdPartyResolver) CompliancePortalThirdParty(ctx context.Context, obj
 }
 
 // ComplianceReports is the resolver for the complianceReports field.
-func (r *thirdPartyResolver) ComplianceReports(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ThirdPartyComplianceReportOrderBy) (*types.ThirdPartyComplianceReportConnection, error) {
+func (r *thirdPartyResolver) ComplianceReports(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ThirdPartyComplianceReportOrderField]) (*types.ThirdPartyComplianceReportConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionThirdPartyComplianceReportList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ThirdPartyComplianceReportOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ThirdPartyComplianceReportOrderField]{
 		Field:     coredata.ThirdPartyComplianceReportOrderFieldReportDate,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyComplianceReportOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.probo.ThirdPartyComplianceReports.ListForThirdPartyID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -657,25 +652,19 @@ func (r *thirdPartyResolver) ComplianceReports(ctx context.Context, obj *types.T
 }
 
 // Agreements is the resolver for the agreements field.
-func (r *thirdPartyResolver) Agreements(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ThirdPartyAgreementOrderBy) (*types.ThirdPartyAgreementConnection, error) {
+func (r *thirdPartyResolver) Agreements(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ThirdPartyAgreementOrderField]) (*types.ThirdPartyAgreementConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionThirdPartyAgreementList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ThirdPartyAgreementOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ThirdPartyAgreementOrderField]{
 		Field:     coredata.ThirdPartyAgreementOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyAgreementOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	agreements, err := r.probo.ThirdPartyAgreements.ListForThirdPartyID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -688,25 +677,19 @@ func (r *thirdPartyResolver) Agreements(ctx context.Context, obj *types.ThirdPar
 }
 
 // Contacts is the resolver for the contacts field.
-func (r *thirdPartyResolver) Contacts(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ThirdPartyContactOrderBy) (*types.ThirdPartyContactConnection, error) {
+func (r *thirdPartyResolver) Contacts(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ThirdPartyContactOrderField]) (*types.ThirdPartyContactConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionThirdPartyContactList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ThirdPartyContactOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ThirdPartyContactOrderField]{
 		Field:     coredata.ThirdPartyContactOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyContactOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.probo.ThirdPartyContacts.List(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -718,25 +701,19 @@ func (r *thirdPartyResolver) Contacts(ctx context.Context, obj *types.ThirdParty
 }
 
 // Services is the resolver for the services field.
-func (r *thirdPartyResolver) Services(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ThirdPartyServiceOrderBy) (*types.ThirdPartyServiceConnection, error) {
+func (r *thirdPartyResolver) Services(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ThirdPartyServiceOrderField]) (*types.ThirdPartyServiceConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionThirdPartyServiceList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ThirdPartyServiceOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ThirdPartyServiceOrderField]{
 		Field:     coredata.ThirdPartyServiceOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyServiceOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.probo.ThirdPartyServices.List(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -748,25 +725,19 @@ func (r *thirdPartyResolver) Services(ctx context.Context, obj *types.ThirdParty
 }
 
 // RiskAssessments is the resolver for the riskAssessments field.
-func (r *thirdPartyResolver) RiskAssessments(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ThirdPartyRiskAssessmentOrder) (*types.ThirdPartyRiskAssessmentConnection, error) {
+func (r *thirdPartyResolver) RiskAssessments(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ThirdPartyRiskAssessmentOrderField]) (*types.ThirdPartyRiskAssessmentConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionThirdPartyRiskAssessmentList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ThirdPartyRiskAssessmentOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ThirdPartyRiskAssessmentOrderField]{
 		Field:     coredata.ThirdPartyRiskAssessmentOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyRiskAssessmentOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.probo.ThirdParties.ListRiskAssessments(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -778,24 +749,19 @@ func (r *thirdPartyResolver) RiskAssessments(ctx context.Context, obj *types.Thi
 }
 
 // Internal controls is the resolver for the internal controls field.
-func (r *thirdPartyResolver) InternalControls(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.InternalControlOrderBy, filter *types.InternalControlFilter) (*types.InternalControlConnection, error) {
+func (r *thirdPartyResolver) InternalControls(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.InternalControlOrderField], filter *types.InternalControlFilter) (*types.InternalControlConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionInternalControlList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.InternalControlOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.InternalControlOrderField]{
 		Field:     coredata.InternalControlOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.InternalControlOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var internalControlFilter = coredata.NewInternalControlFilter(nil, nil, nil, nil, nil, nil, nil)
 	if filter != nil {
@@ -908,24 +874,19 @@ func (r *thirdPartyResolver) Ancestors(ctx context.Context, obj *types.ThirdPart
 }
 
 // ChildThirdParties is the resolver for the childThirdParties field.
-func (r *thirdPartyResolver) ChildThirdParties(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ThirdPartyOrderBy) (*types.ThirdPartyConnection, error) {
+func (r *thirdPartyResolver) ChildThirdParties(ctx context.Context, obj *types.ThirdParty, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ThirdPartyOrderField]) (*types.ThirdPartyConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionThirdPartyRelationList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ThirdPartyOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ThirdPartyOrderField]{
 		Field:     coredata.ThirdPartyOrderFieldName,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.probo.ThirdParties.ListForParentThirdPartyID(ctx, scope, obj.ID, cursor)
 	if err != nil {

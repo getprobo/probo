@@ -225,12 +225,12 @@ func TestInternalControl_CursorKey_NextDue(t *testing.T) {
 		NextEvidenceDue: &due,
 	}
 
-	assert.Equal(t, due, control.CursorKey(InternalControlOrderFieldNextDue).Value)
+	assert.Equal(t, due, control.CursorKey(InternalControlOrderFieldNextDue).FieldValue())
 
 	control.NextEvidenceDue = nil
 	control.NextTestDue = &due
-	assert.Equal(t, due, control.CursorKey(InternalControlOrderFieldNextDue).Value)
+	assert.Equal(t, due, control.CursorKey(InternalControlOrderFieldNextDue).FieldValue())
 
 	control.NextTestDue = nil
-	assert.Nil(t, control.CursorKey(InternalControlOrderFieldNextDue).Value)
+	assert.Nil(t, control.CursorKey(InternalControlOrderFieldNextDue).FieldValue())
 }

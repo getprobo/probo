@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	AgentExecutionOrderBy OrderBy[coredata.AgentExecutionOrderField]
+	AgentExecutionOrderBy = OrderBy[coredata.AgentExecutionOrderField]
 
 	AgentExecutionConnection struct {
 		TotalCount int
@@ -47,7 +47,7 @@ func NewAgentExecutionConnection(
 	var edges = make([]*AgentExecutionEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewAgentExecutionEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewAgentExecutionEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &AgentExecutionConnection{
@@ -59,9 +59,9 @@ func NewAgentExecutionConnection(
 	}
 }
 
-func NewAgentExecutionEdge(run *coredata.AgentExecution, orderBy coredata.AgentExecutionOrderField) *AgentExecutionEdge {
+func NewAgentExecutionEdge(run *coredata.AgentExecution, cursor page.CursorKey) *AgentExecutionEdge {
 	return &AgentExecutionEdge{
-		Cursor: run.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewAgentExecution(run),
 	}
 }

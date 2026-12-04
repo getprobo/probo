@@ -74,7 +74,7 @@ func NewNotificationConnection(
 		}
 
 		edges[i] = &NotificationEdge{
-			Cursor: notification.CursorKey(p.Cursor.OrderBy.Field),
+			Cursor: page.KeyFor(p.Cursor, notification),
 			Node:   node,
 		}
 	}

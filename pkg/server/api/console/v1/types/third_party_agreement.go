@@ -25,14 +25,14 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
-type ThirdPartyAgreementOrderBy OrderBy[coredata.ThirdPartyAgreementOrderField]
+type ThirdPartyAgreementOrderBy = OrderBy[coredata.ThirdPartyAgreementOrderField]
 
 func NewThirdPartyAgreementConnection(
 	p *page.Page[*coredata.ThirdPartyAgreement, coredata.ThirdPartyAgreementOrderField],
 ) *ThirdPartyAgreementConnection {
 	edges := make([]*ThirdPartyAgreementEdge, len(p.Data))
 	for i := range edges {
-		edges[i] = NewThirdPartyAgreementEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewThirdPartyAgreementEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &ThirdPartyAgreementConnection{
@@ -43,10 +43,10 @@ func NewThirdPartyAgreementConnection(
 
 func NewThirdPartyAgreementEdge(
 	agreement *coredata.ThirdPartyAgreement,
-	orderBy coredata.ThirdPartyAgreementOrderField,
+	cursor page.CursorKey,
 ) *ThirdPartyAgreementEdge {
 	return &ThirdPartyAgreementEdge{
-		Cursor: agreement.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewThirdPartyAgreement(agreement),
 	}
 }

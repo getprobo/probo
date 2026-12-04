@@ -29,7 +29,7 @@ import (
 )
 
 const listQuery = `
-query UserList($id: ID!, $first: Int, $after: CursorKey, $orderBy: ProfileOrder, $filter: ProfileFilter) {
+query UserList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [ProfileOrder!], $filter: ProfileFilter) {
   node(id: $id) {
     __typename
     ... on Organization {
@@ -69,7 +69,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagOrg           string
 		flagLimit         int
 		flagAfter         string
-		flagOrder         string
+		flagOrder         []string
 		flagOrderDir      string
 		flagContractEnded string
 		flagState         []string
@@ -124,15 +124,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				"id": flagOrg,
 			}
 
-			if flagOrder != "" {
-				if err := cmdutil.ValidateEnum("order-by", flagOrder, []string{"FULL_NAME", "CREATED_AT", "KIND"}); err != nil {
+			if len(flagOrder) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrder, flagOrderDir, []string{"FULL_NAME", "CREATED_AT", "KIND"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrder,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			filter := map[string]any{}
@@ -229,7 +227,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmdutil.AddOrganizationFlag(cmd, &flagOrg, "Organization ID")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of users to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrder, "order-by", "", "Order by field (FULL_NAME, CREATED_AT, KIND)")
+	cmd.Flags().StringSliceVar(&flagOrder, "order-by", nil, "Order by field (FULL_NAME, CREATED_AT, KIND); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().StringVar(&flagContractEnded, "contract-ended", "", "Filter by contract status (true or false)")
 	cmd.Flags().StringSliceVar(&flagState, "state", nil, "Filter by profile state; repeat or comma-separate for multiple (PENDING, ACTIVE, DEACTIVATED)")

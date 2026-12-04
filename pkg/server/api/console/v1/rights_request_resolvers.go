@@ -17,6 +17,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -50,7 +51,7 @@ func (r *mutationResolver) CreateRightsRequest(ctx context.Context, input types.
 	}
 
 	return &types.CreateRightsRequestPayload{
-		RightsRequestEdge: types.NewRightsRequestEdge(rightsRequest, coredata.RightsRequestOrderFieldCreatedAt),
+		RightsRequestEdge: types.NewRightsRequestEdge(rightsRequest, rightsRequest.CursorKey(coredata.RightsRequestOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -106,7 +107,7 @@ func (r *mutationResolver) DeleteRightsRequest(ctx context.Context, input types.
 }
 
 // Tags is the resolver for the tags field.
-func (r *rightsRequestResolver) Tags(ctx context.Context, obj *types.RightsRequest, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *rightsRequestResolver) Tags(ctx context.Context, obj *types.RightsRequest, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 

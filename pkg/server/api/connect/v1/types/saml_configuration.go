@@ -44,7 +44,7 @@ func NewSAMLConfigurationConnection(
 ) *SAMLConfigurationConnection {
 	edges := make([]*SAMLConfigurationEdge, len(p.Data))
 	for i, samlConfiguration := range p.Data {
-		edges[i] = NewSAMLConfigurationEdge(samlConfiguration, p.Cursor.OrderBy.Field)
+		edges[i] = NewSAMLConfigurationEdge(samlConfiguration, page.KeyFor(p.Cursor, samlConfiguration))
 	}
 
 	return &SAMLConfigurationConnection{
@@ -56,10 +56,10 @@ func NewSAMLConfigurationConnection(
 	}
 }
 
-func NewSAMLConfigurationEdge(samlConfiguration *coredata.SAMLConfiguration, orderField coredata.SAMLConfigurationOrderField) *SAMLConfigurationEdge {
+func NewSAMLConfigurationEdge(samlConfiguration *coredata.SAMLConfiguration, cursor page.CursorKey) *SAMLConfigurationEdge {
 	return &SAMLConfigurationEdge{
 		Node:   NewSAMLConfiguration(samlConfiguration),
-		Cursor: samlConfiguration.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

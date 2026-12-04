@@ -60,7 +60,7 @@ func NewListTaskCommentsOutput(
 	var nextCursor *page.CursorKey
 
 	if commentPage.Info.HasNext && len(commentPage.Data) > 0 {
-		cursorKey := commentPage.Data[len(commentPage.Data)-1].CursorKey(commentPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(commentPage.Cursor, commentPage.Data[len(commentPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

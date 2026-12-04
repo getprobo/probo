@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	BusinessFunctionOrderBy OrderBy[coredata.BusinessFunctionOrderField]
+	BusinessFunctionOrderBy = OrderBy[coredata.BusinessFunctionOrderField]
 
 	BusinessFunctionConnection struct {
 		TotalCount int
@@ -48,7 +48,7 @@ func NewBusinessFunctionConnection(
 ) *BusinessFunctionConnection {
 	edges := make([]*BusinessFunctionEdge, len(p.Data))
 	for i, businessFunction := range p.Data {
-		edges[i] = NewBusinessFunctionEdge(businessFunction, p.Cursor.OrderBy.Field)
+		edges[i] = NewBusinessFunctionEdge(businessFunction, page.KeyFor(p.Cursor, businessFunction))
 	}
 
 	return &BusinessFunctionConnection{
@@ -63,11 +63,11 @@ func NewBusinessFunctionConnection(
 
 func NewBusinessFunctionEdge(
 	bf *coredata.BusinessFunction,
-	orderField coredata.BusinessFunctionOrderField,
+	cursor page.CursorKey,
 ) *BusinessFunctionEdge {
 	return &BusinessFunctionEdge{
 		Node:   NewBusinessFunction(bf),
-		Cursor: bf.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

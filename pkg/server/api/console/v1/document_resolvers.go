@@ -32,11 +32,12 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
 // Tags is the resolver for the tags field.
-func (r *documentResolver) Tags(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *documentResolver) Tags(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -242,25 +243,21 @@ func (r *documentResolver) PendingApprovalVersion(ctx context.Context, obj *type
 }
 
 // CommentThreads is the resolver for the commentThreads field.
-func (r *documentResolver) CommentThreads(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentCommentThreadOrderBy, filter *types.DocumentCommentThreadFilter) (*types.DocumentCommentThreadConnection, error) {
+func (r *documentResolver) CommentThreads(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DocumentCommentThreadOrderField], filter *types.DocumentCommentThreadFilter) (*types.DocumentCommentThreadConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.DocumentCommentThreadOrderField]{
+	threadFilter := documentCommentThreadFilter(filter)
+
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.DocumentCommentThreadOrderField]{
 		Field:     coredata.DocumentCommentThreadOrderFieldCreatedAt,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentCommentThreadOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	threadFilter := documentCommentThreadFilter(filter)
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	threads, err := r.probo.Documents.ListCommentThreads(ctx, scope, obj.ID, cursor, threadFilter)
 	if err != nil {
@@ -271,25 +268,21 @@ func (r *documentResolver) CommentThreads(ctx context.Context, obj *types.Docume
 }
 
 // Suggestions is the resolver for the suggestions field.
-func (r *documentResolver) Suggestions(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentSuggestionOrderBy, filter *types.DocumentSuggestionFilter) (*types.DocumentSuggestionConnection, error) {
+func (r *documentResolver) Suggestions(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DocumentSuggestionOrderField], filter *types.DocumentSuggestionFilter) (*types.DocumentSuggestionConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.DocumentSuggestionOrderField]{
+	suggestionFilter := documentSuggestionFilter(filter)
+
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.DocumentSuggestionOrderField]{
 		Field:     coredata.DocumentSuggestionOrderFieldCreatedAt,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentSuggestionOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	suggestionFilter := documentSuggestionFilter(filter)
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	suggestions, err := r.probo.Documents.ListSuggestions(ctx, scope, obj.ID, cursor, suggestionFilter)
 	if err != nil {
@@ -300,25 +293,19 @@ func (r *documentResolver) Suggestions(ctx context.Context, obj *types.Document,
 }
 
 // Controls is the resolver for the controls field.
-func (r *documentResolver) Controls(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ControlOrderBy, filter *types.ControlFilter) (*types.ControlConnection, error) {
+func (r *documentResolver) Controls(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ControlOrderField], filter *types.ControlFilter) (*types.ControlConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionControlList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ControlOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ControlOrderField]{
 		Field:     coredata.ControlOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ControlOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var controlFilter = coredata.NewControlFilter(nil)
 	if filter != nil {
@@ -356,24 +343,19 @@ func (r *documentResolver) DefaultApprovers(ctx context.Context, obj *types.Docu
 }
 
 // History is the resolver for the history field.
-func (r *documentResolver) History(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentRevisionOrder, filter *types.DocumentRevisionFilter) (*types.DocumentRevisionConnection, error) {
+func (r *documentResolver) History(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[collaboration.DocumentRevisionOrderField], filter *types.DocumentRevisionFilter) (*types.DocumentRevisionConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentRevisionList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[collaboration.DocumentRevisionOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[collaboration.DocumentRevisionOrderField]{
 		Field:     collaboration.DocumentRevisionOrderFieldEndedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[collaboration.DocumentRevisionOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var revisionFilter *collaboration.DocumentRevisionFilter
 	if filter != nil && filter.Versioned != nil {
@@ -590,22 +572,10 @@ func (r *documentVersionResolver) Document(ctx context.Context, obj *types.Docum
 }
 
 // Signatures is the resolver for the signatures field.
-func (r *documentVersionResolver) Signatures(ctx context.Context, obj *types.DocumentVersion, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentVersionSignatureOrder, filter *types.DocumentVersionSignatureFilter) (*types.DocumentVersionSignatureConnection, error) {
+func (r *documentVersionResolver) Signatures(ctx context.Context, obj *types.DocumentVersion, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DocumentVersionSignatureOrderField], filter *types.DocumentVersionSignatureFilter) (*types.DocumentVersionSignatureConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionSignatureList)
 	if err != nil {
 		return nil, err
-	}
-
-	pageOrderBy := page.OrderBy[coredata.DocumentVersionSignatureOrderField]{
-		Field:     coredata.DocumentVersionSignatureOrderFieldCreatedAt,
-		Direction: page.OrderDirectionDesc,
-	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentVersionSignatureOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
 	}
 
 	var (
@@ -633,7 +603,13 @@ func (r *documentVersionResolver) Signatures(ctx context.Context, obj *types.Doc
 
 	signatureFilter := coredata.NewDocumentVersionSignatureFilter(signatureStates, activeContract, profileStates).WithQuery(query)
 
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.DocumentVersionSignatureOrderField]{
+		Field:     coredata.DocumentVersionSignatureOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	page, err := r.probo.Documents.ListSignatures(ctx, scope, obj.ID, cursor, signatureFilter)
 	if err != nil {
@@ -645,25 +621,19 @@ func (r *documentVersionResolver) Signatures(ctx context.Context, obj *types.Doc
 }
 
 // ApprovalQuorums is the resolver for the approvalQuorums field.
-func (r *documentVersionResolver) ApprovalQuorums(ctx context.Context, obj *types.DocumentVersion, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentVersionApprovalQuorumOrder) (*types.DocumentVersionApprovalQuorumConnection, error) {
+func (r *documentVersionResolver) ApprovalQuorums(ctx context.Context, obj *types.DocumentVersion, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DocumentVersionApprovalQuorumOrderField]) (*types.DocumentVersionApprovalQuorumConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionApprovalList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.DocumentVersionApprovalQuorumOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.DocumentVersionApprovalQuorumOrderField]{
 		Field:     coredata.DocumentVersionApprovalQuorumOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentVersionApprovalQuorumOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.probo.DocumentApprovals.ListQuorums(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -822,22 +792,10 @@ func (r *documentVersionApprovalQuorumResolver) DocumentVersion(ctx context.Cont
 }
 
 // Decisions is the resolver for the decisions field.
-func (r *documentVersionApprovalQuorumResolver) Decisions(ctx context.Context, obj *types.DocumentVersionApprovalQuorum, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentVersionApprovalDecisionOrder, filter *types.DocumentVersionApprovalDecisionFilter) (*types.DocumentVersionApprovalDecisionConnection, error) {
+func (r *documentVersionApprovalQuorumResolver) Decisions(ctx context.Context, obj *types.DocumentVersionApprovalQuorum, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DocumentVersionApprovalDecisionOrderField], filter *types.DocumentVersionApprovalDecisionFilter) (*types.DocumentVersionApprovalDecisionConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionApprovalList)
 	if err != nil {
 		return nil, err
-	}
-
-	pageOrderBy := page.OrderBy[coredata.DocumentVersionApprovalDecisionOrderField]{
-		Field:     coredata.DocumentVersionApprovalDecisionOrderFieldCreatedAt,
-		Direction: page.OrderDirectionDesc,
-	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentVersionApprovalDecisionOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
 	}
 
 	var (
@@ -852,7 +810,13 @@ func (r *documentVersionApprovalQuorumResolver) Decisions(ctx context.Context, o
 
 	approvalFilter := coredata.NewDocumentVersionApprovalDecisionFilter(approvalStates).WithQuery(query)
 
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.DocumentVersionApprovalDecisionOrderField]{
+		Field:     coredata.DocumentVersionApprovalDecisionOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	p, err := r.probo.DocumentApprovals.ListDecisions(ctx, scope, obj.ID, cursor, approvalFilter)
 	if err != nil {
@@ -1002,7 +966,7 @@ func (r *employeeDocumentResolver) ApprovalState(ctx context.Context, obj *types
 }
 
 // Versions is the resolver for the versions field.
-func (r *employeeDocumentResolver) Versions(ctx context.Context, obj *types.EmployeeDocument, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentVersionOrderBy) (*types.EmployeeDocumentVersionConnection, error) {
+func (r *employeeDocumentResolver) Versions(ctx context.Context, obj *types.EmployeeDocument, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DocumentVersionOrderField]) (*types.EmployeeDocumentVersionConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionEmployeeDocumentGet)
 	if err != nil {
 		return nil, err
@@ -1033,19 +997,13 @@ func (r *employeeDocumentResolver) Versions(ctx context.Context, obj *types.Empl
 		}, nil
 	}
 
-	pageOrderBy := page.OrderBy[coredata.DocumentVersionOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.DocumentVersionOrderField]{
 		Field:     coredata.DocumentVersionOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentVersionOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	versionsPage, err := r.probo.Documents.ListVersions(ctx, scope, obj.ID, cursor, versionFilter)
 	if err != nil {
@@ -1202,7 +1160,7 @@ func (r *mutationResolver) CreateDocument(ctx context.Context, input types.Creat
 	}
 
 	return &types.CreateDocumentPayload{
-		DocumentEdge: types.NewDocumentEdge(document, coredata.DocumentOrderFieldTitle),
+		DocumentEdge: types.NewDocumentEdge(document, document.CursorKey(coredata.DocumentOrderFieldTitle)),
 	}, nil
 }
 
@@ -1655,7 +1613,7 @@ func (r *mutationResolver) RequestSignature(ctx context.Context, input types.Req
 	}
 
 	return &types.RequestSignaturePayload{
-		DocumentVersionSignatureEdge: types.NewDocumentVersionSignatureEdge(documentVersionSignature, coredata.DocumentVersionSignatureOrderFieldCreatedAt),
+		DocumentVersionSignatureEdge: types.NewDocumentVersionSignatureEdge(documentVersionSignature, documentVersionSignature.CursorKey(coredata.DocumentVersionSignatureOrderFieldCreatedAt)),
 	}, nil
 }
 

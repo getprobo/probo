@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	DocumentVersionSignatureOrderBy OrderBy[coredata.DocumentVersionSignatureOrderField]
+	DocumentVersionSignatureOrderBy = OrderBy[coredata.DocumentVersionSignatureOrderField]
 
 	DocumentVersionSignatureConnection struct {
 		TotalCount int
@@ -41,19 +41,19 @@ type (
 )
 
 func NewDocumentVersionSignatureConnection(
-	page *page.Page[*coredata.DocumentVersionSignature, coredata.DocumentVersionSignatureOrderField],
+	p *page.Page[*coredata.DocumentVersionSignature, coredata.DocumentVersionSignatureOrderField],
 	parentType any,
 	parentID gid.GID,
 	filter *coredata.DocumentVersionSignatureFilter,
 ) *DocumentVersionSignatureConnection {
-	edges := make([]*DocumentVersionSignatureEdge, len(page.Data))
-	for i, documentVersionSignature := range page.Data {
-		edges[i] = NewDocumentVersionSignatureEdge(documentVersionSignature, page.Cursor.OrderBy.Field)
+	edges := make([]*DocumentVersionSignatureEdge, len(p.Data))
+	for i, documentVersionSignature := range p.Data {
+		edges[i] = NewDocumentVersionSignatureEdge(documentVersionSignature, page.KeyFor(p.Cursor, documentVersionSignature))
 	}
 
 	return &DocumentVersionSignatureConnection{
 		Edges:    edges,
-		PageInfo: *NewPageInfo(page),
+		PageInfo: *NewPageInfo(p),
 
 		Resolver: parentType,
 		ParentID: parentID,
@@ -64,15 +64,15 @@ func NewDocumentVersionSignatureConnection(
 func NewDocumentVersionSignatureEdges(documentVersionSignatures []*coredata.DocumentVersionSignature, orderBy coredata.DocumentVersionSignatureOrderField) []*DocumentVersionSignatureEdge {
 	edges := make([]*DocumentVersionSignatureEdge, len(documentVersionSignatures))
 	for i := range edges {
-		edges[i] = NewDocumentVersionSignatureEdge(documentVersionSignatures[i], orderBy)
+		edges[i] = NewDocumentVersionSignatureEdge(documentVersionSignatures[i], documentVersionSignatures[i].CursorKey(orderBy))
 	}
 
 	return edges
 }
 
-func NewDocumentVersionSignatureEdge(documentVersionSignature *coredata.DocumentVersionSignature, orderBy coredata.DocumentVersionSignatureOrderField) *DocumentVersionSignatureEdge {
+func NewDocumentVersionSignatureEdge(documentVersionSignature *coredata.DocumentVersionSignature, cursor page.CursorKey) *DocumentVersionSignatureEdge {
 	return &DocumentVersionSignatureEdge{
-		Cursor: documentVersionSignature.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewDocumentVersionSignature(documentVersionSignature),
 	}
 }

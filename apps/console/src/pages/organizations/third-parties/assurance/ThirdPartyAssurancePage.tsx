@@ -59,7 +59,7 @@ const complianceReportsFragment = graphql`
   @refetchable(queryName: "ThirdPartyAssurancePageRefetchQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
-    order: { type: "ThirdPartyComplianceReportOrder", defaultValue: null }
+    order: { type: "[ThirdPartyComplianceReportOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }

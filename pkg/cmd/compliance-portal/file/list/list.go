@@ -29,7 +29,7 @@ import (
 )
 
 const listQuery = `
-query CompliancePortalFileList($id: ID!, $first: Int, $after: CursorKey, $orderBy: CompliancePortalFileOrder) {
+query CompliancePortalFileList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [CompliancePortalFileOrder!]) {
   node(id: $id) {
     __typename
     ... on CompliancePortal {
@@ -67,7 +67,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagPortal   string
 		flagLimit    int
 		flagAfter    string
-		flagOrderBy  string
+		flagOrderBy  []string
 		flagOrderDir string
 		flagOutput   *string
 	)
@@ -104,15 +104,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				"id": flagPortal,
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum("order-by", flagOrderBy, []string{"NAME", "CREATED_AT", "UPDATED_AT"}); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"NAME", "CREATED_AT", "UPDATED_AT"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			files, totalCount, nextCursor, err := api.Paginate(
@@ -153,7 +151,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagPortal, "portal", "", "Compliance portal ID")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of files to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (NAME, CREATED_AT, UPDATED_AT)")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", nil, "Order by field (NAME, CREATED_AT, UPDATED_AT); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 

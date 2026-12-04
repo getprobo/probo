@@ -55,7 +55,7 @@ func (r *mutationResolver) CreateOAuth2AccessToken(ctx context.Context, input ty
 	return &types.CreateOAuth2AccessTokenPayload{
 		Oauth2AccessTokenEdge: types.NewOAuth2AccessTokenEdge(
 			accessToken,
-			coredata.OAuth2AccessTokenOrderFieldCreatedAt,
+			accessToken.CursorKey(coredata.OAuth2AccessTokenOrderFieldCreatedAt),
 		),
 		Token: tokenValue,
 	}, nil
