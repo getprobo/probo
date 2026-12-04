@@ -93,6 +93,8 @@ interface AssetThirdPartySelectProps {
   value: string[];
   disabled: boolean;
   label: string;
+  // Id of the combobox when a visible label points at it with htmlFor.
+  id?: string;
   labeled?: boolean;
   size?: 1 | 2;
   placeholder?: string;
@@ -108,6 +110,7 @@ export function AssetThirdPartySelect(props: AssetThirdPartySelectProps) {
     value,
     disabled,
     label,
+    id,
     labeled = true,
     size = 2,
     placeholder,
@@ -197,6 +200,7 @@ export function AssetThirdPartySelect(props: AssetThirdPartySelectProps) {
   const control = (
     <div className={inlineRoot()}>
       <Select<string, true>
+        id={id}
         multiple
         value={value}
         disabled={disabled}
@@ -206,7 +210,7 @@ export function AssetThirdPartySelect(props: AssetThirdPartySelectProps) {
         <SelectTrigger
           size={size}
           placeholder={placeholder ?? label}
-          aria-label={labeled ? undefined : label}
+          aria-label={labeled || id != null ? undefined : label}
         >
           {(selected: readonly string[]) => (
             selected.length === 0

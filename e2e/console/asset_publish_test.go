@@ -27,6 +27,8 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/e2e/internal/factory"
 	"go.probo.inc/probo/e2e/internal/testutil"
+	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 )
 
 func TestAsset_PublishAssetList(t *testing.T) {
@@ -338,6 +340,78 @@ func TestAsset_PublishAssetList(t *testing.T) {
 			assert.Equal(t, docID, orgResult.Node.AssetListDocument.ID)
 		},
 	)
+}
+
+func TestAsset_PublishAssetListOmitsDiscoveredUntilInventory(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	orgID := owner.GetOrganizationID()
+	profileID := factory.CreateUser(owner)
+	createAssetForPublish(t, owner, profileID, "Manual register asset")
+
+	connectorID := factory.CreateConnector(owner)
+	insertInventoryAsset(
+		t,
+		orgID,
+		gid.MustParseGID(connectorID),
+		"Discovered register asset",
+		coredata.AssetStatusActive,
+	)
+
+	manualOnly := publishAssetListContent(t, owner)
+	assert.Contains(t, manualOnly, "Manual register asset")
+	assert.NotContains(t, manualOnly, "Discovered register asset")
+
+	setAssetInventoryEnabled(t, orgID, true)
+
+	withInventory := publishAssetListContent(t, owner)
+	assert.Contains(t, withInventory, "Manual register asset")
+	assert.Contains(t, withInventory, "Discovered register asset")
+}
+
+func publishAssetListContent(t *testing.T, owner *testutil.Client) string {
+	t.Helper()
+
+	const query = `
+		mutation($input: PublishAssetListInput!) {
+			publishAssetList(input: $input) {
+				documentVersionEdge {
+					node {
+						content {
+							prosemirror
+						}
+					}
+				}
+			}
+		}
+	`
+
+	var result struct {
+		PublishAssetList struct {
+			DocumentVersionEdge struct {
+				Node struct {
+					Content struct {
+						Prosemirror string `json:"prosemirror"`
+					} `json:"content"`
+				} `json:"node"`
+			} `json:"documentVersionEdge"`
+		} `json:"publishAssetList"`
+	}
+
+	err := owner.Execute(
+		query,
+		map[string]any{
+			"input": map[string]any{
+				"minor":          false,
+				"organizationId": owner.GetOrganizationID(),
+			},
+		},
+		&result,
+	)
+	require.NoError(t, err)
+
+	return result.PublishAssetList.DocumentVersionEdge.Node.Content.Prosemirror
 }
 
 func createAssetForPublish(t *testing.T, client *testutil.Client, ownerProfileID string, name string) string {

@@ -2,7 +2,7 @@
   "list": {
     "title": "Actifs",
     "description": "Actifs saisis et découverts dans le registre.",
-    "empty": "Aucun actif actif pour le moment.",
+    "empty": "Aucun asset pour le moment",
     "deactivatedEmpty": "Aucun actif désactivé.",
     "emptyValue": "—",
     "columns": {

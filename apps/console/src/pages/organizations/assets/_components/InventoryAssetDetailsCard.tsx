@@ -101,6 +101,11 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   const asset = useFragment(inventoryAssetDetailsCardFragment, props.assetKey);
   const { i18n, t } = useTranslation("organizations/assets");
   const formId = useId();
+  const nameId = useId();
+  const typeId = useId();
+  const thirdPartyId = useId();
+  const amountId = useId();
+  const dataTypesId = useId();
   const [name, setName] = useState(asset.name);
   const [amount, setAmount] = useState(String(asset.amount));
   const [assetType, setAssetType] = useState(asset.assetType);
@@ -108,9 +113,8 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   const [ownerId, setOwnerId] = useState<string | null>(asset.owner?.id ?? null);
   const [ownerName, setOwnerName] = useState(asset.owner?.fullName ?? "");
   const [ownerEmail, setOwnerEmail] = useState(asset.owner?.emailAddress ?? "");
-  const [thirdPartyIds, setThirdPartyIds] = useState(
-    asset.thirdParties?.edges.flatMap(edge => edge.node == null ? [] : [edge.node.id]) ?? [],
-  );
+  const loadedThirdPartyIds = asset.thirdParties?.edges.flatMap(edge => edge.node == null ? [] : [edge.node.id]) ?? [];
+  const [thirdPartyIds, setThirdPartyIds] = useState(loadedThirdPartyIds);
   const [updateAsset, isUpdating] = useMutation<InventoryAssetDetailsCardMutation>(
     updateInventoryAssetMutation,
     {
@@ -134,6 +138,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
       return;
     }
 
+    const thirdPartiesChanged = !sameIds(thirdPartyIds, loadedThirdPartyIds);
     void updateAsset({
       variables: {
         input: {
@@ -142,8 +147,8 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
           amount: parsedAmount,
           assetType,
           ownerId,
-          thirdPartyIds,
           dataTypesStored: dataTypesStored.trim(),
+          ...(thirdPartiesChanged ? { thirdPartyIds } : {}),
         },
       },
     }).catch(() => {});
@@ -169,16 +174,18 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
     >
       <form id={formId} onSubmit={onSubmit}>
         <div className={root()}>
-          <AssetProperty className={property()} label={t("details.fields.name")}>
+          <AssetProperty className={property()} label={t("details.fields.name")} controlId={nameId}>
             <TextField
+              id={nameId}
               value={name}
               required
               disabled={!canUpdate}
               onChange={event => setName(event.currentTarget.value)}
             />
           </AssetProperty>
-          <AssetProperty className={property()} label={t("details.fields.type")}>
+          <AssetProperty className={property()} label={t("details.fields.type")} controlId={typeId}>
             <Select
+              id={typeId}
               value={assetType}
               disabled={!canUpdate}
               onValueChange={(value) => {
@@ -235,9 +242,10 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
                 : undefined}
             />
           </AssetProperty>
-          <AssetProperty className={property()} label={t("details.fields.thirdParties")}>
+          <AssetProperty className={property()} label={t("details.fields.thirdParties")} controlId={thirdPartyId}>
             <Suspense fallback={<TextFieldSkeleton />}>
               <AssetThirdPartySelect
+                id={thirdPartyId}
                 organizationId={asset.organization.id}
                 value={thirdPartyIds}
                 disabled={!canUpdate || isUpdating}
@@ -250,9 +258,10 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
               />
             </Suspense>
           </AssetProperty>
-          <AssetProperty className={property()} label={t("details.fields.amount")}>
+          <AssetProperty className={property()} label={t("details.fields.amount")} controlId={amountId}>
             <Field error={amountError}>
               <TextField
+                id={amountId}
                 type="number"
                 min={1}
                 required
@@ -262,8 +271,9 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
               />
             </Field>
           </AssetProperty>
-          <AssetProperty className={property()} label={t("details.fields.dataTypes")}>
+          <AssetProperty className={property()} label={t("details.fields.dataTypes")} controlId={dataTypesId}>
             <TextField
+              id={dataTypesId}
               value={dataTypesStored}
               disabled={!canUpdate}
               onChange={event => setDataTypesStored(event.currentTarget.value)}
@@ -300,10 +310,20 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   );
 }
 
-function AssetProperty(props: { className: string; label: string; children: ReactNode }) {
+function AssetProperty(props: {
+  className: string;
+  label: string;
+  // Ties the visible caption to a control. Read-only values omit it.
+  controlId?: string;
+  children: ReactNode;
+}) {
+  const caption = <Text size={1} color="faint">{props.label}</Text>;
+
   return (
     <div className={props.className}>
-      <Text size={1} color="faint">{props.label}</Text>
+      {props.controlId == null
+        ? caption
+        : <label htmlFor={props.controlId}>{caption}</label>}
       {props.children}
     </div>
   );
@@ -312,4 +332,12 @@ function AssetProperty(props: { className: string; label: string; children: Reac
 function invalidAssetAmount(amount: string): boolean {
   const parsedAmount = Number(amount);
   return !Number.isInteger(parsedAmount) || parsedAmount < 1;
+}
+
+function sameIds(left: readonly string[], right: readonly string[]): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  const ids = new Set(right);
+  return left.every(id => ids.has(id));
 }

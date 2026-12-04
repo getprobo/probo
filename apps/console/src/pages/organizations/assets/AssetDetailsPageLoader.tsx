@@ -28,6 +28,7 @@ import type { AssetGraphNodeQuery } from "#/__generated__/core/AssetGraphNodeQue
 import type { InventoryAssetDetailsPageQuery } from "#/__generated__/core/InventoryAssetDetailsPageQuery.graphql";
 import { PageSkeleton } from "#/components/skeletons/PageSkeleton";
 import { assetNodeQuery } from "#/hooks/graph/AssetGraph";
+import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
 
 import { AssetDetailsPage } from "./AssetDetailsPage";
@@ -43,6 +44,7 @@ const assetDetailsPageFlagQuery = graphql`
       __typename
       ... on Asset {
         organization {
+          id
           assetInventoryEnabled
         }
       }
@@ -77,6 +79,7 @@ export default function AssetDetailsPageLoader() {
 }
 
 function AssetDetailsSwitch(props: { queryRef: PreloadedQuery<AssetDetailsPageLoaderQuery> }) {
+  const organizationId = useOrganizationId();
   const data = usePreloadedQuery<AssetDetailsPageLoaderQuery>(
     assetDetailsPageFlagQuery,
     props.queryRef,
@@ -85,6 +88,12 @@ function AssetDetailsSwitch(props: { queryRef: PreloadedQuery<AssetDetailsPageLo
 
   if (data.node.__typename !== "Asset" || data.node.organization == null) {
     throw new NotFoundError("invalid type for asset node");
+  }
+
+  // The route can name an asset from another organization. Both the
+  // inventory loader and the flag-off loader render only after this.
+  if (data.node.organization.id !== organizationId) {
+    throw new NotFoundError("asset organization does not match route");
   }
 
   if (!data.node.organization.assetInventoryEnabled) {

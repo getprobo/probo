@@ -18,13 +18,32 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { useCallback, useMemo } from "react";
+import {
+  createContext,
+  createElement,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+} from "react";
 import { useSearchParams } from "react-router";
 
 import type { ConnectorProvider } from "#/__generated__/core/InventoryAssetsPageQuery.graphql";
 
 const noProviders: ConnectorProvider[] = [];
 const noKinds: string[] = [];
+const knownInventoryProviders = createContext<readonly ConnectorProvider[]>(noProviders);
+
+export function InventoryAssetProvidersProvider(props: {
+  providers: readonly ConnectorProvider[];
+  children: ReactNode;
+}) {
+  return createElement(
+    knownInventoryProviders.Provider,
+    { value: props.providers },
+    props.children,
+  );
+}
 
 const inventoryAssetListViews = ["active", "deactivated"] as const;
 export type InventoryAssetListView = (typeof inventoryAssetListViews)[number];
@@ -72,15 +91,34 @@ function sameStringList(
   left: readonly string[] | null | undefined,
   right: readonly string[] | null | undefined,
 ): boolean {
-  const leftValues = left ?? [];
-  const rightValues = right ?? [];
-  if (leftValues.length !== rightValues.length) {
+  const leftValues = normalizedStringSet(left);
+  const rightValues = normalizedStringSet(right);
+  if (leftValues.size !== rightValues.size) {
     return false;
   }
-  return leftValues.every((value, index) => value === rightValues[index]);
+  for (const value of leftValues) {
+    if (!rightValues.has(value)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Providers and kinds are unordered. Trim, drop blanks, and ignore order so
+// the same members do not look like a new filter.
+function normalizedStringSet(values: readonly string[] | null | undefined): Set<string> {
+  const normalized = new Set<string>();
+  for (const value of values ?? []) {
+    const token = value.trim();
+    if (token !== "") {
+      normalized.add(token);
+    }
+  }
+  return normalized;
 }
 
 export function useInventoryAssetListFilters() {
+  const knownProviders = useContext(knownInventoryProviders);
   const [searchParams, setSearchParams] = useSearchParams();
   const query = searchParams.get("q") ?? "";
   const view: InventoryAssetListView = searchParams.get("view") === "deactivated"
@@ -91,7 +129,10 @@ export function useInventoryAssetListFilters() {
   const ownerId = searchParams.get("owner")?.trim() || null;
   const assetQuery = inventoryAssetListQuery(query);
   const filter = useMemo<InventoryAssetListFilter>(() => {
-    const providers = selectedProviders(providerKey === "" ? [] : providerKey.split("\0"));
+    const providers = selectedProviders(
+      providerKey === "" ? [] : providerKey.split("\0"),
+      knownProviders,
+    );
     const kinds = selectedKinds(kindKey === "" ? [] : kindKey.split("\0"));
     return {
       query: assetQuery,
@@ -99,7 +140,7 @@ export function useInventoryAssetListFilters() {
       kinds: kinds.length === 0 ? null : kinds,
       ownerId,
     };
-  }, [assetQuery, kindKey, ownerId, providerKey]);
+  }, [assetQuery, kindKey, knownProviders, ownerId, providerKey]);
   const providers = filter.providers ?? noProviders;
   const kinds = filter.kinds ?? noKinds;
 
@@ -143,8 +184,8 @@ export function useInventoryAssetListFilters() {
   }, [setSearchParams]);
 
   const setProviders = useCallback((values: readonly string[]) => {
-    setListParam("provider", selectedProviders(values));
-  }, [setListParam]);
+    setListParam("provider", selectedProviders(values, knownProviders));
+  }, [knownProviders, setListParam]);
 
   const setKinds = useCallback((values: readonly string[]) => {
     setListParam("kind", selectedKinds(values));
@@ -171,8 +212,27 @@ export function useInventoryAssetListFilters() {
   };
 }
 
-function selectedProviders(values: readonly string[]): ConnectorProvider[] {
-  return selectedTokens(values, /^[A-Z][A-Z0-9_]*$/) as ConnectorProvider[];
+// The inventory query sends providers as a GraphQL enum. A token is
+// kept only when inventoryAssetProviders already returned it.
+export function selectedProviders(
+  values: readonly string[],
+  known: readonly ConnectorProvider[],
+): ConnectorProvider[] {
+  const allowed = new Map<string, ConnectorProvider>(
+    known.map(provider => [provider, provider]),
+  );
+  const seen = new Set<string>();
+  const selected: ConnectorProvider[] = [];
+  for (const value of values) {
+    const token = value.trim();
+    const provider = allowed.get(token);
+    if (token === "" || provider == null || seen.has(provider)) {
+      continue;
+    }
+    seen.add(provider);
+    selected.push(provider);
+  }
+  return selected;
 }
 
 function selectedKinds(values: readonly string[]): string[] {
@@ -185,20 +245,6 @@ function selectedKinds(values: readonly string[]): string[] {
     }
     seen.add(kind);
     selected.push(kind);
-  }
-  return selected;
-}
-
-function selectedTokens(values: readonly string[], pattern: RegExp): string[] {
-  const seen = new Set<string>();
-  const selected: string[] = [];
-  for (const value of values) {
-    const token = value.trim();
-    if (token === "" || seen.has(token) || !pattern.test(token)) {
-      continue;
-    }
-    seen.add(token);
-    selected.push(token);
   }
   return selected;
 }

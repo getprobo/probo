@@ -19,14 +19,29 @@
 // SOFTWARE.
 
 import { ButtonSkeleton } from "@probo/ui/src/v2/Button/ButtonSkeleton";
-import { CardSkeleton } from "@probo/ui/src/v2/Card/CardSkeleton";
+import { TextFieldSkeleton } from "@probo/ui/src/v2/form/TextFieldSkeleton";
+import { TableSkeleton } from "@probo/ui/src/v2/Table/TableSkeleton";
 import { HeadingSkeleton } from "@probo/ui/src/v2/typography/HeadingSkeleton";
 import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
 
-import { inventoryAssetsPage } from "./_components/variants";
+import { tonedCard } from "#/components/TonedCard/variants";
+
+import { assetCardFields, inventoryAssetsPage } from "./_components/variants";
+
+// One placeholder per field on the loaded details card (name through connector).
+const detailFieldCount = 12;
 
 export function AssetDetailsPageSkeleton() {
-  const { root, header, intro, actions, sections, section } = inventoryAssetsPage();
+  const { root, header, intro, actions, sections, history } = inventoryAssetsPage();
+  const {
+    frame,
+    header: cardHeader,
+    icon,
+    lead,
+    control,
+    body,
+  } = tonedCard({ tone: "green", fill: false, size: 1 });
+  const { root: fields, property } = assetCardFields();
 
   return (
     <div className={root()}>
@@ -40,11 +55,33 @@ export function AssetDetailsPageSkeleton() {
         </div>
       </div>
       <div className={sections()}>
-        <CardSkeleton size={2} />
-        <div className={section()}>
-          <HeadingSkeleton size={3} className="w-32" />
-          <TextSkeleton size={2} className="w-64" />
+        <div className={frame()}>
+          <div className={cardHeader()}>
+            <div className={icon()}>
+              <span className="size-6 animate-pulse rounded-2 bg-sand-3" />
+            </div>
+            <div className={lead()}>
+              <HeadingSkeleton size={4} className="w-32" />
+            </div>
+            <div className={control()}>
+              <ButtonSkeleton size={2} className="w-16" />
+            </div>
+          </div>
+          <div className={body()}>
+            <div className={fields()}>
+              {Array.from({ length: detailFieldCount }, (_, index) => (
+                <div key={index} className={property()}>
+                  <TextSkeleton size={1} className="w-16" />
+                  <TextFieldSkeleton size={2} className="w-full" />
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
+        <section className={history()}>
+          <HeadingSkeleton size={3} className="w-32" />
+          <TableSkeleton size={2} variant="surface" columns={3} count={4} />
+        </section>
       </div>
     </div>
   );

@@ -101,9 +101,13 @@ export function AssetDetailsPage(props: Props) {
       dataTypesStored: formData.dataTypesStored.trim(),
     };
 
+    const { thirdPartyIds: editedThirdPartyIds, ...fields } = saved;
     await updateAsset({
       id: assetEntry.id!,
-      ...saved,
+      ...fields,
+      ...(sameIds(editedThirdPartyIds ?? [], thirdPartyIds)
+        ? {}
+        : { thirdPartyIds: editedThirdPartyIds ?? [] }),
     });
     reset(saved);
   });
@@ -201,4 +205,12 @@ export function AssetDetailsPage(props: Props) {
       </form>
     </div>
   );
+}
+
+function sameIds(left: readonly string[], right: readonly string[]): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  const ids = new Set(right);
+  return left.every(id => ids.has(id));
 }
