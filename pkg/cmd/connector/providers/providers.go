@@ -35,7 +35,7 @@ func NewCmdProviders(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "providers",
 		Short: "List providers prb connector create can connect",
-		Long:  "Lists providers that connect with an API key or client credentials and no extra setting. A provider that needs a base URL, slug, or region is connected in the console.",
+		Long:  "Lists providers that connect with an API key or client credentials and no required extra setting. An optional setting keeps its default; a provider that needs a base URL, slug, or region is connected in the console.",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.ValidateOutputFlag(flagOutput); err != nil {

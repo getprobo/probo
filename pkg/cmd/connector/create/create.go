@@ -93,7 +93,7 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "create",
 		Short: "Create an API-key or client-credentials connector",
-		Long:  "Creates a connector for a provider that needs no extra setting. A provider that needs a base URL, slug, or region is connected in the console. Use prb connector providers to list the providers this command accepts.",
+		Long:  "Creates a connector for a provider that needs no extra setting. An optional setting keeps its default; a provider that needs a base URL, slug, or region is connected in the console. Use prb connector providers to list the providers this command accepts.",
 		Example: `  # API key from the environment, so it is not a process argument
   PROBO_CONNECTOR_API_KEY=<key> prb connector create \
     --protocol api-key --provider NOTION --name production
@@ -168,7 +168,7 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 					return fmt.Errorf("%s is connected in the console, not with an API key", provider.DisplayName)
 				}
 
-				if len(provider.APIKeyExtraSettings) > 0 {
+				if catalog.NeedsSetting(provider.Provider, provider.APIKeyExtraSettings) {
 					return fmt.Errorf("%s needs an extra setting; connect it in the console", provider.DisplayName)
 				}
 
@@ -193,7 +193,7 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 					return fmt.Errorf("%s is connected in the console, not with client credentials", provider.DisplayName)
 				}
 
-				if len(provider.ClientCredentialsExtraSettings) > 0 {
+				if catalog.NeedsSetting(provider.Provider, provider.ClientCredentialsExtraSettings) {
 					return fmt.Errorf("%s needs an extra setting; connect it in the console", provider.DisplayName)
 				}
 
