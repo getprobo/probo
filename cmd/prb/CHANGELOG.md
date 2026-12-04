@@ -4,6 +4,15 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.279.1] - 2026-12-04
+
+### Fixed
+
+- `connector create` no longer refuses a connector that has only optional
+  settings. The server applies their defaults, so, for example, Retool Cloud
+  needs no base URL. A connector with a required setting still points to the
+  console, and PostHog still does, since it needs one of two optional settings
+
 ## [0.279.0] - 2026-12-03
 
 ### Changed
