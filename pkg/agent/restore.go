@@ -25,8 +25,10 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"sync"
 
+	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/llm"
 )
 
@@ -452,8 +454,68 @@ func restoreAwaitingApproval(
 	}
 
 	if len(cp.ApprovalInput) > 0 {
+		if ro.checkpointer != nil {
+			record := recorder(ctx, agent, cp, ro)
+			ie.record = record("")
+
+			// A sub-agent's approved calls run in the sub-agent, and the
+			// call that resumes it in the outer batch.
+			if outer := ie.outerState; outer != nil {
+				outer.record = ie.record
+				outer.innerInterrupt.record = record(outer.toolCallID)
+			}
+		}
+
 		return resumeWithOpts(ctx, ie, ResumeInput{Approvals: cp.ApprovalInput}, ro)
 	}
 
 	return nil, ie
+}
+
+// recorder returns a function that makes, for the calls of cp's batch or,
+// given its call ID, of the sub-agent cp holds, the function that adds a
+// call that ran to them and saves cp with it. A retried restore then
+// answers the call with its result instead of running it again.
+func recorder(ctx context.Context, agent *Agent, cp *Checkpoint, ro runOpts) func(innerID string) func(CompletedCall) {
+	var mu sync.Mutex
+
+	// The run's hooks may keep each checkpoint they are given, so a save
+	// never changes one: it makes the next.
+	last := cp
+
+	// A call that ran is saved even when the run is asked to stop.
+	ctx = context.WithoutCancel(ctx)
+
+	return func(innerID string) func(CompletedCall) {
+		return func(cc CompletedCall) {
+			mu.Lock()
+			defer mu.Unlock()
+
+			next := *last
+			next.Version = checkpointVersion
+			next.Extensions = maps.Clone(last.Extensions)
+
+			if innerID == "" {
+				next.CompletedCalls = append(slices.Clip(last.CompletedCalls), cc)
+			} else {
+				inner := *last.InnerCheckpoints[innerID]
+				inner.CompletedCalls = append(slices.Clip(inner.CompletedCalls), cc)
+				next.InnerCheckpoints = maps.Clone(last.InnerCheckpoints)
+				next.InnerCheckpoints[innerID] = &inner
+			}
+
+			// Kept even when the save fails, so the next save holds it.
+			last = &next
+
+			// shortcut: best effort, like the checkpoint after a tool turn;
+			// fail the run instead if a store must keep every call.
+			if err := ro.checkpointer.Save(ctx, ro.runID, &next); err != nil {
+				agent.logger.ErrorCtx(ctx, "cannot save the result of a resumed tool call", log.String("tool_call_id", cc.ToolCallID), llm.ErrorAttr(ctx, err))
+
+				return
+			}
+
+			emitHook(ctx, agent, func(h RunHooks) { h.OnRunSnapshot(ctx, agent, &next) })
+		}
+	}
 }

@@ -102,7 +102,9 @@ type (
 
 	// Checkpointer is worker-internal. Implementations may use raw
 	// run IDs because public API/service methods perform tenant scoping and
-	// authorization before a run reaches the worker.
+	// authorization before a run reaches the worker. While Restore runs the
+	// calls of a decided approval, it saves after each call that completes,
+	// one save at a time.
 	Checkpointer interface {
 		Save(ctx context.Context, runID string, cp *Checkpoint) error
 		Load(ctx context.Context, runID string) (*Checkpoint, error)
