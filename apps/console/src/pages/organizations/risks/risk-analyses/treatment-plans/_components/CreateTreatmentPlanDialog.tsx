@@ -49,11 +49,11 @@ import { TreatmentPlanDialogFields } from "./TreatmentPlanDialogFields";
 
 const createMutation = graphql`
   mutation CreateTreatmentPlanDialogCreateMutation(
-    $input: CreateTreatmentPlanInput!
+    $input: CreateRiskTreatmentPlanInput!
     $connections: [ID!]!
   ) {
-    createTreatmentPlan(input: $input) {
-      treatmentPlanEdge @prependEdge(connections: $connections) {
+    createRiskTreatmentPlan(input: $input) {
+      riskTreatmentPlanEdge @prependEdge(connections: $connections) {
         node {
           id
           inherentLikelihood

@@ -293,6 +293,11 @@ export class Probo implements INodeType {
 						description: 'Manage risk analyses',
 					},
 					{
+						name: 'Risk Treatment Plan',
+						value: 'riskTreatmentPlan',
+						description: 'Manage risk treatment plans',
+					},
+					{
 						name: 'Statement of Applicability',
 						value: 'statementOfApplicability',
 						description: 'Manage statements of applicability',
@@ -331,11 +336,6 @@ export class Probo implements INodeType {
 						name: 'Tracker Pattern',
 						value: 'trackerPattern',
 						description: 'Manage tracker patterns',
-					},
-					{
-						name: 'Treatment Plan',
-						value: 'treatmentPlan',
-						description: 'Manage treatment plans',
 					},
 					{
 						name: 'User',

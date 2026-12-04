@@ -34,7 +34,7 @@ const (
 		category
 		state
 		asOf
-		treatmentPlans(asOf: $asOf) {
+		riskTreatmentPlans(asOf: $asOf) {
 			totalCount
 			edges { node { id asOf } }
 		}
@@ -50,8 +50,8 @@ const (
 		netImpact
 		residualLikelihood
 		residualImpact
-		canUpdate: permission(action: "risk-management:treatment-plan:update")
-		canDelete: permission(action: "risk-management:treatment-plan:delete")
+		canUpdate: permission(action: "risk-management:risk-treatment-plan:update")
+		canDelete: permission(action: "risk-management:risk-treatment-plan:delete")
 		progress { done inProgress notImplemented total }
 		owner { fullName }
 		risk { id name category }
@@ -62,10 +62,10 @@ const (
 	`
 
 	riskAnalysisPlansAsOfQuery = `
-		query($id: ID!, $asOf: Datetime, $first: Int, $orderBy: TreatmentPlanOrder) {
+		query($id: ID!, $asOf: Datetime, $first: Int, $orderBy: RiskTreatmentPlanOrder) {
 			node(id: $id) {
 				... on RiskAnalysis {
-					treatmentPlans(asOf: $asOf, first: $first, orderBy: $orderBy) {
+					riskTreatmentPlans(asOf: $asOf, first: $first, orderBy: $orderBy) {
 						totalCount
 						edges {
 							node {
@@ -84,10 +84,10 @@ const (
 		}
 	`
 
-	treatmentPlanInternalControlsAsOfQuery = `
+	riskTreatmentPlanInternalControlsAsOfQuery = `
 		query($id: ID!, $asOf: Datetime, $first: Int, $after: CursorKey, $filter: InternalControlFilter) {
 			node(id: $id) {
-				... on TreatmentPlan {
+				... on RiskTreatmentPlan {
 					__typename
 					asOf
 					internalControls(first: $first, after: $after, asOf: $asOf, filter: $filter) {
@@ -104,11 +104,11 @@ const (
 		}
 	`
 
-	internalControlTreatmentPlansAsOfQuery = `
+	internalControlRiskTreatmentPlansAsOfQuery = `
 		query($id: ID!, $asOf: Datetime) {
 			node(id: $id) {
 				... on InternalControl {
-					treatmentPlans(asOf: $asOf) {
+					riskTreatmentPlans(asOf: $asOf) {
 						totalCount
 						edges { node { id asOf } }
 					}
@@ -120,12 +120,12 @@ const (
 
 type (
 	asOfInternalControlNode struct {
-		ID             string  `json:"id"`
-		Name           string  `json:"name"`
-		Category       string  `json:"category"`
-		State          string  `json:"state"`
-		AsOf           *string `json:"asOf"`
-		TreatmentPlans struct {
+		ID                 string  `json:"id"`
+		Name               string  `json:"name"`
+		Category           string  `json:"category"`
+		State              string  `json:"state"`
+		AsOf               *string `json:"asOf"`
+		RiskTreatmentPlans struct {
 			TotalCount int `json:"totalCount"`
 			Edges      []struct {
 				Node struct {
@@ -133,7 +133,7 @@ type (
 					AsOf *string `json:"asOf"`
 				} `json:"node"`
 			} `json:"edges"`
-		} `json:"treatmentPlans"`
+		} `json:"riskTreatmentPlans"`
 	}
 
 	asOfInternalControlConnection struct {
@@ -185,17 +185,17 @@ type (
 
 	asOfPlansResult struct {
 		Node struct {
-			TreatmentPlans struct {
+			RiskTreatmentPlans struct {
 				TotalCount int `json:"totalCount"`
 				Edges      []struct {
 					Node asOfPlanNode `json:"node"`
 				} `json:"edges"`
-			} `json:"treatmentPlans"`
+			} `json:"riskTreatmentPlans"`
 			MatrixCells []asOfMatrixCell `json:"matrixCells"`
 		} `json:"node"`
 	}
 
-	asOfTreatmentPlanInternalControlsResult struct {
+	asOfRiskTreatmentPlanInternalControlsResult struct {
 		Typename         string
 		AsOf             *string
 		InternalControls asOfInternalControlConnection
@@ -239,7 +239,7 @@ func queryRiskAnalysisPlansAsOf(
 	return result
 }
 
-func queryTreatmentPlanInternalControlsAsOf(
+func queryRiskTreatmentPlanInternalControlsAsOf(
 	t *testing.T,
 	client *testutil.Client,
 	planID string,
@@ -247,7 +247,7 @@ func queryTreatmentPlanInternalControlsAsOf(
 	first int,
 	after *string,
 	filter map[string]any,
-) asOfTreatmentPlanInternalControlsResult {
+) asOfRiskTreatmentPlanInternalControlsResult {
 	t.Helper()
 
 	var result struct {
@@ -259,7 +259,7 @@ func queryTreatmentPlanInternalControlsAsOf(
 	}
 
 	err := client.Execute(
-		treatmentPlanInternalControlsAsOfQuery,
+		riskTreatmentPlanInternalControlsAsOfQuery,
 		map[string]any{
 			"id":     planID,
 			"asOf":   asOf,
@@ -271,14 +271,14 @@ func queryTreatmentPlanInternalControlsAsOf(
 	)
 	require.NoError(t, err)
 
-	return asOfTreatmentPlanInternalControlsResult{
+	return asOfRiskTreatmentPlanInternalControlsResult{
 		Typename:         result.Node.Typename,
 		AsOf:             result.Node.AsOf,
 		InternalControls: result.Node.InternalControls,
 	}
 }
 
-func queryInternalControlTreatmentPlansAsOf(
+func queryInternalControlRiskTreatmentPlansAsOf(
 	t *testing.T,
 	client *testutil.Client,
 	internalControlID string,
@@ -288,18 +288,18 @@ func queryInternalControlTreatmentPlansAsOf(
 
 	var result struct {
 		Node struct {
-			TreatmentPlans asOfPlanRefConnection `json:"treatmentPlans"`
+			RiskTreatmentPlans asOfPlanRefConnection `json:"riskTreatmentPlans"`
 		} `json:"node"`
 	}
 
 	err := client.Execute(
-		internalControlTreatmentPlansAsOfQuery,
+		internalControlRiskTreatmentPlansAsOfQuery,
 		map[string]any{"id": internalControlID, "asOf": asOf},
 		&result,
 	)
 	require.NoError(t, err)
 
-	return result.Node.TreatmentPlans
+	return result.Node.RiskTreatmentPlans
 }
 
 func asOfMatrixCellCount(
@@ -317,8 +317,8 @@ func asOfMatrixCellCount(
 }
 
 func asOfPlanNodes(result asOfPlansResult) []asOfPlanNode {
-	plans := make([]asOfPlanNode, 0, len(result.Node.TreatmentPlans.Edges))
-	for _, edge := range result.Node.TreatmentPlans.Edges {
+	plans := make([]asOfPlanNode, 0, len(result.Node.RiskTreatmentPlans.Edges))
+	for _, edge := range result.Node.RiskTreatmentPlans.Edges {
 		plans = append(plans, edge.Node)
 	}
 
@@ -352,7 +352,7 @@ func asOfPlanByID(t *testing.T, plans []asOfPlanNode, id string) asOfPlanNode {
 		}
 	}
 
-	require.FailNow(t, "treatment plan not found", id)
+	require.FailNow(t, "risk treatment plan not found", id)
 
 	return asOfPlanNode{}
 }

@@ -1884,7 +1884,7 @@ func defaultScoreLevelsInput(rows, cols int) []map[string]any {
 	return items
 }
 
-func CreateTreatmentPlan(c *testutil.Client, riskID, riskAnalysisID string, attrs ...Attrs) string {
+func CreateRiskTreatmentPlan(c *testutil.Client, riskID, riskAnalysisID string, attrs ...Attrs) string {
 	c.T.Helper()
 
 	var a Attrs
@@ -1893,9 +1893,9 @@ func CreateTreatmentPlan(c *testutil.Client, riskID, riskAnalysisID string, attr
 	}
 
 	const query = `
-		mutation($input: CreateTreatmentPlanInput!) {
-			createTreatmentPlan(input: $input) {
-				treatmentPlanEdge { node { id } }
+		mutation($input: CreateRiskTreatmentPlanInput!) {
+			createRiskTreatmentPlan(input: $input) {
+				riskTreatmentPlanEdge { node { id } }
 			}
 		}
 	`
@@ -1918,75 +1918,75 @@ func CreateTreatmentPlan(c *testutil.Client, riskID, riskAnalysisID string, attr
 	}
 
 	var result struct {
-		CreateTreatmentPlan struct {
-			TreatmentPlanEdge struct {
+		CreateRiskTreatmentPlan struct {
+			RiskTreatmentPlanEdge struct {
 				Node struct {
 					ID string `json:"id"`
 				} `json:"node"`
-			} `json:"treatmentPlanEdge"`
-		} `json:"createTreatmentPlan"`
+			} `json:"riskTreatmentPlanEdge"`
+		} `json:"createRiskTreatmentPlan"`
 	}
 
 	err := c.Execute(query, map[string]any{"input": input}, &result)
-	require.NoError(c.T, err, "createTreatmentPlan mutation failed")
+	require.NoError(c.T, err, "createRiskTreatmentPlan mutation failed")
 
-	return result.CreateTreatmentPlan.TreatmentPlanEdge.Node.ID
+	return result.CreateRiskTreatmentPlan.RiskTreatmentPlanEdge.Node.ID
 }
 
-func LinkTreatmentPlanInternalControl(c *testutil.Client, treatmentPlanID, internalControlID string) {
+func LinkRiskTreatmentPlanInternalControl(c *testutil.Client, riskTreatmentPlanID, internalControlID string) {
 	c.T.Helper()
 
 	const query = `
-		mutation($input: CreateTreatmentPlanInternalControlMappingInput!) {
-			createTreatmentPlanInternalControlMapping(input: $input) {
+		mutation($input: CreateRiskTreatmentPlanInternalControlMappingInput!) {
+			createRiskTreatmentPlanInternalControlMapping(input: $input) {
 				internalControlEdge { node { id } }
 			}
 		}
 	`
 
 	var result struct {
-		CreateTreatmentPlanInternalControlMapping struct {
+		CreateRiskTreatmentPlanInternalControlMapping struct {
 			InternalControlEdge struct {
 				Node struct {
 					ID string `json:"id"`
 				} `json:"node"`
 			} `json:"internalControlEdge"`
-		} `json:"createTreatmentPlanInternalControlMapping"`
+		} `json:"createRiskTreatmentPlanInternalControlMapping"`
 	}
 
 	err := c.Execute(query, map[string]any{
 		"input": map[string]any{
-			"treatmentPlanId":   treatmentPlanID,
-			"internalControlId": internalControlID,
+			"riskTreatmentPlanId": riskTreatmentPlanID,
+			"internalControlId":   internalControlID,
 		},
 	}, &result)
-	require.NoError(c.T, err, "createTreatmentPlanInternalControlMapping mutation failed")
+	require.NoError(c.T, err, "createRiskTreatmentPlanInternalControlMapping mutation failed")
 }
 
-func UnlinkTreatmentPlanInternalControl(c *testutil.Client, treatmentPlanID, internalControlID string) {
+func UnlinkRiskTreatmentPlanInternalControl(c *testutil.Client, riskTreatmentPlanID, internalControlID string) {
 	c.T.Helper()
 
 	const query = `
-		mutation($input: DeleteTreatmentPlanInternalControlMappingInput!) {
-			deleteTreatmentPlanInternalControlMapping(input: $input) {
+		mutation($input: DeleteRiskTreatmentPlanInternalControlMappingInput!) {
+			deleteRiskTreatmentPlanInternalControlMapping(input: $input) {
 				deletedInternalControlId
 			}
 		}
 	`
 
 	var result struct {
-		DeleteTreatmentPlanInternalControlMapping struct {
+		DeleteRiskTreatmentPlanInternalControlMapping struct {
 			DeletedInternalControlID string `json:"deletedInternalControlId"`
-		} `json:"deleteTreatmentPlanInternalControlMapping"`
+		} `json:"deleteRiskTreatmentPlanInternalControlMapping"`
 	}
 
 	err := c.Execute(query, map[string]any{
 		"input": map[string]any{
-			"treatmentPlanId":   treatmentPlanID,
-			"internalControlId": internalControlID,
+			"riskTreatmentPlanId": riskTreatmentPlanID,
+			"internalControlId":   internalControlID,
 		},
 	}, &result)
-	require.NoError(c.T, err, "deleteTreatmentPlanInternalControlMapping mutation failed")
+	require.NoError(c.T, err, "deleteRiskTreatmentPlanInternalControlMapping mutation failed")
 }
 
 func CreateRiskAnalysisDiagram(c *testutil.Client, riskAnalysisID string, attrs ...Attrs) string {

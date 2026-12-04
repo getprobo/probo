@@ -58,6 +58,7 @@ import (
 	rightsrequest "go.probo.inc/probo/pkg/cmd/rights-request"
 	"go.probo.inc/probo/pkg/cmd/risk"
 	riskanalysis "go.probo.inc/probo/pkg/cmd/risk-analysis"
+	risktreatmentplan "go.probo.inc/probo/pkg/cmd/risk-treatment-plan"
 	"go.probo.inc/probo/pkg/cmd/scim"
 	"go.probo.inc/probo/pkg/cmd/search"
 	"go.probo.inc/probo/pkg/cmd/soa"
@@ -67,7 +68,6 @@ import (
 	"go.probo.inc/probo/pkg/cmd/tia"
 	trackerpattern "go.probo.inc/probo/pkg/cmd/tracker-pattern"
 	trackerresource "go.probo.inc/probo/pkg/cmd/tracker-resource"
-	treatmentplan "go.probo.inc/probo/pkg/cmd/treatment-plan"
 	"go.probo.inc/probo/pkg/cmd/user"
 	"go.probo.inc/probo/pkg/cmd/version"
 	"go.probo.inc/probo/pkg/cmd/webhook"
@@ -146,7 +146,7 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(search.NewCmdSearch(f))
 	cmd.AddCommand(soa.NewCmdSoa(f))
 	cmd.AddCommand(task.NewCmdTask(f))
-	cmd.AddCommand(treatmentplan.NewCmdTreatmentPlan(f))
+	cmd.AddCommand(risktreatmentplan.NewCmdRiskTreatmentPlan(f))
 	cmd.AddCommand(tia.NewCmdTIA(f))
 	cmd.AddCommand(complianceportal.NewCmdCompliancePortal(f))
 	cmd.AddCommand(user.NewCmdUser(f))

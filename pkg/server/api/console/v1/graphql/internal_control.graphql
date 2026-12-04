@@ -214,15 +214,15 @@ type InternalControl implements Node & Taggable {
         orderBy: ThirdPartyOrder
     ): ThirdPartyConnection! @goField(forceResolver: true)
 
-    treatmentPlans(
+    riskTreatmentPlans(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TreatmentPlanOrder
-        filter: TreatmentPlanFilter
+        orderBy: RiskTreatmentPlanOrder
+        filter: RiskTreatmentPlanFilter
         asOf: Datetime
-    ): TreatmentPlanConnection! @goField(forceResolver: true)
+    ): RiskTreatmentPlanConnection! @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!

@@ -28,7 +28,7 @@ import { RiskAnalysisPlansSection } from "../_components/RiskAnalysisPlansSectio
 export const riskAnalysisTreatmentPlansPageQuery = graphql`
   query RiskAnalysisTreatmentPlansPageQuery(
     $riskAnalysisId: ID!
-    $filter: TreatmentPlanFilter
+    $filter: RiskTreatmentPlanFilter
     $asOf: Datetime
     $includeUnplanned: Boolean!
   ) {

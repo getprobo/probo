@@ -38,10 +38,10 @@ import InternalControlFormDialog from "#/pages/organizations/internal-controls/d
 const PAGE_SIZE = 50;
 
 export const treatmentPlanInternalControlListMetaFragment = graphql`
-  fragment TreatmentPlanInternalControlList_meta on TreatmentPlan {
+  fragment TreatmentPlanInternalControlList_meta on RiskTreatmentPlan {
     id
     treatment
-    canUpdate: permission(action: "risk-management:treatment-plan:update")
+    canUpdate: permission(action: "risk-management:risk-treatment-plan:update")
     organization {
       canCreateInternalControl: permission(action: "core:internal-control:create")
     }
@@ -49,7 +49,7 @@ export const treatmentPlanInternalControlListMetaFragment = graphql`
 `;
 
 export const treatmentPlanInternalControlListFragment = graphql`
-  fragment TreatmentPlanInternalControlList_treatmentPlan on TreatmentPlan
+  fragment TreatmentPlanInternalControlList_treatmentPlan on RiskTreatmentPlan
   @refetchable(queryName: "TreatmentPlanInternalControlListPaginationQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
@@ -81,17 +81,17 @@ const internalControlFragment = graphql`
 
 const attachInternalControlMutation = graphql`
   mutation TreatmentPlanInternalControlListCreateMutation(
-    $input: CreateTreatmentPlanInternalControlMappingInput!
+    $input: CreateRiskTreatmentPlanInternalControlMappingInput!
     $connections: [ID!]!
   ) {
-    createTreatmentPlanInternalControlMapping(input: $input) {
+    createRiskTreatmentPlanInternalControlMapping(input: $input) {
       internalControlEdge @prependEdge(connections: $connections) {
         node {
           id
           ...TreatmentPlanInternalControlList_internalControl
         }
       }
-      treatmentPlanEdge {
+      riskTreatmentPlanEdge {
         node {
           id
           netLikelihood
@@ -126,13 +126,13 @@ const attachInternalControlMutation = graphql`
 
 const detachInternalControlMutation = graphql`
   mutation TreatmentPlanInternalControlListDetachMutation(
-    $input: DeleteTreatmentPlanInternalControlMappingInput!
+    $input: DeleteRiskTreatmentPlanInternalControlMappingInput!
     $connections: [ID!]!
   ) {
-    deleteTreatmentPlanInternalControlMapping(input: $input) {
+    deleteRiskTreatmentPlanInternalControlMapping(input: $input) {
       deletedInternalControlId @deleteEdge(connections: $connections)
-      deletedTreatmentPlanId
-      treatmentPlan {
+      deletedRiskTreatmentPlanId
+      riskTreatmentPlan {
         id
         netLikelihood
         netImpact
@@ -205,7 +205,7 @@ export function TreatmentPlanInternalControlList({
         variables: {
           input: {
             internalControlId,
-            treatmentPlanId: treatmentPlan.id,
+            riskTreatmentPlanId: treatmentPlan.id,
           },
           connections: [connectionId],
         },
@@ -227,7 +227,7 @@ export function TreatmentPlanInternalControlList({
         variables: {
           input: {
             internalControlId,
-            treatmentPlanId: treatmentPlan.id,
+            riskTreatmentPlanId: treatmentPlan.id,
           },
           connections: [connectionId],
         },

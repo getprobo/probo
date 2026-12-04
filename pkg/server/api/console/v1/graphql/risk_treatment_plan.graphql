@@ -1,0 +1,214 @@
+# Copyright (c) 2026 Probo Inc <hello@probo.com>.
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+enum RiskTreatmentPlanOrderField
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.RiskTreatmentPlanOrderField"
+    ) {
+    CREATED_AT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.RiskTreatmentPlanOrderFieldCreatedAt"
+        )
+    TREATMENT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.RiskTreatmentPlanOrderFieldTreatment"
+        )
+    CATEGORY
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.RiskTreatmentPlanOrderFieldCategory"
+        )
+    INHERENT_RISK_SCORE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.RiskTreatmentPlanOrderFieldInherentRiskScore"
+        )
+    RESIDUAL_RISK_SCORE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.RiskTreatmentPlanOrderFieldResidualRiskScore"
+        )
+}
+
+input RiskTreatmentPlanOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.RiskTreatmentPlanOrderBy"
+    ) {
+    direction: OrderDirection!
+    field: RiskTreatmentPlanOrderField!
+}
+
+enum RiskTreatmentPlanScoreType
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.RiskTreatmentPlanScoreType"
+    ) {
+    INHERENT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.RiskTreatmentPlanScoreTypeInherent"
+        )
+    NET
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.RiskTreatmentPlanScoreTypeNet"
+        )
+    RESIDUAL
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.RiskTreatmentPlanScoreTypeResidual"
+        )
+}
+
+input RiskTreatmentPlanFilter {
+    scoreType: RiskTreatmentPlanScoreType
+    likelihood: Int
+    impact: Int
+}
+
+type RiskTreatmentPlanProgress
+    @goModel(
+        model: "go.probo.inc/probo/pkg/riskmanagement.TreatmentProgress"
+    ) {
+    done: Int!
+    inProgress: Int!
+    notImplemented: Int!
+    total: Int!
+}
+
+type RiskTreatmentPlan implements Node {
+    id: ID!
+    treatment: RiskTreatment!
+    inherentLikelihood: Int!
+    inherentImpact: Int!
+    inherentRiskScore: Int!
+    residualLikelihood: Int!
+    residualImpact: Int!
+    residualRiskScore: Int!
+    category: String!
+    netLikelihood: Int! @goField(forceResolver: true)
+    netImpact: Int! @goField(forceResolver: true)
+    netRiskScore: Int! @goField(forceResolver: true)
+    progress: RiskTreatmentPlanProgress! @goField(forceResolver: true)
+    asOf: Datetime
+
+    owner: Profile! @goField(forceResolver: true)
+    risk: Risk! @goField(forceResolver: true)
+    riskAnalysis: RiskAnalysis! @goField(forceResolver: true)
+    organization: Organization! @goField(forceResolver: true)
+
+    internalControls(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: InternalControlOrder
+        filter: InternalControlFilter
+        asOf: Datetime
+    ): InternalControlConnection! @goField(forceResolver: true)
+
+    createdAt: Datetime!
+    updatedAt: Datetime!
+
+    permission(action: String!): Boolean! @goField(forceResolver: true)
+}
+
+type RiskTreatmentPlanConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.RiskTreatmentPlanConnection"
+    ) {
+    totalCount: Int! @goField(forceResolver: true)
+    edges: [RiskTreatmentPlanEdge!]!
+    pageInfo: PageInfo!
+}
+
+type RiskTreatmentPlanEdge {
+    cursor: CursorKey!
+    node: RiskTreatmentPlan!
+}
+
+extend type Mutation {
+    createRiskTreatmentPlan(
+        input: CreateRiskTreatmentPlanInput!
+    ): CreateRiskTreatmentPlanPayload!
+    updateRiskTreatmentPlan(
+        input: UpdateRiskTreatmentPlanInput!
+    ): UpdateRiskTreatmentPlanPayload!
+    deleteRiskTreatmentPlan(
+        input: DeleteRiskTreatmentPlanInput!
+    ): DeleteRiskTreatmentPlanPayload!
+    createRiskTreatmentPlanInternalControlMapping(
+        input: CreateRiskTreatmentPlanInternalControlMappingInput!
+    ): CreateRiskTreatmentPlanInternalControlMappingPayload!
+    deleteRiskTreatmentPlanInternalControlMapping(
+        input: DeleteRiskTreatmentPlanInternalControlMappingInput!
+    ): DeleteRiskTreatmentPlanInternalControlMappingPayload!
+}
+
+input CreateRiskTreatmentPlanInput {
+    riskId: ID!
+    riskAnalysisId: ID!
+    treatment: RiskTreatment!
+    ownerId: ID!
+    inherentLikelihood: Int!
+    inherentImpact: Int!
+    residualLikelihood: Int
+    residualImpact: Int
+}
+
+input UpdateRiskTreatmentPlanInput {
+    id: ID!
+    treatment: RiskTreatment
+    ownerId: ID @goField(omittable: true)
+    inherentLikelihood: Int
+    inherentImpact: Int
+    residualLikelihood: Int
+    residualImpact: Int
+}
+
+input DeleteRiskTreatmentPlanInput {
+    riskTreatmentPlanId: ID!
+}
+
+input CreateRiskTreatmentPlanInternalControlMappingInput {
+    riskTreatmentPlanId: ID!
+    internalControlId: ID!
+}
+
+input DeleteRiskTreatmentPlanInternalControlMappingInput {
+    riskTreatmentPlanId: ID!
+    internalControlId: ID!
+}
+
+type CreateRiskTreatmentPlanPayload {
+    riskTreatmentPlanEdge: RiskTreatmentPlanEdge!
+}
+
+type UpdateRiskTreatmentPlanPayload {
+    riskTreatmentPlan: RiskTreatmentPlan!
+}
+
+type DeleteRiskTreatmentPlanPayload {
+    deletedRiskTreatmentPlanId: ID!
+}
+
+type CreateRiskTreatmentPlanInternalControlMappingPayload {
+    riskTreatmentPlanEdge: RiskTreatmentPlanEdge!
+    internalControlEdge: InternalControlEdge!
+}
+
+type DeleteRiskTreatmentPlanInternalControlMappingPayload {
+    deletedRiskTreatmentPlanId: ID!
+    deletedInternalControlId: ID!
+    riskTreatmentPlan: RiskTreatmentPlan!
+}

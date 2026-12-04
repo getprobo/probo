@@ -43,7 +43,7 @@ import type { MatrixSize } from "../../_components/matrixSize";
 import { TreatmentPlanDialogFields } from "./TreatmentPlanDialogFields";
 
 export const updateTreatmentPlanDialogFragment = graphql`
-  fragment UpdateTreatmentPlanDialog_treatmentPlan on TreatmentPlan {
+  fragment UpdateTreatmentPlanDialog_treatmentPlan on RiskTreatmentPlan {
     id
     treatment
     owner {
@@ -60,9 +60,9 @@ export const updateTreatmentPlanDialogFragment = graphql`
 `;
 
 const updateMutation = graphql`
-  mutation UpdateTreatmentPlanDialogMutation($input: UpdateTreatmentPlanInput!) {
-    updateTreatmentPlan(input: $input) {
-      treatmentPlan {
+  mutation UpdateTreatmentPlanDialogMutation($input: UpdateRiskTreatmentPlanInput!) {
+    updateRiskTreatmentPlan(input: $input) {
+      riskTreatmentPlan {
         id
         netLikelihood
         netImpact

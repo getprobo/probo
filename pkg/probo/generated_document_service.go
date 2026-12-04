@@ -4185,10 +4185,10 @@ func buildRiskAnalysisMatrix(
 		cols = 5
 	}
 
-	countsByType := map[coredata.TreatmentPlanScoreType]map[[2]int]int{
-		coredata.TreatmentPlanScoreTypeInherent: {},
-		coredata.TreatmentPlanScoreTypeNet:      {},
-		coredata.TreatmentPlanScoreTypeResidual: {},
+	countsByType := map[coredata.RiskTreatmentPlanScoreType]map[[2]int]int{
+		coredata.RiskTreatmentPlanScoreTypeInherent: {},
+		coredata.RiskTreatmentPlanScoreTypeNet:      {},
+		coredata.RiskTreatmentPlanScoreTypeResidual: {},
 	}
 
 	for _, cell := range cells {
@@ -4207,9 +4207,9 @@ func buildRiskAnalysisMatrix(
 	return docgen.RiskAnalysisMatrix{
 		Size: fmt.Sprintf("%d×%d", rows, cols),
 		Charts: []docgen.RiskAnalysisMatrixChart{
-			riskAnalysisMatrixChart("Initial", rows, cols, countsByType[coredata.TreatmentPlanScoreTypeInherent]),
-			riskAnalysisMatrixChart("Net", rows, cols, countsByType[coredata.TreatmentPlanScoreTypeNet]),
-			riskAnalysisMatrixChart("Residual", rows, cols, countsByType[coredata.TreatmentPlanScoreTypeResidual]),
+			riskAnalysisMatrixChart("Initial", rows, cols, countsByType[coredata.RiskTreatmentPlanScoreTypeInherent]),
+			riskAnalysisMatrixChart("Net", rows, cols, countsByType[coredata.RiskTreatmentPlanScoreTypeNet]),
+			riskAnalysisMatrixChart("Residual", rows, cols, countsByType[coredata.RiskTreatmentPlanScoreTypeResidual]),
 		},
 	}
 }
@@ -4435,16 +4435,16 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 		return docgen.RiskAnalysisData{}, fmt.Errorf("cannot load organization: %w", err)
 	}
 
-	treatmentPlans, err := page.LoadAll(
+	riskTreatmentPlans, err := page.LoadAll(
 		ctx,
-		page.OrderBy[coredata.TreatmentPlanOrderField]{
-			Field:     coredata.TreatmentPlanOrderFieldCategory,
+		page.OrderBy[coredata.RiskTreatmentPlanOrderField]{
+			Field:     coredata.RiskTreatmentPlanOrderFieldCategory,
 			Direction: page.OrderDirectionAsc,
 		},
-		func(ctx context.Context, cursor *page.Cursor[coredata.TreatmentPlanOrderField]) ([]*coredata.TreatmentPlan, error) {
-			var batch coredata.TreatmentPlans
-			if err := batch.LoadByRiskAnalysisID(ctx, conn, scope, riskAnalysis.ID, cursor, coredata.NewTreatmentPlanFilter(nil, nil, nil)); err != nil {
-				return nil, fmt.Errorf("cannot load treatment plans: %w", err)
+		func(ctx context.Context, cursor *page.Cursor[coredata.RiskTreatmentPlanOrderField]) ([]*coredata.RiskTreatmentPlan, error) {
+			var batch coredata.RiskTreatmentPlans
+			if err := batch.LoadByRiskAnalysisID(ctx, conn, scope, riskAnalysis.ID, cursor, coredata.NewRiskTreatmentPlanFilter(nil, nil, nil)); err != nil {
+				return nil, fmt.Errorf("cannot load risk treatment plans: %w", err)
 			}
 
 			return batch, nil
@@ -4464,9 +4464,9 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 		return docgen.RiskAnalysisData{}, err
 	}
 
-	var treatmentPlansForMatrix coredata.TreatmentPlans
+	var riskTreatmentPlansForMatrix coredata.RiskTreatmentPlans
 
-	matrixCells, err := treatmentPlansForMatrix.CountMatrixCellsByRiskAnalysisID(
+	matrixCells, err := riskTreatmentPlansForMatrix.CountMatrixCellsByRiskAnalysisID(
 		ctx,
 		conn,
 		scope,
@@ -4480,7 +4480,7 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 	maxScore := riskAnalysis.MatrixRows * riskAnalysis.MatrixCols
 	scoreBands := formatScoreBands(riskAnalysis.ScoreLevels, maxScore)
 
-	if len(treatmentPlans) == 0 {
+	if len(riskTreatmentPlans) == 0 {
 		return docgen.RiskAnalysisData{
 			Title:            sanitizeTrackerCell(riskAnalysis.Name),
 			OrganizationName: sanitizeTrackerCell(organization.Name),
@@ -4495,13 +4495,13 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 		}, nil
 	}
 
-	riskIDs := make([]gid.GID, 0, len(treatmentPlans))
-	riskIDSet := make(map[gid.GID]struct{}, len(treatmentPlans))
-	ownerIDs := make([]gid.GID, 0, len(treatmentPlans))
-	ownerIDSet := make(map[gid.GID]struct{}, len(treatmentPlans))
-	planIDs := make([]gid.GID, 0, len(treatmentPlans))
+	riskIDs := make([]gid.GID, 0, len(riskTreatmentPlans))
+	riskIDSet := make(map[gid.GID]struct{}, len(riskTreatmentPlans))
+	ownerIDs := make([]gid.GID, 0, len(riskTreatmentPlans))
+	ownerIDSet := make(map[gid.GID]struct{}, len(riskTreatmentPlans))
+	planIDs := make([]gid.GID, 0, len(riskTreatmentPlans))
 
-	for _, tp := range treatmentPlans {
+	for _, tp := range riskTreatmentPlans {
 		planIDs = append(planIDs, tp.ID)
 
 		if _, ok := riskIDSet[tp.RiskID]; !ok {
@@ -4546,8 +4546,8 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 		return docgen.RiskAnalysisData{}, err
 	}
 
-	rows := make([]docgen.RiskAnalysisRow, 0, len(treatmentPlans))
-	for _, tp := range treatmentPlans {
+	rows := make([]docgen.RiskAnalysisRow, 0, len(riskTreatmentPlans))
+	for _, tp := range riskTreatmentPlans {
 		name := "Not specified"
 		description := "Not specified"
 		referenceID := ""
@@ -4592,7 +4592,7 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 		Matrix:           matrix,
 		MaxScore:         maxScore,
 		ScoreBands:       scoreBands,
-		TotalPlans:       len(treatmentPlans),
+		TotalPlans:       len(riskTreatmentPlans),
 		Rows:             rows,
 		Diagrams:         diagrams,
 	}, nil
@@ -4622,9 +4622,9 @@ func (s *GeneratedDocumentService) loadRiskAnalysisInternalControlsByPlan(
 	conn pg.Querier,
 	planIDs []gid.GID,
 ) (map[gid.GID][]docgen.RiskAnalysisInternalControl, error) {
-	var mappings coredata.TreatmentPlanInternalControls
-	if err := mappings.LoadByTreatmentPlanIDs(ctx, conn, scope, planIDs); err != nil {
-		return nil, fmt.Errorf("cannot load treatment plan internalControls: %w", err)
+	var mappings coredata.RiskTreatmentPlanInternalControls
+	if err := mappings.LoadByRiskTreatmentPlanIDs(ctx, conn, scope, planIDs); err != nil {
+		return nil, fmt.Errorf("cannot load risk treatment plan internalControls: %w", err)
 	}
 
 	internalControlIDs := make([]gid.GID, 0, len(mappings))
@@ -4658,8 +4658,8 @@ func (s *GeneratedDocumentService) loadRiskAnalysisInternalControlsByPlan(
 			continue
 		}
 
-		internalControlsByPlan[mapping.TreatmentPlanID] = append(
-			internalControlsByPlan[mapping.TreatmentPlanID],
+		internalControlsByPlan[mapping.RiskTreatmentPlanID] = append(
+			internalControlsByPlan[mapping.RiskTreatmentPlanID],
 			docgen.RiskAnalysisInternalControl{
 				Name:  sanitizeTrackerCell(internalControl.Name),
 				State: sanitizeTrackerCell(formatInternalControlState(internalControl.State)),
