@@ -78,6 +78,13 @@ type (
 		Denied           map[string]string         // refusal by tool call ID
 		ApprovalInput    map[string]ApprovalResult // keyed by tool call ID
 
+		// PendingMessages were added while the run was stopped, by
+		// SteerCheckpoint or ResumeInput.Messages. The run puts them after
+		// the results of the batch it resumes, or after Messages when there
+		// is none, before its next model call; a checkpoint saved before
+		// then keeps them here.
+		PendingMessages []llm.Message
+
 		// Nested agent-as-tool suspension: one entry per suspended inner agent.
 		AllToolCalls     []llm.ToolCall
 		InnerCheckpoints map[string]*Checkpoint

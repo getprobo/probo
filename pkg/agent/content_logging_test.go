@@ -337,6 +337,31 @@ func TestRun_WithoutContentLogging(t *testing.T) {
 			},
 		},
 		{
+			name: "a steered approval",
+			run: func(t *testing.T, ctx context.Context, logger *log.Logger) {
+				ag := agent.New(
+					"assistant",
+					contentClient(llmtest.ToolCallResponse(contentCall("t1", "risky")), llmtest.StopResponse("Noted.")),
+					agent.WithModel("test-model"),
+					agent.WithLogger(logger),
+					agent.WithTools(contentTools()...),
+					agent.WithApproval(contentPolicy),
+				)
+				store := &jsonCheckpointer{raw: map[string][]byte{}}
+
+				_, _ = ag.Run(ctx, []llm.Message{userMessage("Tidy up")}, agent.WithCheckpointer(store, "run"))
+
+				raw, err := agent.SteerCheckpoint(store.raw["run"], customerText, userMessage(customerText))
+				require.NoError(t, err)
+
+				store.raw["run"] = raw
+
+				result, err := agent.Restore(ctx, store, "run", &simpleRegistry{agents: map[string]*agent.Agent{"assistant": ag}})
+				require.NoError(t, err)
+				assert.Contains(t, result.Messages, userMessage(customerText), "the run took the message")
+			},
+		},
+		{
 			name: "an approval pause whose checkpoint cannot be saved",
 			run: func(t *testing.T, ctx context.Context, logger *log.Logger) {
 				ag := agent.New(

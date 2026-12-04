@@ -70,6 +70,13 @@ type (
 
 	ResumeInput struct {
 		Approvals map[string]ApprovalResult
+		// Messages follow the results of the resumed batch, before the
+		// next model call: what a person wrote instead of deciding, as
+		// user messages. A pending call without a decision is denied, as
+		// always. When a
+		// sub-agent's call paused, its calls get the decisions and the
+		// outer run gets the messages, after that call returns.
+		Messages []llm.Message
 	}
 )
 
@@ -121,6 +128,54 @@ func MergeApprovalDecisions(
 	return data, nil
 }
 
+// SteerCheckpoint decodes a stored checkpoint, adds msgs for the run to
+// read when it goes on, and returns the re-encoded checkpoint ready to be
+// persisted. On a checkpoint awaiting approval, each pending call without
+// a decision is denied with reason as its result (the default refusal
+// when empty), so Restore goes on at once: the person wrote instead of
+// deciding. With no msgs, it only denies. Restore puts msgs where
+// ResumeInput.Messages go, and takes user messages only.
+//
+// Steer only a run that is not going on: a running run also saves Status
+// suspended after each tool turn, and its next save would drop msgs.
+// Restore checks msgs with the input guardrails before it runs anything;
+// if one trips, it fails with *InputGuardrailTrippedError and saves
+// nothing, so storing raw again drops them.
+func SteerCheckpoint(raw json.RawMessage, reason string, msgs ...llm.Message) (json.RawMessage, error) {
+	if err := checkPersonMessages(msgs); err != nil {
+		return nil, fmt.Errorf("cannot steer checkpoint: %w", err)
+	}
+
+	var cp Checkpoint
+	if err := json.Unmarshal(raw, &cp); err != nil {
+		return nil, fmt.Errorf("cannot unmarshal checkpoint: %w", err)
+	}
+
+	// Saving it again would drop what a newer engine added.
+	if err := checkVersion(&cp); err != nil {
+		return nil, fmt.Errorf("cannot steer checkpoint: %w", err)
+	}
+
+	for _, tc := range cp.PendingApprovals {
+		if _, ok := cp.ApprovalInput[tc.ID]; !ok {
+			if cp.ApprovalInput == nil {
+				cp.ApprovalInput = make(map[string]ApprovalResult, len(cp.PendingApprovals))
+			}
+
+			cp.ApprovalInput[tc.ID] = ApprovalResult{Message: reason}
+		}
+	}
+
+	cp.PendingMessages = append(cp.PendingMessages, msgs...)
+
+	data, err := json.Marshal(&cp)
+	if err != nil {
+		return nil, fmt.Errorf("cannot marshal checkpoint: %w", err)
+	}
+
+	return data, nil
+}
+
 func buildToolNameSet(names []string) map[string]struct{} {
 	if len(names) == 0 {
 		return nil
@@ -160,4 +215,17 @@ func (c *ApprovalConfig) requirement(ctx context.Context, def llm.Tool, tc llm.T
 	_, ok := c.toolNameSet[tc.Function.Name]
 
 	return ApprovalRequirement{Required: ok}
+}
+
+// checkPersonMessages refuses a message that is not a user message. The
+// input guardrails classify a person's words as user messages: any other
+// role would skip them, or hide the user messages before it.
+func checkPersonMessages(msgs []llm.Message) error {
+	for _, m := range msgs {
+		if m.Role != llm.RoleUser {
+			return fmt.Errorf("message has role %q, want user", m.Role)
+		}
+	}
+
+	return nil
 }
