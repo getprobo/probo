@@ -404,61 +404,71 @@ func TestResume_HandoffAfterAPausedSubAgentStillHappens(t *testing.T) {
 func TestResume_ResumedSubAgentKeepsItsDepth(t *testing.T) {
 	t.Parallel()
 
-	deepProvider := &llmtest.Provider{
-		Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("deep done")},
-	}
-	// The worker already runs one level down, which is as deep as this
-	// agent may be called.
-	deep := agent.New("deep", newTestClient(deepProvider), agent.WithModel("test-model"), agent.WithMaxToolDepth(1))
+	// A wrapped worker is resumed as the worker itself.
+	for name, withWorker := range map[string]func(...agent.Tool) agent.Option{"plain": agent.WithTools, "wrapped": passThrough} {
+		t.Run(
+			name,
+			func(t *testing.T) {
+				t.Parallel()
 
-	risky := &annotatedTool{name: "risky"}
-	innerProvider := &llmtest.Provider{
-		Responses: []*llm.ChatCompletionResponse{
-			llmtest.ToolCallResponse(call("in1", "risky")),
-			llmtest.ToolCallResponse(
-				llm.ToolCall{ID: "in2", Function: llm.FunctionCall{Name: "deep", Arguments: `{"input":"go deeper"}`}},
-			),
-			llmtest.StopResponse("inner done"),
-		},
-	}
-	inner := agent.New(
-		"worker",
-		newTestClient(innerProvider),
-		agent.WithModel("test-model"),
-		agent.WithTools(risky, deep.AsTool("deep", "Goes deeper")),
-		agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"risky"}}),
-	)
-	outer := agent.New(
-		"assistant",
-		newTestClient(
-			&llmtest.Provider{
-				Responses: []*llm.ChatCompletionResponse{
-					llmtest.ToolCallResponse(callWorker("o1")),
-					llmtest.StopResponse("outer done"),
-				},
+				deepProvider := &llmtest.Provider{
+					Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("deep done")},
+				}
+				// The worker already runs one level down, which is as deep as this
+				// agent may be called.
+				deep := agent.New("deep", newTestClient(deepProvider), agent.WithModel("test-model"), agent.WithMaxToolDepth(1))
+
+				risky := &annotatedTool{name: "risky"}
+				innerProvider := &llmtest.Provider{
+					Responses: []*llm.ChatCompletionResponse{
+						llmtest.ToolCallResponse(call("in1", "risky")),
+						llmtest.ToolCallResponse(
+							llm.ToolCall{ID: "in2", Function: llm.FunctionCall{Name: "deep", Arguments: `{"input":"go deeper"}`}},
+						),
+						llmtest.StopResponse("inner done"),
+					},
+				}
+				inner := agent.New(
+					"worker",
+					newTestClient(innerProvider),
+					agent.WithModel("test-model"),
+					agent.WithTools(risky, deep.AsTool("deep", "Goes deeper")),
+					agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"risky"}}),
+				)
+				outer := agent.New(
+					"assistant",
+					newTestClient(
+						&llmtest.Provider{
+							Responses: []*llm.ChatCompletionResponse{
+								llmtest.ToolCallResponse(callWorker("o1")),
+								llmtest.StopResponse("outer done"),
+							},
+						},
+					),
+					agent.WithModel("test-model"),
+					withWorker(inner.AsTool("worker", "Cleans up")),
+				)
+
+				_, err := outer.Run(context.Background(), []llm.Message{userMessage("Clean up")})
+
+				var interrupted *agent.InterruptedError
+				require.ErrorAs(t, err, &interrupted)
+
+				_, err = agent.Resume(
+					context.Background(),
+					interrupted,
+					agent.ResumeInput{Approvals: map[string]agent.ApprovalResult{"in1": {Approved: true}}},
+				)
+				require.NoError(t, err)
+
+				assert.Empty(t, deepProvider.Requests(), "the depth limit holds after a resume")
+
+				requests := innerProvider.Requests()
+				require.Len(t, requests, 3)
+				assert.Contains(t, toolResultText(t, requests[2], "in2"), "Error:")
 			},
-		),
-		agent.WithModel("test-model"),
-		agent.WithTools(inner.AsTool("worker", "Cleans up")),
-	)
-
-	_, err := outer.Run(context.Background(), []llm.Message{userMessage("Clean up")})
-
-	var interrupted *agent.InterruptedError
-	require.ErrorAs(t, err, &interrupted)
-
-	_, err = agent.Resume(
-		context.Background(),
-		interrupted,
-		agent.ResumeInput{Approvals: map[string]agent.ApprovalResult{"in1": {Approved: true}}},
-	)
-	require.NoError(t, err)
-
-	assert.Empty(t, deepProvider.Requests(), "the depth limit holds after a resume")
-
-	requests := innerProvider.Requests()
-	require.Len(t, requests, 3)
-	assert.Contains(t, toolResultText(t, requests[2], "in2"), "Error:")
+		)
+	}
 }
 
 func TestResume_ResumedBatchCountsAsToolUse(t *testing.T) {
@@ -539,55 +549,65 @@ func TestResume_DenialMessageBecomesTheResult(t *testing.T) {
 func TestResume_ResumedSubAgentAnswerIsChecked(t *testing.T) {
 	t.Parallel()
 
-	done, err := agent.NewOutputType[struct{ Done bool }]("result")
-	require.NoError(t, err)
+	// A wrapped worker is resumed as the worker itself.
+	for name, withWorker := range map[string]func(...agent.Tool) agent.Option{"plain": agent.WithTools, "wrapped": passThrough} {
+		t.Run(
+			name,
+			func(t *testing.T) {
+				t.Parallel()
 
-	risky := &annotatedTool{name: "risky"}
-	inner := agent.New(
-		"worker",
-		newTestClient(
-			&llmtest.Provider{
-				Responses: []*llm.ChatCompletionResponse{
-					llmtest.ToolCallResponse(call("in1", "risky")),
-					llmtest.StopResponse("Cleaned up."),
-					llmtest.StopResponse("Still not JSON."),
-				},
+				done, err := agent.NewOutputType[struct{ Done bool }]("result")
+				require.NoError(t, err)
+
+				risky := &annotatedTool{name: "risky"}
+				inner := agent.New(
+					"worker",
+					newTestClient(
+						&llmtest.Provider{
+							Responses: []*llm.ChatCompletionResponse{
+								llmtest.ToolCallResponse(call("in1", "risky")),
+								llmtest.StopResponse("Cleaned up."),
+								llmtest.StopResponse("Still not JSON."),
+							},
+						},
+					),
+					agent.WithModel("test-model"),
+					agent.WithTools(risky),
+					agent.WithOutputType(done),
+					agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"risky"}}),
+				)
+				outerProvider := &llmtest.Provider{
+					Responses: []*llm.ChatCompletionResponse{
+						llmtest.ToolCallResponse(callWorker("o1")),
+						llmtest.StopResponse("outer done"),
+					},
+				}
+				outer := agent.New(
+					"assistant",
+					newTestClient(outerProvider),
+					agent.WithModel("test-model"),
+					withWorker(inner.AsTool("worker", "Cleans up")),
+				)
+
+				_, err = outer.Run(context.Background(), []llm.Message{userMessage("Clean up")})
+
+				var interrupted *agent.InterruptedError
+				require.ErrorAs(t, err, &interrupted)
+
+				_, err = agent.Resume(
+					context.Background(),
+					interrupted,
+					agent.ResumeInput{Approvals: map[string]agent.ApprovalResult{"in1": {Approved: true}}},
+				)
+				require.NoError(t, err)
+
+				// As when the sub-agent answers without pausing.
+				requests := outerProvider.Requests()
+				require.Len(t, requests, 2)
+				assert.Contains(t, toolResultText(t, requests[1], "o1"), `Sub-agent "worker" returned invalid JSON`)
 			},
-		),
-		agent.WithModel("test-model"),
-		agent.WithTools(risky),
-		agent.WithOutputType(done),
-		agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"risky"}}),
-	)
-	outerProvider := &llmtest.Provider{
-		Responses: []*llm.ChatCompletionResponse{
-			llmtest.ToolCallResponse(callWorker("o1")),
-			llmtest.StopResponse("outer done"),
-		},
+		)
 	}
-	outer := agent.New(
-		"assistant",
-		newTestClient(outerProvider),
-		agent.WithModel("test-model"),
-		agent.WithTools(inner.AsTool("worker", "Cleans up")),
-	)
-
-	_, err = outer.Run(context.Background(), []llm.Message{userMessage("Clean up")})
-
-	var interrupted *agent.InterruptedError
-	require.ErrorAs(t, err, &interrupted)
-
-	_, err = agent.Resume(
-		context.Background(),
-		interrupted,
-		agent.ResumeInput{Approvals: map[string]agent.ApprovalResult{"in1": {Approved: true}}},
-	)
-	require.NoError(t, err)
-
-	// As when the sub-agent answers without pausing.
-	requests := outerProvider.Requests()
-	require.Len(t, requests, 2)
-	assert.Contains(t, toolResultText(t, requests[1], "o1"), `Sub-agent "worker" returned invalid JSON`)
 }
 
 func TestResume_DeniedCallAfterAPausedSubAgentStaysDenied(t *testing.T) {

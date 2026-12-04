@@ -46,7 +46,7 @@ type (
 		modelSettings      ModelSettings
 		tools              []Tool
 		handoffs           []*Handoff
-		mcpServers         []*MCPServer
+		toolsets           []Toolset
 		// coreTools are the tools tool search leaves loaded; nil turns
 		// tool search off.
 		coreTools             map[string]bool
@@ -112,8 +112,8 @@ func (a *Agent) Clone(opts ...Option) *Agent {
 	cp.handoffs = make([]*Handoff, len(a.handoffs))
 	copy(cp.handoffs, a.handoffs)
 
-	cp.mcpServers = make([]*MCPServer, len(a.mcpServers))
-	copy(cp.mcpServers, a.mcpServers)
+	cp.toolsets = make([]Toolset, len(a.toolsets))
+	copy(cp.toolsets, a.toolsets)
 
 	cp.hooks = make([]RunHooks, len(a.hooks))
 	copy(cp.hooks, a.hooks)
@@ -365,7 +365,7 @@ func WithMCPServers(servers ...*MCPServer) Option {
 	return func(a *Agent) {
 		for _, s := range servers {
 			if s != nil {
-				a.mcpServers = append(a.mcpServers, s)
+				a.toolsets = append(a.toolsets, s)
 			}
 		}
 	}
@@ -390,6 +390,18 @@ func WithToolSearch(core ...string) Option {
 	}
 }
 
+// WithToolsets adds toolsets, resolved after the agent's tools and
+// handoffs, in option order. Nil entries are skipped.
+func WithToolsets(toolsets ...Toolset) Option {
+	return func(a *Agent) {
+		for _, ts := range toolsets {
+			if ts != nil {
+				a.toolsets = append(a.toolsets, ts)
+			}
+		}
+	}
+}
+
 func WithApproval(config ApprovalConfig) Option {
 	config.toolNameSet = buildToolNameSet(config.ToolNames)
 
@@ -409,13 +421,13 @@ func (a *Agent) resolveTools(ctx context.Context) ([]ToolDescriptor, map[string]
 		all = append(all, h.tool())
 	}
 
-	for _, s := range a.mcpServers {
-		mcpTools, err := s.Tools(ctx)
+	for _, ts := range a.toolsets {
+		tools, err := ts.Tools(ctx)
 		if err != nil {
-			return nil, nil, fmt.Errorf("cannot resolve MCP tools from %q: %w", s.name, err)
+			return nil, nil, fmt.Errorf("cannot resolve tools of toolset %q: %w", ts.Name(), err)
 		}
 
-		for _, t := range mcpTools {
+		for _, t := range tools {
 			all = append(all, t)
 		}
 	}

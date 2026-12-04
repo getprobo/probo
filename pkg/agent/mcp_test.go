@@ -41,8 +41,8 @@ func TestWithMCPServers_SkipsNilEntries(t *testing.T) {
 	opt := WithMCPServers(nil, valid, nil)
 	opt(a)
 
-	require.Len(t, a.mcpServers, 1)
-	assert.Equal(t, "valid", a.mcpServers[0].Name())
+	require.Len(t, a.toolsets, 1)
+	assert.Equal(t, "valid", a.toolsets[0].Name())
 }
 
 func TestNewMCPServer(t *testing.T) {

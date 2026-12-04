@@ -217,6 +217,8 @@ func restoreNestedSuspended(
 				return
 			}
 
+			// shortcut: the restored answer skips the outer tool, its wrappers
+			// and output check; finish through it if a wrapper reshapes answers.
 			entries[i].result = ToolResult{Content: result.FinalMessage().Text()}
 			entries[i].completed = true
 		}(i, tc, innerAgent, innerCP)

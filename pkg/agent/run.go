@@ -126,7 +126,7 @@ func suspendSignalFrom(ctx context.Context) context.Context {
 }
 
 func withSuspendableToolContext(ctx context.Context, tool Tool) (context.Context, func()) {
-	if _, ok := tool.(SuspendableTool); !ok {
+	if _, ok := unwrapTool(tool).(SuspendableTool); !ok {
 		return ctx, func() {}
 	}
 

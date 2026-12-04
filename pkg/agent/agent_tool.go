@@ -166,7 +166,9 @@ var _ SuspendableTool = (*resumedTool)(nil)
 func (*resumedTool) Suspendable() {}
 
 func (t *resumedTool) Execute(ctx context.Context, _ string) (ToolResult, error) {
-	at, isAgentTool := t.Tool.(*agentTool)
+	// shortcut: a wrapper does not run again on the resumed call; resume
+	// through it when a wrapped sub-agent's answer must be reshaped.
+	at, isAgentTool := unwrapTool(t.Tool).(*agentTool)
 	if isAgentTool {
 		ctx = context.WithValue(ctx, agentToolDepthKey{}, agentToolDepth(ctx)+1)
 	}

@@ -922,124 +922,134 @@ func TestAgentTool_Execute_DepthLimit(t *testing.T) {
 func TestAgentTool_Execute_SuspendAndRestoreSingleLevel(t *testing.T) {
 	t.Parallel()
 
-	store := newMemoryCheckpointer()
+	// A wrapped sub-agent still gets the suspend signal.
+	for name, withInner := range map[string]func(...agent.Tool) agent.Option{"plain": agent.WithTools, "wrapped": passThrough} {
+		t.Run(
+			name,
+			func(t *testing.T) {
+				t.Parallel()
 
-	toolReady := make(chan struct{})
+				store := newMemoryCheckpointer()
 
-	var readyOnce sync.Once
+				toolReady := make(chan struct{})
 
-	slowTool := agent.FunctionTool[struct{}](
-		"slow_inner_work",
-		"Slow inner work",
-		func(ctx context.Context, _ struct{}) (agent.ToolResult, error) {
-			readyOnce.Do(func() { close(toolReady) })
+				var readyOnce sync.Once
 
-			// Release only once the graceful-suspend signal has
-			// reached this inner agent, so the post-tool turn
-			// boundary deterministically observes cancellation and
-			// checkpoints instead of completing the run.
-			if sig := agent.SuspendSignalFrom(ctx); sig != nil {
-				<-sig.Done()
-			}
+				slowTool := agent.FunctionTool[struct{}](
+					"slow_inner_work",
+					"Slow inner work",
+					func(ctx context.Context, _ struct{}) (agent.ToolResult, error) {
+						readyOnce.Do(func() { close(toolReady) })
 
-			return agent.ToolResult{Content: "inner tool done"}, nil
-		},
-	)
+						// Release only once the graceful-suspend signal has
+						// reached this inner agent, so the post-tool turn
+						// boundary deterministically observes cancellation and
+						// checkpoints instead of completing the run.
+						if sig := agent.SuspendSignalFrom(ctx); sig != nil {
+							<-sig.Done()
+						}
 
-	innerProvider := &llmtest.Provider{
-		Responses: []*llm.ChatCompletionResponse{
-			llmtest.ToolCallResponse(
-				llm.ToolCall{
-					ID:       "tc_inner",
-					Function: llm.FunctionCall{Name: "slow_inner_work", Arguments: `{}`},
-				},
-			),
-			llmtest.StopResponse("inner completed"),
-		},
-	}
+						return agent.ToolResult{Content: "inner tool done"}, nil
+					},
+				)
 
-	innerAgent := agent.New(
-		"inner-agent",
-		newTestClient(innerProvider),
-		agent.WithModel("test-model"),
-		agent.WithTools(slowTool),
-	)
+				innerProvider := &llmtest.Provider{
+					Responses: []*llm.ChatCompletionResponse{
+						llmtest.ToolCallResponse(
+							llm.ToolCall{
+								ID:       "tc_inner",
+								Function: llm.FunctionCall{Name: "slow_inner_work", Arguments: `{}`},
+							},
+						),
+						llmtest.StopResponse("inner completed"),
+					},
+				}
 
-	outerProvider := &llmtest.Provider{
-		Responses: []*llm.ChatCompletionResponse{
-			llmtest.ToolCallResponse(
-				llm.ToolCall{
-					ID:       "tc_outer",
-					Function: llm.FunctionCall{Name: "call_inner", Arguments: `{"input":"delegate"}`},
-				},
-			),
-			llmtest.StopResponse("outer completed"),
-		},
-	}
+				innerAgent := agent.New(
+					"inner-agent",
+					newTestClient(innerProvider),
+					agent.WithModel("test-model"),
+					agent.WithTools(slowTool),
+				)
 
-	outerAgent := agent.New(
-		"outer-agent",
-		newTestClient(outerProvider),
-		agent.WithModel("test-model"),
-		agent.WithTools(innerAgent.AsTool("call_inner", "Call inner")),
-	)
+				outerProvider := &llmtest.Provider{
+					Responses: []*llm.ChatCompletionResponse{
+						llmtest.ToolCallResponse(
+							llm.ToolCall{
+								ID:       "tc_outer",
+								Function: llm.FunctionCall{Name: "call_inner", Arguments: `{"input":"delegate"}`},
+							},
+						),
+						llmtest.StopResponse("outer completed"),
+					},
+				}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	errCh := make(chan error, 1)
+				outerAgent := agent.New(
+					"outer-agent",
+					newTestClient(outerProvider),
+					agent.WithModel("test-model"),
+					withInner(innerAgent.AsTool("call_inner", "Call inner")),
+				)
 
-	go func() {
-		_, err := outerAgent.Run(
-			ctx,
-			[]llm.Message{userMessage("go")},
-			agent.WithCheckpointer(store, "run-single-level"),
+				ctx, cancel := context.WithCancel(context.Background())
+				errCh := make(chan error, 1)
+
+				go func() {
+					_, err := outerAgent.Run(
+						ctx,
+						[]llm.Message{userMessage("go")},
+						agent.WithCheckpointer(store, "run-single-level"),
+					)
+					errCh <- err
+				}()
+
+				select {
+				case <-toolReady:
+				case <-time.After(5 * time.Second):
+					t.Fatal("timed out waiting for inner leaf tool to start")
+				}
+
+				cancel()
+
+				select {
+				case err := <-errCh:
+					var se *agent.SuspendedError
+					require.ErrorAs(t, err, &se)
+				case <-time.After(10 * time.Second):
+					t.Fatal("timed out waiting for run to suspend")
+				}
+
+				cp, err := store.Load(context.Background(), "run-single-level")
+				require.NoError(t, err)
+				require.NotNil(t, cp)
+				assert.Equal(t, agent.AgentStatusSuspended, cp.Status)
+				assert.Equal(t, "outer-agent", cp.AgentName)
+
+				innerCP, ok := cp.InnerCheckpoints["tc_outer"]
+				require.True(t, ok, "expected nested checkpoint keyed by outer tool call")
+				require.NotNil(t, innerCP)
+				assert.Equal(t, "inner-agent", innerCP.AgentName)
+				assert.Equal(t, agent.AgentStatusSuspended, innerCP.Status)
+
+				registry := &simpleRegistry{
+					agents: map[string]*agent.Agent{
+						"outer-agent": outerAgent,
+						"inner-agent": innerAgent,
+					},
+				}
+
+				result, err := agent.Restore(
+					context.Background(),
+					store,
+					"run-single-level",
+					registry,
+				)
+				require.NoError(t, err)
+				assert.Equal(t, "outer completed", result.FinalMessage().Text())
+				assert.Equal(t, "outer-agent", result.LastAgent.Name())
+			},
 		)
-		errCh <- err
-	}()
-
-	select {
-	case <-toolReady:
-	case <-time.After(5 * time.Second):
-		t.Fatal("timed out waiting for inner leaf tool to start")
 	}
-
-	cancel()
-
-	select {
-	case err := <-errCh:
-		var se *agent.SuspendedError
-		require.ErrorAs(t, err, &se)
-	case <-time.After(10 * time.Second):
-		t.Fatal("timed out waiting for run to suspend")
-	}
-
-	cp, err := store.Load(context.Background(), "run-single-level")
-	require.NoError(t, err)
-	require.NotNil(t, cp)
-	assert.Equal(t, agent.AgentStatusSuspended, cp.Status)
-	assert.Equal(t, "outer-agent", cp.AgentName)
-
-	innerCP, ok := cp.InnerCheckpoints["tc_outer"]
-	require.True(t, ok, "expected nested checkpoint keyed by outer tool call")
-	require.NotNil(t, innerCP)
-	assert.Equal(t, "inner-agent", innerCP.AgentName)
-	assert.Equal(t, agent.AgentStatusSuspended, innerCP.Status)
-
-	registry := &simpleRegistry{
-		agents: map[string]*agent.Agent{
-			"outer-agent": outerAgent,
-			"inner-agent": innerAgent,
-		},
-	}
-
-	result, err := agent.Restore(
-		context.Background(),
-		store,
-		"run-single-level",
-		registry,
-	)
-	require.NoError(t, err)
-	assert.Equal(t, "outer completed", result.FinalMessage().Text())
-	assert.Equal(t, "outer-agent", result.LastAgent.Name())
 }
 
 func TestAgentTool_Execute_SuspendAndRestoreMultiLevel(t *testing.T) {

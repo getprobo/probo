@@ -14,7 +14,7 @@ agent := agent.NewAgent(
 )
 ```
 
-Functional options: `WithTools`, `WithHandoffs`, `WithInstructions`, `WithModel`, `WithModelSettings`, `WithMCPServers`, `WithInputGuardrails`, `WithOutputGuardrails`, `WithApproval`, `WithSession`.
+Functional options: `WithTools`, `WithHandoffs`, `WithInstructions`, `WithModel`, `WithModelSettings`, `WithMCPServers`, `WithToolsets`, `WithToolSearch`, `WithInputGuardrails`, `WithOutputGuardrails`, `WithApproval`, `WithSession`.
 
 ## Execution
 
@@ -50,6 +50,25 @@ type Tool interface {
 ## Agent-as-tool
 
 `agent.AsTool(name, description)` wraps an agent as a tool for composition.
+
+## Toolsets
+
+`WithToolsets` adds groups of tools resolved at each run; `*MCPServer` is
+one. `FilterToolset` hides tools by their definition, and `WrapTools` runs a
+function around every call to a toolset's tools.
+
+A wrapper runs when the call runs, once the approval policy and any person
+have approved the model's arguments. A refusal that must come before a person
+is asked belongs in `ApprovalConfig.ShouldApproveTool`'s `Deny`. A wrapper fills
+in or narrows what was approved, and says so in the result when it changed
+the arguments. It returns a `*InterruptedError` or `*SuspendedError` from
+`next`, as is or wrapped with `%w`, so a sub-agent's pause reaches the run;
+other errors may become a result. A sub-agent call resumed after such a pause
+does not go through the wrapper again. Wrappers run concurrently for the calls
+of one batch, as tools do.
+
+`WithToolSearch(core...)` defers every other tool, except handoffs, behind the
+provider's tool search, on Anthropic. Other providers send every tool.
 
 ## Cancellation semantics
 
