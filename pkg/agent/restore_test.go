@@ -22,6 +22,7 @@ package agent_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"sync"
@@ -1028,4 +1029,136 @@ func TestRestore_AbortWinsOverAPause(t *testing.T) {
 			assert.ErrorIs(t, err, errUnlinked)
 		})
 	}
+}
+
+func TestRestore_SubAgentKeepsItsDepth(t *testing.T) {
+	t.Parallel()
+
+	deepProvider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("deep done")}}
+	// The worker already runs one level down, which is as deep as this
+	// agent may be called.
+	deep := agent.New("deep", newTestClient(deepProvider), agent.WithModel("test-model"), agent.WithMaxToolDepth(1))
+	innerProvider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{ID: "in1", Function: llm.FunctionCall{Name: "deep", Arguments: `{"input":"go deeper"}`}}),
+			llmtest.StopResponse("inner done"),
+		},
+	}
+	inner := agent.New("worker", newTestClient(innerProvider), agent.WithModel("test-model"), agent.WithTools(deep.AsTool("deep", "Goes deeper")))
+	outer := agent.New(
+		"assistant",
+		newTestClient(&llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("outer done")}}),
+		agent.WithModel("test-model"),
+		agent.WithTools(inner.AsTool("worker", "Cleans up")),
+	)
+	store := newMemoryCheckpointer()
+	o1 := callWorker("o1")
+	require.NoError(
+		t,
+		store.Save(
+			context.Background(),
+			"run-1",
+			&agent.Checkpoint{
+				Status:       agent.AgentStatusSuspended,
+				AgentName:    "assistant",
+				Messages:     []llm.Message{userMessage("Clean up"), {Role: llm.RoleAssistant, ToolCalls: []llm.ToolCall{o1}}},
+				Turns:        1,
+				AllToolCalls: []llm.ToolCall{o1},
+				InnerCheckpoints: map[string]*agent.Checkpoint{
+					"o1": {Status: agent.AgentStatusSuspended, AgentName: "worker", Messages: []llm.Message{userMessage("clean up")}},
+				},
+			},
+		),
+	)
+
+	_, err := agent.Restore(
+		context.Background(),
+		store,
+		"run-1",
+		&simpleRegistry{agents: map[string]*agent.Agent{"assistant": outer, "worker": inner}},
+	)
+	require.NoError(t, err)
+
+	assert.Empty(t, deepProvider.Requests(), "the depth limit holds after a restore")
+	requests := innerProvider.Requests()
+	require.Len(t, requests, 2)
+	assert.Contains(t, toolResultText(t, requests[1], "in1"), "Error:")
+}
+
+// customWorker is a caller's suspendable tool that runs a sub-agent
+// itself, at its own depth.
+type customWorker struct{ child *agent.Agent }
+
+func (*customWorker) Name() string { return "worker" }
+
+func (*customWorker) Suspendable() {}
+
+func (*customWorker) Definition() llm.Tool {
+	return llm.Tool{Name: "worker", Parameters: json.RawMessage(`{"type":"object"}`)}
+}
+
+func (w *customWorker) Execute(ctx context.Context, _ string) (agent.ToolResult, error) {
+	result, err := w.child.Run(ctx, []llm.Message{userMessage("clean up")})
+	if err != nil {
+		return agent.ToolResult{}, err
+	}
+
+	return agent.ToolResult{Content: result.FinalMessage().Text()}, nil
+}
+
+func TestRestore_CustomToolSubAgentKeepsItsDepth(t *testing.T) {
+	t.Parallel()
+
+	deepProvider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("deep done")}}
+	// The custom tool keeps the worker at the top level, so it may still
+	// call an agent limited to one level.
+	deep := agent.New("deep", newTestClient(deepProvider), agent.WithModel("test-model"), agent.WithMaxToolDepth(1))
+	inner := agent.New(
+		"worker",
+		newTestClient(
+			&llmtest.Provider{
+				Responses: []*llm.ChatCompletionResponse{
+					llmtest.ToolCallResponse(llm.ToolCall{ID: "in1", Function: llm.FunctionCall{Name: "deep", Arguments: `{"input":"go deeper"}`}}),
+					llmtest.StopResponse("inner done"),
+				},
+			},
+		),
+		agent.WithModel("test-model"),
+		agent.WithTools(deep.AsTool("deep", "Goes deeper")),
+	)
+	outer := agent.New(
+		"assistant",
+		newTestClient(&llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("outer done")}}),
+		agent.WithModel("test-model"),
+		agent.WithTools(&customWorker{child: inner}),
+	)
+	store := newMemoryCheckpointer()
+	o1 := callWorker("o1")
+	require.NoError(
+		t,
+		store.Save(
+			context.Background(),
+			"run-1",
+			&agent.Checkpoint{
+				Status:       agent.AgentStatusSuspended,
+				AgentName:    "assistant",
+				Messages:     []llm.Message{userMessage("Clean up"), {Role: llm.RoleAssistant, ToolCalls: []llm.ToolCall{o1}}},
+				Turns:        1,
+				AllToolCalls: []llm.ToolCall{o1},
+				InnerCheckpoints: map[string]*agent.Checkpoint{
+					"o1": {Status: agent.AgentStatusSuspended, AgentName: "worker", Messages: []llm.Message{userMessage("clean up")}},
+				},
+			},
+		),
+	)
+
+	_, err := agent.Restore(
+		context.Background(),
+		store,
+		"run-1",
+		&simpleRegistry{agents: map[string]*agent.Agent{"assistant": outer, "worker": inner}},
+	)
+	require.NoError(t, err)
+
+	assert.Len(t, deepProvider.Requests(), 1, "the restore keeps the depth the run had")
 }

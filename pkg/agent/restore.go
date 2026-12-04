@@ -151,17 +151,13 @@ func restoreNestedSuspended(
 		err                 error
 	}
 
-	// Only the result limit needs the tools, to spare typed sub-agents.
-	// Resolved before any sub-agent runs, so a failure loses no work.
-	var toolMap map[string]ToolDescriptor
-
-	if agent.toolResultLimit.MaxChars > 0 || len(agent.toolResultLimit.PerTool) > 0 {
-		_, tm, err := agent.resolveTools(saveCtx)
-		if err != nil {
-			return nil, fmt.Errorf("cannot resolve tools for restore: %w", err)
-		}
-
-		toolMap = tm
+	// The tools tell an AsTool sub-agent from a custom tool's, and spare
+	// typed sub-agents the result limit. Resolved before any sub-agent
+	// runs, so a failure leaves the checkpoint as saved, for a later
+	// Restore: the run cannot finish without its tools anyway.
+	_, toolMap, err := agent.resolveTools(saveCtx)
+	if err != nil {
+		return nil, fmt.Errorf("cannot resolve tools for restore: %w", err)
 	}
 
 	completedByID := make(map[string]ToolResult, len(cp.CompletedCalls))
@@ -206,8 +202,16 @@ func restoreNestedSuspended(
 			defer wg.Done()
 
 			// As in Run, the sub-agent saves nothing and fires none of the
-			// run's hooks.
-			result, err := restoreCheckpoint(ctx, innerAgent, innerCP, registry, runOpts{callLLM: ro.callLLM, onEvent: ro.onEvent})
+			// run's hooks, and an AsTool sub-agent runs one level down.
+			innerCtx := ctx
+
+			if t, ok := toolMap[tc.Function.Name].(Tool); ok {
+				if _, ok := unwrapTool(t).(*agentTool); ok {
+					innerCtx = context.WithValue(ctx, agentToolDepthKey{}, agentToolDepth(ctx)+1)
+				}
+			}
+
+			result, err := restoreCheckpoint(innerCtx, innerAgent, innerCP, registry, runOpts{callLLM: ro.callLLM, onEvent: ro.onEvent})
 			if err != nil {
 				if se, ok := errors.AsType[*SuspendedError](err); ok {
 					if se.Checkpoint == nil {
