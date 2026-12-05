@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -247,4 +248,59 @@ func TestRun_SubAgentApprovalKeepsItsCheckpoint(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "in2", cp.PendingApprovals[0].ID)
 	assert.Equal(t, extensions, cp.InnerCheckpoints["assistant-call"].Extensions)
+}
+
+func TestRun_StopBeforeAHandoff(t *testing.T) {
+	t.Parallel()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	// stops asks the run to stop, then gives the stop a moment to reach
+	// the sub-agent running it. It must not: a sub-agent in a batch with a
+	// handoff finishes, so the wait ends on the timer.
+	stops := agent.FunctionTool("stops", "Stops the run", func(ctx context.Context, _ struct{}) (agent.ToolResult, error) {
+		cancel()
+
+		select {
+		case <-agent.SuspendSignalFrom(ctx).Done():
+		case <-time.After(100 * time.Millisecond):
+		}
+
+		return agent.ToolResult{Content: "stopped"}, nil
+	})
+	workerProvider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.ToolCallResponse(call("w1", "stops")), llmtest.StopResponse("Cleaned up.")}}
+	worker := agent.New("worker", newTestClient(workerProvider), agent.WithModel("test-model"), agent.WithTools(stops))
+	billing := agent.New("billing", newTestClient(&llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse("Billed.")}}), agent.WithModel("test-model"))
+	router := agent.New(
+		"router",
+		newTestClient(&llmtest.Provider{
+			Responses: []*llm.ChatCompletionResponse{
+				llmtest.ToolCallResponse(callWorker("o1"), call("h1", "transfer_to_billing")),
+			},
+		}),
+		agent.WithModel("test-model"),
+		agent.WithTools(worker.AsTool("worker", "Cleans up")),
+		agent.WithHandoffs(billing),
+	)
+	store := newMemoryCheckpointer()
+
+	_, err := router.Run(ctx, []llm.Message{userMessage("go")}, agent.WithCheckpointer(store, "run"))
+
+	var suspended *agent.SuspendedError
+	require.ErrorAs(t, err, &suspended)
+
+	cp, err := store.Load(context.Background(), "run")
+	require.NoError(t, err)
+	assert.Equal(t, "billing", cp.AgentName, "the run suspends after the handoff")
+
+	result, err := agent.Restore(
+		context.Background(),
+		store,
+		"run",
+		&simpleRegistry{agents: map[string]*agent.Agent{"router": router, "worker": worker, "billing": billing}},
+	)
+	require.NoError(t, err)
+	assert.Equal(t, "Billed.", result.FinalMessage().Text())
+	assert.Equal(t, 2, workerProvider.Calls(), "the sub-agent finished once")
 }

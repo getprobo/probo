@@ -1256,6 +1256,11 @@ func executeWithHandoff(
 	onEvent func(context.Context, StreamEvent),
 	logger *log.Logger,
 ) (*Handoff, []ToolCallResult, []llm.Message, error) {
+	// shortcut: a checkpoint cannot hold a sub-agent suspended before a
+	// handoff, so the calls before it finish and the run suspends at its
+	// next turn; save the batch if long sub-agents before handoffs appear.
+	ctx = withSuspendSignal(ctx, nil)
+
 	var (
 		results []ToolCallResult
 		msgs    []llm.Message
