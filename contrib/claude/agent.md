@@ -194,6 +194,15 @@ that is not going on. The input guardrails check the messages before anything
 runs; if one trips, `Restore` saves nothing, and storing the checkpoint from
 before `SteerCheckpoint` drops them. An engine from before `PendingMessages`
 ignores them, so deploy this engine before any caller writes them.
+For a run parked in `AWAITING_APPROVAL`, `agentexecution.Service.Steer` does
+this with one of the run's queued inputs: in one transaction it marks the
+input processed and requeues the run. It refuses the parked turn's own input,
+which that turn commits when it resumes; an input whose identity is not the
+parked turn's, or that has none, since the resumed turn runs as the parked
+turn's identity; an input queued after another pending one that the parked
+turn does not hold, so the messages keep their order; and a message that would
+take the checkpoint past the runner's size limit. If the resumed turn fails, the failure is recorded on
+the parked turn's input, not on the steering one.
 
 ## Prompt templates
 

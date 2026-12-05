@@ -22,14 +22,18 @@ package agentexecution
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/agent"
+	"go.probo.inc/probo/pkg/agentrunner"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/llm"
 	"go.probo.inc/probo/pkg/page"
 )
 
@@ -156,6 +160,124 @@ func (s *Service) SubmitApproval(
 	return run, nil
 }
 
+// Steer answers a run parked in AWAITING_APPROVAL with one of its queued
+// inputs instead of decisions: each undecided call is denied with reason,
+// and the input's message reaches the model before its next call. The
+// input is marked processed and the run requeued to IDLE in one
+// transaction. If the resumed turn then fails, an input guardrail trip
+// on that message included, the failure is recorded on the parked turn's
+// input and the run, not on the steering input.
+func (s *Service) Steer(
+	ctx context.Context,
+	scope coredata.Scoper,
+	agentExecutionID gid.GID,
+	agentInputID gid.GID,
+	reason string,
+) error {
+	return s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			run := &coredata.AgentExecution{}
+			if err := run.LoadByIDForUpdate(ctx, tx, scope, agentExecutionID); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return ErrAgentExecutionNotFound
+				}
+
+				return fmt.Errorf("cannot load agent execution: %w", err)
+			}
+
+			if run.Status != coredata.AgentExecutionStatusAwaitingApproval {
+				return ErrNotAwaitingApproval
+			}
+
+			if run.Checkpoint == nil {
+				return fmt.Errorf("agent execution %s has no checkpoint", agentExecutionID)
+			}
+
+			input := &coredata.AgentInput{}
+			if err := input.LoadByID(ctx, tx, scope, agentInputID); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return ErrInputNotPending
+				}
+
+				return fmt.Errorf("cannot load agent input: %w", err)
+			}
+
+			// The parked turn commits its own input when it resumes:
+			// steering with it would add it twice.
+			if input.AgentExecutionID != run.ID ||
+				input.ProcessedAt != nil ||
+				input.DeadLetteredAt != nil ||
+				slices.Contains(run.ProcessingInputIDs, input.ID.String()) {
+				return ErrInputNotPending
+			}
+
+			if len(run.ProcessingInputIDs) == 0 {
+				return fmt.Errorf("agent execution %s has no parked input", agentExecutionID)
+			}
+
+			// The resumed turn runs as the parked turn's identity: a
+			// message from anyone else would act under it.
+			for _, id := range run.ProcessingInputIDs {
+				parkedID, err := gid.ParseGID(id)
+				if err != nil {
+					return fmt.Errorf("cannot parse parked agent input id: %w", err)
+				}
+
+				parked := &coredata.AgentInput{}
+				if err := parked.LoadByID(ctx, tx, scope, parkedID); err != nil {
+					return fmt.Errorf("cannot load parked agent input: %w", err)
+				}
+
+				if !sameIdentity(parked.IdentityID, input.IdentityID) {
+					return ErrInputIdentityMismatch
+				}
+			}
+
+			var message llm.Message
+			if err := json.Unmarshal(input.Message, &message); err != nil {
+				return fmt.Errorf("cannot unmarshal input %s: %w", input.ID, err)
+			}
+
+			checkpoint, err := agent.SteerCheckpoint(run.Checkpoint, reason, message)
+			if err != nil {
+				return fmt.Errorf("cannot steer agent execution: %w", err)
+			}
+
+			// The runner would refuse to load it.
+			if len(checkpoint) > agentrunner.MaxCheckpointBytes {
+				return fmt.Errorf(
+					"cannot steer agent execution: checkpoint size %d exceeds limit %d",
+					len(checkpoint),
+					agentrunner.MaxCheckpointBytes,
+				)
+			}
+
+			now := time.Now()
+
+			if err := input.MarkSteered(ctx, tx, scope, now); err != nil {
+				// An older input is still queued: it goes first.
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return ErrInputNotPending
+				}
+
+				return fmt.Errorf("cannot mark agent input steered: %w", err)
+			}
+
+			run.Checkpoint = checkpoint
+			run.Status = coredata.AgentExecutionStatusIdle
+			run.StartedAt = nil
+			run.UpdatedAt = now
+
+			if err := run.RequeueForApprovalResume(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot requeue agent execution for approval resume: %w", err)
+			}
+
+			return nil
+		},
+	)
+}
+
 func (s *Service) CountForOrganizationID(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -181,4 +303,10 @@ func (s *Service) CountForOrganizationID(
 	}
 
 	return count, nil
+}
+
+// sameIdentity reports whether two inputs come from one known identity:
+// an input without one proves nothing.
+func sameIdentity(a, b *gid.GID) bool {
+	return a != nil && b != nil && *a == *b
 }

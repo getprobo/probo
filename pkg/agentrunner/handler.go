@@ -58,9 +58,13 @@ type (
 
 const (
 	errorMessageMaxLen = 512
-	maxCheckpointBytes = 10 * 1024 * 1024
 	userInputBatch     = 1
 )
+
+// MaxCheckpointBytes is the largest checkpoint the runner saves or
+// loads. A store that writes a checkpoint itself, to steer a parked run
+// for instance, must refuse a larger one.
+const MaxCheckpointBytes = 10 * 1024 * 1024
 
 var (
 	_ worker.Handler[*Execution[struct{}]] = (*handler[struct{}, struct{}])(nil)
@@ -433,11 +437,11 @@ func (s *leaseCheckpointer[E, I]) Save(ctx context.Context, runID string, cp *ag
 		return fmt.Errorf("cannot marshal agent execution checkpoint: %w", err)
 	}
 
-	if len(data) > maxCheckpointBytes {
+	if len(data) > MaxCheckpointBytes {
 		return fmt.Errorf(
 			"cannot marshal agent execution checkpoint: size %d exceeds limit %d",
 			len(data),
-			maxCheckpointBytes,
+			MaxCheckpointBytes,
 		)
 	}
 
@@ -464,11 +468,11 @@ func (s *leaseCheckpointer[E, I]) Load(ctx context.Context, runID string) (*agen
 		return nil, nil
 	}
 
-	if len(s.execution.Checkpoint) > maxCheckpointBytes {
+	if len(s.execution.Checkpoint) > MaxCheckpointBytes {
 		return nil, fmt.Errorf(
 			"cannot load agent execution checkpoint: size %d exceeds limit %d",
 			len(s.execution.Checkpoint),
-			maxCheckpointBytes,
+			MaxCheckpointBytes,
 		)
 	}
 

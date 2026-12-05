@@ -510,6 +510,66 @@ WHERE
 	return nil
 }
 
+// MarkSteered marks a pending input processed without a lease: its
+// message went into the checkpoint of a run parked on approval, and the
+// caller holds that run's row lock. It refuses an input queued after
+// another pending one the parked turn does not hold, so the messages keep
+// their order.
+func (i *AgentInput) MarkSteered(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	now time.Time,
+) error {
+	q := `
+UPDATE agent_inputs
+SET
+	processed_at = @now,
+	next_attempt_at = NULL,
+	last_error = NULL,
+	updated_at = @now
+WHERE
+	%s
+	AND id = @id
+	AND processed_at IS NULL
+	AND dead_lettered_at IS NULL
+	AND NOT EXISTS (
+		SELECT 1
+		FROM agent_inputs AS older
+		JOIN agent_executions ON agent_executions.id = older.agent_execution_id
+		WHERE
+			older.agent_execution_id = agent_inputs.agent_execution_id
+			AND older.processed_at IS NULL
+			AND older.dead_lettered_at IS NULL
+			AND (older.created_at, older.id) < (agent_inputs.created_at, agent_inputs.id)
+			AND NOT older.id = ANY(agent_executions.processing_input_ids)
+	)
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+	args := pgx.StrictNamedArgs{
+		"id":  i.ID,
+		"now": now,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	result, err := conn.Exec(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot mark agent input steered: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrResourceNotFound
+	}
+
+	i.ProcessedAt = &now
+	i.NextAttemptAt = nil
+	i.LastError = nil
+	i.UpdatedAt = now
+
+	return nil
+}
+
 func (i *AgentInput) RecordFailure(
 	ctx context.Context,
 	conn pg.Querier,

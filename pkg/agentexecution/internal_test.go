@@ -25,6 +25,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/assert"
+	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 )
 
 func TestWorkerOptions(t *testing.T) {
@@ -59,4 +61,18 @@ func TestWorkerOptions(t *testing.T) {
 			assert.Equal(t, 9, cfg.maxConcurrency)
 		},
 	)
+}
+
+func TestSameIdentity(t *testing.T) {
+	t.Parallel()
+
+	alice := gid.New(gid.NilTenant, coredata.IdentityEntityType)
+	bob := gid.New(gid.NilTenant, coredata.IdentityEntityType)
+	aliceAgain := alice
+
+	assert.False(t, sameIdentity(nil, nil))
+	assert.True(t, sameIdentity(&alice, &aliceAgain))
+	assert.False(t, sameIdentity(&alice, nil))
+	assert.False(t, sameIdentity(nil, &bob))
+	assert.False(t, sameIdentity(&alice, &bob))
 }

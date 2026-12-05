@@ -399,6 +399,63 @@ func TestAgentInput_NullSourceEventIDsRemainDistinct(t *testing.T) {
 	}
 }
 
+func TestAgentInput_MarkSteered(t *testing.T) {
+	ctx := t.Context()
+	client := test.PGClient(t)
+	run := insertIdleExecution(t, client, "test-agent")
+	scope := coredata.NewScope(run.ID.TenantID(), gid.Nil)
+	now := time.Now().UTC()
+
+	input := coredata.AgentInput{
+		ID:               gid.New(run.ID.TenantID(), coredata.AgentInputEntityType),
+		OrganizationID:   run.OrganizationID,
+		AgentExecutionID: run.ID,
+		Source:           "manual",
+		Message:          []byte(`{"role":"user","text":"hello"}`),
+		CreatedAt:        now,
+		UpdatedAt:        now,
+	}
+
+	markSteered := func() error {
+		return client.WithTx(
+			ctx,
+			func(ctx context.Context, tx pg.Tx) error {
+				return input.MarkSteered(ctx, tx, scope, now.Add(time.Second))
+			},
+		)
+	}
+
+	require.NoError(
+		t,
+		client.WithTx(
+			ctx,
+			func(ctx context.Context, tx pg.Tx) error {
+				_, err := input.EnqueueIdempotently(ctx, tx, scope)
+
+				return err
+			},
+		),
+	)
+
+	require.NoError(t, markSteered(), "no lease is needed")
+
+	var persisted coredata.AgentInput
+
+	require.NoError(
+		t,
+		client.WithConn(
+			ctx,
+			func(ctx context.Context, conn pg.Querier) error {
+				return persisted.LoadByID(ctx, conn, scope, input.ID)
+			},
+		),
+	)
+	require.NotNil(t, persisted.ProcessedAt)
+	assert.WithinDuration(t, now.Add(time.Second), *persisted.ProcessedAt, time.Millisecond)
+
+	assert.ErrorIs(t, markSteered(), coredata.ErrResourceNotFound, "an input is steered once")
+}
+
 func TestDeadLetterAgentInputsForStaleExecutions_DeadLettersAllPendingOnTerminal(t *testing.T) {
 	ctx := t.Context()
 	client := test.PGClient(t)

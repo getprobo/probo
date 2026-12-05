@@ -30,9 +30,21 @@ var (
 	// agentexecution API rather than the underlying data layer.
 	ErrAgentExecutionNotFound = errors.New("agent execution not found")
 
-	// ErrNotAwaitingApproval is returned when an approval decision is
-	// submitted for a run that is not currently parked in AWAITING_APPROVAL.
+	// ErrNotAwaitingApproval is returned when an approval decision or a
+	// steering input is submitted for a run that is not currently parked
+	// in AWAITING_APPROVAL.
 	ErrNotAwaitingApproval = errors.New("agent execution is not awaiting approval")
+
+	// ErrInputNotPending is returned when a run is steered with an input
+	// that is not its own, is processed or dead-lettered, is the input of
+	// the turn parked on approval, or was queued after another pending
+	// input that parked turn does not hold: steer with the oldest first.
+	ErrInputNotPending = errors.New("agent input is not pending for this agent execution")
+
+	// ErrInputIdentityMismatch is returned when a run is steered with an
+	// input whose identity is not the parked turn's, or that has none: the
+	// resumed turn runs as that turn's identity.
+	ErrInputIdentityMismatch = errors.New("agent input identity does not match the parked turn")
 
 	// ErrApprovalDecisionsMismatch is returned when the submitted decisions
 	// do not cover exactly the run's pending approvals. It shields callers
