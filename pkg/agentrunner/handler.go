@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"sync"
 	"time"
 	"unicode/utf8"
@@ -203,7 +204,7 @@ func (h *handler[E, I]) processConversation(
 		)
 	}
 
-	preparedCtx, registry, err := h.preparer.Prepare(runCtx, execution, inputs[0])
+	preparedCtx, registry, opts, err := h.preparer.Prepare(runCtx, execution, inputs[0])
 	if err != nil {
 		stopHeartbeat()
 
@@ -227,7 +228,7 @@ func (h *handler[E, I]) processConversation(
 		execution: execution,
 	}
 
-	result, runErr := h.runAgent(preparedCtx, registry, execution, checkpointer, messages)
+	result, runErr := h.runAgent(preparedCtx, registry, execution, checkpointer, messages, opts)
 
 	stopHeartbeat()
 
@@ -294,12 +295,13 @@ func (h *handler[E, I]) runAgent(
 	execution *Execution[E],
 	checkpointer agent.Checkpointer,
 	inputMessages json.RawMessage,
+	opts []agent.RunOption,
 ) (*agent.Result, error) {
 	runID := execution.ID
 	if execution.Checkpoint != nil {
 		h.logger.InfoCtx(ctx, "resuming agent execution", log.String("run_id", runID))
 
-		return agent.Restore(ctx, checkpointer, runID, registry)
+		return agent.Restore(ctx, checkpointer, runID, registry, opts...)
 	}
 
 	h.logger.InfoCtx(ctx, "starting agent execution", log.String("run_id", runID))
@@ -314,7 +316,13 @@ func (h *handler[E, I]) runAgent(
 		return nil, fmt.Errorf("cannot unmarshal input messages: %w", err)
 	}
 
-	return a.Run(ctx, messages, agent.WithCheckpointer(checkpointer, runID))
+	// The lease checkpointer goes last so a preparer's cannot replace it.
+	// Clip so the append never writes into a slice the preparer shares.
+	return a.Run(
+		ctx,
+		messages,
+		append(slices.Clip(opts), agent.WithCheckpointer(checkpointer, runID))...,
+	)
 }
 
 func (h *handler[E, I]) handleFailure(

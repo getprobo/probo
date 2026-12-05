@@ -37,9 +37,11 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/worker"
 	"go.probo.inc/probo/internal/test"
 	"go.probo.inc/probo/pkg/agent"
 	"go.probo.inc/probo/pkg/agentexecution"
+	"go.probo.inc/probo/pkg/agentrunner"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/llm"
 	"go.probo.inc/probo/pkg/llm/llmtest"
@@ -459,6 +461,138 @@ func TestWorker_ApprovalDeniedResumesAndCompletes(t *testing.T) {
 	assert.Nil(t, completed.Checkpoint)
 	assert.Nil(t, completed.ErrorMessage)
 	assert.False(t, executed.Load(), "denied tool must not execute on resume")
+}
+
+type runHookRecorder struct {
+	agent.NoOpHooks
+	started  atomic.Int32
+	restored atomic.Int32
+}
+
+func (r *runHookRecorder) OnRunStart(context.Context, *agent.Agent, []llm.Message) {
+	r.started.Add(1)
+}
+
+func (r *runHookRecorder) OnRunRestore(context.Context, *agent.Agent, *agent.Checkpoint) {
+	r.restored.Add(1)
+}
+
+type countingCheckpointer struct {
+	saves atomic.Int32
+}
+
+func (c *countingCheckpointer) Save(context.Context, string, *agent.Checkpoint) error {
+	c.saves.Add(1)
+
+	return nil
+}
+
+func (*countingCheckpointer) Load(context.Context, string) (*agent.Checkpoint, error) {
+	return nil, nil
+}
+
+type runOptionsPreparer struct {
+	registry agent.AgentRegistry
+	opts     []agent.RunOption
+}
+
+func (p *runOptionsPreparer) Prepare(
+	ctx context.Context,
+	_ *agentrunner.Execution[*coredata.AgentExecution],
+	_ *agentrunner.Input[*coredata.AgentInput],
+) (context.Context, agent.AgentRegistry, []agent.RunOption, error) {
+	return ctx, p.registry, p.opts, nil
+}
+
+// TestRunner_PreparerRunOptionsReachRunAndRestore checks that the
+// preparer's run options reach both the first run and the restore after an
+// approval, and that a checkpointer among them does not replace the lease
+// checkpointer.
+func TestRunner_PreparerRunOptionsReachRunAndRestore(t *testing.T) {
+	client := test.PGClient(t)
+
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
+				ID:       "tc_danger",
+				Function: llm.FunctionCall{Name: "danger", Arguments: `{}`},
+			}),
+			llmtest.StopResponse("all done"),
+		},
+	}
+
+	ag := agent.New(
+		"approval-agent",
+		newTestClient(provider),
+		agent.WithModel("test-model"),
+		agent.WithTools(
+			agent.FunctionTool[struct{}](
+				"danger",
+				"Performs a dangerous action",
+				func(_ context.Context, _ struct{}) (agent.ToolResult, error) {
+					return agent.ToolResult{Content: "danger executed"}, nil
+				},
+			),
+		),
+		agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"danger"}}),
+	)
+
+	run, input := insertPendingTurn(t, client, "approval-agent", "go")
+
+	hooks := &runHookRecorder{}
+	foreign := &countingCheckpointer{}
+	runWorker := agentexecution.NewRunnerWorker(
+		client,
+		&runOptionsPreparer{
+			registry: &simpleRegistry{agents: map[string]*agent.Agent{"approval-agent": ag}},
+			opts: []agent.RunOption{
+				agent.WithRunHooks(hooks),
+				agent.WithCheckpointer(foreign, "foreign-run"),
+			},
+		},
+		testLogger(),
+		worker.WithInterval(250*time.Millisecond),
+	)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	go func() { _ = runWorker.Run(ctx) }()
+
+	require.Eventually(
+		t,
+		func() bool {
+			r, err := tryLoadAgentExecution(client, run.ID)
+			return err == nil && r.Status == coredata.AgentExecutionStatusAwaitingApproval
+		},
+		10*time.Second,
+		200*time.Millisecond,
+	)
+
+	assert.Equal(t, int32(1), hooks.started.Load(), "the first run must get the preparer's hooks")
+	assert.Equal(t, int32(0), hooks.restored.Load())
+	require.NotNil(t, loadCheckpoint(t, client, run.ID), "the lease checkpointer must still save")
+	assert.Equal(t, int32(0), foreign.saves.Load())
+
+	svc := agentexecution.NewService(client)
+	_, err := svc.SubmitApproval(
+		context.Background(),
+		coredata.NewNoScope(),
+		run.ID,
+		map[string]agent.ApprovalResult{"tc_danger": {Approved: true}},
+	)
+	require.NoError(t, err)
+
+	require.Eventually(
+		t,
+		func() bool {
+			return conversationSettled(client, run.ID, input.ID)
+		},
+		10*time.Second,
+		200*time.Millisecond,
+	)
+
+	assert.Equal(t, int32(1), hooks.restored.Load(), "the restore must get the preparer's hooks")
 }
 
 // TestWorker_StopAndResumeAcrossHandoff exercises tree suspension where the

@@ -61,12 +61,14 @@ func (p *preparer) Prepare(
 	ctx context.Context,
 	execution *runnerExecution,
 	input *runnerInput,
-) (context.Context, agent.AgentRegistry, error) {
+) (context.Context, agent.AgentRegistry, []agent.RunOption, error) {
 	if input.Row.Purpose != coredata.AgentInputPurposeUser {
-		return nil, nil, fmt.Errorf("agent execution received non-user input %q", input.Row.Purpose)
+		return nil, nil, nil, fmt.Errorf("agent execution received non-user input %q", input.Row.Purpose)
 	}
 
-	return p.preparer.Prepare(ctx, execution.Row, p.registry, input.Row)
+	ctx, registry, err := p.preparer.Prepare(ctx, execution.Row, p.registry, input.Row)
+
+	return ctx, registry, nil, err
 }
 
 func (s *store) Claim(ctx context.Context, owner string) (*runnerExecution, error) {

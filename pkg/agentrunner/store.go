@@ -96,13 +96,14 @@ type (
 	}
 
 	// Preparer attaches what a run needs before each run, a restored one
-	// included: trusted context and the agent registry.
+	// included: trusted context, the agent registry and run options such
+	// as hooks. Restore does not keep options, so they are passed again.
 	Preparer[E, I any] interface {
 		Prepare(
 			ctx context.Context,
 			e *Execution[E],
 			in *Input[I],
-		) (context.Context, agent.AgentRegistry, error)
+		) (context.Context, agent.AgentRegistry, []agent.RunOption, error)
 	}
 )
 
