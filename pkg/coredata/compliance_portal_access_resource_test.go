@@ -302,6 +302,16 @@ func insertPortalAccessResourceDocument(
 		return gid.Nil, err
 	}
 
+	// A refused snapshot may carry the same number as the published row.
+	refusedVersion := version
+	refusedVersion.ID = gid.New(organizationID.TenantID(), coredata.DocumentVersionEntityType)
+	refusedVersion.Status = coredata.DocumentVersionStatusRejected
+	refusedVersion.PublishedAt = nil
+
+	if err := refusedVersion.Insert(ctx, tx, scope); err != nil {
+		return gid.Nil, err
+	}
+
 	portalDocument := coredata.CompliancePortalDocument{
 		ID:                 gid.New(organizationID.TenantID(), coredata.CompliancePortalDocumentEntityType),
 		OrganizationID:     organizationID,

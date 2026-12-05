@@ -4,6 +4,12 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Fixed
+
+- A document no longer appears twice in a visitor's access list on the
+  compliance portal when a rejected or voided version shares the number of
+  the published one
+
 ## [0.364.0] - 2026-12-04
 
 ### Changed

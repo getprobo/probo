@@ -99,6 +99,7 @@ INNER JOIN document_versions published_versions
     ON published_versions.document_id = documents.id
     AND published_versions.major = documents.current_published_major
     AND published_versions.minor = documents.current_published_minor
+    AND published_versions.status = @version_status_published::document_version_status
 INNER JOIN cp_documents cpd
     ON cpd.document_id = documents.id
     AND cpd.compliance_portal_id = @compliance_portal_id
@@ -191,6 +192,7 @@ func compliancePortalAccessResourceUnionArgs(
 		"kind_report":                 CompliancePortalAccessResourceKindReport,
 		"kind_file":                   CompliancePortalAccessResourceKindFile,
 		"document_status_active":      DocumentStatusActive,
+		"version_status_published":    DocumentVersionStatusPublished,
 		"visibility_restricted":       CompliancePortalVisibilityRestricted,
 		"file_visibilities": []string{
 			CompliancePortalVisibilityRestricted.String(),
