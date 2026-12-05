@@ -36,11 +36,19 @@ var promptInjectionClassifierPrompt string
 
 type PromptInjectionGuardrail struct {
 	client *llm.Client
+	model  string
 	logger *log.Logger
 }
 
-func NewPromptInjectionGuardrail(client *llm.Client, logger *log.Logger) *PromptInjectionGuardrail {
-	return &PromptInjectionGuardrail{client: client, logger: logger}
+// NewPromptInjectionGuardrail classifies new user messages with model,
+// which client's provider must serve: a failed call lets every message
+// through. It panics on an empty model, which would fail every call.
+func NewPromptInjectionGuardrail(client *llm.Client, model string, logger *log.Logger) *PromptInjectionGuardrail {
+	if model == "" {
+		panic("guardrail: prompt injection guardrail needs a model")
+	}
+
+	return &PromptInjectionGuardrail{client: client, model: model, logger: logger}
 }
 
 func (g *PromptInjectionGuardrail) Name() string {
@@ -72,7 +80,7 @@ func (g *PromptInjectionGuardrail) Check(ctx context.Context, messages []llm.Mes
 	resp, err := g.client.ChatCompletion(
 		ctx,
 		&llm.ChatCompletionRequest{
-			Model: "gpt-6-luna",
+			Model: g.model,
 			Messages: []llm.Message{
 				{
 					Role:  llm.RoleSystem,
