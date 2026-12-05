@@ -78,7 +78,7 @@ func NewListControlAuditsOutput(
 	var nextCursor *page.CursorKey
 
 	if len(auditPage.Data) > 0 {
-		cursorKey := auditPage.Data[len(auditPage.Data)-1].CursorKey(auditPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(auditPage.Cursor, auditPage.Data[len(auditPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -100,7 +100,7 @@ func NewListAuditsOutput(
 	var nextCursor *page.CursorKey
 
 	if len(auditPage.Data) > 0 {
-		cursorKey := auditPage.Data[len(auditPage.Data)-1].CursorKey(auditPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(auditPage.Cursor, auditPage.Data[len(auditPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -122,7 +122,7 @@ func NewListFindingAuditsOutput(
 	var nextCursor *page.CursorKey
 
 	if len(auditPage.Data) > 0 {
-		cursorKey := auditPage.Data[len(auditPage.Data)-1].CursorKey(auditPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(auditPage.Cursor, auditPage.Data[len(auditPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

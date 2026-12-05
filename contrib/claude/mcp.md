@@ -118,6 +118,9 @@ MCP clients authenticate with OAuth2 access tokens. Every action passed to `Auth
 ## Common resolver patterns
 
 **List with pagination:**
+
+`order_by` is an array of `{field, direction}` objects in `specification.yaml` (`type: array`, `items: $ref: ...OrderBy`), most significant first. `types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, default)` turns the generated `[]*XOrderBy` into the cursor's order levels (the default when the list is empty), refuses more than four entries, and refuses a cursor issued for another order. Build the next cursor with `page.KeyFor`, so it carries one value per level.
+
 ```go
 func (r *Resolver) ListThirdPartiesTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListThirdPartiesInput) (*mcp.CallToolResult, types.ListThirdPartiesOutput, error) {
 	if _, err := r.Authorize(ctx, input.OrganizationID, probo.ActionThirdPartyList); err != nil {
@@ -130,14 +133,10 @@ func (r *Resolver) ListThirdPartiesTool(ctx context.Context, req *mcp.CallToolRe
 		Field:     coredata.ThirdPartyOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListThirdPartiesOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	page, err := prb.ThirdParties.ListForOrganizationID(ctx, input.OrganizationID, cursor, coredata.NewThirdPartyFilter(nil, nil))
 	if err != nil {
@@ -229,7 +228,7 @@ func NewListThirdPartiesOutput(thirdPartyPage *page.Page[*coredata.ThirdParty, c
 
 	var nextCursor *page.CursorKey
 	if len(thirdPartyPage.Data) > 0 {
-		cursorKey := thirdPartyPage.Data[len(thirdPartyPage.Data)-1].CursorKey(thirdPartyPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(thirdPartyPage.Cursor, thirdPartyPage.Data[len(thirdPartyPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

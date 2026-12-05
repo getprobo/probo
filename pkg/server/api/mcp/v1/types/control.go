@@ -50,7 +50,7 @@ func NewListInternalControlControlsOutput(controlPage *page.Page[*coredata.Contr
 	var nextCursor *page.CursorKey
 
 	if len(controlPage.Data) > 0 {
-		cursorKey := controlPage.Data[len(controlPage.Data)-1].CursorKey(controlPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(controlPage.Cursor, controlPage.Data[len(controlPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -69,7 +69,7 @@ func NewListControlsOutput(controlPage *page.Page[*coredata.Control, coredata.Co
 	var nextCursor *page.CursorKey
 
 	if len(controlPage.Data) > 0 {
-		cursorKey := controlPage.Data[len(controlPage.Data)-1].CursorKey(controlPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(controlPage.Cursor, controlPage.Data[len(controlPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

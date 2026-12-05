@@ -30,7 +30,7 @@ func NewAuditConnection(
 ) *AuditConnection {
 	edges := make([]*AuditEdge, len(p.Data))
 	for i, audit := range p.Data {
-		edges[i] = NewAuditEdge(audit, p.Cursor.OrderBy.Field)
+		edges[i] = NewAuditEdge(audit, page.KeyFor(p.Cursor, audit))
 	}
 
 	return &AuditConnection{
@@ -46,9 +46,9 @@ func NewAudit(a *coredata.Audit) *Audit {
 	}
 }
 
-func NewAuditEdge(a *coredata.Audit, orderField coredata.AuditOrderField) *AuditEdge {
+func NewAuditEdge(a *coredata.Audit, cursor page.CursorKey) *AuditEdge {
 	return &AuditEdge{
 		Node:   NewAudit(a),
-		Cursor: a.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }

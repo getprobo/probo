@@ -22,6 +22,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/task"
 	asanasvc "go.probo.inc/probo/pkg/task/sync/asana"
 	syncerrors "go.probo.inc/probo/pkg/task/sync/errors"
@@ -145,7 +146,7 @@ func (r *mutationResolver) CreateTask(ctx context.Context, input types.CreateTas
 	}
 
 	return &types.CreateTaskPayload{
-		TaskEdge: types.NewTaskEdge(created, coredata.TaskOrderFieldCreatedAt),
+		TaskEdge: types.NewTaskEdge(created, created.CursorKey(coredata.TaskOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -535,7 +536,7 @@ func (r *mutationResolver) UpdateAsanaProjectMapping(ctx context.Context, input 
 }
 
 // Tags is the resolver for the tags field.
-func (r *taskResolver) Tags(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *taskResolver) Tags(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -588,25 +589,19 @@ func (r *taskResolver) Organization(ctx context.Context, obj *types.Task) (*type
 }
 
 // InternalControls is the resolver for the internalControls field.
-func (r *taskResolver) InternalControls(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.InternalControlOrderBy, filter *types.InternalControlFilter) (*types.InternalControlConnection, error) {
+func (r *taskResolver) InternalControls(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.InternalControlOrderField], filter *types.InternalControlFilter) (*types.InternalControlConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionInternalControlList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.InternalControlOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.InternalControlOrderField]{
 		Field:     coredata.InternalControlOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.InternalControlOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	internalControlFilter := coredata.NewInternalControlFilter(nil, nil, nil, nil, nil, nil, nil)
 	if filter != nil {
@@ -636,25 +631,19 @@ func (r *taskResolver) InternalControls(ctx context.Context, obj *types.Task, fi
 }
 
 // Findings is the resolver for the findings field.
-func (r *taskResolver) Findings(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.FindingOrder, filter *types.FindingFilter) (*types.FindingConnection, error) {
+func (r *taskResolver) Findings(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.FindingOrderField], filter *types.FindingFilter) (*types.FindingConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionFindingList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.FindingOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.FindingOrderField]{
 		Field:     coredata.FindingOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.FindingOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var (
 		kind     *coredata.FindingKind
@@ -690,25 +679,19 @@ func (r *taskResolver) Findings(ctx context.Context, obj *types.Task, first *int
 }
 
 // Evidences is the resolver for the evidences field.
-func (r *taskResolver) Evidences(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.EvidenceOrderBy) (*types.EvidenceConnection, error) {
+func (r *taskResolver) Evidences(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.EvidenceOrderField]) (*types.EvidenceConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionEvidenceList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.EvidenceOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.EvidenceOrderField]{
 		Field:     coredata.EvidenceOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.EvidenceOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.probo.Evidences.ListForTaskID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -720,25 +703,19 @@ func (r *taskResolver) Evidences(ctx context.Context, obj *types.Task, first *in
 }
 
 // Comments is the resolver for the comments field.
-func (r *taskResolver) Comments(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TaskCommentOrderBy) (*types.TaskCommentConnection, error) {
+func (r *taskResolver) Comments(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TaskCommentOrderField]) (*types.TaskCommentConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, task.ActionTaskCommentList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TaskCommentOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TaskCommentOrderField]{
 		Field:     coredata.TaskCommentOrderFieldCreatedAt,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TaskCommentOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.task.ListCommentsForTaskID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -750,25 +727,19 @@ func (r *taskResolver) Comments(ctx context.Context, obj *types.Task, first *int
 }
 
 // Activities is the resolver for the activities field.
-func (r *taskResolver) Activities(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TaskActivityOrderBy) (*types.TaskActivityConnection, error) {
+func (r *taskResolver) Activities(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TaskActivityOrderField]) (*types.TaskActivityConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, task.ActionTaskActivityList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TaskActivityOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TaskActivityOrderField]{
 		Field:     coredata.TaskActivityOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TaskActivityOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.task.ListActivitiesForTaskID(ctx, scope, obj.ID, cursor)
 	if err != nil {

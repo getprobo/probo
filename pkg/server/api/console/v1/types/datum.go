@@ -47,7 +47,7 @@ func (d Datum) GetID() gid.GID          { return d.ID }
 func (d Datum) GetTags() *TagConnection { return d.Tags }
 
 type (
-	DatumOrderBy OrderBy[coredata.DatumOrderField]
+	DatumOrderBy = OrderBy[coredata.DatumOrderField]
 
 	DatumConnection struct {
 		TotalCount int
@@ -66,7 +66,7 @@ func NewDataConnection(
 ) *DatumConnection {
 	edges := make([]*DatumEdge, len(p.Data))
 	for i, datum := range p.Data {
-		edges[i] = NewDatumEdge(datum, p.Cursor.OrderBy.Field)
+		edges[i] = NewDatumEdge(datum, page.KeyFor(p.Cursor, datum))
 	}
 
 	return &DatumConnection{
@@ -95,9 +95,9 @@ func NewDatum(d *coredata.Datum) *Datum {
 	}
 }
 
-func NewDatumEdge(d *coredata.Datum, orderField coredata.DatumOrderField) *DatumEdge {
+func NewDatumEdge(d *coredata.Datum, cursor page.CursorKey) *DatumEdge {
 	return &DatumEdge{
 		Node:   NewDatum(d),
-		Cursor: d.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }

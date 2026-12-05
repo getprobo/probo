@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	WebhookSubscriptionOrderBy OrderBy[coredata.WebhookSubscriptionOrderField]
+	WebhookSubscriptionOrderBy = OrderBy[coredata.WebhookSubscriptionOrderField]
 
 	WebhookSubscriptionConnection struct {
 		TotalCount int
@@ -47,7 +47,7 @@ func NewWebhookSubscriptionConnection(
 	var edges = make([]*WebhookSubscriptionEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewWebhookSubscriptionEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewWebhookSubscriptionEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &WebhookSubscriptionConnection{
@@ -59,9 +59,9 @@ func NewWebhookSubscriptionConnection(
 	}
 }
 
-func NewWebhookSubscriptionEdge(wc *coredata.WebhookSubscription, orderBy coredata.WebhookSubscriptionOrderField) *WebhookSubscriptionEdge {
+func NewWebhookSubscriptionEdge(wc *coredata.WebhookSubscription, cursor page.CursorKey) *WebhookSubscriptionEdge {
 	return &WebhookSubscriptionEdge{
-		Cursor: wc.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewWebhookSubscription(wc),
 	}
 }

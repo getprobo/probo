@@ -45,7 +45,7 @@ func NewListStatementsOfApplicabilityOutput(pg *page.Page[*coredata.StatementOfA
 	var nextCursor *page.CursorKey
 
 	if len(pg.Data) > 0 {
-		cursorKey := pg.Data[len(pg.Data)-1].CursorKey(pg.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(pg.Cursor, pg.Data[len(pg.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -77,7 +77,7 @@ func NewListApplicabilityStatementsOutput(pg *page.Page[*coredata.ApplicabilityS
 	var nextCursor *page.CursorKey
 
 	if len(pg.Data) > 0 {
-		cursorKey := pg.Data[len(pg.Data)-1].CursorKey(pg.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(pg.Cursor, pg.Data[len(pg.Data)-1])
 		nextCursor = &cursorKey
 	}
 

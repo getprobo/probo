@@ -80,7 +80,7 @@ export const consentRecordListFragment = graphql`
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     filter: { type: "CookieConsentRecordFilter", defaultValue: null }
-    order: { type: "CookieConsentRecordOrder", defaultValue: { field: CREATED_AT, direction: DESC } }
+    order: { type: "[CookieConsentRecordOrder!]", defaultValue: { field: CREATED_AT, direction: DESC } }
   ) {
     capabilities {
       corsless
@@ -154,7 +154,7 @@ export function ConsentRecordList({
   const refetchPage = useCallback((variables: CursorPaginationVariables) => {
     pageVariablesRef.current = variables;
     refetch(
-      { ...variables, filter: graphqlFilter, order },
+      { ...variables, filter: graphqlFilter, order: [order] },
       { fetchPolicy: "store-or-network" },
     );
   }, [graphqlFilter, order, refetch]);
@@ -179,7 +179,7 @@ export function ConsentRecordList({
     };
     startRefetchTransition(() => {
       refetch(
-        { ...pageVariablesRef.current, filter: graphqlFilter, order },
+        { ...pageVariablesRef.current, filter: graphqlFilter, order: [order] },
         { fetchPolicy: "network-only" },
       );
     });

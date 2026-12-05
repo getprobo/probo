@@ -106,7 +106,7 @@ func NewEmployeeDocumentConnection(
 	var edges = make([]*EmployeeDocumentEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewEmployeeDocumentEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewEmployeeDocumentEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &EmployeeDocumentConnection{
@@ -118,9 +118,9 @@ func NewEmployeeDocumentConnection(
 	}
 }
 
-func NewEmployeeDocumentEdge(document *EmployeeDocument, orderBy coredata.DocumentOrderField) *EmployeeDocumentEdge {
+func NewEmployeeDocumentEdge(document *EmployeeDocument, cursor page.CursorKey) *EmployeeDocumentEdge {
 	return &EmployeeDocumentEdge{
-		Cursor: document.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   document,
 	}
 }
@@ -149,7 +149,7 @@ func NewEmployeeDocumentVersionConnection(
 	var edges = make([]*EmployeeDocumentVersionEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewEmployeeDocumentVersionEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewEmployeeDocumentVersionEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &EmployeeDocumentVersionConnection{
@@ -161,9 +161,9 @@ func NewEmployeeDocumentVersionConnection(
 	}
 }
 
-func NewEmployeeDocumentVersionEdge(version *EmployeeDocumentVersion, orderBy coredata.DocumentVersionOrderField) *EmployeeDocumentVersionEdge {
+func NewEmployeeDocumentVersionEdge(version *EmployeeDocumentVersion, cursor page.CursorKey) *EmployeeDocumentVersionEdge {
 	return &EmployeeDocumentVersionEdge{
-		Cursor: version.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   version,
 	}
 }

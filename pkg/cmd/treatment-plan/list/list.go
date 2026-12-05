@@ -30,7 +30,7 @@ import (
 )
 
 const listByOrgQuery = `
-query TreatmentPlanListByOrg($id: ID!, $first: Int, $after: CursorKey, $orderBy: TreatmentPlanOrder, $filter: TreatmentPlanFilter) {
+query TreatmentPlanListByOrg($id: ID!, $first: Int, $after: CursorKey, $orderBy: [TreatmentPlanOrder!], $filter: TreatmentPlanFilter) {
   node(id: $id) {
     __typename
     ... on Organization {
@@ -60,7 +60,7 @@ query TreatmentPlanListByOrg($id: ID!, $first: Int, $after: CursorKey, $orderBy:
 `
 
 const listByRiskQuery = `
-query TreatmentPlanListByRisk($id: ID!, $first: Int, $after: CursorKey, $orderBy: TreatmentPlanOrder, $filter: TreatmentPlanFilter) {
+query TreatmentPlanListByRisk($id: ID!, $first: Int, $after: CursorKey, $orderBy: [TreatmentPlanOrder!], $filter: TreatmentPlanFilter) {
   node(id: $id) {
     __typename
     ... on Risk {
@@ -90,7 +90,7 @@ query TreatmentPlanListByRisk($id: ID!, $first: Int, $after: CursorKey, $orderBy
 `
 
 const listByAnalysisQuery = `
-query TreatmentPlanListByAnalysis($id: ID!, $first: Int, $after: CursorKey, $orderBy: TreatmentPlanOrder, $filter: TreatmentPlanFilter, $asOf: Datetime) {
+query TreatmentPlanListByAnalysis($id: ID!, $first: Int, $after: CursorKey, $orderBy: [TreatmentPlanOrder!], $filter: TreatmentPlanFilter, $asOf: Datetime) {
   node(id: $id) {
     __typename
     ... on RiskAnalysis {
@@ -146,7 +146,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagRiskAnalysis string
 		flagLimit        int
 		flagAfter        string
-		flagOrderBy      string
+		flagOrderBy      []string
 		flagOrderDir     string
 		flagScoreType    string
 		flagLikelihood   int
@@ -225,19 +225,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				variables["asOf"] = flagAsOf
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum(
-					"order-by",
-					flagOrderBy,
-					[]string{"CREATED_AT", "TREATMENT", "CATEGORY", "INHERENT_RISK_SCORE", "RESIDUAL_RISK_SCORE"},
-				); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"CREATED_AT", "TREATMENT", "CATEGORY", "INHERENT_RISK_SCORE", "RESIDUAL_RISK_SCORE"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			hasCell := flagScoreType != "" || flagLikelihood != 0 || flagImpact != 0
@@ -303,7 +297,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagRiskAnalysis, "risk-analysis", "", "List plans for a risk analysis ID")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of treatment plans to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT, TREATMENT, CATEGORY, INHERENT_RISK_SCORE, RESIDUAL_RISK_SCORE)")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", nil, "Order by field (CREATED_AT, TREATMENT, CATEGORY, INHERENT_RISK_SCORE, RESIDUAL_RISK_SCORE); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().StringVar(&flagScoreType, "score-type", "", "Filter by matrix score type (INHERENT, NET, RESIDUAL)")
 	cmd.Flags().IntVar(&flagLikelihood, "likelihood", 0, "Filter by likelihood (with --score-type and --impact)")

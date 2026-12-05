@@ -47,7 +47,7 @@ func NewSearchResultConnection(
 
 	for i := range edges {
 		edges[i] = &SearchResultEdge{
-			Cursor: p.Data[i].CursorKey(p.Cursor.OrderBy.Field),
+			Cursor: page.KeyFor(p.Cursor, p.Data[i]),
 			Title:  p.Data[i].Title,
 			Node:   nodes[i],
 		}

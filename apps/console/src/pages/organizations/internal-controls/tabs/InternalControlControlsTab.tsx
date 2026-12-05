@@ -33,7 +33,7 @@ export const controlsFragment = graphql`
     after: { type: "CursorKey" }
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
-    order: { type: "ControlOrder", defaultValue: null }
+    order: { type: "[ControlOrder!]", defaultValue: null }
     filter: { type: "ControlFilter", defaultValue: null }
   )
   @refetchable(queryName: "InternalControlControlsTabControlsQuery") {

@@ -46,7 +46,7 @@ func NewListDataOutput(datumPage *page.Page[*coredata.Datum, coredata.DatumOrder
 	var nextCursor *page.CursorKey
 
 	if len(datumPage.Data) > 0 {
-		cursorKey := datumPage.Data[len(datumPage.Data)-1].CursorKey(datumPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(datumPage.Cursor, datumPage.Data[len(datumPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

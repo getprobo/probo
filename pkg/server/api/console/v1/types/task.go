@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	TaskOrderBy OrderBy[coredata.TaskOrderField]
+	TaskOrderBy = OrderBy[coredata.TaskOrderField]
 
 	TaskConnection struct {
 		TotalCount int
@@ -49,7 +49,7 @@ func NewTaskConnection(
 	var edges = make([]*TaskEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewTaskEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewTaskEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &TaskConnection{
@@ -62,9 +62,9 @@ func NewTaskConnection(
 	}
 }
 
-func NewTaskEdge(t *coredata.Task, orderBy coredata.TaskOrderField) *TaskEdge {
+func NewTaskEdge(t *coredata.Task, cursor page.CursorKey) *TaskEdge {
 	return &TaskEdge{
-		Cursor: t.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewTask(t),
 	}
 }

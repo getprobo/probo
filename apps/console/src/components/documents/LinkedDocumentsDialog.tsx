@@ -61,7 +61,7 @@ const documentsFragment = graphql`
   @refetchable(queryName: "LinkedDocumentsDialogQuery_fragment")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 20 }
-    order: { type: "DocumentOrder", defaultValue: null }
+    order: { type: "[DocumentOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }

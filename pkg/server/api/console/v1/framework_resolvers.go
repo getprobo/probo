@@ -20,11 +20,12 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
 // Tags is the resolver for the tags field.
-func (r *frameworkResolver) Tags(ctx context.Context, obj *types.Framework, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *frameworkResolver) Tags(ctx context.Context, obj *types.Framework, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -51,24 +52,19 @@ func (r *frameworkResolver) Organization(ctx context.Context, obj *types.Framewo
 }
 
 // Audits is the resolver for the audits field.
-func (r *frameworkResolver) Audits(ctx context.Context, obj *types.Framework, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AuditOrderBy) (*types.AuditConnection, error) {
+func (r *frameworkResolver) Audits(ctx context.Context, obj *types.Framework, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.AuditOrderField]) (*types.AuditConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionAuditList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.AuditOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.AuditOrderField]{
 		Field:     coredata.AuditOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AuditOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	auditPage, err := r.probo.Audits.ListForFrameworkID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -85,25 +81,19 @@ func (r *frameworkResolver) Audits(ctx context.Context, obj *types.Framework, fi
 }
 
 // Controls is the resolver for the controls field.
-func (r *frameworkResolver) Controls(ctx context.Context, obj *types.Framework, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ControlOrderBy, filter *types.ControlFilter) (*types.ControlConnection, error) {
+func (r *frameworkResolver) Controls(ctx context.Context, obj *types.Framework, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ControlOrderField], filter *types.ControlFilter) (*types.ControlConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionControlList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ControlOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ControlOrderField]{
 		Field:     coredata.ControlOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ControlOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var controlFilter = coredata.NewControlFilter(nil)
 	if filter != nil {
@@ -206,7 +196,7 @@ func (r *mutationResolver) CreateFramework(ctx context.Context, input types.Crea
 	}
 
 	return &types.CreateFrameworkPayload{
-		FrameworkEdge: types.NewFrameworkEdge(framework, coredata.FrameworkOrderFieldCreatedAt),
+		FrameworkEdge: types.NewFrameworkEdge(framework, framework.CursorKey(coredata.FrameworkOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -265,7 +255,7 @@ func (r *mutationResolver) ImportFramework(ctx context.Context, input types.Impo
 	}
 
 	return &types.ImportFrameworkPayload{
-		FrameworkEdge: types.NewFrameworkEdge(framework, coredata.FrameworkOrderFieldCreatedAt),
+		FrameworkEdge: types.NewFrameworkEdge(framework, framework.CursorKey(coredata.FrameworkOrderFieldCreatedAt)),
 	}, nil
 }
 

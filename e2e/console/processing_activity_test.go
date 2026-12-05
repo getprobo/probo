@@ -789,7 +789,7 @@ func TestProcessingActivity_Ordering(t *testing.T) {
 
 	t.Run("order by created_at descending", func(t *testing.T) {
 		query := `
-			query($id: ID!, $orderBy: ProcessingActivityOrder) {
+			query($id: ID!, $orderBy: [ProcessingActivityOrder!]) {
 				node(id: $id) {
 					... on Organization {
 						processingActivities(first: 100, orderBy: $orderBy) {

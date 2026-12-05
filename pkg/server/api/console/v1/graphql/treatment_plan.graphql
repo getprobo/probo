@@ -112,7 +112,7 @@ type TreatmentPlan implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: InternalControlOrder
+        orderBy: [InternalControlOrder!]
         filter: InternalControlFilter
         asOf: Datetime
     ): InternalControlConnection! @goField(forceResolver: true)

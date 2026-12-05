@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	DocumentOrderBy OrderBy[coredata.DocumentOrderField]
+	DocumentOrderBy = OrderBy[coredata.DocumentOrderField]
 
 	DocumentConnection struct {
 		TotalCount int
@@ -49,7 +49,7 @@ func NewDocumentConnection(
 	var edges = make([]*DocumentEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewDocumentEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewDocumentEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &DocumentConnection{
@@ -62,9 +62,9 @@ func NewDocumentConnection(
 	}
 }
 
-func NewDocumentEdge(document *coredata.Document, orderBy coredata.DocumentOrderField) *DocumentEdge {
+func NewDocumentEdge(document *coredata.Document, cursor page.CursorKey) *DocumentEdge {
 	return &DocumentEdge{
-		Cursor: document.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewDocument(document),
 	}
 }

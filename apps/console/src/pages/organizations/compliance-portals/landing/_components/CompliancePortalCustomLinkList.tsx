@@ -32,7 +32,7 @@ const compliancePortalFragment = graphql`
   @argumentDefinitions(
     first: { type: Int, defaultValue: 500 }
     after: { type: CursorKey, defaultValue: null }
-    order: { type: ComplianceCustomLinkOrder, defaultValue: { field: RANK, direction: ASC } }
+    order: { type: "[ComplianceCustomLinkOrder!]", defaultValue: { field: RANK, direction: ASC } }
   ) {
     id
     canUpdate: permission(action: "compliance-portal:portal:update")

@@ -23,6 +23,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -170,25 +171,19 @@ func (r *compliancePortalResolver) SlackbotNotificationChannel(ctx context.Conte
 }
 
 // Accesses is the resolver for the accesses field.
-func (r *compliancePortalResolver) Accesses(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.OrderBy[coredata.CompliancePortalAccessOrderField], filter *types.CompliancePortalAccessFilter) (*types.CompliancePortalAccessConnection, error) {
+func (r *compliancePortalResolver) Accesses(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.CompliancePortalAccessOrderField], filter *types.CompliancePortalAccessFilter) (*types.CompliancePortalAccessConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, management.ActionCompliancePortalAccessList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.CompliancePortalAccessOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.CompliancePortalAccessOrderField]{
 		Field:     coredata.CompliancePortalAccessOrderFieldPendingRequestCount,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CompliancePortalAccessOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	accessFilter := coredata.NewCompliancePortalAccessFilter(nil)
 	if filter != nil {
@@ -205,25 +200,19 @@ func (r *compliancePortalResolver) Accesses(ctx context.Context, obj *types.Comp
 }
 
 // References is the resolver for the references field.
-func (r *compliancePortalResolver) References(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.OrderBy[coredata.CompliancePortalReferenceOrderField]) (*types.CompliancePortalReferenceConnection, error) {
+func (r *compliancePortalResolver) References(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.CompliancePortalReferenceOrderField]) (*types.CompliancePortalReferenceConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, management.ActionCompliancePortalReferenceList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.CompliancePortalReferenceOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.CompliancePortalReferenceOrderField]{
 		Field:     coredata.CompliancePortalReferenceOrderFieldRank,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CompliancePortalReferenceOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	result, err := r.management.ListReferences(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -235,25 +224,19 @@ func (r *compliancePortalResolver) References(ctx context.Context, obj *types.Co
 }
 
 // CommitmentGroups is the resolver for the commitmentGroups field.
-func (r *compliancePortalResolver) CommitmentGroups(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.OrderBy[coredata.CompliancePortalCommitmentGroupOrderField]) (*types.CompliancePortalCommitmentGroupConnection, error) {
+func (r *compliancePortalResolver) CommitmentGroups(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.CompliancePortalCommitmentGroupOrderField]) (*types.CompliancePortalCommitmentGroupConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, management.ActionCompliancePortalCommitmentGroupList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.CompliancePortalCommitmentGroupOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.CompliancePortalCommitmentGroupOrderField]{
 		Field:     coredata.CompliancePortalCommitmentGroupOrderFieldRank,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CompliancePortalCommitmentGroupOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	result, err := r.management.ListCommitmentGroups(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -265,25 +248,19 @@ func (r *compliancePortalResolver) CommitmentGroups(ctx context.Context, obj *ty
 }
 
 // ComplianceFrameworks is the resolver for the complianceFrameworks field.
-func (r *compliancePortalResolver) ComplianceFrameworks(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.OrderBy[coredata.ComplianceFrameworkOrderField]) (*types.ComplianceFrameworkConnection, error) {
+func (r *compliancePortalResolver) ComplianceFrameworks(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ComplianceFrameworkOrderField]) (*types.ComplianceFrameworkConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, management.ActionComplianceFrameworkList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ComplianceFrameworkOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ComplianceFrameworkOrderField]{
 		Field:     coredata.ComplianceFrameworkOrderFieldRank,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ComplianceFrameworkOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	result, err := r.management.ListFrameworksWithHidden(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -295,25 +272,19 @@ func (r *compliancePortalResolver) ComplianceFrameworks(ctx context.Context, obj
 }
 
 // CustomLinks is the resolver for the customLinks field.
-func (r *compliancePortalResolver) CustomLinks(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.OrderBy[coredata.ComplianceCustomLinkOrderField]) (*types.ComplianceCustomLinkConnection, error) {
+func (r *compliancePortalResolver) CustomLinks(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ComplianceCustomLinkOrderField]) (*types.ComplianceCustomLinkConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, management.ActionComplianceCustomLinkList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ComplianceCustomLinkOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ComplianceCustomLinkOrderField]{
 		Field:     coredata.ComplianceCustomLinkOrderFieldRank,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ComplianceCustomLinkOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	result, err := r.management.ListCustomLinks(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -351,25 +322,19 @@ func (r *compliancePortalResolver) MemberCandidates(ctx context.Context, obj *ty
 }
 
 // CompliancePortalFiles is the resolver for the compliancePortalFiles field.
-func (r *compliancePortalResolver) CompliancePortalFiles(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.OrderBy[coredata.CompliancePortalFileOrderField]) (*types.CompliancePortalFileConnection, error) {
+func (r *compliancePortalResolver) CompliancePortalFiles(ctx context.Context, obj *types.CompliancePortal, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.CompliancePortalFileOrderField]) (*types.CompliancePortalFileConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, management.ActionCompliancePortalFileList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.CompliancePortalFileOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.CompliancePortalFileOrderField]{
 		Field:     coredata.CompliancePortalFileOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CompliancePortalFileOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	pageResult, err := r.management.ListFilesForCompliancePortalID(ctx, scope, obj.ID, cursor, &coredata.CompliancePortalFileFilter{})
 	if err != nil {
@@ -560,25 +525,19 @@ func (r *compliancePortalAccessResolver) Identity(ctx context.Context, obj *type
 }
 
 // Resources is the resolver for the resources field.
-func (r *compliancePortalAccessResolver) Resources(ctx context.Context, obj *types.CompliancePortalAccess, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.CompliancePortalAccessResourceOrderBy, filter *types.CompliancePortalAccessResourceFilter) (*types.CompliancePortalAccessResourceConnection, error) {
+func (r *compliancePortalAccessResolver) Resources(ctx context.Context, obj *types.CompliancePortalAccess, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.CompliancePortalAccessResourceOrderField], filter *types.CompliancePortalAccessResourceFilter) (*types.CompliancePortalAccessResourceConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, management.ActionCompliancePortalAccessGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.CompliancePortalAccessResourceOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.CompliancePortalAccessResourceOrderField]{
 		Field:     coredata.CompliancePortalAccessResourceOrderFieldAccessStatus,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CompliancePortalAccessResourceOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	resourceFilter := coredata.NewCompliancePortalAccessResourceFilter(nil)
 	if filter != nil {
@@ -663,25 +622,19 @@ func (r *compliancePortalCommitmentConnectionResolver) TotalCount(ctx context.Co
 }
 
 // Commitments is the resolver for the commitments field.
-func (r *compliancePortalCommitmentGroupResolver) Commitments(ctx context.Context, obj *types.CompliancePortalCommitmentGroup, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.OrderBy[coredata.CompliancePortalCommitmentOrderField]) (*types.CompliancePortalCommitmentConnection, error) {
+func (r *compliancePortalCommitmentGroupResolver) Commitments(ctx context.Context, obj *types.CompliancePortalCommitmentGroup, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.CompliancePortalCommitmentOrderField]) (*types.CompliancePortalCommitmentConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, management.ActionCompliancePortalCommitmentList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.CompliancePortalCommitmentOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.CompliancePortalCommitmentOrderField]{
 		Field:     coredata.CompliancePortalCommitmentOrderFieldRank,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CompliancePortalCommitmentOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	result, err := r.management.ListCommitments(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -1094,7 +1047,7 @@ func (r *mutationResolver) CreateCompliancePortal(ctx context.Context, input typ
 	}
 
 	return &types.CreateCompliancePortalPayload{
-		CompliancePortalEdge: types.NewCompliancePortalEdge(portal, coredata.CompliancePortalOrderFieldCreatedAt),
+		CompliancePortalEdge: types.NewCompliancePortalEdge(portal, portal.CursorKey(coredata.CompliancePortalOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -1564,7 +1517,7 @@ func (r *mutationResolver) CreateCompliancePortalAccess(ctx context.Context, inp
 	return &types.CreateCompliancePortalAccessPayload{
 		CompliancePortalAccessEdge: types.NewCompliancePortalAccessEdge(
 			access,
-			coredata.CompliancePortalAccessOrderFieldCreatedAt,
+			access.CursorKey(coredata.CompliancePortalAccessOrderFieldCreatedAt),
 		),
 	}, nil
 }
@@ -1761,7 +1714,7 @@ func (r *mutationResolver) CreateCompliancePortalReference(ctx context.Context, 
 	}
 
 	return &types.CreateCompliancePortalReferencePayload{
-		CompliancePortalReferenceEdge: types.NewCompliancePortalReferenceEdge(reference, coredata.CompliancePortalReferenceOrderFieldRank),
+		CompliancePortalReferenceEdge: types.NewCompliancePortalReferenceEdge(reference, reference.CursorKey(coredata.CompliancePortalReferenceOrderFieldRank)),
 	}, nil
 }
 
@@ -1848,7 +1801,7 @@ func (r *mutationResolver) CreateCompliancePortalCommitmentGroup(ctx context.Con
 	}
 
 	return &types.CreateCompliancePortalCommitmentGroupPayload{
-		CompliancePortalCommitmentGroupEdge: types.NewCompliancePortalCommitmentGroupEdge(group, coredata.CompliancePortalCommitmentGroupOrderFieldRank),
+		CompliancePortalCommitmentGroupEdge: types.NewCompliancePortalCommitmentGroupEdge(group, group.CursorKey(coredata.CompliancePortalCommitmentGroupOrderFieldRank)),
 	}, nil
 }
 
@@ -1928,7 +1881,7 @@ func (r *mutationResolver) CreateCompliancePortalCommitment(ctx context.Context,
 	}
 
 	return &types.CreateCompliancePortalCommitmentPayload{
-		CompliancePortalCommitmentEdge: types.NewCompliancePortalCommitmentEdge(commitment, coredata.CompliancePortalCommitmentOrderFieldRank),
+		CompliancePortalCommitmentEdge: types.NewCompliancePortalCommitmentEdge(commitment, commitment.CursorKey(coredata.CompliancePortalCommitmentOrderFieldRank)),
 	}, nil
 }
 
@@ -2007,7 +1960,7 @@ func (r *mutationResolver) CreateComplianceFramework(ctx context.Context, input 
 	}
 
 	return &types.CreateComplianceFrameworkPayload{
-		ComplianceFrameworkEdge: types.NewComplianceFrameworkEdge(cf, coredata.ComplianceFrameworkOrderFieldRank),
+		ComplianceFrameworkEdge: types.NewComplianceFrameworkEdge(cf, cf.CursorKey(coredata.ComplianceFrameworkOrderFieldRank)),
 	}, nil
 }
 
@@ -2090,7 +2043,7 @@ func (r *mutationResolver) CreateComplianceCustomLink(ctx context.Context, input
 	}
 
 	return &types.CreateComplianceCustomLinkPayload{
-		ComplianceCustomLinkEdge: types.NewComplianceCustomLinkEdge(item, coredata.ComplianceCustomLinkOrderFieldRank),
+		ComplianceCustomLinkEdge: types.NewComplianceCustomLinkEdge(item, item.CursorKey(coredata.ComplianceCustomLinkOrderFieldRank)),
 	}, nil
 }
 
@@ -2177,7 +2130,7 @@ func (r *mutationResolver) CreateCompliancePortalFile(ctx context.Context, input
 	}
 
 	return &types.CreateCompliancePortalFilePayload{
-		CompliancePortalFileEdge: types.NewCompliancePortalFileEdge(file, coredata.CompliancePortalFileOrderFieldCreatedAt),
+		CompliancePortalFileEdge: types.NewCompliancePortalFileEdge(file, file.CursorKey(coredata.CompliancePortalFileOrderFieldCreatedAt)),
 	}, nil
 }
 

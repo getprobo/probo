@@ -29,7 +29,7 @@ import (
 )
 
 const listQuery = `
-query EvidenceList($id: ID!, $first: Int, $after: CursorKey, $orderBy: EvidenceOrder) {
+query EvidenceList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [EvidenceOrder!]) {
   node(id: $id) {
     __typename
     ... on InternalControl {
@@ -69,7 +69,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagInternalControl string
 		flagLimit           int
 		flagAfter           string
-		flagOrderBy         string
+		flagOrderBy         []string
 		flagOrderDir        string
 		flagOutput          *string
 	)
@@ -102,15 +102,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				"id": flagInternalControl,
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum("order-by", flagOrderBy, []string{"CREATED_AT"}); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"CREATED_AT"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			evidences, totalCount, nextCursor, err := api.Paginate(
@@ -163,7 +161,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagInternalControl, "internal-control", "", "Internal control ID (required)")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of evidences to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT)")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", nil, "Order by field (CREATED_AT); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 

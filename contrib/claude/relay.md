@@ -317,7 +317,7 @@ const thirdPartyContactsFragment = graphql`
   @refetchable(queryName: "ThirdPartyContactsListQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
-    order: { type: "ThirdPartyContactOrder", defaultValue: null }
+    order: { type: "[ThirdPartyContactOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }

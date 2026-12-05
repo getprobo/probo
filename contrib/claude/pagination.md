@@ -38,4 +38,24 @@ An in-memory list (a checkpoint array, a loaded slice) uses the same control wit
 
 ## Server
 
-Build the cursor with `types.NewCursor(first, after, last, before, orderBy)`, which calls `cursor.NewCursor`. Do not reimplement the `if first != nil` branch in a resolver: that branch is what dropped `before`.
+Build the cursor with `types.NewOrderedCursor(first, after, last, before, orderBy, defaultOrder)` for a connection with a client `orderBy`, or `types.NewCursor(first, after, last, before, order)` for a fixed order. Both call `cursor.NewCursor`. Do not reimplement the `if first != nil` branch in a resolver: that branch is what dropped `before`. Both return an error when the client's order is too long or its cursor was issued for another order; return it as `gqlx.Invalid(ctx, err)`.
+
+### Ordering by several levels
+
+A cursor's order is a list of `page.OrderBy` levels, most significant first; each later level breaks ties in the ones before it, for example by name and then by created at. No order field or entity `CursorKey` changes: every level reuses the existing `Column()` and `CursorKey(field)`.
+
+```go
+cursor := page.NewCursor(
+	size,
+	key,
+	page.Head,
+	page.OrderBy[coredata.ThingOrderField]{Field: coredata.ThingOrderFieldName, Direction: page.OrderDirectionAsc},
+	page.OrderBy[coredata.ThingOrderField]{Field: coredata.ThingOrderFieldCreatedAt, Direction: page.OrderDirectionDesc},
+)
+```
+
+`page.NewCursor` and `types.NewCursor` take the levels as variadic arguments, so a single-level caller is unchanged. `LoadBy*` keeps calling `cursor.SQLFragment()`. Each level has its own direction; the `id` tie-break follows the last level. NULLs sort last on every level.
+
+Build edge cursors with `page.KeyFor(cursor, node)` instead of `node.CursorKey(field)`. The key holds one sort value per level, so the next page resumes on the right row when the first level ties, and a fingerprint of the order. `Cursor.CheckKey` (called by `cursor.NewCursor`) refuses a key whose fingerprint does not match the requested order, because resuming it would start at the wrong row. Keys without a fingerprint (issued before fingerprints, or built with `node.CursorKey(field)`) are accepted. `pageinfo.NewPageInfo` already uses `KeyFor`.
+
+A client that changes the order must drop its `after`/`before` cursor. `usePaginationFragment` refetches keep the initial cursor; a `useRefetchableFragment` list driven by `useCursorPagination` must reset `after` and `before` to `null` when the order changes.

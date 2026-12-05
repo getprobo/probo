@@ -21,17 +21,22 @@
 package page
 
 import (
+	"errors"
+	"hash/fnv"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 )
 
 type (
+	// Cursor is one page request. OrderBy lists the order levels, most
+	// significant first; each later level breaks ties in the ones before it.
 	Cursor[T OrderField] struct {
 		Size     int
 		Position Position
 		Key      *CursorKey
-		OrderBy  OrderBy[T]
+		OrderBy  []OrderBy[T]
 	}
 
 	Position string
@@ -50,7 +55,15 @@ const (
 	Head Position = "HEAD"
 )
 
-func NewCursor[T OrderField](size int, from *CursorKey, pos Position, orderBy OrderBy[T]) *Cursor[T] {
+var ErrCursorOrderMismatch = errors.New("cursor was issued for a different order")
+
+// NewCursor returns a cursor ordered by the given levels, most significant
+// first. At least one level is required.
+func NewCursor[T OrderField](size int, from *CursorKey, pos Position, orderBy ...OrderBy[T]) *Cursor[T] {
+	if len(orderBy) == 0 {
+		panic("page: NewCursor needs at least one order level")
+	}
+
 	if size <= 0 {
 		size = DefaultCursorSize
 	} else if size > MaxCursorSize {
@@ -65,28 +78,59 @@ func NewCursor[T OrderField](size int, from *CursorKey, pos Position, orderBy Or
 	}
 }
 
+// CheckKey returns ErrCursorOrderMismatch when the cursor key was built for
+// another order than c's, since resuming it would land on the wrong row. A
+// key without an order fingerprint predates fingerprints and is accepted.
+func (c *Cursor[T]) CheckKey() error {
+	if c.Key == nil || c.Key.Order == "" {
+		return nil
+	}
+
+	if c.Key.Order != orderFingerprint(c.OrderBy) || len(c.Key.Values) != len(c.OrderBy) {
+		return ErrCursorOrderMismatch
+	}
+
+	return nil
+}
+
+func orderFingerprint[T OrderField](orderBy []OrderBy[T]) string {
+	h := fnv.New32a()
+	for _, level := range orderBy {
+		_, _ = h.Write([]byte(level.Field.String()))
+		_, _ = h.Write([]byte{':'})
+		_, _ = h.Write([]byte(level.Direction))
+		_, _ = h.Write([]byte{','})
+	}
+
+	return strconv.FormatUint(uint64(h.Sum32()), 36)
+}
+
 func (c *Cursor[T]) SQLFragment() string {
-	field := c.OrderBy.Field.Column()
-	value := cursorValue(field)
-	direction := c.sqlDirection()
+	levels := c.OrderBy
 	// NULLs sort after every real value. A reverse page flips that with the scan.
 	nullsLast := c.Position != Tail
 
 	tieBreak := "id"
-
-	where := "TRUE"
-	if c.Key != nil {
-		where = cursorWhere(field, value, tieBreak, direction, nullsLast, c.Key.Value == nil)
-	}
+	tieDirection := c.sqlDirection(levels[len(levels)-1].Direction)
 
 	nulls := " NULLS FIRST"
 	if nullsLast {
 		nulls = " NULLS LAST"
 	}
 
-	orderBy := field + " " + direction + nulls + ", " + tieBreak + " " + direction
+	terms := make([]string, 0, len(levels)+1)
+	for _, level := range levels {
+		terms = append(terms, level.Field.Column()+" "+c.sqlDirection(level.Direction)+nulls)
+	}
 
-	return where + " ORDER BY " + orderBy + " LIMIT @cursor_limit"
+	terms = append(terms, tieBreak+" "+tieDirection)
+
+	where := "TRUE"
+	if c.Key != nil {
+		where = c.keysetWhere(levels, tieBreak, tieDirection, nullsLast)
+	}
+
+	return where + " ORDER BY " + strings.Join(terms, ", ") + " LIMIT @cursor_limit"
 }
 
 func (c *Cursor[T]) SQLArguments() pgx.NamedArgs {
@@ -106,23 +150,75 @@ func (c *Cursor[T]) SQLArguments() pgx.NamedArgs {
 	}
 
 	arguments["cursor_id"] = c.Key.ID
-	if strings.Contains(c.SQLFragment(), "@cursor_field_value") {
-		arguments["cursor_field_value"] = c.Key.Value
+
+	for i, value := range c.keyValues(len(c.OrderBy)) {
+		if value != nil {
+			arguments[cursorValueParam(i)] = value
+		}
 	}
 
 	return arguments
 }
 
+// keyValues returns the sort values the key carries for the first levels
+// order levels. A key from a shorter order resumes on the levels it has.
+func (c *Cursor[T]) keyValues(levels int) []any {
+	values := c.Key.Values
+	if len(values) > levels {
+		values = values[:levels]
+	}
+
+	return values
+}
+
+func (c *Cursor[T]) keysetWhere(levels []OrderBy[T], tieBreak string, tieDirection string, nullsLast bool) string {
+	values := c.keyValues(len(levels))
+
+	if len(levels) == 1 {
+		field := levels[0].Field.Column()
+
+		return cursorWhere(
+			field,
+			cursorValue(field, cursorValueParam(0)),
+			tieBreak,
+			tieDirection,
+			nullsLast,
+			values[0] == nil,
+		)
+	}
+
+	keyLevels := make([]keyLevel, len(values))
+	for i, value := range values {
+		column := levels[i].Field.Column()
+		keyLevels[i] = keyLevel{
+			column:    column,
+			value:     cursorValue(column, cursorValueParam(i)),
+			direction: c.sqlDirection(levels[i].Direction),
+			valueNull: value == nil,
+		}
+	}
+
+	return multiLevelWhere(keyLevels, tieBreak, tieDirection, nullsLast)
+}
+
+func cursorValueParam(level int) string {
+	if level == 0 {
+		return "cursor_field_value"
+	}
+
+	return "cursor_field_value_" + strconv.Itoa(level)
+}
+
 // cursorValue keeps the cursor key's raw value. When Column is a single-argument
 // call such as section_title_sort_key(section_title), the comparison applies
 // that same function to the bound value.
-func cursorValue(column string) string {
+func cursorValue(column string, param string) string {
 	name, arg, ok := sqlCall(column)
 	if !ok || !sqlIdent(name) || !sqlIdent(arg) {
-		return "@cursor_field_value"
+		return "@" + param
 	}
 
-	return name + "(@cursor_field_value)"
+	return name + "(@" + param + ")"
 }
 
 func sqlCall(column string) (string, string, bool) {
@@ -151,15 +247,15 @@ func sqlIdent(s string) bool {
 	return true
 }
 
-func (c *Cursor[T]) sqlDirection() string {
+func (c *Cursor[T]) sqlDirection(direction OrderDirection) string {
 	switch {
-	case c.OrderBy.Direction == OrderDirectionAsc && c.Position == Head:
+	case direction == OrderDirectionAsc && c.Position == Head:
 		return "ASC"
-	case c.OrderBy.Direction == OrderDirectionDesc && c.Position == Head:
+	case direction == OrderDirectionDesc && c.Position == Head:
 		return "DESC"
-	case c.OrderBy.Direction == OrderDirectionAsc && c.Position == Tail:
+	case direction == OrderDirectionAsc && c.Position == Tail:
 		return "DESC"
-	case c.OrderBy.Direction == OrderDirectionDesc && c.Position == Tail:
+	case direction == OrderDirectionDesc && c.Position == Tail:
 		return "ASC"
 	default:
 		return ""
@@ -190,4 +286,74 @@ func cursorWhere(field string, value string, tieBreak string, direction string, 
 	}
 
 	return "(" + field + " IS NULL OR (" + matched + "))"
+}
+
+// keyLevel is one order level of a multi-level keyset comparison. direction
+// is the SQL direction of the scan, already flipped for a Tail cursor.
+type keyLevel struct {
+	column    string
+	value     string
+	direction string
+	valueNull bool
+}
+
+func (l keyLevel) equal() string {
+	if l.valueNull {
+		return l.column + " IS NULL"
+	}
+
+	return l.column + " = " + l.value
+}
+
+// after is the condition for a row to sort strictly after the key on this
+// level alone. It is empty when no row can.
+func (l keyLevel) after(nullsLast bool) string {
+	cmp := ">"
+	if l.direction == "DESC" {
+		cmp = "<"
+	}
+
+	switch {
+	case nullsLast && l.valueNull:
+		return ""
+	case nullsLast:
+		return "(" + l.column + " " + cmp + " " + l.value + " OR " + l.column + " IS NULL)"
+	case l.valueNull:
+		return l.column + " IS NOT NULL"
+	default:
+		return l.column + " " + cmp + " " + l.value
+	}
+}
+
+// multiLevelWhere keeps the key row and every row after it in scan order. A
+// row is after the key when it ties on the first levels and sorts after on the
+// next one, or ties on every level and sorts at or after on the id.
+func multiLevelWhere(levels []keyLevel, tieBreak string, tieDirection string, nullsLast bool) string {
+	var (
+		branches []string
+		ties     []string
+	)
+
+	branch := func(last string) string {
+		parts := append(append([]string{}, ties...), last)
+
+		return "(" + strings.Join(parts, " AND ") + ")"
+	}
+
+	for _, level := range levels {
+		if after := level.after(nullsLast); after != "" {
+			branches = append(branches, branch(after))
+		}
+
+		ties = append(ties, level.equal())
+	}
+
+	cmp := ">="
+	if tieDirection == "DESC" {
+		cmp = "<="
+	}
+
+	branches = append(branches, branch(tieBreak+" "+cmp+" @cursor_id"))
+
+	return "(" + strings.Join(branches, " OR ") + ")"
 }

@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	RiskAnalysisProcessOrderBy OrderBy[coredata.RiskAnalysisProcessOrderField]
+	RiskAnalysisProcessOrderBy = OrderBy[coredata.RiskAnalysisProcessOrderField]
 
 	RiskAnalysisProcessConnection struct {
 		TotalCount int
@@ -46,7 +46,7 @@ func NewRiskAnalysisProcessConnection(
 	edges := make([]*RiskAnalysisProcessConnectionEdge, len(p.Data))
 	for i := range edges {
 		edges[i] = &RiskAnalysisProcessConnectionEdge{
-			Cursor: p.Data[i].CursorKey(p.Cursor.OrderBy.Field),
+			Cursor: page.KeyFor(p.Cursor, p.Data[i]),
 			Node:   NewRiskAnalysisProcess(p.Data[i]),
 		}
 	}

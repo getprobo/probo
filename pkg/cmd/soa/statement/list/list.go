@@ -29,7 +29,7 @@ import (
 )
 
 const listQuery = `
-query SoaStatementList($id: ID!, $first: Int, $after: CursorKey, $orderBy: ApplicabilityStatementOrder) {
+query SoaStatementList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [ApplicabilityStatementOrder!]) {
   node(id: $id) {
     __typename
     ... on StatementOfApplicability {
@@ -72,7 +72,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	var (
 		flagLimit    int
 		flagAfter    string
-		flagOrderBy  string
+		flagOrderBy  []string
 		flagOrderDir string
 		flagOutput   *string
 	)
@@ -100,15 +100,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				"id": args[0],
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum("order-by", flagOrderBy, []string{"CREATED_AT", "CONTROL_SECTION_TITLE"}); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"CREATED_AT", "CONTROL_SECTION_TITLE"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			statements, totalCount, nextCursor, err := api.Paginate(
@@ -154,7 +152,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of statements to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT, CONTROL_SECTION_TITLE)")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", nil, "Order by field (CREATED_AT, CONTROL_SECTION_TITLE); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers")
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 
