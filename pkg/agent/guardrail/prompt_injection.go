@@ -23,6 +23,7 @@ package guardrail
 import (
 	"context"
 	_ "embed"
+	"slices"
 	"strings"
 
 	"go.gearno.de/kit/log"
@@ -51,13 +52,19 @@ func (g *PromptInjectionGuardrail) Check(ctx context.Context, messages []llm.Mes
 		return &agent.GuardrailResult{Tripwire: false}, nil
 	}
 
-	// Only classify the last user message.
-	lastMessage := messages[len(messages)-1]
-	if lastMessage.Role != llm.RoleUser {
-		return &agent.GuardrailResult{Tripwire: false}, nil
+	// Classify the user messages since the model's last turn: the new
+	// ones, of which a resumed run may add several.
+	var texts []string
+
+	for i := len(messages) - 1; i >= 0 && messages[i].Role != llm.RoleAssistant && messages[i].Role != llm.RoleTool; i-- {
+		if text := messages[i].Text(); messages[i].Role == llm.RoleUser && text != "" {
+			texts = append(texts, text)
+		}
 	}
 
-	userText := lastMessage.Text()
+	slices.Reverse(texts)
+
+	userText := strings.Join(texts, "\n\n")
 	if userText == "" {
 		return &agent.GuardrailResult{Tripwire: false}, nil
 	}
