@@ -654,6 +654,7 @@ func (s *GeneratedDocumentService) PublishAssetList(
 	organizationID gid.GID,
 	approverIDs []gid.GID,
 	minor bool,
+	assetIDs []gid.GID,
 ) (*coredata.Document, *coredata.DocumentVersion, error) {
 	var (
 		document        *coredata.Document
@@ -668,7 +669,7 @@ func (s *GeneratedDocumentService) PublishAssetList(
 				return fmt.Errorf("cannot load organization: %w", err)
 			}
 
-			documentData, err := s.buildAssetListDocumentData(ctx, scope, tx, organization)
+			documentData, err := s.buildAssetListDocumentData(ctx, scope, tx, organization, assetIDs)
 			if err != nil {
 				return fmt.Errorf("cannot build document data: %w", err)
 			}
@@ -785,25 +786,81 @@ func (s *GeneratedDocumentService) GetAssetListDocumentID(
 	return assetDocumentID, nil
 }
 
+// loadPublishAssets returns the rows a publish writes into the asset-list
+// document. A selection limits the document to those active assets. An empty
+// selection includes every active asset the organization list shows.
+// Discovered rows are included only when inventory is enabled.
+func loadPublishAssets(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	assetIDs []gid.GID,
+	includeDiscovered bool,
+) ([]*coredata.Asset, error) {
+	if len(assetIDs) == 0 {
+		return page.LoadAll(
+			ctx,
+			page.OrderBy[coredata.AssetOrderField]{
+				Field:     coredata.AssetOrderFieldName,
+				Direction: page.OrderDirectionAsc,
+			},
+			func(ctx context.Context, cursor *page.Cursor[coredata.AssetOrderField]) ([]*coredata.Asset, error) {
+				var batch coredata.Assets
+				if err := batch.LoadInventoryByOrganizationID(
+					ctx,
+					conn,
+					scope,
+					organizationID,
+					coredata.AssetStatusActive,
+					includeDiscovered,
+					nil,
+					cursor,
+				); err != nil {
+					return nil, fmt.Errorf("cannot load assets: %w", err)
+				}
+
+				return batch, nil
+			},
+		)
+	}
+
+	var loaded coredata.Assets
+
+	if err := loaded.LoadByIDs(ctx, conn, scope, assetIDs); err != nil {
+		return nil, fmt.Errorf("cannot load selected assets: %w", err)
+	}
+
+	selected := make([]*coredata.Asset, 0, len(loaded))
+
+	for _, asset := range loaded {
+		if asset.OrganizationID != organizationID || asset.Status != coredata.AssetStatusActive {
+			continue
+		}
+
+		selected = append(selected, asset)
+	}
+
+	slices.SortFunc(selected, func(left, right *coredata.Asset) int {
+		return strings.Compare(left.Name, right.Name)
+	})
+
+	return selected, nil
+}
+
 func (s *GeneratedDocumentService) buildAssetListDocumentData(
 	ctx context.Context, scope coredata.Scoper,
 	conn pg.Querier,
 	organization *coredata.Organization,
+	assetIDs []gid.GID,
 ) (docgen.AssetListData, error) {
-	assets, err := page.LoadAll(
+	assets, err := loadPublishAssets(
 		ctx,
-		page.OrderBy[coredata.AssetOrderField]{
-			Field:     coredata.AssetOrderFieldName,
-			Direction: page.OrderDirectionAsc,
-		},
-		func(ctx context.Context, cursor *page.Cursor[coredata.AssetOrderField]) ([]*coredata.Asset, error) {
-			var batch coredata.Assets
-			if err := batch.LoadByOrganizationID(ctx, conn, scope, organization.ID, cursor); err != nil {
-				return nil, fmt.Errorf("cannot load assets: %w", err)
-			}
-
-			return batch, nil
-		},
+		conn,
+		scope,
+		organization.ID,
+		assetIDs,
+		organization.AssetInventoryEnabled,
 	)
 	if err != nil {
 		return docgen.AssetListData{}, err

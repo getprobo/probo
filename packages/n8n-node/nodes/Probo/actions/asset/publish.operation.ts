@@ -42,6 +42,19 @@ export const description: INodeProperties[] = [
 		description: 'Comma-separated list of approver profile IDs',
 	},
 	{
+		displayName: 'Asset IDs',
+		name: 'assetIds',
+		type: 'string',
+		displayOptions: {
+			show: {
+				resource: ['asset'],
+				operation: ['publish'],
+			},
+		},
+		default: '',
+		description: 'Comma-separated active asset IDs to include. Leave empty to publish every active asset.',
+	},
+	{
 		displayName: 'Minor',
 		name: 'minor',
 		type: 'boolean',
@@ -63,6 +76,7 @@ export async function execute(
 	const organizationId = this.getNodeParameter('organizationId', itemIndex, '', { extractValue: true }) as string;
 	const approverIds = this.getNodeParameter('approverIds', itemIndex, '') as string;
 	const minor = this.getNodeParameter('minor', itemIndex, false) as boolean;
+	const assetIds = this.getNodeParameter('assetIds', itemIndex, '') as string;
 
 	const query = `
 		mutation PublishAssetList($input: PublishAssetListInput!) {
@@ -99,6 +113,13 @@ export async function execute(
 
 	if (approverIds) {
 		input.approverIds = approverIds
+			.split(',')
+			.map(id => id.trim())
+			.filter(Boolean);
+	}
+
+	if (assetIds.trim()) {
+		input.assetIds = assetIds
 			.split(',')
 			.map(id => id.trim())
 			.filter(Boolean);
