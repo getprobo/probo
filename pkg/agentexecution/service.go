@@ -278,6 +278,49 @@ func (s *Service) Steer(
 	)
 }
 
+// Stop asks the run's turn in flight to stop. Its worker sees the request
+// within one heartbeat interval and ends the turn at its next turn
+// boundary, once the model call in flight and the tool calls it asks for
+// return, or the input guardrails of a turn that has just started: the
+// turn's input is processed and the run goes idle, not failed, with no
+// checkpoint; an input the input guardrails reject still fails
+// the turn. A run parked on approval goes back to a worker,
+// which denies its undecided calls and ends it with no model call; the
+// calls of that batch that needed no approval, or were approved before
+// the stop, still run. The next queued input then runs as usual.
+func (s *Service) Stop(
+	ctx context.Context,
+	scope coredata.Scoper,
+	agentExecutionID gid.GID,
+) error {
+	return s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			run := &coredata.AgentExecution{}
+			if err := run.LoadByIDForUpdate(ctx, tx, scope, agentExecutionID); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return ErrAgentExecutionNotFound
+				}
+
+				return fmt.Errorf("cannot load agent execution: %w", err)
+			}
+
+			inFlight := run.ProcessingOwnerToken != nil ||
+				run.Checkpoint != nil ||
+				len(run.ProcessingInputIDs) > 0
+			if !inFlight || run.DeadLetteredAt != nil {
+				return ErrNotRunning
+			}
+
+			if err := run.RequestStop(ctx, tx, scope, time.Now()); err != nil {
+				return fmt.Errorf("cannot request agent execution stop: %w", err)
+			}
+
+			return nil
+		},
+	)
+}
+
 func (s *Service) CountForOrganizationID(
 	ctx context.Context,
 	scope coredata.Scoper,

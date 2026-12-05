@@ -45,7 +45,7 @@ const steerReason = "Not run: the person answered with a message."
 
 // newSteerAgent returns an agent that asks to run the gated "danger"
 // tool, then answers, and reports whether the tool ran.
-func newSteerAgent() (*agent.Agent, *llmtest.Provider, *atomic.Bool) {
+func newSteerAgent(opts ...agent.Option) (*agent.Agent, *llmtest.Provider, *atomic.Bool) {
 	var executed atomic.Bool
 
 	dangerTool := agent.FunctionTool[struct{}](
@@ -71,9 +71,14 @@ func newSteerAgent() (*agent.Agent, *llmtest.Provider, *atomic.Bool) {
 	ag := agent.New(
 		"steer-agent",
 		newTestClient(provider),
-		agent.WithModel("test-model"),
-		agent.WithTools(dangerTool),
-		agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"danger"}}),
+		append(
+			[]agent.Option{
+				agent.WithModel("test-model"),
+				agent.WithTools(dangerTool),
+				agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"danger"}}),
+			},
+			opts...,
+		)...,
 	)
 
 	return ag, provider, &executed

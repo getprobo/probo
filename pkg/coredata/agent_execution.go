@@ -59,6 +59,7 @@ type (
 		NextAttemptAt         *time.Time           `db:"next_attempt_at"`
 		LastError             *string              `db:"last_error"`
 		DeadLetteredAt        *time.Time           `db:"dead_lettered_at"`
+		StopRequestedAt       *time.Time           `db:"stop_requested_at"`
 		CreatedAt             time.Time            `db:"created_at"`
 		UpdatedAt             time.Time            `db:"updated_at"`
 	}
@@ -191,6 +192,7 @@ SELECT
 	next_attempt_at,
 	last_error,
 	dead_lettered_at,
+	stop_requested_at,
 	created_at,
 	updated_at
 FROM
@@ -237,6 +239,7 @@ SELECT
 	next_attempt_at,
 	last_error,
 	dead_lettered_at,
+	stop_requested_at,
 	created_at,
 	updated_at
 FROM
@@ -348,6 +351,7 @@ RETURNING
 	next_attempt_at,
 	last_error,
 	dead_lettered_at,
+	stop_requested_at,
 	created_at,
 	updated_at;
 `
@@ -490,6 +494,7 @@ RETURNING
 	next_attempt_at,
 	last_error,
 	dead_lettered_at,
+	stop_requested_at,
 	created_at,
 	updated_at
 `
@@ -562,6 +567,7 @@ SELECT
 	next_attempt_at,
 	last_error,
 	dead_lettered_at,
+	stop_requested_at,
 	created_at,
 	updated_at
 FROM agent_executions
@@ -683,6 +689,7 @@ RETURNING
 	next_attempt_at,
 	last_error,
 	dead_lettered_at,
+	stop_requested_at,
 	created_at,
 	updated_at
 `
@@ -897,6 +904,7 @@ SET
 	attempt_count = 0,
 	next_attempt_at = NULL,
 	last_error = NULL,
+	stop_requested_at = NULL,
 	updated_at = @now
 WHERE
 	%s
@@ -932,11 +940,14 @@ WHERE
 	e.AttemptCount = 0
 	e.NextAttemptAt = nil
 	e.LastError = nil
+	e.StopRequestedAt = nil
 	e.UpdatedAt = now
 
 	return nil
 }
 
+// Heartbeat extends the lease and loads StopRequestedAt, so the worker
+// learns of a stop.
 func (e *AgentExecution) Heartbeat(
 	ctx context.Context,
 	conn pg.Querier,
@@ -953,6 +964,7 @@ WHERE
 	%s
 	AND id = @id
 	AND processing_owner_token = @owner_token
+RETURNING stop_requested_at
 `
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
@@ -963,13 +975,12 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot heartbeat agent execution: %w", err)
-	}
+	if err := conn.QueryRow(ctx, q, args).Scan(&e.StopRequestedAt); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
 
-	if result.RowsAffected() == 0 {
-		return ErrResourceNotFound
+		return fmt.Errorf("cannot heartbeat agent execution: %w", err)
 	}
 
 	e.ProcessingHeartbeatAt = &now
@@ -1003,10 +1014,12 @@ func (e *AgentExecution) ReleaseToStatus(
 	status AgentExecutionStatus,
 	now time.Time,
 ) error {
+	// A run stopped before its worker saw the stop goes back to a worker,
+	// which ends it, instead of resting.
 	q := `
 UPDATE agent_executions
 SET
-	status = @status,
+	status = CASE WHEN stop_requested_at IS NOT NULL THEN @idle_status ELSE @status END,
 	started_at = NULL,
 	processing_owner_token = NULL,
 	processing_heartbeat_at = NULL,
@@ -1018,6 +1031,7 @@ WHERE
 	%s
 	AND id = @id
 	AND processing_owner_token = @owner_token
+RETURNING status
 `
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
@@ -1025,26 +1039,71 @@ WHERE
 		"id":          e.ID,
 		"owner_token": ownerToken,
 		"status":      status,
+		"idle_status": AgentExecutionStatusIdle,
 		"now":         now,
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
-	if err != nil {
+	if err := conn.QueryRow(ctx, q, args).Scan(&e.Status); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
 		return fmt.Errorf("cannot release agent execution: %w", err)
 	}
 
-	if result.RowsAffected() == 0 {
-		return ErrResourceNotFound
-	}
-
-	e.Status = status
 	e.StartedAt = nil
 	e.ProcessingOwnerToken = nil
 	e.ProcessingHeartbeatAt = nil
 	e.AttemptCount = 0
 	e.NextAttemptAt = nil
 	e.LastError = nil
+	e.UpdatedAt = now
+
+	return nil
+}
+
+// RequestStop asks the worker to end the run's turn at its next turn
+// boundary. A run parked on approval, or waiting to retry a failed turn,
+// goes back to a worker at once, which ends it.
+func (e *AgentExecution) RequestStop(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	now time.Time,
+) error {
+	q := `
+UPDATE agent_executions
+SET
+	stop_requested_at = @now,
+	status = CASE WHEN status = @awaiting_approval_status THEN @idle_status ELSE status END,
+	next_attempt_at = NULL,
+	updated_at = @now
+WHERE
+	%s
+	AND id = @id
+RETURNING status
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+	args := pgx.StrictNamedArgs{
+		"id":                       e.ID,
+		"awaiting_approval_status": AgentExecutionStatusAwaitingApproval,
+		"idle_status":              AgentExecutionStatusIdle,
+		"now":                      now,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	if err := conn.QueryRow(ctx, q, args).Scan(&e.Status); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot request agent execution stop: %w", err)
+	}
+
+	e.StopRequestedAt = &now
+	e.NextAttemptAt = nil
 	e.UpdatedAt = now
 
 	return nil
@@ -1066,7 +1125,11 @@ SET
 	started_at = NULL,
 	processing_owner_token = NULL,
 	processing_heartbeat_at = NULL,
-	next_attempt_at = @next_attempt_at,
+	-- A stopped turn need not wait to retry: the next claim ends it.
+	next_attempt_at = CASE
+		WHEN stop_requested_at IS NOT NULL THEN NULL
+		ELSE @next_attempt_at::timestamptz
+	END,
 	last_error = @last_error,
 	updated_at = @now
 WHERE
@@ -1074,6 +1137,7 @@ WHERE
 	AND id = @id
 	AND processing_owner_token = @owner_token
 	AND attempt_count < max_attempts
+RETURNING next_attempt_at
 `
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
@@ -1087,20 +1151,18 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	result, err := conn.Exec(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot record agent execution failure: %w", err)
-	}
+	if err := conn.QueryRow(ctx, q, args).Scan(&e.NextAttemptAt); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
 
-	if result.RowsAffected() == 0 {
-		return ErrResourceNotFound
+		return fmt.Errorf("cannot record agent execution failure: %w", err)
 	}
 
 	e.Status = AgentExecutionStatusIdle
 	e.StartedAt = nil
 	e.ProcessingOwnerToken = nil
 	e.ProcessingHeartbeatAt = nil
-	e.NextAttemptAt = &nextAttemptAt
 	e.LastError = &lastError
 	e.UpdatedAt = now
 

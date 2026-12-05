@@ -46,6 +46,10 @@ var (
 	// resumed turn runs as that turn's identity.
 	ErrInputIdentityMismatch = errors.New("agent input identity does not match the parked turn")
 
+	// ErrNotRunning is returned when a run is asked to stop with no turn
+	// in flight, or after it failed for good.
+	ErrNotRunning = errors.New("agent execution has no turn in flight")
+
 	// ErrApprovalDecisionsMismatch is returned when the submitted decisions
 	// do not cover exactly the run's pending approvals. It shields callers
 	// from the agent package's internal mismatch error.

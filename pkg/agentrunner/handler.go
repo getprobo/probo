@@ -59,6 +59,7 @@ type (
 const (
 	errorMessageMaxLen = 512
 	userInputBatch     = 1
+	stoppedCallReason  = "The run was stopped before this call ran."
 )
 
 // MaxCheckpointBytes is the largest checkpoint the runner saves or
@@ -72,6 +73,7 @@ var (
 	_ agent.Checkpointer                   = (*leaseCheckpointer[struct{}, struct{}])(nil)
 
 	errAgentExecutionFailed = errors.New("agent execution failed")
+	errStopRequested        = errors.New("agent execution stop requested")
 )
 
 func (h *handler[E, I]) Claim(ctx context.Context) (*Execution[E], error) {
@@ -113,9 +115,13 @@ func (h *handler[E, I]) Process(ctx context.Context, execution *Execution[E]) er
 			},
 		)
 	}
+	// The beat ends only here: after a panic, it would keep the lease
+	// forever.
+	defer stopHeartbeat()
 
 	runErr := h.processConversation(
 		runCtx,
+		cancelRun,
 		ctx,
 		execution,
 		stopHeartbeat,
@@ -156,10 +162,8 @@ func (h *handler[E, I]) maintainLease(
 			cancel(agent.ErrSuspendForCheckpoint)
 
 			return
-		case <-ctx.Done():
-			return
 		case <-ticker.C:
-			err := h.store.Heartbeat(context.WithoutCancel(ctx), lease)
+			stopRequested, err := h.store.Heartbeat(context.WithoutCancel(ctx), lease)
 			if err != nil {
 				select {
 				case <-stop:
@@ -175,12 +179,19 @@ func (h *handler[E, I]) maintainLease(
 
 				return
 			}
+
+			// The run ends at its next turn boundary. The beats go on, so a
+			// long call is not taken for a dead worker meanwhile.
+			if stopRequested {
+				cancel(errStopRequested)
+			}
 		}
 	}
 }
 
 func (h *handler[E, I]) processConversation(
 	runCtx context.Context,
+	cancelRun context.CancelCauseFunc,
 	commitCtx context.Context,
 	execution *Execution[E],
 	stopHeartbeat func(),
@@ -208,9 +219,22 @@ func (h *handler[E, I]) processConversation(
 		)
 	}
 
+	// Without a checkpoint there is nothing to restore, so nothing runs
+	// and the inputs are consumed unread.
+	if execution.StopRequested && execution.Checkpoint == nil {
+		stopHeartbeat()
+
+		return h.commitStopped(commitCtx, execution, inputs)
+	}
+
 	preparedCtx, registry, opts, err := h.preparer.Prepare(runCtx, execution, inputs[0])
 	if err != nil {
 		stopHeartbeat()
+
+		// A stop seen while preparing cancelled its reads.
+		if errors.Is(context.Cause(runCtx), errStopRequested) {
+			return h.commitStopped(commitCtx, execution, inputs)
+		}
 
 		return h.handleFailure(
 			commitCtx,
@@ -232,12 +256,54 @@ func (h *handler[E, I]) processConversation(
 		execution: execution,
 	}
 
+	// Cancelled after Prepare, whose reads need a live ctx: the restored
+	// run stops at its first turn boundary.
+	if execution.StopRequested {
+		cancelRun(errStopRequested)
+	}
+
 	result, runErr := h.runAgent(preparedCtx, registry, execution, checkpointer, messages, opts)
+
+	stopped := errors.Is(context.Cause(runCtx), errStopRequested)
+
+	// A run parked on approval is stopped too: each undecided call is
+	// denied, and the restore, still cancelled, records the denials and
+	// suspends with no model call.
+	if _, ok := errors.AsType[*agent.InterruptedError](runErr); ok && stopped {
+		cp, err := agent.SteerCheckpoint(execution.Checkpoint, stoppedCallReason)
+		if err == nil {
+			err = h.store.SaveCheckpoint(context.WithoutCancel(commitCtx), execution, cp)
+		}
+
+		if err != nil {
+			stopHeartbeat()
+
+			return h.handleFailure(
+				commitCtx,
+				execution,
+				inputs,
+				fmt.Errorf("cannot deny calls of stopped agent execution: %w", err),
+			)
+		}
+
+		execution.Checkpoint = cp
+		result, runErr = h.runAgent(preparedCtx, registry, execution, checkpointer, messages, opts)
+	}
 
 	stopHeartbeat()
 
+	// A stopped turn ends here, unless it finished before its next
+	// boundary: that one commits as usual. A message the input guardrails
+	// rejected fails the turn as without a stop, so it never reaches the
+	// session.
+	_, tripped := errors.AsType[*agent.InputGuardrailTrippedError](runErr)
+	if stopped && result == nil && !tripped {
+		return h.commitStopped(commitCtx, execution, inputs)
+	}
+
 	if cause := context.Cause(runCtx); cause != nil &&
-		!errors.Is(cause, agent.ErrSuspendForCheckpoint) {
+		!errors.Is(cause, agent.ErrSuspendForCheckpoint) &&
+		!errors.Is(cause, errStopRequested) {
 		return cause
 	}
 
@@ -288,6 +354,29 @@ func (h *handler[E, I]) processConversation(
 	)
 	if err != nil {
 		return mapLeaseWriteError("cannot commit agent execution", err)
+	}
+
+	return nil
+}
+
+// commitStopped ends a stopped turn: its inputs are processed and the run
+// goes idle with what the turn did up to its last checkpoint, so nothing
+// resumes it.
+func (h *handler[E, I]) commitStopped(
+	ctx context.Context,
+	execution *Execution[E],
+	inputs []*Input[I],
+) error {
+	session, err := stoppedSession(execution)
+	if err != nil {
+		return h.handleFailure(ctx, execution, inputs, err)
+	}
+
+	h.logger.InfoCtx(ctx, "stopping agent execution", log.String("run_id", execution.ID))
+
+	err = h.store.Commit(context.WithoutCancel(ctx), execution, inputs, session)
+	if err != nil {
+		return mapLeaseWriteError("cannot commit stopped agent execution", err)
 	}
 
 	return nil
@@ -476,7 +565,7 @@ func (s *leaseCheckpointer[E, I]) Load(ctx context.Context, runID string) (*agen
 		)
 	}
 
-	err := s.store.Heartbeat(context.WithoutCancel(ctx), s.execution.Lease)
+	_, err := s.store.Heartbeat(context.WithoutCancel(ctx), s.execution.Lease)
 	if err != nil {
 		if errors.Is(err, ErrLeaseLost) {
 			return nil, ErrLeaseLost
@@ -491,6 +580,31 @@ func (s *leaseCheckpointer[E, I]) Load(ctx context.Context, runID string) (*agen
 	}
 
 	return cp, nil
+}
+
+// stoppedSession is the session of a stopped turn: its checkpoint's
+// history, or the session as it was when it has none. The next run
+// answers a call the turn left without a result.
+func stoppedSession[E any](execution *Execution[E]) (json.RawMessage, error) {
+	// The inputs never reached the model, nor perhaps the input
+	// guardrails: the session stays as it was.
+	if execution.Checkpoint == nil {
+		return execution.SessionMessages, nil
+	}
+
+	var cp agent.Checkpoint
+	if err := json.Unmarshal(execution.Checkpoint, &cp); err != nil {
+		return nil, fmt.Errorf("cannot unmarshal agent execution checkpoint: %w", err)
+	}
+
+	// Pending messages have not passed the input guardrails yet: a stop
+	// drops them, as it drops the inputs of a turn with no checkpoint.
+	data, err := json.Marshal(cp.Messages)
+	if err != nil {
+		return nil, fmt.Errorf("cannot marshal session messages: %w", err)
+	}
+
+	return data, nil
 }
 
 func decodeConversationMessages[I any](

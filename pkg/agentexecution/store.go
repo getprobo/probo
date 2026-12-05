@@ -104,20 +104,21 @@ func (s *store) Claim(ctx context.Context, owner string) (*runnerExecution, erro
 		Checkpoint:      execution.Checkpoint,
 		AttemptCount:    execution.AttemptCount,
 		MaxAttempts:     execution.MaxAttempts,
+		StopRequested:   execution.StopRequestedAt != nil,
 		Row:             &execution,
 	}, nil
 }
 
-func (s *store) Heartbeat(ctx context.Context, l agentrunner.Lease) error {
+func (s *store) Heartbeat(ctx context.Context, l agentrunner.Lease) (bool, error) {
 	id, err := gid.ParseGID(l.ID)
 	if err != nil {
-		return fmt.Errorf("cannot parse agent execution id: %w", err)
+		return false, fmt.Errorf("cannot parse agent execution id: %w", err)
 	}
 
 	lease := coredata.AgentExecution{ID: id}
 	now := time.Now()
 
-	return leaseLost(
+	err = leaseLost(
 		s.pg.WithConn(
 			ctx,
 			func(ctx context.Context, conn pg.Querier) error {
@@ -131,6 +132,8 @@ func (s *store) Heartbeat(ctx context.Context, l agentrunner.Lease) error {
 			},
 		),
 	)
+
+	return lease.StopRequestedAt != nil, err
 }
 
 func (s *store) RecoverStale(ctx context.Context, staleAfter time.Duration) error {

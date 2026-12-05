@@ -204,6 +204,20 @@ turn does not hold, so the messages keep their order; and a message that would
 take the checkpoint past the runner's size limit. If the resumed turn fails, the failure is recorded on
 the parked turn's input, not on the steering one.
 
+`agentexecution.Service.Stop` asks the turn in flight to stop. The worker sees
+the request at its next heartbeat and cancels the run, which ends at its next
+turn boundary, as on shutdown: at most one heartbeat interval plus the model
+call in flight and the tool calls it asks for, or the input guardrails of a
+turn that has just started. The turn's input is marked processed and the run
+goes idle, not failed, with what the turn did up to its last checkpoint; an
+input the guardrails reject still fails the turn. A turn waiting to retry is
+ended at once, without running again. The next queued input then runs as
+usual. A run parked on approval goes back to a worker, which denies each call
+still waiting for a decision and ends the run with no model call; the calls of
+that batch that needed no approval, or were approved before the stop, still
+run. A turn that finished before its boundary commits as usual. A run with no
+turn in flight, or that failed for good, gives `ErrNotRunning`.
+
 ## Prompt templates
 
 Prompt files with placeholders use `.txt.tmpl` (see general template naming
