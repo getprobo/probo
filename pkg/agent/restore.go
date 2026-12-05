@@ -25,8 +25,10 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"sync"
 
+	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/llm"
 )
 
@@ -151,6 +153,7 @@ func restoreNestedSuspended(
 		toolCall            llm.ToolCall
 		originalCheckpoint  *Checkpoint
 		suspendedCheckpoint *Checkpoint
+		paused              *InterruptedError
 		result              ToolResult
 		completed           bool
 		err                 error
@@ -229,6 +232,13 @@ func restoreNestedSuspended(
 					return
 				}
 
+				// The sub-agent's own pause, not an error that wraps one.
+				if ie, ok := err.(*InterruptedError); ok {
+					entries[i].paused = ie
+
+					return
+				}
+
 				entries[i].err = fmt.Errorf("cannot restore nested tool call %q: %w", tc.ID, err)
 
 				return
@@ -249,9 +259,31 @@ func restoreNestedSuspended(
 	completedCalls := make([]CompletedCall, 0, len(cp.AllToolCalls))
 	remainingInner := make(map[string]*Checkpoint)
 
-	var restoreErr error
+	var (
+		restoreErr error
+		paused     *InterruptedError
+	)
 
 	for _, entry := range entries {
+		if entry.paused != nil && paused == nil {
+			// Kept as the pause it reached, so restoring it again waits on
+			// the same approvals without calling the sub-agent's model.
+			inner, err := approvalCheckpoint(entry.paused)
+			if err != nil {
+				entry.err = fmt.Errorf("cannot restore nested tool call %q: %w", entry.toolCall.ID, err)
+			} else {
+				paused = entry.paused
+				remainingInner[entry.toolCall.ID] = inner
+
+				continue
+			}
+		} else if entry.paused != nil {
+			// A run waits on one sub-agent: the others are answered as Run
+			// answers them.
+			entry.result = ToolResult{Content: fmt.Sprintf("Error: %s", entry.paused.Error()), IsError: true}
+			entry.completed = true
+		}
+
 		switch {
 		case entry.err != nil:
 			if entry.originalCheckpoint != nil {
@@ -308,8 +340,17 @@ func restoreNestedSuspended(
 		next.Version = checkpointVersion
 		next.InnerCheckpoints = remainingInner
 		next.Extensions = maps.Clone(cp.Extensions)
-
 		next.CompletedCalls = completedCalls
+
+		// Only the paused call is left: the run waits on its approvals.
+		if paused != nil && restoreErr == nil && len(remainingInner) == 1 {
+			next.Status = AgentStatusAwaitingApproval
+			next.PendingToolCalls = paused.ToolCalls
+			next.PendingApprovals = paused.PendingApprovals
+			next.Denied = paused.Denied
+			next.ApprovalInput = nil
+		}
+
 		if ro.checkpointer != nil && ro.runID != "" {
 			if err := ro.checkpointer.Save(saveCtx, ro.runID, &next); err != nil {
 				return nil, fmt.Errorf("cannot save nested restore progress: %w", err)
@@ -333,6 +374,10 @@ func restoreNestedSuspended(
 		next, err := saveProgress()
 		if err != nil {
 			return nil, err
+		}
+
+		if next.Status == AgentStatusAwaitingApproval {
+			return restoreAwaitingApproval(ctx, agent, next, registry, ro)
 		}
 
 		return nil, &SuspendedError{RunID: ro.runID, Checkpoint: next}
@@ -382,6 +427,7 @@ func restoreAwaitingApproval(
 				Messages:         innerCP.Messages,
 				Usage:            innerCP.Usage,
 				Turns:            innerCP.Turns,
+				state:            innerCP,
 			}
 
 			ie.Agent = innerAgent
@@ -408,8 +454,68 @@ func restoreAwaitingApproval(
 	}
 
 	if len(cp.ApprovalInput) > 0 {
+		if ro.checkpointer != nil {
+			record := recorder(ctx, agent, cp, ro)
+			ie.record = record("")
+
+			// A sub-agent's approved calls run in the sub-agent, and the
+			// call that resumes it in the outer batch.
+			if outer := ie.outerState; outer != nil {
+				outer.record = ie.record
+				outer.innerInterrupt.record = record(outer.toolCallID)
+			}
+		}
+
 		return resumeWithOpts(ctx, ie, ResumeInput{Approvals: cp.ApprovalInput}, ro)
 	}
 
 	return nil, ie
+}
+
+// recorder returns a function that makes, for the calls of cp's batch or,
+// given its call ID, of the sub-agent cp holds, the function that adds a
+// call that ran to them and saves cp with it. A retried restore then
+// answers the call with its result instead of running it again.
+func recorder(ctx context.Context, agent *Agent, cp *Checkpoint, ro runOpts) func(innerID string) func(CompletedCall) {
+	var mu sync.Mutex
+
+	// The run's hooks may keep each checkpoint they are given, so a save
+	// never changes one: it makes the next.
+	last := cp
+
+	// A call that ran is saved even when the run is asked to stop.
+	ctx = context.WithoutCancel(ctx)
+
+	return func(innerID string) func(CompletedCall) {
+		return func(cc CompletedCall) {
+			mu.Lock()
+			defer mu.Unlock()
+
+			next := *last
+			next.Version = checkpointVersion
+			next.Extensions = maps.Clone(last.Extensions)
+
+			if innerID == "" {
+				next.CompletedCalls = append(slices.Clip(last.CompletedCalls), cc)
+			} else {
+				inner := *last.InnerCheckpoints[innerID]
+				inner.CompletedCalls = append(slices.Clip(inner.CompletedCalls), cc)
+				next.InnerCheckpoints = maps.Clone(last.InnerCheckpoints)
+				next.InnerCheckpoints[innerID] = &inner
+			}
+
+			// Kept even when the save fails, so the next save holds it.
+			last = &next
+
+			// shortcut: best effort, like the checkpoint after a tool turn;
+			// fail the run instead if a store must keep every call.
+			if err := ro.checkpointer.Save(ctx, ro.runID, &next); err != nil {
+				agent.logger.ErrorCtx(ctx, "cannot save the result of a resumed tool call", log.String("tool_call_id", cc.ToolCallID), llm.ErrorAttr(ctx, err))
+
+				return
+			}
+
+			emitHook(ctx, agent, func(h RunHooks) { h.OnRunSnapshot(ctx, agent, &next) })
+		}
+	}
 }

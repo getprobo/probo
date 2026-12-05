@@ -262,7 +262,8 @@ func TestWithRunHooks_GivenAgainOnResumeAndRestore(t *testing.T) {
 
 			assert.Equal(
 				t,
-				[]string{"restore assistant", "start assistant", "tool risky", "snapshot assistant", "llm assistant", "end assistant"},
+				// The call is saved as it ends, then the turn.
+				[]string{"restore assistant", "start assistant", "tool risky", "snapshot assistant", "snapshot assistant", "llm assistant", "end assistant"},
 				log.all(),
 			)
 		},
@@ -313,7 +314,8 @@ func TestWithRunHooks_GivenAgainOnResumeAndRestore(t *testing.T) {
 
 			assert.Equal(
 				t,
-				[]string{"restore assistant", "start assistant", "tool worker", "snapshot assistant", "llm assistant", "end assistant"},
+				// The sub-agent's call is saved, then the outer call, then the turn.
+				[]string{"restore assistant", "start assistant", "tool worker", "snapshot assistant", "snapshot assistant", "snapshot assistant", "llm assistant", "end assistant"},
 				log.all(),
 			)
 		},

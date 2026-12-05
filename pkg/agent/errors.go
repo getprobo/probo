@@ -84,8 +84,11 @@ type (
 
 		outerState *outerLoopState
 		// state is the run's checkpoint at the pause, whose loop state
-		// Resume takes up.
+		// Resume takes up. Its completed calls are those of ToolCalls that
+		// ran in an earlier attempt to resume.
 		state *Checkpoint
+		// record, which Restore sets, saves each call this attempt runs.
+		record func(CompletedCall)
 	}
 
 	needsApprovalError struct {
@@ -110,6 +113,7 @@ type (
 		toolCallID     string
 		completedCalls []CompletedCall
 		innerInterrupt *InterruptedError
+		record         func(CompletedCall)
 	}
 )
 

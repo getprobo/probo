@@ -145,9 +145,6 @@ func TestRun_WithoutContentLogging(t *testing.T) {
 	tests := []struct {
 		name string
 		run  func(t *testing.T, ctx context.Context, logger *log.Logger)
-		// savesNoApproval is set when the approval checkpoint cannot be
-		// saved, which the run span still notes, by type.
-		savesNoApproval bool
 	}{
 		{
 			name: "a batch whose tools fail, panic and are refused",
@@ -236,8 +233,7 @@ func TestRun_WithoutContentLogging(t *testing.T) {
 			},
 		},
 		{
-			name:            "an approval pause, then a denial on resume",
-			savesNoApproval: true,
+			name: "an approval pause, then a denial on resume",
 			run: func(t *testing.T, ctx context.Context, logger *log.Logger) {
 				ag := agent.New(
 					"assistant",
@@ -248,13 +244,12 @@ func TestRun_WithoutContentLogging(t *testing.T) {
 					agent.WithApproval(contentPolicy),
 				)
 
-				_, err := ag.Run(ctx, user, agent.WithCheckpointer(contentCheckpointer{newMemoryCheckpointer()}, "run"))
+				_, err := ag.Run(ctx, user, agent.WithCheckpointer(newMemoryCheckpointer(), "run"))
 				denyWithCustomerText(t, ctx, err)
 			},
 		},
 		{
-			name:            "a sub-agent's failure and pause, then a denial on resume",
-			savesNoApproval: true,
+			name: "a sub-agent's failure and pause, then a denial on resume",
 			run: func(t *testing.T, ctx context.Context, logger *log.Logger) {
 				worker := agent.New(
 					"worker",
@@ -279,7 +274,7 @@ func TestRun_WithoutContentLogging(t *testing.T) {
 					agent.WithTools(worker.AsTool("worker", "Works")),
 				)
 
-				_, err := ag.Run(ctx, user, agent.WithCheckpointer(contentCheckpointer{newMemoryCheckpointer()}, "run"))
+				_, err := ag.Run(ctx, user, agent.WithCheckpointer(newMemoryCheckpointer(), "run"))
 				denyWithCustomerText(t, ctx, err)
 			},
 		},
@@ -342,6 +337,22 @@ func TestRun_WithoutContentLogging(t *testing.T) {
 			},
 		},
 		{
+			name: "an approval pause whose checkpoint cannot be saved",
+			run: func(t *testing.T, ctx context.Context, logger *log.Logger) {
+				ag := agent.New(
+					"assistant",
+					contentClient(llmtest.ToolCallResponse(contentCall("t1", "risky"))),
+					agent.WithModel("test-model"),
+					agent.WithLogger(logger),
+					agent.WithTools(contentTools()...),
+					agent.WithApproval(contentPolicy),
+				)
+
+				_, err := ag.Run(ctx, user, agent.WithCheckpointer(contentCheckpointer{newMemoryCheckpointer()}, "run"))
+				require.ErrorContains(t, err, "cannot save approval checkpoint")
+			},
+		},
+		{
 			name: "a suspension whose checkpoint cannot be saved",
 			run: func(t *testing.T, ctx context.Context, logger *log.Logger) {
 				ag := agent.New("assistant", contentClient(), agent.WithModel("test-model"), agent.WithLogger(logger))
@@ -377,10 +388,6 @@ func TestRun_WithoutContentLogging(t *testing.T) {
 				}
 
 				assert.NotContains(t, telemetry, customerText)
-
-				if tt.savesNoApproval {
-					assert.Contains(t, telemetry, "exception.type")
-				}
 			})
 		}
 	}
