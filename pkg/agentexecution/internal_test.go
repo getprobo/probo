@@ -21,52 +21,11 @@
 package agentexecution
 
 import (
-	"errors"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/stretchr/testify/assert"
-	"go.gearno.de/kit/log"
 )
-
-func TestSanitizeError(t *testing.T) {
-	t.Parallel()
-
-	t.Run(
-		"short message unchanged",
-		func(t *testing.T) {
-			t.Parallel()
-
-			err := errors.New("short")
-			assert.Equal(t, "short", sanitizeError(err))
-		},
-	)
-
-	t.Run(
-		"boundary length unchanged",
-		func(t *testing.T) {
-			t.Parallel()
-
-			msg := strings.Repeat("a", errorMessageMaxLen)
-			assert.Equal(t, msg, sanitizeError(errors.New(msg)))
-		},
-	)
-
-	t.Run(
-		"long utf8 message is rune safe and suffixed",
-		func(t *testing.T) {
-			t.Parallel()
-
-			msg := strings.Repeat("é", errorMessageMaxLen)
-			sanitized := sanitizeError(errors.New(msg))
-
-			assert.True(t, strings.HasSuffix(sanitized, "…"))
-			assert.True(t, len(sanitized) <= errorMessageMaxLen+len("…"))
-			assert.True(t, strings.HasPrefix(msg, strings.TrimSuffix(sanitized, "…")))
-		},
-	)
-}
 
 func TestWorkerOptions(t *testing.T) {
 	t.Parallel()
@@ -98,42 +57,6 @@ func TestWorkerOptions(t *testing.T) {
 
 			WithWorkerMaxConcurrency(9)(&cfg)
 			assert.Equal(t, 9, cfg.maxConcurrency)
-		},
-	)
-}
-
-func TestNewWorker_HeartbeatIntervalFloor(t *testing.T) {
-	t.Parallel()
-
-	t.Run(
-		"halves stale after when heartbeat is not smaller",
-		func(t *testing.T) {
-			t.Parallel()
-
-			w := NewWorker(
-				nil,
-				nil,
-				log.NewLogger(),
-				WithWorkerHeartbeatInterval(2*time.Minute),
-				WithWorkerStaleAfter(2*time.Minute),
-			)
-			assert.Equal(t, time.Minute, w.handler.heartbeatInterval)
-		},
-	)
-
-	t.Run(
-		"floors heartbeat at one millisecond",
-		func(t *testing.T) {
-			t.Parallel()
-
-			w := NewWorker(
-				nil,
-				nil,
-				log.NewLogger(),
-				WithWorkerHeartbeatInterval(time.Nanosecond),
-				WithWorkerStaleAfter(time.Nanosecond),
-			)
-			assert.Equal(t, time.Millisecond, w.handler.heartbeatInterval)
 		},
 	)
 }

@@ -589,7 +589,20 @@ func TestRecoverStale_DeadLettersAllPendingInputsOnTerminalExecution(t *testing.
 		&simpleRegistry{agents: map[string]*agent.Agent{}},
 		agentexecution.WithWorkerStaleAfter(10*time.Second),
 	)
-	require.NoError(t, runWorker.RecoverStale(t.Context()))
+
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+
+	go func() { _ = runWorker.Run(ctx) }()
+
+	// The heartbeat is a minute old: the ten-second stale window set above
+	// recovers it, the two-minute default would not.
+	require.Eventually(
+		t,
+		func() bool { return loadAgentInput(t, client, batchInput.ID).DeadLetteredAt != nil },
+		5*time.Second,
+		50*time.Millisecond,
+	)
 
 	loadedBatch := loadAgentInput(t, client, batchInput.ID)
 	loadedExtra := loadAgentInput(t, client, extraInput.ID)

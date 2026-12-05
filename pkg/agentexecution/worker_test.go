@@ -149,15 +149,9 @@ func TestWorker_StopAndResume(t *testing.T) {
 
 	cancel1()
 
-	select {
-	case <-runWorker.ShutdownBroadcast():
-	case <-time.After(5 * time.Second):
-		t.Fatal("timed out waiting for worker shutdown broadcast")
-	}
-
-	// The broadcast only means shutdown was requested: the run context is
-	// cancelled asynchronously. Releasing the tool before that lands lets
-	// the loop start another turn and complete instead of suspending.
+	// Shutdown cancels the run context asynchronously. Releasing the tool
+	// before that lands lets the loop start another turn and complete
+	// instead of suspending.
 	select {
 	case <-toolCanceled:
 	case <-time.After(5 * time.Second):
@@ -541,16 +535,9 @@ func TestWorker_StopAndResumeAcrossHandoff(t *testing.T) {
 
 	cancel1()
 
-	select {
-	case <-runWorker.ShutdownBroadcast():
-	case <-time.After(5 * time.Second):
-		t.Fatal("timed out waiting for worker shutdown broadcast")
-	}
-
-	// The broadcast only means shutdown was requested: the run context is
-	// cancelled asynchronously. Releasing the tool before that lands lets
-	// the child branch start another turn and complete instead of
-	// suspending.
+	// Shutdown cancels the run context asynchronously. Releasing the tool
+	// before that lands lets the child branch start another turn and
+	// complete instead of suspending.
 	select {
 	case <-toolCanceled:
 	case <-time.After(5 * time.Second):
@@ -679,12 +666,6 @@ func TestWorker_StopAndResumeNestedSubAgent(t *testing.T) {
 	}
 
 	cancel1()
-
-	select {
-	case <-runWorker.ShutdownBroadcast():
-	case <-time.After(5 * time.Second):
-		t.Fatal("timed out waiting for worker shutdown broadcast")
-	}
 
 	select {
 	case <-innerCanceled:
@@ -830,12 +811,6 @@ func TestWorker_StopAndResumeNestedSubAgentMultiLevel(t *testing.T) {
 	}
 
 	cancel1()
-
-	select {
-	case <-runWorker.ShutdownBroadcast():
-	case <-time.After(5 * time.Second):
-		t.Fatal("timed out waiting for worker shutdown broadcast")
-	}
 
 	select {
 	case <-grandchildCanceled:
@@ -1142,11 +1117,12 @@ func runSIGTERMSubprocess(t *testing.T) {
 	client := test.PGClient(t)
 
 	workStarted := make(chan struct{})
+	workCanceled := make(chan struct{})
 
 	ag := newDummyAgent(
 		"battle-agent",
 		battleTestResponses(),
-		makeBattleTools(workStarted)...,
+		&cancellationObservedTool{Tool: makeBattleTools(workStarted)[0], canceled: workCanceled},
 	)
 
 	run, _ := insertPendingTurn(t, client, "battle-agent", "start")
@@ -1174,9 +1150,9 @@ func runSIGTERMSubprocess(t *testing.T) {
 	_, _ = fmt.Fprintln(os.Stdout, "READY")
 
 	select {
-	case <-runWorker.ShutdownBroadcast():
+	case <-workCanceled:
 	case <-time.After(15 * time.Second):
-		t.Fatal("worker did not broadcast shutdown after SIGTERM")
+		t.Fatal("SIGTERM did not reach the running tool")
 	}
 
 	time.Sleep(300 * time.Millisecond)
