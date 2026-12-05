@@ -1120,6 +1120,18 @@ func TestMapError_TypesRetryableErrors(t *testing.T) {
 	)
 
 	t.Run(
+		"an exhausted credit balance is not a rate limit",
+		func(t *testing.T) {
+			t.Parallel()
+
+			err := apiError(http.StatusTooManyRequests, "credit_balance_exhausted")
+			err.Type = "insufficient_quota"
+
+			assert.Same(t, err, mapError(err))
+		},
+	)
+
+	t.Run(
 		"503 is an overload",
 		func(t *testing.T) {
 			t.Parallel()

@@ -736,8 +736,8 @@ func mapError(err error) error {
 	switch apiErr.StatusCode {
 	case http.StatusTooManyRequests:
 		// An exhausted quota also answers 429, but waiting does not
-		// refill it.
-		if apiErr.Code == "insufficient_quota" {
+		// refill it. Its code varies: credit_balance_exhausted, for one.
+		if apiErr.Type == "insufficient_quota" || apiErr.Code == "insufficient_quota" {
 			return err
 		}
 
