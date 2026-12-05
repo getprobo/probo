@@ -698,6 +698,10 @@ func mapError(err error) error {
 		// 408 and 409 (a lock conflict) are transient too: the SDK
 		// retries them when its own retries are on.
 		return &llm.ErrServer{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
+	case strings.Contains(apiErr.RawJSON(), "bound to a different conversation"):
+		// A tampered or unreadable signature gives the same 400 without
+		// this sentence and stays a plain error.
+		return &llm.ErrThinkingBinding{Err: err}
 	case strings.Contains(apiErr.RawJSON(), "prompt is too long"):
 		// Only the message tells a prompt over the context window from
 		// another invalid request. A 413 request_too_large is a byte

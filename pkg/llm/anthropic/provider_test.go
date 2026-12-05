@@ -407,6 +407,31 @@ func TestProvider_TypesErrors(t *testing.T) {
 			check:     isContextLength(false),
 		},
 		{
+			name:      "thinking bound to a different conversation",
+			status:    http.StatusBadRequest,
+			errorType: "invalid_request_error",
+			message:   "messages.1.content.0: Invalid `signature` in `thinking` block. The block is bound to a different conversation. Remove the block, or set `thinking.block_binding.prefix_mismatch_behavior` to \"drop_block\". The `system` prompt differs from the one this block was created with.",
+			check: func(t *testing.T, err error) {
+				_, ok := errors.AsType[*llm.ErrThinkingBinding](err)
+				assert.True(t, ok, "got %v", err)
+
+				_, ok = errors.AsType[*anthropic.Error](err)
+				assert.True(t, ok, "got %v", err)
+			},
+		},
+		{
+			name:      "a corrupted thinking signature",
+			status:    http.StatusBadRequest,
+			errorType: "invalid_request_error",
+			message:   "messages.1.content.0: Invalid `signature` in `thinking` block",
+			check: func(t *testing.T, err error) {
+				require.Error(t, err)
+
+				_, ok := errors.AsType[*llm.ErrThinkingBinding](err)
+				assert.False(t, ok, "got %v", err)
+			},
+		},
+		{
 			name:      "529 is an overload",
 			status:    529,
 			errorType: "overloaded_error",

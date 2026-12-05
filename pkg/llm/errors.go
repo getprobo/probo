@@ -58,6 +58,14 @@ type (
 		Err        error
 	}
 
+	// ErrThinkingBinding is returned when a provider refuses a replayed
+	// thinking block because the system prompt, the tools or an earlier
+	// message changed since the block was produced. The same history
+	// without its thinking blocks is accepted.
+	ErrThinkingBinding struct {
+		Err error
+	}
+
 	// ErrStreamingRequired is returned by a provider when a non-streaming
 	// request must be retried with the streaming endpoint (e.g. Anthropic
 	// requires streaming for responses that may take longer than 10 minutes).
@@ -123,3 +131,9 @@ func (e *ErrStreamingRequired) Error() string {
 }
 
 func (e *ErrStreamingRequired) Unwrap() error { return e.Err }
+
+func (e *ErrThinkingBinding) Error() string {
+	return fmt.Sprintf("thinking bound to a different conversation: %v", e.Err)
+}
+
+func (e *ErrThinkingBinding) Unwrap() error { return e.Err }
