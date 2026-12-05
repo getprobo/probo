@@ -37,6 +37,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.gearno.de/kit/log"
+	"go.probo.inc/probo/pkg/agent"
 	"go.probo.inc/probo/pkg/llm"
 )
 
@@ -804,6 +805,140 @@ func TestProvider_StreamCarriesReasoningSignature(t *testing.T) {
 		},
 		response.Message.Parts,
 	)
+}
+
+func TestBuildParams_SendsStrictOnlyWhenTheSchemaAllows(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		schema string
+		strict bool
+	}{
+		{
+			name:   "engine schema",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"query":{"type":"string"},"inner":{"type":["object","null"],"additionalProperties":false,"properties":{"count":{"type":["integer","null"]}},"required":["count"]},"list":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string"}},"required":["name"]}}},"required":["query","inner","list"]}`,
+			strict: true,
+		},
+		{
+			name:   "optional property",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"query":{"type":"string"},"limit":{"type":"integer"}},"required":["query"]}`,
+		},
+		{
+			name:   "open object",
+			schema: `{"type":"object","properties":{"query":{"type":"string"}},"required":["query"]}`,
+		},
+		{
+			name:   "optional property in an array item",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"list":{"type":"array","items":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string"},"note":{"type":"string"}},"required":["name"]}}},"required":["list"]}`,
+		},
+		{
+			name:   "open object in a definition",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"item":{"$ref":"#/$defs/item"}},"required":["item"],"$defs":{"item":{"type":"object"}}}`,
+		},
+		{
+			name:   "open nullable object",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"meta":{"type":["object","null"]}},"required":["meta"]}`,
+		},
+		{
+			name:   "open object in a union",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"value":{"anyOf":[{"type":"string"},{"type":"object","properties":{}}]}},"required":["value"]}`,
+		},
+		{
+			name:   "reference and allowed format",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"item":{"$ref":"#/$defs/item"},"count":{"type":"integer","minimum":0,"maximum":9}},"required":["item","count"],"$defs":{"item":{"type":"string","format":"date-time"}}}`,
+			strict: true,
+		},
+		{
+			// As zod-to-json-schema writes z.object({q: z.string().min(1)}).
+			name:   "zod schema",
+			schema: `{"$schema":"http://json-schema.org/draft-07/schema#","type":"object","additionalProperties":false,"properties":{"q":{"type":"string","minLength":1}},"required":["q"]}`,
+			strict: true,
+		},
+		{
+			name:   "keyword strict mode refuses",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"tags":{"type":"array","items":{"type":"string"},"uniqueItems":true}},"required":["tags"]}`,
+		},
+		{
+			name:   "composition strict mode refuses",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"q":{"type":"string","not":{"enum":[""]}}},"required":["q"]}`,
+		},
+		{
+			name:   "format strict mode refuses",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"url":{"type":"string","format":"uri"}},"required":["url"]}`,
+		},
+		{
+			name:   "reference with a description",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"item":{"$ref":"#/$defs/item","description":"the item"}},"required":["item"],"$defs":{"item":{"type":"string"}}}`,
+		},
+		{
+			name:   "untyped property",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"value":{}},"required":["value"]}`,
+		},
+		{
+			name:   "root union",
+			schema: `{"anyOf":[{"type":"object","additionalProperties":false,"properties":{"a":{"type":"string"}},"required":["a"]},{"type":"object","additionalProperties":false,"properties":{"b":{"type":"string"}},"required":["b"]}]}`,
+		},
+		{
+			name:   "boolean property schema",
+			schema: `{"type":"object","additionalProperties":false,"properties":{"value":true},"required":["value"]}`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				params, _, err := buildParams(
+					&llm.ChatCompletionRequest{
+						Model: "gpt-4o",
+						Tools: []llm.Tool{{Name: "lookup", Parameters: json.RawMessage(tt.schema)}},
+					},
+				)
+				require.NoError(t, err)
+
+				body, err := json.Marshal(params)
+				require.NoError(t, err)
+
+				var request struct {
+					Tools []struct {
+						Strict bool `json:"strict"`
+					} `json:"tools"`
+				}
+				require.NoError(t, json.Unmarshal(body, &request))
+				require.Len(t, request.Tools, 1)
+				assert.Equal(t, tt.strict, request.Tools[0].Strict)
+			},
+		)
+	}
+}
+
+func TestBuildParams_KeepsEngineToolsStrict(t *testing.T) {
+	t.Parallel()
+
+	type item struct {
+		Name string  `json:"name"`
+		Note *string `json:"note,omitempty"`
+	}
+
+	type params struct {
+		Query string    `json:"query" jsonschema:"what to look for"`
+		Limit int       `json:"limit,omitempty"`
+		Inner *item     `json:"inner,omitempty"`
+		Items []item    `json:"items"`
+		Pair  [2]string `json:"pair"`
+	}
+
+	tool := agent.FunctionTool(
+		"lookup",
+		"Look something up.",
+		func(context.Context, params) (agent.ToolResult, error) { return agent.ToolResult{}, nil },
+	)
+
+	schema := tool.Definition().Parameters
+	assert.True(t, strictSchema(schema), "%s", schema)
 }
 
 func TestProvider_StreamStopsOnError(t *testing.T) {

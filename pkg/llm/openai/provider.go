@@ -463,7 +463,7 @@ func buildUserContent(parts []llm.Part) responses.ResponseInputMessageContentLis
 func buildTools(tools []llm.Tool) ([]responses.ToolUnionParam, error) {
 	out := make([]responses.ToolUnionParam, len(tools))
 	for i, t := range tools {
-		tool := responses.ToolParamOfFunction(t.Name, nil, true)
+		tool := responses.ToolParamOfFunction(t.Name, nil, strictSchema(t.Parameters))
 		if t.Parameters != nil {
 			if err := validateSchema(t.Parameters); err != nil {
 				return nil, fmt.Errorf("cannot decode parameters of tool %q: %w", t.Name, err)
@@ -560,6 +560,103 @@ func validateSchema(schema json.RawMessage) error {
 	}
 
 	return nil
+}
+
+// strictSchema reports whether strict mode accepts schema. OpenAI refuses
+// a strict tool unless every object in its schema is closed and requires
+// all of its properties, and it accepts only some keywords. The schemas
+// the engine generates qualify; an MCP server's often do not, and are
+// sent non-strict: a strict tool OpenAI refuses fails the whole request,
+// while a non-strict one only loses the guarantee on its arguments.
+func strictSchema(schema json.RawMessage) bool {
+	// Strict mode also wants an object at the root, where OpenAI takes a
+	// root anyOf only non-strict.
+	var root map[string]any
+	if err := json.Unmarshal(schema, &root); err != nil || root["type"] != "object" {
+		return false
+	}
+
+	return strictNode(root)
+}
+
+var (
+	strictKeywords = map[string]bool{
+		"$schema": true, "type": true, "description": true, "title": true,
+		"default": true, "examples": true, "properties": true,
+		"required": true, "additionalProperties": true, "items": true,
+		"enum": true, "const": true, "anyOf": true, "$ref": true,
+		"$defs": true, "definitions": true, "pattern": true, "format": true,
+		"minLength": true, "maxLength": true, "minimum": true,
+		"maximum": true, "exclusiveMinimum": true, "exclusiveMaximum": true,
+		"multipleOf": true, "minItems": true, "maxItems": true,
+	}
+
+	strictFormats = []any{
+		"date-time", "time", "date", "duration", "email", "hostname",
+		"ipv4", "ipv6", "uuid",
+	}
+)
+
+func strictNode(node map[string]any) bool {
+	for key := range node {
+		if !strictKeywords[key] {
+			return false
+		}
+	}
+
+	// Strict mode refuses a $ref with other keywords beside it, and a
+	// node with no type, which would accept anything.
+	if _, ok := node["$ref"]; ok {
+		return len(node) == 1
+	}
+
+	if node["type"] == nil && node["anyOf"] == nil {
+		return false
+	}
+
+	if format, ok := node["format"]; ok && !slices.Contains(strictFormats, format) {
+		return false
+	}
+
+	types, _ := node["type"].([]any)
+	properties, _ := node["properties"].(map[string]any)
+
+	if properties != nil || node["type"] == "object" || slices.Contains(types, any("object")) {
+		if node["additionalProperties"] != false {
+			return false
+		}
+
+		required, _ := node["required"].([]any)
+		for name := range properties {
+			if !slices.Contains(required, any(name)) {
+				return false
+			}
+		}
+	}
+
+	var children []any
+
+	for _, key := range []string{"properties", "$defs", "definitions"} {
+		schemas, _ := node[key].(map[string]any)
+		for _, child := range schemas {
+			children = append(children, child)
+		}
+	}
+
+	anyOf, _ := node["anyOf"].([]any)
+	children = append(children, anyOf...)
+
+	if items, ok := node["items"]; ok {
+		children = append(children, items)
+	}
+
+	for _, child := range children {
+		if child, ok := child.(map[string]any); !ok || !strictNode(child) {
+			return false
+		}
+	}
+
+	return true
 }
 
 func mapResponse(response *responses.Response) *llm.ChatCompletionResponse {
