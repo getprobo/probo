@@ -287,11 +287,14 @@ func (s *Service) Steer(
 // the turn. A run parked on approval goes back to a worker,
 // which denies its undecided calls and ends it with no model call; the
 // calls of that batch that needed no approval, or were approved before
-// the stop, still run. The next queued input then runs as usual.
+// the stop, still run. The next queued input then runs as usual, unless
+// hold is set: the inputs queued until now then wait for a newer input,
+// and all run, oldest first, once it arrives.
 func (s *Service) Stop(
 	ctx context.Context,
 	scope coredata.Scoper,
 	agentExecutionID gid.GID,
+	hold bool,
 ) error {
 	return s.pg.WithTx(
 		ctx,
@@ -312,7 +315,7 @@ func (s *Service) Stop(
 				return ErrNotRunning
 			}
 
-			if err := run.RequestStop(ctx, tx, scope, time.Now()); err != nil {
+			if err := run.RequestStop(ctx, tx, scope, hold, time.Now()); err != nil {
 				return fmt.Errorf("cannot request agent execution stop: %w", err)
 			}
 

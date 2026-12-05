@@ -60,6 +60,7 @@ type (
 		LastError             *string              `db:"last_error"`
 		DeadLetteredAt        *time.Time           `db:"dead_lettered_at"`
 		StopRequestedAt       *time.Time           `db:"stop_requested_at"`
+		InputsHeldAt          *time.Time           `db:"inputs_held_at"`
 		CreatedAt             time.Time            `db:"created_at"`
 		UpdatedAt             time.Time            `db:"updated_at"`
 	}
@@ -193,6 +194,7 @@ SELECT
 	last_error,
 	dead_lettered_at,
 	stop_requested_at,
+	inputs_held_at,
 	created_at,
 	updated_at
 FROM
@@ -240,6 +242,7 @@ SELECT
 	last_error,
 	dead_lettered_at,
 	stop_requested_at,
+	inputs_held_at,
 	created_at,
 	updated_at
 FROM
@@ -352,6 +355,7 @@ RETURNING
 	last_error,
 	dead_lettered_at,
 	stop_requested_at,
+	inputs_held_at,
 	created_at,
 	updated_at;
 `
@@ -495,6 +499,7 @@ RETURNING
 	last_error,
 	dead_lettered_at,
 	stop_requested_at,
+	inputs_held_at,
 	created_at,
 	updated_at
 `
@@ -568,6 +573,7 @@ SELECT
 	last_error,
 	dead_lettered_at,
 	stop_requested_at,
+	inputs_held_at,
 	created_at,
 	updated_at
 FROM agent_executions
@@ -642,18 +648,27 @@ WITH candidate AS (
 		AND (
 			checkpoint IS NOT NULL
 			OR cardinality(processing_input_ids) > 0
-			OR EXISTS (
-				SELECT 1
-				FROM agent_inputs
-				WHERE
-					agent_inputs.agent_execution_id = agent_executions.id
-					AND agent_inputs.processed_at IS NULL
-					AND agent_inputs.dead_lettered_at IS NULL
-					AND agent_inputs.attempt_count < agent_inputs.max_attempts
-					AND (
-						agent_inputs.next_attempt_at IS NULL
-						OR agent_inputs.next_attempt_at <= @now
-					)
+			-- Held inputs wait until the next input queued clears the
+			-- hold; a stop not yet committed still needs a worker. The
+			-- hold check sits outside the EXISTS on purpose: if the
+			-- subquery used this row for more than the join, Postgres
+			-- would run it once per row instead of reading the pending
+			-- inputs in one pass.
+			OR (
+				(inputs_held_at IS NULL OR stop_requested_at IS NOT NULL)
+				AND EXISTS (
+					SELECT 1
+					FROM agent_inputs
+					WHERE
+						agent_inputs.agent_execution_id = agent_executions.id
+						AND agent_inputs.processed_at IS NULL
+						AND agent_inputs.dead_lettered_at IS NULL
+						AND agent_inputs.attempt_count < agent_inputs.max_attempts
+						AND (
+							agent_inputs.next_attempt_at IS NULL
+							OR agent_inputs.next_attempt_at <= @now
+						)
+				)
 			)
 		)
 	ORDER BY updated_at ASC, id ASC
@@ -690,6 +705,7 @@ RETURNING
 	last_error,
 	dead_lettered_at,
 	stop_requested_at,
+	inputs_held_at,
 	created_at,
 	updated_at
 `
@@ -1065,17 +1081,21 @@ RETURNING status
 
 // RequestStop asks the worker to end the run's turn at its next turn
 // boundary. A run parked on approval, or waiting to retry a failed turn,
-// goes back to a worker at once, which ends it.
+// goes back to a worker at once, which ends it. With hold, the queued
+// inputs start no turn until EnqueueIdempotently queues a new one; the
+// stopped turn itself is still claimed.
 func (e *AgentExecution) RequestStop(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
+	hold bool,
 	now time.Time,
 ) error {
 	q := `
 UPDATE agent_executions
 SET
 	stop_requested_at = @now,
+	inputs_held_at = CASE WHEN @hold::boolean THEN @now ELSE inputs_held_at END,
 	status = CASE WHEN status = @awaiting_approval_status THEN @idle_status ELSE status END,
 	next_attempt_at = NULL,
 	updated_at = @now
@@ -1088,6 +1108,7 @@ RETURNING status
 	q = fmt.Sprintf(q, scope.SQLFragment())
 	args := pgx.StrictNamedArgs{
 		"id":                       e.ID,
+		"hold":                     hold,
 		"awaiting_approval_status": AgentExecutionStatusAwaitingApproval,
 		"idle_status":              AgentExecutionStatusIdle,
 		"now":                      now,
@@ -1100,6 +1121,10 @@ RETURNING status
 		}
 
 		return fmt.Errorf("cannot request agent execution stop: %w", err)
+	}
+
+	if hold {
+		e.InputsHeldAt = &now
 	}
 
 	e.StopRequestedAt = &now
@@ -1345,13 +1370,19 @@ WITH doomed AS (
 			OR (
 				dead_lettered_at IS NULL
 				AND updated_at < @idle_before
-				AND NOT EXISTS (
-					SELECT 1
-					FROM agent_inputs
-					WHERE
-						agent_inputs.agent_execution_id = agent_executions.id
-						AND agent_inputs.processed_at IS NULL
-						AND agent_inputs.dead_lettered_at IS NULL
+				-- Held inputs may never run: they do not keep the
+				-- conversation. The check stays out of the subquery,
+				-- as in the claim.
+				AND (
+					inputs_held_at IS NOT NULL
+					OR NOT EXISTS (
+						SELECT 1
+						FROM agent_inputs
+						WHERE
+							agent_inputs.agent_execution_id = agent_executions.id
+							AND agent_inputs.processed_at IS NULL
+							AND agent_inputs.dead_lettered_at IS NULL
+					)
 				)
 			)
 		)

@@ -873,7 +873,7 @@ func TestAgentExecution_RequestStop(t *testing.T) {
 		),
 	)
 
-	enqueueAgentInputForExecution(t, client, scope, execution, "stop-event", now)
+	first := enqueueAgentInputForExecution(t, client, scope, execution, "stop-event", now)
 
 	claim := func(at time.Time, owner string) *coredata.AgentExecution {
 		var claimed coredata.AgentExecution
@@ -908,7 +908,7 @@ func TestAgentExecution_RequestStop(t *testing.T) {
 
 	write(
 		func(ctx context.Context, conn pg.Querier) error {
-			return claimed.RequestStop(ctx, conn, scope, now.Add(3*time.Second))
+			return claimed.RequestStop(ctx, conn, scope, false, now.Add(3*time.Second))
 		},
 	)
 	assert.Equal(t, coredata.AgentExecutionStatusIdle, claimed.Status, "a parked run goes back to a worker")
@@ -958,6 +958,118 @@ func TestAgentExecution_RequestStop(t *testing.T) {
 	)
 	assert.Nil(t, loaded.StopRequestedAt, "the commit clears the stop")
 	assert.Equal(t, coredata.AgentExecutionStatusIdle, loaded.Status)
+
+	claimed = claim(now.Add(9*time.Second), "owner-four")
+
+	write(
+		func(ctx context.Context, conn pg.Querier) error {
+			if err := claimed.RequestStop(ctx, conn, scope, true, now.Add(10*time.Second)); err != nil {
+				return err
+			}
+
+			// Its worker dies before it pins the stopped input.
+			return coredata.ResetStaleAgentExecutionLeases(ctx, conn, []gid.GID{execution.ID}, now.Add(10*time.Second))
+		},
+	)
+
+	claimed = claim(now.Add(11*time.Second), "owner-five")
+	require.NotNil(t, claimed.StopRequestedAt, "a stop not yet committed is claimed despite the hold")
+
+	write(
+		func(ctx context.Context, conn pg.Querier) error {
+			return claimed.CommitSuccess(ctx, conn, scope, "owner-five", now.Add(11*time.Second))
+		},
+	)
+
+	var held coredata.AgentExecution
+
+	err := client.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			return held.ClaimNextForUpdateSkipLocked(ctx, tx, now.Add(12*time.Second), "owner-six")
+		},
+	)
+	require.ErrorIs(t, err, coredata.ErrResourceNotFound, "a held input starts no turn")
+
+	replayed := enqueueAgentInputForExecution(t, client, scope, execution, "stop-event", now.Add(12*time.Second))
+	require.Equal(t, first.ID, replayed.ID)
+
+	err = client.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			return held.ClaimNextForUpdateSkipLocked(ctx, tx, now.Add(12*time.Second), "owner-six")
+		},
+	)
+	require.ErrorIs(t, err, coredata.ErrResourceNotFound, "a replayed event keeps the hold")
+
+	require.NoError(
+		t,
+		client.WithTx(
+			ctx,
+			func(ctx context.Context, tx pg.Tx) error {
+				_, err := first.EnqueueIdempotently(ctx, tx, scope)
+
+				return err
+			},
+		),
+	)
+
+	err = client.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			return held.ClaimNextForUpdateSkipLocked(ctx, tx, now.Add(12*time.Second), "owner-six")
+		},
+	)
+	require.ErrorIs(t, err, coredata.ErrResourceNotFound, "the same input queued again keeps the hold")
+
+	enqueueAgentInputForExecution(t, client, scope, execution, "newer-event", now.Add(13*time.Second))
+	claimed = claim(now.Add(14*time.Second), "owner-seven")
+	assert.Nil(t, claimed.InputsHeldAt, "a new input clears the hold")
+
+	var pending coredata.AgentInputs
+
+	write(
+		func(ctx context.Context, conn pg.Querier) error {
+			return pending.LoadPendingByAgentExecutionID(ctx, conn, scope, execution.ID, "owner-seven", now.Add(14*time.Second), 1)
+		},
+	)
+	require.Len(t, pending, 1)
+	assert.Equal(t, first.ID, pending[0].ID, "a newer input wakes the held ones, oldest first")
+
+	// Dated long ago, so the deletes can only reach this conversation.
+	longAgo := time.Date(2000, time.January, 1, 0, 0, 0, 0, time.UTC)
+	retire := func() int64 {
+		var deleted int64
+
+		write(
+			func(ctx context.Context, conn pg.Querier) error {
+				_, err := conn.Exec(ctx, "UPDATE agent_executions SET updated_at = $2 WHERE id = $1", execution.ID, longAgo)
+				if err != nil {
+					return err
+				}
+
+				deleted, err = coredata.DeleteRetiredAgentExecutionsBefore(ctx, conn, longAgo.Add(time.Hour), longAgo, 10)
+
+				return err
+			},
+		)
+
+		return deleted
+	}
+
+	write(
+		func(ctx context.Context, conn pg.Querier) error {
+			return claimed.CommitSuccess(ctx, conn, scope, "owner-seven", now.Add(15*time.Second))
+		},
+	)
+	assert.Zero(t, retire(), "an input that can still run keeps the conversation")
+
+	write(
+		func(ctx context.Context, conn pg.Querier) error {
+			return claimed.RequestStop(ctx, conn, scope, true, now.Add(16*time.Second))
+		},
+	)
+	assert.Equal(t, int64(1), retire(), "held inputs alone do not keep it")
 }
 
 func enqueueAgentInputForExecution(

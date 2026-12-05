@@ -212,11 +212,13 @@ turn that has just started. The turn's input is marked processed and the run
 goes idle, not failed, with what the turn did up to its last checkpoint; an
 input the guardrails reject still fails the turn. A turn waiting to retry is
 ended at once, without running again. The next queued input then runs as
-usual. A run parked on approval goes back to a worker, which denies each call
-still waiting for a decision and ends the run with no model call; the calls of
-that batch that needed no approval, or were approved before the stop, still
-run. A turn that finished before its boundary commits as usual. A run with no
-turn in flight, or that failed for good, gives `ErrNotRunning`.
+usual. With `hold`, the inputs queued meanwhile wait for the next input
+queued, then all run, oldest first. A run parked on approval goes back to a
+worker, which denies each call still waiting for a decision and ends the run
+with no model call; the calls of that batch that needed no approval, or were
+approved before the stop, still run. A turn that finished before its boundary
+commits as usual. A run with no turn in flight, or that failed for good, gives
+`ErrNotRunning`.
 
 ## Prompt templates
 

@@ -106,71 +106,92 @@ func (i *AgentInput) EnqueueIdempotently(
 	scope Scoper,
 ) (inserted bool, err error) {
 	q := `
-INSERT INTO agent_inputs (
-	id,
-	tenant_id,
-	organization_id,
-	agent_execution_id,
-	source,
-	source_event_id,
-	purpose,
-	identity_id,
-	message,
-	source_coordinates,
-	processed_at,
-	attempt_count,
-	max_attempts,
-	next_attempt_at,
-	last_error,
-	dead_lettered_at,
-	created_at,
-	updated_at
-) SELECT
-	@id,
-	@tenant_id,
-	@organization_id,
-	@agent_execution_id,
-	@source,
-	@source_event_id,
-	@purpose,
-	@identity_id,
-	@message,
-	@source_coordinates,
-	@processed_at,
-	@attempt_count,
-	@max_attempts,
-	@next_attempt_at,
-	@last_error,
-	@dead_lettered_at,
-	@created_at,
-	@updated_at
-FROM agent_executions
-WHERE
-	agent_executions.id = @agent_execution_id
-	AND agent_executions.tenant_id = @tenant_id
-	AND agent_executions.organization_id = @organization_id
-ON CONFLICT (tenant_id, organization_id, source, source_event_id)
-	WHERE source_event_id IS NOT NULL
-DO UPDATE SET
-	updated_at = agent_inputs.updated_at
-RETURNING
-	id,
-	organization_id,
-	agent_execution_id,
-	source,
-	source_event_id,
-	purpose,
-	identity_id,
-	message,
-	source_coordinates,
-	processed_at,
-	attempt_count,
-	max_attempts,
-	next_attempt_at,
-	last_error,
-	dead_lettered_at,
-	created_at,
-	updated_at
+WITH input AS (
+	INSERT INTO agent_inputs (
+		id,
+		tenant_id,
+		organization_id,
+		agent_execution_id,
+		source,
+		source_event_id,
+		purpose,
+		identity_id,
+		message,
+		source_coordinates,
+		processed_at,
+		attempt_count,
+		max_attempts,
+		next_attempt_at,
+		last_error,
+		dead_lettered_at,
+		created_at,
+		updated_at
+	) SELECT
+		@id,
+		@tenant_id,
+		@organization_id,
+		@agent_execution_id,
+		@source,
+		@source_event_id,
+		@purpose,
+		@identity_id,
+		@message,
+		@source_coordinates,
+		@processed_at,
+		@attempt_count,
+		@max_attempts,
+		@next_attempt_at,
+		@last_error,
+		@dead_lettered_at,
+		@created_at,
+		@updated_at
+	FROM agent_executions
+	WHERE
+		agent_executions.id = @agent_execution_id
+		AND agent_executions.tenant_id = @tenant_id
+		AND agent_executions.organization_id = @organization_id
+	ON CONFLICT (tenant_id, organization_id, source, source_event_id)
+		WHERE source_event_id IS NOT NULL
+	DO UPDATE SET
+		updated_at = agent_inputs.updated_at
+	RETURNING
+		id,
+		organization_id,
+		agent_execution_id,
+		source,
+		source_event_id,
+		purpose,
+		identity_id,
+		message,
+		source_coordinates,
+		processed_at,
+		attempt_count,
+		max_attempts,
+		next_attempt_at,
+		last_error,
+		dead_lettered_at,
+		created_at,
+		updated_at
+),
+-- A new input ends a stop's hold: the person spoke again. A replayed
+-- event finds its input, which this statement's snapshot already holds,
+-- and keeps the hold. An input queued while a stop is being written may
+-- stay held with the others: the two are concurrent, and either order
+-- is valid.
+released AS (
+	UPDATE agent_executions
+	SET inputs_held_at = NULL
+	FROM input
+	WHERE
+		agent_executions.id = input.agent_execution_id
+		AND agent_executions.inputs_held_at IS NOT NULL
+		AND NOT EXISTS (
+			SELECT 1
+			FROM agent_inputs AS existing
+			WHERE existing.id = input.id
+		)
+)
+SELECT * FROM input
 `
 
 	if i.MaxAttempts <= 0 {
