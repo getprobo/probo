@@ -809,20 +809,73 @@ func TestProvider_StreamCarriesReasoningSignature(t *testing.T) {
 func TestProvider_StreamStopsOnError(t *testing.T) {
 	t.Parallel()
 
+	isServer := func(err error) bool {
+		_, ok := errors.AsType[*llm.ErrServer](err)
+
+		return ok
+	}
+
 	tests := []struct {
 		name    string
 		event   string
 		wantErr string
+		typed   func(error) bool
 	}{
 		{
 			name:    "error event",
 			event:   `{"type":"error","sequence_number":1,"code":"server_error","message":"boom","param":null}`,
 			wantErr: "provider server error: cannot stream OpenAI response: boom",
+			typed:   isServer,
 		},
 		{
 			name:    "failed response",
 			event:   `{"type":"response.failed","sequence_number":1,"response":{"status":"failed","error":{"code":"server_error","message":"failed"}}}`,
 			wantErr: "provider server error: cannot stream OpenAI response: failed",
+			typed:   isServer,
+		},
+		{
+			// OpenAI leaves code null on a server error.
+			name:    "nested error event",
+			event:   `{"type":"error","sequence_number":1,"error":{"type":"server_error","code":null,"message":"boom","param":null}}`,
+			wantErr: "provider server error: cannot stream OpenAI response: boom",
+			typed:   isServer,
+		},
+		{
+			name:    "nested error without a message",
+			event:   `{"type":"error","sequence_number":1,"error":{"type":"server_error","code":"server_error"}}`,
+			wantErr: `provider server error: cannot stream OpenAI response: {"type":"server_error","code":"server_error"}`,
+			typed:   isServer,
+		},
+		{
+			name:    "nested rate limit",
+			event:   `{"type":"error","sequence_number":1,"error":{"type":"tokens","code":"rate_limit_exceeded","message":"slow down","param":null}}`,
+			wantErr: "rate limited: cannot stream OpenAI response: slow down",
+			typed: func(err error) bool {
+				_, ok := errors.AsType[*llm.ErrRateLimit](err)
+
+				return ok
+			},
+		},
+		{
+			// As OpenAI streams it when the account has no credits left.
+			name:    "nested exhausted quota",
+			event:   `{"type":"error","sequence_number":2,"error":{"type":"insufficient_quota","code":"credit_balance_exhausted","message":"You have no credits remaining.","param":null}}`,
+			wantErr: "cannot stream OpenAI response: You have no credits remaining.",
+			typed: func(err error) bool {
+				_, rateLimit := errors.AsType[*llm.ErrRateLimit](err)
+
+				return !rateLimit && !isServer(err)
+			},
+		},
+		{
+			name:    "context too long",
+			event:   `{"type":"response.failed","sequence_number":1,"response":{"status":"failed","error":{"code":"context_length_exceeded","message":"too long"}}}`,
+			wantErr: "context length exceeded: cannot stream OpenAI response: too long",
+			typed: func(err error) bool {
+				_, ok := errors.AsType[*llm.ErrContextLength](err)
+
+				return ok
+			},
 		},
 	}
 
@@ -863,9 +916,7 @@ func TestProvider_StreamStopsOnError(t *testing.T) {
 				assert.False(t, stream.Next())
 				assert.False(t, stream.Next())
 				assert.EqualError(t, stream.Err(), tt.wantErr)
-
-				_, retryable := errors.AsType[*llm.ErrServer](stream.Err())
-				assert.True(t, retryable, "a server_error is a server error")
+				assert.True(t, tt.typed(stream.Err()), "%T", errors.Unwrap(stream.Err()))
 			},
 		)
 	}

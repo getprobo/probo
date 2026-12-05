@@ -21,6 +21,7 @@
 package openai
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -809,11 +810,32 @@ func (s *openaiStream) Err() error {
 	}
 
 	err := s.stream.Err()
-	if err != nil {
-		return mapError(err)
+	if err == nil {
+		return nil
 	}
 
-	return nil
+	// openai-go reads an error event that nests its error before this
+	// stream sees the event, and reports it as plain text.
+	if body, ok := strings.CutPrefix(err.Error(), "received error while streaming: "); ok {
+		var event struct {
+			Type    string `json:"type"`
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		}
+		if json.Unmarshal([]byte(body), &event) == nil {
+			code := event.Code
+			if code == "" {
+				code = event.Type
+			}
+
+			return typeResponseError(
+				responses.ResponseErrorCode(code),
+				fmt.Errorf("cannot stream OpenAI response: %s", cmp.Or(event.Message, body)),
+			)
+		}
+	}
+
+	return mapError(err)
 }
 
 func (s *openaiStream) Close() error {
@@ -896,6 +918,8 @@ func typeResponseError(code responses.ResponseErrorCode, err error) error {
 		return &llm.ErrServer{Err: err}
 	case responses.ResponseErrorCodeRateLimitExceeded:
 		return &llm.ErrRateLimit{Err: err}
+	case "context_length_exceeded":
+		return &llm.ErrContextLength{Err: err}
 	default:
 		return err
 	}
