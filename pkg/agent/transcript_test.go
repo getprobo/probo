@@ -21,6 +21,7 @@
 package agent
 
 import (
+	"encoding/json"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -136,4 +137,50 @@ func TestRepairTranscript(t *testing.T) {
 			},
 		)
 	}
+}
+
+func TestWithoutThinking(t *testing.T) {
+	t.Parallel()
+
+	var (
+		user     = llm.Message{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "hi"}}}
+		search   = llm.ToolCall{ID: "a", Function: llm.FunctionCall{Name: "search", Arguments: "{}"}}
+		result   = llm.Message{Role: llm.RoleTool, ToolCallID: "a", Parts: []llm.Part{llm.TextPart{Text: "found"}}}
+		opaque   = llm.OpaquePart{Provider: "anthropic", Raw: json.RawMessage(`{"type":"server_tool_use"}`)}
+		thought  = llm.ThinkingPart{Text: "plan", Signature: "sig", Provider: "anthropic"}
+		redacted = llm.ThinkingPart{Signature: "data", Provider: "anthropic", Redacted: true}
+		other    = llm.ThinkingPart{Text: "summary", Provider: "openai"}
+	)
+
+	t.Run(
+		"removes every thinking part and keeps every message",
+		func(t *testing.T) {
+			t.Parallel()
+
+			history := func() []llm.Message {
+				return []llm.Message{
+					user,
+					{Role: llm.RoleAssistant, Parts: []llm.Part{thought, llm.TextPart{Text: "Searching."}, llm.ToolCallPart{ID: "a"}, opaque}, ToolCalls: []llm.ToolCall{search}},
+					result,
+					{Role: llm.RoleAssistant, Parts: []llm.Part{redacted, other}},
+				}
+			}
+			messages := history()
+
+			got, n := withoutThinking(messages)
+
+			assert.Equal(t, 3, n)
+			assert.Equal(
+				t,
+				[]llm.Message{
+					user,
+					{Role: llm.RoleAssistant, Parts: []llm.Part{llm.TextPart{Text: "Searching."}, llm.ToolCallPart{ID: "a"}, opaque}, ToolCalls: []llm.ToolCall{search}},
+					result,
+					{Role: llm.RoleAssistant, Parts: []llm.Part{}},
+				},
+				got,
+			)
+			assert.Equal(t, history(), messages, "the input is left as it was")
+		},
+	)
 }

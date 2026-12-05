@@ -148,6 +148,10 @@ func WithInstructions(s string) Option {
 	}
 }
 
+// WithInstructionsFunc builds the instructions at every Run, Resume,
+// Restore and handoff. Text that differs within one conversation costs it
+// the thinking produced before: the provider refuses that thinking, and
+// the run goes on without it.
 func WithInstructionsFunc(fn func(ctx context.Context, a *Agent) string) Option {
 	return func(a *Agent) {
 		a.instructionsFunc = fn

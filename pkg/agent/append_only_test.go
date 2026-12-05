@@ -24,6 +24,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"slices"
+	"sync/atomic"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -32,6 +35,36 @@ import (
 	"go.probo.inc/probo/pkg/llm"
 	"go.probo.inc/probo/pkg/llm/llmtest"
 )
+
+// rebound is the provider's refusal of thinking bound to another
+// conversation.
+var rebound = &llm.ErrThinkingBinding{Err: errors.New("invalid signature in thinking block")}
+
+// llmCalls records the model calls its hooks see, and which were refused
+// for their thinking.
+type llmCalls struct {
+	agent.NoOpHooks
+
+	calls []string
+	// sent keeps each request's messages as the engine holds them, so a
+	// test sees an edit made after the call.
+	sent [][]llm.Message
+}
+
+func (h *llmCalls) OnLLMStart(_ context.Context, _ *agent.Agent, messages []llm.Message) {
+	h.calls = append(h.calls, "start")
+	h.sent = append(h.sent, messages)
+}
+
+func (h *llmCalls) OnLLMEnd(_ context.Context, _ *agent.Agent, _ *llm.ChatCompletionResponse, err error) {
+	if _, ok := errors.AsType[*llm.ErrThinkingBinding](err); ok {
+		h.calls = append(h.calls, "refused")
+
+		return
+	}
+
+	h.calls = append(h.calls, fmt.Sprintf("end %v", err))
+}
 
 // thought puts a thinking block signed sig before resp's parts.
 func thought(sig string, resp *llm.ChatCompletionResponse) *llm.ChatCompletionResponse {
@@ -184,4 +217,276 @@ func TestRun_AppendOnly(t *testing.T) {
 			assert.EqualError(t, llmtest.CheckAppendOnly(provider.Requests()), "request 1 does not extend request 0: system messages changed")
 		},
 	)
+}
+
+func TestRun_StripsRefusedThinking(t *testing.T) {
+	t.Parallel()
+
+	stop := llm.FinishReasonStop
+	answer := func(sig, text string) []llm.ChatCompletionStreamEvent {
+		return []llm.ChatCompletionStreamEvent{
+			{Delta: llm.MessageDelta{Thinking: "plan", ThinkingSignature: sig, ThinkingProvider: "anthropic"}},
+			{Delta: llm.MessageDelta{BlockIndex: 1, Content: text}},
+			{FinishReason: &stop, Usage: &llm.Usage{InputTokens: 10, OutputTokens: 5}},
+		}
+	}
+
+	for _, streamed := range []bool{false, true} {
+		t.Run(
+			fmt.Sprintf("streamed %t", streamed),
+			func(t *testing.T) {
+				t.Parallel()
+
+				// The first call is refused: the instructions changed since
+				// the stored conversation's thinking was produced.
+				provider := &llmtest.Provider{
+					Errors:    []error{rebound},
+					Responses: []*llm.ChatCompletionResponse{thought("t3", llmtest.StopResponse("Done.")), thought("t4", llmtest.StopResponse("Again."))},
+					Streams:   [][]llm.ChatCompletionStreamEvent{answer("t3", "Done."), answer("t4", "Again.")},
+				}
+				_, _, readTool := tools()
+				ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"), agent.WithInstructions("v2"), agent.WithTools(readTool))
+				history := []llm.Message{
+					userMessage("Fix it"),
+					thought("t1", llmtest.ToolCallResponse(call("a", "read"))).Message,
+					{Role: llm.RoleTool, ToolCallID: "a", Parts: []llm.Part{llm.TextPart{Text: "read done"}}},
+					thought("t2", llmtest.StopResponse("Fixed.")).Message,
+					userMessage("Again"),
+				}
+				hooks := &llmCalls{}
+
+				run := func(messages []llm.Message, opts ...agent.RunOption) *agent.Result {
+					if !streamed {
+						result, err := ag.Run(context.Background(), messages, opts...)
+						require.NoError(t, err)
+
+						return result
+					}
+
+					sr := ag.RunStreamed(context.Background(), messages, opts...)
+
+					var deltas []string
+
+					for ev := range sr.Events {
+						if ev.Type == agent.StreamEventLLMDelta {
+							deltas = append(deltas, ev.Delta)
+						}
+					}
+
+					result, err := sr.Wait()
+					require.NoError(t, err)
+					assert.Len(t, deltas, 1, "the refused call streams nothing")
+
+					return result
+				}
+
+				result := run(history, agent.WithRunHooks(hooks))
+				assert.Equal(t, "Done.", result.FinalMessage().Text())
+				assert.Equal(t, []string{"t3"}, thinkingIn(result.Messages), "the history keeps the strip")
+				assert.Equal(t, []string{"t1", "t2"}, thinkingIn(history), "the caller's messages are left as they were")
+				assert.Equal(t, []string{"start", "refused", "start", "end <nil>"}, hooks.calls)
+				assert.Equal(t, 1, result.Turns)
+				assert.Equal(t, llm.Usage{InputTokens: 10, OutputTokens: 5}, result.Usage)
+
+				run(append(stored(t, result.Messages), userMessage("Once more")))
+
+				requests := provider.Requests()
+				require.Len(t, requests, 3)
+				assert.Equal(t, []string{"t1", "t2"}, thinkingIn(hooks.sent[0]), "the refused request is left as it was sent")
+				assert.Empty(t, thinkingIn(requests[1].Messages))
+				assert.Equal(t, []string{"t3"}, thinkingIn(requests[2].Messages))
+				assert.NoError(t, llmtest.CheckAppendOnly(requests[1:]))
+			},
+		)
+	}
+}
+
+func TestRun_RefusedThinkingFails(t *testing.T) {
+	t.Parallel()
+
+	t.Run(
+		"on a second refusal",
+		func(t *testing.T) {
+			t.Parallel()
+
+			provider := &llmtest.Provider{Errors: []error{rebound, rebound}}
+			ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"))
+
+			_, err := ag.Run(context.Background(), []llm.Message{userMessage("Hi"), thought("t1", llmtest.StopResponse("Hello.")).Message, userMessage("Hi")})
+
+			_, ok := errors.AsType[*llm.ErrThinkingBinding](err)
+			assert.True(t, ok, "got %v", err)
+			assert.Equal(t, 2, provider.Calls())
+		},
+	)
+
+	t.Run(
+		"with no thinking to remove",
+		func(t *testing.T) {
+			t.Parallel()
+
+			provider := &llmtest.Provider{Errors: []error{rebound}}
+			ag := agent.New("assistant", newTestClient(provider), agent.WithModel("test-model"))
+
+			_, err := ag.Run(context.Background(), []llm.Message{userMessage("Hi")})
+
+			_, ok := errors.AsType[*llm.ErrThinkingBinding](err)
+			assert.True(t, ok, "got %v", err)
+			assert.Equal(t, 1, provider.Calls())
+		},
+	)
+}
+
+func TestRestore_StripsRefusedThinkingAfterApproval(t *testing.T) {
+	t.Parallel()
+
+	var updates atomic.Int32
+
+	_, _, readTool := tools()
+	provider := &llmtest.Provider{
+		// A deploy changed the update tool while the call waited for a
+		// person, so the first call after the restore is refused.
+		Errors: []error{nil, rebound},
+		Responses: []*llm.ChatCompletionResponse{
+			thought("t1", llmtest.ToolCallResponse(call("a", "update"))),
+			thought("t2", llmtest.ToolCallResponse(call("b", "read"))),
+			thought("t3", llmtest.StopResponse("Done.")),
+		},
+	}
+	newAgent := func(description string) *agent.Agent {
+		update := agent.FunctionTool(
+			"update",
+			description,
+			func(context.Context, struct{}) (agent.ToolResult, error) {
+				updates.Add(1)
+
+				return agent.ToolResult{Content: "updated"}, nil
+			},
+		)
+
+		return agent.New(
+			"assistant",
+			newTestClient(provider),
+			agent.WithModel("test-model"),
+			agent.WithTools(update, readTool),
+			agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"update"}}),
+		)
+	}
+	store := newJSONCheckpointer()
+
+	_, err := newAgent("Updates the record.").Run(context.Background(), []llm.Message{userMessage("Fix it")}, agent.WithCheckpointer(store, "run"))
+	_, ok := errors.AsType[*agent.InterruptedError](err)
+	require.True(t, ok, "got %v", err)
+
+	approve(t, store, "run", "a")
+
+	registry := &simpleRegistry{agents: map[string]*agent.Agent{"assistant": newAgent("Updates one record.")}}
+	result, err := agent.Restore(context.Background(), store, "run", registry)
+	require.NoError(t, err)
+	assert.Equal(t, "Done.", result.FinalMessage().Text())
+	assert.Equal(t, int32(1), updates.Load())
+	assert.Equal(t, []string{"t2", "t3"}, thinkingIn(result.Messages))
+
+	// The last checkpoint was saved after the read, past the strip.
+	cp, err := store.Load(context.Background(), "run")
+	require.NoError(t, err)
+	assert.Equal(t, []string{"t2"}, thinkingIn(cp.Messages))
+
+	requests := provider.Requests()
+	require.Len(t, requests, 4)
+	assert.Equal(t, []string{"t1"}, thinkingIn(requests[1].Messages))
+	assert.NoError(t, llmtest.CheckAppendOnly(requests[2:]))
+}
+
+func TestRestore_SubAgentStripsOnlyItsOwnThinking(t *testing.T) {
+	t.Parallel()
+
+	risky := &annotatedTool{name: "risky"}
+	innerProvider := &llmtest.Provider{
+		Errors: []error{nil, rebound},
+		Responses: []*llm.ChatCompletionResponse{
+			thought("i1", llmtest.ToolCallResponse(call("in1", "risky"))),
+			thought("i2", llmtest.StopResponse("inner done")),
+		},
+	}
+	inner := agent.New(
+		"worker",
+		newTestClient(innerProvider),
+		agent.WithModel("test-model"),
+		agent.WithInstructions("v1"),
+		agent.WithTools(risky),
+		agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"risky"}}),
+	)
+	outerProvider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			thought("o1", llmtest.ToolCallResponse(callWorker("w1"))),
+			thought("o2", llmtest.StopResponse("outer done")),
+		},
+	}
+	outer := agent.New("assistant", newTestClient(outerProvider), agent.WithModel("test-model"), agent.WithTools(inner.AsTool("worker", "Cleans up")))
+	store := newMemoryCheckpointer()
+
+	_, err := outer.Run(context.Background(), []llm.Message{userMessage("Go")}, agent.WithCheckpointer(store, "run"))
+	_, ok := errors.AsType[*agent.InterruptedError](err)
+	require.True(t, ok, "got %v", err)
+
+	approve(t, store, "run", "in1")
+
+	registry := &simpleRegistry{agents: map[string]*agent.Agent{"assistant": outer, "worker": inner.Clone(agent.WithInstructions("v2"))}}
+	result, err := agent.Restore(context.Background(), store, "run", registry)
+	require.NoError(t, err)
+	assert.Equal(t, "outer done", result.FinalMessage().Text())
+	assert.Equal(t, []string{"o1", "o2"}, thinkingIn(result.Messages))
+
+	innerRequests := innerProvider.Requests()
+	require.Len(t, innerRequests, 3)
+	assert.Equal(t, []string{"i1"}, thinkingIn(innerRequests[1].Messages))
+	assert.Empty(t, thinkingIn(innerRequests[2].Messages))
+	assert.NoError(t, llmtest.CheckAppendOnly(outerProvider.Requests()))
+}
+
+func TestHandoff_RefusalStripsInputHistory(t *testing.T) {
+	t.Parallel()
+
+	provider := &llmtest.Provider{
+		// The billing agent's prompt and tools are not triage's, so its
+		// first call is refused.
+		Errors: []error{nil, rebound},
+		Responses: []*llm.ChatCompletionResponse{
+			thought("t2", llmtest.ToolCallResponse(call("h1", "transfer_to_billing"))),
+			thought("t3", llmtest.ToolCallResponse(call("h2", "transfer_to_support"))),
+			thought("t4", llmtest.StopResponse("Done.")),
+		},
+	}
+	client := newTestClient(provider)
+
+	var inputHistory []llm.Message
+
+	support := agent.New("support", client, agent.WithModel("test-model"))
+	billing := agent.New(
+		"billing",
+		client,
+		agent.WithModel("test-model"),
+		agent.WithHandoffConfigs(
+			agent.HandoffTo(
+				support,
+				agent.WithHandoffInputFilter(func(data agent.HandoffInputData) []llm.Message {
+					inputHistory = data.InputHistory
+
+					return slices.Concat(data.InputHistory, data.NewItems)
+				}),
+			),
+		),
+	)
+	triage := agent.New("triage", client, agent.WithModel("test-model"), agent.WithHandoffs(billing))
+	history := []llm.Message{userMessage("Hi"), thought("t1", llmtest.StopResponse("Hello.")).Message, userMessage("My invoice?")}
+
+	result, err := triage.Run(context.Background(), history)
+	require.NoError(t, err)
+	assert.Equal(t, "support", result.LastAgent.Name())
+	assert.Equal(t, 4, provider.Calls())
+	assert.Equal(t, []string{"t1"}, thinkingIn(history))
+	require.Len(t, inputHistory, len(history))
+	assert.Empty(t, thinkingIn(inputHistory), "the filter does not get the removed thinking back")
+	assert.Equal(t, []string{"t3", "t4"}, thinkingIn(result.Messages))
 }

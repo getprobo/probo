@@ -35,6 +35,12 @@ import (
 // hands that work off. In OnToolStart and OnToolEnd, ToolCallIDFrom(ctx)
 // gives the call's ID. A run that waits on approvals ends with OnRunEnd
 // and an *InterruptedError.
+//
+// OnLLMStart and OnLLMEnd must not modify the messages or the response,
+// which the run's history shares. When the provider refuses the history's
+// thinking, OnLLMEnd gets an error wrapping *llm.ErrThinkingBinding, then
+// OnLLMStart fires again for the retry, which sends the history without
+// it.
 type RunHooks interface {
 	OnRunStart(ctx context.Context, agent *Agent, messages []llm.Message)
 	OnRunEnd(ctx context.Context, agent *Agent, result *Result, err error)
@@ -65,7 +71,8 @@ func (NoOpHooks) OnHandoff(context.Context, *Agent, *Agent)                     
 func (NoOpHooks) OnGuardrailTripped(context.Context, *Agent, string, *GuardrailResult) {}
 
 // AgentHooks receives callbacks on lifecycle events for a specific agent.
-// Set via WithAgentHooks on an individual agent.
+// Set via WithAgentHooks on an individual agent. OnLLMStart and OnLLMEnd
+// follow the rules of RunHooks.
 type AgentHooks interface {
 	OnStart(ctx context.Context, agent *Agent)
 	OnEnd(ctx context.Context, agent *Agent, output string)

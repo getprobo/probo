@@ -456,6 +456,30 @@ func (s *loopState) applyHandoff(ctx context.Context, handoffTarget *Handoff) er
 	return nil
 }
 
+// stripThinking removes every thinking block from the run's history after
+// the provider refused them, and reports whether there was any. The
+// history keeps the change, so later requests, checkpoints and the
+// session send the same messages, and a later handoff's filter does not
+// get the blocks back.
+func (s *loopState) stripThinking(ctx context.Context, err error) bool {
+	messages, n := withoutThinking(s.messages)
+	if n == 0 {
+		return false
+	}
+
+	s.messages = messages
+	s.inputMessages, _ = withoutThinking(s.inputMessages)
+
+	s.logger.WarnCtx(
+		ctx,
+		"provider refused replayed thinking, removed it from the history",
+		log.Int("stripped_thinking", n),
+		llm.ErrorAttr(ctx, err),
+	)
+
+	return true
+}
+
 // save stores cp under the run's ID and reports it to the run's hooks.
 func (s *loopState) save(ctx context.Context, cp *Checkpoint) error {
 	if err := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); err != nil {
@@ -943,6 +967,17 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		)
 
 		resp, err := callLLMWithHooks(ctx, s.agent, req, opts)
+		// The provider refused thinking produced before the system prompt,
+		// the tools or an earlier message changed. It accepts the history
+		// without any, so the call goes once more without that reasoning.
+		if _, ok := errors.AsType[*llm.ErrThinkingBinding](err); ok && s.stripThinking(ctx, err) {
+			// A new request: hooks and providers may keep the refused one.
+			retry := *req
+			retry.Messages, _ = withoutThinking(req.Messages)
+
+			resp, err = callLLMWithHooks(ctx, s.agent, &retry, opts)
+		}
+
 		if err != nil {
 			return s.finishRun(ctx, nil, fmt.Errorf("cannot call LLM: %w", err))
 		}

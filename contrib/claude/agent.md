@@ -51,6 +51,29 @@ service hands that work off. In `OnToolStart` and `OnToolEnd`,
 with `OnRunEnd` and an `*InterruptedError`, and is not logged or traced as a
 failure.
 
+## Append-only history
+
+Claude binds each thinking block to the system prompt, the tools and every
+message before it, and refuses the block once one of them changed. Keep a
+conversation append-only:
+
+- Store `Result.Messages` through the `llm.Message` JSON codec and pass them
+  back as the next run's history, as `pkg/agentrunner` does.
+- Never edit, reorder or drop an earlier message. Deliver a change as an
+  appended message, such as a `llm.RoleSystem` message for a new instruction.
+- Test with `llmtest.CheckAppendOnly(provider.Requests())`.
+
+A deploy that changes the instructions or a loaded tool, an MCP catalog
+change outside deferred tools, or a handoff still changes what earlier
+thinking is bound to. A deferred tool that no search has loaded is not
+bound: adding, changing or removing one keeps the thinking. When the provider
+refuses it with `*llm.ErrThinkingBinding`, the run removes every thinking
+block from its history, logs a warning with `stripped_thinking`, and retries
+the call once. The earlier reasoning is lost; `Result.Messages`, later
+checkpoints and the session keep the history without it. Hooks see
+`OnLLMEnd` with the error, then `OnLLMStart` for the retry, and the turn and
+usage counts leave out the refused call. A second refusal fails the run.
+
 ## Tool interface
 
 ```go

@@ -160,3 +160,26 @@ func lateResult(messages []llm.Message, from int, id string) int {
 
 	return -1
 }
+
+// withoutThinking returns a copy of messages without their thinking
+// parts, redacted ones and any provider's included, and how many it
+// removed. Every message keeps its place, even one left empty, since a
+// handoff slices the history by length.
+func withoutThinking(messages []llm.Message) ([]llm.Message, int) {
+	isThinking := func(p llm.Part) bool {
+		_, ok := p.(llm.ThinkingPart)
+		return ok
+	}
+
+	out := slices.Clone(messages)
+	n := 0
+
+	for i, m := range messages {
+		if slices.ContainsFunc(m.Parts, isThinking) {
+			out[i].Parts = slices.DeleteFunc(slices.Clone(m.Parts), isThinking)
+			n += len(m.Parts) - len(out[i].Parts)
+		}
+	}
+
+	return out, n
+}
