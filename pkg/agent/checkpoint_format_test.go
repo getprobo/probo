@@ -200,7 +200,7 @@ func withoutNewFields(v any) any {
 
 		for k, e := range v {
 			switch k {
-			case "Version", "Synthesis", "EmptyOutputRetries", "Extensions":
+			case "Version", "Synthesis", "EmptyOutputRetries", "Extensions", "PendingMessages":
 				continue
 			}
 

@@ -37,7 +37,9 @@ import (
 // that may have been active (including handoff targets). ctx follows Run's
 // graceful-suspend contract. The run's options are not in the checkpoint:
 // pass them again. The run keeps saving to store under runID, whatever
-// WithCheckpointer says.
+// WithCheckpointer says. The checkpoint's PendingMessages, which
+// SteerCheckpoint adds, go where ResumeInput.Messages go, or after the
+// history of a suspended run, once the input guardrails pass them.
 func Restore(
 	ctx context.Context,
 	store Checkpointer,
@@ -148,6 +150,19 @@ func restoreNestedSuspended(
 	// saveCtx survives an outer cancel so partial restore progress
 	// is persisted before SuspendedError surfaces.
 	saveCtx := context.WithoutCancel(ctx)
+
+	// Messages added to the run are checked before any sub-agent works for
+	// them, as they are before a resumed batch.
+	if len(cp.PendingMessages) > 0 {
+		if err := runInputGuardrails(ctx, agent, append(slices.Clip(cp.Messages), cp.PendingMessages...)); err != nil {
+			ro.onEvent(ctx, StreamEvent{Type: StreamEventError, Agent: agent, Err: err})
+			agent.logger.ErrorCtx(ctx, "input guardrail tripped", llm.ErrorAttr(ctx, err))
+
+			return nil, err
+		}
+
+		ro.pendingChecked = true
+	}
 
 	type nestedRestoreEntry struct {
 		toolCall            llm.ToolCall
