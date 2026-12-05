@@ -94,6 +94,11 @@ type (
 		totalUsage    llm.Usage
 		turns         int
 		toolUsedInRun bool
+		// synthesis is set once the agent is asked for its structured
+		// output, and emptyOutputRetries counts the empty answers retried
+		// since its last tool call.
+		synthesis          bool
+		emptyOutputRetries int
 		// extensions is the restored checkpoint's, kept in each save.
 		extensions map[string]json.RawMessage
 		// repairReported records that the run reported its transcript
@@ -384,11 +389,13 @@ func (s *loopState) buildCheckpoint(status AgentStatus) *Checkpoint {
 		Config: AgentConfig{
 			MaxTurns: s.agent.maxTurns,
 		},
-		Messages:      msgsCopy,
-		Usage:         s.totalUsage,
-		Turns:         s.turns,
-		ToolUsedInRun: s.toolUsedInRun,
-		Extensions:    maps.Clone(s.extensions),
+		Messages:           msgsCopy,
+		Usage:              s.totalUsage,
+		Turns:              s.turns,
+		ToolUsedInRun:      s.toolUsedInRun,
+		Synthesis:          s.synthesis,
+		EmptyOutputRetries: s.emptyOutputRetries,
+		Extensions:         maps.Clone(s.extensions),
 	}
 }
 
@@ -433,7 +440,7 @@ func (s *loopState) applyHandoff(ctx context.Context, handoffTarget *Handoff) er
 	s.opts.onEvent(ctx, StreamEvent{Type: StreamEventAgentStart, Agent: s.agent})
 
 	s.systemPrompt = s.agent.buildSystemPrompt(ctx)
-	s.toolUsedInRun = false
+	s.toolUsedInRun, s.synthesis = false, false
 
 	return nil
 }
@@ -657,6 +664,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 
 	if cp := opts.restored; cp != nil {
 		s.toolUsedInRun, s.extensions = cp.ToolUsedInRun, maps.Clone(cp.Extensions)
+		s.synthesis, s.emptyOutputRetries = cp.Synthesis, cp.EmptyOutputRetries
 	}
 
 	s.messages = make([]llm.Message, 0, len(inputMessages))
@@ -720,8 +728,6 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		log.Int("tool_count", len(s.toolDefs)),
 	)
 
-	emptyOutputRetries := 0
-
 	// wrappingUp records that the turn limit was reached and the run is
 	// on its one extra turn, without tools. It guards against looping past
 	// the cap more than once.
@@ -747,7 +753,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 	// model signals it has enough information (finish_reason=stop).
 	// Agents without tools or without a structured output request
 	// do not need this dance and enforce the schema immediately.
-	exploring := structuredFormat != nil && len(s.toolDefs) > 0
+	exploring := structuredFormat != nil && len(s.toolDefs) > 0 && !s.synthesis
 
 	if batch := opts.resumed; batch != nil {
 		s.toolUsedInRun = true
@@ -787,13 +793,14 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		}
 
 		if s.turns >= s.maxTurns() {
-			// The turn limit is reached. An agent still exploring with
-			// tools that owes a structured output, or one that wraps up at
-			// the limit, spends one more turn without tools on the best
-			// answer it can give from what it has gathered, rather than
-			// failing with nothing. This runs at most once; the next
-			// iteration falls through to the error below.
-			if wrappingUp || !exploring && !s.agent.wrapUpAtMaxTurns {
+			// The turn limit is reached. An agent that owes a structured
+			// output, still exploring with tools or asked for it and not
+			// yet given it, or one that wraps up at the limit, spends one
+			// more turn without tools on the best answer it can give from
+			// what it has gathered, rather than failing with nothing. This
+			// runs at most once; the next iteration falls through to the
+			// error below.
+			if wrappingUp || !exploring && !s.synthesis && !s.agent.wrapUpAtMaxTurns {
 				return s.finishRun(ctx, nil, &MaxTurnsExceededError{MaxTurns: s.maxTurns()})
 			}
 
@@ -969,7 +976,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 					continue
 				}
 
-				exploring = false
+				exploring, s.synthesis = false, true
 
 				s.messages = append(
 					s.messages,
@@ -995,14 +1002,14 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			// emit the required JSON output. The empty assistant turn must be
 			// dropped from history because Anthropic rejects requests where
 			// the last message is a thinking-only assistant turn.
-			if structuredFormat != nil && !contextFull && resp.Message.Text() == "" && emptyOutputRetries < s.agent.maxEmptyOutputRetries && s.turns < s.maxTurns() {
-				emptyOutputRetries++
+			if structuredFormat != nil && !contextFull && resp.Message.Text() == "" && s.emptyOutputRetries < s.agent.maxEmptyOutputRetries && s.turns < s.maxTurns() {
+				s.emptyOutputRetries++
 				s.messages = s.messages[:len(s.messages)-1]
 				s.logger.WarnCtx(
 					ctx,
 					"retrying turn: structured output expected but got empty text",
 					log.Int("turn", s.turns),
-					log.Int("retry", emptyOutputRetries),
+					log.Int("retry", s.emptyOutputRetries),
 					log.Int("output_tokens", resp.Usage.OutputTokens),
 				)
 
@@ -1042,7 +1049,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			}
 
 			s.toolUsedInRun = true
-			emptyOutputRetries = 0
+			s.emptyOutputRetries = 0
 
 			s.logger.InfoCtx(
 				ctx,

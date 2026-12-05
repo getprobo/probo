@@ -36,6 +36,10 @@ identification := result.Output  // already typed, no json.Unmarshal needed
 Only fall back to `agent.Run` when the agent produces free-form text with no
 output schema.
 
+A checkpoint does not keep the type `RunTyped` adds, and `Restore` runs the
+registry's agent as it is: restore a typed run with an agent that has its
+type through `WithOutputType`.
+
 `Run`, `RunStreamed`, `RunTyped`, `Resume` and `Restore` take run options
 (`WithCheckpointer`, `WithRunHooks`). A checkpoint does not keep them: pass
 them again to `Resume` and `Restore`. Hooks given with `WithRunHooks` see the

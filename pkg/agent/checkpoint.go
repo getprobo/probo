@@ -42,11 +42,11 @@ type (
 	// counter compared against it — if the live agent's bound were
 	// lowered below the saved counter we would either short-circuit the
 	// restored run or fail the warning at restoreSuspended. Other loop
-	// bounds (maxEmptyOutputRetries, maxToolDepth) reset per turn and
-	// are safe to change mid-suspension. Live references (tools,
-	// handoffs, hooks, LLM client, approval callbacks, guardrails) are
-	// intentionally not snapshotted so deploys can update behavior
-	// while runs are paused.
+	// bounds (maxEmptyOutputRetries, maxToolDepth) are read live: the
+	// checkpoint keeps the retries used, not their bound. Live
+	// references (tools, handoffs, hooks, LLM client, approval
+	// callbacks, guardrails) are intentionally not snapshotted so
+	// deploys can update behavior while runs are paused.
 	AgentConfig struct {
 		MaxTurns int
 	}
@@ -65,6 +65,12 @@ type (
 		Usage         llm.Usage
 		Turns         int
 		ToolUsedInRun bool
+		// Synthesis records that the agent was asked for its structured
+		// output after exploring with tools, and EmptyOutputRetries the
+		// empty answers retried since its last tool call, so a restored
+		// run goes on in that phase.
+		Synthesis          bool
+		EmptyOutputRetries int
 
 		// Approval-interrupted checkpoints carry pending tool calls.
 		PendingToolCalls []llm.ToolCall

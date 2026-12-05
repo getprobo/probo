@@ -440,3 +440,192 @@ func TestRestore_CheckpointsDoNotShareExtensions(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, extensions, saved.Extensions, "no write into a checkpoint it was given reaches a later one")
 }
+
+// suspendAfter asks the run to suspend once the model answered n times.
+type suspendAfter struct {
+	agent.NoOpHooks
+
+	mu     sync.Mutex
+	n      int
+	cancel context.CancelFunc
+}
+
+func (h *suspendAfter) OnLLMEnd(context.Context, *agent.Agent, *llm.ChatCompletionResponse, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	if h.n--; h.n == 0 {
+		h.cancel()
+	}
+}
+
+func TestRestore_KeepsTheSynthesisPhase(t *testing.T) {
+	t.Parallel()
+
+	done, err := agent.NewOutputType[struct{ Done bool }]("result")
+	require.NoError(t, err)
+
+	newAgent := func(provider *llmtest.Provider) *agent.Agent {
+		return agent.New(
+			"assistant",
+			newTestClient(provider),
+			agent.WithModel("test-model"),
+			agent.WithTools(&annotatedTool{name: "read", annotations: llm.ToolAnnotations{ReadOnly: true}}),
+			agent.WithOutputType(done),
+		)
+	}
+
+	empty := func() *llm.ChatCompletionResponse {
+		return &llm.ChatCompletionResponse{Message: llm.Message{Role: llm.RoleAssistant}, FinishReason: llm.FinishReasonStop}
+	}
+
+	// suspend runs the agent until the model answered len(responses)
+	// times, then suspends it.
+	suspend := func(t *testing.T, responses ...*llm.ChatCompletionResponse) *memoryCheckpointer {
+		t.Helper()
+
+		store := newMemoryCheckpointer()
+
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+
+		_, err := newAgent(&llmtest.Provider{Responses: responses}).Run(
+			ctx,
+			[]llm.Message{userMessage("Check it")},
+			agent.WithCheckpointer(store, "run"),
+			agent.WithRunHooks(&suspendAfter{n: len(responses), cancel: cancel}),
+		)
+
+		var suspended *agent.SuspendedError
+		require.ErrorAs(t, err, &suspended)
+
+		return store
+	}
+
+	t.Run(
+		"after the request for the output",
+		func(t *testing.T) {
+			t.Parallel()
+
+			store := suspend(t, llmtest.StopResponse("It is done."))
+
+			provider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse(`{"Done":true}`)}}
+			result, err := agent.Restore(context.Background(), store, "run", &simpleRegistry{agents: map[string]*agent.Agent{"assistant": newAgent(provider)}})
+			require.NoError(t, err)
+			assert.JSONEq(t, `{"Done":true}`, result.FinalMessage().Text())
+
+			request := provider.Requests()[0]
+			assert.NotNil(t, request.ResponseFormat, "the schema is enforced")
+			require.NotNil(t, request.ToolChoice)
+			assert.Equal(t, llm.ToolChoiceNone, request.ToolChoice.Type)
+			assert.Equal(t, 2, countRole(request.Messages, llm.RoleUser), "the input and one request for the output")
+		},
+	)
+
+	t.Run(
+		"at the turn limit",
+		func(t *testing.T) {
+			t.Parallel()
+
+			store := suspend(t, llmtest.StopResponse("It is done."))
+
+			provider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{llmtest.StopResponse(`{"Done":true}`)}}
+			result, err := agent.Restore(
+				context.Background(),
+				store,
+				"run",
+				&simpleRegistry{agents: map[string]*agent.Agent{"assistant": newAgent(provider)}},
+				agent.WithRunMaxTurns(1),
+			)
+			require.NoError(t, err, "the output it owes gets a last turn")
+			assert.JSONEq(t, `{"Done":true}`, result.FinalMessage().Text())
+			assert.Equal(t, agent.StopReasonMaxTurns, result.StopReason)
+			assert.Equal(t, 1, provider.Calls())
+		},
+	)
+
+	t.Run(
+		"after empty answers",
+		func(t *testing.T) {
+			t.Parallel()
+
+			store := suspend(t, llmtest.StopResponse("It is done."), empty())
+
+			// One retry is left of the default two.
+			provider := &llmtest.Provider{Responses: []*llm.ChatCompletionResponse{empty(), empty(), llmtest.StopResponse(`{"Done":true}`)}}
+			_, _ = agent.Restore(context.Background(), store, "run", &simpleRegistry{agents: map[string]*agent.Agent{"assistant": newAgent(provider)}})
+			assert.Equal(t, 2, provider.Calls())
+		},
+	)
+}
+
+func countRole(messages []llm.Message, role llm.Role) int {
+	n := 0
+
+	for _, m := range messages {
+		if m.Role == role {
+			n++
+		}
+	}
+
+	return n
+}
+
+func TestRun_HandoffLeavesTheSynthesisPhase(t *testing.T) {
+	t.Parallel()
+
+	done, err := agent.NewOutputType[struct{ Done bool }]("result")
+	require.NoError(t, err)
+
+	agents := func(provider *llmtest.Provider) *simpleRegistry {
+		read := func() agent.Tool {
+			return &annotatedTool{name: "read", annotations: llm.ToolAnnotations{ReadOnly: true}}
+		}
+
+		specialist := agent.New("specialist", newTestClient(provider), agent.WithModel("test-model"), agent.WithTools(read()), agent.WithOutputType(done))
+		triage := agent.New(
+			"triage",
+			newTestClient(provider),
+			agent.WithModel("test-model"),
+			agent.WithTools(read()),
+			agent.WithOutputType(done),
+			agent.WithHandoffs(specialist),
+		)
+
+		return &simpleRegistry{agents: map[string]*agent.Agent{"triage": triage, "specialist": specialist}}
+	}
+
+	// The model hands off on the turn that asks for the output, as a
+	// provider that ignores the tool choice lets it, and the run stops
+	// there.
+	store := newMemoryCheckpointer()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	_, err = agents(&llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.StopResponse("It is done."),
+			llmtest.ToolCallResponse(call("h1", "transfer_to_specialist")),
+		},
+	}).agents["triage"].Run(
+		ctx,
+		[]llm.Message{userMessage("Check it")},
+		agent.WithCheckpointer(store, "run"),
+		agent.WithRunHooks(&suspendAfter{n: 2, cancel: cancel}),
+	)
+
+	var suspended *agent.SuspendedError
+	require.ErrorAs(t, err, &suspended)
+
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(call("tc1", "read")),
+			llmtest.StopResponse("It is done."),
+			llmtest.StopResponse(`{"Done":true}`),
+		},
+	}
+	_, err = agent.Restore(context.Background(), store, "run", agents(provider))
+	require.NoError(t, err)
+	assert.Nil(t, provider.Requests()[0].ToolChoice, "the specialist explores with its tools")
+}
