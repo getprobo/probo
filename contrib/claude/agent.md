@@ -36,6 +36,10 @@ identification := result.Output  // already typed, no json.Unmarshal needed
 Only fall back to `agent.Run` when the agent produces free-form text with no
 output schema.
 
+A checkpoint does not keep the type `RunTyped` adds, and `Restore` runs the
+registry's agent as it is: restore a typed run with an agent that has its
+type through `WithOutputType`.
+
 `Run`, `RunStreamed`, `RunTyped`, `Resume` and `Restore` take run options
 (`WithCheckpointer`, `WithRunHooks`). A checkpoint does not keep them: pass
 them again to `Resume` and `Restore`. Hooks given with `WithRunHooks` see the
@@ -151,6 +155,20 @@ The agent execution worker (`pkg/agentexecution/handler.go`) maps a SIGTERM-driv
 shutdown broadcast onto a per-run `cancelRun(agent.ErrSuspendForCheckpoint)`,
 so the same contract drives both the public Go API and the worker
 infrastructure path.
+
+## Stored checkpoints
+
+A `Checkpointer` may store checkpoints as JSON, as the agent execution worker
+does, and runs parked there must restore after an upgrade. Checkpoint fields
+keep their Go names, with no JSON tags, and a new field must keep the old
+behavior at its zero value. `Version` numbers the format of the whole
+stored checkpoint, its sub-agents' checkpoints included: raise
+`checkpointVersion` only for a change an older engine would misread.
+`Restore` and `MergeApprovalDecisions` refuse a newer version. State of a
+feature outside the loop goes in `Extensions`, which a restored run keeps,
+as does a run resumed with `Resume` from a pause it reached.
+`pkg/agent/testdata` holds checkpoints from before `Version`; they must keep
+loading.
 
 ## Prompt templates
 

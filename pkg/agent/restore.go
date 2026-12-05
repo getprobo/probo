@@ -24,6 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"sync"
 
 	"go.probo.inc/probo/pkg/llm"
@@ -53,6 +54,10 @@ func Restore(
 
 	if cp == nil {
 		return nil, fmt.Errorf("cannot restore: no checkpoint for run %s", runID)
+	}
+
+	if err := checkVersion(cp); err != nil {
+		return nil, fmt.Errorf("cannot restore: %w", err)
 	}
 
 	agent, err := registry.Agent(cp.AgentName)
@@ -126,7 +131,7 @@ func continueFromMessages(
 	copy(messagesCopy, messages)
 
 	ro = ro.continued(cp.Usage, cp.Turns)
-	ro.toolUsedInRun = cp.ToolUsedInRun
+	ro.restored = cp
 
 	return coreLoop(ctx, agent, messagesCopy, ro)
 }
@@ -300,7 +305,9 @@ func restoreNestedSuspended(
 
 	saveProgress := func() (*Checkpoint, error) {
 		next := *cp
+		next.Version = checkpointVersion
 		next.InnerCheckpoints = remainingInner
+		next.Extensions = maps.Clone(cp.Extensions)
 
 		next.CompletedCalls = completedCalls
 		if ro.checkpointer != nil && ro.runID != "" {
@@ -350,6 +357,7 @@ func restoreAwaitingApproval(
 		Messages:         cp.Messages,
 		Usage:            cp.Usage,
 		Turns:            cp.Turns,
+		state:            cp,
 	}
 
 	// Reconstruct outerState if this was a nested interruption.

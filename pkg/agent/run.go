@@ -23,6 +23,7 @@ package agent
 import (
 	"cmp"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -67,8 +68,10 @@ type (
 		maxTurns            int
 		checkpointer        Checkpointer
 		runID               string
-		toolUsedInRun       bool
 		hooks               []RunHooks
+		// restored is the checkpoint the run goes on from, whose loop
+		// state it takes up.
+		restored *Checkpoint
 		// resumed is the interrupted turn's batch, which a resumed run
 		// executes before its first model call.
 		resumed *resumeBatch
@@ -91,6 +94,13 @@ type (
 		totalUsage    llm.Usage
 		turns         int
 		toolUsedInRun bool
+		// synthesis is set once the agent is asked for its structured
+		// output, and emptyOutputRetries counts the empty answers retried
+		// since its last tool call.
+		synthesis          bool
+		emptyOutputRetries int
+		// extensions is the restored checkpoint's, kept in each save.
+		extensions map[string]json.RawMessage
 		// repairReported records that the run reported its transcript
 		// repair, which every later request repeats.
 		repairReported bool
@@ -373,15 +383,19 @@ func (s *loopState) buildCheckpoint(status AgentStatus) *Checkpoint {
 	copy(msgsCopy, s.messages)
 
 	return &Checkpoint{
+		Version:   checkpointVersion,
 		Status:    status,
 		AgentName: s.agent.name,
 		Config: AgentConfig{
 			MaxTurns: s.agent.maxTurns,
 		},
-		Messages:      msgsCopy,
-		Usage:         s.totalUsage,
-		Turns:         s.turns,
-		ToolUsedInRun: s.toolUsedInRun,
+		Messages:           msgsCopy,
+		Usage:              s.totalUsage,
+		Turns:              s.turns,
+		ToolUsedInRun:      s.toolUsedInRun,
+		Synthesis:          s.synthesis,
+		EmptyOutputRetries: s.emptyOutputRetries,
+		Extensions:         maps.Clone(s.extensions),
 	}
 }
 
@@ -426,7 +440,7 @@ func (s *loopState) applyHandoff(ctx context.Context, handoffTarget *Handoff) er
 	s.opts.onEvent(ctx, StreamEvent{Type: StreamEventAgentStart, Agent: s.agent})
 
 	s.systemPrompt = s.agent.buildSystemPrompt(ctx)
-	s.toolUsedInRun = false
+	s.toolUsedInRun, s.synthesis = false, false
 
 	return nil
 }
@@ -442,12 +456,12 @@ func (s *loopState) awaitApproval(ctx context.Context, nae *needsApprovalError) 
 	msgsCopy := make([]llm.Message, len(s.messages))
 	copy(msgsCopy, s.messages)
 
-	if s.opts.checkpointer != nil {
-		cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
-		cp.PendingToolCalls = nae.allToolCalls
-		cp.PendingApprovals = nae.pendingApprovals
-		cp.Denied = nae.denied
+	cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
+	cp.PendingToolCalls = nae.allToolCalls
+	cp.PendingApprovals = nae.pendingApprovals
+	cp.Denied = nae.denied
 
+	if s.opts.checkpointer != nil {
 		if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
 			s.logger.ErrorCtx(ctx, "cannot save approval checkpoint", llm.ErrorAttr(ctx, saveErr))
 
@@ -468,6 +482,7 @@ func (s *loopState) awaitApproval(ctx context.Context, nae *needsApprovalError) 
 			Messages:         msgsCopy,
 			Usage:            s.totalUsage,
 			Turns:            s.turns,
+			state:            cp,
 		},
 	)
 }
@@ -519,26 +534,28 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 			msgsCopy := make([]llm.Message, len(s.messages))
 			copy(msgsCopy, s.messages)
 
-			if s.opts.checkpointer != nil {
-				cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
-				cp.PendingToolCalls = nie.inner.ToolCalls
-				cp.PendingApprovals = nie.inner.PendingApprovals
-				cp.Denied = nie.inner.Denied
-				cp.AllToolCalls = nie.allToolCalls
-				cp.CompletedCalls = nie.completedCalls
+			cp := s.buildCheckpoint(AgentStatusAwaitingApproval)
+			cp.PendingToolCalls = nie.inner.ToolCalls
+			cp.PendingApprovals = nie.inner.PendingApprovals
+			cp.Denied = nie.inner.Denied
+			cp.AllToolCalls = nie.allToolCalls
+			cp.CompletedCalls = nie.completedCalls
 
-				cp.InnerCheckpoints = map[string]*Checkpoint{
-					nie.toolCallID: {
-						Status:           AgentStatusAwaitingApproval,
-						AgentName:        nie.inner.Agent.name,
-						Messages:         nie.inner.Messages,
-						Usage:            nie.inner.Usage,
-						Turns:            nie.inner.Turns,
-						PendingToolCalls: nie.inner.ToolCalls,
-						PendingApprovals: nie.inner.PendingApprovals,
-						Denied:           nie.inner.Denied,
-					},
-				}
+			cp.InnerCheckpoints = map[string]*Checkpoint{
+				nie.toolCallID: {
+					Version:          checkpointVersion,
+					Status:           AgentStatusAwaitingApproval,
+					AgentName:        nie.inner.Agent.name,
+					Messages:         nie.inner.Messages,
+					Usage:            nie.inner.Usage,
+					Turns:            nie.inner.Turns,
+					PendingToolCalls: nie.inner.ToolCalls,
+					PendingApprovals: nie.inner.PendingApprovals,
+					Denied:           nie.inner.Denied,
+				},
+			}
+
+			if s.opts.checkpointer != nil {
 				if saveErr := s.opts.checkpointer.Save(ctx, s.opts.runID, cp); saveErr != nil {
 					s.logger.ErrorCtx(ctx, "cannot save nested approval checkpoint", llm.ErrorAttr(ctx, saveErr))
 
@@ -559,6 +576,7 @@ func (s *loopState) runToolCalls(ctx context.Context, toolCalls []llm.ToolCall, 
 					Messages:         nie.inner.Messages,
 					Usage:            nie.inner.Usage,
 					Turns:            nie.inner.Turns,
+					state:            cp,
 					outerState: &outerLoopState{
 						agent:          s.agent,
 						messages:       msgsCopy,
@@ -639,10 +657,14 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		systemPrompt:  startAgent.buildSystemPrompt(ctx),
 		totalUsage:    opts.initialUsage,
 		turns:         opts.initialTurns,
-		toolUsedInRun: opts.toolUsedInRun,
 		tracer:        otel.GetTracerProvider().Tracer(tracerName),
 		opts:          opts,
 		logger:        startAgent.logger,
+	}
+
+	if cp := opts.restored; cp != nil {
+		s.toolUsedInRun, s.extensions = cp.ToolUsedInRun, maps.Clone(cp.Extensions)
+		s.synthesis, s.emptyOutputRetries = cp.Synthesis, cp.EmptyOutputRetries
 	}
 
 	s.messages = make([]llm.Message, 0, len(inputMessages))
@@ -706,8 +728,6 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		log.Int("tool_count", len(s.toolDefs)),
 	)
 
-	emptyOutputRetries := 0
-
 	// wrappingUp records that the turn limit was reached and the run is
 	// on its one extra turn, without tools. It guards against looping past
 	// the cap more than once.
@@ -733,7 +753,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 	// model signals it has enough information (finish_reason=stop).
 	// Agents without tools or without a structured output request
 	// do not need this dance and enforce the schema immediately.
-	exploring := structuredFormat != nil && len(s.toolDefs) > 0
+	exploring := structuredFormat != nil && len(s.toolDefs) > 0 && !s.synthesis
 
 	if batch := opts.resumed; batch != nil {
 		s.toolUsedInRun = true
@@ -773,13 +793,14 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 		}
 
 		if s.turns >= s.maxTurns() {
-			// The turn limit is reached. An agent still exploring with
-			// tools that owes a structured output, or one that wraps up at
-			// the limit, spends one more turn without tools on the best
-			// answer it can give from what it has gathered, rather than
-			// failing with nothing. This runs at most once; the next
-			// iteration falls through to the error below.
-			if wrappingUp || !exploring && !s.agent.wrapUpAtMaxTurns {
+			// The turn limit is reached. An agent that owes a structured
+			// output, still exploring with tools or asked for it and not
+			// yet given it, or one that wraps up at the limit, spends one
+			// more turn without tools on the best answer it can give from
+			// what it has gathered, rather than failing with nothing. This
+			// runs at most once; the next iteration falls through to the
+			// error below.
+			if wrappingUp || !exploring && !s.synthesis && !s.agent.wrapUpAtMaxTurns {
 				return s.finishRun(ctx, nil, &MaxTurnsExceededError{MaxTurns: s.maxTurns()})
 			}
 
@@ -955,7 +976,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 					continue
 				}
 
-				exploring = false
+				exploring, s.synthesis = false, true
 
 				s.messages = append(
 					s.messages,
@@ -981,14 +1002,14 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			// emit the required JSON output. The empty assistant turn must be
 			// dropped from history because Anthropic rejects requests where
 			// the last message is a thinking-only assistant turn.
-			if structuredFormat != nil && !contextFull && resp.Message.Text() == "" && emptyOutputRetries < s.agent.maxEmptyOutputRetries && s.turns < s.maxTurns() {
-				emptyOutputRetries++
+			if structuredFormat != nil && !contextFull && resp.Message.Text() == "" && s.emptyOutputRetries < s.agent.maxEmptyOutputRetries && s.turns < s.maxTurns() {
+				s.emptyOutputRetries++
 				s.messages = s.messages[:len(s.messages)-1]
 				s.logger.WarnCtx(
 					ctx,
 					"retrying turn: structured output expected but got empty text",
 					log.Int("turn", s.turns),
-					log.Int("retry", emptyOutputRetries),
+					log.Int("retry", s.emptyOutputRetries),
 					log.Int("output_tokens", resp.Usage.OutputTokens),
 				)
 
@@ -1028,7 +1049,7 @@ func coreLoop(ctx context.Context, startAgent *Agent, inputMessages []llm.Messag
 			}
 
 			s.toolUsedInRun = true
-			emptyOutputRetries = 0
+			s.emptyOutputRetries = 0
 
 			s.logger.InfoCtx(
 				ctx,
@@ -1817,6 +1838,8 @@ func Resume(ctx context.Context, interrupted *InterruptedError, input ResumeInpu
 }
 
 func resumeWithOpts(ctx context.Context, interrupted *InterruptedError, input ResumeInput, ro runOpts) (*Result, error) {
+	ro.restored = interrupted.state
+
 	if interrupted.outerState != nil {
 		return resumeNested(ctx, interrupted, input, ro)
 	}

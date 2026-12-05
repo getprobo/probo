@@ -87,6 +87,11 @@ func MergeApprovalDecisions(
 		return nil, fmt.Errorf("cannot unmarshal checkpoint: %w", err)
 	}
 
+	// Saving it again would drop what a newer engine added.
+	if err := checkVersion(&cp); err != nil {
+		return nil, fmt.Errorf("cannot merge approval decisions: %w", err)
+	}
+
 	pending := make(map[string]struct{}, len(cp.PendingApprovals))
 	for _, toolCall := range cp.PendingApprovals {
 		pending[toolCall.ID] = struct{}{}
