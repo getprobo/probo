@@ -1243,7 +1243,8 @@ func (v *ThirdParties) CountByAssetID(
 	q := `
 WITH vend AS (
 	SELECT
-		v.id
+		v.id,
+		v.tenant_id
 	FROM
 		third_parties v
 	INNER JOIN
@@ -1386,7 +1387,8 @@ func (v *ThirdParties) CountByDatumID(
 	q := `
 WITH vend AS (
 	SELECT
-		v.id
+		v.id,
+		v.tenant_id
 	FROM
 		third_parties v
 	INNER JOIN

@@ -33,7 +33,7 @@ import {
   usePaginationFragment,
   usePreloadedQuery,
 } from "react-relay";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation, useNavigate } from "react-router";
 
 import type { AssetGraphListQuery } from "#/__generated__/core/AssetGraphListQuery.graphql";
 import type { AssetsListQuery } from "#/__generated__/core/AssetsListQuery.graphql";
@@ -44,7 +44,7 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { AssetsTable } from "../../../components/assets/AssetsTable";
 import { ReadOnlyAssetsTable } from "../../../components/assets/ReadOnlyAssetsTable";
 
-import { CreateAssetDialog } from "./dialogs/CreateAssetDialog";
+import { newAssetPath } from "./_lib/assetPath";
 import { PublishAssetListDialog } from "./dialogs/PublishAssetListDialog";
 
 const paginatedAssetsFragment = graphql`
@@ -57,6 +57,7 @@ const paginatedAssetsFragment = graphql`
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
   ) {
+    ...PublishAssetListDialog_organization
     assets(
       first: $first
       after: $after
@@ -110,10 +111,11 @@ type Props = {
   queryRef: PreloadedQuery<AssetGraphListQuery>;
 };
 
-export default function AssetsPage(props: Props) {
+export function AssetsPage(props: Props) {
   const { t } = useTranslation();
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const data = usePreloadedQuery<AssetGraphListQuery>(
     assetsQuery,
@@ -125,7 +127,6 @@ export default function AssetsPage(props: Props) {
   );
   const assets = pagination.data.assets?.edges.map(edge => edge.node);
   const connectionId = pagination.data.assets.__id;
-  const defaultApprovers = data.node.assetListDocument?.defaultApprovers ?? [];
 
   const canWrite = assets.some(asset => asset.canDelete || asset.canUpdate);
   usePageTitle(t("assetsPage.title"));
@@ -149,8 +150,7 @@ export default function AssetsPage(props: Props) {
           )}
           {data.node.canPublishAssets && (
             <PublishAssetListDialog
-              organizationId={organizationId}
-              defaultApprovers={defaultApprovers}
+              organizationKey={pagination.data}
               onPublished={(documentId) => {
                 void navigate(
                   `/organizations/${organizationId}/governance/documents/${documentId}`,
@@ -163,14 +163,17 @@ export default function AssetsPage(props: Props) {
             </PublishAssetListDialog>
           )}
           {data.node.canCreateAsset && (
-            <CreateAssetDialog
-              connection={connectionId}
-              organizationId={organizationId}
-            >
-              <Button icon={IconPlusLarge}>
+            <Button asChild>
+              <Link
+                to={{
+                  pathname: newAssetPath(organizationId),
+                  search: location.search,
+                }}
+              >
+                <IconPlusLarge size={16} />
                 {t("assetsPage.actions.addAsset")}
-              </Button>
-            </CreateAssetDialog>
+              </Link>
+            </Button>
           )}
         </div>
       </PageHeader>

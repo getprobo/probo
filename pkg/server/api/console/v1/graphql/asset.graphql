@@ -66,6 +66,24 @@ input AssetOrder
     field: AssetOrderField!
 }
 
+input InventoryAssetFilter {
+    query: String
+    providers: [ConnectorProvider!]
+    kinds: [String!]
+    ownerId: ID
+}
+
+"""
+A provider that owns at least one inventory row.
+"""
+type InventoryAssetProvider
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.InventoryAssetProvider"
+    ) {
+    provider: ConnectorProvider!
+    displayName: String!
+}
+
 input DatumOrder
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DatumOrderBy"
@@ -96,7 +114,18 @@ type Asset implements Node & Taggable {
     ): ThirdPartyConnection! @goField(forceResolver: true)
     assetType: AssetType!
     dataTypesStored: String
+    kind: String
+    externalId: String
+    region: String
+    """
+    JSON configuration for a discovered row. Empty on a row a person typed.
+    The console shows it read-only.
+    """
+    configuration: String
+    schemaVersion: Int
+    lastSeenAt: Datetime
     status: AssetStatus!
+    connector: Connector @goField(forceResolver: true)
     organization: Organization! @goField(forceResolver: true)
     changeEvents(
         first: Int
@@ -268,6 +297,11 @@ input PublishAssetListInput {
     organizationId: ID!
     approverIds: [ID!]
     minor: Boolean!
+    """
+    Active assets to include. Omit it, or send an empty list, to publish
+    every active asset.
+    """
+    assetIds: [ID!]
 }
 
 type PublishAssetListPayload {

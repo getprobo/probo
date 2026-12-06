@@ -4951,8 +4951,13 @@ func (r *Resolver) PublishAssetListTool(ctx context.Context, req *mcp.CallToolRe
 		input.OrganizationID,
 		input.ApproverIds,
 		input.Minor,
+		input.AssetIds,
 	)
 	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, types.PublishAssetListOutput{}, fmt.Errorf("resource not found")
+		}
+
 		return nil, types.PublishAssetListOutput{}, fmt.Errorf("cannot publish asset list: %w", err)
 	}
 

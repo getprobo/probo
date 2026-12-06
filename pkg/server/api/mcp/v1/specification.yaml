@@ -11899,6 +11899,11 @@ components:
         minor:
           type: boolean
           description: When true, publish as a minor version (currentMajor.currentMinor+1) and ignore approver_ids; the document must already have a published major version. When false, publish as a new major version; if approver_ids are provided, an approval is requested instead.
+        asset_ids:
+          type: array
+          items:
+            $ref: "#/components/schemas/GID"
+          description: Active assets to include. Omit it, or send an empty list, to publish every active asset.
 
     PublishAssetListOutput:
       type: object
@@ -22862,7 +22867,7 @@ tools:
       $ref: "#/components/schemas/PublishDataListOutput"
   - name: publishAssetList
     title: Publish Asset List
-    description: Publish the asset list for an organization as a document. If a document already exists, a new version is created.
+    description: Publish the asset list for an organization as a document. A selection limits the document to those active assets; otherwise every active asset is included. If a document already exists, a new version is created.
     hints:
       readonly: false
       destructive: false

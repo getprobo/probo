@@ -83,6 +83,36 @@ func (r *assetResolver) ThirdParties(ctx context.Context, obj *types.Asset, firs
 	return types.NewThirdPartyConnection(page, r, obj.ID, nil), nil
 }
 
+// Connector is the resolver for the connector field.
+func (r *assetResolver) Connector(ctx context.Context, obj *types.Asset) (*types.Connector, error) {
+	if obj.Connector == nil || obj.Organization == nil {
+		return nil, nil
+	}
+
+	if _, err := r.authorize(ctx, obj.ID, probo.ActionAssetGet); err != nil {
+		return nil, err
+	}
+
+	connector, err := dataloader.FromContext(ctx).OrganizationConnector.Load(
+		ctx,
+		dataloader.OrganizationConnectorKey{
+			OrganizationID: obj.Organization.ID,
+			ConnectorID:    obj.Connector.ID,
+		},
+	)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, nil
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot get asset connector", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewConnector(connector), nil
+}
+
 // Organization is the resolver for the organization field.
 func (r *assetResolver) Organization(ctx context.Context, obj *types.Asset) (*types.Organization, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionOrganizationGet)
@@ -151,6 +181,24 @@ func (r *assetConnectionResolver) TotalCount(ctx context.Context, obj *types.Ass
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionAssetList)
 	if err != nil {
 		return 0, err
+	}
+
+	if obj.InventoryStatus != "" {
+		count, err := r.probo.Assets.CountInventoryForOrganizationID(
+			ctx,
+			scope,
+			obj.ParentID,
+			obj.InventoryStatus,
+			obj.IncludeDiscovered,
+			obj.InventoryFilter,
+		)
+		if err != nil {
+			r.logger.ErrorCtx(ctx, "cannot count inventory assets", log.Error(err))
+
+			return 0, gqlx.Internal(ctx)
+		}
+
+		return count, nil
 	}
 
 	switch obj.Resolver.(type) {
@@ -500,10 +548,15 @@ func (r *mutationResolver) PublishAssetList(ctx context.Context, input types.Pub
 		input.OrganizationID,
 		input.ApproverIds,
 		input.Minor,
+		input.AssetIds,
 	)
 	if err != nil {
 		if errPending, ok := errors.AsType[*probo.ErrDocumentVersionPendingApproval](err); ok {
 			return nil, gqlx.Conflict(ctx, errPending)
+		}
+
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "resource not found")
 		}
 
 		if errors.Is(err, coredata.ErrResourceAlreadyExists) {

@@ -49,6 +49,77 @@ func TestListByRegion_AccessErrorKeepsOtherRegions(t *testing.T) {
 	assert.Equal(t, []int{1, 3}, items)
 }
 
+func TestEC2Instance_OtherRegionIsSkipped(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, itam.EC2InstanceInRegionForTest("us-east-1a", "us-east-1"))
+	assert.False(t, itam.EC2InstanceInRegionForTest("us-east-1a", "us-west-2"))
+	assert.True(t, itam.EC2InstanceInRegionForTest("", "us-west-2"))
+}
+
+func TestEC2Instance_ZoneMatchesParentRegion(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		zone   string
+		region string
+		want   bool
+	}{
+		{
+			name:   "local zone stays in its parent region",
+			zone:   "us-west-2-lax-1a",
+			region: "us-west-2",
+			want:   true,
+		},
+		{
+			name:   "local zone is dropped from another region",
+			zone:   "us-west-2-lax-1a",
+			region: "eu-west-1",
+			want:   false,
+		},
+		{
+			name:   "local zone with a later group stays",
+			zone:   "us-east-1-dfw-2a",
+			region: "us-east-1",
+			want:   true,
+		},
+		{
+			name:   "wavelength zone stays in its parent region",
+			zone:   "us-east-1-wl1-bos-wlz-1",
+			region: "us-east-1",
+			want:   true,
+		},
+		{
+			name:   "wavelength zone is dropped from another region",
+			zone:   "us-east-1-wl1-bos-wlz-1",
+			region: "us-west-2",
+			want:   false,
+		},
+		{
+			name:   "a longer region code is not the parent",
+			zone:   "us-east-10a",
+			region: "us-east-1",
+			want:   false,
+		},
+	}
+
+	for _, test := range tests {
+		t.Run(
+			test.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				assert.Equal(
+					t,
+					test.want,
+					itam.EC2InstanceInRegionForTest(test.zone, test.region),
+				)
+			},
+		)
+	}
+}
+
 func TestEC2Instance_TerminatedIsSkipped(t *testing.T) {
 	t.Parallel()
 

@@ -23,6 +23,7 @@ package itam
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws/arn"
 	"github.com/aws/aws-sdk-go-v2/service/ec2"
@@ -64,6 +65,14 @@ func ListEC2Instances(
 	for _, page := range listed {
 		for _, instance := range page.items {
 			if ec2InstanceTerminated(instance) {
+				continue
+			}
+
+			// fakecloud returns an instance from every regional endpoint.
+			// The placement zone starts with the parent region, including
+			// local and Wavelength zones, so a copy listed elsewhere is
+			// the same instance.
+			if !ec2InstanceInRegion(instance, page.region) {
 				continue
 			}
 
@@ -118,6 +127,36 @@ func listEC2InstancesInRegion(
 
 func ec2InstanceTerminated(item types.Instance) bool {
 	return item.State != nil && item.State.Name == types.InstanceStateNameTerminated
+}
+
+func ec2InstanceInRegion(item types.Instance, region string) bool {
+	if item.Placement == nil || item.Placement.AvailabilityZone == nil {
+		return true
+	}
+
+	return ec2ZoneInRegion(*item.Placement.AvailabilityZone, region)
+}
+
+// A standard zone is the parent region plus one letter. Local and
+// Wavelength zones keep that region and add further segments, and a
+// Wavelength name ends in a digit.
+func ec2ZoneInRegion(zone string, region string) bool {
+	if zone == "" {
+		return true
+	}
+
+	if region == "" || len(zone) <= len(region) || !strings.HasPrefix(zone, region) {
+		return false
+	}
+
+	suffix := zone[len(region):]
+	if len(suffix) == 1 {
+		letter := suffix[0]
+
+		return letter >= 'a' && letter <= 'z'
+	}
+
+	return suffix[0] == '-'
 }
 
 func mapEC2Instance(

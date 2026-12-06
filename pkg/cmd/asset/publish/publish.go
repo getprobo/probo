@@ -78,6 +78,7 @@ func NewCmdPublish(f *cmdutil.Factory) *cobra.Command {
 		flagOrg      string
 		flagApprover []string
 		flagMinor    bool
+		flagAsset    []string
 	)
 
 	cmd := &cobra.Command{
@@ -121,6 +122,10 @@ func NewCmdPublish(f *cmdutil.Factory) *cobra.Command {
 				input["approverIds"] = flagApprover
 			}
 
+			if len(flagAsset) > 0 {
+				input["assetIds"] = flagAsset
+			}
+
 			data, err := client.Do(
 				publishMutation,
 				map[string]any{"input": input},
@@ -150,6 +155,7 @@ func NewCmdPublish(f *cmdutil.Factory) *cobra.Command {
 	cmdutil.AddOrganizationFlag(cmd, &flagOrg, "Organization ID")
 	cmd.Flags().StringArrayVar(&flagApprover, "approver", nil, "Approver profile ID (can be repeated; ignored with --minor)")
 	cmd.Flags().BoolVar(&flagMinor, "minor", false, "Publish as a minor version (no approval flow)")
+	cmd.Flags().StringArrayVar(&flagAsset, "asset", nil, "Asset ID to include (can be repeated; omit to publish every active asset)")
 
 	return cmd
 }
