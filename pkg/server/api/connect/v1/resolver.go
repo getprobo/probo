@@ -171,11 +171,9 @@ func NewMux(
 	r.Post(oauth2TokenPath, oauth2Handler.TokenHandler)
 	r.Post(oauth2DeviceAuthorizationPath, oauth2Handler.DeviceAuthHandler)
 
-	// Bearer-token authenticated endpoints.
 	bearerAuth := r.With(oauth2Handler.BearerTokenMiddleware)
 	bearerAuth.Get(oauth2UserinfoPath, oauth2Handler.UserInfoHandler)
 
-	// Client-authenticated endpoints.
 	clientAuth := r.With(oauth2Handler.ClientAuthMiddleware)
 	clientAuth.Post(oauth2IntrospectPath, oauth2Handler.IntrospectHandler)
 	clientAuth.Post(oauth2RevokePath, oauth2Handler.RevokeHandler)

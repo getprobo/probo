@@ -671,8 +671,6 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		}
 	}
 
-	// Vercel needs the operator-supplied integration slug to resolve the
-	// templated AuthURL ("https://vercel.com/integrations/{integration_slug}/new").
 	if vercelClientID := b.resolver.getEnv("PROBOD_CONNECTOR_VERCEL_CLIENT_ID"); vercelClientID != "" {
 		cfg.Probod.Connectors = append(
 			cfg.Probod.Connectors,
@@ -1088,7 +1086,7 @@ func (b *Builder) parseOriginsList(s string) []string {
 	return result
 }
 
-// buildConnectorEndpoints collects per-provider endpoint overrides from
+// FTR: buildConnectorEndpoints collects per-provider endpoint overrides from
 // PROBOD_CONNECTOR_<PROVIDER>_ENDPOINT_{AUTH,TOKEN,PROBE,IDENTITY,API_BASE},
 // letting a deployment point a connector at a vendor sandbox without a code
 // change.

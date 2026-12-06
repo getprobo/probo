@@ -45,18 +45,15 @@ func TestSensitiveDataGuardrail_Check(t *testing.T) {
 		text     string
 		tripwire bool
 	}{
-		// Safe messages
 		{"safe message", "Here is your compliance overview.", false},
 		{"safe message with numbers", "You have 42 controls across 3 frameworks.", false},
 
-		// Slack tokens
 		{"slack bot token", "The token is xoxb-1234-abcd", true},
 		{"slack user token", "Use xoxp-secret-token to authenticate", true},
 		{"slack app token", "App token: xoxa-2-abc", true},
 		{"slack session token", "Session: xoxs-abc123", true},
 		{"slack app-level token", "Token: xapp-1-abc123", true},
 
-		// GitHub tokens
 		{"github personal access token", "Use ghp_abc123def456 for auth", true},
 		{"github oauth token", "Token: gho_abc123", true},
 		{"github user-to-server token", "Token: ghu_abc123", true},
@@ -75,19 +72,15 @@ func TestSensitiveDataGuardrail_Check(t *testing.T) {
 		{"anthropic key", "Key: sk-ant-api03-abc123", true},
 		{"sk prefix not a false positive", "This is a risk-based approach to task-management.", false},
 
-		// JWT tokens
 		{"jwt token", "Token: eyJhbGciOiJIUzI1NiJ9.payload.sig", true},
 
-		// Authorization headers
 		{"bearer auth", "Authorization: Bearer abc123", true},
 		{"basic auth", "Authorization: Basic dXNlcjpwYXNz", true},
 		{"bearer auth uppercase", "BEARER token123", true},
 
-		// PEM / certificates
 		{"pem private key", "-----BEGIN RSA PRIVATE KEY-----\nMIIE...", true},
 		{"pem certificate", "-----BEGIN CERTIFICATE-----\nMIIE...", true},
 
-		// Connection strings
 		{"postgres uri", "Connect to postgres://user:pass@host/db", true},     // trufflehog:ignore
 		{"postgresql uri", "Connect to postgresql://user:pass@host/db", true}, // trufflehog:ignore
 		{"mongodb uri", "Use mongodb://user:pass@host/db", true},              // trufflehog:ignore
@@ -95,7 +88,6 @@ func TestSensitiveDataGuardrail_Check(t *testing.T) {
 		{"redis uri", "Cache at redis://localhost:6379", true},
 		{"amqp uri", "Queue at amqp://guest:guest@host/vhost", true}, // trufflehog:ignore
 
-		// Generic secret field names
 		{"encryption_key", "The encryption_key is set in config", true},
 		{"signing_secret", "Your signing_secret was rotated", true},
 		{"secret_key", "The secret_key value is abc", true},
@@ -106,7 +98,6 @@ func TestSensitiveDataGuardrail_Check(t *testing.T) {
 		{"apikey", "Set apikey in headers", true},
 		{"password", "Your password is hunter2", true},
 
-		// Raw SQL
 		{"sql select", "SELECT * FROM users WHERE id = 1", true},
 		{"sql insert", "INSERT INTO users VALUES (1, 'admin')", true},
 		{"sql update", "UPDATE users SET name = 'foo'", true},

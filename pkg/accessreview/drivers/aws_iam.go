@@ -91,7 +91,7 @@ type (
 	}
 )
 
-// listIAMUsers returns every IAM identity of this session's account.
+// FTR: listIAMUsers returns every IAM identity of this session's account.
 //
 // Two calls per account, not five per user: iam:GetAccountAuthorizationDetails
 // returns every user with its groups and policies in one paginated walk, and
@@ -343,7 +343,7 @@ func credentialReportBuilding(err error) bool {
 	return ok
 }
 
-// parseCredentialReport reads the report CSV, keyed by user name.
+// FTR: parseCredentialReport reads the report CSV, keyed by user name.
 //
 // Columns are located by header name rather than by position: AWS has appended
 // columns to this report before, and a positional read would silently shift.

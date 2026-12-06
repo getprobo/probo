@@ -39,10 +39,6 @@ import (
 	"go.probo.inc/probo/e2e/internal/testutil"
 )
 
-// ---------------------------------------------------------------------------
-// 1. Discovery and JWKS
-// ---------------------------------------------------------------------------
-
 func TestOAuth2_Discovery(t *testing.T) {
 	t.Parallel()
 
@@ -264,10 +260,6 @@ func TestOAuth2_RegisterClient(t *testing.T) {
 		},
 	)
 }
-
-// ---------------------------------------------------------------------------
-// 3. Authorization Code Flow (with PKCE)
-// ---------------------------------------------------------------------------
 
 func TestOAuth2_AuthorizationCodeFlow(t *testing.T) {
 	t.Parallel()
@@ -780,10 +772,6 @@ func TestOAuth2_AuthorizationCodeFlow(t *testing.T) {
 	)
 }
 
-// ---------------------------------------------------------------------------
-// 4. Refresh Token Flow
-// ---------------------------------------------------------------------------
-
 func TestOAuth2_RefreshToken(t *testing.T) {
 	t.Parallel()
 
@@ -921,10 +909,6 @@ func TestOAuth2_RefreshToken(t *testing.T) {
 		},
 	)
 }
-
-// ---------------------------------------------------------------------------
-// 5. Device Code Flow
-// ---------------------------------------------------------------------------
 
 func TestOAuth2_DeviceCodeFlow(t *testing.T) {
 	t.Parallel()
@@ -1611,7 +1595,6 @@ func TestOAuth2_Revoke(t *testing.T) {
 				redirectURI,
 			)
 
-			// Revoke the refresh token.
 			raw, err := testutil.OAuth2RevokeWithHint(
 				owner,
 				client.ClientID,
@@ -1652,10 +1635,6 @@ func TestOAuth2_Revoke(t *testing.T) {
 		},
 	)
 }
-
-// ---------------------------------------------------------------------------
-// 8. UserInfo
-// ---------------------------------------------------------------------------
 
 func TestOAuth2_UserInfo(t *testing.T) {
 	t.Parallel()
@@ -1743,10 +1722,6 @@ func TestOAuth2_UserInfo(t *testing.T) {
 		},
 	)
 }
-
-// ---------------------------------------------------------------------------
-// 9. Token Endpoint Errors
-// ---------------------------------------------------------------------------
 
 func TestOAuth2_Token_Errors(t *testing.T) {
 	t.Parallel()
@@ -1849,10 +1824,6 @@ func TestOAuth2_Token_Errors(t *testing.T) {
 		},
 	)
 }
-
-// ---------------------------------------------------------------------------
-// 10. Security
-// ---------------------------------------------------------------------------
 
 func TestOAuth2_Security(t *testing.T) {
 	t.Parallel()
@@ -2376,11 +2347,9 @@ func TestOAuth2_Security(t *testing.T) {
 
 			require.NotEmpty(t, tokens.IDToken, "expected id_token")
 
-			// Parse JWT parts.
 			parts := strings.SplitN(tokens.IDToken, ".", 3)
 			require.Len(t, parts, 3, "JWT must have 3 parts")
 
-			// Decode and verify header.
 			headerJSON, err := base64.RawURLEncoding.DecodeString(parts[0])
 			require.NoError(t, err)
 
@@ -2394,7 +2363,6 @@ func TestOAuth2_Security(t *testing.T) {
 			assert.Equal(t, "JWT", header.Typ)
 			assert.NotEmpty(t, header.Kid)
 
-			// Decode claims and verify standard fields.
 			claimsJSON, err := base64.RawURLEncoding.DecodeString(parts[1])
 			require.NoError(t, err)
 
@@ -2446,7 +2414,6 @@ func TestOAuth2_Security(t *testing.T) {
 				E: int(new(big.Int).SetBytes(eBytes).Int64()),
 			}
 
-			// Verify RS256 signature.
 			signingInput := parts[0] + "." + parts[1]
 			sigBytes, err := base64.RawURLEncoding.DecodeString(parts[2])
 			require.NoError(t, err)
@@ -2608,10 +2575,6 @@ func TestOAuth2_Security(t *testing.T) {
 	)
 }
 
-// ---------------------------------------------------------------------------
-// 11. Client Secret Post Authentication
-// ---------------------------------------------------------------------------
-
 func TestOAuth2_ClientSecretPost(t *testing.T) {
 	t.Parallel()
 
@@ -2698,10 +2661,6 @@ func TestOAuth2_ClientSecretPost(t *testing.T) {
 	)
 }
 
-// ---------------------------------------------------------------------------
-// 12. Public Client Authorization Code Flow
-// ---------------------------------------------------------------------------
-
 func TestOAuth2_PublicClientAuthCodeFlow(t *testing.T) {
 	t.Parallel()
 
@@ -2767,10 +2726,6 @@ func TestOAuth2_PublicClientAuthCodeFlow(t *testing.T) {
 	)
 }
 
-// ---------------------------------------------------------------------------
-// 13. Registration Edge Cases
-// ---------------------------------------------------------------------------
-
 func TestOAuth2_RegisterClient_EdgeCases(t *testing.T) {
 	t.Parallel()
 
@@ -2829,10 +2784,6 @@ func TestOAuth2_RegisterClient_EdgeCases(t *testing.T) {
 		},
 	)
 }
-
-// ---------------------------------------------------------------------------
-// 14. ID Token Claims
-// ---------------------------------------------------------------------------
 
 func TestOAuth2_IDTokenClaims(t *testing.T) {
 	t.Parallel()
@@ -2987,10 +2938,6 @@ func TestOAuth2_IDTokenClaims(t *testing.T) {
 	)
 }
 
-// ---------------------------------------------------------------------------
-// 15. Cache-Control Headers
-// ---------------------------------------------------------------------------
-
 func TestOAuth2_CacheHeaders(t *testing.T) {
 	t.Parallel()
 
@@ -3053,10 +3000,6 @@ func TestOAuth2_CacheHeaders(t *testing.T) {
 	)
 }
 
-// ---------------------------------------------------------------------------
-// 16. Device Flow Edge Cases
-// ---------------------------------------------------------------------------
-
 func TestOAuth2_DeviceCodeFlow_EdgeCases(t *testing.T) {
 	t.Parallel()
 
@@ -3096,10 +3039,6 @@ func TestOAuth2_DeviceCodeFlow_EdgeCases(t *testing.T) {
 		},
 	)
 }
-
-// ---------------------------------------------------------------------------
-// 17. Authorize Endpoint Edge Cases
-// ---------------------------------------------------------------------------
 
 func TestOAuth2_Authorize_EdgeCases(t *testing.T) {
 	t.Parallel()
@@ -3177,10 +3116,6 @@ func TestOAuth2_Authorize_EdgeCases(t *testing.T) {
 		},
 	)
 }
-
-// ---------------------------------------------------------------------------
-// 18. Introspect Edge Cases
-// ---------------------------------------------------------------------------
 
 func TestOAuth2_Introspect_EdgeCases(t *testing.T) {
 	t.Parallel()
@@ -3413,10 +3348,6 @@ func TestOAuth2_Expiry(t *testing.T) {
 		},
 	)
 }
-
-// ---------------------------------------------------------------------------
-// 20. Offline Access Scope
-// ---------------------------------------------------------------------------
 
 func TestOAuth2_OfflineAccessScope(t *testing.T) {
 	t.Parallel()
@@ -3745,7 +3676,6 @@ func TestOAuth2_PublicClientAlwaysRequiresConsent(t *testing.T) {
 			authResp1, err := testutil.OAuth2Authorize(owner, params1)
 			require.NoError(t, err)
 
-			// First request must require consent (redirect to consent page).
 			require.True(t, testutil.IsConsentRedirect(authResp1), "first authorization must require consent for public client")
 			consentID1, err := testutil.ExtractConsentIDFromResponse(authResp1)
 			require.NoError(t, err)
@@ -3925,7 +3855,6 @@ func TestOAuth2_AuthorizationCodeReplayRevokesTokens(t *testing.T) {
 				require.NoError(t, err)
 			}
 
-			// First exchange: should succeed.
 			firstTokens, firstRaw, err := testutil.OAuth2TokenWithCode(
 				owner,
 				client.ClientID,
@@ -3950,7 +3879,6 @@ func TestOAuth2_AuthorizationCodeReplayRevokesTokens(t *testing.T) {
 			require.NoError(t, err)
 			assert.True(t, introspect1.Active, "access token must be active before replay attempt")
 
-			// Second exchange with same code: should fail (replay).
 			_, replayRaw, err := testutil.OAuth2TokenWithCode(
 				owner,
 				client.ClientID,

@@ -267,7 +267,7 @@ func FilterFirstPartyDomains(domains []string, siteOrigin string) []string {
 	return filtered
 }
 
-// sharedInfrastructureDomains are eTLD+1 hosts that deliver trackers on
+// FTR: sharedInfrastructureDomains are eTLD+1 hosts that deliver trackers on
 // behalf of many unrelated vendors: tag managers, customer-data
 // platforms, and generic CDNs / static-asset / app-hosting domains. A
 // tracker whose initiator domain is one of these tells us nothing about

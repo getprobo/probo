@@ -86,13 +86,11 @@ export async function execute(
 	const query = this.getNodeParameter('query', itemIndex) as string;
 	const variablesParam = this.getNodeParameter('variables', itemIndex) as string;
 
-	// Basic validation: check if query contains a GraphQL operation
 	const trimmedQuery = query.trim();
 	if (!trimmedQuery) {
 		throw new NodeOperationError(this.getNode(), 'GraphQL query cannot be empty', { itemIndex });
 	}
 
-	// Check for operation type (query, mutation, or subscription)
 	const operationMatch = trimmedQuery.match(/^\s*(query|mutation|subscription)\s+(\w+)/i);
 	if (!operationMatch) {
 		throw new NodeOperationError(

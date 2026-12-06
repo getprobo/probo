@@ -109,7 +109,7 @@ var EmployeePolicy = policy.NewPolicy(
 		ActionTaskActivityGet, ActionTaskActivityList,
 	).WithSID("task-employee-assigned").
 		When(organizationCondition, assignedCondition),
-	// The file handler authorizes the file's organization, not the task.
+	// FIX: The file handler authorizes the file's organization, not the task.
 	// Anyone who can read a task can download organization files until
 	// file rights are scoped to the task.
 	policy.Allow(actionFileGet, actionFileUpload).

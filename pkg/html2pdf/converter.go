@@ -96,7 +96,6 @@ func WithTracerProvider(tp trace.TracerProvider) Option {
 }
 
 func NewConverter(addr string, opts ...Option) *Converter {
-	// Only add ws:// prefix if it's not already present
 	if !strings.HasPrefix(addr, "ws://") {
 		addr = "ws://" + addr
 	}
@@ -125,7 +124,7 @@ func getPageDimensions(format PageFormat, orientation Orientation) (width, heigh
 	case PageFormatLetter:
 		w, h = 8.5, 11.0 // Letter in inches
 	default:
-		w, h = 8.27, 11.69 // Default to A4
+		w, h = 8.27, 11.69
 	}
 
 	if orientation == OrientationLandscape {

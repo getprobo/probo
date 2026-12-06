@@ -1041,7 +1041,6 @@ func TestRiskAnalysisBoundary_Update(t *testing.T) {
 		} `json:"updateRiskAnalysisBoundary"`
 	}
 
-	// Rename and assign a parent.
 	err := owner.Execute(mutation, map[string]any{
 		"input": map[string]any{
 			"id":               boundaryID,

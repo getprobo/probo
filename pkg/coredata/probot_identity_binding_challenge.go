@@ -265,7 +265,7 @@ func DeleteUnconfirmedProbotIdentityBindingChallengesBySubject(
 	externalUserID string,
 	exceptHashedToken []byte,
 ) error {
-	// Plain DELETE waits on rows locked by a concurrent Confirm instead of
+	// FTR: Plain DELETE waits on rows locked by a concurrent Confirm instead of
 	// SKIP LOCKED, which would abandon siblings if that transaction rolls back.
 	_, err := conn.Exec(
 		ctx,

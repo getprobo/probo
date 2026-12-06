@@ -41,23 +41,18 @@ func TestPolicySet_AddAndMerge(t *testing.T) {
 		AddRolePolicy("VIEWER", policy.NewPolicy("docs-viewer", "Docs Viewer", policy.Allow("docs:read:*"))).
 		AddIdentityScopedPolicy(policy.NewPolicy("docs-self", "Docs Self", policy.Allow("docs:own:*")))
 
-	// Merge them
 	combined := iamPolicies.Merge(docsPolicies)
 	require.NotNil(t, combined, "combined policy set should not be nil")
 
-	// Test OWNER has policies from both services
 	ownerPolicies := combined.RolePolicies["OWNER"]
 	require.Len(t, ownerPolicies, 2, "should have 2 OWNER policies")
 
-	// Test ADMIN only has IAM policy
 	adminPolicies := combined.RolePolicies["ADMIN"]
 	require.Len(t, adminPolicies, 1, "should have 1 ADMIN policy")
 
-	// Test VIEWER only has Docs policy
 	viewerPolicies := combined.RolePolicies["VIEWER"]
 	require.Len(t, viewerPolicies, 1, "should have 1 VIEWER policy")
 
-	// Test self-manage policies from both services
 	identityPolicies := combined.IdentityScopedPolicies
 	require.Len(t, identityPolicies, 2, "should have 2 identity-scoped policies")
 }
@@ -66,13 +61,11 @@ func TestIAMPolicySet(t *testing.T) {
 	policySet := IAMPolicySet()
 	require.NotNil(t, policySet, "IAMPolicySet should not return nil")
 
-	// Should have policies for all standard roles
 	roles := []string{"OWNER", "ADMIN", "VIEWER", "EMPLOYEE", "AUDITOR", "COMPLIANCE_PORTAL_MANAGER", "COMPLIANCE_PORTAL_ACCESS_MANAGER"}
 	for _, role := range roles {
 		policies := policySet.RolePolicies[role]
 		assert.NotEmptyf(t, policies, "expected policies for role %s", role)
 	}
 
-	// Should have self-manage policies
 	assert.NotEmpty(t, policySet.IdentityScopedPolicies, "expected identity-scoped policies")
 }

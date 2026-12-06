@@ -331,7 +331,7 @@ func resolveThirdParty(
 		Slug:           platformSlug,
 		Category:       mapOCDCategory(p.Category),
 		Certifications: []string{},
-		// Left nil rather than UNREVIEWED: this path is reached only after
+		// FTR: Left nil rather than UNREVIEWED: this path is reached only after
 		// LoadBySlug found nothing, so Upsert's insert branch supplies
 		// UNREVIEWED, and if a concurrent writer created the slug first its
 		// conflict branch keeps the verdict already there rather than letting

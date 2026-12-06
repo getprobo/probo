@@ -92,7 +92,6 @@ export function resolveSelection<T>(
   }
 }
 
-// isCollapsed reports whether a selection is a single caret.
 export function isCollapsed(selection: TextSelection): boolean {
   return selection.anchor === selection.head;
 }

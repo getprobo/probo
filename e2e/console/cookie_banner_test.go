@@ -524,7 +524,6 @@ func TestCookieBanner_ActivateDeactivate(t *testing.T) {
 
 		bannerID := factory.CreateCookieBanner(owner)
 
-		// Deactivate first
 		var deactivateResult struct {
 			DeactivateCookieBanner struct {
 				CookieBanner struct {
@@ -543,7 +542,6 @@ func TestCookieBanner_ActivateDeactivate(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "INACTIVE", deactivateResult.DeactivateCookieBanner.CookieBanner.State)
 
-		// Activate
 		const query = `
 			mutation ActivateCookieBanner($input: ActivateCookieBannerInput!) {
 				activateCookieBanner(input: $input) {

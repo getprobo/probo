@@ -93,7 +93,6 @@ func isValidToken(token string) bool {
 		return false
 	}
 
-	// Find where the padding starts (if any)
 	paddingStart := strings.IndexByte(token, '=')
 	if paddingStart == -1 {
 		paddingStart = len(token)

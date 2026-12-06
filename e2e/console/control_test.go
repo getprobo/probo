@@ -164,7 +164,6 @@ func TestControl_List(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	frameworkID := factory.CreateFramework(owner, factory.Attrs{"name": "Framework for List Test"})
 
-	// Create multiple controls
 	controlNames := []string{"Control A", "Control B", "Control C"}
 	for i, name := range controlNames {
 		factory.CreateControl(owner, frameworkID, factory.Attrs{
@@ -218,7 +217,6 @@ func TestControl_RequiredFields(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a framework first
 	createFrameworkQuery := `
 		mutation CreateFramework($input: CreateFrameworkInput!) {
 			createFramework(input: $input) {
@@ -365,7 +363,6 @@ func TestControl_OmittableDescription(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create framework
 	createFrameworkQuery := `
 		mutation CreateFramework($input: CreateFrameworkInput!) {
 			createFramework(input: $input) {
@@ -398,7 +395,6 @@ func TestControl_OmittableDescription(t *testing.T) {
 
 	frameworkID := frameworkResult.CreateFramework.FrameworkEdge.Node.ID
 
-	// Create control with description
 	createControlQuery := `
 		mutation CreateControl($input: CreateControlInput!) {
 			createControl(input: $input) {
@@ -469,7 +465,6 @@ func TestControl_OmittableDescription(t *testing.T) {
 	})
 
 	t.Run("Update without description should not change it", func(t *testing.T) {
-		// Set description first
 		setDescQuery := `
 			mutation UpdateControl($input: UpdateControlInput!) {
 				updateControl(input: $input) {
@@ -630,7 +625,6 @@ func TestControl_MaturityLevel(t *testing.T) {
 
 		controlID := created.CreateControl.ControlEdge.Node.ID
 
-		// set
 		var setRes updateResult
 
 		err = owner.Execute(updateControlQuery, map[string]any{
@@ -642,7 +636,6 @@ func TestControl_MaturityLevel(t *testing.T) {
 		require.NoError(t, err)
 		assert.Equal(t, "INITIAL", setRes.UpdateControl.Control.MaturityLevel)
 
-		// change
 		var changeRes updateResult
 
 		err = owner.Execute(updateControlQuery, map[string]any{
@@ -688,7 +681,6 @@ func TestControl_SubResolvers(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create framework
 	createFrameworkQuery := `
 		mutation CreateFramework($input: CreateFrameworkInput!) {
 			createFramework(input: $input) {
@@ -721,7 +713,6 @@ func TestControl_SubResolvers(t *testing.T) {
 
 	frameworkID := frameworkResult.CreateFramework.FrameworkEdge.Node.ID
 
-	// Create control
 	createControlQuery := `
 		mutation CreateControl($input: CreateControlInput!) {
 			createControl(input: $input) {
@@ -758,7 +749,6 @@ func TestControl_SubResolvers(t *testing.T) {
 
 	controlID := controlResult.CreateControl.ControlEdge.Node.ID
 
-	// Create an internal control and link it
 	createInternalControlQuery := `
 		mutation CreateInternalControl($input: CreateInternalControlInput!) {
 			createInternalControl(input: $input) {
@@ -792,7 +782,6 @@ func TestControl_SubResolvers(t *testing.T) {
 
 	internalControlID := internalControlResult.CreateInternalControl.InternalControlEdge.Node.ID
 
-	// Create mapping
 	createMappingQuery := `
 		mutation CreateControlInternalControlMapping($input: CreateControlInternalControlMappingInput!) {
 			createControlInternalControlMapping(input: $input) {

@@ -41,7 +41,7 @@ export type FieldProps = {
   children: ReactNode;
 };
 
-// Vertical label + control + error grouping for form dialogs. Unlike a raw
+// FTR: Vertical label + control + error grouping for form dialogs. Unlike a raw
 // <label> wrapper, the label associates with the control by id, so controls
 // whose root is a <div> (and multi-element controls) remain valid and clicks
 // never activate an unintended descendant.

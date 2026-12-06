@@ -368,7 +368,6 @@ func mapResponse(output *bedrockruntime.ConverseOutput, model string) *llm.ChatC
 		resp.Usage = mapUsage(output.Usage)
 	}
 
-	// Extract message content from the response output union.
 	if msgOutput, ok := output.Output.(*types.ConverseOutputMemberMessage); ok {
 		for _, block := range msgOutput.Value.Content {
 			switch b := block.(type) {

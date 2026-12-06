@@ -219,7 +219,6 @@ function ControlRow({
     } else if (newState === "applicable") {
       setShowJustification(false);
       if (control.applicabilityStatementId) {
-        // Statement already exists, use update mutation
         await updateApplicabilityStatement({
           variables: {
             input: {
@@ -230,7 +229,6 @@ function ControlRow({
           },
         });
       } else {
-        // No statement exists, use create mutation
         await createApplicabilityStatement({
           variables: {
             input: {
@@ -251,7 +249,6 @@ function ControlRow({
 
   const handleSaveJustification = async () => {
     if (control.applicabilityStatementId) {
-      // Statement already exists, use update mutation
       await updateApplicabilityStatement({
         variables: {
           input: {
@@ -265,7 +262,6 @@ function ControlRow({
         },
       });
     } else {
-      // No statement exists, use create mutation
       await createApplicabilityStatement({
         variables: {
           input: {

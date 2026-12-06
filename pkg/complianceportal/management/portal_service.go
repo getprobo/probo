@@ -71,7 +71,7 @@ type (
 	}
 )
 
-const maxBrandFileSize = 5 * 1024 * 1024 // 5MB
+const maxBrandFileSize = 5 * 1024 * 1024
 
 func (utcr *UpdateRequest) Validate() error {
 	v := validator.New()

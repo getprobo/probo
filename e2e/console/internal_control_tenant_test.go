@@ -32,11 +32,9 @@ import (
 func TestMeasure_TenantIsolation(t *testing.T) {
 	t.Parallel()
 
-	// Create two separate organizations with their own owners
 	org1Owner := testutil.NewClient(t, testutil.RoleOwner)
 	org2Owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create an internal control in org1
 	internalControlID := factory.NewInternalControl(org1Owner).WithName("Org1 Internal control").Create()
 
 	t.Run("cannot read internal control from another organization", func(t *testing.T) {

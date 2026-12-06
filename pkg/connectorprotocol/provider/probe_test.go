@@ -1567,7 +1567,6 @@ func TestProbeNewRelic(t *testing.T) {
 	// answered with 403 there.
 	assert.Equal(t, "https://api.eu.newrelic.com/graphql", seen[0].URL.String())
 
-	// A dead key is refused outright.
 	var deadSeen []*http.Request
 
 	err = probeNewRelic(t.Context(), probeStubClient(&deadSeen, http.StatusUnauthorized, `{}`), conn, Endpoints{})

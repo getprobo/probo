@@ -40,7 +40,7 @@ import (
 // from under itself and run a second time.
 const InstallStateStaleAfter = 2 * time.Minute
 
-// Two ledgers, deliberately.
+// FTR: Two ledgers, deliberately.
 //
 // connectorInstallStateClaimTable is THE table for connector app installs:
 // every provider with an Install block claims and burns here, so a new one

@@ -65,7 +65,6 @@ func langfuseRegistration() *Registration {
 		// and a dead key returns 401/403, which ClassifyRejection tells apart.
 		BuildProbeURL:     buildLangfuseProbeURL,
 		ClassifyRejection: classifyLangfuseRejection,
-		//
 		// No NewNameResolver: the memberships endpoint carries no
 		// organization name, so the source keeps its generic name.
 		NewDriver: func(_ context.Context, c *http.Client, conn *coredata.Connector, _ *log.Logger, _ Endpoints) (drivers.Driver, error) {

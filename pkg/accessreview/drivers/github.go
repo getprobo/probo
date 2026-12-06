@@ -163,7 +163,7 @@ type (
 	}
 )
 
-// githubVerifiedDomainEmailsQuery is the same field GitHub's org-admin
+// FTR: githubVerifiedDomainEmailsQuery is the same field GitHub's org-admin
 // members page uses. REST GET /users/{login} only returns a public
 // profile email, which most people hide.
 const githubVerifiedDomainEmailsQuery = `
@@ -851,7 +851,6 @@ func firstGitHubVerifiedDomainEmail(emails []string) string {
 	return ""
 }
 
-// githubNameResolver resolves the GitHub organization name.
 type githubNameResolver struct {
 	httpClient *http.Client
 	org        string

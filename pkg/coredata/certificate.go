@@ -814,7 +814,7 @@ func (certificates *Certificates) ListStaleProvisioning(
 	scope Scoper,
 	rateLimitedErrorCode string,
 ) error {
-	// Rate-limited rows are intentionally left in PROVISIONING with their order
+	// FTR: Rate-limited rows are intentionally left in PROVISIONING with their order
 	// URL preserved so the next attempt resumes the same order once the ACME
 	// cooldown (up to an hour) elapses. Resetting them at the 10-minute stale
 	// threshold would discard that resumable order and mint a new one straight

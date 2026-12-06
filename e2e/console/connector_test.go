@@ -224,7 +224,7 @@ func TestConnectorProviders(t *testing.T) {
 		assert.Equal(t, "https://www.probo.com/docs/product/access-review/aws", *url)
 	}
 
-	// Sentry carries the null case: it is an API-key provider, so the catalog
+	// FTR: Sentry carries the null case: it is an API-key provider, so the catalog
 	// never skips it, and it still has no page. A provider picked here purely
 	// for being undocumented today gets documented eventually and breaks this
 	// assertion, as BREX and AWS did.
@@ -569,7 +569,6 @@ func TestDeleteConnector(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	orgID := owner.GetOrganizationID().String()
 
-	// First, create a connector to delete.
 	const createQuery = `
 		mutation($input: CreateAPIKeyConnectorInput!) {
 			createAPIKeyConnector(input: $input) {
@@ -603,7 +602,6 @@ func TestDeleteConnector(t *testing.T) {
 	connectorID := createResult.CreateAPIKeyConnector.Connector.ID
 	require.NotEmpty(t, connectorID)
 
-	// Now delete the connector.
 	const deleteQuery = `
 		mutation($input: DeleteConnectorInput!) {
 			deleteConnector(input: $input) {

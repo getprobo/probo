@@ -81,7 +81,6 @@ func TestIncidentIORoles(t *testing.T) {
 	// No live RBAC role → falls back to the deprecated enum.
 	assert.Equal(t, []string{"Responder"}, incidentIORoles(incidentIOUser{Role: "responder"}))
 
-	// No role at all → empty slice.
 	assert.Equal(t, []string{}, incidentIORoles(incidentIOUser{Role: "unset"}))
 }
 

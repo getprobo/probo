@@ -49,7 +49,7 @@ locals {
   audience = "sts.amazonaws.com"
 }
 
-# thumbprint_list is deliberately absent, unlike the CloudFormation template
+# FTR: thumbprint_list is deliberately absent, unlike the CloudFormation template
 # which must supply a placeholder because its validation rejects a null list.
 # AWS validates publicly trusted certificates from its own CA library and
 # ignores the value, so pinning one here would only produce a perpetual diff
@@ -63,7 +63,7 @@ resource "aws_iam_openid_connect_provider" "probo" {
   tags = var.tags
 }
 
-# The provider is named by constructed ARN rather than by reference, so this
+# FTR: The provider is named by constructed ARN rather than by reference, so this
 # policy is identical whether or not this module created it.
 data "aws_iam_policy_document" "assume_role" {
   statement {

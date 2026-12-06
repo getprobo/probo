@@ -64,7 +64,7 @@ export const dialog = tv({
         backdrop: "bg-sand-12/40",
         popup: "gap-4 border border-sand-6 py-6",
       },
-      // No solid border: shadow-6 already draws the hairline, and a sand-6
+      // FTR: No solid border: shadow-6 already draws the hairline, and a sand-6
       // stroke around the focused palette reads as a second focus ring.
       palette: {
         backdrop: "bg-sand-12/20 backdrop-blur-sm",

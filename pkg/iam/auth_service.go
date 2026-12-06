@@ -118,7 +118,7 @@ func (req ResetPasswordRequest) Validate() error {
 func (req ChangePasswordRequest) Validate() error {
 	v := validator.New()
 
-	// We cannot use PasswordValidator here because legacy password may not be aligned with the current password
+	// FTR: We cannot use PasswordValidator here because legacy password may not be aligned with the current password
 	// policy, therefore we at least enforce a maximum length to mitigate DDoS attacks.
 	v.Check(req.CurrentPassword, "currentPassword", validator.NotEmpty(), validator.MaxLen(255))
 
@@ -614,7 +614,7 @@ func (s AuthService) CreateIdentityWithPassword(
 	ctx context.Context,
 	req *CreateIdentityWithPasswordRequest,
 ) (*coredata.Identity, error) {
-	if s.disableSignup { // TODO Rename this one to disableSignup
+	if s.disableSignup { // FIX: Rename this one to disableSignup
 		return nil, NewErrSignupDisabled()
 	}
 

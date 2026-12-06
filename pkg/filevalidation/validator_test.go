@@ -70,31 +70,26 @@ func TestNewValidator(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			v := NewValidator(WithCategories(tc.categories...))
 
-			// Test expected mime types are allowed
 			for _, mime := range tc.expectedMimes {
 				if !v.AllowedMimeTypes[mime] {
 					t.Errorf("Expected mime type %q to be allowed, but it wasn't", mime)
 				}
 			}
 
-			// Test expected extensions are allowed
 			for _, ext := range tc.expectedExts {
 				if _, ok := v.AllowedExtensions[ext]; !ok {
 					t.Errorf("Expected extension %q to be allowed, but it wasn't", ext)
 				}
 			}
 
-			// Test unexpected mime type is not allowed
 			if v.AllowedMimeTypes[tc.unexpectedMime] {
 				t.Errorf("Unexpected mime type %q should not be allowed, but it was", tc.unexpectedMime)
 			}
 
-			// Check categories were set correctly
 			if len(tc.categories) != len(v.Categories) {
 				t.Errorf("Expected %d categories, got %d", len(tc.categories), len(v.Categories))
 			}
 
-			// Default max size should be set
 			if v.MaxFileSize != DefaultMaxFileSize {
 				t.Errorf("Expected default max file size %d, got %d", DefaultMaxFileSize, v.MaxFileSize)
 			}
@@ -129,8 +124,7 @@ func TestWithMaxFileSize(t *testing.T) {
 	v := NewValidator()
 	originalSize := v.MaxFileSize
 
-	// Test changing the max file size
-	newSize := int64(10 * 1024 * 1024) // 10MB
+	newSize := int64(10 * 1024 * 1024)
 	v = v.WithMaxFileSize(newSize)
 
 	if v.MaxFileSize != newSize {
@@ -157,15 +151,15 @@ func TestValidate(t *testing.T) {
 			validator:   NewValidator(WithCategories(CategoryDocument)),
 			filename:    "test.pdf",
 			contentType: "application/pdf",
-			fileSize:    1024 * 1024, // 1MB
+			fileSize:    1024 * 1024,
 			shouldError: false,
 		},
 		{
 			name:        "File too large",
-			validator:   NewValidator(WithCategories(CategoryDocument)).WithMaxFileSize(1024 * 1024), // 1MB max
+			validator:   NewValidator(WithCategories(CategoryDocument)).WithMaxFileSize(1024 * 1024),
 			filename:    "test.pdf",
 			contentType: "application/pdf",
-			fileSize:    2 * 1024 * 1024, // 2MB
+			fileSize:    2 * 1024 * 1024,
 			shouldError: true,
 			errorMsg:    "file size exceeds maximum allowed size",
 		},
@@ -378,7 +372,6 @@ func TestFileCategories(t *testing.T) {
 		t.Run(tc.category, func(t *testing.T) {
 			v := NewValidator(WithCategories(tc.category))
 
-			// Test that the validator accepts files of this category
 			err := v.Validate("test"+tc.validExt, tc.validMimeType, 1024)
 			if err != nil {
 				t.Errorf("Expected no error for %s file but got: %v", tc.category, err)
@@ -404,7 +397,6 @@ func TestFileCategories(t *testing.T) {
 }
 
 func TestFileTypes(t *testing.T) {
-	// Check that FileTypes has entries for all defined categories
 	categories := map[string]bool{
 		CategoryDocument:     false,
 		CategorySpreadsheet:  false,
@@ -436,18 +428,15 @@ func TestFileTypes(t *testing.T) {
 	}
 }
 
-// Helper function to check if a string contains a substring
 func contains(s, substr string) bool {
 	return strings.Contains(s, substr)
 }
 
 func TestMultipleExtensionsPerMimeType(t *testing.T) {
-	// Test MIME types that have multiple allowed extensions
 	for _, fileType := range FileTypes {
 		if len(fileType.Extensions) > 1 {
 			v := NewValidator(WithCategories(fileType.Category))
 
-			// All extensions for this MIME type should be valid
 			for _, ext := range fileType.Extensions {
 				err := v.Validate("test"+ext, fileType.MimeType, 1024)
 				if err != nil {
@@ -460,7 +449,6 @@ func TestMultipleExtensionsPerMimeType(t *testing.T) {
 }
 
 func TestExtensionsWithMultipleMimeTypes(t *testing.T) {
-	// Create a map of extensions to MIME types
 	extToMimes := make(map[string][]string)
 
 	for _, fileType := range FileTypes {
@@ -469,7 +457,6 @@ func TestExtensionsWithMultipleMimeTypes(t *testing.T) {
 		}
 	}
 
-	// Find extensions that have multiple MIME types
 	for ext, mimeTypes := range extToMimes {
 		if len(mimeTypes) > 1 {
 			v := NewValidator(
@@ -484,7 +471,6 @@ func TestExtensionsWithMultipleMimeTypes(t *testing.T) {
 				),
 			)
 
-			// All MIME types for this extension should be valid
 			for _, mimeType := range mimeTypes {
 				err := v.Validate("test"+ext, mimeType, 1024)
 				if err != nil {
@@ -516,7 +502,6 @@ func BenchmarkNewValidator(b *testing.B) {
 
 // TestUtilFunctions tests utility functions
 func TestUtilFunctions(t *testing.T) {
-	// Test contains function
 	testCases := []struct {
 		str      string
 		substr   string
@@ -541,13 +526,11 @@ func TestUtilFunctions(t *testing.T) {
 }
 
 func TestValidateCustomAllowedExtensions(t *testing.T) {
-	// Test the file extension not allowed path
 	v := &FileValidator{
 		MaxFileSize:      DefaultMaxFileSize,
 		AllowedMimeTypes: map[string]bool{"application/pdf": true, "image/jpeg": true},
 		AllowedExtensions: map[string][]string{
 			".pdf": {"application/pdf"},
-			// No .jpg extension here
 		},
 	}
 
@@ -572,7 +555,6 @@ func TestValidateCustomAllowedExtensions(t *testing.T) {
 		},
 	}
 
-	// This will trigger the content type mismatch path
 	err = v2.Validate("test.jpg", "image/png", 1024)
 	if err == nil {
 		t.Error("Expected error for content type not matching extension, got none")

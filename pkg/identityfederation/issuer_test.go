@@ -758,7 +758,7 @@ func TestResolveIssuerBaseURL_SaasIssuerHasHeadroom(t *testing.T) {
 	issuerURL, err := issuer.IssuerURL(fixtureOrganizationGID(t))
 	require.NoError(t, err)
 
-	// AWS caps an OIDC provider URL at 255 characters. Assert the headroom
+	// FTR: AWS caps an OIDC provider URL at 255 characters. Assert the headroom
 	// rather than an exact length, so that changing the apex cannot break a
 	// test whose subject is the limit.
 	const maxAWSIssuerURLLength = 255

@@ -85,17 +85,14 @@ func New(tenantID TenantID, entityType uint16) GID {
 func NewGID(tenantID TenantID, entityType uint16) (GID, error) {
 	var id GID
 
-	// Write full tenant ID (8 bytes)
 	copy(id[0:8], tenantID[:])
 
-	// Write entity type (2 bytes)
 	binary.BigEndian.PutUint16(id[8:10], entityType)
 
 	// Get current timestamp (milliseconds) and write it (8 bytes)
 	now := time.Now().UnixMilli()
 	binary.BigEndian.PutUint64(id[10:18], uint64(now))
 
-	// Fill the rest with random data (6 bytes)
 	_, err := rand.Read(id[18:24])
 	if err != nil {
 		return Nil, fmt.Errorf("cannot generate random bytes: %v", err)

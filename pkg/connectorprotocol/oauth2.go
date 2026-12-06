@@ -576,7 +576,6 @@ func (c *OAuth2Connector) CompleteWithState(ctx context.Context, r *http.Request
 		Scope:        grantedScope,
 	}
 
-	// Convert expires_in (seconds) to expires_at (absolute time)
 	if rawToken.ExpiresIn > 0 {
 		oauth2Conn.ExpiresAt = time.Now().Add(time.Duration(rawToken.ExpiresIn) * time.Second)
 	}
@@ -872,7 +871,6 @@ func (c *OAuth2Connection) RefreshableClient(ctx context.Context, cfg OAuth2Refr
 	// configured TokenURL or API host can be customer-influenced.
 	opts = append(opts, httpclient.WithSSRFProtection())
 
-	// Determine auth style based on TokenEndpointAuth
 	authStyle := oauth2.AuthStyleInParams
 
 	switch cfg.TokenEndpointAuth {
@@ -919,7 +917,6 @@ func (c *OAuth2Connection) RefreshableClient(ctx context.Context, cfg OAuth2Refr
 	}
 	ctx = context.WithValue(ctx, oauth2.HTTPClient, baseClient)
 
-	// Create a token source that will automatically refresh when expired
 	tokenSource := config.TokenSource(ctx, token)
 
 	// Used as is: x/oauth2 would refresh a short-lived token again without scope.
@@ -938,7 +935,6 @@ func (c *OAuth2Connection) RefreshableClient(ctx context.Context, cfg OAuth2Refr
 		tokenSource = oauth2.StaticTokenSource(refreshed)
 	}
 
-	// Get the current (possibly refreshed) token
 	newToken, err := tokenSource.Token()
 	if err != nil {
 		return nil, fmt.Errorf("cannot refresh token: %w", err)
@@ -953,7 +949,6 @@ func (c *OAuth2Connection) RefreshableClient(ctx context.Context, cfg OAuth2Refr
 		c.RefreshToken = newToken.RefreshToken
 	}
 
-	// Return a client with telemetry that uses the refreshed token
 	return &http.Client{
 		Transport: &oauth2Transport{
 			token:      newToken.AccessToken,
@@ -1087,7 +1082,6 @@ func (c *OAuth2Connection) UnmarshalJSON(data []byte) error {
 	return json.Unmarshal(data, &aux)
 }
 
-// OAuth transport for adding authorization header
 type oauth2Transport struct {
 	token      string
 	tokenType  string
@@ -1096,7 +1090,7 @@ type oauth2Transport struct {
 
 func (t *oauth2Transport) RoundTrip(req *http.Request) (*http.Response, error) {
 	req2 := req.Clone(req.Context())
-	// tokenType from the provider's OAuth response is not always a valid HTTP
+	// FTR: tokenType from the provider's OAuth response is not always a valid HTTP
 	// auth scheme (Slack returns "bot" / "user", some providers send an empty
 	// string), so we always send "Bearer" -- the only scheme any connector in
 	// this codebase actually needs.

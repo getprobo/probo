@@ -33,7 +33,6 @@ const (
 	rcScriptPath = "/usr/local/etc/rc.d/probo_agent"
 )
 
-// FreeBSD rc.d script template.
 const rcScriptTmpl = `#!/bin/sh
 #
 # PROVIDE: probo_agent

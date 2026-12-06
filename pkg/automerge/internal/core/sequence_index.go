@@ -93,7 +93,7 @@ func (i *sequenceIndex) totalUTF16Width() uint64 {
 // document-wide winner map. Replacement candidates are already grouped by
 // element in sequenceElementIndex, so winner selection is local to each entry.
 func (s *State) buildSequenceIndex(object opset.OpID) *sequenceIndex {
-	// Insertions are held as rows of one table and linked by row number, so a
+	// FTR: Insertions are held as rows of one table and linked by row number, so a
 	// long run of text costs a table entry per element instead of a child
 	// slice, a visited entry, and a second operation lookup each.
 	type node struct {

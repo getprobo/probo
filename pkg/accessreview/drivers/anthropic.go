@@ -93,7 +93,7 @@ func (d *AnthropicDriver) ListAccounts(ctx context.Context) ([]AccountRecord, er
 				AccountType: coredata.AccessReviewEntryAccountTypeUser,
 			}
 
-			// added_at is an RFC 3339 datetime string; ignore parse
+			// FTR: added_at is an RFC 3339 datetime string; ignore parse
 			// failures rather than dropping the record.
 			if u.AddedAt != "" {
 				if t, err := time.Parse(time.RFC3339, u.AddedAt); err == nil {

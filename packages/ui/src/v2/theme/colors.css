@@ -124,7 +124,6 @@
  * propagates automatically.
  * ------------------------------------------------------------------------- */
 @theme inline {
-    /* sand */
     --color-sand-1: var(--sand-1);
     --color-sand-2: var(--sand-2);
     --color-sand-3: var(--sand-3);
@@ -152,7 +151,6 @@
     --color-sand-a11: var(--sand-a11);
     --color-sand-a12: var(--sand-a12);
 
-    /* gold */
     --color-gold-1: var(--gold-1);
     --color-gold-2: var(--gold-2);
     --color-gold-3: var(--gold-3);
@@ -166,7 +164,6 @@
     --color-gold-11: var(--gold-11);
     --color-gold-12: var(--gold-12);
 
-    /* red */
     --color-red-1: var(--red-1);
     --color-red-2: var(--red-2);
     --color-red-3: var(--red-3);
@@ -180,7 +177,6 @@
     --color-red-11: var(--red-11);
     --color-red-12: var(--red-12);
 
-    /* green */
     --color-green-1: var(--green-1);
     --color-green-2: var(--green-2);
     --color-green-3: var(--green-3);
@@ -194,7 +190,6 @@
     --color-green-11: var(--green-11);
     --color-green-12: var(--green-12);
 
-    /* amber */
     --color-amber-1: var(--amber-1);
     --color-amber-2: var(--amber-2);
     --color-amber-3: var(--amber-3);
@@ -208,7 +203,6 @@
     --color-amber-11: var(--amber-11);
     --color-amber-12: var(--amber-12);
 
-    /* sky */
     --color-sky-1: var(--sky-1);
     --color-sky-2: var(--sky-2);
     --color-sky-3: var(--sky-3);
@@ -222,7 +216,6 @@
     --color-sky-11: var(--sky-11);
     --color-sky-12: var(--sky-12);
 
-    /* indigo */
     --color-indigo-1: var(--indigo-1);
     --color-indigo-2: var(--indigo-2);
     --color-indigo-3: var(--indigo-3);

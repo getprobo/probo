@@ -55,7 +55,6 @@ interface DocumentViewerToolbarProps {
   onMovePage: (direction: 1 | -1) => void;
   // The exported base64 data URI, or null while it is still loading.
   dataUri: string | null;
-  // File name used when downloading.
   downloadName: string;
 }
 

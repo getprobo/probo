@@ -29,7 +29,6 @@ type Props = {
 export function DocumentClassificationBadge({ classification }: Props) {
   const { t } = useTranslation();
 
-  // Choose badge variant based on classification level
   const variant = (() => {
     switch (classification) {
       case "PUBLIC":

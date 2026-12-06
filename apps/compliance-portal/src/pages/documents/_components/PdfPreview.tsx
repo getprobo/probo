@@ -36,7 +36,7 @@ import { InlineErrorCard } from "#/components/errors/InlineErrorCard";
 
 import { pdfPreview } from "./variants";
 
-// Bundle the pdf.js worker with the app (via Vite's `?url`) instead of loading
+// FTR: Bundle the pdf.js worker with the app (via Vite's `?url`) instead of loading
 // it from a CDN, so the viewer works under a strict trust-center CSP.
 // apps/vite/pdfjsDistDir.ts aliases `pdfjs-dist` to react-pdf's own copy.
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -102,7 +102,7 @@ export function PdfPreview({ file, scale, ref, onNumPages, onVisiblePageChange }
   const [loadError, setLoadError] = useState(false);
   const [pageWidth, setPageWidth] = useState<number | null>(null);
   const [boundaryKey, setBoundaryKey] = useState(0);
-  // Clear the previous document's error, pages, and caught render error when
+  // FTR: Clear the previous document's error, pages, and caught render error when
   // the file changes. Adjusting state during render avoids an effect and the
   // extra commit.
   const [prevFile, setPrevFile] = useState(file);

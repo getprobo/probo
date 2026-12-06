@@ -139,7 +139,6 @@ func intercomRoles(hasInboxSeat bool) []string {
 	return []string{"Viewer"}
 }
 
-// intercomNameResolver resolves the Intercom app name.
 type intercomNameResolver struct {
 	httpClient *http.Client
 	baseURL    string

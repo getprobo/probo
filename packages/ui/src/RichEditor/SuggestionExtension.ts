@@ -397,7 +397,7 @@ function suggestionFocusPlugin() {
   });
 }
 
-// The focused suggestion's text gets a stronger fill and an outline drawn as
+// FTR: The focused suggestion's text gets a stronger fill and an outline drawn as
 // an inset ring, which takes no space, so nothing reflows. A bottom line would
 // read as a suggested underline. Each wrapped line gets its own closed box.
 // Whole blocks get an outline. The block fills are important because
@@ -964,7 +964,7 @@ function applySuggestingText(
   if (!controller.enabled) return false;
   let id = suggestionIdForInput(view.state, controller);
   if (!id) {
-    // A reload does not retain the previous burst's controller id. If the
+    // FTR: A reload does not retain the previous burst's controller id. If the
     // incoming text exactly follows a deletion, restore that deletion rather
     // than opening a second suggestion for the same character.
     if (restoresDeletedText(view.state.doc, from, to, text)) {

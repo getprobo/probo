@@ -221,7 +221,7 @@ func New() *Implm {
 				},
 			},
 			TaskRecurrence: TaskRecurrenceConfig{
-				Interval: 300, // 5 minutes
+				Interval: 300,
 			},
 			AuditLogRetention: AuditLogRetentionConfig{
 				Interval:  int(iam.DefaultAuditLogRetentionInterval / time.Second),
@@ -238,8 +238,8 @@ func New() *Implm {
 				},
 			},
 			SCIMBridge: SCIMBridgeConfig{
-				SyncInterval: 60, // 15 minutes
-				PollInterval: 30, // 30 seconds
+				SyncInterval: 60,
+				PollInterval: 30,
 			},
 			ESign: ESignConfig{
 				TSAURL: "http://timestamp.digicert.com",
@@ -433,7 +433,7 @@ func (impl *Implm) Run(
 		l.Warn("connector provider endpoints overridden by configuration", log.String("provider", string(p)))
 	}
 
-	// The Slack notification service and sending worker talk to the workspace
+	// FTR: The Slack notification service and sending worker talk to the workspace
 	// the SLACK connector row was minted against, presenting the token that
 	// row's OAuth handshake produced. They therefore have to follow the SLACK
 	// registration's APIBase rather than pin slack.com, or an override would
@@ -445,7 +445,7 @@ func (impl *Implm) Run(
 
 	slackAPIBaseURL := slackRegistration.Endpoints.APIBase
 
-	// Task sync talks to Linear with the token the LINEAR_SYNC connector
+	// FTR: Task sync talks to Linear with the token the LINEAR_SYNC connector
 	// row minted, so it follows that registration's APIBase rather than
 	// pin api.linear.app, or an override would send a sandbox-issued token
 	// to the real vendor.
@@ -466,7 +466,7 @@ func (impl *Implm) Run(
 	defaultConnectorRegistry := connectorprotocol.NewConnectorRegistry()
 
 	for _, connectorCfg := range impl.cfg.Connectors {
-		// ManagedAPIKey (Model B) connectors carry a Probo-held API key
+		// FTR: ManagedAPIKey (Model B) connectors carry a Probo-held API key
 		// instead of an OAuth2 client; register it on the provider registry
 		// and skip the OAuth-only connector registry. Fail loudly on a
 		// provider that is not a managed-api-key connector (e.g. a typo)
@@ -573,7 +573,6 @@ func (impl *Implm) Run(
 	)
 
 	if impl.cfg.Auth.SAML.Certificate != "" && !impl.cfg.Auth.SAML.PrivateKey.IsZero() {
-		// Decode certificate
 		certBlock, _ := pem.Decode([]byte(impl.cfg.Auth.SAML.Certificate))
 		if certBlock == nil {
 			return fmt.Errorf("cannot decode SAML certificate PEM block")
@@ -2124,7 +2123,6 @@ func newCompliancePortalHTTPRedirectHandler(visitorService *visitor.Service, l *
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 
-		// Only redirect HTTP requests (no TLS)
 		if r.TLS != nil {
 			httpserver.RenderError(w, http.StatusNotFound, errors.New("not found"))
 			return
@@ -2136,10 +2134,8 @@ func newCompliancePortalHTTPRedirectHandler(visitorService *visitor.Service, l *
 			return
 		}
 
-		// Check if this domain is a compliance portal custom domain
 		if _, err := visitorService.GetPortalByDomainName(ctx, domain); err != nil {
 			if errors.Is(err, visitor.ErrPageNotFound) || errors.Is(err, coredata.ErrResourceNotFound) {
-				// Not a compliance portal domain, return 404
 				httpserver.RenderError(w, http.StatusNotFound, errors.New("not found"))
 				return
 			}
@@ -2149,7 +2145,6 @@ func newCompliancePortalHTTPRedirectHandler(visitorService *visitor.Service, l *
 			return
 		}
 
-		// This is a compliance portal domain, redirect to HTTPS
 		base, err := baseurl.Parse("https://" + domain)
 		if err != nil {
 			httpserver.RenderError(w, http.StatusNotFound, errors.New("not found"))

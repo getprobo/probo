@@ -66,7 +66,6 @@ func NewSelector(
 func (s *Selector) GetCertificate(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
 	domain := hello.ServerName
 
-	// Empty domain, return error
 	if domain == "" {
 		return nil, &NoSNIError{}
 	}
@@ -110,7 +109,6 @@ func (s *Selector) GetHandshakeCertificate(hello *tls.ClientHelloInfo) (*tls.Cer
 	return nil, err
 }
 
-// beforeRenewalWindow reports whether cert expires after RenewalWindow.
 func beforeRenewalWindow(cert *tls.Certificate) bool {
 	return cert.Leaf != nil && time.Until(cert.Leaf.NotAfter) > RenewalWindow
 }

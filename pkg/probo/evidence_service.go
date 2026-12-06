@@ -189,7 +189,7 @@ func (s EvidenceService) UploadInternalControlEvidence(
 		},
 	)
 	if err != nil {
-		// TODO try do delete file from s3 if it's a file type
+		// FIX: try do delete file from s3 if it's a file type
 		return nil, err
 	}
 

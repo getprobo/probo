@@ -27,7 +27,7 @@ import (
 
 var windowsVerNumber = regexp.MustCompile(`\d+(?:\.\d+)+`)
 
-// parseWindowsVerOutput extracts the numeric version from `cmd /C ver` output.
+// FTR: parseWindowsVerOutput extracts the numeric version from `cmd /C ver` output.
 // The banner label is localized (English "Version", Spanish "Versión",
 // Japanese "バージョン"), so the parser takes the first dotted numeric
 // token rather than stripping a fixed word. Unparseable input is returned

@@ -121,7 +121,6 @@ func TestEvaluator_Evaluate_DenyDecision(t *testing.T) {
 func TestEvaluator_Evaluate_DenyWinsOverAllow(t *testing.T) {
 	evaluator := NewEvaluator()
 
-	// Two policies: one allows, one denies the same action
 	allowPolicy := NewPolicy(
 		"allow",
 		"Allow Policy",

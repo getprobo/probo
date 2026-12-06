@@ -804,7 +804,6 @@ func TestEmployeeDocument_SignableDocumentNestedFields(t *testing.T) {
 	// Get the published version ID
 	publishedVersionID := latestDocumentVersionID(t, owner, docID)
 
-	// Request signature from the owner
 	ownerProfileID := owner.GetProfileID().String()
 
 	_, err := owner.Do(`

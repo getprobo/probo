@@ -14,7 +14,6 @@
     --color-level-2: #ffffff;
     --color-level-3: #141e12;
 
-    /* Text colors */
     --color-txt-primary: #141e12;
     --color-invert: #fcfdfc;
     --color-txt-invert: var(--color-invert);
@@ -29,7 +28,6 @@
     --color-txt-warning: #ad5700;
     --color-txt-medium: #b8860b;
 
-    /* Backgrounds */
     --color-primary: #141e12;
     --color-invert: #ffffff;
     --color-secondary: #ffffff;
@@ -47,7 +45,6 @@
     --color-medium: #fff3a0;
     --color-dialog: #141e12;
 
-    /* Borders */
     --color-border-solid: #ecefec;
     --color-border-low: #022a0213;
     --color-border-mid: #001a0027;
@@ -59,7 +56,6 @@
     --color-border-warning: #ffa01c;
     --color-border-info: #0081f1;
 
-    /* Hover */
     --color-primary-hover: #273025;
     --color-invert-hover: #f8faf8;
     --color-secondary-hover: #f8faf8;
@@ -70,7 +66,6 @@
     --color-active-hover: #d7f2b0;
     --color-danger-hover: #cf393f;
 
-    /* Pressed */
     --color-primary-pressed: #30392e;
     --color-invert-pressed: #f2f4f2;
     --color-secondary-pressed: #f2f4f2;
@@ -81,85 +76,71 @@
     --color-active-pressed: #c9e894;
     --color-danger-pressed: #c6373c;
 
-    /* text-5xl */
     --text-5xl: 3rem;
     --text-5xl--line-height: 3rem;
     --text-5xl--letter-spacing: -1.6px;
     --text-5xl--font-weight: 600;
 
-    /* text-4xl */
     --text-4xl: 2.25rem;
     --text-4xl--line-height: 2.5rem;
     --text-4xl--letter-spacing: -1.2px;
     --text-4xl--font-weight: 600;
 
-    /* text-3xl */
     --text-3xl: 1.875rem;
     --text-3xl--line-height: 2.25rem;
     --text-3xl--letter-spacing: -1px;
     --text-3xl--font-weight: 600;
 
-    /* text-2xl */
     --text-2xl: 1.5rem;
     --text-2xl--line-height: 2rem;
     --text-2xl--letter-spacing: -0.6px;
     --text-2xl--font-weight: 600;
 
-    /* text-xl */
     --text-xl: 1.25rem;
     --text-xl--line-height: 1.75rem;
     --text-xl--letter-spacing: -0.4px;
     --text-xl--font-weight: 600;
 
-    /* text-xl-medium */
     --text-xl-medium: 1.25rem;
     --text-xl-medium--line-height: 1.75rem;
     --text-xl-medium--letter-spacing: -0.4px;
     --text-xl-medium--font-weight: 500;
 
-    /* text-lg */
     --text-lg: 1.125rem;
     --text-lg--line-height: 1.75rem;
     --text-lg--letter-spacing: 0px;
     --text-lg--font-weight: 400;
 
-    /* text-base */
     --text-base: 1rem;
     --text-base--line-height: 1.5rem;
     --text-base--letter-spacing: 0px;
     --text-base--font-weight: 400;
 
-    /* text-base-link */
     --text-base-link: 1rem;
     --text-base-link--line-height: 1.5rem;
     --text-base-link--letter-spacing: 0px;
     --text-base-link--font-weight: 400;
 
-    /* text-sm */
     --text-sm: 0.875rem;
     --text-sm--line-height: 1.25rem;
     --text-sm--letter-spacing: 0px;
     --text-sm--font-weight: 400;
 
-    /* text-sm-link */
     --text-sm-link: 0.875rem;
     --text-sm-link--line-height: 1.25rem;
     --text-sm-link--letter-spacing: 0px;
     --text-sm-link--font-weight: 500;
 
-    /* text-xs */
     --text-xs: 0.75rem;
     --text-xs--line-height: 1rem;
     --text-xs--letter-spacing: 0px;
     --text-xs--font-weight: 400;
 
-    /* text-xxs */
     --text-xxs: 0.6875rem;
     --text-xxs--line-height: 0.875rem;
     --text-xxs--letter-spacing: 0px;
     --text-xxs--font-weight: 400;
 
-    /* Shadows */
     --shadow-*: initial;
     --shadow-base:
         0px 1px 3px 0px rgba(11, 19, 36, 0.1),
@@ -185,7 +166,6 @@
 
             --color-black: #ffffff;
 
-            /* Text colors */
             --color-txt-primary: #eceeec;
             --color-invert: #151715;
             --color-txt-invert: #fcfdfc;
@@ -200,7 +180,6 @@
             --color-txt-warning: #f1a10d;
             --color-txt-medium: #b8860b;
 
-            /* Backgrounds */
             --color-primary: #c4f042;
             --color-invert: #151715;
             --color-secondary: rgba(214, 251, 196, 0.06);
@@ -218,7 +197,6 @@
             --color-medium: rgba(255, 214, 0, 0.2);
             --color-dialog: #151715;
 
-            /* Borders */
             --color-border-solid: rgba(239, 254, 226, 0.08);
             --color-border-low: rgba(239, 254, 226, 0.08);
             --color-border-mid: rgba(233, 254, 223, 0.1);
@@ -230,7 +208,6 @@
             --color-border-warning: #ffcb47;
             --color-border-info: #369eff;
 
-            /* Hover */
             --color-primary-hover: rgba(196, 240, 66, 0.88);
             --color-invert-hover: #1a1d19;
             --color-secondary-hover: rgba(214, 251, 196, 0.06);
@@ -241,7 +218,6 @@
             --color-active-hover: rgba(233, 254, 223, 0.1);
             --color-danger-hover: rgba(254, 58, 61, 0.7);
 
-            /* Pressed */
             --color-primary-pressed: rgba(196, 240, 66, 0.84);
             --color-invert-pressed: #20241f;
             --color-secondary-pressed: rgba(239, 254, 226, 0.08);

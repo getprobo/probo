@@ -219,7 +219,6 @@ func neonExternalID(m neonOrgMember) string {
 	return m.Member.ID
 }
 
-// neonNameResolver resolves the Neon organization name.
 type neonNameResolver struct {
 	httpClient     *http.Client
 	organizationID string

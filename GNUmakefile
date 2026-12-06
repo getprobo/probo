@@ -36,6 +36,7 @@ RUST_TOOLCHAIN ?= 1.90.0
 # First-party shell scripts linted by lint-shell / fmt-shell (CI).
 # Add every new first-party *.sh here; do not include vendored/submodule scripts.
 SHELL_SCRIPTS := \
+	.claude/skills/delete-comment/scripts/run.sh \
 	cmd/probo-agent/installer/install.sh \
 	cmd/probo-agent/installer/macos/build.sh \
 	cmd/probo-agent/installer/macos/reinstall.sh \

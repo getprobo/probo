@@ -417,11 +417,11 @@ func rewriteOVHcloudBody(i *cassette.Interaction) error {
 		return nil //nolint:nilerr // not JSON: nothing to rewrite, still verified below
 	}
 
-	// Identifiers leak through free-form strings (URNs above all), so they are
+	// FTR: Identifiers leak through free-form strings (URNs above all), so they are
 	// rewritten wherever they appear rather than key by key.
 	body = replaceOVHcloudIdentifiers(body)
 
-	// The billing record is scrubbed only at the top level of /me. Doing it at
+	// FTR: The billing record is scrubbed only at the top level of /me. Doing it at
 	// any depth would rewrite unrelated fields that happen to share a key —
 	// an IAM policy's own "name", for instance.
 	if account, ok := body.(map[string]any); ok {
@@ -487,7 +487,7 @@ func assertNoRealOVHcloudIdentifiers(i *cassette.Interaction) error {
 	return nil
 }
 
-// ovhcloudIPFields matches the audit log's own ip field. It captures the whole
+// FTR: ovhcloudIPFields matches the audit log's own ip field. It captures the whole
 // value rather than an address shape, so an IPv6 caller is caught too, and the
 // shape regexp below can go on leaving bare IPv4 alone. This is what keeps a
 // caller IP from being saved when OVHCLOUD_CASSETTE_IP misses one.
@@ -548,7 +548,7 @@ func loadOVHcloudCassetteRewrites() map[string]string {
 	return rewrites
 }
 
-// ovhcloudIdentifierShapes matches the identifier formats OVHcloud mints that
+// FTR: ovhcloudIdentifierShapes matches the identifier formats OVHcloud mints that
 // would identify a real account: an OAuth2 client id and a NIC handle.
 // A bare 16-hex run matches an application key; an IPv4 pattern is deliberately
 // NOT matched, because a browser version string ("Chrome/152.0.0.0") in a

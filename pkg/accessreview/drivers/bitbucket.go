@@ -172,7 +172,6 @@ func (d *BitbucketDriver) queryMembers(ctx context.Context, endpoint string) (*b
 	return &page, nil
 }
 
-// bitbucketNameResolver resolves the Bitbucket workspace name.
 type bitbucketNameResolver struct {
 	httpClient *http.Client
 	workspace  string

@@ -136,7 +136,6 @@ func (ck *CursorKey) UnmarshalBinary(data []byte) error {
 		return ErrInvalidFormat
 	}
 
-	// Parse the ID
 	var idStr string
 	if err := json.Unmarshal(arr[0], &idStr); err != nil {
 		return ErrInvalidFormat

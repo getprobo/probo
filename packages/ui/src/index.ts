@@ -18,7 +18,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Layouts
 export { Drawer, Layout, LayoutContext } from "./Layouts/Layout";
 export {
   ErrorDetailMessage,
@@ -30,7 +29,6 @@ export {
   CenteredLayoutSkeleton,
 } from "./Layouts/CenteredLayout";
 
-// Atoms
 export * from "./Atoms/Icons";
 export { Logo } from "./Atoms/Logo/Logo";
 export { FrameworkLogo } from "./Atoms/FrameworkLogo/FrameworkLogo";
@@ -82,7 +80,6 @@ export {
 } from "./Atoms/DataTable/DataTable";
 export * from "./Atoms/ThirdParties";
 
-// Molecules
 export {
   UserDropdown,
   UserDropdownItem,

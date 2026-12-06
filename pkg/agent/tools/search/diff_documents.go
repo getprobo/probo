@@ -119,7 +119,6 @@ func computeDiff(linesA, linesB []string, labelA, labelB string) diffOutput {
 		}
 	}
 
-	// LCS length table.
 	dp := make([][]int, m+1)
 	for i := range dp {
 		dp[i] = make([]int, n+1)

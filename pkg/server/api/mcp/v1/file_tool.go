@@ -101,7 +101,7 @@ func (r *Resolver) uploadFile(
 	}, nil
 }
 
-// decodeFileContent reads at most maxSize+1 decoded bytes. UploadFile
+// FTR: decodeFileContent reads at most maxSize+1 decoded bytes. UploadFile
 // checks the size only after the caller already holds the bytes, so a full
 // DecodeString would allocate the payload before that check can reject it.
 func decodeFileContent(encoded string, maxSize int64) ([]byte, error) {

@@ -90,7 +90,6 @@ export default function FrameworksPage(props: Props) {
   const dialogRef = useDialogRef();
 
   const importNamedFramework = async (name: string) => {
-    // For custom framework, open the form
     if (name === "custom") {
       console.log(name, dialogRef);
       dialogRef.current?.open();

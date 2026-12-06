@@ -36,16 +36,6 @@ import (
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
 )
 
-// sanitizeLangfuseMemberships replaces member identity in a recorded
-// response with synthetic values.
-//
-// It edits the decoded JSON in place rather than re-marshalling
-// langfuseMembershipsResponse, which would rewrite the body as a
-// serialization of the type under test and drop whatever the driver does not
-// model. An unrecognised response errors, which aborts the save.
-//
-// The hook runs on save, so a recording run still sees live data and its
-// assertions fail. Re-record, then run again without LANGFUSE_API_KEY.
 // langfuseFieldCarriesIdentity reports whether an optional membership field
 // holds a value that has to be replaced, and rejects one that is not a string.
 //

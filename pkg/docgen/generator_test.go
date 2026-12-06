@@ -176,17 +176,14 @@ func TestRenderHTML(t *testing.T) {
 
 			resultStr := string(result)
 
-			// Check that all expected content is present
 			for _, want := range tt.wantContains {
 				assert.Contains(t, resultStr, want, "Expected content not found: %s", want)
 			}
 
-			// Check that unwanted content is not present
 			for _, wantNot := range tt.wantNotContains {
 				assert.NotContains(t, resultStr, wantNot, "Unwanted content found: %s", wantNot)
 			}
 
-			// Basic HTML structure validation
 			assert.Contains(t, resultStr, "<!DOCTYPE html>")
 			assert.Contains(t, resultStr, "<html")
 			assert.Contains(t, resultStr, "</html>")
@@ -323,7 +320,6 @@ func TestHTMLEscaping(t *testing.T) {
 
 	resultStr := string(result)
 
-	// Verify dangerous content is escaped
 	assert.NotContains(t, resultStr, "<script>alert('xss')</script>")
 	assert.NotContains(t, resultStr, "<malicious>tag")
 	assert.Contains(t, resultStr, "&lt;script&gt;")
@@ -465,7 +461,7 @@ func TestLargeContent(t *testing.T) {
 	result, err := RenderHTML(data)
 	assert.NoError(t, err)
 	assert.NotEmpty(t, result)
-	assert.True(t, len(result) > 10000) // Should be reasonably large
+	assert.True(t, len(result) > 10000)
 }
 
 func BenchmarkGenerateHTML(b *testing.B) {

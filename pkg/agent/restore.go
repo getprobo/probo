@@ -408,7 +408,6 @@ func restoreAwaitingApproval(
 	registry AgentRegistry,
 	ro runOpts,
 ) (*Result, error) {
-	// Reconstruct an InterruptedError from the checkpoint.
 	ie := &InterruptedError{
 		ToolCalls:        cp.PendingToolCalls,
 		PendingApprovals: cp.PendingApprovals,

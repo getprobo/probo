@@ -39,7 +39,6 @@ interface ComplianceFrameworkListItemProps {
   complianceFrameworkKey: ComplianceFrameworkListItem_complianceFramework$key;
 }
 
-// A single framework tile in the Compliance grid.
 export function ComplianceFrameworkListItem({ complianceFrameworkKey }: ComplianceFrameworkListItemProps) {
   const { framework } = useFragment(complianceFrameworkListItemFragment, complianceFrameworkKey);
   const logoUrl = framework.themedLogoUrl;

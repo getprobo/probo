@@ -33,7 +33,6 @@ func TestControlInternalControlMapping_CreateDelete(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a framework
 	var createFrameworkResult struct {
 		CreateFramework struct {
 			FrameworkEdge struct {
@@ -64,7 +63,6 @@ func TestControlInternalControlMapping_CreateDelete(t *testing.T) {
 
 	frameworkID := createFrameworkResult.CreateFramework.FrameworkEdge.Node.ID
 
-	// Create a control
 	var createControlResult struct {
 		CreateControl struct {
 			ControlEdge struct {
@@ -99,7 +97,6 @@ func TestControlInternalControlMapping_CreateDelete(t *testing.T) {
 
 	controlID := createControlResult.CreateControl.ControlEdge.Node.ID
 
-	// Create an internal control
 	var createInternalControlResult struct {
 		CreateInternalControl struct {
 			InternalControlEdge struct {
@@ -195,7 +192,6 @@ func TestRiskInternalControlMapping_CreateDelete(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a risk
 	var createRiskResult struct {
 		CreateRisk struct {
 			RiskEdge struct {
@@ -227,7 +223,6 @@ func TestRiskInternalControlMapping_CreateDelete(t *testing.T) {
 
 	riskID := createRiskResult.CreateRisk.RiskEdge.Node.ID
 
-	// Create an internal control
 	var createInternalControlResult struct {
 		CreateInternalControl struct {
 			InternalControlEdge struct {
@@ -323,7 +318,6 @@ func TestControlDocumentMapping_CreateDelete(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a framework and control
 	var createFrameworkResult struct {
 		CreateFramework struct {
 			FrameworkEdge struct {
@@ -388,7 +382,6 @@ func TestControlDocumentMapping_CreateDelete(t *testing.T) {
 
 	controlID := createControlResult.CreateControl.ControlEdge.Node.ID
 
-	// Create a document
 	var createDocumentResult struct {
 		CreateDocument struct {
 			DocumentEdge struct {
@@ -469,7 +462,6 @@ func TestControlAuditMapping_CreateDelete(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a framework and control
 	var createFrameworkResult struct {
 		CreateFramework struct {
 			FrameworkEdge struct {
@@ -534,7 +526,6 @@ func TestControlAuditMapping_CreateDelete(t *testing.T) {
 
 	controlID := createControlResult.CreateControl.ControlEdge.Node.ID
 
-	// Create an audit
 	var createAuditResult struct {
 		CreateAudit struct {
 			AuditEdge struct {
@@ -613,7 +604,6 @@ func TestRiskDocumentMapping_CreateDelete(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a risk
 	var createRiskResult struct {
 		CreateRisk struct {
 			RiskEdge struct {
@@ -645,7 +635,6 @@ func TestRiskDocumentMapping_CreateDelete(t *testing.T) {
 
 	riskID := createRiskResult.CreateRisk.RiskEdge.Node.ID
 
-	// Create a document
 	var createDocumentResult struct {
 		CreateDocument struct {
 			DocumentEdge struct {
@@ -888,7 +877,6 @@ func TestRiskObligationMapping_CreateDelete(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a risk
 	var createRiskResult struct {
 		CreateRisk struct {
 			RiskEdge struct {
@@ -920,7 +908,6 @@ func TestRiskObligationMapping_CreateDelete(t *testing.T) {
 
 	riskID := createRiskResult.CreateRisk.RiskEdge.Node.ID
 
-	// Create an obligation
 	profileID := factory.CreateUser(owner)
 
 	var createObligationResult struct {
@@ -1056,7 +1043,6 @@ func TestInternalControlDocumentMapping_CreateDelete(t *testing.T) {
 
 		documentID := factory.NewDocument(owner).Create()
 
-		// Create the mapping first
 		_, err := owner.Do(`
 			mutation($input: CreateInternalControlDocumentMappingInput!) {
 				createInternalControlDocumentMapping(input: $input) {
@@ -1075,7 +1061,6 @@ func TestInternalControlDocumentMapping_CreateDelete(t *testing.T) {
 		})
 		require.NoError(t, err)
 
-		// Delete it
 		_, err = owner.Do(`
 			mutation($input: DeleteInternalControlDocumentMappingInput!) {
 				deleteInternalControlDocumentMapping(input: $input) {

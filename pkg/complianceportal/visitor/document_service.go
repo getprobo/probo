@@ -229,7 +229,7 @@ func (s *Service) exportDocumentPDFData(
 		return pdfData, version.Classification, nil
 	}
 
-	// TODO: remove on-the-fly fallback once all published versions have a stored PDF.
+	// FIX: remove on-the-fly fallback once all published versions have a stored PDF.
 	pdfData, err := s.generateDocumentPDFOnTheFly(ctx, scope, document, version)
 	if err != nil {
 		return nil, "", fmt.Errorf("cannot generate PDF on the fly: %w", err)
@@ -238,7 +238,7 @@ func (s *Service) exportDocumentPDFData(
 	return pdfData, version.Classification, nil
 }
 
-// generatePDFOnTheFly generates a PDF from scratch for versions that don't have
+// FIX: generatePDFOnTheFly generates a PDF from scratch for versions that don't have
 // a stored file yet. Can be removed once all published versions have been
 // processed by the document PDF worker.
 func (s *Service) generateDocumentPDFOnTheFly(

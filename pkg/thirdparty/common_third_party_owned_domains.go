@@ -169,7 +169,6 @@ func vendorLabels(name, website string) []string {
 	return labels
 }
 
-// exactLabelMatch reports whether label equals any vendor label.
 func exactLabelMatch(label string, vendorLabels []string) bool {
 	return slices.Contains(vendorLabels, label)
 }

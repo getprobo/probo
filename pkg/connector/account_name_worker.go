@@ -111,7 +111,7 @@ func (h *accountNameHandler) Claim(ctx context.Context) (coredata.ConnectorAccou
 				return fmt.Errorf("cannot claim next unsynced account name: %w", err)
 			}
 
-			// Charging the attempt here, rather than after Process, is what
+			// FTR: Charging the attempt here, rather than after Process, is what
 			// bounds the claim: nothing else transitions the predicate.
 			return account.RecordNameSyncAttempt(
 				ctx,
@@ -184,7 +184,7 @@ func (h *accountNameHandler) Process(ctx context.Context, account coredata.Conne
 		},
 	)
 	if err != nil {
-		// Resolver setup failed (missing connector, undecryptable credential,
+		// FTR: Resolver setup failed (missing connector, undecryptable credential,
 		// or an eager refresh on a revoked token). Mark the account synced
 		// rather than returning nil: an unsynced row is re-claimed every poll
 		// with no backoff and hot-loops the vendor. A reconnect clears it.
@@ -211,7 +211,7 @@ func (h *accountNameHandler) Process(ctx context.Context, account coredata.Conne
 		return h.markNameSynced(ctx, &account, "")
 	}
 
-	// The budget is charged at claim time, so a crash between the charge and
+	// FTR: The budget is charged at claim time, so a crash between the charge and
 	// the resolve leaves the row already over it. Retire it here rather than
 	// spending another request the budget did not authorise.
 	if account.NameSyncAttempts > maxNameSyncAttempts {

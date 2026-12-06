@@ -324,7 +324,7 @@ func probeVerdict(resp *http.Response, extraReject ...int) error {
 	return nil
 }
 
-// respondsWithHTML reports whether the body opens an HTML document. It matches
+// FTR: respondsWithHTML reports whether the body opens an HTML document. It matches
 // HTML specifically rather than any '<': an XML API is a legitimate thing for a
 // probe to reach, and a false positive here retires a working connector.
 //

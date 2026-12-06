@@ -152,7 +152,7 @@ Parameters:
       Choose Yes when this account is a delegated administrator for
       CloudFormation rather than the organization's management account.
 
-# The empty OrganizationalUnitIds default is required so a single-account
+# FTR: The empty OrganizationalUnitIds default is required so a single-account
 # install does not invent an OU. A service-managed StackSet rejects that
 # empty list, so this rule requires at least one ID when rolling out to
 # the organization. Rules cannot reference Conditions, hence the inlined
@@ -199,7 +199,7 @@ Resources:
       # One hour, matching the token lifetime Probo requests. Raising it widens
       # the window a leaked session credential stays usable.
       MaxSessionDuration: 3600
-      # The trust policy is a JSON string, not a YAML mapping, because the two
+      # FTR: The trust policy is a JSON string, not a YAML mapping, because the two
       # condition keys embed the issuer and CloudFormation cannot use an
       # intrinsic function as a mapping key. Supplying the document as a string
       # is the only way to template a condition key.
@@ -227,7 +227,7 @@ Resources:
                 }
               ]
             }
-          # The condition-key prefix and the provider ARN both use the issuer
+          # FTR: The condition-key prefix and the provider ARN both use the issuer
           # with the scheme stripped. Deriving it here instead of taking a
           # second parameter is what stops the two from disagreeing.
           - IssuerHostPath: !Select [1, !Split ["https://", !Ref ProboIssuerURL]]
@@ -285,7 +285,7 @@ Resources:
                   - "organizations:ListTagsForResource"
                 Resource: "*"
 
-  # AWS publishes no quick-create link for StackSets, so organization-wide
+  # FTR: AWS publishes no quick-create link for StackSets, so organization-wide
   # rollout is embedded in this ordinary stack rather than being a second step
   # the customer has to find. A service-managed StackSet cannot target the
   # account it is created from, which is why the role above is created directly.

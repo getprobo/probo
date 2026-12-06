@@ -35,7 +35,6 @@ func TestMCP_InternalControl_CRUD(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Create
 	var addResult struct {
 		InternalControl struct {
 			ID   string `json:"id"`
@@ -49,7 +48,6 @@ func TestMCP_InternalControl_CRUD(t *testing.T) {
 	}, &addResult)
 	require.NotEmpty(t, addResult.InternalControl.ID)
 
-	// Get
 	var getResult struct {
 		InternalControl struct {
 			ID string `json:"id"`
@@ -60,7 +58,6 @@ func TestMCP_InternalControl_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, addResult.InternalControl.ID, getResult.InternalControl.ID)
 
-	// Update
 	var updateResult struct {
 		InternalControl struct {
 			ID   string `json:"id"`
@@ -73,7 +70,6 @@ func TestMCP_InternalControl_CRUD(t *testing.T) {
 	}, &updateResult)
 	assert.Equal(t, "Updated Internal control", updateResult.InternalControl.Name)
 
-	// List
 	var listResult struct {
 		InternalControls []struct {
 			ID string `json:"id"`
@@ -106,7 +102,6 @@ func TestMCP_InternalControl_CRUD(t *testing.T) {
 		"internal_control_id": addResult.InternalControl.ID,
 	}, &tasksResult)
 
-	// Delete
 	var deleteResult struct {
 		DeletedInternalControlID string `json:"deleted_internal_control_id"`
 	}

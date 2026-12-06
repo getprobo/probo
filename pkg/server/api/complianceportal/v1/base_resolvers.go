@@ -46,7 +46,7 @@ func (r *queryResolver) Viewer(ctx context.Context) (*types.Identity, error) {
 func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error) {
 	compliancePortal := complianceportal.CompliancePortalFromContext(ctx)
 
-	// Scope from the visited portal, not from the requested ID: a scope derived
+	// FTR: Scope from the visited portal, not from the requested ID: a scope derived
 	// from a caller-supplied GID always matches that GID's own tenant and so
 	// constrains nothing.
 	scope := coredata.NewScopeFromObjectID(compliancePortal.ID)

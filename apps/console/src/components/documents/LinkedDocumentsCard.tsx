@@ -67,13 +67,10 @@ type Mutation<Params> = (p: {
 }) => void;
 
 type Props<Params> = {
-  // Documents linked to the element
   documents: (LinkedDocumentsCardFragment$key & { id: string })[];
-  // Extra params to send to the mutation
   params: Params;
   // Disable (action when loading for instance)
   disabled?: boolean;
-  // ID of the connection to update
   connectionId: string;
   // Mutation to attach a document (will receive {documentId, ...params})
   onAttach: Mutation<Params>;

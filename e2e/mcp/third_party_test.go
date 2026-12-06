@@ -35,7 +35,6 @@ func TestMCP_ThirdParty_CRUD(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Create
 	var addResult struct {
 		ThirdParty struct {
 			ID   string `json:"id"`
@@ -51,7 +50,6 @@ func TestMCP_ThirdParty_CRUD(t *testing.T) {
 	require.NotEmpty(t, addResult.ThirdParty.ID)
 	assert.Equal(t, name, addResult.ThirdParty.Name)
 
-	// Update
 	var updateResult struct {
 		ThirdParty struct {
 			ID   string `json:"id"`
@@ -64,7 +62,6 @@ func TestMCP_ThirdParty_CRUD(t *testing.T) {
 	}, &updateResult)
 	assert.Equal(t, "Updated ThirdParty", updateResult.ThirdParty.Name)
 
-	// List
 	var listResult struct {
 		ThirdParties []struct {
 			ID string `json:"id"`
@@ -75,7 +72,6 @@ func TestMCP_ThirdParty_CRUD(t *testing.T) {
 	}, &listResult)
 	assert.NotEmpty(t, listResult.ThirdParties)
 
-	// Delete
 	var deleteResult struct {
 		DeletedThirdPartyID string `json:"deleted_third_party_id"`
 	}

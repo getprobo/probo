@@ -20,7 +20,7 @@
 
 //go:build darwin
 
-// Temporary migration entrypoint for the privileged Darwin launchd daemon.
+// FIX: Temporary migration entrypoint for the privileged Darwin launchd daemon.
 // Remove this file once every deployed agent has moved to the canonical path.
 
 package main

@@ -120,7 +120,7 @@ func TestMongoDBAtlasDriver(t *testing.T) {
 func TestMongoDBAtlasNameResolver(t *testing.T) {
 	t.Parallel()
 
-	// A cassette of its own, not the driver's: two recorders writing one path
+	// FTR: A cassette of its own, not the driver's: two recorders writing one path
 	// race and silently drop interactions when the package is re-recorded.
 	rec := newRecorder(t, "testdata/mongodb_atlas_name", "MONGODB_ATLAS_TOKEN", sanitizeMongoDBAtlas)
 	client := newVCRClient(rec, bearerAuth(os.Getenv("MONGODB_ATLAS_TOKEN")))
@@ -462,7 +462,7 @@ func TestSanitizeMongoDBAtlasRewritesIdentity(t *testing.T) {
 // its own recorded requests.
 var mongoDBAtlasOrgIDInURL = regexp.MustCompile(`/orgs/[0-9a-fA-F]{24}`)
 
-// sanitizeMongoDBAtlas rewrites the recorded organization's identity into the
+// FTR: sanitizeMongoDBAtlas rewrites the recorded organization's identity into the
 // synthetic fixture above.
 //
 // It is fail-closed, the way sanitizeAttio is: an unrecognised interaction or
@@ -482,7 +482,7 @@ func sanitizeMongoDBAtlas(i *cassette.Interaction) error {
 		"/orgs/"+mongoDBAtlasFixtureOrgID,
 	)
 
-	// Dispatch on the whole parsed path, not on a substring of the URL and not
+	// FTR: Dispatch on the whole parsed path, not on a substring of the URL and not
 	// on a suffix of it: a query value mentioning "/users", and equally a
 	// longer path ending in one, must not be taken for the roster.
 	parsed, err := url.Parse(i.Request.URL)
@@ -521,7 +521,7 @@ func mongoDBAtlasCollectionPath(collection string) string {
 	return path.Join(mongoDBAtlasOrgsListPath(), mongoDBAtlasFixtureOrgID, collection)
 }
 
-// sanitizeMongoDBAtlasBody decodes the recorded envelope into a raw field map,
+// FTR: sanitizeMongoDBAtlasBody decodes the recorded envelope into a raw field map,
 // hands each result to the endpoint's rewriter, and writes it back. It edits
 // the decoded JSON rather than re-marshalling the driver's own structs, which
 // would drop whatever the driver does not model — the drift this cassette
@@ -641,7 +641,7 @@ func sanitizeMongoDBAtlasUsers(users []map[string]json.RawMessage) ([]string, er
 		mongoDBAtlasSetIfPresent(user, "lastName", "One")
 		mongoDBAtlasSetIfPresent(user, "inviterUsername", "inviter@example.com")
 
-		// Personal contact details the driver never reads. Blanked rather than
+		// FTR: Personal contact details the driver never reads. Blanked rather than
 		// faked: an obviously empty value cannot be mistaken for real data.
 		mongoDBAtlasSetIfPresent(user, "country", "")
 		mongoDBAtlasSetIfPresent(user, "mobileNumber", "")

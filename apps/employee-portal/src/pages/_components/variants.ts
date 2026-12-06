@@ -217,7 +217,7 @@ export const pdfPreview = tv({
 
 export const documentViewerToolbar = tv({
   slots: {
-    // Container query: the stage is often narrower than the viewport (request
+    // FTR: Container query: the stage is often narrower than the viewport (request
     // panel beside it), so viewport sm is too late to drop action labels.
     root: [
       "@container flex h-12 shrink-0 items-center justify-between gap-x-4",

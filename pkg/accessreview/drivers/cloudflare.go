@@ -206,8 +206,6 @@ func (d *CloudflareDriver) queryMembers(ctx context.Context, accountID string, p
 	return &resp, nil
 }
 
-// cloudflareNameResolver resolves the Cloudflare account name for the
-// selected account.
 type cloudflareNameResolver struct {
 	httpClient *http.Client
 	accountID  string

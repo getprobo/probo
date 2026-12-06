@@ -147,7 +147,6 @@ func (e *Evaluator) Evaluate(req AuthorizationRequest, policies []*Policy) Evalu
 			}
 
 			if stmt.Effect == EffectDeny {
-				// Explicit deny - return immediately
 				return EvaluationResult{
 					Decision:         DecisionDeny,
 					MatchedStatement: stmt,
@@ -166,25 +165,20 @@ func (e *Evaluator) Evaluate(req AuthorizationRequest, policies []*Policy) Evalu
 		}
 	}
 
-	// No explicit deny found, check for allow
 	if allowResult != nil {
 		return *allowResult
 	}
 
-	// No matching statements - implicit deny
 	return EvaluationResult{
 		Decision: DecisionNoMatch,
 	}
 }
 
-// statementMatches checks if a statement applies to the request.
 func (e *Evaluator) statementMatches(stmt *Statement, req AuthorizationRequest) bool {
-	// Check action match
 	if !e.matcher.MatchesAny(stmt.Actions, req.Action) {
 		return false
 	}
 
-	// Check resource match (if resources are specified)
 	if len(stmt.Resources) > 0 {
 		resourceMatched := false
 

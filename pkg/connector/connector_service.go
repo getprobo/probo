@@ -895,7 +895,7 @@ func (s *Service) CompleteInstall(
 	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			// Before the load, not after: FOR UPDATE on a row that does not
+			// FTR: Before the load, not after: FOR UPDATE on a row that does not
 			// exist yet locks nothing, so two concurrent first installs of one
 			// tenant would both miss and both insert.
 			if err := coredata.LockConnectorInstallResource(

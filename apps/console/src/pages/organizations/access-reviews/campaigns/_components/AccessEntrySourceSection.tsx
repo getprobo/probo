@@ -220,7 +220,7 @@ export function AccessEntrySourceSection({
     onMatchesChange(sourceId, { entryIds: contributedIds, hasNext: isPending });
   }, [sourceId, contributedIds, isPending, onMatchesChange]);
 
-  // Reloading only the first page would drop the pages a reviewer already
+  // FTR: Reloading only the first page would drop the pages a reviewer already
   // scrolled through, so the refresh asks for every entry loaded so far.
   const loadedCount = source.entries.edges.length;
   const loadedCountRef = useRef(loadedCount);
@@ -228,7 +228,7 @@ export function AccessEntrySourceSection({
     loadedCountRef.current = loadedCount;
   }, [loadedCount]);
 
-  // A connector writes its entries when its fetch attempt commits, so the
+  // FTR: A connector writes its entries when its fetch attempt commits, so the
   // section reloads its own connection once the attempt settles. Polling
   // samples statuses every few seconds and can miss the QUEUED and FETCHING
   // states of a quick attempt, and a retry settles on the same status as the

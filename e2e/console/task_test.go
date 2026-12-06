@@ -361,7 +361,6 @@ func TestTask_ListByInternalControl(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	internalControlID := factory.NewInternalControl(owner).Create()
 
-	// Create multiple tasks
 	taskNames := []string{"Task A", "Task B", "Task C"}
 	for _, name := range taskNames {
 		factory.NewTask(owner, internalControlID).WithName(name).Create()
@@ -804,7 +803,7 @@ func TestTask_RequiredFields(t *testing.T) {
 
 			for k, v := range tt.input {
 				if v == "placeholder" {
-					continue // Skip placeholder values
+					continue
 				}
 
 				input[k] = v
@@ -1217,7 +1216,6 @@ func TestTask_OmittableAssignee(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a profile for assignee
 	profileID := factory.CreateUser(owner)
 	internalControlID := factory.NewInternalControl(owner).
 		WithName("Task Assignee Test").

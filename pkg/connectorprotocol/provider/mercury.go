@@ -51,7 +51,6 @@ func mercuryRegistration() *Registration {
 			// token and a dead token returns 401/403.
 			Probe: "https://api.mercury.com/api/v1/users?limit=1",
 		},
-		//
 		// No NewNameResolver: GET /api/v1/users carries no organization
 		// name and a read-only token may lack other scopes, so the source
 		// keeps its generic name (the source-name worker degrades

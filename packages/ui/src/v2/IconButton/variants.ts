@@ -83,7 +83,6 @@ export const iconButton = tv({
     { variant: ["solid", "classic"], color: "sky", highContrast: true, class: "bg-sky-12 text-sky-1 hover:bg-sky-12" },
     { variant: ["solid", "classic"], color: "indigo", highContrast: true, class: "bg-indigo-12 text-indigo-1 hover:bg-indigo-12" },
 
-    // soft
     { variant: "soft", color: "neutral", class: "bg-sand-3 text-sand-11 hover:bg-sand-4" },
     { variant: "soft", color: "gold", class: "bg-gold-3 text-gold-11 hover:bg-gold-4" },
     { variant: "soft", color: "red", class: "bg-red-3 text-red-11 hover:bg-red-4" },
@@ -92,7 +91,6 @@ export const iconButton = tv({
     { variant: "soft", color: "sky", class: "bg-sky-3 text-sky-11 hover:bg-sky-4" },
     { variant: "soft", color: "indigo", class: "bg-indigo-3 text-indigo-11 hover:bg-indigo-4" },
 
-    // surface
     { variant: "surface", color: "neutral", class: "bg-sand-2 text-sand-11 border-sand-6 hover:bg-sand-3" },
     { variant: "surface", color: "gold", class: "bg-gold-2 text-gold-11 border-gold-6 hover:bg-gold-3" },
     { variant: "surface", color: "red", class: "bg-red-2 text-red-11 border-red-6 hover:bg-red-3" },
@@ -101,7 +99,6 @@ export const iconButton = tv({
     { variant: "surface", color: "sky", class: "bg-sky-2 text-sky-11 border-sky-6 hover:bg-sky-3" },
     { variant: "surface", color: "indigo", class: "bg-indigo-2 text-indigo-11 border-indigo-6 hover:bg-indigo-3" },
 
-    // outline
     { variant: "outline", color: "neutral", class: "text-sand-11 border-sand-7 hover:bg-sand-3" },
     { variant: "outline", color: "gold", class: "text-gold-11 border-gold-7 hover:bg-gold-3" },
     { variant: "outline", color: "red", class: "text-red-11 border-red-7 hover:bg-red-3" },
@@ -110,7 +107,6 @@ export const iconButton = tv({
     { variant: "outline", color: "sky", class: "text-sky-11 border-sky-7 hover:bg-sky-3" },
     { variant: "outline", color: "indigo", class: "text-indigo-11 border-indigo-7 hover:bg-indigo-3" },
 
-    // ghost
     { variant: "ghost", color: "neutral", class: "text-sand-11 hover:bg-sand-3" },
     { variant: "ghost", color: "gold", class: "text-gold-11 hover:bg-gold-3" },
     { variant: "ghost", color: "red", class: "text-red-11 hover:bg-red-3" },

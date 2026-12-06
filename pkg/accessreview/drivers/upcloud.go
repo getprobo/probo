@@ -129,7 +129,7 @@ func (d *UpCloudDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 	unreadable := 0
 
 	for _, a := range resp.Accounts.Account {
-		// The username is the account's only stable identifier. Dropping a
+		// FTR: The username is the account's only stable identifier. Dropping a
 		// blank row would hide an account the source still exposes and mark
 		// it removed on the next review, so a malformed list fails the sync.
 		username := strings.TrimSpace(a.Username)
@@ -137,7 +137,7 @@ func (d *UpCloudDriver) ListAccounts(ctx context.Context) ([]AccountRecord, erro
 			return nil, fmt.Errorf("cannot list upcloud accounts: account with an empty username")
 		}
 
-		// The review keys accounts on email plus external ID, so a detail
+		// FTR: The review keys accounts on email plus external ID, so a detail
 		// fetch that fails for a transient reason must abort rather than
 		// yield a record with a blank email: that record would land under a
 		// different key and read as one account removed and another added.

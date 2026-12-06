@@ -265,7 +265,6 @@ func sentryAuthMethod(flags map[string]bool, user *sentryUser) coredata.AccessRe
 	return coredata.AccessReviewEntryAuthMethodUnknown
 }
 
-// sentryNameResolver resolves the Sentry organization name.
 type sentryNameResolver struct {
 	httpClient *http.Client
 	orgSlug    string

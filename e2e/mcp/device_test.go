@@ -78,7 +78,6 @@ func TestMCP_Device_Lifecycle(t *testing.T) {
 
 	deviceID := createDeviceViaMCP(t, mc, orgID)
 
-	// Get
 	var getResult struct {
 		Device mcpDevice `json:"device"`
 	}
@@ -91,7 +90,6 @@ func TestMCP_Device_Lifecycle(t *testing.T) {
 	assert.NotNil(t, getResult.Device.LatestPostures)
 	assert.Empty(t, getResult.Device.LatestPostures)
 
-	// List
 	var listResult struct {
 		Devices []mcpDevice `json:"devices"`
 	}
@@ -115,7 +113,6 @@ func TestMCP_Device_Lifecycle(t *testing.T) {
 
 	assert.True(t, found, "created device should appear in listDevices")
 
-	// Set owner
 	var setOwnerResult struct {
 		Device mcpDevice `json:"device"`
 	}
@@ -143,7 +140,6 @@ func TestMCP_Device_Lifecycle(t *testing.T) {
 	}, &getAfterClear)
 	assert.Nil(t, getAfterClear.Device.OwnerID)
 
-	// Revoke
 	var revokeResult struct {
 		Devices []mcpDevice `json:"devices"`
 	}
@@ -153,7 +149,6 @@ func TestMCP_Device_Lifecycle(t *testing.T) {
 	require.Len(t, revokeResult.Devices, 1)
 	assert.Equal(t, "REVOKED", revokeResult.Devices[0].State)
 
-	// Delete
 	var deleteResult struct {
 		DeletedDeviceIDs []string `json:"deleted_device_ids"`
 	}

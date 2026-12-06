@@ -26,7 +26,6 @@ import { complianceArticleItem } from "./variants";
 export interface ComplianceArticleItemProps {
   // Leading category icon (pass a phosphor icon).
   icon: ReactNode;
-  // Primary line.
   title: ReactNode;
   // Optional accent sub-label below the title.
   eyebrow?: ReactNode;

@@ -24,7 +24,7 @@ import { initReactI18next } from "react-i18next";
 import { DEFAULT_NAMESPACE, globBackend } from "./backend";
 import { resolveLanguage, SUPPORTED_LANGUAGES } from "./resolveLanguage";
 
-// Build a dedicated instance rather than mutating i18next's global singleton.
+// FTR: Build a dedicated instance rather than mutating i18next's global singleton.
 // Initializing it through initReactI18next still registers it as the instance
 // react-i18next's hooks read from, so no I18nextProvider is required.
 const i18n = createInstance();

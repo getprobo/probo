@@ -212,7 +212,7 @@ func (d *HerokuDriver) listTeamMembers(ctx context.Context) ([]AccountRecord, er
 // have no Team, so there are no team members to list; access is granted
 // per-app via collaborators.
 func (d *HerokuDriver) listPersonalAccounts(ctx context.Context) ([]AccountRecord, error) {
-	// GET /apps returns every app the token can see, both owned and
+	// FTR: GET /apps returns every app the token can see, both owned and
 	// collaborated-on. We skip team-owned apps below (those belong to a
 	// team-scoped review); the remaining personal apps are the account
 	// under review. Scoping strictly to apps the connector owns would need
@@ -369,7 +369,6 @@ func herokuListAll[T any](ctx context.Context, client *http.Client, endpoint, la
 	return nil, fmt.Errorf("cannot list all heroku %s: %w", label, ErrPaginationLimitReached)
 }
 
-// herokuNameResolver resolves the Heroku team name.
 type herokuNameResolver struct {
 	httpClient *http.Client
 	teamID     string

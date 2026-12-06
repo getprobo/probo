@@ -966,8 +966,6 @@ func OAuth2RevokeWithHint(
 	return raw, nil
 }
 
-// PKCE helpers
-
 // GeneratePKCE generates a code_verifier and code_challenge (S256) pair.
 func GeneratePKCE() (verifier, challenge string) {
 	const charset = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"

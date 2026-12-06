@@ -15,12 +15,10 @@ services:
       #   PROBOD_OAUTH2_SERVER_SIGNING_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----"
       PROBOD_OAUTH2_SERVER_SIGNING_KEY: ${PROBOD_OAUTH2_SERVER_SIGNING_KEY}
 
-      # Application settings
       PROBOD_BASE_URL: ${PROBOD_BASE_URL}
       PROBOD_API_ADDR: ${PROBOD_API_ADDR}
       PROBOD_API_CORS_ALLOWED_ORIGINS: ${PROBOD_API_CORS_ALLOWED_ORIGINS}
 
-      # PostgreSQL database
       PROBOD_PG_ADDR: "postgres:5432"
       PROBOD_PG_USERNAME: "postgres"
       PROBOD_PG_PASSWORD: "postgres"
@@ -35,11 +33,9 @@ services:
       PROBOD_AWS_ENDPOINT: "http://seaweedfs:8333"
       PROBOD_AWS_USE_PATH_STYLE: "true"
 
-      # Observability - Metrics & Tracing
       PROBOD_METRICS_ADDR: "probo:8081"
       PROBOD_TRACING_ADDR: ""
 
-      # Email notifications
       PROBOD_SMTP_ADDR: "your.smtp.server:587"
       PROBOD_SMTP_TLS_REQUIRED: "false"
       PROBOD_MAILER_SENDER_NAME: "Probo"

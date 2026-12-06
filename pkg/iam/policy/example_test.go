@@ -27,7 +27,6 @@ import (
 )
 
 func Example_definingPolicies() {
-	// Define a viewer policy - can read everything
 	viewerPolicy := policy.NewPolicy(
 		"viewer",
 		"Viewer Policy",
@@ -73,7 +72,6 @@ func Example_definingPolicies() {
 func Example_evaluatingPolicies() {
 	evaluator := policy.NewEvaluator()
 
-	// Define policies
 	viewerPolicy := policy.NewPolicy(
 		"viewer",
 		"Viewer",
@@ -87,7 +85,6 @@ func Example_evaluatingPolicies() {
 		policy.Deny("iam:organization:delete").WithSID("prevent-org-deletion"),
 	)
 
-	// Test 1: Viewer can read documents
 	req1 := policy.AuthorizationRequest{
 		Action: "documents:document:read",
 		ConditionContext: policy.ConditionContext{
@@ -98,7 +95,6 @@ func Example_evaluatingPolicies() {
 	result1 := evaluator.Evaluate(req1, []*policy.Policy{viewerPolicy})
 	fmt.Printf("Viewer read document: %s\n", result1.Decision)
 
-	// Test 2: Viewer cannot delete documents
 	req2 := policy.AuthorizationRequest{
 		Action: "documents:document:delete",
 		ConditionContext: policy.ConditionContext{
@@ -109,7 +105,6 @@ func Example_evaluatingPolicies() {
 	result2 := evaluator.Evaluate(req2, []*policy.Policy{viewerPolicy})
 	fmt.Printf("Viewer delete document: %s\n", result2.Decision)
 
-	// Test 3: Admin can delete documents
 	result3 := evaluator.Evaluate(req2, []*policy.Policy{adminPolicy})
 	fmt.Printf("Admin delete document: %s\n", result3.Decision)
 
@@ -136,7 +131,6 @@ func Example_evaluatingPolicies() {
 func Example_conditionBasedAccess() {
 	evaluator := policy.NewEvaluator()
 
-	// Policy: users can only update their own profile
 	selfManagePolicy := policy.NewPolicy(
 		"self-manage",
 		"Self Management",
@@ -144,7 +138,6 @@ func Example_conditionBasedAccess() {
 			When(policy.Equals("principal.id", "resource.id")),
 	)
 
-	// Test 1: User updating their own profile
 	req1 := policy.AuthorizationRequest{
 		Action: "iam:identity:update",
 		ConditionContext: policy.ConditionContext{

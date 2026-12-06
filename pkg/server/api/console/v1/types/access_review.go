@@ -70,8 +70,6 @@ type (
 	}
 )
 
-// AccessReviewSource helpers
-
 func NewAccessReviewSourceConnection(
 	p *page.Page[*coredata.AccessReviewSource, coredata.AccessReviewSourceOrderField],
 	parentType any,
@@ -185,8 +183,6 @@ func NewAccessReviewCampaignSourceFetchAttemptEdge(
 	}
 }
 
-// AccessReviewCampaign helpers
-
 func NewAccessReviewCampaignConnection(
 	p *page.Page[*coredata.AccessReviewCampaign, coredata.AccessReviewCampaignOrderField],
 	parentType any,
@@ -247,8 +243,6 @@ func NewAccessReviewEntryDecisionHistoryEntry(h *coredata.AccessReviewEntryDecis
 
 	return entry
 }
-
-// AccessReviewEntry helpers
 
 func NewAccessReviewEntryConnection(
 	p *page.Page[*coredata.AccessReviewEntry, coredata.AccessReviewEntryOrderField],

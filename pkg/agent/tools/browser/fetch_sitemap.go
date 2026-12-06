@@ -117,7 +117,6 @@ func FetchSitemapTool() agent.Tool {
 				reader = gz
 			}
 
-			// Limit read to 5MB.
 			reader = io.LimitReader(reader, 5*1024*1024)
 
 			urls, err := parseSitemapXML(reader)

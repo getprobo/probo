@@ -191,12 +191,10 @@ func (s *Service) resolveDriver(
 	source *coredata.AccessReviewSource,
 ) (drivers.Driver, error) {
 	if source.ConnectorAccountID == nil {
-		// CSV-backed source: use CSVDriver when csv_data is present
 		if source.CsvData != nil && *source.CsvData != "" {
 			return drivers.NewCSVDriver(strings.NewReader(*source.CsvData)), nil
 		}
 
-		// Built-in driver: default to ProboMemberships
 		return drivers.NewProboMembershipsDriver(s.pg, scope, source.OrganizationID), nil
 	}
 

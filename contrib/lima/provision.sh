@@ -178,7 +178,6 @@ echo "VITE_API_URL=http://${VM_IP}:8080" >/workspace/apps/console/.env
 echo "VITE_API_URL=http://${VM_IP}:8080" >/workspace/apps/compliance-portal/.env
 echo "VITE_API_URL=http://${VM_IP}:8080" >/workspace/apps/employee-portal/.env
 
-# Install systemd services for the sandbox
 cat >/etc/systemd/system/probo-stack.service <<EOF
 [Unit]
 Description=Probo Docker Compose Stack

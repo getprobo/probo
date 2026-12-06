@@ -136,7 +136,7 @@ func ValidateIssuerBaseURL(issuerBaseURL, appBaseURL *baseurl.BaseURL) error {
 		return fmt.Errorf("cannot validate identity federation issuer base URL: userinfo is not allowed")
 	}
 
-	// The ceiling applies to the issuer a customer registers, not to the base.
+	// FTR: The ceiling applies to the issuer a customer registers, not to the base.
 	// Measure the serialized URL: summing the parts misses the percent-encoding
 	// and the collapsed trailing slash that url.JoinPath applies. Every GID
 	// encodes to the same width, so any GID measures the real thing.

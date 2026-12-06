@@ -55,7 +55,7 @@ func ResolveOrCreateCommonThirdParty(
 	name string,
 	category coredata.ThirdPartyCategory,
 ) (*gid.GID, error) {
-	// Trimmed here rather than trusting callers: the mapping worker forwards
+	// FTR: Trimmed here rather than trusting callers: the mapping worker forwards
 	// the agent's output verbatim.
 	name = strings.TrimSpace(name)
 
@@ -77,7 +77,7 @@ func ResolveOrCreateCommonThirdParty(
 		return nil, fmt.Errorf("cannot load common third party by slug: %w", err)
 	}
 
-	// Third rung: the slug with the legal form removed, so "Hotjar Ltd" and
+	// FTR: Third rung: the slug with the legal form removed, so "Hotjar Ltd" and
 	// "Hotjar" do not become two rows. The curated catalog already follows
 	// that convention, storing the brand name and the legal entity separately.
 	// Only the incoming candidate is reduced, never the stored name, so a

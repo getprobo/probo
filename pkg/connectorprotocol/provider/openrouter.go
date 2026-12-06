@@ -54,7 +54,6 @@ func openrouterRegistration() *Registration {
 		// but personal (non-organization) key returns — so a key that cannot
 		// list members shows as not-connected rather than failing later.
 		Probe: probeOpenRouter,
-		//
 		// No NewNameResolver: the members endpoint carries no organization
 		// name, so the source keeps its generic name.
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {

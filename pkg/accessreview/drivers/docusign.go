@@ -61,7 +61,7 @@ type docusignAccount struct {
 	BaseURI     string `json:"base_uri"`
 }
 
-// fetchDocuSignAccounts returns the DocuSign accounts the access token can
+// FTR: fetchDocuSignAccounts returns the DocuSign accounts the access token can
 // reach, from the OAuth2 userinfo endpoint at userInfoURL. userInfoURL is the
 // registration's Endpoints.Identity, threaded in by every caller (the driver,
 // the name resolver, and the org picker) rather than hardcoded, so a

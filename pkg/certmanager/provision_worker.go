@@ -222,7 +222,7 @@ func (h *beginChallengeHandler) Process(ctx context.Context, certificate coredat
 			h.recordSpanError(dnsSpan, err, classifyProvisioningError(err))
 			dnsSpan.End()
 			h.recordSpanError(span, err, classifyProvisioningError(err))
-			// DNS/CAA misconfig is intentionally non-terminal: retry forever so a
+			// FTR: DNS/CAA misconfig is intentionally non-terminal: retry forever so a
 			// customer DNS fix auto-recovers without marking the domain FAILED.
 			return h.persistFailure(ctx, certificate.ID, err)
 		}
@@ -405,7 +405,7 @@ func (h *beginChallengeHandler) skipsDNSChecks(
 }
 
 func (h *pollOrderHandler) Claim(ctx context.Context) (coredata.Certificate, error) {
-	// Deliberately NOT gated by acmeService.InCooldown(). A cooldown is entered
+	// FTR: Deliberately NOT gated by acmeService.InCooldown(). A cooldown is entered
 	// when minting a NEW order hits the CA's rate limit (see
 	// beginChallengeHandler.Claim); advancing an order already in flight only
 	// polls/finalizes that specific order and does not mint new ones. Gating

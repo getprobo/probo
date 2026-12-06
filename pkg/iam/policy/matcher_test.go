@@ -33,7 +33,6 @@ func TestActionMatcher_Matches(t *testing.T) {
 		target  string
 		want    bool
 	}{
-		// Exact matches
 		{
 			name:    "exact match",
 			pattern: "iam:identity:get",
@@ -59,7 +58,6 @@ func TestActionMatcher_Matches(t *testing.T) {
 			want:    false,
 		},
 
-		// Full wildcard
 		{
 			name:    "full wildcard",
 			pattern: "*",
@@ -73,7 +71,6 @@ func TestActionMatcher_Matches(t *testing.T) {
 			want:    true,
 		},
 
-		// Operation wildcard
 		{
 			name:    "operation wildcard",
 			pattern: "iam:identity:*",
@@ -93,7 +90,6 @@ func TestActionMatcher_Matches(t *testing.T) {
 			want:    false,
 		},
 
-		// Resource wildcard
 		{
 			name:    "resource wildcard",
 			pattern: "iam:*:get",
@@ -113,7 +109,6 @@ func TestActionMatcher_Matches(t *testing.T) {
 			want:    false,
 		},
 
-		// Service wildcard
 		{
 			name:    "service wildcard",
 			pattern: "*:identity:get",
@@ -127,7 +122,6 @@ func TestActionMatcher_Matches(t *testing.T) {
 			want:    true,
 		},
 
-		// Multiple wildcards
 		{
 			name:    "service and operation wildcard",
 			pattern: "*:identity:*",
@@ -159,7 +153,6 @@ func TestActionMatcher_Matches(t *testing.T) {
 			want:    true,
 		},
 
-		// Two-part pattern (service:*)
 		{
 			name:    "two-part pattern service wildcard",
 			pattern: "iam:*",
@@ -179,7 +172,6 @@ func TestActionMatcher_Matches(t *testing.T) {
 			want:    false,
 		},
 
-		// Invalid targets
 		{
 			name:    "single-part non-wildcard pattern is invalid",
 			pattern: "iam",

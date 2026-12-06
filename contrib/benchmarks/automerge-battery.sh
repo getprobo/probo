@@ -22,7 +22,7 @@
 
 set -euo pipefail
 
-# Pin the real upstream battery. Bump this deliberately after reviewing upstream
+# FTR: Pin the real upstream battery. Bump this deliberately after reviewing upstream
 # workload/schema changes; never benchmark a moving main branch in CI.
 readonly DEFAULT_REF="8feb8be8be203e3b878bf2cb5919601094f3c816"
 readonly REF="${AUTOMERGE_BATTERY_REF:-$DEFAULT_REF}"

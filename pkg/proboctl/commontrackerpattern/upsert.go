@@ -207,7 +207,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 					return fmt.Errorf("cannot upsert common tracker pattern: %w", err)
 				}
 
-				// Arm enrichment explicitly rather than via the receiver:
+				// FTR: Arm enrichment explicitly rather than via the receiver:
 				// Upsert only queues a description-less row on insert and
 				// otherwise leaves the enrichment columns untouched, so this
 				// is the only path that re-arms an existing row uniformly. It

@@ -52,7 +52,6 @@ func brevoRegistration() *Registration {
 			// dead key returns 401/403.
 			Probe: "https://api.brevo.com/v3/organization/invited/users",
 		},
-		//
 		// No NewNameResolver: the invited-users endpoint carries no account
 		// name, so the source keeps its generic name.
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {

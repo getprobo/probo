@@ -33,7 +33,6 @@ var IAMSelfManageIdentityPolicy = policy.NewPolicy(
 	"iam:self-manage-identity",
 	"Self-Manage Identity",
 
-	// Users can view and update their own identity
 	policy.Allow(
 		ActionIdentityGet,
 		ActionIdentityUpdate,
@@ -59,7 +58,6 @@ var IAMSelfManageSessionPolicy = policy.NewPolicy(
 	"iam:self-manage-session",
 	"Self-Manage Sessions",
 
-	// Users can view and revoke their own sessions
 	policy.Allow(
 		ActionSessionGet,
 		ActionSessionRevoke,
@@ -90,7 +88,6 @@ var IAMSelfManageProfilePolicy = policy.NewPolicy(
 	"iam:self-manage-profile",
 	"Self-Manage Profiles",
 
-	// Users can view their own profiles
 	policy.Allow(
 		ActionMembershipProfileGet,
 		ActionMembershipProfileList,
@@ -105,7 +102,6 @@ var IAMSelfManageMembershipPolicy = policy.NewPolicy(
 	"iam:self-manage-membership",
 	"Self-Manage Memberships",
 
-	// Users can view their own memberships
 	policy.Allow(ActionMembershipGet).
 		WithSID("view-own-memberships").
 		When(policy.Equals("principal.id", "resource.identity_id")),
@@ -149,7 +145,6 @@ var IAMOwnerPolicy = policy.NewPolicy(
 	"iam:owner",
 	"Organization Owner",
 
-	// Full access to organization management
 	policy.Allow("iam:organization:*").
 		WithSID("full-org-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
@@ -184,12 +179,10 @@ var IAMOwnerPolicy = policy.NewPolicy(
 		WithSID("full-membership-profile-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// Can view identities of members in the same organization
 	policy.Allow(ActionIdentityGet).
 		WithSID("view-member-identity").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// Can manage invitations (scoped to own organization)
 	policy.Allow(
 		ActionInvitationList,
 		ActionInvitationCreate,
@@ -200,22 +193,18 @@ var IAMOwnerPolicy = policy.NewPolicy(
 		WithSID("manage-invitations").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// Full access to SAML configuration management (scoped to own organization)
 	policy.Allow("iam:saml-configuration:*").
 		WithSID("full-saml-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// Full access to SCIM configuration management (scoped to own organization)
 	policy.Allow("iam:scim-configuration:*").
 		WithSID("full-scim-configuration-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// Full access to SCIM event viewing (scoped to own organization)
 	policy.Allow("iam:scim-event:*").
 		WithSID("full-scim-event-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// Full access to SCIM bridge management (scoped to own organization)
 	policy.Allow("iam:scim-bridge:*").
 		WithSID("full-scim-bridge-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
@@ -236,7 +225,6 @@ var IAMAdminPolicy = policy.NewPolicy(
 	"iam:admin",
 	"Organization Admin",
 
-	// Can view and update organization (but not delete)
 	policy.Allow(
 		ActionOrganizationGet,
 		ActionOrganizationUpdate,
@@ -247,7 +235,6 @@ var IAMAdminPolicy = policy.NewPolicy(
 		WithSID("org-admin-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// Can manage memberships (scoped to own organization)
 	policy.Allow(
 		ActionMembershipGet,
 	).
@@ -288,12 +275,10 @@ var IAMAdminPolicy = policy.NewPolicy(
 			policy.NotEquals("resource.target_role", "OWNER"),
 		),
 
-	// Can view identities of members in the same organization
 	policy.Allow(ActionIdentityGet).
 		WithSID("view-member-identity").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// Can manage invitations (scoped to own organization)
 	policy.Allow(
 		ActionInvitationGet,
 		ActionInvitationDelete,
@@ -301,12 +286,10 @@ var IAMAdminPolicy = policy.NewPolicy(
 		WithSID("invitation-admin-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// Can view SAML configurations (scoped to own organization)
 	policy.Allow(ActionSAMLConfigurationGet).
 		WithSID("saml-configuration-admin-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// Cannot delete organization
 	policy.Deny(ActionOrganizationDelete).
 		WithSID("deny-org-delete"),
 
@@ -354,7 +337,6 @@ var IAMAdminPolicy = policy.NewPolicy(
 			policy.Equals("principal.organization_id", "resource.organization_id"),
 		),
 
-	// Can export SCIM events (scoped to own organization)
 	policy.Allow(ActionSCIMEventExport).
 		WithSID("scim-event-export-admin-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
@@ -366,7 +348,6 @@ var IAMViewerPolicy = policy.NewPolicy(
 	"iam:viewer",
 	"Organization Viewer",
 
-	// Read-only access to organization
 	policy.Allow(
 		ActionOrganizationGet,
 		ActionMembershipList,
@@ -375,7 +356,6 @@ var IAMViewerPolicy = policy.NewPolicy(
 		WithSID("org-viewer-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// Can view memberships (scoped to own organization)
 	policy.Allow(ActionMembershipGet).
 		WithSID("membership-viewer-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
@@ -388,7 +368,6 @@ var IAMViewerPolicy = policy.NewPolicy(
 		WithSID("membership-profile-viewer-access").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),
 
-	// Can view identities of members in the same organization
 	policy.Allow(ActionIdentityGet).
 		WithSID("view-member-identity").
 		When(policy.Equals("principal.organization_id", "resource.organization_id")),

@@ -139,7 +139,7 @@ func (d *AuthentikDriver) ListAccounts(ctx context.Context) ([]AccountRecord, er
 	return records, nil
 }
 
-// listUsersWithFactor returns the users holding a second factor, and whether
+// FTR: listUsersWithFactor returns the users holding a second factor, and whether
 // every factor kind was readable -- a missing stage answers 404 and a token
 // lacking the device permission 403, either of which hides a factor. The typed
 // endpoints are used because /authenticators/admin/all/ serializes no user.

@@ -144,8 +144,6 @@ const packageJson = existsSync(packageJsonPath)
 const packageName = packageJson?.name ?? null;
 const packageVersion = packageJson?.version ?? null;
 
-// --- Agent Plugins 1.0.0 portable package ---------------------------------
-
 function validateAgentPluginsManifest(label, path) {
   if (!existsSync(path)) {
     return;
@@ -352,8 +350,6 @@ function validateAgentPluginsMcp(label, path) {
   return config.mcpServers;
 }
 
-// --- Agent Skills ---------------------------------------------------------
-
 function validateSkill(name, skillDirectory) {
   const label = `skills/${name}/SKILL.md`;
   const skillPath = join(skillDirectory, "SKILL.md");
@@ -370,7 +366,7 @@ function validateSkill(name, skillDirectory) {
     return;
   }
 
-  // Parse the frontmatter the way a client does. Reading the fields with
+  // FTR: Parse the frontmatter the way a client does. Reading the fields with
   // string matching would accept documents that fail to load at all, which is
   // the failure this check exists to catch.
   let frontmatter;
@@ -457,8 +453,6 @@ function validateSkills(skillsDirectory) {
     validateSkill(entry.name, join(skillsDirectory, entry.name));
   }
 }
-
-// --- Client-specific manifests and catalogs -------------------------------
 
 function validateClientManifest(label, path) {
   if (!existsSync(path)) {
@@ -613,7 +607,7 @@ function validateClientMcpParity(label, path, portableServers) {
     const serverLabel = `${label} mcpServers.${name}`;
     const portable = portableServers[name];
 
-    // HTTP header names are case-insensitive, so this file gets the same
+    // FTR: HTTP header names are case-insensitive, so this file gets the same
     // credential screening as the portable one rather than a check on one
     // spelling of `Authorization`.
     if (server?.headers !== undefined) {

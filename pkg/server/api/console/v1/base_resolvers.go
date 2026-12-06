@@ -992,9 +992,6 @@ func (r *queryResolver) ConnectorProviders(ctx context.Context) ([]*types.Connec
 	infos := make([]*types.ConnectorProviderInfo, 0, len(registrations))
 
 	for _, reg := range registrations {
-		// A workload identity provider builds its driver from a cloud session
-		// rather than an HTTP client, so it registers NewCloudDriver and leaves
-		// NewDriver nil.
 		if reg == nil || (reg.NewDriver == nil && !reg.SupportsWorkloadIdentity()) {
 			continue
 		}
@@ -1047,7 +1044,7 @@ func (r *queryResolver) ConnectorProviders(ctx context.Context) ([]*types.Connec
 			clientCredentialsTokenURL = new(pinned)
 		}
 
-		// The two settings lists are surfaced separately, never merged: a
+		// FTR: The two settings lists are surfaced separately, never merged: a
 		// provider offering both connect paths (1Password) needs different
 		// fields on each, so a client that saw one flat list would render the
 		// wrong fields on one of the two dialogs.

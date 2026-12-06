@@ -220,7 +220,7 @@ export default defineConfig(({ mode, command }) => {
   const fileStorageOrigin = fileStorageOriginFromEnv(env);
 
   return {
-    // Absolute base: host-routed SPA lives under /employee-portal/. A
+    // FTR: Absolute base: host-routed SPA lives under /employee-portal/. A
     // relative base (`./`) makes nested routes request assets from the
     // current path instead of /employee-portal/assets/.
     base: "/employee-portal/",

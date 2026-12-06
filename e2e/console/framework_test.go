@@ -119,7 +119,6 @@ func TestFramework_Create_Validation(t *testing.T) {
 		skipOrganization  bool
 		wantErrorContains string
 	}{
-		// Required field validation
 		{
 			name:              "missing name",
 			input:             map[string]any{},
@@ -140,7 +139,6 @@ func TestFramework_Create_Validation(t *testing.T) {
 			skipOrganization:  true,
 			wantErrorContains: "organizationId",
 		},
-		// HTML injection validation
 		{
 			name: "name with HTML tags",
 			input: map[string]any{
@@ -148,7 +146,6 @@ func TestFramework_Create_Validation(t *testing.T) {
 			},
 			wantErrorContains: "HTML",
 		},
-		// Newline validation
 		{
 			name: "name with newline",
 			input: map[string]any{
@@ -163,7 +160,6 @@ func TestFramework_Create_Validation(t *testing.T) {
 			},
 			wantErrorContains: "carriage return",
 		},
-		// Control character validation
 		{
 			name: "name with null byte",
 			input: map[string]any{
@@ -178,7 +174,6 @@ func TestFramework_Create_Validation(t *testing.T) {
 			},
 			wantErrorContains: "control character",
 		},
-		// Zero-width character validation
 		{
 			name: "name with zero-width space",
 			input: map[string]any{
@@ -193,7 +188,6 @@ func TestFramework_Create_Validation(t *testing.T) {
 			},
 			wantErrorContains: "zero-width",
 		},
-		// Bidirectional override validation
 		{
 			name: "name with right-to-left override",
 			input: map[string]any{
@@ -329,7 +323,6 @@ func TestFramework_Update_Validation(t *testing.T) {
 		input             func(id string) map[string]any
 		wantErrorContains string
 	}{
-		// ID validation
 		{
 			name:  "invalid ID format",
 			setup: func() string { return "invalid-id-format" },
@@ -338,7 +331,6 @@ func TestFramework_Update_Validation(t *testing.T) {
 			},
 			wantErrorContains: "base64",
 		},
-		// Empty field validation
 		{
 			name:  "empty name",
 			setup: func() string { return baseFrameworkID },
@@ -347,7 +339,6 @@ func TestFramework_Update_Validation(t *testing.T) {
 			},
 			wantErrorContains: "name",
 		},
-		// HTML injection validation
 		{
 			name:  "name with HTML tags",
 			setup: func() string { return baseFrameworkID },
@@ -364,7 +355,6 @@ func TestFramework_Update_Validation(t *testing.T) {
 			},
 			wantErrorContains: "HTML",
 		},
-		// Newline validation
 		{
 			name:  "name with newline",
 			setup: func() string { return baseFrameworkID },
@@ -381,7 +371,6 @@ func TestFramework_Update_Validation(t *testing.T) {
 			},
 			wantErrorContains: "carriage return",
 		},
-		// Control character validation
 		{
 			name:  "name with null byte",
 			setup: func() string { return baseFrameworkID },
@@ -406,7 +395,6 @@ func TestFramework_Update_Validation(t *testing.T) {
 			},
 			wantErrorContains: "control character",
 		},
-		// Zero-width character validation
 		{
 			name:  "name with zero-width space",
 			setup: func() string { return baseFrameworkID },
@@ -423,7 +411,6 @@ func TestFramework_Update_Validation(t *testing.T) {
 			},
 			wantErrorContains: "zero-width",
 		},
-		// Bidirectional override validation
 		{
 			name:  "name with right-to-left override",
 			setup: func() string { return baseFrameworkID },
@@ -859,7 +846,7 @@ func TestFramework_MaxLength_Validation(t *testing.T) {
 				},
 				wantErrorContains: "name",
 			},
-			// Note: description max length is not validated on create
+			// FIX: Note: description max length is not validated on create
 		}
 
 		for _, tt := range tests {
@@ -988,7 +975,6 @@ func TestFramework_Pagination(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create exactly 5 frameworks for pagination testing
 	for i := range 5 {
 		factory.NewFramework(owner).
 			WithName(fmt.Sprintf("Pagination Framework %d", i)).

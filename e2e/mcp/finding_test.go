@@ -35,7 +35,6 @@ func TestMCP_Finding_CRUD(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Create
 	var addResult struct {
 		Finding struct {
 			ID          string  `json:"id"`
@@ -54,7 +53,6 @@ func TestMCP_Finding_CRUD(t *testing.T) {
 	assert.Equal(t, "OBSERVATION", addResult.Finding.Kind)
 	assert.Equal(t, "Access review gap", addResult.Finding.Title)
 
-	// Get
 	var getResult struct {
 		Finding struct {
 			ID string `json:"id"`
@@ -65,7 +63,6 @@ func TestMCP_Finding_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, addResult.Finding.ID, getResult.Finding.ID)
 
-	// Update
 	updatedDescription := "Updated finding description"
 
 	var updateResult struct {
@@ -81,7 +78,6 @@ func TestMCP_Finding_CRUD(t *testing.T) {
 	require.NotNil(t, updateResult.Finding.Description)
 	assert.Equal(t, updatedDescription, *updateResult.Finding.Description)
 
-	// List
 	var listResult struct {
 		Findings []struct {
 			ID string `json:"id"`
@@ -92,7 +88,6 @@ func TestMCP_Finding_CRUD(t *testing.T) {
 	}, &listResult)
 	assert.NotEmpty(t, listResult.Findings)
 
-	// Delete
 	var deleteResult struct {
 		DeletedFindingID string `json:"deleted_finding_id"`
 	}

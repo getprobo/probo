@@ -509,7 +509,7 @@ func (c *htmlBlockConverter) htmlListItem(li *html.Node) (prosemirror.Node, bool
 	}
 
 	if len(body) == 0 {
-		// A task item that only held its checkbox has no body left
+		// FTR: A task item that only held its checkbox has no body left
 		// once stripLeadingCheckbox removes it, but its checked state
 		// still needs a home: keep it as an empty paragraph instead of
 		// dropping the item like a genuinely empty, checkbox-less <li>.

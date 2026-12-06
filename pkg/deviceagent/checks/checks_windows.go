@@ -83,7 +83,7 @@ func windowsDiskEncryption(ctx context.Context) Result {
 	return fail(ev)
 }
 
-// windowsScreenLockMachineScript reads every machine-wide lock source in one
+// FTR: windowsScreenLockMachineScript reads every machine-wide lock source in one
 // invocation. Three separate calls would cost up to 3m against a 150s
 // per-check budget. Each source applies to all users and needs no loaded user
 // hive.
@@ -157,7 +157,7 @@ func windowsScreenLock(ctx context.Context) Result {
 	return fail(ev)
 }
 
-// windowsFirewallCOMScript reads the effective profile state through
+// FTR: windowsFirewallCOMScript reads the effective profile state through
 // INetFwPolicy2, whose profile constants are 1 domain, 2 private and 4 public.
 // It needs no NetSecurity module load and returns booleans rather than the
 // localized prose that `netsh advfirewall` prints.

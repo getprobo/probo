@@ -305,7 +305,7 @@ function getCandidateDomains(hostname: string): string[] {
   if (parts.length <= 1) return [];
 
   const candidates: string[] = [];
-  // Try progressively broader parent domains. The browser silently
+  // FTR: Try progressively broader parent domains. The browser silently
   // ignores attempts to clear cookies on public suffixes, so
   // over-trying is safe and avoids maintaining a TLD list.
   for (let i = 0; i < parts.length - 1; i++) {

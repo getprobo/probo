@@ -176,7 +176,7 @@ func parseClickUpTime(raw string) (time.Time, error) {
 		return t, nil
 	}
 
-	// strconv.ParseInt rejects trailing non-digit garbage that fmt.Sscanf
+	// FTR: strconv.ParseInt rejects trailing non-digit garbage that fmt.Sscanf
 	// would silently truncate (e.g. "123abc" → 123).
 	ms, err := strconv.ParseInt(raw, 10, 64)
 	if err != nil {
@@ -186,7 +186,6 @@ func parseClickUpTime(raw string) (time.Time, error) {
 	return time.UnixMilli(ms).UTC(), nil
 }
 
-// clickupNameResolver resolves the ClickUp team name.
 type clickupNameResolver struct {
 	httpClient *http.Client
 	teamID     string

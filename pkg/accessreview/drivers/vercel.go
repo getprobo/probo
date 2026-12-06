@@ -37,7 +37,7 @@ const (
 	// VercelTeamMissing is the code for a connector saved without a team.
 	VercelTeamMissing = "vercel_team_missing"
 
-	// Vercel path elements joined onto the driver's base URL. The members
+	// FTR: Vercel path elements joined onto the driver's base URL. The members
 	// prefix/suffix pair is concatenated rather than joined because the team
 	// ID between them must reach url.URL.String() unescaped; see queryMembers.
 	vercelTeamMembersPathPrefix = "/v3/teams/"
@@ -165,7 +165,7 @@ func (d *VercelDriver) queryMembers(ctx context.Context, cursor string) (*vercel
 		return nil, fmt.Errorf("cannot parse vercel base URL: %w", err)
 	}
 
-	// The team ID is concatenated, not url.PathEscape'd: url.URL.String()
+	// FTR: The team ID is concatenated, not url.PathEscape'd: url.URL.String()
 	// escapes the assembled Path on its own, and escaping here first would
 	// change the emitted URL.
 	u := url.URL{

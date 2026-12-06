@@ -130,7 +130,7 @@ func azureIdentityRecord(identity azureIdentity) AccountRecord {
 	}
 }
 
-// azureIsAdmin reports admin only when a bound role definition is Owner,
+// FTR: azureIsAdmin reports admin only when a bound role definition is Owner,
 // User Access Administrator, or Role Based Access Control Administrator.
 // It matches the definition GUID because display names are localizable, and
 // returns nil rather than false otherwise: a custom role can grant the same

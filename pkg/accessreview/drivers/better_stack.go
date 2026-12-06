@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// betterStackTeamMembersPath is the Better Stack Uptime API team-members
+// FTR: betterStackTeamMembersPath is the Better Stack Uptime API team-members
 // resource. The team-members reference documents an apex-host base and returns
 // its pagination links on the same host, so the driver pins every page request
 // to the configured base (instead of following the response's `next` URL) to

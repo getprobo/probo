@@ -98,7 +98,7 @@ func TestRustText_MarksAreOkay(t *testing.T) {
 
 		for range steps {
 			switch random.Intn(4) {
-			case 0: // insert
+			case 0:
 				index := random.Intn(length + 1)
 				value := randomLetters(random, 1+random.Intn(6))
 				runes := []rune(value)
@@ -112,7 +112,7 @@ func TestRustText_MarksAreOkay(t *testing.T) {
 
 				expected = append(expected[:index], append(append([]rune{}, runes...), expected[index:]...)...)
 				length += len(runes)
-			case 1: // delete
+			case 1:
 				if length == 0 {
 					continue
 				}
@@ -129,7 +129,7 @@ func TestRustText_MarksAreOkay(t *testing.T) {
 
 				expected = append(expected[:index], expected[index+deleteLen:]...)
 				length -= deleteLen
-			case 2: // split block
+			case 2:
 				index := random.Intn(length + 1)
 
 				actions = append(
@@ -142,7 +142,7 @@ func TestRustText_MarksAreOkay(t *testing.T) {
 
 				expected = append(expected[:index], append([]rune{'\n'}, expected[index:]...)...)
 				length++
-			case 3: // add mark
+			case 3:
 				if length == 0 {
 					continue
 				}

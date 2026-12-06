@@ -68,8 +68,6 @@ func (s *Service) Open(
 	}, nil
 }
 
-// lockCollaborationDocument returns the locked collaboration document of a
-// document.
 func lockCollaborationDocument(
 	ctx context.Context,
 	tx pg.Tx,

@@ -34,7 +34,6 @@ import (
 	"go.probo.inc/probo/pkg/automerge/internal/testsupport/reference"
 )
 
-// collectChangeOperations reads the operations the index locates for a change.
 func collectChangeOperations(index *ChangeOperationIndex, change int) []opset.Operation {
 	operations := make([]opset.Operation, 0, index.Len(change))
 	for _, operation := range index.Operations(change) {

@@ -107,7 +107,7 @@ func (s *Service) ServePublicFile(
 	}
 
 	if _, err := io.Copy(w, obj.Body); err != nil {
-		// The response status and headers are already written at this point,
+		// FTR: The response status and headers are already written at this point,
 		// so returning the error would make the caller render a JSON 500
 		// body into an already-started (and possibly partial) response.
 		// Log it and stop instead.

@@ -359,7 +359,7 @@ func (d *OVHcloudDriver) fetchServiceAccounts(ctx context.Context) ([]ovhcloudOA
 	}), nil
 }
 
-// fetchAPICredentials lists the classic API credentials issued on the account.
+// FTR: fetchAPICredentials lists the classic API credentials issued on the account.
 // A credential carries no name, so the application it was granted to supplies
 // one. The application is resolved per credential rather than from
 // /me/api/application, because a key is commonly granted to an application
@@ -655,7 +655,7 @@ func ovhcloudAuthMethod(signIn ovhcloudSignIn) coredata.AccessReviewEntryAuthMet
 	}
 }
 
-// ovhcloudRoles reports group names rather than the three roles they collapse
+// FTR: ovhcloudRoles reports group names rather than the three roles they collapse
 // into: the group is what an operator grants and revokes.
 func ovhcloudRoles(u ovhcloudUser) []string {
 	groups := slices.Clone(u.Groups)

@@ -56,7 +56,6 @@ export const callout = tv({
     },
   },
   compoundVariants: [
-    // soft: tinted background
     { variant: "soft", color: "neutral", class: { root: "bg-sand-3 text-sand-11" } },
     { variant: "soft", color: "gold", class: { root: "bg-gold-3 text-gold-11" } },
     { variant: "soft", color: "red", class: { root: "bg-red-3 text-red-11" } },
@@ -65,7 +64,6 @@ export const callout = tv({
     { variant: "soft", color: "sky", class: { root: "bg-sky-3 text-sky-11" } },
     { variant: "soft", color: "indigo", class: { root: "bg-indigo-3 text-indigo-11" } },
 
-    // surface: subtle background + border
     { variant: "surface", color: "neutral", class: { root: "bg-sand-2 border-sand-6 text-sand-11" } },
     { variant: "surface", color: "gold", class: { root: "bg-gold-2 border-gold-6 text-gold-11" } },
     { variant: "surface", color: "red", class: { root: "bg-red-2 border-red-6 text-red-11" } },
@@ -74,7 +72,6 @@ export const callout = tv({
     { variant: "surface", color: "sky", class: { root: "bg-sky-2 border-sky-6 text-sky-11" } },
     { variant: "surface", color: "indigo", class: { root: "bg-indigo-2 border-indigo-6 text-indigo-11" } },
 
-    // outline: border only
     { variant: "outline", color: "neutral", class: { root: "border-sand-6 text-sand-11" } },
     { variant: "outline", color: "gold", class: { root: "border-gold-6 text-gold-11" } },
     { variant: "outline", color: "red", class: { root: "border-red-6 text-red-11" } },

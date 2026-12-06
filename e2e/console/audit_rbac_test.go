@@ -451,7 +451,6 @@ func TestAudit_DeleteReport_RBAC(t *testing.T) {
 		frameworkID := factory.NewFramework(owner).WithName("RBAC Framework").Create()
 		auditID := factory.NewAudit(owner, frameworkID).WithName("RBAC Delete Report Test").Create()
 
-		// Owner uploads the report
 		err := owner.ExecuteWithFile(uploadQuery, map[string]any{
 			"input": map[string]any{
 				"auditId": auditID,
@@ -464,7 +463,6 @@ func TestAudit_DeleteReport_RBAC(t *testing.T) {
 		}, nil)
 		require.NoError(t, err)
 
-		// Viewer tries to delete
 		_, err = viewer.Do(deleteQuery, map[string]any{
 			"input": map[string]any{
 				"auditId": auditID,

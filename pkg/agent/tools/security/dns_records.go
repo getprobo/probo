@@ -65,8 +65,6 @@ func CheckDNSRecordsTool() agent.Tool {
 				errs   []string
 			)
 
-			// A records.
-
 			if answers, err := queryDNS(ctx, client, &dns.A{Hdr: hdr}); err != nil {
 				errs = append(errs, fmt.Sprintf("A query failed: %s", err))
 			} else {
@@ -77,7 +75,6 @@ func CheckDNSRecordsTool() agent.Tool {
 				}
 			}
 
-			// AAAA records.
 			if answers, err := queryDNS(ctx, client, &dns.AAAA{Hdr: hdr}); err != nil {
 				errs = append(errs, fmt.Sprintf("AAAA query failed: %s", err))
 			} else {
@@ -88,7 +85,6 @@ func CheckDNSRecordsTool() agent.Tool {
 				}
 			}
 
-			// MX records.
 			if answers, err := queryDNS(ctx, client, &dns.MX{Hdr: hdr}); err != nil {
 				errs = append(errs, fmt.Sprintf("MX query failed: %s", err))
 			} else {
@@ -99,7 +95,6 @@ func CheckDNSRecordsTool() agent.Tool {
 				}
 			}
 
-			// CNAME records.
 			if answers, err := queryDNS(ctx, client, &dns.CNAME{Hdr: hdr}); err != nil {
 				errs = append(errs, fmt.Sprintf("CNAME query failed: %s", err))
 			} else {
@@ -110,7 +105,6 @@ func CheckDNSRecordsTool() agent.Tool {
 				}
 			}
 
-			// TXT records.
 			if answers, err := queryDNS(ctx, client, &dns.TXT{Hdr: hdr}); err != nil {
 				errs = append(errs, fmt.Sprintf("TXT query failed: %s", err))
 			} else {
@@ -121,7 +115,6 @@ func CheckDNSRecordsTool() agent.Tool {
 				}
 			}
 
-			// NS records.
 			if answers, err := queryDNS(ctx, client, &dns.NS{Hdr: hdr}); err != nil {
 				errs = append(errs, fmt.Sprintf("NS query failed: %s", err))
 			} else {

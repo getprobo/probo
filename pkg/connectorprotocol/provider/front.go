@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// frontRegistration wires Front. Every credential is bound to one company, so
+// FTR: frontRegistration wires Front. Every credential is bound to one company, so
 // there is nothing to pick and nothing to capture (Pattern 3).
 //
 // The probe is the teammates endpoint, not /me: /me needs no scope and answers

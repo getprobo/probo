@@ -121,7 +121,7 @@ export function ViewerMembershipMenu({ organizationKey }: ViewerMembershipMenuPr
           });
           return;
         }
-        // Full reload rather than a client navigation, so no Relay store
+        // FTR: Full reload rather than a client navigation, so no Relay store
         // survives the session it belonged to.
         window.location.href = "/auth/login";
       },

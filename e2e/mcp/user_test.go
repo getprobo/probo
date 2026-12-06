@@ -35,7 +35,6 @@ func TestMCP_User_CRUD(t *testing.T) {
 	mc := testutil.NewMCPClient(t, owner)
 	orgID := owner.GetOrganizationID().String()
 
-	// Create
 	var createResult struct {
 		User struct {
 			ID       string `json:"id"`
@@ -51,7 +50,6 @@ func TestMCP_User_CRUD(t *testing.T) {
 	}, &createResult)
 	require.NotEmpty(t, createResult.User.ID)
 
-	// Get
 	var getResult struct {
 		User struct {
 			ID string `json:"id"`
@@ -62,7 +60,6 @@ func TestMCP_User_CRUD(t *testing.T) {
 	}, &getResult)
 	assert.Equal(t, createResult.User.ID, getResult.User.ID)
 
-	// List
 	var listResult struct {
 		Users []struct {
 			ID string `json:"id"`

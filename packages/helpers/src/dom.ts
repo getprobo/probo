@@ -79,7 +79,6 @@ export function safeOpenUrl(url: string) {
 export function focusSiblingElement(direction = 1) {
     const current = document.activeElement as HTMLElement;
 
-    // Selector for all focusable elements
     const focusableSelector = [
         "a[href]",
         "button:not([disabled])",
@@ -90,7 +89,6 @@ export function focusSiblingElement(direction = 1) {
         '[contenteditable="true"]',
     ].join(", ");
 
-    // Get all focusable elements in the document
     const focusableElements = Array.from(
         document.querySelectorAll<HTMLElement>(focusableSelector),
     ).filter((el) => {

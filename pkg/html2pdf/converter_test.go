@@ -178,7 +178,6 @@ func TestGeneratePDF_InvalidChrome(t *testing.T) {
 }
 
 func TestGeneratePDF_WithValidChrome(t *testing.T) {
-	// Skip this test if Chrome is not available
 	chromeAddr := os.Getenv("CHROME_WS_URL")
 	if chromeAddr == "" {
 		t.Skip("Skipping test: CHROME_WS_URL environment variable not set")
@@ -225,7 +224,6 @@ func TestGeneratePDF_WithValidChrome(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, reader)
 
-	// Read the PDF content to verify it's not empty
 	pdfContent, err := io.ReadAll(reader)
 	require.NoError(t, err)
 	assert.Greater(t, len(pdfContent), 0)

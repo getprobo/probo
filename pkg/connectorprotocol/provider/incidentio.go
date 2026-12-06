@@ -51,7 +51,6 @@ func incidentioRegistration() *Registration {
 			// key returns 401/403.
 			Probe: "https://api.incident.io/v2/users?page_size=1",
 		},
-		//
 		// No NewNameResolver: GET /v2/users carries no organization name, so
 		// the source keeps its generic name.
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {

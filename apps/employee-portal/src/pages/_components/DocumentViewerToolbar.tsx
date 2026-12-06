@@ -96,10 +96,8 @@ interface DocumentViewerToolbarProps {
   scale: number;
   // The exported base64 data URI, or null while it is still loading.
   dataUri: string | null;
-  // File name used when downloading.
   downloadName: string;
   onScaleChange: (scale: number) => void;
-  // Moves the preview by one page in the given direction.
   onMovePage: (direction: 1 | -1) => void;
 }
 

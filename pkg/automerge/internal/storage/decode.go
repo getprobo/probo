@@ -1459,7 +1459,7 @@ func decodeOperations(
 		return nil, nil, err
 	}
 
-	// A document chunk's rows become the engine's operation table, which
+	// FTR: A document chunk's rows become the engine's operation table, which
 	// appends in place, so they are allocated with its spare capacity up front
 	// instead of being copied to gain it.
 	spare := 0

@@ -256,7 +256,7 @@ func (h *enrichmentHandler) Process(ctx context.Context, party coredata.CommonTh
 
 	meta := make(map[string]EnrichmentFieldMeta)
 
-	// Website is the hard precondition: Agent B and the logo step both
+	// FTR: Website is the hard precondition: Agent B and the logo step both
 	// depend on it, and an Agent B run without a domain scope produces
 	// inconsistent cross-domain results. When no website is resolved,
 	// persist what Agent A found and stop here rather than running Agent
@@ -319,7 +319,6 @@ func (h *enrichmentHandler) Process(ctx context.Context, party coredata.CommonTh
 
 	wg.Wait()
 
-	// Agent B: compliance documents and trust pages.
 	if complianceErr != nil {
 		h.logger.WarnCtx(ctx, "compliance docs agent failed", log.Error(complianceErr), log.String("common_third_party_id", party.ID.String()))
 		runErrors = append(runErrors, "compliance_docs: "+sanitizeAgentError(complianceErr))

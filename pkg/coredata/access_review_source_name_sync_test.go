@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// nameSyncEpoch backdates the fixtures far enough that they sort ahead of any
+// FTR: nameSyncEpoch backdates the fixtures far enough that they sort ahead of any
 // row another test leaves behind. LoadNextUnsyncedNameForUpdateSkipLocked is
 // deliberately cross-tenant and ordered by created_at, and only five of the
 // packages sharing this database hold the global queue lock, so these tests

@@ -264,7 +264,6 @@ func TestMargin_String(t *testing.T) {
 }
 
 func TestMarginConstants(t *testing.T) {
-	// Test that the margin unit constants are properly defined
 	assert.Equal(t, MarginUnit("in"), MarginUnitInch)
 	assert.Equal(t, MarginUnit("mm"), MarginUnitMillimeter)
 	assert.Equal(t, MarginUnit("cm"), MarginUnitCentimeter)

@@ -50,7 +50,6 @@ func deepgramRegistration() *Registration {
 			// a dead key returns 401/403.
 			Probe: "https://api.deepgram.com/v1/projects",
 		},
-		//
 		// No NewNameResolver: an account may span several projects, so there
 		// is no single instance name; the source keeps its generic name.
 		NewDriver: func(_ context.Context, c *http.Client, _ *coredata.Connector, _ *log.Logger, ep Endpoints) (drivers.Driver, error) {

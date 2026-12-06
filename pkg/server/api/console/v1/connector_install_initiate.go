@@ -86,7 +86,7 @@ func handleConnectorInstallInitiate(
 			return
 		}
 
-		// Authorize through iamSvc, never r.authorize: the latter dereferences
+		// FTR: Authorize through iamSvc, never r.authorize: the latter dereferences
 		// the identity with no nil check and panics outside a GraphQL request.
 		//
 		// The authorizer's own error is logged, never rendered: it reports a

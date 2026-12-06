@@ -54,7 +54,7 @@ interface DocumentSelectionProviderProps {
 export function DocumentSelectionProvider({ resetKey, children }: DocumentSelectionProviderProps) {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
 
-  // Reset the selection during render when the key changes (e.g. the active
+  // FTR: Reset the selection during render when the key changes (e.g. the active
   // tab). This is React's "adjust state on prop change" pattern, avoiding an
   // effect and the extra commit it would cost.
   const [prevResetKey, setPrevResetKey] = useState(resetKey);

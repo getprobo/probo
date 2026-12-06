@@ -141,7 +141,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 					party = existing
 					loaded = true
 				case errors.Is(err, coredata.ErrResourceNotFound):
-					// A fresh id is minted below, so Upsert's comparison is
+					// FTR: A fresh id is minted below, so Upsert's comparison is
 					// meaningful on this path and is used instead of assuming
 					// an insert: a concurrent create would take the
 					// ON CONFLICT branch and must be reported as an update.
@@ -198,7 +198,7 @@ func newCmdUpsert(f *cmdutil.Factory) *cobra.Command {
 
 				inserted = !loaded && written
 
-				// Arm enrichment explicitly rather than via the receiver:
+				// FTR: Arm enrichment explicitly rather than via the receiver:
 				// Upsert sets enrichment_requested_at from the receiver only
 				// on insert and leaves it untouched on conflict, so this is
 				// the only path that re-arms an existing row uniformly. It

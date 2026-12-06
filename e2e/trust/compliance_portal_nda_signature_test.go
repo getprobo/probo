@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/e2e/internal/testutil"
 )
 
-// minimalPDFBase64 is a minimal but structurally valid one-page PDF (no
+// FTR: minimalPDFBase64 is a minimal but structurally valid one-page PDF (no
 // visible content). Unlike a hand-rolled "%PDF-1.4 ... /Catalog" stub, it
 // has a real Pages tree, so it survives the watermark stamping that
 // ProvisionMember runs when creating a pending NDA signature.

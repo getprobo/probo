@@ -19758,7 +19758,6 @@ components:
     UnlinkRiskAnalysisScenarioRiskOutput:
       type: object
 
-    # --- Mailing lists ---
     MailingList:
       type: object
       required: [id, organization_id, created_at, updated_at]
@@ -20041,7 +20040,6 @@ components:
         deleted_mailing_list_update_id:
           $ref: "#/components/schemas/GID"
 
-    # --- Detected trackers ---
     DetectedTrackerOrderField:
       type: string
       enum: [CREATED_AT, INITIATOR_URL]
@@ -20133,7 +20131,6 @@ components:
           items:
             $ref: "#/components/schemas/DetectedTracker"
 
-    # --- Compliance portal frameworks ---
     CompliancePortalFrameworkVisibility:
       type: string
       enum: [NONE, PUBLIC]

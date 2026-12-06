@@ -35,7 +35,6 @@ func TestThirdPartyContact_Create(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a thirdParty first
 	thirdPartyID := factory.NewThirdParty(owner).WithName("Contact Test ThirdParty").Create()
 
 	query := `
@@ -90,7 +89,6 @@ func TestThirdPartyContact_Update(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 
-	// Create a thirdParty and contact
 	thirdPartyID := factory.NewThirdParty(owner).WithName("Update Contact ThirdParty").Create()
 
 	createQuery := `
@@ -172,7 +170,6 @@ func TestThirdPartyContact_Delete(t *testing.T) {
 
 	thirdPartyID := factory.NewThirdParty(owner).WithName("Delete Contact ThirdParty").Create()
 
-	// Create a contact to delete
 	createQuery := `
 		mutation CreateThirdPartyContact($input: CreateThirdPartyContactInput!) {
 			createThirdPartyContact(input: $input) {
@@ -235,7 +232,6 @@ func TestThirdPartyContact_List(t *testing.T) {
 
 	thirdPartyID := factory.NewThirdParty(owner).WithName("List Contacts ThirdParty").Create()
 
-	// Create multiple contacts
 	for i := range 3 {
 		query := `
 			mutation CreateThirdPartyContact($input: CreateThirdPartyContactInput!) {

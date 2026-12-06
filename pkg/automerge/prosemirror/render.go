@@ -362,7 +362,7 @@ func renderMarks(values map[string]any) ([]mark, error) {
 
 	for name := range values {
 		if _, known := markRenderOrder[name]; !known {
-			// Unknown marks are dropped rather than aborting the render, mirroring
+			// FTR: Unknown marks are dropped rather than aborting the render, mirroring
 			// the frontend's tolerance for schema drift: the formatting is lost but
 			// the text survives and downstream renderers only see known marks.
 			continue

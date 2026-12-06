@@ -112,7 +112,7 @@ func TwingateEndpoint(network string) (string, error) {
 		return "", err
 	}
 
-	// Built through net/url rather than concatenated: the label is the one part
+	// FTR: Built through net/url rather than concatenated: the label is the one part
 	// of this URL a customer supplies, so it goes into the Host field instead
 	// of into a string that happens to look like a URL.
 	endpoint := url.URL{
@@ -187,7 +187,7 @@ func (d *TwingateDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 	)
 
 	for range maxPaginationPages {
-		// Spaced by when the previous request STARTED, not by when it
+		// FTR: Spaced by when the previous request STARTED, not by when it
 		// finished, so the time Twingate spent answering counts toward the
 		// interval instead of being added to it. A sync that waits a flat
 		// second on top of every round trip runs out of the source deadline
@@ -235,7 +235,7 @@ func (d *TwingateDriver) ListAccounts(ctx context.Context) ([]AccountRecord, err
 			return records, nil
 		}
 
-		// Twingate says there is more but will not say where to resume. Ending
+		// FTR: Twingate says there is more but will not say where to resume. Ending
 		// here would hand back a short roster with no error, and a member
 		// missing from a campaign is reviewed by nobody.
 		if page.Data.Users.PageInfo.EndCursor == "" {

@@ -29,7 +29,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-// emptyOrganizationsRemediationURL returns the provider page where the user
+// FTR: emptyOrganizationsRemediationURL returns the provider page where the user
 // can act on an empty organization list, or nil when the provider exposes no
 // such page.
 //

@@ -40,7 +40,7 @@ export function DocumentReadOnlyContent({ content, orientation, onPages }: Docum
   const [initialContent] = useState(content);
   const [initialDocument] = useState(() => parseContent(content));
   const contentRef = useRef(initialDocument);
-  // TipTap reports its editor asynchronously, possibly before this component
+  // FTR: TipTap reports its editor asynchronously, possibly before this component
   // mounts, so the editor is held in a ref rather than in state.
   const editorRef = useRef<Editor | null>(null);
   const extensions = useMemo(

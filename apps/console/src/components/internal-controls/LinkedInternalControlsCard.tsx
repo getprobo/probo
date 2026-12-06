@@ -62,13 +62,10 @@ type Mutation<Params> = (p: {
 }) => void;
 
 type Props<Params> = {
-  // Measures linked to the element
   internalControls: (LinkedInternalControlsCardFragment$key & { id: string })[];
-  // Extra params to send to the mutation
   params: Params;
   // Disable (action when loading for instance)
   disabled?: boolean;
-  // ID of the connection to update
   connectionId: string;
   // Mutation to attach a internalControl (will receive {internalControlId, ...params})
   onAttach: Mutation<Params>;

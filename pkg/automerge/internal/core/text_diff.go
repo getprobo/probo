@@ -321,7 +321,6 @@ func conquer(
 
 	switch {
 	case oldStart >= oldEnd && newStart >= newEnd:
-		// Nothing to do.
 	case newStart >= newEnd:
 		hook.delete(oldStart, oldEnd-oldStart, newStart)
 	case oldStart >= oldEnd:

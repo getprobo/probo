@@ -71,15 +71,12 @@ export function EditableTable<
   updateMutation: GraphQLTaggedNode;
   createMutation: GraphQLTaggedNode;
   items: T[];
-  // List of the columns
   columns: ColumnDefinition[];
   // Render a row for each item and to create a new item
   row: (props: EditableTableRowProps<T, S>) => ReactNode;
   // Render the content of the last cell
   action: (props: { item: T }) => ReactNode;
-  // Label used when adding a new item
   addLabel: string;
-  // Default value used when creating a new item
   defaultValue: z.infer<S>;
   pageSize?: number;
 }) {

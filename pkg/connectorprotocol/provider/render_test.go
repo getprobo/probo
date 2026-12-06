@@ -44,7 +44,6 @@ func TestRenderRegistrationMetadata(t *testing.T) {
 	assert.True(t, reg.SupportsAPIKey())
 	// Render authenticates with the default Authorization: Bearer scheme.
 	assert.Equal(t, provider.APIKeyAuthBearer, reg.APIKey.Auth.Mode)
-	// No OAuth and no picker.
 	assert.Empty(t, reg.Endpoints.Auth)
 	assert.Nil(t, reg.SetOrganizationSettings)
 

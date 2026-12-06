@@ -29,7 +29,7 @@ import (
 func (r *mutationResolver) CreateOrganization(ctx context.Context, input types.CreateOrganizationInput) (*types.CreateOrganizationPayload, error) {
 	identity := authn.IdentityFromContext(ctx)
 
-	// FIXME check email domain and related IDP config
+	// FIX: check email domain and related IDP config
 	// if ok := r.authorize(ctx, identity.ID, iam.ActionOrganizationCreate); !ok {
 	// 	return nil, nil
 	// }

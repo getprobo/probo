@@ -820,7 +820,6 @@ func (s *Service) PollDeviceCode(
 				return fmt.Errorf("cannot load client: %w", err)
 			}
 
-			// Rate limiting.
 			var slowDown bool
 
 			if deviceCode.LastPolledAt != nil {
@@ -1937,7 +1936,7 @@ func (s *Service) supportedResources(values []string) ([]uri.URI, error) {
 			)
 		}
 
-		// RFC 3986 section 6.2.3: for http and https an empty path and "/"
+		// FTR: RFC 3986 section 6.2.3: for http and https an empty path and "/"
 		// identify the same resource. A client that round-trips the advertised
 		// identifier through a URL library gets the "/" spelling back, so
 		// comparing raw bytes rejects a resource this server itself
