@@ -504,6 +504,35 @@ func (s *Service) GetForOrganizationID(
 	return connector, nil
 }
 
+// GetMetadataByIDsForOrganization loads metadata for the connectors in
+// organizationID. Ids that belong to another organization are omitted.
+func (s *Service) GetMetadataByIDsForOrganization(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	connectorIDs []gid.GID,
+) (coredata.Connectors, error) {
+	var connectors coredata.Connectors
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return connectors.LoadMetadataByIDsForOrganization(
+				ctx,
+				conn,
+				scope,
+				organizationID,
+				connectorIDs,
+			)
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot get connectors: %w", err)
+	}
+
+	return connectors, nil
+}
+
 func (s *Service) Delete(
 	ctx context.Context, scope coredata.Scoper,
 	connectorID gid.GID,

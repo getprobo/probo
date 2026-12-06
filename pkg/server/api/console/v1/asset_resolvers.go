@@ -85,27 +85,23 @@ func (r *assetResolver) ThirdParties(ctx context.Context, obj *types.Asset, firs
 
 // Connector is the resolver for the connector field.
 func (r *assetResolver) Connector(ctx context.Context, obj *types.Asset) (*types.Connector, error) {
-	if obj.Connector == nil {
+	if obj.Connector == nil || obj.Organization == nil {
 		return nil, nil
 	}
 
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetGet)
-	if err != nil {
+	if _, err := r.authorize(ctx, obj.ID, probo.ActionAssetGet); err != nil {
 		return nil, err
 	}
 
-	if obj.Organization == nil {
-		return nil, nil
-	}
-
-	connector, err := r.probo.Connectors.GetForOrganizationID(
+	connector, err := dataloader.FromContext(ctx).OrganizationConnector.Load(
 		ctx,
-		scope,
-		obj.Organization.ID,
-		obj.Connector.ID,
+		dataloader.OrganizationConnectorKey{
+			OrganizationID: obj.Organization.ID,
+			ConnectorID:    obj.Connector.ID,
+		},
 	)
 	if err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
 			return nil, nil
 		}
 

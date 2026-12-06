@@ -349,6 +349,65 @@ LIMIT 1;
 	return nil
 }
 
+// LoadMetadataByIDsForOrganization loads connector metadata for the ids that
+// belong to organizationID. A page of assets asks for many connectors at
+// once. The organization predicate is the same one the organization
+// connector list uses, so a same-tenant row from another organization is
+// left out of the result.
+func (c *Connectors) LoadMetadataByIDsForOrganization(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	connectorIDs []gid.GID,
+) error {
+	*c = nil
+
+	if len(connectorIDs) == 0 {
+		return nil
+	}
+
+	q := `
+SELECT
+    id,
+    organization_id,
+    provider,
+    protocol,
+    name,
+    settings,
+    encrypted_connection,
+    created_at,
+    updated_at
+FROM
+    connectors
+WHERE
+    %s
+    AND organization_id = @organization_id
+    AND id = ANY(@ids)
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id": organizationID,
+		"ids":             connectorIDs,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query connectors: %w", err)
+	}
+
+	loaded, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Connector])
+	if err != nil {
+		return fmt.Errorf("cannot collect connector rows: %w", err)
+	}
+
+	*c = loaded
+
+	return nil
+}
+
 // LoadByOrganizationIDProviderAndSettingForUpdate loads the connector in
 // organizationID for provider whose settings carry settingValue at settingKey,
 // locking the row for the caller's transaction. It is the idempotency lookup for
