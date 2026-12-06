@@ -236,13 +236,18 @@ func (r *mutationResolver) CreateDocumentCommentThread(ctx context.Context, inpu
 		occurrence = *input.QuoteOccurrence
 	}
 
+	content, err := richTextContent(ctx, "content", input.Content, input.ContentFormat)
+	if err != nil {
+		return nil, err
+	}
+
 	thread, _, err := r.probo.Documents.CreateCommentThread(
 		ctx,
 		scope,
 		probo.CreateDocumentCommentThreadRequest{
 			DocumentID:      input.DocumentID,
 			IdentityID:      identity.ID,
-			Content:         input.Content,
+			Content:         content,
 			Quote:           ref.UnrefOrZero(input.Quote),
 			AnchorStart:     ref.UnrefOrZero(input.AnchorStart),
 			AnchorEnd:       ref.UnrefOrZero(input.AnchorEnd),
@@ -268,13 +273,18 @@ func (r *mutationResolver) CreateDocumentComment(ctx context.Context, input type
 
 	identity := authn.IdentityFromContext(ctx)
 
+	content, err := richTextContent(ctx, "content", input.Content, input.ContentFormat)
+	if err != nil {
+		return nil, err
+	}
+
 	comment, err := r.probo.Documents.CreateComment(
 		ctx,
 		scope,
 		probo.CreateDocumentCommentRequest{
 			ThreadID:   input.ThreadID,
 			IdentityID: identity.ID,
-			Content:    input.Content,
+			Content:    content,
 		},
 	)
 	if err != nil {
@@ -295,13 +305,18 @@ func (r *mutationResolver) UpdateDocumentComment(ctx context.Context, input type
 
 	identity := authn.IdentityFromContext(ctx)
 
+	content, err := richTextContent(ctx, "content", input.Content, input.ContentFormat)
+	if err != nil {
+		return nil, err
+	}
+
 	comment, err := r.probo.Documents.UpdateComment(
 		ctx,
 		scope,
 		probo.UpdateDocumentCommentRequest{
 			CommentID:  input.CommentID,
 			IdentityID: identity.ID,
-			Content:    input.Content,
+			Content:    content,
 		},
 	)
 	if err != nil {

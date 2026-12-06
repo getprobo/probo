@@ -20,6 +20,7 @@
 
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { proboApiRequest } from '../../GenericFunctions';
+import { richTextFormatField, richTextFormatInput, type RichTextFormat } from '../../richTextFormat';
 import { taskLocator, organizationLocator } from '../../locators';
 
 export const description: INodeProperties[] = [
@@ -47,9 +48,16 @@ export const description: INodeProperties[] = [
 			},
 		},
 		default: '',
-		description: 'The comment content as a ProseMirror document JSON string. An image node sets fileId from an attachment upload. A file node sets fileId, fileName, mimeType, and size',
+		description: 'The comment content in the Content Format. As ProseMirror JSON, an image node sets fileId from an attachment upload and a file node sets fileId, fileName, mimeType, and size.',
 		required: true,
 	},
+	richTextFormatField({
+		name: 'contentFormat',
+		displayName: 'Content Format',
+		default: 'PROSEMIRROR_JSON',
+		resource: ['taskComment'],
+		operation: ['create'],
+	}),
 ];
 
 export async function execute(
@@ -58,6 +66,7 @@ export async function execute(
 ): Promise<INodeExecutionData> {
 	const taskId = this.getNodeParameter('taskId', itemIndex, '', { extractValue: true }) as string;
 	const content = this.getNodeParameter('content', itemIndex) as string;
+	const contentFormat = this.getNodeParameter('contentFormat', itemIndex, 'PROSEMIRROR_JSON') as RichTextFormat;
 
 	const query = `
 		mutation CreateTaskComment($input: CreateTaskCommentInput!) {
@@ -79,7 +88,11 @@ export async function execute(
 		}
 	`;
 
-	const input: Record<string, string> = { taskId, content };
+	const input: Record<string, string> = {
+		taskId,
+		content,
+		...richTextFormatInput('contentFormat', contentFormat),
+	};
 
 	const responseData = await proboApiRequest.call(this, query, { input });
 

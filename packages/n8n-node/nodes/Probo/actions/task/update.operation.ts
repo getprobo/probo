@@ -20,6 +20,7 @@
 
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { proboApiRequest } from '../../GenericFunctions';
+import { richTextFormatField, richTextFormatInput, type RichTextFormat } from '../../richTextFormat';
 import { internalControlLocator, personLocator, taskLocator, organizationLocator } from '../../locators';
 
 export const description: INodeProperties[] = [
@@ -60,8 +61,15 @@ export const description: INodeProperties[] = [
 			},
 		},
 		default: '',
-		description: 'The content of the task as a ProseMirror document JSON string. An image node sets fileId from an attachment upload. A file node sets fileId, fileName, mimeType, and size',
+		description: 'The content of the task in the Content Format. As ProseMirror JSON, an image node sets fileId from an attachment upload and a file node sets fileId, fileName, mimeType, and size.',
 	},
+	richTextFormatField({
+		name: 'contentFormat',
+		displayName: 'Content Format',
+		default: 'PROSEMIRROR_JSON',
+		resource: ['task'],
+		operation: ['update'],
+	}),
 	{
 		displayName: 'State',
 		name: 'state',
@@ -227,6 +235,7 @@ export async function execute(
 	const taskId = this.getNodeParameter('taskId', itemIndex, '', { extractValue: true }) as string;
 	const name = this.getNodeParameter('name', itemIndex, '') as string;
 	const content = this.getNodeParameter('content', itemIndex, '') as string;
+	const contentFormat = this.getNodeParameter('contentFormat', itemIndex, 'PROSEMIRROR_JSON') as RichTextFormat;
 	const state = this.getNodeParameter('state', itemIndex, '') as string;
 	const priority = this.getNodeParameter('priority', itemIndex, '') as string;
 	const rank = this.getNodeParameter('rank', itemIndex, '') as string;
@@ -258,7 +267,10 @@ export async function execute(
 
 	const input: Record<string, string | null> = { taskId };
 	if (name) input.name = name;
-	if (content) input.content = content;
+	if (content) {
+		input.content = content;
+		Object.assign(input, richTextFormatInput('contentFormat', contentFormat));
+	}
 	if (state) input.state = state;
 	if (priority) input.priority = priority;
 	if (rank) input.rank = rank;

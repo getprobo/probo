@@ -20,6 +20,7 @@
 
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { proboApiRequest } from '../../GenericFunctions';
+import { richTextFormatField, richTextFormatInput, type RichTextFormat } from '../../richTextFormat';
 import { parseScoreLevels, scoreLevelsSelection } from './scoreLevels';
 
 export const description: INodeProperties[] = [
@@ -58,8 +59,13 @@ export const description: INodeProperties[] = [
 					rows: 6,
 				},
 				default: '',
-				description: 'The description of the risk analysis as a ProseMirror document JSON string. An image node sets fileId from an attachment upload. A file node sets fileId, fileName, mimeType, and size',
+				description: 'The description of the risk analysis in the Description Format. As ProseMirror JSON, an image node sets fileId from an attachment upload and a file node sets fileId, fileName, mimeType, and size.',
 			},
+			richTextFormatField({
+				name: 'descriptionFormat',
+				displayName: 'Description Format',
+				default: 'PROSEMIRROR_JSON',
+			}),
 			{
 				displayName: 'Name',
 				name: 'name',
@@ -100,6 +106,7 @@ export async function execute(
 	const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as {
 		name?: string;
 		description?: string;
+		descriptionFormat?: RichTextFormat;
 		periodStart?: string;
 		periodEnd?: string;
 		scoreLevels?: unknown;
@@ -134,6 +141,9 @@ export async function execute(
 		input.description = additionalFields.description === ''
 			? null
 			: additionalFields.description;
+	}
+	if (additionalFields.description) {
+		Object.assign(input, richTextFormatInput('descriptionFormat', additionalFields.descriptionFormat ?? 'PROSEMIRROR_JSON'));
 	}
 	if (additionalFields.scoreLevels != null && additionalFields.scoreLevels !== '') {
 		input.scoreLevels = parseScoreLevels(additionalFields.scoreLevels);

@@ -32,12 +32,17 @@ func (r *mutationResolver) CreateTaskComment(ctx context.Context, input types.Cr
 
 	identity := authn.IdentityFromContext(ctx)
 
+	content, err := richTextContent(ctx, "content", input.Content, input.ContentFormat)
+	if err != nil {
+		return nil, err
+	}
+
 	taskComment, activity, err := r.task.CreateComment(
 		ctx, scope,
 		task.CreateTaskCommentRequest{
 			TaskID:     input.TaskID,
 			IdentityID: identity.ID,
-			Content:    input.Content,
+			Content:    content,
 		},
 	)
 	if err != nil {
@@ -67,11 +72,21 @@ func (r *mutationResolver) UpdateTaskComment(ctx context.Context, input types.Up
 		return nil, err
 	}
 
+	content, err := omittableRichTextContent(
+		ctx,
+		"content",
+		gqlx.UnwrapOmittable(input.Content),
+		input.ContentFormat,
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	taskComment, err := r.task.UpdateComment(
 		ctx, scope,
 		task.UpdateTaskCommentRequest{
 			ID:      input.TaskCommentID,
-			Content: gqlx.UnwrapOmittable(input.Content),
+			Content: content,
 		},
 	)
 	if err != nil {
