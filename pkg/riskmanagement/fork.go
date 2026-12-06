@@ -57,15 +57,16 @@ func (s *Service) Fork(
 			}
 
 			*forked = coredata.RiskAnalysis{
-				ID:             gid.New(scope.GetTenantID(), coredata.RiskAnalysisEntityType),
-				OrganizationID: source.OrganizationID,
-				Name:           req.Name,
-				Description:    description,
-				MatrixRows:     source.MatrixRows,
-				MatrixCols:     source.MatrixCols,
-				ScoreLevels:    source.ScoreLevels,
-				CreatedAt:      now,
-				UpdatedAt:      now,
+				ID:               gid.New(scope.GetTenantID(), coredata.RiskAnalysisEntityType),
+				OrganizationID:   source.OrganizationID,
+				Name:             req.Name,
+				Description:      description,
+				MatrixRows:       source.MatrixRows,
+				MatrixCols:       source.MatrixCols,
+				ScoreLevels:      source.ScoreLevels,
+				ScenarioRequired: source.ScenarioRequired,
+				CreatedAt:        now,
+				UpdatedAt:        now,
 			}
 
 			if req.Period != nil {

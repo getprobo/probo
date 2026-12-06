@@ -50,12 +50,13 @@ func (r *mutationResolver) CreateRiskAnalysis(ctx context.Context, input types.C
 		ctx,
 		scope,
 		riskmanagement.CreateRiskAnalysisRequest{
-			OrganizationID: input.OrganizationID,
-			Name:           input.Name,
-			Description:    input.Description,
-			Period:         period,
-			MatrixSize:     input.MatrixSize,
-			ScoreLevels:    scoreLevels,
+			OrganizationID:   input.OrganizationID,
+			Name:             input.Name,
+			Description:      input.Description,
+			Period:           period,
+			MatrixSize:       input.MatrixSize,
+			ScoreLevels:      scoreLevels,
+			ScenarioRequired: input.ScenarioRequired,
 		},
 	)
 	if err != nil {
@@ -105,11 +106,12 @@ func (r *mutationResolver) UpdateRiskAnalysis(ctx context.Context, input types.U
 		ctx,
 		scope,
 		riskmanagement.UpdateRiskAnalysisRequest{
-			ID:          input.ID,
-			Name:        input.Name,
-			Description: gqlx.UnwrapOmittable(input.Description),
-			Period:      period,
-			ScoreLevels: scoreLevels,
+			ID:               input.ID,
+			Name:             input.Name,
+			Description:      gqlx.UnwrapOmittable(input.Description),
+			Period:           period,
+			ScoreLevels:      scoreLevels,
+			ScenarioRequired: input.ScenarioRequired,
 		},
 	)
 	if err != nil {

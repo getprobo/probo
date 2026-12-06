@@ -82,6 +82,13 @@ export const description: INodeProperties[] = [
 				description: 'Start of the analysis period',
 			},
 			{
+				displayName: 'Scenario Required',
+				name: 'scenarioRequired',
+				type: 'boolean',
+				default: true,
+				description: 'Whether a risk must be linked to a scenario of this analysis before it gets a treatment plan. Only add this field when you intend to change the value; omit it to keep the analysis\'s current setting.',
+			},
+			{
 				displayName: 'Score Levels',
 				name: 'scoreLevels',
 				type: 'json',
@@ -102,6 +109,7 @@ export async function execute(
 		description?: string;
 		periodStart?: string;
 		periodEnd?: string;
+		scenarioRequired?: boolean;
 		scoreLevels?: unknown;
 	};
 
@@ -121,6 +129,7 @@ export async function execute(
 						cols
 					}
 					${scoreLevelsSelection}
+					scenarioRequired
 					createdAt
 					updatedAt
 				}
@@ -143,6 +152,9 @@ export async function execute(
 			...(additionalFields.periodStart ? { start: additionalFields.periodStart } : {}),
 			...(additionalFields.periodEnd ? { end: additionalFields.periodEnd } : {}),
 		};
+	}
+	if (additionalFields.scenarioRequired !== undefined) {
+		input.scenarioRequired = additionalFields.scenarioRequired;
 	}
 
 	if (Object.keys(input).length === 1) {

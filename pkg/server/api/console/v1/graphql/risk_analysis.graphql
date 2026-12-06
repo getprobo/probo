@@ -257,6 +257,11 @@ type RiskAnalysis implements Node & Taggable {
     period: Period
     matrixSize: MatrixSize!
     scoreLevels: [RiskScoreLevelMapping!]!
+    """
+    Whether a risk must be linked to a scenario of this analysis before it
+    gets a treatment plan.
+    """
+    scenarioRequired: Boolean!
     document: Document @goField(forceResolver: true)
     organization: Organization @goField(forceResolver: true)
 
@@ -273,6 +278,11 @@ type RiskAnalysis implements Node & Taggable {
     matrixCells(asOf: Datetime): [RiskAnalysisMatrixCell!]!
         @goField(forceResolver: true)
 
+    """
+    Risks that can get a treatment plan in this analysis: risks without one,
+    linked to a scenario of the analysis when the analysis requires a
+    scenario.
+    """
     scenarioRisks(
         first: Int
         after: CursorKey
@@ -616,6 +626,10 @@ input CreateRiskAnalysisInput {
     period: PeriodInput
     matrixSize: MatrixSizeInput!
     scoreLevels: [RiskScoreLevelMappingInput!]
+    """
+    Defaults to true.
+    """
+    scenarioRequired: Boolean
 }
 
 input UpdateRiskAnalysisInput {
@@ -624,6 +638,11 @@ input UpdateRiskAnalysisInput {
     description: String @goField(omittable: true)
     period: PeriodInput
     scoreLevels: [RiskScoreLevelMappingInput!]
+    """
+    Omit to keep the current value. Changing it changes which risks can get
+    a treatment plan in this analysis.
+    """
+    scenarioRequired: Boolean
 }
 
 input DeleteRiskAnalysisInput {

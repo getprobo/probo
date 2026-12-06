@@ -4569,6 +4569,10 @@
       "add": "Toevoegen"
     }
   },
+  "scenarioRequiredField": {
+    "label": "Een scenario vereisen voor elk behandelplan",
+    "help": "Indien uitgeschakeld kan elk risico in deze analyse worden beoordeeld zonder koppeling aan een scenario op een diagram."
+  },
   "scoreLevels": {
     "field": "Niveaus",
     "minimum": "Minimum",
@@ -4756,6 +4760,8 @@
     "properties": "Eigenschappen",
     "hint": "Alleen risico’s die aan een scenario van deze analyse zijn gekoppeld.",
     "emptyEligible": "Koppel eerst een risico aan een scenario op een diagram.",
+    "hintWithoutScenario": "Risico’s zonder behandelplan in deze analyse.",
+    "emptyEligibleWithoutScenario": "Er zijn geen risico’s zonder behandelplan in deze analyse.",
     "actions": {
       "add": "Behandelplan toevoegen",
       "create": "Behandelplan aanmaken"
@@ -4798,9 +4804,12 @@
       "progress": "Voortgang"
     },
     "empty": "Er zijn nog geen risico’s gekoppeld aan een scenario van deze analyse.",
+    "emptyWithoutScenario": "Nog geen risico’s. Maak risico’s aan in Alle risico's om ze hier te beoordelen.",
     "emptyFilter": "Geen gekoppelde risico’s komen overeen met deze cel.",
     "unplannedWarning_one": "{{count}} gekoppeld risico heeft nog geen behandelplan.",
     "unplannedWarning_other": "{{count}} gekoppelde risico’s hebben nog geen behandelplan.",
+    "unplannedWarningWithoutScenario_one": "{{count}} risico heeft nog geen behandelplan in deze analyse.",
+    "unplannedWarningWithoutScenario_other": "{{count}} risico’s hebben nog geen behandelplan in deze analyse.",
     "filter": "{{state}} · L{{likelihood}} × I{{impact}}",
     "asOf": "Per",
     "search": "Zoek risico's",

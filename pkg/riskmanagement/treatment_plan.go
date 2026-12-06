@@ -223,13 +223,15 @@ func (s *Service) CreateTreatmentPlan(
 				return fmt.Errorf("cannot verify risk organization: %w", coredata.ErrResourceNotFound)
 			}
 
-			linked, err := s.riskLinkedToAnalysis(ctx, tx, scope, req.RiskID, req.RiskAnalysisID)
-			if err != nil {
-				return fmt.Errorf("cannot check scenario link: %w", err)
-			}
+			if analysis.ScenarioRequired {
+				linked, err := s.riskLinkedToAnalysis(ctx, tx, scope, req.RiskID, req.RiskAnalysisID)
+				if err != nil {
+					return fmt.Errorf("cannot check scenario link: %w", err)
+				}
 
-			if !linked {
-				return fmt.Errorf("cannot create treatment plan without scenario link: %w", riskNotOnAnalysisScenarioError())
+				if !linked {
+					return fmt.Errorf("cannot create treatment plan without scenario link: %w", riskNotOnAnalysisScenarioError())
+				}
 			}
 
 			owner := &coredata.MembershipProfile{}

@@ -262,7 +262,6 @@ export function CreateTreatmentPlanDialog({
                   fallback={(
                     <Field
                       disabled
-                      help={t("createTreatmentPlanDialog.hint")}
                       label={t("createTreatmentPlanDialog.fields.risk")}
                       name="riskId"
                     >
