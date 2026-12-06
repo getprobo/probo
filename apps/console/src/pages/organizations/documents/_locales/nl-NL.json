@@ -96,6 +96,48 @@
       "addApprover": "Goedkeurder toevoegen",
       "removeApprover": "{{name}} verwijderen"
     },
+    "reviewCycle": {
+      "title": "Beoordeling",
+      "frequency": "Beoordelingsfrequentie",
+      "noCycle": "Geen beoordelingscyclus",
+      "everyMonths_one": "Elke maand",
+      "everyMonths_other": "Elke {{count}} maanden",
+      "owner": "Verantwoordelijke voor beoordeling",
+      "defaultApprovers": "Standaardgoedkeurders",
+      "nextReview": "Volgende beoordeling",
+      "none": "Geen",
+      "lastReviewed": "Laatst beoordeeld",
+      "never": "Nooit",
+      "lastReviewedBy": "{{date}} door {{name}}",
+      "lastReviewedOnPublication": "{{date}}, bij publicatie",
+      "publication": "Publicatie",
+      "overdue": "Beoordeling te laat",
+      "dueSoon": "Beoordeling binnenkort",
+      "markReviewed": "Markeren als beoordeeld",
+      "marked": "Document gemarkeerd als beoordeeld",
+      "versionLabel": "Versie {{version}}",
+      "outcomes": {
+        "NO_CHANGES": "Geen wijzigingen nodig",
+        "UPDATED": "Bijgewerkt",
+        "CHANGES_NEEDED": "Wijzigingen nodig"
+      },
+      "dialog": {
+        "title": "Markeren als beoordeeld",
+        "description": "Bevestig dat de gepubliceerde versie nog klopt. Er wordt geen nieuwe versie gemaakt, en goedkeuringen en handtekeningen blijven zoals ze zijn.",
+        "version": "Beoordeelde versie",
+        "outcome": "Uitkomst",
+        "outcomeHelp": {
+          "NO_CHANGES": "Legt de beoordeling vast en verschuift de volgende beoordelingsdatum.",
+          "CHANGES_NEEDED": "Legt de beoordeling vast en houdt de volgende beoordelingsdatum aan tot er een nieuwe versie is gepubliceerd."
+        },
+        "comment": "Opmerking",
+        "history": "Beoordelingsgeschiedenis",
+        "cancel": "Annuleren"
+      },
+      "errors": {
+        "mark": "Kan het document niet als beoordeeld markeren"
+      }
+    },
     "controls": {
       "title": "Controls",
       "search": "Gekoppelde controls zoeken",

@@ -49,6 +49,38 @@ export function publishedFilterValue(value: unknown): boolean | undefined {
 	return undefined;
 }
 
+// Review dates are calendar days: the API keeps the UTC day of the value.
+// The day is kept as written instead of moving with the time zone of the n8n
+// server.
+export function reviewDateInput(value: string, field: string): string {
+	const invalid = new Error(`${field} must be a date, such as 2027-06-30`);
+	const trimmed = value.trim();
+	const day = /^(\d{4}-\d{2}-\d{2})(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/.exec(trimmed);
+	if (day) {
+		const midnight = new Date(`${day[1]}T00:00:00Z`);
+		if (Number.isNaN(midnight.getTime()) || midnight.toISOString().slice(0, 10) !== day[1]) {
+			throw invalid;
+		}
+		return `${day[1]}T00:00:00Z`;
+	}
+
+	// A value starting with a year must be a full ISO date: a bare year or
+	// year-month would be read as UTC and shift with the server's time zone.
+	if (/^\d{4}/.test(trimmed)) {
+		throw invalid;
+	}
+
+	// Other formats are read in the server's time zone: keep that day.
+	const date = new Date(trimmed);
+	if (Number.isNaN(date.getTime())) {
+		throw invalid;
+	}
+
+	const month = String(date.getMonth() + 1).padStart(2, '0');
+	const dayOfMonth = String(date.getDate()).padStart(2, '0');
+	return `${date.getFullYear()}-${month}-${dayOfMonth}T00:00:00Z`;
+}
+
 export function documentListFilter(status: unknown, filters: IDataObject): IDataObject {
 	const filter: IDataObject = {};
 	if (typeof filters.query === 'string' && filters.query) {
@@ -73,6 +105,10 @@ export function documentListFilter(status: unknown, filters: IDataObject): IData
 	const published = publishedFilterValue(filters.published);
 	if (published !== undefined) {
 		filter.published = published;
+	}
+
+	if (typeof filters.nextReviewBefore === 'string' && filters.nextReviewBefore) {
+		filter.nextReviewBefore = reviewDateInput(filters.nextReviewBefore, 'Next Review Before');
 	}
 
 	const selected = stringArray(status);

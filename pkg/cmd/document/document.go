@@ -32,6 +32,8 @@ import (
 	listapprovaldecisions "go.probo.inc/probo/pkg/cmd/document/list-approval-decisions"
 	listapprovalquorums "go.probo.inc/probo/pkg/cmd/document/list-approval-quorums"
 	listhistory "go.probo.inc/probo/pkg/cmd/document/list-history"
+	listreviews "go.probo.inc/probo/pkg/cmd/document/list-reviews"
+	markreviewed "go.probo.inc/probo/pkg/cmd/document/mark-reviewed"
 	"go.probo.inc/probo/pkg/cmd/document/publish"
 	restorehistory "go.probo.inc/probo/pkg/cmd/document/restore-history"
 	"go.probo.inc/probo/pkg/cmd/document/suggestion"
@@ -62,6 +64,8 @@ func NewCmdDocument(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(viewhistorysnapshot.NewCmdViewHistorySnapshot(f))
 	cmd.AddCommand(restorehistory.NewCmdRestoreHistory(f))
 	cmd.AddCommand(publish.NewCmdPublish(f))
+	cmd.AddCommand(markreviewed.NewCmdMarkReviewed(f))
+	cmd.AddCommand(listreviews.NewCmdListReviews(f))
 	cmd.AddCommand(listapprovalquorums.NewCmdListApprovalQuorums(f))
 	cmd.AddCommand(viewapprovalquorum.NewCmdViewApprovalQuorum(f))
 	cmd.AddCommand(listapprovaldecisions.NewCmdListApprovalDecisions(f))

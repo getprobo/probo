@@ -61,6 +61,45 @@ func (r *documentResolver) Content(ctx context.Context, obj *types.Document) (*t
 	return types.NewDocumentContent(content), nil
 }
 
+// ReviewOwner is the resolver for the reviewOwner field.
+func (r *documentResolver) ReviewOwner(ctx context.Context, obj *types.Document) (*types.Profile, error) {
+	if obj.ReviewOwner == nil {
+		return nil, nil
+	}
+
+	return r.loadReviewProfile(ctx, obj.ReviewOwner.ID)
+}
+
+// Reviews is the resolver for the reviews field.
+func (r *documentResolver) Reviews(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentReviewOrderBy) (*types.DocumentReviewConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.DocumentReviewOrderField]{
+		Field:     coredata.DocumentReviewOrderFieldReviewedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.DocumentReviewOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	reviews, err := r.probo.Documents.ListReviews(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list document reviews", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewDocumentReviewConnection(reviews, r, obj.ID), nil
+}
+
 // Alias is the resolver for the alias field.
 func (r *documentResolver) Alias(ctx context.Context, obj *types.Document) (*string, error) {
 	scope, err := r.authorize(ctx, obj.ID, resourcealias.ActionAliasGet)
@@ -1221,12 +1260,15 @@ func (r *mutationResolver) UpdateDocument(ctx context.Context, input types.Updat
 	document, err := r.probo.Documents.Update(
 		ctx, scope,
 		probo.UpdateDocumentRequest{
-			DocumentID:         input.ID,
-			Title:              input.Title,
-			Content:            input.Content,
-			Classification:     input.Classification,
-			DocumentType:       input.DocumentType,
-			DefaultApproverIDs: defaultApproverIDs,
+			DocumentID:           input.ID,
+			Title:                input.Title,
+			Content:              input.Content,
+			Classification:       input.Classification,
+			DocumentType:         input.DocumentType,
+			DefaultApproverIDs:   defaultApproverIDs,
+			ReviewFrequency:      gqlx.UnwrapOmittable(input.ReviewFrequency),
+			ReviewOwnerProfileID: gqlx.UnwrapOmittable(input.ReviewOwnerID),
+			NextReviewDate:       gqlx.UnwrapOmittable(input.NextReviewDate),
 		},
 	)
 	if err != nil {

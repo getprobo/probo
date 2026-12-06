@@ -27,6 +27,11 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 - Document Get History returns the history of a document. A version is a
   tag on a revision, listed under `versions`, and `Only Versioned` keeps
   the tagged revisions
+- Document Mark Reviewed records a periodic review of a document, and
+  Get Many Reviews lists its reviews
+- Document Update sets the review frequency, review owner and next
+  review date, and Get returns them. Get Many returns the next review
+  date and filters on it
 
 ### Removed
 

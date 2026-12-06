@@ -33,6 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/iam/policy"
 	"go.probo.inc/probo/pkg/mail"
 	"go.probo.inc/probo/pkg/page"
+	"go.probo.inc/probo/pkg/timespan"
 )
 
 var (
@@ -52,6 +53,9 @@ type (
 		DocumentType          DocumentType               `db:"document_type"`
 		Orientation           DocumentVersionOrientation `db:"orientation"`
 		Content               string                     `db:"content"`
+		ReviewFrequency       *timespan.TimeSpan         `db:"review_frequency"`
+		ReviewOwnerProfileID  *gid.GID                   `db:"review_owner_profile_id"`
+		NextReviewDate        *time.Time                 `db:"next_review_date"`
 		CreatedAt             time.Time                  `db:"created_at"`
 		UpdatedAt             time.Time                  `db:"updated_at"`
 		ArchivedAt            *time.Time                 `db:"archived_at"`
@@ -141,6 +145,9 @@ SELECT
     documents.archived_at,
     documents.created_at,
     documents.updated_at,
+    documents.review_frequency,
+    documents.review_owner_profile_id,
+    documents.next_review_date,
     documents.title,
     documents.classification,
     documents.document_type,
@@ -197,6 +204,9 @@ SELECT
     documents.archived_at,
     documents.created_at,
     documents.updated_at,
+    documents.review_frequency,
+    documents.review_owner_profile_id,
+    documents.next_review_date,
     documents.title,
     documents.classification,
     documents.document_type,
@@ -254,6 +264,9 @@ SELECT
     documents.archived_at,
     documents.created_at,
     documents.updated_at,
+    documents.review_frequency,
+    documents.review_owner_profile_id,
+    documents.next_review_date,
     documents.title,
     documents.classification,
     documents.document_type,
@@ -346,6 +359,9 @@ WITH base AS (
         documents.archived_at,
         documents.created_at,
         documents.updated_at,
+        documents.review_frequency,
+        documents.review_owner_profile_id,
+        documents.next_review_date,
         documents.title,
         documents.classification,
         documents.document_type,
@@ -442,6 +458,9 @@ base AS (
 		documents.archived_at,
 		documents.created_at,
 		documents.updated_at,
+		documents.review_frequency,
+		documents.review_owner_profile_id,
+		documents.next_review_date,
 		pv.title,
 		pv.classification,
 		pv.document_type,
@@ -502,6 +521,9 @@ SELECT
 	documents.archived_at,
 	documents.created_at,
 	documents.updated_at,
+	documents.review_frequency,
+	documents.review_owner_profile_id,
+	documents.next_review_date,
 	dv.title,
 	dv.classification,
 	dv.document_type,
@@ -519,7 +541,10 @@ FROM
 			status,
 			archived_at,
 			created_at,
-			updated_at
+			updated_at,
+			review_frequency,
+			review_owner_profile_id,
+			next_review_date
 		FROM
 			documents
 		WHERE
@@ -708,6 +733,79 @@ WHERE
 	return nil
 }
 
+// UpdateReviewCycle writes the review frequency, review owner and next
+// review date, and leaves the rest of the row untouched. Update does not
+// write them, so a save of a row read earlier cannot undo a review.
+func (p *Document) UpdateReviewCycle(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+) error {
+	q := `
+UPDATE
+	documents
+SET
+	review_frequency = @review_frequency,
+	review_owner_profile_id = @review_owner_profile_id,
+	next_review_date = @next_review_date,
+	updated_at = @updated_at
+WHERE
+	%s
+	AND id = @document_id
+	AND deleted_at IS NULL
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"document_id":             p.ID,
+		"review_frequency":        p.ReviewFrequency,
+		"review_owner_profile_id": p.ReviewOwnerProfileID,
+		"next_review_date":        p.NextReviewDate,
+		"updated_at":              time.Now(),
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	if _, err := conn.Exec(ctx, q, args); err != nil {
+		return fmt.Errorf("cannot update document review cycle: %w", err)
+	}
+
+	return nil
+}
+
+// UpdateNextReviewDate writes the next review date alone, for a review or a
+// publication that moves it.
+func (p *Document) UpdateNextReviewDate(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+) error {
+	q := `
+UPDATE
+	documents
+SET
+	next_review_date = @next_review_date,
+	updated_at = @updated_at
+WHERE
+	%s
+	AND id = @document_id
+	AND deleted_at IS NULL
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"document_id":      p.ID,
+		"next_review_date": p.NextReviewDate,
+		"updated_at":       time.Now(),
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	if _, err := conn.Exec(ctx, q, args); err != nil {
+		return fmt.Errorf("cannot update document next review date: %w", err)
+	}
+
+	return nil
+}
+
 // UpdateContent writes the live projection and leaves metadata, publication
 // pointers, and archived_at untouched. An archive that landed after the
 // caller read the row stays archived.
@@ -813,6 +911,9 @@ base AS (
 		sd.archived_at,
 		sd.created_at,
 		sd.updated_at,
+		sd.review_frequency,
+		sd.review_owner_profile_id,
+		sd.next_review_date,
 		sd.title,
 		sd.classification,
 		sd.document_type,
@@ -910,6 +1011,9 @@ base AS (
 		sd.archived_at,
 		sd.created_at,
 		sd.updated_at,
+		sd.review_frequency,
+		sd.review_owner_profile_id,
+		sd.next_review_date,
 		sd.title,
 		sd.classification,
 		sd.document_type,
@@ -1007,6 +1111,9 @@ base AS (
 		sd.archived_at,
 		sd.created_at,
 		sd.updated_at,
+		sd.review_frequency,
+		sd.review_owner_profile_id,
+		sd.next_review_date,
 		sd.title,
 		sd.classification,
 		sd.document_type,

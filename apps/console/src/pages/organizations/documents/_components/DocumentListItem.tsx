@@ -43,7 +43,16 @@ import type { DocumentListItem_unarchiveMutation } from "#/__generated__/core/Do
 import type { DocumentListItemFragment$key } from "#/__generated__/core/DocumentListItemFragment.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
+import { documentReviewDueState } from "../_lib/documentReviewCycle";
+
 import { DeleteDocumentDialog, type DeleteDocumentDialogRef } from "./DeleteDocumentDialog";
+
+const reviewDateOptions: Intl.DateTimeFormatOptions = {
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+  timeZone: "UTC",
+};
 
 const fragment = graphql`
   fragment DocumentListItemFragment on Document {
@@ -53,6 +62,7 @@ const fragment = graphql`
     documentType
     classification
     updatedAt
+    nextReviewDate
     currentPublishedMajor
     currentPublishedMinor
     canArchive: permission(action: "core:document:archive")
@@ -162,6 +172,8 @@ export function DocumentListItem(props: {
       : "DRAFT";
   const versionMajor = pending?.major ?? document.currentPublishedMajor;
   const versionMinor = pending?.minor ?? document.currentPublishedMinor;
+
+  const reviewDueState = documentReviewDueState(document.nextReviewDate);
 
   const statusVariant = {
     DRAFT: "neutral",
@@ -300,6 +312,21 @@ export function DocumentListItem(props: {
             if (!document.defaultApprovers.length) return "—";
             return document.defaultApprovers.map(a => a.fullName).join(", ");
           })()}
+        </Td>
+        <Td className="w-40">
+          {document.nextReviewDate == null
+            ? "—"
+            : (
+                <div className="flex flex-col items-start gap-1">
+                  {dateFormat(i18n.language, document.nextReviewDate, reviewDateOptions)}
+                  {reviewDueState === "overdue" && (
+                    <Badge variant="danger">{t("documentListItem.review.overdue")}</Badge>
+                  )}
+                  {reviewDueState === "dueSoon" && (
+                    <Badge variant="warning">{t("documentListItem.review.dueSoon")}</Badge>
+                  )}
+                </div>
+              )}
         </Td>
         <Td className="w-40">{dateFormat(i18n.language, document.updatedAt)}</Td>
         <Td className="w-20">

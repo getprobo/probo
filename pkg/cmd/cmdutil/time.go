@@ -20,7 +20,10 @@
 
 package cmdutil
 
-import "time"
+import (
+	"errors"
+	"time"
+)
 
 // FormatTime parses an RFC3339 timestamp and returns a human-friendly
 // local representation. If parsing fails it returns the raw string.
@@ -45,4 +48,23 @@ func FormatUTCDay(raw string) string {
 	}
 
 	return parsed.UTC().Format(time.DateOnly)
+}
+
+// NormalizeDay reads a flag value for a Datetime field that keeps only the
+// calendar day: a day (YYYY-MM-DD) or an RFC3339 timestamp. It returns
+// midnight UTC of the day as written, so the offset of a timestamp cannot
+// move the day.
+func NormalizeDay(value string) (string, error) {
+	if parsed, err := time.Parse(time.RFC3339, value); err == nil {
+		day := time.Date(parsed.Year(), parsed.Month(), parsed.Day(), 0, 0, 0, 0, time.UTC)
+
+		return day.Format(time.RFC3339), nil
+	}
+
+	parsed, err := time.Parse(time.DateOnly, value)
+	if err != nil {
+		return "", errors.New("use YYYY-MM-DD or RFC3339")
+	}
+
+	return parsed.UTC().Format(time.RFC3339), nil
 }
