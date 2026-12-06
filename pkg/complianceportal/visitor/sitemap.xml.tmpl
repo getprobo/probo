@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>{{ .BaseURL }}/overview</loc>
+    <loc>{{ .BaseURL }}/{{ .Locale }}</loc>
   </url>
   <url>
-    <loc>{{ .BaseURL }}/documents</loc>
+    <loc>{{ .BaseURL }}/{{ .Locale }}/documents</loc>
   </url>
   <url>
-    <loc>{{ .BaseURL }}/subprocessors</loc>
+    <loc>{{ .BaseURL }}/{{ .Locale }}/subprocessors</loc>
   </url>
   <url>
-    <loc>{{ .BaseURL }}/updates</loc>
+    <loc>{{ .BaseURL }}/{{ .Locale }}/updates</loc>
   </url>
 {{ range .Documents }}  <url>
-    <loc>{{ $.BaseURL }}/documents/{{ . }}</loc>
+    <loc>{{ $.BaseURL }}/{{ $.Locale }}/documents/{{ . }}</loc>
   </url>
 {{ end }}</urlset>
