@@ -54,7 +54,7 @@ func NewListBusinessFunctionsOutput(
 	var nextCursor *page.CursorKey
 
 	if len(businessFunctionPage.Data) > 0 {
-		cursorKey := businessFunctionPage.Data[len(businessFunctionPage.Data)-1].CursorKey(businessFunctionPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(businessFunctionPage.Cursor, businessFunctionPage.Data[len(businessFunctionPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

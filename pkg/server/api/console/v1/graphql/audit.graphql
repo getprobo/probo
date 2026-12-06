@@ -144,7 +144,10 @@ input AuditOrder
     field: AuditOrderField!
 }
 
-input FindingOrder {
+input FindingOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.FindingOrderBy"
+    ) {
     field: FindingOrderField!
     direction: OrderDirection!
 }
@@ -164,7 +167,7 @@ type Audit implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection! @goField(forceResolver: true)
 
     id: ID!
@@ -176,7 +179,7 @@ type Audit implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: FrameworkOrder
+        orderBy: [FrameworkOrder!]
     ): FrameworkConnection! @goField(forceResolver: true)
     validity: Period
     auditDates: Period
@@ -194,7 +197,7 @@ type Audit implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ControlOrder
+        orderBy: [ControlOrder!]
         filter: ControlFilter
     ): ControlConnection @goField(forceResolver: true)
 
@@ -203,7 +206,7 @@ type Audit implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: FindingOrder
+        orderBy: [FindingOrder!]
         filter: FindingFilter
     ): FindingConnection @goField(forceResolver: true)
 
@@ -219,7 +222,7 @@ type Finding implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection! @goField(forceResolver: true)
 
     id: ID!
@@ -234,7 +237,7 @@ type Finding implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AuditOrder
+        orderBy: [AuditOrder!]
     ): AuditConnection @goField(forceResolver: true)
     identifiedOn: Datetime
     rootCause: String
@@ -250,7 +253,7 @@ type Finding implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TaskOrder
+        orderBy: [TaskOrder!]
         filter: TaskFilter
     ): TaskConnection! @goField(forceResolver: true)
     createdAt: Datetime!

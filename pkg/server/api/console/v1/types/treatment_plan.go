@@ -30,7 +30,7 @@ import (
 )
 
 type (
-	TreatmentPlanOrderBy OrderBy[coredata.TreatmentPlanOrderField]
+	TreatmentPlanOrderBy = OrderBy[coredata.TreatmentPlanOrderField]
 
 	TreatmentPlanConnection struct {
 		TotalCount int
@@ -51,7 +51,7 @@ func NewTreatmentPlanConnection(
 ) *TreatmentPlanConnection {
 	edges := make([]*TreatmentPlanEdge, len(p.Data))
 	for i := range edges {
-		edges[i] = NewTreatmentPlanEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewTreatmentPlanEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &TreatmentPlanConnection{
@@ -63,9 +63,9 @@ func NewTreatmentPlanConnection(
 	}
 }
 
-func NewTreatmentPlanEdge(tp *coredata.TreatmentPlan, orderBy coredata.TreatmentPlanOrderField) *TreatmentPlanEdge {
+func NewTreatmentPlanEdge(tp *coredata.TreatmentPlan, cursor page.CursorKey) *TreatmentPlanEdge {
 	return &TreatmentPlanEdge{
-		Cursor: tp.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewTreatmentPlan(tp),
 	}
 }
@@ -125,7 +125,7 @@ func NewTreatmentPlanConnectionAsOf(
 	edges := make([]*TreatmentPlanEdge, len(p.Data))
 	for i := range edges {
 		edges[i] = &TreatmentPlanEdge{
-			Cursor: p.Data[i].CursorKey(p.Cursor.OrderBy.Field),
+			Cursor: page.KeyFor(p.Cursor, p.Data[i]),
 			Node:   NewTreatmentPlanAsOf(p.Data[i], asOf, progressByID[p.Data[i].ID]),
 		}
 	}

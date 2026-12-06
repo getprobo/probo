@@ -280,21 +280,18 @@ func (r *sCIMConfigurationResolver) Bridge(ctx context.Context, obj *types.SCIMC
 }
 
 // Events is the resolver for the events field.
-func (r *sCIMConfigurationResolver) Events(ctx context.Context, obj *types.SCIMConfiguration, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.SCIMEventOrderBy) (*types.SCIMEventConnection, error) {
+func (r *sCIMConfigurationResolver) Events(ctx context.Context, obj *types.SCIMConfiguration, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.SCIMEventOrderField]) (*types.SCIMEventConnection, error) {
 	if _, err := r.authorize(ctx, obj.ID, iam.ActionSCIMEventList); err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.SCIMEventOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.SCIMEventOrderField]{
 		Field:     coredata.SCIMEventOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy.Field = coredata.SCIMEventOrderField(orderBy.Field)
-		pageOrderBy.Direction = page.OrderDirection(orderBy.Direction)
-	}
-
-	cursor := cursor.NewCursor(first, after, last, before, pageOrderBy)
 
 	events, err := r.iam.OrganizationService.ListSCIMEventsByConfigID(ctx, obj.ID, cursor)
 	if err != nil {

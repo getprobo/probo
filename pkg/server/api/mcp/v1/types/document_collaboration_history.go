@@ -98,9 +98,7 @@ func NewListDocumentRevisionsOutput(
 	var nextCursor *page.CursorKey
 
 	if len(sessionPage.Data) > 0 {
-		cursorKey := sessionPage.Data[len(sessionPage.Data)-1].CursorKey(
-			sessionPage.Cursor.OrderBy.Field,
-		)
+		cursorKey := page.KeyFor(sessionPage.Cursor, sessionPage.Data[len(sessionPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

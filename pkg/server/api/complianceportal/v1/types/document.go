@@ -30,7 +30,7 @@ func NewDocumentConnection(
 ) *DocumentConnection {
 	edges := make([]*DocumentEdge, len(p.Data))
 	for i, document := range p.Data {
-		edges[i] = NewDocumentEdge(document, p.Cursor.OrderBy.Field)
+		edges[i] = NewDocumentEdge(document, page.KeyFor(p.Cursor, document))
 	}
 
 	return &DocumentConnection{
@@ -47,9 +47,9 @@ func NewDocument(d *coredata.Document) *Document {
 	}
 }
 
-func NewDocumentEdge(d *coredata.Document, orderField coredata.DocumentOrderField) *DocumentEdge {
+func NewDocumentEdge(d *coredata.Document, cursor page.CursorKey) *DocumentEdge {
 	return &DocumentEdge{
 		Node:   NewDocument(d),
-		Cursor: d.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }

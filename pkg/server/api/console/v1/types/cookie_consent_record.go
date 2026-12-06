@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	CookieConsentRecordOrderBy OrderBy[coredata.CookieConsentRecordOrderField]
+	CookieConsentRecordOrderBy = OrderBy[coredata.CookieConsentRecordOrderField]
 
 	CookieConsentRecordConnection struct {
 		TotalCount int
@@ -49,7 +49,7 @@ func NewCookieConsentRecordConnection(
 	edges := make([]*CookieConsentRecordEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewCookieConsentRecordEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewCookieConsentRecordEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &CookieConsentRecordConnection{
@@ -64,10 +64,10 @@ func NewCookieConsentRecordConnection(
 
 func NewCookieConsentRecordEdge(
 	r *coredata.CookieConsentRecord,
-	orderBy coredata.CookieConsentRecordOrderField,
+	cursor page.CursorKey,
 ) *CookieConsentRecordEdge {
 	return &CookieConsentRecordEdge{
-		Cursor: r.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewCookieConsentRecord(r),
 	}
 }

@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	AssetOrderBy OrderBy[coredata.AssetOrderField]
+	AssetOrderBy = OrderBy[coredata.AssetOrderField]
 
 	AssetConnection struct {
 		TotalCount int
@@ -46,7 +46,7 @@ func NewAssetConnection(
 ) *AssetConnection {
 	edges := make([]*AssetEdge, len(p.Data))
 	for i, asset := range p.Data {
-		edges[i] = NewAssetEdge(asset, p.Cursor.OrderBy.Field)
+		edges[i] = NewAssetEdge(asset, page.KeyFor(p.Cursor, asset))
 	}
 
 	return &AssetConnection{
@@ -58,10 +58,10 @@ func NewAssetConnection(
 	}
 }
 
-func NewAssetEdge(asset *coredata.Asset, orderField coredata.AssetOrderField) *AssetEdge {
+func NewAssetEdge(asset *coredata.Asset, cursor page.CursorKey) *AssetEdge {
 	return &AssetEdge{
 		Node:   NewAsset(asset),
-		Cursor: asset.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

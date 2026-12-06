@@ -7,7 +7,7 @@ type Viewer {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentOrder
+        orderBy: [DocumentOrder!]
         filter: EmployeeDocumentFilter
     ): EmployeeDocumentConnection! @goField(forceResolver: true)
 
@@ -19,7 +19,7 @@ type Viewer {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentOrder
+        orderBy: [DocumentOrder!]
         filter: EmployeeDocumentFilter
     ): EmployeeDocumentConnection! @goField(forceResolver: true)
 
@@ -31,7 +31,7 @@ type Viewer {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DeviceOrder
+        orderBy: [DeviceOrder!]
     ): EmployeeDeviceConnection! @goField(forceResolver: true)
 
     assignedTasks(
@@ -40,7 +40,7 @@ type Viewer {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TaskOrder
+        orderBy: [TaskOrder!]
         filter: TaskFilter
     ): TaskConnection! @goField(forceResolver: true)
 

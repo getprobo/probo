@@ -21,6 +21,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -63,7 +64,7 @@ func (r *mutationResolver) CreateTreatmentPlan(ctx context.Context, input types.
 	}
 
 	return &types.CreateTreatmentPlanPayload{
-		TreatmentPlanEdge: types.NewTreatmentPlanEdge(tp, coredata.TreatmentPlanOrderFieldCreatedAt),
+		TreatmentPlanEdge: types.NewTreatmentPlanEdge(tp, tp.CursorKey(coredata.TreatmentPlanOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -152,8 +153,8 @@ func (r *mutationResolver) CreateTreatmentPlanInternalControlMapping(ctx context
 	}
 
 	return &types.CreateTreatmentPlanInternalControlMappingPayload{
-		TreatmentPlanEdge:   types.NewTreatmentPlanEdge(tp, coredata.TreatmentPlanOrderFieldCreatedAt),
-		InternalControlEdge: types.NewInternalControlEdge(internalControl, coredata.InternalControlOrderFieldCreatedAt),
+		TreatmentPlanEdge:   types.NewTreatmentPlanEdge(tp, tp.CursorKey(coredata.TreatmentPlanOrderFieldCreatedAt)),
+		InternalControlEdge: types.NewInternalControlEdge(internalControl, internalControl.CursorKey(coredata.InternalControlOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -340,7 +341,7 @@ func (r *treatmentPlanResolver) Organization(ctx context.Context, obj *types.Tre
 }
 
 // Internal controls is the resolver for the internal controls field.
-func (r *treatmentPlanResolver) InternalControls(ctx context.Context, obj *types.TreatmentPlan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.InternalControlOrderBy, filter *types.InternalControlFilter, asOf *time.Time) (*types.InternalControlConnection, error) {
+func (r *treatmentPlanResolver) InternalControls(ctx context.Context, obj *types.TreatmentPlan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.InternalControlOrderField], filter *types.InternalControlFilter, asOf *time.Time) (*types.InternalControlConnection, error) {
 	if asOf == nil {
 		asOf = obj.AsOf
 	}
@@ -358,19 +359,13 @@ func (r *treatmentPlanResolver) InternalControls(ctx context.Context, obj *types
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.InternalControlOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.InternalControlOrderField]{
 		Field:     coredata.InternalControlOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.InternalControlOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var internalControlFilter = coredata.NewInternalControlFilter(nil, nil, nil, nil, nil, nil, nil)
 	if filter != nil {

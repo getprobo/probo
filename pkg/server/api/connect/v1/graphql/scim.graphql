@@ -12,7 +12,7 @@ type SCIMConfiguration implements Node {
     after: CursorKey
     last: Int
     before: CursorKey
-    orderBy: SCIMEventOrder
+    orderBy: [SCIMEventOrder!]
   ): SCIMEventConnection @goField(forceResolver: true)
 
   permission(action: String!): Boolean!

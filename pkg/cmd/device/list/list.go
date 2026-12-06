@@ -32,7 +32,7 @@ import (
 
 const (
 	listQuery = `
-query DeviceList($id: ID!, $first: Int, $after: CursorKey, $orderBy: DeviceOrder, $filter: DeviceFilter) {
+query DeviceList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [DeviceOrder!], $filter: DeviceFilter) {
   node(id: $id) {
     __typename
     ... on Organization {
@@ -65,7 +65,7 @@ query DeviceList($id: ID!, $first: Int, $after: CursorKey, $orderBy: DeviceOrder
 `
 
 	listWithPosturesQuery = `
-query DeviceListWithPostures($id: ID!, $first: Int, $after: CursorKey, $orderBy: DeviceOrder, $filter: DeviceFilter) {
+query DeviceListWithPostures($id: ID!, $first: Int, $after: CursorKey, $orderBy: [DeviceOrder!], $filter: DeviceFilter) {
   node(id: $id) {
     __typename
     ... on Organization {
@@ -132,7 +132,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagOrg             string
 		flagLimit           int
 		flagAfter           string
-		flagOrderBy         string
+		flagOrderBy         []string
 		flagOrderDir        string
 		flagQuery           string
 		flagState           []string
@@ -234,19 +234,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				variables["filter"] = filter
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum(
-					"order-by",
-					flagOrderBy,
-					[]string{"CREATED_AT", "UPDATED_AT", "HOSTNAME", "LAST_SEEN_AT"},
-				); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"CREATED_AT", "UPDATED_AT", "HOSTNAME", "LAST_SEEN_AT"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			query := listQuery
@@ -312,7 +306,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		false,
 		"Only devices whose latest posture for some check is FAIL or UNKNOWN",
 	)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT, UPDATED_AT, HOSTNAME, LAST_SEEN_AT)")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", nil, "Order by field (CREATED_AT, UPDATED_AT, HOSTNAME, LAST_SEEN_AT); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().BoolVar(&flagPostures, "postures", false, "Include latest posture check results")
 	flagOutput = cmdutil.AddOutputFlag(cmd)

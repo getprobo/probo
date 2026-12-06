@@ -47,7 +47,7 @@ const thirdPartyServicesFragment = graphql`
   @refetchable(queryName: "ThirdPartyServicesPageRefetchQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
-    order: { type: "ThirdPartyServiceOrder", defaultValue: null }
+    order: { type: "[ThirdPartyServiceOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
@@ -106,14 +106,11 @@ export default function ThirdPartyServicesPage(props: ThirdPartyServicesPageProp
   const refetch = ({
     order,
   }: {
-    order: { direction: string; field: string };
+    order: { direction: string; field: string }[];
   }) => {
     pagination.refetch(
       {
-        order: {
-          direction: order.direction as "ASC" | "DESC",
-          field: order.field as "NAME" | "CREATED_AT",
-        },
+        order: order.map(o => ({ direction: o.direction as "ASC" | "DESC", field: o.field as "NAME" | "CREATED_AT" })),
       },
       { fetchPolicy: "network-only" },
     );

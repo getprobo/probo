@@ -37,7 +37,7 @@ func (r *identityResolver) Avatar(ctx context.Context, obj *types.Identity) (*ty
 }
 
 // Profiles is the resolver for the profiles field.
-func (r *identityResolver) Profiles(ctx context.Context, obj *types.Identity, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ProfileOrderBy, filter *types.ProfileFilter) (*types.ProfileConnection, error) {
+func (r *identityResolver) Profiles(ctx context.Context, obj *types.Identity, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.MembershipProfileOrderField], filter *types.ProfileFilter) (*types.ProfileConnection, error) {
 	if _, err := r.authorize(ctx, obj.ID, iam.ActionMembershipProfileList, authz.WithSkipAssumptionCheck()); err != nil {
 		return nil, err
 	}
@@ -71,18 +71,13 @@ func (r *identityResolver) Profiles(ctx context.Context, obj *types.Identity, fi
 		}, nil
 	}
 
-	pageOrderBy := page.OrderBy[coredata.MembershipProfileOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.MembershipProfileOrderField]{
 		Field:     coredata.MembershipProfileOrderFieldFullName,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.MembershipProfileOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := cursor.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.iam.AccountService.ListProfilesForIdentity(ctx, obj.ID, cursor, filters)
 	if err != nil {
@@ -94,7 +89,7 @@ func (r *identityResolver) Profiles(ctx context.Context, obj *types.Identity, fi
 }
 
 // Sessions is the resolver for the sessions field.
-func (r *identityResolver) Sessions(ctx context.Context, obj *types.Identity, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.SessionOrder) (*types.SessionConnection, error) {
+func (r *identityResolver) Sessions(ctx context.Context, obj *types.Identity, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.SessionOrderField]) (*types.SessionConnection, error) {
 	if _, err := r.authorize(ctx, obj.ID, iam.ActionSessionList); err != nil {
 		return nil, err
 	}
@@ -106,18 +101,13 @@ func (r *identityResolver) Sessions(ctx context.Context, obj *types.Identity, fi
 		}, nil
 	}
 
-	pageOrderBy := page.OrderBy[coredata.SessionOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.SessionOrderField]{
 		Field:     coredata.SessionOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.SessionOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := cursor.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.iam.AccountService.ListSessions(ctx, obj.ID, cursor)
 	if err != nil {
@@ -146,7 +136,10 @@ func (r *identityResolver) Oauth2AccessTokens(ctx context.Context, obj *types.Id
 		Direction: page.OrderDirectionDesc,
 	}
 
-	cursor := cursor.NewCursor(first, after, last, before, pageOrderBy)
+	cursor, err := cursor.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	tokenPage, err := r.iam.OAuth2ServerService.ListAccessTokensByIdentityID(ctx, obj.ID, cursor)
 	if err != nil {

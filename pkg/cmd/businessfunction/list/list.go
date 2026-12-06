@@ -29,7 +29,7 @@ import (
 )
 
 const listQuery = `
-query BusinessFunctionList($id: ID!, $first: Int, $after: CursorKey, $orderBy: BusinessFunctionOrder, $filter: BusinessFunctionFilter) {
+query BusinessFunctionList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [BusinessFunctionOrder!], $filter: BusinessFunctionFilter) {
   node(id: $id) {
     __typename
     ... on Organization {
@@ -71,7 +71,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagOrg            string
 		flagLimit          int
 		flagAfter          string
-		flagOrderBy        string
+		flagOrderBy        []string
 		flagOrderDir       string
 		flagClassification string
 		flagOutput         *string
@@ -110,19 +110,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				"id": flagOrg,
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum(
-					"order-by",
-					flagOrderBy,
-					[]string{"CREATED_AT", "REFERENCE_ID", "NAME", "CLASSIFICATION", "MTD_MINUTES", "RTO_MINUTES", "RPO_MINUTES"},
-				); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"CREATED_AT", "REFERENCE_ID", "NAME", "CLASSIFICATION", "MTD_MINUTES", "RTO_MINUTES", "RPO_MINUTES"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			filter := map[string]any{}
@@ -192,11 +186,11 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmdutil.AddOrganizationFlag(cmd, &flagOrg, "Organization ID")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of business functions to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(
+	cmd.Flags().StringSliceVar(
 		&flagOrderBy,
 		"order-by",
-		"",
-		"Order by field (CREATED_AT, REFERENCE_ID, NAME, CLASSIFICATION, MTD_MINUTES, RTO_MINUTES, RPO_MINUTES)",
+		nil,
+		"Order by field (CREATED_AT, REFERENCE_ID, NAME, CLASSIFICATION, MTD_MINUTES, RTO_MINUTES, RPO_MINUTES); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers",
 	)
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().StringVar(&flagClassification, "classification", "", "Filter by classification (CRITICAL, IMPORTANT, SECONDARY, STANDARD)")

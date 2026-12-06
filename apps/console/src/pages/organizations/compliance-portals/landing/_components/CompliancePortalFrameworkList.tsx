@@ -34,7 +34,7 @@ const compliancePortalFragment = graphql`
   @argumentDefinitions(
     first: { type: Int, defaultValue: 100 }
     after: { type: CursorKey, defaultValue: null }
-    order: { type: ComplianceFrameworkOrder, defaultValue: { field: RANK, direction: ASC } }
+    order: { type: "[ComplianceFrameworkOrder!]", defaultValue: { field: RANK, direction: ASC } }
   ) {
     ...CompliancePortalFrameworkListItem_compliancePortal
     complianceFrameworks(first: $first, after: $after, orderBy: $order)

@@ -19,11 +19,12 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
 // Tags is the resolver for the tags field.
-func (r *businessFunctionResolver) Tags(ctx context.Context, obj *types.BusinessFunction, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *businessFunctionResolver) Tags(ctx context.Context, obj *types.BusinessFunction, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -76,25 +77,19 @@ func (r *businessFunctionResolver) Owner(ctx context.Context, obj *types.Busines
 }
 
 // Assets is the resolver for the assets field.
-func (r *businessFunctionResolver) Assets(ctx context.Context, obj *types.BusinessFunction, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AssetOrderBy) (*types.AssetConnection, error) {
+func (r *businessFunctionResolver) Assets(ctx context.Context, obj *types.BusinessFunction, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.AssetOrderField]) (*types.AssetConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.AssetOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.AssetOrderField]{
 		Field:     coredata.AssetOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AssetOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	pageResult, err := r.probo.BusinessFunctions.ListAssets(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -106,25 +101,19 @@ func (r *businessFunctionResolver) Assets(ctx context.Context, obj *types.Busine
 }
 
 // ThirdParties is the resolver for the thirdParties field.
-func (r *businessFunctionResolver) ThirdParties(ctx context.Context, obj *types.BusinessFunction, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ThirdPartyOrderBy) (*types.ThirdPartyConnection, error) {
+func (r *businessFunctionResolver) ThirdParties(ctx context.Context, obj *types.BusinessFunction, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ThirdPartyOrderField]) (*types.ThirdPartyConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionThirdPartyList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ThirdPartyOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ThirdPartyOrderField]{
 		Field:     coredata.ThirdPartyOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	pageResult, err := r.probo.BusinessFunctions.ListThirdParties(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -201,7 +190,7 @@ func (r *mutationResolver) CreateBusinessFunction(ctx context.Context, input typ
 	}
 
 	return &types.CreateBusinessFunctionPayload{
-		BusinessFunctionEdge: types.NewBusinessFunctionEdge(businessFunction, coredata.BusinessFunctionOrderFieldCreatedAt),
+		BusinessFunctionEdge: types.NewBusinessFunctionEdge(businessFunction, businessFunction.CursorKey(coredata.BusinessFunctionOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -299,8 +288,8 @@ func (r *mutationResolver) PublishBusinessFunctionList(ctx context.Context, inpu
 	}
 
 	return &types.PublishBusinessFunctionListPayload{
-		DocumentEdge:        types.NewDocumentEdge(document, coredata.DocumentOrderFieldCreatedAt),
-		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, coredata.DocumentVersionOrderFieldCreatedAt),
+		DocumentEdge:        types.NewDocumentEdge(document, document.CursorKey(coredata.DocumentOrderFieldCreatedAt)),
+		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, documentVersion.CursorKey(coredata.DocumentVersionOrderFieldCreatedAt)),
 	}, nil
 }
 

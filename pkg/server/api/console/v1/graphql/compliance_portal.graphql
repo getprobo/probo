@@ -444,7 +444,7 @@ type CompliancePortal implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CompliancePortalAccessOrder
+        orderBy: [CompliancePortalAccessOrder!]
         filter: CompliancePortalAccessFilter
     ): CompliancePortalAccessConnection! @goField(forceResolver: true)
 
@@ -453,7 +453,7 @@ type CompliancePortal implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CompliancePortalReferenceOrder
+        orderBy: [CompliancePortalReferenceOrder!]
     ): CompliancePortalReferenceConnection! @goField(forceResolver: true)
 
     commitmentGroups(
@@ -461,7 +461,7 @@ type CompliancePortal implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CompliancePortalCommitmentGroupOrder
+        orderBy: [CompliancePortalCommitmentGroupOrder!]
     ): CompliancePortalCommitmentGroupConnection! @goField(forceResolver: true)
 
     complianceFrameworks(
@@ -469,7 +469,7 @@ type CompliancePortal implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ComplianceFrameworkOrder
+        orderBy: [ComplianceFrameworkOrder!]
     ): ComplianceFrameworkConnection! @goField(forceResolver: true)
 
     customLinks(
@@ -477,7 +477,7 @@ type CompliancePortal implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ComplianceCustomLinkOrder
+        orderBy: [ComplianceCustomLinkOrder!]
     ): ComplianceCustomLinkConnection! @goField(forceResolver: true)
 
     memberCandidates(query: String!): [Profile!]! @goField(forceResolver: true)
@@ -487,7 +487,7 @@ type CompliancePortal implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CompliancePortalFileOrder
+        orderBy: [CompliancePortalFileOrder!]
     ): CompliancePortalFileConnection! @goField(forceResolver: true)
 
     mailingList: MailingList @goField(forceResolver: true)
@@ -551,7 +551,7 @@ type CompliancePortalAccess implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CompliancePortalAccessResourceOrder
+        orderBy: [CompliancePortalAccessResourceOrder!]
         filter: CompliancePortalAccessResourceFilter
     ): CompliancePortalAccessResourceConnection! @goField(forceResolver: true)
 
@@ -644,7 +644,7 @@ type CompliancePortalCommitmentGroup implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CompliancePortalCommitmentOrder
+        orderBy: [CompliancePortalCommitmentOrder!]
     ): CompliancePortalCommitmentConnection! @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)

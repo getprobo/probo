@@ -42,26 +42,20 @@ func (r *Resolver) tagsForResourceID(
 	after *page.CursorKey,
 	last *int,
 	before *page.CursorKey,
-	orderBy *types.TagOrderBy,
+	orderBy []*types.TagOrderBy,
 ) (*types.TagConnection, error) {
 	scope, err := r.authorize(ctx, resourceID, tag.ActionAssignmentGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TagOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TagOrderField]{
 		Field:     coredata.TagOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TagOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	pageResult, err := r.tag.ListForResourceID(ctx, scope, resourceID, cursor)
 	if err != nil {

@@ -61,7 +61,7 @@ type Query {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CommonGVLVendorOrder
+        orderBy: [CommonGVLVendorOrder!]
         filter: CommonGVLVendorFilter
     ): CommonGVLVendorConnection!
     commonGVLCatalog: CommonGVLCatalog!

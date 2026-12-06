@@ -40,7 +40,7 @@ func (r *viewerResolver) listEmployeeDocuments(
 	after *page.CursorKey,
 	last *int,
 	before *page.CursorKey,
-	orderBy *types.DocumentOrderBy,
+	orderBy []*types.DocumentOrderBy,
 	filter *types.EmployeeDocumentFilter,
 	mode coredata.EmployeeFilterMode,
 	filterMode types.EmployeeDocumentFilterMode,
@@ -70,19 +70,13 @@ func (r *viewerResolver) listEmployeeDocuments(
 		}, nil
 	}
 
-	pageOrderBy := page.OrderBy[coredata.DocumentOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.DocumentOrderField]{
 		Field:     coredata.DocumentOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	documentsPage, err := r.probo.Documents.ListByOrganizationID(
 		ctx,

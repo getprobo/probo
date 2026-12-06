@@ -54,7 +54,7 @@ func (r *mutationResolver) CreateRightsRequest(ctx context.Context, input types.
 	return &types.CreateRightsRequestPayload{
 		RightsRequestEdge: types.NewRightsRequestEdge(
 			rightsRequest,
-			coredata.RightsRequestOrderFieldCreatedAt,
+			rightsRequest.CursorKey(coredata.RightsRequestOrderFieldCreatedAt),
 		),
 	}, nil
 }

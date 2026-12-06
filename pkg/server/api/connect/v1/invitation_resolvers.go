@@ -50,7 +50,7 @@ func (r *mutationResolver) InviteUser(ctx context.Context, input types.InviteUse
 	}
 
 	return &types.InviteUserPayload{
-		InvitationEdge: types.NewInvitationEdge(invitation, coredata.InvitationOrderFieldCreatedAt),
+		InvitationEdge: types.NewInvitationEdge(invitation, invitation.CursorKey(coredata.InvitationOrderFieldCreatedAt)),
 	}, nil
 }
 

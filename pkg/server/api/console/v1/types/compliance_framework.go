@@ -51,7 +51,7 @@ func NewComplianceFrameworkConnection(
 	edges := make([]*ComplianceFrameworkEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewComplianceFrameworkEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewComplianceFrameworkEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &ComplianceFrameworkConnection{
@@ -60,9 +60,9 @@ func NewComplianceFrameworkConnection(
 	}
 }
 
-func NewComplianceFrameworkEdge(cf *coredata.ComplianceFramework, orderBy coredata.ComplianceFrameworkOrderField) *ComplianceFrameworkEdge {
+func NewComplianceFrameworkEdge(cf *coredata.ComplianceFramework, cursor page.CursorKey) *ComplianceFrameworkEdge {
 	return &ComplianceFrameworkEdge{
-		Cursor: cf.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewComplianceFramework(cf),
 	}
 }

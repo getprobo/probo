@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	DetectedTrackerOrderBy OrderBy[coredata.DetectedTrackerOrderField]
+	DetectedTrackerOrderBy = OrderBy[coredata.DetectedTrackerOrderField]
 
 	DetectedTrackerFilter struct {
 		TrackerTypes []coredata.TrackerType
@@ -53,7 +53,7 @@ func NewDetectedTrackerConnection(
 	edges := make([]*DetectedTrackerEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewDetectedTrackerEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewDetectedTrackerEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &DetectedTrackerConnection{
@@ -80,10 +80,10 @@ func NewDetectedTrackerScanConnection(
 
 func NewDetectedTrackerEdge(
 	dt *coredata.DetectedTracker,
-	orderBy coredata.DetectedTrackerOrderField,
+	cursor page.CursorKey,
 ) *DetectedTrackerEdge {
 	return &DetectedTrackerEdge{
-		Cursor: dt.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewDetectedTrackerNode(dt),
 	}
 }

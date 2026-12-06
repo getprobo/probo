@@ -662,7 +662,7 @@ func paginateRevisions(
 	}
 
 	ordered := sessions
-	if cursor.OrderBy.Direction == page.OrderDirectionAsc {
+	if cursor.OrderBy[0].Direction == page.OrderDirectionAsc {
 		ordered = slices.Clone(sessions)
 		slices.Reverse(ordered)
 	}

@@ -58,7 +58,7 @@ function treatmentPlansQuery(parentType: 'Organization' | 'Risk' | 'RiskAnalysis
 	const asOfField = parentType === 'RiskAnalysis' ? ', asOf: $asOf' : '';
 
 	return `
-		query GetTreatmentPlans($id: ID!, $first: Int, $after: CursorKey, $orderBy: TreatmentPlanOrder, $filter: TreatmentPlanFilter${asOfArg}) {
+		query GetTreatmentPlans($id: ID!, $first: Int, $after: CursorKey, $orderBy: [TreatmentPlanOrder!], $filter: TreatmentPlanFilter${asOfArg}) {
 			node(id: $id) {
 				... on ${parentType} {
 					treatmentPlans(first: $first, after: $after, orderBy: $orderBy, filter: $filter${asOfField}) {

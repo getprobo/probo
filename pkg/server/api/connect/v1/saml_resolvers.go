@@ -57,7 +57,7 @@ func (r *mutationResolver) CreateSAMLConfiguration(ctx context.Context, input ty
 	return &types.CreateSAMLConfigurationPayload{
 		SamlConfigurationEdge: types.NewSAMLConfigurationEdge(
 			samlConfiguration,
-			coredata.SAMLConfigurationOrderFieldCreatedAt,
+			samlConfiguration.CursorKey(coredata.SAMLConfigurationOrderFieldCreatedAt),
 		),
 	}, nil
 }

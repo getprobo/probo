@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	ProfileOrderBy OrderBy[coredata.MembershipProfileOrderField]
+	ProfileOrderBy = OrderBy[coredata.MembershipProfileOrderField]
 
 	ProfileConnection struct {
 		TotalCount int
@@ -48,7 +48,7 @@ func NewProfileConnection(
 ) *ProfileConnection {
 	edges := make([]*ProfileEdge, len(p.Data))
 	for i, profile := range p.Data {
-		edges[i] = NewProfileEdge(profile, p.Cursor.OrderBy.Field)
+		edges[i] = NewProfileEdge(profile, page.KeyFor(p.Cursor, profile))
 	}
 
 	return &ProfileConnection{
@@ -63,11 +63,11 @@ func NewProfileConnection(
 
 func NewProfileEdge(
 	profile *coredata.MembershipProfile,
-	orderField coredata.MembershipProfileOrderField,
+	cursor page.CursorKey,
 ) *ProfileEdge {
 	return &ProfileEdge{
 		Node:   NewProfile(profile),
-		Cursor: profile.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

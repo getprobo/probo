@@ -80,7 +80,7 @@ type Asset implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection! @goField(forceResolver: true)
 
     id: ID!
@@ -92,7 +92,7 @@ type Asset implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyOrder
+        orderBy: [ThirdPartyOrder!]
     ): ThirdPartyConnection! @goField(forceResolver: true)
     assetType: AssetType!
     dataTypesStored: String
@@ -103,7 +103,7 @@ type Asset implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AssetChangeEventOrder
+        orderBy: [AssetChangeEventOrder!]
     ): AssetChangeEventConnection! @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -120,7 +120,7 @@ type Datum implements Node & Taggable
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection! @goField(forceResolver: true)
 
     id: ID!
@@ -132,7 +132,7 @@ type Datum implements Node & Taggable
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyOrder
+        orderBy: [ThirdPartyOrder!]
     ): ThirdPartyConnection! @goField(forceResolver: true)
     organization: Organization! @goField(forceResolver: true)
     createdAt: Datetime!

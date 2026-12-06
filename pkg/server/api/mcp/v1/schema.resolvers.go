@@ -87,14 +87,10 @@ func (r *Resolver) ListThirdPartiesTool(ctx context.Context, req *mcp.CallToolRe
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListThirdPartiesOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	level := input.Level
 	if level == nil {
@@ -337,14 +333,10 @@ func (r *Resolver) ListRisksTool(ctx context.Context, req *mcp.CallToolRequest, 
 		}
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListRisksOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	riskFilter := coredata.NewRiskFilter(nil)
 	if input.Filter != nil {
@@ -451,14 +443,10 @@ func (r *Resolver) ListInternalControlsTool(ctx context.Context, req *mcp.CallTo
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.InternalControlOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListInternalControlsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	var internalControlFilter = coredata.NewInternalControlFilter(nil, nil, nil, nil, nil, nil, nil)
 	if input.Filter != nil {
@@ -583,14 +571,10 @@ func (r *Resolver) ListFrameworksTool(ctx context.Context, req *mcp.CallToolRequ
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.FrameworkOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListFrameworksOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	page, err := prb.Frameworks.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -681,14 +665,10 @@ func (r *Resolver) ListAssetsTool(ctx context.Context, req *mcp.CallToolRequest,
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AssetOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListAssetsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	page, err := prb.Assets.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -790,14 +770,10 @@ func (r *Resolver) ListDataTool(ctx context.Context, req *mcp.CallToolRequest, i
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DatumOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListDataOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	page, err := prb.Data.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -892,14 +868,10 @@ func (r *Resolver) ListFindingsTool(ctx context.Context, req *mcp.CallToolReques
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.FindingOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListFindingsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	findingFilter := coredata.NewFindingFilter(nil, nil, nil, nil, nil, nil)
 	if input.Filter != nil {
@@ -1023,14 +995,10 @@ func (r *Resolver) ListObligationsTool(ctx context.Context, req *mcp.CallToolReq
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ObligationOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListObligationsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	page, err := prb.Obligations.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -1137,14 +1105,10 @@ func (r *Resolver) ListProcessingActivitiesTool(ctx context.Context, req *mcp.Ca
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ProcessingActivityOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListProcessingActivitiesOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	page, err := prb.ProcessingActivities.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -1294,14 +1258,10 @@ func (r *Resolver) ListDataProtectionImpactAssessmentsTool(ctx context.Context, 
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DataProtectionImpactAssessmentOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListDataProtectionImpactAssessmentsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	page, err := prb.DataProtectionImpactAssessments.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -1398,14 +1358,10 @@ func (r *Resolver) ListTransferImpactAssessmentsTool(ctx context.Context, req *m
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TransferImpactAssessmentOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListTransferImpactAssessmentsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	page, err := prb.TransferImpactAssessments.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -1520,14 +1476,10 @@ func (r *Resolver) ListAuditsTool(ctx context.Context, req *mcp.CallToolRequest,
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AuditOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListAuditsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	page, err := prb.Audits.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -1671,14 +1623,10 @@ func (r *Resolver) ListControlsTool(ctx context.Context, req *mcp.CallToolReques
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ControlOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListControlsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	var controlFilter = coredata.NewControlFilter(nil)
 	if input.Filter != nil {
@@ -1892,14 +1840,10 @@ func (r *Resolver) ListControlObligationsTool(ctx context.Context, req *mcp.Call
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ObligationOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListControlObligationsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	obligationPage, err := prb.Obligations.ListForControlID(ctx, scope, input.ControlID, cursor)
 	if err != nil {
@@ -1922,14 +1866,10 @@ func (r *Resolver) ListControlInternalControlsTool(ctx context.Context, req *mcp
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.InternalControlOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListControlInternalControlsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	internalControlPage, err := prb.InternalControls.ListForControlID(ctx, scope, input.ControlID, cursor, coredata.NewInternalControlFilter(nil, nil, nil, nil, nil, nil, nil))
 	if err != nil {
@@ -1952,14 +1892,10 @@ func (r *Resolver) ListControlDocumentsTool(ctx context.Context, req *mcp.CallTo
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListControlDocumentsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	docPage, err := prb.Documents.ListForControlID(ctx, scope, input.ControlID, cursor, coredata.NewDocumentFilter(nil))
 	if err != nil {
@@ -1982,14 +1918,10 @@ func (r *Resolver) ListControlAuditsTool(ctx context.Context, req *mcp.CallToolR
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AuditOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListControlAuditsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	auditPage, err := prb.Audits.ListForControlID(ctx, scope, input.ControlID, cursor)
 	if err != nil {
@@ -2017,14 +1949,10 @@ func (r *Resolver) ListRiskObligationsTool(ctx context.Context, req *mcp.CallToo
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ObligationOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListRiskObligationsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	obligationPage, err := prb.Obligations.ListForRiskID(ctx, scope, input.RiskID, cursor)
 	if err != nil {
@@ -2047,14 +1975,10 @@ func (r *Resolver) ListRiskInternalControlsTool(ctx context.Context, req *mcp.Ca
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.InternalControlOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListRiskInternalControlsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	internalControlPage, err := prb.InternalControls.ListForRiskID(ctx, scope, input.RiskID, cursor, coredata.NewInternalControlFilter(nil, nil, nil, nil, nil, nil, nil))
 	if err != nil {
@@ -2151,14 +2075,10 @@ func (r *Resolver) ListTasksTool(ctx context.Context, req *mcp.CallToolRequest, 
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TaskOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListTasksOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	taskFilter := coredata.NewTaskFilter(nil, nil, nil, nil, nil, nil, nil, nil)
 	if input.Filter != nil {
@@ -2446,14 +2366,10 @@ func (r *Resolver) ListDocumentsTool(ctx context.Context, req *mcp.CallToolReque
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListDocumentsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	documentFilter := coredata.NewDocumentFilter(nil).
 		WithStatus([]coredata.DocumentStatus{coredata.DocumentStatusActive})
@@ -2686,14 +2602,10 @@ func (r *Resolver) ListDocumentVersionSignaturesTool(ctx context.Context, req *m
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentVersionSignatureOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListDocumentVersionSignaturesOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	var (
 		signatureStates []coredata.DocumentVersionSignatureState
@@ -2863,14 +2775,10 @@ func (r *Resolver) ListInternalControlRisksTool(ctx context.Context, req *mcp.Ca
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListInternalControlRisksOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	riskPage, err := prb.Risks.ListForInternalControlID(ctx, scope, input.InternalControlID, cursor, coredata.NewRiskFilter(nil))
 	if err != nil {
@@ -2893,14 +2801,10 @@ func (r *Resolver) ListInternalControlControlsTool(ctx context.Context, req *mcp
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ControlOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListInternalControlControlsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	controlPage, err := prb.Controls.ListForInternalControlID(ctx, scope, input.InternalControlID, cursor, coredata.NewControlFilter(nil))
 	if err != nil {
@@ -2921,14 +2825,10 @@ func (r *Resolver) ListInternalControlTasksTool(ctx context.Context, req *mcp.Ca
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TaskOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListInternalControlTasksOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	taskFilter := coredata.NewTaskFilter(nil, nil, nil, nil, nil, nil, nil, nil)
 	if input.Filter != nil {
@@ -2983,7 +2883,10 @@ func (r *Resolver) ListInternalControlEvidencesTool(ctx context.Context, req *mc
 		Direction: page.OrderDirectionDesc,
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	if err != nil {
+		return nil, types.ListInternalControlEvidencesOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	evidencePage, err := prb.Evidences.ListForInternalControlID(ctx, scope, input.InternalControlID, cursor)
 	if err != nil {
@@ -3121,14 +3024,10 @@ func (r *Resolver) ListUsersTool(ctx context.Context, req *mcp.CallToolRequest, 
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.MembershipProfileOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListUsersOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	filter := coredata.NewMembershipProfileFilter(nil).WithMembership()
 	if input.Filter != nil {
@@ -3165,7 +3064,7 @@ func (r *Resolver) ListUsersTool(ctx context.Context, req *mcp.CallToolRequest, 
 	var nextCursor *page.CursorKey
 
 	if len(pageResult.Data) > 0 && pageResult.Cursor != nil {
-		cursorKey := pageResult.Data[len(pageResult.Data)-1].CursorKey(pageResult.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(pageResult.Cursor, pageResult.Data[len(pageResult.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -3408,14 +3307,10 @@ func (r *Resolver) ListStatementsOfApplicabilityTool(ctx context.Context, req *m
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.StatementOfApplicabilityOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListStatementsOfApplicabilityOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	pg, err := prb.StatementsOfApplicability.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -3516,14 +3411,10 @@ func (r *Resolver) ListApplicabilityStatementsTool(ctx context.Context, req *mcp
 		Direction: page.OrderDirectionAsc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ApplicabilityStatementOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListApplicabilityStatementsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	pg, err := prb.StatementsOfApplicability.ListApplicabilityStatements(ctx, scope, input.StatementOfApplicabilityID, cursor)
 	if err != nil {
@@ -3631,14 +3522,10 @@ func (r *Resolver) ListThirdPartyRiskAssessmentsTool(ctx context.Context, req *m
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyRiskAssessmentOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListThirdPartyRiskAssessmentsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	p, err := prb.ThirdParties.ListRiskAssessments(ctx, scope, input.ThirdPartyID, cursor)
 	if err != nil {
@@ -3773,14 +3660,10 @@ func (r *Resolver) ListFindingAuditsTool(ctx context.Context, req *mcp.CallToolR
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AuditOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListFindingAuditsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	auditPage, err := prb.Audits.ListForFindingID(ctx, scope, input.FindingID, cursor)
 	if err != nil {
@@ -3808,14 +3691,10 @@ func (r *Resolver) ListAccessReviewCampaignsTool(ctx context.Context, req *mcp.C
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AccessReviewCampaignOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListAccessReviewCampaignsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	p, err := r.accessReview.ListCampaignsForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -3877,14 +3756,10 @@ func (r *Resolver) ListAccessEntriesTool(ctx context.Context, req *mcp.CallToolR
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AccessReviewEntryOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListAccessEntriesOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	var filter *coredata.AccessReviewEntryFilter
 	if input.Filter != nil {
@@ -4077,14 +3952,10 @@ func (r *Resolver) ListAccessReviewSourcesTool(ctx context.Context, req *mcp.Cal
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AccessReviewSourceOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListAccessReviewSourcesOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	p, err := r.accessReview.ListSourcesForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -4519,7 +4390,10 @@ func (r *Resolver) ListAuditLogEntriesTool(ctx context.Context, req *mcp.CallToo
 		Direction: page.OrderDirectionDesc,
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	if err != nil {
+		return nil, types.ListAuditLogEntriesOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	filter := coredata.NewAuditLogEntryFilter()
 
@@ -4586,14 +4460,10 @@ func (r *Resolver) ListInternalControlDocumentsTool(ctx context.Context, req *mc
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListInternalControlDocumentsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	docPage, err := prb.Documents.ListForInternalControlID(ctx, scope, input.InternalControlID, cursor, coredata.NewDocumentFilter(nil))
 	if err != nil {
@@ -4659,14 +4529,10 @@ func (r *Resolver) ListWebhookSubscriptionsTool(ctx context.Context, req *mcp.Ca
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.WebhookSubscriptionOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListWebhookSubscriptionsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	page, err := prb.WebhookSubscriptions.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -4775,14 +4641,10 @@ func (r *Resolver) ListWebhookEventsTool(ctx context.Context, req *mcp.CallToolR
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.WebhookEventOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListWebhookEventsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	filter := coredata.NewWebhookEventFilter(input.Status)
 
@@ -4817,14 +4679,10 @@ func (r *Resolver) ListDocumentVersionApprovalQuorumsTool(ctx context.Context, r
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentVersionApprovalQuorumOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListDocumentVersionApprovalQuorumsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	p, err := svc.DocumentApprovals.ListQuorums(ctx, scope, input.DocumentVersionID, cursor)
 	if err != nil {
@@ -4865,14 +4723,10 @@ func (r *Resolver) ListDocumentVersionApprovalDecisionsTool(ctx context.Context,
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentVersionApprovalDecisionOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListDocumentVersionApprovalDecisionsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	var (
 		states []coredata.DocumentVersionApprovalDecisionState
@@ -4977,14 +4831,10 @@ func (r *Resolver) ListThirdPartyContactsTool(ctx context.Context, req *mcp.Call
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyContactOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListThirdPartyContactsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	p, err := prb.ThirdPartyContacts.List(ctx, scope, input.ThirdPartyID, cursor)
 	if err != nil {
@@ -5106,14 +4956,10 @@ func (r *Resolver) ListThirdPartyServicesTool(ctx context.Context, req *mcp.Call
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyServiceOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListThirdPartyServicesOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	p, err := prb.ThirdPartyServices.List(ctx, scope, input.ThirdPartyID, cursor)
 	if err != nil {
@@ -5279,14 +5125,10 @@ func (r *Resolver) ListRightsRequestsTool(ctx context.Context, req *mcp.CallTool
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RightsRequestOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListRightsRequestsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	page, err := prb.RightsRequests.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -5504,14 +5346,10 @@ func (r *Resolver) ListCompliancePortalReferencesTool(ctx context.Context, req *
 		Direction: page.OrderDirectionAsc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CompliancePortalReferenceOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListCompliancePortalReferencesOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	p, err := prb.ListReferences(ctx, scope, input.CompliancePortalID, cursor)
 	if err != nil {
@@ -5634,14 +5472,11 @@ func (r *Resolver) ListCompliancePortalFilesTool(ctx context.Context, req *mcp.C
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CompliancePortalFileOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListCompliancePortalFilesOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 	filter := coredata.NewCompliancePortalFileFilter()
 
 	p, err := prb.ListFilesForCompliancePortalID(ctx, scope, input.CompliancePortalID, cursor, filter)
@@ -5695,14 +5530,10 @@ func (r *Resolver) ListComplianceCustomLinksTool(ctx context.Context, req *mcp.C
 		Direction: page.OrderDirectionAsc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ComplianceCustomLinkOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListComplianceCustomLinksOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	p, err := prb.ListCustomLinks(ctx, scope, input.CompliancePortalID, cursor)
 	if err != nil {
@@ -6065,7 +5896,10 @@ func (r *Resolver) ListCookieBannersTool(ctx context.Context, req *mcp.CallToolR
 		return nil, types.ListCookieBannersOutput{}, err
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CookieBannerOrderField]{Field: coredata.CookieBannerOrderFieldCreatedAt, Direction: page.OrderDirectionDesc})
+	cursor, err := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CookieBannerOrderField]{Field: coredata.CookieBannerOrderFieldCreatedAt, Direction: page.OrderDirectionDesc})
+	if err != nil {
+		return nil, types.ListCookieBannersOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	banners, err := r.cookieBanner.ListCookieBannersForOrganization(ctx, scope, input.OrganizationID, cursor, coredata.NewCookieBannerFilter(nil))
 	if err != nil {
@@ -6235,7 +6069,10 @@ func (r *Resolver) ListCookieCategoriesTool(ctx context.Context, req *mcp.CallTo
 		return nil, types.ListCookieCategoriesOutput{}, err
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CookieCategoryOrderField]{Field: coredata.CookieCategoryOrderFieldRank, Direction: page.OrderDirectionAsc})
+	cursor, err := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CookieCategoryOrderField]{Field: coredata.CookieCategoryOrderFieldRank, Direction: page.OrderDirectionAsc})
+	if err != nil {
+		return nil, types.ListCookieCategoriesOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	excludeKind := new(coredata.CookieCategoryKindUncategorised)
 	if input.Filter != nil {
@@ -6363,7 +6200,10 @@ func (r *Resolver) ListTrackerPatternsTool(ctx context.Context, req *mcp.CallToo
 		return nil, types.ListTrackerPatternsOutput{}, err
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.TrackerPatternOrderField]{Field: coredata.TrackerPatternOrderFieldCreatedAt, Direction: page.OrderDirectionAsc})
+	cursor, err := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.TrackerPatternOrderField]{Field: coredata.TrackerPatternOrderFieldCreatedAt, Direction: page.OrderDirectionAsc})
+	if err != nil {
+		return nil, types.ListTrackerPatternsOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	patterns, err := r.cookieBanner.ListTrackerPatternsForCategory(ctx, scope, input.CookieCategoryID, cursor)
 	if err != nil {
@@ -6546,7 +6386,10 @@ func (r *Resolver) ListCookieBannerVersionsTool(ctx context.Context, req *mcp.Ca
 		return nil, types.ListCookieBannerVersionsOutput{}, err
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CookieBannerVersionOrderField]{Field: coredata.CookieBannerVersionOrderFieldCreatedAt, Direction: page.OrderDirectionDesc})
+	cursor, err := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CookieBannerVersionOrderField]{Field: coredata.CookieBannerVersionOrderFieldCreatedAt, Direction: page.OrderDirectionDesc})
+	if err != nil {
+		return nil, types.ListCookieBannerVersionsOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	versions, err := r.cookieBanner.ListCookieBannerVersionsForBanner(ctx, scope, input.CookieBannerID, cursor)
 	if err != nil {
@@ -6587,7 +6430,10 @@ func (r *Resolver) ListCookieConsentRecordsTool(ctx context.Context, req *mcp.Ca
 		return nil, types.ListCookieConsentRecordsOutput{}, err
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CookieConsentRecordOrderField]{Field: coredata.CookieConsentRecordOrderFieldCreatedAt, Direction: page.OrderDirectionDesc})
+	cursor, err := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CookieConsentRecordOrderField]{Field: coredata.CookieConsentRecordOrderFieldCreatedAt, Direction: page.OrderDirectionDesc})
+	if err != nil {
+		return nil, types.ListCookieConsentRecordsOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	var action *coredata.CookieConsentAction
 
@@ -6772,14 +6618,10 @@ func (r *Resolver) ListSCIMEventsTool(ctx context.Context, req *mcp.CallToolRequ
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.SCIMEventOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListSCIMEventsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	p, err := r.iamSvc.OrganizationService.ListSCIMEventsByConfigID(ctx, input.ScimConfigurationID, cursor)
 	if err != nil {
@@ -6828,7 +6670,10 @@ func (r *Resolver) ListTrackerResourcesTool(ctx context.Context, req *mcp.CallTo
 		return nil, types.ListTrackerResourcesOutput{}, err
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.TrackerResourceOrderField]{Field: coredata.TrackerResourceOrderFieldCreatedAt, Direction: page.OrderDirectionAsc})
+	cursor, err := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.TrackerResourceOrderField]{Field: coredata.TrackerResourceOrderFieldCreatedAt, Direction: page.OrderDirectionAsc})
+	if err != nil {
+		return nil, types.ListTrackerResourcesOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	resources, err := r.cookieBanner.ListTrackerResourcesForCategory(ctx, scope, input.CookieCategoryID, cursor)
 	if err != nil {
@@ -6951,14 +6796,11 @@ func (r *Resolver) ListChildThirdPartiesTool(ctx context.Context, req *mcp.CallT
 		Field:     coredata.ThirdPartyOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListChildThirdPartiesOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	page, err := r.proboSvc.ThirdParties.ListForParentThirdPartyID(ctx, scope, input.ParentThirdPartyID, cursor)
 	if err != nil {
@@ -6988,14 +6830,11 @@ func (r *Resolver) ListRiskAnalysesTool(ctx context.Context, req *mcp.CallToolRe
 		Field:     coredata.RiskAnalysisOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListRiskAnalysesOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	p, err := r.riskManagement.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -7227,14 +7066,11 @@ func (r *Resolver) ListRiskAnalysisDiagramsTool(ctx context.Context, req *mcp.Ca
 		Field:     coredata.RiskAnalysisDiagramOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisDiagramOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListRiskAnalysisDiagramsOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	p, err := r.riskManagement.ListDiagramsForRiskAnalysisID(ctx, scope, input.RiskAnalysisID, cursor)
 	if err != nil {
@@ -7322,14 +7158,11 @@ func (r *Resolver) ListRiskAnalysisNodesTool(ctx context.Context, req *mcp.CallT
 		Field:     coredata.RiskAnalysisNodeOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisNodeOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListRiskAnalysisNodesOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	p, err := r.riskManagement.ListNodesForDiagramID(ctx, scope, input.RiskAnalysisDiagramID, cursor)
 	if err != nil {
@@ -7426,14 +7259,11 @@ func (r *Resolver) ListRiskAnalysisProcessesTool(ctx context.Context, req *mcp.C
 		Field:     coredata.RiskAnalysisProcessOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisProcessOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListRiskAnalysisProcessesOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	p, err := r.riskManagement.ListProcessesForDiagramID(ctx, scope, input.RiskAnalysisDiagramID, cursor)
 	if err != nil {
@@ -7525,14 +7355,11 @@ func (r *Resolver) ListRiskAnalysisThreatsTool(ctx context.Context, req *mcp.Cal
 		Field:     coredata.RiskAnalysisThreatOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisThreatOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListRiskAnalysisThreatsOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	p, err := r.riskManagement.ListThreatsForDiagramID(ctx, scope, input.RiskAnalysisDiagramID, cursor)
 	if err != nil {
@@ -7624,14 +7451,11 @@ func (r *Resolver) ListRiskAnalysisScenariosTool(ctx context.Context, req *mcp.C
 		Field:     coredata.RiskAnalysisScenarioOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisScenarioOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListRiskAnalysisScenariosOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	p, err := r.riskManagement.ListScenariosForDiagramID(ctx, scope, input.RiskAnalysisDiagramID, cursor)
 	if err != nil {
@@ -7814,14 +7638,11 @@ func (r *Resolver) ListRiskAnalysisBoundariesTool(ctx context.Context, req *mcp.
 		Field:     coredata.RiskAnalysisBoundaryOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.RiskAnalysisBoundaryOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListRiskAnalysisBoundariesOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	p, err := r.riskManagement.ListBoundariesForDiagramID(ctx, scope, input.RiskAnalysisDiagramID, cursor)
 	if err != nil {
@@ -7959,14 +7780,10 @@ func (r *Resolver) ListCommitmentGroupsTool(ctx context.Context, req *mcp.CallTo
 		Direction: page.OrderDirectionAsc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CompliancePortalCommitmentGroupOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListCommitmentGroupsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	p, err := r.management.ListCommitmentGroups(ctx, scope, input.CompliancePortalID, cursor)
 	if err != nil {
@@ -8060,14 +7877,10 @@ func (r *Resolver) ListCommitmentsTool(ctx context.Context, req *mcp.CallToolReq
 		Direction: page.OrderDirectionAsc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CompliancePortalCommitmentOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListCommitmentsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	p, err := r.management.ListCommitments(ctx, scope, input.GroupID, cursor)
 	if err != nil {
@@ -8235,19 +8048,15 @@ func (r *Resolver) ListDevicesTool(ctx context.Context, req *mcp.CallToolRequest
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DeviceOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
-
 	size := input.Size
 	if size != nil && *size > maxDeviceListSize {
 		size = new(maxDeviceListSize)
 	}
 
-	cursor := types.NewCursor(size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListDevicesOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	devicePage, err := r.itamSvc.ListForOrganizationID(
 		ctx,
@@ -8687,14 +8496,11 @@ func (r *Resolver) ListMailingListSubscribersTool(ctx context.Context, req *mcp.
 		Field:     coredata.MailingListSubscriberOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.MailingListSubscriberOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListMailingListSubscribersOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	p, err := r.mailman.ListSubscribers(ctx, input.MailingListID, cursor)
 	if err != nil {
@@ -8750,14 +8556,11 @@ func (r *Resolver) ListMailingListUpdatesTool(ctx context.Context, req *mcp.Call
 		Field:     coredata.MailingListUpdateOrderFieldUpdatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.MailingListUpdateOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListMailingListUpdatesOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	p, err := r.mailman.ListMailingListUpdates(ctx, input.MailingListID, cursor)
 	if err != nil {
@@ -8850,14 +8653,11 @@ func (r *Resolver) ListDetectedTrackersTool(ctx context.Context, req *mcp.CallTo
 		Field:     coredata.DetectedTrackerOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DetectedTrackerOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListDetectedTrackersOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	trackers, err := r.cookieBanner.ListDetectedTrackersForPattern(ctx, scope, input.TrackerPatternID, cursor)
 	if err != nil {
@@ -8877,14 +8677,11 @@ func (r *Resolver) ListCompliancePortalFrameworksTool(ctx context.Context, req *
 		Field:     coredata.ComplianceFrameworkOrderFieldRank,
 		Direction: page.OrderDirectionAsc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ComplianceFrameworkOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListCompliancePortalFrameworksOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	p, err := r.management.ListFrameworksWithHidden(ctx, scope, input.CompliancePortalID, cursor)
 	if err != nil {
@@ -8970,14 +8767,11 @@ func (r *Resolver) ListCompliancePortalsTool(ctx context.Context, req *mcp.CallT
 		Field:     coredata.CompliancePortalOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CompliancePortalOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListCompliancePortalsOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	portalPage, err := r.management.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -9193,14 +8987,11 @@ func (r *Resolver) ListCompliancePortalDocumentsTool(ctx context.Context, req *m
 		Field:     coredata.DocumentOrderFieldTitle,
 		Direction: page.OrderDirectionAsc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListCompliancePortalDocumentsOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	documentPage, err := r.management.ListDocuments(ctx, scope, input.CompliancePortalID, cursor)
 	if err != nil {
@@ -9249,14 +9040,11 @@ func (r *Resolver) ListCompliancePortalAuditsTool(ctx context.Context, req *mcp.
 		Field:     coredata.AuditOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AuditOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListCompliancePortalAuditsOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	entryPage, err := r.management.ListAudits(ctx, scope, input.CompliancePortalID, cursor)
 	if err != nil {
@@ -9290,14 +9078,11 @@ func (r *Resolver) ListCompliancePortalThirdPartiesTool(ctx context.Context, req
 		Field:     coredata.ThirdPartyOrderFieldName,
 		Direction: page.OrderDirectionAsc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListCompliancePortalThirdPartiesOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	entryPage, err := r.management.ListThirdParties(ctx, scope, input.CompliancePortalID, cursor)
 	if err != nil {
@@ -9325,14 +9110,10 @@ func (r *Resolver) ListBusinessFunctionsTool(ctx context.Context, req *mcp.CallT
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.BusinessFunctionOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListBusinessFunctionsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	businessFunctionFilter := coredata.NewBusinessFunctionFilter(nil)
 	if input.Filter != nil {
@@ -9497,14 +9278,10 @@ func (r *Resolver) ListAiSystemsTool(ctx context.Context, req *mcp.CallToolReque
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AiSystemOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListAiSystemsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	var (
 		status             *coredata.AiSystemStatus
@@ -9720,14 +9497,11 @@ func (r *Resolver) ListTreatmentPlansTool(ctx context.Context, req *mcp.CallTool
 		Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TreatmentPlanOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListTreatmentPlansOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	var p *page.Page[*coredata.TreatmentPlan, coredata.TreatmentPlanOrderField]
 
@@ -9987,14 +9761,10 @@ func (r *Resolver) ListTaskCommentsTool(ctx context.Context, req *mcp.CallToolRe
 		Direction: page.OrderDirectionAsc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TaskCommentOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListTaskCommentsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	commentPage, err := r.task.ListCommentsForTaskID(ctx, scope, input.TaskID, cursor)
 	if err != nil {
@@ -10156,14 +9926,10 @@ func (r *Resolver) ListTaskActivitiesTool(ctx context.Context, req *mcp.CallTool
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TaskActivityOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListTaskActivitiesOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	activityPage, err := r.task.ListActivitiesForTaskID(ctx, scope, input.TaskID, cursor)
 	if err != nil {
@@ -10329,10 +10095,13 @@ func (r *Resolver) ListCommonGVLVendorsTool(ctx context.Context, req *mcp.CallTo
 		return nil, types.ListCommonGVLVendorsOutput{}, err
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CommonGVLVendorOrderField]{
+	cursor, err := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CommonGVLVendorOrderField]{
 		Field:     coredata.CommonGVLVendorOrderFieldName,
 		Direction: page.OrderDirectionAsc,
 	})
+	if err != nil {
+		return nil, types.ListCommonGVLVendorsOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	var query *string
 	if input.Filter != nil {
@@ -10374,10 +10143,13 @@ func (r *Resolver) ListCookieBannerGVLVendorsTool(ctx context.Context, req *mcp.
 		return nil, types.ListCookieBannerGVLVendorsOutput{}, err
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CommonGVLVendorOrderField]{
+	cursor, err := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CommonGVLVendorOrderField]{
 		Field:     coredata.CommonGVLVendorOrderFieldName,
 		Direction: page.OrderDirectionAsc,
 	})
+	if err != nil {
+		return nil, types.ListCookieBannerGVLVendorsOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	vendors, err := r.cookieBanner.ListCookieBannerGVLVendors(ctx, scope, input.CookieBannerID, cursor)
 	if err != nil {
@@ -10969,14 +10741,11 @@ func (r *Resolver) ListEmployeePortalsTool(ctx context.Context, req *mcp.CallToo
 		Field:     coredata.EmployeePortalOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.EmployeePortalOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListEmployeePortalsOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	portalPage, err := r.employeePortal.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -11255,14 +11024,11 @@ func (r *Resolver) ListDocumentRevisionsTool(ctx context.Context, req *mcp.CallT
 		Field:     collaboration.DocumentRevisionOrderFieldEndedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[collaboration.DocumentRevisionOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListDocumentRevisionsOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	var revisionFilter *collaboration.DocumentRevisionFilter
 	if input.Filter != nil && input.Filter.Versioned != nil {
@@ -11392,14 +11158,11 @@ func (r *Resolver) ListEmployeePortalDocumentsTool(ctx context.Context, req *mcp
 		Field:     coredata.EmployeePortalDocumentOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.EmployeePortalDocumentOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListEmployeePortalDocumentsOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	documentPage, err := r.employeePortal.ListDocuments(ctx, scope, input.EmployeePortalID, cursor)
 	if err != nil {
@@ -11515,10 +11278,13 @@ func (r *Resolver) ListCookieBannerScansTool(ctx context.Context, req *mcp.CallT
 		direction = *input.Direction
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CookieBannerScanOrderField]{
+	cursor, err := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.CookieBannerScanOrderField]{
 		Field:     coredata.CookieBannerScanOrderFieldCreatedAt,
 		Direction: direction,
 	})
+	if err != nil {
+		return nil, types.ListCookieBannerScansOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	scans, err := r.cookieBanner.ListScans(ctx, scope, input.CookieBannerID, cursor, coredata.NewCookieBannerScanFilter(input.State))
 	if err != nil {
@@ -11583,10 +11349,13 @@ func (r *Resolver) ListScanDetectedTrackersTool(ctx context.Context, req *mcp.Ca
 		trackerTypes = *input.TrackerTypes
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.DetectedTrackerOrderField]{
+	cursor, err := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.DetectedTrackerOrderField]{
 		Field:     coredata.DetectedTrackerOrderFieldCreatedAt,
 		Direction: direction,
 	})
+	if err != nil {
+		return nil, types.ListScanDetectedTrackersOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	trackers, err := r.cookieBanner.ListDetectedTrackersForScan(
 		ctx,
@@ -11613,10 +11382,13 @@ func (r *Resolver) ListScanTrackerResourcesTool(ctx context.Context, req *mcp.Ca
 		direction = *input.Direction
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.TrackerResourceOrderField]{
+	cursor, err := types.NewCursor(input.Size, input.Cursor, page.OrderBy[coredata.TrackerResourceOrderField]{
 		Field:     coredata.TrackerResourceOrderFieldCreatedAt,
 		Direction: direction,
 	})
+	if err != nil {
+		return nil, types.ListScanTrackerResourcesOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	resources, err := r.cookieBanner.ListTrackerResourcesForScan(ctx, scope, input.CookieBannerScanID, cursor)
 	if err != nil {
@@ -11676,14 +11448,11 @@ func (r *Resolver) ListFindingTasksTool(ctx context.Context, req *mcp.CallToolRe
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TaskOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListFindingTasksOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 	taskFilter := coredata.NewTaskFilter(nil, nil, nil, nil, nil, nil, nil, nil)
 
 	taskPage, err := r.task.ListForFindingID(ctx, scope, input.FindingID, cursor, taskFilter)
@@ -11716,16 +11485,17 @@ func (r *Resolver) ListDocumentCommentThreadsTool(ctx context.Context, req *mcp.
 		Field:     coredata.DocumentCommentThreadOrderFieldCreatedAt,
 		Direction: page.OrderDirectionAsc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy.Field = input.OrderBy.Field
-		pageOrderBy.Direction = input.OrderBy.Direction
+
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListDocumentCommentThreadsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
 
 	threads, err := r.proboSvc.Documents.ListCommentThreads(
 		ctx,
 		scope,
 		input.DocumentID,
-		types.NewCursor(input.Size, input.Cursor, pageOrderBy),
+		cursor,
 		coredata.NewDocumentCommentThreadFilter(input.Resolved, input.AutoRejected),
 	)
 	if err != nil {
@@ -11759,16 +11529,17 @@ func (r *Resolver) ListDocumentCommentsTool(ctx context.Context, req *mcp.CallTo
 		Field:     coredata.DocumentCommentOrderFieldCreatedAt,
 		Direction: page.OrderDirectionAsc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy.Field = input.OrderBy.Field
-		pageOrderBy.Direction = input.OrderBy.Direction
+
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListDocumentCommentsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
 
 	comments, err := r.proboSvc.Documents.ListComments(
 		ctx,
 		scope,
 		input.ThreadID,
-		types.NewCursor(input.Size, input.Cursor, pageOrderBy),
+		cursor,
 	)
 	if err != nil {
 		return nil, types.ListDocumentCommentsOutput{}, r.documentReviewError(ctx, "cannot list document comments", err)
@@ -11938,21 +11709,22 @@ func (r *Resolver) ListDocumentSuggestionsTool(ctx context.Context, req *mcp.Cal
 		Field:     coredata.DocumentSuggestionOrderFieldCreatedAt,
 		Direction: page.OrderDirectionAsc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy.Field = input.OrderBy.Field
-		pageOrderBy.Direction = input.OrderBy.Direction
-	}
 
 	var filter *coredata.DocumentSuggestionFilter
 	if input.Status != nil {
 		filter = coredata.NewDocumentSuggestionFilter(input.Status)
 	}
 
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListDocumentSuggestionsOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
+
 	suggestions, err := r.proboSvc.Documents.ListSuggestions(
 		ctx,
 		scope,
 		input.DocumentID,
-		types.NewCursor(input.Size, input.Cursor, pageOrderBy),
+		cursor,
 		filter,
 	)
 	if err != nil {
@@ -12604,7 +12376,10 @@ func (r *Resolver) ListTagsTool(ctx context.Context, req *mcp.CallToolRequest, i
 		Direction: page.OrderDirectionDesc,
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	if err != nil {
+		return nil, types.ListTagsOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	pageResult, err := r.tag.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
 	if err != nil {
@@ -12625,7 +12400,10 @@ func (r *Resolver) ListTagsForResourceTool(ctx context.Context, req *mcp.CallToo
 		Direction: page.OrderDirectionDesc,
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	if err != nil {
+		return nil, types.ListTagsForResourceOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	pageResult, err := r.tag.ListForResourceID(ctx, scope, input.ResourceID, cursor)
 	if err != nil {
@@ -12651,7 +12429,10 @@ func (r *Resolver) SearchTool(ctx context.Context, req *mcp.CallToolRequest, inp
 		return nil, types.SearchOutput{}, err
 	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	if err != nil {
+		return nil, types.SearchOutput{}, fmt.Errorf("invalid cursor: %w", err)
+	}
 
 	pageResult, err := r.tag.Search(
 		ctx,
@@ -12774,14 +12555,11 @@ func (r *Resolver) ListThirdPartyAgreementsTool(ctx context.Context, req *mcp.Ca
 		Field:     coredata.ThirdPartyAgreementOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ThirdPartyAgreementOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
-	}
 
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListThirdPartyAgreementsOutput{}, fmt.Errorf("invalid pagination: %w", err)
+	}
 
 	agreements, err := r.proboSvc.ThirdPartyAgreements.ListForThirdPartyID(ctx, scope, input.ThirdPartyID, cursor)
 	if err != nil {
@@ -12858,14 +12636,10 @@ func (r *Resolver) ListAssetChangeEventsTool(ctx context.Context, req *mcp.CallT
 		Direction: page.OrderDirectionDesc,
 	}
 
-	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AssetChangeEventOrderField]{
-			Field:     input.OrderBy.Field,
-			Direction: input.OrderBy.Direction,
-		}
+	cursor, err := types.NewOrderedCursor(input.Size, input.Cursor, input.OrderBy, pageOrderBy)
+	if err != nil {
+		return nil, types.ListAssetChangeEventsOutput{}, fmt.Errorf("invalid pagination: %w", err)
 	}
-
-	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
 	eventPage, err := r.proboSvc.Assets.ListChangeEvents(ctx, scope, input.AssetID, cursor)
 	if err != nil {

@@ -66,7 +66,7 @@ const auditsFragment = graphql`
   @refetchable(queryName: "LinkedAuditsDialogQuery_fragment")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 20 }
-    order: { type: "AuditOrder", defaultValue: null }
+    order: { type: "[AuditOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }

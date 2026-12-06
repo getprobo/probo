@@ -62,7 +62,7 @@ const (
 	`
 
 	riskAnalysisPlansAsOfQuery = `
-		query($id: ID!, $asOf: Datetime, $first: Int, $orderBy: TreatmentPlanOrder) {
+		query($id: ID!, $asOf: Datetime, $first: Int, $orderBy: [TreatmentPlanOrder!]) {
 			node(id: $id) {
 				... on RiskAnalysis {
 					treatmentPlans(asOf: $asOf, first: $first, orderBy: $orderBy) {

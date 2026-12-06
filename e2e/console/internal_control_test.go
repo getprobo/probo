@@ -1735,7 +1735,7 @@ func TestMeasure_Ordering(t *testing.T) {
 
 	t.Run("order by name ascending", func(t *testing.T) {
 		query := `
-			query($id: ID!, $orderBy: InternalControlOrder) {
+			query($id: ID!, $orderBy: [InternalControlOrder!]) {
 				node(id: $id) {
 					... on Organization {
 						internalControls(first: 100, orderBy: $orderBy) {
@@ -1784,7 +1784,7 @@ func TestMeasure_Ordering(t *testing.T) {
 
 	t.Run("order by name descending", func(t *testing.T) {
 		query := `
-			query($id: ID!, $orderBy: InternalControlOrder) {
+			query($id: ID!, $orderBy: [InternalControlOrder!]) {
 				node(id: $id) {
 					... on Organization {
 						internalControls(first: 100, orderBy: $orderBy) {
@@ -1833,7 +1833,7 @@ func TestMeasure_Ordering(t *testing.T) {
 
 	t.Run("order by created_at", func(t *testing.T) {
 		query := `
-			query($id: ID!, $orderBy: InternalControlOrder) {
+			query($id: ID!, $orderBy: [InternalControlOrder!]) {
 				node(id: $id) {
 					... on Organization {
 						internalControls(first: 100, orderBy: $orderBy) {
@@ -2190,7 +2190,7 @@ func TestInternalControl_ListFilters(t *testing.T) {
 	})
 
 	const listQuery = `
-		query($id: ID!, $filter: InternalControlFilter, $orderBy: InternalControlOrder) {
+		query($id: ID!, $filter: InternalControlFilter, $orderBy: [InternalControlOrder!]) {
 			node(id: $id) {
 				... on Organization {
 					internalControls(first: 100, filter: $filter, orderBy: $orderBy) {

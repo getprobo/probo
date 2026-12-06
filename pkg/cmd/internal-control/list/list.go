@@ -29,7 +29,7 @@ import (
 )
 
 const listQuery = `
-query InternalControlList($id: ID!, $first: Int, $after: CursorKey, $orderBy: InternalControlOrder, $filter: InternalControlFilter) {
+query InternalControlList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [InternalControlOrder!], $filter: InternalControlFilter) {
   node(id: $id) {
     __typename
     ... on Organization {
@@ -69,7 +69,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagOrg                    string
 		flagLimit                  int
 		flagAfter                  string
-		flagOrderBy                string
+		flagOrderBy                []string
 		flagOrderDir               string
 		flagFilter                 string
 		flagImplementationStatuses []string
@@ -117,15 +117,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				"id": flagOrg,
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum("order-by", flagOrderBy, []string{"CREATED_AT", "NAME", "NEXT_DUE"}); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"CREATED_AT", "NAME", "NEXT_DUE"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			filter := map[string]any{}
@@ -212,7 +210,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmdutil.AddOrganizationFlag(cmd, &flagOrg, "Organization ID")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of internal controls to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT, NAME, NEXT_DUE)")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", nil, "Order by field (CREATED_AT, NAME, NEXT_DUE); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().StringVarP(&flagFilter, "filter", "q", "", "Filter internal controls by name or code")
 	cmd.Flags().StringArrayVar(&flagImplementationStatuses, "implementation-status", nil, "Filter by implementation status (repeatable)")

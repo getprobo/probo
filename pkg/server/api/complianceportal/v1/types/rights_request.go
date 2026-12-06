@@ -42,10 +42,10 @@ func NewRightsRequest(rr *coredata.RightsRequest) *RightsRequest {
 
 func NewRightsRequestEdge(
 	rr *coredata.RightsRequest,
-	orderBy coredata.RightsRequestOrderField,
+	cursor page.CursorKey,
 ) *RightsRequestEdge {
 	return &RightsRequestEdge{
-		Cursor: rr.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewRightsRequest(rr),
 	}
 }
@@ -56,7 +56,7 @@ func NewRightsRequestConnection(
 	edges := make([]*RightsRequestEdge, len(p.Data))
 
 	for i, item := range p.Data {
-		edges[i] = NewRightsRequestEdge(item, p.Cursor.OrderBy.Field)
+		edges[i] = NewRightsRequestEdge(item, page.KeyFor(p.Cursor, item))
 	}
 
 	return &RightsRequestConnection{
