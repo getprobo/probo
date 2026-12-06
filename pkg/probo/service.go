@@ -106,6 +106,7 @@ type (
 		Audits                          *AuditService
 		WebhookSubscriptions            *WebhookSubscriptionService
 		Findings                        *FindingService
+		TreatmentPlans                  *TreatmentPlanService
 		Obligations                     *ObligationService
 		BusinessFunctions               *BusinessFunctionService
 		AiSystems                       *AiSystemService
@@ -219,6 +220,7 @@ func NewService(
 	svc.Audits = &AuditService{svc: svc}
 	svc.WebhookSubscriptions = &WebhookSubscriptionService{svc: svc}
 	svc.Findings = &FindingService{svc: svc}
+	svc.TreatmentPlans = &TreatmentPlanService{svc: svc}
 	svc.Obligations = &ObligationService{svc: svc}
 	svc.BusinessFunctions = &BusinessFunctionService{svc: svc}
 	svc.AiSystems = &AiSystemService{svc: svc}

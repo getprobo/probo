@@ -182,6 +182,7 @@ const (
 	ThirdPartyAgreementEntityType                    uint16 = 150
 	AssetSyncEntityType                              uint16 = 151
 	AssetChangeEventEntityType                       uint16 = 152
+	TreatmentPlanEntityType                          uint16 = 153
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -236,6 +237,8 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &ThirdPartyContact{ID: id}, true
 	case FindingEntityType:
 		return &Finding{ID: id}, true
+	case TreatmentPlanEntityType:
+		return &TreatmentPlan{ID: id}, true
 	case ObligationEntityType:
 		return &Obligation{ID: id}, true
 	case ThirdPartyServiceEntityType:

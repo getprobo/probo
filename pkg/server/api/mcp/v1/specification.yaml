@@ -5017,56 +5017,6 @@ components:
           items:
             $ref: "#/components/schemas/Audit"
 
-    LinkFindingTaskInput:
-      type: object
-      required:
-        - finding_id
-        - task_id
-      properties:
-        finding_id:
-          $ref: "#/components/schemas/GID"
-          description: Finding ID
-        task_id:
-          $ref: "#/components/schemas/GID"
-          description: Task ID
-
-    LinkFindingTaskOutput:
-      type: object
-      required:
-        - finding
-        - task
-      properties:
-        finding:
-          $ref: "#/components/schemas/Finding"
-        task:
-          $ref: "#/components/schemas/Task"
-
-    UnlinkFindingTaskInput:
-      type: object
-      required:
-        - finding_id
-        - task_id
-      properties:
-        finding_id:
-          $ref: "#/components/schemas/GID"
-          description: Finding ID
-        task_id:
-          $ref: "#/components/schemas/GID"
-          description: Task ID
-
-    UnlinkFindingTaskOutput:
-      type: object
-      required:
-        - deleted_finding_id
-        - deleted_task_id
-      properties:
-        deleted_finding_id:
-          $ref: "#/components/schemas/GID"
-          description: Deleted finding ID
-        deleted_task_id:
-          $ref: "#/components/schemas/GID"
-          description: Deleted task ID
-
     ListFindingTasksInput:
       type: object
       required:
@@ -5097,6 +5047,415 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Task"
+
+    TreatmentPlanOrderField:
+      type: string
+      enum:
+        - CREATED_AT
+        - DUE_DATE
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.TreatmentPlanOrderField
+
+    TreatmentPlanOrderBy:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          $ref: "#/components/schemas/TreatmentPlanOrderField"
+        direction:
+          $ref: "#/components/schemas/OrderDirection"
+
+    TreatmentPlan:
+      type: object
+      required:
+        - id
+        - organization_id
+        - title
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        title:
+          type: string
+          description: Title
+        description:
+          type:
+            - string
+            - "null"
+          description: Description
+        owner_id:
+          anyOf:
+            - $ref: "#/components/schemas/GID"
+            - type: "null"
+          description: Owner profile ID
+        due_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Due date
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+
+    ListTreatmentPlansInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+        size:
+          type: integer
+          description: Page size
+        order_by:
+          $ref: "#/components/schemas/TreatmentPlanOrderBy"
+          description: Treatment plan order by
+
+    ListTreatmentPlansOutput:
+      type: object
+      required:
+        - treatment_plans
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        treatment_plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/TreatmentPlan"
+
+    ListFindingTreatmentPlansInput:
+      type: object
+      required:
+        - finding_id
+      properties:
+        finding_id:
+          $ref: "#/components/schemas/GID"
+          description: Finding ID
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+        size:
+          type: integer
+          description: Page size
+        order_by:
+          $ref: "#/components/schemas/TreatmentPlanOrderBy"
+          description: Treatment plan order by
+
+    ListFindingTreatmentPlansOutput:
+      type: object
+      required:
+        - treatment_plans
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        treatment_plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/TreatmentPlan"
+
+    ListTaskTreatmentPlansInput:
+      type: object
+      required:
+        - task_id
+      properties:
+        task_id:
+          $ref: "#/components/schemas/GID"
+          description: Task ID
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+        size:
+          type: integer
+          description: Page size
+        order_by:
+          $ref: "#/components/schemas/TreatmentPlanOrderBy"
+          description: Treatment plan order by
+
+    ListTaskTreatmentPlansOutput:
+      type: object
+      required:
+        - treatment_plans
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        treatment_plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/TreatmentPlan"
+
+    GetTreatmentPlanInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+
+    GetTreatmentPlanOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
+
+    AddTreatmentPlanInput:
+      type: object
+      required:
+        - organization_id
+        - title
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        finding_id:
+          $ref: "#/components/schemas/GID"
+          description: Finding to link the new plan to
+        title:
+          type: string
+          description: Title
+        description:
+          type: string
+          description: Description
+        owner_id:
+          $ref: "#/components/schemas/GID"
+          description: Owner profile ID
+        due_date:
+          type: string
+          format: date-time
+          description: Due date
+
+    AddTreatmentPlanOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
+
+    UpdateTreatmentPlanInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        title:
+          type: string
+          description: Title
+        description:
+          type:
+            - string
+            - "null"
+          description: Description
+          go.probo.inc/mcpgen/omittable: true
+        owner_id:
+          anyOf:
+            - type: string
+              $ref: "#/components/schemas/GID"
+            - type: "null"
+          description: Owner profile ID
+          go.probo.inc/mcpgen/omittable: true
+        due_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Due date
+          go.probo.inc/mcpgen/omittable: true
+
+    UpdateTreatmentPlanOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
+
+    DeleteTreatmentPlanInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+
+    DeleteTreatmentPlanOutput:
+      type: object
+      required:
+        - deleted_treatment_plan_id
+      properties:
+        deleted_treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Deleted treatment plan ID
+
+    ListTreatmentPlanFindingsInput:
+      type: object
+      required:
+        - treatment_plan_id
+      properties:
+        treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+        size:
+          type: integer
+          description: Page size
+        order_by:
+          $ref: "#/components/schemas/FindingOrderBy"
+          description: Finding order by
+
+    ListTreatmentPlanFindingsOutput:
+      type: object
+      required:
+        - findings
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Finding"
+
+    ListTreatmentPlanTasksInput:
+      type: object
+      required:
+        - treatment_plan_id
+      properties:
+        treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+        size:
+          type: integer
+          description: Page size
+        order_by:
+          $ref: "#/components/schemas/TaskOrderBy"
+          description: Task order by
+
+    ListTreatmentPlanTasksOutput:
+      type: object
+      required:
+        - tasks
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+
+    LinkTreatmentPlanFindingInput:
+      type: object
+      required:
+        - treatment_plan_id
+        - finding_id
+      properties:
+        treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        finding_id:
+          $ref: "#/components/schemas/GID"
+          description: Finding ID
+
+    LinkTreatmentPlanFindingOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
+
+    UnlinkTreatmentPlanFindingInput:
+      type: object
+      required:
+        - treatment_plan_id
+        - finding_id
+      properties:
+        treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        finding_id:
+          $ref: "#/components/schemas/GID"
+          description: Finding ID
+
+    UnlinkTreatmentPlanFindingOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
+
+    LinkTreatmentPlanTaskInput:
+      type: object
+      required:
+        - treatment_plan_id
+        - task_id
+      properties:
+        treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        task_id:
+          $ref: "#/components/schemas/GID"
+          description: Task ID
+
+    LinkTreatmentPlanTaskOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
+
+    UnlinkTreatmentPlanTaskInput:
+      type: object
+      required:
+        - treatment_plan_id
+        - task_id
+      properties:
+        treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        task_id:
+          $ref: "#/components/schemas/GID"
+          description: Task ID
+
+    UnlinkTreatmentPlanTaskOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
 
     ObligationStatus:
       type: string
@@ -21288,33 +21647,9 @@ tools:
       $ref: "#/components/schemas/ListFindingAuditsInput"
     outputSchema:
       $ref: "#/components/schemas/ListFindingAuditsOutput"
-  - name: linkFindingTask
-    title: Link Finding Task
-    description: Link a task to a finding
-    hints:
-      readonly: false
-      destructive: false
-      idempotent: true
-      openWorld: false
-    inputSchema:
-      $ref: "#/components/schemas/LinkFindingTaskInput"
-    outputSchema:
-      $ref: "#/components/schemas/LinkFindingTaskOutput"
-  - name: unlinkFindingTask
-    title: Unlink Finding Task
-    description: Unlink a task from a finding
-    hints:
-      readonly: false
-      destructive: true
-      idempotent: true
-      openWorld: false
-    inputSchema:
-      $ref: "#/components/schemas/UnlinkFindingTaskInput"
-    outputSchema:
-      $ref: "#/components/schemas/UnlinkFindingTaskOutput"
   - name: listFindingTasks
     title: List Finding Tasks
-    description: List tasks linked to a finding
+    description: List tasks of the finding's treatment plans
     hints:
       readonly: true
       destructive: false
@@ -21324,6 +21659,162 @@ tools:
       $ref: "#/components/schemas/ListFindingTasksInput"
     outputSchema:
       $ref: "#/components/schemas/ListFindingTasksOutput"
+  - name: listTreatmentPlans
+    title: List Treatment Plans
+    description: List treatment plans of an organization
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListTreatmentPlansInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListTreatmentPlansOutput"
+  - name: listFindingTreatmentPlans
+    title: List Finding Treatment Plans
+    description: List treatment plans linked to a finding
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListFindingTreatmentPlansInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListFindingTreatmentPlansOutput"
+  - name: listTaskTreatmentPlans
+    title: List Task Treatment Plans
+    description: List treatment plans linked to a task
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListTaskTreatmentPlansInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListTaskTreatmentPlansOutput"
+  - name: getTreatmentPlan
+    title: Get Treatment Plan
+    description: Get a treatment plan by ID
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetTreatmentPlanInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetTreatmentPlanOutput"
+  - name: addTreatmentPlan
+    title: Add Treatment Plan
+    description: Create a treatment plan for an organization, optionally linked to a finding. A plan can be linked to many findings and tasks with linkTreatmentPlanFinding and linkTreatmentPlanTask.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/AddTreatmentPlanInput"
+    outputSchema:
+      $ref: "#/components/schemas/AddTreatmentPlanOutput"
+  - name: updateTreatmentPlan
+    title: Update Treatment Plan
+    description: Update an existing treatment plan
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateTreatmentPlanInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateTreatmentPlanOutput"
+  - name: deleteTreatmentPlan
+    title: Delete Treatment Plan
+    description: Delete a treatment plan
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/DeleteTreatmentPlanInput"
+    outputSchema:
+      $ref: "#/components/schemas/DeleteTreatmentPlanOutput"
+  - name: listTreatmentPlanFindings
+    title: List Treatment Plan Findings
+    description: List findings linked to a treatment plan
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListTreatmentPlanFindingsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListTreatmentPlanFindingsOutput"
+  - name: listTreatmentPlanTasks
+    title: List Treatment Plan Tasks
+    description: List tasks linked to a treatment plan
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListTreatmentPlanTasksInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListTreatmentPlanTasksOutput"
+  - name: linkTreatmentPlanFinding
+    title: Link Treatment Plan Finding
+    description: Link a finding to a treatment plan
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/LinkTreatmentPlanFindingInput"
+    outputSchema:
+      $ref: "#/components/schemas/LinkTreatmentPlanFindingOutput"
+  - name: unlinkTreatmentPlanFinding
+    title: Unlink Treatment Plan Finding
+    description: Unlink a finding from a treatment plan
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UnlinkTreatmentPlanFindingInput"
+    outputSchema:
+      $ref: "#/components/schemas/UnlinkTreatmentPlanFindingOutput"
+  - name: linkTreatmentPlanTask
+    title: Link Treatment Plan Task
+    description: Link a task to a treatment plan
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/LinkTreatmentPlanTaskInput"
+    outputSchema:
+      $ref: "#/components/schemas/LinkTreatmentPlanTaskOutput"
+  - name: unlinkTreatmentPlanTask
+    title: Unlink Treatment Plan Task
+    description: Unlink a task from a treatment plan
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UnlinkTreatmentPlanTaskInput"
+    outputSchema:
+      $ref: "#/components/schemas/UnlinkTreatmentPlanTaskOutput"
   - name: listObligations
     title: List Obligations
     description: List all obligations for the organization

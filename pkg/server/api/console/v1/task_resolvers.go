@@ -689,6 +689,35 @@ func (r *taskResolver) Findings(ctx context.Context, obj *types.Task, first *int
 	return types.NewFindingConnection(findingPage, r, obj.ID, filter), nil
 }
 
+// TreatmentPlans is the resolver for the treatmentPlans field.
+func (r *taskResolver) TreatmentPlans(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TreatmentPlanOrderBy) (*types.TreatmentPlanConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionTreatmentPlanList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.TreatmentPlanOrderField]{
+		Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.TreatmentPlanOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	p, err := r.probo.TreatmentPlans.ListForTaskID(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot list task treatment plans", err)
+	}
+
+	return types.NewTreatmentPlanConnection(p, r, obj.ID), nil
+}
+
 // Evidences is the resolver for the evidences field.
 func (r *taskResolver) Evidences(ctx context.Context, obj *types.Task, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.EvidenceOrderBy) (*types.EvidenceConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionEvidenceList)
@@ -821,6 +850,14 @@ func (r *taskConnectionResolver) TotalCount(ctx context.Context, obj *types.Task
 	switch obj.Resolver.(type) {
 	case *findingResolver:
 		count, err := r.task.CountForFindingID(ctx, scope, obj.ParentID, obj.Filter)
+		if err != nil {
+			r.logger.ErrorCtx(ctx, "cannot count tasks", log.Error(err))
+			return 0, gqlx.Internal(ctx)
+		}
+
+		return count, nil
+	case *treatmentPlanResolver:
+		count, err := r.task.CountForTreatmentPlanID(ctx, scope, obj.ParentID, obj.Filter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count tasks", log.Error(err))
 			return 0, gqlx.Internal(ctx)
