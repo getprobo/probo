@@ -383,7 +383,7 @@ FROM
 WHERE
     %s
     AND organization_id = @organization_id
-    AND id = ANY(@ids)
+    AND id = ANY(@ids::text[])
 `
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
