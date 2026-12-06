@@ -40,6 +40,11 @@ query EvidenceView($id: ID!) {
       type
       url
       description
+      period {
+        start
+        end
+      }
+      validUntil
       file {
         id
         fileName
@@ -66,7 +71,12 @@ type viewResponse struct {
 		Type        string  `json:"type"`
 		URL         string  `json:"url"`
 		Description *string `json:"description"`
-		File        *struct {
+		Period      *struct {
+			Start *string `json:"start"`
+			End   *string `json:"end"`
+		} `json:"period"`
+		ValidUntil *string `json:"validUntil"`
+		File       *struct {
 			ID       string `json:"id"`
 			FileName string `json:"fileName"`
 			MimeType string `json:"mimeType"`
@@ -165,6 +175,14 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Description:"), *n.Description)
 			}
 
+			if n.Period != nil {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Period covered:"), formatPeriod(n.Period.Start, n.Period.End))
+			}
+
+			if n.ValidUntil != nil {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Valid until:"), cmdutil.FormatUTCDay(*n.ValidUntil))
+			}
+
 			_, _ = fmt.Fprintln(out)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Created:"), cmdutil.FormatTime(n.CreatedAt))
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Updated:"), cmdutil.FormatTime(n.UpdatedAt))
@@ -176,4 +194,17 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 
 	return cmd
+}
+
+func formatPeriod(start, end *string) string {
+	switch {
+	case start != nil && end != nil:
+		return cmdutil.FormatUTCDay(*start) + " to " + cmdutil.FormatUTCDay(*end)
+	case start != nil:
+		return "from " + cmdutil.FormatUTCDay(*start)
+	case end != nil:
+		return "until " + cmdutil.FormatUTCDay(*end)
+	default:
+		return "-"
+	}
 }

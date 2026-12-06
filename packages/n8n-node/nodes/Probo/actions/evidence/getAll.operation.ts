@@ -84,6 +84,11 @@ export async function execute(
 								state
 								type
 								description
+								period {
+									start
+									end
+								}
+								validUntil
 								createdAt
 								updatedAt
 							}

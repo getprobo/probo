@@ -83,6 +83,12 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - Versions published before this change are linked to the history by
   running `link-document-versions`. A version that matches no revision
   stays out of the history
+- Evidence on an internal control records the period it covers and the
+  date until which it is valid. New evidence is valid for one evidence
+  cadence of its control, and existing fulfilled evidence is backfilled
+  the same way. The period start, period end and valid until dates can
+  be edited. The Evidences tab shows them and marks expired evidence,
+  and GraphQL, MCP, `prb` and n8n expose them
 
 ### Fixed
 

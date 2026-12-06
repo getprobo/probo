@@ -137,6 +137,34 @@ func (r *evidenceConnectionResolver) TotalCount(ctx context.Context, obj *types.
 	return 0, gqlx.Internal(ctx)
 }
 
+// UpdateEvidence is the resolver for the updateEvidence field.
+func (r *mutationResolver) UpdateEvidence(ctx context.Context, input types.UpdateEvidenceInput) (*types.UpdateEvidencePayload, error) {
+	scope, err := r.authorize(ctx, input.ID, probo.ActionEvidenceUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	periodStart, periodEnd := types.PeriodInputOmittableDates(input.Period)
+
+	evidence, err := r.probo.Evidences.Update(
+		ctx,
+		scope,
+		probo.UpdateEvidenceRequest{
+			ID:          input.ID,
+			PeriodStart: periodStart,
+			PeriodEnd:   periodEnd,
+			ValidUntil:  gqlx.UnwrapOmittable(input.ValidUntil),
+		},
+	)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot update evidence", err)
+	}
+
+	return &types.UpdateEvidencePayload{
+		Evidence: types.NewEvidence(evidence),
+	}, nil
+}
+
 // DeleteEvidence is the resolver for the deleteEvidence field.
 func (r *mutationResolver) DeleteEvidence(ctx context.Context, input types.DeleteEvidenceInput) (*types.DeleteEvidencePayload, error) {
 	scope, err := r.authorize(ctx, input.EvidenceID, probo.ActionEvidenceDelete)

@@ -40,6 +40,16 @@ type Evidence implements Node & Taggable {
     file: File @goField(forceResolver: true)
     url: String
     description: String
+    """
+    The period the evidence covers.
+    """
+    period: Period
+    """
+    The date the evidence stops counting for its internal control. Evidence
+    added to an internal control with an evidence cadence is valid for one
+    cadence.
+    """
+    validUntil: Datetime
 
     task: Task @goField(forceResolver: true)
     internalControl: InternalControl! @goField(forceResolver: true)
@@ -65,10 +75,17 @@ type EvidenceEdge {
 }
 
 extend type Mutation {
+    updateEvidence(input: UpdateEvidenceInput!): UpdateEvidencePayload!
     deleteEvidence(input: DeleteEvidenceInput!): DeleteEvidencePayload!
     uploadInternalControlEvidence(
         input: UploadInternalControlEvidenceInput!
     ): UploadInternalControlEvidencePayload!
+}
+
+input UpdateEvidenceInput {
+    id: ID!
+    period: PeriodInput
+    validUntil: Datetime @goField(omittable: true)
 }
 
 input DeleteEvidenceInput {
@@ -78,6 +95,10 @@ input DeleteEvidenceInput {
 input UploadInternalControlEvidenceInput {
     internalControlId: ID!
     file: Upload!
+}
+
+type UpdateEvidencePayload {
+    evidence: Evidence!
 }
 
 type DeleteEvidencePayload {

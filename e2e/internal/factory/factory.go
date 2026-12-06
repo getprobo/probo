@@ -449,6 +449,10 @@ func CreateInternalControl(c *testutil.Client, attrs ...Attrs) string {
 		input["description"] = *desc
 	}
 
+	if cadence := a.getStringPtr("evidenceCadence"); cadence != nil {
+		input["evidenceCadence"] = *cadence
+	}
+
 	var result struct {
 		CreateInternalControl struct {
 			InternalControlEdge struct {
