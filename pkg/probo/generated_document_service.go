@@ -4095,38 +4095,80 @@ func formatScoreCell(value *int, label string) string {
 	return fmt.Sprintf("%d — %s", *value, label)
 }
 
-func riskLikelihoodLabel(v int) string {
-	switch v {
-	case 1:
-		return "Improbable"
-	case 2:
-		return "Remote"
-	case 3:
-		return "Occasional"
-	case 4:
-		return "Probable"
-	case 5:
-		return "Frequent"
-	default:
+// riskLikelihoodScales and riskImpactScales hold the level labels for each
+// scale size, mirroring helpers.riskScales in packages/helpers/src/risk.ts.
+var (
+	riskLikelihoodScales = map[int][]string{
+		2: {"Unlikely", "Likely"},
+		3: {"Unlikely", "Possible", "Likely"},
+		4: {"Unlikely", "Possible", "Likely", "Almost certain"},
+		5: {"Improbable", "Remote", "Occasional", "Probable", "Frequent"},
+	}
+	riskImpactScales = map[int][]string{
+		2: {"Low", "High"},
+		3: {"Low", "Medium", "High"},
+		4: {"Low", "Medium", "High", "Critical"},
+		5: {"Negligible", "Low", "Moderate", "Significant", "Catastrophic"},
+	}
+)
+
+// riskLikelihoodDescriptions and riskImpactDescriptions only exist for the
+// 5-level scale.
+var (
+	riskLikelihoodDescriptions = []string{
+		"Highly unlikely to occur under normal circumstances.",
+		"Unlikely but possible.",
+		"Could occur from time to time.",
+		"Likely to occur in most circumstances.",
+		"Expected to occur regularly.",
+	}
+	riskImpactDescriptions = []string{
+		"Minimal disruption; absorbed by routine operations.",
+		"Limited disruption; localized impact.",
+		"Notable disruption to operations or finances.",
+		"Major disruption; prolonged recovery effort needed.",
+		"Severe organization-wide impact threatening continuity.",
+	}
+)
+
+func riskScaleLabel(scales map[int][]string, v, size int) string {
+	labels, ok := scales[size]
+	if !ok || v < 1 || v > len(labels) {
 		return "Unknown"
 	}
+
+	return labels[v-1]
 }
 
-func riskImpactLabel(v int) string {
-	switch v {
-	case 1:
-		return "Negligible"
-	case 2:
-		return "Low"
-	case 3:
-		return "Moderate"
-	case 4:
-		return "Significant"
-	case 5:
-		return "Catastrophic"
-	default:
-		return "Unknown"
+func riskLikelihoodLabel(v, size int) string {
+	return riskScaleLabel(riskLikelihoodScales, v, size)
+}
+
+func riskImpactLabel(v, size int) string {
+	return riskScaleLabel(riskImpactScales, v, size)
+}
+
+// buildRiskAnalysisScales returns the likelihood and impact levels of a
+// matrix: likelihood follows the rows, impact follows the columns.
+func buildRiskAnalysisScales(rows, cols int) (likelihoods, impacts []docgen.RiskAnalysisScaleLevel) {
+	return buildRiskScaleLevels(riskLikelihoodScales, riskLikelihoodDescriptions, rows),
+		buildRiskScaleLevels(riskImpactScales, riskImpactDescriptions, cols)
+}
+
+func buildRiskScaleLevels(scales map[int][]string, descriptions []string, size int) []docgen.RiskAnalysisScaleLevel {
+	labels := scales[size]
+	levels := make([]docgen.RiskAnalysisScaleLevel, 0, len(labels))
+
+	for i, label := range labels {
+		level := docgen.RiskAnalysisScaleLevel{Value: i + 1, Label: label}
+		if size == 5 {
+			level.Description = descriptions[i]
+		}
+
+		levels = append(levels, level)
 	}
+
+	return levels
 }
 
 func riskScoreLevelLabel(score int, levels coredata.ScoreLevels) string {
@@ -4479,6 +4521,7 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 	matrix := buildRiskAnalysisMatrix(riskAnalysis.MatrixRows, riskAnalysis.MatrixCols, matrixCells)
 	maxScore := riskAnalysis.MatrixRows * riskAnalysis.MatrixCols
 	scoreBands := formatScoreBands(riskAnalysis.ScoreLevels, maxScore)
+	likelihoods, impacts := buildRiskAnalysisScales(riskAnalysis.MatrixRows, riskAnalysis.MatrixCols)
 
 	if len(treatmentPlans) == 0 {
 		return docgen.RiskAnalysisData{
@@ -4490,6 +4533,8 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 			Matrix:           matrix,
 			MaxScore:         maxScore,
 			ScoreBands:       scoreBands,
+			Likelihoods:      likelihoods,
+			Impacts:          impacts,
 			TotalPlans:       0,
 			Diagrams:         diagrams,
 		}, nil
@@ -4573,11 +4618,11 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 			Category:           sanitizeTrackerCell(stringOrNotSpecified(tp.Category)),
 			Treatment:          sanitizeTrackerCell(formatRiskTreatmentValue(tp.Treatment)),
 			Owner:              sanitizeTrackerCell(lookupProfileName(profileMap, &ownerID)),
-			InherentLikelihood: sanitizeTrackerCell(formatScoreCell(&inherentLikelihood, riskLikelihoodLabel(inherentLikelihood))),
-			InherentImpact:     sanitizeTrackerCell(formatScoreCell(&inherentImpact, riskImpactLabel(inherentImpact))),
+			InherentLikelihood: sanitizeTrackerCell(formatScoreCell(&inherentLikelihood, riskLikelihoodLabel(inherentLikelihood, riskAnalysis.MatrixRows))),
+			InherentImpact:     sanitizeTrackerCell(formatScoreCell(&inherentImpact, riskImpactLabel(inherentImpact, riskAnalysis.MatrixCols))),
 			InherentRiskScore:  sanitizeTrackerCell(formatScoreCell(&inherentRiskScore, riskScoreLevelLabel(inherentRiskScore, riskAnalysis.ScoreLevels))),
-			ResidualLikelihood: sanitizeTrackerCell(formatScoreCell(&residualLikelihood, riskLikelihoodLabel(residualLikelihood))),
-			ResidualImpact:     sanitizeTrackerCell(formatScoreCell(&residualImpact, riskImpactLabel(residualImpact))),
+			ResidualLikelihood: sanitizeTrackerCell(formatScoreCell(&residualLikelihood, riskLikelihoodLabel(residualLikelihood, riskAnalysis.MatrixRows))),
+			ResidualImpact:     sanitizeTrackerCell(formatScoreCell(&residualImpact, riskImpactLabel(residualImpact, riskAnalysis.MatrixCols))),
 			ResidualRiskScore:  sanitizeTrackerCell(formatScoreCell(&residualRiskScore, riskScoreLevelLabel(residualRiskScore, riskAnalysis.ScoreLevels))),
 			InternalControls:   internalControlsByPlan[tp.ID],
 		})
@@ -4592,6 +4637,8 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 		Matrix:           matrix,
 		MaxScore:         maxScore,
 		ScoreBands:       scoreBands,
+		Likelihoods:      likelihoods,
+		Impacts:          impacts,
 		TotalPlans:       len(treatmentPlans),
 		Rows:             rows,
 		Diagrams:         diagrams,
