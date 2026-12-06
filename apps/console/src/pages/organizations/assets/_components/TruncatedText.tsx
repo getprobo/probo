@@ -22,7 +22,7 @@ import { Tooltip } from "@probo/ui/src/v2/Tooltip/Tooltip";
 import { TooltipPopup } from "@probo/ui/src/v2/Tooltip/TooltipPopup";
 import { TooltipTrigger } from "@probo/ui/src/v2/Tooltip/TooltipTrigger";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { useIsTruncated } from "../_lib/useIsTruncated";
 
@@ -36,12 +36,15 @@ interface TruncatedTextProps {
   className?: string;
   size?: 1 | 2;
   color?: "neutral" | "current";
-  // A span inside a link is already on the tab order through that link.
+  // False when this text sits inside a link. The link keeps the tab stop.
   focusable?: boolean;
 }
 
 // Single-line text that reveals its full value on hover only once the line
-// is actually cut off. The trigger lifts above a row link overlay.
+// is actually cut off. Inside a link, keyboard focus stays on that link, so
+// the link carries the full value and opens the tooltip. The name itself
+// stays the hover target: the row link's overlay would otherwise show the
+// tooltip for every cell. The trigger lifts above that overlay.
 export function TruncatedText(props: TruncatedTextProps) {
   const {
     value,
@@ -52,12 +55,53 @@ export function TruncatedText(props: TruncatedTextProps) {
   } = props;
   const label = props.label === undefined ? value : props.label;
   const [node, setNode] = useState<HTMLSpanElement | null>(null);
+  const [open, setOpen] = useState(false);
   const truncated = useIsTruncated(node, value);
   const showTooltip = truncated && label != null && label !== "";
   const { truncate } = assetInlineSelect({ lifted: showTooltip });
+  const linkBacked = !focusable;
+  if (!showTooltip && open) {
+    setOpen(false);
+  }
+
+  useEffect(() => {
+    if (!linkBacked || !showTooltip || node == null || label == null || label === "") {
+      return;
+    }
+
+    const parent = node.closest("a");
+    if (!(parent instanceof HTMLAnchorElement)) {
+      return;
+    }
+
+    parent.setAttribute("aria-description", label);
+
+    const onFocus = () => {
+      if (parent.matches(":focus-visible")) {
+        setOpen(true);
+      }
+    };
+    const onBlur = () => {
+      setOpen(false);
+    };
+    parent.addEventListener("focus", onFocus);
+    parent.addEventListener("blur", onBlur);
+
+    return () => {
+      parent.removeEventListener("focus", onFocus);
+      parent.removeEventListener("blur", onBlur);
+      if (parent.getAttribute("aria-description") === label) {
+        parent.removeAttribute("aria-description");
+      }
+    };
+  }, [label, linkBacked, node, showTooltip]);
 
   return (
-    <Tooltip disabled={!showTooltip}>
+    <Tooltip
+      disabled={!showTooltip}
+      open={linkBacked ? open : undefined}
+      onOpenChange={linkBacked ? setOpen : undefined}
+    >
       <TooltipTrigger
         render={(
           <Text
