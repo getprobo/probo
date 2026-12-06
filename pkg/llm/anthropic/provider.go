@@ -716,13 +716,21 @@ func mapError(err error) error {
 type anthropicStream struct {
 	stream  *ssestream.Stream[anthropic.MessageStreamEventUnion]
 	current llm.ChatCompletionStreamEvent
-	// Track tool call indices for mapping content_block_start events.
-	toolCallIndex int
-	inToolUse     bool
+	// calls counts the tool calls started so far.
+	calls int
+	// tools holds, by block index, the tool calls still streaming.
+	tools map[int64]*toolBlock
 	// opaque holds, by index, the server blocks still streaming.
 	opaque map[int64]*opaqueBlock
 	// usage is the message's usage so far.
 	usage anthropic.Usage
+}
+
+// toolBlock is a tool call being streamed: its call index, and whether
+// any delta carried input.
+type toolBlock struct {
+	call  int
+	input bool
 }
 
 // opaqueBlock is a server block being streamed: its start, and the input
@@ -769,14 +777,20 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 		cb := event.ContentBlock
 		switch cb.Type {
 		case "tool_use":
-			s.inToolUse = true
+			if s.tools == nil {
+				s.tools = make(map[int64]*toolBlock)
+			}
+
+			tb := &toolBlock{call: s.calls}
+			s.tools[event.Index] = tb
+			s.calls++
 			tu := cb.AsToolUse()
 
 			return llm.ChatCompletionStreamEvent{
 				Delta: llm.MessageDelta{
 					BlockIndex: int(event.Index),
 					ToolCalls: []llm.ToolCallDelta{{
-						Index: s.toolCallIndex,
+						Index: tb.call,
 						ID:    tu.ID,
 						Name:  tu.Name,
 					}},
@@ -833,11 +847,18 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 				return llm.ChatCompletionStreamEvent{}, false
 			}
 
+			tb, ok := s.tools[event.Index]
+			if !ok {
+				return llm.ChatCompletionStreamEvent{}, false
+			}
+
+			tb.input = tb.input || delta.PartialJSON != ""
+
 			return llm.ChatCompletionStreamEvent{
 				Delta: llm.MessageDelta{
 					BlockIndex: index,
 					ToolCalls: []llm.ToolCallDelta{{
-						Index:     s.toolCallIndex,
+						Index:     tb.call,
 						Arguments: delta.PartialJSON,
 					}},
 				},
@@ -858,9 +879,19 @@ func (s *anthropicStream) mapStreamEvent(event *anthropic.MessageStreamEventUnio
 			}, true
 		}
 
-		if s.inToolUse {
-			s.toolCallIndex++
-			s.inToolUse = false
+		if tb, ok := s.tools[event.Index]; ok {
+			delete(s.tools, event.Index)
+
+			// A call without arguments streams one empty input delta;
+			// the blocking answer, like the block's start, has {}.
+			if !tb.input {
+				return llm.ChatCompletionStreamEvent{
+					Delta: llm.MessageDelta{
+						BlockIndex: int(event.Index),
+						ToolCalls:  []llm.ToolCallDelta{{Index: tb.call, Arguments: "{}"}},
+					},
+				}, true
+			}
 		}
 
 		return llm.ChatCompletionStreamEvent{}, false

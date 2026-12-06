@@ -718,6 +718,106 @@ func TestProvider_ReplaysAssistantBlocksUnchanged(t *testing.T) {
 	}
 }
 
+func TestProvider_StreamsToolCallsByBlock(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		sse  string
+		want []string
+	}{
+		{
+			name: "a call without input gets {}, as in the blocking answer",
+			sse: sseTurn(t, `[
+				{"type": "tool_use", "id": "toolu_1", "name": "get_policy", "input": {}},
+				{"type": "tool_use", "id": "toolu_2", "name": "search", "input": {"q": "soc2"}},
+				{"type": "tool_use", "id": "toolu_3", "name": "get_policy", "input": {}}
+			]`),
+			want: []string{"toolu_1 get_policy {}", `toolu_2 search {"q":"soc2"}`, "toolu_3 get_policy {}"},
+		},
+		{
+			// The Messages API may interleave the deltas and stops of
+			// open blocks.
+			name: "a text block stopping inside a call",
+			sse: `event: message_start
+data: {"type":"message_start","message":{"id":"msg_1","type":"message","role":"assistant","model":"claude-test","content":[],"usage":{"input_tokens":1,"output_tokens":0}}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"Listing."}}
+
+event: content_block_start
+data: {"type":"content_block_start","index":1,"content_block":{"type":"tool_use","id":"toolu_1","name":"list","input":{}}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":0}
+
+event: content_block_delta
+data: {"type":"content_block_delta","index":1,"delta":{"type":"input_json_delta","partial_json":"{\"limit\":1}"}}
+
+event: content_block_stop
+data: {"type":"content_block_stop","index":1}
+
+event: message_delta
+data: {"type":"message_delta","delta":{"stop_reason":"tool_use"},"usage":{"output_tokens":1}}
+
+event: message_stop
+data: {"type":"message_stop"}
+
+`,
+			want: []string{`toolu_1 list {"limit":1}`},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(
+			tt.name,
+			func(t *testing.T) {
+				t.Parallel()
+
+				server := httptest.NewServer(
+					http.HandlerFunc(
+						func(w http.ResponseWriter, _ *http.Request) {
+							w.Header().Set("Content-Type", "text/event-stream")
+							_, err := fmt.Fprint(w, tt.sse)
+							assert.NoError(t, err)
+						},
+					),
+				)
+				t.Cleanup(server.Close)
+
+				provider := NewProvider("test-key", WithBaseURL(server.URL), WithMaxRetries(0))
+				maxTokens := 1024
+				stream, err := provider.ChatCompletionStream(
+					context.Background(),
+					&llm.ChatCompletionRequest{
+						Model:     "claude-test",
+						Messages:  []llm.Message{{Role: llm.RoleUser, Parts: []llm.Part{llm.TextPart{Text: "Check the policy"}}}},
+						MaxTokens: &maxTokens,
+					},
+				)
+				require.NoError(t, err)
+
+				acc := llm.NewStreamAccumulator(stream)
+				for acc.Next() {
+				}
+
+				require.NoError(t, acc.Err())
+				require.NoError(t, stream.Close())
+
+				var calls []string
+				for _, call := range acc.Response().Message.ToolCalls {
+					calls = append(calls, call.ID+" "+call.Function.Name+" "+call.Function.Arguments)
+				}
+
+				assert.Equal(t, tt.want, calls)
+			},
+		)
+	}
+}
+
 // sseTurn streams the content blocks of turn as the Messages API does.
 func sseTurn(t *testing.T, turn string) string {
 	t.Helper()
@@ -780,6 +880,11 @@ func sseTurn(t *testing.T, turn string) string {
 		case "tool_use", "server_tool_use":
 			input, err := json.Marshal(block["input"])
 			require.NoError(t, err)
+
+			// A call without input streams one empty delta.
+			if string(input) == "{}" {
+				input = nil
+			}
 
 			delta(i, map[string]any{"type": "input_json_delta", "partial_json": string(input)})
 		}
