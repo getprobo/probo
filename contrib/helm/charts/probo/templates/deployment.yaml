@@ -310,6 +310,27 @@ spec:
             - name: PROBOD_SMTP_HELLO_NAME
               value: {{ .Values.probo.mailer.smtp.helloName | quote }}
             {{- end }}
+            {{- if .Values.probo.mailer.smtp.auth }}
+            - name: PROBOD_SMTP_AUTH
+              value: {{ .Values.probo.mailer.smtp.auth | quote }}
+            {{- end }}
+            {{- with .Values.probo.mailer.smtp.microsoft }}
+            {{- if .tenantId }}
+            - name: PROBOD_SMTP_MICROSOFT_TENANT_ID
+              value: {{ .tenantId | quote }}
+            {{- end }}
+            {{- if .clientId }}
+            - name: PROBOD_SMTP_MICROSOFT_CLIENT_ID
+              value: {{ .clientId | quote }}
+            {{- end }}
+            {{- if .clientSecret }}
+            - name: PROBOD_SMTP_MICROSOFT_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "probo.fullname" $ }}
+                  key: smtp-microsoft-client-secret
+            {{- end }}
+            {{- end }}
             # Recurring tasks
             - name: PROBOD_TASK_RECURRENCE_INTERVAL
               value: {{ .Values.probo.taskRecurrence.interval | quote }}
