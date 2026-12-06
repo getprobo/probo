@@ -425,12 +425,35 @@ func (impl *Implm) Run(
 		return fmt.Errorf("cannot configure connector providers: %w", err)
 	}
 
-	for p := range endpointOverrides {
+	builtinRegistry := provider.NewBuiltinRegistry()
+	endpointHost := func(raw string) string {
+		u, err := url.Parse(raw)
+		if err != nil {
+			return ""
+		}
+
+		return u.Host
+	}
+
+	for p, override := range endpointOverrides {
 		// Endpoint overrides are the difference between a connector reaching
-		// the real vendor and reaching a sandbox, so record which providers a
-		// deployment has repointed. The provider name is operator config, not
-		// tenant data.
-		l.Warn("connector provider endpoints overridden by configuration", log.String("provider", string(p)))
+		// the real vendor and reaching a sandbox, so record where a deployment
+		// repointed one. An override equal to the built-in endpoints repoints
+		// nothing. Only hosts are logged: an override may carry a query.
+		builtin, _ := builtinRegistry.Get(p)
+		if override == builtin.Endpoints {
+			continue
+		}
+
+		l.Warn(
+			"connector provider endpoints overridden by configuration",
+			log.String("provider", string(p)),
+			log.String("auth_host", endpointHost(override.Auth)),
+			log.String("token_host", endpointHost(override.Token)),
+			log.String("probe_host", endpointHost(override.Probe)),
+			log.String("identity_host", endpointHost(override.Identity)),
+			log.String("api_base_host", endpointHost(override.APIBase)),
+		)
 	}
 
 	// The Slack notification service and sending worker talk to the workspace
