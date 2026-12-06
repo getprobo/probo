@@ -40,7 +40,7 @@
     "description": "Laat bezoekers privacyverzoeken over hun persoonsgegevens indienen."
   },
   "accessPage": {
-    "description": "Voeg mensen toe aan het portaal, of wacht tot ze zich aanmelden om documenten aan te vragen of een NDA te accepteren."
+    "description": "Voeg mensen toe aan het portaal, of wacht tot bezoekers documenten aanvragen. Bezoekers worden gevraagd de NDA te ondertekenen wanneer ze toegang aanvragen, en je kunt toegang verlenen voor of nadat ze hebben ondertekend."
   },
   "visitorPage": {
     "back": "Bezoekers",
@@ -96,7 +96,7 @@
     "nda": {
       "signed": "NDA ondertekend",
       "processing": "NDA in verwerking",
-      "pending": "NDA in afwachting",
+      "pending": "NDA niet ondertekend",
       "failed": "NDA mislukt"
     },
     "actions": { "open": "Bezoeker openen" }

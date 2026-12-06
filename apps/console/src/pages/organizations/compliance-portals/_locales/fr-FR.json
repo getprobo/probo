@@ -58,7 +58,7 @@
     "description": "Permettez aux visiteurs de soumettre des demandes de confidentialité concernant leurs données personnelles."
   },
   "accessPage": {
-    "description": "Ajoutez des personnes au portail, ou attendez qu’elles se connectent pour demander des documents ou accepter un NDA."
+    "description": "Ajoutez des personnes au portail, ou attendez que les visiteurs demandent des documents. Les visiteurs sont invités à signer le NDA lorsqu’ils demandent l’accès, et vous pouvez accorder l’accès avant ou après leur signature."
   },
   "visitorPage": {
     "back": "Visiteurs",
@@ -117,7 +117,7 @@
     "nda": {
       "signed": "NDA signé",
       "processing": "NDA en cours",
-      "pending": "NDA en attente",
+      "pending": "NDA non signé",
       "failed": "NDA échoué"
     },
     "actions": {
