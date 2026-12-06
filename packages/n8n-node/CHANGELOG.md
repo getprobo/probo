@@ -27,6 +27,11 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 - Document Get History returns the history of a document. A version is a
   tag on a revision, listed under `versions`, and `Only Versioned` keeps
   the tagged revisions
+- Third Party Upload Agreement and Update Agreement take Auto-Renew and
+  Notice Period (Days), and the non-disclosure agreement, order form,
+  service level agreement and statement of work types
+- Third Party Get Many Agreements can order by valid until date or
+  notice deadline
 
 ### Removed
 

@@ -534,6 +534,79 @@ func TestCLI_FilesAndContext(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(logged), &entries), "stdout:\n%s", logged)
 }
 
+func TestCLI_ThirdPartyAgreementRenewalTerms(t *testing.T) {
+	t.Parallel()
+
+	session := newPRBSession(t)
+
+	thirdPartyID := session.mustID(
+		"third-party", "create",
+		"--org", session.orgID,
+		"--name", factory.SafeName("agreement-vendor"),
+		"--category", "IT",
+	)
+
+	pdfPath := filepath.Join(t.TempDir(), "order-form.pdf")
+	require.NoError(t, os.WriteFile(pdfPath, []byte(thirdPartyAgreementTestPDF), 0o600))
+
+	agreementID := session.mustID(
+		"third-party", "agreement", "upload", pdfPath,
+		"--third-party", thirdPartyID,
+		"--type", "ORDER_FORM",
+		"--valid-until", "2027-03-31",
+		"--auto-renew",
+		"--notice-period-days", "60",
+	)
+
+	type agreementView struct {
+		Type             string  `json:"type"`
+		AutoRenew        bool    `json:"autoRenew"`
+		NoticePeriodDays *int    `json:"noticePeriodDays"`
+		NoticeDeadline   *string `json:"noticeDeadline"`
+	}
+
+	stdout := session.must("third-party", "agreement", "view", agreementID, "--json")
+
+	var viewed agreementView
+	require.NoError(t, json.Unmarshal([]byte(stdout), &viewed), "stdout:\n%s", stdout)
+	assert.Equal(t, "ORDER_FORM", viewed.Type)
+	assert.True(t, viewed.AutoRenew)
+	require.NotNil(t, viewed.NoticePeriodDays)
+	assert.Equal(t, 60, *viewed.NoticePeriodDays)
+	require.NotNil(t, viewed.NoticeDeadline)
+	assert.Contains(t, *viewed.NoticeDeadline, "2027-01-30")
+
+	table := session.must("third-party", "agreement", "view", agreementID)
+	assert.Contains(t, table, "Auto-renew:   yes")
+	assert.Contains(t, table, "Notice:       60 days")
+
+	listed := session.must(
+		"third-party", "agreement", "list",
+		"--third-party", thirdPartyID,
+		"--order-by", "NOTICE_DEADLINE",
+		"--order-direction", "ASC",
+		"--json",
+	)
+	assert.Equal(t, []string{agreementID}, decodeListIDs(t, listed))
+
+	_, stderr, err := session.run("third-party", "agreement", "update", agreementID, "--notice-period-days", "soon")
+	require.Error(t, err)
+	assert.Contains(t, stderr, "invalid --notice-period-days")
+
+	session.must("third-party", "agreement", "update", agreementID, "--notice-period-days", "", "--auto-renew=false")
+
+	stdout = session.must("third-party", "agreement", "view", agreementID, "--json")
+
+	var cleared agreementView
+	require.NoError(t, json.Unmarshal([]byte(stdout), &cleared), "stdout:\n%s", stdout)
+	assert.False(t, cleared.AutoRenew)
+	assert.Nil(t, cleared.NoticePeriodDays)
+	assert.Nil(t, cleared.NoticeDeadline)
+
+	session.must("third-party", "agreement", "delete", agreementID, "--yes")
+	session.must("third-party", "delete", thirdPartyID, "--yes")
+}
+
 func TestCLI_ListWindow(t *testing.T) {
 	t.Parallel()
 

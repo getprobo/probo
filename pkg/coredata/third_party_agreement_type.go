@@ -33,7 +33,11 @@ const (
 	ThirdPartyAgreementTypeBusinessAssociate ThirdPartyAgreementType = "BUSINESS_ASSOCIATE"
 	ThirdPartyAgreementTypeDataPrivacy       ThirdPartyAgreementType = "DATA_PRIVACY"
 	ThirdPartyAgreementTypeMasterService     ThirdPartyAgreementType = "MASTER_SERVICE"
+	ThirdPartyAgreementTypeNonDisclosure     ThirdPartyAgreementType = "NON_DISCLOSURE"
+	ThirdPartyAgreementTypeOrderForm         ThirdPartyAgreementType = "ORDER_FORM"
 	ThirdPartyAgreementTypeOther             ThirdPartyAgreementType = "OTHER"
+	ThirdPartyAgreementTypeServiceLevel      ThirdPartyAgreementType = "SERVICE_LEVEL"
+	ThirdPartyAgreementTypeStatementOfWork   ThirdPartyAgreementType = "STATEMENT_OF_WORK"
 	ThirdPartyAgreementTypeTerms             ThirdPartyAgreementType = "TERMS"
 )
 
@@ -50,7 +54,11 @@ func (t ThirdPartyAgreementType) IsValid() bool {
 		ThirdPartyAgreementTypeBusinessAssociate,
 		ThirdPartyAgreementTypeDataPrivacy,
 		ThirdPartyAgreementTypeMasterService,
+		ThirdPartyAgreementTypeNonDisclosure,
+		ThirdPartyAgreementTypeOrderForm,
 		ThirdPartyAgreementTypeOther,
+		ThirdPartyAgreementTypeServiceLevel,
+		ThirdPartyAgreementTypeStatementOfWork,
 		ThirdPartyAgreementTypeTerms:
 		return true
 	}

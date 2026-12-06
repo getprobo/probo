@@ -57,11 +57,14 @@ func NewThirdPartyAgreement(agreement *coredata.ThirdPartyAgreement) *ThirdParty
 		ThirdParty: &ThirdParty{
 			ID: agreement.ThirdPartyID,
 		},
-		Title:     agreement.Title,
-		Type:      agreement.Type,
-		Validity:  NewPeriod(agreement.ValidFrom, agreement.ValidUntil),
-		File:      &File{ID: agreement.FileID},
-		CreatedAt: agreement.CreatedAt,
-		UpdatedAt: agreement.UpdatedAt,
+		Title:            agreement.Title,
+		Type:             agreement.Type,
+		Validity:         NewPeriod(agreement.ValidFrom, agreement.ValidUntil),
+		AutoRenew:        agreement.AutoRenew,
+		NoticePeriodDays: agreement.NoticePeriodDays,
+		NoticeDeadline:   agreement.NoticeDeadline,
+		File:             &File{ID: agreement.FileID},
+		CreatedAt:        agreement.CreatedAt,
+		UpdatedAt:        agreement.UpdatedAt,
 	}
 }

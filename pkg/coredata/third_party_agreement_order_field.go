@@ -30,7 +30,9 @@ import (
 type ThirdPartyAgreementOrderField string
 
 const (
-	ThirdPartyAgreementOrderFieldCreatedAt ThirdPartyAgreementOrderField = "CREATED_AT"
+	ThirdPartyAgreementOrderFieldCreatedAt      ThirdPartyAgreementOrderField = "CREATED_AT"
+	ThirdPartyAgreementOrderFieldValidUntil     ThirdPartyAgreementOrderField = "VALID_UNTIL"
+	ThirdPartyAgreementOrderFieldNoticeDeadline ThirdPartyAgreementOrderField = "NOTICE_DEADLINE"
 )
 
 var (
@@ -43,6 +45,8 @@ var (
 func ThirdPartyAgreementOrderFields() []ThirdPartyAgreementOrderField {
 	return []ThirdPartyAgreementOrderField{
 		ThirdPartyAgreementOrderFieldCreatedAt,
+		ThirdPartyAgreementOrderFieldValidUntil,
+		ThirdPartyAgreementOrderFieldNoticeDeadline,
 	}
 }
 

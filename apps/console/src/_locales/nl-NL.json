@@ -5516,10 +5516,14 @@
       "title": "Titel",
       "type": "Type",
       "validFrom": "Geldig vanaf",
-      "validUntil": "Geldig tot"
+      "validUntil": "Geldig tot",
+      "noticePeriodDays": "Opzegtermijn (dagen)",
+      "autoRenew": "Wordt automatisch verlengd"
     },
+    "noticeHelp": "De opzegdeadline is de einddatum van de geldigheid min de opzegtermijn.",
     "validation": {
-      "titleRequired": "Titel is verplicht"
+      "titleRequired": "Titel is verplicht",
+      "noticePeriodDays": "Voer een heel aantal dagen in van 0 tot {{max}}"
     },
     "messages": {
       "success": "Succes",
@@ -5541,10 +5545,14 @@
       "title": "Titel",
       "type": "Type",
       "validFrom": "Geldig vanaf",
-      "validUntil": "Geldig tot"
+      "validUntil": "Geldig tot",
+      "noticePeriodDays": "Opzegtermijn (dagen)",
+      "autoRenew": "Wordt automatisch verlengd"
     },
+    "noticeHelp": "De opzegdeadline is de einddatum van de geldigheid min de opzegtermijn.",
     "validation": {
-      "titleRequired": "Titel is verplicht"
+      "titleRequired": "Titel is verplicht",
+      "noticePeriodDays": "Voer een heel aantal dagen in van 0 tot {{max}}"
     },
     "messages": {
       "success": "Succes",
@@ -5722,13 +5730,24 @@
       "BUSINESS_ASSOCIATE": "Business associate agreement",
       "DATA_PRIVACY": "Privacyovereenkomst",
       "MASTER_SERVICE": "Master service agreement",
+      "NON_DISCLOSURE": "Geheimhoudingsovereenkomst (NDA)",
+      "ORDER_FORM": "Bestelformulier",
       "OTHER": "Overig",
+      "SERVICE_LEVEL": "Service level agreement",
+      "STATEMENT_OF_WORK": "Werkomschrijving (SOW)",
       "TERMS": "Voorwaarden (CGV/CGU)"
     },
     "validity": {
       "range": "Geldig vanaf {{from}} tot {{until}}",
       "from": "Geldig vanaf {{date}}",
       "until": "Geldig tot {{date}}"
+    },
+    "renewal": {
+      "autoRenew": "Wordt automatisch verlengd",
+      "noticeDeadline_one": "Opzeggen uiterlijk {{date}} ({{count}} dag voor het einde)",
+      "noticeDeadline_other": "Opzeggen uiterlijk {{date}} ({{count}} dagen voor het einde)",
+      "noticePeriod_one": "Opzegtermijn van {{count}} dag",
+      "noticePeriod_other": "Opzegtermijn van {{count}} dagen"
     },
     "actions": { "add": "Overeenkomst toevoegen", "showMore": "Meer tonen" }
   },

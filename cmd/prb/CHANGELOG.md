@@ -28,6 +28,11 @@ All notable changes to the `prb` CLI will be documented in this file.
   history
 - `document list-history` shows the versions tagging each revision in a
   `VERSIONS` column, and `--versioned` lists only the tagged revisions
+- `third-party agreement upload` and `update` take `--auto-renew` and
+  `--notice-period-days`, and accept the `NON_DISCLOSURE`, `ORDER_FORM`,
+  `SERVICE_LEVEL` and `STATEMENT_OF_WORK` types
+- `third-party agreement view` and `list` show the notice deadline, and
+  `list --order-by` accepts `VALID_UNTIL` and `NOTICE_DEADLINE`
 
 ### Removed
 

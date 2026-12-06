@@ -55,6 +55,9 @@ export async function execute(
 						start
 						end
 					}
+					autoRenew
+					noticePeriodDays
+					noticeDeadline
 					file {
 						fileName
 						downloadUrl

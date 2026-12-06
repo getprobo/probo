@@ -19,6 +19,7 @@
 // SOFTWARE.
 
 import type { IExecuteFunctions, INodeExecutionData, INodeProperties } from 'n8n-workflow';
+import { NodeOperationError } from 'n8n-workflow';
 import { proboApiRequest, toPeriod } from '../../GenericFunctions';
 
 const agreementTypes = [
@@ -27,7 +28,11 @@ const agreementTypes = [
 	{ name: 'Business Associate Agreement', value: 'BUSINESS_ASSOCIATE' },
 	{ name: 'Data Privacy Agreement', value: 'DATA_PRIVACY' },
 	{ name: 'Master Service Agreement', value: 'MASTER_SERVICE' },
+	{ name: 'Non-Disclosure Agreement', value: 'NON_DISCLOSURE' },
+	{ name: 'Order Form', value: 'ORDER_FORM' },
 	{ name: 'Other', value: 'OTHER' },
+	{ name: 'Service Level Agreement', value: 'SERVICE_LEVEL' },
+	{ name: 'Statement of Work', value: 'STATEMENT_OF_WORK' },
 	{ name: 'Terms (CGV/CGU)', value: 'TERMS' },
 ];
 
@@ -99,6 +104,35 @@ export const description: INodeProperties[] = [
 		default: '',
 		description: 'End of the validity period (ISO 8601). Leave empty to keep the current date.',
 	},
+	{
+		displayName: 'Additional Fields',
+		name: 'additionalFields',
+		type: 'collection',
+		placeholder: 'Add Field',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['thirdParty'],
+				operation: ['updateAgreement'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Auto-Renew',
+				name: 'autoRenew',
+				type: 'boolean',
+				default: false,
+				description: 'Whether the agreement renews at the end of its validity period unless notice is given',
+			},
+			{
+				displayName: 'Notice Period (Days)',
+				name: 'noticePeriodDays',
+				type: 'string',
+				default: '',
+				description: 'Days of notice needed before the end of the validity period, from 0 to 3650. Empty string clears the value.',
+			},
+		],
+	},
 ];
 
 export async function execute(
@@ -110,6 +144,10 @@ export async function execute(
 	const agreementType = this.getNodeParameter('agreementType', itemIndex, '') as string;
 	const validFrom = this.getNodeParameter('validFrom', itemIndex, '') as string;
 	const validUntil = this.getNodeParameter('validUntil', itemIndex, '') as string;
+	const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as {
+		autoRenew?: boolean;
+		noticePeriodDays?: string;
+	};
 
 	const query = `
 		mutation UpdateThirdPartyAgreement($input: UpdateThirdPartyAgreementInput!) {
@@ -122,6 +160,9 @@ export async function execute(
 						start
 						end
 					}
+					autoRenew
+					noticePeriodDays
+					noticeDeadline
 				}
 			}
 		}
@@ -137,6 +178,19 @@ export async function execute(
 	const validity = toPeriod(validFrom, validUntil);
 	if (validity) {
 		input.validity = validity;
+	}
+	if (additionalFields.autoRenew !== undefined) {
+		input.autoRenew = additionalFields.autoRenew;
+	}
+	if (additionalFields.noticePeriodDays !== undefined) {
+		const noticePeriodDays = additionalFields.noticePeriodDays.trim();
+		if (noticePeriodDays === '') {
+			input.noticePeriodDays = null;
+		} else if (/^\d+$/.test(noticePeriodDays) && Number(noticePeriodDays) <= 3650) {
+			input.noticePeriodDays = Number(noticePeriodDays);
+		} else {
+			throw new NodeOperationError(this.getNode(), 'Notice Period (Days) must be a whole number of days from 0 to 3650');
+		}
 	}
 
 	const responseData = await proboApiRequest.call(this, query, { input });

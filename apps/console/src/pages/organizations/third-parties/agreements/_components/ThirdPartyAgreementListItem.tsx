@@ -52,6 +52,9 @@ const agreementFragment = graphql`
       start
       end
     }
+    autoRenew
+    noticePeriodDays
+    noticeDeadline
     file {
       fileName
       downloadUrl
@@ -80,7 +83,11 @@ const TYPE_BADGE_VARIANTS = {
   BUSINESS_ASSOCIATE: "info",
   DATA_PRIVACY: "success",
   MASTER_SERVICE: "highlight",
+  NON_DISCLOSURE: "warning",
+  ORDER_FORM: "medium",
   OTHER: "outline",
+  SERVICE_LEVEL: "info",
+  STATEMENT_OF_WORK: "medium",
   TERMS: "neutral",
 } as const;
 
@@ -152,6 +159,13 @@ export function ThirdPartyAgreementListItem({
     i18n.language,
     t,
   );
+  const renewal = formatRenewal(
+    agreement.autoRenew,
+    agreement.noticePeriodDays,
+    agreement.noticeDeadline,
+    i18n.language,
+    t,
+  );
 
   return (
     <div className="flex items-center justify-between gap-4 p-4 border border-border-low rounded-lg">
@@ -167,6 +181,9 @@ export function ThirdPartyAgreementListItem({
         <p className="text-sm text-txt-secondary mt-1 truncate">{agreement.file.fileName}</p>
         {validity && (
           <p className="text-xs text-txt-secondary mt-1">{validity}</p>
+        )}
+        {renewal && (
+          <p className="text-xs text-txt-secondary mt-1">{renewal}</p>
         )}
       </div>
       <div className="flex items-center gap-2 flex-wrap justify-end">
@@ -245,4 +262,28 @@ function formatValidity(
     });
   }
   return "";
+}
+
+function formatRenewal(
+  autoRenew: boolean,
+  noticePeriodDays: number | null | undefined,
+  noticeDeadline: string | null | undefined,
+  language: string,
+  t: ReturnType<typeof useTranslation>["t"],
+) {
+  const parts: string[] = [];
+  if (autoRenew) {
+    parts.push(t("thirdPartyAgreementsPage.renewal.autoRenew"));
+  }
+  if (noticeDeadline && noticePeriodDays != null) {
+    parts.push(t("thirdPartyAgreementsPage.renewal.noticeDeadline", {
+      date: dateFormat(language, noticeDeadline),
+      count: noticePeriodDays,
+    }));
+  } else if (noticePeriodDays != null) {
+    parts.push(t("thirdPartyAgreementsPage.renewal.noticePeriod", {
+      count: noticePeriodDays,
+    }));
+  }
+  return parts.join(" · ");
 }
