@@ -99,6 +99,59 @@ func (q *DocumentVersionApprovalQuorum) AuthorizationAttributes(
 	return attrsByID, nil
 }
 
+// LoadPendingQuorumVersionIDsByVersionIDs maps the pending approval quorums
+// of the given versions to their version IDs. It is unscoped: authorization
+// reads it before the tenant is known.
+func LoadPendingQuorumVersionIDsByVersionIDs(
+	ctx context.Context,
+	conn pg.Querier,
+	versionIDs []gid.GID,
+) (map[gid.GID]gid.GID, error) {
+	versionIDByQuorum := make(map[gid.GID]gid.GID)
+	if len(versionIDs) == 0 {
+		return versionIDByQuorum, nil
+	}
+
+	q := `
+SELECT
+    id,
+    version_id
+FROM
+    document_version_approval_quorums
+WHERE
+    version_id = ANY(@version_ids)
+    AND status = @status
+`
+
+	args := pgx.StrictNamedArgs{
+		"version_ids": versionIDs,
+		"status":      DocumentVersionApprovalQuorumStatusPending,
+	}
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot query pending approval quorums: %w", err)
+	}
+
+	defer rows.Close()
+
+	for rows.Next() {
+		var quorumID, versionID gid.GID
+
+		if err := rows.Scan(&quorumID, &versionID); err != nil {
+			return nil, fmt.Errorf("cannot scan pending approval quorum: %w", err)
+		}
+
+		versionIDByQuorum[quorumID] = versionID
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("cannot iterate pending approval quorums: %w", err)
+	}
+
+	return versionIDByQuorum, nil
+}
+
 func (q *DocumentVersionApprovalQuorum) LoadByID(
 	ctx context.Context,
 	conn pg.Querier,

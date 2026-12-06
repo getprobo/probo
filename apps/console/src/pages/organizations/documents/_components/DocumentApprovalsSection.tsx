@@ -117,6 +117,7 @@ const documentApprovalsDecisionsFragment = graphql`
         node {
           id
           state
+          comment
           canApprove: permission(action: "core:document-version:approve")
           canReject: permission(action: "core:document-version:reject")
           approver {
@@ -357,7 +358,7 @@ function DocumentApprovalDecisions({
       filter: next === "" ? null : { query: next },
     }, { fetchPolicy: "network-only" });
   });
-  const { rows, row, name, trailing } = documentApprovals({ pending: isPending });
+  const { rows, decision: decisionItem, row, name, trailing, comment } = documentApprovals({ pending: isPending });
   const decisions = quorum.decisions.edges.map(edge => edge.node);
 
   return (
@@ -375,29 +376,36 @@ function DocumentApprovalDecisions({
       <div className={rows()} aria-busy={isPending}>
         {decisions.length > 0
           ? decisions.map(decision => (
-              <div key={decision.id} className={row()}>
-                <Text size={2} className={name()} title={decision.approver.fullName}>
-                  {decision.approver.fullName}
-                </Text>
-                <div className={trailing()}>
-                  {decision.state === "PENDING"
-                    && (decision.canApprove || decision.canReject)
-                    && reviewHref != null && (
-                    <ButtonAnchor
-                      size={1}
-                      variant="soft"
-                      color="neutral"
-                      href={reviewHref}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      {t("details.approvals.review")}
-                    </ButtonAnchor>
-                  )}
-                  <Badge size={1} variant="soft" color={stateColor(decision.state)}>
-                    {t(`details.approvals.states.${decision.state}`)}
-                  </Badge>
+              <div key={decision.id} className={decisionItem()}>
+                <div className={row()}>
+                  <Text size={2} className={name()} title={decision.approver.fullName}>
+                    {decision.approver.fullName}
+                  </Text>
+                  <div className={trailing()}>
+                    {decision.state === "PENDING"
+                      && (decision.canApprove || decision.canReject)
+                      && reviewHref != null && (
+                      <ButtonAnchor
+                        size={1}
+                        variant="soft"
+                        color="neutral"
+                        href={reviewHref}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {t("details.approvals.review")}
+                      </ButtonAnchor>
+                    )}
+                    <Badge size={1} variant="soft" color={stateColor(decision.state)}>
+                      {t(`details.approvals.states.${decision.state}`)}
+                    </Badge>
+                  </div>
                 </div>
+                {decision.comment != null && decision.comment !== "" && (
+                  <Text size={1} color="neutral" className={comment()}>
+                    {decision.comment}
+                  </Text>
+                )}
               </div>
             ))
           : (

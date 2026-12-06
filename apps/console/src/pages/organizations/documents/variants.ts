@@ -217,9 +217,11 @@ export const documentApprovals = tv({
     titleLead: "flex min-w-0 items-center gap-2",
     titleIcon: "size-4 shrink-0 text-sand-a9",
     rows: "flex w-full flex-col items-stretch gap-2",
+    decision: "flex min-w-0 flex-col items-stretch gap-1",
     row: "flex min-w-0 items-center justify-between gap-2",
     name: "min-w-0 flex-1 truncate",
     trailing: "flex shrink-0 items-center gap-1",
+    comment: "break-words whitespace-pre-wrap",
   },
   variants: {
     pending: {

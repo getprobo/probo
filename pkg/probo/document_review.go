@@ -497,6 +497,7 @@ func (s *DocumentService) CreateCommentThread(
 
 			thread.OrganizationID = document.OrganizationID
 			thread.DocumentID = document.ID
+			thread.AuthorProfileID = &profile.ID
 			comment.OrganizationID = document.OrganizationID
 			comment.AuthorProfileID = profile.ID
 
@@ -1860,6 +1861,13 @@ func (s *DocumentService) quoteAnchor(
 	defer func() { _ = opened.Document.Close() }()
 
 	start, end, err := collaboration.QuoteCursors(opened.Document, quote, occurrence)
+	if errors.Is(err, collaboration.ErrQuoteNotFound) {
+		// Text selected in a rendered copy of the document, such as the
+		// PDF in the employee portal, breaks lines where the document does
+		// not and joins paragraphs with a space.
+		start, end, err = collaboration.QuoteCursorsIgnoringWhitespace(opened.Document, quote, occurrence)
+	}
+
 	if err != nil {
 		return nil, nil, err
 	}

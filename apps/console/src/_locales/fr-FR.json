@@ -2261,7 +2261,7 @@
       "owner": "Accès complet à tout",
       "admin": "Accès complet sauf la configuration de l’organisation et les clés API",
       "viewer": "Accès en lecture seule",
-      "auditor": "Accès en lecture seule sans les paramètres et les tâches",
+      "auditor": "Accès en lecture seule sans les paramètres",
       "employee": "Accès à la page employé",
       "compliancePortalManager": "Peut gérer le portail de conformité",
       "compliancePortalAccessManager": "Peut gérer les accès visiteurs du portail de conformité"

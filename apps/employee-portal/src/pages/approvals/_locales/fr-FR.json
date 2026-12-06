@@ -33,6 +33,36 @@
     "voided": "Cette approbation n’est plus requise.",
     "goToNext": "Aller au document suivant",
     "finish": "Terminer les approbations",
-    "backToList": "Retour aux approbations"
+    "backToList": "Retour aux approbations",
+    "comment": {
+      "label": "Commentaire",
+      "placeholder": "Facultatif pour approuver, obligatoire pour rejeter.",
+      "reasonRequired": "Indiquez pourquoi vous rejetez ce document."
+    }
+  },
+  "comments": {
+    "title": "Commentaires",
+    "selectText": "Sélectionnez du texte dans le document pour le commenter.",
+    "openCurrentVersion": "Ouvrez la version à approuver pour commenter son texte.",
+    "new": "Nouveau commentaire",
+    "newPlaceholder": "Posez une question ou signalez un problème",
+    "comment": "Commenter",
+    "reply": "Répondre",
+    "replyPlaceholder": "Écrire une réponse",
+    "send": "Envoyer",
+    "cancel": "Annuler",
+    "resolve": "Résoudre",
+    "empty": "Aucun commentaire ouvert.",
+    "loadMore": "Afficher plus",
+    "loadMoreReplies": "Afficher plus de réponses",
+    "justNow": "à l'instant",
+    "contentError": "Ce commentaire ne peut pas être affiché.",
+    "contentRequired": "Écrivez un commentaire.",
+    "contentTooLong": "Le commentaire peut faire au maximum {{max}} caractères.",
+    "errors": {
+      "create": "Impossible d'ajouter le commentaire. Sélectionnez du texte dans le corps du document et réessayez.",
+      "reply": "Impossible d'envoyer la réponse.",
+      "resolve": "Impossible de résoudre le commentaire."
+    }
   }
 }

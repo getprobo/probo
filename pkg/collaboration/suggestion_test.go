@@ -656,6 +656,66 @@ func TestDecidedSuggestionCursors_UnknownSuggestion(t *testing.T) {
 	require.ErrorIs(t, err, ErrSuggestionNotInDocument)
 }
 
+func TestQuoteCursorsIgnoringWhitespace(t *testing.T) {
+	t.Parallel()
+
+	actorID, err := automerge.NewActorID()
+	require.NoError(t, err)
+
+	document, err := automerge.New(actorID)
+	require.NoError(t, err)
+
+	defer func() { _ = document.Close() }()
+
+	require.NoError(t, writeSpans(
+		document,
+		`{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Back up the data daily."}]},{"type":"paragraph","content":[{"type":"text","text":"Test the backups. Back up the data again."}]}]}`,
+		true,
+	))
+	_, err = document.Commit("Set document content", time.Now())
+	require.NoError(t, err)
+
+	text, err := document.Text("body")
+	require.NoError(t, err)
+
+	spans, err := BodySpans(document)
+	require.NoError(t, err)
+
+	quoted := func(start []byte, end []byte) string {
+		startPos, err := text.CursorPosition(start)
+		require.NoError(t, err)
+		endPos, err := text.CursorPosition(end)
+		require.NoError(t, err)
+
+		return textBetween(spans, startPos, endPos)
+	}
+
+	_, _, err = QuoteCursors(document, "daily. Test", 0)
+	require.ErrorIs(t, err, ErrQuoteNotFound, "the exact lookup keeps the paragraph break")
+
+	start, end, err := QuoteCursorsIgnoringWhitespace(document, "daily. Test", 0)
+	require.NoError(t, err)
+	assert.Equal(t, "daily.Test", quoted(start, end), "a space matches the paragraph break")
+
+	start, end, err = QuoteCursorsIgnoringWhitespace(document, "Back up\nthe  data", 1)
+	require.NoError(t, err)
+	assert.Equal(t, "Back up the data", quoted(start, end), "a line break matches a space")
+
+	startPos, err := text.CursorPosition(start)
+	require.NoError(t, err)
+	assert.Greater(t, startPos, uint32(len("Back up the data daily.")), "the second occurrence is in the second paragraph")
+
+	_, _, err = QuoteCursorsIgnoringWhitespace(document, "Back up the data", 2)
+	require.ErrorIs(t, err, ErrQuoteNotFound)
+
+	_, _, err = QuoteCursorsIgnoringWhitespace(document, " \n ", 0)
+	require.ErrorIs(t, err, ErrQuoteNotFound)
+
+	start, end, err = QuoteCursorsIgnoringWhitespace(document, "Test\u2028the\u0085backups.", 0)
+	require.NoError(t, err)
+	assert.Equal(t, "Test the backups.", quoted(start, end), "any Unicode space separates words")
+}
+
 func textBetween(spans []automerge.Span, start uint32, end uint32) string {
 	selected := make([]uint16, 0, end-start)
 
