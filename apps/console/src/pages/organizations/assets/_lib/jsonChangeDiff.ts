@@ -25,6 +25,15 @@ export interface ChangeDiffLine {
   text: string;
 }
 
+// A full left-by-right matrix allocates one cell per line pair. History
+// payloads are aligned only near the diagonal, and a payload past this many
+// lines is shown as two whole blocks instead of aligned.
+export const JSON_CHANGE_DIFF_LINE_CAP = 400;
+
+// Lines farther apart than this are not matched. A local insert or delete
+// within the band still lines up with the unchanged lines around it.
+export const JSON_CHANGE_DIFF_BAND = 32;
+
 // jsonChangeDiff pretty-prints both payloads and returns a line diff of that
 // JSON. It does not interpret fields.
 export function jsonChangeDiff(
@@ -49,12 +58,29 @@ function formatJSON(value: string | null | undefined): string {
 function diffLines(before: string, after: string): ChangeDiffLine[] {
   const left = splitLines(before);
   const right = splitLines(after);
-  const lengths = commonLengths(left, right);
+  if (left.length > JSON_CHANGE_DIFF_LINE_CAP || right.length > JSON_CHANGE_DIFF_LINE_CAP) {
+    return wholeBlocks(left, right);
+  }
+
+  const lengthAt = commonLengths(left, right);
   const lines: ChangeDiffLine[] = [];
   let leftIndex = 0;
   let rightIndex = 0;
 
   while (leftIndex < left.length && rightIndex < right.length) {
+    const diagonal = leftIndex - rightIndex;
+    if (diagonal > JSON_CHANGE_DIFF_BAND) {
+      lines.push({ kind: "added", text: right[rightIndex] });
+      rightIndex += 1;
+      continue;
+    }
+
+    if (-diagonal > JSON_CHANGE_DIFF_BAND) {
+      lines.push({ kind: "removed", text: left[leftIndex] });
+      leftIndex += 1;
+      continue;
+    }
+
     if (left[leftIndex] === right[rightIndex]) {
       lines.push({ kind: "same", text: left[leftIndex] });
       leftIndex += 1;
@@ -62,7 +88,7 @@ function diffLines(before: string, after: string): ChangeDiffLine[] {
       continue;
     }
 
-    if (lengths[leftIndex + 1][rightIndex] >= lengths[leftIndex][rightIndex + 1]) {
+    if (lengthAt(leftIndex + 1, rightIndex) >= lengthAt(leftIndex, rightIndex + 1)) {
       lines.push({ kind: "removed", text: left[leftIndex] });
       leftIndex += 1;
       continue;
@@ -85,24 +111,56 @@ function diffLines(before: string, after: string): ChangeDiffLine[] {
   return lines;
 }
 
-function commonLengths(left: string[], right: string[]): number[][] {
-  const lengths = Array.from({ length: left.length + 1 }, () => Array<number>(right.length + 1).fill(0));
+function wholeBlocks(left: string[], right: string[]): ChangeDiffLine[] {
+  const lines: ChangeDiffLine[] = [];
+
+  for (const text of left) {
+    lines.push({ kind: "removed", text });
+  }
+
+  for (const text of right) {
+    lines.push({ kind: "added", text });
+  }
+
+  return lines;
+}
+
+function commonLengths(left: string[], right: string[]): (leftIndex: number, rightIndex: number) => number {
+  const band = JSON_CHANGE_DIFF_BAND;
+  const width = band * 2 + 1;
+  const rows = Array.from({ length: left.length }, () => Array<number>(width).fill(0));
+
+  const lengthAt = (leftIndex: number, rightIndex: number): number => {
+    if (leftIndex < 0 || rightIndex < 0 || leftIndex >= left.length || rightIndex >= right.length) {
+      return 0;
+    }
+
+    if (Math.abs(leftIndex - rightIndex) > band) {
+      return 0;
+    }
+
+    return rows[leftIndex][rightIndex - leftIndex + band];
+  };
 
   for (let leftIndex = left.length - 1; leftIndex >= 0; leftIndex -= 1) {
-    for (let rightIndex = right.length - 1; rightIndex >= 0; rightIndex -= 1) {
+    const rightStart = Math.max(0, leftIndex - band);
+    const rightEnd = Math.min(right.length - 1, leftIndex + band);
+
+    for (let rightIndex = rightEnd; rightIndex >= rightStart; rightIndex -= 1) {
+      const offset = rightIndex - leftIndex + band;
       if (left[leftIndex] === right[rightIndex]) {
-        lengths[leftIndex][rightIndex] = lengths[leftIndex + 1][rightIndex + 1] + 1;
+        rows[leftIndex][offset] = lengthAt(leftIndex + 1, rightIndex + 1) + 1;
         continue;
       }
 
-      lengths[leftIndex][rightIndex] = Math.max(
-        lengths[leftIndex + 1][rightIndex],
-        lengths[leftIndex][rightIndex + 1],
+      rows[leftIndex][offset] = Math.max(
+        lengthAt(leftIndex + 1, rightIndex),
+        lengthAt(leftIndex, rightIndex + 1),
       );
     }
   }
 
-  return lengths;
+  return lengthAt;
 }
 
 function splitLines(value: string): string[] {

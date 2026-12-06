@@ -20,7 +20,11 @@
 
 import { describe, expect, it } from "vitest";
 
-import { jsonChangeDiff } from "./jsonChangeDiff";
+import {
+  JSON_CHANGE_DIFF_BAND,
+  JSON_CHANGE_DIFF_LINE_CAP,
+  jsonChangeDiff,
+} from "./jsonChangeDiff";
 
 describe("jsonChangeDiff", () => {
   it("diffs pretty-printed JSON by line", () => {
@@ -49,6 +53,38 @@ describe("jsonChangeDiff", () => {
     expect(jsonChangeDiff("old", "new")).toEqual([
       { kind: "removed", text: "old" },
       { kind: "added", text: "new" },
+    ]);
+  });
+
+  it("aligns a change that stays inside the band", () => {
+    const inserted = Array.from(
+      { length: JSON_CHANGE_DIFF_BAND },
+      (_, index) => `inserted-${index}`,
+    );
+    const lines = jsonChangeDiff(
+      ["alpha", "beta", "gamma", "delta"].join("\n"),
+      ["alpha", "beta", ...inserted, "gamma", "delta"].join("\n"),
+    );
+
+    expect(lines).toEqual([
+      { kind: "same", text: "alpha" },
+      { kind: "same", text: "beta" },
+      ...inserted.map(text => ({ kind: "added" as const, text })),
+      { kind: "same", text: "gamma" },
+      { kind: "same", text: "delta" },
+    ]);
+  });
+
+  it("emits whole blocks past the line cap", () => {
+    const payloadLines = Array.from(
+      { length: JSON_CHANGE_DIFF_LINE_CAP + 1 },
+      (_, index) => `row-${index}`,
+    );
+    const payload = payloadLines.join("\n");
+
+    expect(jsonChangeDiff(payload, payload)).toEqual([
+      ...payloadLines.map(text => ({ kind: "removed" as const, text })),
+      ...payloadLines.map(text => ({ kind: "added" as const, text })),
     ]);
   });
 });
