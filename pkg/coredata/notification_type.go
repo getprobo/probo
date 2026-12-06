@@ -34,6 +34,7 @@ const (
 	NotificationTypeDocumentApprovalRequested  NotificationType = "DOCUMENT_APPROVAL_REQUESTED"
 	NotificationTypeTaskAssigned               NotificationType = "TASK_ASSIGNED"
 	NotificationTypeTaskMentioned              NotificationType = "TASK_MENTIONED"
+	NotificationTypeTaskCommented              NotificationType = "TASK_COMMENTED"
 )
 
 var (
@@ -48,6 +49,7 @@ func NotificationTypes() []NotificationType {
 		NotificationTypeDocumentApprovalRequested,
 		NotificationTypeTaskAssigned,
 		NotificationTypeTaskMentioned,
+		NotificationTypeTaskCommented,
 	}
 }
 
@@ -56,7 +58,8 @@ func (v NotificationType) IsValid() bool {
 	case NotificationTypeDocumentSignatureRequested,
 		NotificationTypeDocumentApprovalRequested,
 		NotificationTypeTaskAssigned,
-		NotificationTypeTaskMentioned:
+		NotificationTypeTaskMentioned,
+		NotificationTypeTaskCommented:
 		return true
 	}
 

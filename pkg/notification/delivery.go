@@ -56,7 +56,7 @@ func Resolve(
 }
 
 // ResolveLinkedTaskNotifications marks every pending assignment notification
-// for the task resolved. Mention notifications stay pending.
+// for the task resolved. Mention and comment notifications stay pending.
 func ResolveLinkedTaskNotifications(
 	ctx context.Context,
 	tx pg.Tx,
@@ -94,6 +94,7 @@ func ResolveDeletedTaskNotifications(
 		[]coredata.NotificationType{
 			coredata.NotificationTypeTaskAssigned,
 			coredata.NotificationTypeTaskMentioned,
+			coredata.NotificationTypeTaskCommented,
 		},
 	)
 }

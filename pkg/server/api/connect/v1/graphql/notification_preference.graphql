@@ -36,6 +36,10 @@ enum NotificationType
         @goEnum(
             value: "go.probo.inc/probo/pkg/coredata.NotificationTypeTaskMentioned"
         )
+    TASK_COMMENTED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.NotificationTypeTaskCommented"
+        )
 }
 
 enum NotificationEmailDelivery

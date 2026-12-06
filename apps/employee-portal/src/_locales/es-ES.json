@@ -7,6 +7,7 @@
     "documentApprovalRequested": "{{title}} espera su aprobación",
     "taskAssigned": "Se le asignó {{title}}",
     "taskMentioned": "Se le ha mencionado en {{title}}",
+    "taskCommented": "Nuevo comentario en {{title}}",
     "settings": "Ajustes de notificaciones",
     "markAllRead": "Marcar todo como leído"
   },

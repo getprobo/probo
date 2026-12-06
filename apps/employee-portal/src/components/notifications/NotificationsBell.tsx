@@ -52,6 +52,7 @@ const notificationTypes = [
   "DOCUMENT_APPROVAL_REQUESTED",
   "TASK_ASSIGNED",
   "TASK_MENTIONED",
+  "TASK_COMMENTED",
 ] as const;
 
 const PAGE_SIZE = 10;
@@ -430,7 +431,11 @@ function notificationPath(employeePortalId: string, notification: NotificationNo
   if (notification.type === "DOCUMENT_APPROVAL_REQUESTED") {
     return `/${employeePortalId}/approvals/${notification.subjectId}`;
   }
-  if (notification.type === "TASK_ASSIGNED" || notification.type === "TASK_MENTIONED") {
+  if (
+    notification.type === "TASK_ASSIGNED"
+    || notification.type === "TASK_MENTIONED"
+    || notification.type === "TASK_COMMENTED"
+  ) {
     return `/${employeePortalId}/tasks/${notification.subjectId}`;
   }
 
@@ -450,5 +455,7 @@ function notificationMessage(
       return t("notifications.taskAssigned", { title: notification.title });
     case "TASK_MENTIONED":
       return t("notifications.taskMentioned", { title: notification.title });
+    case "TASK_COMMENTED":
+      return t("notifications.taskCommented", { title: notification.title });
   }
 }

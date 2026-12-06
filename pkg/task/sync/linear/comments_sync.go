@@ -781,6 +781,17 @@ func (s *Service) applyInboundCommentTx(
 		return fmt.Errorf("cannot notify synced comment mentions: %w", err)
 	}
 
+	if err := internal.NotifyNewComment(
+		ctx,
+		tx,
+		scope,
+		taskComment.TaskID,
+		taskComment.Content,
+		actorProfileID,
+	); err != nil {
+		return fmt.Errorf("cannot notify synced comment: %w", err)
+	}
+
 	return nil
 }
 

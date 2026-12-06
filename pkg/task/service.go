@@ -24,7 +24,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"go.probo.inc/probo/pkg/richtext/mention"
 	"time"
 
 	"go.gearno.de/crypto/uuid"
@@ -38,6 +37,7 @@ import (
 	"go.probo.inc/probo/pkg/notification"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/richtext"
+	"go.probo.inc/probo/pkg/richtext/mention"
 	tasksync "go.probo.inc/probo/pkg/task/sync"
 	"go.probo.inc/probo/pkg/task/sync/job"
 	"go.probo.inc/probo/pkg/timespan"
@@ -1074,6 +1074,7 @@ func resolveViewerTaskNotifications(
 	for _, notificationType := range []coredata.NotificationType{
 		coredata.NotificationTypeTaskAssigned,
 		coredata.NotificationTypeTaskMentioned,
+		coredata.NotificationTypeTaskCommented,
 	} {
 		if err := notification.Resolve(
 			ctx,
