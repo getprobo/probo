@@ -210,7 +210,9 @@ export function AssetThirdPartySelect(props: AssetThirdPartySelectProps) {
         <SelectTrigger
           size={size}
           placeholder={placeholder ?? label}
-          aria-label={labeled || id != null ? undefined : label}
+          // Field's label points at the wrapper, which is not labelable.
+          // The trigger button needs the name itself.
+          aria-label={labeled || id == null ? label : undefined}
         >
           {(selected: readonly string[]) => (
             selected.length === 0
