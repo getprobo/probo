@@ -220,7 +220,7 @@ type RiskAnalysisMatrixCell
     @goModel(
         model: "go.probo.inc/probo/pkg/coredata.RiskAnalysisMatrixCell"
     ) {
-    type: TreatmentPlanScoreType!
+    type: RiskTreatmentPlanScoreType!
     likelihood: Int!
     impact: Int!
     count: Int!
@@ -260,15 +260,15 @@ type RiskAnalysis implements Node & Taggable {
     document: Document @goField(forceResolver: true)
     organization: Organization @goField(forceResolver: true)
 
-    treatmentPlans(
+    riskTreatmentPlans(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TreatmentPlanOrder
-        filter: TreatmentPlanFilter
+        orderBy: RiskTreatmentPlanOrder
+        filter: RiskTreatmentPlanFilter
         asOf: Datetime
-    ): TreatmentPlanConnection! @goField(forceResolver: true)
+    ): RiskTreatmentPlanConnection! @goField(forceResolver: true)
 
     matrixCells(asOf: Datetime): [RiskAnalysisMatrixCell!]!
         @goField(forceResolver: true)

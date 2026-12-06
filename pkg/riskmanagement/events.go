@@ -30,16 +30,16 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-func insertTreatmentPlanEvent(
+func insertRiskTreatmentPlanEvent(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
-	tp *coredata.TreatmentPlan,
-	eventType coredata.TreatmentPlanEventType,
+	tp *coredata.RiskTreatmentPlan,
+	eventType coredata.RiskTreatmentPlanEventType,
 	internalControlIDs []gid.GID,
 	now time.Time,
 ) error {
-	event := coredata.NewTreatmentPlanEvent(
+	event := coredata.NewRiskTreatmentPlanEvent(
 		tp,
 		eventType,
 		internalControlIDs,
@@ -47,21 +47,21 @@ func insertTreatmentPlanEvent(
 	)
 
 	if err := event.Insert(ctx, tx, scope); err != nil {
-		return fmt.Errorf("cannot insert treatment plan event: %w", err)
+		return fmt.Errorf("cannot insert risk treatment plan event: %w", err)
 	}
 
 	return nil
 }
 
-func loadTreatmentPlanInternalControlIDs(
+func loadRiskTreatmentPlanInternalControlIDs(
 	ctx context.Context,
 	conn pg.Querier,
 	scope coredata.Scoper,
 	planID gid.GID,
 ) ([]gid.GID, error) {
-	var mappings coredata.TreatmentPlanInternalControls
-	if err := mappings.LoadByTreatmentPlanIDs(ctx, conn, scope, []gid.GID{planID}); err != nil {
-		return nil, fmt.Errorf("cannot load treatment plan internal controls: %w", err)
+	var mappings coredata.RiskTreatmentPlanInternalControls
+	if err := mappings.LoadByRiskTreatmentPlanIDs(ctx, conn, scope, []gid.GID{planID}); err != nil {
+		return nil, fmt.Errorf("cannot load risk treatment plan internal controls: %w", err)
 	}
 
 	ids := make([]gid.GID, 0, len(mappings))

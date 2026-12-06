@@ -158,7 +158,7 @@ const (
 	AgentExecutionAnchorEntityType                   uint16 = 126
 	BotMessageEntityType                             uint16 = 127
 	BotThreadSubjectEntityType                       uint16 = 128
-	TreatmentPlanEntityType                          uint16 = 129
+	RiskTreatmentPlanEntityType                      uint16 = 129
 	CommonGVLSnapshotEntityType                      uint16 = 130
 	CommonGVLVendorEntityType                        uint16 = 131
 	TaskCommentEntityType                            uint16 = 132
@@ -418,8 +418,8 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &BotMessage{ID: id}, true
 	case BotThreadSubjectEntityType:
 		return &BotThreadSubject{ID: id}, true
-	case TreatmentPlanEntityType:
-		return &TreatmentPlan{ID: id}, true
+	case RiskTreatmentPlanEntityType:
+		return &RiskTreatmentPlan{ID: id}, true
 	case CommonGVLSnapshotEntityType:
 		return &CommonGVLSnapshot{ID: id}, true
 	case CommonGVLVendorEntityType:

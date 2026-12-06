@@ -1783,20 +1783,20 @@ func (r *organizationResolver) RiskAnalyses(ctx context.Context, obj *types.Orga
 	return types.NewRiskAnalysisConnection(p, r, obj.ID), nil
 }
 
-// TreatmentPlans is the resolver for the treatmentPlans field.
-func (r *organizationResolver) TreatmentPlans(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TreatmentPlanOrderBy, filter *types.TreatmentPlanFilter) (*types.TreatmentPlanConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanList)
+// RiskTreatmentPlans is the resolver for the riskTreatmentPlans field.
+func (r *organizationResolver) RiskTreatmentPlans(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.RiskTreatmentPlanOrderBy, filter *types.RiskTreatmentPlanFilter) (*types.RiskTreatmentPlanConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskTreatmentPlanList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TreatmentPlanOrderField]{
-		Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
+	pageOrderBy := page.OrderBy[coredata.RiskTreatmentPlanOrderField]{
+		Field:     coredata.RiskTreatmentPlanOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
 
 	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TreatmentPlanOrderField]{
+		pageOrderBy = page.OrderBy[coredata.RiskTreatmentPlanOrderField]{
 			Field:     orderBy.Field,
 			Direction: orderBy.Direction,
 		}
@@ -1804,23 +1804,23 @@ func (r *organizationResolver) TreatmentPlans(ctx context.Context, obj *types.Or
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	planFilter := coredata.NewTreatmentPlanFilter(nil, nil, nil)
+	planFilter := coredata.NewRiskTreatmentPlanFilter(nil, nil, nil)
 	if filter != nil {
-		planFilter = coredata.NewTreatmentPlanFilter(filter.ScoreType, filter.Likelihood, filter.Impact)
+		planFilter = coredata.NewRiskTreatmentPlanFilter(filter.ScoreType, filter.Likelihood, filter.Impact)
 	}
 
-	p, err := r.riskManagement.ListTreatmentPlansForOrganizationID(ctx, scope, obj.ID, cursor, planFilter)
+	p, err := r.riskManagement.ListRiskTreatmentPlansForOrganizationID(ctx, scope, obj.ID, cursor, planFilter)
 	if err != nil {
 		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
 			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 		}
 
-		r.logger.ErrorCtx(ctx, "cannot list treatment plans", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot list risk treatment plans", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewTreatmentPlanConnection(p, r, obj.ID, planFilter), nil
+	return types.NewRiskTreatmentPlanConnection(p, r, obj.ID, planFilter), nil
 }
 
 // RiskAnalysisScenarios is the resolver for the riskAnalysisScenarios field.

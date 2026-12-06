@@ -66,7 +66,7 @@ export const riskDetailLayoutQuery = graphql`
         scenariosInfo: scenarios(first: 0) {
           totalCount
         }
-        treatmentPlansInfo: treatmentPlans(first: 0) {
+        treatmentPlansInfo: riskTreatmentPlans(first: 0) {
           totalCount
         }
         riskAnalysisHistoryCount

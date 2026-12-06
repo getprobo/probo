@@ -3039,14 +3039,14 @@ func (r *Resolver) LinkInternalControlTool(ctx context.Context, req *mcp.CallToo
 		if _, _, err := svc.InternalControls.CreateThirdPartyMapping(ctx, scope, input.InternalControlID, input.ResourceID); err != nil {
 			return nil, types.LinkInternalControlOutput{}, fmt.Errorf("failed to link internal control to third party: %w", err)
 		}
-	case coredata.TreatmentPlanEntityType:
-		scope, err := r.Authorize(ctx, input.ResourceID, riskmanagement.ActionTreatmentPlanUpdate)
+	case coredata.RiskTreatmentPlanEntityType:
+		scope, err := r.Authorize(ctx, input.ResourceID, riskmanagement.ActionRiskTreatmentPlanUpdate)
 		if err != nil {
 			return nil, types.LinkInternalControlOutput{}, err
 		}
 
 		if _, _, err := r.riskManagement.CreateInternalControlMapping(ctx, scope, input.ResourceID, input.InternalControlID); err != nil {
-			return nil, types.LinkInternalControlOutput{}, mapTreatmentPlanError(ctx, r.logger, "link internal control on", err)
+			return nil, types.LinkInternalControlOutput{}, mapRiskTreatmentPlanError(ctx, r.logger, "link internal control on", err)
 		}
 	default:
 		return nil, types.LinkInternalControlOutput{}, fmt.Errorf("unsupported resource type for internal control linking: entity type %d", input.ResourceID.EntityType())
@@ -3095,14 +3095,14 @@ func (r *Resolver) UnlinkInternalControlTool(ctx context.Context, req *mcp.CallT
 		if _, _, err := svc.InternalControls.DeleteThirdPartyMapping(ctx, scope, input.InternalControlID, input.ResourceID); err != nil {
 			return nil, types.UnlinkInternalControlOutput{}, fmt.Errorf("failed to unlink internal control from third party: %w", err)
 		}
-	case coredata.TreatmentPlanEntityType:
-		scope, err := r.Authorize(ctx, input.ResourceID, riskmanagement.ActionTreatmentPlanUpdate)
+	case coredata.RiskTreatmentPlanEntityType:
+		scope, err := r.Authorize(ctx, input.ResourceID, riskmanagement.ActionRiskTreatmentPlanUpdate)
 		if err != nil {
 			return nil, types.UnlinkInternalControlOutput{}, err
 		}
 
 		if _, _, err := r.riskManagement.DeleteInternalControlMapping(ctx, scope, input.ResourceID, input.InternalControlID); err != nil {
-			return nil, types.UnlinkInternalControlOutput{}, mapTreatmentPlanError(ctx, r.logger, "unlink internal control from", err)
+			return nil, types.UnlinkInternalControlOutput{}, mapRiskTreatmentPlanError(ctx, r.logger, "unlink internal control from", err)
 		}
 	default:
 		return nil, types.UnlinkInternalControlOutput{}, fmt.Errorf("unsupported resource type for internal control unlinking: entity type %d", input.ResourceID.EntityType())
@@ -7018,7 +7018,7 @@ func (r *Resolver) GetRiskAnalysisTool(ctx context.Context, req *mcp.CallToolReq
 
 	analysis := types.NewRiskAnalysis(ra)
 
-	listScope, listErr := r.Authorize(ctx, ra.ID, riskmanagement.ActionTreatmentPlanList)
+	listScope, listErr := r.Authorize(ctx, ra.ID, riskmanagement.ActionRiskTreatmentPlanList)
 	if listErr != nil {
 		switch listErr.Error() {
 		case "permission denied", "insufficient scope", "assumption required":
@@ -9690,9 +9690,9 @@ func (r *Resolver) PublishAiSystemListTool(ctx context.Context, req *mcp.CallToo
 	}, nil
 }
 
-func (r *Resolver) ListTreatmentPlansTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListTreatmentPlansInput) (*mcp.CallToolResult, types.ListTreatmentPlansOutput, error) {
+func (r *Resolver) ListRiskTreatmentPlansTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListRiskTreatmentPlansInput) (*mcp.CallToolResult, types.ListRiskTreatmentPlansOutput, error) {
 	if input.RiskID != nil && input.RiskAnalysisID != nil {
-		return nil, types.ListTreatmentPlansOutput{}, validator.ValidationErrors{
+		return nil, types.ListRiskTreatmentPlansOutput{}, validator.ValidationErrors{
 			{
 				Field:   "risk_id",
 				Code:    validator.ErrorCodeCustom,
@@ -9702,7 +9702,7 @@ func (r *Resolver) ListTreatmentPlansTool(ctx context.Context, req *mcp.CallTool
 	}
 
 	if input.AsOf != nil && input.RiskAnalysisID == nil {
-		return nil, types.ListTreatmentPlansOutput{}, validator.ValidationErrors{
+		return nil, types.ListRiskTreatmentPlansOutput{}, validator.ValidationErrors{
 			{
 				Field:   "as_of",
 				Code:    validator.ErrorCodeCustom,
@@ -9711,17 +9711,17 @@ func (r *Resolver) ListTreatmentPlansTool(ctx context.Context, req *mcp.CallTool
 		}
 	}
 
-	scope, err := r.Authorize(ctx, input.OrganizationID, riskmanagement.ActionTreatmentPlanList)
+	scope, err := r.Authorize(ctx, input.OrganizationID, riskmanagement.ActionRiskTreatmentPlanList)
 	if err != nil {
-		return nil, types.ListTreatmentPlansOutput{}, err
+		return nil, types.ListRiskTreatmentPlansOutput{}, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TreatmentPlanOrderField]{
-		Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
+	pageOrderBy := page.OrderBy[coredata.RiskTreatmentPlanOrderField]{
+		Field:     coredata.RiskTreatmentPlanOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
 	if input.OrderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TreatmentPlanOrderField]{
+		pageOrderBy = page.OrderBy[coredata.RiskTreatmentPlanOrderField]{
 			Field:     input.OrderBy.Field,
 			Direction: input.OrderBy.Direction,
 		}
@@ -9729,11 +9729,11 @@ func (r *Resolver) ListTreatmentPlansTool(ctx context.Context, req *mcp.CallTool
 
 	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
-	var p *page.Page[*coredata.TreatmentPlan, coredata.TreatmentPlanOrderField]
+	var p *page.Page[*coredata.RiskTreatmentPlan, coredata.RiskTreatmentPlanOrderField]
 
-	var planFilter *coredata.TreatmentPlanFilter
+	var planFilter *coredata.RiskTreatmentPlanFilter
 	if input.Filter != nil {
-		planFilter = coredata.NewTreatmentPlanFilter(
+		planFilter = coredata.NewRiskTreatmentPlanFilter(
 			input.Filter.ScoreType,
 			input.Filter.Likelihood,
 			input.Filter.Impact,
@@ -9742,9 +9742,9 @@ func (r *Resolver) ListTreatmentPlansTool(ctx context.Context, req *mcp.CallTool
 
 	switch {
 	case input.RiskID != nil:
-		p, err = r.riskManagement.ListTreatmentPlansForRiskID(ctx, scope, *input.RiskID, cursor, planFilter)
+		p, err = r.riskManagement.ListRiskTreatmentPlansForRiskID(ctx, scope, *input.RiskID, cursor, planFilter)
 	case input.RiskAnalysisID != nil && input.AsOf != nil:
-		asOfPage, listErr := r.riskManagement.ListTreatmentPlansAsOf(
+		asOfPage, listErr := r.riskManagement.ListRiskTreatmentPlansAsOf(
 			ctx,
 			scope,
 			*input.RiskAnalysisID,
@@ -9754,22 +9754,22 @@ func (r *Resolver) ListTreatmentPlansTool(ctx context.Context, req *mcp.CallTool
 			true,
 		)
 		if listErr != nil {
-			return nil, types.ListTreatmentPlansOutput{}, mapTreatmentPlanError(ctx, r.logger, "list", listErr)
+			return nil, types.ListRiskTreatmentPlansOutput{}, mapRiskTreatmentPlanError(ctx, r.logger, "list", listErr)
 		}
 
-		return nil, types.NewListTreatmentPlansAsOfOutput(
+		return nil, types.NewListRiskTreatmentPlansAsOfOutput(
 			asOfPage.Page,
 			asOfPage.ProgressByID,
 			asOfPage.InternalControlsByID,
 		), nil
 	case input.RiskAnalysisID != nil:
-		p, err = r.riskManagement.ListTreatmentPlansForRiskAnalysisID(ctx, scope, *input.RiskAnalysisID, cursor, planFilter)
+		p, err = r.riskManagement.ListRiskTreatmentPlansForRiskAnalysisID(ctx, scope, *input.RiskAnalysisID, cursor, planFilter)
 	default:
-		p, err = r.riskManagement.ListTreatmentPlansForOrganizationID(ctx, scope, input.OrganizationID, cursor, planFilter)
+		p, err = r.riskManagement.ListRiskTreatmentPlansForOrganizationID(ctx, scope, input.OrganizationID, cursor, planFilter)
 	}
 
 	if err != nil {
-		return nil, types.ListTreatmentPlansOutput{}, mapTreatmentPlanError(ctx, r.logger, "list", err)
+		return nil, types.ListRiskTreatmentPlansOutput{}, mapRiskTreatmentPlanError(ctx, r.logger, "list", err)
 	}
 
 	ids := make([]gid.GID, 0, len(p.Data))
@@ -9779,43 +9779,43 @@ func (r *Resolver) ListTreatmentPlansTool(ctx context.Context, req *mcp.CallTool
 
 	progressByID, err := r.riskManagement.GetTreatmentProgressByIDs(ctx, scope, ids)
 	if err != nil {
-		return nil, types.ListTreatmentPlansOutput{}, mapTreatmentPlanError(ctx, r.logger, "list", err)
+		return nil, types.ListRiskTreatmentPlansOutput{}, mapRiskTreatmentPlanError(ctx, r.logger, "list", err)
 	}
 
-	return nil, types.NewListTreatmentPlansOutput(p, progressByID), nil
+	return nil, types.NewListRiskTreatmentPlansOutput(p, progressByID), nil
 }
 
-func (r *Resolver) GetTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetTreatmentPlanInput) (*mcp.CallToolResult, types.GetTreatmentPlanOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, riskmanagement.ActionTreatmentPlanGet)
+func (r *Resolver) GetRiskTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetRiskTreatmentPlanInput) (*mcp.CallToolResult, types.GetRiskTreatmentPlanOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, riskmanagement.ActionRiskTreatmentPlanGet)
 	if err != nil {
-		return nil, types.GetTreatmentPlanOutput{}, err
+		return nil, types.GetRiskTreatmentPlanOutput{}, err
 	}
 
-	tp, err := r.riskManagement.GetTreatmentPlan(ctx, scope, input.ID)
+	tp, err := r.riskManagement.GetRiskTreatmentPlan(ctx, scope, input.ID)
 	if err != nil {
-		return nil, types.GetTreatmentPlanOutput{}, mapTreatmentPlanError(ctx, r.logger, "get", err)
+		return nil, types.GetRiskTreatmentPlanOutput{}, mapRiskTreatmentPlanError(ctx, r.logger, "get", err)
 	}
 
 	progress, err := r.riskManagement.GetTreatmentProgress(ctx, scope, tp.ID)
 	if err != nil {
-		return nil, types.GetTreatmentPlanOutput{}, mapTreatmentPlanError(ctx, r.logger, "get", err)
+		return nil, types.GetRiskTreatmentPlanOutput{}, mapRiskTreatmentPlanError(ctx, r.logger, "get", err)
 	}
 
-	return nil, types.GetTreatmentPlanOutput{
-		TreatmentPlan: types.NewTreatmentPlan(tp, progress),
+	return nil, types.GetRiskTreatmentPlanOutput{
+		RiskTreatmentPlan: types.NewRiskTreatmentPlan(tp, progress),
 	}, nil
 }
 
-func (r *Resolver) AddTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRequest, input *types.AddTreatmentPlanInput) (*mcp.CallToolResult, types.AddTreatmentPlanOutput, error) {
-	scope, err := r.Authorize(ctx, input.RiskAnalysisID, riskmanagement.ActionTreatmentPlanCreate)
+func (r *Resolver) AddRiskTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRequest, input *types.AddRiskTreatmentPlanInput) (*mcp.CallToolResult, types.AddRiskTreatmentPlanOutput, error) {
+	scope, err := r.Authorize(ctx, input.RiskAnalysisID, riskmanagement.ActionRiskTreatmentPlanCreate)
 	if err != nil {
-		return nil, types.AddTreatmentPlanOutput{}, err
+		return nil, types.AddRiskTreatmentPlanOutput{}, err
 	}
 
-	tp, err := r.riskManagement.CreateTreatmentPlan(
+	tp, err := r.riskManagement.CreateRiskTreatmentPlan(
 		ctx,
 		scope,
-		riskmanagement.CreateTreatmentPlanRequest{
+		riskmanagement.CreateRiskTreatmentPlanRequest{
 			RiskID:             input.RiskID,
 			RiskAnalysisID:     input.RiskAnalysisID,
 			Treatment:          input.Treatment,
@@ -9827,24 +9827,24 @@ func (r *Resolver) AddTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRe
 		},
 	)
 	if err != nil {
-		return nil, types.AddTreatmentPlanOutput{}, mapTreatmentPlanError(ctx, r.logger, "create", err)
+		return nil, types.AddRiskTreatmentPlanOutput{}, mapRiskTreatmentPlanError(ctx, r.logger, "create", err)
 	}
 
-	return nil, types.AddTreatmentPlanOutput{
-		TreatmentPlan: types.NewTreatmentPlan(tp, riskmanagement.TreatmentProgress{}),
+	return nil, types.AddRiskTreatmentPlanOutput{
+		RiskTreatmentPlan: types.NewRiskTreatmentPlan(tp, riskmanagement.TreatmentProgress{}),
 	}, nil
 }
 
-func (r *Resolver) UpdateTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateTreatmentPlanInput) (*mcp.CallToolResult, types.UpdateTreatmentPlanOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, riskmanagement.ActionTreatmentPlanUpdate)
+func (r *Resolver) UpdateRiskTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateRiskTreatmentPlanInput) (*mcp.CallToolResult, types.UpdateRiskTreatmentPlanOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, riskmanagement.ActionRiskTreatmentPlanUpdate)
 	if err != nil {
-		return nil, types.UpdateTreatmentPlanOutput{}, err
+		return nil, types.UpdateRiskTreatmentPlanOutput{}, err
 	}
 
-	tp, err := r.riskManagement.UpdateTreatmentPlan(
+	tp, err := r.riskManagement.UpdateRiskTreatmentPlan(
 		ctx,
 		scope,
-		riskmanagement.UpdateTreatmentPlanRequest{
+		riskmanagement.UpdateRiskTreatmentPlanRequest{
 			ID:                 input.ID,
 			Treatment:          input.Treatment,
 			OwnerID:            UnwrapOmittable(input.OwnerID),
@@ -9855,35 +9855,35 @@ func (r *Resolver) UpdateTreatmentPlanTool(ctx context.Context, req *mcp.CallToo
 		},
 	)
 	if err != nil {
-		return nil, types.UpdateTreatmentPlanOutput{}, mapTreatmentPlanError(ctx, r.logger, "update", err)
+		return nil, types.UpdateRiskTreatmentPlanOutput{}, mapRiskTreatmentPlanError(ctx, r.logger, "update", err)
 	}
 
 	progress, err := r.riskManagement.GetTreatmentProgress(ctx, scope, tp.ID)
 	if err != nil {
-		return nil, types.UpdateTreatmentPlanOutput{}, mapTreatmentPlanError(ctx, r.logger, "update", err)
+		return nil, types.UpdateRiskTreatmentPlanOutput{}, mapRiskTreatmentPlanError(ctx, r.logger, "update", err)
 	}
 
-	return nil, types.UpdateTreatmentPlanOutput{
-		TreatmentPlan: types.NewTreatmentPlan(tp, progress),
+	return nil, types.UpdateRiskTreatmentPlanOutput{
+		RiskTreatmentPlan: types.NewRiskTreatmentPlan(tp, progress),
 	}, nil
 }
 
-func (r *Resolver) DeleteTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeleteTreatmentPlanInput) (*mcp.CallToolResult, types.DeleteTreatmentPlanOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, riskmanagement.ActionTreatmentPlanDelete)
+func (r *Resolver) DeleteRiskTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeleteRiskTreatmentPlanInput) (*mcp.CallToolResult, types.DeleteRiskTreatmentPlanOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, riskmanagement.ActionRiskTreatmentPlanDelete)
 	if err != nil {
-		return nil, types.DeleteTreatmentPlanOutput{}, err
+		return nil, types.DeleteRiskTreatmentPlanOutput{}, err
 	}
 
-	if err := r.riskManagement.DeleteTreatmentPlan(ctx, scope, input.ID); err != nil {
-		return nil, types.DeleteTreatmentPlanOutput{}, mapTreatmentPlanError(ctx, r.logger, "delete", err)
+	if err := r.riskManagement.DeleteRiskTreatmentPlan(ctx, scope, input.ID); err != nil {
+		return nil, types.DeleteRiskTreatmentPlanOutput{}, mapRiskTreatmentPlanError(ctx, r.logger, "delete", err)
 	}
 
-	return nil, types.DeleteTreatmentPlanOutput{
-		DeletedTreatmentPlanID: input.ID,
+	return nil, types.DeleteRiskTreatmentPlanOutput{
+		DeletedRiskTreatmentPlanID: input.ID,
 	}, nil
 }
 
-func mapTreatmentPlanError(ctx context.Context, logger *log.Logger, op string, err error) error {
+func mapRiskTreatmentPlanError(ctx context.Context, logger *log.Logger, op string, err error) error {
 	if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
 		return validationErrors
 	}
@@ -9896,7 +9896,7 @@ func mapTreatmentPlanError(ctx context.Context, logger *log.Logger, op string, e
 		return fmt.Errorf("resource already exists")
 	}
 
-	logger.ErrorCtx(ctx, "cannot "+op+" treatment plan", log.Error(err))
+	logger.ErrorCtx(ctx, "cannot "+op+" risk treatment plan", log.Error(err))
 
 	return fmt.Errorf("internal server error")
 }
