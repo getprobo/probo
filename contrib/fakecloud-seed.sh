@@ -228,15 +228,23 @@ seed_discovered_assets() {
 ensure_instance() {
 	local ids=()
 	local id
+	local described
+
+	# The describe status has to be read before the loop. A process
+	# substitution would hide a failure, the loop would see no ids, and
+	# run-instances would add another seed-web.
+	if ! described="$(aws ec2 describe-instances \
+		--region "${AWS_DEFAULT_REGION}" \
+		--query 'Reservations[].Instances[?State.Name!=`terminated` && Tags[?Key==`Name` && Value==`seed-web`]].InstanceId[]' \
+		--output text)"; then
+		return 1
+	fi
 
 	while IFS= read -r id; do
 		if [[ -n ${id} && ${id} != "None" ]]; then
 			ids+=("${id}")
 		fi
-	done < <(aws ec2 describe-instances \
-		--region "${AWS_DEFAULT_REGION}" \
-		--query 'Reservations[].Instances[?State.Name!=`terminated` && Tags[?Key==`Name` && Value==`seed-web`]].InstanceId[]' \
-		--output text | tr '\t' '\n')
+	done < <(printf '%s\n' "${described}" | tr '\t' '\n')
 
 	if [[ ${#ids[@]} -eq 0 ]]; then
 		aws ec2 run-instances \
