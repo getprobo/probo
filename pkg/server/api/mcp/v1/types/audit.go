@@ -32,17 +32,19 @@ func NewAudit(a *coredata.Audit, file *coredata.File, frameworkIDs []gid.GID) *A
 	}
 
 	audit := &Audit{
-		ID:             a.ID,
-		Name:           a.Name,
-		Firm:           a.Firm,
-		OrganizationID: a.OrganizationID,
-		FrameworkIds:   frameworkIDs,
-		State:          a.State,
-		HasReport:      a.ReportFileID != nil,
-		Validity:       NewPeriod(a.ValidFrom, a.ValidUntil),
-		AuditDates:     NewPeriod(a.AuditStartDate, a.AuditEndDate),
-		CreatedAt:      a.CreatedAt,
-		UpdatedAt:      a.UpdatedAt,
+		ID:               a.ID,
+		Name:             a.Name,
+		Firm:             a.Firm,
+		OrganizationID:   a.OrganizationID,
+		FrameworkIds:     frameworkIDs,
+		State:            a.State,
+		HasReport:        a.ReportFileID != nil,
+		Validity:         NewPeriod(a.ValidFrom, a.ValidUntil),
+		AuditDates:       NewPeriod(a.AuditStartDate, a.AuditEndDate),
+		AuditProgramID:   a.AuditProgramID,
+		AuditProgramRole: a.AuditProgramRole,
+		CreatedAt:        a.CreatedAt,
+		UpdatedAt:        a.UpdatedAt,
 	}
 
 	if file != nil {

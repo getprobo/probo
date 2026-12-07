@@ -112,6 +112,30 @@ func (r *auditResolver) ReportFile(ctx context.Context, obj *types.Audit) (*type
 	return types.NewFile(file, r.fileManager), nil
 }
 
+// AuditProgram is the resolver for the auditProgram field.
+func (r *auditResolver) AuditProgram(ctx context.Context, obj *types.Audit) (*types.AuditProgram, error) {
+	if obj.AuditProgram == nil {
+		return nil, nil
+	}
+
+	if _, err := r.authorize(ctx, obj.AuditProgram.ID, probo.ActionAuditProgramGet); err != nil {
+		return nil, err
+	}
+
+	auditProgram, err := dataloader.FromContext(ctx).AuditProgram.Load(ctx, obj.AuditProgram.ID)
+	if err != nil {
+		if errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, nil
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load audit program", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAuditProgram(auditProgram), nil
+}
+
 // CompliancePortalAudit is the resolver for the compliancePortalAudit field.
 func (r *auditResolver) CompliancePortalAudit(ctx context.Context, obj *types.Audit, compliancePortalID gid.GID) (*types.CompliancePortalAudit, error) {
 	scope, err := r.authorize(ctx, compliancePortalID, management.ActionCompliancePortalGet)
@@ -295,6 +319,14 @@ func (r *auditConnectionResolver) TotalCount(ctx context.Context, obj *types.Aud
 		return count, nil
 	case *frameworkResolver:
 		count, err := r.probo.Audits.CountForFrameworkID(ctx, scope, obj.ParentID)
+		if err != nil {
+			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
+			return 0, gqlx.Internal(ctx)
+		}
+
+		return count, nil
+	case *auditProgramResolver:
+		count, err := r.probo.AuditPrograms.CountAuditsForAuditProgramID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
 			return 0, gqlx.Internal(ctx)
@@ -547,11 +579,13 @@ func (r *mutationResolver) CreateAudit(ctx context.Context, input types.CreateAu
 	}
 
 	req := probo.CreateAuditRequest{
-		OrganizationID: input.OrganizationID,
-		FrameworkIDs:   input.FrameworkIds,
-		Name:           input.Name,
-		Firm:           input.Firm,
-		State:          input.State,
+		OrganizationID:   input.OrganizationID,
+		FrameworkIDs:     input.FrameworkIds,
+		Name:             input.Name,
+		Firm:             input.Firm,
+		AuditProgramID:   input.AuditProgramID,
+		AuditProgramRole: input.AuditProgramRole,
+		State:            input.State,
 	}
 	req.ValidFrom, req.ValidUntil = types.PeriodInputDates(input.Validity)
 	req.AuditStartDate, req.AuditEndDate = types.PeriodInputDates(input.AuditDates)
@@ -560,6 +594,10 @@ func (r *mutationResolver) CreateAudit(ctx context.Context, input types.CreateAu
 	if err != nil {
 		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
 			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "framework or audit program not found")
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot create audit", log.Error(err))
@@ -603,10 +641,12 @@ func (r *mutationResolver) UpdateAudit(ctx context.Context, input types.UpdateAu
 	}
 
 	req := probo.UpdateAuditRequest{
-		ID:    input.ID,
-		Name:  gqlx.UnwrapOmittable(input.Name),
-		Firm:  gqlx.UnwrapOmittable(input.Firm),
-		State: input.State,
+		ID:               input.ID,
+		Name:             gqlx.UnwrapOmittable(input.Name),
+		Firm:             gqlx.UnwrapOmittable(input.Firm),
+		AuditProgramID:   gqlx.UnwrapOmittable(input.AuditProgramID),
+		AuditProgramRole: gqlx.UnwrapOmittable(input.AuditProgramRole),
+		State:            input.State,
 	}
 	req.ValidFrom, req.ValidUntil = types.PeriodInputDates(input.Validity)
 	req.AuditStartDate, req.AuditEndDate = types.PeriodInputDates(input.AuditDates)
@@ -615,6 +655,10 @@ func (r *mutationResolver) UpdateAudit(ctx context.Context, input types.UpdateAu
 	if err != nil {
 		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
 			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "audit or audit program not found")
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot update audit", log.Error(err))

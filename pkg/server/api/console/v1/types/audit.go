@@ -123,18 +123,25 @@ func NewAudit(a *coredata.Audit) *Audit {
 		Organization: &Organization{
 			ID: a.OrganizationID,
 		},
-		Validity:   NewPeriod(a.ValidFrom, a.ValidUntil),
-		AuditDates: NewPeriod(a.AuditStartDate, a.AuditEndDate),
-		State:      a.State,
-		Name:       a.Name,
-		Firm:       a.Firm,
-		CreatedAt:  a.CreatedAt,
-		UpdatedAt:  a.UpdatedAt,
+		Validity:         NewPeriod(a.ValidFrom, a.ValidUntil),
+		AuditDates:       NewPeriod(a.AuditStartDate, a.AuditEndDate),
+		State:            a.State,
+		Name:             a.Name,
+		Firm:             a.Firm,
+		AuditProgramRole: a.AuditProgramRole,
+		CreatedAt:        a.CreatedAt,
+		UpdatedAt:        a.UpdatedAt,
 	}
 
 	if a.ReportFileID != nil {
 		node.ReportFile = &File{
 			ID: *a.ReportFileID,
+		}
+	}
+
+	if a.AuditProgramID != nil {
+		node.AuditProgram = &AuditProgram{
+			ID: *a.AuditProgramID,
 		}
 	}
 

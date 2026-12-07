@@ -205,6 +205,13 @@ const (
 	ActionAuditFrameworkMappingCreate = "core:audit:create-framework-mapping"
 	ActionAuditFrameworkMappingDelete = "core:audit:delete-framework-mapping"
 
+	// Audit program actions
+	ActionAuditProgramGet    = "core:audit-program:get"
+	ActionAuditProgramList   = "core:audit-program:list"
+	ActionAuditProgramCreate = "core:audit-program:create"
+	ActionAuditProgramUpdate = "core:audit-program:update"
+	ActionAuditProgramDelete = "core:audit-program:delete"
+
 	// Report actions
 	ActionReportGet            = "core:report:get"
 	ActionReportGetReportUrl   = "core:report:get-report-url"

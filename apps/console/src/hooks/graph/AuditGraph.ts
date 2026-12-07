@@ -36,6 +36,7 @@ export const auditsQuery = graphql`
       ... on Organization {
         canCreateAudit: permission(action: "core:audit:create")
         ...AuditsPageFragment
+        ...AuditsTabs_organization
       }
     }
   }
@@ -92,6 +93,15 @@ export const auditNodeQuery = graphql`
           createdAt
         }
         state
+        auditProgram {
+          id
+          name
+          framework {
+            id
+            name
+          }
+        }
+        auditProgramRole
         ...AuditGraphFrameworks_audit
         organization {
           id
@@ -162,6 +172,15 @@ export const updateAuditMutation = graphql`
           fileName
         }
         state
+        auditProgram {
+          id
+          name
+          framework {
+            id
+            name
+          }
+        }
+        auditProgramRole
         updatedAt
       }
     }
@@ -230,6 +249,8 @@ export const useCreateAudit = (connectionId: string) => {
     auditDates?: Period | null;
     reportKey?: string;
     state?: string;
+    auditProgramId?: string | null;
+    auditProgramRole?: string | null;
     file?: File | null;
   }) => {
     if (!input.organizationId) {
@@ -250,6 +271,8 @@ export const useCreateAudit = (connectionId: string) => {
           auditDates: input.auditDates,
           reportKey: input.reportKey,
           state: input.state || "NOT_STARTED",
+          auditProgramId: input.auditProgramId,
+          auditProgramRole: input.auditProgramRole,
           file: input.file ? null : undefined,
         },
         connections: [connectionId],
@@ -271,6 +294,8 @@ export const useUpdateAudit = () => {
     validity?: Period | null;
     auditDates?: Period | null;
     state?: string;
+    auditProgramId?: string | null;
+    auditProgramRole?: string | null;
   }) => {
     if (!input.id) {
       return alert(t("auditGraph.errors.updateIdRequired"));
@@ -285,6 +310,8 @@ export const useUpdateAudit = () => {
           validity: input.validity,
           auditDates: input.auditDates,
           state: input.state,
+          auditProgramId: input.auditProgramId,
+          auditProgramRole: input.auditProgramRole,
         },
       },
     });

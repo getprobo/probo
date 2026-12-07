@@ -158,6 +158,11 @@ export class Probo implements INodeType {
 						description: 'View audit log entries',
 					},
 					{
+						name: 'Audit Program',
+						value: 'auditProgram',
+						description: 'Manage audit programs (certificate cycles)',
+					},
+					{
 						name: 'Business Function',
 						value: 'businessFunction',
 						description: 'Manage business functions',

@@ -6991,6 +6991,15 @@ components:
         audit_dates:
           $ref: "#/components/schemas/Period"
           description: Audit dates
+        audit_program_id:
+          anyOf:
+            - $ref: "#/components/schemas/GID"
+            - type: "null"
+              description: Not linked to an audit program
+          description: Audit program ID
+        audit_program_role:
+          type: ["string", "null"]
+          description: Role of the audit in its program cycle, for example Surveillance 1
         state:
           $ref: "#/components/schemas/AuditState"
           description: Audit state
@@ -7126,6 +7135,16 @@ components:
         audit_dates:
           $ref: "#/components/schemas/Period"
           description: Audit dates
+        audit_program_id:
+          $ref: "#/components/schemas/GID"
+          description: >
+            Audit program ID. The audit framework_ids must include the
+            program framework.
+        audit_program_role:
+          type: string
+          description: >
+            Free-text role of the audit in its program cycle, for example
+            Initial certification or Surveillance 1. Requires audit_program_id.
         state:
           $ref: "#/components/schemas/AuditState"
           description: Audit state
@@ -7160,6 +7179,21 @@ components:
         audit_dates:
           $ref: "#/components/schemas/Period"
           description: Audit dates
+        audit_program_id:
+          anyOf:
+            - $ref: "#/components/schemas/GID"
+            - type: "null"
+              description: Unlink the audit program
+          description: >
+            Audit program ID. Null unlinks the audit, omitted leaves the link
+            unchanged. The audit must cover the program framework.
+          go.probo.inc/mcpgen/omittable: true
+        audit_program_role:
+          type: ["string", "null"]
+          description: >
+            Free-text role of the audit in its program cycle. Null or empty
+            clears it. Unlinking the audit clears it too.
+          go.probo.inc/mcpgen/omittable: true
         state:
           anyOf:
             - $ref: "#/components/schemas/AuditState"
@@ -7192,6 +7226,227 @@ components:
         deleted_audit_id:
           $ref: "#/components/schemas/GID"
           description: Deleted audit ID
+
+    AuditProgramStatus:
+      type: string
+      enum:
+        - NOT_CERTIFIED
+        - CERTIFIED
+        - DUE_SOON
+        - OVERDUE
+        - EXPIRING
+        - EXPIRED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AuditProgramStatus
+
+    AuditProgramOrderField:
+      type: string
+      enum:
+        - CREATED_AT
+        - NAME
+        - VALID_FROM
+        - VALID_UNTIL
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AuditProgramOrderField
+
+    AuditProgramOrderBy:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          $ref: "#/components/schemas/AuditProgramOrderField"
+          description: Audit program order field
+        direction:
+          $ref: "#/components/schemas/OrderDirection"
+          description: Audit program order direction
+
+    AuditProgram:
+      type: object
+      required:
+        - id
+        - organization_id
+        - framework_id
+        - name
+        - status
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Audit program ID
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        framework_id:
+          $ref: "#/components/schemas/GID"
+          description: Framework the certificate cycle covers
+        name:
+          type: string
+          description: Audit program name
+        validity:
+          $ref: "#/components/schemas/Period"
+          description: Certificate validity window
+        status:
+          $ref: "#/components/schemas/AuditProgramStatus"
+          description: >
+            Derived from the certificate window and the completed audits.
+            Each year of the window expects one completed audit.
+        next_audit_due_at:
+          type: ["string", "null"]
+          format: date-time
+          description: When the next expected audit must be completed. Null when no audit is expected
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Update timestamp
+
+    ListAuditProgramsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        order_by:
+          $ref: "#/components/schemas/AuditProgramOrderBy"
+          description: Audit program order by
+        size:
+          type: integer
+          description: Page size
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+
+    ListAuditProgramsOutput:
+      type: object
+      required:
+        - audit_programs
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        audit_programs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditProgram"
+
+    GetAuditProgramInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Audit program ID
+
+    GetAuditProgramOutput:
+      type: object
+      required:
+        - audit_program
+      properties:
+        audit_program:
+          $ref: "#/components/schemas/AuditProgram"
+
+    AddAuditProgramInput:
+      type: object
+      required:
+        - organization_id
+        - framework_id
+        - name
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        framework_id:
+          $ref: "#/components/schemas/GID"
+          description: Framework the certificate cycle covers
+        name:
+          type: string
+          description: Audit program name
+        validity:
+          $ref: "#/components/schemas/Period"
+          description: Certificate validity window
+
+    AddAuditProgramOutput:
+      type: object
+      required:
+        - audit_program
+      properties:
+        audit_program:
+          $ref: "#/components/schemas/AuditProgram"
+
+    UpdateAuditProgramInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Audit program ID
+        name:
+          type: string
+          description: Audit program name. Omitted leaves it unchanged
+        validity:
+          $ref: "#/components/schemas/Period"
+          description: >
+            Certificate validity window. When set, both bounds are replaced;
+            a null bound clears it.
+        framework_id:
+          $ref: "#/components/schemas/GID"
+          description: >
+            Replaces the program framework. Every linked audit must cover the
+            new framework. Omitted leaves it unchanged
+
+    UpdateAuditProgramOutput:
+      type: object
+      required:
+        - audit_program
+      properties:
+        audit_program:
+          $ref: "#/components/schemas/AuditProgram"
+
+    DeleteAuditProgramInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Audit program ID
+
+    DeleteAuditProgramOutput:
+      type: object
+      required:
+        - deleted_audit_program_id
+      properties:
+        deleted_audit_program_id:
+          $ref: "#/components/schemas/GID"
+          description: Deleted audit program ID
+
+    PlanAuditProgramNextAuditInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Audit program ID
+        audit_program_role:
+          type: string
+          description: Role of the planned audit in the program cycle, for example Surveillance 1
+
+    PlanAuditProgramNextAuditOutput:
+      type: object
+      required:
+        - audit
+      properties:
+        audit:
+          $ref: "#/components/schemas/Audit"
 
     LinkAuditFrameworkInput:
       type: object
@@ -21774,6 +22029,78 @@ tools:
       $ref: "#/components/schemas/DeleteAuditInput"
     outputSchema:
       $ref: "#/components/schemas/DeleteAuditOutput"
+  - name: listAuditPrograms
+    title: List Audit Programs
+    description: List the audit programs (certificate cycles) of the organization
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListAuditProgramsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListAuditProgramsOutput"
+  - name: getAuditProgram
+    title: Get Audit Program
+    description: Get an audit program by ID
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetAuditProgramInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetAuditProgramOutput"
+  - name: addAuditProgram
+    title: Add Audit Program
+    description: Add an audit program grouping the audits of a certificate cycle over one or more frameworks
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/AddAuditProgramInput"
+    outputSchema:
+      $ref: "#/components/schemas/AddAuditProgramOutput"
+  - name: updateAuditProgram
+    title: Update Audit Program
+    description: Update an audit program name, certificate window, or frameworks
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateAuditProgramInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateAuditProgramOutput"
+  - name: planAuditProgramNextAudit
+    title: Plan Next Audit Of Audit Program
+    description: Create the next audit of a program cycle with the program framework, the previous firm, and an optional role. Refused while another linked audit is open
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/PlanAuditProgramNextAuditInput"
+    outputSchema:
+      $ref: "#/components/schemas/PlanAuditProgramNextAuditOutput"
+  - name: deleteAuditProgram
+    title: Delete Audit Program
+    description: Delete an audit program. Its audits are kept and unlinked
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/DeleteAuditProgramInput"
+    outputSchema:
+      $ref: "#/components/schemas/DeleteAuditProgramOutput"
   - name: linkAuditFramework
     title: Link Audit Framework
     description: Link a framework to an audit

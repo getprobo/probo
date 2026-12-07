@@ -1,0 +1,120 @@
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+import {
+  ActionDropdown,
+  DropdownItem,
+  IconTrashCan,
+  Td,
+  Tr,
+} from "@probo/ui";
+import { useTranslation } from "react-i18next";
+import { graphql, useFragment } from "react-relay";
+
+import type { AuditProgramListItem_auditProgram$key } from "#/__generated__/core/AuditProgramListItem_auditProgram.graphql";
+import { useOrganizationId } from "#/hooks/useOrganizationId";
+
+import { formatAuditPeriod, formatCalendarDate } from "../../_lib/formatAuditPeriod";
+import { useDeleteAuditProgram } from "../_lib/auditProgramMutations";
+
+import { AuditProgramStatusBadge } from "./AuditProgramStatusBadge";
+
+const auditProgramListItemFragment = graphql`
+  fragment AuditProgramListItem_auditProgram on AuditProgram {
+    id
+    name
+    framework {
+      id
+      name
+    }
+    validity {
+      start
+      end
+    }
+    audits(first: 0) {
+      totalCount
+    }
+    cycle {
+      status
+      nextAuditDueAt
+    }
+    canDelete: permission(action: "core:audit-program:delete")
+  }
+`;
+
+interface AuditProgramListItemProps {
+  auditProgramKey: AuditProgramListItem_auditProgram$key;
+  connectionId: string;
+  hasAnyAction: boolean;
+}
+
+export function AuditProgramListItem({
+  auditProgramKey,
+  connectionId,
+  hasAnyAction,
+}: AuditProgramListItemProps) {
+  const { i18n, t } = useTranslation("organizations/audits/programs");
+  const organizationId = useOrganizationId();
+  const auditProgram = useFragment(auditProgramListItemFragment, auditProgramKey);
+  const deleteAuditProgram = useDeleteAuditProgram(auditProgram, connectionId);
+
+  return (
+    <Tr to={`/organizations/${organizationId}/governance/audits/programs/${auditProgram.id}`}>
+      <Td>{auditProgram.name}</Td>
+      <Td>
+        {auditProgram.framework.name}
+      </Td>
+      <Td className="whitespace-nowrap">
+        {formatAuditPeriod({
+          language: i18n.language,
+          start: auditProgram.validity?.start,
+          end: auditProgram.validity?.end,
+          from: date => t("auditPrograms.period.from", { date }),
+          until: date => t("auditPrograms.period.until", { date }),
+          notSet: t("auditPrograms.period.notSet"),
+        })}
+      </Td>
+      <Td>
+        <AuditProgramStatusBadge status={auditProgram.cycle.status} />
+      </Td>
+      <Td className="whitespace-nowrap">
+        {auditProgram.cycle.nextAuditDueAt
+          ? formatCalendarDate(i18n.language, auditProgram.cycle.nextAuditDueAt)
+          : "-"}
+      </Td>
+      <Td>{auditProgram.audits.totalCount}</Td>
+      {hasAnyAction && (
+        <Td noLink width={50} className="text-end">
+          {auditProgram.canDelete && (
+            <ActionDropdown>
+              <DropdownItem
+                onClick={deleteAuditProgram}
+                variant="danger"
+                icon={IconTrashCan}
+              >
+                {t("auditPrograms.list.actions.delete")}
+              </DropdownItem>
+            </ActionDropdown>
+          )}
+        </Td>
+      )}
+    </Tr>
+  );
+}

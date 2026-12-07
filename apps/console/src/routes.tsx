@@ -38,6 +38,7 @@ import { usersRoutes } from "./pages/iam/organizations/users/routes";
 import { accessReviewRoutes } from "./pages/organizations/access-reviews/routes";
 import { aiSystemRoutes } from "./pages/organizations/aiSystems/routes";
 import { assetRoutes } from "./pages/organizations/assets/routes";
+import { auditProgramRoutes } from "./pages/organizations/audits/programs/routes";
 import { businessFunctionRoutes } from "./pages/organizations/businessFunctions/routes";
 import { compliancePortalRoutes } from "./pages/organizations/compliance-portals/routes";
 import { cookieBannerRoutes } from "./pages/organizations/cookie-banners/routes";
@@ -216,6 +217,7 @@ const routes = [
             children: [
               ...frameworkRoutes,
               ...auditRoutes,
+              ...auditProgramRoutes,
               ...findingRoutes,
               ...internalControlRoutes,
               ...documentsRoutes,

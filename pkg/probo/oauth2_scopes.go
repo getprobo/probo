@@ -106,6 +106,8 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 	ScopeV1AuditRead: {
 		ActionAuditGet,
 		ActionAuditList,
+		ActionAuditProgramGet,
+		ActionAuditProgramList,
 		ActionFindingGet,
 		ActionFindingList,
 		ActionReportGet,
@@ -115,6 +117,11 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 	ScopeV1Audit: {
 		ActionAuditGet,
 		ActionAuditList,
+		ActionAuditProgramGet,
+		ActionAuditProgramList,
+		ActionAuditProgramCreate,
+		ActionAuditProgramUpdate,
+		ActionAuditProgramDelete,
 		ActionFindingGet,
 		ActionFindingList,
 		ActionReportGet,

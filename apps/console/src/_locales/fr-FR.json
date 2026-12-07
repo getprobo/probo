@@ -3193,6 +3193,11 @@
       "outdated": "Obsolète"
     },
     "fields": {
+      "program": "Programme",
+      "programRole": "Rôle dans le programme",
+      "programRolePlaceholder": "ex. Surveillance 1",
+      "programLoading": "Chargement...",
+      "programOpen": "Ouvrir {{name}}",
       "name": "Nom",
       "namePlaceholder": "Nom de l’audit",
       "firm": "Cabinet d’audit",
@@ -3227,7 +3232,16 @@
       "dropzoneDescription": "Seuls les fichiers PDF jusqu’à 25 Mo sont autorisés"
     }
   },
+  "auditProgramSelect": {
+    "placeholder": "Sélectionner un programme",
+    "none": "Aucun programme",
+    "retry": "Réessayer"
+  },
   "auditsPage": {
+    "tabs": {
+      "audits": "Audits",
+      "programs": "Programmes"
+    },
     "title": "Audits",
     "description": "Gérez les audits de conformité de votre organisation et suivez leur progression.",
     "errors": {
@@ -3290,6 +3304,9 @@
     "fileSize": "{{value}} Mo",
     "loading": "Chargement...",
     "fields": {
+      "program": "Programme",
+      "programRole": "Rôle dans le programme",
+      "programRolePlaceholder": "ex. Surveillance 1",
       "framework": "Référentiels",
       "frameworkPlaceholder": "Sélectionner des référentiels",
       "name": "Nom",

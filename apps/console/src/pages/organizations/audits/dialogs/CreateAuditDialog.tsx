@@ -41,9 +41,10 @@ import {
 } from "@probo/ui";
 import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { Suspense } from "react";
-import { type Control } from "react-hook-form";
+import { type Control, Controller, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 
+import { AuditProgramSelect } from "#/components/audits/AuditProgramSelect";
 import { useOrganizationFrameworkOptions } from "#/components/audits/useOrganizationFrameworkOptions";
 import { ControlledField } from "#/components/form/ControlledField";
 import { EntityMultiSelectField } from "#/components/form/EntityMultiSelectField";
@@ -79,6 +80,8 @@ export function CreateAuditDialog({
     auditStartDate: z.string().optional(),
     auditEndDate: z.string().optional(),
     state: z.enum(auditStates),
+    auditProgramId: z.string().optional(),
+    auditProgramRole: z.string().optional(),
   });
   const { control, handleSubmit, register, formState, reset }
     = useFormWithSchema(schema, {
@@ -91,8 +94,11 @@ export function CreateAuditDialog({
         auditStartDate: "",
         auditEndDate: "",
         state: "NOT_STARTED",
+        auditProgramId: "",
+        auditProgramRole: "",
       },
     });
+  const selectedAuditProgramId = useWatch({ control, name: "auditProgramId" });
   const internalRef = useDialogRef();
   const ref = externalRef ?? internalRef;
   const createAudit = useCreateAudit(connection);
@@ -113,6 +119,8 @@ export function CreateAuditDialog({
           formatDatetime(data.auditEndDate),
         ),
         state: data.state,
+        auditProgramId: data.auditProgramId || null,
+        auditProgramRole: data.auditProgramId ? data.auditProgramRole || null : null,
         file: file ?? null,
       });
 
@@ -195,6 +203,32 @@ export function CreateAuditDialog({
             </Suspense>
           </Field>
 
+          <Field label={t("createAuditDialog.fields.program")}>
+            <Suspense
+              fallback={(
+                <Select
+                  variant="editor"
+                  disabled
+                  placeholder={t("createAuditDialog.loading")}
+                />
+              )}
+            >
+              <ProgramSelect
+                organizationId={organizationId}
+                control={control}
+              />
+            </Suspense>
+          </Field>
+
+          {selectedAuditProgramId && (
+            <Field label={t("createAuditDialog.fields.programRole")}>
+              <Input
+                {...register("auditProgramRole")}
+                placeholder={t("createAuditDialog.fields.programRolePlaceholder")}
+              />
+            </Field>
+          )}
+
           <Field label={t("createAuditDialog.fields.name")}>
             <Input
               {...register("name")}
@@ -254,7 +288,34 @@ type FormSchema = {
   auditStartDate?: string;
   auditEndDate?: string;
   state: (typeof auditStates)[number];
+  auditProgramId?: string;
+  auditProgramRole?: string;
 };
+
+function ProgramSelect({
+  organizationId,
+  control,
+}: {
+  organizationId: string;
+  control: Control<FormSchema>;
+}) {
+  const frameworkIds = useWatch({ control, name: "frameworkIds" });
+
+  return (
+    <Controller
+      control={control}
+      name="auditProgramId"
+      render={({ field }) => (
+        <AuditProgramSelect
+          organizationId={organizationId}
+          frameworkIds={frameworkIds}
+          value={field.value ?? ""}
+          onValueChange={field.onChange}
+        />
+      )}
+    />
+  );
+}
 
 function FrameworkSelect({
   organizationId,

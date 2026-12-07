@@ -165,6 +165,8 @@ type (
 		CompliancePortalDocumentAccessByReportFile *dataloadgen.Loader[CompliancePortalDocumentAccessByReportFileKey, *coredata.CompliancePortalDocumentAccess]
 		CompliancePortalDocumentAccessByFile       *dataloadgen.Loader[CompliancePortalDocumentAccessByFileKey, *coredata.CompliancePortalDocumentAccess]
 		Audit                                      *dataloadgen.Loader[gid.GID, *coredata.Audit]
+		AuditProgram                               *dataloadgen.Loader[gid.GID, *coredata.AuditProgram]
+		AuditProgramCycle                          *dataloadgen.Loader[gid.GID, *probo.AuditProgramCycle]
 		Authorize                                  *dataloadgen.Loader[AuthorizeKey, AuthorizeResult]
 		DocumentCommentsByThread                   *dataloadgen.Loader[gid.GID, []*coredata.DocumentComment]
 		DocumentSuggestion                         *dataloadgen.Loader[gid.GID, *coredata.DocumentSuggestion]
@@ -260,6 +262,8 @@ func (f *batchFetcher) newLoaders() *Loaders {
 		CompliancePortalDocumentAccessByReportFile: dataloadgen.NewMappedLoader(f.fetchCompliancePortalDocumentAccessesByReportFile),
 		CompliancePortalDocumentAccessByFile:       dataloadgen.NewMappedLoader(f.fetchCompliancePortalDocumentAccessesByFile),
 		Audit:                                      dataloadgen.NewMappedLoader(f.fetchAudits),
+		AuditProgram:                               dataloadgen.NewMappedLoader(f.fetchAuditPrograms),
+		AuditProgramCycle:                          dataloadgen.NewMappedLoader(f.fetchAuditProgramCycles),
 		Authorize: dataloadgen.NewMappedLoader(
 			f.fetchAuthorizes,
 			dataloadgen.WithoutCache(),
@@ -621,6 +625,45 @@ func (f *batchFetcher) fetchAudits(ctx context.Context, keys []gid.GID) (map[gid
 		for _, audit := range audits {
 			result[audit.ID] = audit
 		}
+	}
+
+	return result, nil
+}
+
+func (f *batchFetcher) fetchAuditPrograms(ctx context.Context, keys []gid.GID) (map[gid.GID]*coredata.AuditProgram, error) {
+	result := make(map[gid.GID]*coredata.AuditProgram, len(keys))
+
+	for tenantID, auditProgramIDs := range gidKeysByTenant(keys) {
+		auditPrograms, err := f.probo.AuditPrograms.GetByIDs(ctx, scopeFromContext(ctx, tenantID), auditProgramIDs...)
+		if err != nil {
+			return nil, fmt.Errorf("cannot batch load audit programs: %w", err)
+		}
+
+		for _, auditProgram := range auditPrograms {
+			result[auditProgram.ID] = auditProgram
+		}
+	}
+
+	return result, nil
+}
+
+func (f *batchFetcher) fetchAuditProgramCycles(ctx context.Context, keys []gid.GID) (map[gid.GID]*probo.AuditProgramCycle, error) {
+	result := make(map[gid.GID]*probo.AuditProgramCycle, len(keys))
+
+	for tenantID, auditProgramIDs := range gidKeysByTenant(keys) {
+		scope := scopeFromContext(ctx, tenantID)
+
+		auditPrograms, err := f.probo.AuditPrograms.GetByIDs(ctx, scope, auditProgramIDs...)
+		if err != nil {
+			return nil, fmt.Errorf("cannot batch load audit programs: %w", err)
+		}
+
+		cycles, err := f.probo.AuditPrograms.CyclesByAuditPrograms(ctx, scope, auditPrograms)
+		if err != nil {
+			return nil, fmt.Errorf("cannot batch compute audit program cycles: %w", err)
+		}
+
+		maps.Copy(result, cycles)
 	}
 
 	return result, nil

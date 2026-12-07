@@ -1,0 +1,135 @@
+{
+  "auditPrograms": {
+    "list": {
+      "title": "Audit programs",
+      "description": "Certificate cycles. A program covers one framework and groups the audits of each cycle.",
+      "empty": "No programs yet.",
+      "columns": {
+        "name": "Name",
+        "framework": "Framework",
+        "validity": "Certificate window",
+        "status": "Status",
+        "nextAuditDue": "Next audit due",
+        "audits": "Audits"
+      },
+      "actions": {
+        "create": "Add program",
+        "delete": "Delete"
+      },
+      "loadMore": "Load more"
+    },
+    "create": {
+      "breadcrumb": {
+        "programs": "Audit programs",
+        "new": "New program"
+      },
+      "fields": {
+        "name": "Name",
+        "namePlaceholder": "ISO 27001 certification",
+        "framework": "Framework",
+        "frameworkPlaceholder": "Select a framework",
+        "validFrom": "Valid from",
+        "validUntil": "Valid until"
+      },
+      "validation": {
+        "nameRequired": "Name is required",
+        "frameworkRequired": "A framework is required"
+      },
+      "actions": {
+        "create": "Create",
+        "retry": "Retry"
+      },
+      "loading": "Loading..."
+    },
+    "details": {
+      "back": "Back to programs",
+      "fields": {
+        "name": "Name",
+        "framework": "Framework",
+        "validFrom": "Valid from",
+        "validUntil": "Valid until"
+      },
+      "actions": {
+        "update": "Update",
+        "updating": "Updating...",
+        "delete": "Delete"
+      },
+      "audits": {
+        "title": "Audits",
+        "empty": "No audits are linked to this program.",
+        "loadMore": "Load more",
+        "columns": {
+          "name": "Name",
+          "role": "Role",
+          "state": "State",
+          "auditPeriod": "Audit period",
+          "validity": "Validity period"
+        }
+      }
+    },
+    "cycle": {
+      "title": "Certification cycle",
+      "expiresIn_one": "Certificate expires in {{count}} day",
+      "expiresIn_other": "Certificate expires in {{count}} days",
+      "expiredAgo_one": "Certificate expired {{count}} day ago",
+      "expiredAgo_other": "Certificate expired {{count}} days ago",
+      "nextAuditDue": "Next audit due by {{date}}",
+      "noWindow": "Set the certificate window to see the expected audits.",
+      "year_one": "Year {{count}}",
+      "year_other": "Year {{count}}",
+      "dueBy": "Due by {{date}}",
+      "done": "Done",
+      "planned": "Planned",
+      "overdue": "Overdue",
+      "notPlanned": "Not planned",
+      "openAuditHint": "An open audit is already planned.",
+      "actions": {
+        "plan": "Plan next audit"
+      },
+      "plan": {
+        "title": "Plan next audit",
+        "role": "Role in program",
+        "rolePlaceholder": "Surveillance 1",
+        "roleHelp": "Optional. For example Initial certification, Surveillance 1 or Recertification.",
+        "submit": "Plan audit",
+        "roleTooLong": "The role must be at most 1000 characters"
+      }
+    },
+    "status": {
+      "not_certified": "Not certified",
+      "certified": "Certified",
+      "due_soon": "Audit due soon",
+      "overdue": "Audit overdue",
+      "expiring": "Expiring",
+      "expired": "Expired"
+    },
+    "period": {
+      "from": "From {{date}}",
+      "until": "Until {{date}}",
+      "notSet": "Not set"
+    },
+    "states": {
+      "to_book": "To book",
+      "audit_booked": "Audit booked",
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "rejected": "Rejected",
+      "outdated": "Outdated"
+    },
+    "untitled": "Untitled",
+    "messages": {
+      "created": "Program created",
+      "updated": "Program updated",
+      "deleted": "Program deleted",
+      "planned": "Audit planned"
+    },
+    "errors": {
+      "create": "Failed to create program",
+      "update": "Failed to update program",
+      "delete": "Failed to delete program",
+      "plan": "Failed to plan the next audit"
+    },
+    "deleteConfirmation": "This will permanently delete the program \"{{name}}\". Its audits are kept and unlinked."
+  }
+}

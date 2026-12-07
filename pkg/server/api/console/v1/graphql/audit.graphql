@@ -181,6 +181,8 @@ type Audit implements Node & Taggable {
     validity: Period
     auditDates: Period
     reportFile: File @goField(forceResolver: true)
+    auditProgram: AuditProgram @goField(forceResolver: true)
+    auditProgramRole: String
     state: AuditState!
     compliancePortalAudit(
         compliancePortalId: ID!
@@ -343,6 +345,8 @@ input CreateAuditInput {
     firm: String
     validity: PeriodInput
     auditDates: PeriodInput
+    auditProgramId: ID
+    auditProgramRole: String
     state: AuditState
     file: Upload
 }
@@ -353,6 +357,8 @@ input UpdateAuditInput {
     firm: String @goField(omittable: true)
     validity: PeriodInput
     auditDates: PeriodInput
+    auditProgramId: ID @goField(omittable: true)
+    auditProgramRole: String @goField(omittable: true)
     state: AuditState
 }
 

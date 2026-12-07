@@ -45,6 +45,7 @@ import {
 } from "@probo/ui";
 import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { Suspense, useEffect, useRef } from "react";
+import { Controller, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
   ConnectionHandler,
@@ -52,11 +53,12 @@ import {
   usePaginationFragment,
   usePreloadedQuery,
 } from "react-relay";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 
 import type { AuditGraphFrameworks_audit$key } from "#/__generated__/core/AuditGraphFrameworks_audit.graphql";
 import type { AuditGraphFrameworksPaginationQuery } from "#/__generated__/core/AuditGraphFrameworksPaginationQuery.graphql";
 import type { AuditGraphNodeQuery } from "#/__generated__/core/AuditGraphNodeQuery.graphql";
+import { AuditProgramSelect } from "#/components/audits/AuditProgramSelect";
 import { auditFrameworkNames } from "#/components/audits/formatAuditFrameworkNames";
 import { useOrganizationFrameworkOptions } from "#/components/audits/useOrganizationFrameworkOptions";
 import { ControlledField } from "#/components/form/ControlledField";
@@ -85,6 +87,8 @@ const updateAuditSchema = z.object({
   auditStartDate: z.string().optional(),
   auditEndDate: z.string().optional(),
   state: z.enum(auditStates),
+  auditProgramId: z.string().optional(),
+  auditProgramRole: z.string().optional(),
 });
 
 type Props = {
@@ -157,8 +161,11 @@ export default function AuditDetailsPage(props: Props) {
         auditStartDate: auditEntry.auditDates?.start?.split("T")[0] || "",
         auditEndDate: auditEntry.auditDates?.end?.split("T")[0] || "",
         state: auditEntry.state || "NOT_STARTED",
+        auditProgramId: auditEntry.auditProgram?.id ?? "",
+        auditProgramRole: auditEntry.auditProgramRole ?? "",
       },
     });
+  const selectedAuditProgramId = useWatch({ control, name: "auditProgramId" });
 
   const updateAudit = useUpdateAudit();
   const [uploadAuditReport, isUploading] = useUploadAuditReport();
@@ -183,8 +190,17 @@ export default function AuditDetailsPage(props: Props) {
           formatDatetime(formData.auditEndDate),
         ),
         state: formData.state,
+        auditProgramId: formState.dirtyFields.auditProgramId
+          ? formData.auditProgramId || null
+          : undefined,
+        auditProgramRole: formData.auditProgramId && formState.dirtyFields.auditProgramRole
+          ? formData.auditProgramRole || null
+          : undefined,
       });
-      reset(formData);
+      reset({
+        ...formData,
+        auditProgramRole: formData.auditProgramId ? formData.auditProgramRole : "",
+      });
       toast.add({
         title: t("auditDetailsPage.messages.success"),
         description: t("auditDetailsPage.messages.updated"),
@@ -322,6 +338,60 @@ export default function AuditDetailsPage(props: Props) {
               placeholder={t("auditDetailsPage.fields.namePlaceholder")}
             />
           </Field>
+
+          <Field label={t("auditDetailsPage.fields.program")}>
+            <Suspense
+              fallback={(
+                <Select
+                  variant="editor"
+                  disabled
+                  placeholder={t("auditDetailsPage.fields.programLoading")}
+                />
+              )}
+            >
+              <Controller
+                control={control}
+                name="auditProgramId"
+                render={({ field }) => (
+                  <AuditProgramSelect
+                    organizationId={organizationId}
+                    frameworkIds={frameworks.map(framework => framework.id)}
+                    value={field.value ?? ""}
+                    onValueChange={field.onChange}
+                    disabled={!auditEntry.canUpdate}
+                    linkedAuditProgram={auditEntry.auditProgram
+                      ? {
+                          id: auditEntry.auditProgram.id,
+                          name: auditEntry.auditProgram.name,
+                          frameworkId: auditEntry.auditProgram.framework.id,
+                          frameworkName: auditEntry.auditProgram.framework.name,
+                        }
+                      : null}
+                  />
+                )}
+              />
+            </Suspense>
+            {auditEntry.auditProgram && (
+              <Link
+                className="text-sm text-txt-secondary underline"
+                to={`/organizations/${organizationId}/governance/audits/programs/${auditEntry.auditProgram.id}`}
+              >
+                {t("auditDetailsPage.fields.programOpen", {
+                  name: auditEntry.auditProgram.name,
+                })}
+              </Link>
+            )}
+          </Field>
+
+          {selectedAuditProgramId && (
+            <Field label={t("auditDetailsPage.fields.programRole")}>
+              <Input
+                {...register("auditProgramRole")}
+                placeholder={t("auditDetailsPage.fields.programRolePlaceholder")}
+                disabled={!auditEntry.canUpdate}
+              />
+            </Field>
+          )}
 
           <Field label={t("auditDetailsPage.fields.firm")}>
             <Input

@@ -62,6 +62,21 @@ export const description: INodeProperties[] = [
 				default: '',
 			},
 			{
+				displayName: 'Audit Program ID',
+				name: 'auditProgramId',
+				type: 'string',
+				default: '',
+				description: 'The audit program to link. Leave empty to unlink the audit.',
+			},
+			{
+				displayName: 'Audit Program Role',
+				name: 'auditProgramRole',
+				type: 'string',
+				default: '',
+				placeholder: 'Surveillance 1',
+				description: 'The role of the audit in its program cycle. Leave empty to clear it.',
+			},
+			{
 				displayName: 'Audit Start Date',
 				name: 'auditStartDate',
 				type: 'dateTime',
@@ -143,6 +158,8 @@ export async function execute(
 		validUntil?: string;
 		auditStartDate?: string;
 		auditEndDate?: string;
+		auditProgramId?: string;
+		auditProgramRole?: string;
 	};
 
 	const query = `
@@ -161,6 +178,11 @@ export async function execute(
 						start
 						end
 					}
+					auditProgram {
+						id
+						name
+					}
+					auditProgramRole
 					reportFile {
 						id
 						fileName
@@ -177,6 +199,12 @@ export async function execute(
 	if (updateFields.name) input.name = updateFields.name;
 	if (updateFields.firm !== undefined) input.firm = updateFields.firm === '' ? null : updateFields.firm;
 	if (updateFields.state) input.state = updateFields.state;
+	if (updateFields.auditProgramId !== undefined) {
+		input.auditProgramId = updateFields.auditProgramId === '' ? null : updateFields.auditProgramId;
+	}
+	if (updateFields.auditProgramRole !== undefined) {
+		input.auditProgramRole = updateFields.auditProgramRole === '' ? null : updateFields.auditProgramRole;
+	}
 	const validity = toPeriod(updateFields.validFrom, updateFields.validUntil);
 	if (validity) input.validity = validity;
 	const auditDates = toPeriod(updateFields.auditStartDate, updateFields.auditEndDate);

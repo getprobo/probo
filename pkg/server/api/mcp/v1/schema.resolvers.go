@@ -1590,15 +1590,17 @@ func (r *Resolver) AddAuditTool(ctx context.Context, req *mcp.CallToolRequest, i
 	audit, err := svc.Audits.Create(
 		ctx, scope,
 		&probo.CreateAuditRequest{
-			OrganizationID: input.OrganizationID,
-			Name:           input.Name,
-			Firm:           input.Firm,
-			ValidFrom:      validFrom,
-			ValidUntil:     validUntil,
-			AuditStartDate: auditStart,
-			AuditEndDate:   auditEnd,
-			State:          input.State,
-			FrameworkIDs:   input.FrameworkIds,
+			OrganizationID:   input.OrganizationID,
+			Name:             input.Name,
+			Firm:             input.Firm,
+			ValidFrom:        validFrom,
+			ValidUntil:       validUntil,
+			AuditStartDate:   auditStart,
+			AuditEndDate:     auditEnd,
+			AuditProgramID:   input.AuditProgramID,
+			AuditProgramRole: input.AuditProgramRole,
+			State:            input.State,
+			FrameworkIDs:     input.FrameworkIds,
 		},
 	)
 	if err != nil {
@@ -1629,14 +1631,16 @@ func (r *Resolver) UpdateAuditTool(ctx context.Context, req *mcp.CallToolRequest
 	audit, err := svc.Audits.Update(
 		ctx, scope,
 		&probo.UpdateAuditRequest{
-			ID:             input.ID,
-			Name:           UnwrapOmittable(input.Name),
-			Firm:           UnwrapOmittable(input.Firm),
-			ValidFrom:      validFrom,
-			ValidUntil:     validUntil,
-			AuditStartDate: auditStart,
-			AuditEndDate:   auditEnd,
-			State:          input.State,
+			ID:               input.ID,
+			Name:             UnwrapOmittable(input.Name),
+			Firm:             UnwrapOmittable(input.Firm),
+			ValidFrom:        validFrom,
+			ValidUntil:       validUntil,
+			AuditStartDate:   auditStart,
+			AuditEndDate:     auditEnd,
+			AuditProgramID:   UnwrapOmittable(input.AuditProgramID),
+			AuditProgramRole: UnwrapOmittable(input.AuditProgramRole),
+			State:            input.State,
 		},
 	)
 	if err != nil {
@@ -12937,5 +12941,168 @@ func (r *Resolver) ExportDocumentPDFTool(ctx context.Context, req *mcp.CallToolR
 
 	return nil, types.ExportDocumentPDFOutput{
 		ContentBase64: base64.StdEncoding.EncodeToString(pdf),
+	}, nil
+}
+
+func (r *Resolver) ListAuditProgramsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAuditProgramsInput) (*mcp.CallToolResult, types.ListAuditProgramsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionAuditProgramList)
+	if err != nil {
+		return nil, types.ListAuditProgramsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AuditProgramOrderField]{
+		Field:     coredata.AuditProgramOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AuditProgramOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	page, err := r.proboSvc.AuditPrograms.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
+	if err != nil {
+		return nil, types.ListAuditProgramsOutput{}, fmt.Errorf("cannot list audit programs: %w", err)
+	}
+
+	cycles, err := r.proboSvc.AuditPrograms.CyclesByAuditPrograms(ctx, scope, page.Data)
+	if err != nil {
+		return nil, types.ListAuditProgramsOutput{}, fmt.Errorf("cannot compute audit program cycles: %w", err)
+	}
+
+	return nil, types.NewListAuditProgramsOutput(page, cycles), nil
+}
+
+func (r *Resolver) GetAuditProgramTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAuditProgramInput) (*mcp.CallToolResult, types.GetAuditProgramOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionAuditProgramGet)
+	if err != nil {
+		return nil, types.GetAuditProgramOutput{}, err
+	}
+
+	auditProgram, err := r.proboSvc.AuditPrograms.Get(ctx, scope, input.ID)
+	if err != nil {
+		return nil, types.GetAuditProgramOutput{}, fmt.Errorf("cannot get audit program: %w", err)
+	}
+
+	cycle, err := r.proboSvc.AuditPrograms.Cycle(ctx, scope, auditProgram)
+	if err != nil {
+		return nil, types.GetAuditProgramOutput{}, fmt.Errorf("cannot compute audit program cycle: %w", err)
+	}
+
+	return nil, types.GetAuditProgramOutput{
+		AuditProgram: types.NewAuditProgram(auditProgram, cycle),
+	}, nil
+}
+
+func (r *Resolver) AddAuditProgramTool(ctx context.Context, req *mcp.CallToolRequest, input *types.AddAuditProgramInput) (*mcp.CallToolResult, types.AddAuditProgramOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, probo.ActionAuditProgramCreate)
+	if err != nil {
+		return nil, types.AddAuditProgramOutput{}, err
+	}
+
+	validFrom, validUntil := types.PeriodDates(input.Validity)
+
+	auditProgram, err := r.proboSvc.AuditPrograms.Create(
+		ctx,
+		scope,
+		&probo.CreateAuditProgramRequest{
+			OrganizationID: input.OrganizationID,
+			FrameworkID:    input.FrameworkID,
+			Name:           input.Name,
+			ValidFrom:      validFrom,
+			ValidUntil:     validUntil,
+		},
+	)
+	if err != nil {
+		return nil, types.AddAuditProgramOutput{}, fmt.Errorf("cannot create audit program: %w", err)
+	}
+
+	cycle, err := r.proboSvc.AuditPrograms.Cycle(ctx, scope, auditProgram)
+	if err != nil {
+		return nil, types.AddAuditProgramOutput{}, fmt.Errorf("cannot compute audit program cycle: %w", err)
+	}
+
+	return nil, types.AddAuditProgramOutput{
+		AuditProgram: types.NewAuditProgram(auditProgram, cycle),
+	}, nil
+}
+
+func (r *Resolver) UpdateAuditProgramTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateAuditProgramInput) (*mcp.CallToolResult, types.UpdateAuditProgramOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionAuditProgramUpdate)
+	if err != nil {
+		return nil, types.UpdateAuditProgramOutput{}, err
+	}
+
+	validFrom, validUntil := types.PeriodOmittableDates(input.Validity)
+
+	auditProgram, err := r.proboSvc.AuditPrograms.Update(
+		ctx,
+		scope,
+		&probo.UpdateAuditProgramRequest{
+			ID:          input.ID,
+			Name:        input.Name,
+			ValidFrom:   validFrom,
+			ValidUntil:  validUntil,
+			FrameworkID: input.FrameworkID,
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateAuditProgramOutput{}, fmt.Errorf("cannot update audit program: %w", err)
+	}
+
+	cycle, err := r.proboSvc.AuditPrograms.Cycle(ctx, scope, auditProgram)
+	if err != nil {
+		return nil, types.UpdateAuditProgramOutput{}, fmt.Errorf("cannot compute audit program cycle: %w", err)
+	}
+
+	return nil, types.UpdateAuditProgramOutput{
+		AuditProgram: types.NewAuditProgram(auditProgram, cycle),
+	}, nil
+}
+
+func (r *Resolver) DeleteAuditProgramTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeleteAuditProgramInput) (*mcp.CallToolResult, types.DeleteAuditProgramOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionAuditProgramDelete)
+	if err != nil {
+		return nil, types.DeleteAuditProgramOutput{}, err
+	}
+
+	if err := r.proboSvc.AuditPrograms.Delete(ctx, scope, input.ID); err != nil {
+		return nil, types.DeleteAuditProgramOutput{}, fmt.Errorf("cannot delete audit program: %w", err)
+	}
+
+	return nil, types.DeleteAuditProgramOutput{
+		DeletedAuditProgramID: input.ID,
+	}, nil
+}
+
+func (r *Resolver) PlanAuditProgramNextAuditTool(ctx context.Context, req *mcp.CallToolRequest, input *types.PlanAuditProgramNextAuditInput) (*mcp.CallToolResult, types.PlanAuditProgramNextAuditOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionAuditCreate)
+	if err != nil {
+		return nil, types.PlanAuditProgramNextAuditOutput{}, err
+	}
+
+	audit, err := r.proboSvc.AuditPrograms.PlanNextAudit(
+		ctx,
+		scope,
+		&probo.PlanNextAuditRequest{
+			AuditProgramID:   input.ID,
+			AuditProgramRole: input.AuditProgramRole,
+		},
+	)
+	if err != nil {
+		return nil, types.PlanAuditProgramNextAuditOutput{}, fmt.Errorf("cannot plan next audit: %w", err)
+	}
+
+	result, err := r.newAudit(ctx, scope, audit, nil)
+	if err != nil {
+		return nil, types.PlanAuditProgramNextAuditOutput{}, err
+	}
+
+	return nil, types.PlanAuditProgramNextAuditOutput{
+		Audit: result,
 	}, nil
 }

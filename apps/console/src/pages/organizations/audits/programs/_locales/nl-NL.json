@@ -1,0 +1,135 @@
+{
+  "auditPrograms": {
+    "list": {
+      "title": "Auditprogramma's",
+      "description": "Certificeringscycli. Een programma omvat één framework en groepeert de audits van elke cyclus.",
+      "empty": "Nog geen programma's.",
+      "columns": {
+        "name": "Naam",
+        "framework": "Framework",
+        "validity": "Certificaatperiode",
+        "status": "Status",
+        "nextAuditDue": "Volgende audit uiterlijk",
+        "audits": "Audits"
+      },
+      "actions": {
+        "create": "Programma toevoegen",
+        "delete": "Verwijderen"
+      },
+      "loadMore": "Meer laden"
+    },
+    "create": {
+      "breadcrumb": {
+        "programs": "Auditprogramma's",
+        "new": "Nieuw programma"
+      },
+      "fields": {
+        "name": "Naam",
+        "namePlaceholder": "ISO 27001-certificering",
+        "framework": "Framework",
+        "frameworkPlaceholder": "Selecteer een framework",
+        "validFrom": "Geldig vanaf",
+        "validUntil": "Geldig tot"
+      },
+      "validation": {
+        "nameRequired": "Naam is verplicht",
+        "frameworkRequired": "Een framework is verplicht"
+      },
+      "actions": {
+        "create": "Aanmaken",
+        "retry": "Opnieuw proberen"
+      },
+      "loading": "Laden..."
+    },
+    "details": {
+      "back": "Terug naar programma's",
+      "fields": {
+        "name": "Naam",
+        "framework": "Framework",
+        "validFrom": "Geldig vanaf",
+        "validUntil": "Geldig tot"
+      },
+      "actions": {
+        "update": "Bijwerken",
+        "updating": "Bijwerken...",
+        "delete": "Verwijderen"
+      },
+      "audits": {
+        "title": "Audits",
+        "empty": "Er zijn geen audits aan dit programma gekoppeld.",
+        "loadMore": "Meer laden",
+        "columns": {
+          "name": "Naam",
+          "role": "Rol",
+          "state": "Status",
+          "auditPeriod": "Auditperiode",
+          "validity": "Geldigheidsperiode"
+        }
+      }
+    },
+    "cycle": {
+      "title": "Certificeringscyclus",
+      "expiresIn_one": "Certificaat verloopt over {{count}} dag",
+      "expiresIn_other": "Certificaat verloopt over {{count}} dagen",
+      "expiredAgo_one": "Certificaat is {{count}} dag geleden verlopen",
+      "expiredAgo_other": "Certificaat is {{count}} dagen geleden verlopen",
+      "nextAuditDue": "Volgende audit uiterlijk {{date}}",
+      "noWindow": "Stel de certificaatperiode in om de verwachte audits te zien.",
+      "year_one": "Jaar {{count}}",
+      "year_other": "Jaar {{count}}",
+      "dueBy": "Uiterlijk {{date}}",
+      "done": "Gedaan",
+      "planned": "Gepland",
+      "overdue": "Te laat",
+      "notPlanned": "Niet gepland",
+      "openAuditHint": "Er is al een open audit gepland.",
+      "actions": {
+        "plan": "Volgende audit plannen"
+      },
+      "plan": {
+        "title": "Volgende audit plannen",
+        "role": "Rol in programma",
+        "rolePlaceholder": "Surveillance 1",
+        "roleHelp": "Optioneel. Bijvoorbeeld Initiële certificering, Surveillance 1 of Hercertificering.",
+        "submit": "Audit plannen",
+        "roleTooLong": "De rol mag maximaal 1000 tekens bevatten"
+      }
+    },
+    "status": {
+      "not_certified": "Niet gecertificeerd",
+      "certified": "Gecertificeerd",
+      "due_soon": "Audit binnenkort",
+      "overdue": "Audit te laat",
+      "expiring": "Verloopt binnenkort",
+      "expired": "Verlopen"
+    },
+    "period": {
+      "from": "Vanaf {{date}}",
+      "until": "Tot {{date}}",
+      "notSet": "Niet ingesteld"
+    },
+    "states": {
+      "to_book": "Te boeken",
+      "audit_booked": "Audit geboekt",
+      "not_started": "Niet gestart",
+      "in_progress": "Bezig",
+      "completed": "Voltooid",
+      "rejected": "Afgewezen",
+      "outdated": "Verouderd"
+    },
+    "untitled": "Zonder titel",
+    "messages": {
+      "created": "Programma aangemaakt",
+      "updated": "Programma bijgewerkt",
+      "deleted": "Programma verwijderd",
+      "planned": "Audit gepland"
+    },
+    "errors": {
+      "create": "Programma aanmaken mislukt",
+      "update": "Programma bijwerken mislukt",
+      "delete": "Programma verwijderen mislukt",
+      "plan": "Volgende audit plannen mislukt"
+    },
+    "deleteConfirmation": "Het programma \"{{name}}\" wordt permanent verwijderd. De audits blijven behouden en worden ontkoppeld."
+  }
+}

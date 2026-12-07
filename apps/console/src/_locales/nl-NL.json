@@ -3188,6 +3188,11 @@
       "outdated": "Verouderd"
     },
     "fields": {
+      "program": "Programma",
+      "programRole": "Rol in programma",
+      "programRolePlaceholder": "bijv. Surveillance 1",
+      "programLoading": "Laden...",
+      "programOpen": "{{name}} openen",
       "name": "Naam",
       "namePlaceholder": "Auditnaam",
       "firm": "Auditkantoor",
@@ -3222,7 +3227,16 @@
       "dropzoneDescription": "Alleen PDF tot 25 MB is toegestaan"
     }
   },
+  "auditProgramSelect": {
+    "placeholder": "Selecteer een programma",
+    "none": "Geen programma",
+    "retry": "Opnieuw proberen"
+  },
   "auditsPage": {
+    "tabs": {
+      "audits": "Audits",
+      "programs": "Programma's"
+    },
     "title": "Audits",
     "description": "Beheer de compliance-audits van uw organisatie en hun voortgang.",
     "errors": {
@@ -3285,6 +3299,9 @@
     "fileSize": "{{value}} MB",
     "loading": "Laden...",
     "fields": {
+      "program": "Programma",
+      "programRole": "Rol in programma",
+      "programRolePlaceholder": "bijv. Surveillance 1",
       "framework": "Frameworks",
       "frameworkPlaceholder": "Selecteer frameworks",
       "name": "Naam",

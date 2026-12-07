@@ -1,0 +1,135 @@
+{
+  "auditPrograms": {
+    "list": {
+      "title": "Programmes d'audit",
+      "description": "Cycles de certification. Un programme couvre un référentiel et regroupe les audits de chaque cycle.",
+      "empty": "Aucun programme pour le moment.",
+      "columns": {
+        "name": "Nom",
+        "framework": "Référentiel",
+        "validity": "Période du certificat",
+        "status": "Statut",
+        "nextAuditDue": "Prochain audit dû",
+        "audits": "Audits"
+      },
+      "actions": {
+        "create": "Ajouter un programme",
+        "delete": "Supprimer"
+      },
+      "loadMore": "Charger plus"
+    },
+    "create": {
+      "breadcrumb": {
+        "programs": "Programmes d'audit",
+        "new": "Nouveau programme"
+      },
+      "fields": {
+        "name": "Nom",
+        "namePlaceholder": "Certification ISO 27001",
+        "framework": "Référentiel",
+        "frameworkPlaceholder": "Sélectionner un référentiel",
+        "validFrom": "Valide du",
+        "validUntil": "Valide jusqu'au"
+      },
+      "validation": {
+        "nameRequired": "Le nom est requis",
+        "frameworkRequired": "Un référentiel est requis"
+      },
+      "actions": {
+        "create": "Créer",
+        "retry": "Réessayer"
+      },
+      "loading": "Chargement..."
+    },
+    "details": {
+      "back": "Retour aux programmes",
+      "fields": {
+        "name": "Nom",
+        "framework": "Référentiel",
+        "validFrom": "Valide du",
+        "validUntil": "Valide jusqu'au"
+      },
+      "actions": {
+        "update": "Mettre à jour",
+        "updating": "Mise à jour...",
+        "delete": "Supprimer"
+      },
+      "audits": {
+        "title": "Audits",
+        "empty": "Aucun audit n'est lié à ce programme.",
+        "loadMore": "Charger plus",
+        "columns": {
+          "name": "Nom",
+          "role": "Rôle",
+          "state": "État",
+          "auditPeriod": "Période d'audit",
+          "validity": "Période de validité"
+        }
+      }
+    },
+    "cycle": {
+      "title": "Cycle de certification",
+      "expiresIn_one": "Le certificat expire dans {{count}} jour",
+      "expiresIn_other": "Le certificat expire dans {{count}} jours",
+      "expiredAgo_one": "Le certificat a expiré il y a {{count}} jour",
+      "expiredAgo_other": "Le certificat a expiré il y a {{count}} jours",
+      "nextAuditDue": "Prochain audit attendu avant le {{date}}",
+      "noWindow": "Renseignez la période du certificat pour voir les audits attendus.",
+      "year_one": "Année {{count}}",
+      "year_other": "Année {{count}}",
+      "dueBy": "Avant le {{date}}",
+      "done": "Fait",
+      "planned": "Planifié",
+      "overdue": "En retard",
+      "notPlanned": "Non planifié",
+      "openAuditHint": "Un audit ouvert est déjà planifié.",
+      "actions": {
+        "plan": "Planifier le prochain audit"
+      },
+      "plan": {
+        "title": "Planifier le prochain audit",
+        "role": "Rôle dans le programme",
+        "rolePlaceholder": "Surveillance 1",
+        "roleHelp": "Facultatif. Par exemple Certification initiale, Surveillance 1 ou Renouvellement.",
+        "submit": "Planifier l’audit",
+        "roleTooLong": "Le rôle ne doit pas dépasser 1000 caractères"
+      }
+    },
+    "status": {
+      "not_certified": "Non certifié",
+      "certified": "Certifié",
+      "due_soon": "Audit bientôt dû",
+      "overdue": "Audit en retard",
+      "expiring": "Expire bientôt",
+      "expired": "Expiré"
+    },
+    "period": {
+      "from": "À partir du {{date}}",
+      "until": "Jusqu'au {{date}}",
+      "notSet": "Non défini"
+    },
+    "states": {
+      "to_book": "À réserver",
+      "audit_booked": "Audit réservé",
+      "not_started": "Non commencé",
+      "in_progress": "En cours",
+      "completed": "Terminé",
+      "rejected": "Rejeté",
+      "outdated": "Obsolète"
+    },
+    "untitled": "Sans titre",
+    "messages": {
+      "created": "Programme créé",
+      "updated": "Programme mis à jour",
+      "deleted": "Programme supprimé",
+      "planned": "Audit planifié"
+    },
+    "errors": {
+      "create": "Échec de la création du programme",
+      "update": "Échec de la mise à jour du programme",
+      "delete": "Échec de la suppression du programme",
+      "plan": "Échec de la planification du prochain audit"
+    },
+    "deleteConfirmation": "Le programme « {{name}} » sera définitivement supprimé. Ses audits sont conservés et dissociés."
+  }
+}

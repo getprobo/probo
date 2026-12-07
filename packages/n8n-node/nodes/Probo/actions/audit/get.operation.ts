@@ -57,6 +57,11 @@ export async function execute(
 						start
 						end
 					}
+					auditProgram {
+						id
+						name
+					}
+					auditProgramRole
 					reportFile {
 						id
 						fileName

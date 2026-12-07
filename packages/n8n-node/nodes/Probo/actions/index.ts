@@ -26,6 +26,7 @@ import * as asset from './asset';
 import * as assetChangeEvent from './assetChangeEvent';
 import * as audit from './audit';
 import * as auditLog from './auditLog';
+import * as auditProgram from './auditProgram';
 import * as businessFunction from './businessFunction';
 import * as control from './control';
 import * as cookieBanner from './cookieBanner';
@@ -87,6 +88,7 @@ export const resources: Record<string, ResourceModule> = {
 	assetChangeEvent: assetChangeEvent as ResourceModule,
 	audit: audit as ResourceModule,
 	auditLog: auditLog as ResourceModule,
+	auditProgram: auditProgram as ResourceModule,
 	businessFunction: businessFunction as ResourceModule,
 	control: control as ResourceModule,
 	connector: connector as ResourceModule,

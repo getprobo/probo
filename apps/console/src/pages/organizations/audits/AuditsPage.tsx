@@ -51,6 +51,7 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { auditsQuery } from "../../../hooks/graph/AuditGraph";
 
 import { AuditListItem } from "./_components/AuditListItem";
+import { AuditsTabs } from "./_components/AuditsTabs";
 import { CreateAuditDialog } from "./dialogs/CreateAuditDialog";
 
 const paginatedAuditsFragment = graphql`
@@ -215,6 +216,7 @@ export default function AuditsPage(props: Props) {
           </CreateAuditDialog>
         )}
       </PageHeader>
+      <AuditsTabs organizationKey={data.node} />
       <SortableTable {...pagination} pageSize={10}>
         <Thead>
           <Tr>
