@@ -5,6 +5,13 @@ this file.
 
 ## Unreleased
 
+## [0.9.0] - 2026-12-07
+
+### Added
+
+- `using-prb` explains that `prb document export` saves the live document as
+  a PDF, including a draft, without publishing or changing it
+
 ## [0.8.0] - 2026-12-03
 
 ### Changed

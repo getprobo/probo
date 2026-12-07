@@ -1,6 +1,6 @@
 {
   "name": "probo",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Open-source compliance workflows and the using-prb CLI skill (Claude Code, Codex, OpenCode)",
   "author": {
     "name": "Probo Inc",
