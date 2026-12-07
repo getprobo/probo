@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package probo
+package asset
 
 import (
 	"context"
@@ -34,8 +34,18 @@ import (
 	"go.probo.inc/probo/pkg/validator"
 )
 
-type AssetService struct {
-	svc *Service
+const (
+	nameMaxLength    = 100
+	titleMaxLength   = 1000
+	contentMaxLength = 5000
+)
+
+type Service struct {
+	pg *pg.Client
+}
+
+func NewService(pgClient *pg.Client) *Service {
+	return &Service{pg: pgClient}
 }
 
 type CreateAssetRequest struct {
@@ -65,14 +75,14 @@ func (car *CreateAssetRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(car.OrganizationID, "organization_id", validator.Required(), validator.GID(coredata.OrganizationEntityType))
-	v.Check(car.Name, "name", validator.Required(), validator.SafeTextNoNewLine(TitleMaxLength))
+	v.Check(car.Name, "name", validator.Required(), validator.SafeTextNoNewLine(titleMaxLength))
 	v.Check(car.Amount, "amount", validator.Required(), validator.Min(1))
 	v.Check(car.OwnerID, "owner_id", validator.GID(coredata.MembershipProfileEntityType))
 	v.Check(car.AssetType, "asset_type", validator.Required(), validator.OneOfSlice(coredata.AssetTypes()))
 	v.Check(car.IdentityID, "identity_id", validator.GID(coredata.IdentityEntityType))
 
 	if car.DataTypesStored != nil && strings.TrimSpace(*car.DataTypesStored) != "" {
-		v.Check(car.DataTypesStored, "data_types_stored", validator.SafeText(ContentMaxLength))
+		v.Check(car.DataTypesStored, "data_types_stored", validator.SafeText(contentMaxLength))
 	}
 
 	v.CheckEach(car.ThirdPartyIDs, "third_party_ids", func(index int, item any) {
@@ -86,7 +96,7 @@ func (uar *UpdateAssetRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(uar.ID, "id", validator.Required(), validator.GID(coredata.AssetEntityType))
-	v.Check(uar.Name, "name", validator.SafeTextNoNewLine(NameMaxLength))
+	v.Check(uar.Name, "name", validator.SafeTextNoNewLine(nameMaxLength))
 	v.Check(uar.Amount, "amount", validator.Min(1))
 	v.Check(uar.OwnerID, "owner_id", validator.GID(coredata.MembershipProfileEntityType))
 	v.Check(uar.AssetType, "asset_type", validator.OneOfSlice(coredata.AssetTypes()))
@@ -94,7 +104,7 @@ func (uar *UpdateAssetRequest) Validate() error {
 	v.Check(uar.IdentityID, "identity_id", validator.GID(coredata.IdentityEntityType))
 
 	if uar.DataTypesStored != nil && strings.TrimSpace(*uar.DataTypesStored) != "" {
-		v.Check(uar.DataTypesStored, "data_types_stored", validator.SafeText(ContentMaxLength))
+		v.Check(uar.DataTypesStored, "data_types_stored", validator.SafeText(contentMaxLength))
 	}
 
 	v.CheckEach(uar.ThirdPartyIDs, "third_party_ids", func(index int, item any) {
@@ -104,13 +114,13 @@ func (uar *UpdateAssetRequest) Validate() error {
 	return v.Error()
 }
 
-func (s AssetService) Get(
+func (s *Service) Get(
 	ctx context.Context, scope coredata.Scoper,
 	assetID gid.GID,
 ) (*coredata.Asset, error) {
 	asset := &coredata.Asset{}
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			return asset.LoadByID(ctx, conn, scope, assetID)
@@ -123,14 +133,14 @@ func (s AssetService) Get(
 	return asset, nil
 }
 
-func (s AssetService) GetByIDs(
+func (s *Service) GetByIDs(
 	ctx context.Context,
 	scope coredata.Scoper,
 	assetIDs ...gid.GID,
 ) (coredata.Assets, error) {
 	var assets coredata.Assets
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := assets.LoadByIDs(ctx, conn, scope, assetIDs); err != nil &&
@@ -148,13 +158,13 @@ func (s AssetService) GetByIDs(
 	return assets, nil
 }
 
-func (s AssetService) GetByOwnerID(
+func (s *Service) GetByOwnerID(
 	ctx context.Context, scope coredata.Scoper,
 	ownerID gid.GID,
 ) (*coredata.Asset, error) {
 	asset := &coredata.Asset{OwnerID: &ownerID}
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			return asset.LoadByOwnerID(ctx, conn, scope)
@@ -167,13 +177,13 @@ func (s AssetService) GetByOwnerID(
 	return asset, nil
 }
 
-func (s AssetService) CountForOrganizationID(
+func (s *Service) CountForOrganizationID(
 	ctx context.Context, scope coredata.Scoper,
 	organizationID gid.GID,
 ) (int, error) {
 	var count int
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) (err error) {
 			assets := coredata.Assets{}
@@ -193,14 +203,14 @@ func (s AssetService) CountForOrganizationID(
 	return count, nil
 }
 
-func (s AssetService) ListForOrganizationID(
+func (s *Service) ListForOrganizationID(
 	ctx context.Context, scope coredata.Scoper,
 	organizationID gid.GID,
 	cursor *page.Cursor[coredata.AssetOrderField],
 ) (*page.Page[*coredata.Asset, coredata.AssetOrderField], error) {
 	var assets coredata.Assets
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			return assets.LoadByOrganizationID(
@@ -219,7 +229,156 @@ func (s AssetService) ListForOrganizationID(
 	return page.NewPage(assets, cursor), nil
 }
 
-func (s AssetService) Update(
+func (s *Service) CountInventoryForOrganizationID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	status coredata.AssetStatus,
+	includeDiscovered bool,
+	filter *coredata.InventoryAssetFilter,
+) (int, error) {
+	if filter == nil {
+		filter = coredata.NewInventoryAssetFilter(nil, nil, nil, nil)
+	}
+
+	var count int
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) (err error) {
+			assets := coredata.Assets{}
+
+			count, err = assets.CountInventoryByOrganizationID(
+				ctx,
+				conn,
+				scope,
+				organizationID,
+				status,
+				includeDiscovered,
+				filter,
+			)
+			if err != nil {
+				return fmt.Errorf("cannot count inventory assets: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
+
+func (s *Service) ListInventoryForOrganizationID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	status coredata.AssetStatus,
+	includeDiscovered bool,
+	filter *coredata.InventoryAssetFilter,
+	cursor *page.Cursor[coredata.AssetOrderField],
+) (*page.Page[*coredata.Asset, coredata.AssetOrderField], error) {
+	if filter == nil {
+		filter = coredata.NewInventoryAssetFilter(nil, nil, nil, nil)
+	}
+
+	var assets coredata.Assets
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return assets.LoadInventoryByOrganizationID(
+				ctx,
+				conn,
+				scope,
+				organizationID,
+				status,
+				includeDiscovered,
+				filter,
+				cursor,
+			)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return page.NewPage(assets, cursor), nil
+}
+
+func (s *Service) ListInventoryKindsForOrganizationID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	includeDiscovered bool,
+) ([]string, error) {
+	var kinds []string
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			var assets coredata.Assets
+
+			loaded, err := assets.LoadInventoryKindsByOrganizationID(
+				ctx,
+				conn,
+				scope,
+				organizationID,
+				includeDiscovered,
+			)
+			if err != nil {
+				return fmt.Errorf("cannot load inventory asset kinds: %w", err)
+			}
+
+			kinds = loaded
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return kinds, nil
+}
+
+func (s *Service) ListInventoryProvidersForOrganizationID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	includeDiscovered bool,
+) ([]coredata.ConnectorProvider, error) {
+	var providers []coredata.ConnectorProvider
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			loaded, err := coredata.LoadInventoryProvidersByOrganizationID(
+				ctx,
+				conn,
+				scope,
+				organizationID,
+				includeDiscovered,
+			)
+			if err != nil {
+				return fmt.Errorf("cannot load inventory asset providers: %w", err)
+			}
+
+			providers = loaded
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return providers, nil
+}
+
+func (s *Service) Update(
 	ctx context.Context, scope coredata.Scoper,
 	req UpdateAssetRequest,
 ) (*coredata.Asset, error) {
@@ -231,7 +390,7 @@ func (s AssetService) Update(
 	asset := &coredata.Asset{ID: req.ID}
 	assetThirdParties := &coredata.AssetThirdParties{}
 
-	err := s.svc.pg.WithTx(ctx, func(ctx context.Context, conn pg.Tx) error {
+	err := s.pg.WithTx(ctx, func(ctx context.Context, conn pg.Tx) error {
 		if err := asset.LoadByID(ctx, conn, scope, req.ID); err != nil {
 			return fmt.Errorf("cannot load asset: %w", err)
 		}
@@ -316,7 +475,7 @@ func (s AssetService) Update(
 	return asset, nil
 }
 
-func (s AssetService) Create(
+func (s *Service) Create(
 	ctx context.Context, scope coredata.Scoper,
 	req CreateAssetRequest,
 ) (*coredata.Asset, error) {
@@ -341,7 +500,7 @@ func (s AssetService) Create(
 		UpdatedAt:       now,
 	}
 
-	err := s.svc.pg.WithTx(ctx, func(ctx context.Context, conn pg.Tx) error {
+	err := s.pg.WithTx(ctx, func(ctx context.Context, conn pg.Tx) error {
 		if req.OwnerID != nil {
 			profile := &coredata.MembershipProfile{}
 			if err := profile.LoadByID(ctx, conn, scope, *req.OwnerID); err != nil {
@@ -392,7 +551,7 @@ func (s AssetService) Create(
 	return asset, nil
 }
 
-func (s AssetService) Delete(
+func (s *Service) Delete(
 	ctx context.Context,
 	scope coredata.Scoper,
 	assetID gid.GID,
@@ -400,7 +559,7 @@ func (s AssetService) Delete(
 ) error {
 	asset := &coredata.Asset{ID: assetID}
 
-	return s.svc.pg.WithTx(
+	return s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := asset.LoadByID(ctx, tx, scope, assetID); err != nil {
@@ -444,14 +603,14 @@ func (s AssetService) Delete(
 	)
 }
 
-func (s AssetService) GetChangeEvent(
+func (s *Service) GetChangeEvent(
 	ctx context.Context,
 	scope coredata.Scoper,
 	eventID gid.GID,
 ) (*coredata.AssetChangeEvent, error) {
 	event := &coredata.AssetChangeEvent{}
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			return event.LoadByID(ctx, conn, scope, eventID)
@@ -464,7 +623,7 @@ func (s AssetService) GetChangeEvent(
 	return event, nil
 }
 
-func (s AssetService) ListChangeEvents(
+func (s *Service) ListChangeEvents(
 	ctx context.Context,
 	scope coredata.Scoper,
 	assetID gid.GID,
@@ -472,7 +631,7 @@ func (s AssetService) ListChangeEvents(
 ) (*page.Page[*coredata.AssetChangeEvent, coredata.AssetChangeEventOrderField], error) {
 	var events coredata.AssetChangeEvents
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			return events.LoadByAssetID(ctx, conn, scope, assetID, cursor)
@@ -485,14 +644,14 @@ func (s AssetService) ListChangeEvents(
 	return page.NewPage(events, cursor), nil
 }
 
-func (s AssetService) CountChangeEvents(
+func (s *Service) CountChangeEvents(
 	ctx context.Context,
 	scope coredata.Scoper,
 	assetID gid.GID,
 ) (int, error) {
 	var count int
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			var err error

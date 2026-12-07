@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package probo
+package asset
 
 import (
 	"context"
@@ -105,7 +105,7 @@ func insertAssetChange(
 	return nil
 }
 
-func recordBusinessFunctionAssetChanges(
+func RecordBusinessFunctionAssetChanges(
 	ctx context.Context,
 	conn pg.Tx,
 	scope coredata.Scoper,

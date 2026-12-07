@@ -18,6 +18,7 @@ import (
 	"go.gearno.de/kit/log"
 	"go.gearno.de/x/ref"
 	"go.probo.inc/probo/pkg/accessreview"
+	"go.probo.inc/probo/pkg/asset"
 	cloudaws "go.probo.inc/probo/pkg/cloud/aws"
 	cloudazure "go.probo.inc/probo/pkg/cloud/azure"
 	cloudgcp "go.probo.inc/probo/pkg/cloud/gcp"
@@ -728,7 +729,7 @@ func (r *Resolver) AddAssetTool(ctx context.Context, req *mcp.CallToolRequest, i
 
 	asset, err := svc.Assets.Create(
 		ctx, scope,
-		probo.CreateAssetRequest{
+		asset.CreateAssetRequest{
 			OrganizationID:  input.OrganizationID,
 			Name:            input.Name,
 			Amount:          input.Amount,
@@ -758,7 +759,7 @@ func (r *Resolver) UpdateAssetTool(ctx context.Context, req *mcp.CallToolRequest
 
 	asset, err := svc.Assets.Update(
 		ctx, scope,
-		probo.UpdateAssetRequest{
+		asset.UpdateAssetRequest{
 			ID:              input.ID,
 			Name:            input.Name,
 			Amount:          input.Amount,
@@ -4953,8 +4954,13 @@ func (r *Resolver) PublishAssetListTool(ctx context.Context, req *mcp.CallToolRe
 		input.OrganizationID,
 		input.ApproverIds,
 		input.Minor,
+		input.AssetIds,
 	)
 	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, types.PublishAssetListOutput{}, fmt.Errorf("resource not found")
+		}
+
 		return nil, types.PublishAssetListOutput{}, fmt.Errorf("cannot publish asset list: %w", err)
 	}
 

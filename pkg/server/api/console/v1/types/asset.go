@@ -36,6 +36,12 @@ type (
 
 		Resolver any
 		ParentID gid.GID
+
+		// InventoryStatus selects the inventory count. Empty keeps the
+		// manual active count used by the existing assets field.
+		InventoryStatus   coredata.AssetStatus
+		IncludeDiscovered bool
+		InventoryFilter   *coredata.InventoryAssetFilter
 	}
 )
 
@@ -58,6 +64,27 @@ func NewAssetConnection(
 	}
 }
 
+func NewInventoryAssetConnection(
+	p *page.Page[*coredata.Asset, coredata.AssetOrderField],
+	resolver any,
+	parentID gid.GID,
+	status coredata.AssetStatus,
+	includeDiscovered bool,
+	filter *coredata.InventoryAssetFilter,
+) *AssetConnection {
+	connection := NewAssetConnection(p, resolver, parentID)
+	connection.InventoryStatus = status
+	connection.IncludeDiscovered = includeDiscovered
+	connection.InventoryFilter = filter
+
+	return connection
+}
+
+type InventoryAssetProvider struct {
+	Provider    coredata.ConnectorProvider
+	DisplayName string
+}
+
 func NewAssetEdge(asset *coredata.Asset, orderField coredata.AssetOrderField) *AssetEdge {
 	return &AssetEdge{
 		Node:   NewAsset(asset),
@@ -72,13 +99,24 @@ func NewAsset(asset *coredata.Asset) *Asset {
 		Amount:          asset.Amount,
 		AssetType:       asset.AssetType,
 		DataTypesStored: asset.DataTypesStored,
+		Kind:            asset.Kind,
+		ExternalID:      asset.ExternalID,
+		Region:          asset.Region,
+		Configuration:   rawJSONText(asset.Configuration),
+		SchemaVersion:   asset.SchemaVersion,
+		LastSeenAt:      asset.LastSeenAt,
 		Status:          asset.Status,
+		Organization:    &Organization{ID: asset.OrganizationID},
 		CreatedAt:       asset.CreatedAt,
 		UpdatedAt:       asset.UpdatedAt,
 	}
 
 	if asset.OwnerID != nil {
 		node.Owner = &Profile{ID: *asset.OwnerID}
+	}
+
+	if asset.ConnectorID != nil {
+		node.Connector = &Connector{ID: *asset.ConnectorID}
 	}
 
 	return node

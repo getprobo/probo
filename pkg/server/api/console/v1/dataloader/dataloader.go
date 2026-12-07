@@ -90,6 +90,14 @@ type (
 		ThirdPartyID       gid.GID
 	}
 
+	// OrganizationConnectorKey identifies a connector inside one organization.
+	// The organization is part of the key so a same-tenant connector from
+	// another organization is not returned for this load.
+	OrganizationConnectorKey struct {
+		OrganizationID gid.GID
+		ConnectorID    gid.GID
+	}
+
 	CompliancePortalDocumentAccessByDocumentKey struct {
 		TenantID                 gid.TenantID
 		CompliancePortalAccessID gid.GID
@@ -123,6 +131,7 @@ type (
 		Framework                                  *dataloadgen.Loader[gid.GID, *coredata.Framework]
 		Control                                    *dataloadgen.Loader[gid.GID, *coredata.Control]
 		ConnectorAccount                           *dataloadgen.Loader[gid.GID, *coredata.ConnectorAccount]
+		OrganizationConnector                      *dataloadgen.Loader[OrganizationConnectorKey, *coredata.Connector]
 		ConnectorUsedBySCIMBridge                  *dataloadgen.Loader[gid.GID, bool]
 		ThirdParty                                 *dataloadgen.Loader[gid.GID, *coredata.ThirdParty]
 		Document                                   *dataloadgen.Loader[gid.GID, *coredata.Document]
@@ -217,6 +226,7 @@ func (f *batchFetcher) newLoaders() *Loaders {
 		Framework:                                dataloadgen.NewMappedLoader(f.fetchFrameworks),
 		Control:                                  dataloadgen.NewMappedLoader(f.fetchControls),
 		ConnectorAccount:                         dataloadgen.NewMappedLoader(f.fetchConnectorAccounts),
+		OrganizationConnector:                    dataloadgen.NewMappedLoader(f.fetchOrganizationConnectors),
 		ConnectorUsedBySCIMBridge:                dataloadgen.NewMappedLoader(f.fetchConnectorUsedBySCIMBridge),
 		ThirdParty:                               dataloadgen.NewMappedLoader(f.fetchThirdParties),
 		Document:                                 dataloadgen.NewMappedLoader(f.fetchDocuments),
@@ -883,6 +893,49 @@ func (f *batchFetcher) fetchConnectorUsedBySCIMBridge(
 		}
 
 		maps.Copy(result, held)
+	}
+
+	return result, nil
+}
+
+func (f *batchFetcher) fetchOrganizationConnectors(
+	ctx context.Context,
+	keys []OrganizationConnectorKey,
+) (map[OrganizationConnectorKey]*coredata.Connector, error) {
+	type groupKey struct {
+		tenantID       gid.TenantID
+		organizationID gid.GID
+	}
+
+	idsByGroup := make(map[groupKey][]gid.GID)
+
+	for _, key := range keys {
+		group := groupKey{
+			tenantID:       key.OrganizationID.TenantID(),
+			organizationID: key.OrganizationID,
+		}
+		idsByGroup[group] = append(idsByGroup[group], key.ConnectorID)
+	}
+
+	result := make(map[OrganizationConnectorKey]*coredata.Connector, len(keys))
+
+	for group, connectorIDs := range idsByGroup {
+		connectors, err := f.probo.Connectors.GetMetadataByIDsForOrganization(
+			ctx,
+			scopeFromContext(ctx, group.tenantID),
+			group.organizationID,
+			connectorIDs,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("cannot batch load organization connectors: %w", err)
+		}
+
+		for _, connector := range connectors {
+			result[OrganizationConnectorKey{
+				OrganizationID: connector.OrganizationID,
+				ConnectorID:    connector.ID,
+			}] = connector
+		}
 	}
 
 	return result, nil

@@ -342,6 +342,174 @@ WHERE
 	return nil
 }
 
+func (a *Assets) CountInventoryByOrganizationID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	status AssetStatus,
+	includeDiscovered bool,
+	filter *InventoryAssetFilter,
+) (int, error) {
+	q := `
+SELECT
+	COUNT(id)
+FROM
+	assets
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND status = @status
+	AND (
+		@include_discovered::boolean
+		OR connector_id IS NULL
+		OR kind IS NULL
+		OR external_id IS NULL
+	)
+	AND %s
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment(), filter.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":    organizationID,
+		"status":             status,
+		"include_discovered": includeDiscovered,
+	}
+	maps.Copy(args, scope.SQLArguments())
+	maps.Copy(args, filter.SQLArguments())
+
+	row := conn.QueryRow(ctx, q, args)
+
+	var count int
+	if err := row.Scan(&count); err != nil {
+		return 0, fmt.Errorf("cannot scan count: %w", err)
+	}
+
+	return count, nil
+}
+
+func (a *Assets) LoadInventoryByOrganizationID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	status AssetStatus,
+	includeDiscovered bool,
+	filter *InventoryAssetFilter,
+	cursor *page.Cursor[AssetOrderField],
+) error {
+	q := `
+SELECT
+	id,
+	name,
+	organization_id,
+	owner_profile_id,
+	amount,
+	asset_type,
+	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
+	created_at,
+	updated_at
+FROM
+	assets
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND status = @status
+	AND (
+		@include_discovered::boolean
+		OR connector_id IS NULL
+		OR kind IS NULL
+		OR external_id IS NULL
+	)
+	AND %s
+	AND %s
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment(), filter.SQLFragment(), cursor.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":    organizationID,
+		"status":             status,
+		"include_discovered": includeDiscovered,
+	}
+	maps.Copy(args, scope.SQLArguments())
+	maps.Copy(args, filter.SQLArguments())
+	maps.Copy(args, cursor.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query inventory assets: %w", err)
+	}
+
+	assets, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Asset])
+	if err != nil {
+		return fmt.Errorf("cannot collect inventory assets: %w", err)
+	}
+
+	*a = assets
+
+	return nil
+}
+
+func (a *Assets) LoadInventoryKindsByOrganizationID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	includeDiscovered bool,
+) ([]string, error) {
+	q := fmt.Sprintf(`
+SELECT DISTINCT
+	kind
+FROM
+	assets
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND kind IS NOT NULL
+	AND btrim(kind) <> ''
+	AND (
+		@include_discovered::boolean
+		OR connector_id IS NULL
+		OR kind IS NULL
+		OR external_id IS NULL
+	)
+ORDER BY
+	kind ASC
+`, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":    organizationID,
+		"include_discovered": includeDiscovered,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot query inventory asset kinds: %w", err)
+	}
+
+	kinds, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("cannot collect inventory asset kinds: %w", err)
+	}
+
+	if kinds == nil {
+		return []string{}, nil
+	}
+
+	return kinds, nil
+}
+
 func (a *Asset) Insert(
 	ctx context.Context,
 	conn pg.Tx,
