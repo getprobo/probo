@@ -1553,12 +1553,64 @@ func TestDevicePostureReports(t *testing.T) {
 			&result,
 		)
 		require.Equal(t, 1, result.Node.PostureReports.TotalCount)
+	})
 
-		err := employee.ExecuteShouldFail(
+	t.Run("employee can read own device postures", func(t *testing.T) {
+		t.Parallel()
+
+		employee := sharedEmployee.ForTest(t)
+
+		enrolled, apiKey := enrollActivateAndAuthenticateDevice(t, employee, orgID)
+		deviceID := enrolled.EnrollDevice.Device.ID
+
+		require.Equal(
+			t,
+			http.StatusNoContent,
+			reportPostures(t, apiKey, []map[string]any{
+				osVersionPosture(
+					time.Now().UTC(),
+					"Ubuntu 24.04.2 LTS",
+					newPostureCorrelationID(t, deviceID),
+				),
+			}),
+		)
+
+		var result devicePostureReportsResult
+		employee.MustExecute(
+			devicePostureReportsQuery,
+			map[string]any{"id": deviceID},
+			&result,
+		)
+		assert.NotEmpty(t, result.Node.LatestPostures)
+	})
+
+	t.Run("employee cannot read another employees device postures", func(t *testing.T) {
+		t.Parallel()
+
+		owner := sharedOwner.ForTest(t)
+		employeeA := testutil.NewClientInOrg(t, testutil.RoleEmployee, owner)
+		employeeB := testutil.NewClientInOrg(t, testutil.RoleEmployee, owner)
+
+		enrolledB, apiKey := enrollActivateAndAuthenticateDevice(t, employeeB, orgID)
+		deviceID := enrolledB.EnrollDevice.Device.ID
+
+		require.Equal(
+			t,
+			http.StatusNoContent,
+			reportPostures(t, apiKey, []map[string]any{
+				osVersionPosture(
+					time.Now().UTC(),
+					"Ubuntu 24.04.2 LTS",
+					newPostureCorrelationID(t, deviceID),
+				),
+			}),
+		)
+
+		err := employeeA.ExecuteShouldFail(
 			devicePostureReportsQuery,
 			map[string]any{"id": deviceID},
 		)
-		require.Error(t, err, "employee must not read device postures")
+		require.Error(t, err, "employee must not read another employee's device postures")
 	})
 
 	t.Run("another organization cannot read posture reports", func(t *testing.T) {

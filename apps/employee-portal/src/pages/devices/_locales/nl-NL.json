@@ -13,6 +13,40 @@
     "pendingHostname": "In behandeling",
     "connected": "Verbonden",
     "disconnected": "Niet verbonden",
+    "pending": "In behandeling",
+    "revoked": "Ingetrokken",
+    "attention": "Actie vereist",
+    "revokedOn": "Ingetrokken op {{date}}",
+    "lastChecks": "Laatste controles",
+    "postures": {
+      "values": {
+        "on": "Aan",
+        "off": "Uit",
+        "immediate": "Onmiddellijk",
+        "seconds": "{{seconds}}s",
+        "minPasswordLength": "Min. lengte {{length}}",
+        "configured": "Geconfigureerd",
+        "none": "Geen",
+        "unknown": "Onbekend"
+      },
+      "checks": {
+        "diskEncryption": "Schijfversleuteling",
+        "screenLock": "Schermvergrendeling",
+        "firewallEnabled": "Firewall ingeschakeld",
+        "timeSync": "Tijdsynchronisatie",
+        "osVersion": "OS-versie",
+        "autoUpdate": "Automatische update",
+        "passwordPolicy": "Wachtwoordbeleid",
+        "remoteLogin": "Extern inloggen",
+        "malwareProtection": "Malwarebescherming"
+      },
+      "status": {
+        "pass": "Geslaagd",
+        "fail": "Mislukt",
+        "unknown": "Onbekend",
+        "notApplicable": "Niet van toepassing"
+      }
+    },
     "columns": {
       "hostname": "Apparaat",
       "details": "Details"
