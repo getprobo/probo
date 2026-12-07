@@ -4,6 +4,8 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.365.0] - 2026-12-07
+
 ### Added
 
 - `exportDocumentPDF` console mutation and MCP tool that render the live
@@ -23,6 +25,30 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 - A document no longer appears twice in a visitor's access list on the
   compliance portal when a rejected or voided version shares the number of
   the published one
+- The finding page no longer fails with an error for an auditor who can read
+  the finding but not its tasks. The tasks load only for a person who can
+  list them
+- A streamed tool call that takes no parameters no longer fails with
+  "Invalid parameters" on Anthropic models, so the agent can use such a tool
+  in a streamed run
+- A conversation with Claude no longer stays stuck after its system prompt,
+  tools or earlier messages change. The refused reasoning is dropped and the
+  call is retried once
+- A run that pauses for approval, or whose checkpoint cannot be saved, fails
+  and retries instead of being parked with no way to resume it
+- A restored run whose sub-agent pauses for approval can be decided again
+  instead of waiting with no pending call, and a restore that fails partway no
+  longer runs an approved call a second time
+- OpenAI tools whose schema an MCP server leaves loose are no longer refused
+  with a 400 `invalid_function_parameters` error
+- OpenAI errors reported inside a streamed response, such as server errors and
+  rate limits, are retried as they are for other requests. An account out of
+  credits is no longer retried before it fails
+- The prompt-injection guardrail checks every new user message of a run, not
+  only the last one, and no longer lets every message through when the
+  provider does not serve its classifier model
+- An agent with an output type whose last turn was prose asks for its output
+  instead of failing to parse that prose
 
 ## [0.364.0] - 2026-12-04
 
