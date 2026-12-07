@@ -259,10 +259,19 @@ func TestSyncInventorySource_AppearedOnNewEntitlements(t *testing.T) {
 
 	events = loadInventoryChangeEvents(t, ctx, client, fx)
 	require.Len(t, events, 2)
-	assert.Equal(t, coredata.AccessInventoryChangeTypeAppeared, events[1].ChangeType)
-	assert.Equal(t, "Owner", events[1].EntitlementKey)
-	require.NotNil(t, events[1].SyncRunID)
-	assert.Equal(t, run2.ID, *events[1].SyncRunID)
+	assert.Equal(t, coredata.AccessInventoryChangeTypeAppeared, events[0].ChangeType)
+
+	// Same-sync events can share created_at, so load order is not stable —
+	// assert the run2 APPEARED by entitlement key rather than slice index.
+	byEntitlementEvent := map[string]*coredata.AccessInventoryChangeEvent{}
+	for _, event := range events {
+		byEntitlementEvent[event.EntitlementKey] = event
+	}
+
+	require.Contains(t, byEntitlementEvent, "Owner")
+	assert.Equal(t, coredata.AccessInventoryChangeTypeAppeared, byEntitlementEvent["Owner"].ChangeType)
+	require.NotNil(t, byEntitlementEvent["Owner"].SyncRunID)
+	assert.Equal(t, run2.ID, *byEntitlementEvent["Owner"].SyncRunID)
 }
 
 func TestSyncInventorySource_EmptyRosterUpsertsDefaultResource(t *testing.T) {
