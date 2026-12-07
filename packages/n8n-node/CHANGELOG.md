@@ -4,6 +4,8 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.281.0] - 2026-12-07
+
 ### Added
 
 - Document Export PDF downloads a document as a PDF file. It exports the
