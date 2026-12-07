@@ -89,6 +89,86 @@ app.get("/", (_req: Request, res: Response) => {
 });
 
 // ---------------------------------------------------------------------------
+// Mock API (MOCK_API=true)
+//
+// When MOCK_API=true the server intercepts /api/sign/v1/* and returns
+// realistic fixture JSON so the full UI flow is demonstrable without a
+// real Probo backend. Remove this block (or set MOCK_API=false) in production.
+// ---------------------------------------------------------------------------
+if (process.env.MOCK_API === "true") {
+  // In-memory set of subjects who have accepted (resets on server restart)
+  const accepted = new Set<string>();
+
+  // GET /api/sign/v1/documents/:signingConfigId/content
+  app.get("/api/sign/v1/documents/:signingConfigId/content", (_req: Request, res: Response) => {
+    res.json({
+      document_version_id: "ver_01jk3mock4n5p6q7r8s9",
+      major: 1,
+      minor: 0,
+      content_html:
+        "<p>Welcome to Acme. By using our services you agree to the following terms.</p>" +
+        "<p>You may use the platform for lawful purposes only. We reserve the right " +
+        "to suspend accounts that violate these terms. See the full PDF for details.</p>",
+      content_sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      pdf_url: "https://example.com/mock-tos-v1.0.pdf",
+      consent_text:
+        "I agree to the Acme Terms of Service (v1.0) and confirm I am at least 18 years old.",
+      kind: "TERMS_OF_SERVICE",
+    });
+  });
+
+  // POST /api/sign/v1/acceptances/batch
+  app.post("/api/sign/v1/acceptances/batch", (req: Request, res: Response) => {
+    const body = req.body as {
+      external_user_id?: string;
+      acceptances?: Array<{ signing_config_id: string; document_version_id: string }>;
+    };
+    const sub = body.external_user_id ?? "demo-user";
+    accepted.add(sub);
+
+    res.status(201).json({
+      acceptances: (body.acceptances ?? []).map((a) => ({
+        acceptance_id: `acc_mock_${Date.now()}`,
+        subject_id: `sub_${sub.replace(/[^a-z0-9]/g, "")}`,
+        signing_config_id: a.signing_config_id,
+        document_version_id: a.document_version_id,
+        accepted_at: new Date().toISOString(),
+        mode: "TEST",
+        status: "pending_seal",
+      })),
+    });
+  });
+
+  // POST /api/sign/v1/subjects/:externalUserId/status  (batch status)
+  app.post("/api/sign/v1/subjects/:externalUserId/status", (req: Request, res: Response) => {
+    const sub = Array.isArray(req.params["externalUserId"])
+      ? (req.params["externalUserId"][0] ?? "")
+      : (req.params["externalUserId"] ?? "");
+    const body = req.body as { signing_config_ids?: string[] };
+    const hasAccepted = accepted.has(sub);
+    const result: Record<string, unknown> = {};
+
+    for (const id of body.signing_config_ids ?? []) {
+      result[id] = {
+        external_user_id: sub,
+        status: hasAccepted ? "ACCEPTED" : "REQUIRED",
+        current_version_id: "ver_01jk3mock4n5p6q7r8s9",
+        current_version_major: 1,
+        current_version_minor: 0,
+        ...(hasAccepted && {
+          subject_id: `sub_${sub.replace(/[^a-z0-9]/g, "")}`,
+          accepted_version_id: "ver_01jk3mock4n5p6q7r8s9",
+          accepted_at: new Date().toISOString(),
+        }),
+      };
+    }
+    res.json(result);
+  });
+
+  console.log("  ⚠️  MOCK_API=true — using fixture responses (no real Probo backend)\n");
+}
+
+// ---------------------------------------------------------------------------
 // POST /token
 //
 // Your backend mints a short-lived identity JWT and passes it to the browser.
