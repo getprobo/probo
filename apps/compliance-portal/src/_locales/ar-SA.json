@@ -1,0 +1,121 @@
+{
+  "topBar": {
+    "tagline": "بوابة الامتثال",
+    "getAccess": "طلب الوصول",
+    "openMenu": "فتح القائمة",
+    "closeMenu": "إغلاق القائمة",
+    "menuTitle": "القائمة",
+    "nav": {
+      "documents": "المستندات",
+      "subprocessors": "المعالجون الفرعيون",
+      "updates": "التحديثات",
+      "requests": "طلبات الخصوصية"
+    }
+  },
+  "userMenu": {
+    "subscribe": "الاشتراك في التحديثات",
+    "subscribed": "مشترك في التحديثات",
+    "signOut": "تسجيل الخروج",
+    "signOutFailed": "تعذّر تسجيل الخروج",
+    "switchToDarkMode": "التبديل إلى الوضع الداكن",
+    "switchToLightMode": "التبديل إلى الوضع الفاتح"
+  },
+  "locale": {
+    "label": "اللغة",
+    "updateFailed": "تعذّر تحديث اللغة",
+    "mismatch": {
+      "message": "أنت تعرض هذه الصفحة باللغة {{language}}.",
+      "switchToMine": "التبديل إلى {{language}}",
+      "useThis": "استخدام {{language}} لغةً لي",
+      "dismiss": "تجاهل"
+    }
+  },
+  "common": {
+    "error": "حدث خطأ ما",
+    "previousPage": "الصفحة السابقة",
+    "nextPage": "الصفحة التالية",
+    "pageOf": "الصفحة {{current}} من {{total}}",
+    "zoomOut": "تصغير",
+    "zoomIn": "تكبير"
+  },
+  "auth": {
+    "requestAccess": {
+      "success": "تم طلب الوصول"
+    },
+    "fullName": {
+      "title": "أضف اسمك",
+      "label": "الاسم الكامل",
+      "placeholder": "محمد أحمد",
+      "required": "الاسم الكامل مطلوب",
+      "tooShort": "الاسم الكامل قصير جدًا",
+      "submit": "متابعة"
+    },
+    "errors": {
+      "fullNameFailed": "تعذّر حفظ اسمك. يُرجى المحاولة مرة أخرى.",
+      "requestFailed": "تعذّر إكمال طلب الوصول. يُرجى المحاولة مرة أخرى."
+    }
+  },
+  "home": {
+    "heroTitle": "الامتثال لدى {{name}}.",
+    "heroDescription": "مرحبًا بك في بوابة الامتثال الخاصة بنا. ستجد هنا وثائق الأمان والشهادات الخاصة بنا.",
+    "sections": {
+      "compliance": "الامتثال",
+      "securityCommitments": "التزامات الأمان",
+      "trustedBy": "يثق بنا",
+      "recentUpdates": "آخر التحديثات"
+    },
+    "compliance": {
+      "viewDocuments": "عرض المستندات"
+    },
+    "recentUpdates": {
+      "viewAll": "عرض الكل"
+    }
+  },
+  "notFound": {
+    "title": "الصفحة غير موجودة",
+    "description": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
+    "backHome": "العودة إلى الصفحة الرئيسية"
+  },
+  "errors": {
+    "notFound": {
+      "title": "الصفحة غير موجودة",
+      "description": "الصفحة التي تبحث عنها غير موجودة أو ربما تم نقلها."
+    },
+    "forbidden": {
+      "title": "تم رفض الوصول",
+      "description": "ليست لديك صلاحية لعرض هذه الصفحة. اطلب الوصول أو عُد إلى بوابة الامتثال."
+    },
+    "serverError": {
+      "title": "حدث خطأ ما",
+      "description": "حدث خطأ من جانبنا. حاول مرة أخرى، أو تواصل مع الدعم إذا استمرت المشكلة."
+    },
+    "generic": {
+      "title": "تعذّر تحميل الصفحة",
+      "description": "لم نتمكن من تحميل هذه الصفحة. حاول مرة أخرى، أو تواصل مع الدعم إذا استمرت المشكلة."
+    },
+    "actions": {
+      "backToCompliancePortal": "العودة إلى بوابة الامتثال",
+      "tryAgain": "حاول مرة أخرى",
+      "contactSupport": "التواصل مع الدعم",
+      "requestAccess": "طلب الوصول"
+    },
+    "inline": {
+      "message": "تعذّر تحميل المحتوى",
+      "retry": "إعادة المحاولة"
+    }
+  },
+  "footer": {
+    "poweredBy": "مدعوم من"
+  },
+  "pagination": {
+    "previous": "الصفحة السابقة",
+    "next": "الصفحة التالية"
+  },
+  "nda": {
+    "unsignedBanner": {
+      "message": "وقّع اتفاقية عدم الإفصاح للوصول إلى المستندات الخاصة.",
+      "sign": "مراجعة وتوقيع",
+      "dismiss": "تجاهل"
+    }
+  }
+}

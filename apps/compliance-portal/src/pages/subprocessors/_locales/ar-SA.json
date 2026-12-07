@@ -1,0 +1,115 @@
+{
+  "title": "المعالجون الفرعيون",
+  "filters": {
+    "allCategories": "جميع الفئات",
+    "allRegions": "جميع المناطق",
+    "searchPlaceholder": "بحث..."
+  },
+  "empty": {
+    "title": "لا يوجد معالجون فرعيون مدرجون.",
+    "description": "لم تنشر بوابة الامتثال هذه أي معالجين فرعيين بعد.",
+    "filteredTitle": "لا يوجد معالجون فرعيون مطابقون لعوامل التصفية.",
+    "filteredDescription": "عدّل البحث أو عوامل التصفية لعرض المعالجين الفرعيين المتاحين.",
+    "clearFilters": "مسح عوامل التصفية"
+  },
+  "regions": {
+    "global": "عالمي",
+    "eu": "الاتحاد الأوروبي",
+    "moreRegions_zero": "لا توجد مناطق أخرى",
+    "moreRegions_one": "عرض منطقة أخرى",
+    "moreRegions_two": "عرض منطقتين أخريين",
+    "moreRegions_few": "عرض {{count}} مناطق أخرى",
+    "moreRegions_many": "عرض {{count}} منطقة أخرى",
+    "moreRegions_other": "عرض {{count}} منطقة أخرى"
+  },
+  "categories": {
+    "ANALYTICS": {
+      "label": "التحليلات",
+      "description": "تحليلات الاستخدام والقياس عن بُعد للمنتج."
+    },
+    "CLOUD_MONITORING": {
+      "label": "المراقبة السحابية",
+      "description": "إمكانية المراقبة والسجلات ومراقبة وقت التشغيل."
+    },
+    "CLOUD_PROVIDER": {
+      "label": "مزوّد الخدمات السحابية",
+      "description": "الاستضافة السحابية والحوسبة والتخزين والشبكات."
+    },
+    "COLLABORATION": {
+      "label": "التعاون",
+      "description": "أدوات التواصل والجدولة والعمل الجماعي."
+    },
+    "CUSTOMER_SUPPORT": {
+      "label": "دعم العملاء",
+      "description": "مكتب المساعدة والتذاكر ومراسلة العملاء."
+    },
+    "DATA_STORAGE_AND_PROCESSING": {
+      "label": "تخزين البيانات ومعالجتها",
+      "description": "قواعد البيانات ومستودعات البيانات ومسارات المعالجة."
+    },
+    "DOCUMENT_MANAGEMENT": {
+      "label": "إدارة المستندات",
+      "description": "تخزين المستندات وتوقيعها والتوقيع الإلكتروني."
+    },
+    "EMPLOYEE_MANAGEMENT": {
+      "label": "إدارة الموظفين",
+      "description": "الموارد البشرية والرواتب وشؤون الموظفين."
+    },
+    "ENGINEERING": {
+      "label": "الهندسة",
+      "description": "أدوات المطورين والمنصات الهندسية."
+    },
+    "FINANCE": {
+      "label": "المالية",
+      "description": "الفوترة والمدفوعات والمحاسبة."
+    },
+    "IDENTITY_PROVIDER": {
+      "label": "مزوّد الهوية",
+      "description": "المصادقة والدخول الموحّد (SSO) وإدارة الهوية."
+    },
+    "IT": {
+      "label": "تقنية المعلومات",
+      "description": "إدارة تقنية المعلومات وإدارة الأجهزة."
+    },
+    "MARKETING": {
+      "label": "التسويق",
+      "description": "التسويق وإدارة علاقات العملاء (CRM) والتفاعل مع الجمهور."
+    },
+    "OFFICE_OPERATIONS": {
+      "label": "عمليات المكتب",
+      "description": "عمليات بيئة العمل والمكتب."
+    },
+    "OTHER": {
+      "label": "أخرى",
+      "description": "خدمات داعمة أخرى."
+    },
+    "PASSWORD_MANAGEMENT": {
+      "label": "إدارة كلمات المرور",
+      "description": "إدارة بيانات الاعتماد والأسرار."
+    },
+    "PRODUCT_AND_DESIGN": {
+      "label": "المنتج والتصميم",
+      "description": "أدوات المنتج والتصميم."
+    },
+    "PROFESSIONAL_SERVICES": {
+      "label": "الخدمات المهنية",
+      "description": "الاستشارات والخدمات المهنية."
+    },
+    "RECRUITING": {
+      "label": "التوظيف",
+      "description": "التعيين واستقطاب المواهب وتتبّع المتقدمين."
+    },
+    "SALES": {
+      "label": "المبيعات",
+      "description": "تمكين المبيعات وإدارة علاقات العملاء (CRM)."
+    },
+    "SECURITY": {
+      "label": "الأمان",
+      "description": "الأمان والمراقبة والوصول الآمن."
+    },
+    "VERSION_CONTROL": {
+      "label": "التحكم في الإصدارات",
+      "description": "إدارة الشيفرة المصدرية واستضافة الشيفرة."
+    }
+  }
+}
