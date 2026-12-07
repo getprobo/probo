@@ -27,7 +27,7 @@ import {
   urlLocaleToLanguage,
 } from "#/lib/i18n/locale";
 
-// Syncs i18next and <html lang> with the `/:lang` route param. Locale validation
+// Syncs i18next and <html lang dir> with the `/:lang` route param. Locale validation
 // and unprefixed redirects happen in the route loader before this mounts.
 export function LocaleLayout() {
   const { lang } = useParams();
@@ -42,6 +42,7 @@ export function LocaleLayout() {
       void i18n.changeLanguage(language);
     }
     document.documentElement.lang = lang;
+    document.documentElement.dir = i18n.dir(language);
   }, [lang, i18n]);
 
   return <Outlet />;

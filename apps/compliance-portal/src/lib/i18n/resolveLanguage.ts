@@ -21,6 +21,7 @@
 export const SUPPORTED_LANGUAGES = [
   "en-US",
   "fr-FR",
+  "ar-SA",
   "de-DE",
   "es-ES",
   "id-ID",
@@ -42,6 +43,7 @@ export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number];
 const PREFIX_TO_LANGUAGE: Record<string, SupportedLanguage> = {
   en: "en-US",
   fr: "fr-FR",
+  ar: "ar-SA",
   de: "de-DE",
   es: "es-ES",
   id: "id-ID",
