@@ -4,6 +4,8 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.280.0] - 2026-12-07
+
 ### Added
 
 - `document export` saves a document as a PDF. It exports the live content,
