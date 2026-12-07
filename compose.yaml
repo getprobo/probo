@@ -176,9 +176,56 @@ services:
       - "./compose/keycloak:/opt/keycloak/data/import:ro"
       - "keycloak-data:/opt/keycloak/data/h2:rw"
 
-  fakecloud:
-    image: "ghcr.io/faiscadev/fakecloud@sha256:fef9be8a400c95c02cb8af894742558e6cb7987700d1acb2b0abbb4a4b916fdc"
+  # The host socket stays here. fakecloud gets a private socket that
+  # can only create, start, and inspect the RDS engine container.
+  fakecloud-socket-proxy:
+    image: "ghcr.io/wollomatic/socket-proxy@sha256:b9e5b7e320287ea329229c9cbe9c2f78492befe408c4510c6c76cd897696fa88"
     pull_policy: missing
+    # The host socket is owned by root. The image user cannot open it,
+    # so run as the socket owner. Capabilities stay dropped.
+    user: "0:0"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - "no-new-privileges:true"
+    command:
+      - "-proxysocketendpoint=/run/fakecloud-docker/proxy.sock"
+      - "-proxysocketendpointfilemode=384" # 0600
+      - "-allowhealthcheck"
+      # Reject a create that bind-mounts the host. Named volumes are unused.
+      - "-allowbindmountfrom=/var/empty"
+      - '-allowHEAD=(/_ping|/v1\.[0-9]+/_ping)'
+      - '-allowGET=/v1\.[0-9]+/(info|version|networks|networks/[^/]+|containers/json|containers/[^/]+/json|images/.+/json)'
+      - '-allowPOST=/v1\.[0-9]+/(images/create|containers/create|containers/[^/]+/(start|kill))'
+      - '-allowDELETE=/v1\.[0-9]+/containers/[^/]+'
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock:ro"
+      - "fakecloud-proxy:/run/fakecloud-docker"
+    healthcheck:
+      test: ["CMD", "/healthcheck"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 2s
+
+  fakecloud:
+    image: "ghcr.io/faiscadev/fakecloud@sha256:9be41fb9274d792dcd1de6914177021edb5d5fea168ceceb28793543ffeede2a"
+    pull_policy: missing
+    depends_on:
+      fakecloud-socket-proxy:
+        condition: service_healthy
+    environment:
+      DOCKER_HOST: "unix:///run/fakecloud-docker/proxy.sock"
+      # Engines publish ports on the host daemon. Probe them there.
+      FAKECLOUD_IN_CONTAINER: "1"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Engines attach to the daemon bridge. A compose network cannot open
+    # their published ports, so this service uses that bridge too.
+    network_mode: bridge
+    volumes:
+      - "fakecloud-proxy:/run/fakecloud-docker:ro"
     ports:
       - "4566:4566"
 
@@ -189,3 +236,11 @@ volumes:
   prometheus-data:
   tempo-data:
   keycloak-data:
+  # Root creates the filtered socket here. A new name avoids a volume
+  # left from the nobody user, which this process could not write.
+  fakecloud-proxy:
+    driver: local
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: "size=64k,uid=0,gid=0,mode=0700,noexec"
