@@ -117,12 +117,12 @@ export function AccessInventoryGrantListItem({
         </div>
       </TableCell>
       <TableCell width="8rem" minWidth="8rem">
-        <Text size={2} className="truncate">
+        <Text size={2} className="block truncate">
           {entitlement}
         </Text>
       </TableCell>
       <TableCell width="12rem" minWidth="12rem">
-        <Text size={2} className="truncate">
+        <Text size={2} className="block truncate">
           {sourceLabel}
         </Text>
       </TableCell>
