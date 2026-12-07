@@ -22,11 +22,7 @@ package download
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io"
-	"os"
-	"path/filepath"
 
 	"github.com/spf13/cobra"
 	"go.probo.inc/probo/pkg/cli/api"
@@ -65,7 +61,7 @@ func NewCmdDownload(f *cmdutil.Factory) *cobra.Command {
 				dest = args[1]
 			}
 
-			if dest == "-" && *flagOutput == cmdutil.OutputJSON {
+			if dest == cmdutil.SaveToStdout && *flagOutput == cmdutil.OutputJSON {
 				return fmt.Errorf("cannot download file: --json writes metadata and cannot share stdout with the file")
 			}
 
@@ -104,9 +100,9 @@ func NewCmdDownload(f *cmdutil.Factory) *cobra.Command {
 
 			defer func() { _ = body.Body.Close() }()
 
-			path, size, err := saveDownload(dest, body.FileName, body.Body, f.IOStreams.Out)
+			path, size, err := cmdutil.SaveFile(dest, body.FileName, body.Body, f.IOStreams.Out)
 			if err != nil {
-				return err
+				return fmt.Errorf("cannot download file: %w", err)
 			}
 
 			downloaded := downloadedFile{
@@ -124,7 +120,7 @@ func NewCmdDownload(f *cmdutil.Factory) *cobra.Command {
 				return nil
 			}
 
-			if dest == "-" {
+			if dest == cmdutil.SaveToStdout {
 				_, _ = fmt.Fprintf(f.IOStreams.ErrOut, "Downloaded %s\n", body.FileName)
 
 				return nil
@@ -139,61 +135,4 @@ func NewCmdDownload(f *cmdutil.Factory) *cobra.Command {
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 
 	return cmd
-}
-
-func saveDownload(dest, name string, body io.Reader, stdout io.Writer) (string, int64, error) {
-	if dest == "-" {
-		n, err := io.Copy(stdout, body)
-		if err != nil {
-			return "", 0, fmt.Errorf("cannot download file: %w", err)
-		}
-
-		return "-", n, nil
-	}
-
-	path := name
-
-	if dest != "" {
-		info, err := os.Stat(dest)
-		switch {
-		case err == nil && info.IsDir():
-			path = filepath.Join(dest, name)
-		case err == nil || os.IsNotExist(err):
-			path = dest
-		default:
-			return "", 0, fmt.Errorf("cannot download file: %w", err)
-		}
-	}
-
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
-		if errors.Is(err, os.ErrExist) {
-			return "", 0, fmt.Errorf("cannot download file: %s already exists", path)
-		}
-
-		return "", 0, fmt.Errorf("cannot download file: %w", err)
-	}
-
-	remove := true
-
-	defer func() {
-		if remove {
-			_ = os.Remove(path)
-		}
-	}()
-
-	n, err := io.Copy(file, body)
-	if err != nil {
-		_ = file.Close()
-
-		return "", 0, fmt.Errorf("cannot download file: %w", err)
-	}
-
-	if err := file.Close(); err != nil {
-		return "", 0, fmt.Errorf("cannot download file: %w", err)
-	}
-
-	remove = false
-
-	return path, n, nil
 }

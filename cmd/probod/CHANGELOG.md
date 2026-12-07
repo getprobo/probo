@@ -4,8 +4,22 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- `exportDocumentPDF` console mutation and MCP tool that render the live
+  document as a PDF. A draft that was never published or sent for approval
+  can be exported, and a published document exports its unpublished edits
+  too, numbered as the next major version
+
 ### Fixed
 
+- The console downloads a document in Draft or Pending Approval again. The
+  download exports the version pending approval, else the latest published
+  version, else the live draft. The dialog says which one it exports, hides
+  the signatures option for a draft, which has none, and a draft downloads
+  as `<title>-draft.pdf`
+- A bulk document export that includes a draft or a document pending
+  approval no longer fails
 - A document no longer appears twice in a visitor's access list on the
   compliance portal when a rejected or voided version shares the number of
   the published one

@@ -721,6 +721,7 @@ extend type Mutation {
     exportDocumentVersionPDF(
         input: ExportDocumentVersionPDFInput!
     ): ExportDocumentVersionPDFPayload!
+    exportDocumentPDF(input: ExportDocumentPDFInput!): ExportDocumentPDFPayload!
     exportEmployeeDocumentVersionPDF(
         input: ExportEmployeeDocumentVersionPDFInput!
     ): ExportEmployeeDocumentVersionPDFPayload!
@@ -782,6 +783,12 @@ input ExportDocumentVersionPDFInput {
     watermarkText: String
     watermarkEmail: EmailAddr @deprecated(reason: "Use watermarkText.")
     withSignatures: Boolean!
+}
+
+input ExportDocumentPDFInput {
+    documentId: ID!
+    withWatermark: Boolean!
+    watermarkText: String
 }
 
 input ExportEmployeeDocumentVersionPDFInput {
@@ -891,6 +898,10 @@ type DeleteDocumentPayload {
 }
 
 type ExportDocumentVersionPDFPayload {
+    data: String!
+}
+
+type ExportDocumentPDFPayload {
     data: String!
 }
 

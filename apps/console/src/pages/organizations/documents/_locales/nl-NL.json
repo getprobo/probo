@@ -37,7 +37,9 @@
       "download": {
         "item": "PDF downloaden",
         "title": "PDF downloaden",
-        "description": "Gepubliceerde versie {{version}} als PDF exporteren.",
+        "descriptionPublished": "Gepubliceerde versie {{version}} als PDF exporteren.",
+        "descriptionPendingApproval": "Versie {{version}}, in afwachting van goedkeuring, als PDF exporteren.",
+        "descriptionDraft": "Het huidige concept als PDF exporteren. Het is nog niet gepubliceerd.",
         "signatures": "Handtekeningen toevoegen",
         "signaturesDescription": "Voeg de handtekeningen toe die voor deze versie zijn verzameld.",
         "watermark": "Watermerk toevoegen",

@@ -7,6 +7,7 @@ package mcp_v1
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -33,6 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/mail"
 	"go.probo.inc/probo/pkg/mailman"
 	"go.probo.inc/probo/pkg/page"
+	"go.probo.inc/probo/pkg/pdfutils"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/prosemirror"
 	"go.probo.inc/probo/pkg/resourcealias"
@@ -12896,5 +12898,38 @@ func (r *Resolver) GetAssetChangeEventTool(ctx context.Context, req *mcp.CallToo
 
 	return nil, types.GetAssetChangeEventOutput{
 		AssetChangeEvent: types.NewAssetChangeEvent(event),
+	}, nil
+}
+
+func (r *Resolver) ExportDocumentPDFTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ExportDocumentPDFInput) (*mcp.CallToolResult, types.ExportDocumentPDFOutput, error) {
+	scope, err := r.Authorize(ctx, input.DocumentID, probo.ActionDocumentVersionExportPDF)
+	if err != nil {
+		return nil, types.ExportDocumentPDFOutput{}, err
+	}
+
+	options := probo.ExportPDFOptions{WithWatermark: input.WithWatermark}
+
+	if input.WithWatermark {
+		watermarkText := input.WatermarkText
+		if watermarkText == nil {
+			identity := authn.IdentityFromContext(ctx)
+			watermarkText = new(pdfutils.TruncateWatermarkText(identity.EmailAddress.String()))
+		}
+
+		if err := pdfutils.ValidateWatermarkText(*watermarkText); err != nil {
+			return nil, types.ExportDocumentPDFOutput{}, fmt.Errorf("invalid watermark text: %w", err)
+		}
+
+		options.WatermarkText = watermarkText
+	}
+
+	pdf, err := r.proboSvc.Documents.ExportLivePDF(ctx, scope, input.DocumentID, options)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot export document PDF", log.Error(err))
+		return nil, types.ExportDocumentPDFOutput{}, fmt.Errorf("internal error")
+	}
+
+	return nil, types.ExportDocumentPDFOutput{
+		ContentBase64: base64.StdEncoding.EncodeToString(pdf),
 	}, nil
 }

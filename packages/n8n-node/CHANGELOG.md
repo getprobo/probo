@@ -4,6 +4,12 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+### Added
+
+- Document Export PDF downloads a document as a PDF file. It exports the
+  live content, so a document in Draft or Pending Approval can be exported,
+  and an optional watermark stamps every page
+
 ## [0.280.1] - 2026-12-04
 
 ### Fixed

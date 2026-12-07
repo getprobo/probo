@@ -4,6 +4,16 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `document export` saves a document as a PDF. It exports the live content,
+  so a document in Draft or Pending Approval can be exported, and a
+  published document exports its unpublished edits too. `--watermark`
+  stamps every page, with `--watermark-text` to set the text (it defaults to
+  your email address). The optional `[path]` is a file or a directory, and
+  defaults to `<document-id>.pdf` in the current directory; `-` writes to
+  stdout. It refuses to overwrite an existing file
+
 ## [0.279.1] - 2026-12-04
 
 ### Fixed

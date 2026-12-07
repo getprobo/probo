@@ -11077,6 +11077,31 @@ components:
           $ref: "#/components/schemas/DocumentVersionApprovalQuorum"
           description: Set when an approval was requested from the document's default approvers instead of publishing directly.
 
+    ExportDocumentPDFInput:
+      type: object
+      required:
+        - document_id
+        - with_watermark
+      properties:
+        document_id:
+          $ref: "#/components/schemas/GID"
+          description: Document ID
+        with_watermark:
+          type: boolean
+          description: When true, stamp every page with the watermark text
+        watermark_text:
+          type: string
+          description: Watermark text, at most 64 bytes; longer or blank text is rejected. Ignored unless with_watermark is true. Defaults to the caller's email address, cut to 64 bytes when longer.
+
+    ExportDocumentPDFOutput:
+      type: object
+      required:
+        - content_base64
+      properties:
+        content_base64:
+          type: string
+          description: PDF bytes encoded as base64
+
     DeleteDocumentInput:
       type: object
       required:
@@ -22680,6 +22705,18 @@ tools:
       $ref: "#/components/schemas/PublishDocumentInput"
     outputSchema:
       $ref: "#/components/schemas/PublishDocumentOutput"
+  - name: exportDocumentPDF
+    title: Export Document PDF
+    description: Render a document as a PDF and return the bytes base64-encoded. The live content is exported as it stands, so a document in Draft or Pending Approval can be exported, and a published document exports its unpublished edits too. The result is numbered as the next major version and has no signatures. Set with_watermark to stamp every page; watermark_text defaults to the caller's email address and is limited to 64 bytes.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ExportDocumentPDFInput"
+    outputSchema:
+      $ref: "#/components/schemas/ExportDocumentPDFOutput"
   - name: deleteDocument
     title: Delete Document
     description: Delete a document

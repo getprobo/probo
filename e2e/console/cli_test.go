@@ -534,6 +534,61 @@ func TestCLI_FilesAndContext(t *testing.T) {
 	require.NoError(t, json.Unmarshal([]byte(logged), &entries), "stdout:\n%s", logged)
 }
 
+func TestCLI_DocumentExport(t *testing.T) {
+	t.Parallel()
+
+	session := newPRBSession(t)
+	name := factory.SafeName("export")
+
+	documentID := session.mustID(
+		"document", "create",
+		"--org", session.orgID,
+		"--title", name+"-document",
+		"--document-type", "POLICY",
+		"--classification", "INTERNAL",
+	)
+
+	dir := t.TempDir()
+
+	var exported struct {
+		ID   string `json:"id"`
+		Path string `json:"path"`
+		Size int64  `json:"size"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(session.must("document", "export", documentID, dir, "--json")), &exported))
+	assert.Equal(t, documentID, exported.ID)
+	assert.Equal(t, filepath.Join(dir, documentID+".pdf"), exported.Path)
+
+	pdf, err := os.ReadFile(exported.Path)
+	require.NoError(t, err)
+	testutil.RequirePDF(t, pdf)
+	assert.False(t, testutil.PDFHasWatermark(t, pdf))
+	assert.EqualValues(t, len(pdf), exported.Size)
+
+	_, stderr, err := session.run("document", "export", documentID, dir)
+	require.Error(t, err)
+	assert.Contains(t, stderr, "already exists")
+
+	// The destination is checked before the server renders anything, so an
+	// existing file fails ahead of the lookup of an unknown document.
+	_, stderr, err = session.run("document", "export", "not-a-document", exported.Path)
+	require.Error(t, err)
+	assert.Contains(t, stderr, "already exists")
+
+	watermarked := filepath.Join(dir, "watermarked.pdf")
+	session.must("document", "export", documentID, watermarked, "--watermark", "--watermark-text", "Reviewer copy")
+	watermarkedPDF, err := os.ReadFile(watermarked)
+	require.NoError(t, err)
+	testutil.RequirePDF(t, watermarkedPDF)
+	assert.True(t, testutil.PDFHasWatermark(t, watermarkedPDF))
+
+	testutil.RequirePDF(t, []byte(session.must("document", "export", documentID, "-")))
+
+	_, stderr, err = session.run("document", "export", documentID, "--watermark-text", "Reviewer copy")
+	require.Error(t, err)
+	assert.Contains(t, stderr, "--watermark-text requires --watermark")
+}
+
 func TestCLI_ListWindow(t *testing.T) {
 	t.Parallel()
 

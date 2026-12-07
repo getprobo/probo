@@ -1912,6 +1912,41 @@ func (r *mutationResolver) ExportDocumentVersionPDF(ctx context.Context, input t
 	}, nil
 }
 
+// ExportDocumentPDF is the resolver for the exportDocumentPDF field.
+func (r *mutationResolver) ExportDocumentPDF(ctx context.Context, input types.ExportDocumentPDFInput) (*types.ExportDocumentPDFPayload, error) {
+	scope, err := r.authorize(ctx, input.DocumentID, probo.ActionDocumentVersionExportPDF)
+	if err != nil {
+		return nil, err
+	}
+
+	watermarkText := input.WatermarkText
+	if input.WithWatermark && watermarkText == nil {
+		identity := authn.IdentityFromContext(ctx)
+		watermarkText = new(pdfutils.TruncateWatermarkText(identity.EmailAddress.String()))
+	}
+
+	if input.WithWatermark {
+		if err := pdfutils.ValidateWatermarkText(*watermarkText); err != nil {
+			return nil, gqlx.Invalid(ctx, err)
+		}
+	}
+
+	options := probo.ExportPDFOptions{
+		WithWatermark: input.WithWatermark,
+		WatermarkText: watermarkText,
+	}
+
+	pdf, err := r.probo.Documents.ExportLivePDF(ctx, scope, input.DocumentID, options)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot export document PDF", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.ExportDocumentPDFPayload{
+		Data: fmt.Sprintf("data:application/pdf;base64,%s", base64.StdEncoding.EncodeToString(pdf)),
+	}, nil
+}
+
 // ExportEmployeeDocumentVersionPDF is the resolver for the exportEmployeeDocumentVersionPDF field.
 func (r *mutationResolver) ExportEmployeeDocumentVersionPDF(ctx context.Context, input types.ExportEmployeeDocumentVersionPDFInput) (*types.ExportEmployeeDocumentVersionPDFPayload, error) {
 	scope, err := r.authorize(ctx, input.DocumentVersionID, probo.ActionEmployeeDocumentVersionExportPDF)
