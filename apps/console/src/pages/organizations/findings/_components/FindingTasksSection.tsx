@@ -25,11 +25,14 @@ import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
 import { Link } from "@probo/ui/src/v2/Link/Link";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
+import { Suspense } from "react";
 import { useTranslation } from "react-i18next";
-import { graphql, usePaginationFragment } from "react-relay";
+import { graphql, useFragment, useLazyLoadQuery, usePaginationFragment } from "react-relay";
 
 import type { FindingTasksSection_finding$key } from "#/__generated__/core/FindingTasksSection_finding.graphql";
 import type { FindingTasksSectionLinkMutation } from "#/__generated__/core/FindingTasksSectionLinkMutation.graphql";
+import type { FindingTasksSectionList_finding$key } from "#/__generated__/core/FindingTasksSectionList_finding.graphql";
+import type { FindingTasksSectionListQuery } from "#/__generated__/core/FindingTasksSectionListQuery.graphql";
 import type { FindingTasksSectionPaginationQuery } from "#/__generated__/core/FindingTasksSectionPaginationQuery.graphql";
 import type { FindingTasksSectionUnlinkMutation } from "#/__generated__/core/FindingTasksSectionUnlinkMutation.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
@@ -40,7 +43,25 @@ import { FindingTaskCombobox } from "./FindingTaskCombobox";
 import { findingsPage } from "./variants";
 
 const findingTasksSectionFragment = graphql`
-  fragment FindingTasksSection_finding on Finding
+  fragment FindingTasksSection_finding on Finding {
+    id
+    canListTasks: permission(action: "core:task:list")
+  }
+`;
+
+const findingTasksListQuery = graphql`
+  query FindingTasksSectionListQuery($findingId: ID!) {
+    node(id: $findingId) {
+      __typename
+      ... on Finding {
+        ...FindingTasksSectionList_finding
+      }
+    }
+  }
+`;
+
+const findingTasksListFragment = graphql`
+  fragment FindingTasksSectionList_finding on Finding
   @refetchable(queryName: "FindingTasksSectionPaginationQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
@@ -94,6 +115,32 @@ interface FindingTasksSectionProps {
 }
 
 export function FindingTasksSection({ findingKey }: FindingTasksSectionProps) {
+  const finding = useFragment(findingTasksSectionFragment, findingKey);
+  if (!finding.canListTasks) {
+    return null;
+  }
+
+  return (
+    <Suspense fallback={null}>
+      <FindingTasksLoaded findingId={finding.id} />
+    </Suspense>
+  );
+}
+
+function FindingTasksLoaded({ findingId }: { findingId: string }) {
+  const data = useLazyLoadQuery<FindingTasksSectionListQuery>(
+    findingTasksListQuery,
+    { findingId },
+  );
+  const findingKey = data.node?.__typename === "Finding" ? data.node : null;
+  if (findingKey == null) {
+    return null;
+  }
+
+  return <FindingTasksList findingKey={findingKey} />;
+}
+
+function FindingTasksList({ findingKey }: { findingKey: FindingTasksSectionList_finding$key }) {
   const { t } = useTranslation("organizations/findings");
   const organizationId = useOrganizationId();
   const {
@@ -103,8 +150,8 @@ export function FindingTasksSection({ findingKey }: FindingTasksSectionProps) {
     isLoadingNext,
   } = usePaginationFragment<
     FindingTasksSectionPaginationQuery,
-    FindingTasksSection_finding$key
-  >(findingTasksSectionFragment, findingKey);
+    FindingTasksSectionList_finding$key
+  >(findingTasksListFragment, findingKey);
   const [linkTask, isLinking] = useMutation<FindingTasksSectionLinkMutation>(linkTaskMutation, {
     errorToast: t("details.tasks.linkError"),
   });
