@@ -116,17 +116,17 @@ export function AccessInventoryGrantListItem({
           )}
         </div>
       </TableCell>
-      <TableCell overflow="truncate">
+      <TableCell width="8rem" minWidth="8rem">
         <Text size={2} className="truncate">
           {entitlement}
         </Text>
       </TableCell>
-      <TableCell overflow="truncate">
+      <TableCell width="12rem" minWidth="12rem">
         <Text size={2} className="truncate">
           {sourceLabel}
         </Text>
       </TableCell>
-      <TableCell>
+      <TableCell width="8rem" minWidth="8rem">
         <Badge
           size={1}
           variant="soft"
@@ -139,7 +139,7 @@ export function AccessInventoryGrantListItem({
           )}
         </Badge>
       </TableCell>
-      <TableCell>
+      <TableCell width="10rem" minWidth="10rem">
         <Text size={2} color="neutral" className="whitespace-nowrap">
           {dateTimeFormat(i18n.language, grant.lastSeenAt)}
         </Text>
