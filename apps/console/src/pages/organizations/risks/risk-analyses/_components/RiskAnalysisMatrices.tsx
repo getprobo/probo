@@ -50,7 +50,7 @@ export const riskAnalysisMatricesFragment = graphql`
       level
       minScore
     }
-    matrixCells(asOf: $asOf) {
+    matrixCells(asOf: $asOf) @required(action: THROW) {
       type
       likelihood
       impact

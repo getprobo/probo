@@ -76,7 +76,7 @@ const taskAssigneeMenuFragment = graphql`
       after: $after
       orderBy: { direction: DESC, field: CREATED_AT }
       filter: $filter
-    ) @connection(key: "PeopleMenu_profiles", filters: ["filter"]) {
+    ) @connection(key: "PeopleMenu_profiles", filters: ["filter"]) @required(action: THROW) {
       edges {
         node {
           id

@@ -51,25 +51,25 @@ export const riskDetailLayoutQuery = graphql`
         referenceId
         name
         description
-        internalControlsInfo: internalControls(first: 0) {
+        internalControlsInfo: internalControls(first: 0) @required(action: THROW) {
+          totalCount @required(action: THROW)
+        }
+        documentsInfo: documents(first: 0) @required(action: THROW) {
+          totalCount @required(action: THROW)
+        }
+        controlsInfo: controls(first: 0) @required(action: THROW) {
+          totalCount @required(action: THROW)
+        }
+        obligationsInfo: obligations(first: 0) @required(action: THROW) {
+          totalCount @required(action: THROW)
+        }
+        scenariosInfo: scenarios(first: 0) @required(action: THROW) {
           totalCount
         }
-        documentsInfo: documents(first: 0) {
-          totalCount
+        treatmentPlansInfo: treatmentPlans(first: 0) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
-        controlsInfo: controls(first: 0) {
-          totalCount
-        }
-        obligationsInfo: obligations(first: 0) {
-          totalCount
-        }
-        scenariosInfo: scenarios(first: 0) {
-          totalCount
-        }
-        treatmentPlansInfo: treatmentPlans(first: 0) {
-          totalCount
-        }
-        riskAnalysisHistoryCount
+        riskAnalysisHistoryCount @required(action: THROW)
         canUpdate: permission(action: "risk-management:risk:update")
         canDelete: permission(action: "risk-management:risk:delete")
         ...FormRiskDialog_risk

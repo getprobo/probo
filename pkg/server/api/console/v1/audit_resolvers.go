@@ -286,10 +286,10 @@ func (r *auditResolver) Permission(ctx context.Context, obj *types.Audit, action
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *auditConnectionResolver) TotalCount(ctx context.Context, obj *types.AuditConnection) (int, error) {
+func (r *auditConnectionResolver) TotalCount(ctx context.Context, obj *types.AuditConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionAuditList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -297,45 +297,45 @@ func (r *auditConnectionResolver) TotalCount(ctx context.Context, obj *types.Aud
 		count, err := r.probo.Audits.CountForOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *findingResolver:
 		count, err := r.probo.Audits.CountForFindingID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *controlResolver:
 		count, err := r.probo.Audits.CountForControlID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *frameworkResolver:
 		count, err := r.probo.Audits.CountForFrameworkID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *auditProgramResolver:
 		count, err := r.probo.AuditPrograms.CountAuditsForAuditProgramID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	default:
 		r.logger.ErrorCtx(ctx, "unsupported resolver", log.Any("resolver", obj.Resolver))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 }
 
@@ -514,10 +514,10 @@ func (r *findingResolver) Permission(ctx context.Context, obj *types.Finding, ac
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *findingConnectionResolver) TotalCount(ctx context.Context, obj *types.FindingConnection) (int, error) {
+func (r *findingConnectionResolver) TotalCount(ctx context.Context, obj *types.FindingConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionFindingList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	var (
@@ -544,31 +544,31 @@ func (r *findingConnectionResolver) TotalCount(ctx context.Context, obj *types.F
 		count, err := r.probo.Findings.CountForOrganizationID(ctx, scope, obj.ParentID, findingFilter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count findings", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *auditResolver:
 		count, err := r.probo.Findings.CountForAuditID(ctx, scope, obj.ParentID, findingFilter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count findings", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *taskResolver:
 		count, err := r.probo.Findings.CountForTaskID(ctx, scope, obj.ParentID, findingFilter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count findings", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver", log.Any("resolver", obj.Resolver))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // CreateAudit is the resolver for the createAudit field.

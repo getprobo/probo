@@ -73,7 +73,7 @@ const frameworkDetailFragment = graphql`
         controls(
             first: 250
             orderBy: { field: SECTION_TITLE, direction: ASC }
-        ) {
+        ) @required(action: THROW) {
             __id
             edges {
                 node {

@@ -53,10 +53,10 @@ export const connectorDetailsPageQuery = graphql`
       __typename
       ... on Organization {
         canCreateConnector: permission(action: "core:connector:create")
-        connectors(filter: { providers: [$provider] }) {
+        connectors(filter: { providers: [$provider] }) @required(action: THROW) {
           id
           provider
-          displayName
+          displayName @required(action: THROW)
           ...ConnectorDocumentationLink_connector
           ...ConnectorListItem_connector
         }

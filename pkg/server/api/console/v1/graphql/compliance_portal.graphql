@@ -435,7 +435,7 @@ type CompliancePortal implements Node {
     slug: String!
     createdAt: Datetime!
     updatedAt: Datetime!
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     slackbotNotificationChannel: SlackbotNotificationChannel
         @goField(forceResolver: true)
 
@@ -446,7 +446,7 @@ type CompliancePortal implements Node {
         before: CursorKey
         orderBy: CompliancePortalAccessOrder
         filter: CompliancePortalAccessFilter
-    ): CompliancePortalAccessConnection! @goField(forceResolver: true)
+    ): CompliancePortalAccessConnection @goField(forceResolver: true)
 
     references(
         first: Int
@@ -454,7 +454,7 @@ type CompliancePortal implements Node {
         last: Int
         before: CursorKey
         orderBy: CompliancePortalReferenceOrder
-    ): CompliancePortalReferenceConnection! @goField(forceResolver: true)
+    ): CompliancePortalReferenceConnection @goField(forceResolver: true)
 
     commitmentGroups(
         first: Int
@@ -462,7 +462,7 @@ type CompliancePortal implements Node {
         last: Int
         before: CursorKey
         orderBy: CompliancePortalCommitmentGroupOrder
-    ): CompliancePortalCommitmentGroupConnection! @goField(forceResolver: true)
+    ): CompliancePortalCommitmentGroupConnection @goField(forceResolver: true)
 
     complianceFrameworks(
         first: Int
@@ -470,7 +470,7 @@ type CompliancePortal implements Node {
         last: Int
         before: CursorKey
         orderBy: ComplianceFrameworkOrder
-    ): ComplianceFrameworkConnection! @goField(forceResolver: true)
+    ): ComplianceFrameworkConnection @goField(forceResolver: true)
 
     customLinks(
         first: Int
@@ -478,9 +478,9 @@ type CompliancePortal implements Node {
         last: Int
         before: CursorKey
         orderBy: ComplianceCustomLinkOrder
-    ): ComplianceCustomLinkConnection! @goField(forceResolver: true)
+    ): ComplianceCustomLinkConnection @goField(forceResolver: true)
 
-    memberCandidates(query: String!): [Profile!]! @goField(forceResolver: true)
+    memberCandidates(query: String!): [Profile!] @goField(forceResolver: true)
 
     compliancePortalFiles(
         first: Int
@@ -488,7 +488,7 @@ type CompliancePortal implements Node {
         last: Int
         before: CursorKey
         orderBy: CompliancePortalFileOrder
-    ): CompliancePortalFileConnection! @goField(forceResolver: true)
+    ): CompliancePortalFileConnection @goField(forceResolver: true)
 
     mailingList: MailingList @goField(forceResolver: true)
 
@@ -496,7 +496,7 @@ type CompliancePortal implements Node {
 
     customDomain: CustomDomain @goField(forceResolver: true)
 
-    publicUrl: String! @goField(forceResolver: true)
+    publicUrl: String @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
 }
@@ -505,26 +505,26 @@ type CompliancePortalConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.CompliancePortalConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [CompliancePortalEdge!]!
     pageInfo: PageInfo!
 }
 
 type CompliancePortalDocument implements Node {
     id: ID!
-    document: Document! @goField(forceResolver: true)
+    document: Document @goField(forceResolver: true)
     visibility: CompliancePortalLinkedVisibility!
 }
 
 type CompliancePortalAudit implements Node {
     id: ID!
-    audit: Audit! @goField(forceResolver: true)
+    audit: Audit @goField(forceResolver: true)
     visibility: CompliancePortalLinkedVisibility!
 }
 
 type CompliancePortalThirdParty implements Node {
     id: ID!
-    thirdParty: ThirdParty! @goField(forceResolver: true)
+    thirdParty: ThirdParty @goField(forceResolver: true)
 }
 
 type CompliancePortalEdge {
@@ -539,12 +539,12 @@ type CompliancePortalAccess implements Node {
     ndaSignature: ElectronicSignature @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
-    pendingRequestCount: Int! @goField(forceResolver: true)
-    activeCount: Int! @goField(forceResolver: true)
+    pendingRequestCount: Int @goField(forceResolver: true)
+    activeCount: Int @goField(forceResolver: true)
     organizationId: ID!
     identityID: ID!
 
-    identity: CompliancePortalAccessIdentity! @goField(forceResolver: true)
+    identity: CompliancePortalAccessIdentity @goField(forceResolver: true)
 
     resources(
         first: Int
@@ -553,7 +553,7 @@ type CompliancePortalAccess implements Node {
         before: CursorKey
         orderBy: CompliancePortalAccessResourceOrder
         filter: CompliancePortalAccessResourceFilter
-    ): CompliancePortalAccessResourceConnection! @goField(forceResolver: true)
+    ): CompliancePortalAccessResourceConnection @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
 }
@@ -594,7 +594,7 @@ type CompliancePortalAccessResourceConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.CompliancePortalAccessResourceConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [CompliancePortalAccessResourceEdge!]!
     pageInfo: PageInfo!
 }
@@ -609,7 +609,7 @@ type CompliancePortalReference implements Node {
     name: String!
     description: String
     websiteUrl: String!
-    logo: File! @goField(forceResolver: true)
+    logo: File @goField(forceResolver: true)
     rank: Int!
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -621,7 +621,7 @@ type CompliancePortalReferenceConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.CompliancePortalReferenceConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [CompliancePortalReferenceEdge!]!
     pageInfo: PageInfo!
 }
@@ -645,7 +645,7 @@ type CompliancePortalCommitmentGroup implements Node {
         last: Int
         before: CursorKey
         orderBy: CompliancePortalCommitmentOrder
-    ): CompliancePortalCommitmentConnection! @goField(forceResolver: true)
+    ): CompliancePortalCommitmentConnection @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
 }
@@ -654,7 +654,7 @@ type CompliancePortalCommitmentGroupConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.CompliancePortalCommitmentGroupConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [CompliancePortalCommitmentGroupEdge!]!
     pageInfo: PageInfo!
 }
@@ -681,7 +681,7 @@ type CompliancePortalCommitmentConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.CompliancePortalCommitmentConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [CompliancePortalCommitmentEdge!]!
     pageInfo: PageInfo!
 }
@@ -693,7 +693,7 @@ type CompliancePortalCommitmentEdge {
 
 type ComplianceFramework implements Node {
     id: ID!
-    framework: Framework! @goField(forceResolver: true)
+    framework: Framework @goField(forceResolver: true)
     rank: Int!
     visibility: ComplianceFrameworkVisibility!
     createdAt: Datetime!
@@ -741,12 +741,12 @@ type CompliancePortalFile implements Node {
     id: ID!
     name: String!
     category: String!
-    file: File! @goField(forceResolver: true)
+    file: File @goField(forceResolver: true)
     compliancePortalVisibility: CompliancePortalVisibility!
     alias: String @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     compliancePortalDocumentAccess(
         compliancePortalAccessId: ID!
     ): CompliancePortalDocumentAccess @goField(forceResolver: true)
@@ -758,7 +758,7 @@ type CompliancePortalFileConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.CompliancePortalFileConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [CompliancePortalFileEdge!]!
     pageInfo: PageInfo!
 }

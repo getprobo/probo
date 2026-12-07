@@ -38,11 +38,11 @@ const compliancePortalFragment = graphql`
   ) {
     ...CompliancePortalFrameworkListItem_compliancePortal
     complianceFrameworks(first: $first, after: $after, orderBy: $order)
-    @connection(key: "CompliancePortalFrameworkList_complianceFrameworks", filters: ["orderBy"]) {
+    @connection(key: "CompliancePortalFrameworkList_complianceFrameworks", filters: ["orderBy"]) @required(action: THROW) {
       edges {
         node {
           id
-          framework {
+          framework @required(action: THROW) {
             id
           }
           ...CompliancePortalFrameworkListItem_complianceFramework

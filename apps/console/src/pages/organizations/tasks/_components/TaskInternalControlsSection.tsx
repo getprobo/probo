@@ -71,7 +71,7 @@ const taskInternalControlsListFragment = graphql`
     canUpdate: permission(action: "core:task:update")
     canAssign: permission(action: "core:task:assign")
     internalControls(first: $first, after: $after)
-      @connection(key: "useTaskInternalControlIds_internalControls") {
+      @connection(key: "useTaskInternalControlIds_internalControls") @required(action: THROW) {
       edges {
         node {
           id

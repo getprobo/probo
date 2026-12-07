@@ -62,7 +62,7 @@ export const assetNodeQuery = graphql`
           fullName
           emailAddress
         }
-        thirdParties(first: 50) {
+        thirdParties(first: 50) @required(action: THROW) {
           edges {
             node {
               id

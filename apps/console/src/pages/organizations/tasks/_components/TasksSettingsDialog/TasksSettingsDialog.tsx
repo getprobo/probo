@@ -72,7 +72,7 @@ const tasksSettingsDialogFragment = graphql`
     id
     canInitiateConnector: permission(action: "core:connector:initiate")
     canDeleteConnector: permission(action: "core:connector:delete")
-    linearSettings {
+    linearSettings @required(action: THROW) {
       defaultTeam {
         id
         name
@@ -84,17 +84,17 @@ const tasksSettingsDialogFragment = graphql`
       }
       issueImport
     }
-    asanaSettings {
+    asanaSettings @required(action: THROW) {
       defaultProject {
         id
         name
       }
       taskImport
     }
-    linearConnectors: connectors(filter: { providers: [LINEAR_SYNC] }) {
+    linearConnectors: connectors(filter: { providers: [LINEAR_SYNC] }) @required(action: THROW) {
       id
     }
-    asanaConnectors: connectors(filter: { providers: [ASANA] }) {
+    asanaConnectors: connectors(filter: { providers: [ASANA] }) @required(action: THROW) {
       id
     }
   }

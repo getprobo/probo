@@ -80,13 +80,13 @@ const controlsFragment = graphql`
       before: $before
       orderBy: $order
       filter: $filter
-    ) @connection(key: "LinkedControlsDialogControlsQuery_controls") {
+    ) @connection(key: "LinkedControlsDialogControlsQuery_controls") @required(action: THROW) {
       edges {
         node {
           id
           name
           sectionTitle
-          framework {
+          framework @required(action: THROW) {
             name
           }
         }

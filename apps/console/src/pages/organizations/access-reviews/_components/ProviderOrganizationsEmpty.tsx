@@ -34,7 +34,7 @@ import { ManualOrgInput } from "./ManualOrgInput";
 
 const organizationsEmptyFragment = graphql`
   fragment ProviderOrganizationsEmpty_source on AccessReviewSource {
-    providerOrganizations {
+    providerOrganizations @required(action: THROW) {
       remediationUrl
     }
     ...ManualOrgInput_source

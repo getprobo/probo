@@ -427,10 +427,10 @@ func (r *documentResolver) Permission(ctx context.Context, obj *types.Document, 
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *documentConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentConnection) (int, error) {
+func (r *documentConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -438,65 +438,65 @@ func (r *documentConnectionResolver) TotalCount(ctx context.Context, obj *types.
 		count, err := r.probo.Documents.CountForControlID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *organizationResolver:
 		count, err := r.probo.Documents.CountForOrganizationID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count documents", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *riskResolver:
 		count, err := r.probo.Documents.CountForRiskID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count risks", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *internalControlResolver:
 		count, err := r.probo.Documents.CountForInternalControlID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count documents", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // Prosemirror is the resolver for the prosemirror field.
-func (r *documentContentResolver) Prosemirror(ctx context.Context, obj *types.DocumentContent) (string, error) {
-	return obj.Source, nil
+func (r *documentContentResolver) Prosemirror(ctx context.Context, obj *types.DocumentContent) (*string, error) {
+	return new(obj.Source), nil
 }
 
 // Markdown is the resolver for the markdown field.
-func (r *documentContentResolver) Markdown(ctx context.Context, obj *types.DocumentContent) (string, error) {
+func (r *documentContentResolver) Markdown(ctx context.Context, obj *types.DocumentContent) (*string, error) {
 	if strings.TrimSpace(obj.Source) == "" {
-		return "", nil
+		return new(""), nil
 	}
 
 	node, err := prosemirror.Parse(obj.Source)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot parse document content", log.Error(err))
-		return "", gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
 	md, err := richtext.DocumentMarkdown.Render(node)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot render document content as markdown", log.Error(err))
-		return "", gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return md, nil
+	return new(md), nil
 }
 
 // Versions is the resolver for the versions field.
@@ -563,8 +563,8 @@ func (r *documentRevisionResolver) Snapshot(ctx context.Context, obj *types.Docu
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *documentRevisionConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentRevisionConnection) (int, error) {
-	return obj.TotalCount, nil
+func (r *documentRevisionConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentRevisionConnection) (*int, error) {
+	return new(obj.TotalCount), nil
 }
 
 // Document is the resolver for the document field.
@@ -776,14 +776,14 @@ func (r *documentVersionApprovalDecisionResolver) Permission(ctx context.Context
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *documentVersionApprovalDecisionConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentVersionApprovalDecisionConnection) (int, error) {
+func (r *documentVersionApprovalDecisionConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentVersionApprovalDecisionConnection) (*int, error) {
 	if obj.ParentID.EntityType() != coredata.DocumentVersionApprovalQuorumEntityType {
-		return 0, nil
+		return new(0), nil
 	}
 
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentVersionApprovalList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	filter := coredata.NewDocumentVersionApprovalDecisionFilter(nil)
@@ -794,10 +794,10 @@ func (r *documentVersionApprovalDecisionConnectionResolver) TotalCount(ctx conte
 	count, err := r.probo.DocumentApprovals.CountDecisions(ctx, scope, obj.ParentID, filter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count approval decisions", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // DocumentVersion is the resolver for the documentVersion field.
@@ -864,19 +864,19 @@ func (r *documentVersionApprovalQuorumResolver) Decisions(ctx context.Context, o
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *documentVersionApprovalQuorumConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentVersionApprovalQuorumConnection) (int, error) {
+func (r *documentVersionApprovalQuorumConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentVersionApprovalQuorumConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentVersionApprovalList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.DocumentApprovals.CountQuorums(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count approval quorums", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // DocumentVersion is the resolver for the documentVersion field.
@@ -928,10 +928,10 @@ func (r *documentVersionSignatureResolver) Permission(ctx context.Context, obj *
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *documentVersionSignatureConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentVersionSignatureConnection) (int, error) {
+func (r *documentVersionSignatureConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentVersionSignatureConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentVersionSignatureList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -944,15 +944,15 @@ func (r *documentVersionSignatureConnectionResolver) TotalCount(ctx context.Cont
 		count, err := r.probo.Documents.CountSignaturesForVersionID(ctx, scope, obj.ParentID, filter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count signatures", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // Signed is the resolver for the signed field.
@@ -1080,26 +1080,26 @@ func (r *employeeDocumentResolver) Versions(ctx context.Context, obj *types.Empl
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *employeeDocumentConnectionResolver) TotalCount(ctx context.Context, obj *types.EmployeeDocumentConnection) (int, error) {
+func (r *employeeDocumentConnectionResolver) TotalCount(ctx context.Context, obj *types.EmployeeDocumentConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionEmployeeDocumentList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.Documents.CountForOrganizationID(ctx, scope, obj.ParentID, obj.Filters)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count employee documents", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Signed is the resolver for the signed field.
-func (r *employeeDocumentVersionResolver) Signed(ctx context.Context, obj *types.EmployeeDocumentVersion) (bool, error) {
+func (r *employeeDocumentVersionResolver) Signed(ctx context.Context, obj *types.EmployeeDocumentVersion) (*bool, error) {
 	scope, err := r.authorize(ctx, obj.DocumentID, probo.ActionEmployeeDocumentGet)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
@@ -1107,15 +1107,15 @@ func (r *employeeDocumentVersionResolver) Signed(ctx context.Context, obj *types
 	signed, err := r.probo.Documents.IsVersionSignedByUserEmail(ctx, scope, obj.ID, identity.EmailAddress)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot check if version is signed", log.Error(err))
-		return false, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return signed, nil
+	return new(signed), nil
 }
 
 // ConsentText is the resolver for the consentText field.
-func (r *employeeDocumentVersionResolver) ConsentText(ctx context.Context, obj *types.EmployeeDocumentVersion) (string, error) {
-	return probo.DocumentSignatureConsentText, nil
+func (r *employeeDocumentVersionResolver) ConsentText(ctx context.Context, obj *types.EmployeeDocumentVersion) (*string, error) {
+	return new(probo.DocumentSignatureConsentText), nil
 }
 
 // ApprovalDecision is the resolver for the approvalDecision field.
@@ -1142,10 +1142,10 @@ func (r *employeeDocumentVersionResolver) ApprovalDecision(ctx context.Context, 
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *employeeDocumentVersionConnectionResolver) TotalCount(ctx context.Context, obj *types.EmployeeDocumentVersionConnection) (int, error) {
+func (r *employeeDocumentVersionConnectionResolver) TotalCount(ctx context.Context, obj *types.EmployeeDocumentVersionConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionEmployeeDocumentGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	filter := &coredata.DocumentVersionFilter{}
@@ -1156,10 +1156,10 @@ func (r *employeeDocumentVersionConnectionResolver) TotalCount(ctx context.Conte
 	count, err := r.probo.Documents.CountVersionsForDocumentID(ctx, scope, obj.ParentID, filter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count employee document versions", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CreateDocument is the resolver for the createDocument field.

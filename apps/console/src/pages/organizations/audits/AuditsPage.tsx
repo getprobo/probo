@@ -70,7 +70,7 @@ const paginatedAuditsFragment = graphql`
       last: $last
       before: $before
       orderBy: $orderBy
-    ) @connection(key: "AuditsPage_audits") {
+    ) @connection(key: "AuditsPage_audits") @required(action: THROW) {
       __id
       edges {
         node {

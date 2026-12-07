@@ -80,8 +80,8 @@ const inventoryAssetListItemFragment = graphql`
       provider
       displayName
     }
-    thirdParties(first: 100, orderBy: { direction: ASC, field: NAME }) {
-      totalCount
+    thirdParties(first: 100, orderBy: { direction: ASC, field: NAME }) @required(action: THROW) {
+      totalCount @required(action: THROW)
       edges {
         node {
           id

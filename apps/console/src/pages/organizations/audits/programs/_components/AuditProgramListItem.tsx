@@ -40,7 +40,7 @@ const auditProgramListItemFragment = graphql`
   fragment AuditProgramListItem_auditProgram on AuditProgram {
     id
     name
-    framework {
+    framework @required(action: THROW) {
       id
       name
     }
@@ -48,10 +48,10 @@ const auditProgramListItemFragment = graphql`
       start
       end
     }
-    audits(first: 0) {
+    audits(first: 0) @required(action: THROW) {
       totalCount
     }
-    cycle {
+    cycle @required(action: THROW) {
       status
       nextAuditDueAt
     }

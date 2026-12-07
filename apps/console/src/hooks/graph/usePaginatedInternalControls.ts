@@ -60,7 +60,7 @@ const internalControlsFragment = graphql`
       before: $before
       orderBy: $order
       filter: $filter
-    ) @connection(key: "usePaginatedInternalControlsQuery_internalControls", filters: ["orderBy", "filter"]) {
+    ) @connection(key: "usePaginatedInternalControlsQuery_internalControls", filters: ["orderBy", "filter"]) @required(action: THROW) {
       edges {
         node {
           id

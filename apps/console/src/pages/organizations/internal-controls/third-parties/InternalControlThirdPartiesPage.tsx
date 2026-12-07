@@ -35,7 +35,7 @@ export const thirdPartiesFragment = graphql`
     canDeleteInternalControlThirdPartyMapping: permission(
       action: "core:internal-control:delete-third-party-mapping"
     )
-    thirdParties(first: 100) @connection(key: "InternalControlThirdPartiesPage_thirdParties") {
+    thirdParties(first: 100) @connection(key: "InternalControlThirdPartiesPage_thirdParties") @required(action: THROW) {
       __id
       edges {
         node {

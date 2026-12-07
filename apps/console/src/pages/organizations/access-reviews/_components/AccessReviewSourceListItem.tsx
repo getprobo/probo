@@ -70,13 +70,13 @@ const fragment = graphql`
     connector {
       provider
       protocol
-      canReconnect
-      displayName
-      oauth2Scopes
+      canReconnect @required(action: THROW)
+      displayName @required(action: THROW)
+      oauth2Scopes @required(action: THROW)
       ...SourceConnectionIssue_connector
     }
     selectedOrganization
-    needsConfiguration
+    needsConfiguration @required(action: THROW)
     createdAt
     canDelete: permission(action: "access-review:source:delete")
     ...AccessReviewSourceDeleteDialog_source
@@ -85,7 +85,7 @@ const fragment = graphql`
 
 const statusFragment = graphql`
   fragment AccessReviewSourceListItem_status on AccessReviewSource {
-    connectionStatus
+    connectionStatus @required(action: THROW)
   }
 `;
 

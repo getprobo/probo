@@ -65,7 +65,7 @@ const organizationFragment = graphql`
       @connection(
         key: "CompliancePortalAuditList_audits"
         filters: ["orderBy"]
-      ) {
+      ) @required(action: THROW) {
       edges {
         node {
           id

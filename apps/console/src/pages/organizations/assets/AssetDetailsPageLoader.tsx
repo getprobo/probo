@@ -43,7 +43,7 @@ const assetDetailsPageFlagQuery = graphql`
     node(id: $assetId) @required(action: THROW) {
       __typename
       ... on Asset {
-        organization {
+        organization @required(action: THROW) {
           id
           assetInventoryEnabled
         }

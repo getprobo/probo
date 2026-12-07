@@ -32,11 +32,11 @@ export const documentPublishReviewCalloutQuery = graphql`
     node(id: $documentId) {
       __typename
       ... on Document {
-        openThreads: commentThreads(first: 0, filter: { resolved: false }) {
-          totalCount
+        openThreads: commentThreads(first: 0, filter: { resolved: false }) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
-        openSuggestions: suggestions(first: 0, filter: { status: OPEN }) {
-          totalCount
+        openSuggestions: suggestions(first: 0, filter: { status: OPEN }) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
       }
     }

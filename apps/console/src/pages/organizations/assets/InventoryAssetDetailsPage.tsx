@@ -53,12 +53,12 @@ export const inventoryAssetDetailsPageQuery = graphql`
         status
         canUpdate: permission(action: "core:asset:update")
         canDelete: permission(action: "core:asset:delete")
-        organization {
+        organization @required(action: THROW) {
           id
         }
         connector {
           provider
-          displayName
+          displayName @required(action: THROW)
         }
         ...InventoryAssetDetailsCard_asset
         ...InventoryAssetConfiguration_asset

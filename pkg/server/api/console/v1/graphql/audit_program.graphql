@@ -70,17 +70,17 @@ type AuditProgramCycleSlot {
 type AuditProgram implements Node {
     id: ID!
     name: String!
-    organization: Organization! @goField(forceResolver: true)
-    framework: Framework! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
+    framework: Framework @goField(forceResolver: true)
     validity: Period
-    cycle: AuditProgramCycle! @goField(forceResolver: true)
+    cycle: AuditProgramCycle @goField(forceResolver: true)
     audits(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
         orderBy: AuditOrder
-    ): AuditConnection! @goField(forceResolver: true)
+    ): AuditConnection @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
     permission(action: String!): Boolean! @goField(forceResolver: true)
@@ -90,7 +90,7 @@ type AuditProgramConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AuditProgramConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AuditProgramEdge!]!
     pageInfo: PageInfo!
 }

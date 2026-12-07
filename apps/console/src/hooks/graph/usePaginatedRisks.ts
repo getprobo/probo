@@ -55,7 +55,7 @@ const risksFragment = graphql`
       before: $before
       orderBy: $order
       filter: $filter
-    ) @connection(key: "usePaginatedRisksQuery_risks", filters: ["filter"]) {
+    ) @connection(key: "usePaginatedRisksQuery_risks", filters: ["filter"]) @required(action: THROW) {
       edges {
         node {
           id

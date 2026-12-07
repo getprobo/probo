@@ -104,7 +104,7 @@ const notificationsFragment = graphql`
       filter: { types: $types }
       first: $count
       after: $cursor
-    ) @connection(key: "NotificationsBell_notifications") {
+    ) @connection(key: "NotificationsBell_notifications") @required(action: THROW) {
       edges {
         node {
           id
@@ -120,8 +120,8 @@ const notificationsFragment = graphql`
       organizationId: $organizationId
       filter: { types: $types, statuses: [PENDING] }
       first: 1
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
   }
 `;

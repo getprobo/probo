@@ -38,7 +38,7 @@ type TaskComment implements Node {
     id: ID!
     content: String!
     owner: Profile @goField(forceResolver: true)
-    task: Task! @goField(forceResolver: true)
+    task: Task @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
     permission(action: String!): Boolean! @goField(forceResolver: true)
@@ -48,7 +48,7 @@ type TaskCommentConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.TaskCommentConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [TaskCommentEdge!]!
     pageInfo: PageInfo!
 }

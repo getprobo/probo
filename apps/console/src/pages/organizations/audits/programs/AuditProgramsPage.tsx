@@ -81,7 +81,7 @@ const auditProgramsFragment = graphql`
       last: $last
       before: $before
       orderBy: $orderBy
-    ) @connection(key: "AuditProgramsPage_auditPrograms") {
+    ) @connection(key: "AuditProgramsPage_auditPrograms") @required(action: THROW) {
       __id
       edges {
         node {

@@ -32,7 +32,7 @@ const dataProtectionImpactAssessmentListItemFragment = graphql`
     description
     potentialRisk
     residualRisk
-    processingActivity {
+    processingActivity @required(action: THROW) {
       id
       name
     }

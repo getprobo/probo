@@ -28,7 +28,7 @@ export const compliancePortalFrameworkListItemFragment = graphql`
   fragment CompliancePortalFrameworkListItem_complianceFramework on ComplianceFramework {
     id
     visibility
-    framework {
+    framework @required(action: THROW) {
       id
       name
       lightLogo {

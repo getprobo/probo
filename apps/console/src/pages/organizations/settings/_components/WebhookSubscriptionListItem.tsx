@@ -51,7 +51,7 @@ const webhookSubscriptionListItemFragment = graphql`
     selectedEvents
     canUpdate: permission(action: "core:webhook-subscription:update")
     canDelete: permission(action: "core:webhook-subscription:delete")
-    lastDeliveries: events(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
+    lastDeliveries: events(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) @required(action: THROW) {
       edges {
         node {
           id

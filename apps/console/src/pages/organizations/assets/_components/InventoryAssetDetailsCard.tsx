@@ -61,7 +61,7 @@ const inventoryAssetDetailsCardFragment = graphql`
     status
     lastSeenAt
     canUpdate: permission(action: "core:asset:update")
-    organization {
+    organization @required(action: THROW) {
       id
     }
     owner {
@@ -71,9 +71,9 @@ const inventoryAssetDetailsCardFragment = graphql`
     }
     connector {
       name
-      displayName
+      displayName @required(action: THROW)
     }
-    thirdParties(first: 50) {
+    thirdParties(first: 50) @required(action: THROW) {
       edges {
         node {
           id

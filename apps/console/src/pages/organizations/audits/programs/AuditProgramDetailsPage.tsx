@@ -74,7 +74,7 @@ export const auditProgramDetailsPageQuery = graphql`
       ... on AuditProgram {
         id
         name
-        framework {
+        framework @required(action: THROW) {
           id
           name
         }
@@ -99,7 +99,7 @@ const auditProgramAuditsFragment = graphql`
     after: { type: "CursorKey", defaultValue: null }
   ) {
     audits(first: $first, after: $after)
-      @connection(key: "AuditProgramDetailsPage_audits") {
+      @connection(key: "AuditProgramDetailsPage_audits") @required(action: THROW) {
       totalCount
       edges {
         node {

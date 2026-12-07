@@ -86,8 +86,8 @@ export const inventoryAssetsPageQuery = graphql`
         assetListDocument {
           id
         }
-        inventoryAssetKinds
-        inventoryAssetProviders {
+        inventoryAssetKinds @required(action: THROW)
+        inventoryAssetProviders @required(action: THROW) {
           provider
           displayName
         }
@@ -98,8 +98,8 @@ export const inventoryAssetsPageQuery = graphql`
           before: $before
           orderBy: { field: CREATED_AT, direction: DESC }
           filter: $filter
-        ) {
-          totalCount
+        ) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
         deactivatedAssets(
           first: $first
@@ -108,8 +108,8 @@ export const inventoryAssetsPageQuery = graphql`
           before: $before
           orderBy: { field: CREATED_AT, direction: DESC }
           filter: $filter
-        ) {
-          totalCount
+        ) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
         ...PublishAssetListDialog_organization
         ...InventoryAssetList_organization

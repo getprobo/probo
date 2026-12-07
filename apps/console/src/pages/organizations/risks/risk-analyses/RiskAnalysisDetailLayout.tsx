@@ -66,7 +66,7 @@ export const riskAnalysisDetailLayoutQuery = graphql`
         createdAt
         document {
           id
-          defaultApprovers {
+          defaultApprovers @required(action: THROW) {
             ...PublishListDialog_approver
           }
         }

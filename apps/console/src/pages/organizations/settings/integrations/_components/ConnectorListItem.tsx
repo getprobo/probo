@@ -56,20 +56,20 @@ const connectorListItemFragment = graphql`
     id
     name
     provider
-    connectionStatus
-    canReconnect
+    connectionStatus @required(action: THROW)
+    canReconnect @required(action: THROW)
     protocol
-    oauth2Scopes
-    providerOrganizations {
+    oauth2Scopes @required(action: THROW)
+    providerOrganizations @required(action: THROW) {
       status
     }
-    accounts(first: 1) {
-      totalCount
+    accounts(first: 1) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     createdAt
     canGet: permission(action: "core:connector:get")
     canUpdate: permission(action: "core:connector:update")
-    canReplaceAPIKey
+    canReplaceAPIKey @required(action: THROW)
     canDelete: permission(action: "core:connector:delete")
     ...ConnectorNameHeading_connector
     ...ConnectorTypeMark_connector

@@ -47,7 +47,7 @@ const deviceListItemFragment = graphql`
     lastSeenAt
     revokedAt
     state
-    latestPostures {
+    latestPostures @required(action: THROW) {
       checkKey
       status
       value {

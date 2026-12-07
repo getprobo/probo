@@ -317,7 +317,7 @@ input DocumentSuggestionFilter {
 
 type DocumentCommentThread implements Node {
     id: ID!
-    document: Document! @goField(forceResolver: true)
+    document: Document @goField(forceResolver: true)
     suggestion: DocumentSuggestion @goField(forceResolver: true)
     suggestionId: ID
     anchorStart: String!
@@ -331,7 +331,7 @@ type DocumentCommentThread implements Node {
         last: Int
         before: CursorKey
         orderBy: DocumentCommentOrder
-    ): DocumentCommentConnection! @goField(forceResolver: true)
+    ): DocumentCommentConnection @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
     permission(action: String!): Boolean! @goField(forceResolver: true)
@@ -341,7 +341,7 @@ type DocumentCommentThreadConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentCommentThreadConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [DocumentCommentThreadEdge!]!
     pageInfo: PageInfo!
 }
@@ -353,8 +353,8 @@ type DocumentCommentThreadEdge {
 
 type DocumentComment implements Node {
     id: ID!
-    thread: DocumentCommentThread! @goField(forceResolver: true)
-    author: Profile! @goField(forceResolver: true)
+    thread: DocumentCommentThread @goField(forceResolver: true)
+    author: Profile @goField(forceResolver: true)
     content: String!
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -365,7 +365,7 @@ type DocumentCommentConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentCommentConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [DocumentCommentEdge!]!
     pageInfo: PageInfo!
 }
@@ -377,8 +377,8 @@ type DocumentCommentEdge {
 
 type DocumentSuggestion implements Node {
     id: ID!
-    document: Document! @goField(forceResolver: true)
-    author: Profile! @goField(forceResolver: true)
+    document: Document @goField(forceResolver: true)
+    author: Profile @goField(forceResolver: true)
     """
     A suggestion whose edits are all undone or reverted amounts to no change
     and becomes REJECTED with no resolvedBy. It is OPEN again if its edits come
@@ -389,7 +389,7 @@ type DocumentSuggestion implements Node {
     The comment thread created with the suggestion. It is resolved when the
     suggestion is accepted or rejected.
     """
-    thread: DocumentCommentThread! @goField(forceResolver: true)
+    thread: DocumentCommentThread @goField(forceResolver: true)
     """
     Where the suggestion was once decided, as base64 Automerge cursors. They
     cover the text kept by the decision, or point at the first character after
@@ -424,7 +424,7 @@ type DocumentSuggestionConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentSuggestionConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [DocumentSuggestionEdge!]!
     pageInfo: PageInfo!
 }

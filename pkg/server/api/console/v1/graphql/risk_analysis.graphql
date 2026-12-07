@@ -249,7 +249,7 @@ type RiskAnalysis implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     name: String!
@@ -268,9 +268,9 @@ type RiskAnalysis implements Node & Taggable {
         orderBy: TreatmentPlanOrder
         filter: TreatmentPlanFilter
         asOf: Datetime
-    ): TreatmentPlanConnection! @goField(forceResolver: true)
+    ): TreatmentPlanConnection @goField(forceResolver: true)
 
-    matrixCells(asOf: Datetime): [RiskAnalysisMatrixCell!]!
+    matrixCells(asOf: Datetime): [RiskAnalysisMatrixCell!]
         @goField(forceResolver: true)
 
     scenarioRisks(
@@ -280,7 +280,7 @@ type RiskAnalysis implements Node & Taggable {
         before: CursorKey
         orderBy: RiskOrder
         filter: RiskFilter
-    ): RiskConnection! @goField(forceResolver: true)
+    ): RiskConnection @goField(forceResolver: true)
 
     diagrams(
         first: Int
@@ -340,7 +340,7 @@ type RiskAnalysisDiagram implements Node {
         orderBy: RiskAnalysisScenarioOrder
     ): RiskAnalysisScenarioConnection @goField(forceResolver: true)
 
-    mermaidChart: String! @goField(forceResolver: true)
+    mermaidChart: String @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!

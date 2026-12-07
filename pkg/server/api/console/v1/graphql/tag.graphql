@@ -40,7 +40,7 @@ input TagOrder
 
 type Tag implements Node {
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     name: String!
     color: String
     createdAt: Datetime!
@@ -52,7 +52,7 @@ type Tag implements Node {
         last: Int
         before: CursorKey
         orderBy: TagAssignmentOrder
-    ): TagAssignmentConnection! @goField(forceResolver: true)
+    ): TagAssignmentConnection @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
 }
@@ -81,7 +81,7 @@ type TagAssignmentConnection
     ) {
     edges: [TagAssignmentEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type TagAssignmentEdge
@@ -99,7 +99,7 @@ type TagConnection
     ) {
     edges: [TagEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type TagEdge {
@@ -115,7 +115,7 @@ interface Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 }
 
 type SearchResultConnection
@@ -124,7 +124,7 @@ type SearchResultConnection
     ) {
     edges: [SearchResultEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type SearchResultEdge {
@@ -140,7 +140,7 @@ extend type Organization {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 }
 
 extend type Mutation {

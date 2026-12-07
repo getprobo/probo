@@ -99,7 +99,7 @@ type Asset implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     name: String!
@@ -111,7 +111,7 @@ type Asset implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ThirdPartyOrder
-    ): ThirdPartyConnection! @goField(forceResolver: true)
+    ): ThirdPartyConnection @goField(forceResolver: true)
     assetType: AssetType!
     dataTypesStored: String
     kind: String
@@ -126,14 +126,14 @@ type Asset implements Node & Taggable {
     lastSeenAt: Datetime
     status: AssetStatus!
     connector: Connector @goField(forceResolver: true)
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     changeEvents(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
         orderBy: AssetChangeEventOrder
-    ): AssetChangeEventConnection! @goField(forceResolver: true)
+    ): AssetChangeEventConnection @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 
@@ -150,20 +150,20 @@ type Datum implements Node & Taggable
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     name: String!
     dataClassification: DataClassification!
-    owner: Profile! @goField(forceResolver: true)
+    owner: Profile @goField(forceResolver: true)
     thirdParties(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
         orderBy: ThirdPartyOrder
-    ): ThirdPartyConnection! @goField(forceResolver: true)
-    organization: Organization! @goField(forceResolver: true)
+    ): ThirdPartyConnection @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 
@@ -174,7 +174,7 @@ type AssetConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AssetConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AssetEdge!]!
     pageInfo: PageInfo!
 }
@@ -188,7 +188,7 @@ type DatumConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DatumConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [DatumEdge!]!
     pageInfo: PageInfo!
 }

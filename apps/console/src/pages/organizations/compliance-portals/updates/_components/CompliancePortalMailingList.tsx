@@ -56,7 +56,7 @@ const fragment = graphql`
       subscribers(
         first: $first
         after: $after
-      ) @connection(key: "CompliancePortalMailingList_subscribers") {
+      ) @connection(key: "CompliancePortalMailingList_subscribers") @required(action: THROW) {
         __id
         pageInfo {
           hasNextPage

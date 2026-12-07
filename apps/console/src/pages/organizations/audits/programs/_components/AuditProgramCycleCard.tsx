@@ -42,7 +42,7 @@ const auditProgramCycleCardFragment = graphql`
     validity {
       end
     }
-    cycle {
+    cycle @required(action: THROW) {
       status
       nextAuditDueAt
       slots {

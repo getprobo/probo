@@ -81,7 +81,7 @@ const thirdPartiesFragment = graphql`
       before: $before
       orderBy: $order
       filter: $filter
-    ) @connection(key: "LinkedThirdPartiesDialogRefetchQuery_thirdParties", filters: ["filter"]) {
+    ) @connection(key: "LinkedThirdPartiesDialogRefetchQuery_thirdParties", filters: ["filter"]) @required(action: THROW) {
       edges {
         node {
           id

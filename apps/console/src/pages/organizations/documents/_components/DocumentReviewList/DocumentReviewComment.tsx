@@ -51,7 +51,7 @@ const documentReviewCommentFragment = graphql`
     createdAt
     canUpdate: permission(action: "core:document:comment-update")
     canDelete: permission(action: "core:document:comment-delete")
-    author {
+    author @required(action: THROW) {
       id
       ...DocumentReviewAuthor_profile
     }

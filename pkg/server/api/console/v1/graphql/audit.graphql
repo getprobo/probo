@@ -165,7 +165,7 @@ type Audit implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     name: String
@@ -177,7 +177,7 @@ type Audit implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: FrameworkOrder
-    ): FrameworkConnection! @goField(forceResolver: true)
+    ): FrameworkConnection @goField(forceResolver: true)
     validity: Period
     auditDates: Period
     reportFile: File @goField(forceResolver: true)
@@ -222,7 +222,7 @@ type Finding implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     organization: Organization @goField(forceResolver: true)
@@ -254,7 +254,7 @@ type Finding implements Node & Taggable {
         before: CursorKey
         orderBy: TaskOrder
         filter: TaskFilter
-    ): TaskConnection! @goField(forceResolver: true)
+    ): TaskConnection @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
     permission(action: String!): Boolean! @goField(forceResolver: true)
@@ -264,7 +264,7 @@ type AuditConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AuditConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AuditEdge!]!
     pageInfo: PageInfo!
 }
@@ -282,7 +282,7 @@ type FindingConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.FindingConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [FindingEdge!]!
     pageInfo: PageInfo!
 }

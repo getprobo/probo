@@ -142,7 +142,7 @@ type InternalControl implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     category: String!
@@ -168,7 +168,7 @@ type InternalControl implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: EvidenceOrder
-    ): EvidenceConnection! @goField(forceResolver: true)
+    ): EvidenceConnection @goField(forceResolver: true)
 
     tasks(
         first: Int
@@ -177,7 +177,7 @@ type InternalControl implements Node & Taggable {
         before: CursorKey
         orderBy: TaskOrder
         filter: TaskFilter
-    ): TaskConnection! @goField(forceResolver: true)
+    ): TaskConnection @goField(forceResolver: true)
 
     risks(
         first: Int
@@ -186,7 +186,7 @@ type InternalControl implements Node & Taggable {
         before: CursorKey
         orderBy: RiskOrder
         filter: RiskFilter
-    ): RiskConnection! @goField(forceResolver: true)
+    ): RiskConnection @goField(forceResolver: true)
 
     controls(
         first: Int
@@ -195,7 +195,7 @@ type InternalControl implements Node & Taggable {
         before: CursorKey
         orderBy: ControlOrder
         filter: ControlFilter
-    ): ControlConnection! @goField(forceResolver: true)
+    ): ControlConnection @goField(forceResolver: true)
 
     documents(
         first: Int
@@ -204,7 +204,7 @@ type InternalControl implements Node & Taggable {
         before: CursorKey
         orderBy: DocumentOrder
         filter: DocumentFilter
-    ): DocumentConnection! @goField(forceResolver: true)
+    ): DocumentConnection @goField(forceResolver: true)
 
     thirdParties(
         first: Int
@@ -212,7 +212,7 @@ type InternalControl implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ThirdPartyOrder
-    ): ThirdPartyConnection! @goField(forceResolver: true)
+    ): ThirdPartyConnection @goField(forceResolver: true)
 
     treatmentPlans(
         first: Int
@@ -222,7 +222,7 @@ type InternalControl implements Node & Taggable {
         orderBy: TreatmentPlanOrder
         filter: TreatmentPlanFilter
         asOf: Datetime
-    ): TreatmentPlanConnection! @goField(forceResolver: true)
+    ): TreatmentPlanConnection @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -234,7 +234,7 @@ type InternalControlConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.InternalControlConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [InternalControlEdge!]!
     pageInfo: PageInfo!
     asOf: Datetime

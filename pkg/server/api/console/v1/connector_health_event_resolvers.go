@@ -30,20 +30,20 @@ func (r *connectorHealthEventResolver) Permission(ctx context.Context, obj *type
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *connectorHealthEventConnectionResolver) TotalCount(ctx context.Context, obj *types.ConnectorHealthEventConnection) (int, error) {
+func (r *connectorHealthEventConnectionResolver) TotalCount(ctx context.Context, obj *types.ConnectorHealthEventConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionConnectorGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.Connectors.CountHealthEvents(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count connector health events", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // ConnectorHealthEvent returns schema.ConnectorHealthEventResolver implementation.

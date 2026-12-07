@@ -56,7 +56,7 @@ const employeePortalFragment = graphql`
       last: $last
       before: $before
       orderBy: { field: CREATED_AT, direction: DESC }
-    ) {
+    ) @required(action: THROW) {
       pageInfo {
         hasNextPage
         hasPreviousPage

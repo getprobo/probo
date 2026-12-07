@@ -1114,8 +1114,8 @@ func (r *organizationResolver) AsanaSettings(ctx context.Context, obj *types.Org
 }
 
 // SlackbotAvailable is the resolver for the slackbotAvailable field.
-func (r *organizationResolver) SlackbotAvailable(ctx context.Context, obj *types.Organization) (bool, error) {
-	return r.slackbotInstallations != nil, nil
+func (r *organizationResolver) SlackbotAvailable(ctx context.Context, obj *types.Organization) (*bool, error) {
+	return new(r.slackbotInstallations != nil), nil
 }
 
 // SlackbotInstallation is the resolver for the slackbotInstallation field.
@@ -2331,9 +2331,9 @@ func (r *profileResolver) Permission(ctx context.Context, obj *types.Profile, ac
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *profileConnectionResolver) TotalCount(ctx context.Context, obj *types.ProfileConnection) (int, error) {
+func (r *profileConnectionResolver) TotalCount(ctx context.Context, obj *types.ProfileConnection) (*int, error) {
 	if _, err := r.authorize(ctx, obj.ParentID, iam.ActionMembershipProfileList); err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -2341,15 +2341,15 @@ func (r *profileConnectionResolver) TotalCount(ctx context.Context, obj *types.P
 		count, err := r.iam.OrganizationService.CountProfiles(ctx, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count profiles", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver for profile connection", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // Organization returns schema.OrganizationResolver implementation.

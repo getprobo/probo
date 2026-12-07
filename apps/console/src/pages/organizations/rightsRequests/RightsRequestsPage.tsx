@@ -81,7 +81,7 @@ const rightsRequestsPageFragment = graphql`
     ) {
         id
         rightsRequests(first: $first, after: $after)
-            @connection(key: "RightsRequestsPage_rightsRequests") {
+            @connection(key: "RightsRequestsPage_rightsRequests") @required(action: THROW) {
             edges {
                 node {
                     id

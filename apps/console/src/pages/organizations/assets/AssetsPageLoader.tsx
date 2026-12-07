@@ -56,7 +56,7 @@ const inventoryAssetProvidersQuery = graphql`
     node(id: $organizationId) @required(action: THROW) {
       __typename
       ... on Organization {
-        inventoryAssetProviders {
+        inventoryAssetProviders @required(action: THROW) {
           provider
         }
       }

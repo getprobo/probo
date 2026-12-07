@@ -37,9 +37,9 @@ const treatmentPlanInternalControlsDialogQuery = graphql`
     node(id: $treatmentPlanId) @required(action: THROW) {
       __typename
       ... on TreatmentPlan {
-        netLikelihood
-        netImpact
-        netRiskScore
+        netLikelihood @required(action: THROW)
+        netImpact @required(action: THROW)
+        netRiskScore @required(action: THROW)
         ...TreatmentPlanInternalControlList_meta
         ...TreatmentPlanInternalControlList_treatmentPlan
       }

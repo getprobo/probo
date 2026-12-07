@@ -32,7 +32,7 @@ type Evidence implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     state: EvidenceState!
@@ -42,7 +42,7 @@ type Evidence implements Node & Taggable {
     description: String
 
     task: Task @goField(forceResolver: true)
-    internalControl: InternalControl! @goField(forceResolver: true)
+    internalControl: InternalControl @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -54,7 +54,7 @@ type EvidenceConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.EvidenceConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [EvidenceEdge!]!
     pageInfo: PageInfo!
 }

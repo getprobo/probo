@@ -32,7 +32,7 @@ const documentVersionHistoryItemFragment = graphql`
   fragment DocumentVersionHistoryItem_version on EmployeeDocumentVersion {
     major
     minor
-    signed
+    signed @required(action: THROW)
     publishedAt
     createdAt
   }

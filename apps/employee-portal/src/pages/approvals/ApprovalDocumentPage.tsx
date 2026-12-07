@@ -50,11 +50,11 @@ export const approvalDocumentPageQuery = graphql`
         id
         title
         approvalState
-        latestVersion: versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
+        latestVersion: versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) @required(action: THROW) {
           edges {
             node {
               id
-              consentText
+              consentText @required(action: THROW)
               approvalDecision {
                 id
                 state
@@ -69,8 +69,8 @@ export const approvalDocumentPageQuery = graphql`
         first: $first
         filter: { approvalStates: [PENDING] }
         orderBy: { field: UPDATED_AT, direction: DESC }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
         pageInfo {
           hasNextPage
           endCursor

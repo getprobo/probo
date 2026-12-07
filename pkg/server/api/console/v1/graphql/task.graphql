@@ -59,7 +59,7 @@ type Task implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     name: String!
@@ -72,7 +72,7 @@ type Task implements Node & Taggable {
     recurrenceInterval: TimeSpan
     assignedTo: Profile @goField(forceResolver: true)
 
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     internalControls(
         first: Int
         after: CursorKey
@@ -80,7 +80,7 @@ type Task implements Node & Taggable {
         before: CursorKey
         orderBy: InternalControlOrder
         filter: InternalControlFilter
-    ): InternalControlConnection! @goField(forceResolver: true)
+    ): InternalControlConnection @goField(forceResolver: true)
 
     findings(
         first: Int
@@ -89,7 +89,7 @@ type Task implements Node & Taggable {
         before: CursorKey
         orderBy: FindingOrder
         filter: FindingFilter
-    ): FindingConnection! @goField(forceResolver: true)
+    ): FindingConnection @goField(forceResolver: true)
 
     evidences(
         first: Int
@@ -97,7 +97,7 @@ type Task implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: EvidenceOrder
-    ): EvidenceConnection! @goField(forceResolver: true)
+    ): EvidenceConnection @goField(forceResolver: true)
 
     comments(
         first: Int
@@ -105,7 +105,7 @@ type Task implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TaskCommentOrder
-    ): TaskCommentConnection! @goField(forceResolver: true)
+    ): TaskCommentConnection @goField(forceResolver: true)
 
     activities(
         first: Int
@@ -113,7 +113,7 @@ type Task implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TaskActivityOrder
-    ): TaskActivityConnection! @goField(forceResolver: true)
+    ): TaskActivityConnection @goField(forceResolver: true)
 
     externalLink: TaskExternalLink @goField(forceResolver: true)
 
@@ -216,7 +216,7 @@ type TaskConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.TaskConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [TaskEdge!]!
     pageInfo: PageInfo!
 }

@@ -69,10 +69,10 @@ type BusinessFunction implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     referenceId: String!
     name: String!
     classification: BusinessFunctionClassification!
@@ -88,14 +88,14 @@ type BusinessFunction implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: AssetOrder
-    ): AssetConnection! @goField(forceResolver: true)
+    ): AssetConnection @goField(forceResolver: true)
     thirdParties(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
         orderBy: ThirdPartyOrder
-    ): ThirdPartyConnection! @goField(forceResolver: true)
+    ): ThirdPartyConnection @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 
@@ -106,7 +106,7 @@ type BusinessFunctionConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.BusinessFunctionConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [BusinessFunctionEdge!]!
     pageInfo: PageInfo!
 }

@@ -52,8 +52,8 @@ const documentVersionHistorySignaturesFragment = graphql`
         first: $first
         after: $after
         orderBy: { field: CREATED_AT, direction: DESC }
-      ) @connection(key: "DocumentVersionHistory_signatures_versions") {
-        totalCount
+      ) @connection(key: "DocumentVersionHistory_signatures_versions") @required(action: THROW) {
+        totalCount @required(action: THROW)
         edges {
           node {
             id
@@ -79,8 +79,8 @@ const documentVersionHistoryApprovalsFragment = graphql`
         first: $first
         after: $after
         orderBy: { field: CREATED_AT, direction: DESC }
-      ) @connection(key: "DocumentVersionHistory_approvals_versions") {
-        totalCount
+      ) @connection(key: "DocumentVersionHistory_approvals_versions") @required(action: THROW) {
+        totalCount @required(action: THROW)
         edges {
           node {
             id

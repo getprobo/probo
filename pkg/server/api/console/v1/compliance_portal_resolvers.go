@@ -463,19 +463,19 @@ func (r *compliancePortalResolver) CustomDomain(ctx context.Context, obj *types.
 }
 
 // PublicURL is the resolver for the publicUrl field.
-func (r *compliancePortalResolver) PublicURL(ctx context.Context, obj *types.CompliancePortal) (string, error) {
+func (r *compliancePortalResolver) PublicURL(ctx context.Context, obj *types.CompliancePortal) (*string, error) {
 	scope, err := r.authorize(ctx, obj.ID, management.ActionCompliancePortalGet)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
 	publicURL, err := r.management.PublicURL(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot resolve compliance portal public url", log.Error(err))
-		return "", gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return publicURL, nil
+	return new(publicURL), nil
 }
 
 // Permission is the resolver for the permission field.
@@ -508,35 +508,35 @@ func (r *compliancePortalAccessResolver) NdaSignature(ctx context.Context, obj *
 }
 
 // PendingRequestCount is the resolver for the pendingRequestCount field.
-func (r *compliancePortalAccessResolver) PendingRequestCount(ctx context.Context, obj *types.CompliancePortalAccess) (int, error) {
+func (r *compliancePortalAccessResolver) PendingRequestCount(ctx context.Context, obj *types.CompliancePortalAccess) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ID, management.ActionCompliancePortalAccessGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.management.CountPendingRequestDocumentAccesses(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count pending request document accesses", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // ActiveCount is the resolver for the activeCount field.
-func (r *compliancePortalAccessResolver) ActiveCount(ctx context.Context, obj *types.CompliancePortalAccess) (int, error) {
+func (r *compliancePortalAccessResolver) ActiveCount(ctx context.Context, obj *types.CompliancePortalAccess) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ID, management.ActionCompliancePortalAccessGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.management.CountActiveDocumentAccesses(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count active document accesses", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Identity is the resolver for the identity field.
@@ -600,10 +600,10 @@ func (r *compliancePortalAccessResolver) Permission(ctx context.Context, obj *ty
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *compliancePortalAccessResourceConnectionResolver) TotalCount(ctx context.Context, obj *types.CompliancePortalAccessResourceConnection) (int, error) {
+func (r *compliancePortalAccessResourceConnectionResolver) TotalCount(ctx context.Context, obj *types.CompliancePortalAccessResourceConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, management.ActionCompliancePortalAccessGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	filter := obj.Filters
@@ -614,10 +614,10 @@ func (r *compliancePortalAccessResourceConnectionResolver) TotalCount(ctx contex
 	count, err := r.management.CountAccessResources(ctx, scope, obj.ParentID, filter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count compliance portal access resources", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Audit is the resolver for the audit field.
@@ -647,19 +647,19 @@ func (r *compliancePortalCommitmentResolver) Permission(ctx context.Context, obj
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *compliancePortalCommitmentConnectionResolver) TotalCount(ctx context.Context, obj *types.CompliancePortalCommitmentConnection) (int, error) {
+func (r *compliancePortalCommitmentConnectionResolver) TotalCount(ctx context.Context, obj *types.CompliancePortalCommitmentConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, management.ActionCompliancePortalCommitmentList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.management.CountCommitments(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count compliance portal commitments", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Commitments is the resolver for the commitments field.
@@ -698,36 +698,36 @@ func (r *compliancePortalCommitmentGroupResolver) Permission(ctx context.Context
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *compliancePortalCommitmentGroupConnectionResolver) TotalCount(ctx context.Context, obj *types.CompliancePortalCommitmentGroupConnection) (int, error) {
+func (r *compliancePortalCommitmentGroupConnectionResolver) TotalCount(ctx context.Context, obj *types.CompliancePortalCommitmentGroupConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, management.ActionCompliancePortalCommitmentGroupList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.management.CountCommitmentGroups(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count compliance portal commitment groups", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *compliancePortalConnectionResolver) TotalCount(ctx context.Context, obj *types.CompliancePortalConnection) (int, error) {
+func (r *compliancePortalConnectionResolver) TotalCount(ctx context.Context, obj *types.CompliancePortalConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, management.ActionCompliancePortalList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.management.CountForOrganizationID(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count compliance portals", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Document is the resolver for the document field.
@@ -969,19 +969,19 @@ func (r *compliancePortalFileResolver) Permission(ctx context.Context, obj *type
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *compliancePortalFileConnectionResolver) TotalCount(ctx context.Context, obj *types.CompliancePortalFileConnection) (int, error) {
+func (r *compliancePortalFileConnectionResolver) TotalCount(ctx context.Context, obj *types.CompliancePortalFileConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, management.ActionCompliancePortalFileList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.management.CountFilesForCompliancePortalID(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count compliance portal files", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Logo is the resolver for the logo field.
@@ -999,19 +999,19 @@ func (r *compliancePortalReferenceResolver) Permission(ctx context.Context, obj 
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *compliancePortalReferenceConnectionResolver) TotalCount(ctx context.Context, obj *types.CompliancePortalReferenceConnection) (int, error) {
+func (r *compliancePortalReferenceConnectionResolver) TotalCount(ctx context.Context, obj *types.CompliancePortalReferenceConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, management.ActionCompliancePortalReferenceList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.management.CountReferences(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count compliance portal references", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // ThirdParty is the resolver for the thirdParty field.

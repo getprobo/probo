@@ -334,14 +334,14 @@ func (r *internalControlResolver) Permission(ctx context.Context, obj *types.Int
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *internalControlConnectionResolver) TotalCount(ctx context.Context, obj *types.InternalControlConnection) (int, error) {
+func (r *internalControlConnectionResolver) TotalCount(ctx context.Context, obj *types.InternalControlConnection) (*int, error) {
 	if obj.AsOf != nil {
-		return obj.TotalCount, nil
+		return new(obj.TotalCount), nil
 	}
 
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionInternalControlList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -349,55 +349,55 @@ func (r *internalControlConnectionResolver) TotalCount(ctx context.Context, obj 
 		count, err := r.probo.InternalControls.CountForOrganizationID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count internal controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *controlResolver:
 		count, err := r.probo.InternalControls.CountForControlID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count internal controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *riskResolver:
 		count, err := r.probo.InternalControls.CountForRiskID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count internal controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *thirdPartyResolver:
 		count, err := r.probo.InternalControls.CountForThirdPartyID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count internal controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *treatmentPlanResolver:
 		count, err := r.probo.InternalControls.CountForTreatmentPlanID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count internal controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *taskResolver:
 		count, err := r.probo.InternalControls.CountForTaskID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count internal controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // // CreateInternalControl is the resolver for the createInternalControl field.

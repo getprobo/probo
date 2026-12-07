@@ -35,26 +35,26 @@ const tasksDashboardCardFragment = graphql`
     inProgressTasks: assignedTasks(
       organizationId: $organizationId
       filter: { state: IN_PROGRESS }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     todoTasks: assignedTasks(
       organizationId: $organizationId
       filter: { state: TODO }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     backlogTasks: assignedTasks(
       organizationId: $organizationId
       filter: { state: BACKLOG }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     doneTasks: assignedTasks(
       organizationId: $organizationId
       filter: { state: DONE }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
   }
 `;

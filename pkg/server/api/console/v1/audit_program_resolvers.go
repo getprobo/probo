@@ -119,10 +119,10 @@ func (r *auditProgramResolver) Permission(ctx context.Context, obj *types.AuditP
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *auditProgramConnectionResolver) TotalCount(ctx context.Context, obj *types.AuditProgramConnection) (int, error) {
+func (r *auditProgramConnectionResolver) TotalCount(ctx context.Context, obj *types.AuditProgramConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionAuditProgramList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -130,13 +130,13 @@ func (r *auditProgramConnectionResolver) TotalCount(ctx context.Context, obj *ty
 		count, err := r.probo.AuditPrograms.CountForOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count audit programs", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	default:
 		r.logger.ErrorCtx(ctx, "unsupported resolver", log.Any("resolver", obj.Resolver))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 }
 

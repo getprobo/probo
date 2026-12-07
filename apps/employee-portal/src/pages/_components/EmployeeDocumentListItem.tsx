@@ -38,7 +38,7 @@ const employeeDocumentListItemFragment = graphql`
   fragment EmployeeDocumentListItem_document on EmployeeDocument @throwOnFieldError {
     title
     updatedAt
-    lastVersion: versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
+    lastVersion: versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) @required(action: THROW) {
       edges {
         node {
           documentType

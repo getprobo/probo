@@ -94,7 +94,7 @@ type ConnectorHealthEventConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ConnectorHealthEventConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [ConnectorHealthEventEdge!]!
     pageInfo: PageInfo!
 }

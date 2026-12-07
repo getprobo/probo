@@ -48,12 +48,12 @@ const organizationAuditProgramOptionsFragment = graphql`
       first: $first
       after: $after
       orderBy: { field: NAME, direction: ASC }
-    ) @connection(key: "useOrganizationAuditProgramOptions_auditPrograms") {
+    ) @connection(key: "useOrganizationAuditProgramOptions_auditPrograms") @required(action: THROW) {
       edges {
         node {
           id
           name
-          framework {
+          framework @required(action: THROW) {
             id
             name
           }

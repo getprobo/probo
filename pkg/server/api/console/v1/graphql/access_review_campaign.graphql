@@ -335,15 +335,15 @@ type ProviderOrganizations {
 
 type AccessReviewSource implements Node {
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     connectorId: ID @goField(forceResolver: true)
     connector: Connector @goField(forceResolver: true)
     connectorAccountId: ID
     connectorAccount: ConnectorAccount @goField(forceResolver: true)
     name: String!
     csvData: String
-    providerOrganizations: ProviderOrganizations! @goField(forceResolver: true)
-    needsConfiguration: Boolean! @goField(forceResolver: true)
+    providerOrganizations: ProviderOrganizations @goField(forceResolver: true)
+    needsConfiguration: Boolean @goField(forceResolver: true)
     """
     connectionStatus is the connector's newest stored health verdict. Null
     when the source has a connector and no probe has recorded one yet.
@@ -371,7 +371,7 @@ type AccessReviewCampaignSourceFetchAttempt {
 
 type AccessReviewCampaignSource implements Node {
     id: ID!
-    campaign: AccessReviewCampaign! @goField(forceResolver: true)
+    campaign: AccessReviewCampaign @goField(forceResolver: true)
     sourceId: ID
     "The live access source this snapshot was taken from. Null once the source is deleted."
     source: AccessReviewSource @goField(forceResolver: true)
@@ -383,7 +383,7 @@ type AccessReviewCampaignSource implements Node {
         last: Int
         before: CursorKey
         orderBy: AccessReviewCampaignSourceFetchAttemptOrder
-    ): AccessReviewCampaignSourceFetchAttemptConnection!
+    ): AccessReviewCampaignSourceFetchAttemptConnection
         @goField(forceResolver: true)
 
     entries(
@@ -393,14 +393,14 @@ type AccessReviewCampaignSource implements Node {
         before: CursorKey
         orderBy: AccessReviewEntryOrder
         filter: AccessReviewEntryFilter
-    ): AccessReviewEntryConnection! @goField(forceResolver: true)
+    ): AccessReviewEntryConnection @goField(forceResolver: true)
 
-    statistics: AccessReviewStatistics! @goField(forceResolver: true)
+    statistics: AccessReviewStatistics @goField(forceResolver: true)
 }
 
 type AccessReviewCampaign implements Node {
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     name: String!
     description: String!
     status: AccessReviewCampaignStatus!
@@ -409,7 +409,7 @@ type AccessReviewCampaign implements Node {
     createdAt: Datetime!
     updatedAt: Datetime!
 
-    sources: [AccessReviewCampaignSource!]! @goField(forceResolver: true)
+    sources: [AccessReviewCampaignSource!] @goField(forceResolver: true)
 
     entries(
         first: Int
@@ -418,17 +418,17 @@ type AccessReviewCampaign implements Node {
         before: CursorKey
         orderBy: AccessReviewEntryOrder
         filter: AccessReviewEntryFilter
-    ): AccessReviewEntryConnection! @goField(forceResolver: true)
+    ): AccessReviewEntryConnection @goField(forceResolver: true)
 
-    statistics: AccessReviewStatistics! @goField(forceResolver: true)
+    statistics: AccessReviewStatistics @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
 }
 
 type AccessReviewEntry implements Node {
     id: ID!
-    campaign: AccessReviewCampaign! @goField(forceResolver: true)
-    campaignSource: AccessReviewCampaignSource! @goField(forceResolver: true)
+    campaign: AccessReviewCampaign @goField(forceResolver: true)
+    campaignSource: AccessReviewCampaignSource @goField(forceResolver: true)
     email: String!
     fullName: String!
     roles: [String!]!
@@ -447,7 +447,7 @@ type AccessReviewEntry implements Node {
     decisionNote: String
     decidedBy: ID
     decidedAt: Datetime
-    decisionHistory: [AccessReviewEntryDecisionHistoryEntry!]!
+    decisionHistory: [AccessReviewEntryDecisionHistoryEntry!]
         @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -468,7 +468,7 @@ type AccessReviewSourceConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessReviewSourceConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AccessReviewSourceEdge!]!
     pageInfo: PageInfo!
 }
@@ -482,7 +482,7 @@ type AccessReviewCampaignConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessReviewCampaignConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AccessReviewCampaignEdge!]!
     pageInfo: PageInfo!
 }
@@ -496,7 +496,7 @@ type AccessReviewEntryConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessReviewEntryConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AccessReviewEntryEdge!]!
     pageInfo: PageInfo!
 }
@@ -510,7 +510,7 @@ type AccessReviewCampaignSourceFetchAttemptConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessReviewCampaignSourceFetchAttemptConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AccessReviewCampaignSourceFetchAttemptEdge!]!
     pageInfo: PageInfo!
 }

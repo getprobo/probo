@@ -67,7 +67,7 @@ const documentReviewPanelThreadsFragment = graphql`
       after: $after
       filter: { resolved: false }
       orderBy: { field: CREATED_AT, direction: ASC }
-    ) @connection(key: "DocumentReviewPanel_commentThreads", filters: ["filter", "orderBy"]) {
+    ) @connection(key: "DocumentReviewPanel_commentThreads", filters: ["filter", "orderBy"]) @required(action: THROW) {
       __id
       edges {
         node {

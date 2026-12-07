@@ -82,9 +82,9 @@ const riskAnalysisPlansSectionPlansFragment = graphql`
       orderBy: $orderBy
       asOf: $asOf
     )
-      @connection(key: "RiskAnalysisPlansSection_treatmentPlans", filters: ["filter", "orderBy", "asOf"]) {
+      @connection(key: "RiskAnalysisPlansSection_treatmentPlans", filters: ["filter", "orderBy", "asOf"]) @required(action: THROW) {
       __id
-      totalCount
+      totalCount @required(action: THROW)
       edges {
         node {
           id
@@ -111,8 +111,8 @@ const riskAnalysisPlansSectionUnplannedFragment = graphql`
       last: $last
       before: $before
       orderBy: $orderBy
-    ) @connection(key: "RiskAnalysisPlansSection_scenarioRisks", filters: ["orderBy"]) {
-      totalCount
+    ) @connection(key: "RiskAnalysisPlansSection_scenarioRisks", filters: ["orderBy"]) @required(action: THROW) {
+      totalCount @required(action: THROW)
       edges {
         node {
           id

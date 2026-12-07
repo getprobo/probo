@@ -48,7 +48,7 @@ const findingRiskPageQuery = graphql`
           after: $after
           orderBy: { field: NAME, direction: ASC }
           filter: { query: $query }
-        ) {
+        ) @required(action: THROW) {
           edges {
             node {
               id

@@ -76,7 +76,7 @@ const assetOwnerSelectFragment = graphql`
       after: $after
       orderBy: { direction: ASC, field: FULL_NAME }
       filter: $filter
-    ) @connection(key: "AssetOwnerSelect_profiles", filters: ["filter"]) {
+    ) @connection(key: "AssetOwnerSelect_profiles", filters: ["filter"]) @required(action: THROW) {
       edges {
         node {
           id

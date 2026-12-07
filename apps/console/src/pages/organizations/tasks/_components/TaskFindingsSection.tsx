@@ -80,7 +80,7 @@ const taskFindingsListFragment = graphql`
     canLinkFinding: permission(action: "core:finding:create-task-mapping")
     canUnlinkFinding: permission(action: "core:finding:delete-task-mapping")
     findings(first: $first, after: $after)
-      @connection(key: "TaskFindingsSection_findings") {
+      @connection(key: "TaskFindingsSection_findings") @required(action: THROW) {
       __id
       edges {
         node {

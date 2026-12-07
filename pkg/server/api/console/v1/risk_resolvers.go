@@ -528,19 +528,19 @@ func (r *riskResolver) TreatmentPlans(ctx context.Context, obj *types.Risk, firs
 }
 
 // RiskAnalysisHistoryCount is the resolver for the riskAnalysisHistoryCount field.
-func (r *riskResolver) RiskAnalysisHistoryCount(ctx context.Context, obj *types.Risk) (int, error) {
+func (r *riskResolver) RiskAnalysisHistoryCount(ctx context.Context, obj *types.Risk) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionRiskGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.Risks.CountRiskAnalysisHistory(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count risk analysis history", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Permission is the resolver for the permission field.
@@ -549,10 +549,10 @@ func (r *riskResolver) Permission(ctx context.Context, obj *types.Risk, action s
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *riskConnectionResolver) TotalCount(ctx context.Context, obj *types.RiskConnection) (int, error) {
+func (r *riskConnectionResolver) TotalCount(ctx context.Context, obj *types.RiskConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionRiskList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -560,39 +560,39 @@ func (r *riskConnectionResolver) TotalCount(ctx context.Context, obj *types.Risk
 		count, err := r.probo.Risks.CountForInternalControlID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count risks", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *organizationResolver:
 		count, err := r.probo.Risks.CountForOrganizationID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count risks", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *riskAnalysisScenarioResolver:
 		count, err := r.riskManagement.CountRisksForScenarioID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count scenario risks", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *riskAnalysisResolver:
 		count, err := r.riskManagement.CountRisksForRiskAnalysisID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count scenario risks on analysis", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // Risk returns schema.RiskResolver implementation.

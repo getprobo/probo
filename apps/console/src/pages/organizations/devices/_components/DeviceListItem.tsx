@@ -69,7 +69,7 @@ const deviceListItemFragment = graphql`
       id
       fullName
     }
-    latestPostures {
+    latestPostures @required(action: THROW) {
       checkKey
       status
     }

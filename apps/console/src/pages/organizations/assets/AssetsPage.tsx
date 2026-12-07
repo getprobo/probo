@@ -64,7 +64,7 @@ const paginatedAssetsFragment = graphql`
       last: $last
       before: $before
       orderBy: $orderBy
-    ) @connection(key: "AssetsPage_assets") {
+    ) @connection(key: "AssetsPage_assets") @required(action: THROW) {
       __id
       edges {
         node {
@@ -87,7 +87,7 @@ const paginatedAssetsFragment = graphql`
             emailAddress
           }
           # eslint-disable-next-line relay/unused-fields
-          thirdParties(first: 50) {
+          thirdParties(first: 50) @required(action: THROW) {
             edges {
               node {
                 # eslint-disable-next-line relay/unused-fields

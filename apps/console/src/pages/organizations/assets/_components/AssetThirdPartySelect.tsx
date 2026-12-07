@@ -72,7 +72,7 @@ const assetThirdPartySelectFragment = graphql`
       after: $after
       orderBy: { direction: ASC, field: NAME }
       filter: $filter
-    ) @connection(key: "AssetThirdPartySelect_thirdParties", filters: ["filter"]) {
+    ) @connection(key: "AssetThirdPartySelect_thirdParties", filters: ["filter"]) @required(action: THROW) {
       edges {
         node {
           id

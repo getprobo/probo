@@ -51,10 +51,10 @@ export const riskTreatmentPlanListItemFragment = graphql`
     inherentImpact
     residualLikelihood
     residualImpact
-    owner {
+    owner @required(action: THROW) {
       fullName
     }
-    riskAnalysis {
+    riskAnalysis @required(action: THROW) {
       id
       name
       matrixSize {

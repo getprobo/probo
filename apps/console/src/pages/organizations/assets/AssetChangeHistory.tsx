@@ -49,7 +49,7 @@ const assetChangeHistoryFragment = graphql`
       first: $first
       after: $after
       orderBy: { field: OBSERVED_AT, direction: DESC }
-    ) @connection(key: "AssetChangeHistory_changeEvents") {
+    ) @connection(key: "AssetChangeHistory_changeEvents") @required(action: THROW) {
       edges {
         node {
           id

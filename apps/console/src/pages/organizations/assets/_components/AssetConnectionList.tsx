@@ -40,7 +40,7 @@ import { InventoryAssetListItem } from "./InventoryAssetListItem";
 
 export const assetConnectionListFragment = graphql`
   fragment AssetConnectionList_connection on AssetConnection {
-    totalCount
+    totalCount @required(action: THROW)
     pageInfo {
       hasNextPage
       hasPreviousPage

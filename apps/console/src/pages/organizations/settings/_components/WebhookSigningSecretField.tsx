@@ -37,7 +37,7 @@ const webhookSigningSecretFieldQuery = graphql`
     node(id: $webhookSubscriptionId) {
       __typename
       ... on WebhookSubscription {
-        signingSecret
+        signingSecret @required(action: THROW)
       }
     }
   }

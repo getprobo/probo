@@ -42,7 +42,7 @@ export const treatmentPlanInternalControlListMetaFragment = graphql`
     id
     treatment
     canUpdate: permission(action: "risk-management:treatment-plan:update")
-    organization {
+    organization @required(action: THROW) {
       canCreateInternalControl: permission(action: "core:internal-control:create")
     }
   }
@@ -58,7 +58,7 @@ export const treatmentPlanInternalControlListFragment = graphql`
   ) {
     id
     internalControls(first: $first, after: $after, asOf: $asOf)
-      @connection(key: "TreatmentPlanInternalControlList_internalControls", filters: ["asOf"]) {
+      @connection(key: "TreatmentPlanInternalControlList_internalControls", filters: ["asOf"]) @required(action: THROW) {
       __id
       asOf
       edges {

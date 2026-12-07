@@ -36,7 +36,7 @@ export const peopleQuery = graphql`
           first: 1000
           orderBy: { direction: ASC, field: FULL_NAME }
           filter: $filter
-        ) {
+        ) @required(action: THROW) {
           edges {
             node {
               id

@@ -57,7 +57,7 @@ const slackBotSettingsPageFragment = graphql`
   fragment SlackBotSettingsPage_organization on Organization {
     canConnectSlack: permission(action: "core:connector:initiate")
     canUninstallSlack: permission(action: "core:connector:delete")
-    slackbotAvailable
+    slackbotAvailable @required(action: THROW)
     slackbotInstallation {
       active
       teamName

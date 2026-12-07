@@ -53,7 +53,7 @@ export const compliancePortalVisitorPageQuery = graphql`
         state
         canGet: permission(action: "compliance-portal:portal-access:get")
         canUpdate: permission(action: "compliance-portal:portal-access:update")
-        identity {
+        identity @required(action: THROW) {
           fullName
           email
         }

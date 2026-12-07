@@ -805,16 +805,16 @@ func (r *taskResolver) Permission(ctx context.Context, obj *types.Task, action s
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *taskConnectionResolver) TotalCount(ctx context.Context, obj *types.TaskConnection) (int, error) {
+func (r *taskConnectionResolver) TotalCount(ctx context.Context, obj *types.TaskConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, task.ActionTaskList)
 	if err != nil {
 		if !gqlx.IsForbidden(err) {
-			return 0, err
+			return nil, err
 		}
 
 		scope, err = r.authorize(ctx, obj.ParentID, task.ActionEmployeeTaskList)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 	}
 
@@ -823,31 +823,31 @@ func (r *taskConnectionResolver) TotalCount(ctx context.Context, obj *types.Task
 		count, err := r.task.CountForFindingID(ctx, scope, obj.ParentID, obj.Filter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count tasks", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return &count, nil
 	case *internalControlResolver:
 		count, err := r.task.CountForInternalControlID(ctx, scope, obj.ParentID, obj.Filter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count tasks", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return &count, nil
 	case *organizationResolver, *viewerResolver:
 		count, err := r.task.CountForOrganizationID(ctx, scope, obj.ParentID, obj.Filter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count tasks", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return &count, nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // Task returns schema.TaskResolver implementation.

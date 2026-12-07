@@ -87,7 +87,7 @@ const suggestionAuthorQuery = graphql`
     node(id: $id) {
       __typename
       ... on DocumentSuggestion {
-        author { id }
+        author @required(action: THROW) { id }
       }
     }
   }

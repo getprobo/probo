@@ -59,17 +59,17 @@ export const treatmentPlanListItemFragment = graphql`
     residualLikelihood
     residualImpact
     category
-    owner {
+    owner @required(action: THROW) {
       fullName
     }
-    risk {
+    risk @required(action: THROW) {
       id
       referenceId
       name
     }
     canUpdate: permission(action: "risk-management:treatment-plan:update")
     canDelete: permission(action: "risk-management:treatment-plan:delete")
-    progress {
+    progress @required(action: THROW) {
       done
       inProgress
       notImplemented

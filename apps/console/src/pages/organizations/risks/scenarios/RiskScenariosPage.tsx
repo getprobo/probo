@@ -48,7 +48,7 @@ export const riskScenariosPageQuery = graphql`
       ... on Risk {
         id
         scenarios(first: 100)
-          @connection(key: "RiskScenariosPage_scenarios", filters: []) {
+          @connection(key: "RiskScenariosPage_scenarios", filters: []) @required(action: THROW) {
           __id
           edges {
             node {

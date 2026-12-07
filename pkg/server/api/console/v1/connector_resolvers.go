@@ -26,39 +26,39 @@ import (
 )
 
 // CanReconnect is the resolver for the canReconnect field.
-func (r *connectorResolver) CanReconnect(ctx context.Context, obj *types.Connector) (bool, error) {
+func (r *connectorResolver) CanReconnect(ctx context.Context, obj *types.Connector) (*bool, error) {
 	cnnctr, err := r.probo.Connectors.GetWithConnection(
 		ctx,
 		coredata.NewScopeFromObjectID(obj.ID),
 		obj.ID,
 	)
 	if err != nil {
-		return false, gqlx.MapError(ctx, r.logger, "cannot load connector connection", err)
+		return nil, gqlx.MapError(ctx, r.logger, "cannot load connector connection", err)
 	}
 
-	return connectorprotocol.SupportsReconnectFor(
+	return new(connectorprotocol.SupportsReconnectFor(
 		cnnctr.Connection,
 		connectorprotocol.ProtocolType(obj.Protocol),
-	), nil
+	)), nil
 }
 
 // CanReplaceAPIKey is the resolver for the canReplaceAPIKey field.
-func (r *connectorResolver) CanReplaceAPIKey(ctx context.Context, obj *types.Connector) (bool, error) {
+func (r *connectorResolver) CanReplaceAPIKey(ctx context.Context, obj *types.Connector) (*bool, error) {
 	if obj.Protocol != coredata.ConnectorProtocolAPIKey {
-		return false, nil
+		return new(false), nil
 	}
 
 	if reg, ok := r.providerRegistry.Get(obj.Provider); ok && reg.IsManagedAPIKey() {
-		return false, nil
+		return new(false), nil
 	}
 
-	return true, nil
+	return new(true), nil
 }
 
 // APIKeyFormat is the resolver for the apiKeyFormat field.
 func (r *connectorResolver) APIKeyFormat(ctx context.Context, obj *types.Connector) (*types.ConnectorAPIKeyFormat, error) {
 	replaceable, err := r.CanReplaceAPIKey(ctx, obj)
-	if err != nil || !replaceable {
+	if err != nil || replaceable == nil || !*replaceable {
 		return nil, err
 	}
 
@@ -90,8 +90,8 @@ func (r *connectorResolver) ConnectionStatus(ctx context.Context, obj *types.Con
 }
 
 // DisplayName is the resolver for the displayName field.
-func (r *connectorResolver) DisplayName(ctx context.Context, obj *types.Connector) (string, error) {
-	return r.providerRegistry.ProviderDisplayName(obj.Provider), nil
+func (r *connectorResolver) DisplayName(ctx context.Context, obj *types.Connector) (*string, error) {
+	return new(r.providerRegistry.ProviderDisplayName(obj.Provider)), nil
 }
 
 // DocumentationURL is the resolver for the documentationUrl field.
@@ -168,40 +168,40 @@ func (r *connectorResolver) Accounts(ctx context.Context, obj *types.Connector, 
 }
 
 // DistinctAccountCount is the resolver for the distinctAccountCount field.
-func (r *connectorResolver) DistinctAccountCount(ctx context.Context, obj *types.Connector) (int, error) {
+func (r *connectorResolver) DistinctAccountCount(ctx context.Context, obj *types.Connector) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.Connectors.CountDistinctAccounts(ctx, scope, obj.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return 0, gqlx.NotFound(ctx, err)
+			return nil, gqlx.NotFound(ctx, err)
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot count distinct connector accounts", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // UsedByScimBridge is the resolver for the usedByScimBridge field.
-func (r *connectorResolver) UsedByScimBridge(ctx context.Context, obj *types.Connector) (bool, error) {
+func (r *connectorResolver) UsedByScimBridge(ctx context.Context, obj *types.Connector) (*bool, error) {
 	if _, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet); err != nil {
-		return false, err
+		return nil, err
 	}
 
 	used, err := dataloader.FromContext(ctx).ConnectorUsedBySCIMBridge.Load(ctx, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot check SCIM bridge for connector", log.Error(err))
 
-		return false, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return used, nil
+	return new(used), nil
 }
 
 // DiscoveredAccounts is the resolver for the discoveredAccounts field.
@@ -437,20 +437,20 @@ func (r *connectorAccountResolver) ConnectionStatus(ctx context.Context, obj *ty
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *connectorAccountConnectionResolver) TotalCount(ctx context.Context, obj *types.ConnectorAccountConnection) (int, error) {
+func (r *connectorAccountConnectionResolver) TotalCount(ctx context.Context, obj *types.ConnectorAccountConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionConnectorGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.Connectors.CountAccounts(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count connector accounts", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CreateAPIKeyConnector is the resolver for the createAPIKeyConnector field.

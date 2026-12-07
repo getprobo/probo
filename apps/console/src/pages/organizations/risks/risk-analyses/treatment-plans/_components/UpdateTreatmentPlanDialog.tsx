@@ -46,14 +46,14 @@ export const updateTreatmentPlanDialogFragment = graphql`
   fragment UpdateTreatmentPlanDialog_treatmentPlan on TreatmentPlan {
     id
     treatment
-    owner {
+    owner @required(action: THROW) {
       id
     }
     inherentLikelihood
     inherentImpact
     residualLikelihood
     residualImpact
-    risk {
+    risk @required(action: THROW) {
       name
     }
   }

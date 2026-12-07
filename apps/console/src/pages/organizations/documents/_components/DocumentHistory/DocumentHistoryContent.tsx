@@ -39,11 +39,11 @@ export const documentHistoryContentQuery = graphql`
         orientation
         revision(id: $revisionId) {
           id
-          versions {
+          versions @required(action: THROW) {
             id
             orientation
             content {
-              prosemirror
+              prosemirror @required(action: THROW)
             }
             # The sidebar's approvers and signatories read this query too.
             # eslint-disable-next-line relay/must-colocate-fragment-spreads
@@ -66,9 +66,9 @@ const documentHistoryContentSnapshotQuery = graphql`
       __typename
       ... on Document {
         revision(id: $revisionId) {
-          snapshot {
+          snapshot @required(action: THROW) {
             content {
-              prosemirror
+              prosemirror @required(action: THROW)
             }
           }
         }

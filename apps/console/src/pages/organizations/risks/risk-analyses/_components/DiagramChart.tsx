@@ -31,7 +31,7 @@ import type { DiagramChartMermaidQuery } from "#/__generated__/core/DiagramChart
 const diagramChartFragment = graphql`
   fragment DiagramChart_diagram on RiskAnalysisDiagram {
     id
-    mermaidChart
+    mermaidChart @required(action: THROW)
     nodes(first: 100)
       @connection(key: "RiskAnalysisDiagram_nodes", filters: []) {
       edges {
@@ -83,7 +83,7 @@ const diagramChartMermaidQuery = graphql`
     node(id: $diagramId) {
       ... on RiskAnalysisDiagram {
         id
-        mermaidChart
+        mermaidChart @required(action: THROW)
       }
     }
   }

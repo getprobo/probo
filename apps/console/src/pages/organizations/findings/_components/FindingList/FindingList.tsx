@@ -73,7 +73,7 @@ export const findingListFragment = graphql`
         auditId: $auditId
       }
     ) @required(action: THROW) {
-      totalCount
+      totalCount @required(action: THROW)
       pageInfo {
         hasNextPage
         hasPreviousPage

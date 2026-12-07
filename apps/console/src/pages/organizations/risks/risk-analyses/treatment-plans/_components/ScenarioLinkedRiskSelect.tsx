@@ -63,7 +63,7 @@ const analysisFragment = graphql`
       last: $last
       before: $before
       filter: $filter
-    ) @connection(key: "ScenarioLinkedRiskSelect_scenarioRisks", filters: ["filter"]) {
+    ) @connection(key: "ScenarioLinkedRiskSelect_scenarioRisks", filters: ["filter"]) @required(action: THROW) {
       edges {
         node {
           id

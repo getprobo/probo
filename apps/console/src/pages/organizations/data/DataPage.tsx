@@ -77,17 +77,17 @@ const paginatedDataFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "DataPage_data") {
+    ) @connection(key: "DataPage_data") @required(action: THROW) {
       __id
       edges {
         node {
           id
           name
           dataClassification
-          owner {
+          owner @required(action: THROW) {
             fullName
           }
-          thirdParties(first: 50) {
+          thirdParties(first: 50) @required(action: THROW) {
             edges {
               node {
                 id

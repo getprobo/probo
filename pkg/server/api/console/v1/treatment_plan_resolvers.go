@@ -183,19 +183,19 @@ func (r *mutationResolver) DeleteTreatmentPlanInternalControlMapping(ctx context
 }
 
 // NetLikelihood is the resolver for the netLikelihood field.
-func (r *treatmentPlanResolver) NetLikelihood(ctx context.Context, obj *types.TreatmentPlan) (int, error) {
+func (r *treatmentPlanResolver) NetLikelihood(ctx context.Context, obj *types.TreatmentPlan) (*int, error) {
 	likelihood, _, _, err := r.treatmentPlanNetScores(ctx, obj)
 	return likelihood, err
 }
 
 // NetImpact is the resolver for the netImpact field.
-func (r *treatmentPlanResolver) NetImpact(ctx context.Context, obj *types.TreatmentPlan) (int, error) {
+func (r *treatmentPlanResolver) NetImpact(ctx context.Context, obj *types.TreatmentPlan) (*int, error) {
 	_, impact, _, err := r.treatmentPlanNetScores(ctx, obj)
 	return impact, err
 }
 
 // NetRiskScore is the resolver for the netRiskScore field.
-func (r *treatmentPlanResolver) NetRiskScore(ctx context.Context, obj *types.TreatmentPlan) (int, error) {
+func (r *treatmentPlanResolver) NetRiskScore(ctx context.Context, obj *types.TreatmentPlan) (*int, error) {
 	_, _, score, err := r.treatmentPlanNetScores(ctx, obj)
 	return score, err
 }
@@ -433,14 +433,14 @@ func (r *treatmentPlanResolver) Permission(ctx context.Context, obj *types.Treat
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *treatmentPlanConnectionResolver) TotalCount(ctx context.Context, obj *types.TreatmentPlanConnection) (int, error) {
+func (r *treatmentPlanConnectionResolver) TotalCount(ctx context.Context, obj *types.TreatmentPlanConnection) (*int, error) {
 	if obj.AsOf != nil {
-		return obj.TotalCount, nil
+		return new(obj.TotalCount), nil
 	}
 
 	scope, err := r.authorize(ctx, obj.ParentID, riskmanagement.ActionTreatmentPlanList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -448,59 +448,59 @@ func (r *treatmentPlanConnectionResolver) TotalCount(ctx context.Context, obj *t
 		count, err := r.riskManagement.CountTreatmentPlansForOrganizationID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-				return 0, gqlx.InvalidValidationErrors(ctx, validationErrors)
+				return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 			}
 
 			r.logger.ErrorCtx(ctx, "cannot count treatment plans", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *riskResolver:
 		count, err := r.riskManagement.CountTreatmentPlansForRiskID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-				return 0, gqlx.InvalidValidationErrors(ctx, validationErrors)
+				return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 			}
 
 			r.logger.ErrorCtx(ctx, "cannot count treatment plans", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *riskAnalysisResolver:
 		count, err := r.riskManagement.CountTreatmentPlansForRiskAnalysisID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-				return 0, gqlx.InvalidValidationErrors(ctx, validationErrors)
+				return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 			}
 
 			r.logger.ErrorCtx(ctx, "cannot count treatment plans", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *internalControlResolver:
 		count, err := r.riskManagement.CountTreatmentPlansForInternalControlID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-				return 0, gqlx.InvalidValidationErrors(ctx, validationErrors)
+				return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 			}
 
 			r.logger.ErrorCtx(ctx, "cannot count treatment plans", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // TreatmentPlan returns schema.TreatmentPlanResolver implementation.

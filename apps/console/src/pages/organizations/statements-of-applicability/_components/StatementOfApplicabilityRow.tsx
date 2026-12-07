@@ -43,8 +43,8 @@ const fragment = graphql`
         name
         createdAt
         canDelete: permission(action: "core:statement-of-applicability:delete")
-        statementsInfo: applicabilityStatements {
-            totalCount
+        statementsInfo: applicabilityStatements @required(action: THROW) {
+            totalCount @required(action: THROW)
         }
     }
 `;

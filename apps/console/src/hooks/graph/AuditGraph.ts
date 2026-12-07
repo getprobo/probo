@@ -50,7 +50,7 @@ export const auditFrameworksFragment = graphql`
     after: { type: "CursorKey", defaultValue: null }
   ) {
     frameworks(first: $first, after: $after)
-      @connection(key: "AuditGraph_frameworks") {
+      @connection(key: "AuditGraph_frameworks") @required(action: THROW) {
       __id
       edges {
         cursor
@@ -96,7 +96,7 @@ export const auditNodeQuery = graphql`
         auditProgram {
           id
           name
-          framework {
+          framework @required(action: THROW) {
             id
             name
           }

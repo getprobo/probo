@@ -70,8 +70,8 @@ export const webhookSubscriptionEventListFragment = graphql`
       before: $before
       orderBy: { field: CREATED_AT, direction: DESC }
       filter: $filter
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
       pageInfo {
         hasNextPage
         hasPreviousPage

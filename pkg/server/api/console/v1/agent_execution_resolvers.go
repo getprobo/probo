@@ -50,10 +50,10 @@ func (r *agentExecutionResolver) Permission(ctx context.Context, obj *types.Agen
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *agentExecutionConnectionResolver) TotalCount(ctx context.Context, obj *types.AgentExecutionConnection) (int, error) {
+func (r *agentExecutionConnectionResolver) TotalCount(ctx context.Context, obj *types.AgentExecutionConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, agentexecution.ActionAgentExecutionList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -61,15 +61,15 @@ func (r *agentExecutionConnectionResolver) TotalCount(ctx context.Context, obj *
 		count, err := r.agentExecution.CountForOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count agent executions", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver for agent execution connection", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // SubmitAgentExecutionApproval is the resolver for the submitAgentExecutionApproval field.

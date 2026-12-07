@@ -350,17 +350,17 @@ func (r *Resolver) listableSearchEntityTypes(ctx context.Context, organizationID
 func (r *Resolver) treatmentPlanNetScores(
 	ctx context.Context,
 	obj *types.TreatmentPlan,
-) (int, int, int, error) {
+) (*int, *int, *int, error) {
 	if obj.AsOf != nil {
 		if _, err := r.authorize(ctx, obj.RiskAnalysis.ID, riskmanagement.ActionTreatmentPlanList); err != nil {
-			return 0, 0, 0, err
+			return nil, nil, nil, err
 		}
 
 		return obj.NetLikelihood, obj.NetImpact, obj.NetRiskScore, nil
 	}
 
 	if _, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanGet); err != nil {
-		return 0, 0, 0, err
+		return nil, nil, nil, err
 	}
 
 	loaders := dataloader.FromContext(ctx)
@@ -368,7 +368,7 @@ func (r *Resolver) treatmentPlanNetScores(
 	progress, err := loaders.TreatmentProgress.Load(ctx, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot get treatment plan progress", log.Error(err))
-		return 0, 0, 0, gqlx.Internal(ctx)
+		return nil, nil, nil, gqlx.Internal(ctx)
 	}
 
 	likelihood, impact, score := riskmanagement.NetScores(
@@ -381,5 +381,5 @@ func (r *Resolver) treatmentPlanNetScores(
 		progress,
 	)
 
-	return likelihood, impact, score, nil
+	return &likelihood, &impact, &score, nil
 }

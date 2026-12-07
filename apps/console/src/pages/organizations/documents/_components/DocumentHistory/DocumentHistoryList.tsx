@@ -70,7 +70,7 @@ const documentHistoryListFragment = graphql`
       after: $after
       orderBy: { field: ENDED_AT, direction: DESC }
       filter: $filter
-    ) @connection(key: "DocumentHistoryList_history", filters: ["orderBy", "filter"]) {
+    ) @connection(key: "DocumentHistoryList_history", filters: ["orderBy", "filter"]) @required(action: THROW) {
       edges {
         node {
           id

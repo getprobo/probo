@@ -1303,19 +1303,19 @@ func (r *riskAnalysisDiagramResolver) Scenarios(ctx context.Context, obj *types.
 }
 
 // MermaidChart is the resolver for the mermaidChart field.
-func (r *riskAnalysisDiagramResolver) MermaidChart(ctx context.Context, obj *types.RiskAnalysisDiagram) (string, error) {
+func (r *riskAnalysisDiagramResolver) MermaidChart(ctx context.Context, obj *types.RiskAnalysisDiagram) (*string, error) {
 	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionRiskAnalysisDiagramGet)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
 	chart, err := r.riskManagement.BuildDiagramMermaidChart(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot build risk assessment scope mermaid chart", log.Error(err))
-		return "", gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return chart, nil
+	return new(chart), nil
 }
 
 // TotalCount is the resolver for the totalCount field.

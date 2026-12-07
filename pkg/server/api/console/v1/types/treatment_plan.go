@@ -107,7 +107,10 @@ func NewTreatmentPlanAsOf(
 ) *TreatmentPlan {
 	plan := NewTreatmentPlan(tp)
 	plan.AsOf = &asOf
-	plan.NetLikelihood, plan.NetImpact, plan.NetRiskScore = riskmanagement.NetScores(tp, progress)
+	netLikelihood, netImpact, netRiskScore := riskmanagement.NetScores(tp, progress)
+	plan.NetLikelihood = &netLikelihood
+	plan.NetImpact = &netImpact
+	plan.NetRiskScore = &netRiskScore
 	plan.Progress = &progress
 
 	return plan

@@ -54,7 +54,7 @@ const documentCommentHistoryItemFragment = graphql`
     suggestion {
       status
       createdAt
-      author {
+      author @required(action: THROW) {
         ...DocumentReviewAuthor_profile
       }
       ...DocumentSuggestionDecisions_suggestion

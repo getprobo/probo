@@ -57,7 +57,7 @@ const riskTreatmentPlansPageFragment = graphql`
   ) {
     id
     treatmentPlans(first: $first, after: $after, last: $last, before: $before)
-      @connection(key: "RiskTreatmentPlansPage_treatmentPlans", filters: []) {
+      @connection(key: "RiskTreatmentPlansPage_treatmentPlans", filters: []) @required(action: THROW) {
       __id
       edges {
         node {

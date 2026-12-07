@@ -96,7 +96,7 @@ const businessFunctionsPageFragment = graphql`
       @connection(
         key: "BusinessFunctionsPage_businessFunctions"
         filters: ["filter"]
-      ) {
+      ) @required(action: THROW) {
       edges {
         node {
           id

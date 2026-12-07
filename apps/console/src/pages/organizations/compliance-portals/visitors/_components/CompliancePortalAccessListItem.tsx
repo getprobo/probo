@@ -41,11 +41,11 @@ const fragment = graphql`
     id
     state
     authenticatedAt
-    identity {
+    identity @required(action: THROW) {
       fullName
       email
     }
-    pendingRequestCount
+    pendingRequestCount @required(action: THROW)
     ndaSignature {
       status
     }

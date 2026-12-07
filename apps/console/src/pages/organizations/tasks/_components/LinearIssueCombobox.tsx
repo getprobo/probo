@@ -55,7 +55,7 @@ const issuePageQuery = graphql`
     node(id: $organizationId) {
       __typename
       ... on Organization {
-        linearIssues(teamId: $teamId, projectId: $projectId, first: $first, after: $after, query: $query) {
+        linearIssues(teamId: $teamId, projectId: $projectId, first: $first, after: $after, query: $query) @required(action: THROW) {
           edges {
             node {
               id

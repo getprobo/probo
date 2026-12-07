@@ -52,7 +52,7 @@ const agreementFragment = graphql`
       start
       end
     }
-    file {
+    file @required(action: THROW) {
       fileName
       downloadUrl
     }

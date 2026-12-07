@@ -71,7 +71,7 @@ const findingTasksListFragment = graphql`
     canLinkTask: permission(action: "core:finding:create-task-mapping")
     canUnlinkTask: permission(action: "core:finding:delete-task-mapping")
     tasks(first: $first, after: $after)
-      @connection(key: "FindingTasksSection_tasks") {
+      @connection(key: "FindingTasksSection_tasks") @required(action: THROW) {
       __id
       edges {
         node {

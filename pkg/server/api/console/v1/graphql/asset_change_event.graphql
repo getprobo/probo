@@ -64,7 +64,7 @@ type AssetChangeEventConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AssetChangeEventConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AssetChangeEventEdge!]!
     pageInfo: PageInfo!
 }

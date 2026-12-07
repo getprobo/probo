@@ -27,8 +27,8 @@ import type { useConnectorStatuses_connector$key } from "#/__generated__/core/us
 // and reading it suspends until they do.
 const connectorStatusesFragment = graphql`
   fragment useConnectorStatuses_connector on Connector @relay(plural: true) {
-    connectionStatus
-    providerOrganizations {
+    connectionStatus @required(action: THROW)
+    providerOrganizations @required(action: THROW) {
       status
     }
   }

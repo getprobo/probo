@@ -54,7 +54,7 @@ const linkedObligationFragment = graphql`
     area
     source
     status
-    owner {
+    owner @required(action: THROW) {
       fullName
     }
   }

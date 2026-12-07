@@ -96,16 +96,16 @@ type TreatmentPlan implements Node {
     residualImpact: Int!
     residualRiskScore: Int!
     category: String!
-    netLikelihood: Int! @goField(forceResolver: true)
-    netImpact: Int! @goField(forceResolver: true)
-    netRiskScore: Int! @goField(forceResolver: true)
-    progress: TreatmentPlanProgress! @goField(forceResolver: true)
+    netLikelihood: Int @goField(forceResolver: true)
+    netImpact: Int @goField(forceResolver: true)
+    netRiskScore: Int @goField(forceResolver: true)
+    progress: TreatmentPlanProgress @goField(forceResolver: true)
     asOf: Datetime
 
-    owner: Profile! @goField(forceResolver: true)
-    risk: Risk! @goField(forceResolver: true)
-    riskAnalysis: RiskAnalysis! @goField(forceResolver: true)
-    organization: Organization! @goField(forceResolver: true)
+    owner: Profile @goField(forceResolver: true)
+    risk: Risk @goField(forceResolver: true)
+    riskAnalysis: RiskAnalysis @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
 
     internalControls(
         first: Int
@@ -115,7 +115,7 @@ type TreatmentPlan implements Node {
         orderBy: InternalControlOrder
         filter: InternalControlFilter
         asOf: Datetime
-    ): InternalControlConnection! @goField(forceResolver: true)
+    ): InternalControlConnection @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -127,7 +127,7 @@ type TreatmentPlanConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.TreatmentPlanConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [TreatmentPlanEdge!]!
     pageInfo: PageInfo!
 }

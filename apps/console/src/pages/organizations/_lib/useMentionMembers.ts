@@ -44,7 +44,7 @@ const mentionMembersQuery = graphql`
           first: $first
           orderBy: { direction: ASC, field: FULL_NAME }
           filter: $filter
-        ) {
+        ) @required(action: THROW) {
           edges {
             node {
               id

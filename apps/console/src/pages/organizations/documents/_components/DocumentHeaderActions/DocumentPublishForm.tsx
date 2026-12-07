@@ -52,7 +52,7 @@ import { DocumentPublishReviewCallout } from "./DocumentPublishReviewCallout";
 const documentPublishFormFragment = graphql`
   fragment DocumentPublishForm_document on Document {
     id
-    defaultApprovers {
+    defaultApprovers @required(action: THROW) {
       id
       fullName
     }

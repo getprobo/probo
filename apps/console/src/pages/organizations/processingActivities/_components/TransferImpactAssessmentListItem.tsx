@@ -30,7 +30,7 @@ const transferImpactAssessmentListItemFragment = graphql`
     dataSubjects
     transfer
     localLawRisk
-    processingActivity {
+    processingActivity @required(action: THROW) {
       id
       name
     }

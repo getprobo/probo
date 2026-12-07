@@ -178,10 +178,10 @@ func (r *assetResolver) Permission(ctx context.Context, obj *types.Asset, action
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *assetConnectionResolver) TotalCount(ctx context.Context, obj *types.AssetConnection) (int, error) {
+func (r *assetConnectionResolver) TotalCount(ctx context.Context, obj *types.AssetConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionAssetList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	if obj.InventoryStatus != "" {
@@ -196,10 +196,10 @@ func (r *assetConnectionResolver) TotalCount(ctx context.Context, obj *types.Ass
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count inventory assets", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	switch obj.Resolver.(type) {
@@ -207,23 +207,23 @@ func (r *assetConnectionResolver) TotalCount(ctx context.Context, obj *types.Ass
 		count, err := r.probo.Assets.CountForOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count assets", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *businessFunctionResolver:
 		count, err := r.probo.BusinessFunctions.CountAssets(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count business function assets", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // Tags is the resolver for the tags field.
@@ -311,10 +311,10 @@ func (r *datumResolver) Permission(ctx context.Context, obj *types.Datum, action
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *datumConnectionResolver) TotalCount(ctx context.Context, obj *types.DatumConnection) (int, error) {
+func (r *datumConnectionResolver) TotalCount(ctx context.Context, obj *types.DatumConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDatumList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -322,15 +322,15 @@ func (r *datumConnectionResolver) TotalCount(ctx context.Context, obj *types.Dat
 		count, err := r.probo.Data.CountForOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count data", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // CreateAsset is the resolver for the createAsset field.
