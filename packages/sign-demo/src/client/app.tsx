@@ -461,7 +461,7 @@ function App() {
         </a>
       </header>
 
-      <div className="signup-card" style={{ maxWidth: 420 }}>
+      <div className="sign-form" style={{ maxWidth: 420 }}>
         {done === null ? (
           <SignupForm onDone={(name) => setDone(name)} />
         ) : (

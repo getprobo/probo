@@ -5,12 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@probo/sign — example</title>
     <style>
-      /*
-       * Layer 1 — reset
-       * The page shell uses system-ui inline (matching ExampleShell.tsx).
-       * --probo-* tokens here are scoped to the signup card inside the
-       * simulated SaaS page, not the outer demo frame.
-       */
       *, *::before, *::after { box-sizing: border-box; }
 
       body {
@@ -19,33 +13,21 @@
         font-family: system-ui, sans-serif;
       }
 
-      /*
-       * Layer 2 — Probo design tokens
-       * Same variable names as cookie-banner/src/themed-banner/styles.ts so
-       * both surfaces belong to the same design system. Only consumed inside
-       * .signup-card and its children, not by the outer demo shell.
-       */
       :root {
         --probo-font-family:    system-ui, sans-serif;
         --probo-bg:             #ffffff;
         --probo-text:           #1a1a1a;
         --probo-text-secondary: #555555;
         --probo-border:         #e0e0e0;
-        --probo-radius:         12px;
-        --probo-shadow:         0 4px 24px rgba(0, 0, 0, 0.12);
         --probo-accent:         #1a1a1a;
         --probo-accent-text:    #ffffff;
         --probo-btn-radius:     8px;
         --probo-font-size:      14px;
       }
 
-      /* ── Signup card ───────────────────────────────────────── */
+      /* ── Form scope — no visual container ─────────────────── */
 
-      .signup-card {
-        background: var(--probo-bg);
-        border-radius: var(--probo-radius);
-        box-shadow: var(--probo-shadow);
-        padding: 32px 32px 28px;
+      .sign-form {
         font-family: var(--probo-font-family);
         font-size: var(--probo-font-size);
         line-height: 1.5;
@@ -54,7 +36,7 @@
 
       /* ── Typography ────────────────────────────────────────── */
 
-      .signup-card h1 {
+      .sign-form h1 {
         font-size: calc(var(--probo-font-size) + 6px);
         font-weight: 600;
         color: var(--probo-text);
@@ -69,16 +51,16 @@
 
       /* ── Form inputs ───────────────────────────────────────── */
 
-      .signup-card label {
+      .sign-form label {
         display: block;
         font-weight: 500;
         color: var(--probo-text);
         margin-bottom: 5px;
       }
 
-      .signup-card input[type="text"],
-      .signup-card input[type="email"],
-      .signup-card input[type="password"] {
+      .sign-form input[type="text"],
+      .sign-form input[type="email"],
+      .sign-form input[type="password"] {
         width: 100%;
         padding: 9px 12px;
         border: 1px solid var(--probo-border);
@@ -92,13 +74,13 @@
         margin-bottom: 16px;
       }
 
-      .signup-card input[type="text"]::placeholder,
-      .signup-card input[type="email"]::placeholder,
-      .signup-card input[type="password"]::placeholder {
+      .sign-form input[type="text"]::placeholder,
+      .sign-form input[type="email"]::placeholder,
+      .sign-form input[type="password"]::placeholder {
         color: color-mix(in srgb, var(--probo-text) 35%, var(--probo-bg));
       }
 
-      .signup-card input:focus {
+      .sign-form input:focus {
         border-color: var(--probo-accent);
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--probo-accent) 12%, var(--probo-bg));
       }
