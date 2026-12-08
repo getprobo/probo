@@ -4,8 +4,31 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.366.0] - 2026-12-08
+
 ### Added
 
+- Inventory assets page in the console lists the assets found by
+  inventory sync, with details and filters, and replaces the old
+  dialog that only listed manual assets. Owners and admins of an
+  organization with asset inventory enabled can refresh the inventory,
+  which queues a sync for every connected account whose provider
+  supports asset sync (AWS) unless one is already queued or running
+- AWS inventory sync lists more assets: S3, Lambda, load balancers,
+  DynamoDB, EKS, ECS, API Gateway, RDS snapshots, subnet groups,
+  parameter groups and automated backups, plus the network they sit on
+  (VPCs, subnets, NAT and internet gateways, addresses, transit
+  gateways, peering, VPNs, VPC endpoints, security groups, Route 53
+  hosted zones). A kind the audit role cannot list fails on its own
+- `publishAssetList` accepts `assetIds` (MCP `asset_ids`) to publish only
+  the selected active assets. Omitted, it still publishes every active
+  asset
+- Compliance portal visitors can open the signed file beside the
+  certificate from the electronic signature download menu
+- Employee device rows show the serial number and agent version when
+  present. A revoked device, or one with a failed posture check, turns
+  red and names the failed checks or the revocation date. Employees can
+  read posture checks on devices they own
 - Tracing can be turned off. `PROBOD_TRACING_ENABLED=false`, or
   `unit.tracing.enabled: false` in a hand-written config, keeps the
   OTLP exporter from starting. Inbound W3C trace ids still reach the
