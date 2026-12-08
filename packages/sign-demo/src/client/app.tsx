@@ -419,7 +419,7 @@ function App() {
         padding: 24,
       }}
     >
-      {/* Demo shell header — mirrors ExampleShell.tsx */}
+      {/* Demo shell header — mirrors ExampleShell.tsx exactly */}
       <header
         style={{
           display: "flex",
@@ -439,6 +439,27 @@ function App() {
             <code>status()</code> fire in sequence.
           </p>
         </div>
+        {/* Right-side link mirrors the Cookie settings button in ExampleShell */}
+        <a
+          href="https://docs.probo.com/sign"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            flexShrink: 0,
+            padding: "8px 14px",
+            background: "#111",
+            color: "#fff",
+            borderRadius: 6,
+            fontWeight: 600,
+            fontSize: 14,
+            lineHeight: 1.2,
+            textDecoration: "none",
+          }}
+        >
+          Sign docs
+        </a>
       </header>
 
       {/* Simulated SaaS page — analogous to the YouTube iframe in the
