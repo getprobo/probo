@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"go.gearno.de/kit/pg"
+	"go.probo.inc/probo/pkg/connectorprotocol/provider"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
@@ -41,11 +42,12 @@ const (
 )
 
 type Service struct {
-	pg *pg.Client
+	pg        *pg.Client
+	providers *provider.Registry
 }
 
-func NewService(pgClient *pg.Client) *Service {
-	return &Service{pg: pgClient}
+func NewService(pgClient *pg.Client, providers *provider.Registry) *Service {
+	return &Service{pg: pgClient, providers: providers}
 }
 
 type CreateAssetRequest struct {

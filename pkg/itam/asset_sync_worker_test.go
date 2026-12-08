@@ -1008,7 +1008,7 @@ func requestAssetSyncs(t *testing.T, seeded seededAWS) coredata.AssetSyncRequest
 			tx,
 			seeded.scope,
 			seeded.account.OrganizationID,
-			coredata.ConnectorProviderAWS,
+			[]coredata.ConnectorProvider{coredata.ConnectorProviderAWS},
 		)
 
 		return err

@@ -62,6 +62,7 @@ func awsRegistration(apiEndpoint string) *Registration {
 				{Key: "roleArn", Label: "Role ARN", Required: true},
 			},
 		},
+		AssetSync: &AssetSyncConfig{},
 	}
 }
 

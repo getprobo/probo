@@ -32,15 +32,16 @@ import (
 
 var (
 	ErrAssetSyncAlreadyRunning = errors.New("an asset sync is already running")
-	ErrNoAssetSyncAccount      = errors.New("no AWS account to sync")
+	ErrNoAssetSyncAccount      = errors.New("no account to sync")
 	ErrAssetInventoryDisabled  = errors.New("asset inventory is not enabled")
 )
 
-// RefreshInventory inserts a queued asset sync for every AWS account that
-// does not already have a queued or running one. The worker claims that
-// row on its next poll by marking it running, including when the last
-// sync finished inside the usual interval. An organization with no AWS
-// account is refused.
+// RefreshInventory inserts a queued asset sync for every syncable connector
+// account that does not already have a queued or running one. A provider
+// is syncable when its registration has the asset-sync capability. The
+// worker claims that row on its next poll by marking it running, including
+// when the last sync finished inside the usual interval. An organization
+// with no syncable account is refused.
 func (s *Service) RefreshInventory(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -57,12 +58,17 @@ func (s *Service) RefreshInventory(
 			return ErrAssetInventoryDisabled
 		}
 
+		var providers []coredata.ConnectorProvider
+		if s.providers != nil {
+			providers = s.providers.AssetSyncProviders()
+		}
+
 		counts, err := coredata.RequestAssetSyncs(
 			ctx,
 			tx,
 			scope,
 			organizationID,
-			coredata.ConnectorProviderAWS,
+			providers,
 		)
 		if err != nil {
 			return fmt.Errorf("cannot request asset sync: %w", err)

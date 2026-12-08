@@ -215,7 +215,7 @@ func NewService(
 	svc.ThirdPartyContacts = &ThirdPartyContactService{svc: svc}
 	svc.ThirdPartyServices = &ThirdPartyServiceService{svc: svc}
 	svc.Connectors = connectorsService
-	svc.Assets = asset.NewService(pgClient)
+	svc.Assets = asset.NewService(pgClient, connectorsService.ProviderRegistry())
 	svc.Data = &DatumService{svc: svc}
 	svc.Audits = &AuditService{svc: svc}
 	svc.WebhookSubscriptions = &WebhookSubscriptionService{svc: svc}

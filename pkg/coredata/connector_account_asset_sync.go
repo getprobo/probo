@@ -45,19 +45,23 @@ type (
 	}
 )
 
-// RequestAssetSyncs inserts one queued asset sync for each provider
-// account in the organization that does not already have a queued or
-// running sync. The worker claims that row, including when the latest
-// sync finished inside the usual interval. A second request does not
-// insert another row.
+// RequestAssetSyncs inserts one queued asset sync for each account of
+// the given providers that does not already have a queued or running
+// sync. The worker claims that row, including when the latest sync
+// finished inside the usual interval. A second request does not insert
+// another row. An empty provider list queues nothing.
 func RequestAssetSyncs(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
 	organizationID gid.GID,
-	provider ConnectorProvider,
+	providers []ConnectorProvider,
 ) (AssetSyncRequestCounts, error) {
-	accounts, err := loadAssetSyncAccountsForUpdate(ctx, conn, scope, organizationID, provider)
+	if len(providers) == 0 {
+		return AssetSyncRequestCounts{}, nil
+	}
+
+	accounts, err := loadAssetSyncAccountsForUpdate(ctx, conn, scope, organizationID, providers)
 	if err != nil {
 		return AssetSyncRequestCounts{}, err
 	}
@@ -117,7 +121,7 @@ func loadAssetSyncAccountsForUpdate(
 	conn pg.Tx,
 	scope Scoper,
 	organizationID gid.GID,
-	provider ConnectorProvider,
+	providers []ConnectorProvider,
 ) ([]assetSyncAccountRow, error) {
 	q := `
 SELECT
@@ -135,7 +139,7 @@ WHERE
         WHERE
             %s
             AND organization_id = @organization_id
-            AND provider = @provider
+            AND provider = ANY(@providers::connector_provider[])
     )
 ORDER BY
     id
@@ -145,7 +149,7 @@ FOR UPDATE
 
 	args := pgx.StrictNamedArgs{
 		"organization_id": organizationID,
-		"provider":        provider,
+		"providers":       connectorProviderStrings(providers),
 	}
 	maps.Copy(args, scope.SQLArguments())
 

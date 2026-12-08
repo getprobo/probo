@@ -102,6 +102,7 @@ func TestAsset_RefreshInventory_QueuesRecentAccount(t *testing.T) {
 		assert.Equal(t, 1, again.Queued)
 	}
 
+	// GCP has no asset-sync capability, so a refresh does not queue it.
 	gcp := loadAccountSyncState(t, gcpAccountID)
 	assert.Equal(t, 0, gcp.Queued)
 	assert.Equal(t, 1, gcp.Total)
@@ -143,7 +144,7 @@ func TestAsset_RefreshInventory_RefusesWhenNoAccount(t *testing.T) {
 	setAssetInventoryEnabled(t, orgID, true)
 
 	err := owner.ExecuteShouldFail(refreshAssetInventoryMutation, refreshAssetInventoryVars(orgID))
-	testutil.RequireErrorCode(t, err, "INVALID", "an organization with no AWS account must be refused")
+	testutil.RequireErrorCode(t, err, "INVALID", "an organization with no syncable account must be refused")
 }
 
 func TestAsset_RefreshInventory_RefusesWhenInventoryDisabled(t *testing.T) {
