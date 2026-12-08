@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState, useCallback } from "react";
 import { createRoot } from "react-dom/client";
 
 // 2. ProboDocuments — the headless JS client. Configured with your publishable
@@ -317,14 +317,8 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
                             doc.consentText in the SDK cache is left untouched so accept()
                             sends the exact canonical value the data plane expects. */}
                         {plainText(doc.consentText)}
-                        {doc.pdfUrl && (
-                          <>
-                            {" "}
-                            <a href={doc.pdfUrl} target="_blank" rel="noopener noreferrer">
-                              View PDF
-                            </a>
-                          </>
-                        )}
+                        <>{" "}<a href="/document">View document</a></>
+
                       </>
                     )}
                   </span>
@@ -387,6 +381,168 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
 }
 
 // ---------------------------------------------------------------------------
+// DocumentPage — /document
+//
+// Loads the document via the same loadDocument() call as the signup form and
+// renders it with a Text / PDF toggle. Default view is Text.
+// ---------------------------------------------------------------------------
+
+type DocView = "text" | "pdf";
+
+function DocumentPage() {
+  const [docState, setDocState] = useState<DocState>({ phase: "loading" });
+  const [view, setView] = useState<DocView>("text");
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => { mountedRef.current = false; };
+  }, []);
+
+  useEffect(() => {
+    const probo = new ProboDocuments({ publishableKey: PUBLISHABLE_KEY });
+    probo
+      .loadDocument(SIGNING_CONFIG_ID)
+      .then((doc) => { if (mountedRef.current) setDocState({ phase: "ready", doc }); })
+      .catch((err: unknown) => {
+        if (mountedRef.current) {
+          setDocState({
+            phase: "error",
+            message: err instanceof Error ? err.message : String(err),
+          });
+        }
+      });
+  }, []);
+
+  const docTitle =
+    docState.phase === "ready"
+      ? docState.doc.kind === "TERMS_OF_SERVICE"
+        ? "Terms of Service"
+        : docState.doc.kind === "ACCEPTABLE_USE_POLICY"
+          ? "Acceptable Use Policy"
+          : "Agreement"
+      : "Document";
+
+  return (
+    <div
+      style={{
+        fontFamily: "system-ui, sans-serif",
+        maxWidth: 900,
+        margin: "0 auto",
+        padding: 24,
+      }}
+    >
+      <header style={{ marginBottom: 24 }}>
+        <p style={{ margin: "0 0 4px" }}>
+          <a href="/" style={{ color: "var(--probo-accent)", fontSize: 13 }}>
+            ← Back to signup
+          </a>
+        </p>
+        <h1 style={{ margin: "0 0 4px" }}>
+          {docTitle}
+          {docState.phase === "ready" && (
+            <span style={{ fontWeight: 400, color: "#666", fontSize: "0.65em", marginLeft: 10 }}>
+              v{docState.doc.major}.{docState.doc.minor}
+            </span>
+          )}
+        </h1>
+      </header>
+
+      {docState.phase === "loading" && (
+        <div className="loading-row">
+          <div className="spinner spinner-muted" />
+          <span>Loading document…</span>
+        </div>
+      )}
+
+      {docState.phase === "error" && (
+        <p className="error-msg">Could not load document: {docState.message}</p>
+      )}
+
+      {docState.phase === "ready" && (() => {
+        const { doc } = docState;
+
+        return (
+          <>
+            {/* Toggle pill */}
+            <div style={{ display: "flex", gap: 0, marginBottom: 20, width: "fit-content" }}>
+              {(["text", "pdf"] as DocView[]).map((v) => (
+                <button
+                  key={v}
+                  onClick={() => setView(v)}
+                  style={{
+                    padding: "6px 18px",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    border: "1px solid var(--probo-border)",
+                    borderRadius: v === "text" ? "6px 0 0 6px" : "0 6px 6px 0",
+                    marginLeft: v === "pdf" ? -1 : 0,
+                    background: view === v ? "var(--probo-accent)" : "transparent",
+                    color: view === v ? "var(--probo-accent-text)" : "var(--probo-text-secondary)",
+                    cursor: "pointer",
+                  }}
+                >
+                  {v === "text" ? "Text" : "PDF"}
+                </button>
+              ))}
+            </div>
+
+            {view === "text" && (
+              <div style={{ maxWidth: 680, lineHeight: 1.7, color: "var(--probo-text)" }}>
+                {doc.contentHtml ? (
+                  doc.contentHtml.trimStart().startsWith("{") ? (
+                    // ProseMirror JSON → paragraph-per-block
+                    (() => {
+                      try {
+                        const root = JSON.parse(doc.contentHtml) as PmNode;
+                        const blocks = root.content ?? [root];
+                        return blocks.map((block, i) => (
+                          <p key={i} style={{ margin: "0 0 12px" }}>
+                            {collectPmText(block)}
+                          </p>
+                        ));
+                      } catch {
+                        return <p>{plainText(doc.contentHtml!)}</p>;
+                      }
+                    })()
+                  ) : (
+                    <div dangerouslySetInnerHTML={{ __html: doc.contentHtml }} />
+                  )
+                ) : (
+                  <p style={{ color: "var(--probo-text-secondary)" }}>No text content available.</p>
+                )}
+                <p className="api-note" style={{ marginTop: 24 }}>
+                  consent text: {plainText(doc.consentText)}
+                </p>
+              </div>
+            )}
+
+            {view === "pdf" && (
+              doc.pdfUrl ? (
+                <iframe
+                  src={doc.pdfUrl}
+                  title={`${docTitle} PDF`}
+                  style={{
+                    width: "100%",
+                    height: 700,
+                    border: "1px solid var(--probo-border)",
+                    borderRadius: 4,
+                  }}
+                />
+              ) : (
+                <p style={{ color: "var(--probo-text-secondary)" }}>
+                  No PDF available for this document version.
+                </p>
+              )
+            )}
+          </>
+        );
+      })()}
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // Welcome screen
 // ---------------------------------------------------------------------------
 
@@ -414,7 +570,7 @@ function WelcomeScreen({ name }: { name: string }) {
 // wrapper box, mirroring how the cookie-banner demo renders its content.
 // ---------------------------------------------------------------------------
 
-function App() {
+function SignupShell() {
   const [done, setDone] = useState<string | null>(null);
 
   return (
@@ -446,6 +602,20 @@ function App() {
       </div>
     </div>
   );
+}
+
+function App() {
+  const [path, setPath] = useState(() => window.location.pathname);
+
+  // Keep path in sync with browser navigation (back/forward).
+  useEffect(() => {
+    const onPop = () => setPath(window.location.pathname);
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  if (path === "/document") return <DocumentPage />;
+  return <SignupShell />;
 }
 
 createRoot(document.getElementById("root")!).render(<App />);

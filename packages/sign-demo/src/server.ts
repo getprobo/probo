@@ -83,8 +83,9 @@ app.get("/app.js", (_req: Request, res: Response) => {
   res.type("application/javascript").send(clientBundle);
 });
 
-// Serve the HTML shell
-app.get("/", (_req: Request, res: Response) => {
+// Serve the HTML shell for all non-API, non-asset routes so the React client
+// can handle its own paths (e.g. /document) without a 404 from Express.
+app.get(/^\/(?!api\/|app\.js).*$/, (_req: Request, res: Response) => {
   res.type("text/html").send(indexHtml);
 });
 
