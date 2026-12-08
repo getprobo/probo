@@ -4,6 +4,21 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- Tracing can be turned off. `PROBOD_TRACING_ENABLED=false`, or
+  `unit.tracing.enabled: false` in a hand-written config, keeps the
+  OTLP exporter from starting. Inbound W3C trace ids still reach the
+  logs. Unset, the exporter stays on
+
+### Changed
+
+- Local dev turns tracing off. `make dev-config` and the Lima sandbox
+  write `unit.tracing.enabled: false`. Re-run `make dev-config` to
+  pick that up. To export, set `PROBOD_TRACING_ENABLED=true` in `.env`,
+  re-run `make dev-config`, and start Tempo with
+  `COMPOSE_PROFILES=tracing make stack-up`. See CONTRIBUTING.md
+
 ## [0.365.0] - 2026-12-07
 
 ### Added

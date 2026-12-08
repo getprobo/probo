@@ -614,9 +614,6 @@ jobs:
           mkdir -p /tmp/docker-images
           docker save $(docker compose config --images) -o /tmp/docker-images/images.tar
       - name: "Start stack"
-        env:
-          # RunsOn v3's collector already listens on 127.0.0.1:4318.
-          TEMPO_OTLP_HTTP_PORT: "14318"
         run: "make stack-up"
       - run: "make stack-ps"
       - name: "Create placeholder dist files"

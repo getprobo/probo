@@ -113,6 +113,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 				Addr: b.resolver.getEnvOrDefault("PROBOD_METRICS_ADDR", "localhost:8081"),
 			},
 			Tracing: probodconfig.TracingConfig{
+				Enabled:       b.resolver.getEnvBoolOrDefault("PROBOD_TRACING_ENABLED", true),
 				Addr:          b.resolver.getEnvOrDefault("PROBOD_TRACING_ADDR", "localhost:4318"),
 				MaxBatchSize:  b.resolver.getEnvIntOrDefault("PROBOD_TRACING_MAX_BATCH_SIZE", 512),
 				BatchTimeout:  b.resolver.getEnvIntOrDefault("PROBOD_TRACING_BATCH_TIMEOUT", 5),

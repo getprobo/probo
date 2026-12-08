@@ -4,6 +4,15 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+### Upgrading
+
+- `probo.tracing.enabled: false` now keeps the trace exporter from
+  starting. A chart install that left it false still exported to
+  `localhost:4318`, because the chart only omitted the tracing
+  variables. An install that needs export must set
+  `probo.tracing.enabled: true` and `probo.tracing.addr`.
+  `helm upgrade --reuse-values` keeps `enabled: false`
+
 ## [0.35.0] - 2026-12-04
 
 ### Upgrading

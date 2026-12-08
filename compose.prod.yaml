@@ -36,7 +36,9 @@ services:
       PROBOD_AWS_USE_PATH_STYLE: "true"
 
       # Observability - Metrics & Tracing
+      # An empty address does not stop the exporter.
       PROBOD_METRICS_ADDR: "probo:8081"
+      PROBOD_TRACING_ENABLED: "false"
       PROBOD_TRACING_ADDR: ""
 
       # Email notifications

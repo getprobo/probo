@@ -4,6 +4,13 @@ All notable changes to `probod-bootstrap` will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `PROBOD_TRACING_ENABLED=false` writes `unit.tracing.enabled: false`,
+  which keeps the OTLP exporter from starting. Inbound W3C trace ids
+  still reach the logs. The default is true, so an unset variable
+  leaves tracing on. An empty `PROBOD_TRACING_ADDR` does not turn it off
+
 ## [0.4.4] - 2026-11-20
 
 ### Fixed

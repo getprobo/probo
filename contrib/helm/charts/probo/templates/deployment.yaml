@@ -46,8 +46,10 @@ spec:
             # Observability - Metrics
             - name: PROBOD_METRICS_ADDR
               value: "0.0.0.0:{{ .Values.probo.metrics.port }}"
-            {{- if .Values.probo.tracing.enabled }}
             # Observability - Tracing
+            - name: PROBOD_TRACING_ENABLED
+              value: {{ .Values.probo.tracing.enabled | quote }}
+            {{- if .Values.probo.tracing.enabled }}
             - name: PROBOD_TRACING_ADDR
               value: {{ .Values.probo.tracing.addr | quote }}
             - name: PROBOD_TRACING_MAX_BATCH_SIZE

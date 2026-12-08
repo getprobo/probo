@@ -350,6 +350,7 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 
 	// Unit config
 	assert.Equal(t, "localhost:8081", cfg.Unit.Metrics.Addr)
+	assert.True(t, cfg.Unit.Tracing.Enabled)
 	assert.Equal(t, "localhost:4318", cfg.Unit.Tracing.Addr)
 	assert.Equal(t, 512, cfg.Unit.Tracing.MaxBatchSize)
 	assert.Equal(t, 5, cfg.Unit.Tracing.BatchTimeout)
@@ -531,6 +532,7 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env := requiredEnv()
 	// Unit
 	env["PROBOD_METRICS_ADDR"] = "0.0.0.0:9090"
+	env["PROBOD_TRACING_ENABLED"] = "false"
 	env["PROBOD_TRACING_ADDR"] = "jaeger:4317"
 	env["PROBOD_TRACING_MAX_BATCH_SIZE"] = "1024"
 	// Probod
@@ -692,6 +694,7 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 
 	// Unit
 	assert.Equal(t, "0.0.0.0:9090", cfg.Unit.Metrics.Addr)
+	assert.False(t, cfg.Unit.Tracing.Enabled)
 	assert.Equal(t, "jaeger:4317", cfg.Unit.Tracing.Addr)
 	assert.Equal(t, 1024, cfg.Unit.Tracing.MaxBatchSize)
 	// Probod
