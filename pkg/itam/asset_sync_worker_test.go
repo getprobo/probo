@@ -344,6 +344,93 @@ func TestAssetSync_SkipsOrganizationWhenInventoryDisabled(t *testing.T) {
 	assert.Equal(t, seeded.account.ID, claimed.ConnectorAccountID)
 }
 
+func TestAssetSync_RequestClaimsBeforeInterval(t *testing.T) {
+	t.Parallel()
+
+	seeded := seedAWSAccount(t)
+	handler := itam.NewAssetSyncHandlerWithListersForTest(seeded.pg, seeded.opener, nil)
+
+	first, err := itam.ClaimAssetSyncForTest(handler, t.Context(), seeded.account.ID)
+	require.NoError(t, err)
+	finishAssetSync(t, seeded, &first, coredata.AssetSyncStatusSucceeded)
+
+	_, err = itam.ClaimAssetSyncForTest(handler, t.Context(), seeded.account.ID)
+	require.ErrorIs(t, err, worker.ErrNoTask)
+
+	counts := requestAssetSyncs(t, seeded)
+	assert.Equal(t, 1, counts.Requested)
+	assert.Equal(t, 0, counts.AlreadyQueued)
+	assert.Equal(t, 0, counts.AlreadyRunning)
+	queued := loadLatestSync(t, seeded)
+	assert.NotEqual(t, first.ID, queued.ID)
+	assert.Equal(t, coredata.AssetSyncStatusQueued, queued.Status)
+	assert.Equal(t, 1, queued.AttemptNumber)
+	assert.Equal(t, 2, countAssetSyncs(t, seeded, ""))
+
+	counts = requestAssetSyncs(t, seeded)
+	assert.Equal(t, 0, counts.Requested)
+	assert.Equal(t, 1, counts.AlreadyQueued)
+	assert.Equal(t, 0, counts.AlreadyRunning)
+	assert.Equal(t, queued.ID, loadLatestSync(t, seeded).ID)
+	assert.Equal(t, 2, countAssetSyncs(t, seeded, ""))
+
+	backdateSync(t, seeded, queued.ID, time.Now().Add(-20*time.Minute))
+	require.NoError(t, itam.RecoverStaleAssetSyncsForTest(handler, t.Context()))
+	assert.Equal(t, coredata.AssetSyncStatusQueued, loadLatestSync(t, seeded).Status)
+
+	second, err := itam.ClaimAssetSyncForTest(handler, t.Context(), seeded.account.ID)
+	require.NoError(t, err)
+	assert.Equal(t, queued.ID, second.ID)
+	assert.Equal(t, coredata.AssetSyncStatusRunning, second.Status)
+	assert.Equal(t, 1, second.AttemptNumber)
+	assert.True(t, second.StartedAt.After(queued.StartedAt))
+	assert.Equal(t, 1, countAssetSyncs(t, seeded, coredata.AssetSyncStatusRunning))
+	assert.Equal(t, 2, countAssetSyncs(t, seeded, ""))
+
+	_, err = itam.ClaimAssetSyncForTest(handler, t.Context(), seeded.account.ID)
+	require.ErrorIs(t, err, worker.ErrNoTask)
+	assert.Equal(t, 1, countAssetSyncs(t, seeded, coredata.AssetSyncStatusRunning))
+	assert.Equal(t, 2, countAssetSyncs(t, seeded, ""))
+
+	counts = requestAssetSyncs(t, seeded)
+	assert.Equal(t, 0, counts.Requested)
+	assert.Equal(t, 0, counts.AlreadyQueued)
+	assert.Equal(t, 1, counts.AlreadyRunning)
+	assert.Equal(t, 2, countAssetSyncs(t, seeded, ""))
+
+	_, err = itam.ClaimAssetSyncForTest(handler, t.Context(), seeded.account.ID)
+	require.ErrorIs(t, err, worker.ErrNoTask)
+	assert.Equal(t, 2, countAssetSyncs(t, seeded, ""))
+}
+
+func TestAssetSync_RequestIgnoredWhenInventoryDisabled(t *testing.T) {
+	t.Parallel()
+
+	seeded := seedAWSAccount(t)
+	handler := itam.NewAssetSyncHandlerWithListersForTest(seeded.pg, seeded.opener, nil)
+	setAssetInventoryEnabled(t, seeded, false)
+
+	counts := requestAssetSyncs(t, seeded)
+	assert.Equal(t, 1, counts.Requested)
+	queued := loadLatestSync(t, seeded)
+	assert.Equal(t, coredata.AssetSyncStatusQueued, queued.Status)
+	assert.Equal(t, 1, countAssetSyncs(t, seeded, ""))
+
+	_, err := itam.ClaimAssetSyncForTest(handler, t.Context(), seeded.account.ID)
+	require.ErrorIs(t, err, worker.ErrNoTask)
+	assert.Equal(t, coredata.AssetSyncStatusQueued, loadLatestSync(t, seeded).Status)
+
+	setAssetInventoryEnabled(t, seeded, true)
+
+	claimed, err := itam.ClaimAssetSyncForTest(handler, t.Context(), seeded.account.ID)
+	require.NoError(t, err)
+	assert.Equal(t, queued.ID, claimed.ID)
+	assert.Equal(t, seeded.account.ID, claimed.ConnectorAccountID)
+	assert.Equal(t, coredata.AssetSyncStatusRunning, claimed.Status)
+	assert.Equal(t, 1, claimed.AttemptNumber)
+	assert.Equal(t, 1, countAssetSyncs(t, seeded, ""))
+}
+
 func TestAssetSync_ExistingListOmitsDiscoveredRows(t *testing.T) {
 	t.Parallel()
 
@@ -876,6 +963,83 @@ func makeAccountDue(t *testing.T, seeded seededAWS) {
 
 	sync := loadLatestSync(t, seeded)
 	backdateSync(t, seeded, sync.ID, time.Now().Add(-25*time.Hour))
+}
+
+func finishAssetSync(
+	t *testing.T,
+	seeded seededAWS,
+	sync *coredata.AssetSync,
+	status coredata.AssetSyncStatus,
+) {
+	t.Helper()
+
+	require.NoError(t, seeded.pg.WithTx(t.Context(), func(ctx context.Context, tx pg.Tx) error {
+		updated, err := sync.FinishIfRunning(
+			ctx,
+			tx,
+			seeded.scope,
+			status,
+			nil,
+			nil,
+			time.Now(),
+		)
+		if err != nil {
+			return err
+		}
+
+		if !updated {
+			return fmt.Errorf("asset sync %s was not running", sync.ID)
+		}
+
+		return nil
+	}))
+}
+
+func requestAssetSyncs(t *testing.T, seeded seededAWS) coredata.AssetSyncRequestCounts {
+	t.Helper()
+
+	var counts coredata.AssetSyncRequestCounts
+
+	require.NoError(t, seeded.pg.WithTx(t.Context(), func(ctx context.Context, tx pg.Tx) error {
+		var err error
+
+		counts, err = coredata.RequestAssetSyncs(
+			ctx,
+			tx,
+			seeded.scope,
+			seeded.account.OrganizationID,
+			coredata.ConnectorProviderAWS,
+		)
+
+		return err
+	}))
+
+	return counts
+}
+
+func countAssetSyncs(t *testing.T, seeded seededAWS, status coredata.AssetSyncStatus) int {
+	t.Helper()
+
+	var count int
+
+	require.NoError(t, seeded.pg.WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
+		if status == "" {
+			return conn.QueryRow(
+				ctx,
+				`SELECT COUNT(*) FROM asset_syncs WHERE connector_account_id = $1`,
+				seeded.account.ID,
+			).Scan(&count)
+		}
+
+		return conn.QueryRow(
+			ctx,
+			`SELECT COUNT(*) FROM asset_syncs WHERE connector_account_id = $1 AND status = $2`,
+			seeded.account.ID,
+			status,
+		).Scan(&count)
+	}))
+
+	return count
 }
 
 func backdateSync(t *testing.T, seeded seededAWS, id gid.GID, at time.Time) {

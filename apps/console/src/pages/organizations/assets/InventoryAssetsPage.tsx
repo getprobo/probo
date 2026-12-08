@@ -56,6 +56,7 @@ import { DeactivatedAssetList } from "./_components/DeactivatedAssetList";
 import { InventoryAssetList } from "./_components/InventoryAssetList";
 import { InventoryAssetListSearch } from "./_components/InventoryAssetListSearch";
 import { InventoryAssetOwnerFilter } from "./_components/InventoryAssetOwnerFilter";
+import { RefreshAssetInventoryItem } from "./_components/RefreshAssetInventoryItem";
 import { inventoryAssetsPage } from "./_components/variants";
 import { newAssetPath } from "./_lib/assetPath";
 import {
@@ -81,6 +82,7 @@ export const inventoryAssetsPageQuery = graphql`
         canUpdateAsset: permission(action: "core:asset:update")
         canDeleteAsset: permission(action: "core:asset:delete")
         canPublishAssets: permission(action: "core:asset:publish")
+        canRefreshAssetInventory: permission(action: "core:asset:refresh")
         assetListDocument {
           id
         }
@@ -185,6 +187,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const canUpdate = organization.canUpdateAsset ?? false;
   const canDelete = organization.canDeleteAsset ?? false;
   const canPublish = organization.canPublishAssets ?? false;
+  const canRefresh = organization.canRefreshAssetInventory ?? false;
   const canSelect = view === "active" && (canPublish || canDelete);
   const visibleIds = visibleAssets.map(asset => asset.id);
   const visibleIdSet = new Set(visibleIds);
@@ -205,7 +208,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
         onVisibleAssetsChange: handleVisibleAssets,
       }
     : undefined;
-  const showActionsMenu = canCreate || (canDelete && view === "active");
+  const showActionsMenu = canCreate || canRefresh || (canDelete && view === "active");
   const editLabel = editing ? t("list.actions.doneEditing") : t("list.actions.editFields");
   const kindChoices = kindOptions(organization.inventoryAssetKinds, kinds);
   const knownProviders = organization.inventoryAssetProviders;
@@ -300,6 +303,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 )}
               />
               <DropdownPopup align="end">
+                {canRefresh && <RefreshAssetInventoryItem />}
                 {canCreate && (
                   <DropdownItem
                     iconStart={<PlusIcon />}

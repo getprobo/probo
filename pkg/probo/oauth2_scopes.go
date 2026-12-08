@@ -101,6 +101,7 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionAssetUpdate,
 		ActionAssetDelete,
 		ActionAssetPublish,
+		ActionAssetRefresh,
 	},
 	ScopeV1AuditRead: {
 		ActionAuditGet,

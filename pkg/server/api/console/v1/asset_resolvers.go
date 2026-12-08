@@ -575,6 +575,41 @@ func (r *mutationResolver) PublishAssetList(ctx context.Context, input types.Pub
 	}, nil
 }
 
+// RefreshAssetInventory is the resolver for the refreshAssetInventory field.
+func (r *mutationResolver) RefreshAssetInventory(ctx context.Context, input types.RefreshAssetInventoryInput) (*types.RefreshAssetInventoryPayload, error) {
+	scope, err := r.authorize(ctx, input.OrganizationID, probo.ActionAssetRefresh)
+	if err != nil {
+		return nil, err
+	}
+
+	organization, err := r.probo.Assets.RefreshInventory(ctx, scope, input.OrganizationID)
+	if err != nil {
+		if errors.Is(err, asset.ErrAssetSyncAlreadyRunning) {
+			return nil, gqlx.Conflict(ctx, asset.ErrAssetSyncAlreadyRunning)
+		}
+
+		if errors.Is(err, asset.ErrNoAssetSyncAccount) {
+			return nil, gqlx.Invalid(ctx, asset.ErrNoAssetSyncAccount)
+		}
+
+		if errors.Is(err, asset.ErrAssetInventoryDisabled) {
+			return nil, gqlx.Forbidden(ctx, asset.ErrAssetInventoryDisabled)
+		}
+
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "resource not found")
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot refresh asset inventory", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.RefreshAssetInventoryPayload{
+		Organization: types.NewOrganization(organization),
+	}, nil
+}
+
 // Asset returns schema.AssetResolver implementation.
 func (r *Resolver) Asset() schema.AssetResolver { return &assetResolver{r} }
 

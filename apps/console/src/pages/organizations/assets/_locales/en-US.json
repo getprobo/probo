@@ -54,6 +54,7 @@
       "selectAsset": "Select {{name}}",
       "document": "Document",
       "menu": "Asset actions",
+      "refresh": "Refresh",
       "deactivate": "Deactivate",
       "restore": "Restore",
       "cancel": "Cancel",
@@ -67,12 +68,14 @@
       "deactivated": "Asset deactivated",
       "deactivatedMany": "{{count}} assets deactivated",
       "restored": "Asset restored",
-      "saved": "Asset saved"
+      "saved": "Asset saved",
+      "refreshStarted": "Asset sync queued"
     },
     "errors": {
       "deactivate": "Couldn't deactivate the asset",
       "restore": "Couldn't restore the asset",
-      "save": "Couldn't save the asset"
+      "save": "Couldn't save the asset",
+      "refresh": "Couldn't refresh assets"
     },
     "deactivateConfirmation": "Deactivate {{name}}? It leaves the active register and can be restored later.",
     "deactivateManyConfirmation": "Deactivate {{count}} assets? They leave the active register and can be restored later."

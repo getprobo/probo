@@ -55,6 +55,7 @@
       "selectAsset": "{{name}} selecteren",
       "document": "Document",
       "menu": "Assetacties",
+      "refresh": "Vernieuwen",
       "deactivate": "Deactiveren",
       "restore": "Herstellen",
       "cancel": "Annuleren",
@@ -68,12 +69,14 @@
       "deactivated": "Asset gedeactiveerd",
       "deactivatedMany": "{{count}} assets gedeactiveerd",
       "restored": "Asset hersteld",
-      "saved": "Asset opgeslagen"
+      "saved": "Asset opgeslagen",
+      "refreshStarted": "Assetsynchronisatie aangevraagd"
     },
     "errors": {
       "deactivate": "De asset kon niet worden gedeactiveerd",
       "restore": "De asset kon niet worden hersteld",
-      "save": "De asset kon niet worden opgeslagen"
+      "save": "De asset kon niet worden opgeslagen",
+      "refresh": "De assets konden niet worden vernieuwd"
     },
     "deactivateConfirmation": "{{name}} deactiveren? De asset verlaat het actieve register en kan later worden hersteld.",
     "deactivateManyConfirmation": "{{count}} assets deactiveren? Ze verlaten het actieve register en kunnen later worden hersteld."

@@ -601,10 +601,10 @@ pkg/server/api/connect/v1/schema/schema.go \
 pkg/server/api/connect/v1/types/types.go: pkg/server/api/connect/v1/gqlgen.yaml pkg/server/api/connect/v1/graphql $(CONNECT_GQL)
 	$(GO_GENERATE) ./pkg/server/api/connect/v1
 
-# gqlgen instances must run sequentially: parallel runs race on the Go build
-# cache and cause gqlgen's Rewriter.getSource() to panic with empty source.
+# One recipe for both outputs. Two parallel gqlgen runs race in
+# Rewriter.getSource and can write a resolver that does not parse.
 pkg/server/api/console/v1/schema/schema.go \
-pkg/server/api/console/v1/types/types.go: pkg/server/api/console/v1/gqlgen.yaml pkg/server/api/console/v1/graphql $(CONSOLE_GQL) | pkg/server/api/connect/v1/types/types.go apps/console/dist/index.html
+pkg/server/api/console/v1/types/types.go &: pkg/server/api/console/v1/gqlgen.yaml pkg/server/api/console/v1/graphql $(CONSOLE_GQL) | pkg/server/api/connect/v1/types/types.go apps/console/dist/index.html
 	$(GO_GENERATE) ./pkg/server/api/console/v1
 
 pkg/server/api/complianceportal/v1/schema/schema.go \

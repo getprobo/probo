@@ -184,6 +184,7 @@ const (
 	ActionAssetUpdate  = "core:asset:update"
 	ActionAssetDelete  = "core:asset:delete"
 	ActionAssetPublish = "core:asset:publish"
+	ActionAssetRefresh = "core:asset:refresh"
 
 	// Datum actions
 	ActionDatumGet     = "core:datum:get"

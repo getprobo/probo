@@ -54,6 +54,7 @@
       "selectAsset": "Sélectionner {{name}}",
       "document": "Document",
       "menu": "Actions de l'actif",
+      "refresh": "Actualiser",
       "deactivate": "Désactiver",
       "restore": "Restaurer",
       "cancel": "Annuler",
@@ -67,12 +68,14 @@
       "deactivated": "Actif désactivé",
       "deactivatedMany": "{{count}} actifs désactivés",
       "restored": "Actif restauré",
-      "saved": "Actif enregistré"
+      "saved": "Actif enregistré",
+      "refreshStarted": "Synchronisation des actifs demandée"
     },
     "errors": {
       "deactivate": "Impossible de désactiver l'actif",
       "restore": "Impossible de restaurer l'actif",
-      "save": "Impossible d'enregistrer l'actif"
+      "save": "Impossible d'enregistrer l'actif",
+      "refresh": "Impossible d'actualiser les actifs"
     },
     "deactivateConfirmation": "Désactiver {{name}} ? Il quitte le registre actif et pourra être restauré.",
     "deactivateManyConfirmation": "Désactiver {{count}} actifs ? Ils quittent le registre actif et pourront être restaurés."

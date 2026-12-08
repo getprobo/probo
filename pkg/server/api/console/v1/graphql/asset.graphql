@@ -211,6 +211,9 @@ extend type Mutation {
     publishAssetList(
         input: PublishAssetListInput!
     ): PublishAssetListPayload!
+    refreshAssetInventory(
+        input: RefreshAssetInventoryInput!
+    ): RefreshAssetInventoryPayload!
 }
 
 input CreateAssetInput {
@@ -307,4 +310,12 @@ input PublishAssetListInput {
 type PublishAssetListPayload {
     documentEdge: DocumentEdge!
     documentVersionEdge: DocumentVersionEdge!
+}
+
+input RefreshAssetInventoryInput {
+    organizationId: ID!
+}
+
+type RefreshAssetInventoryPayload {
+    organization: Organization!
 }

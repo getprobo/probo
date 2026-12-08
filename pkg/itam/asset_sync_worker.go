@@ -137,37 +137,18 @@ func (h *assetSyncHandler) Claim(ctx context.Context) (coredata.AssetSync, error
 	var sync coredata.AssetSync
 
 	err := h.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
-		account := &coredata.ConnectorAccount{}
-		if err := account.LoadNextDueForAssetSyncForUpdateSkipLocked(
-			ctx,
-			tx,
-			coredata.ConnectorProviderAWS,
-			time.Now().Add(-assetSyncInterval),
-			assetSyncStaleMessage,
-			maxStaleAssetSyncs,
-			h.onlyAccount,
-		); err != nil {
+		claimed, err := h.claimQueued(ctx, tx)
+		if err == nil {
+			sync = claimed
+
+			return nil
+		}
+
+		if !errors.Is(err, coredata.ErrResourceNotFound) {
 			return err
 		}
 
-		attempt, err := h.nextAttempt(ctx, tx, account)
-		if err != nil {
-			return err
-		}
-
-		now := time.Now()
-		sync = coredata.AssetSync{
-			ID:                 gid.New(account.ID.TenantID(), coredata.AssetSyncEntityType),
-			OrganizationID:     account.OrganizationID,
-			ConnectorAccountID: account.ID,
-			Status:             coredata.AssetSyncStatusRunning,
-			AttemptNumber:      attempt,
-			StartedAt:          now,
-			CreatedAt:          now,
-			UpdatedAt:          now,
-		}
-
-		return sync.Insert(ctx, tx, coredata.NewScopeFromObjectID(account.ID))
+		return h.claimDueAccount(ctx, tx, &sync)
 	})
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
@@ -178,6 +159,69 @@ func (h *assetSyncHandler) Claim(ctx context.Context) (coredata.AssetSync, error
 	}
 
 	return sync, nil
+}
+
+func (h *assetSyncHandler) claimQueued(
+	ctx context.Context,
+	tx pg.Tx,
+) (coredata.AssetSync, error) {
+	sync := &coredata.AssetSync{}
+	if err := sync.LoadNextQueuedForUpdateSkipLocked(ctx, tx, h.onlyAccount); err != nil {
+		return coredata.AssetSync{}, err
+	}
+
+	claimed, err := sync.ClaimQueued(ctx, tx, time.Now())
+	if err != nil {
+		return coredata.AssetSync{}, err
+	}
+
+	if !claimed {
+		return coredata.AssetSync{}, coredata.ErrResourceNotFound
+	}
+
+	return *sync, nil
+}
+
+func (h *assetSyncHandler) claimDueAccount(
+	ctx context.Context,
+	tx pg.Tx,
+	sync *coredata.AssetSync,
+) error {
+	account := &coredata.ConnectorAccount{}
+	if err := account.LoadNextDueForAssetSyncForUpdateSkipLocked(
+		ctx,
+		tx,
+		coredata.ConnectorProviderAWS,
+		time.Now().Add(-assetSyncInterval),
+		assetSyncStaleMessage,
+		maxStaleAssetSyncs,
+		h.onlyAccount,
+	); err != nil {
+		return err
+	}
+
+	attempt, err := h.nextAttempt(ctx, tx, account)
+	if err != nil {
+		return err
+	}
+
+	now := time.Now()
+	*sync = coredata.AssetSync{
+		ID:                 gid.New(account.ID.TenantID(), coredata.AssetSyncEntityType),
+		OrganizationID:     account.OrganizationID,
+		ConnectorAccountID: account.ID,
+		Status:             coredata.AssetSyncStatusRunning,
+		AttemptNumber:      attempt,
+		StartedAt:          now,
+		CreatedAt:          now,
+		UpdatedAt:          now,
+	}
+
+	if err := sync.Insert(ctx, tx, coredata.NewScopeFromObjectID(account.ID)); err != nil {
+		return err
+	}
+
+	return nil
 }
 
 func (h *assetSyncHandler) nextAttempt(

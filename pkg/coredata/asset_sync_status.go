@@ -30,6 +30,7 @@ type (
 )
 
 const (
+	AssetSyncStatusQueued    AssetSyncStatus = "QUEUED"
 	AssetSyncStatusRunning   AssetSyncStatus = "RUNNING"
 	AssetSyncStatusSucceeded AssetSyncStatus = "SUCCEEDED"
 	AssetSyncStatusFailed    AssetSyncStatus = "FAILED"
@@ -43,7 +44,7 @@ var (
 
 func (v AssetSyncStatus) IsValid() bool {
 	switch v {
-	case AssetSyncStatusRunning, AssetSyncStatusSucceeded, AssetSyncStatusFailed:
+	case AssetSyncStatusQueued, AssetSyncStatusRunning, AssetSyncStatusSucceeded, AssetSyncStatusFailed:
 		return true
 	}
 
