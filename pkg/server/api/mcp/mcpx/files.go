@@ -118,43 +118,51 @@ func (e *UploadRequiredError) Error() string {
 // io.modelcontextprotocol/files.
 func FilesServerCapability(upload bool, maxInlineBytes int64) map[string]any {
 	settings := map[string]any{}
+
 	if upload {
 		settings["upload"] = map[string]any{}
 	}
+
 	if maxInlineBytes > 0 {
 		settings["maxInlineBytes"] = maxInlineBytes
 	}
+
 	return settings
 }
 
 // ParseFilesClientCapabilities extracts io.modelcontextprotocol/files settings
-// from per-request _meta (MCP 2026-07-28) or session initialize capabilities.
+// from the current request's _meta["io.modelcontextprotocol/clientCapabilities"].
 func ParseFilesClientCapabilities(req mcp.Request) FilesClientCapabilities {
 	if req == nil {
 		return FilesClientCapabilities{}
 	}
 
-	if params := req.GetParams(); params != nil {
-		if meta := params.GetMeta(); meta != nil {
-			if rawCaps, ok := meta[ClientCapabilitiesMetaKey].(map[string]any); ok {
-				if exts, ok := rawCaps["extensions"].(map[string]any); ok {
-					if rawExt, ok := exts[FilesExtensionID]; ok {
-						return parseFilesExtSettings(rawExt)
-					}
-				}
-			}
-		}
+	params := req.GetParams()
+	if params == nil {
+		return FilesClientCapabilities{}
 	}
 
-	if ctr, ok := req.(*mcp.CallToolRequest); ok && ctr.Session != nil {
-		if initParams := ctr.Session.InitializeParams(); initParams != nil && initParams.Capabilities != nil {
-			if rawExt, ok := initParams.Capabilities.Extensions[FilesExtensionID]; ok {
-				return parseFilesExtSettings(rawExt)
-			}
-		}
+	meta := params.GetMeta()
+	if meta == nil {
+		return FilesClientCapabilities{}
 	}
 
-	return FilesClientCapabilities{}
+	rawCaps, ok := meta[ClientCapabilitiesMetaKey].(map[string]any)
+	if !ok {
+		return FilesClientCapabilities{}
+	}
+
+	exts, ok := rawCaps["extensions"].(map[string]any)
+	if !ok {
+		return FilesClientCapabilities{}
+	}
+
+	rawExt, ok := exts[FilesExtensionID]
+	if !ok {
+		return FilesClientCapabilities{}
+	}
+
+	return parseFilesExtSettings(rawExt)
 }
 
 func parseFilesExtSettings(raw any) FilesClientCapabilities {
@@ -170,12 +178,15 @@ func parseFilesExtSettings(raw any) FilesClientCapabilities {
 	}
 
 	caps := FilesClientCapabilities{Supported: true}
+
 	if _, ok := settings["upload"].(map[string]any); ok {
 		caps.Upload = true
 	}
+
 	if _, ok := settings["download"].(map[string]any); ok {
 		caps.Download = true
 	}
+
 	return caps
 }
 
@@ -189,15 +200,18 @@ func SetDownloadTargets(res *mcp.CallToolResult, targets ...DownloadTarget) {
 	if res.Meta == nil {
 		res.Meta = mcp.Meta{}
 	}
+
 	res.Meta[FilesExtensionID] = ResultFilesMeta{Downloads: targets}
 }
 
 // FileInputJSONSchema returns a JSON Schema object for an x-mcp-file argument.
 func FileInputJSONSchema(accept []string, maxSize int64) map[string]any {
 	descriptor := map[string]any{}
+
 	if len(accept) > 0 {
 		descriptor["accept"] = accept
 	}
+
 	if maxSize > 0 {
 		descriptor["maxSize"] = maxSize
 	}
@@ -238,16 +252,27 @@ func FileInputJSONSchema(accept []string, maxSize int64) map[string]any {
 }
 
 // FilesUploadMiddleware intercepts UploadRequiredError returned by tools/call
-// handlers and converts it into a wire UploadRequiredResult.
+// handlers and converts it into a wire UploadRequiredResult only when the
+// current request declared io.modelcontextprotocol/files upload support.
 func FilesUploadMiddleware() func(mcp.MethodHandler) mcp.MethodHandler {
 	return func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, req mcp.Request) (mcp.Result, error) {
 			result, err := next(ctx, method, req)
 			if err != nil {
 				if uploadErr, ok := errors.AsType[*UploadRequiredError](err); ok && uploadErr.Result != nil {
+					if !ParseFilesClientCapabilities(req).Upload {
+						return &mcp.CallToolResult{
+							Content: []mcp.Content{
+								&mcp.TextContent{Text: "client does not declare io.modelcontextprotocol/files upload capability"},
+							},
+							IsError: true,
+						}, nil
+					}
+
 					return uploadErr.Result, nil
 				}
 			}
+
 			return result, err
 		}
 	}

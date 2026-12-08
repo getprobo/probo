@@ -25,12 +25,17 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/base64"
+	"encoding/json"
+	"errors"
 	"net/http"
 	"net/http/httptest"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/coredata"
@@ -74,6 +79,10 @@ func TestFileTransferStore(t *testing.T) {
 
 	err = store.storePayload(token, identityID, []byte("wrong"))
 	assert.ErrorContains(t, err, "does not match declared size")
+
+	// Same-size incorrect payload must fail digest enforcement.
+	err = store.storePayload(token, identityID, []byte("HELLO WORLD"))
+	assert.ErrorContains(t, err, "digest mismatch")
 
 	err = store.storePayload(token, identityID, payload)
 	require.NoError(t, err)
@@ -146,6 +155,300 @@ func TestHandleFileUploadHTTP(t *testing.T) {
 		require.True(t, ok)
 		assert.True(t, entry.uploaded)
 		assert.Equal(t, payload, entry.payload)
+	})
+}
+
+func TestHandleUploadFileTransfer(t *testing.T) {
+	t.Parallel()
+
+	tenantID := gid.NewTenantID()
+	identityID := gid.New(tenantID, coredata.IdentityEntityType)
+	orgID := gid.New(tenantID, coredata.OrganizationEntityType)
+	otherOrgID := gid.New(tenantID, coredata.OrganizationEntityType)
+
+	authedCtx := authn.ContextWithIdentity(
+		context.Background(),
+		&coredata.Identity{ID: identityID},
+	)
+
+	makeDeps := func(allowOOB bool, saveFn func(ctx context.Context, scope *coredata.Scope, orgID gid.GID, fileName, mimeType string, payload []byte) (types.UploadFileOutput, error)) fileTransferDeps {
+		return fileTransferDeps{
+			authorize: func(ctx context.Context, oid gid.GID) (*coredata.Scope, error) {
+				return coredata.NewScopeFromObjectID(oid), nil
+			},
+			saveFile: saveFn,
+			logError: func(ctx context.Context, msg string, err error) {},
+			allowOOB: allowOOB,
+		}
+	}
+
+	makeArgs := func(t *testing.T, args uploadFileTransferArgs) json.RawMessage {
+		t.Helper()
+
+		raw, err := json.Marshal(args)
+		require.NoError(t, err)
+
+		return raw
+	}
+
+	uploadCapMeta := mcp.Meta{
+		mcpx.ClientCapabilitiesMetaKey: map[string]any{
+			"extensions": map[string]any{
+				mcpx.FilesExtensionID: map[string]any{
+					"upload": map[string]any{},
+				},
+			},
+		},
+	}
+
+	t.Run("inline base64 upload succeeds with digest", func(t *testing.T) {
+		t.Parallel()
+
+		payload := []byte("inline content")
+		encoded := base64.StdEncoding.EncodeToString(payload)
+		sum := sha256.Sum256(payload)
+		digest := &mcpx.FileDigest{
+			Algorithm: "sha-256",
+			Value:     base64.RawURLEncoding.EncodeToString(sum[:]),
+		}
+
+		var gotPayload []byte
+
+		deps := makeDeps(false, func(_ context.Context, _ *coredata.Scope, _ gid.GID, fileName, mimeType string, data []byte) (types.UploadFileOutput, error) {
+			gotPayload = data
+
+			return types.UploadFileOutput{
+				ID:       gid.New(tenantID, coredata.FileEntityType),
+				FileName: fileName,
+				MimeType: mimeType,
+				Size:     len(data),
+			}, nil
+		})
+
+		req := &mcp.CallToolRequest{
+			Params: &mcp.CallToolParamsRaw{
+				Name: uploadFileTransferToolName,
+				Arguments: makeArgs(t, uploadFileTransferArgs{
+					OrganizationID: orgID,
+					File: mcpx.FileInput{
+						ID:       "file-1",
+						Name:     "note.txt",
+						MIMEType: "text/plain",
+						Size:     int64(len(payload)),
+						Digest:   digest,
+						Data:     &encoded,
+					},
+				}),
+			},
+		}
+
+		res, err := handleUploadFileTransfer(authedCtx, req, newFileTransferStore(), deps)
+		require.NoError(t, err)
+		require.NotNil(t, res)
+		assert.False(t, res.IsError)
+		assert.Equal(t, payload, gotPayload)
+	})
+
+	t.Run("zero byte upload succeeds without data", func(t *testing.T) {
+		t.Parallel()
+
+		deps := makeDeps(false, func(_ context.Context, _ *coredata.Scope, _ gid.GID, fileName, mimeType string, data []byte) (types.UploadFileOutput, error) {
+			return types.UploadFileOutput{
+				ID:       gid.New(tenantID, coredata.FileEntityType),
+				FileName: fileName,
+				MimeType: mimeType,
+				Size:     len(data),
+			}, nil
+		})
+
+		req := &mcp.CallToolRequest{
+			Params: &mcp.CallToolParamsRaw{
+				Name: uploadFileTransferToolName,
+				Arguments: makeArgs(t, uploadFileTransferArgs{
+					OrganizationID: orgID,
+					File: mcpx.FileInput{
+						ID:       "empty-1",
+						Name:     "empty.txt",
+						MIMEType: "text/plain",
+						Size:     0,
+					},
+				}),
+			},
+		}
+
+		res, err := handleUploadFileTransfer(authedCtx, req, newFileTransferStore(), deps)
+		require.NoError(t, err)
+		require.NotNil(t, res)
+		assert.False(t, res.IsError)
+	})
+
+	t.Run("rejects empty file id", func(t *testing.T) {
+		t.Parallel()
+
+		deps := makeDeps(true, nil)
+		req := &mcp.CallToolRequest{
+			Params: &mcp.CallToolParamsRaw{
+				Name: uploadFileTransferToolName,
+				Meta: uploadCapMeta,
+				Arguments: makeArgs(t, uploadFileTransferArgs{
+					OrganizationID: orgID,
+					File: mcpx.FileInput{
+						ID:       "",
+						Name:     "doc.pdf",
+						MIMEType: "application/pdf",
+						Size:     10,
+					},
+				}),
+			},
+		}
+
+		res, err := handleUploadFileTransfer(authedCtx, req, newFileTransferStore(), deps)
+		require.NoError(t, err)
+		assert.True(t, res.IsError)
+	})
+
+	t.Run("rejects out-of-band when client omits upload capability", func(t *testing.T) {
+		t.Parallel()
+
+		deps := makeDeps(true, nil)
+		req := &mcp.CallToolRequest{
+			Params: &mcp.CallToolParamsRaw{
+				Name: uploadFileTransferToolName,
+				Arguments: makeArgs(t, uploadFileTransferArgs{
+					OrganizationID: orgID,
+					File: mcpx.FileInput{
+						ID:       "file-1",
+						Name:     "doc.pdf",
+						MIMEType: "application/pdf",
+						Size:     10,
+					},
+				}),
+			},
+		}
+
+		res, err := handleUploadFileTransfer(authedCtx, req, newFileTransferStore(), deps)
+		require.NoError(t, err)
+		assert.True(t, res.IsError)
+	})
+
+	t.Run("out-of-band upload flow enforces argument binding and atomic finalization", func(t *testing.T) {
+		t.Parallel()
+
+		store := newFileTransferStore()
+		payload := []byte("large-file-payload")
+		sum := sha256.Sum256(payload)
+		digest := &mcpx.FileDigest{
+			Algorithm: "sha-256",
+			Value:     base64.RawURLEncoding.EncodeToString(sum[:]),
+		}
+
+		var saveCalls atomic.Int32
+
+		blockSave := make(chan struct{})
+		saveStarted := make(chan struct{})
+
+		deps := makeDeps(true, func(_ context.Context, _ *coredata.Scope, _ gid.GID, fileName, mimeType string, data []byte) (types.UploadFileOutput, error) {
+			saveCalls.Add(1)
+			close(saveStarted)
+			<-blockSave
+
+			return types.UploadFileOutput{
+				ID:       gid.New(tenantID, coredata.FileEntityType),
+				FileName: fileName,
+				MimeType: mimeType,
+				Size:     len(data),
+			}, nil
+		})
+
+		origArgs := uploadFileTransferArgs{
+			OrganizationID: orgID,
+			File: mcpx.FileInput{
+				ID:       "file-oob",
+				Name:     "report.pdf",
+				MIMEType: "application/pdf",
+				Size:     int64(len(payload)),
+				Digest:   digest,
+			},
+		}
+
+		initialReq := &mcp.CallToolRequest{
+			Params: &mcp.CallToolParamsRaw{
+				Name:      uploadFileTransferToolName,
+				Meta:      uploadCapMeta,
+				Arguments: makeArgs(t, origArgs),
+			},
+		}
+
+		_, err := handleUploadFileTransfer(authedCtx, initialReq, store, deps)
+		uploadErr, ok := errors.AsType[*mcpx.UploadRequiredError](err)
+		require.True(t, ok)
+		require.NotNil(t, uploadErr.Result)
+		require.Len(t, uploadErr.Result.Uploads, 1)
+
+		token := uploadErr.Result.RequestState
+		assert.Equal(t, "file-oob", uploadErr.Result.Uploads[0].FileID)
+
+		require.NoError(t, store.storePayload(token, identityID, payload))
+
+		// Retry with a different organization_id must be rejected.
+		tamperedArgs := origArgs
+		tamperedArgs.OrganizationID = otherOrgID
+		tamperedReq := &mcp.CallToolRequest{
+			Params: &mcp.CallToolParamsRaw{
+				Name:         uploadFileTransferToolName,
+				Meta:         uploadCapMeta,
+				Arguments:    makeArgs(t, tamperedArgs),
+				RequestState: token,
+			},
+		}
+
+		tamperedRes, err := handleUploadFileTransfer(authedCtx, tamperedReq, store, deps)
+		require.NoError(t, err)
+		assert.True(t, tamperedRes.IsError)
+
+		// Concurrent retries: only one should call saveFile.
+		retryReq := &mcp.CallToolRequest{
+			Params: &mcp.CallToolParamsRaw{
+				Name:         uploadFileTransferToolName,
+				Meta:         uploadCapMeta,
+				Arguments:    makeArgs(t, origArgs),
+				RequestState: token,
+			},
+		}
+
+		var wg sync.WaitGroup
+
+		wg.Add(1)
+
+		var (
+			firstRes *mcp.CallToolResult
+			firstErr error
+		)
+
+		go func() {
+			defer wg.Done()
+
+			firstRes, firstErr = handleUploadFileTransfer(authedCtx, retryReq, store, deps)
+		}()
+
+		<-saveStarted
+
+		secondRes, secondErr := handleUploadFileTransfer(authedCtx, retryReq, store, deps)
+		require.NoError(t, secondErr)
+		assert.True(t, secondRes.IsError)
+
+		close(blockSave)
+		wg.Wait()
+
+		require.NoError(t, firstErr)
+		assert.False(t, firstRes.IsError)
+		assert.Equal(t, int32(1), saveCalls.Load())
+
+		// Subsequent retry after completion returns cached result without calling saveFile again.
+		idempotentRes, err := handleUploadFileTransfer(authedCtx, retryReq, store, deps)
+		require.NoError(t, err)
+		assert.False(t, idempotentRes.IsError)
+		assert.Equal(t, int32(1), saveCalls.Load())
 	})
 }
 
