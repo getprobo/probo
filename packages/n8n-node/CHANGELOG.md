@@ -4,6 +4,13 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.282.0] - 2026-12-08
+
+### Added
+
+- Asset Publish takes an optional Asset IDs list to publish only those
+  active assets. Left empty, it publishes every active asset
+
 ## [0.281.0] - 2026-12-07
 
 ### Added
