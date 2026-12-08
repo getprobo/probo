@@ -519,8 +519,11 @@ function DocumentPage() {
 
             {view === "pdf" && (
               doc.pdfUrl ? (
+                // Route through /pdf-proxy so the browser receives
+                // Content-Disposition: inline and renders the PDF in-page
+                // rather than triggering a download.
                 <iframe
-                  src={doc.pdfUrl}
+                  src={`/pdf-proxy?url=${encodeURIComponent(doc.pdfUrl)}`}
                   title={`${docTitle} PDF`}
                   style={{
                     width: "100%",

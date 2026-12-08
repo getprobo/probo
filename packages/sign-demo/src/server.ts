@@ -83,12 +83,6 @@ app.get("/app.js", (_req: Request, res: Response) => {
   res.type("application/javascript").send(clientBundle);
 });
 
-// Serve the HTML shell for all non-API, non-asset routes so the React client
-// can handle its own paths (e.g. /document) without a 404 from Express.
-app.get(/^\/(?!api\/|app\.js).*$/, (_req: Request, res: Response) => {
-  res.type("text/html").send(indexHtml);
-});
-
 // ---------------------------------------------------------------------------
 // Mock API (MOCK_API=true)
 //
@@ -168,6 +162,48 @@ if (process.env.MOCK_API === "true") {
 
   console.log("  ⚠️  MOCK_API=true — using fixture responses (no real Probo backend)\n");
 }
+
+// ---------------------------------------------------------------------------
+// GET /pdf-proxy?url=<presigned-url>
+//
+// The sign API returns PDF presigned URLs with Content-Disposition: attachment,
+// which makes browsers download the file instead of rendering it inline. This
+// proxy fetches the PDF and re-serves it with Content-Disposition: inline so
+// the document viewer <iframe> can display it without triggering a download.
+// ---------------------------------------------------------------------------
+app.get("/pdf-proxy", async (req: Request, res: Response) => {
+  const pdfUrl = req.query["url"] as string | undefined;
+  if (!pdfUrl) {
+    res.status(400).send("url query param required");
+    return;
+  }
+  // Safety: only proxy URLs that point at our configured PROBO_API_URL origin
+  // (or the SeaweedFS host in dev). Never proxy arbitrary URLs.
+  const apiHost = new URL(PROBO_API_URL).hostname;
+  let targetHost: string;
+  try {
+    targetHost = new URL(pdfUrl).hostname;
+  } catch {
+    res.status(400).send("invalid url");
+    return;
+  }
+  // Allow same host as backend, or localhost/127.0.0.1 in dev.
+  const allowedHosts = new Set([apiHost, "localhost", "127.0.0.1"]);
+  if (!allowedHosts.has(targetHost)) {
+    res.status(403).send("forbidden proxy target");
+    return;
+  }
+  const upstream = await fetch(pdfUrl);
+  if (!upstream.ok) {
+    res.status(upstream.status).send("upstream error");
+    return;
+  }
+  res.setHeader("Content-Type", "application/pdf");
+  res.setHeader("Content-Disposition", "inline; filename=\"document.pdf\"");
+  res.status(200);
+  const buf = await upstream.arrayBuffer();
+  res.send(Buffer.from(buf));
+});
 
 // ---------------------------------------------------------------------------
 // POST /token
@@ -271,6 +307,15 @@ app.all("/api/sign/v1/*", async (req: Request, res: Response) => {
 
   const text = await upstream.text();
   res.send(text);
+});
+
+// ---------------------------------------------------------------------------
+// Catch-all — serve the React shell for every non-API, non-asset path so
+// client-side routes like /document work without a 404. Must come last so
+// it doesn't shadow /pdf-proxy or /token.
+// ---------------------------------------------------------------------------
+app.get(/^\/(?!api\/|app\.js).*$/, (_req: Request, res: Response) => {
+  res.type("text/html").send(indexHtml);
 });
 
 // ---------------------------------------------------------------------------
