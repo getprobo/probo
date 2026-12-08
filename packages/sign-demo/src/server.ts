@@ -208,11 +208,14 @@ app.post("/token", (req: Request, res: Response) => {
 // through this proxy so the browser never holds a secret key.
 //
 // Key responsibilities of the proxy layer:
-//   • Forward the Authorization header (publishable key from the browser)
-//   • Inject X-Forwarded-For so the data plane can record the real client IP;
-//     the browser SDK does not send ip_address in the request body — the
-//     backend derives it from this header.
-//   • Never let sk_live_... / sk_test_... keys reach the browser.
+//   • Read-only endpoints (GET /content, POST /status): forward the
+//     publishable key the browser sends (pk_live_... / pk_test_...).
+//   • Write endpoints (POST /acceptances, /acceptances/batch,
+//     /acceptances/{id}/revoke): substitute Authorization with the
+//     secret key (PROBO_SECRET_KEY). The data plane only accepts sk_...
+//     for acceptance recording; the browser must never hold a secret key.
+//   • Inject X-Forwarded-For so the data plane can record the real client
+//     IP; the browser SDK does not send ip_address in the request body.
 // ---------------------------------------------------------------------------
 app.all("/api/sign/v1/*", async (req: Request, res: Response) => {
   const qs = req.url.slice(req.path.length);
@@ -232,6 +235,17 @@ app.all("/api/sign/v1/*", async (req: Request, res: Response) => {
     req.socket.remoteAddress ??
     "127.0.0.1";
   headers["x-forwarded-for"] = clientIp;
+
+  // Acceptance write endpoints require the secret key, not the publishable
+  // key the browser carries. Swap the Authorization header here so the
+  // browser never needs to know the secret key.
+  //
+  // Matches: POST /api/sign/v1/documents/{id}/acceptances
+  //          POST /api/sign/v1/acceptances/batch
+  //          POST /api/sign/v1/acceptances/{id}/revoke
+  if (req.method === "POST" && req.path.includes("/acceptances")) {
+    headers["authorization"] = `Bearer ${PROBO_SECRET_KEY}`;
+  }
 
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
   const upstream = await fetch(targetUrl, {
