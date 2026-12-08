@@ -21,16 +21,18 @@
 
 # Seed a fresh fakecloud with one organization of three accounts, a
 # ProboAudit role in each, and one EC2 instance, RDS database, and
-# CloudFront distribution per account. Those are the kinds discovery
-# already lists, so a sync of a seeded account upserts them. Run it, do
-# not source it:
+# CloudFront distribution per account. The management account also gets
+# one example of each compute and data kind. S3 is created in us-east-1
+# and listed account-wide. The other nine are created in us-east-1. Run
+# it, do not source it:
 #
 #   ./contrib/fakecloud-seed.sh http://localhost:8080/federation/<organization-id>
 #
 # The issuer is the URL on the AWS connect page. The subject defaults to
 # its last path segment. fakecloud keeps this state in memory, so run it
 # again after make stack-down. A second run keeps the organization and
-# does not add another instance, database, or distribution. The database
+# does not add another instance, database, distribution, or compute and
+# data example. The database
 # is removed unless its engine container becomes ready, so this waits
 # for that. Compose points fakecloud at a socket proxy, not the host
 # socket. The proxy allows the calls that pull, create, start, and
@@ -89,7 +91,7 @@ ignore_exists() {
 	fi
 
 	case "${err}" in
-	*AlreadyInOrganizationException*|*EntityAlreadyExists*|*DBInstanceAlreadyExists*|*DistributionAlreadyExists*)
+	*AlreadyInOrganizationException*|*EntityAlreadyExists*|*DBInstanceAlreadyExists*|*DistributionAlreadyExists*|*BucketAlreadyOwnedByYou*|*ResourceConflictException*|*ResourceInUseException*|*DuplicateLoadBalancerName*)
 		return 0
 		;;
 	esac
@@ -363,6 +365,194 @@ create_member() {
 	printf -v "${dest}" '%s' "arn:aws:iam::${account_id}:role/${ROLE_NAME}"
 }
 
+lambda_trust_policy() {
+	cat <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {"Service": "lambda.amazonaws.com"},
+    "Action": "sts:AssumeRole"
+  }]
+}
+EOF
+}
+
+# Two default subnets in different zones. fakecloud creates one per
+# zone with the account's default VPC, so the seed does not invent ids.
+two_default_subnets() {
+	local region="$1"
+	local described id zone seen
+	local -a ids=()
+	local -a zones=()
+
+	described="$(aws ec2 describe-subnets \
+		--region "${region}" \
+		--filters Name=default-for-az,Values=true \
+		--query 'Subnets[].[SubnetId,AvailabilityZone]' \
+		--output text)"
+
+	while read -r id zone; do
+		if [[ -z ${id} || ${id} == "None" || -z ${zone} ]]; then
+			continue
+		fi
+		seen=" ${zones[*]+${zones[*]}} "
+		if [[ ${seen} == *" ${zone} "* ]]; then
+			continue
+		fi
+		ids+=("${id}")
+		zones+=("${zone}")
+		if [[ ${#ids[@]} -eq 2 ]]; then
+			break
+		fi
+	done <<< "${described}"
+
+	if [[ ${#ids[@]} -ne 2 ]]; then
+		printf 'need two default subnets in %s\n' "${region}" >&2
+		exit 1
+	fi
+
+	printf '%s %s\n' "${ids[0]}" "${ids[1]}"
+}
+
+# One example of each compute and data kind, in the management account.
+# The load balancer and the cluster use two of those default subnets.
+# The snapshot is of this account's seed-app database.
+# The subnet group uses two default subnets. fakecloud's
+# automated-backup list is always empty, so that kind is not seeded.
+seed_compute_and_data() {
+	local region="us-east-1"
+	local lambda_role="arn:aws:iam::${MANAGEMENT_ACCOUNT}:role/ProboLambda"
+	local zip
+	local api
+	local subnet_pair
+	local -a subnets
+
+	ignore_exists iam create-role \
+		--role-name ProboLambda \
+		--assume-role-policy-document "$(lambda_trust_policy)"
+
+	ignore_exists s3api create-bucket \
+		--bucket probo-audit \
+		--region "${region}"
+
+	if ! aws lambda get-function \
+		--function-name probo-audit \
+		--region "${region}" \
+		>/dev/null 2>&1; then
+		zip="$(mktemp)"
+		python3 -c 'import sys, zipfile
+with zipfile.ZipFile(sys.argv[1], "w") as archive:
+    archive.writestr("index.py", "def handler(event, context):\n    return {}\n")' "${zip}"
+		aws lambda create-function \
+			--function-name probo-audit \
+			--runtime python3.12 \
+			--role "${lambda_role}" \
+			--handler index.handler \
+			--memory-size 128 \
+			--timeout 3 \
+			--zip-file "fileb://${zip}" \
+			--region "${region}" \
+			>/dev/null
+		rm -f "${zip}"
+	fi
+
+	subnet_pair="$(two_default_subnets "${region}")"
+	read -r -a subnets <<< "${subnet_pair}"
+
+	ignore_exists elbv2 create-load-balancer \
+		--name probo-audit \
+		--type application \
+		--scheme internet-facing \
+		--subnets "${subnets[0]}" "${subnets[1]}" \
+		--region "${region}"
+
+	ignore_exists dynamodb create-table \
+		--table-name probo-audit \
+		--attribute-definitions AttributeName=pk,AttributeType=S \
+		--key-schema AttributeName=pk,KeyType=HASH \
+		--billing-mode PAY_PER_REQUEST \
+		--region "${region}"
+
+	if ! aws rds describe-db-subnet-groups \
+		--db-subnet-group-name probo-audit \
+		--region "${region}" \
+		>/dev/null 2>&1; then
+		aws rds create-db-subnet-group \
+			--db-subnet-group-name probo-audit \
+			--db-subnet-group-description probo-audit \
+			--subnet-ids "${subnets[0]}" "${subnets[1]}" \
+			--region "${region}" \
+			>/dev/null
+	fi
+
+	if ! aws rds describe-db-parameter-groups \
+		--db-parameter-group-name probo-audit \
+		--region "${region}" \
+		>/dev/null 2>&1; then
+		aws rds create-db-parameter-group \
+			--db-parameter-group-name probo-audit \
+			--db-parameter-group-family postgres16 \
+			--description probo-audit \
+			--region "${region}" \
+			>/dev/null
+	fi
+
+	if ! aws rds describe-db-snapshots \
+		--db-snapshot-identifier probo-audit \
+		--region "${region}" \
+		>/dev/null 2>&1; then
+		aws rds create-db-snapshot \
+			--db-snapshot-identifier probo-audit \
+			--db-instance-identifier seed-app \
+			--region "${region}" \
+			>/dev/null
+	fi
+
+	ignore_exists eks create-cluster \
+		--name probo-audit \
+		--kubernetes-version 1.31 \
+		--role-arn "arn:aws:iam::${MANAGEMENT_ACCOUNT}:role/${ROLE_NAME}" \
+		--resources-vpc-config "subnetIds=${subnets[0]},${subnets[1]},endpointPublicAccess=true" \
+		--region "${region}"
+
+	ignore_exists ecs create-cluster \
+		--cluster-name probo-audit \
+		--region "${region}"
+	if ! aws ecs describe-services \
+		--cluster probo-audit \
+		--services probo-audit \
+		--region "${region}" \
+		--query 'length(services[?status==`ACTIVE`])' \
+		--output text | grep -qx 1; then
+		aws ecs register-task-definition \
+			--family probo-audit \
+			--container-definitions '[{"name":"probo-audit","image":"public.ecr.aws/docker/library/busybox:1.36"}]' \
+			--region "${region}" \
+			>/dev/null
+		aws ecs create-service \
+			--cluster probo-audit \
+			--service-name probo-audit \
+			--task-definition probo-audit \
+			--launch-type FARGATE \
+			--desired-count 1 \
+			--region "${region}" \
+			>/dev/null
+	fi
+
+	api="$(aws apigateway get-rest-apis \
+		--region "${region}" \
+		--query "items[?name=='probo-audit'].id | [0]" \
+		--output text)"
+	if [[ -z ${api} || ${api} == "None" ]]; then
+		aws apigateway create-rest-api \
+			--name probo-audit \
+			--endpoint-configuration types=REGIONAL \
+			--region "${region}" \
+			>/dev/null
+	fi
+}
+
 use_management_credentials
 
 ignore_exists organizations create-organization --feature-set ALL
@@ -378,6 +568,8 @@ seed_discovered_assets "${MANAGEMENT_ACCOUNT}"
 create_member "Member One" "member-one@example.com" MEMBER_ONE
 create_member "Member Two" "member-two@example.com" MEMBER_TWO
 
+seed_compute_and_data
+
 printf '\nPaste this role ARN into the connector:\n'
 printf '  arn:aws:iam::%s:role/%s\n' "${MANAGEMENT_ACCOUNT}" "${ROLE_NAME}"
 printf '\nDiscovered accounts also have:\n'
@@ -386,3 +578,14 @@ printf '\nEach account has, in %s:\n' "${AWS_DEFAULT_REGION}"
 printf '  an EC2 instance named seed-web\n'
 printf '  an RDS database named seed-app\n'
 printf '  a CloudFront distribution (caller seed-cdn-<account>)\n'
+printf '\nThe management account also has, in us-east-1:\n'
+printf '  an S3 bucket named probo-audit\n'
+printf '  a Lambda function named probo-audit\n'
+printf '  an application load balancer named probo-audit\n'
+printf '  a DynamoDB table named probo-audit\n'
+printf '  an RDS snapshot named probo-audit\n'
+printf '  an RDS subnet group named probo-audit\n'
+printf '  an RDS parameter group named probo-audit\n'
+printf '  an EKS cluster named probo-audit\n'
+printf '  an ECS service named probo-audit\n'
+printf '  an API Gateway REST API named probo-audit\n'
