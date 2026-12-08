@@ -22,8 +22,6 @@ import { Select } from "@probo/ui/src/v2/Select/Select";
 import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
 import { SelectPopup } from "@probo/ui/src/v2/Select/SelectPopup";
 import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
-import { Switch } from "@probo/ui/src/v2/Switch/Switch";
-import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
 
 import { accessReviewSourceLabel } from "../../_lib/sourceLabel";
@@ -45,6 +43,17 @@ interface AccessInventoryGrantsFiltersProps {
   sources: readonly AccessInventoryGrantsFilterSource[];
 }
 
+function presenceLabelKey(presence: AccessInventoryGrantPresenceFilter) {
+  switch (presence) {
+    case "ALL":
+      return "grants.filters.allPresence";
+    case "DISAPPEARED":
+      return "grants.presence.disappeared";
+    case "PRESENT":
+      return "grants.presence.present";
+  }
+}
+
 export function AccessInventoryGrantsFilters({
   sources,
 }: AccessInventoryGrantsFiltersProps) {
@@ -52,14 +61,11 @@ export function AccessInventoryGrantsFilters({
   const {
     sourceId,
     presence,
-    includeDisappeared,
     setSourceId,
     setPresence,
-    setIncludeDisappeared,
   } = useAccessInventoryGrantsFilters();
-  const { tools, filters, filter, include } = accessInventoryGrantsList();
+  const { tools, filters, filter } = accessInventoryGrantsList();
   const allSourcesLabel = t("grants.filters.allSources");
-  const allPresenceLabel = t("grants.filters.allPresence");
   const sourceById = new Map(
     sources.map(source => [
       source.id,
@@ -72,18 +78,6 @@ export function AccessInventoryGrantsFilters({
 
   return (
     <div className={tools()}>
-      <div className={include()}>
-        <Switch
-          size={2}
-          checked={includeDisappeared}
-          color="gold"
-          aria-label={t("grants.filters.includeDisappeared")}
-          onCheckedChange={setIncludeDisappeared}
-        />
-        <Text size={2} color="neutral">
-          {t("grants.filters.includeDisappeared")}
-        </Text>
-      </div>
       <div className={filters()}>
         <div className={filter()}>
           <Select
@@ -120,31 +114,27 @@ export function AccessInventoryGrantsFilters({
           <Select
             value={presence}
             onValueChange={(value: string | null) => {
-              if (value == null) {
-                setPresence(null);
-                return;
-              }
-              if ((accessInventoryGrantPresences as readonly string[]).includes(value)) {
+              if (
+                value != null
+                && (accessInventoryGrantPresences as readonly string[]).includes(value)
+              ) {
                 setPresence(value as AccessInventoryGrantPresenceFilter);
               }
             }}
           >
             <SelectTrigger
               size={2}
-              placeholder={allPresenceLabel}
+              placeholder={t("grants.presence.present")}
               aria-label={t("grants.filters.presence")}
             >
               {(value: AccessInventoryGrantPresenceFilter | null) => (
-                value != null
-                  ? t(`grants.presence.${value.toLowerCase()}`)
-                  : allPresenceLabel
+                t(presenceLabelKey(value ?? "PRESENT"))
               )}
             </SelectTrigger>
             <SelectPopup align="end">
-              <SelectItem value={null}>{allPresenceLabel}</SelectItem>
               {accessInventoryGrantPresences.map(option => (
                 <SelectItem key={option} value={option}>
-                  {t(`grants.presence.${option.toLowerCase()}`)}
+                  {t(presenceLabelKey(option))}
                 </SelectItem>
               ))}
             </SelectPopup>

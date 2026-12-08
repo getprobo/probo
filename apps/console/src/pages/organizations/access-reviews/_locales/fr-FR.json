@@ -60,8 +60,7 @@
       "source": "Source",
       "allSources": "Toutes les sources",
       "presence": "Présence",
-      "allPresence": "Toutes les présences",
-      "includeDisappeared": "Inclure les disparus"
+      "allPresence": "Toutes les présences"
     },
     "actions": {
       "previous": "Précédent",
