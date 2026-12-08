@@ -488,7 +488,7 @@ function DocumentPage() {
             </div>
 
             {view === "text" && (
-              <div style={{ maxWidth: 680, lineHeight: 1.7, color: "var(--probo-text)" }}>
+              <div style={{ maxWidth: 680, lineHeight: 1.7, color: "var(--probo-text)", fontWeight: 400 }}>
                 {doc.contentHtml ? (
                   doc.contentHtml.trimStart().startsWith("{") ? (
                     // ProseMirror JSON → paragraph-per-block
