@@ -60,8 +60,7 @@
       "source": "Bron",
       "allSources": "Alle bronnen",
       "presence": "Aanwezigheid",
-      "allPresence": "Alle aanwezigheid",
-      "includeDisappeared": "Verdwenen opnemen"
+      "allPresence": "Alle aanwezigheid"
     },
     "actions": {
       "previous": "Vorige",

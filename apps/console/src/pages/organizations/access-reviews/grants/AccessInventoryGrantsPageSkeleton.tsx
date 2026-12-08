@@ -37,7 +37,6 @@ export function AccessInventoryGrantsPageSkeleton() {
         </div>
       </div>
       <div className={tools()}>
-        <TextSkeleton size={2} className="w-44" />
         <div className={filters()}>
           <div className={filter()}>
             <TextSkeleton size={2} className="h-8 w-full" />
