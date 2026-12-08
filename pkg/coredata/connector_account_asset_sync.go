@@ -93,27 +93,85 @@ func RequestAssetSyncs(
 		return counts, nil
 	}
 
-	now := time.Now()
-
-	for _, accountID := range toQueue {
-		sync := &AssetSync{
-			ID:                 gid.New(organizationID.TenantID(), AssetSyncEntityType),
-			OrganizationID:     organizationID,
-			ConnectorAccountID: accountID,
-			Status:             AssetSyncStatusQueued,
-			AttemptNumber:      1,
-			StartedAt:          now,
-			CreatedAt:          now,
-			UpdatedAt:          now,
-		}
-		if err := sync.Insert(ctx, conn, scope); err != nil {
-			return AssetSyncRequestCounts{}, fmt.Errorf("cannot queue asset sync: %w", err)
-		}
+	if err := insertQueuedAssetSyncs(ctx, conn, scope, organizationID, toQueue); err != nil {
+		return AssetSyncRequestCounts{}, err
 	}
 
 	counts.Requested = len(toQueue)
 
 	return counts, nil
+}
+
+func insertQueuedAssetSyncs(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	organizationID gid.GID,
+	accountIDs []gid.GID,
+) error {
+	now := time.Now()
+	ids := make([]string, len(accountIDs))
+	connectorAccountIDs := make([]string, len(accountIDs))
+
+	for i, accountID := range accountIDs {
+		ids[i] = gid.New(organizationID.TenantID(), AssetSyncEntityType).String()
+		connectorAccountIDs[i] = accountID.String()
+	}
+
+	q := `
+INSERT INTO asset_syncs (
+    id,
+    tenant_id,
+    organization_id,
+    connector_account_id,
+    status,
+    error,
+    completed_kinds,
+    attempt_number,
+    started_at,
+    completed_at,
+    created_at,
+    updated_at
+)
+SELECT
+    id,
+    @tenant_id,
+    @organization_id,
+    connector_account_id,
+    @status::asset_sync_status,
+    NULL,
+    @completed_kinds::text[],
+    @attempt_number,
+    @started_at,
+    NULL,
+    @created_at,
+    @updated_at
+FROM unnest(
+    @ids::text[],
+    @connector_account_ids::text[]
+) AS queued(
+    id,
+    connector_account_id
+)
+`
+	args := pgx.StrictNamedArgs{
+		"tenant_id":             scope.GetTenantID(),
+		"organization_id":       organizationID,
+		"status":                AssetSyncStatusQueued,
+		"completed_kinds":       AssetSyncCompletedKinds(nil),
+		"attempt_number":        1,
+		"started_at":            now,
+		"created_at":            now,
+		"updated_at":            now,
+		"ids":                   ids,
+		"connector_account_ids": connectorAccountIDs,
+	}
+
+	if _, err := conn.Exec(ctx, q, args); err != nil {
+		return fmt.Errorf("cannot queue asset sync: %w", err)
+	}
+
+	return nil
 }
 
 func loadAssetSyncAccountsForUpdate(

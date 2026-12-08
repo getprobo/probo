@@ -403,6 +403,29 @@ func TestAssetSync_RequestClaimsBeforeInterval(t *testing.T) {
 	assert.Equal(t, 2, countAssetSyncs(t, seeded, ""))
 }
 
+func TestAssetSync_RequestQueuesEveryEligibleAccount(t *testing.T) {
+	t.Parallel()
+
+	seeded := seedAWSAccount(t)
+	other := addAccount(t, seeded, "333333333333")
+
+	counts := requestAssetSyncs(t, seeded)
+	assert.Equal(t, 2, counts.Requested)
+	assert.Equal(t, 0, counts.AlreadyQueued)
+	assert.Equal(t, 0, counts.AlreadyRunning)
+	assert.Equal(t, 1, countAssetSyncs(t, seeded, coredata.AssetSyncStatusQueued))
+	assert.Equal(t, 1, countAssetSyncs(t, other, coredata.AssetSyncStatusQueued))
+	assert.Equal(t, 1, loadLatestSync(t, seeded).AttemptNumber)
+	assert.Equal(t, 1, loadLatestSync(t, other).AttemptNumber)
+
+	counts = requestAssetSyncs(t, seeded)
+	assert.Equal(t, 0, counts.Requested)
+	assert.Equal(t, 2, counts.AlreadyQueued)
+	assert.Equal(t, 0, counts.AlreadyRunning)
+	assert.Equal(t, 1, countAssetSyncs(t, seeded, ""))
+	assert.Equal(t, 1, countAssetSyncs(t, other, ""))
+}
+
 func TestAssetSync_RequestIgnoredWhenInventoryDisabled(t *testing.T) {
 	t.Parallel()
 
