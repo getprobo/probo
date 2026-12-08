@@ -128,12 +128,19 @@ func NewMux(
 		mcpgenmcp.WithServerOptions(&mcp.ServerOptions{
 			Capabilities: &mcp.ServerCapabilities{
 				Tools: &mcp.ToolCapabilities{ListChanged: false},
+				Extensions: map[string]any{
+					mcpx.FilesExtensionID: mcpx.FilesServerCapability(true, mcpFilesMaxInlineBytes),
+				},
 			},
 		}),
 	)
 
 	configureFeedbackTool(mcpServer, feedback)
 
+	fileTransfers := newFileTransferStore()
+	registerFileTransferTool(mcpServer, resolver, fileTransfers)
+
+	mcpServer.AddReceivingMiddleware(mcpx.FilesUploadMiddleware())
 	mcpServer.AddReceivingMiddleware(mcpx.LoggingMiddleware(logger))
 	mcpServer.AddReceivingMiddleware(mcpx.ListToolsCacheMiddleware(5 * time.Minute))
 
@@ -153,6 +160,7 @@ func NewMux(
 	r := chi.NewMux()
 	r.Use(authn.NewOAuth2AccessTokenMiddleware(iamSvc))
 	r.Use(authn.NewIdentityPresenceMiddleware(baseURL))
+	r.Put("/uploads/{token}", handleFileUploadHTTP(fileTransfers))
 	r.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		ctx := gqlx.WithHTTPContext(req.Context(), w, req)
 
