@@ -3,70 +3,58 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Acme — Create account</title>
+    <title>@probo/sign — example</title>
     <style>
       /*
-       * Design tokens — same variable names as the cookie-banner themed-banner
-       * so both surfaces belong to the same design system. Override any token
-       * on :root (or a scoped selector) to white-label the whole page.
+       * Layer 1 — reset
+       * The page shell uses system-ui inline (matching ExampleShell.tsx).
+       * --probo-* tokens here are scoped to the signup card inside the
+       * simulated SaaS page, not the outer demo frame.
        */
-      :root {
-        --probo-font-family:   -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-        --probo-bg:            #ffffff;
-        --probo-text:          #1a1a1a;
-        --probo-text-secondary: #555555;
-        --probo-border:        #e0e0e0;
-        --probo-radius:        12px;
-        --probo-shadow:        0 4px 24px rgba(0, 0, 0, 0.12);
-        --probo-accent:        #1a1a1a;
-        --probo-accent-text:   #ffffff;
-        --probo-btn-radius:    8px;
-        --probo-font-size:     14px;
-      }
-
       *, *::before, *::after { box-sizing: border-box; }
 
       body {
         margin: 0;
-        font-family: var(--probo-font-family);
-        font-size: var(--probo-font-size);
-        line-height: 1.5;
-        color: var(--probo-text);
-        background: color-mix(in srgb, var(--probo-text) 4%, var(--probo-bg));
-        min-height: 100dvh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 24px 16px;
+        background: #fff;
+        font-family: system-ui, sans-serif;
       }
 
-      #root {
-        width: 100%;
-        max-width: 460px;
+      /*
+       * Layer 2 — Probo design tokens
+       * Same variable names as cookie-banner/src/themed-banner/styles.ts so
+       * both surfaces belong to the same design system. Only consumed inside
+       * .signup-card and its children, not by the outer demo shell.
+       */
+      :root {
+        --probo-font-family:    system-ui, sans-serif;
+        --probo-bg:             #ffffff;
+        --probo-text:           #1a1a1a;
+        --probo-text-secondary: #555555;
+        --probo-border:         #e0e0e0;
+        --probo-radius:         12px;
+        --probo-shadow:         0 4px 24px rgba(0, 0, 0, 0.12);
+        --probo-accent:         #1a1a1a;
+        --probo-accent-text:    #ffffff;
+        --probo-btn-radius:     8px;
+        --probo-font-size:      14px;
       }
 
-      /* ── Card ──────────────────────────────────────────────── */
+      /* ── Signup card ───────────────────────────────────────── */
 
-      .card {
+      .signup-card {
         background: var(--probo-bg);
         border-radius: var(--probo-radius);
         box-shadow: var(--probo-shadow);
         padding: 32px 32px 28px;
-      }
-
-      /* ── Logo / wordmark ───────────────────────────────────── */
-
-      .logo {
-        font-weight: 700;
-        font-size: calc(var(--probo-font-size) + 4px);
+        font-family: var(--probo-font-family);
+        font-size: var(--probo-font-size);
+        line-height: 1.5;
         color: var(--probo-text);
-        margin: 0 0 28px;
-        letter-spacing: -0.02em;
       }
 
       /* ── Typography ────────────────────────────────────────── */
 
-      h1 {
+      .signup-card h1 {
         font-size: calc(var(--probo-font-size) + 6px);
         font-weight: 600;
         color: var(--probo-text);
@@ -81,16 +69,16 @@
 
       /* ── Form inputs ───────────────────────────────────────── */
 
-      label {
+      .signup-card label {
         display: block;
         font-weight: 500;
         color: var(--probo-text);
         margin-bottom: 5px;
       }
 
-      input[type="text"],
-      input[type="email"],
-      input[type="password"] {
+      .signup-card input[type="text"],
+      .signup-card input[type="email"],
+      .signup-card input[type="password"] {
         width: 100%;
         padding: 9px 12px;
         border: 1px solid var(--probo-border);
@@ -104,13 +92,13 @@
         margin-bottom: 16px;
       }
 
-      input[type="text"]::placeholder,
-      input[type="email"]::placeholder,
-      input[type="password"]::placeholder {
+      .signup-card input[type="text"]::placeholder,
+      .signup-card input[type="email"]::placeholder,
+      .signup-card input[type="password"]::placeholder {
         color: color-mix(in srgb, var(--probo-text) 35%, var(--probo-bg));
       }
 
-      input:focus {
+      .signup-card input:focus {
         border-color: var(--probo-accent);
         box-shadow: 0 0 0 3px color-mix(in srgb, var(--probo-accent) 12%, var(--probo-bg));
       }
@@ -230,6 +218,8 @@
         border-radius: 20px;
         font-size: calc(var(--probo-font-size) - 2px);
         font-weight: 500;
+        background: color-mix(in srgb, var(--probo-text) 6%, var(--probo-bg));
+        color: var(--probo-text-secondary);
       }
 
       .status-accepted {
@@ -260,7 +250,6 @@
         flex-shrink: 0;
       }
 
-      /* Spinner inside secondary (dark text) contexts */
       .spinner-muted {
         border-color: var(--probo-border);
         border-top-color: var(--probo-text-secondary);
@@ -277,47 +266,13 @@
         margin: 0;
       }
 
-      /* ── Error message ─────────────────────────────────────── */
+      /* ── Error / helpers ───────────────────────────────────── */
 
       .error-msg {
         color: #b91c1c;
         font-size: calc(var(--probo-font-size) - 1px);
         margin: 0 0 12px;
       }
-
-      /* ── Success screen ────────────────────────────────────── */
-
-      .success-screen {
-        text-align: center;
-        padding: 12px 0;
-      }
-
-      .success-icon {
-        font-size: 40px;
-        margin-bottom: 12px;
-        line-height: 1;
-      }
-
-      .success-screen h2 {
-        font-size: calc(var(--probo-font-size) + 6px);
-        font-weight: 600;
-        letter-spacing: -0.01em;
-        color: var(--probo-text);
-        margin: 0 0 8px;
-      }
-
-      .success-screen p {
-        color: var(--probo-text-secondary);
-        margin: 0;
-      }
-
-      .success-meta {
-        margin-top: 24px !important;
-        font-size: calc(var(--probo-font-size) - 2px);
-        color: color-mix(in srgb, var(--probo-text) 35%, var(--probo-bg)) !important;
-      }
-
-      /* ── Inline helpers ────────────────────────────────────── */
 
       .loading-row {
         display: flex;
@@ -327,12 +282,32 @@
         color: var(--probo-text-secondary);
       }
 
-      .acceptance-detail {
-        margin-top: 10px;
+      .acceptance-detail  { margin-top: 10px; }
+      .acceptance-id      { margin-top: 6px !important; }
+
+      /* ── Success screen ────────────────────────────────────── */
+
+      .success-screen {
+        text-align: center;
+        padding: 12px 0;
       }
 
-      .acceptance-id {
-        margin-top: 6px !important;
+      .success-icon { font-size: 40px; margin-bottom: 12px; line-height: 1; }
+
+      .success-screen h2 {
+        font-size: calc(var(--probo-font-size) + 6px);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--probo-text);
+        margin: 0 0 8px;
+      }
+
+      .success-screen p { color: var(--probo-text-secondary); margin: 0; }
+
+      .success-meta {
+        margin-top: 24px !important;
+        font-size: calc(var(--probo-font-size) - 2px);
+        color: color-mix(in srgb, var(--probo-text) 35%, var(--probo-bg)) !important;
       }
     </style>
   </head>

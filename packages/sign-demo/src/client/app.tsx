@@ -397,19 +397,106 @@ function WelcomeScreen({ name }: { name: string }) {
 
 // ---------------------------------------------------------------------------
 // Root
+//
+// Outer shell matches ExampleShell.tsx exactly:
+//   fontFamily: "system-ui, sans-serif", maxWidth: 900, padding: 24
+//   header: flex, alignItems: "flex-start", justifyContent: "space-between"
+//
+// The simulated SaaS page below the header is the parallel to the YouTube
+// embed in the cookie-banner demo — "here's what a customer's signup page
+// looks like with @probo/sign embedded."
 // ---------------------------------------------------------------------------
 
 function App() {
   const [done, setDone] = useState<string | null>(null);
 
   return (
-    <div className="card">
-      <p className="logo">Acme</p>
-      {done === null ? (
-        <SignupForm onDone={(name) => setDone(name)} />
-      ) : (
-        <WelcomeScreen name={done} />
-      )}
+    <div
+      style={{
+        fontFamily: "system-ui, sans-serif",
+        maxWidth: 900,
+        margin: "0 auto",
+        padding: 24,
+      }}
+    >
+      {/* Demo shell header — mirrors ExampleShell.tsx */}
+      <header
+        style={{
+          display: "flex",
+          alignItems: "flex-start",
+          justifyContent: "space-between",
+          gap: 16,
+          marginBottom: 24,
+        }}
+      >
+        <div>
+          <h1 style={{ margin: "0 0 4px" }}>@probo/sign — example</h1>
+          <p style={{ color: "#666", margin: 0 }}>
+            Minimal signup page demonstrating ToS acceptance recording with{" "}
+            <code>@probo/sign</code>. Fill in the form, check the consent
+            checkbox, and watch{" "}
+            <code>loadDocument()</code> → <code>accept()</code> →{" "}
+            <code>status()</code> fire in sequence.
+          </p>
+        </div>
+      </header>
+
+      {/* Simulated SaaS page — analogous to the YouTube iframe in the
+          cookie-banner demo. Shows exactly what a customer's signup page
+          looks like once @probo/sign is integrated. */}
+      <div
+        style={{
+          border: "1px solid #e0e0e0",
+          borderRadius: 8,
+          overflow: "hidden",
+          background: "color-mix(in srgb, #000 3%, #fff)",
+        }}
+      >
+        {/* Fake app navigation bar */}
+        <div
+          style={{
+            background: "#fff",
+            borderBottom: "1px solid #e0e0e0",
+            padding: "0 24px",
+            height: 52,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
+          <span style={{ fontWeight: 700, fontSize: 17, letterSpacing: "-0.02em" }}>
+            Acme
+          </span>
+          <span style={{ fontSize: 14, color: "#555" }}>
+            Already have an account?{" "}
+            {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
+            <a
+              href="#"
+              style={{ color: "#1a1a1a", textDecoration: "underline" }}
+              onClick={(e) => e.preventDefault()}
+            >
+              Sign in
+            </a>
+          </span>
+        </div>
+
+        {/* Fake app content area — hosts the signup card */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "center",
+            padding: "48px 24px 56px",
+          }}
+        >
+          <div className="signup-card" style={{ width: "100%", maxWidth: 420 }}>
+            {done === null ? (
+              <SignupForm onDone={(name) => setDone(name)} />
+            ) : (
+              <WelcomeScreen name={done} />
+            )}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
