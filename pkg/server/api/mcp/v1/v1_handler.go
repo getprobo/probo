@@ -52,6 +52,7 @@ import (
 	"go.probo.inc/probo/pkg/resourcealias"
 	"go.probo.inc/probo/pkg/riskmanagement"
 	"go.probo.inc/probo/pkg/server/api/authn"
+	"go.probo.inc/probo/pkg/server/api/mcp/mcpfiles"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpx"
 	"go.probo.inc/probo/pkg/server/api/mcp/v1/server"
 	"go.probo.inc/probo/pkg/server/gqlx"
@@ -133,7 +134,7 @@ func NewMux(
 	capabilities.AddExtension(skills.ExtensionID, nil)
 	// Advertise inline-only until out-of-band staging is backed
 	// by shared storage across replicas.
-	capabilities.AddExtension(mcpx.FilesExtensionID, mcpx.FilesServerCapability(false, mcpFilesMaxInlineBytes))
+	capabilities.AddExtension(mcpfiles.FilesExtensionID, mcpfiles.FilesServerCapability(false, mcpFilesMaxInlineBytes))
 
 	mcpServer := server.New(
 		resolver,
@@ -152,7 +153,7 @@ func NewMux(
 	fileTransfers := newFileTransferStore()
 	registerFileTransferTool(mcpServer, resolver, fileTransfers, false)
 
-	mcpServer.AddReceivingMiddleware(mcpx.FilesUploadMiddleware())
+	mcpServer.AddReceivingMiddleware(mcpfiles.FilesUploadMiddleware())
 	mcpServer.AddReceivingMiddleware(mcpx.LoggingMiddleware(logger))
 	mcpServer.AddReceivingMiddleware(mcpx.ListToolsCacheMiddleware(5 * time.Minute))
 

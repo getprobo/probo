@@ -41,7 +41,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/server/api/authn"
-	"go.probo.inc/probo/pkg/server/api/mcp/mcpx"
+	"go.probo.inc/probo/pkg/server/api/mcp/mcpfiles"
 	"go.probo.inc/probo/pkg/server/api/mcp/v1/types"
 )
 
@@ -55,7 +55,7 @@ func TestFileTransferStore(t *testing.T) {
 
 	payload := []byte("hello world")
 	sum := sha256.Sum256(payload)
-	digest := &mcpx.FileDigest{
+	digest := &mcpfiles.FileDigest{
 		Algorithm: "sha-256",
 		Value:     base64.RawURLEncoding.EncodeToString(sum[:]),
 	}
@@ -192,9 +192,9 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 	}
 
 	uploadCapMeta := mcp.Meta{
-		mcpx.ClientCapabilitiesMetaKey: map[string]any{
+		mcpfiles.ClientCapabilitiesMetaKey: map[string]any{
 			"extensions": map[string]any{
-				mcpx.FilesExtensionID: map[string]any{
+				mcpfiles.FilesExtensionID: map[string]any{
 					"upload": map[string]any{},
 				},
 			},
@@ -207,7 +207,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 		payload := []byte("inline content")
 		encoded := base64.StdEncoding.EncodeToString(payload)
 		sum := sha256.Sum256(payload)
-		digest := &mcpx.FileDigest{
+		digest := &mcpfiles.FileDigest{
 			Algorithm: "sha-256",
 			Value:     base64.RawURLEncoding.EncodeToString(sum[:]),
 		}
@@ -230,7 +230,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 				Name: uploadFileTransferToolName,
 				Arguments: makeArgs(t, uploadFileTransferArgs{
 					OrganizationID: orgID,
-					File: mcpx.FileInput{
+					File: mcpfiles.FileInput{
 						ID:       "file-1",
 						Name:     "note.txt",
 						MIMEType: "text/plain",
@@ -266,7 +266,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 				Name: uploadFileTransferToolName,
 				Arguments: makeArgs(t, uploadFileTransferArgs{
 					OrganizationID: orgID,
-					File: mcpx.FileInput{
+					File: mcpfiles.FileInput{
 						ID:       "empty-1",
 						Name:     "empty.txt",
 						MIMEType: "text/plain",
@@ -292,7 +292,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 				Meta: uploadCapMeta,
 				Arguments: makeArgs(t, uploadFileTransferArgs{
 					OrganizationID: orgID,
-					File: mcpx.FileInput{
+					File: mcpfiles.FileInput{
 						ID:       "",
 						Name:     "doc.pdf",
 						MIMEType: "application/pdf",
@@ -316,7 +316,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 				Name: uploadFileTransferToolName,
 				Arguments: makeArgs(t, uploadFileTransferArgs{
 					OrganizationID: orgID,
-					File: mcpx.FileInput{
+					File: mcpfiles.FileInput{
 						ID:       "file-1",
 						Name:     "doc.pdf",
 						MIMEType: "application/pdf",
@@ -337,7 +337,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 		store := newFileTransferStore()
 		payload := []byte("large-file-payload")
 		sum := sha256.Sum256(payload)
-		digest := &mcpx.FileDigest{
+		digest := &mcpfiles.FileDigest{
 			Algorithm: "sha-256",
 			Value:     base64.RawURLEncoding.EncodeToString(sum[:]),
 		}
@@ -362,7 +362,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 
 		origArgs := uploadFileTransferArgs{
 			OrganizationID: orgID,
-			File: mcpx.FileInput{
+			File: mcpfiles.FileInput{
 				ID:       "file-oob",
 				Name:     "report.pdf",
 				MIMEType: "application/pdf",
@@ -380,7 +380,7 @@ func TestHandleUploadFileTransfer(t *testing.T) {
 		}
 
 		_, err := handleUploadFileTransfer(authedCtx, initialReq, store, deps)
-		uploadErr, ok := errors.AsType[*mcpx.UploadRequiredError](err)
+		uploadErr, ok := errors.AsType[*mcpfiles.UploadRequiredError](err)
 		require.True(t, ok)
 		require.NotNil(t, uploadErr.Result)
 		require.Len(t, uploadErr.Result.Uploads, 1)
@@ -460,7 +460,7 @@ func TestVerifyFileDigest(t *testing.T) {
 	valid := base64.RawURLEncoding.EncodeToString(sum[:])
 
 	assert.NoError(t, verifyFileDigest(payload, nil))
-	assert.NoError(t, verifyFileDigest(payload, &mcpx.FileDigest{Algorithm: "sha-256", Value: valid}))
-	assert.ErrorContains(t, verifyFileDigest(payload, &mcpx.FileDigest{Algorithm: "sha-256", Value: "bad"}), "digest mismatch")
-	assert.ErrorContains(t, verifyFileDigest(payload, &mcpx.FileDigest{Algorithm: "md5", Value: valid}), "unsupported digest algorithm")
+	assert.NoError(t, verifyFileDigest(payload, &mcpfiles.FileDigest{Algorithm: "sha-256", Value: valid}))
+	assert.ErrorContains(t, verifyFileDigest(payload, &mcpfiles.FileDigest{Algorithm: "sha-256", Value: "bad"}), "digest mismatch")
+	assert.ErrorContains(t, verifyFileDigest(payload, &mcpfiles.FileDigest{Algorithm: "md5", Value: valid}), "unsupported digest algorithm")
 }

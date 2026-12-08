@@ -43,7 +43,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/authn"
-	"go.probo.inc/probo/pkg/server/api/mcp/mcpx"
+	"go.probo.inc/probo/pkg/server/api/mcp/mcpfiles"
 	"go.probo.inc/probo/pkg/server/api/mcp/v1/types"
 	"go.probo.inc/probo/pkg/validator"
 )
@@ -64,8 +64,8 @@ var (
 
 type (
 	uploadFileTransferArgs struct {
-		OrganizationID gid.GID        `json:"organization_id"`
-		File           mcpx.FileInput `json:"file"`
+		OrganizationID gid.GID            `json:"organization_id"`
+		File           mcpfiles.FileInput `json:"file"`
 	}
 
 	pendingFileUpload struct {
@@ -76,7 +76,7 @@ type (
 		fileName       string
 		mimeType       string
 		expectedSize   int64
-		expectedDigest *mcpx.FileDigest
+		expectedDigest *mcpfiles.FileDigest
 		expiresAt      time.Time
 		uploaded       bool
 		finalizing     bool
@@ -174,7 +174,7 @@ func (s *fileTransferStore) claimForFinalization(
 	fileName string,
 	mimeType string,
 	size int64,
-	digest *mcpx.FileDigest,
+	digest *mcpfiles.FileDigest,
 ) (entry *pendingFileUpload, completed *types.UploadFileOutput, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -245,7 +245,7 @@ func matchesPendingUpload(
 	fileName string,
 	mimeType string,
 	size int64,
-	digest *mcpx.FileDigest,
+	digest *mcpfiles.FileDigest,
 ) bool {
 	if entry.organizationID != orgID ||
 		entry.fileID != fileID ||
@@ -258,7 +258,7 @@ func matchesPendingUpload(
 	return equalFileDigest(entry.expectedDigest, digest)
 }
 
-func equalFileDigest(a, b *mcpx.FileDigest) bool {
+func equalFileDigest(a, b *mcpfiles.FileDigest) bool {
 	if a == nil && b == nil {
 		return true
 	}
@@ -302,7 +302,7 @@ func registerFileTransferTool(
 					"type":        "string",
 					"description": "The ID of the organization to upload the file to.",
 				},
-				"file": mcpx.FileInputJSONSchema(nil, maxSize),
+				"file": mcpfiles.FileInputJSONSchema(nil, maxSize),
 			},
 			"required": []string{"organization_id", "file"},
 		},
@@ -426,7 +426,7 @@ func handleUploadFileTransfer(
 		return uploadOutputResult(out)
 	}
 
-	if !deps.allowOOB || !mcpx.ParseFilesClientCapabilities(req).Upload {
+	if !deps.allowOOB || !mcpfiles.ParseFilesClientCapabilities(req).Upload {
 		return toolErrorResult("out-of-band upload is not enabled for this request; send file data inline or use uploadFile"), nil
 	}
 
@@ -448,10 +448,10 @@ func handleUploadFileTransfer(
 		return toolErrorResult("internal error"), nil
 	}
 
-	return nil, &mcpx.UploadRequiredError{
-		Result: &mcpx.UploadRequiredResult{
-			ResultType: mcpx.ResultTypeUploadRequired,
-			Uploads: []mcpx.UploadTarget{
+	return nil, &mcpfiles.UploadRequiredError{
+		Result: &mcpfiles.UploadRequiredResult{
+			ResultType: mcpfiles.ResultTypeUploadRequired,
+			Uploads: []mcpfiles.UploadTarget{
 				{
 					FileID: fileID,
 					Path:   "uploads/" + token,
@@ -459,7 +459,7 @@ func handleUploadFileTransfer(
 					Headers: map[string]string{
 						"Content-Type": mimeType,
 					},
-					Credentials: mcpx.CredentialsInclude,
+					Credentials: mcpfiles.CredentialsInclude,
 					ExpiresAt:   expiresAt.UTC().Format(time.RFC3339),
 				},
 			},
@@ -548,7 +548,7 @@ func handleFileUploadHTTP(store *fileTransferStore) http.HandlerFunc {
 	}
 }
 
-func verifyFileDigest(payload []byte, digest *mcpx.FileDigest) error {
+func verifyFileDigest(payload []byte, digest *mcpfiles.FileDigest) error {
 	if digest == nil {
 		return nil
 	}
