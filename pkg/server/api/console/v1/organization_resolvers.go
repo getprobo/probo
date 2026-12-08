@@ -2093,6 +2093,27 @@ func (r *organizationResolver) Permission(ctx context.Context, obj *types.Organi
 	return r.Resolver.Permission(ctx, obj, action)
 }
 
+// SigningSecret resolves the signingSecret field on Organization.
+func (r *organizationResolver) SigningSecret(ctx context.Context, obj *types.Organization) (*types.OrganizationSigningSecretInfo, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionOrganizationSigningSecretGet)
+	if err != nil {
+		return nil, err
+	}
+
+	info, err := r.sign.GetOrganizationSigningSecretInfo(ctx, scope, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot get organization signing secret info", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.OrganizationSigningSecretInfo{
+		Exists:        info.Exists,
+		LastRotatedAt: info.LastRotatedAt,
+		Mode:          info.Mode,
+	}, nil
+}
+
 // Avatar is the resolver for the avatar field.
 func (r *profileResolver) Avatar(ctx context.Context, obj *types.Profile) (*types.File, error) {
 	if _, err := r.authorize(ctx, obj.ID, iam.ActionMembershipProfileGet); err != nil {

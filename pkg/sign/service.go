@@ -247,6 +247,63 @@ func (s *Service) ListSigningConfigs(
 	return configs, nil
 }
 
+func (s *Service) GetSigningConfigForDocument(
+	ctx context.Context,
+	scope coredata.Scoper,
+	documentID gid.GID,
+) (*coredata.DocumentSigningConfig, error) {
+	var cfg coredata.DocumentSigningConfig
+
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		if err := cfg.LoadByDocumentID(ctx, conn, scope, documentID); err != nil {
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				return ErrConfigNotFound
+			}
+
+			return fmt.Errorf("cannot load signing config for document: %w", err)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &cfg, nil
+}
+
+// OrganizationSigningSecretInfo holds summary info about the org secret.
+type OrganizationSigningSecretInfo struct {
+	Exists        bool
+	LastRotatedAt *time.Time
+	Mode          *coredata.DocumentSigningConfigMode
+}
+
+func (s *Service) GetOrganizationSigningSecretInfo(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+) (*OrganizationSigningSecretInfo, error) {
+	var secret coredata.OrganizationSigningSecret
+
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		return secret.LoadByOrganizationID(ctx, conn, scope, organizationID)
+	})
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return &OrganizationSigningSecretInfo{Exists: false}, nil
+		}
+
+		return nil, fmt.Errorf("cannot load organization signing secret: %w", err)
+	}
+
+	return &OrganizationSigningSecretInfo{
+		Exists:        true,
+		LastRotatedAt: &secret.UpdatedAt,
+		Mode:          &secret.Mode,
+	}, nil
+}
+
 // ─── Organization Signing Secrets ───────────────────────────────────────────
 
 func (s *Service) RotateOrganizationSigningSecret(

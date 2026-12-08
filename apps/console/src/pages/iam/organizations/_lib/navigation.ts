@@ -70,7 +70,8 @@ export type NavPermission
     | "canConnectSlack"
     | "canUninstallSlack"
     | "canListConnectors"
-    | "canUpdateOrganization";
+    | "canUpdateOrganization"
+    | "canGetSigningSecret";
 
 interface NavGroupConfig {
   key: string;

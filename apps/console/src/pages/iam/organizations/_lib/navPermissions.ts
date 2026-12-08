@@ -57,5 +57,6 @@ export const navPermissionsFragment = graphql`
     canUninstallSlack: permission(action: "core:connector:delete")
     canListConnectors: permission(action: "core:connector:list")
     canUpdateOrganization: permission(action: "iam:organization:update")
+    canGetSigningSecret: permission(action: "core:organization-signing-secret:get")
   }
 `;

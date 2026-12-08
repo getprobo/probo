@@ -76,6 +76,14 @@ const documentTabs = (prefix: string) => {
           import("#/pages/organizations/documents/signatures/DocumentSignaturesPageLoader"),
       ),
     },
+    {
+      path: `${prefix}signing-configs`,
+      Fallback: LinkCardSkeleton,
+      Component: lazy(
+        () =>
+          import("#/pages/organizations/documents/signing-configs/DocumentSigningConfigsPageLoader"),
+      ),
+    },
   ];
 };
 

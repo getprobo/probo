@@ -137,7 +137,8 @@
       "description": "Description",
       "controls": "Contrôles",
       "approvals": "Approbations",
-      "signatures": "Signatures"
+      "signatures": "Signatures",
+      "signingConfigs": "Signature"
     }
   },
   "documentsPage": {
@@ -610,6 +611,121 @@
       "deleteMention": "Supprimer la mention",
       "deleteMentionNamed": "Supprimer la mention : « {{name}} »"
     }
+  },
+  "signingConfigs": {
+    "empty": "Aucune configuration de signature. Créez-en une pour commencer à enregistrer des acceptations.",
+    "actions": {
+      "new": "Nouvelle configuration de signature",
+      "activate": "Activer",
+      "archive": "Archiver"
+    },
+    "createDialog": {
+      "title": "Nouvelle configuration de signature",
+      "submit": "Créer"
+    },
+    "state": {
+      "draft": "Brouillon",
+      "active": "Actif",
+      "archived": "Archivé"
+    },
+    "mode": {
+      "live": "Production",
+      "test": "Test"
+    },
+    "kind": {
+      "termsOfService": "Conditions d'utilisation",
+      "acceptableUsePolicy": "Politique d'utilisation acceptable",
+      "other": "Autre"
+    },
+    "reacceptancePolicy": {
+      "onMajor": "Sur version majeure",
+      "onAny": "Sur toute version",
+      "never": "Jamais"
+    },
+    "fields": {
+      "kind": "Type",
+      "reacceptancePolicy": "Politique de ré-acceptation",
+      "publishableKey": "Clé publiable",
+      "testMode": "Mode test (utiliser la clé pk_test_...)"
+    },
+    "messages": {
+      "created": "Configuration de signature créée",
+      "activated": "Configuration de signature activée",
+      "archived": "Configuration de signature archivée"
+    },
+    "errors": {
+      "archive": "Échec de l'archivage de la configuration de signature"
+    },
+    "confirmArchive": "Archiver cette configuration de signature ? Les intégrations actives qui l'utilisent cesseront d'accepter de nouvelles soumissions.",
+    "acceptances": {
+      "title": "Acceptations",
+      "empty": "Aucune acceptation enregistrée pour le moment.",
+      "confirmRevoke": "Révoquer cette acceptation ? L'enregistrement est conservé à des fins d'audit.",
+      "columns": {
+        "email": "Email",
+        "externalUserId": "ID utilisateur",
+        "acceptedAt": "Accepté le",
+        "status": "Statut"
+      },
+      "status": {
+        "accepted": "Accepté",
+        "revoked": "Révoqué",
+        "sealed": "Scellé"
+      },
+      "actions": {
+        "revoke": "Révoquer"
+      },
+      "messages": {
+        "revoked": "Acceptation révoquée"
+      }
+    },
+    "integrationHealth": {
+      "title": "Santé de l'intégration (100 dernières requêtes rejetées)",
+      "empty": "Aucune requête rejetée enregistrée.",
+      "columns": {
+        "timestamp": "Horodatage",
+        "request": "Requête",
+        "errorCode": "Code d'erreur",
+        "requestId": "ID de requête"
+      }
+    }
+  },
+  "signingSettings": {
+    "title": "Signature",
+    "description": "Gérez la clé secrète de signature de documents de votre organisation.",
+    "secret": {
+      "title": "Secret de signature de l'organisation",
+      "description": "Utilisé pour authentifier l'enregistrement d'acceptations côté serveur. Conservez-le en sécurité — il n'est affiché qu'une seule fois.",
+      "actions": {
+        "create": "Créer le secret",
+        "rotate": "Faire tourner le secret"
+      },
+      "confirmCreate": "Créer un secret de signature pour cette organisation ?",
+      "confirmRotate": "Faire tourner le secret de signature ? Vos intégrations actuelles seront interrompues jusqu'à ce que vous les mettiez à jour avec la nouvelle clé.",
+      "fields": {
+        "status": "Statut",
+        "lastRotated": "Dernière rotation",
+        "preview": "Clé (masquée)"
+      },
+      "status": {
+        "active": "Actif",
+        "notConfigured": "Non configuré"
+      },
+      "newSecretDialog": {
+        "title": "Votre nouveau secret de signature",
+        "warning": "Copiez cette clé maintenant — elle ne sera plus affichée.",
+        "yourSecret": "Clé secrète",
+        "done": "Je l'ai sauvegardée"
+      },
+      "messages": {
+        "rotated": "Secret de signature renouvelé"
+      }
+    }
+  },
+  "copyField": {
+    "copy": "Copier dans le presse-papiers",
+    "copied": "Copié !",
+    "copyFailed": "Échec de la copie"
   },
   "documentSignaturesPage": {
     "empty": "Ce document n’a pas été publié.",
@@ -1763,6 +1879,8 @@
     "error": "Erreur",
     "success": "Succès",
     "create": "Créer",
+    "cancel": "Annuler",
+    "loadMore": "Charger plus",
     "actions": {
       "back": "Retour",
       "close": "Fermer",
@@ -2347,6 +2465,7 @@
     "workspaceSettings": "Espace de travail",
     "context": "Contexte",
     "webhooks": "Webhooks",
+    "signing": "Signature",
     "slackBot": "SlackBot",
     "taskSynchronization": "Synchronisation des tâches",
     "integrations": "INTÉGRATIONS",

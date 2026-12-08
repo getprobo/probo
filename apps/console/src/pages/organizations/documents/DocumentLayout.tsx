@@ -78,6 +78,9 @@ export const documentLayoutQuery = graphql`
         writeMode
         canUpdate: permission(action: "core:document:update")
         canPublish: permission(action: "core:document-version:publish")
+        signingConfig {
+          id
+        }
         ...PublishDialog_documentFragment
         controlInfo: controls(first: 0) {
           totalCount
@@ -262,6 +265,11 @@ export function DocumentLayout(props: { queryRef: PreloadedQuery<DocumentLayoutQ
                 /
                 {signatureSource.signatures?.totalCount ?? 0}
               </TabBadge>
+            </TabLink>
+          )}
+          {isLive && (
+            <TabLink to={`${urlPrefix}/signing-configs`}>
+              {t("documentLayout.tabs.signingConfigs")}
             </TabLink>
           )}
         </Tabs>

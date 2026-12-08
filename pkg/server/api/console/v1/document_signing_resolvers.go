@@ -77,6 +77,11 @@ func (r *clickwrapAcceptanceResolver) Subject(ctx context.Context, obj *types.Cl
 	return types.NewClickwrapSubject(subj), nil
 }
 
+// Permission resolves the permission field on ClickwrapAcceptance.
+func (r *clickwrapAcceptanceResolver) Permission(ctx context.Context, obj *types.ClickwrapAcceptance, action string) (bool, error) {
+	return r.Resolver.Permission(ctx, obj, action)
+}
+
 // TotalCount resolves the totalCount field on ClickwrapAcceptanceConnection.
 func (r *clickwrapAcceptanceConnectionResolver) TotalCount(ctx context.Context, obj *types.ClickwrapAcceptanceConnection) (int, error) {
 	return obj.TotalCount, nil
@@ -125,6 +130,27 @@ func (r *clickwrapSubjectResolver) Acceptances(ctx context.Context, obj *types.C
 // TotalCount resolves the totalCount field on ClickwrapSubjectConnection.
 func (r *clickwrapSubjectConnectionResolver) TotalCount(ctx context.Context, obj *types.ClickwrapSubjectConnection) (int, error) {
 	return obj.TotalCount, nil
+}
+
+// SigningConfig resolves the signingConfig field on Document.
+func (r *documentResolver) SigningConfig(ctx context.Context, obj *types.Document) (*types.DocumentSigningConfig, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentSigningConfigGet)
+	if err != nil {
+		return nil, err
+	}
+
+	cfg, err := r.sign.GetSigningConfigForDocument(ctx, scope, obj.ID)
+	if err != nil {
+		if errors.Is(err, sign.ErrConfigNotFound) {
+			return nil, nil
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot get signing config for document", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewDocumentSigningConfig(cfg), nil
 }
 
 // Document resolves the document field on DocumentSigningConfig.
@@ -189,6 +215,11 @@ func (r *documentSigningConfigResolver) IntegrationHealth(ctx context.Context, o
 		LastRejectedRequests: entries,
 		LastAcceptanceAt:     health.LastAcceptanceAt,
 	}, nil
+}
+
+// Permission resolves the permission field on DocumentSigningConfig.
+func (r *documentSigningConfigResolver) Permission(ctx context.Context, obj *types.DocumentSigningConfig, action string) (bool, error) {
+	return r.Resolver.Permission(ctx, obj, action)
 }
 
 // CreateDocumentSigningConfig creates a new signing config.

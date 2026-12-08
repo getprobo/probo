@@ -398,5 +398,6 @@ const (
 	ActionClickwrapSubjectList = "core:clickwrap-subject:list"
 
 	// OrganizationSigningSecret actions
+	ActionOrganizationSigningSecretGet    = "core:organization-signing-secret:get"
 	ActionOrganizationSigningSecretRotate = "core:organization-signing-secret:rotate"
 )

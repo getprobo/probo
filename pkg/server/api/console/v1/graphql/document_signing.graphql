@@ -79,6 +79,7 @@ type DocumentSigningConfig implements Node {
     integrationHealth: DocumentSigningIntegrationHealth! @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
+    permission(action: String!): Boolean! @goField(forceResolver: true)
 }
 
 type DocumentSigningIntegrationHealth {
@@ -112,6 +113,7 @@ type ClickwrapAcceptance implements Node {
     acceptedAt: Datetime!
     createdAt: Datetime!
     updatedAt: Datetime!
+    permission(action: String!): Boolean! @goField(forceResolver: true)
 }
 
 type ClickwrapAcceptanceConnection {
@@ -185,6 +187,16 @@ type RotateOrganizationSigningSecretPayload {
 
 type RevokeClickwrapAcceptancePayload {
     acceptance: ClickwrapAcceptance!
+}
+
+type OrganizationSigningSecretInfo {
+    exists: Boolean!
+    lastRotatedAt: Datetime
+    mode: DocumentSigningConfigMode
+}
+
+extend type Document {
+    signingConfig: DocumentSigningConfig @goField(forceResolver: true)
 }
 
 extend type Mutation {

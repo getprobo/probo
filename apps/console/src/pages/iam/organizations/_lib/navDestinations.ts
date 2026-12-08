@@ -232,6 +232,13 @@ const NAV_DESTINATIONS = [
     isVisible: permissions => permissions.canListWebhookSubscriptions,
   },
   {
+    id: "signing",
+    group: "settings",
+    labelKey: "nav.signing",
+    path: "signing",
+    isVisible: permissions => permissions.canGetSigningSecret,
+  },
+  {
     id: "users",
     group: "settings",
     labelKey: "nav.users",

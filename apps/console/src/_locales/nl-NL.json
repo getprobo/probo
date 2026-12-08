@@ -136,7 +136,8 @@
       "description": "Beschrijving",
       "controls": "Controls",
       "approvals": "Goedkeuringen",
-      "signatures": "Handtekeningen"
+      "signatures": "Handtekeningen",
+      "signingConfigs": "Ondertekening"
     }
   },
   "documentsPage": {
@@ -609,6 +610,121 @@
       "deleteMention": "Vermelding verwijderen",
       "deleteMentionNamed": "Vermelding verwijderen: \"{{name}}\""
     }
+  },
+  "signingConfigs": {
+    "empty": "Nog geen ondertekeningsconfiguratie. Maak er een aan om acceptaties te registreren.",
+    "actions": {
+      "new": "Nieuwe ondertekeningsconfiguratie",
+      "activate": "Activeren",
+      "archive": "Archiveren"
+    },
+    "createDialog": {
+      "title": "Nieuwe ondertekeningsconfiguratie",
+      "submit": "Aanmaken"
+    },
+    "state": {
+      "draft": "Concept",
+      "active": "Actief",
+      "archived": "Gearchiveerd"
+    },
+    "mode": {
+      "live": "Live",
+      "test": "Test"
+    },
+    "kind": {
+      "termsOfService": "Gebruiksvoorwaarden",
+      "acceptableUsePolicy": "Beleid voor aanvaardbaar gebruik",
+      "other": "Overig"
+    },
+    "reacceptancePolicy": {
+      "onMajor": "Bij grote versie",
+      "onAny": "Bij elke versie",
+      "never": "Nooit"
+    },
+    "fields": {
+      "kind": "Type",
+      "reacceptancePolicy": "Heracceptatiebeleid",
+      "publishableKey": "Publiceerbare sleutel",
+      "testMode": "Testmodus (gebruik pk_test_... sleutel)"
+    },
+    "messages": {
+      "created": "Ondertekeningsconfiguratie aangemaakt",
+      "activated": "Ondertekeningsconfiguratie geactiveerd",
+      "archived": "Ondertekeningsconfiguratie gearchiveerd"
+    },
+    "errors": {
+      "archive": "Archiveren van ondertekeningsconfiguratie mislukt"
+    },
+    "confirmArchive": "Deze ondertekeningsconfiguratie archiveren? Actieve integraties die er gebruik van maken, stoppen met het accepteren van nieuwe inzendingen.",
+    "acceptances": {
+      "title": "Acceptaties",
+      "empty": "Nog geen acceptaties geregistreerd.",
+      "confirmRevoke": "Deze acceptatie intrekken? De record wordt bewaard voor auditdoeleinden.",
+      "columns": {
+        "email": "E-mail",
+        "externalUserId": "Gebruikers-ID",
+        "acceptedAt": "Geaccepteerd op",
+        "status": "Status"
+      },
+      "status": {
+        "accepted": "Geaccepteerd",
+        "revoked": "Ingetrokken",
+        "sealed": "Verzegeld"
+      },
+      "actions": {
+        "revoke": "Intrekken"
+      },
+      "messages": {
+        "revoked": "Acceptatie ingetrokken"
+      }
+    },
+    "integrationHealth": {
+      "title": "Integratiestatus (laatste 100 geweigerde verzoeken)",
+      "empty": "Geen geweigerde verzoeken geregistreerd.",
+      "columns": {
+        "timestamp": "Tijdstempel",
+        "request": "Verzoek",
+        "errorCode": "Foutcode",
+        "requestId": "Verzoek-ID"
+      }
+    }
+  },
+  "signingSettings": {
+    "title": "Ondertekening",
+    "description": "Beheer de geheime ondertekeningssleutel van uw organisatie.",
+    "secret": {
+      "title": "Geheime ondertekeningssleutel van de organisatie",
+      "description": "Wordt gebruikt voor server-side verificatie van acceptatieregistratie. Bewaar veilig — wordt slechts eenmaal getoond.",
+      "actions": {
+        "create": "Geheim aanmaken",
+        "rotate": "Geheim roteren"
+      },
+      "confirmCreate": "Een ondertekeningsgeheim aanmaken voor deze organisatie?",
+      "confirmRotate": "Het ondertekeningsgeheim roteren? Uw huidige integraties werken niet meer totdat u ze bijwerkt met de nieuwe sleutel.",
+      "fields": {
+        "status": "Status",
+        "lastRotated": "Laatste rotatie",
+        "preview": "Sleutel (gemaskeerd)"
+      },
+      "status": {
+        "active": "Actief",
+        "notConfigured": "Niet geconfigureerd"
+      },
+      "newSecretDialog": {
+        "title": "Uw nieuwe ondertekeningsgeheim",
+        "warning": "Kopieer deze sleutel nu — hij wordt niet opnieuw getoond.",
+        "yourSecret": "Geheime sleutel",
+        "done": "Ik heb hem opgeslagen"
+      },
+      "messages": {
+        "rotated": "Ondertekeningsgeheim geroteerd"
+      }
+    }
+  },
+  "copyField": {
+    "copy": "Kopiëren naar klembord",
+    "copied": "Gekopieerd!",
+    "copyFailed": "Kopiëren mislukt"
   },
   "documentSignaturesPage": {
     "empty": "Dit document is niet gepubliceerd.",
@@ -1762,6 +1878,8 @@
     "error": "Fout",
     "success": "Succes",
     "create": "Aanmaken",
+    "cancel": "Annuleren",
+    "loadMore": "Meer laden",
     "actions": {
       "back": "Terug",
       "close": "Sluiten",
@@ -2346,6 +2464,7 @@
     "workspaceSettings": "Werkruimte",
     "context": "Context",
     "webhooks": "Webhooks",
+    "signing": "Ondertekening",
     "slackBot": "SlackBot",
     "taskSynchronization": "Takensynchronisatie",
     "integrations": "INTEGRATIES",
