@@ -4,6 +4,8 @@ All notable changes to `probod-bootstrap` will be documented in this file.
 
 ## Unreleased
 
+## [0.5.0] - 2026-12-08
+
 ### Added
 
 - `PROBOD_TRACING_ENABLED=false` writes `unit.tracing.enabled: false`,
