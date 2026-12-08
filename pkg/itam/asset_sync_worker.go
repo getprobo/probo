@@ -119,6 +119,61 @@ var (
 			provider: coredata.ConnectorProviderAWS,
 			list:     ListAPIGatewayRestAPIs,
 		},
+		{
+			key:      EC2VPCKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListEC2VPCs,
+		},
+		{
+			key:      EC2SubnetKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListEC2Subnets,
+		},
+		{
+			key:      EC2NatGatewayKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListEC2NatGateways,
+		},
+		{
+			key:      EC2InternetGatewayKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListEC2InternetGateways,
+		},
+		{
+			key:      EC2AddressKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListEC2Addresses,
+		},
+		{
+			key:      EC2TransitGatewayKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListEC2TransitGateways,
+		},
+		{
+			key:      EC2VPCPeeringConnectionKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListEC2VPCPeeringConnections,
+		},
+		{
+			key:      EC2VPNConnectionKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListEC2VPNConnections,
+		},
+		{
+			key:      EC2VPCEndpointKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListEC2VPCEndpoints,
+		},
+		{
+			key:      EC2SecurityGroupKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListEC2SecurityGroups,
+		},
+		{
+			key:      Route53HostedZoneKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListRoute53HostedZones,
+		},
 	}
 )
 

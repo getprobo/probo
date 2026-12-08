@@ -95,22 +95,7 @@ func TestAssetSync_RecordsDiscoveredRow(t *testing.T) {
 	require.NotNil(t, asset.LastSeenAt)
 	assert.Equal(t, coredata.AssetSyncStatusSucceeded, sync.Status)
 	assert.Nil(t, sync.Error)
-	assert.Equal(t, coredata.AssetSyncCompletedKinds{
-		itam.CloudFrontDistributionKind,
-		itam.EC2InstanceKind,
-		itam.RDSDBInstanceKind,
-		itam.RDSDBSnapshotKind,
-		itam.RDSDBSubnetGroupKind,
-		itam.RDSDBParameterGroupKind,
-		itam.RDSDBAutomatedBackupKind,
-		itam.S3BucketKind,
-		itam.LambdaFunctionKind,
-		itam.LoadBalancerKind,
-		itam.DynamoDBTableKind,
-		itam.EKSClusterKind,
-		itam.ECSServiceKind,
-		itam.APIGatewayRestAPIKind,
-	}, sync.CompletedKinds)
+	assert.Equal(t, awsSyncKinds(), sync.CompletedKinds)
 	assert.Contains(t, string(asset.Configuration), "d.cloudfront.net")
 }
 
@@ -282,21 +267,7 @@ func TestAssetSync_FailedKindDoesNotMoveLastSeen(t *testing.T) {
 	require.NotNil(t, sync.Error)
 	assert.Equal(t, itam.AssetSyncFailureMessageForTest(), *sync.Error)
 	assert.NotContains(t, *sync.Error, "secret-token")
-	assert.Equal(t, coredata.AssetSyncCompletedKinds{
-		itam.EC2InstanceKind,
-		itam.RDSDBInstanceKind,
-		itam.RDSDBSnapshotKind,
-		itam.RDSDBSubnetGroupKind,
-		itam.RDSDBParameterGroupKind,
-		itam.RDSDBAutomatedBackupKind,
-		itam.S3BucketKind,
-		itam.LambdaFunctionKind,
-		itam.LoadBalancerKind,
-		itam.DynamoDBTableKind,
-		itam.EKSClusterKind,
-		itam.ECSServiceKind,
-		itam.APIGatewayRestAPIKind,
-	}, sync.CompletedKinds)
+	assert.Equal(t, awsSyncKinds(itam.CloudFrontDistributionKind), sync.CompletedKinds)
 	assert.Equal(t, 1, countAssetChangeEvents(t, seeded, distribution.ID))
 	assert.Equal(t, 2, countAssetChangeEvents(t, seeded, instance.ID))
 
@@ -669,6 +640,56 @@ func awsRegistry(t *testing.T) *provider.Registry {
 	require.NoError(t, err)
 
 	return registries
+}
+
+func awsSyncKinds(skip ...string) coredata.AssetSyncCompletedKinds {
+	kinds := coredata.AssetSyncCompletedKinds{
+		itam.CloudFrontDistributionKind,
+		itam.EC2InstanceKind,
+		itam.RDSDBInstanceKind,
+		itam.RDSDBSnapshotKind,
+		itam.RDSDBSubnetGroupKind,
+		itam.RDSDBParameterGroupKind,
+		itam.RDSDBAutomatedBackupKind,
+		itam.S3BucketKind,
+		itam.LambdaFunctionKind,
+		itam.LoadBalancerKind,
+		itam.DynamoDBTableKind,
+		itam.EKSClusterKind,
+		itam.ECSServiceKind,
+		itam.APIGatewayRestAPIKind,
+		itam.EC2VPCKind,
+		itam.EC2SubnetKind,
+		itam.EC2NatGatewayKind,
+		itam.EC2InternetGatewayKind,
+		itam.EC2AddressKind,
+		itam.EC2TransitGatewayKind,
+		itam.EC2VPCPeeringConnectionKind,
+		itam.EC2VPNConnectionKind,
+		itam.EC2VPCEndpointKind,
+		itam.EC2SecurityGroupKind,
+		itam.Route53HostedZoneKind,
+	}
+
+	if len(skip) == 0 {
+		return kinds
+	}
+
+	skipped := make(map[string]struct{}, len(skip))
+	for _, kind := range skip {
+		skipped[kind] = struct{}{}
+	}
+
+	kept := make(coredata.AssetSyncCompletedKinds, 0, len(kinds))
+	for _, kind := range kinds {
+		if _, ok := skipped[kind]; ok {
+			continue
+		}
+
+		kept = append(kept, kind)
+	}
+
+	return kept
 }
 
 func observations(items ...itam.AssetObservation) itam.AssetLister {

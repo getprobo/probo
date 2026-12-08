@@ -70,6 +70,39 @@ const (
 	APIGatewayRestAPIKind          = "aws.apigateway.rest_api"
 	APIGatewayRestAPISchemaVersion = 1
 
+	EC2VPCKind          = "aws.ec2.vpc"
+	EC2VPCSchemaVersion = 1
+
+	EC2SubnetKind          = "aws.ec2.subnet"
+	EC2SubnetSchemaVersion = 1
+
+	EC2NatGatewayKind          = "aws.ec2.nat_gateway"
+	EC2NatGatewaySchemaVersion = 1
+
+	EC2InternetGatewayKind          = "aws.ec2.internet_gateway"
+	EC2InternetGatewaySchemaVersion = 1
+
+	EC2AddressKind          = "aws.ec2.address"
+	EC2AddressSchemaVersion = 1
+
+	EC2TransitGatewayKind          = "aws.ec2.transit_gateway"
+	EC2TransitGatewaySchemaVersion = 1
+
+	EC2VPCPeeringConnectionKind          = "aws.ec2.vpc_peering_connection"
+	EC2VPCPeeringConnectionSchemaVersion = 1
+
+	EC2VPNConnectionKind          = "aws.ec2.vpn_connection"
+	EC2VPNConnectionSchemaVersion = 1
+
+	EC2VPCEndpointKind          = "aws.ec2.vpc_endpoint"
+	EC2VPCEndpointSchemaVersion = 1
+
+	EC2SecurityGroupKind          = "aws.ec2.security_group"
+	EC2SecurityGroupSchemaVersion = 1
+
+	Route53HostedZoneKind          = "aws.route53.hosted_zone"
+	Route53HostedZoneSchemaVersion = 1
+
 	// CloudFront's control plane answers in us-east-1.
 	cloudFrontRegion = "us-east-1"
 
@@ -215,6 +248,96 @@ type (
 		Name         string `json:"name"`
 		Protocol     string `json:"protocol"`
 		EndpointType string `json:"endpoint_type"`
+	}
+
+	// EC2VPCConfiguration is schema version 1. encoding/json ignores unknown
+	// fields and zero-fills missing ones.
+	EC2VPCConfiguration struct {
+		CIDR      string `json:"cidr"`
+		State     string `json:"state"`
+		IsDefault bool   `json:"is_default"`
+	}
+
+	// EC2SubnetConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	EC2SubnetConfiguration struct {
+		VpcID            string `json:"vpc_id"`
+		CIDR             string `json:"cidr"`
+		AvailabilityZone string `json:"availability_zone"`
+	}
+
+	// EC2NatGatewayConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	EC2NatGatewayConfiguration struct {
+		VpcID         string `json:"vpc_id"`
+		SubnetID      string `json:"subnet_id"`
+		State         string `json:"state"`
+		PublicAddress string `json:"public_address"`
+	}
+
+	// EC2InternetGatewayConfiguration is schema version 1. encoding/json
+	// ignores unknown fields and zero-fills missing ones.
+	EC2InternetGatewayConfiguration struct {
+		VpcIDs []string `json:"vpc_ids"`
+		State  string   `json:"state"`
+	}
+
+	// EC2AddressConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	EC2AddressConfiguration struct {
+		PublicIP    string `json:"public_ip"`
+		Association string `json:"association"`
+		Domain      string `json:"domain"`
+	}
+
+	// EC2TransitGatewayConfiguration is schema version 1. encoding/json
+	// ignores unknown fields and zero-fills missing ones.
+	EC2TransitGatewayConfiguration struct {
+		State         string `json:"state"`
+		AmazonSideASN int64  `json:"amazon_side_asn"`
+	}
+
+	// EC2VPCPeeringConnectionConfiguration is schema version 1. encoding/json
+	// ignores unknown fields and zero-fills missing ones.
+	EC2VPCPeeringConnectionConfiguration struct {
+		RequesterVpcID string `json:"requester_vpc_id"`
+		AccepterVpcID  string `json:"accepter_vpc_id"`
+		Status         string `json:"status"`
+	}
+
+	// EC2VPNConnectionConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	EC2VPNConnectionConfiguration struct {
+		Type              string `json:"type"`
+		State             string `json:"state"`
+		CustomerGatewayID string `json:"customer_gateway_id"`
+		TransitGatewayID  string `json:"transit_gateway_id"`
+		VPNGatewayID      string `json:"vpn_gateway_id"`
+	}
+
+	// EC2VPCEndpointConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	EC2VPCEndpointConfiguration struct {
+		ServiceName string `json:"service_name"`
+		VpcID       string `json:"vpc_id"`
+		Type        string `json:"type"`
+		State       string `json:"state"`
+	}
+
+	// EC2SecurityGroupConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	EC2SecurityGroupConfiguration struct {
+		VpcID       string `json:"vpc_id"`
+		GroupName   string `json:"group_name"`
+		Description string `json:"description"`
+	}
+
+	// Route53HostedZoneConfiguration is schema version 1. encoding/json
+	// ignores unknown fields and zero-fills missing ones.
+	Route53HostedZoneConfiguration struct {
+		Name        string `json:"name"`
+		Private     bool   `json:"private"`
+		RecordCount int64  `json:"record_count"`
 	}
 
 	AssetObservation struct {
