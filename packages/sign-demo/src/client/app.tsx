@@ -402,9 +402,8 @@ function WelcomeScreen({ name }: { name: string }) {
 //   fontFamily: "system-ui, sans-serif", maxWidth: 900, padding: 24
 //   header: flex, alignItems: "flex-start", justifyContent: "space-between"
 //
-// The simulated SaaS page below the header is the parallel to the YouTube
-// embed in the cookie-banner demo — "here's what a customer's signup page
-// looks like with @probo/sign embedded."
+// The signup card sits directly on the white page below the header with no
+// wrapper box, mirroring how the cookie-banner demo renders its content.
 // ---------------------------------------------------------------------------
 
 function App() {
@@ -462,61 +461,12 @@ function App() {
         </a>
       </header>
 
-      {/* Simulated SaaS page — analogous to the YouTube iframe in the
-          cookie-banner demo. Shows exactly what a customer's signup page
-          looks like once @probo/sign is integrated. */}
-      <div
-        style={{
-          border: "1px solid #e0e0e0",
-          borderRadius: 8,
-          overflow: "hidden",
-          background: "color-mix(in srgb, #000 3%, #fff)",
-        }}
-      >
-        {/* Fake app navigation bar */}
-        <div
-          style={{
-            background: "#fff",
-            borderBottom: "1px solid #e0e0e0",
-            padding: "0 24px",
-            height: 52,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <span style={{ fontWeight: 700, fontSize: 17, letterSpacing: "-0.02em" }}>
-            Acme
-          </span>
-          <span style={{ fontSize: 14, color: "#555" }}>
-            Already have an account?{" "}
-            {/* eslint-disable-next-line jsx-a11y/anchor-is-valid */}
-            <a
-              href="#"
-              style={{ color: "#1a1a1a", textDecoration: "underline" }}
-              onClick={(e) => e.preventDefault()}
-            >
-              Sign in
-            </a>
-          </span>
-        </div>
-
-        {/* Fake app content area — hosts the signup card */}
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "center",
-            padding: "48px 24px 56px",
-          }}
-        >
-          <div className="signup-card" style={{ width: "100%", maxWidth: 420 }}>
-            {done === null ? (
-              <SignupForm onDone={(name) => setDone(name)} />
-            ) : (
-              <WelcomeScreen name={done} />
-            )}
-          </div>
-        </div>
+      <div className="signup-card" style={{ maxWidth: 420 }}>
+        {done === null ? (
+          <SignupForm onDone={(name) => setDone(name)} />
+        ) : (
+          <WelcomeScreen name={done} />
+        )}
       </div>
     </div>
   );
