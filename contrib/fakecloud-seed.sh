@@ -22,9 +22,11 @@
 # Seed a fresh fakecloud with one organization of three accounts, a
 # ProboAudit role in each, and one EC2 instance, RDS database, and
 # CloudFront distribution per account. The management account also gets
-# one example of each compute and data kind. S3 is created in us-east-1
-# and listed account-wide. The other nine are created in us-east-1. Run
-# it, do not source it:
+# one example of each compute and data kind, and one example of each
+# network kind. S3 is created in us-east-1 and listed account-wide.
+# The other nine compute and data kinds, and the regional network
+# kinds, are created in us-east-1. The hosted zone is account-wide.
+# Run it, do not source it:
 #
 #   ./contrib/fakecloud-seed.sh http://localhost:8080/federation/<organization-id>
 #
@@ -32,7 +34,7 @@
 # its last path segment. fakecloud keeps this state in memory, so run it
 # again after make stack-down. A second run keeps the organization and
 # does not add another instance, database, distribution, or compute and
-# data example. The database
+# data example. It does create the network examples again. The database
 # is removed unless its engine container becomes ready, so this waits
 # for that. Compose points fakecloud at a socket proxy, not the host
 # socket. The proxy allows the calls that pull, create, start, and
@@ -553,6 +555,95 @@ with zipfile.ZipFile(sys.argv[1], "w") as archive:
 	fi
 }
 
+# One named example of each network kind the inventory sync lists. The
+# customer gateway is not itself a kind; the VPN connection needs it.
+# Calls stay in AWS_DEFAULT_REGION, which this script sets to us-east-1.
+seed_network() {
+	local vpc_id subnet_id allocation_id igw_id tgw_id
+	local default_vpc_id peering_id cgw_id
+
+	vpc_id="$(aws ec2 create-vpc \
+		--cidr-block 10.1.0.0/16 \
+		--tag-specifications 'ResourceType=vpc,Tags=[{Key=Name,Value=inventory-vpc}]' \
+		--query 'Vpc.VpcId' \
+		--output text)"
+	aws ec2 create-security-group \
+		--group-name inventory-sg \
+		--description "Inventory example" \
+		--vpc-id "${vpc_id}" \
+		--tag-specifications 'ResourceType=security-group,Tags=[{Key=Name,Value=inventory-sg}]' \
+		>/dev/null
+	subnet_id="$(aws ec2 create-subnet \
+		--vpc-id "${vpc_id}" \
+		--cidr-block 10.1.1.0/24 \
+		--availability-zone "${AWS_DEFAULT_REGION}a" \
+		--tag-specifications 'ResourceType=subnet,Tags=[{Key=Name,Value=inventory-subnet}]' \
+		--query 'Subnet.SubnetId' \
+		--output text)"
+	allocation_id="$(aws ec2 allocate-address \
+		--domain vpc \
+		--tag-specifications 'ResourceType=elastic-ip,Tags=[{Key=Name,Value=inventory-address}]' \
+		--query 'AllocationId' \
+		--output text)"
+	aws ec2 create-nat-gateway \
+		--subnet-id "${subnet_id}" \
+		--allocation-id "${allocation_id}" \
+		--tag-specifications 'ResourceType=natgateway,Tags=[{Key=Name,Value=inventory-nat}]' \
+		>/dev/null
+	igw_id="$(aws ec2 create-internet-gateway \
+		--tag-specifications 'ResourceType=internet-gateway,Tags=[{Key=Name,Value=inventory-igw}]' \
+		--query 'InternetGateway.InternetGatewayId' \
+		--output text)"
+	aws ec2 attach-internet-gateway \
+		--internet-gateway-id "${igw_id}" \
+		--vpc-id "${vpc_id}" \
+		>/dev/null
+	tgw_id="$(aws ec2 create-transit-gateway \
+		--options AmazonSideAsn=64512 \
+		--tag-specifications 'ResourceType=transit-gateway,Tags=[{Key=Name,Value=inventory-tgw}]' \
+		--query 'TransitGateway.TransitGatewayId' \
+		--output text)"
+	default_vpc_id="$(aws ec2 describe-vpcs \
+		--filters Name=is-default,Values=true \
+		--query 'Vpcs[0].VpcId' \
+		--output text)"
+	if [[ -z ${default_vpc_id} || ${default_vpc_id} == "None" ]]; then
+		printf 'default vpc missing; cannot seed a peering\n' >&2
+		exit 1
+	fi
+	peering_id="$(aws ec2 create-vpc-peering-connection \
+		--vpc-id "${vpc_id}" \
+		--peer-vpc-id "${default_vpc_id}" \
+		--tag-specifications 'ResourceType=vpc-peering-connection,Tags=[{Key=Name,Value=inventory-peering}]' \
+		--query 'VpcPeeringConnection.VpcPeeringConnectionId' \
+		--output text)"
+	aws ec2 accept-vpc-peering-connection \
+		--vpc-peering-connection-id "${peering_id}" \
+		>/dev/null
+	cgw_id="$(aws ec2 create-customer-gateway \
+		--type ipsec.1 \
+		--public-ip 203.0.113.10 \
+		--bgp-asn 65000 \
+		--query 'CustomerGateway.CustomerGatewayId' \
+		--output text)"
+	aws ec2 create-vpn-connection \
+		--type ipsec.1 \
+		--customer-gateway-id "${cgw_id}" \
+		--transit-gateway-id "${tgw_id}" \
+		--tag-specifications 'ResourceType=vpn-connection,Tags=[{Key=Name,Value=inventory-vpn}]' \
+		>/dev/null
+	aws ec2 create-vpc-endpoint \
+		--vpc-id "${vpc_id}" \
+		--service-name "com.amazonaws.${AWS_DEFAULT_REGION}.s3" \
+		--vpc-endpoint-type Gateway \
+		--tag-specifications 'ResourceType=vpc-endpoint,Tags=[{Key=Name,Value=inventory-endpoint}]' \
+		>/dev/null
+	aws route53 create-hosted-zone \
+		--name inventory.example.com \
+		--caller-reference inventory-hosted-zone \
+		>/dev/null
+}
+
 use_management_credentials
 
 ignore_exists organizations create-organization --feature-set ALL
@@ -569,6 +660,7 @@ create_member "Member One" "member-one@example.com" MEMBER_ONE
 create_member "Member Two" "member-two@example.com" MEMBER_TWO
 
 seed_compute_and_data
+seed_network
 
 printf '\nPaste this role ARN into the connector:\n'
 printf '  arn:aws:iam::%s:role/%s\n' "${MANAGEMENT_ACCOUNT}" "${ROLE_NAME}"
@@ -589,3 +681,7 @@ printf '  an RDS parameter group named probo-audit\n'
 printf '  an EKS cluster named probo-audit\n'
 printf '  an ECS service named probo-audit\n'
 printf '  an API Gateway REST API named probo-audit\n'
+printf '  a VPC named inventory-vpc, with one subnet, address, NAT gateway,\n'
+printf '  internet gateway, transit gateway, peering, VPN, VPC endpoint,\n'
+printf '  and security group\n'
+printf 'The hosted zone inventory.example.com has no region.\n'
