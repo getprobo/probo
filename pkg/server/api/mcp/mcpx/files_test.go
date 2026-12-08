@@ -157,17 +157,48 @@ func TestFilesUploadMiddleware(t *testing.T) {
 		return nil, &UploadRequiredError{Result: expected}
 	})
 
-	res, err := handler(context.Background(), "tools/call", &mcp.CallToolRequest{})
-	require.NoError(t, err)
+	t.Run("converts when request declares upload", func(t *testing.T) {
+		t.Parallel()
 
-	uploadRes, ok := res.(*UploadRequiredResult)
-	require.True(t, ok)
+		req := &mcp.CallToolRequest{
+			Params: &mcp.CallToolParamsRaw{
+				Meta: mcp.Meta{
+					ClientCapabilitiesMetaKey: map[string]any{
+						"extensions": map[string]any{
+							FilesExtensionID: map[string]any{
+								"upload": map[string]any{},
+							},
+						},
+					},
+				},
+			},
+		}
 
-	raw, err := json.Marshal(uploadRes)
-	require.NoError(t, err)
+		res, err := handler(context.Background(), "tools/call", req)
+		require.NoError(t, err)
 
-	var decoded map[string]any
-	require.NoError(t, json.Unmarshal(raw, &decoded))
-	assert.Equal(t, ResultTypeUploadRequired, decoded["resultType"])
-	assert.Equal(t, "tok-123", decoded["requestState"])
+		uploadRes, ok := res.(*UploadRequiredResult)
+		require.True(t, ok)
+
+		raw, err := json.Marshal(uploadRes)
+		require.NoError(t, err)
+
+		var decoded map[string]any
+		require.NoError(t, json.Unmarshal(raw, &decoded))
+		assert.Equal(t, ResultTypeUploadRequired, decoded["resultType"])
+		assert.Equal(t, "tok-123", decoded["requestState"])
+	})
+
+	t.Run("returns tool error when request omits upload capability", func(t *testing.T) {
+		t.Parallel()
+
+		res, err := handler(context.Background(), "tools/call", &mcp.CallToolRequest{
+			Params: &mcp.CallToolParamsRaw{},
+		})
+		require.NoError(t, err)
+
+		toolRes, ok := res.(*mcp.CallToolResult)
+		require.True(t, ok)
+		assert.True(t, toolRes.IsError)
+	})
 }
