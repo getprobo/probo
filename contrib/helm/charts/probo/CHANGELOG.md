@@ -4,6 +4,8 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+## [0.36.0] - 2026-12-08
+
 ### Upgrading
 
 - `probo.tracing.enabled: false` now keeps the trace exporter from
