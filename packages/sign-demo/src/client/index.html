@@ -49,40 +49,24 @@
         margin: 0 0 24px;
       }
 
-      /* ── Form inputs ───────────────────────────────────────── */
+      /* ── Form inputs — matches ConfigForm.tsx exactly ─────── */
 
       .sign-form label {
         display: block;
-        font-weight: 500;
-        color: var(--probo-text);
-        margin-bottom: 5px;
+        margin-bottom: 4px;
+        font-weight: bold;
       }
 
       .sign-form input[type="text"],
       .sign-form input[type="email"],
       .sign-form input[type="password"] {
         width: 100%;
-        padding: 9px 12px;
-        border: 1px solid var(--probo-border);
-        border-radius: var(--probo-btn-radius);
-        font-family: var(--probo-font-family);
-        font-size: var(--probo-font-size);
-        color: var(--probo-text);
-        background: var(--probo-bg);
-        outline: none;
-        transition: border-color 0.15s, box-shadow 0.15s;
-        margin-bottom: 16px;
-      }
-
-      .sign-form input[type="text"]::placeholder,
-      .sign-form input[type="email"]::placeholder,
-      .sign-form input[type="password"]::placeholder {
-        color: color-mix(in srgb, var(--probo-text) 35%, var(--probo-bg));
-      }
-
-      .sign-form input:focus {
-        border-color: var(--probo-accent);
-        box-shadow: 0 0 0 3px color-mix(in srgb, var(--probo-accent) 12%, var(--probo-bg));
+        padding: 6px 8px;
+        font-family: monospace;
+        font-size: 14px;
+        border: 1px solid #ccc;
+        box-sizing: border-box;
+        margin-bottom: 12px;
       }
 
       /* ── Divider ───────────────────────────────────────────── */
@@ -100,28 +84,18 @@
         align-items: center;
         justify-content: center;
         gap: 8px;
-        width: 100%;
-        padding: 10px 16px;
-        border-radius: var(--probo-btn-radius);
-        border: 1px solid var(--probo-border);
-        background: color-mix(in srgb, var(--probo-text) 8%, var(--probo-bg));
-        color: var(--probo-text);
-        font-family: var(--probo-font-family);
-        font-size: var(--probo-font-size);
-        font-weight: 500;
-        line-height: normal;
+        padding: 8px 16px;
+        font-weight: bold;
+        font-size: 14px;
         cursor: pointer;
-        transition: opacity 0.15s;
-        white-space: nowrap;
       }
 
-      .btn:hover:not(:disabled) { opacity: 0.8; }
-      .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+      .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
       .btn-primary {
         background: var(--probo-accent);
         color: var(--probo-accent-text);
-        border-color: var(--probo-accent);
+        border: 1px solid var(--probo-accent);
       }
 
       /* ── Terms box ─────────────────────────────────────────── */
