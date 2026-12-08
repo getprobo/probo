@@ -64,6 +64,61 @@ var (
 			provider: coredata.ConnectorProviderAWS,
 			list:     ListRDSDBInstances,
 		},
+		{
+			key:      RDSDBSnapshotKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListRDSDBSnapshots,
+		},
+		{
+			key:      RDSDBSubnetGroupKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListRDSDBSubnetGroups,
+		},
+		{
+			key:      RDSDBParameterGroupKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListRDSDBParameterGroups,
+		},
+		{
+			key:      RDSDBAutomatedBackupKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListRDSDBAutomatedBackups,
+		},
+		{
+			key:      S3BucketKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListS3Buckets,
+		},
+		{
+			key:      LambdaFunctionKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListLambdaFunctions,
+		},
+		{
+			key:      LoadBalancerKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListLoadBalancers,
+		},
+		{
+			key:      DynamoDBTableKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListDynamoDBTables,
+		},
+		{
+			key:      EKSClusterKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListEKSClusters,
+		},
+		{
+			key:      ECSServiceKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListECSServices,
+		},
+		{
+			key:      APIGatewayRestAPIKind,
+			provider: coredata.ConnectorProviderAWS,
+			list:     ListAPIGatewayRestAPIs,
+		},
 	}
 )
 

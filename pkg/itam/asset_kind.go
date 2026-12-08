@@ -37,6 +37,39 @@ const (
 	RDSDBInstanceKind          = "aws.rds.db_instance"
 	RDSDBInstanceSchemaVersion = 1
 
+	RDSDBSnapshotKind          = "aws.rds.db_snapshot"
+	RDSDBSnapshotSchemaVersion = 1
+
+	RDSDBSubnetGroupKind          = "aws.rds.db_subnet_group"
+	RDSDBSubnetGroupSchemaVersion = 1
+
+	RDSDBParameterGroupKind          = "aws.rds.db_parameter_group"
+	RDSDBParameterGroupSchemaVersion = 1
+
+	RDSDBAutomatedBackupKind          = "aws.rds.db_automated_backup"
+	RDSDBAutomatedBackupSchemaVersion = 1
+
+	S3BucketKind          = "aws.s3.bucket"
+	S3BucketSchemaVersion = 1
+
+	LambdaFunctionKind          = "aws.lambda.function"
+	LambdaFunctionSchemaVersion = 1
+
+	LoadBalancerKind          = "aws.elasticloadbalancing.load_balancer"
+	LoadBalancerSchemaVersion = 1
+
+	DynamoDBTableKind          = "aws.dynamodb.table"
+	DynamoDBTableSchemaVersion = 1
+
+	EKSClusterKind          = "aws.eks.cluster"
+	EKSClusterSchemaVersion = 1
+
+	ECSServiceKind          = "aws.ecs.service"
+	ECSServiceSchemaVersion = 1
+
+	APIGatewayRestAPIKind          = "aws.apigateway.rest_api"
+	APIGatewayRestAPISchemaVersion = 1
+
 	// CloudFront's control plane answers in us-east-1.
 	cloudFrontRegion = "us-east-1"
 
@@ -80,6 +113,108 @@ type (
 		StorageEncrypted   bool   `json:"storage_encrypted"`
 		MultiAZ            bool   `json:"multi_az"`
 		EndpointHost       string `json:"endpoint_host"`
+	}
+
+	// RDSDBSnapshotConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones. These are DB instance
+	// snapshots, not Aurora cluster snapshots.
+	RDSDBSnapshotConfiguration struct {
+		Engine               string `json:"engine"`
+		EngineVersion        string `json:"engine_version"`
+		Status               string `json:"status"`
+		SnapshotType         string `json:"snapshot_type"`
+		AllocatedStorage     int    `json:"allocated_storage"`
+		Encrypted            bool   `json:"encrypted"`
+		DBInstanceIdentifier string `json:"db_instance_identifier"`
+		SnapshotCreateTime   string `json:"snapshot_create_time"`
+	}
+
+	// RDSDBSubnetGroupConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	RDSDBSubnetGroupConfiguration struct {
+		Description string   `json:"description"`
+		Status      string   `json:"status"`
+		VpcID       string   `json:"vpc_id"`
+		SubnetIDs   []string `json:"subnet_ids"`
+	}
+
+	// RDSDBParameterGroupConfiguration is schema version 1. encoding/json
+	// ignores unknown fields and zero-fills missing ones.
+	RDSDBParameterGroupConfiguration struct {
+		Family      string `json:"family"`
+		Description string `json:"description"`
+	}
+
+	// RDSDBAutomatedBackupConfiguration is schema version 1. encoding/json
+	// ignores unknown fields and zero-fills missing ones. These are instance
+	// automated backups, not DB snapshots.
+	RDSDBAutomatedBackupConfiguration struct {
+		Engine                string `json:"engine"`
+		EngineVersion         string `json:"engine_version"`
+		Status                string `json:"status"`
+		BackupRetentionPeriod int    `json:"backup_retention_period"`
+		AllocatedStorage      int    `json:"allocated_storage"`
+		Encrypted             bool   `json:"encrypted"`
+		DBInstanceIdentifier  string `json:"db_instance_identifier"`
+	}
+
+	// S3BucketConfiguration is schema version 1. encoding/json ignores unknown
+	// fields and zero-fills missing ones.
+	S3BucketConfiguration struct {
+		Name         string `json:"name"`
+		Region       string `json:"region"`
+		CreationDate string `json:"creation_date"`
+	}
+
+	// LambdaFunctionConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	LambdaFunctionConfiguration struct {
+		Runtime      string `json:"runtime"`
+		Memory       int    `json:"memory"`
+		Timeout      int    `json:"timeout"`
+		LastModified string `json:"last_modified"`
+	}
+
+	// LoadBalancerConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	LoadBalancerConfiguration struct {
+		Type    string `json:"type"`
+		Scheme  string `json:"scheme"`
+		DNSName string `json:"dns_name"`
+		State   string `json:"state"`
+	}
+
+	// DynamoDBTableConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	DynamoDBTableConfiguration struct {
+		Status      string `json:"status"`
+		BillingMode string `json:"billing_mode"`
+		ItemCount   int64  `json:"item_count"`
+	}
+
+	// EKSClusterConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	EKSClusterConfiguration struct {
+		Version              string `json:"version"`
+		Status               string `json:"status"`
+		EndpointPublicAccess bool   `json:"endpoint_public_access"`
+	}
+
+	// ECSServiceConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	ECSServiceConfiguration struct {
+		Cluster      string `json:"cluster"`
+		LaunchType   string `json:"launch_type"`
+		DesiredCount int    `json:"desired_count"`
+		RunningCount int    `json:"running_count"`
+	}
+
+	// APIGatewayRestAPIConfiguration is schema version 1. encoding/json ignores
+	// unknown fields and zero-fills missing ones.
+	APIGatewayRestAPIConfiguration struct {
+		Name         string `json:"name"`
+		Protocol     string `json:"protocol"`
+		EndpointType string `json:"endpoint_type"`
 	}
 
 	AssetObservation struct {

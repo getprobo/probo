@@ -99,6 +99,17 @@ func TestAssetSync_RecordsDiscoveredRow(t *testing.T) {
 		itam.CloudFrontDistributionKind,
 		itam.EC2InstanceKind,
 		itam.RDSDBInstanceKind,
+		itam.RDSDBSnapshotKind,
+		itam.RDSDBSubnetGroupKind,
+		itam.RDSDBParameterGroupKind,
+		itam.RDSDBAutomatedBackupKind,
+		itam.S3BucketKind,
+		itam.LambdaFunctionKind,
+		itam.LoadBalancerKind,
+		itam.DynamoDBTableKind,
+		itam.EKSClusterKind,
+		itam.ECSServiceKind,
+		itam.APIGatewayRestAPIKind,
 	}, sync.CompletedKinds)
 	assert.Contains(t, string(asset.Configuration), "d.cloudfront.net")
 }
@@ -274,6 +285,17 @@ func TestAssetSync_FailedKindDoesNotMoveLastSeen(t *testing.T) {
 	assert.Equal(t, coredata.AssetSyncCompletedKinds{
 		itam.EC2InstanceKind,
 		itam.RDSDBInstanceKind,
+		itam.RDSDBSnapshotKind,
+		itam.RDSDBSubnetGroupKind,
+		itam.RDSDBParameterGroupKind,
+		itam.RDSDBAutomatedBackupKind,
+		itam.S3BucketKind,
+		itam.LambdaFunctionKind,
+		itam.LoadBalancerKind,
+		itam.DynamoDBTableKind,
+		itam.EKSClusterKind,
+		itam.ECSServiceKind,
+		itam.APIGatewayRestAPIKind,
 	}, sync.CompletedKinds)
 	assert.Equal(t, 1, countAssetChangeEvents(t, seeded, distribution.ID))
 	assert.Equal(t, 2, countAssetChangeEvents(t, seeded, instance.ID))
