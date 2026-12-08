@@ -4,6 +4,13 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.281.0] - 2026-12-08
+
+### Added
+
+- `asset publish --asset <id>` (repeatable) publishes only the selected
+  active assets. Without it, every active asset is still published
+
 ## [0.280.0] - 2026-12-07
 
 ### Added
