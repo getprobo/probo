@@ -37,6 +37,8 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/geoloc"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/prosemirror"
+	"go.probo.inc/probo/pkg/richtext"
 	"go.probo.inc/probo/pkg/server/api/clientip"
 	"go.probo.inc/probo/pkg/sign"
 	"golang.org/x/crypto/bcrypt"
@@ -153,7 +155,7 @@ func (h *Handler) resolvePublishableKey(
 		return nil, http.StatusUnauthorized, codeInvalidKey
 	}
 
-	if signingConfigIDParam != "" {
+	if signingConfigIDParam != "" && signingConfigIDParam != key {
 		reqID, err := gid.ParseGID(signingConfigIDParam)
 		if err != nil || reqID != cfg.ID {
 			return nil, http.StatusNotFound, codeConfigNotFound
@@ -338,11 +340,19 @@ func (h *Handler) handleGetDocumentContent(w http.ResponseWriter, r *http.Reques
 
 	consentText := buildConsentText(auth.signingConfig, dv)
 
+	contentHTML := dv.Content
+
+	if node, err := prosemirror.Parse(dv.Content); err == nil {
+		if rendered, err := richtext.DocumentHTML.Render(node); err == nil {
+			contentHTML = rendered
+		}
+	}
+
 	resp := documentContentResponse{
 		DocumentVersionID: dv.ID.String(),
 		Major:             dv.Major,
 		Minor:             dv.Minor,
-		ContentHTML:       dv.Content,
+		ContentHTML:       contentHTML,
 		ContentSha256:     ptrStr(dv.ContentSha256),
 		PdfURL:            pdfURL,
 		ConsentText:       consentText,
@@ -486,15 +496,8 @@ func (h *Handler) handleBatchSubjectStatus(w http.ResponseWriter, r *http.Reques
 
 	err := h.pgClient.WithConn(r.Context(), func(ctx context.Context, conn pg.Querier) error {
 		for _, cfgIDStr := range body.SigningConfigIDs {
-			cfgID, err := gid.ParseGID(cfgIDStr)
+			cfg, err := loadSigningConfigByIDOrKey(ctx, conn, cfgIDStr)
 			if err != nil {
-				return fmt.Errorf("invalid signing config ID %q: %w", cfgIDStr, err)
-			}
-
-			cfgScope := coredata.NewScopeFromObjectID(cfgID)
-
-			var cfg coredata.DocumentSigningConfig
-			if err := cfg.LoadByID(ctx, conn, cfgScope, cfgID); err != nil {
 				if errors.Is(err, coredata.ErrResourceNotFound) {
 					return sign.ErrConfigNotFound
 				}
@@ -502,7 +505,7 @@ func (h *Handler) handleBatchSubjectStatus(w http.ResponseWriter, r *http.Reques
 				return fmt.Errorf("cannot load signing config: %w", err)
 			}
 
-			if !keyBelongsToOrg(key, &cfg) {
+			if !keyBelongsToOrg(key, cfg) {
 				return sign.ErrInvalidKey
 			}
 
@@ -523,7 +526,7 @@ func (h *Handler) handleBatchSubjectStatus(w http.ResponseWriter, r *http.Reques
 				return fmt.Errorf("cannot load subject: %w", err)
 			}
 
-			status, err := h.signSvc.ComputeSubjectStatus(ctx, conn, scope, &cfg, &subject)
+			status, err := h.signSvc.ComputeSubjectStatus(ctx, conn, scope, cfg, &subject)
 			if err != nil {
 				return fmt.Errorf("cannot compute status: %w", err)
 			}
@@ -628,6 +631,7 @@ func (h *Handler) handleRecordAcceptance(w http.ResponseWriter, r *http.Request)
 	}
 
 	countryCode := h.resolveCountryCode(r)
+	clientIP := clientip.Extract(r)
 
 	scope := coredata.NewScopeFromObjectID(auth.organizationID)
 
@@ -640,7 +644,7 @@ func (h *Handler) handleRecordAcceptance(w http.ResponseWriter, r *http.Request)
 		AccountID:         body.AccountID,
 		DocumentVersionID: docVersionID,
 		ConsentText:       body.ConsentText,
-		IPAddress:         body.IPAddress,
+		IPAddress:         clientIP,
 		UserAgent:         body.UserAgent,
 		SdkVersion:        body.SdkVersion,
 		CountryCode:       countryCode,
@@ -714,6 +718,7 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 	}
 
 	countryCode := h.resolveCountryCode(r)
+	clientIP := clientip.Extract(r)
 	mode, _ := keyModeFromKey(parts[1])
 
 	type batchResult struct {
@@ -728,14 +733,6 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 	results := make([]batchResult, 0, len(body.Acceptances))
 
 	for _, item := range body.Acceptances {
-		cfgID, err := gid.ParseGID(item.SigningConfigID)
-		if err != nil {
-			renderError(w, http.StatusBadRequest, codeBatchValidationFailed,
-				fmt.Sprintf("invalid signing_config_id: %s", item.SigningConfigID), reqID)
-
-			return
-		}
-
 		docVersionID, err := gid.ParseGID(item.DocumentVersionID)
 		if err != nil {
 			renderError(w, http.StatusBadRequest, codeBatchValidationFailed,
@@ -744,18 +741,32 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 			return
 		}
 
-		scope := coredata.NewScopeFromObjectID(cfgID)
+		var cfg *coredata.DocumentSigningConfig
+
+		if err := h.pgClient.WithConn(r.Context(), func(ctx context.Context, conn pg.Querier) error {
+			var loadErr error
+			cfg, loadErr = loadSigningConfigByIDOrKey(ctx, conn, item.SigningConfigID)
+
+			return loadErr
+		}); err != nil {
+			renderError(w, http.StatusBadRequest, codeBatchValidationFailed,
+				fmt.Sprintf("invalid signing_config_id: %s", item.SigningConfigID), reqID)
+
+			return
+		}
+
+		scope := coredata.NewScopeFromObjectID(cfg.ID)
 
 		result, err := h.signSvc.RecordAcceptance(r.Context(), scope, sign.RecordAcceptanceRequest{
-			OrganizationID:    cfgID,
-			SigningConfigID:   cfgID,
+			OrganizationID:    cfg.OrganizationID,
+			SigningConfigID:   cfg.ID,
 			ExternalUserID:    body.ExternalUserID,
 			Email:             body.Email,
 			FullName:          body.FullName,
 			AccountID:         body.AccountID,
 			DocumentVersionID: docVersionID,
 			ConsentText:       item.ConsentText,
-			IPAddress:         body.IPAddress,
+			IPAddress:         clientIP,
 			UserAgent:         body.UserAgent,
 			SdkVersion:        body.SdkVersion,
 			CountryCode:       countryCode,
@@ -991,4 +1002,32 @@ func keyBelongsToOrg(key string, cfg *coredata.DocumentSigningConfig) bool {
 	return cfg.PublishableKey == key ||
 		strings.HasPrefix(key, "sk_live_") ||
 		strings.HasPrefix(key, "sk_test_")
+}
+
+// loadSigningConfigByIDOrKey loads a DocumentSigningConfig by GID or by
+// publishable key. Clients that use the publishable key as their config
+// identifier (e.g. the browser SDK) pass pk_test_... as the "ID"; this helper
+// handles both cases transparently.
+func loadSigningConfigByIDOrKey(
+	ctx context.Context,
+	conn pg.Querier,
+	idOrKey string,
+) (*coredata.DocumentSigningConfig, error) {
+	if id, err := gid.ParseGID(idOrKey); err == nil {
+		scope := coredata.NewScopeFromObjectID(id)
+
+		var cfg coredata.DocumentSigningConfig
+		if err := cfg.LoadByID(ctx, conn, scope, id); err != nil {
+			return nil, err
+		}
+
+		return &cfg, nil
+	}
+
+	var cfg coredata.DocumentSigningConfig
+	if err := cfg.LoadByPublishableKey(ctx, conn, idOrKey); err != nil {
+		return nil, err
+	}
+
+	return &cfg, nil
 }
