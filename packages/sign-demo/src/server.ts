@@ -223,6 +223,9 @@ app.all("/api/sign/v1/*", async (req: Request, res: Response) => {
 
   const headers: Record<string, string> = {};
   for (const [k, v] of Object.entries(req.headers)) {
+    // Skip content-length: we re-serialize req.body with JSON.stringify so the
+    // byte count may differ from the original; let fetch recalculate it.
+    if (k.toLowerCase() === "content-length") continue;
     if (typeof v === "string") headers[k] = v;
   }
   // Replace the host header so the upstream sees its own domain
@@ -248,10 +251,17 @@ app.all("/api/sign/v1/*", async (req: Request, res: Response) => {
   }
 
   const hasBody = req.method !== "GET" && req.method !== "HEAD";
+  // For batch acceptance writes, inject the client IP into the body so the
+  // backend's ip_address field validation passes. The SDK does not send this
+  // field — it expects the proxy to populate it from the client connection.
+  let bodyToSend = req.body;
+  if (hasBody && req.method === "POST" && req.path.includes("/acceptances")) {
+    bodyToSend = { ...req.body, ip_address: clientIp };
+  }
   const upstream = await fetch(targetUrl, {
     method: req.method,
     headers,
-    body: hasBody ? JSON.stringify(req.body) : undefined,
+    body: hasBody ? JSON.stringify(bodyToSend) : undefined,
   });
 
   res.status(upstream.status);

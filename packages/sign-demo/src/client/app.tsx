@@ -30,9 +30,10 @@ import type { AcceptanceResult, AcceptanceStatusInfo, DocumentContent } from "@p
 // Configuration
 // ---------------------------------------------------------------------------
 
-// TODO: replace with your publishable key (pk_live_... or pk_test_...) from
-//       the Probo console (Document → Signing config → Publishable key).
-const SIGNING_CONFIG_ID = "pk_test_replace_with_your_publishable_key";
+// The GID of the signing config (URL path parameter) — from the Probo console.
+const SIGNING_CONFIG_ID = "6No_GDflAAEAlgAAAaJWnLJextZrw_WQ";
+// The publishable key (Authorization bearer) — from the Probo console.
+const PUBLISHABLE_KEY = "pk_test_7f255755e737c9157e297bb53ab262233c65fedf7716e413";
 
 // ---------------------------------------------------------------------------
 // ProseMirror → plain text
@@ -118,7 +119,7 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
   // 3. Load the document on mount so the consent text is visible immediately.
   //    The result is cached in the ProboDocuments instance used for accept().
   useEffect(() => {
-    const probo = new ProboDocuments({ publishableKey: SIGNING_CONFIG_ID });
+    const probo = new ProboDocuments({ publishableKey: PUBLISHABLE_KEY });
     probo
       .loadDocument(SIGNING_CONFIG_ID)
       .then((doc) => { if (mountedRef.current) setDocState({ phase: "ready", doc }); })
@@ -160,7 +161,7 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
       // 2. Create a new ProboDocuments instance with the identity token so
       //    accept() can include the JWT in the request to the data plane.
       const probo = new ProboDocuments({
-        publishableKey: SIGNING_CONFIG_ID,
+        publishableKey: PUBLISHABLE_KEY,
         identityToken: token,
       });
 
@@ -285,10 +286,17 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
                 </p>
 
                 {doc.contentHtml && (
-                  <div
-                    className="terms-content"
-                    dangerouslySetInnerHTML={{ __html: doc.contentHtml }}
-                  />
+                  <div className="terms-content">
+                    {/* The sign API may return ProseMirror JSON in the content_html
+                        field. Try to render as HTML first; fall back to plain text. */}
+                    {doc.contentHtml.trimStart().startsWith("{") ? (
+                      plainText(doc.contentHtml)
+                        .split(/\s{2,}/)
+                        .map((para, i) => <p key={i} style={{ margin: "0 0 8px" }}>{para}</p>)
+                    ) : (
+                      <span dangerouslySetInnerHTML={{ __html: doc.contentHtml }} />
+                    )}
+                  </div>
                 )}
 
                 {/* 4. Consent checkbox — bind the label to doc.consentText so it
@@ -418,47 +426,15 @@ function App() {
         padding: 24,
       }}
     >
-      {/* Demo shell header — mirrors ExampleShell.tsx exactly */}
-      <header
-        style={{
-          display: "flex",
-          alignItems: "flex-start",
-          justifyContent: "space-between",
-          gap: 16,
-          marginBottom: 24,
-        }}
-      >
-        <div>
-          <h1 style={{ margin: "0 0 4px" }}>@probo/sign — example</h1>
-          <p style={{ color: "#666", margin: 0 }}>
-            Minimal signup page demonstrating ToS acceptance recording with{" "}
-            <code>@probo/sign</code>. Fill in the form, check the consent
-            checkbox, and watch{" "}
-            <code>loadDocument()</code> → <code>accept()</code> →{" "}
-            <code>status()</code> fire in sequence.
-          </p>
-        </div>
-        {/* Right-side link mirrors the Cookie settings button in ExampleShell */}
-        <a
-          href="https://docs.probo.com/sign"
-          target="_blank"
-          rel="noopener noreferrer"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            flexShrink: 0,
-            padding: "8px 14px",
-            background: "#111",
-            color: "#fff",
-            borderRadius: 6,
-            fontWeight: 600,
-            fontSize: 14,
-            lineHeight: 1.2,
-            textDecoration: "none",
-          }}
-        >
-          Sign docs
-        </a>
+      <header style={{ marginBottom: 24 }}>
+        <h1 style={{ margin: "0 0 4px" }}>@probo/sign — example</h1>
+        <p style={{ color: "#666", margin: 0 }}>
+          Minimal signup page demonstrating ToS acceptance recording with{" "}
+          <code>@probo/sign</code>. Fill in the form, check the consent
+          checkbox, and watch{" "}
+          <code>loadDocument()</code> → <code>accept()</code> →{" "}
+          <code>status()</code> fire in sequence.
+        </p>
       </header>
 
       <div className="sign-form" style={{ maxWidth: 420 }}>
