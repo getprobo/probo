@@ -35,6 +35,46 @@ import type { AcceptanceResult, AcceptanceStatusInfo, DocumentContent } from "@p
 const SIGNING_CONFIG_ID = "pk_test_replace_with_your_publishable_key";
 
 // ---------------------------------------------------------------------------
+// ProseMirror → plain text
+//
+// The data plane returns consent_text as a plain string in most cases, but a
+// real backend may return a ProseMirror JSON document instead. This helper
+// extracts readable text so the checkbox label is always human-friendly.
+//
+// IMPORTANT: only use this for display. The raw doc.consentText from the SDK
+// cache is what accept() sends to the data plane — the data plane validates it
+// against the stored canonical value, so it must not be modified.
+// ---------------------------------------------------------------------------
+
+interface PmNode {
+  type?: string;
+  text?: string;
+  content?: PmNode[];
+  marks?: unknown[];
+}
+
+function collectPmText(node: PmNode): string {
+  if (node.type === "text") return node.text ?? "";
+  if (!node.content?.length) return "";
+  return node.content
+    .map((child) => collectPmText(child))
+    .filter(Boolean)
+    .join(" ");
+}
+
+function plainText(value: string): string {
+  const v = value.trim();
+  if (!v.startsWith("{")) return value;
+  try {
+    const root = JSON.parse(v) as PmNode;
+    const extracted = collectPmText(root).replace(/\s+/g, " ").trim();
+    return extracted || value;
+  } catch {
+    return value;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Signup form — single page with account fields + consent checkbox together
 // ---------------------------------------------------------------------------
 
@@ -159,7 +199,11 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    // Guard: acceptance must be recorded before proceeding.
+    // We use noValidate on the form so HTML5 required validation never
+    // silently blocks this handler; we do our own minimal check instead.
     if (acceptState.phase !== "accepted") return;
+    if (!email.trim()) return;
     // TODO: call your backend to create the account here
     onDone(name);
   }
@@ -174,7 +218,8 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
       <h1>Create account</h1>
       <p className="subtitle">Join Acme — takes less than a minute.</p>
 
-      <form onSubmit={handleSubmit}>
+      {/* noValidate: we do our own validation so HTML5 required never blocks handleSubmit */}
+      <form onSubmit={handleSubmit} noValidate>
         <label htmlFor="name">Full name</label>
         <input
           id="name"
@@ -277,7 +322,10 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
                       <span style={{ color: "#64748b" }}>Recording acceptance…</span>
                     ) : (
                       <>
-                        {doc.consentText}
+                        {/* plainText() converts ProseMirror JSON → readable string for display.
+                            doc.consentText in the SDK cache is left untouched so accept()
+                            sends the exact canonical value the data plane expects. */}
+                        {plainText(doc.consentText)}
                         {doc.pdfUrl && (
                           <>
                             {" "}
