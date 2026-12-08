@@ -26,15 +26,21 @@ import (
 	"os"
 	"slices"
 	"strings"
-	"time"
 
 	cloudaws "go.probo.inc/probo/pkg/cloud/aws"
 	cloudazure "go.probo.inc/probo/pkg/cloud/azure"
 	cloudgcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"go.probo.inc/probo/pkg/connectorprotocol"
 	"go.probo.inc/probo/pkg/connectorprotocol/provider"
-	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/probodconfig"
+)
+
+const (
+	// 24h and 90d. builder_test checks these against
+	// iam.DefaultAuditLogRetentionInterval and iam.DefaultAuditLogRetention.
+	// The binary does not import pkg/iam, which embeds email templates.
+	defaultAuditLogRetentionInterval = 24 * 60 * 60
+	defaultAuditLogRetention         = 90 * 24 * 60 * 60
 )
 
 // connectorEndpointFields are the field segments buildConnectorEndpoints reads
@@ -295,11 +301,11 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 			AuditLogRetention: probodconfig.AuditLogRetentionConfig{
 				Interval: b.resolver.getEnvIntOrDefault(
 					"PROBOD_AUDIT_LOG_RETENTION_INTERVAL",
-					int(iam.DefaultAuditLogRetentionInterval/time.Second),
+					defaultAuditLogRetentionInterval,
 				),
 				Retention: b.resolver.getEnvIntOrDefault(
 					"PROBOD_AUDIT_LOG_RETENTION",
-					int(iam.DefaultAuditLogRetention/time.Second),
+					defaultAuditLogRetention,
 				),
 			},
 			Agents: func() probodconfig.AgentsConfig {
