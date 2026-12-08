@@ -4,6 +4,14 @@ All notable changes to `probod-bootstrap` will be documented in this file.
 
 ## Unreleased
 
+## [0.5.1] - 2026-12-08
+
+### Fixed
+
+- The release build no longer fails when the email templates are not
+  built. The binary no longer links the email template package it never
+  used, which also makes it smaller
+
 ## [0.5.0] - 2026-12-08
 
 ### Added
