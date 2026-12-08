@@ -34,6 +34,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode/utf8"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -329,7 +330,7 @@ func handleUploadFileTransfer(
 	}
 
 	fileID := strings.TrimSpace(args.File.ID)
-	if fileID == "" || len(fileID) > maxFileIDLength {
+	if fileID == "" || utf8.RuneCountInString(fileID) > maxFileIDLength {
 		return toolErrorResult("file.id is required and must be 1 to 128 characters"), nil
 	}
 
