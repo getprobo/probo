@@ -5,59 +5,86 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Acme — Create account</title>
     <style>
+      /*
+       * Design tokens — same variable names as the cookie-banner themed-banner
+       * so both surfaces belong to the same design system. Override any token
+       * on :root (or a scoped selector) to white-label the whole page.
+       */
+      :root {
+        --probo-font-family:   -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --probo-bg:            #ffffff;
+        --probo-text:          #1a1a1a;
+        --probo-text-secondary: #555555;
+        --probo-border:        #e0e0e0;
+        --probo-radius:        12px;
+        --probo-shadow:        0 4px 24px rgba(0, 0, 0, 0.12);
+        --probo-accent:        #1a1a1a;
+        --probo-accent-text:   #ffffff;
+        --probo-btn-radius:    8px;
+        --probo-font-size:     14px;
+      }
+
       *, *::before, *::after { box-sizing: border-box; }
 
       body {
         margin: 0;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-        font-size: 15px;
+        font-family: var(--probo-font-family);
+        font-size: var(--probo-font-size);
         line-height: 1.5;
-        color: #111;
-        background: #f5f5f5;
+        color: var(--probo-text);
+        background: color-mix(in srgb, var(--probo-text) 4%, var(--probo-bg));
         min-height: 100dvh;
         display: flex;
         align-items: center;
         justify-content: center;
+        padding: 24px 16px;
       }
 
       #root {
         width: 100%;
-        max-width: 440px;
-        padding: 16px;
+        max-width: 460px;
       }
 
+      /* ── Card ──────────────────────────────────────────────── */
+
       .card {
-        background: #fff;
-        border: 1px solid #e0e0e0;
-        border-radius: 12px;
-        padding: 36px 40px;
-        box-shadow: 0 1px 4px rgba(0,0,0,.06);
+        background: var(--probo-bg);
+        border-radius: var(--probo-radius);
+        box-shadow: var(--probo-shadow);
+        padding: 32px 32px 28px;
       }
+
+      /* ── Logo / wordmark ───────────────────────────────────── */
 
       .logo {
         font-weight: 700;
-        font-size: 20px;
-        color: #111;
+        font-size: calc(var(--probo-font-size) + 4px);
+        color: var(--probo-text);
         margin: 0 0 28px;
+        letter-spacing: -0.02em;
       }
 
+      /* ── Typography ────────────────────────────────────────── */
+
       h1 {
-        font-size: 22px;
+        font-size: calc(var(--probo-font-size) + 6px);
         font-weight: 600;
-        margin: 0 0 6px;
+        color: var(--probo-text);
+        margin: 0 0 4px;
+        letter-spacing: -0.01em;
       }
 
       .subtitle {
-        color: #666;
+        color: var(--probo-text-secondary);
         margin: 0 0 24px;
-        font-size: 14px;
       }
+
+      /* ── Form inputs ───────────────────────────────────────── */
 
       label {
         display: block;
-        font-size: 13px;
         font-weight: 500;
-        color: #333;
+        color: var(--probo-text);
         margin-bottom: 5px;
       }
 
@@ -66,137 +93,247 @@
       input[type="password"] {
         width: 100%;
         padding: 9px 12px;
-        border: 1px solid #d1d5db;
-        border-radius: 7px;
-        font-size: 14px;
+        border: 1px solid var(--probo-border);
+        border-radius: var(--probo-btn-radius);
+        font-family: var(--probo-font-family);
+        font-size: var(--probo-font-size);
+        color: var(--probo-text);
+        background: var(--probo-bg);
         outline: none;
-        transition: border-color 0.15s;
+        transition: border-color 0.15s, box-shadow 0.15s;
         margin-bottom: 16px;
       }
-      input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.1); }
+
+      input[type="text"]::placeholder,
+      input[type="email"]::placeholder,
+      input[type="password"]::placeholder {
+        color: color-mix(in srgb, var(--probo-text) 35%, var(--probo-bg));
+      }
+
+      input:focus {
+        border-color: var(--probo-accent);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--probo-accent) 12%, var(--probo-bg));
+      }
+
+      /* ── Divider ───────────────────────────────────────────── */
+
+      .divider {
+        height: 1px;
+        background: var(--probo-border);
+        margin: 20px 0;
+      }
+
+      /* ── Buttons ───────────────────────────────────────────── */
 
       .btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
-        padding: 10px 18px;
-        border: none;
-        border-radius: 7px;
-        font-size: 14px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: background 0.15s, opacity 0.15s;
+        gap: 8px;
         width: 100%;
+        padding: 10px 16px;
+        border-radius: var(--probo-btn-radius);
+        border: 1px solid var(--probo-border);
+        background: color-mix(in srgb, var(--probo-text) 8%, var(--probo-bg));
+        color: var(--probo-text);
+        font-family: var(--probo-font-family);
+        font-size: var(--probo-font-size);
+        font-weight: 500;
+        line-height: normal;
+        cursor: pointer;
+        transition: opacity 0.15s;
+        white-space: nowrap;
       }
-      .btn-primary { background: #2563eb; color: #fff; }
-      .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
-      .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
-      .divider {
-        height: 1px;
-        background: #e5e7eb;
-        margin: 24px 0;
+      .btn:hover:not(:disabled) { opacity: 0.8; }
+      .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+      .btn-primary {
+        background: var(--probo-accent);
+        color: var(--probo-accent-text);
+        border-color: var(--probo-accent);
       }
+
+      /* ── Terms box ─────────────────────────────────────────── */
 
       .terms-box {
-        background: #f8fafc;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
+        background: color-mix(in srgb, var(--probo-text) 4%, var(--probo-bg));
+        border: 1px solid var(--probo-border);
+        border-radius: var(--probo-btn-radius);
         padding: 16px;
         margin-bottom: 20px;
       }
 
       .terms-title {
-        font-size: 13px;
         font-weight: 600;
-        color: #333;
+        color: var(--probo-text);
         margin: 0 0 10px;
       }
+
+      .terms-version {
+        font-weight: 400;
+        color: var(--probo-text-secondary);
+      }
+
+      .terms-content {
+        font-size: calc(var(--probo-font-size) - 1px);
+        color: var(--probo-text-secondary);
+        max-height: 120px;
+        overflow-y: auto;
+        margin-bottom: 14px;
+        padding-right: 4px;
+        scrollbar-width: thin;
+        scrollbar-color: var(--probo-border) transparent;
+      }
+
+      /* ── Consent checkbox ──────────────────────────────────── */
 
       .consent-checkbox {
         display: flex;
         align-items: flex-start;
         gap: 10px;
+        cursor: pointer;
       }
 
       .consent-checkbox input[type="checkbox"] {
         margin-top: 2px;
-        width: 16px;
-        height: 16px;
+        width: 15px;
+        height: 15px;
         flex-shrink: 0;
+        accent-color: var(--probo-accent);
         cursor: pointer;
-        accent-color: #2563eb;
+      }
+
+      .consent-checkbox input[type="checkbox"]:disabled {
+        cursor: not-allowed;
       }
 
       .consent-label {
-        font-size: 13px;
-        color: #444;
+        color: var(--probo-text);
         line-height: 1.5;
       }
 
       .consent-label a {
-        color: #2563eb;
-        text-decoration: none;
+        color: var(--probo-accent);
+        text-decoration: underline;
       }
-      .consent-label a:hover { text-decoration: underline; }
+
+      .consent-label a:hover { opacity: 0.7; }
+
+      /* ── Status badges ─────────────────────────────────────── */
 
       .status-badge {
         display: inline-flex;
         align-items: center;
-        gap: 5px;
-        padding: 4px 10px;
+        gap: 4px;
+        padding: 3px 10px;
         border-radius: 20px;
-        font-size: 12px;
+        font-size: calc(var(--probo-font-size) - 2px);
         font-weight: 500;
-        margin-top: 10px;
-      }
-      .status-accepted { background: #dcfce7; color: #166534; }
-      .status-required { background: #fef9c3; color: #854d0e; }
-      .status-error    { background: #fee2e2; color: #991b1b; }
-
-      .success-screen {
-        text-align: center;
-        padding: 12px 0;
-      }
-      .success-icon {
-        font-size: 40px;
-        margin-bottom: 12px;
-      }
-      .success-screen h2 {
-        font-size: 20px;
-        font-weight: 600;
-        margin: 0 0 8px;
-      }
-      .success-screen p {
-        color: #666;
-        margin: 0;
-        font-size: 14px;
       }
 
-      .api-note {
-        font-size: 11px;
-        color: #94a3b8;
-        margin-top: 8px;
-        font-family: ui-monospace, monospace;
+      .status-accepted {
+        background: color-mix(in srgb, #16a34a 12%, var(--probo-bg));
+        color: #15803d;
       }
 
-      .error-msg {
-        color: #dc2626;
-        font-size: 13px;
-        margin-top: 8px;
+      .status-required {
+        background: color-mix(in srgb, #ca8a04 12%, var(--probo-bg));
+        color: #a16207;
       }
+
+      .status-error {
+        background: color-mix(in srgb, #dc2626 12%, var(--probo-bg));
+        color: #b91c1c;
+      }
+
+      /* ── Loading spinner ───────────────────────────────────── */
 
       .spinner {
         display: inline-block;
         width: 14px;
         height: 14px;
-        border: 2px solid rgba(255,255,255,.4);
-        border-top-color: #fff;
+        border: 2px solid color-mix(in srgb, var(--probo-accent-text) 30%, transparent);
+        border-top-color: var(--probo-accent-text);
         border-radius: 50%;
-        animation: spin .6s linear infinite;
+        animation: probo-spin 0.6s linear infinite;
+        flex-shrink: 0;
       }
-      @keyframes spin { to { transform: rotate(360deg); } }
+
+      /* Spinner inside secondary (dark text) contexts */
+      .spinner-muted {
+        border-color: var(--probo-border);
+        border-top-color: var(--probo-text-secondary);
+      }
+
+      @keyframes probo-spin { to { transform: rotate(360deg); } }
+
+      /* ── API attribution note ──────────────────────────────── */
+
+      .api-note {
+        font-family: ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace;
+        font-size: calc(var(--probo-font-size) - 3px);
+        color: color-mix(in srgb, var(--probo-text) 35%, var(--probo-bg));
+        margin: 0;
+      }
+
+      /* ── Error message ─────────────────────────────────────── */
+
+      .error-msg {
+        color: #b91c1c;
+        font-size: calc(var(--probo-font-size) - 1px);
+        margin: 0 0 12px;
+      }
+
+      /* ── Success screen ────────────────────────────────────── */
+
+      .success-screen {
+        text-align: center;
+        padding: 12px 0;
+      }
+
+      .success-icon {
+        font-size: 40px;
+        margin-bottom: 12px;
+        line-height: 1;
+      }
+
+      .success-screen h2 {
+        font-size: calc(var(--probo-font-size) + 6px);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--probo-text);
+        margin: 0 0 8px;
+      }
+
+      .success-screen p {
+        color: var(--probo-text-secondary);
+        margin: 0;
+      }
+
+      .success-meta {
+        margin-top: 24px !important;
+        font-size: calc(var(--probo-font-size) - 2px);
+        color: color-mix(in srgb, var(--probo-text) 35%, var(--probo-bg)) !important;
+      }
+
+      /* ── Inline helpers ────────────────────────────────────── */
+
+      .loading-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 0;
+        color: var(--probo-text-secondary);
+      }
+
+      .acceptance-detail {
+        margin-top: 10px;
+      }
+
+      .acceptance-id {
+        margin-top: 6px !important;
+      }
     </style>
   </head>
   <body>

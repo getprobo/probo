@@ -256,22 +256,14 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
         {/* Terms of Service consent — loaded from the Probo data plane */}
         <div className="terms-box">
           {docState.phase === "loading" && (
-            <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 0" }}>
-              <div
-                className="spinner"
-                style={{
-                  borderColor: "rgba(37,99,235,.2)",
-                  borderTopColor: "#2563eb",
-                  width: 16,
-                  height: 16,
-                }}
-              />
-              <span style={{ fontSize: 13, color: "#64748b" }}>Loading terms…</span>
+            <div className="loading-row">
+              <div className="spinner spinner-muted" />
+              <span>Loading terms…</span>
             </div>
           )}
 
           {docState.phase === "error" && (
-            <p className="error-msg" style={{ margin: 0 }}>
+            <p className="error-msg">
               Could not load terms: {docState.message}
             </p>
           )}
@@ -289,21 +281,12 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
               <>
                 <p className="terms-title">
                   {docTitle}{" "}
-                  <span style={{ fontWeight: 400, color: "#64748b" }}>
-                    v{doc.major}.{doc.minor}
-                  </span>
+                  <span className="terms-version">v{doc.major}.{doc.minor}</span>
                 </p>
 
                 {doc.contentHtml && (
                   <div
-                    style={{
-                      fontSize: 13,
-                      color: "#555",
-                      maxHeight: 120,
-                      overflowY: "auto",
-                      marginBottom: 14,
-                      paddingRight: 4,
-                    }}
+                    className="terms-content"
                     dangerouslySetInnerHTML={{ __html: doc.contentHtml }}
                   />
                 )}
@@ -319,7 +302,7 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
                   />
                   <span className="consent-label">
                     {isAccepting ? (
-                      <span style={{ color: "#64748b" }}>Recording acceptance…</span>
+                      <span style={{ color: "var(--probo-text-secondary)" }}>Recording acceptance…</span>
                     ) : (
                       <>
                         {/* plainText() converts ProseMirror JSON → readable string for display.
@@ -341,11 +324,9 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
 
                 {/* Inline acceptance confirmation */}
                 {isAccepted && acceptState.phase === "accepted" && (
-                  <div style={{ marginTop: 10 }}>
+                  <div className="acceptance-detail">
                     {statusState?.phase === "checking" && (
-                      <span className="status-badge" style={{ background: "#f1f5f9", color: "#64748b" }}>
-                        Verifying…
-                      </span>
+                      <span className="status-badge">Verifying…</span>
                     )}
                     {statusState?.phase === "done" && (
                       <span
@@ -358,7 +339,7 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
                     {statusState?.phase === "error" && (
                       <span className="status-badge status-error">Status check failed</span>
                     )}
-                    <p className="api-note" style={{ marginTop: 6, marginBottom: 0 }}>
+                    <p className="api-note acceptance-id">
                       acceptance id: {acceptState.result.acceptanceId}
                     </p>
                   </div>
@@ -378,7 +359,6 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
           type="submit"
           className="btn btn-primary"
           disabled={!canSubmit}
-          style={{ marginTop: 8 }}
         >
           {isAccepting ? (
             <>
@@ -391,7 +371,7 @@ function SignupForm({ onDone }: { onDone: (name: string) => void }) {
         </button>
       </form>
 
-      <p className="api-note" style={{ textAlign: "center", marginTop: 12 }}>
+      <p className="api-note" style={{ textAlign: "center", marginTop: 16 }}>
         SDK · loadDocument · accept · status
       </p>
     </>
@@ -408,7 +388,7 @@ function WelcomeScreen({ name }: { name: string }) {
       <div className="success-icon">🎉</div>
       <h2>Welcome, {name || "there"}!</h2>
       <p>Your account has been created and your acceptance is on record.</p>
-      <p style={{ marginTop: 20, fontSize: 12, color: "#94a3b8" }}>
+      <p className="success-meta">
         Sealed and timestamped by Probo · {new Date().toLocaleDateString()}
       </p>
     </div>
