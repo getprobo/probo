@@ -4,6 +4,40 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.367.0] - 2026-12-09
+
+### Added
+
+- Audit programs track one certificate cycle (initial certification,
+  surveillance, recertification) for a framework. A program holds the
+  certificate window and groups its audits, each with a free-text role
+  such as "Surveillance 1". Its cycle is computed on read: yearly slots
+  fulfilled by completed audits, the next audit due date, and a status
+  (not certified, certified, due soon, overdue, expiring, expired).
+  Planning the next audit creates it linked to the program. Available
+  on GraphQL, MCP, and in the console as a Programs tab under Audits
+- Connector health is probed in the background and each verdict is
+  recorded as a history event. A new connector is probed right after it
+  is created, and the connection status shows the stored verdict
+  instead of calling the provider on every read
+
+### Changed
+
+- Visitors with an unsigned NDA are sent to the NDA page right after a
+  document, report, file or bulk access request, including requests
+  resumed after sign-in. The console visitor status and access page now
+  say that the NDA is not signed yet and that visitors are asked to sign
+  when they request access
+- A failing console field now nulls only that field and adds an entry to
+  `errors`, instead of blanking the whole page or list
+
+### Fixed
+
+- A follow-up portal access request posts a new Slack message when the
+  existing one is more than 6 hours old, because Slack does not notify
+  on edits. The replaced message loses its actions and is marked as
+  superseded
+
 ## [0.366.0] - 2026-12-08
 
 ### Added
