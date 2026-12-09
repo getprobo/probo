@@ -133,6 +133,7 @@
       "restore": "Impossible de restaurer l'actif",
       "save": "Impossible d'enregistrer l'actif",
       "updateOwner": "Impossible de modifier le propriétaire",
+      "updateOwnerPartial": "Propriétaire modifié sur {{updated}} actifs sur {{count}}. Les autres n'ont pas été enregistrés.",
       "refresh": "Impossible d'actualiser les actifs"
     },
     "deactivateConfirmation": "Désactiver {{name}} ? Il quitte le registre actif et pourra être restauré.",

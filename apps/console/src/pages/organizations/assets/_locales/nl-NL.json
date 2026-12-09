@@ -101,7 +101,7 @@
       "editFields": "Eigenaren bewerken",
       "doneEditing": "Klaar met bewerken",
       "select": "Assets selecteren",
-      "doneSelecting": "Selectie sluiten",
+      "doneSelecting": "Klaar met selecteren",
       "updateOwner": "Eigenaar bijwerken",
       "publish": "Publiceren",
       "publishCount": "Publiceren ({{count}})",
@@ -134,6 +134,7 @@
       "restore": "De asset kon niet worden hersteld",
       "save": "De asset kon niet worden opgeslagen",
       "updateOwner": "De eigenaar kon niet worden bijgewerkt",
+      "updateOwnerPartial": "Eigenaar bijgewerkt voor {{updated}} van {{count}} assets. De rest is niet opgeslagen.",
       "refresh": "De assets konden niet worden vernieuwd"
     },
     "deactivateConfirmation": "{{name}} deactiveren? De asset verlaat het actieve register en kan later worden hersteld.",

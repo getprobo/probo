@@ -68,16 +68,23 @@ export function UpdateAssetOwnersDialog(props: UpdateAssetOwnersDialogProps) {
   const { t } = useTranslation("organizations/assets");
   const toast = useToast();
   const [ownerId, setOwnerId] = useState<string | null>(null);
+  const [ownerName, setOwnerName] = useState<string | null>(null);
+  const [ownerEmail, setOwnerEmail] = useState<string | null>(null);
+  const [ownerAvatarUrl, setOwnerAvatarUrl] = useState<string | null>(null);
   const [chosen, setChosen] = useState(false);
   const [pending, setPending] = useState(false);
+  const [prevOpen, setPrevOpen] = useState(open);
   const [updateAsset] = useMutation<UpdateAssetOwnersDialogMutation>(updateAssetOwnerMutation);
 
-  function handleOpenChange(next: boolean) {
-    if (next) {
+  if (open !== prevOpen) {
+    setPrevOpen(open);
+    if (open) {
       setOwnerId(null);
+      setOwnerName(null);
+      setOwnerEmail(null);
+      setOwnerAvatarUrl(null);
       setChosen(false);
     }
-    onOpenChange(next);
   }
 
   function save() {
@@ -87,12 +94,14 @@ export function UpdateAssetOwnersDialog(props: UpdateAssetOwnersDialogProps) {
 
     setPending(true);
     void (async () => {
+      let updated = 0;
       try {
         for (const id of assetIds) {
           await updateAsset(
             { variables: { input: { id, ownerId } } },
-            { errorToast: t("list.errors.updateOwner") },
+            { errorToast: updated > 0 ? false : t("list.errors.updateOwner") },
           );
+          updated += 1;
         }
         toast.add({
           title: assetIds.length === 1
@@ -103,7 +112,16 @@ export function UpdateAssetOwnersDialog(props: UpdateAssetOwnersDialogProps) {
         onOpenChange(false);
         onUpdated();
       } catch {
-        onChanged();
+        if (updated > 0) {
+          toast.add({
+            title: t("list.errors.updateOwnerPartial", {
+              updated,
+              count: assetIds.length,
+            }),
+            type: "error",
+          });
+          onChanged();
+        }
       } finally {
         setPending(false);
       }
@@ -111,7 +129,7 @@ export function UpdateAssetOwnersDialog(props: UpdateAssetOwnersDialogProps) {
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogPopup>
         <DialogHeader>
           <DialogTitle>{t("list.actions.updateOwner")}</DialogTitle>
@@ -121,14 +139,17 @@ export function UpdateAssetOwnersDialog(props: UpdateAssetOwnersDialogProps) {
             <AssetOwnerSelect
               organizationId={organizationId}
               value={ownerId}
-              currentName={null}
-              currentEmail={null}
-              currentAvatarUrl={null}
+              currentName={ownerName}
+              currentEmail={ownerEmail}
+              currentAvatarUrl={ownerAvatarUrl}
               disabled={pending}
               label={t("list.columns.owner")}
               emptyLabel={t("details.placeholders.noOwner")}
-              onValueChange={(next) => {
+              onValueChange={(next, owner) => {
                 setOwnerId(next);
+                setOwnerName(owner?.fullName ?? null);
+                setOwnerEmail(owner?.emailAddress ?? null);
+                setOwnerAvatarUrl(owner?.avatarUrl ?? null);
                 setChosen(true);
               }}
             />
