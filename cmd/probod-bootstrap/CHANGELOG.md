@@ -4,6 +4,8 @@ All notable changes to `probod-bootstrap` will be documented in this file.
 
 ## Unreleased
 
+## [0.6.0] - 2026-12-09
+
 ### Added
 
 - `PROBOD_API_RATE_LIMIT` writes `api.rate-limit`. It uses the same
