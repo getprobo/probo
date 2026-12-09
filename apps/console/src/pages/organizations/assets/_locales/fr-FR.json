@@ -25,6 +25,57 @@
       "active": "Actif",
       "deactivated": "Désactivé"
     },
+    "kinds": {
+      "aws": {
+        "apigateway": {
+          "rest_api": "API Gateway"
+        },
+        "cloudfront": {
+          "distribution": "Distribution CloudFront"
+        },
+        "dynamodb": {
+          "table": "Table DynamoDB"
+        },
+        "ec2": {
+          "address": "Adresse IP Elastic",
+          "instance": "Instance EC2",
+          "internet_gateway": "Passerelle Internet",
+          "nat_gateway": "Passerelle NAT",
+          "security_group": "Groupe de sécurité",
+          "subnet": "Sous-réseau",
+          "transit_gateway": "Passerelle de transit",
+          "vpc": "VPC",
+          "vpc_endpoint": "Point de terminaison VPC",
+          "vpc_peering_connection": "Connexion d'appairage VPC",
+          "vpn_connection": "Connexion VPN"
+        },
+        "ecs": {
+          "service": "Service ECS"
+        },
+        "eks": {
+          "cluster": "Cluster EKS"
+        },
+        "elasticloadbalancing": {
+          "load_balancer": "Équilibreur de charge"
+        },
+        "lambda": {
+          "function": "Fonction Lambda"
+        },
+        "rds": {
+          "db_automated_backup": "Sauvegarde automatique RDS",
+          "db_instance": "Base de données RDS",
+          "db_parameter_group": "Groupe de paramètres RDS",
+          "db_snapshot": "Instantané RDS",
+          "db_subnet_group": "Groupe de sous-réseaux RDS"
+        },
+        "route53": {
+          "hosted_zone": "Zone hébergée Route 53"
+        },
+        "s3": {
+          "bucket": "Compartiment S3"
+        }
+      }
+    },
     "views": {
       "ariaLabel": "Listes d'actifs",
       "active": "Actifs",

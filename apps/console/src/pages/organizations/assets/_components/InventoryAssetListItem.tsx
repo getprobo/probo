@@ -47,6 +47,7 @@ import { UserSelectOption } from "#/components/form/UserSelectOption";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { useMutation } from "#/lib/relay/useMutation";
 
+import { assetKindLabel } from "../_lib/assetKindLabel";
 import { assetDetailSearch, assetPath } from "../_lib/assetPath";
 import { connectorAccountLabel } from "../_lib/connectorAccountLabel";
 
@@ -148,6 +149,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
   const hasActions = showRestore || showDeactivate;
   const { name, mark, link, owner, seen } = assetListRow();
   const accountName = connectorAccountLabel(asset.connectorAccount);
+  const kindName = assetKindLabel(asset.kind, t);
 
   function saveOwner(next: string | null) {
     const previous = ownerId;
@@ -203,7 +205,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
           </span>
         </TableRowHeaderCell>
         <TableCell>
-          <TruncatedText value={asset.kind ?? empty} label={asset.kind ?? null} />
+          <TruncatedText value={kindName ?? empty} label={kindName} />
         </TableCell>
         <TableCell>
           <TruncatedText value={asset.region ?? empty} label={asset.region ?? null} />

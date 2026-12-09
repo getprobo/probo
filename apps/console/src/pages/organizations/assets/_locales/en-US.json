@@ -25,6 +25,57 @@
       "active": "Active",
       "deactivated": "Deactivated"
     },
+    "kinds": {
+      "aws": {
+        "apigateway": {
+          "rest_api": "API Gateway API"
+        },
+        "cloudfront": {
+          "distribution": "CloudFront distribution"
+        },
+        "dynamodb": {
+          "table": "DynamoDB table"
+        },
+        "ec2": {
+          "address": "Elastic IP",
+          "instance": "EC2 instance",
+          "internet_gateway": "Internet gateway",
+          "nat_gateway": "NAT gateway",
+          "security_group": "Security group",
+          "subnet": "Subnet",
+          "transit_gateway": "Transit gateway",
+          "vpc": "VPC",
+          "vpc_endpoint": "VPC endpoint",
+          "vpc_peering_connection": "VPC peering connection",
+          "vpn_connection": "VPN connection"
+        },
+        "ecs": {
+          "service": "ECS service"
+        },
+        "eks": {
+          "cluster": "EKS cluster"
+        },
+        "elasticloadbalancing": {
+          "load_balancer": "Load balancer"
+        },
+        "lambda": {
+          "function": "Lambda function"
+        },
+        "rds": {
+          "db_automated_backup": "RDS automated backup",
+          "db_instance": "RDS database",
+          "db_parameter_group": "RDS parameter group",
+          "db_snapshot": "RDS snapshot",
+          "db_subnet_group": "RDS subnet group"
+        },
+        "route53": {
+          "hosted_zone": "Route 53 hosted zone"
+        },
+        "s3": {
+          "bucket": "S3 bucket"
+        }
+      }
+    },
     "views": {
       "ariaLabel": "Asset lists",
       "active": "Active",
