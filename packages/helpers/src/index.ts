@@ -119,6 +119,7 @@ export {
   acceptAll,
 } from "./fileAccept";
 export {
+  formatDate,
   formatDatetime,
   toPeriod,
   toDateInput,

@@ -464,3 +464,7 @@ extend type Mutation {
         input: UpdateOrganizationContextInput!
     ): UpdateOrganizationContextPayload!
 }
+
+extend type Organization {
+    signingSecret: OrganizationSigningSecretInfo! @goField(forceResolver: true)
+}

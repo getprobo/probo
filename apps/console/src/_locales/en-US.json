@@ -123,7 +123,8 @@
       "description": "Description",
       "controls": "Controls",
       "approvals": "Approvals",
-      "signatures": "Signatures"
+      "signatures": "Signatures",
+      "signingConfigs": "Signing"
     }
   },
   "documentsPage": {
@@ -394,6 +395,121 @@
       "deleteMention": "Delete mention",
       "deleteMentionNamed": "Delete mention: \"{{name}}\""
     }
+  },
+  "signingConfigs": {
+    "empty": "No signing config yet. Create one to start recording acceptances.",
+    "actions": {
+      "new": "New signing config",
+      "activate": "Activate",
+      "archive": "Archive"
+    },
+    "createDialog": {
+      "title": "New signing config",
+      "submit": "Create"
+    },
+    "state": {
+      "draft": "Draft",
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "mode": {
+      "live": "Live",
+      "test": "Test"
+    },
+    "kind": {
+      "termsOfService": "Terms of Service",
+      "acceptableUsePolicy": "Acceptable Use Policy",
+      "other": "Other"
+    },
+    "reacceptancePolicy": {
+      "onMajor": "On major version",
+      "onAny": "On any version",
+      "never": "Never"
+    },
+    "fields": {
+      "kind": "Kind",
+      "reacceptancePolicy": "Re-acceptance policy",
+      "publishableKey": "Publishable key",
+      "testMode": "Test mode (use pk_test_... key)"
+    },
+    "messages": {
+      "created": "Signing config created",
+      "activated": "Signing config activated",
+      "archived": "Signing config archived"
+    },
+    "errors": {
+      "archive": "Failed to archive signing config"
+    },
+    "confirmArchive": "Archive this signing config? Active integrations using it will stop accepting new submissions.",
+    "acceptances": {
+      "title": "Acceptances",
+      "empty": "No acceptances recorded yet.",
+      "confirmRevoke": "Revoke this acceptance? The record is kept for audit purposes.",
+      "columns": {
+        "email": "Email",
+        "externalUserId": "User ID",
+        "acceptedAt": "Accepted at",
+        "status": "Status"
+      },
+      "status": {
+        "accepted": "Accepted",
+        "revoked": "Revoked",
+        "sealed": "Sealed"
+      },
+      "actions": {
+        "revoke": "Revoke"
+      },
+      "messages": {
+        "revoked": "Acceptance revoked"
+      }
+    },
+    "integrationHealth": {
+      "title": "Integration health (last 100 rejected requests)",
+      "empty": "No rejected requests recorded.",
+      "columns": {
+        "timestamp": "Timestamp",
+        "request": "Request",
+        "errorCode": "Error code",
+        "requestId": "Request ID"
+      }
+    }
+  },
+  "signingSettings": {
+    "title": "Signing",
+    "description": "Manage your organization's document signing secret key.",
+    "secret": {
+      "title": "Organization signing secret",
+      "description": "Used to authenticate server-side acceptance recording. Store securely — it is shown only once.",
+      "actions": {
+        "create": "Create secret",
+        "rotate": "Rotate secret"
+      },
+      "confirmCreate": "Create a signing secret for this organization?",
+      "confirmRotate": "Rotate the signing secret? Your current integrations will break until you update them with the new key.",
+      "fields": {
+        "status": "Status",
+        "lastRotated": "Last rotated",
+        "preview": "Key (masked)"
+      },
+      "status": {
+        "active": "Active",
+        "notConfigured": "Not configured"
+      },
+      "newSecretDialog": {
+        "title": "Your new signing secret",
+        "warning": "Copy this key now — it will not be shown again.",
+        "yourSecret": "Secret key",
+        "done": "I've saved it"
+      },
+      "messages": {
+        "rotated": "Signing secret rotated"
+      }
+    }
+  },
+  "copyField": {
+    "copy": "Copy to clipboard",
+    "copied": "Copied!",
+    "copyFailed": "Failed to copy"
   },
   "documentSignaturesPage": {
     "empty": "This document has not been published.",
@@ -1238,6 +1354,8 @@
     "error": "Error",
     "success": "Success",
     "create": "Create",
+    "cancel": "Cancel",
+    "loadMore": "Load more",
     "actions": { "back": "Back", "close": "Close", "continue": "Continue", "copy": "Copy", "tryAgain": "Try again" },
     "messages": { "copied": "Copied", "copiedToClipboard": "Copied to clipboard" }
   },
@@ -1557,6 +1675,7 @@
     },
     "context": "Context",
     "webhooks": "Webhooks",
+    "signing": "Signing",
     "slackBot": "SlackBot",
     "taskSynchronization": "Task synchronization",
     "integrations": "INTEGRATIONS",
