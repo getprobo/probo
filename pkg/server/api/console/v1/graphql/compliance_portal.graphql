@@ -286,6 +286,20 @@ enum ComplianceFrameworkVisibility
         )
 }
 
+enum ComplianceFrameworkStatus
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.ComplianceFrameworkStatus"
+    ) {
+    COMPLIANT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ComplianceFrameworkStatusCompliant"
+        )
+    IN_PROGRESS
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ComplianceFrameworkStatusInProgress"
+        )
+}
+
 enum CompliancePortalFileOrderField
     @goModel(
         model: "go.probo.inc/probo/pkg/coredata.CompliancePortalFileOrderField"
@@ -695,6 +709,7 @@ type ComplianceFramework implements Node {
     id: ID!
     framework: Framework @goField(forceResolver: true)
     rank: Int!
+    status: ComplianceFrameworkStatus!
     visibility: ComplianceFrameworkVisibility!
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -1049,11 +1064,13 @@ input DeleteCompliancePortalCommitmentInput {
 input CreateComplianceFrameworkInput {
     compliancePortalId: ID!
     frameworkId: ID!
+    status: ComplianceFrameworkStatus!
 }
 
 input UpdateComplianceFrameworkInput {
     id: ID!
-    rank: Int!
+    rank: Int
+    status: ComplianceFrameworkStatus
 }
 
 input DeleteComplianceFrameworkInput {

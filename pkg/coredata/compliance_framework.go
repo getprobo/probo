@@ -37,13 +37,14 @@ import (
 
 type (
 	ComplianceFramework struct {
-		ID                 gid.GID   `db:"id"`
-		OrganizationID     gid.GID   `db:"organization_id"`
-		CompliancePortalID gid.GID   `db:"compliance_portal_id"`
-		FrameworkID        gid.GID   `db:"framework_id"`
-		Rank               int       `db:"rank"`
-		CreatedAt          time.Time `db:"created_at"`
-		UpdatedAt          time.Time `db:"updated_at"`
+		ID                 gid.GID                   `db:"id"`
+		OrganizationID     gid.GID                   `db:"organization_id"`
+		CompliancePortalID gid.GID                   `db:"compliance_portal_id"`
+		FrameworkID        gid.GID                   `db:"framework_id"`
+		Rank               int                       `db:"rank"`
+		Status             ComplianceFrameworkStatus `db:"status"`
+		CreatedAt          time.Time                 `db:"created_at"`
+		UpdatedAt          time.Time                 `db:"updated_at"`
 
 		// Visibility is a non-db field used to return all frameworks for a compliance portal, including hidden ones.
 		Visibility ComplianceFrameworkVisibility `db:"visibility"`
@@ -115,6 +116,7 @@ SELECT
     compliance_portal_id,
     framework_id,
     rank,
+    status,
     'PUBLIC' AS visibility,
     created_at,
     updated_at
@@ -163,6 +165,7 @@ SELECT
     compliance_portal_id,
     framework_id,
     rank,
+    status,
     'PUBLIC' AS visibility,
     created_at,
     updated_at
@@ -215,6 +218,7 @@ SELECT
     compliance_portal_id,
     framework_id,
     rank,
+    status,
     'PUBLIC' AS visibility,
     created_at,
     updated_at
@@ -267,6 +271,7 @@ INSERT INTO
         compliance_portal_id,
         framework_id,
         rank,
+        status,
         created_at,
         updated_at
     )
@@ -277,6 +282,7 @@ VALUES (
     @compliance_portal_id,
     @framework_id,
     (SELECT COALESCE(MAX(rank), 0) + 1 FROM compliance_frameworks WHERE compliance_portal_id = @compliance_portal_id),
+    @status,
     @created_at,
     @updated_at
 )
@@ -289,6 +295,7 @@ RETURNING rank;
 		"organization_id":      c.OrganizationID,
 		"compliance_portal_id": c.CompliancePortalID,
 		"framework_id":         c.FrameworkID,
+		"status":               c.Status,
 		"created_at":           c.CreatedAt,
 		"updated_at":           c.UpdatedAt,
 	}
@@ -360,6 +367,41 @@ WHERE %s
 	return nil
 }
 
+func (c *ComplianceFramework) Update(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+) error {
+	q := `
+UPDATE compliance_frameworks
+SET
+    status = @status,
+    updated_at = @updated_at
+WHERE
+    %s
+    AND id = @id;
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"id":         c.ID,
+		"status":     c.Status,
+		"updated_at": c.UpdatedAt,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	result, err := conn.Exec(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot update compliance framework: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrResourceNotFound
+	}
+
+	return nil
+}
+
 func (c *ComplianceFramework) Delete(
 	ctx context.Context,
 	conn pg.Tx,
@@ -399,6 +441,7 @@ SELECT
     compliance_portal_id,
     framework_id,
     rank,
+    status,
     'PUBLIC' AS visibility,
     created_at,
     updated_at
@@ -448,6 +491,7 @@ WITH combined AS (
             WHEN cf.id IS NOT NULL THEN cf.rank
             ELSE ROW_NUMBER() OVER (ORDER BY f.created_at, f.id)
         END AS rank,
+        cf.status,
         CASE WHEN cf.id IS NULL THEN 'NONE' ELSE 'PUBLIC' END AS visibility,
         COALESCE(cf.created_at, f.created_at) AS created_at,
         COALESCE(cf.updated_at, f.updated_at) AS updated_at
@@ -462,13 +506,13 @@ WITH combined AS (
     WHERE tc.id = @compliance_portal_id
         AND tc.tenant_id = @tenant_id
 )
-SELECT id, organization_id, compliance_portal_id, framework_id, rank, visibility, created_at, updated_at
+SELECT id, organization_id, compliance_portal_id, framework_id, rank, status, visibility, created_at, updated_at
 FROM combined
 WHERE %s
 `
 	q = fmt.Sprintf(q, cursor.SQLFragment())
 
-	args := pgx.NamedArgs{"compliance_portal_id": compliancePortalID}
+	args := pgx.StrictNamedArgs{"compliance_portal_id": compliancePortalID}
 	maps.Copy(args, scope.SQLArguments())
 	maps.Copy(args, cursor.SQLArguments())
 

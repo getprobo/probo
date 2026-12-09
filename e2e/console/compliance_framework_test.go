@@ -48,6 +48,7 @@ func TestComplianceFramework_Create(t *testing.T) {
 			ComplianceFrameworkEdge struct {
 				Node struct {
 					ID         string `json:"id"`
+					Status     string `json:"status"`
 					Visibility string `json:"visibility"`
 				} `json:"node"`
 			} `json:"complianceFrameworkEdge"`
@@ -57,16 +58,81 @@ func TestComplianceFramework_Create(t *testing.T) {
 	err := owner.Execute(`
 		mutation($input: CreateComplianceFrameworkInput!) {
 			createComplianceFramework(input: $input) {
-				complianceFrameworkEdge { node { id visibility } }
+				complianceFrameworkEdge { node { id status visibility } }
 			}
 		}
 	`, map[string]any{
 		"input": map[string]any{
 			"compliancePortalId": compliancePortalID,
 			"frameworkId":        frameworkID,
+			"status":             "COMPLIANT",
 		},
 	}, &result)
 	require.NoError(t, err)
 	require.NotEmpty(t, result.CreateComplianceFramework.ComplianceFrameworkEdge.Node.ID)
+	assert.Equal(t, "COMPLIANT", result.CreateComplianceFramework.ComplianceFrameworkEdge.Node.Status)
 	assert.Equal(t, "PUBLIC", result.CreateComplianceFramework.ComplianceFrameworkEdge.Node.Visibility)
+}
+
+func TestComplianceFramework_Status(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+
+	compliancePortalID := compliancePortalID(t, owner)
+	frameworkID := factory.CreateFramework(owner)
+
+	var createResult struct {
+		CreateComplianceFramework struct {
+			ComplianceFrameworkEdge struct {
+				Node struct {
+					ID     string `json:"id"`
+					Status string `json:"status"`
+				} `json:"node"`
+			} `json:"complianceFrameworkEdge"`
+		} `json:"createComplianceFramework"`
+	}
+
+	err := owner.Execute(`
+		mutation($input: CreateComplianceFrameworkInput!) {
+			createComplianceFramework(input: $input) {
+				complianceFrameworkEdge { node { id status } }
+			}
+		}
+	`, map[string]any{
+		"input": map[string]any{
+			"compliancePortalId": compliancePortalID,
+			"frameworkId":        frameworkID,
+			"status":             "IN_PROGRESS",
+		},
+	}, &createResult)
+	require.NoError(t, err)
+
+	cfID := createResult.CreateComplianceFramework.ComplianceFrameworkEdge.Node.ID
+	require.NotEmpty(t, cfID)
+	assert.Equal(t, "IN_PROGRESS", createResult.CreateComplianceFramework.ComplianceFrameworkEdge.Node.Status)
+
+	var updateResult struct {
+		UpdateComplianceFramework struct {
+			ComplianceFramework struct {
+				ID     string `json:"id"`
+				Status string `json:"status"`
+			} `json:"complianceFramework"`
+		} `json:"updateComplianceFramework"`
+	}
+
+	err = owner.Execute(`
+		mutation($input: UpdateComplianceFrameworkInput!) {
+			updateComplianceFramework(input: $input) {
+				complianceFramework { id status }
+			}
+		}
+	`, map[string]any{
+		"input": map[string]any{
+			"id":     cfID,
+			"status": "COMPLIANT",
+		},
+	}, &updateResult)
+	require.NoError(t, err)
+	assert.Equal(t, cfID, updateResult.UpdateComplianceFramework.ComplianceFramework.ID)
+	assert.Equal(t, "COMPLIANT", updateResult.UpdateComplianceFramework.ComplianceFramework.Status)
 }

@@ -882,11 +882,24 @@
     "title": "Référentiels de conformité",
     "description": "Sélectionnez les référentiels à afficher sur votre portail de conformité publique.",
     "empty": "Aucun référentiel disponible",
+    "dragHint": "Glissez-déposez les référentiels actifs ou utilisez les boutons fléchés pour modifier leur ordre d’affichage",
+    "actions": {
+      "movePrevious": "Déplacer {{name}} avant",
+      "moveNext": "Déplacer {{name}} après"
+    },
+    "status": {
+      "compliant": "Conforme",
+      "inProgress": "En cours"
+    },
     "messages": {
-      "visibilityUpdated": "Visibilité du référentiel mise à jour avec succès."
+      "visibilityUpdated": "Visibilité du référentiel mise à jour avec succès.",
+      "statusUpdated": "Statut du référentiel mis à jour avec succès.",
+      "orderUpdated": "Ordre des référentiels mis à jour avec succès."
     },
     "errors": {
-      "visibilityUpdate": "Échec de la mise à jour de la visibilité du référentiel"
+      "visibilityUpdate": "Échec de la mise à jour de la visibilité du référentiel",
+      "statusUpdate": "Échec de la mise à jour du statut du référentiel",
+      "orderUpdate": "Échec de la mise à jour de l’ordre des référentiels"
     }
   },
   "ndaSection": {

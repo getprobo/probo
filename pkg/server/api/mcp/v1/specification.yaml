@@ -20546,6 +20546,11 @@ components:
       enum: [NONE, PUBLIC]
       go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ComplianceFrameworkVisibility
 
+    CompliancePortalFrameworkStatus:
+      type: string
+      enum: [COMPLIANT, IN_PROGRESS]
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ComplianceFrameworkStatus
+
     CompliancePortalFrameworkOrderField:
       type: string
       enum: [CREATED_AT, RANK]
@@ -20562,7 +20567,7 @@ components:
 
     CompliancePortalFramework:
       type: object
-      required: [id, organization_id, compliance_portal_id, framework_id, rank, visibility, created_at, updated_at]
+      required: [id, organization_id, compliance_portal_id, framework_id, rank, status, visibility, created_at, updated_at]
       properties:
         id:
           $ref: "#/components/schemas/GID"
@@ -20574,6 +20579,8 @@ components:
           $ref: "#/components/schemas/GID"
         rank:
           type: integer
+        status:
+          $ref: "#/components/schemas/CompliancePortalFrameworkStatus"
         visibility:
           $ref: "#/components/schemas/CompliancePortalFrameworkVisibility"
         created_at:
@@ -20609,12 +20616,14 @@ components:
 
     AddCompliancePortalFrameworkInput:
       type: object
-      required: [compliance_portal_id, framework_id]
+      required: [compliance_portal_id, framework_id, status]
       properties:
         compliance_portal_id:
           $ref: "#/components/schemas/GID"
         framework_id:
           $ref: "#/components/schemas/GID"
+        status:
+          $ref: "#/components/schemas/CompliancePortalFrameworkStatus"
 
     AddCompliancePortalFrameworkOutput:
       type: object
@@ -20625,12 +20634,14 @@ components:
 
     UpdateCompliancePortalFrameworkInput:
       type: object
-      required: [id, rank]
+      required: [id]
       properties:
         id:
           $ref: "#/components/schemas/GID"
         rank:
           type: integer
+        status:
+          $ref: "#/components/schemas/CompliancePortalFrameworkStatus"
 
     UpdateCompliancePortalFrameworkOutput:
       type: object
@@ -26111,7 +26122,7 @@ tools:
       $ref: "#/components/schemas/AddCompliancePortalFrameworkOutput"
   - name: updateCompliancePortalFramework
     title: Update Compliance Portal Framework
-    description: Update the rank of a compliance portal framework
+    description: Update the rank or status of a compliance portal framework
     hints:
       readonly: false
       destructive: false

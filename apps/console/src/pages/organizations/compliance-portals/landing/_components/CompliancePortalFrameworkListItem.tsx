@@ -12,7 +12,7 @@
 // OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
 // PERFORMANCE OF THIS SOFTWARE.
 
-import { FrameworkLogo, IconCheckmark1, Spinner } from "@probo/ui";
+import { FrameworkLogo, IconCheckmark1, IconChevronLeft, IconChevronRight, Spinner, Toggle } from "@probo/ui";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFragment } from "react-relay";
@@ -22,11 +22,13 @@ import type { CompliancePortalFrameworkListItem_complianceFramework$key } from "
 import type { CompliancePortalFrameworkListItem_compliancePortal$key } from "#/__generated__/core/CompliancePortalFrameworkListItem_compliancePortal.graphql";
 import type { CompliancePortalFrameworkListItem_createMutation } from "#/__generated__/core/CompliancePortalFrameworkListItem_createMutation.graphql";
 import type { CompliancePortalFrameworkListItem_deleteMutation } from "#/__generated__/core/CompliancePortalFrameworkListItem_deleteMutation.graphql";
+import type { CompliancePortalFrameworkListItem_updateMutation } from "#/__generated__/core/CompliancePortalFrameworkListItem_updateMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 
 export const compliancePortalFrameworkListItemFragment = graphql`
   fragment CompliancePortalFrameworkListItem_complianceFramework on ComplianceFramework {
     id
+    status
     visibility
     framework @required(action: THROW) {
       id
@@ -54,7 +56,19 @@ const createMutation = graphql`
       complianceFrameworkEdge {
         node {
           id
+          status
         }
+      }
+    }
+  }
+`;
+
+const updateMutation = graphql`
+  mutation CompliancePortalFrameworkListItem_updateMutation($input: UpdateComplianceFrameworkInput!) {
+    updateComplianceFramework(input: $input) {
+      complianceFramework {
+        id
+        status
       }
     }
   }
@@ -72,10 +86,38 @@ export interface CompliancePortalFrameworkListItemProps {
   complianceFrameworkKey: CompliancePortalFrameworkListItem_complianceFramework$key;
   compliancePortalKey: CompliancePortalFrameworkListItem_compliancePortal$key;
   onRefetch: () => void;
+  isReordering: boolean;
+  showReorderControls: boolean;
+  canMovePrevious: boolean;
+  canMoveNext: boolean;
+  onMovePrevious: () => void;
+  onMoveNext: () => void;
+  isDragging: boolean;
+  isDropTarget: boolean;
+  onDragStart: () => void;
+  onDragOver: (e: React.DragEvent) => void;
+  onDrop: () => void;
+  onDragEnd: () => void;
 }
 
 export function CompliancePortalFrameworkListItem(props: CompliancePortalFrameworkListItemProps) {
-  const { complianceFrameworkKey, compliancePortalKey, onRefetch } = props;
+  const {
+    complianceFrameworkKey,
+    compliancePortalKey,
+    onRefetch,
+    isReordering,
+    showReorderControls,
+    canMovePrevious,
+    canMoveNext,
+    onMovePrevious,
+    onMoveNext,
+    isDragging,
+    isDropTarget,
+    onDragStart,
+    onDragOver,
+    onDrop,
+    onDragEnd,
+  } = props;
 
   const { t } = useTranslation("organizations/compliance-portals");
   const [optimisticPublic, setOptimisticPublic] = useState<boolean | null>(null);
@@ -87,7 +129,7 @@ export function CompliancePortalFrameworkListItem(props: CompliancePortalFramewo
   const compliancePortal = useFragment(compliancePortalFragment, compliancePortalKey);
   const canUpdate = compliancePortal.canUpdate;
   const compliancePortalId = compliancePortal.id;
-  const { id, visibility, framework } = complianceFramework;
+  const { id, status, visibility, framework } = complianceFramework;
 
   const serverPublic = visibility === "PUBLIC";
 
@@ -105,6 +147,14 @@ export function CompliancePortalFrameworkListItem(props: CompliancePortalFramewo
     },
   );
 
+  const [updateComplianceFramework, isUpdating] = useMutation<CompliancePortalFrameworkListItem_updateMutation>(
+    updateMutation,
+    {
+      successMessage: t("frameworkList.messages.statusUpdated"),
+      errorToast: t("frameworkList.errors.statusUpdate"),
+    },
+  );
+
   const [deleteComplianceFramework, isDeleting] = useMutation<CompliancePortalFrameworkListItem_deleteMutation>(
     deleteMutation,
     {
@@ -113,7 +163,7 @@ export function CompliancePortalFrameworkListItem(props: CompliancePortalFramewo
     },
   );
 
-  const isLoading = isCreating || isDeleting;
+  const isLoading = isCreating || isUpdating || isDeleting;
 
   const handleToggle = useCallback(async () => {
     if (!canUpdate || isLoading) return;
@@ -139,6 +189,7 @@ export function CompliancePortalFrameworkListItem(props: CompliancePortalFramewo
             input: {
               compliancePortalId,
               frameworkId: framework.id,
+              status: "COMPLIANT",
             },
           },
           onCompleted: (_, errors) => {
@@ -165,61 +216,139 @@ export function CompliancePortalFrameworkListItem(props: CompliancePortalFramewo
     framework.id,
   ]);
 
+  const handleToggleStatus = useCallback(async () => {
+    if (!canUpdate || isLoading || !serverPublic) return;
+
+    const nextStatus = status === "IN_PROGRESS" ? "COMPLIANT" : "IN_PROGRESS";
+
+    await updateComplianceFramework({
+      variables: {
+        input: {
+          id,
+          status: nextStatus,
+        },
+      },
+      onCompleted: (_, errors) => {
+        if (!errors?.length) {
+          onRefetch();
+        }
+      },
+    });
+  }, [canUpdate, isLoading, serverPublic, status, updateComplianceFramework, id, onRefetch]);
+
+  const draggable = canUpdate && serverPublic && !isLoading && !isReordering;
+
   const className = [
     "relative flex flex-col items-center gap-3 rounded-lg border p-4 text-center",
     "transition-[background-color,border-color,box-shadow,opacity] duration-200 ease-in-out",
     isPublic
       ? "border-primary-500 bg-primary-50 ring-2 ring-primary-500"
       : "border-border-solid bg-surface-secondary hover:border-border-medium hover:bg-surface-primary",
-    canUpdate && !isLoading && "cursor-pointer",
-    !canUpdate && "cursor-default",
+    draggable && !isDragging && "cursor-grab",
+    isDragging && "opacity-50 cursor-grabbing",
+    isDropTarget && "ring-offset-2",
     isLoading && "pointer-events-none",
   ]
     .filter(Boolean)
     .join(" ");
 
   return (
-    <button
-      type="button"
-      disabled={!canUpdate}
-      aria-pressed={isPublic}
-      aria-busy={isLoading}
-      aria-label={framework.name}
-      onClick={() => void handleToggle()}
+    <div
       className={className}
+      aria-busy={isLoading || isReordering}
+      draggable={draggable}
+      onDragStart={draggable ? onDragStart : undefined}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+      onDragEnd={onDragEnd}
     >
-      <span
+      {serverPublic && canUpdate && showReorderControls && (
+        <div
+          className="absolute top-2 left-2 flex items-center gap-0.5"
+          onClick={e => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            disabled={!canMovePrevious || isLoading || isReordering}
+            aria-label={t("frameworkList.actions.movePrevious", { name: framework.name })}
+            onClick={onMovePrevious}
+            className="flex size-5 items-center justify-center rounded text-txt-tertiary hover:bg-surface-secondary hover:text-txt-primary disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <IconChevronLeft size={14} />
+          </button>
+          <button
+            type="button"
+            disabled={!canMoveNext || isLoading || isReordering}
+            aria-label={t("frameworkList.actions.moveNext", { name: framework.name })}
+            onClick={onMoveNext}
+            className="flex size-5 items-center justify-center rounded text-txt-tertiary hover:bg-surface-secondary hover:text-txt-primary disabled:cursor-not-allowed disabled:opacity-30"
+          >
+            <IconChevronRight size={14} />
+          </button>
+        </div>
+      )}
+      <button
+        type="button"
+        disabled={!canUpdate}
+        aria-pressed={isPublic}
+        aria-label={framework.name}
+        onClick={() => void handleToggle()}
         className={[
-          "absolute top-2 right-2 flex size-5 items-center justify-center rounded-full bg-primary-500 text-white",
-          "transition-[opacity,transform] duration-200 ease-in-out",
-          isPublic ? "scale-100 opacity-100" : "scale-75 opacity-0",
-        ].join(" ")}
-        aria-hidden={!isPublic}
-      >
-        <IconCheckmark1 size={12} />
-      </span>
-
-      <div
-        className={[
-          "flex flex-col items-center gap-3 transition-opacity duration-200 ease-in-out",
-          isLoading ? "opacity-50" : "opacity-100",
+          "flex w-full flex-col items-center gap-3",
+          canUpdate && !isLoading ? "cursor-pointer" : "cursor-default",
         ].join(" ")}
       >
-        <FrameworkLogo
-          className="size-12"
-          lightLogoURL={framework.lightLogo?.downloadUrl}
-          darkLogoURL={framework.darkLogo?.downloadUrl}
-          name={framework.name}
-        />
+        <span
+          className={[
+            "absolute top-2 right-2 flex size-5 items-center justify-center rounded-full bg-primary-500 text-white",
+            "transition-[opacity,transform] duration-200 ease-in-out",
+            isPublic ? "scale-100 opacity-100" : "scale-75 opacity-0",
+          ].join(" ")}
+          aria-hidden={!isPublic}
+        >
+          <IconCheckmark1 size={12} />
+        </span>
 
-        <span className="text-sm font-medium">{framework.name}</span>
-      </div>
+        <div
+          className={[
+            "flex flex-col items-center gap-3 transition-opacity duration-200 ease-in-out",
+            isLoading ? "opacity-50" : "opacity-100",
+          ].join(" ")}
+        >
+          <FrameworkLogo
+            className="size-12"
+            lightLogoURL={framework.lightLogo?.downloadUrl}
+            darkLogoURL={framework.darkLogo?.downloadUrl}
+            name={framework.name}
+          />
+
+          <span className="text-sm font-medium">{framework.name}</span>
+        </div>
+      </button>
+
+      {isPublic && (
+        <div
+          className="flex w-full items-center justify-between gap-2 border-t border-border-low pt-3"
+          onClick={e => e.stopPropagation()}
+        >
+          <span className="text-xs text-txt-secondary">
+            {t("frameworkList.status.inProgress")}
+          </span>
+          <Toggle
+            size="sm"
+            checked={status === "IN_PROGRESS"}
+            disabled={!canUpdate || isLoading || !serverPublic}
+            aria-label={t("frameworkList.status.inProgress")}
+            onChange={() => void handleToggleStatus().catch(() => {})}
+          />
+        </div>
+      )}
 
       {isLoading && (
         <span className="absolute inset-0 flex items-center justify-center rounded-lg">
           <Spinner size={24} />
         </span>
       )}
-    </button>
+    </div>
   );
 }

@@ -1994,6 +1994,7 @@ func (r *mutationResolver) CreateComplianceFramework(ctx context.Context, input 
 		&management.CreateFrameworkRequest{
 			CompliancePortalID: input.CompliancePortalID,
 			FrameworkID:        input.FrameworkID,
+			Status:             input.Status,
 		},
 	)
 	if err != nil {
@@ -2018,10 +2019,15 @@ func (r *mutationResolver) UpdateComplianceFramework(ctx context.Context, input 
 		return nil, err
 	}
 
-	cf, err := r.management.UpdateFramework(ctx, scope, &management.UpdateFrameworkRequest{
-		ID:   input.ID,
-		Rank: input.Rank,
-	})
+	cf, err := r.management.UpdateFramework(
+		ctx,
+		scope,
+		&management.UpdateFrameworkRequest{
+			ID:     input.ID,
+			Rank:   input.Rank,
+			Status: input.Status,
+		},
+	)
 	if err != nil {
 		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
 			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)

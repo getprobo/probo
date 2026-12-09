@@ -183,9 +183,18 @@ type AuditEdge {
   node: Audit!
 }
 
+enum ComplianceFrameworkStatus
+  @goModel(model: "go.probo.inc/probo/pkg/coredata.ComplianceFrameworkStatus") {
+  COMPLIANT
+    @goEnum(value: "go.probo.inc/probo/pkg/coredata.ComplianceFrameworkStatusCompliant")
+  IN_PROGRESS
+    @goEnum(value: "go.probo.inc/probo/pkg/coredata.ComplianceFrameworkStatusInProgress")
+}
+
 type ComplianceFramework implements Node {
   id: ID!
   framework: Framework! @goField(forceResolver: true)
+  status: ComplianceFrameworkStatus!
 }
 
 type ComplianceFrameworkConnection

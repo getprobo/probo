@@ -8918,6 +8918,7 @@ func (r *Resolver) AddCompliancePortalFrameworkTool(ctx context.Context, req *mc
 		&management.CreateFrameworkRequest{
 			CompliancePortalID: input.CompliancePortalID,
 			FrameworkID:        input.FrameworkID,
+			Status:             input.Status,
 		},
 	)
 	if err != nil {
@@ -8939,8 +8940,9 @@ func (r *Resolver) UpdateCompliancePortalFrameworkTool(ctx context.Context, req 
 		ctx,
 		scope,
 		&management.UpdateFrameworkRequest{
-			ID:   input.ID,
-			Rank: input.Rank,
+			ID:     input.ID,
+			Rank:   input.Rank,
+			Status: input.Status,
 		},
 	)
 	if err != nil {

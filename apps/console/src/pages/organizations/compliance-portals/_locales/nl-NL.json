@@ -503,8 +503,25 @@
     "title": "Complianceframeworks",
     "description": "Selecteer welke frameworks worden weergegeven op uw publieke compliancepagina.",
     "empty": "Geen frameworks beschikbaar",
-    "messages": { "visibilityUpdated": "Zichtbaarheid van framework succesvol bijgewerkt." },
-    "errors": { "visibilityUpdate": "Bijwerken van framework-zichtbaarheid mislukt" }
+    "dragHint": "Sleep actieve frameworks of gebruik de pijlknoppen om hun weergavevolgorde te wijzigen",
+    "actions": {
+      "movePrevious": "{{name}} eerder plaatsen",
+      "moveNext": "{{name}} later plaatsen"
+    },
+    "status": {
+      "compliant": "Conform",
+      "inProgress": "In uitvoering"
+    },
+    "messages": {
+      "visibilityUpdated": "Zichtbaarheid van framework succesvol bijgewerkt.",
+      "statusUpdated": "Status van framework succesvol bijgewerkt.",
+      "orderUpdated": "Volgorde van frameworks succesvol bijgewerkt."
+    },
+    "errors": {
+      "visibilityUpdate": "Bijwerken van framework-zichtbaarheid mislukt",
+      "statusUpdate": "Bijwerken van framework-status mislukt",
+      "orderUpdate": "Bijwerken van framework-volgorde mislukt"
+    }
   },
   "ndaSection": {
     "title": "Geheimhoudingsovereenkomst",
