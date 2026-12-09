@@ -99,6 +99,8 @@
       "add": "Add asset",
       "editFields": "Edit owners",
       "doneEditing": "Done editing",
+      "select": "Select assets",
+      "doneSelecting": "Done selecting",
       "publish": "Publish",
       "publishCount": "Publish ({{count}})",
       "more": "More actions",

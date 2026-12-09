@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ArchiveIcon, DotsThreeVerticalIcon, FileTextIcon, PackageIcon, PencilSimpleIcon, PlusIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, DotsThreeVerticalIcon, FileTextIcon, ListChecksIcon, PackageIcon, PencilSimpleIcon, PlusIcon, TrashIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useList, usePageTitle } from "@probo/hooks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
@@ -136,6 +136,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const [visibleAssets, setVisibleAssets] = useState<readonly { id: string; name: string }[]>([]);
   const [deactivateOpen, setDeactivateOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [selecting, setSelecting] = useState(false);
   const [reloadOnMount, setReloadOnMount] = useState(false);
   const handleVisibleAssets = useCallback((assets: readonly { id: string; name: string }[]) => {
     setVisibleAssets((current) => {
@@ -189,7 +190,8 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const canDelete = organization.canDeleteAsset ?? false;
   const canPublish = organization.canPublishAssets ?? false;
   const canRefresh = organization.canRefreshAssetInventory ?? false;
-  const canSelect = view === "active" && (canPublish || canDelete);
+  const canOfferSelection = view === "active" && (canPublish || canDelete);
+  const canSelect = canOfferSelection && selecting;
   const visibleIds = visibleAssets.map(asset => asset.id);
   const visibleIdSet = new Set(visibleIds);
   const selectedIds = canSelect ? selection.filter(id => visibleIdSet.has(id)) : [];
@@ -211,6 +213,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     : undefined;
   const showActionsMenu = canCreate || canRefresh || (canDelete && view === "active");
   const editLabel = editing ? t("list.actions.doneEditing") : t("list.actions.editFields");
+  const selectLabel = selecting ? t("list.actions.doneSelecting") : t("list.actions.select");
   const kindChoices = kindOptions(organization.inventoryAssetKinds, kinds);
   const knownProviders = organization.inventoryAssetProviders;
   const providerChoices = providerOptions(knownProviders, providers);
@@ -245,6 +248,29 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
           <Text size={2} color="faint">{t("list.description")}</Text>
         </div>
         <div className={actions()}>
+          {canOfferSelection && (
+            <Tooltip>
+              <TooltipTrigger
+                render={(
+                  <IconButton
+                    variant={selecting ? "solid" : "soft"}
+                    color="neutral"
+                    aria-label={selectLabel}
+                    aria-pressed={selecting}
+                    onClick={() => {
+                      if (selecting) {
+                        reset([]);
+                      }
+                      setSelecting(current => !current);
+                    }}
+                  />
+                )}
+              >
+                <ListChecksIcon />
+              </TooltipTrigger>
+              <TooltipPopup>{selectLabel}</TooltipPopup>
+            </Tooltip>
+          )}
           {canUpdate && (
             <Tooltip>
               <TooltipTrigger
@@ -357,6 +383,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               }
               setReloadOnMount(true);
               reset([]);
+              setSelecting(false);
               setVisibleAssets([]);
               setView(value);
             }}

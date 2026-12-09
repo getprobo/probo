@@ -99,6 +99,8 @@
       "add": "Ajouter un actif",
       "editFields": "Modifier les responsables",
       "doneEditing": "Terminer la modification",
+      "select": "Sélectionner les actifs",
+      "doneSelecting": "Terminer la sélection",
       "publish": "Publier",
       "publishCount": "Publier ({{count}})",
       "more": "Autres actions",
