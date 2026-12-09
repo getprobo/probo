@@ -51,6 +51,7 @@ func TestOAuth2ScopeMappings_AssetTokens(t *testing.T) {
 		t.Parallel()
 
 		token := coredata.OAuth2Scopes{probo.ScopeV1Asset}
+
 		for _, action := range actions {
 			assert.True(t, reg.Allows(token, action), action)
 		}
@@ -60,6 +61,7 @@ func TestOAuth2ScopeMappings_AssetTokens(t *testing.T) {
 		t.Parallel()
 
 		token := coredata.OAuth2Scopes{probo.ScopeV1AssetRead}
+
 		for _, action := range actions {
 			read := action == probo.ActionAssetGet || action == probo.ActionAssetList
 			assert.Equal(t, read, reg.Allows(token, action), action)
