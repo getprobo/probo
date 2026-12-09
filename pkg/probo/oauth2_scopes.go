@@ -489,3 +489,38 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionWebhookSubscriptionDelete,
 	},
 }
+
+// LegacyAssetOAuth2ScopeMappings keeps tokens that still carry the core
+// asset scope authorized for the same asset actions under v1. Register it
+// with Registry.RegisterAlias so the old claims are not offered to new clients.
+var LegacyAssetOAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
+	"core:asset": {
+		ActionAssetGet,
+		ActionAssetList,
+		ActionAssetCreate,
+		ActionAssetUpdate,
+		ActionAssetDelete,
+		ActionAssetPublish,
+		ActionAssetRefresh,
+	},
+	"core:asset:*": {
+		ActionAssetGet,
+		ActionAssetList,
+		ActionAssetCreate,
+		ActionAssetUpdate,
+		ActionAssetDelete,
+		ActionAssetPublish,
+		ActionAssetRefresh,
+	},
+	"core:asset:read": {
+		ActionAssetGet,
+		ActionAssetList,
+	},
+	"core:asset:get":     {ActionAssetGet},
+	"core:asset:list":    {ActionAssetList},
+	"core:asset:create":  {ActionAssetCreate},
+	"core:asset:update":  {ActionAssetUpdate},
+	"core:asset:delete":  {ActionAssetDelete},
+	"core:asset:publish": {ActionAssetPublish},
+	"core:asset:refresh": {ActionAssetRefresh},
+}

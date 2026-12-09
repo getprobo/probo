@@ -55,7 +55,7 @@ export const newAssetPageQuery = graphql`
     node(id: $organizationId) @required(action: THROW) {
       __typename
       ... on Organization {
-        canCreateAsset: permission(action: "core:asset:create")
+        canCreateAsset: permission(action: "v1:asset:create")
       }
     }
   }

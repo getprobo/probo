@@ -59,7 +59,7 @@ const inventoryAssetListItemFragment = graphql`
     assetType
     kind
     lastSeenAt
-    canUpdate: permission(action: "core:asset:update")
+    canUpdate: permission(action: "v1:asset:update")
     owner {
       id
       fullName

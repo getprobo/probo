@@ -40,6 +40,7 @@ func allRegisteredOAuth2ScopeRegistries() *oauth2scope.Registry {
 	return oauth2scope.NewRegistry().
 		Register(iam.IAMOAuth2ScopeMappings).
 		Register(probo.OAuth2ScopeMappings).
+		RegisterAlias(probo.LegacyAssetOAuth2ScopeMappings).
 		Register(accessreview.OAuth2ScopeMappings).
 		Register(agentexecution.OAuth2ScopeMappings).
 		Register(itam.OAuth2ScopeMappings).
@@ -110,4 +111,18 @@ func TestRegisteredOAuth2ScopeRegistries_EvidenceOnControlNotTask(t *testing.T) 
 	assert.True(t, reg.Allows(coredata.OAuth2Scopes{probo.ScopeV1Control}, iam.ActionMembershipProfileGet))
 	assert.False(t, reg.Allows(coredata.OAuth2Scopes{probo.ScopeV1Control}, iam.ActionMembershipProfileList))
 	assert.False(t, reg.Allows(coredata.OAuth2Scopes{probo.ScopeV1Control}, iam.ActionMembershipProfileUpdate))
+}
+
+func TestRegisteredOAuth2ScopeRegistries_AssetScopeMovedToV1(t *testing.T) {
+	t.Parallel()
+
+	reg := allRegisteredOAuth2ScopeRegistries()
+
+	assert.True(t, reg.Allows(coredata.OAuth2Scopes{probo.ScopeV1Asset}, probo.ActionAssetRefresh))
+	assert.True(t, reg.Allows(coredata.OAuth2Scopes{probo.ScopeV1AssetRead}, probo.ActionAssetGet))
+	assert.False(t, reg.Allows(coredata.OAuth2Scopes{probo.ScopeV1AssetRead}, probo.ActionAssetRefresh))
+	assert.True(t, reg.Allows(coredata.OAuth2Scopes{"core:asset:refresh"}, probo.ActionAssetRefresh))
+	assert.False(t, reg.Allows(coredata.OAuth2Scopes{"core:asset:get"}, probo.ActionAssetRefresh))
+	assert.NotContains(t, reg.RegisteredScopes(), coredata.OAuth2Scope("core:asset"))
+	assert.Contains(t, reg.RegisteredScopes(), probo.ScopeV1Asset)
 }

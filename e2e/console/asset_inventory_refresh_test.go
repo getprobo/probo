@@ -197,7 +197,7 @@ func canRefreshAssetInventory(t *testing.T, client *testutil.Client) bool {
 		query($id: ID!) {
 			node(id: $id) {
 				... on Organization {
-					canRefreshAssetInventory: permission(action: "core:asset:refresh")
+					canRefreshAssetInventory: permission(action: "v1:asset:refresh")
 				}
 			}
 		}

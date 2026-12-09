@@ -52,8 +52,8 @@ export const inventoryAssetDetailsPageQuery = graphql`
         name
         assetType
         status
-        canUpdate: permission(action: "core:asset:update")
-        canDelete: permission(action: "core:asset:delete")
+        canUpdate: permission(action: "v1:asset:update")
+        canDelete: permission(action: "v1:asset:delete")
         organization @required(action: THROW) {
           id
         }

@@ -152,3 +152,32 @@ func TestRegistry_RegisteredScopes(t *testing.T) {
 		reg.RegisteredScopes(),
 	)
 }
+
+func TestRegistry_RegisterAlias(t *testing.T) {
+	t.Parallel()
+
+	const (
+		scopeV1Asset   = coredata.OAuth2Scope("v1:asset")
+		scopeCoreAsset = coredata.OAuth2Scope("core:asset:get")
+		actionAssetGet = "v1:asset:get"
+	)
+
+	reg := oauth2scope.NewRegistry().
+		Register(
+			map[coredata.OAuth2Scope][]string{
+				scopeV1Asset: {actionAssetGet},
+			},
+		).
+		RegisterAlias(
+			map[coredata.OAuth2Scope][]string{
+				scopeCoreAsset: {actionAssetGet},
+			},
+		)
+
+	assert.True(t, reg.Allows(coredata.OAuth2Scopes{scopeV1Asset}, actionAssetGet))
+	assert.True(t, reg.Allows(coredata.OAuth2Scopes{scopeCoreAsset}, actionAssetGet))
+	assert.Equal(t, []coredata.OAuth2Scope{scopeV1Asset}, reg.ScopesForAction(actionAssetGet))
+	assert.Equal(t, []coredata.OAuth2Scope{scopeV1Asset}, reg.RegisteredScopes())
+	assert.Equal(t, []coredata.OAuth2Scope{scopeV1Asset}, reg.AllWriteScopes())
+	require.Error(t, reg.ValidateScopes(coredata.OAuth2Scopes{scopeCoreAsset}))
+}

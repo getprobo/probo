@@ -83,11 +83,11 @@ export const inventoryAssetsPageQuery = graphql`
     node(id: $organizationId) @required(action: THROW) {
       __typename
       ... on Organization {
-        canCreateAsset: permission(action: "core:asset:create")
-        canUpdateAsset: permission(action: "core:asset:update")
-        canDeleteAsset: permission(action: "core:asset:delete")
-        canPublishAssets: permission(action: "core:asset:publish")
-        canRefreshAssetInventory: permission(action: "core:asset:refresh")
+        canCreateAsset: permission(action: "v1:asset:create")
+        canUpdateAsset: permission(action: "v1:asset:update")
+        canDeleteAsset: permission(action: "v1:asset:delete")
+        canPublishAssets: permission(action: "v1:asset:publish")
+        canRefreshAssetInventory: permission(action: "v1:asset:refresh")
         inventoryAssetSyncStatus
         assetListDocument {
           id
