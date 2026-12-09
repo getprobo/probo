@@ -3167,11 +3167,11 @@
     "pageTitle": "Continue sign-in",
     "title": "Continue sign-in",
     "description": "Click continue to finish signing in.",
-    "errors": { "continue": "Cannot finish signing in" },
+    "errors": { "continue": "Cannot finish signing in", "rateLimited": "Too many attempts, try again later" },
     "actions": { "continue": "Continue" }
   },
   "magicLinkForm": {
-    "errors": { "send": "Cannot send magic link" },
+    "errors": { "send": "Cannot send magic link", "rateLimited": "Too many attempts, try again later" },
     "messages": { "sent": "Magic link sent!" },
     "fields": { "email": "Email" },
     "sentDescription": "Magic link sent! Check your email and use the link to continue.",
@@ -3187,6 +3187,7 @@
     "magicLinkExpired": { "title": "Link Expired", "description": "This magic link has expired. Magic links are only valid for 15 minutes. Please request a new one." },
     "magicLinkAlreadyUsed": { "title": "Link Already Used", "description": "This magic link has already been used. Please request a new one." },
     "invalidLink": { "title": "Invalid link", "description": "This magic link is invalid. Please request a new one." },
+    "magicLinkRateLimited": { "title": "Too many attempts", "description": "Too many sign-in attempts. Please try again later." },
     "default": { "title": "Authentication failed", "description": "We could not complete your sign-in. Please try again." }
   },
   "thirdPartyRiskAssessmentRow": {

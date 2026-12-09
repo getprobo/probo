@@ -446,12 +446,17 @@ func generateConfig(opts configOptions) (string, error) {
 	}
 
 	// Parallel tests share one client address, so the built-in window would
-	// reject ordinary sign-ups. The limit is the largest integer the YAML
-	// config can store: a bigger value is rounded past MaxInt and rejected.
-	// The window is the largest second count that fits in a time.Duration.
-	// A caller opts into 10/60 instead.
+	// reject ordinary sign-ups and magic-link sends. The limit is the largest
+	// integer the YAML config can store: a bigger value is rounded past MaxInt
+	// and rejected. The window is the largest second count that fits in a
+	// time.Duration. A caller opts into 10/60 instead.
 	if !opts.UseBuiltInRateLimit {
 		env["PROBOD_API_GRAPHQL_RATE_LIMIT"] = fmt.Sprintf(
+			`{"default":{"limit":%d,"window":%d}}`,
+			1<<53-1,
+			math.MaxInt64/int64(time.Second),
+		)
+		env["PROBOD_API_RATE_LIMIT"] = fmt.Sprintf(
 			`{"default":{"limit":%d,"window":%d}}`,
 			1<<53-1,
 			math.MaxInt64/int64(time.Second),

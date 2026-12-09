@@ -4,6 +4,14 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `probo.rateLimit` sets `PROBOD_API_RATE_LIMIT`. The map uses the same
+  shape as `probo.graphql.rateLimit`. A `magic-link` entry is one
+  budget for send, open, and verify together. Without that entry, the
+  group uses `default`. When neither is set, the group allows 10
+  requests per 60 seconds per client IP
+
 ## [0.36.0] - 2026-12-08
 
 ### Upgrading

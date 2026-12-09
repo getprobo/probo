@@ -4,6 +4,14 @@ All notable changes to `probod-bootstrap` will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `PROBOD_API_RATE_LIMIT` writes `api.rate-limit`. It uses the same
+  shape as `PROBOD_API_GRAPHQL_RATE_LIMIT`. A `magic-link` entry is
+  one budget for send, open, and verify together. Without that entry,
+  the group uses `default`. When neither is set, the group allows 10
+  requests per 60 seconds per client IP
+
 ## [0.5.1] - 2026-12-08
 
 ### Fixed

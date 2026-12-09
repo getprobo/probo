@@ -35,6 +35,8 @@ type (
 	CorsConfig                         = probodconfig.CorsConfig
 	GraphQLConfig                      = probodconfig.GraphQLConfig
 	GraphQLRateLimitBudget             = probodconfig.GraphQLRateLimitBudget
+	RateLimitBudget                    = probodconfig.RateLimitBudget
+	RateLimitConfig                    = probodconfig.RateLimitConfig
 	ProxyProtocolConfig                = probodconfig.ProxyProtocolConfig
 	AuthConfig                         = probodconfig.AuthConfig
 	IdentityFederationConfig           = probodconfig.IdentityFederationConfig

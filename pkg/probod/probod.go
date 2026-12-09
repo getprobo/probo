@@ -90,6 +90,7 @@ import (
 	compliancecapability "go.probo.inc/probo/pkg/probot/capability/complianceportal"
 	slackchannel "go.probo.inc/probo/pkg/probot/channel/slack"
 	"go.probo.inc/probo/pkg/probot/identitybinding"
+	"go.probo.inc/probo/pkg/ratelimit"
 	"go.probo.inc/probo/pkg/realtime"
 	"go.probo.inc/probo/pkg/resourcealias"
 	"go.probo.inc/probo/pkg/riskmanagement"
@@ -97,7 +98,6 @@ import (
 	"go.probo.inc/probo/pkg/server"
 	complianceportal_v1 "go.probo.inc/probo/pkg/server/api/complianceportal/v1"
 	"go.probo.inc/probo/pkg/server/gqlx"
-	"go.probo.inc/probo/pkg/server/gqlx/directives/ratelimit"
 	"go.probo.inc/probo/pkg/server/trustedproxy"
 	"go.probo.inc/probo/pkg/slack"
 	"go.probo.inc/probo/pkg/tag"
@@ -1100,6 +1100,8 @@ func (impl *Implm) Run(
 			},
 			RateLimitDefault:         rateLimitBudget(impl.cfg.Api.GraphQL.RateLimit.Default),
 			RateLimits:               rateLimitBudgets(impl.cfg.Api.GraphQL.RateLimit.Budgets),
+			HTTPRateLimitDefault:     rateLimitBudget(impl.cfg.Api.RateLimit.Default),
+			HTTPRateLimits:           rateLimitBudgets(impl.cfg.Api.RateLimit.Budgets),
 			CustomDomainCname:        impl.cfg.CustomDomains.CnameTarget,
 			TokenSecret:              impl.cfg.Auth.Cookie.Secret,
 			InstallStateKey:          installStateKey,
@@ -2576,14 +2578,14 @@ func authSecureCookieConfig(c CookieConfig, maxAgeSeconds int) (securecookie.Con
 	}, nil
 }
 
-func rateLimitBudget(configured GraphQLRateLimitBudget) ratelimit.Budget {
+func rateLimitBudget(configured RateLimitBudget) ratelimit.Budget {
 	return ratelimit.Budget{
 		Limit:  configured.Limit,
 		Window: configured.Window,
 	}
 }
 
-func rateLimitBudgets(configured map[string]GraphQLRateLimitBudget) map[string]ratelimit.Budget {
+func rateLimitBudgets(configured map[string]RateLimitBudget) map[string]ratelimit.Budget {
 	if len(configured) == 0 {
 		return nil
 	}

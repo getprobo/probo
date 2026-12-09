@@ -4,6 +4,15 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+### Added
+
+- HTTP routes share one rate-limit map. `PROBOD_API_RATE_LIMIT`, or
+  `api.rate-limit` in the config file, uses the same shape as the
+  GraphQL map. The `magic-link` entry is one budget for send, open,
+  and verify together. Without that entry, the group uses `default`.
+  When neither is set, the group allows 10 requests per 60 seconds
+  per client IP
+
 ## [0.367.0] - 2026-12-09
 
 ### Added

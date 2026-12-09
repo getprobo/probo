@@ -39,6 +39,7 @@ const (
 	authErrorMagicLinkExpired          = "magic_link_expired"
 	authErrorMagicLinkAlreadyUsed      = "magic_link_already_used"
 	authErrorMagicLinkInvalid          = "magic_link_invalid"
+	authErrorMagicLinkRateLimited      = "magic_link_rate_limited"
 )
 
 type authRedirectResponse struct {

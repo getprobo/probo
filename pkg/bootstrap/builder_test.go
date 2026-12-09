@@ -107,6 +107,50 @@ func requiredEnv() map[string]string {
 	}
 }
 
+func TestBuilder_Build_InvalidHTTPRateLimit(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		raw  string
+	}{
+		{name: "invalid JSON", raw: `{`},
+		{name: "enabled", raw: `{"enabled":false}`},
+		{name: "magic-link limit only", raw: `{"magic-link":{"limit":4}}`},
+		{name: "magic-link window only", raw: `{"magic-link":{"window":15}}`},
+		{name: "magic-link zero limit", raw: `{"magic-link":{"limit":0,"window":60}}`},
+		{name: "default limit only", raw: `{"default":{"limit":4}}`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			env := requiredEnv()
+			env["PROBOD_API_RATE_LIMIT"] = tt.raw
+
+			b := NewBuilder(NewResolver(mockEnv(env)))
+			_, err := b.Build()
+			require.Error(t, err)
+			assert.ErrorContains(t, err, "PROBOD_API_RATE_LIMIT")
+		})
+	}
+}
+
+func TestBuilder_Build_ZeroHTTPRateLimitEntryIsUnset(t *testing.T) {
+	t.Parallel()
+
+	env := requiredEnv()
+	env["PROBOD_API_RATE_LIMIT"] = `{"default":{"limit":30,"window":60},"magic-link":{"limit":0,"window":0}}`
+
+	b := NewBuilder(NewResolver(mockEnv(env)))
+	cfg, err := b.Build()
+	require.NoError(t, err)
+
+	assert.Equal(t, probodconfig.RateLimitBudget{Limit: 30, Window: 60}, cfg.Probod.Api.RateLimit.Default)
+	assert.Empty(t, cfg.Probod.Api.RateLimit.Budgets)
+}
+
 func TestBuilder_Build_InvalidRateLimit(t *testing.T) {
 	t.Parallel()
 
@@ -369,6 +413,7 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Equal(t, 2000, cfg.Probod.Api.GraphQL.ComplexityLimit)
 	assert.Equal(t, 1000, cfg.Probod.Api.GraphQL.QueryCacheSize)
 	assert.True(t, cfg.Probod.Api.GraphQL.DisableSuggestion)
+	assert.True(t, cfg.Probod.Api.RateLimit.IsZero())
 	assert.True(t, cfg.Probod.Api.GraphQL.RateLimit.IsZero())
 
 	// PG config
@@ -546,6 +591,7 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env["PROBOD_API_GRAPHQL_COMPLEXITY_LIMIT"] = "5000"
 	env["PROBOD_API_GRAPHQL_QUERY_CACHE_SIZE"] = "2000"
 	env["PROBOD_API_GRAPHQL_DISABLE_SUGGESTION"] = "false"
+	env["PROBOD_API_RATE_LIMIT"] = `{"default":{"limit":30,"window":60},"magic-link":{"limit":5,"window":60}}`
 	env["PROBOD_API_GRAPHQL_RATE_LIMIT"] = `{"default":{"limit":20,"window":60},"signUp":{"limit":4,"window":15}}`
 	// PG
 	env["PROBOD_PG_ADDR"] = "postgres.example.com:5432"
@@ -708,6 +754,10 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	assert.Equal(t, 5000, cfg.Probod.Api.GraphQL.ComplexityLimit)
 	assert.Equal(t, 2000, cfg.Probod.Api.GraphQL.QueryCacheSize)
 	assert.False(t, cfg.Probod.Api.GraphQL.DisableSuggestion)
+	assert.Equal(t, probodconfig.RateLimitBudget{Limit: 30, Window: 60}, cfg.Probod.Api.RateLimit.Default)
+	assert.Equal(t, map[string]probodconfig.RateLimitBudget{
+		"magic-link": {Limit: 5, Window: 60},
+	}, cfg.Probod.Api.RateLimit.Budgets)
 	assert.Equal(t, probodconfig.GraphQLRateLimitBudget{Limit: 20, Window: 60}, cfg.Probod.Api.GraphQL.RateLimit.Default)
 	assert.Equal(t, map[string]probodconfig.GraphQLRateLimitBudget{
 		"signUp": {Limit: 4, Window: 15},

@@ -5797,12 +5797,13 @@
     "pageTitle": "Continuer la connexion",
     "title": "Continuer la connexion",
     "description": "Cliquez sur continuer pour terminer la connexion.",
-    "errors": { "continue": "Impossible de terminer la connexion" },
+    "errors": { "continue": "Impossible de terminer la connexion", "rateLimited": "Trop de tentatives, réessayez plus tard" },
     "actions": { "continue": "Continuer" }
   },
   "magicLinkForm": {
     "errors": {
-      "send": "Impossible d’envoyer le lien magique"
+      "send": "Impossible d’envoyer le lien magique",
+      "rateLimited": "Trop de tentatives, réessayez plus tard"
     },
     "messages": {
       "sent": "Lien magique envoyé !"
@@ -5846,6 +5847,10 @@
     "invalidLink": {
       "title": "Lien invalide",
       "description": "Ce lien magique n’est pas valide. Veuillez en demander un nouveau."
+    },
+    "magicLinkRateLimited": {
+      "title": "Trop de tentatives",
+      "description": "Trop de tentatives de connexion. Réessayez plus tard."
     },
     "default": {
       "title": "Échec de l’authentification",

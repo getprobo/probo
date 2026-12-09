@@ -108,7 +108,12 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		return nil, fmt.Errorf("cannot parse PROBOD_TRUST_CENTER_TLS_MODE: %w", err)
 	}
 
-	rateLimit, err := b.rateLimit()
+	rateLimit, err := b.rateLimitConfig("PROBOD_API_GRAPHQL_RATE_LIMIT")
+	if err != nil {
+		return nil, err
+	}
+
+	httpRateLimit, err := b.rateLimitConfig("PROBOD_API_RATE_LIMIT")
 	if err != nil {
 		return nil, err
 	}
@@ -140,6 +145,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 					AllowedOrigins: b.parseOriginsList(b.resolver.getEnv("PROBOD_API_CORS_ALLOWED_ORIGINS")),
 				},
 				ExtraHeaderFields: nil,
+				RateLimit:         httpRateLimit,
 				GraphQL: probodconfig.GraphQLConfig{
 					ParserTokenLimit:  b.resolver.getEnvIntOrDefault("PROBOD_API_GRAPHQL_PARSER_TOKEN_LIMIT", 15000),
 					ComplexityLimit:   b.resolver.getEnvIntOrDefault("PROBOD_API_GRAPHQL_COMPLEXITY_LIMIT", 2000),
@@ -1206,15 +1212,15 @@ func (b *Builder) checkConnectorEndpointEnvTypos(known map[string]bool) error {
 	return nil
 }
 
-func (b *Builder) rateLimit() (probodconfig.GraphQLRateLimitConfig, error) {
-	raw := b.resolver.getEnv("PROBOD_API_GRAPHQL_RATE_LIMIT")
+func (b *Builder) rateLimitConfig(envName string) (probodconfig.RateLimitConfig, error) {
+	raw := b.resolver.getEnv(envName)
 	if raw == "" {
-		return probodconfig.GraphQLRateLimitConfig{}, nil
+		return probodconfig.RateLimitConfig{}, nil
 	}
 
-	var cfg probodconfig.GraphQLRateLimitConfig
+	var cfg probodconfig.RateLimitConfig
 	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
-		return probodconfig.GraphQLRateLimitConfig{}, fmt.Errorf("cannot parse PROBOD_API_GRAPHQL_RATE_LIMIT: %w", err)
+		return probodconfig.RateLimitConfig{}, fmt.Errorf("cannot parse %s: %w", envName, err)
 	}
 
 	return cfg, nil

@@ -56,15 +56,17 @@ import (
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/iam/oauth2scope"
 	"go.probo.inc/probo/pkg/mail"
+	"go.probo.inc/probo/pkg/netx/httpx"
 	"go.probo.inc/probo/pkg/notification"
+	"go.probo.inc/probo/pkg/ratelimit"
 	"go.probo.inc/probo/pkg/saferedirect"
 	"go.probo.inc/probo/pkg/securecookie"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/authz"
+	"go.probo.inc/probo/pkg/server/api/clientip"
 	"go.probo.inc/probo/pkg/server/api/connect/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/connect/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
-	"go.probo.inc/probo/pkg/server/gqlx/directives/ratelimit"
 )
 
 type (
@@ -96,6 +98,8 @@ func NewMux(
 	graphqlLimits gqlx.Limits,
 	rateLimitDefault ratelimit.Budget,
 	rateLimits map[string]ratelimit.Budget,
+	httpRateLimitDefault ratelimit.Budget,
+	httpRateLimits map[string]ratelimit.Budget,
 	slackbotAvailable bool,
 ) *chi.Mux {
 	r := chi.NewMux()
@@ -148,9 +152,18 @@ func NewMux(
 	router.Get("/oidc/{provider}/login", oidcHandler.LoginHandler)
 	router.Get("/oidc/{provider}/callback", oidcHandler.CallbackHandler)
 
-	r.Post("/magic-link/send", magicLinkHandler.SendHandler)
-	r.Get("/magic-link/verify", magicLinkHandler.ConfirmRedirectHandler)
-	r.Post("/magic-link/verify", magicLinkHandler.VerifyHandler)
+	httpLimiter := httpx.NewLimiter(httpRateLimitDefault, httpRateLimits)
+
+	r.Route("/magic-link", func(r chi.Router) {
+		r.Use(httpLimiter.Middleware(
+			"magic-link",
+			clientip.Extract,
+			magicLinkHandler.RateLimitReject,
+		))
+		r.Post("/send", magicLinkHandler.SendHandler)
+		r.Get("/verify", magicLinkHandler.ConfirmRedirectHandler)
+		r.Post("/verify", magicLinkHandler.VerifyHandler)
+	})
 
 	// SCIM 2.0 endpoints - these use their own bearer token authentication
 	scimServer := NewSCIMServer(scimHandler)

@@ -5785,12 +5785,13 @@
     "pageTitle": "Doorgaan met inloggen",
     "title": "Doorgaan met inloggen",
     "description": "Klik op doorgaan om het inloggen te voltooien.",
-    "errors": { "continue": "Kan het inloggen niet voltooien" },
+    "errors": { "continue": "Kan het inloggen niet voltooien", "rateLimited": "Te veel pogingen, probeer het later opnieuw" },
     "actions": { "continue": "Doorgaan" }
   },
   "magicLinkForm": {
     "errors": {
-      "send": "Kan magic link niet verzenden"
+      "send": "Kan magic link niet verzenden",
+      "rateLimited": "Te veel pogingen, probeer het later opnieuw"
     },
     "messages": {
       "sent": "Magic link verzonden!"
@@ -5834,6 +5835,10 @@
     "invalidLink": {
       "title": "Ongeldige link",
       "description": "Deze magic link is ongeldig. Vraag een nieuwe aan."
+    },
+    "magicLinkRateLimited": {
+      "title": "Te veel pogingen",
+      "description": "Te veel inlogpogingen. Probeer het later opnieuw."
     },
     "default": {
       "title": "Authenticatie mislukt",
