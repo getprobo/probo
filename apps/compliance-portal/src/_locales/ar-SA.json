@@ -26,7 +26,7 @@
     "mismatch": {
       "message": "أنت تعرض هذه الصفحة باللغة {{language}}.",
       "switchToMine": "التبديل إلى {{language}}",
-      "useThis": "استخدام {{language}} لغةً لي",
+      "useThis": "استخدم {{language}} كلغتي",
       "dismiss": "تجاهل"
     }
   },
@@ -61,7 +61,7 @@
     "sections": {
       "compliance": "الامتثال",
       "securityCommitments": "التزامات الأمان",
-      "trustedBy": "يثق بنا",
+      "trustedBy": "يثق بنا عملاؤنا",
       "recentUpdates": "آخر التحديثات"
     },
     "compliance": {
