@@ -58,7 +58,7 @@
     "description": "Let visitors submit privacy requests about their personal data."
   },
   "accessPage": {
-    "description": "Add people to the portal, or wait for them to sign in to request documents or accept an NDA."
+    "description": "Add people to the portal, or wait for visitors to request documents, reports, or files. Visitors are asked to sign the NDA when they request access. You can grant access before they sign, but they won't be able to view protected documents until the NDA is signed."
   },
   "visitorPage": {
     "back": "Visitors",
@@ -117,7 +117,7 @@
     "nda": {
       "signed": "NDA signed",
       "processing": "NDA processing",
-      "pending": "NDA pending",
+      "pending": "NDA not signed",
       "failed": "NDA failed"
     },
     "actions": {
