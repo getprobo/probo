@@ -522,7 +522,7 @@ type Connector implements Node {
         last: Int
         before: CursorKey
         orderBy: ConnectorHealthEventOrder
-    ): ConnectorHealthEventConnection! @goField(forceResolver: true)
+    ): ConnectorHealthEventConnection @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
 }

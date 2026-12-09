@@ -48,9 +48,9 @@ type viewResponse struct {
 	Node *struct {
 		Typename    string  `json:"__typename"`
 		ID          string  `json:"id"`
-		Status      string  `json:"status"`
+		Status      *string `json:"status"`
 		FailureCode *string `json:"failureCode"`
-		ObservedAt  string  `json:"observedAt"`
+		ObservedAt  *string `json:"observedAt"`
 	} `json:"node"`
 }
 
@@ -118,11 +118,21 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 				code = *event.FailureCode
 			}
 
+			status := "unknown"
+			if event.Status != nil {
+				status = *event.Status
+			}
+
+			observedAt := "unknown"
+			if event.ObservedAt != nil {
+				observedAt = cmdutil.FormatTime(*event.ObservedAt)
+			}
+
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("ID:"), event.ID)
-			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Status:"), event.Status)
+			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Status:"), status)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Code:"), code)
 			_, _ = fmt.Fprintln(out)
-			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Observed:"), cmdutil.FormatTime(event.ObservedAt))
+			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Observed:"), observedAt)
 
 			return nil
 		},

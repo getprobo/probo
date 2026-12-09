@@ -30,10 +30,10 @@ import (
 
 type (
 	ConnectorHealthEvent struct {
-		ID          gid.GID                        `json:"id"`
-		ObservedAt  time.Time                      `json:"observedAt"`
-		Status      coredata.ConnectorHealthStatus `json:"status"`
-		FailureCode *string                        `json:"failureCode,omitempty"`
+		ID          gid.GID                         `json:"id"`
+		ObservedAt  *time.Time                      `json:"observedAt,omitempty"`
+		Status      *coredata.ConnectorHealthStatus `json:"status,omitempty"`
+		FailureCode *string                         `json:"failureCode,omitempty"`
 	}
 
 	ConnectorHealthEventOrderBy OrderBy[coredata.ConnectorHealthEventOrderField]
@@ -87,10 +87,17 @@ func NewConnectorHealthEventEdge(
 }
 
 func NewConnectorHealthEvent(event *coredata.ConnectorHealthEvent) *ConnectorHealthEvent {
+	if event == nil {
+		return nil
+	}
+
+	observedAt := event.ObservedAt
+	status := event.Status
+
 	return &ConnectorHealthEvent{
 		ID:          event.ID,
-		ObservedAt:  event.ObservedAt,
-		Status:      event.Status,
+		ObservedAt:  &observedAt,
+		Status:      &status,
 		FailureCode: event.FailureCode,
 	}
 }

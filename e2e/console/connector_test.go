@@ -376,7 +376,7 @@ func TestCreateAPIKeyConnector_RecordsHealthVerdict(t *testing.T) {
 					TotalCount int `json:"totalCount"`
 					Edges      []struct {
 						Node struct {
-							Status string `json:"status"`
+							Status *string `json:"status"`
 						} `json:"node"`
 					} `json:"edges"`
 				} `json:"healthEvents"`
@@ -401,7 +401,8 @@ func TestCreateAPIKeyConnector_RecordsHealthVerdict(t *testing.T) {
 	assert.Equal(t, "DISCONNECTED", *connector.ConnectionStatus)
 	assert.Equal(t, 1, connector.HealthEvents.TotalCount)
 	require.Len(t, connector.HealthEvents.Edges, 1)
-	assert.Equal(t, "DISCONNECTED", connector.HealthEvents.Edges[0].Node.Status)
+	require.NotNil(t, connector.HealthEvents.Edges[0].Node.Status)
+	assert.Equal(t, "DISCONNECTED", *connector.HealthEvents.Edges[0].Node.Status)
 }
 
 // TestCreateAPIKeyConnectorSentryMissingSlug asserts that creating a

@@ -34,7 +34,6 @@ import (
 
 type ConnectorHealthProbe struct {
 	ID             gid.GID                    `db:"id"`
-	TenantID       gid.TenantID               `db:"tenant_id"`
 	OrganizationID gid.GID                    `db:"organization_id"`
 	ConnectorID    gid.GID                    `db:"connector_id"`
 	Status         ConnectorHealthProbeStatus `db:"status"`
@@ -106,17 +105,94 @@ func (p *ConnectorHealthProbe) LoadByID(
 	scope Scoper,
 	id gid.GID,
 ) error {
-	row, err := queryConnectorHealthProbe(
-		ctx,
-		conn,
-		scope,
-		"AND id = @id",
-		pgx.StrictNamedArgs{"id": id},
-		"cannot query connector health probe",
-		"cannot collect connector health probe",
-	)
+	q := `
+SELECT
+    id,
+    organization_id,
+    connector_id,
+    status,
+    error,
+    attempt_number,
+    started_at,
+    completed_at,
+    created_at,
+    updated_at
+FROM
+    connector_health_probes
+WHERE
+    %s
+    AND id = @id
+LIMIT 1;
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"id": id}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return err
+		return fmt.Errorf("cannot query connector health probe: %w", err)
+	}
+
+	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ConnectorHealthProbe])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect connector health probe: %w", err)
+	}
+
+	*p = row
+
+	return nil
+}
+
+func (p *ConnectorHealthProbe) loadByIDForUpdate(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	id gid.GID,
+) error {
+	q := `
+SELECT
+    id,
+    organization_id,
+    connector_id,
+    status,
+    error,
+    attempt_number,
+    started_at,
+    completed_at,
+    created_at,
+    updated_at
+FROM
+    connector_health_probes
+WHERE
+    %s
+    AND id = @id
+LIMIT 1
+FOR UPDATE;
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"id": id}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query connector health probe: %w", err)
+	}
+
+	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ConnectorHealthProbe])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect connector health probe: %w", err)
 	}
 
 	*p = row
@@ -130,17 +206,45 @@ func (p *ConnectorHealthProbe) LoadLatestByConnectorID(
 	scope Scoper,
 	connectorID gid.GID,
 ) error {
-	row, err := queryConnectorHealthProbe(
-		ctx,
-		conn,
-		scope,
-		"AND connector_id = @connector_id ORDER BY created_at DESC",
-		pgx.StrictNamedArgs{"connector_id": connectorID},
-		"cannot query latest connector health probe",
-		"cannot collect latest connector health probe",
-	)
+	q := `
+SELECT
+    id,
+    organization_id,
+    connector_id,
+    status,
+    error,
+    attempt_number,
+    started_at,
+    completed_at,
+    created_at,
+    updated_at
+FROM
+    connector_health_probes
+WHERE
+    %s
+    AND connector_id = @connector_id
+ORDER BY
+    created_at DESC
+LIMIT 1;
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"connector_id": connectorID}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return err
+		return fmt.Errorf("cannot query latest connector health probe: %w", err)
+	}
+
+	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ConnectorHealthProbe])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect latest connector health probe: %w", err)
 	}
 
 	*p = row
@@ -156,23 +260,94 @@ func (p *ConnectorHealthProbe) LoadRunningByConnectorID(
 	scope Scoper,
 	connectorID gid.GID,
 ) error {
-	row, err := queryConnectorHealthProbe(
-		ctx,
-		conn,
-		scope,
-		"AND connector_id = @connector_id AND status = @status::connector_health_probe_status",
-		pgx.StrictNamedArgs{
-			"connector_id": connectorID,
-			"status":       ConnectorHealthProbeStatusRunning,
-		},
-		"cannot query running connector health probe",
-		"cannot collect running connector health probe",
-	)
+	q := `
+SELECT
+    id,
+    organization_id,
+    connector_id,
+    status,
+    error,
+    attempt_number,
+    started_at,
+    completed_at,
+    created_at,
+    updated_at
+FROM
+    connector_health_probes
+WHERE
+    %s
+    AND connector_id = @connector_id
+    AND status = @status::connector_health_probe_status
+LIMIT 1;
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"connector_id": connectorID,
+		"status":       ConnectorHealthProbeStatusRunning,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return err
+		return fmt.Errorf("cannot query running connector health probe: %w", err)
+	}
+
+	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ConnectorHealthProbe])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect running connector health probe: %w", err)
 	}
 
 	*p = row
+
+	return nil
+}
+
+func (p *ConnectorHealthProbe) Update(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+) error {
+	q := `
+UPDATE connector_health_probes
+SET
+    status = @status,
+    error = @error,
+    attempt_number = @attempt_number,
+    started_at = @started_at,
+    completed_at = @completed_at,
+    updated_at = @updated_at
+WHERE
+    %s
+    AND id = @id
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"id":             p.ID,
+		"status":         p.Status,
+		"error":          p.Error,
+		"attempt_number": p.AttemptNumber,
+		"started_at":     p.StartedAt,
+		"completed_at":   p.CompletedAt,
+		"updated_at":     p.UpdatedAt,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	result, err := conn.Exec(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot update connector health probe: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrResourceNotFound
+	}
 
 	return nil
 }
@@ -187,36 +362,15 @@ func (p *ConnectorHealthProbe) FinishIfRunning(
 	probeErr *string,
 	completedAt time.Time,
 ) (bool, error) {
-	q := `
-UPDATE connector_health_probes
-SET
-    status = @status,
-    error = @error,
-    completed_at = @completed_at,
-    updated_at = @updated_at
-WHERE
-    %s
-    AND id = @id
-    AND status = @running_status::connector_health_probe_status
-`
-	q = fmt.Sprintf(q, scope.SQLFragment())
+	if err := p.loadByIDForUpdate(ctx, conn, scope, p.ID); err != nil {
+		if errors.Is(err, ErrResourceNotFound) {
+			return false, nil
+		}
 
-	args := pgx.StrictNamedArgs{
-		"id":             p.ID,
-		"status":         status,
-		"running_status": ConnectorHealthProbeStatusRunning,
-		"error":          probeErr,
-		"completed_at":   completedAt,
-		"updated_at":     completedAt,
-	}
-	maps.Copy(args, scope.SQLArguments())
-
-	tag, err := conn.Exec(ctx, q, args)
-	if err != nil {
-		return false, fmt.Errorf("cannot finish connector health probe: %w", err)
+		return false, err
 	}
 
-	if tag.RowsAffected() == 0 {
+	if p.Status != ConnectorHealthProbeStatusRunning {
 		return false, nil
 	}
 
@@ -224,6 +378,10 @@ WHERE
 	p.Error = probeErr
 	p.CompletedAt = &completedAt
 	p.UpdatedAt = completedAt
+
+	if err := p.Update(ctx, conn, scope); err != nil {
+		return false, err
+	}
 
 	return true, nil
 }
@@ -237,34 +395,15 @@ func FailStaleConnectorHealthProbes(
 	message string,
 	onlyConnector *gid.GID,
 ) ([]ConnectorHealthProbe, error) {
-	now := time.Now()
 	args := pgx.StrictNamedArgs{
-		"failed_status":  ConnectorHealthProbeStatusFailed,
 		"running_status": ConnectorHealthProbeStatusRunning,
-		"error":          message,
-		"completed_at":   now,
-		"updated_at":     now,
 		"stale_before":   staleBefore,
 		"connector_id":   onlyConnector,
 	}
 
 	q := `
-UPDATE connector_health_probes
-SET
-    status = @failed_status::connector_health_probe_status,
-    error = @error,
-    completed_at = @completed_at,
-    updated_at = @updated_at
-WHERE
-    status = @running_status::connector_health_probe_status
-    AND started_at <= @stale_before
-    AND (
-        @connector_id::text IS NULL
-        OR connector_id = @connector_id
-    )
-RETURNING
+SELECT
     id,
-    tenant_id,
     organization_id,
     connector_id,
     status,
@@ -274,6 +413,16 @@ RETURNING
     completed_at,
     created_at,
     updated_at
+FROM
+    connector_health_probes
+WHERE
+    status = @running_status::connector_health_probe_status
+    AND started_at <= @stale_before
+    AND (
+        @connector_id::text IS NULL
+        OR connector_id = @connector_id
+    )
+FOR UPDATE
 `
 
 	rows, err := conn.Query(ctx, q, args)
@@ -284,6 +433,20 @@ RETURNING
 	probes, err := pgx.CollectRows(rows, pgx.RowToStructByName[ConnectorHealthProbe])
 	if err != nil {
 		return nil, fmt.Errorf("cannot collect stale connector health probes: %w", err)
+	}
+
+	now := time.Now()
+	failure := message
+
+	for i := range probes {
+		probes[i].Status = ConnectorHealthProbeStatusFailed
+		probes[i].Error = &failure
+		probes[i].CompletedAt = &now
+		probes[i].UpdatedAt = now
+
+		if err := probes[i].Update(ctx, conn, NewScopeFromObjectID(probes[i].ID)); err != nil {
+			return nil, err
+		}
 	}
 
 	return probes, nil
@@ -383,53 +546,4 @@ FOR UPDATE OF c SKIP LOCKED
 	*c = row
 
 	return nil
-}
-
-func queryConnectorHealthProbe(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-	where string,
-	args pgx.StrictNamedArgs,
-	queryErr string,
-	collectErr string,
-) (ConnectorHealthProbe, error) {
-	q := `
-SELECT
-    id,
-    tenant_id,
-    organization_id,
-    connector_id,
-    status,
-    error,
-    attempt_number,
-    started_at,
-    completed_at,
-    created_at,
-    updated_at
-FROM
-    connector_health_probes
-WHERE
-    %s
-    %s
-LIMIT 1
-`
-	q = fmt.Sprintf(q, scope.SQLFragment(), where)
-	maps.Copy(args, scope.SQLArguments())
-
-	rows, err := conn.Query(ctx, q, args)
-	if err != nil {
-		return ConnectorHealthProbe{}, fmt.Errorf("%s: %w", queryErr, err)
-	}
-
-	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[ConnectorHealthProbe])
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ConnectorHealthProbe{}, ErrResourceNotFound
-		}
-
-		return ConnectorHealthProbe{}, fmt.Errorf("%s: %w", collectErr, err)
-	}
-
-	return row, nil
 }

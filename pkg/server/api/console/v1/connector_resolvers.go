@@ -368,6 +368,10 @@ func (r *connectorResolver) SelectedOrganization(ctx context.Context, obj *types
 
 // HealthEvents is the resolver for the healthEvents field.
 func (r *connectorResolver) HealthEvents(ctx context.Context, obj *types.Connector, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ConnectorHealthEventOrderBy) (*types.ConnectorHealthEventConnection, error) {
+	if obj == nil {
+		return nil, nil
+	}
+
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet)
 	if err != nil {
 		return nil, err

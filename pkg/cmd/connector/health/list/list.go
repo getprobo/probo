@@ -55,9 +55,9 @@ query ConnectorHealthEventList($id: ID!, $first: Int, $after: CursorKey, $orderB
 
 type healthEvent struct {
 	ID          string  `json:"id"`
-	Status      string  `json:"status"`
+	Status      *string `json:"status"`
 	FailureCode *string `json:"failureCode"`
-	ObservedAt  string  `json:"observedAt"`
+	ObservedAt  *string `json:"observedAt"`
 }
 
 func NewCmdList(f *cmdutil.Factory) *cobra.Command {
@@ -134,11 +134,21 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 							code = *event.FailureCode
 						}
 
+						status := "unknown"
+						if event.Status != nil {
+							status = *event.Status
+						}
+
+						observedAt := "unknown"
+						if event.ObservedAt != nil {
+							observedAt = cmdutil.FormatTime(*event.ObservedAt)
+						}
+
 						return []string{
 							event.ID,
-							event.Status,
+							status,
 							code,
-							cmdutil.FormatTime(event.ObservedAt),
+							observedAt,
 						}, nil
 					},
 				},

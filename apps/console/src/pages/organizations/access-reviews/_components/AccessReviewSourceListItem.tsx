@@ -171,7 +171,7 @@ function DeferredAccessReviewSourceRow({
   return (
     <AccessReviewSourceRow
       {...row}
-      connectionStatus={status.connectionStatus}
+      connectionStatus={status.connectionStatus ?? null}
     />
   );
 }

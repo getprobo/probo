@@ -80,14 +80,14 @@ type ConnectorHealthEvent implements Node
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ConnectorHealthEvent"
     ) {
     id: ID!
-    observedAt: Datetime!
-    status: ConnectorHealthStatus!
+    observedAt: Datetime
+    status: ConnectorHealthStatus
     """
     failureCode is set when the probe did not connect. It is a token such as
     credential_rejected_401, not text from the provider.
     """
     failureCode: String
-    permission(action: String!): Boolean! @goField(forceResolver: true)
+    permission(action: String!): Boolean @goField(forceResolver: true)
 }
 
 type ConnectorHealthEventConnection

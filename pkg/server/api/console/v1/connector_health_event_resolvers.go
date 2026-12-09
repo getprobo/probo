@@ -16,8 +16,17 @@ import (
 )
 
 // Permission is the resolver for the permission field.
-func (r *connectorHealthEventResolver) Permission(ctx context.Context, obj *types.ConnectorHealthEvent, action string) (bool, error) {
-	return r.Resolver.Permission(ctx, obj, action)
+func (r *connectorHealthEventResolver) Permission(ctx context.Context, obj *types.ConnectorHealthEvent, action string) (*bool, error) {
+	if obj == nil {
+		return nil, nil
+	}
+
+	allowed, err := r.Resolver.Permission(ctx, obj, action)
+	if err != nil {
+		return nil, err
+	}
+
+	return &allowed, nil
 }
 
 // TotalCount is the resolver for the totalCount field.
