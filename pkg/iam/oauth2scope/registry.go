@@ -33,15 +33,12 @@ import (
 type Registry struct {
 	mu            sync.RWMutex
 	scopeActions  map[coredata.OAuth2Scope][]string
-	aliasActions  map[coredata.OAuth2Scope][]string
 	invertedIndex map[string][]coredata.OAuth2Scope
-	aliasIndex    map[string][]coredata.OAuth2Scope
 }
 
 func NewRegistry() *Registry {
 	return &Registry{
 		scopeActions: make(map[coredata.OAuth2Scope][]string),
-		aliasActions: make(map[coredata.OAuth2Scope][]string),
 	}
 }
 
@@ -58,26 +55,6 @@ func (r *Registry) Register(mappings map[coredata.OAuth2Scope][]string) *Registr
 	}
 
 	r.rebuildInvertedIndex()
-
-	return r
-}
-
-// RegisterAlias maps scopes that already-issued tokens may still carry.
-// Aliases authorize those claims and stay off discovery, scope validation,
-// and the scopes suggested when a token is missing a grant.
-func (r *Registry) RegisterAlias(mappings map[coredata.OAuth2Scope][]string) *Registry {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	for scope, actions := range mappings {
-		if len(actions) == 0 {
-			continue
-		}
-
-		r.aliasActions[scope] = append(r.aliasActions[scope], actions...)
-	}
-
-	r.rebuildAliasIndex()
 
 	return r
 }
@@ -107,16 +84,12 @@ func (r *Registry) Allows(tokenScopes coredata.OAuth2Scopes, action string) bool
 	r.mu.RLock()
 	defer r.mu.RUnlock()
 
-	if grantingScopes, ok := r.invertedIndex[action]; ok && slices.ContainsFunc(grantingScopes, tokenScopes.Contains) {
-		return true
-	}
-
-	grantingAliases, ok := r.aliasIndex[action]
+	grantingScopes, ok := r.invertedIndex[action]
 	if !ok {
 		return false
 	}
 
-	return slices.ContainsFunc(grantingAliases, tokenScopes.Contains)
+	return slices.ContainsFunc(grantingScopes, tokenScopes.Contains)
 }
 
 func (r *Registry) ScopesForAction(action string) []coredata.OAuth2Scope {
@@ -149,18 +122,6 @@ func (r *Registry) rebuildInvertedIndex() {
 	}
 
 	r.invertedIndex = invertedIndex
-}
-
-func (r *Registry) rebuildAliasIndex() {
-	aliasIndex := make(map[string][]coredata.OAuth2Scope, len(r.aliasActions))
-
-	for scope, actions := range r.aliasActions {
-		for _, action := range actions {
-			aliasIndex[action] = append(aliasIndex[action], scope)
-		}
-	}
-
-	r.aliasIndex = aliasIndex
 }
 
 func sortedScopes(scopes []coredata.OAuth2Scope) []coredata.OAuth2Scope {

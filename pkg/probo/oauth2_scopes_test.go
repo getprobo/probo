@@ -24,16 +24,13 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
-	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/iam/oauth2scope"
 	"go.probo.inc/probo/pkg/probo"
 )
 
 func assetScopeRegistry() *oauth2scope.Registry {
-	return oauth2scope.NewRegistry().
-		Register(probo.OAuth2ScopeMappings).
-		RegisterAlias(probo.LegacyAssetOAuth2ScopeMappings)
+	return oauth2scope.NewRegistry().Register(probo.OAuth2ScopeMappings)
 }
 
 func TestOAuth2ScopeMappings_AssetTokens(t *testing.T) {
@@ -71,53 +68,25 @@ func TestOAuth2ScopeMappings_AssetTokens(t *testing.T) {
 		assert.False(t, reg.Allows(token, probo.ActionAssetRefresh))
 	})
 
-	t.Run("legacy core asset claims authorize the same v1 actions", func(t *testing.T) {
+	t.Run("core asset claims do not authorize v1 actions", func(t *testing.T) {
 		t.Parallel()
 
-		cases := []struct {
-			scope  coredata.OAuth2Scope
-			action string
-			allow  bool
-		}{
-			{scope: "core:asset", action: probo.ActionAssetRefresh, allow: true},
-			{scope: "core:asset:*", action: probo.ActionAssetDelete, allow: true},
-			{scope: "core:asset:read", action: probo.ActionAssetList, allow: true},
-			{scope: "core:asset:read", action: probo.ActionAssetUpdate, allow: false},
-			{scope: "core:asset:get", action: probo.ActionAssetGet, allow: true},
-			{scope: "core:asset:get", action: probo.ActionAssetList, allow: false},
-			{scope: "core:asset:create", action: probo.ActionAssetCreate, allow: true},
-			{scope: "core:asset:create", action: probo.ActionAssetDelete, allow: false},
-			{scope: "core:asset:refresh", action: probo.ActionAssetRefresh, allow: true},
-			{scope: "core:datum:get", action: probo.ActionAssetGet, allow: false},
+		claims := []coredata.OAuth2Scope{
+			"core:asset",
+			"core:asset:*",
+			"core:asset:read",
+			"core:asset:get",
+			"core:asset:list",
+			"core:asset:create",
+			"core:asset:update",
+			"core:asset:delete",
+			"core:asset:publish",
+			"core:asset:refresh",
 		}
 
-		for _, tt := range cases {
-			t.Run(string(tt.scope)+" "+tt.action, func(t *testing.T) {
-				t.Parallel()
-
-				assert.Equal(t, tt.allow, reg.Allows(coredata.OAuth2Scopes{tt.scope}, tt.action))
-			})
+		for _, claim := range claims {
+			assert.False(t, reg.Allows(coredata.OAuth2Scopes{claim}, probo.ActionAssetGet), claim)
+			assert.False(t, reg.Allows(coredata.OAuth2Scopes{claim}, probo.ActionAssetRefresh), claim)
 		}
-	})
-
-	t.Run("legacy claims stay off discovery and new requests", func(t *testing.T) {
-		t.Parallel()
-
-		assert.NotContains(t, reg.RegisteredScopes(), coredata.OAuth2Scope("core:asset"))
-		assert.NotContains(t, reg.RegisteredScopes(), coredata.OAuth2Scope("core:asset:get"))
-		assert.Contains(t, reg.RegisteredScopes(), probo.ScopeV1Asset)
-		assert.Contains(t, reg.RegisteredScopes(), probo.ScopeV1AssetRead)
-
-		assert.NotContains(t, reg.AllWriteScopes(), coredata.OAuth2Scope("core:asset"))
-		assert.Contains(t, reg.AllWriteScopes(), probo.ScopeV1Asset)
-
-		assert.NotContains(t, reg.ScopesForAction(probo.ActionAssetGet), coredata.OAuth2Scope("core:asset:get"))
-		assert.Contains(t, reg.ScopesForAction(probo.ActionAssetGet), probo.ScopeV1Asset)
-		assert.Contains(t, reg.ScopesForAction(probo.ActionAssetGet), probo.ScopeV1AssetRead)
-
-		err := reg.ValidateScopes(coredata.OAuth2Scopes{"core:asset:get"})
-		require.Error(t, err)
-
-		require.NoError(t, reg.ValidateScopes(coredata.OAuth2Scopes{probo.ScopeV1Asset}))
 	})
 }

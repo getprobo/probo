@@ -973,7 +973,6 @@ func cliTokenScopes() []string {
 	registry := oauth2scope.NewRegistry().
 		Register(iam.IAMOAuth2ScopeMappings).
 		Register(probo.OAuth2ScopeMappings).
-		RegisterAlias(probo.LegacyAssetOAuth2ScopeMappings).
 		Register(management.OAuth2ScopeMappings).
 		Register(employeeportalmgmt.OAuth2ScopeMappings).
 		Register(agentexecution.OAuth2ScopeMappings).
