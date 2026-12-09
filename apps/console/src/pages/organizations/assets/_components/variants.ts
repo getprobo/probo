@@ -92,6 +92,9 @@ export const assetCardFields = tv({
   slots: {
     root: "grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1 *:min-w-0",
     property: "flex min-w-0 flex-col gap-1",
+    // Tags sit on their own row. col-span-full follows the grid as it
+    // drops from three columns to one.
+    wide: "col-span-full flex min-w-0 flex-col gap-1",
   },
 });
 
@@ -125,8 +128,10 @@ export const assetListRow = tv({
     mark: "relative z-1 shrink-0 pointer-events-auto",
     link: "block min-w-0",
     owner: "flex min-w-0 items-center gap-2",
-    badges: "flex w-full min-w-0 items-center gap-1",
-    badgeName: "min-w-0 shrink justify-start overflow-hidden",
+    badges: "flex w-full min-w-0 flex-wrap items-center gap-1",
+    // Keep each name at its own width so the row wraps. A name wider than
+    // the card is the only one that truncates.
+    badgeName: "max-w-full min-w-0 shrink-0 justify-start overflow-hidden",
     badgeExtra: "shrink-0",
     badgeTrigger: "inline-flex",
     status: "uppercase",

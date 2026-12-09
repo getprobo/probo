@@ -28,7 +28,8 @@ import { tonedCard } from "#/components/TonedCard/variants";
 
 import { assetCardFields, inventoryAssetsPage } from "./_components/variants";
 
-// One placeholder per field on the loaded details card (name through connector).
+// One placeholder per field on the loaded details card. The last one is the
+// tags row, which spans the card.
 const detailFieldCount = 13;
 
 export function AssetDetailsPageSkeleton() {
@@ -41,7 +42,7 @@ export function AssetDetailsPageSkeleton() {
     control,
     body,
   } = tonedCard({ tone: "green", fill: false, size: 1 });
-  const { root: fields, property } = assetCardFields();
+  const { root: fields, property, wide } = assetCardFields();
 
   return (
     <div className={root()}>
@@ -69,12 +70,16 @@ export function AssetDetailsPageSkeleton() {
           </div>
           <div className={body()}>
             <div className={fields()}>
-              {Array.from({ length: detailFieldCount }, (_, index) => (
+              {Array.from({ length: detailFieldCount - 1 }, (_, index) => (
                 <div key={index} className={property()}>
                   <TextSkeleton size={1} className="w-16" />
                   <TextFieldSkeleton size={2} className="w-full" />
                 </div>
               ))}
+              <div className={wide()}>
+                <TextSkeleton size={1} className="w-16" />
+                <TextFieldSkeleton size={2} className="w-full" />
+              </div>
             </div>
           </div>
         </div>

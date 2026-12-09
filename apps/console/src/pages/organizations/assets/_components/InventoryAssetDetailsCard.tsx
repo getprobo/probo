@@ -136,7 +136,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
       errorToast: t("list.errors.save"),
     },
   );
-  const { root, property } = assetCardFields();
+  const { root, property, wide } = assetCardFields();
   const { stateOption } = taskListItem({ field: true });
   const canUpdate = asset.canUpdate ?? false;
   const empty = t("list.emptyValue");
@@ -316,7 +316,14 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
           <AssetProperty className={property()} label={t("details.fields.region")}>
             <Text size={2}>{asset.region ?? empty}</Text>
           </AssetProperty>
-          <AssetProperty className={property()} label={t("details.fields.tags")}>
+          <AssetProperty className={property()} label={t("details.connector.title")}>
+            <Text size={2}>
+              {connector == null
+                ? t("details.connector.empty")
+                : `${connector.displayName} · ${connector.name}`}
+            </Text>
+          </AssetProperty>
+          <AssetProperty className={wide()} label={t("details.fields.tags")}>
             <AssetNameBadges
               items={asset.tags?.edges.flatMap(edge => (
                 edge.node == null ? [] : [{ id: edge.node.id, name: edge.node.name }]
@@ -324,13 +331,6 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
               totalCount={asset.tags?.totalCount ?? 0}
               emptyLabel={empty}
             />
-          </AssetProperty>
-          <AssetProperty className={property()} label={t("details.connector.title")}>
-            <Text size={2}>
-              {connector == null
-                ? t("details.connector.empty")
-                : `${connector.displayName} · ${connector.name}`}
-            </Text>
           </AssetProperty>
         </div>
       </Form>
