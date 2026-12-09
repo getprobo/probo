@@ -190,6 +190,17 @@
     "connectors": {
       "title": "Connectors"
     },
+    "history": {
+      "title": "Health history",
+      "empty": "No health checks yet.",
+      "unknown": "Unknown",
+      "showMore": "Show more",
+      "columns": {
+        "time": "Time",
+        "status": "Status",
+        "failureCode": "Failure code"
+      }
+    },
     "accounts": {
       "title": "Accounts",
       "empty": "No account is enabled on this credential yet.",

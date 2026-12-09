@@ -190,6 +190,17 @@
     "connectors": {
       "title": "Connectoren"
     },
+    "history": {
+      "title": "Statusgeschiedenis",
+      "empty": "Nog geen statuscontroles.",
+      "unknown": "Onbekend",
+      "showMore": "Meer tonen",
+      "columns": {
+        "time": "Tijd",
+        "status": "Status",
+        "failureCode": "Foutcode"
+      }
+    },
     "accounts": {
       "title": "Accounts",
       "empty": "Er is nog geen account ingeschakeld op deze credential.",

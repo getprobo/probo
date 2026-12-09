@@ -190,6 +190,17 @@
     "connectors": {
       "title": "Connecteurs"
     },
+    "history": {
+      "title": "Historique de santé",
+      "empty": "Aucun contrôle de santé pour le moment.",
+      "unknown": "Inconnu",
+      "showMore": "Afficher plus",
+      "columns": {
+        "time": "Heure",
+        "status": "Statut",
+        "failureCode": "Code d'échec"
+      }
+    },
     "accounts": {
       "title": "Comptes",
       "empty": "Aucun compte n'est encore activé sur cet identifiant.",
