@@ -24,7 +24,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 
 	elb "github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2"
 	"github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2/types"
@@ -172,64 +171,58 @@ func attachLoadBalancerTags(
 	return nil
 }
 
+type loadBalancerTagClient interface {
+	DescribeTags(
+		ctx context.Context,
+		params *elb.DescribeTagsInput,
+		optFns ...func(*elb.Options),
+	) (*elb.DescribeTagsOutput, error)
+}
+
 // A load balancer deleted after it was listed makes DescribeTags fail the
 // whole batch. Split until the missing ARN is alone, then leave it untagged.
 func loadBalancerTagsByARN(
 	ctx context.Context,
-	client *elb.Client,
+	client loadBalancerTagClient,
 	arns []string,
 ) (map[string][]AssetTag, error) {
-	if len(arns) == 0 {
-		return map[string][]AssetTag{}, nil
-	}
-
-	out, err := client.DescribeTags(
+	byARN, err := splitMissingTagBatch(
 		ctx,
-		&elb.DescribeTagsInput{ResourceArns: arns},
+		arns,
+		func(ctx context.Context, batch []string) (map[string][]AssetTag, error) {
+			out, err := client.DescribeTags(ctx, &elb.DescribeTagsInput{ResourceArns: batch})
+			if err != nil {
+				return nil, err
+			}
+
+			tags := make(map[string][]AssetTag, len(batch))
+			if out == nil {
+				return tags, nil
+			}
+
+			for _, description := range out.TagDescriptions {
+				if description.ResourceArn == nil || *description.ResourceArn == "" {
+					continue
+				}
+
+				tags[*description.ResourceArn] = pointerTags(
+					description.Tags,
+					func(tag types.Tag) (*string, *string) {
+						return tag.Key, tag.Value
+					},
+				)
+			}
+
+			return tags, nil
+		},
+		func(err error) bool {
+			_, missing := errors.AsType[*types.LoadBalancerNotFoundException](err)
+
+			return missing
+		},
 	)
 	if err != nil {
-		_, missing := errors.AsType[*types.LoadBalancerNotFoundException](err)
-		if missing && len(arns) > 1 {
-			mid := len(arns) / 2
-
-			left, err := loadBalancerTagsByARN(ctx, client, arns[:mid])
-			if err != nil {
-				return nil, err
-			}
-
-			right, err := loadBalancerTagsByARN(ctx, client, arns[mid:])
-			if err != nil {
-				return nil, err
-			}
-
-			maps.Copy(left, right)
-
-			return left, nil
-		}
-
-		if missing {
-			return map[string][]AssetTag{}, nil
-		}
-
 		return nil, fmt.Errorf("cannot list load balancer tags: %w", err)
-	}
-
-	byARN := make(map[string][]AssetTag, len(arns))
-	if out == nil {
-		return byARN, nil
-	}
-
-	for _, description := range out.TagDescriptions {
-		if description.ResourceArn == nil || *description.ResourceArn == "" {
-			continue
-		}
-
-		byARN[*description.ResourceArn] = pointerTags(
-			description.Tags,
-			func(tag types.Tag) (*string, *string) {
-				return tag.Key, tag.Value
-			},
-		)
 	}
 
 	return byARN, nil

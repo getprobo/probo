@@ -21,7 +21,6 @@
 package itam
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"slices"
@@ -209,31 +208,24 @@ func (h *assetSyncHandler) assignDiscoveredTags(
 	}
 
 	ids := make([]gid.GID, len(tagged))
+	rows := make([]coredata.SearchResourceRow, len(tagged))
+
 	for i, item := range tagged {
 		ids[i] = item.asset.ID
-	}
-
-	slices.SortFunc(ids, func(a, b gid.GID) int {
-		return bytes.Compare(a[:], b[:])
-	})
-
-	for _, id := range ids {
-		if err := coredata.LockSearchResource(ctx, tx, id); err != nil {
-			return err
+		rows[i] = coredata.SearchResourceRow{
+			ID:             item.asset.ID,
+			OrganizationID: item.asset.OrganizationID,
+			Title:          item.asset.Name,
+			Body:           item.asset.SearchText(),
 		}
 	}
 
-	for _, item := range tagged {
-		if err := coredata.UpsertSearchResource(
-			ctx,
-			tx,
-			item.asset.ID,
-			item.asset.OrganizationID,
-			item.asset.Name,
-			item.asset.SearchText(),
-		); err != nil {
-			return fmt.Errorf("cannot sync search: %w", err)
-		}
+	if err := coredata.LockSearchResources(ctx, tx, ids); err != nil {
+		return err
+	}
+
+	if err := coredata.UpsertSearchResources(ctx, tx, rows); err != nil {
+		return fmt.Errorf("cannot sync search: %w", err)
 	}
 
 	names := make([]string, 0, len(nameSet))

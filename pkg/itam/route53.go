@@ -22,7 +22,9 @@ package itam
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"maps"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws/arn"
@@ -116,9 +118,17 @@ func mapRoute53HostedZone(session *aws.Session, item types.HostedZone) (AssetObs
 	}, nil
 }
 
+type route53TagClient interface {
+	ListTagsForResources(
+		ctx context.Context,
+		params *route53.ListTagsForResourcesInput,
+		optFns ...func(*route53.Options),
+	) (*route53.ListTagsForResourcesOutput, error)
+}
+
 func route53HostedZoneTags(
 	ctx context.Context,
-	client *route53.Client,
+	client route53TagClient,
 	zoneIDs []string,
 ) (map[string][]AssetTag, error) {
 	tagsByID := make(map[string][]AssetTag, len(zoneIDs))
@@ -141,33 +151,54 @@ func route53HostedZoneTags(
 			continue
 		}
 
-		out, err := client.ListTagsForResources(
+		// A hosted zone deleted after it was listed makes the tag call fail
+		// the whole batch. Split until that zone is alone, then leave it untagged.
+		byID, err := splitMissingTagBatch(
 			ctx,
-			&route53.ListTagsForResourcesInput{
-				ResourceType: types.TagResourceTypeHostedzone,
-				ResourceIds:  ids,
+			ids,
+			func(ctx context.Context, batch []string) (map[string][]AssetTag, error) {
+				out, err := client.ListTagsForResources(
+					ctx,
+					&route53.ListTagsForResourcesInput{
+						ResourceType: types.TagResourceTypeHostedzone,
+						ResourceIds:  batch,
+					},
+				)
+				if err != nil {
+					return nil, err
+				}
+
+				tags := make(map[string][]AssetTag, len(batch))
+				if out == nil {
+					return tags, nil
+				}
+
+				for _, set := range out.ResourceTagSets {
+					if set.ResourceId == nil || *set.ResourceId == "" {
+						continue
+					}
+
+					tags[*set.ResourceId] = pointerTags(
+						set.Tags,
+						func(tag types.Tag) (*string, *string) {
+							return tag.Key, tag.Value
+						},
+					)
+				}
+
+				return tags, nil
+			},
+			func(err error) bool {
+				_, missing := errors.AsType[*types.NoSuchHostedZone](err)
+
+				return missing
 			},
 		)
 		if err != nil {
 			return nil, fmt.Errorf("cannot list Route 53 tags: %w", err)
 		}
 
-		if out == nil {
-			continue
-		}
-
-		for _, set := range out.ResourceTagSets {
-			if set.ResourceId == nil || *set.ResourceId == "" {
-				continue
-			}
-
-			tagsByID[*set.ResourceId] = pointerTags(
-				set.Tags,
-				func(tag types.Tag) (*string, *string) {
-					return tag.Key, tag.Value
-				},
-			)
-		}
+		maps.Copy(tagsByID, byID)
 	}
 
 	return tagsByID, nil

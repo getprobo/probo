@@ -200,14 +200,17 @@ func (as TagAssignments) InsertNew(
 	}
 
 	ids := make([]string, len(as))
+	organizationIDs := make([]string, len(as))
 	resourceIDs := make([]string, len(as))
 	tagIDs := make([]string, len(as))
-	createdAt := as[0].CreatedAt
+	createdAts := make([]time.Time, len(as))
 
 	for i, assignment := range as {
 		ids[i] = assignment.ID.String()
+		organizationIDs[i] = assignment.OrganizationID.String()
 		resourceIDs[i] = assignment.ResourceID.String()
 		tagIDs[i] = assignment.TagID.String()
+		createdAts[i] = assignment.CreatedAt
 	}
 
 	q := `
@@ -222,25 +225,27 @@ INSERT INTO tag_assignments (
 SELECT
 	id,
 	@tenant_id,
-	@organization_id,
+	organization_id,
 	resource_id,
 	tag_id,
-	@created_at
+	created_at
 FROM unnest(
 	@ids::text[],
+	@organization_ids::text[],
 	@resource_ids::text[],
-	@tag_ids::text[]
-) AS incoming(id, resource_id, tag_id)
+	@tag_ids::text[],
+	@created_ats::timestamptz[]
+) AS incoming(id, organization_id, resource_id, tag_id, created_at)
 ON CONFLICT (resource_id, tag_id) DO NOTHING
 `
 
 	args := pgx.StrictNamedArgs{
-		"tenant_id":       scope.GetTenantID(),
-		"organization_id": as[0].OrganizationID,
-		"ids":             ids,
-		"resource_ids":    resourceIDs,
-		"tag_ids":         tagIDs,
-		"created_at":      createdAt,
+		"tenant_id":        scope.GetTenantID(),
+		"ids":              ids,
+		"organization_ids": organizationIDs,
+		"resource_ids":     resourceIDs,
+		"tag_ids":          tagIDs,
+		"created_ats":      createdAts,
 	}
 
 	if _, err := conn.Exec(ctx, q, args); err != nil {
