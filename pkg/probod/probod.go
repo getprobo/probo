@@ -827,6 +827,16 @@ func (impl *Implm) Run(
 		impl.cfg.AWS.Bucket,
 	)
 
+	accessReviewService := accessreview.NewService(
+		pgClient,
+		encryptionKey,
+		defaultConnectorRegistry,
+		providerRegistry,
+		l.Named("access-review"),
+		accessreview.WithIdentityFederation(identityFederationIssuer),
+		accessreview.WithRegisterer(r),
+	)
+
 	connectorsService := connector.NewService(
 		pgClient,
 		encryptionKey,
@@ -835,6 +845,7 @@ func (impl *Implm) Run(
 		l.Named("connectors"),
 		connector.WithIdentityFederation(identityFederationIssuer),
 		connector.WithRegisterer(r),
+		connector.WithHealthProbe(accessReviewService.ClassifyConnectorHealth),
 	)
 
 	collaborationService := collaboration.NewService(
@@ -893,16 +904,6 @@ func (impl *Implm) Run(
 
 			return staticCIMDAllow(ctx, clientIDURL)
 		},
-	)
-
-	accessReviewService := accessreview.NewService(
-		pgClient,
-		encryptionKey,
-		defaultConnectorRegistry,
-		providerRegistry,
-		l.Named("access-review"),
-		accessreview.WithIdentityFederation(identityFederationIssuer),
-		accessreview.WithRegisterer(r),
 	)
 
 	agentExecutionService := agentexecution.NewService(pgClient)

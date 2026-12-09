@@ -59,11 +59,12 @@ type (
 	) (coredata.ConnectorHealthStatus, *string, error)
 
 	healthProbeHandler struct {
-		pg            *pg.Client
-		probe         HealthProbeFunc
-		logger        *log.Logger
-		staleAfter    time.Duration
-		onlyConnector *gid.GID
+		pg                 *pg.Client
+		probe              HealthProbeFunc
+		logger             *log.Logger
+		staleAfter         time.Duration
+		onlyConnector      *gid.GID
+		detachFailureWrite bool
 	}
 )
 
@@ -95,6 +96,50 @@ func newHealthProbeHandler(
 		probe:      probe,
 		logger:     logger,
 		staleAfter: healthProbeStaleAfter,
+	}
+}
+
+// probeNewConnector runs the worker's claim and probe for one new connector
+// before create returns. A verdict is stored. An operational failure,
+// including the 15s timeout, fails the run and writes no event. Either
+// way create keeps the connector.
+func (s *Service) probeNewConnector(ctx context.Context, connectorID gid.GID) {
+	if s.healthProbe == nil {
+		return
+	}
+
+	handler := newHealthProbeHandler(s.pg, s.healthProbe, s.logger)
+	handler.onlyConnector = &connectorID
+
+	// The probe keeps the caller's deadline, including the install
+	// claim's 30s bound. A cancel during the probe must still mark the
+	// run failed, so only that write ignores cancellation. The hourly
+	// worker leaves this unset.
+	handler.detachFailureWrite = true
+
+	probe, err := handler.Claim(ctx)
+	if err != nil {
+		if errors.Is(err, worker.ErrNoTask) {
+			return
+		}
+
+		s.logger.ErrorCtx(
+			ctx,
+			"cannot claim connector health probe",
+			log.String("connector_id", connectorID.String()),
+			log.Error(err),
+		)
+
+		return
+	}
+
+	if err := handler.Process(ctx, probe); err != nil {
+		s.logger.ErrorCtx(
+			ctx,
+			"cannot record connector health probe",
+			log.String("connector_id", connectorID.String()),
+			log.Error(err),
+		)
 	}
 }
 
@@ -256,7 +301,7 @@ func (h *healthProbeHandler) probeConnector(
 	}
 
 	if err != nil {
-		if failErr := h.failProbe(ctx, probe, err); failErr != nil {
+		if failErr := h.failProbe(h.failureWriteContext(ctx), probe, err); failErr != nil {
 			return fmt.Errorf("cannot record connector health probe failure: %w", failErr)
 		}
 
@@ -264,7 +309,7 @@ func (h *healthProbeHandler) probeConnector(
 	}
 
 	if !status.IsValid() {
-		if failErr := h.failProbe(ctx, probe, fmt.Errorf("probe returned status %q", status)); failErr != nil {
+		if failErr := h.failProbe(h.failureWriteContext(ctx), probe, fmt.Errorf("probe returned status %q", status)); failErr != nil {
 			return fmt.Errorf("cannot record connector health probe failure: %w", failErr)
 		}
 
@@ -274,6 +319,17 @@ func (h *healthProbeHandler) probeConnector(
 	failureCode = blankFailureCode(failureCode)
 
 	return h.storeVerdict(ctx, probe, status, failureCode)
+}
+
+// failureWriteContext is the caller's context for the hourly worker.
+// Create and install detach cancellation so a canceled caller still
+// records FAILED. The probe timeout stays on the caller context.
+func (h *healthProbeHandler) failureWriteContext(ctx context.Context) context.Context {
+	if !h.detachFailureWrite {
+		return ctx
+	}
+
+	return context.WithoutCancel(ctx)
 }
 
 func (h *healthProbeHandler) storeVerdict(

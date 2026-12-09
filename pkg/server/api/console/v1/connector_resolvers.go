@@ -15,6 +15,7 @@ import (
 	"go.probo.inc/probo/pkg/connector"
 	"go.probo.inc/probo/pkg/connectorprotocol"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
@@ -630,33 +631,80 @@ func (r *mutationResolver) CreateOrganizationConnector(ctx context.Context, inpu
 
 	discovered := []*types.DiscoveredConnectorAccount{}
 
-	if err := r.accessReview.ProbeConnector(ctx, scope, cnnctr.ID); err != nil {
-		r.logger.WarnCtx(
-			ctx,
-			"organization connector probe failed",
-			log.String("connector_id", cnnctr.ID.String()),
-		)
-	} else {
-		accounts, err := r.accessReview.DiscoverAccounts(ctx, scope, cnnctr.ID)
-		if err != nil {
+	listAccounts := func() ([]*types.DiscoveredConnectorAccount, error) {
+		accounts, discoverErr := r.accessReview.DiscoverAccounts(ctx, scope, cnnctr.ID)
+		if discoverErr != nil {
 			r.logger.WarnCtx(
 				ctx,
 				"cannot discover organization connector accounts",
 				log.String("connector_id", cnnctr.ID.String()),
 			)
-		} else {
-			discovered, err = labelDiscoveredAccounts(ctx, r.probo.Connectors, scope, cnnctr.ID, accounts)
-			if err != nil {
-				r.logger.ErrorCtx(
-					ctx,
-					"cannot list connector account ids",
-					log.String("connector_id", cnnctr.ID.String()),
-					log.Error(err),
-				)
 
-				return nil, gqlx.Internal(ctx)
-			}
+			return []*types.DiscoveredConnectorAccount{}, nil
 		}
+
+		labeled, labelErr := labelDiscoveredAccounts(ctx, r.probo.Connectors, scope, cnnctr.ID, accounts)
+		if labelErr != nil {
+			r.logger.ErrorCtx(
+				ctx,
+				"cannot list connector account ids",
+				log.String("connector_id", cnnctr.ID.String()),
+				log.Error(labelErr),
+			)
+
+			return nil, labelErr
+		}
+
+		return labeled, nil
+	}
+
+	// A stored verdict decides. Connected or reconnect-required lists
+	// accounts without another probe. Disconnected or not authorized
+	// does not call the provider again. A successful read with no event
+	// (timeout, operational failure, or a worker that claimed the row)
+	// falls back to one live probe, then lists accounts only if that
+	// probe succeeds. A failed read is logged and skips discovery, so a
+	// stored refusal is not missed.
+	events, loadErr := r.probo.Connectors.LatestHealthEventsByConnectorIDs(ctx, scope, []gid.GID{cnnctr.ID})
+	if loadErr != nil {
+		r.logger.ErrorCtx(
+			ctx,
+			"cannot load organization connector health",
+			log.String("connector_id", cnnctr.ID.String()),
+			log.Error(loadErr),
+		)
+	}
+
+	var event *coredata.ConnectorHealthEvent
+	if loadErr == nil {
+		event = events[cnnctr.ID]
+	}
+
+	var listErr error
+
+	switch {
+	case event != nil && organizationCredentialUsable(event.Status):
+		discovered, listErr = listAccounts()
+	case event != nil && organizationCredentialRefused(event.Status):
+		r.logger.WarnCtx(
+			ctx,
+			"organization connector probe failed",
+			log.String("connector_id", cnnctr.ID.String()),
+		)
+	case loadErr == nil && event == nil:
+		if probeErr := r.accessReview.ProbeConnector(ctx, scope, cnnctr.ID); probeErr != nil {
+			r.logger.WarnCtx(
+				ctx,
+				"organization connector probe failed",
+				log.String("connector_id", cnnctr.ID.String()),
+			)
+		} else {
+			discovered, listErr = listAccounts()
+		}
+	}
+
+	if listErr != nil {
+		return nil, gqlx.Internal(ctx)
 	}
 
 	return &types.CreateOrganizationConnectorPayload{

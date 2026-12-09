@@ -297,7 +297,6 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 	orgID := owner.GetOrganizationID().String()
 
 	// displayName and documentationUrl read the provider registration.
-	// healthEvents is the stored probe history. A new connector has none.
 	const query = `
 		mutation($input: CreateAPIKeyConnectorInput!) {
 			createAPIKeyConnector(input: $input) {
@@ -306,10 +305,6 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 					provider
 					displayName
 					documentationUrl
-					healthEvents(first: 1) {
-						totalCount
-						edges { node { id } }
-					}
 				}
 			}
 		}
@@ -322,14 +317,6 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 				Provider         string  `json:"provider"`
 				DisplayName      string  `json:"displayName"`
 				DocumentationURL *string `json:"documentationUrl"`
-				HealthEvents     struct {
-					TotalCount int `json:"totalCount"`
-					Edges      []struct {
-						Node struct {
-							ID string `json:"id"`
-						} `json:"node"`
-					} `json:"edges"`
-				} `json:"healthEvents"`
 			} `json:"connector"`
 		} `json:"createAPIKeyConnector"`
 	}
@@ -355,8 +342,66 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 		"https://www.probo.com/docs/product/access-review/brex",
 		*connector.DocumentationURL,
 	)
-	assert.Equal(t, 0, connector.HealthEvents.TotalCount)
-	assert.Empty(t, connector.HealthEvents.Edges)
+}
+
+// TestCreateAPIKeyConnector_RecordsHealthVerdict asserts that create runs
+// the health probe before it returns. Grafana's probe URL is the instance
+// the customer names. A .invalid host does not resolve, and that refusal
+// is stored as disconnected.
+func TestCreateAPIKeyConnector_RecordsHealthVerdict(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+
+	const query = `
+		mutation($input: CreateAPIKeyConnectorInput!) {
+			createAPIKeyConnector(input: $input) {
+				connector {
+					id
+					connectionStatus
+					healthEvents(first: 1) {
+						totalCount
+						edges { node { status } }
+					}
+				}
+			}
+		}
+	`
+
+	var result struct {
+		CreateAPIKeyConnector struct {
+			Connector struct {
+				ID               string  `json:"id"`
+				ConnectionStatus *string `json:"connectionStatus"`
+				HealthEvents     struct {
+					TotalCount int `json:"totalCount"`
+					Edges      []struct {
+						Node struct {
+							Status string `json:"status"`
+						} `json:"node"`
+					} `json:"edges"`
+				} `json:"healthEvents"`
+			} `json:"connector"`
+		} `json:"createAPIKeyConnector"`
+	}
+
+	err := owner.Execute(query, map[string]any{
+		"input": map[string]any{
+			"organizationId": owner.GetOrganizationID().String(),
+			"name":           "Test",
+			"provider":       "GRAFANA",
+			"apiKey":         "glsa_test",
+			"grafanaBaseUrl": "https://probo-connector-health.invalid",
+		},
+	}, &result)
+	require.NoError(t, err)
+
+	connector := result.CreateAPIKeyConnector.Connector
+	require.NotEmpty(t, connector.ID)
+	require.NotNil(t, connector.ConnectionStatus)
+	assert.Equal(t, "DISCONNECTED", *connector.ConnectionStatus)
+	assert.Equal(t, 1, connector.HealthEvents.TotalCount)
+	require.Len(t, connector.HealthEvents.Edges, 1)
+	assert.Equal(t, "DISCONNECTED", connector.HealthEvents.Edges[0].Node.Status)
 }
 
 // TestCreateAPIKeyConnectorSentryMissingSlug asserts that creating a

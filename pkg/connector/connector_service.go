@@ -215,6 +215,11 @@ type (
 
 		nameWorker *worker.Worker[coredata.ConnectorAccount]
 
+		// healthProbe is the classifier the background worker also runs.
+		// Create uses it for the first check. Nil leaves that check to
+		// the worker.
+		healthProbe HealthProbeFunc
+
 		// httpOptions apply only to the OAuth refresh dial inside Open.
 		// With none, that dial keeps SSRF protection.
 		httpOptions []httpclient.Option
@@ -626,6 +631,8 @@ func (s *Service) Create(
 		return nil, err
 	}
 
+	s.probeNewConnector(ctx, newConnector.ID)
+
 	return newConnector, nil
 }
 
@@ -951,6 +958,8 @@ func (s *Service) CompleteInstall(
 		return nil, fmt.Errorf("cannot marshal connector install settings: %w", err)
 	}
 
+	created := false
+
 	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
@@ -1008,6 +1017,8 @@ func (s *Service) CompleteInstall(
 				if err := s.recordInitialAccount(ctx, tx, scope, cnnctr); err != nil {
 					return err
 				}
+
+				created = true
 			default:
 				return fmt.Errorf("cannot load connector: %w", err)
 			}
@@ -1021,6 +1032,10 @@ func (s *Service) CompleteInstall(
 	)
 	if err != nil {
 		return nil, err
+	}
+
+	if created {
+		s.probeNewConnector(ctx, cnnctr.ID)
 	}
 
 	return cnnctr, nil

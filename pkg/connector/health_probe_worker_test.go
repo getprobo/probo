@@ -312,6 +312,29 @@ type seededHealth struct {
 	connector *coredata.Connector
 }
 
+func TestHealthProbe_WorkerCancelLeavesRunRunning(t *testing.T) {
+	t.Parallel()
+
+	seeded := seedHealthConnector(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	handler := connector.NewHealthProbeHandlerForTest(
+		seeded.pg,
+		func(ctx context.Context, _ coredata.Scoper, _ gid.GID) (coredata.ConnectorHealthStatus, *string, error) {
+			cancel()
+			<-ctx.Done()
+
+			return "", nil, ctx.Err()
+		},
+	)
+
+	_, err := connector.ProbeConnectorForTest(handler, ctx, seeded.connector.ID)
+	require.Error(t, err)
+
+	run := loadLatestHealthProbe(t, seeded)
+	assert.Equal(t, coredata.ConnectorHealthProbeStatusRunning, run.Status)
+	assert.Empty(t, loadHealthEvents(t, seeded))
+}
+
 func seedHealthConnector(t *testing.T) seededHealth {
 	t.Helper()
 

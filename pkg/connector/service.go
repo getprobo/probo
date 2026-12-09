@@ -41,6 +41,7 @@ type (
 		federation  *identityfederation.Issuer
 		registerer  prometheus.Registerer
 		httpOptions []httpclient.Option
+		healthProbe HealthProbeFunc
 	}
 )
 
@@ -71,6 +72,14 @@ func WithHTTPOptions(opts ...httpclient.Option) Option {
 	}
 }
 
+// WithHealthProbe is the classifier Create runs for a new connector. It is
+// the same function the hourly worker uses.
+func WithHealthProbe(probe HealthProbeFunc) Option {
+	return func(o *options) {
+		o.healthProbe = probe
+	}
+}
+
 func NewService(
 	pgClient *pg.Client,
 	encryptionKey cipher.EncryptionKey,
@@ -97,6 +106,7 @@ func NewService(
 		federation:        o.federation,
 		logger:            logger,
 		httpOptions:       o.httpOptions,
+		healthProbe:       o.healthProbe,
 		nameWorker: newAccountNameWorker(
 			pgClient,
 			encryptionKey,
