@@ -64,6 +64,7 @@ import * as tia from './tia';
 import * as compliancePortal from './compliancePortal';
 import * as attachment from './attachment';
 import * as connector from './connector';
+import * as connectorHealthEvent from './connectorHealthEvent';
 import * as thirdParty from './thirdParty';
 import * as webhook from './webhook';
 
@@ -92,6 +93,7 @@ export const resources: Record<string, ResourceModule> = {
 	businessFunction: businessFunction as ResourceModule,
 	control: control as ResourceModule,
 	connector: connector as ResourceModule,
+	connectorHealthEvent: connectorHealthEvent as ResourceModule,
 	attachment: attachment as ResourceModule,
 	cookieBanner: cookieBanner as ResourceModule,
 	cookieCategory: cookieCategory as ResourceModule,

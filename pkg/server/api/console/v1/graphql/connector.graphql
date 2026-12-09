@@ -402,16 +402,22 @@ input ConnectorFilter {
 }
 
 """
-Why a connector's credential is or is not usable right now.
+Why the last probe did or did not establish a usable connection.
 
-DISCONNECTED covers every reason the credential itself did not work —
-revoked, expired, a role Probo cannot assume, a provider outage — because
-the underlying failure wraps provider-controlled text and stays
-server-side. A credential the provider took before refusing the operation
-is NOT_AUTHORIZED instead: a different thing for the customer to fix.
+DISCONNECTED means the probe did not establish a usable connection.
+The credential may still be valid, as when the endpoint is not the
+provider's API. The underlying failure wraps provider-controlled text
+and stays server-side. A credential the provider took before refusing
+the operation is NOT_AUTHORIZED instead: a different thing for the
+customer to fix.
 """
 enum ConnectorConnectionStatus {
     CONNECTED
+    """
+    The probe ran and did not establish a usable connection. The
+    credential may still be valid, as when the endpoint is not the
+    provider's API. The provider's own message stays server-side.
+    """
     DISCONNECTED
     """
     NOT_AUTHORIZED means the provider accepted the credential and refused the
@@ -420,6 +426,9 @@ enum ConnectorConnectionStatus {
     apart from DISCONNECTED.
     """
     NOT_AUTHORIZED
+    """
+    The probe succeeded, and the connector must be reconnected.
+    """
     RECONNECT_REQUIRED
 }
 
@@ -437,11 +446,10 @@ type Connector implements Node {
     apiKeyFormat: ConnectorAPIKeyFormat @goField(forceResolver: true)
     oauth2Scopes: [String!]! @goField(forceResolver: true)
     """
-    connectionStatus probes the provider live on every read, so selecting it
-    across a list of connectors costs one outbound call per connector. Select
-    it on a single connector, or on the one a mutation just returned.
+    connectionStatus is the newest stored health verdict. Null when no probe
+    has recorded one yet. Reading it does not call the provider.
     """
-    connectionStatus: ConnectorConnectionStatus! @goField(forceResolver: true)
+    connectionStatus: ConnectorConnectionStatus @goField(forceResolver: true)
     """
     displayName is the provider's own name as it should be shown to a user
     ("Google Workspace", not GOOGLE_WORKSPACE).
@@ -503,6 +511,18 @@ type Connector implements Node {
     """
     providerOrganizations: ProviderOrganizations! @goField(forceResolver: true)
     selectedOrganization: String @goField(forceResolver: true)
+    """
+    healthEvents is the history of background health probes, newest first.
+    Reading it does not call the provider. connectionStatus is the newest
+    of these events, or null when the list is empty.
+    """
+    healthEvents(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: ConnectorHealthEventOrder
+    ): ConnectorHealthEventConnection! @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
 }
@@ -513,11 +533,10 @@ type ConnectorAccount implements Node {
     externalAccountId: String!
     name: String!
     """
-    connectionStatus probes the provider live on every read. Phase 1 still
-    probes the connector's initial account, never this row's
-    externalAccountId.
+    connectionStatus is the connector's newest stored health verdict, not a
+    probe of this row. Null when no probe has recorded one yet.
     """
-    connectionStatus: ConnectorConnectionStatus! @goField(forceResolver: true)
+    connectionStatus: ConnectorConnectionStatus @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 }

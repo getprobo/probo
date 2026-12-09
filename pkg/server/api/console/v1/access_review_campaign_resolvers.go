@@ -645,49 +645,62 @@ func (r *accessReviewSourceResolver) NeedsConfiguration(ctx context.Context, obj
 // The state belongs to the connector, so this is Connector.connectionStatus
 // plus the one case a connector cannot express: a manual CSV source, which has
 // no connector to be connected to.
-func (r *accessReviewSourceResolver) ConnectionStatus(ctx context.Context, obj *types.AccessReviewSource) (types.AccessReviewSourceConnectionStatus, error) {
+func (r *accessReviewSourceResolver) ConnectionStatus(ctx context.Context, obj *types.AccessReviewSource) (*types.AccessReviewSourceConnectionStatus, error) {
+	notApplicable := types.AccessReviewSourceConnectionStatusNotApplicable
+
 	if obj.ConnectorAccountID == nil {
-		return types.AccessReviewSourceConnectionStatusNotApplicable, nil
+		return &notApplicable, nil
 	}
 
-	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionSourceGet)
-	if err != nil {
-		return types.AccessReviewSourceConnectionStatusNotApplicable, err
+	if _, err := r.authorize(ctx, obj.ID, accessreview.ActionSourceGet); err != nil {
+		return &notApplicable, err
 	}
 
 	connectorID, err := r.sourceConnectorID(ctx, obj)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return types.AccessReviewSourceConnectionStatusNotApplicable, nil
+			return &notApplicable, nil
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot load connector account", log.Error(err))
 
-		return types.AccessReviewSourceConnectionStatusNotApplicable, gqlx.Internal(ctx)
+		return &notApplicable, gqlx.Internal(ctx)
 	}
 
 	if connectorID == nil {
-		return types.AccessReviewSourceConnectionStatusNotApplicable, nil
+		return &notApplicable, nil
 	}
 
-	status, err := r.connectorConnectionStatus(ctx, scope, *connectorID)
+	status, err := r.connectorConnectionStatus(ctx, *connectorID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return types.AccessReviewSourceConnectionStatusNotApplicable, nil
+			return &notApplicable, nil
 		}
 
-		return types.AccessReviewSourceConnectionStatusNotApplicable, err
+		return nil, err
 	}
 
-	switch status {
+	if status == nil {
+		return nil, nil
+	}
+
+	switch *status {
 	case types.ConnectorConnectionStatusConnected:
-		return types.AccessReviewSourceConnectionStatusConnected, nil
+		connected := types.AccessReviewSourceConnectionStatusConnected
+
+		return &connected, nil
 	case types.ConnectorConnectionStatusReconnectRequired:
-		return types.AccessReviewSourceConnectionStatusReconnectRequired, nil
+		reconnect := types.AccessReviewSourceConnectionStatusReconnectRequired
+
+		return &reconnect, nil
 	case types.ConnectorConnectionStatusNotAuthorized:
-		return types.AccessReviewSourceConnectionStatusNotAuthorized, nil
+		notAuthorized := types.AccessReviewSourceConnectionStatusNotAuthorized
+
+		return &notAuthorized, nil
 	default:
-		return types.AccessReviewSourceConnectionStatusDisconnected, nil
+		disconnected := types.AccessReviewSourceConnectionStatusDisconnected
+
+		return &disconnected, nil
 	}
 }
 

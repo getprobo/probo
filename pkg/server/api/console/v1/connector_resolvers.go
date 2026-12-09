@@ -80,22 +80,12 @@ func (r *connectorResolver) Oauth2Scopes(ctx context.Context, obj *types.Connect
 }
 
 // ConnectionStatus is the resolver for the connectionStatus field.
-func (r *connectorResolver) ConnectionStatus(ctx context.Context, obj *types.Connector) (types.ConnectorConnectionStatus, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet)
-	if err != nil {
-		return "", err
+func (r *connectorResolver) ConnectionStatus(ctx context.Context, obj *types.Connector) (*types.ConnectorConnectionStatus, error) {
+	if _, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet); err != nil {
+		return nil, err
 	}
 
-	status, err := r.connectorConnectionStatus(ctx, scope, obj.ID)
-	if err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return "", gqlx.NotFound(ctx, err)
-		}
-
-		return "", err
-	}
-
-	return status, nil
+	return r.connectorConnectionStatus(ctx, obj.ID)
 }
 
 // DisplayName is the resolver for the displayName field.
@@ -375,6 +365,37 @@ func (r *connectorResolver) SelectedOrganization(ctx context.Context, obj *types
 	return &slug, nil
 }
 
+// HealthEvents is the resolver for the healthEvents field.
+func (r *connectorResolver) HealthEvents(ctx context.Context, obj *types.Connector, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ConnectorHealthEventOrderBy) (*types.ConnectorHealthEventConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.ConnectorHealthEventOrderField]{
+		Field:     coredata.ConnectorHealthEventOrderFieldObservedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.ConnectorHealthEventOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	events, err := r.probo.Connectors.ListHealthEvents(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list connector health events", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewConnectorHealthEventConnection(events, r, obj.ID), nil
+}
+
 // Permission is the resolver for the permission field.
 func (r *connectorResolver) Permission(ctx context.Context, obj *types.Connector, action string) (bool, error) {
 	return r.Resolver.Permission(ctx, obj, action)
@@ -402,22 +423,12 @@ func (r *connectorAccountResolver) Connector(ctx context.Context, obj *types.Con
 }
 
 // ConnectionStatus is the resolver for the connectionStatus field.
-func (r *connectorAccountResolver) ConnectionStatus(ctx context.Context, obj *types.ConnectorAccount) (types.ConnectorConnectionStatus, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet)
-	if err != nil {
-		return "", err
+func (r *connectorAccountResolver) ConnectionStatus(ctx context.Context, obj *types.ConnectorAccount) (*types.ConnectorConnectionStatus, error) {
+	if _, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet); err != nil {
+		return nil, err
 	}
 
-	status, err := r.connectorConnectionStatus(ctx, scope, obj.Connector.ID)
-	if err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return "", gqlx.NotFound(ctx, err)
-		}
-
-		return "", err
-	}
-
-	return status, nil
+	return r.connectorConnectionStatus(ctx, obj.Connector.ID)
 }
 
 // TotalCount is the resolver for the totalCount field.

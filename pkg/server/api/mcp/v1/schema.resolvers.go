@@ -10647,7 +10647,14 @@ func (r *Resolver) ListConnectorsTool(ctx context.Context, req *mcp.CallToolRequ
 
 	result := make([]*types.Connector, len(connectors))
 	for i, cnnctr := range connectors {
-		result[i] = types.NewConnector(cnnctr, r.connectorConnectionStatus(ctx, scope, cnnctr.ID))
+		status, err := r.connectorConnectionStatus(ctx, scope, cnnctr.ID)
+		if err != nil {
+			r.logger.ErrorCtx(ctx, "cannot load connector health", log.Error(err))
+
+			return nil, types.ListConnectorsOutput{}, fmt.Errorf("internal server error")
+		}
+
+		result[i] = types.NewConnector(cnnctr, status)
 	}
 
 	return nil, types.ListConnectorsOutput{Connectors: result}, nil
@@ -10670,8 +10677,15 @@ func (r *Resolver) GetConnectorTool(ctx context.Context, req *mcp.CallToolReques
 		return nil, types.GetConnectorOutput{}, fmt.Errorf("internal server error")
 	}
 
+	status, err := r.connectorConnectionStatus(ctx, scope, cnnctr.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot load connector health", log.Error(err))
+
+		return nil, types.GetConnectorOutput{}, fmt.Errorf("internal server error")
+	}
+
 	return nil, types.GetConnectorOutput{
-		Connector: types.NewConnector(cnnctr, r.connectorConnectionStatus(ctx, scope, cnnctr.ID)),
+		Connector: types.NewConnector(cnnctr, status),
 	}, nil
 }
 
@@ -11067,11 +11081,15 @@ func (r *Resolver) UpdateConnectorTool(ctx context.Context, req *mcp.CallToolReq
 		return nil, types.UpdateConnectorOutput{}, connectorMCPWriteError(ctx, r.logger, "cannot update connector", err)
 	}
 
+	status, err := r.connectorConnectionStatus(ctx, scope, cnnctr.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot load connector health", log.Error(err))
+
+		status = nil
+	}
+
 	return nil, types.UpdateConnectorOutput{
-		Connector: types.NewConnector(
-			cnnctr,
-			r.connectorConnectionStatus(ctx, scope, cnnctr.ID),
-		),
+		Connector: types.NewConnector(cnnctr, status),
 	}, nil
 }
 
@@ -13104,5 +13122,57 @@ func (r *Resolver) PlanAuditProgramNextAuditTool(ctx context.Context, req *mcp.C
 
 	return nil, types.PlanAuditProgramNextAuditOutput{
 		Audit: result,
+	}, nil
+}
+
+func (r *Resolver) ListConnectorHealthEventsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListConnectorHealthEventsInput) (*mcp.CallToolResult, types.ListConnectorHealthEventsOutput, error) {
+	scope, err := r.Authorize(ctx, input.ConnectorID, probo.ActionConnectorGet)
+	if err != nil {
+		return nil, types.ListConnectorHealthEventsOutput{}, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.ConnectorHealthEventOrderField]{
+		Field:     coredata.ConnectorHealthEventOrderFieldObservedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if input.OrderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.ConnectorHealthEventOrderField]{
+			Field:     input.OrderBy.Field,
+			Direction: input.OrderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
+
+	eventPage, err := r.proboSvc.Connectors.ListHealthEvents(ctx, scope, input.ConnectorID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list connector health events", log.Error(err))
+
+		return nil, types.ListConnectorHealthEventsOutput{}, fmt.Errorf("internal server error")
+	}
+
+	return nil, types.NewListConnectorHealthEventsOutput(eventPage), nil
+}
+
+func (r *Resolver) GetConnectorHealthEventTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetConnectorHealthEventInput) (*mcp.CallToolResult, types.GetConnectorHealthEventOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionConnectorGet)
+	if err != nil {
+		return nil, types.GetConnectorHealthEventOutput{}, err
+	}
+
+	event, err := r.proboSvc.Connectors.GetHealthEvent(ctx, scope, input.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, types.GetConnectorHealthEventOutput{}, fmt.Errorf("resource not found")
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot get connector health event", log.Error(err))
+
+		return nil, types.GetConnectorHealthEventOutput{}, fmt.Errorf("internal server error")
+	}
+
+	return nil, types.GetConnectorHealthEventOutput{
+		ConnectorHealthEvent: types.NewConnectorHealthEvent(event),
 	}, nil
 }

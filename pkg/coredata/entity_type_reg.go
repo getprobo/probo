@@ -183,6 +183,8 @@ const (
 	AssetSyncEntityType                              uint16 = 151
 	AssetChangeEventEntityType                       uint16 = 152
 	AuditProgramEntityType                           uint16 = 153
+	ConnectorHealthProbeEntityType                   uint16 = 154
+	ConnectorHealthEventEntityType                   uint16 = 155
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -461,6 +463,10 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &AssetChangeEvent{ID: id}, true
 	case AuditProgramEntityType:
 		return &AuditProgram{ID: id}, true
+	case ConnectorHealthProbeEntityType:
+		return &ConnectorHealthProbe{ID: id}, true
+	case ConnectorHealthEventEntityType:
+		return &ConnectorHealthEvent{ID: id}, true
 	default:
 		return nil, false
 	}

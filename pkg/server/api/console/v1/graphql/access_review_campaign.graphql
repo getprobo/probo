@@ -344,7 +344,12 @@ type AccessReviewSource implements Node {
     csvData: String
     providerOrganizations: ProviderOrganizations! @goField(forceResolver: true)
     needsConfiguration: Boolean! @goField(forceResolver: true)
-    connectionStatus: AccessReviewSourceConnectionStatus! @goField(forceResolver: true)
+    """
+    connectionStatus is the connector's newest stored health verdict. Null
+    when the source has a connector and no probe has recorded one yet.
+    NOT_APPLICABLE when the source has no connector.
+    """
+    connectionStatus: AccessReviewSourceConnectionStatus @goField(forceResolver: true)
     selectedOrganization: String @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!

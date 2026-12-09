@@ -133,6 +133,7 @@ type (
 		ConnectorAccount                           *dataloadgen.Loader[gid.GID, *coredata.ConnectorAccount]
 		OrganizationConnector                      *dataloadgen.Loader[OrganizationConnectorKey, *coredata.Connector]
 		ConnectorUsedBySCIMBridge                  *dataloadgen.Loader[gid.GID, bool]
+		ConnectorLatestHealthEvent                 *dataloadgen.Loader[gid.GID, *coredata.ConnectorHealthEvent]
 		ThirdParty                                 *dataloadgen.Loader[gid.GID, *coredata.ThirdParty]
 		Document                                   *dataloadgen.Loader[gid.GID, *coredata.Document]
 		Profile                                    *dataloadgen.Loader[gid.GID, *coredata.MembershipProfile]
@@ -230,6 +231,7 @@ func (f *batchFetcher) newLoaders() *Loaders {
 		ConnectorAccount:                         dataloadgen.NewMappedLoader(f.fetchConnectorAccounts),
 		OrganizationConnector:                    dataloadgen.NewMappedLoader(f.fetchOrganizationConnectors),
 		ConnectorUsedBySCIMBridge:                dataloadgen.NewMappedLoader(f.fetchConnectorUsedBySCIMBridge),
+		ConnectorLatestHealthEvent:               dataloadgen.NewMappedLoader(f.fetchConnectorLatestHealthEvents),
 		ThirdParty:                               dataloadgen.NewMappedLoader(f.fetchThirdParties),
 		Document:                                 dataloadgen.NewMappedLoader(f.fetchDocuments),
 		Profile:                                  dataloadgen.NewMappedLoader(f.fetchProfiles),
@@ -936,6 +938,28 @@ func (f *batchFetcher) fetchConnectorUsedBySCIMBridge(
 		}
 
 		maps.Copy(result, held)
+	}
+
+	return result, nil
+}
+
+func (f *batchFetcher) fetchConnectorLatestHealthEvents(
+	ctx context.Context,
+	keys []gid.GID,
+) (map[gid.GID]*coredata.ConnectorHealthEvent, error) {
+	result := make(map[gid.GID]*coredata.ConnectorHealthEvent, len(keys))
+
+	for tenantID, connectorIDs := range gidKeysByTenant(keys) {
+		events, err := f.probo.Connectors.LatestHealthEventsByConnectorIDs(
+			ctx,
+			scopeFromContext(ctx, tenantID),
+			connectorIDs,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("cannot batch load connector health events: %w", err)
+		}
+
+		maps.Copy(result, events)
 	}
 
 	return result, nil

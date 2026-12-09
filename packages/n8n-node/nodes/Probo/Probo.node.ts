@@ -178,6 +178,11 @@ export class Probo implements INodeType {
 						description: 'Manage connectors and connector accounts',
 					},
 					{
+						name: 'Connector Health Event',
+						value: 'connectorHealthEvent',
+						description: 'Read background connector health probe results',
+					},
+					{
 						name: 'Control',
 						value: 'control',
 						description: 'Manage controls',

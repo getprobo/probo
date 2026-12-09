@@ -296,9 +296,8 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	orgID := owner.GetOrganizationID().String()
 
-	// displayName and documentationUrl are selected here and connectionStatus
-	// is not: the first two read the provider registration, while the third
-	// would probe Brex live from a test.
+	// displayName and documentationUrl read the provider registration.
+	// healthEvents is the stored probe history. A new connector has none.
 	const query = `
 		mutation($input: CreateAPIKeyConnectorInput!) {
 			createAPIKeyConnector(input: $input) {
@@ -307,6 +306,10 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 					provider
 					displayName
 					documentationUrl
+					healthEvents(first: 1) {
+						totalCount
+						edges { node { id } }
+					}
 				}
 			}
 		}
@@ -319,6 +322,14 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 				Provider         string  `json:"provider"`
 				DisplayName      string  `json:"displayName"`
 				DocumentationURL *string `json:"documentationUrl"`
+				HealthEvents     struct {
+					TotalCount int `json:"totalCount"`
+					Edges      []struct {
+						Node struct {
+							ID string `json:"id"`
+						} `json:"node"`
+					} `json:"edges"`
+				} `json:"healthEvents"`
 			} `json:"connector"`
 		} `json:"createAPIKeyConnector"`
 	}
@@ -344,6 +355,8 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 		"https://www.probo.com/docs/product/access-review/brex",
 		*connector.DocumentationURL,
 	)
+	assert.Equal(t, 0, connector.HealthEvents.TotalCount)
+	assert.Empty(t, connector.HealthEvents.Edges)
 }
 
 // TestCreateAPIKeyConnectorSentryMissingSlug asserts that creating a

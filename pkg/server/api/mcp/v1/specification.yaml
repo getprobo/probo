@@ -13429,12 +13429,11 @@ components:
         - RECONNECT_REQUIRED
         - NOT_AUTHORIZED
       description: >-
-        Whether the connector credential is usable right now. NOT_AUTHORIZED
-        means the provider accepted the credential and refused the operation,
-        which the customer fixes on their plan or their roles rather than by
-        supplying another credential. DISCONNECTED covers every other reason it
-        did not work, because the underlying failure wraps provider-controlled
-        text and stays server-side.
+        Newest stored health verdict for the connector. Null when no probe
+        has recorded one yet. NOT_AUTHORIZED means the provider accepted the
+        credential and refused the operation. DISCONNECTED means the probe
+        did not establish a usable connection. RECONNECT_REQUIRED means the
+        probe succeeded and the connector must be reconnected.
 
     Connector:
       type: object
@@ -13443,7 +13442,6 @@ components:
         - name
         - provider
         - protocol
-        - connection_status
         - created_at
       properties:
         id:
@@ -13461,8 +13459,12 @@ components:
           type: string
           description: Connector protocol
         connection_status:
-          $ref: "#/components/schemas/ConnectorConnectionStatus"
-          description: Whether the connector credential is usable right now
+          anyOf:
+            - $ref: "#/components/schemas/ConnectorConnectionStatus"
+            - type: "null"
+          description: >-
+            Newest stored health verdict. Null when no probe has recorded
+            one yet. Reading it does not call the provider.
         created_at:
           type: string
           format: date-time
@@ -13758,6 +13760,126 @@ components:
       properties:
         connector:
           $ref: "#/components/schemas/Connector"
+
+    ConnectorHealthStatus:
+      type: string
+      description: >-
+        Why a background health probe classified a connector. DISCONNECTED
+        means the probe did not establish a usable connection. NOT_AUTHORIZED
+        means the provider accepted the credential and refused the operation.
+        RECONNECT_REQUIRED means the probe succeeded and the connector must
+        be reconnected.
+      enum:
+        - CONNECTED
+        - DISCONNECTED
+        - NOT_AUTHORIZED
+        - RECONNECT_REQUIRED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ConnectorHealthStatus
+
+    ConnectorHealthEventOrderField:
+      type: string
+      enum:
+        - OBSERVED_AT
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ConnectorHealthEventOrderField
+
+    ConnectorHealthEventOrderBy:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          $ref: "#/components/schemas/ConnectorHealthEventOrderField"
+          description: Connector health event order field
+        direction:
+          $ref: "#/components/schemas/OrderDirection"
+          description: Connector health event order direction
+
+    ConnectorHealthEvent:
+      type: object
+      required:
+        - id
+        - organization_id
+        - connector_id
+        - observed_at
+        - status
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Connector health event ID
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        connector_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector ID
+        observed_at:
+          type: string
+          format: date-time
+          description: When the probe recorded the verdict
+        status:
+          $ref: "#/components/schemas/ConnectorHealthStatus"
+          description: Connector health status
+        failure_code:
+          anyOf:
+            - type: string
+              description: Token for a probe that did not connect
+            - type: "null"
+              description: The probe connected
+          description: >-
+            Token for a probe that did not connect, such as
+            credential_rejected_401. It is not text from the provider.
+
+    ListConnectorHealthEventsInput:
+      type: object
+      required:
+        - connector_id
+      properties:
+        connector_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector ID
+        order_by:
+          $ref: "#/components/schemas/ConnectorHealthEventOrderBy"
+          description: Connector health event order by
+        size:
+          type: integer
+          description: Page size
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+
+    ListConnectorHealthEventsOutput:
+      type: object
+      required:
+        - connector_health_events
+      properties:
+        connector_health_events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConnectorHealthEvent"
+          description: List of connector health events
+        next_cursor:
+          anyOf:
+            - $ref: "#/components/schemas/CursorKey"
+            - type: "null"
+          description: Next page cursor
+
+    GetConnectorHealthEventInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Connector health event ID
+
+    GetConnectorHealthEventOutput:
+      type: object
+      required:
+        - connector_health_event
+      properties:
+        connector_health_event:
+          $ref: "#/components/schemas/ConnectorHealthEvent"
 
     UpdateConnectorMCPInput:
       type: object
@@ -23644,6 +23766,33 @@ tools:
       $ref: "#/components/schemas/GetConnectorMCPInput"
     outputSchema:
       $ref: "#/components/schemas/GetConnectorMCPOutput"
+  - name: listConnectorHealthEvents
+    title: List Connector Health Events
+    description: >-
+      List background health probe results for a connector, newest first by
+      default; order_by can change the direction. This does not call the
+      provider.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListConnectorHealthEventsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListConnectorHealthEventsOutput"
+  - name: getConnectorHealthEvent
+    title: Get Connector Health Event
+    description: Get a connector health probe result by ID
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetConnectorHealthEventInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetConnectorHealthEventOutput"
   - name: updateConnector
     title: Update Connector
     description: Rename a connector

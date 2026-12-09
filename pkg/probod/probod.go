@@ -1626,6 +1626,25 @@ func (impl *Implm) Run(
 		},
 	)
 
+	healthProbeWorker := connector.NewHealthProbeWorker(
+		pgClient,
+		accessReviewService.ClassifyConnectorHealth,
+		l.Named("connector-health-probe-worker"),
+		worker.WithInterval(30*time.Second),
+		worker.WithMaxConcurrency(10),
+		worker.WithRegisterer(r),
+		worker.WithTracerProvider(tp),
+	)
+	healthProbeWorkerCtx, stopHealthProbeWorker := context.WithCancel(context.Background())
+
+	wg.Go(
+		func() {
+			if err := healthProbeWorker.Run(healthProbeWorkerCtx); err != nil {
+				cancel(fmt.Errorf("connector health probe worker crashed: %w", err))
+			}
+		},
+	)
+
 	accessReviewWorkerCtx, stopAccessReviewWorker := context.WithCancel(context.Background())
 
 	wg.Go(
@@ -1985,6 +2004,7 @@ func (impl *Implm) Run(
 	stopAccessReviewWorker()
 	stopConnectorsService()
 	stopAssetSyncWorker()
+	stopHealthProbeWorker()
 	stopAuditLogRetentionWorker()
 	stopIAMService()
 	stopITAMGC()

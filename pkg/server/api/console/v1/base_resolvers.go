@@ -399,6 +399,16 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewAssetChangeEvent(event), nil
 		}
+	case coredata.ConnectorHealthEventEntityType:
+		action = probo.ActionConnectorGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			event, err := r.probo.Connectors.GetHealthEvent(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewConnectorHealthEvent(event), nil
+		}
 	case coredata.DatumEntityType:
 		action = probo.ActionDatumList
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
