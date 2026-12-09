@@ -38,8 +38,7 @@ const (
 	VercelTeamMissing = "vercel_team_missing"
 
 	// Vercel path elements joined onto the driver's base URL. The members
-	// prefix/suffix pair is concatenated rather than joined because the team
-	// ID between them must reach url.URL.String() unescaped; see queryMembers.
+	// prefix/suffix pair is concatenated, not joined; see VercelTeamMembersURL.
 	vercelTeamMembersPathPrefix = "/v3/teams/"
 	vercelTeamMembersPathSuffix = "/members"
 
@@ -152,6 +151,22 @@ func (d *VercelDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error
 	return nil, fmt.Errorf("cannot list all vercel accounts: %w", ErrPaginationLimitReached)
 }
 
+// VercelTeamMembersURL returns a team's members endpoint. The team ID is
+// concatenated, not url.PathEscape'd: url.URL.String() escapes the assembled
+// Path on its own, and escaping here first would change the emitted URL.
+func VercelTeamMembersURL(baseURL, teamID string) (*url.URL, error) {
+	base, err := url.Parse(baseURL)
+	if err != nil {
+		return nil, fmt.Errorf("cannot parse vercel base URL: %w", err)
+	}
+
+	return &url.URL{
+		Scheme: base.Scheme,
+		Host:   base.Host,
+		Path:   base.Path + vercelTeamMembersPathPrefix + teamID + vercelTeamMembersPathSuffix,
+	}, nil
+}
+
 func (d *VercelDriver) queryMembers(ctx context.Context, cursor string) (*vercelMembersPage, error) {
 	q := url.Values{}
 	q.Set("limit", "100")
@@ -160,20 +175,12 @@ func (d *VercelDriver) queryMembers(ctx context.Context, cursor string) (*vercel
 		q.Set("until", cursor)
 	}
 
-	base, err := url.Parse(d.baseURL)
+	u, err := VercelTeamMembersURL(d.baseURL, d.teamID)
 	if err != nil {
-		return nil, fmt.Errorf("cannot parse vercel base URL: %w", err)
+		return nil, fmt.Errorf("cannot build vercel members URL: %w", err)
 	}
 
-	// The team ID is concatenated, not url.PathEscape'd: url.URL.String()
-	// escapes the assembled Path on its own, and escaping here first would
-	// change the emitted URL.
-	u := url.URL{
-		Scheme:   base.Scheme,
-		Host:     base.Host,
-		Path:     base.Path + vercelTeamMembersPathPrefix + d.teamID + vercelTeamMembersPathSuffix,
-		RawQuery: q.Encode(),
-	}
+	u.RawQuery = q.Encode()
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {

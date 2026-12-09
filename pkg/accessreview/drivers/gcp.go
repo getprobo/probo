@@ -22,6 +22,7 @@ package drivers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -80,13 +81,14 @@ func (d *GCPDriver) ListAccounts(ctx context.Context) ([]AccountRecord, error) {
 
 	if err := enrichGCPIdentities(ctx, d.session, records); err != nil {
 		if ctx.Err() != nil {
-			return nil, err
+			return nil, fmt.Errorf("cannot enrich gcp identities: %w", ctx.Err())
 		}
 
 		d.logger.WarnCtx(
 			ctx,
 			"cannot enrich gcp activity, reporting last login and mfa unknown",
-			cloudgcp.SafeLogFields(err)...,
+			// A timeout is no Google API error, so SafeLogFields drops it.
+			append(cloudgcp.SafeLogFields(err), log.Bool("timeout", errors.Is(err, context.DeadlineExceeded)))...,
 		)
 	}
 
