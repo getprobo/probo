@@ -37,21 +37,20 @@ func TestOAuth2ScopeMappings_AssetTokens(t *testing.T) {
 	t.Parallel()
 
 	reg := assetScopeRegistry()
+	actions := []string{
+		probo.ActionAssetGet,
+		probo.ActionAssetList,
+		probo.ActionAssetCreate,
+		probo.ActionAssetUpdate,
+		probo.ActionAssetDelete,
+		probo.ActionAssetPublish,
+		probo.ActionAssetRefresh,
+	}
 
 	t.Run("issued v1 asset scope still grants every asset action", func(t *testing.T) {
 		t.Parallel()
 
 		token := coredata.OAuth2Scopes{probo.ScopeV1Asset}
-		actions := []string{
-			probo.ActionAssetGet,
-			probo.ActionAssetList,
-			probo.ActionAssetCreate,
-			probo.ActionAssetUpdate,
-			probo.ActionAssetDelete,
-			probo.ActionAssetPublish,
-			probo.ActionAssetRefresh,
-		}
-
 		for _, action := range actions {
 			assert.True(t, reg.Allows(token, action), action)
 		}
@@ -61,11 +60,10 @@ func TestOAuth2ScopeMappings_AssetTokens(t *testing.T) {
 		t.Parallel()
 
 		token := coredata.OAuth2Scopes{probo.ScopeV1AssetRead}
-
-		assert.True(t, reg.Allows(token, probo.ActionAssetGet))
-		assert.True(t, reg.Allows(token, probo.ActionAssetList))
-		assert.False(t, reg.Allows(token, probo.ActionAssetCreate))
-		assert.False(t, reg.Allows(token, probo.ActionAssetRefresh))
+		for _, action := range actions {
+			read := action == probo.ActionAssetGet || action == probo.ActionAssetList
+			assert.Equal(t, read, reg.Allows(token, action), action)
+		}
 	})
 
 	t.Run("core asset claims do not authorize v1 actions", func(t *testing.T) {
@@ -85,8 +83,9 @@ func TestOAuth2ScopeMappings_AssetTokens(t *testing.T) {
 		}
 
 		for _, claim := range claims {
-			assert.False(t, reg.Allows(coredata.OAuth2Scopes{claim}, probo.ActionAssetGet), claim)
-			assert.False(t, reg.Allows(coredata.OAuth2Scopes{claim}, probo.ActionAssetRefresh), claim)
+			for _, action := range actions {
+				assert.False(t, reg.Allows(coredata.OAuth2Scopes{claim}, action), "%s %s", claim, action)
+			}
 		}
 	})
 }
