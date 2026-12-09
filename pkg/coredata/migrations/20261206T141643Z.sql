@@ -1,0 +1,36 @@
+-- Copyright (c) 2026 Probo Inc <hello@probo.com>.
+--
+-- Permission is hereby granted, free of charge, to any person obtaining a copy
+-- of this software and associated documentation files (the "Software"), to deal
+-- in the Software without restriction, including without limitation the rights
+-- to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-- copies of the Software, and to permit persons to whom the Software is
+-- furnished to do so, subject to the following conditions:
+--
+-- The above copyright notice and this permission notice shall be included in
+-- all copies or substantial portions of the Software.
+--
+-- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-- FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-- AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-- LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-- SOFTWARE.
+
+-- Deleting a retired execution cascades into its inputs, and no agent_inputs
+-- index starts with agent_execution_id, so each deleted execution read the
+-- whole table. In a synthetic run on Postgres 18 with a million inputs,
+-- retiring 1,000 executions spent 60 s in that cascade while holding their
+-- row locks, and 6 ms with this index. It also serves the pending load, which
+-- reads one execution's inputs.
+--
+-- IF NOT EXISTS so this is a no-op where the index was already built by hand.
+-- CREATE INDEX blocks writes to agent_inputs, which takes a row for every
+-- message the agent receives, for the whole build; an operator can build it
+-- CONCURRENTLY before deploy with this exact definition. A failed
+-- CONCURRENTLY build leaves an invalid index that IF NOT EXISTS keeps: check
+-- pg_index.indisvalid and rebuild it if false. CONCURRENTLY cannot run here:
+-- the migration runner wraps each file in a transaction.
+CREATE INDEX IF NOT EXISTS idx_agent_inputs_agent_execution_id
+    ON agent_inputs (agent_execution_id);
