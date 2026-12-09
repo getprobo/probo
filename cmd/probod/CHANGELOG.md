@@ -4,6 +4,8 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.368.0] - 2026-12-09
+
 ### Added
 
 - HTTP routes share one rate-limit map. `PROBOD_API_RATE_LIMIT`, or
@@ -12,6 +14,17 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
   and verify together. Without that entry, the group uses `default`.
   When neither is set, the group allows 10 requests per 60 seconds
   per client IP
+- Connector details list the health probes behind the current
+  connection status, the same way asset changes and device reports
+  are listed. Each probe shows the connection badge used on connector
+  cards, and an empty failure code shows as an em dash
+
+### Fixed
+
+- Integrations and access review pages no longer throw when a
+  connector has not been probed yet and its connection status is null
+- Access review source rows no longer stay in a loading placeholder
+  after their connection status has settled without a verdict
 
 ## [0.367.0] - 2026-12-09
 
