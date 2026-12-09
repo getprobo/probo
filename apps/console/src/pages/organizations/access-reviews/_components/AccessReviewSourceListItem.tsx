@@ -85,7 +85,7 @@ const fragment = graphql`
 
 const statusFragment = graphql`
   fragment AccessReviewSourceListItem_status on AccessReviewSource {
-    connectionStatus @required(action: THROW)
+    connectionStatus
   }
 `;
 
@@ -140,6 +140,7 @@ export function AccessReviewSourceListItem({
       fallback={(
         <AccessReviewSourceRow
           {...row}
+          pending
           connectionStatus={null}
         />
       )}
@@ -157,13 +158,14 @@ interface AccessReviewSourceRowProps {
   connectionId: string;
   deleteOpen: boolean;
   onDeleteOpenChange: (open: boolean) => void;
+  pending?: boolean;
   connectionStatus: AccessReviewSourceConnectionStatus | null;
 }
 
 function DeferredAccessReviewSourceRow({
   statusKey,
   ...row
-}: Omit<AccessReviewSourceRowProps, "connectionStatus"> & {
+}: Omit<AccessReviewSourceRowProps, "connectionStatus" | "pending"> & {
   statusKey: AccessReviewSourceListItem_status$key;
 }) {
   const status = useFragment(statusFragment, statusKey);
@@ -181,6 +183,7 @@ function AccessReviewSourceRow({
   connectionId,
   deleteOpen,
   onDeleteOpenChange,
+  pending = false,
   connectionStatus,
 }: AccessReviewSourceRowProps) {
   const { i18n, t } = useTranslation();
@@ -299,9 +302,9 @@ function AccessReviewSourceRow({
     );
   }
 
-  if (connectionStatus == null) {
+  if (pending || connectionStatus == null) {
     return (
-      <Card aria-busy variant="soft" size={2} className={card()}>
+      <Card aria-busy={pending || undefined} variant="soft" size={2} className={card()}>
         <div className={header()}>
           <ThirdPartyLogo
             thirdParty={connector.provider}
@@ -322,7 +325,7 @@ function AccessReviewSourceRow({
           </div>
         </div>
         <div className={actions()}>
-          <ConnectionStatusPending />
+          {pending && <ConnectionStatusPending />}
           {deleteControl}
         </div>
       </Card>

@@ -51,7 +51,7 @@ const connectorAccountListContentFragment = graphql`
   fragment ConnectorAccountListContent_connector on Connector {
     id
     canReconnect @required(action: THROW)
-    connectionStatus @required(action: THROW)
+    connectionStatus
     providerOrganizations @required(action: THROW) {
       status
     }

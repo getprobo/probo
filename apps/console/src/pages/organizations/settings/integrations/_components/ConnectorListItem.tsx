@@ -56,7 +56,7 @@ const connectorListItemFragment = graphql`
     id
     name
     provider
-    connectionStatus @required(action: THROW)
+    connectionStatus
     canReconnect @required(action: THROW)
     protocol
     oauth2Scopes @required(action: THROW)

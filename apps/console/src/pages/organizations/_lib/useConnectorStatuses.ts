@@ -22,12 +22,13 @@ import { graphql, useFragment } from "react-relay";
 
 import type { useConnectorStatuses_connector$key } from "#/__generated__/core/useConnectorStatuses_connector.graphql";
 
-// Both fields probe the vendor on every read. List pages spread this
-// fragment once with @defer, so the page renders before the probes finish
-// and reading it suspends until they do.
+// providerOrganizations probes the vendor on every read (connectionStatus
+// reads the stored health verdict). List pages spread this fragment once with
+// @defer, so the page renders before the probes finish and reading it suspends
+// until they do.
 const connectorStatusesFragment = graphql`
   fragment useConnectorStatuses_connector on Connector @relay(plural: true) {
-    connectionStatus @required(action: THROW)
+    connectionStatus
     providerOrganizations @required(action: THROW) {
       status
     }
