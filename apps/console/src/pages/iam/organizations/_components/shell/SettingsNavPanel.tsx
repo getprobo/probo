@@ -45,6 +45,7 @@ const settingsNavPanelQuery = graphql`
         canListTasks: permission(action: "core:task:list")
         canListMembers: permission(action: "iam:membership:list")
         canListAuditLogEntries: permission(action: "iam:audit-log-entry:list")
+        canGetSigningSecret: permission(action: "core:organization-signing-secret:get")
       }
     }
   }
@@ -98,6 +99,12 @@ function SettingsNavPanelInner({ queryRef, group }: SettingsNavPanelInnerProps) 
         <NavPanelItem
           label={t("nav.webhooks")}
           to={navHref(organizationId, group, "webhooks")}
+        />
+      )}
+      {organization.canGetSigningSecret && (
+        <NavPanelItem
+          label={t("nav.signing")}
+          to={navHref(organizationId, group, "signing")}
         />
       )}
       {showIam && (

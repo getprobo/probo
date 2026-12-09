@@ -332,6 +332,14 @@ const routes = [
                     import("./pages/organizations/settings/TaskSynchronizationPageLoader"),
                 ),
               },
+              {
+                path: "signing",
+                Fallback: PageSkeleton,
+                Component: lazy(
+                  () =>
+                    import("./pages/organizations/settings/signing/SigningSettingsPageLoader"),
+                ),
+              },
               ...integrationRoutes,
               ...usersRoutes,
               ...authRoutes,

@@ -124,3 +124,5 @@ export {
 } from "@phosphor-icons/react";
 export { SocialIcon } from "./SocialIcon";
 export type { SocialIconProps } from "./SocialIcon";
+export { IconCopy } from "./IconCopy";
+export { IconPlusSmall as IconPlus } from "./IconPlusSmall";

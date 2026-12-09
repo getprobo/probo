@@ -28,6 +28,17 @@ export function formatDatetime(dateString?: string | null): string | undefined {
   return `${dateString}T00:00:00Z`;
 }
 
+export function formatDate(dateString?: string | null): string | undefined {
+  if (!dateString) return undefined;
+  const d = new Date(dateString);
+  if (isNaN(d.getTime())) return undefined;
+  return d.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 export function toPeriod(
   start?: string | null,
   end?: string | null,

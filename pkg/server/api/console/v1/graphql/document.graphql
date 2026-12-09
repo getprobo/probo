@@ -360,6 +360,7 @@ type Document implements Node & Taggable {
     updatedAt: Datetime!
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
+    signingConfig: DocumentSigningConfig @goField(forceResolver: true)
 }
 
 type DocumentContent

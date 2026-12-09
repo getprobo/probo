@@ -155,3 +155,8 @@ export type {
   TextSelection,
 } from "./RichEditor/repoSelection";
 export type { PmPresenceSelection } from "./RichEditor/repoPresence";
+
+// v2 Dialog and Select components needed by sign/clickwrap pages
+export { DialogPopup, type DialogPopupProps } from "./v2/Dialog/DialogPopup";
+export { SelectPopup, type SelectPopupProps } from "./v2/Select/SelectPopup";
+export { SelectItem as SelectOption, type SelectItemProps as SelectOptionProps } from "./v2/Select/SelectItem";
