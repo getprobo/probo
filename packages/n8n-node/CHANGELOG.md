@@ -4,6 +4,15 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.283.0] - 2026-12-09
+
+### Added
+
+- Audit Program resource with Create, Delete, Get, Get Many, Update and
+  Plan Next Audit operations. Audit Create and Update can link an audit
+  to a program
+- Connector Health Event resource with Get and Get Many operations
+
 ## [0.282.0] - 2026-12-08
 
 ### Added
