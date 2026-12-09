@@ -4,6 +4,8 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+## [0.37.0] - 2026-12-09
+
 ### Added
 
 - `probo.rateLimit` sets `PROBOD_API_RATE_LIMIT`. The map uses the same
