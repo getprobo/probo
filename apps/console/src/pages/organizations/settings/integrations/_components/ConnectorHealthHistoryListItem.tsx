@@ -25,6 +25,9 @@ import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
 import type { ConnectorHealthHistoryListItem_event$key } from "#/__generated__/core/ConnectorHealthHistoryListItem_event.graphql";
+import { connectionTone } from "#/pages/organizations/_lib/connectorStatus";
+
+import { ConnectorConnectionBadge } from "./ConnectorConnectionBadge";
 
 const connectorHealthHistoryListItemFragment = graphql`
   fragment ConnectorHealthHistoryListItem_event on ConnectorHealthEvent {
@@ -44,17 +47,30 @@ export function ConnectorHealthHistoryListItem({
   const { i18n, t } = useTranslation("organizations/settings/integrations");
   const event = useFragment(connectorHealthHistoryListItemFragment, eventKey);
   const observedAt = dateTimeFormat(i18n.language, event.observedAt);
-  const status = event.status == null
-    ? t("detailsPage.history.unknown")
-    : t(`detailsPage.status.${event.status}`, { defaultValue: event.status });
+  const status = event.status;
+  const failureCode = event.failureCode == null || event.failureCode.trim() === ""
+    ? t("detailsPage.history.emptyValue")
+    : event.failureCode;
 
   return (
     <TableRow align="center">
       <TableCell>
         {observedAt === "" ? t("detailsPage.history.unknown") : observedAt}
       </TableCell>
-      <TableCell overflow="truncate">{status}</TableCell>
-      <TableCell overflow="truncate">{event.failureCode}</TableCell>
+      <TableCell>
+        {status == null
+          ? t("detailsPage.history.unknown")
+          : (
+              <ConnectorConnectionBadge
+                aggregated={false}
+                aggregatedTotal={null}
+                connectedCount={status === "CONNECTED" ? 1 : 0}
+                tone={connectionTone(status)}
+                solo={{ status, issue: null, warning: false }}
+              />
+            )}
+      </TableCell>
+      <TableCell overflow="truncate">{failureCode}</TableCell>
     </TableRow>
   );
 }

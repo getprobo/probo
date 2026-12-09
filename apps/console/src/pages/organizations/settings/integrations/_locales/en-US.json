@@ -194,6 +194,7 @@
       "title": "Health history",
       "empty": "No health checks yet.",
       "unknown": "Unknown",
+      "emptyValue": "—",
       "showMore": "Show more",
       "columns": {
         "time": "Time",

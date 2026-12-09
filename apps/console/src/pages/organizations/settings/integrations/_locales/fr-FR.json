@@ -194,6 +194,7 @@
       "title": "Historique de santé",
       "empty": "Aucun contrôle de santé pour le moment.",
       "unknown": "Inconnu",
+      "emptyValue": "—",
       "showMore": "Afficher plus",
       "columns": {
         "time": "Heure",

@@ -194,6 +194,7 @@
       "title": "Statusgeschiedenis",
       "empty": "Nog geen statuscontroles.",
       "unknown": "Onbekend",
+      "emptyValue": "—",
       "showMore": "Meer tonen",
       "columns": {
         "time": "Tijd",
