@@ -151,7 +151,8 @@
       "thirdParties": "Third parties",
       "dataTypes": "Data types stored",
       "externalId": "External ID",
-      "region": "Region"
+      "region": "Region",
+      "tags": "Tags"
     },
     "placeholders": {
       "owner": "No owner",

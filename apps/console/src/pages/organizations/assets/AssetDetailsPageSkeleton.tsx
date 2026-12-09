@@ -29,7 +29,7 @@ import { tonedCard } from "#/components/TonedCard/variants";
 import { assetCardFields, inventoryAssetsPage } from "./_components/variants";
 
 // One placeholder per field on the loaded details card (name through connector).
-const detailFieldCount = 12;
+const detailFieldCount = 13;
 
 export function AssetDetailsPageSkeleton() {
   const { root, header, intro, actions, sections, history } = inventoryAssetsPage();

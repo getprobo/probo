@@ -151,7 +151,8 @@
       "thirdParties": "Tiers",
       "dataTypes": "Types de données stockées",
       "externalId": "Identifiant externe",
-      "region": "Région"
+      "region": "Région",
+      "tags": "Étiquettes"
     },
     "placeholders": {
       "owner": "Aucun propriétaire",

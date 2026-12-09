@@ -46,6 +46,7 @@ import { useMutation } from "#/lib/relay/useMutation";
 
 import { assetKindLabel } from "../_lib/assetKindLabel";
 
+import { AssetNameBadges } from "./AssetNameBadges";
 import { AssetStatusBadge } from "./AssetStatusBadge";
 import { AssetThirdPartySelect } from "./AssetThirdPartySelect";
 import { assetCardFields } from "./variants";
@@ -60,6 +61,15 @@ const inventoryAssetDetailsCardFragment = graphql`
     kind
     externalId
     region
+    tags(first: 100, orderBy: { direction: ASC, field: NAME }) {
+      totalCount
+      edges {
+        node {
+          id
+          name
+        }
+      }
+    }
     status
     lastSeenAt
     canUpdate: permission(action: "core:asset:update")
@@ -305,6 +315,15 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
           </AssetProperty>
           <AssetProperty className={property()} label={t("details.fields.region")}>
             <Text size={2}>{asset.region ?? empty}</Text>
+          </AssetProperty>
+          <AssetProperty className={property()} label={t("details.fields.tags")}>
+            <AssetNameBadges
+              items={asset.tags?.edges.flatMap(edge => (
+                edge.node == null ? [] : [{ id: edge.node.id, name: edge.node.name }]
+              )) ?? []}
+              totalCount={asset.tags?.totalCount ?? 0}
+              emptyLabel={empty}
+            />
           </AssetProperty>
           <AssetProperty className={property()} label={t("details.connector.title")}>
             <Text size={2}>

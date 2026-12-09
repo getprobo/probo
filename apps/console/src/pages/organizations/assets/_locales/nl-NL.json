@@ -152,7 +152,8 @@
       "thirdParties": "Derde partijen",
       "dataTypes": "Opgeslagen gegevenstypen",
       "externalId": "Externe ID",
-      "region": "Regio"
+      "region": "Regio",
+      "tags": "Tags"
     },
     "placeholders": {
       "owner": "Geen eigenaar",
