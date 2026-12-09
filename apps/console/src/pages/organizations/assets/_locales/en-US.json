@@ -101,6 +101,7 @@
       "doneEditing": "Done editing",
       "select": "Select assets",
       "doneSelecting": "Done selecting",
+      "updateOwner": "Update owner",
       "publish": "Publish",
       "publishCount": "Publish ({{count}})",
       "more": "More actions",
@@ -123,12 +124,15 @@
       "deactivatedMany": "{{count}} assets deactivated",
       "restored": "Asset restored",
       "saved": "Asset saved",
+      "ownerUpdated": "Owner updated",
+      "ownerUpdatedMany": "Owner updated on {{count}} assets",
       "refreshStarted": "Asset sync queued"
     },
     "errors": {
       "deactivate": "Couldn't deactivate the asset",
       "restore": "Couldn't restore the asset",
       "save": "Couldn't save the asset",
+      "updateOwner": "Couldn't update the owner",
       "refresh": "Couldn't refresh assets"
     },
     "deactivateConfirmation": "Deactivate {{name}}? It leaves the active register and can be restored later.",

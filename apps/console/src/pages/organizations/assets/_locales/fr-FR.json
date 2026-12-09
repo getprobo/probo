@@ -101,6 +101,7 @@
       "doneEditing": "Terminer la modification",
       "select": "Sélectionner les actifs",
       "doneSelecting": "Terminer la sélection",
+      "updateOwner": "Modifier le propriétaire",
       "publish": "Publier",
       "publishCount": "Publier ({{count}})",
       "more": "Autres actions",
@@ -123,12 +124,15 @@
       "deactivatedMany": "{{count}} actifs désactivés",
       "restored": "Actif restauré",
       "saved": "Actif enregistré",
+      "ownerUpdated": "Propriétaire modifié",
+      "ownerUpdatedMany": "Propriétaire modifié sur {{count}} actifs",
       "refreshStarted": "Synchronisation des actifs demandée"
     },
     "errors": {
       "deactivate": "Impossible de désactiver l'actif",
       "restore": "Impossible de restaurer l'actif",
       "save": "Impossible d'enregistrer l'actif",
+      "updateOwner": "Impossible de modifier le propriétaire",
       "refresh": "Impossible d'actualiser les actifs"
     },
     "deactivateConfirmation": "Désactiver {{name}} ? Il quitte le registre actif et pourra être restauré.",
