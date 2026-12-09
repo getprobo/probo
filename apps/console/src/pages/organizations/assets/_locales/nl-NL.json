@@ -11,6 +11,7 @@
       "provider": "Provider",
       "kind": "Soort",
       "region": "Regio",
+      "account": "Account",
       "owner": "Eigenaar",
       "thirdParties": "Derde partijen",
       "status": "Status",
@@ -46,7 +47,7 @@
     },
     "actions": {
       "add": "Asset toevoegen",
-      "editFields": "Eigenaren en derde partijen bewerken",
+      "editFields": "Eigenaren bewerken",
       "doneEditing": "Klaar met bewerken",
       "publish": "Publiceren",
       "publishCount": "Publiceren ({{count}})",

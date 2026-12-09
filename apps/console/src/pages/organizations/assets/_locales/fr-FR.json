@@ -11,6 +11,7 @@
       "provider": "Fournisseur",
       "kind": "Nature",
       "region": "Région",
+      "account": "Compte",
       "owner": "Propriétaire",
       "thirdParties": "Tiers",
       "status": "Statut",
@@ -45,7 +46,7 @@
     },
     "actions": {
       "add": "Ajouter un actif",
-      "editFields": "Modifier les responsables et les tiers",
+      "editFields": "Modifier les responsables",
       "doneEditing": "Terminer la modification",
       "publish": "Publier",
       "publishCount": "Publier ({{count}})",

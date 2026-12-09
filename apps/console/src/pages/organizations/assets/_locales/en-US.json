@@ -11,6 +11,7 @@
       "provider": "Provider",
       "kind": "Kind",
       "region": "Region",
+      "account": "Account",
       "owner": "Owner",
       "thirdParties": "Third parties",
       "status": "Status",
@@ -45,7 +46,7 @@
     },
     "actions": {
       "add": "Add asset",
-      "editFields": "Edit owners and third parties",
+      "editFields": "Edit owners",
       "doneEditing": "Done editing",
       "publish": "Publish",
       "publishCount": "Publish ({{count}})",

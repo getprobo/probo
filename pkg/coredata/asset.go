@@ -41,23 +41,24 @@ var (
 
 type (
 	Asset struct {
-		ID              gid.GID         `db:"id"`
-		Name            string          `db:"name"`
-		Amount          int             `db:"amount"`
-		OwnerID         *gid.GID        `db:"owner_profile_id"`
-		OrganizationID  gid.GID         `db:"organization_id"`
-		AssetType       AssetType       `db:"asset_type"`
-		DataTypesStored *string         `db:"data_types_stored"`
-		Kind            *string         `db:"kind"`
-		ExternalID      *string         `db:"external_id"`
-		Region          *string         `db:"region"`
-		Configuration   json.RawMessage `db:"configuration"`
-		SchemaVersion   *int            `db:"schema_version"`
-		LastSeenAt      *time.Time      `db:"last_seen_at"`
-		Status          AssetStatus     `db:"status"`
-		ConnectorID     *gid.GID        `db:"connector_id"`
-		CreatedAt       time.Time       `db:"created_at"`
-		UpdatedAt       time.Time       `db:"updated_at"`
+		ID                 gid.GID         `db:"id"`
+		Name               string          `db:"name"`
+		Amount             int             `db:"amount"`
+		OwnerID            *gid.GID        `db:"owner_profile_id"`
+		OrganizationID     gid.GID         `db:"organization_id"`
+		AssetType          AssetType       `db:"asset_type"`
+		DataTypesStored    *string         `db:"data_types_stored"`
+		Kind               *string         `db:"kind"`
+		ExternalID         *string         `db:"external_id"`
+		Region             *string         `db:"region"`
+		Configuration      json.RawMessage `db:"configuration"`
+		SchemaVersion      *int            `db:"schema_version"`
+		LastSeenAt         *time.Time      `db:"last_seen_at"`
+		Status             AssetStatus     `db:"status"`
+		ConnectorID        *gid.GID        `db:"connector_id"`
+		ConnectorAccountID *gid.GID        `db:"connector_account_id"`
+		CreatedAt          time.Time       `db:"created_at"`
+		UpdatedAt          time.Time       `db:"updated_at"`
 	}
 
 	Assets []*Asset
@@ -148,6 +149,7 @@ SELECT
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 FROM
@@ -204,6 +206,7 @@ SELECT
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 FROM
@@ -302,6 +305,7 @@ SELECT
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 FROM
@@ -416,6 +420,7 @@ SELECT
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 FROM
@@ -537,6 +542,7 @@ INSERT INTO assets (
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 ) VALUES (
@@ -556,30 +562,32 @@ INSERT INTO assets (
 	@last_seen_at,
 	@status,
 	@connector_id,
+	@connector_account_id,
 	@created_at,
 	@updated_at
 )
 `
 
 	args := pgx.StrictNamedArgs{
-		"id":                a.ID,
-		"tenant_id":         scope.GetTenantID(),
-		"organization_id":   a.OrganizationID,
-		"name":              a.Name,
-		"owner_profile_id":  a.OwnerID,
-		"amount":            a.Amount,
-		"asset_type":        a.AssetType,
-		"data_types_stored": a.DataTypesStored,
-		"kind":              a.Kind,
-		"external_id":       a.ExternalID,
-		"region":            a.Region,
-		"configuration":     a.Configuration,
-		"schema_version":    a.SchemaVersion,
-		"last_seen_at":      a.LastSeenAt,
-		"status":            a.Status,
-		"connector_id":      a.ConnectorID,
-		"created_at":        a.CreatedAt,
-		"updated_at":        a.UpdatedAt,
+		"id":                   a.ID,
+		"tenant_id":            scope.GetTenantID(),
+		"organization_id":      a.OrganizationID,
+		"name":                 a.Name,
+		"owner_profile_id":     a.OwnerID,
+		"amount":               a.Amount,
+		"asset_type":           a.AssetType,
+		"data_types_stored":    a.DataTypesStored,
+		"kind":                 a.Kind,
+		"external_id":          a.ExternalID,
+		"region":               a.Region,
+		"configuration":        a.Configuration,
+		"schema_version":       a.SchemaVersion,
+		"last_seen_at":         a.LastSeenAt,
+		"status":               a.Status,
+		"connector_id":         a.ConnectorID,
+		"connector_account_id": a.ConnectorAccountID,
+		"created_at":           a.CreatedAt,
+		"updated_at":           a.UpdatedAt,
 	}
 
 	_, err := conn.Exec(ctx, q, args)
@@ -594,9 +602,10 @@ const discoveredUpsertBatchSize = 500
 
 // UpsertDiscovered inserts or refreshes discovered rows in batches. Amount,
 // owner, data types, status, and the connector stay as they are on a row
-// that already exists. A new row stores amount 1. A repeated identity in
-// the same batch keeps the last row, so one statement does not update the
-// same asset twice.
+// that already exists. The connector account is the account that first
+// discovered the row: a later sync keeps it, and fills it when it is null.
+// A new row stores amount 1. A repeated identity in the same batch keeps
+// the last row, so one statement does not update the same asset twice.
 func (assets Assets) UpsertDiscovered(
 	ctx context.Context,
 	conn pg.Tx,
@@ -664,6 +673,7 @@ SELECT
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 FROM
@@ -763,6 +773,7 @@ func upsertDiscoveredBatch(
 	lastSeenAts := make([]time.Time, len(assets))
 	statuses := make([]string, len(assets))
 	connectorIDs := make([]string, len(assets))
+	connectorAccountIDs := make([]*string, len(assets))
 	createdAts := make([]time.Time, len(assets))
 	updatedAts := make([]time.Time, len(assets))
 
@@ -798,7 +809,12 @@ func upsertDiscoveredBatch(
 		schemaVersions[i] = schemaVersion
 		lastSeenAts[i] = lastSeenAt
 		statuses[i] = string(status)
+
 		connectorIDs[i] = asset.ConnectorID.String()
+		if asset.ConnectorAccountID != nil {
+			connectorAccountIDs[i] = new(asset.ConnectorAccountID.String())
+		}
+
 		createdAts[i] = asset.CreatedAt
 		updatedAts[i] = asset.UpdatedAt
 	}
@@ -821,6 +837,7 @@ INSERT INTO assets (
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 )
@@ -841,6 +858,7 @@ SELECT
 	last_seen_at,
 	status::asset_status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 FROM unnest(
@@ -856,6 +874,7 @@ FROM unnest(
 	@last_seen_ats::timestamptz[],
 	@statuses::text[],
 	@connector_ids::text[],
+	@connector_account_ids::text[],
 	@created_ats::timestamptz[],
 	@updated_ats::timestamptz[]
 ) AS discovered(
@@ -871,6 +890,7 @@ FROM unnest(
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 )
@@ -885,6 +905,7 @@ SET
 	configuration = EXCLUDED.configuration,
 	schema_version = EXCLUDED.schema_version,
 	last_seen_at = EXCLUDED.last_seen_at,
+	connector_account_id = COALESCE(assets.connector_account_id, EXCLUDED.connector_account_id),
 	updated_at = EXCLUDED.updated_at
 RETURNING
 	id,
@@ -902,26 +923,28 @@ RETURNING
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 `
 
 	args := pgx.StrictNamedArgs{
-		"tenant_id":        scope.GetTenantID(),
-		"ids":              ids,
-		"names":            names,
-		"organization_ids": organizationIDs,
-		"asset_types":      assetTypes,
-		"kinds":            kinds,
-		"external_ids":     externalIDs,
-		"regions":          regions,
-		"configurations":   configurations,
-		"schema_versions":  schemaVersions,
-		"last_seen_ats":    lastSeenAts,
-		"statuses":         statuses,
-		"connector_ids":    connectorIDs,
-		"created_ats":      createdAts,
-		"updated_ats":      updatedAts,
+		"tenant_id":             scope.GetTenantID(),
+		"ids":                   ids,
+		"names":                 names,
+		"organization_ids":      organizationIDs,
+		"asset_types":           assetTypes,
+		"kinds":                 kinds,
+		"external_ids":          externalIDs,
+		"regions":               regions,
+		"configurations":        configurations,
+		"schema_versions":       schemaVersions,
+		"last_seen_ats":         lastSeenAts,
+		"statuses":              statuses,
+		"connector_ids":         connectorIDs,
+		"connector_account_ids": connectorAccountIDs,
+		"created_ats":           createdAts,
+		"updated_ats":           updatedAts,
 	}
 
 	rows, err := conn.Query(ctx, q, args)
@@ -962,6 +985,7 @@ SELECT
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 FROM
@@ -1035,6 +1059,7 @@ RETURNING
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 `
@@ -1098,6 +1123,7 @@ RETURNING
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 `
@@ -1218,6 +1244,7 @@ SELECT
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 FROM
@@ -1280,6 +1307,7 @@ SELECT
 	last_seen_at,
 	status,
 	connector_id,
+	connector_account_id,
 	created_at,
 	updated_at
 FROM

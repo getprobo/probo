@@ -34,7 +34,7 @@ import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { type ReactNode, Suspense, useRef, useState } from "react";
+import { type ReactNode, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFragment } from "react-relay";
 import { useSearchParams } from "react-router";
@@ -48,11 +48,10 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { useMutation } from "#/lib/relay/useMutation";
 
 import { assetDetailSearch, assetPath } from "../_lib/assetPath";
+import { connectorAccountLabel } from "../_lib/connectorAccountLabel";
 
 import { AssetOwnerSelect } from "./AssetOwnerSelect";
 import { AssetProviderMark } from "./AssetProviderMark";
-import { AssetThirdParties } from "./AssetThirdParties";
-import { AssetThirdPartySelect } from "./AssetThirdPartySelect";
 import { DeactivateAssetDialog } from "./DeactivateAssetDialog";
 import { TruncatedControl } from "./TruncatedControl";
 import { TruncatedText } from "./TruncatedText";
@@ -80,14 +79,9 @@ const inventoryAssetListItemFragment = graphql`
       provider
       displayName
     }
-    thirdParties(first: 100, orderBy: { direction: ASC, field: NAME }) @required(action: THROW) {
-      totalCount @required(action: THROW)
-      edges {
-        node {
-          id
-          name
-        }
-      }
+    connectorAccount {
+      name
+      externalAccountId
     }
   }
 `;
@@ -103,15 +97,6 @@ const updateAssetMutation = graphql`
           emailAddress
           avatar {
             downloadUrl
-          }
-        }
-        thirdParties(first: 100, orderBy: { direction: ASC, field: NAME }) {
-          totalCount
-          edges {
-            node {
-              id
-              name
-            }
           }
         }
       }
@@ -146,13 +131,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
   const organizationId = useOrganizationId();
   const [searchParams] = useSearchParams();
   const [deactivateOpen, setDeactivateOpen] = useState(false);
-  const parties = asset.thirdParties?.edges.flatMap(edge => edge.node == null ? [] : [edge.node]) ?? [];
-  const partyCount = asset.thirdParties?.totalCount ?? 0;
   const [ownerId, setOwnerId] = useState(asset.owner?.id ?? null);
-  const [thirdPartyIds, setThirdPartyIds] = useState(parties.map(party => party.id));
-  const thirdPartyIdsRef = useRef(thirdPartyIds);
-  const savedThirdPartyIds = useRef(thirdPartyIds);
-  const thirdPartyRequest = useRef(0);
   const [restoreAsset, isRestoring] = useMutation<InventoryAssetListItemRestoreMutation>(restoreAssetMutation, {
     successMessage: t("list.messages.restored"),
     errorToast: t("list.errors.restore"),
@@ -164,12 +143,11 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
   const noOwner = t("details.placeholders.noOwner");
   const seenAt = asset.lastSeenAt == null ? empty : compactDateTimeFormat(i18n.language, asset.lastSeenAt);
   const canEdit = editing && asset.canUpdate === true;
-  const thirdPartiesEditable = canEdit && partyCount <= parties.length;
   const showRestore = deactivated && asset.canUpdate;
   const showDeactivate = !deactivated && asset.canDelete;
   const hasActions = showRestore || showDeactivate;
-  const { value: inlineValue } = assetInlineSelect();
   const { name, mark, link, owner, seen } = assetListRow();
+  const accountName = connectorAccountLabel(asset.connectorAccount);
 
   function saveOwner(next: string | null) {
     const previous = ownerId;
@@ -178,30 +156,6 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
       variables: { input: { id: asset.id, ownerId: next } },
     }).catch(() => {
       setOwnerId(previous);
-    });
-  }
-
-  function saveThirdParties(open: boolean) {
-    if (open) {
-      return;
-    }
-    const next = thirdPartyIdsRef.current;
-    const previous = savedThirdPartyIds.current;
-    if (sameIds(next, previous)) {
-      return;
-    }
-    const requestId = ++thirdPartyRequest.current;
-    void updateAsset({
-      variables: { input: { id: asset.id, thirdPartyIds: [...next] } },
-    }).then(() => {
-      if (thirdPartyRequest.current === requestId) {
-        savedThirdPartyIds.current = next;
-      }
-    }).catch(() => {
-      if (thirdPartyRequest.current === requestId) {
-        thirdPartyIdsRef.current = previous;
-        setThirdPartyIds(previous);
-      }
     });
   }
 
@@ -253,6 +207,9 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
         </TableCell>
         <TableCell>
           <TruncatedText value={asset.region ?? empty} label={asset.region ?? null} />
+        </TableCell>
+        <TableCell>
+          <TruncatedText value={accountName ?? empty} label={accountName} />
         </TableCell>
         {canEdit
           ? (
@@ -308,49 +265,6 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
                     label={asset.owner?.fullName ?? null}
                   />
                 </span>
-              </TableCell>
-            )}
-        {thirdPartiesEditable
-          ? (
-              <TableCell interactive>
-                <TruncatedControl watch={thirdPartyIds.join("\n")} empty={empty}>
-                  <Suspense
-                    fallback={(
-                      <InlineSelectFallback
-                        label={t("list.columns.thirdParties")}
-                        value={thirdPartyLabel(parties.slice(0, 2), partyCount, empty)}
-                      />
-                    )}
-                  >
-                    <AssetThirdPartySelect
-                      organizationId={organizationId}
-                      value={thirdPartyIds}
-                      disabled={isUpdating}
-                      labeled={false}
-                      size={1}
-                      label={t("list.columns.thirdParties")}
-                      placeholder={empty}
-                      emptyLabel={t("list.placeholders.noThirdParties")}
-                      known={parties}
-                      onOpenChange={saveThirdParties}
-                      onValueChange={(next) => {
-                        thirdPartyIdsRef.current = next;
-                        setThirdPartyIds(next);
-                      }}
-                    />
-                  </Suspense>
-                </TruncatedControl>
-              </TableCell>
-            )
-          : (
-              <TableCell>
-                <div className={inlineValue()}>
-                  <AssetThirdParties
-                    thirdParties={parties.slice(0, 2)}
-                    totalCount={partyCount}
-                    emptyLabel={empty}
-                  />
-                </div>
               </TableCell>
             )}
         <TableCell className={seen()}>
@@ -414,25 +328,4 @@ function InlineSelectFallback(props: { label: string; value: ReactNode }) {
       </Select>
     </div>
   );
-}
-
-function thirdPartyLabel(
-  parties: readonly { name: string }[],
-  totalCount: number,
-  empty: string,
-): string {
-  if (totalCount === 0) {
-    return empty;
-  }
-  const extra = totalCount - parties.length;
-  const names = parties.map(party => party.name).join(", ");
-  return extra > 0 ? `${names} +${extra}` : names;
-}
-
-function sameIds(left: readonly string[], right: readonly string[]): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-  const ids = new Set(right);
-  return left.every(id => ids.has(id));
 }

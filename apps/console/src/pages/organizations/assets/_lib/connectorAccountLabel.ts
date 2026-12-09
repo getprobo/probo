@@ -18,20 +18,29 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { AssetNameBadges } from "./AssetNameBadges";
-
-interface AssetThirdPartiesProps {
-  thirdParties: readonly { id: string; name: string }[];
-  totalCount: number;
-  emptyLabel: string;
+interface ConnectorAccountName {
+  name: string;
+  externalAccountId: string;
 }
 
-export function AssetThirdParties(props: AssetThirdPartiesProps) {
-  return (
-    <AssetNameBadges
-      items={props.thirdParties}
-      totalCount={props.totalCount}
-      emptyLabel={props.emptyLabel}
-    />
-  );
+// The stored name is a display name when it is not the raw account id.
+// A missing display name falls back to that id.
+export function connectorAccountLabel(
+  account: ConnectorAccountName | null | undefined,
+): string | null {
+  if (account == null) {
+    return null;
+  }
+
+  const name = account.name.trim();
+  const rawId = account.externalAccountId.trim();
+  if (name !== "" && name !== rawId) {
+    return name;
+  }
+
+  if (rawId !== "") {
+    return rawId;
+  }
+
+  return name === "" ? null : name;
 }
