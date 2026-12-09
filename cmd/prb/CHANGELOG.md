@@ -4,6 +4,18 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.282.0] - 2026-12-09
+
+### Added
+
+- `audit-program` commands (`create`, `list`, `view`, `update`, `delete`,
+  `plan-next`) manage audit programs, the certificate cycle of a
+  framework. `audit create` and `audit update` can link an audit to a
+  program with a role
+- `connector health list` and `connector health view` show the recorded
+  health verdicts of a connector. A missing status or time prints as
+  unknown
+
 ## [0.281.0] - 2026-12-08
 
 ### Added
