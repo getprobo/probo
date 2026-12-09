@@ -59,8 +59,7 @@ func (s *stubLoadBalancerTags) DescribeTags(
 
 	descriptions := make([]elbtypes.TagDescription, 0, len(arns))
 
-	for i := len(arns) - 1; i >= 0; i-- {
-		arn := arns[i]
+	for _, arn := range arns {
 		key := "Name"
 		value := arn
 		descriptions = append(descriptions, elbtypes.TagDescription{
@@ -68,6 +67,9 @@ func (s *stubLoadBalancerTags) DescribeTags(
 			Tags:        []elbtypes.Tag{{Key: new(key), Value: new(value)}},
 		})
 	}
+
+	// Return tags out of request order so a mapping by index fails.
+	slices.Reverse(descriptions)
 
 	return &elb.DescribeTagsOutput{TagDescriptions: descriptions}, nil
 }
@@ -95,8 +97,7 @@ func (s *stubRoute53Tags) ListTagsForResources(
 
 	sets := make([]route53types.ResourceTagSet, 0, len(ids))
 
-	for i := len(ids) - 1; i >= 0; i-- {
-		id := ids[i]
+	for _, id := range ids {
 		key := "Name"
 		value := id
 		sets = append(sets, route53types.ResourceTagSet{
@@ -104,6 +105,9 @@ func (s *stubRoute53Tags) ListTagsForResources(
 			Tags:       []route53types.Tag{{Key: new(key), Value: new(value)}},
 		})
 	}
+
+	// Return tags out of request order so a mapping by index fails.
+	slices.Reverse(sets)
 
 	return &route53.ListTagsForResourcesOutput{ResourceTagSets: sets}, nil
 }
