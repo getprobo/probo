@@ -64,6 +64,7 @@ func ListRoute53HostedZones(
 	}
 
 	observed := make([]AssetObservation, 0, len(zones))
+	zoneIDs := make([]string, 0, len(zones))
 
 	for _, zone := range zones {
 		item, err := mapRoute53HostedZone(session, zone)
@@ -72,6 +73,16 @@ func ListRoute53HostedZones(
 		}
 
 		observed = append(observed, item)
+		zoneIDs = append(zoneIDs, hostedZoneID(stringOrEmpty(zone.Id)))
+	}
+
+	tagsByID, err := route53HostedZoneTags(ctx, client, zoneIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	for i := range observed {
+		observed[i].Tags = tagsByID[zoneIDs[i]]
 	}
 
 	return observed, nil
@@ -103,6 +114,63 @@ func mapRoute53HostedZone(session *aws.Session, item types.HostedZone) (AssetObs
 		},
 		SchemaVersion: Route53HostedZoneSchemaVersion,
 	}, nil
+}
+
+func route53HostedZoneTags(
+	ctx context.Context,
+	client *route53.Client,
+	zoneIDs []string,
+) (map[string][]AssetTag, error) {
+	tagsByID := make(map[string][]AssetTag, len(zoneIDs))
+
+	const batchSize = 10
+
+	for start := 0; start < len(zoneIDs); start += batchSize {
+		end := min(start+batchSize, len(zoneIDs))
+		ids := make([]string, 0, end-start)
+
+		for _, id := range zoneIDs[start:end] {
+			if id == "" {
+				continue
+			}
+
+			ids = append(ids, id)
+		}
+
+		if len(ids) == 0 {
+			continue
+		}
+
+		out, err := client.ListTagsForResources(
+			ctx,
+			&route53.ListTagsForResourcesInput{
+				ResourceType: types.TagResourceTypeHostedzone,
+				ResourceIds:  ids,
+			},
+		)
+		if err != nil {
+			return nil, fmt.Errorf("cannot list Route 53 tags: %w", err)
+		}
+
+		if out == nil {
+			continue
+		}
+
+		for _, set := range out.ResourceTagSets {
+			if set.ResourceId == nil || *set.ResourceId == "" {
+				continue
+			}
+
+			tagsByID[*set.ResourceId] = pointerTags(
+				set.Tags,
+				func(tag types.Tag) (*string, *string) {
+					return tag.Key, tag.Value
+				},
+			)
+		}
+	}
+
+	return tagsByID, nil
 }
 
 func hostedZoneID(raw string) string {

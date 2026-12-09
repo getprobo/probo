@@ -147,6 +147,7 @@ func mapAPIGatewayRestAPI(
 			EndpointType: apiGatewayEndpointType(item.EndpointConfiguration),
 		},
 		SchemaVersion: APIGatewayRestAPISchemaVersion,
+		Tags:          mapTags(item.Tags),
 	}, nil
 }
 

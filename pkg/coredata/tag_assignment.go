@@ -189,6 +189,132 @@ WHERE
 	return nil
 }
 
+// InsertNew links each assignment. A pair that already exists is left as it is.
+func (as TagAssignments) InsertNew(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+) error {
+	if len(as) == 0 {
+		return nil
+	}
+
+	ids := make([]string, len(as))
+	resourceIDs := make([]string, len(as))
+	tagIDs := make([]string, len(as))
+	createdAt := as[0].CreatedAt
+
+	for i, assignment := range as {
+		ids[i] = assignment.ID.String()
+		resourceIDs[i] = assignment.ResourceID.String()
+		tagIDs[i] = assignment.TagID.String()
+	}
+
+	q := `
+INSERT INTO tag_assignments (
+	id,
+	tenant_id,
+	organization_id,
+	resource_id,
+	tag_id,
+	created_at
+)
+SELECT
+	id,
+	@tenant_id,
+	@organization_id,
+	resource_id,
+	tag_id,
+	@created_at
+FROM unnest(
+	@ids::text[],
+	@resource_ids::text[],
+	@tag_ids::text[]
+) AS incoming(id, resource_id, tag_id)
+ON CONFLICT (resource_id, tag_id) DO NOTHING
+`
+
+	args := pgx.StrictNamedArgs{
+		"tenant_id":       scope.GetTenantID(),
+		"organization_id": as[0].OrganizationID,
+		"ids":             ids,
+		"resource_ids":    resourceIDs,
+		"tag_ids":         tagIDs,
+		"created_at":      createdAt,
+	}
+
+	if _, err := conn.Exec(ctx, q, args); err != nil {
+		return fmt.Errorf("cannot insert tag assignments: %w", err)
+	}
+
+	return nil
+}
+
+// DeleteAWSImportedExcept removes aws/ assignments on these resources whose
+// names are not in the desired pairs. desiredResourceIDs and desiredNames are
+// parallel and may be empty, which removes every aws/ assignment on the
+// resources.
+func (as *TagAssignments) DeleteAWSImportedExcept(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	resourceIDs []gid.GID,
+	desiredResourceIDs []string,
+	desiredNames []string,
+) error {
+	if len(resourceIDs) == 0 {
+		return nil
+	}
+
+	if desiredResourceIDs == nil {
+		desiredResourceIDs = []string{}
+	}
+
+	if desiredNames == nil {
+		desiredNames = []string{}
+	}
+
+	q := `
+DELETE FROM tag_assignments
+WHERE
+	%s
+	AND resource_id = ANY(@resource_ids::text[])
+	AND tag_id IN (
+		SELECT tags.id
+		FROM tags
+		WHERE tags.organization_id = @organization_id
+		AND tags.name LIKE @aws_tag_prefix
+		AND NOT EXISTS (
+			SELECT 1
+			FROM unnest(
+				@desired_resource_ids::text[],
+				@desired_names::text[]
+			) AS desired(resource_id, name)
+			WHERE desired.resource_id = tag_assignments.resource_id
+			AND desired.name = tags.name
+		)
+	)
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":      organizationID,
+		"resource_ids":         resourceIDs,
+		"aws_tag_prefix":       "aws/%",
+		"desired_resource_ids": desiredResourceIDs,
+		"desired_names":        desiredNames,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	if _, err := conn.Exec(ctx, q, args); err != nil {
+		return fmt.Errorf("cannot delete imported aws tag assignments: %w", err)
+	}
+
+	return nil
+}
+
 func (as *TagAssignments) LoadByTagID(
 	ctx context.Context,
 	conn pg.Querier,

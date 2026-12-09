@@ -466,6 +466,7 @@ func mapEC2VPC(session *aws.Session, region string, item types.Vpc) (AssetObserv
 			IsDefault: boolOrFalse(item.IsDefault),
 		},
 		SchemaVersion: EC2VPCSchemaVersion,
+		Tags:          ec2AssetTags(item.Tags),
 	}, nil
 }
 
@@ -490,6 +491,7 @@ func mapEC2Subnet(session *aws.Session, region string, item types.Subnet) (Asset
 			AvailabilityZone: stringOrEmpty(item.AvailabilityZone),
 		},
 		SchemaVersion: EC2SubnetSchemaVersion,
+		Tags:          ec2AssetTags(item.Tags),
 	}, nil
 }
 
@@ -514,6 +516,7 @@ func mapEC2NatGateway(
 			PublicAddress: natGatewayPublicAddress(item.NatGatewayAddresses),
 		},
 		SchemaVersion: EC2NatGatewaySchemaVersion,
+		Tags:          ec2AssetTags(item.Tags),
 	}, nil
 }
 
@@ -538,6 +541,7 @@ func mapEC2InternetGateway(
 			State:  state,
 		},
 		SchemaVersion: EC2InternetGatewaySchemaVersion,
+		Tags:          ec2AssetTags(item.Tags),
 	}, nil
 }
 
@@ -562,6 +566,7 @@ func mapEC2Address(session *aws.Session, region string, item types.Address) (Ass
 			Domain:      string(item.Domain),
 		},
 		SchemaVersion: EC2AddressSchemaVersion,
+		Tags:          ec2AssetTags(item.Tags),
 	}, nil
 }
 
@@ -594,6 +599,7 @@ func mapEC2TransitGateway(
 			AmazonSideASN: asn,
 		},
 		SchemaVersion: EC2TransitGatewaySchemaVersion,
+		Tags:          ec2AssetTags(item.Tags),
 	}, nil
 }
 
@@ -626,6 +632,7 @@ func mapEC2VPCPeeringConnection(
 		Region:        new(region),
 		Configuration: configuration,
 		SchemaVersion: EC2VPCPeeringConnectionSchemaVersion,
+		Tags:          ec2AssetTags(item.Tags),
 	}, nil
 }
 
@@ -651,6 +658,7 @@ func mapEC2VPNConnection(
 			VPNGatewayID:      stringOrEmpty(item.VpnGatewayId),
 		},
 		SchemaVersion: EC2VPNConnectionSchemaVersion,
+		Tags:          ec2AssetTags(item.Tags),
 	}, nil
 }
 
@@ -679,6 +687,7 @@ func mapEC2SecurityGroup(
 			Description: stringOrEmpty(item.Description),
 		},
 		SchemaVersion: EC2SecurityGroupSchemaVersion,
+		Tags:          ec2AssetTags(item.Tags),
 	}, nil
 }
 
@@ -703,6 +712,7 @@ func mapEC2VPCEndpoint(
 			State:       string(item.State),
 		},
 		SchemaVersion: EC2VPCEndpointSchemaVersion,
+		Tags:          ec2AssetTags(item.Tags),
 	}, nil
 }
 
@@ -714,6 +724,15 @@ func ec2ARN(session *aws.Session, region, resource string) string {
 		AccountID: session.AccountID(),
 		Resource:  resource,
 	}.String()
+}
+
+func ec2AssetTags(tags []types.Tag) []AssetTag {
+	return pointerTags(
+		tags,
+		func(tag types.Tag) (*string, *string) {
+			return tag.Key, tag.Value
+		},
+	)
 }
 
 func ec2Name(tags []types.Tag, fallback string) string {
