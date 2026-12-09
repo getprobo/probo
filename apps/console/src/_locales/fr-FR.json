@@ -4534,6 +4534,10 @@
       "add": "Ajouter"
     }
   },
+  "scenarioRequiredField": {
+    "label": "Exiger un scénario pour chaque plan de traitement",
+    "help": "Si désactivé, tout risque peut être évalué dans cette analyse sans être lié à un scénario d’un diagramme."
+  },
   "scoreLevels": {
     "field": "Niveaux",
     "minimum": "Minimum",
@@ -4721,6 +4725,8 @@
     "properties": "Propriétés",
     "hint": "Uniquement les risques liés à un scénario de cette analyse.",
     "emptyEligible": "Liez d’abord un risque à un scénario sur un diagramme.",
+    "hintWithoutScenario": "Risques sans plan de traitement dans cette analyse.",
+    "emptyEligibleWithoutScenario": "Il n’y a aucun risque sans plan de traitement dans cette analyse.",
     "actions": {
       "add": "Ajouter un plan de traitement",
       "create": "Créer le plan de traitement"
@@ -4763,9 +4769,12 @@
       "progress": "Avancement"
     },
     "empty": "Aucun risque n’est lié à un scénario de cette analyse.",
+    "emptyWithoutScenario": "Aucun risque pour l’instant. Créez des risques dans Tous les risques pour les évaluer ici.",
     "emptyFilter": "Aucun risque lié ne correspond à cette cellule.",
     "unplannedWarning_one": "{{count}} risque lié n’a pas encore de plan de traitement.",
     "unplannedWarning_other": "{{count}} risques liés n’ont pas encore de plan de traitement.",
+    "unplannedWarningWithoutScenario_one": "{{count}} risque n’a pas encore de plan de traitement dans cette analyse.",
+    "unplannedWarningWithoutScenario_other": "{{count}} risques n’ont pas encore de plan de traitement dans cette analyse.",
     "filter": "{{state}} · L{{likelihood}} × I{{impact}}",
     "asOf": "En date du",
     "search": "Rechercher des risques",

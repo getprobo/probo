@@ -42,6 +42,7 @@ import { isRichEditorContentEmpty } from "#/pages/organizations/_lib/richEditorC
 
 import { riskAnalysisDescriptionField } from "../variants";
 
+import { ScenarioRequiredField } from "./ScenarioRequiredField";
 import {
   draftFromScoreLevels,
   type ScoreLevelDraft,
@@ -68,6 +69,7 @@ export const updateRiskAnalysisDialogFragment = graphql`
       level
       minScore
     }
+    scenarioRequired
   }
 `;
 
@@ -92,6 +94,7 @@ const updateMutation = graphql`
           level
           minScore
         }
+        scenarioRequired
         updatedAt
       }
     }
@@ -104,6 +107,7 @@ type FormData = {
   periodStart: string;
   periodEnd: string;
   scoreLevels: ScoreLevelDraft[];
+  scenarioRequired: boolean;
 };
 
 function scoreLevelErrorMessage(
@@ -140,6 +144,7 @@ export function UpdateRiskAnalysisDialog({
         riskAnalysis.matrixSize.rows,
         riskAnalysis.matrixSize.cols,
       ),
+      scenarioRequired: riskAnalysis.scenarioRequired,
     },
   });
   const maxScore = riskAnalysis.matrixSize.rows * riskAnalysis.matrixSize.cols;
@@ -161,6 +166,7 @@ export function UpdateRiskAnalysisDialog({
               end: formatDatetime(data.periodEnd) ?? null,
             },
             scoreLevels: scoreLevelsFromDraft(data.scoreLevels),
+            scenarioRequired: data.scenarioRequired,
           },
         },
       });
@@ -250,6 +256,17 @@ export function UpdateRiskAnalysisDialog({
               type="date"
             />
           </Field>
+          <Controller
+            control={control}
+            name="scenarioRequired"
+            render={({ field }) => (
+              <ScenarioRequiredField
+                checked={field.value}
+                disabled={isUpdating}
+                onChange={field.onChange}
+              />
+            )}
+          />
         </DialogContent>
         <DialogFooter>
           <Button type="submit" disabled={isUpdating || uploading}>

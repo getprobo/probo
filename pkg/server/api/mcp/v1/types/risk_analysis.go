@@ -34,15 +34,16 @@ func NewRiskAnalysis(ra *coredata.RiskAnalysis) *RiskAnalysis {
 	}
 
 	return &RiskAnalysis{
-		ID:             ra.ID,
-		OrganizationID: ra.OrganizationID,
-		Name:           ra.Name,
-		Description:    description,
-		Period:         NewPeriod(ra.PeriodStart, ra.PeriodEnd),
-		MatrixSize:     NewMatrixSize(ra.MatrixRows, ra.MatrixCols),
-		ScoreLevels:    newScoreLevels(ra.ScoreLevels),
-		CreatedAt:      ra.CreatedAt,
-		UpdatedAt:      ra.UpdatedAt,
+		ID:               ra.ID,
+		OrganizationID:   ra.OrganizationID,
+		Name:             ra.Name,
+		Description:      description,
+		Period:           NewPeriod(ra.PeriodStart, ra.PeriodEnd),
+		MatrixSize:       NewMatrixSize(ra.MatrixRows, ra.MatrixCols),
+		ScoreLevels:      newScoreLevels(ra.ScoreLevels),
+		ScenarioRequired: ra.ScenarioRequired,
+		CreatedAt:        ra.CreatedAt,
+		UpdatedAt:        ra.UpdatedAt,
 	}
 }
 

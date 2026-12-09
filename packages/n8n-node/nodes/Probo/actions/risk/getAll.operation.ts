@@ -57,7 +57,7 @@ export const description: INodeProperties[] = [
 			},
 		},
 		default: '',
-		description: 'List unplanned scenario-linked risks on this analysis',
+		description: 'List the risks that can get a treatment plan on this analysis',
 	},
 	{
 		displayName: 'Return All',

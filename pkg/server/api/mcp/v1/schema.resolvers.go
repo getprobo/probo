@@ -7084,12 +7084,13 @@ func (r *Resolver) AddRiskAnalysisTool(ctx context.Context, req *mcp.CallToolReq
 	}
 
 	ra, err := r.riskManagement.Create(ctx, scope, riskmanagement.CreateRiskAnalysisRequest{
-		OrganizationID: input.OrganizationID,
-		Name:           input.Name,
-		Description:    description,
-		Period:         period,
-		MatrixSize:     matrixSize,
-		ScoreLevels:    scoreLevels,
+		OrganizationID:   input.OrganizationID,
+		Name:             input.Name,
+		Description:      description,
+		Period:           period,
+		MatrixSize:       matrixSize,
+		ScoreLevels:      scoreLevels,
+		ScenarioRequired: input.ScenarioRequired,
 	})
 	if err != nil {
 		return nil, types.AddRiskAnalysisOutput{}, fmt.Errorf("failed to create risk analysis: %w", err)
@@ -7127,11 +7128,12 @@ func (r *Resolver) UpdateRiskAnalysisTool(ctx context.Context, req *mcp.CallTool
 	}
 
 	ra, err := r.riskManagement.Update(ctx, scope, riskmanagement.UpdateRiskAnalysisRequest{
-		ID:          input.ID,
-		Name:        input.Name,
-		Description: description,
-		Period:      period,
-		ScoreLevels: scoreLevels,
+		ID:               input.ID,
+		Name:             input.Name,
+		Description:      description,
+		Period:           period,
+		ScoreLevels:      scoreLevels,
+		ScenarioRequired: input.ScenarioRequired,
 	})
 	if err != nil {
 		return nil, types.UpdateRiskAnalysisOutput{}, fmt.Errorf("failed to update risk analysis: %w", err)

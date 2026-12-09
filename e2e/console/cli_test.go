@@ -781,6 +781,67 @@ func TestCLI_EmployeePortalDocuments(t *testing.T) {
 	assert.Contains(t, removedAgain, linkID)
 }
 
+func TestCLI_RiskAnalysisScenarioRequired(t *testing.T) {
+	t.Parallel()
+
+	session := newPRBSession(t)
+	name := factory.SafeName("cli-scenario-required")
+
+	analysisID := session.mustID(
+		"risk-analysis", "create",
+		"--org", session.orgID,
+		"--name", name+"-analysis",
+		"--scenario-required=false",
+	)
+
+	var view struct {
+		ID               string `json:"id"`
+		ScenarioRequired bool   `json:"scenarioRequired"`
+	}
+
+	require.NoError(
+		t,
+		json.Unmarshal([]byte(session.must("risk-analysis", "view", analysisID, "--json")), &view),
+	)
+	assert.Equal(t, analysisID, view.ID)
+	assert.False(t, view.ScenarioRequired)
+
+	plannedID := session.mustID(
+		"risk", "create",
+		"--org", session.orgID,
+		"--name", name+"-planned",
+		"--category", "Security",
+	)
+	unplannedID := session.mustID(
+		"risk", "create",
+		"--org", session.orgID,
+		"--name", name+"-unplanned",
+		"--category", "Security",
+	)
+	session.must(
+		"treatment-plan", "create",
+		"--risk", plannedID,
+		"--risk-analysis", analysisID,
+		"--treatment", "MITIGATED",
+		"--owner", session.profileID,
+		"--inherent-likelihood", "4",
+		"--inherent-impact", "5",
+	)
+
+	assert.Equal(
+		t,
+		[]string{unplannedID},
+		decodeListIDs(t, session.must("risk", "list", "--risk-analysis", analysisID, "--json")),
+	)
+
+	session.must("risk-analysis", "update", analysisID, "--scenario-required")
+	require.NoError(
+		t,
+		json.Unmarshal([]byte(session.must("risk-analysis", "view", analysisID, "--json")), &view),
+	)
+	assert.True(t, view.ScenarioRequired)
+}
+
 func employeePortalDocumentLinkID(t *testing.T, stdout string) string {
 	t.Helper()
 

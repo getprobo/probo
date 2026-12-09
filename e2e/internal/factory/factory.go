@@ -1853,6 +1853,10 @@ func CreateRiskAnalysis(c *testutil.Client, attrs ...Attrs) string {
 		input["description"] = ProseMirrorPlainText(*desc)
 	}
 
+	if scenarioRequired, ok := a.get("scenarioRequired", nil).(bool); ok {
+		input["scenarioRequired"] = scenarioRequired
+	}
+
 	var result struct {
 		CreateRiskAnalysis struct {
 			RiskAnalysisEdge struct {

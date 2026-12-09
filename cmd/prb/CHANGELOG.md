@@ -39,6 +39,9 @@ All notable changes to the `prb` CLI will be documented in this file.
 - `document publish --approver` requests approval for a minor version as
   well as a major one, instead of being ignored with `--minor`. A major
   publish without `--approver` publishes directly
+- `risk list --risk-analysis` lists the risks that can get a treatment
+  plan on the analysis: every risk without one when the analysis does
+  not require a scenario
 
 ### Added
 
@@ -47,6 +50,8 @@ All notable changes to the `prb` CLI will be documented in this file.
   history
 - `document list-history` shows the versions tagging each revision in a
   `VERSIONS` column, and `--versioned` lists only the tagged revisions
+- `risk-analysis create` and `update` take `--scenario-required`, and
+  `risk-analysis view` and `list --json` show it
 
 ### Removed
 

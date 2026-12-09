@@ -2194,7 +2194,10 @@ components:
           description: Organization ID
         risk_analysis_id:
           $ref: "#/components/schemas/GID"
-          description: List unplanned scenario-linked risks on this analysis
+          description: >
+            List the risks that can get a treatment plan on this analysis:
+            risks without one, linked to a scenario of the analysis when the
+            analysis requires a scenario
         order_by:
           $ref: "#/components/schemas/RiskOrderBy"
           description: Risk order by
@@ -18623,6 +18626,7 @@ components:
         - name
         - matrix_size
         - score_levels
+        - scenario_required
         - created_at
         - updated_at
       properties:
@@ -18651,6 +18655,11 @@ components:
           description: >
             Score-to-level mapping. At least two of LOW, MEDIUM, HIGH, and
             CRITICAL, in that order. Colors are not stored.
+        scenario_required:
+          type: boolean
+          description: >
+            Whether a risk must be linked to a scenario of this analysis
+            before it gets a treatment plan
         matrix_cells:
           type: array
           items:
@@ -18921,6 +18930,11 @@ components:
           description: >
             Score-to-level mapping. At least two of LOW, MEDIUM, HIGH, and
             CRITICAL, in that order. The first level's min_score must be 1.
+        scenario_required:
+          type: boolean
+          description: >
+            Whether a risk must be linked to a scenario of this analysis
+            before it gets a treatment plan. Defaults to true.
 
     AddRiskAnalysisOutput:
       type: object
@@ -18956,6 +18970,12 @@ components:
           description: >
             Score-to-level mapping. At least two of LOW, MEDIUM, HIGH, and
             CRITICAL, in that order. Omit to leave the current mapping unchanged.
+        scenario_required:
+          type: boolean
+          description: >
+            Whether a risk must be linked to a scenario of this analysis
+            before it gets a treatment plan. Omit to leave the current setting
+            unchanged.
 
     UpdateRiskAnalysisOutput:
       type: object
@@ -20708,7 +20728,7 @@ tools:
       $ref: "#/components/schemas/VetThirdPartyOutput"
   - name: listRisks
     title: List Risks
-    description: List risks for the organization, or unplanned scenario-linked risks when risk_analysis_id is set
+    description: List risks for the organization, or the risks that can get a treatment plan on an analysis when risk_analysis_id is set
     hints:
       readonly: true
       destructive: false
