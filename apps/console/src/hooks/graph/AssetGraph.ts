@@ -37,8 +37,8 @@ export const assetsQuery = graphql`
   query AssetGraphListQuery($organizationId: ID!) {
     node(id: $organizationId) {
       ... on Organization {
-        canCreateAsset: permission(action: "v1:asset:create")
-        canPublishAssets: permission(action: "v1:asset:publish")
+        canCreateAsset: permission(action: "core:asset:create")
+        canPublishAssets: permission(action: "core:asset:publish")
         assetListDocument {
           id
         }
@@ -74,8 +74,8 @@ export const assetNodeQuery = graphql`
         }
         createdAt
         updatedAt
-        canUpdate: permission(action: "v1:asset:update")
-        canDelete: permission(action: "v1:asset:delete")
+        canUpdate: permission(action: "core:asset:update")
+        canDelete: permission(action: "core:asset:delete")
       }
     }
   }
@@ -109,8 +109,8 @@ export const createAssetMutation = graphql`
             }
           }
           createdAt
-          canUpdate: permission(action: "v1:asset:update")
-          canDelete: permission(action: "v1:asset:delete")
+          canUpdate: permission(action: "core:asset:update")
+          canDelete: permission(action: "core:asset:delete")
         }
       }
     }

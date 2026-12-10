@@ -34,7 +34,6 @@ var OwnerPolicy = policy.NewPolicy(
 	"probo:owner",
 	"Probo Owner",
 	policy.Allow("core:*").WithSID("full-core-access").When(organizationCondition),
-	policy.Allow("v1:asset:*").WithSID("full-asset-access").When(organizationCondition),
 ).WithDescription("Full probo access for organization owners")
 
 // AdminPolicy defines permissions for organization admins.
@@ -42,7 +41,6 @@ var AdminPolicy = policy.NewPolicy(
 	"probo:admin",
 	"Probo Admin",
 	policy.Allow("core:*").WithSID("full-core-access").When(organizationCondition),
-	policy.Allow("v1:asset:*").WithSID("full-asset-access").When(organizationCondition),
 ).WithDescription("Probo admin access - can manage core entities")
 
 // ViewerPolicy defines read-only permissions for organization viewers.

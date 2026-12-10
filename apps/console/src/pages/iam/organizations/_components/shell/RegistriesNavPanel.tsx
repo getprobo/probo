@@ -35,7 +35,7 @@ const registriesNavPanelQuery = graphql`
       __typename
       ... on Organization {
         canListData: permission(action: "core:datum:list")
-        canListAssets: permission(action: "v1:asset:list")
+        canListAssets: permission(action: "core:asset:list")
         canListBusinessFunctions: permission(action: "core:business-function:list")
         canListAiSystems: permission(action: "core:ai-system:list")
         canListObligations: permission(action: "core:obligation:list")

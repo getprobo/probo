@@ -177,14 +177,14 @@ const (
 	ActionRiskObligationMappingDelete      = "risk-management:risk:delete-obligation-mapping"
 	ActionRiskPublish                      = "risk-management:risk:publish"
 
-	// Asset actions live under v1 so core:* does not authorize them.
-	ActionAssetGet     = "v1:asset:get"
-	ActionAssetList    = "v1:asset:list"
-	ActionAssetCreate  = "v1:asset:create"
-	ActionAssetUpdate  = "v1:asset:update"
-	ActionAssetDelete  = "v1:asset:delete"
-	ActionAssetPublish = "v1:asset:publish"
-	ActionAssetRefresh = "v1:asset:refresh"
+	// Asset actions
+	ActionAssetGet     = "core:asset:get"
+	ActionAssetList    = "core:asset:list"
+	ActionAssetCreate  = "core:asset:create"
+	ActionAssetUpdate  = "core:asset:update"
+	ActionAssetDelete  = "core:asset:delete"
+	ActionAssetPublish = "core:asset:publish"
+	ActionAssetRefresh = "core:asset:refresh"
 
 	// Datum actions
 	ActionDatumGet     = "core:datum:get"

@@ -99,8 +99,8 @@ const paginatedAssetsFragment = graphql`
               }
             }
           }
-          canUpdate: permission(action: "v1:asset:update")
-          canDelete: permission(action: "v1:asset:delete")
+          canUpdate: permission(action: "core:asset:update")
+          canDelete: permission(action: "core:asset:delete")
         }
       }
     }

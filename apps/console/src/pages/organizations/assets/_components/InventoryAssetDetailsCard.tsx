@@ -65,7 +65,7 @@ const inventoryAssetDetailsCardFragment = graphql`
     ...TagListFragment_taggable
     status
     lastSeenAt
-    canUpdate: permission(action: "v1:asset:update")
+    canUpdate: permission(action: "core:asset:update")
     organization @required(action: THROW) {
       id
     }
