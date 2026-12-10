@@ -26,9 +26,18 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
-func NewAudit(a *coredata.Audit, file *coredata.File, frameworkIDs []gid.GID) *Audit {
+func NewAudit(
+	a *coredata.Audit,
+	file *coredata.File,
+	frameworkIDs []gid.GID,
+	reportFileIDs []gid.GID,
+) *Audit {
 	if frameworkIDs == nil {
 		frameworkIDs = []gid.GID{}
+	}
+
+	if reportFileIDs == nil {
+		reportFileIDs = []gid.GID{}
 	}
 
 	audit := &Audit{
@@ -38,7 +47,8 @@ func NewAudit(a *coredata.Audit, file *coredata.File, frameworkIDs []gid.GID) *A
 		OrganizationID:   a.OrganizationID,
 		FrameworkIds:     frameworkIDs,
 		State:            a.State,
-		HasReport:        a.ReportFileID != nil,
+		HasReport:        len(reportFileIDs) > 0 || file != nil,
+		ReportFileIds:    reportFileIDs,
 		Validity:         NewPeriod(a.ValidFrom, a.ValidUntil),
 		AuditDates:       NewPeriod(a.AuditStartDate, a.AuditEndDate),
 		AuditProgramID:   a.AuditProgramID,
@@ -68,13 +78,27 @@ func FrameworkIDsFor(ids map[gid.GID][]gid.GID, auditID gid.GID) []gid.GID {
 	return frameworkIDs
 }
 
+func ReportFileIDsFor(ids map[gid.GID][]gid.GID, auditID gid.GID) []gid.GID {
+	if ids == nil {
+		return []gid.GID{}
+	}
+
+	reportFileIDs, ok := ids[auditID]
+	if !ok || reportFileIDs == nil {
+		return []gid.GID{}
+	}
+
+	return reportFileIDs
+}
+
 func NewListControlAuditsOutput(
 	auditPage *page.Page[*coredata.Audit, coredata.AuditOrderField],
 	frameworkIDs map[gid.GID][]gid.GID,
+	reportFileIDs map[gid.GID][]gid.GID,
 ) ListControlAuditsOutput {
 	audits := make([]*Audit, 0, len(auditPage.Data))
 	for _, v := range auditPage.Data {
-		audits = append(audits, NewAudit(v, nil, FrameworkIDsFor(frameworkIDs, v.ID)))
+		audits = append(audits, NewAudit(v, nil, FrameworkIDsFor(frameworkIDs, v.ID), ReportFileIDsFor(reportFileIDs, v.ID)))
 	}
 
 	var nextCursor *page.CursorKey
@@ -93,10 +117,11 @@ func NewListControlAuditsOutput(
 func NewListAuditsOutput(
 	auditPage *page.Page[*coredata.Audit, coredata.AuditOrderField],
 	frameworkIDs map[gid.GID][]gid.GID,
+	reportFileIDs map[gid.GID][]gid.GID,
 ) ListAuditsOutput {
 	audits := make([]*Audit, 0, len(auditPage.Data))
 	for _, v := range auditPage.Data {
-		audits = append(audits, NewAudit(v, nil, FrameworkIDsFor(frameworkIDs, v.ID)))
+		audits = append(audits, NewAudit(v, nil, FrameworkIDsFor(frameworkIDs, v.ID), ReportFileIDsFor(reportFileIDs, v.ID)))
 	}
 
 	var nextCursor *page.CursorKey
@@ -115,10 +140,11 @@ func NewListAuditsOutput(
 func NewListFindingAuditsOutput(
 	auditPage *page.Page[*coredata.Audit, coredata.AuditOrderField],
 	frameworkIDs map[gid.GID][]gid.GID,
+	reportFileIDs map[gid.GID][]gid.GID,
 ) ListFindingAuditsOutput {
 	audits := make([]*Audit, 0, len(auditPage.Data))
 	for _, v := range auditPage.Data {
-		audits = append(audits, NewAudit(v, nil, FrameworkIDsFor(frameworkIDs, v.ID)))
+		audits = append(audits, NewAudit(v, nil, FrameworkIDsFor(frameworkIDs, v.ID), ReportFileIDsFor(reportFileIDs, v.ID)))
 	}
 
 	var nextCursor *page.CursorKey

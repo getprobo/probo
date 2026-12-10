@@ -113,7 +113,12 @@ func loadResources(
 				return nil, nil, nil, fmt.Errorf("cannot load audit: %w", err)
 			}
 
-			if audit.ReportFileID == nil {
+			var reportLinks coredata.AuditReportFiles
+			if err := reportLinks.LoadByAuditID(ctx, conn, scope, audit.ID); err != nil {
+				return nil, nil, nil, fmt.Errorf("cannot load audit report files: %w", err)
+			}
+
+			if len(reportLinks) == 0 {
 				continue
 			}
 
@@ -139,40 +144,55 @@ func loadResources(
 				names = frameworkNamesInLinkOrder(frameworkIDs, frameworks)
 			}
 
-			title := strings.Join(names, ", ")
+			baseTitle := strings.Join(names, ", ")
 			if audit.Name != nil && *audit.Name != "" {
-				if title != "" {
-					title += " - "
+				if baseTitle != "" {
+					baseTitle += " - "
 				}
 
-				title += *audit.Name
+				baseTitle += *audit.Name
 			}
 
-			if title == "" && audit.ReportFileID != nil {
-				var reportFile coredata.File
+			fileNamesByID := make(map[gid.GID]string)
 
-				if err := reportFile.LoadByID(ctx, conn, scope, *audit.ReportFileID); err != nil {
+			if baseTitle == "" {
+				fileIDs := make([]gid.GID, 0, len(reportLinks))
+				for _, reportLink := range reportLinks {
+					fileIDs = append(fileIDs, reportLink.FileID)
+				}
+
+				var reportFiles coredata.Files
+				if err := reportFiles.LoadByIDs(ctx, conn, scope, fileIDs); err != nil {
 					if !errors.Is(err, coredata.ErrResourceNotFound) {
-						return nil, nil, nil, fmt.Errorf("cannot load audit report file: %w", err)
+						return nil, nil, nil, fmt.Errorf("cannot load audit report files: %w", err)
 					}
-				} else {
-					title = reportFile.FileName
+				}
+
+				for _, reportFile := range reportFiles {
+					fileNamesByID[reportFile.ID] = reportFile.FileName
 				}
 			}
 
-			if title == "" {
-				title = "Audit"
-			}
+			for _, reportLink := range reportLinks {
+				title := baseTitle
+				if title == "" {
+					title = fileNamesByID[reportLink.FileID]
+				}
 
-			reports = append(
-				reports,
-				messageReport{
-					ID:      audit.ReportFileID.String(),
-					Title:   title,
-					AuditID: audit.ID.String(),
-					Status:  access.Status.String(),
-				},
-			)
+				if title == "" {
+					title = "Audit"
+				}
+
+				reports = append(
+					reports,
+					messageReport{
+						ID:      reportLink.FileID.String(),
+						Title:   title,
+						AuditID: audit.ID.String(),
+						Status:  access.Status.String(),
+					},
+				)
+			}
 		}
 
 		if access.CompliancePortalFileID != nil {

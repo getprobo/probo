@@ -7320,6 +7320,7 @@ components:
         - framework_ids
         - state
         - has_report
+        - report_file_ids
         - created_at
         - updated_at
       properties:
@@ -7365,6 +7366,11 @@ components:
         has_report:
           type: boolean
           description: Whether the audit has an attached report
+        report_file_ids:
+          type: array
+          description: Report file IDs attached to the audit
+          items:
+            $ref: "#/components/schemas/GID"
         report_filename:
           type:
             - string
@@ -7388,10 +7394,14 @@ components:
       type: object
       required:
         - id
+        - file_id
       properties:
         id:
           $ref: "#/components/schemas/GID"
           description: Audit ID
+        file_id:
+          $ref: "#/components/schemas/GID"
+          description: Report file ID
 
     GetAuditReportUrlOutput:
       type: object
@@ -7400,16 +7410,20 @@ components:
       properties:
         url:
           type: string
-          description: Presigned download URL for the report (valid for 15 minutes)
+          description: Download URL for the report via the files API
 
     DeleteAuditReportInput:
       type: object
       required:
         - id
+        - file_id
       properties:
         id:
           $ref: "#/components/schemas/GID"
           description: Audit ID
+        file_id:
+          $ref: "#/components/schemas/GID"
+          description: Report file ID
 
     DeleteAuditReportOutput:
       type: object
@@ -22734,7 +22748,7 @@ tools:
       $ref: "#/components/schemas/UnlinkAuditFrameworkOutput"
   - name: getAuditReportUrl
     title: Get Audit Report URL
-    description: Get a presigned download URL for an audit's attached report. Returns a time-limited URL valid for 15 minutes. The audit must have an attached report.
+    description: Get the download URL for an audit's attached report via the files API. The audit must have the specified report attached.
     hints:
       readonly: true
       destructive: false

@@ -611,12 +611,21 @@ func insertTestReport(
 	audit := coredata.Audit{
 		ID:             gid.New(organizationID.TenantID(), coredata.AuditEntityType),
 		OrganizationID: organizationID,
-		ReportFileID:   &reportFileID,
 		State:          coredata.AuditStateCompleted,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
 	if err := audit.Insert(ctx, tx, scope); err != nil {
+		return gid.Nil, gid.Nil, err
+	}
+
+	reportLink := coredata.AuditReportFile{
+		AuditID:        audit.ID,
+		FileID:         reportFileID,
+		OrganizationID: organizationID,
+		CreatedAt:      now,
+	}
+	if err := reportLink.Insert(ctx, tx, scope); err != nil {
 		return gid.Nil, gid.Nil, err
 	}
 

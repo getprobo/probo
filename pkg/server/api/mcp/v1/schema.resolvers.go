@@ -1537,12 +1537,19 @@ func (r *Resolver) ListAuditsTool(ctx context.Context, req *mcp.CallToolRequest,
 		panic(fmt.Errorf("cannot list organization audits: %w", err))
 	}
 
-	frameworkIDs, err := r.auditFrameworkIDs(ctx, scope, auditIDs(page.Data))
+	ids := auditIDs(page.Data)
+
+	frameworkIDs, err := r.auditFrameworkIDs(ctx, scope, ids)
 	if err != nil {
 		return nil, types.ListAuditsOutput{}, err
 	}
 
-	return nil, types.NewListAuditsOutput(page, frameworkIDs), nil
+	reportFileIDs, err := r.auditReportFileIDs(ctx, scope, ids)
+	if err != nil {
+		return nil, types.ListAuditsOutput{}, err
+	}
+
+	return nil, types.NewListAuditsOutput(page, frameworkIDs, reportFileIDs), nil
 }
 
 func (r *Resolver) GetAuditTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAuditInput) (*mcp.CallToolResult, types.GetAuditOutput, error) {
@@ -1558,15 +1565,12 @@ func (r *Resolver) GetAuditTool(ctx context.Context, req *mcp.CallToolRequest, i
 		return nil, types.GetAuditOutput{}, fmt.Errorf("cannot get audit: %w", err)
 	}
 
-	var file *coredata.File
-	if audit.ReportFileID != nil {
-		file, err = prb.Files.Get(ctx, scope, *audit.ReportFileID)
-		if err != nil {
-			return nil, types.GetAuditOutput{}, fmt.Errorf("cannot get audit report file: %w", err)
-		}
+	files, err := prb.Audits.ListReportFilesForAuditID(ctx, scope, audit.ID)
+	if err != nil {
+		return nil, types.GetAuditOutput{}, fmt.Errorf("cannot list audit report files: %w", err)
 	}
 
-	result, err := r.newAudit(ctx, scope, audit, file)
+	result, err := r.newAuditWithFiles(ctx, scope, audit, files)
 	if err != nil {
 		return nil, types.GetAuditOutput{}, err
 	}
@@ -1607,7 +1611,7 @@ func (r *Resolver) AddAuditTool(ctx context.Context, req *mcp.CallToolRequest, i
 		return nil, types.AddAuditOutput{}, fmt.Errorf("failed to create audit: %w", err)
 	}
 
-	result, err := r.newAudit(ctx, scope, audit, nil)
+	result, err := r.newAudit(ctx, scope, audit)
 	if err != nil {
 		return nil, types.AddAuditOutput{}, err
 	}
@@ -1647,15 +1651,12 @@ func (r *Resolver) UpdateAuditTool(ctx context.Context, req *mcp.CallToolRequest
 		return nil, types.UpdateAuditOutput{}, fmt.Errorf("cannot update audit: %w", err)
 	}
 
-	var file *coredata.File
-	if audit.ReportFileID != nil {
-		file, err = svc.Files.Get(ctx, scope, *audit.ReportFileID)
-		if err != nil {
-			return nil, types.UpdateAuditOutput{}, fmt.Errorf("cannot get audit report file: %w", err)
-		}
+	files, err := svc.Audits.ListReportFilesForAuditID(ctx, scope, audit.ID)
+	if err != nil {
+		return nil, types.UpdateAuditOutput{}, fmt.Errorf("cannot list audit report files: %w", err)
 	}
 
-	result, err := r.newAudit(ctx, scope, audit, file)
+	result, err := r.newAuditWithFiles(ctx, scope, audit, files)
 	if err != nil {
 		return nil, types.UpdateAuditOutput{}, err
 	}
@@ -2003,12 +2004,19 @@ func (r *Resolver) ListControlAuditsTool(ctx context.Context, req *mcp.CallToolR
 		return nil, types.ListControlAuditsOutput{}, fmt.Errorf("failed to list control audits: %w", err)
 	}
 
-	frameworkIDs, err := r.auditFrameworkIDs(ctx, scope, auditIDs(auditPage.Data))
+	ids := auditIDs(auditPage.Data)
+
+	frameworkIDs, err := r.auditFrameworkIDs(ctx, scope, ids)
 	if err != nil {
 		return nil, types.ListControlAuditsOutput{}, err
 	}
 
-	return nil, types.NewListControlAuditsOutput(auditPage, frameworkIDs), nil
+	reportFileIDs, err := r.auditReportFileIDs(ctx, scope, ids)
+	if err != nil {
+		return nil, types.ListControlAuditsOutput{}, err
+	}
+
+	return nil, types.NewListControlAuditsOutput(auditPage, frameworkIDs, reportFileIDs), nil
 }
 
 func (r *Resolver) ListRiskObligationsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListRiskObligationsInput) (*mcp.CallToolResult, types.ListRiskObligationsOutput, error) {
@@ -3737,7 +3745,7 @@ func (r *Resolver) LinkFindingAuditTool(ctx context.Context, req *mcp.CallToolRe
 		return nil, types.LinkFindingAuditOutput{}, fmt.Errorf("cannot link finding to audit: %w", err)
 	}
 
-	result, err := r.newAudit(ctx, scope, audit, nil)
+	result, err := r.newAudit(ctx, scope, audit)
 	if err != nil {
 		return nil, types.LinkFindingAuditOutput{}, err
 	}
@@ -3794,12 +3802,19 @@ func (r *Resolver) ListFindingAuditsTool(ctx context.Context, req *mcp.CallToolR
 		return nil, types.ListFindingAuditsOutput{}, fmt.Errorf("cannot list finding audits: %w", err)
 	}
 
-	frameworkIDs, err := r.auditFrameworkIDs(ctx, scope, auditIDs(auditPage.Data))
+	ids := auditIDs(auditPage.Data)
+
+	frameworkIDs, err := r.auditFrameworkIDs(ctx, scope, ids)
 	if err != nil {
 		return nil, types.ListFindingAuditsOutput{}, err
 	}
 
-	return nil, types.NewListFindingAuditsOutput(auditPage, frameworkIDs), nil
+	reportFileIDs, err := r.auditReportFileIDs(ctx, scope, ids)
+	if err != nil {
+		return nil, types.ListFindingAuditsOutput{}, err
+	}
+
+	return nil, types.NewListFindingAuditsOutput(auditPage, frameworkIDs, reportFileIDs), nil
 }
 
 // ListAccessReviewCampaignsTool handles the listAccessReviewCampaigns tool
@@ -4409,7 +4424,7 @@ func (r *Resolver) GetAuditReportUrlTool(ctx context.Context, req *mcp.CallToolR
 
 	prb := r.proboSvc
 
-	url, err := prb.Audits.GenerateReportURL(ctx, scope, input.ID, 15*time.Minute)
+	url, err := prb.Audits.GenerateReportURL(ctx, scope, input.ID, input.FileID)
 	if err != nil {
 		return nil, types.GetAuditReportUrlOutput{}, fmt.Errorf("cannot generate audit report URL: %w", err)
 	}
@@ -8545,12 +8560,12 @@ func (r *Resolver) DeleteAuditReportTool(ctx context.Context, req *mcp.CallToolR
 		return nil, types.DeleteAuditReportOutput{}, err
 	}
 
-	audit, err := r.proboSvc.Audits.DeleteReport(ctx, scope, input.ID)
+	audit, err := r.proboSvc.Audits.DeleteReport(ctx, scope, input.ID, input.FileID)
 	if err != nil {
 		return nil, types.DeleteAuditReportOutput{}, fmt.Errorf("cannot delete audit report: %w", err)
 	}
 
-	result, err := r.newAudit(ctx, scope, audit, nil)
+	result, err := r.newAudit(ctx, scope, audit)
 	if err != nil {
 		return nil, types.DeleteAuditReportOutput{}, err
 	}
@@ -9122,13 +9137,25 @@ func (r *Resolver) UpdateCompliancePortalAuditVisibilityTool(ctx context.Context
 		return nil, types.UpdateCompliancePortalAuditVisibilityOutput{}, fmt.Errorf("cannot get compliance portal audit: %w", err)
 	}
 
-	frameworkIDs, err := r.auditFrameworkIDs(ctx, scope, []gid.GID{entry.Audit.ID})
+	ids := []gid.GID{entry.Audit.ID}
+
+	frameworkIDs, err := r.auditFrameworkIDs(ctx, scope, ids)
+	if err != nil {
+		return nil, types.UpdateCompliancePortalAuditVisibilityOutput{}, err
+	}
+
+	reportFileIDs, err := r.auditReportFileIDs(ctx, scope, ids)
 	if err != nil {
 		return nil, types.UpdateCompliancePortalAuditVisibilityOutput{}, err
 	}
 
 	return nil, types.UpdateCompliancePortalAuditVisibilityOutput{
-		CatalogAudit: types.NewCompliancePortalCatalogAudit(entry, nil, types.FrameworkIDsFor(frameworkIDs, entry.Audit.ID)),
+		CatalogAudit: types.NewCompliancePortalCatalogAudit(
+			entry,
+			nil,
+			types.FrameworkIDsFor(frameworkIDs, entry.Audit.ID),
+			types.ReportFileIDsFor(reportFileIDs, entry.Audit.ID),
+		),
 	}, nil
 }
 func (r *Resolver) DeleteCompliancePortalAuditTool(ctx context.Context, req *mcp.CallToolRequest, input *types.DeleteCompliancePortalAuditInput) (*mcp.CallToolResult, types.DeleteCompliancePortalAuditOutput, error) {
@@ -9287,9 +9314,22 @@ func (r *Resolver) ListCompliancePortalAuditsTool(ctx context.Context, req *mcp.
 		return nil, types.ListCompliancePortalAuditsOutput{}, err
 	}
 
+	reportFileIDs, err := r.auditReportFileIDs(ctx, scope, ids)
+	if err != nil {
+		return nil, types.ListCompliancePortalAuditsOutput{}, err
+	}
+
 	entries := make([]*types.CompliancePortalCatalogAudit, 0, len(entryPage.Data))
 	for _, entry := range entryPage.Data {
-		entries = append(entries, types.NewCompliancePortalCatalogAudit(entry, nil, types.FrameworkIDsFor(frameworkIDs, entry.Audit.ID)))
+		entries = append(
+			entries,
+			types.NewCompliancePortalCatalogAudit(
+				entry,
+				nil,
+				types.FrameworkIDsFor(frameworkIDs, entry.Audit.ID),
+				types.ReportFileIDsFor(reportFileIDs, entry.Audit.ID),
+			),
+		)
 	}
 
 	return nil, types.NewListCompliancePortalAuditsOutput(entries, entryPage), nil
@@ -11242,7 +11282,7 @@ func (r *Resolver) LinkAuditFrameworkTool(ctx context.Context, req *mcp.CallTool
 		return nil, types.LinkAuditFrameworkOutput{}, fmt.Errorf("cannot link framework to audit: %w", err)
 	}
 
-	result, err := r.newAudit(ctx, scope, audit, nil)
+	result, err := r.newAudit(ctx, scope, audit)
 	if err != nil {
 		return nil, types.LinkAuditFrameworkOutput{}, err
 	}
@@ -13078,7 +13118,7 @@ func (r *Resolver) PlanAuditProgramNextAuditTool(ctx context.Context, req *mcp.C
 		return nil, types.PlanAuditProgramNextAuditOutput{}, fmt.Errorf("cannot plan next audit: %w", err)
 	}
 
-	result, err := r.newAudit(ctx, scope, audit, nil)
+	result, err := r.newAudit(ctx, scope, audit)
 	if err != nil {
 		return nil, types.PlanAuditProgramNextAuditOutput{}, err
 	}

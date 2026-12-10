@@ -59,9 +59,9 @@ type programAuditNode struct {
 		Start *string `json:"start"`
 		End   *string `json:"end"`
 	} `json:"validity"`
-	ReportFile *struct {
+	ReportFiles []struct {
 		ID string `json:"id"`
-	} `json:"reportFile"`
+	} `json:"reportFiles"`
 	Frameworks struct {
 		Edges []struct {
 			Node struct {
@@ -87,7 +87,7 @@ const programAuditFields = `
 	auditProgram { id }
 	auditDates { start end }
 	validity { start end }
-	reportFile { id }
+	reportFiles { id }
 	frameworks(first: 10) { edges { node { id } } }
 `
 

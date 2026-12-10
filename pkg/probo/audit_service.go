@@ -789,8 +789,19 @@ func (s AuditService) UploadReport(
 				return fmt.Errorf("cannot load audit: %w", err)
 			}
 
-			audit.ReportFileID = &file.ID
-			audit.UpdatedAt = time.Now()
+			now := time.Now()
+			link := &coredata.AuditReportFile{
+				AuditID:        audit.ID,
+				FileID:         file.ID,
+				OrganizationID: audit.OrganizationID,
+				CreatedAt:      now,
+			}
+
+			if err := link.Insert(ctx, conn, scope); err != nil {
+				return fmt.Errorf("cannot insert audit report file: %w", err)
+			}
+
+			audit.UpdatedAt = now
 
 			if err := audit.Update(ctx, conn, scope); err != nil {
 				return err
@@ -817,24 +828,113 @@ func (s AuditService) UploadReport(
 	return audit, nil
 }
 
+func (s AuditService) ListReportFilesForAuditID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	auditID gid.GID,
+) (coredata.Files, error) {
+	var files coredata.Files
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			var links coredata.AuditReportFiles
+			if err := links.LoadByAuditID(ctx, conn, scope, auditID); err != nil {
+				return fmt.Errorf("cannot load audit report files: %w", err)
+			}
+
+			if len(links) == 0 {
+				return nil
+			}
+
+			fileIDs := make([]gid.GID, len(links))
+			for i, link := range links {
+				fileIDs[i] = link.FileID
+			}
+
+			var loaded coredata.Files
+			if err := loaded.LoadByIDs(ctx, conn, scope, fileIDs); err != nil {
+				return fmt.Errorf("cannot load report files: %w", err)
+			}
+
+			byID := make(map[gid.GID]*coredata.File, len(loaded))
+			for _, f := range loaded {
+				byID[f.ID] = f
+			}
+
+			files = make(coredata.Files, 0, len(links))
+			for _, link := range links {
+				if f, ok := byID[link.FileID]; ok {
+					files = append(files, f)
+				}
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return files, nil
+}
+
+func (s AuditService) ListReportFileIDsByAuditIDs(
+	ctx context.Context,
+	scope coredata.Scoper,
+	auditIDs []gid.GID,
+) (map[gid.GID][]gid.GID, error) {
+	result := make(map[gid.GID][]gid.GID, len(auditIDs))
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			var links coredata.AuditReportFiles
+			if err := links.LoadByAuditIDs(ctx, conn, scope, auditIDs); err != nil {
+				return fmt.Errorf("cannot load audit report files: %w", err)
+			}
+
+			for _, link := range links {
+				result[link.AuditID] = append(result[link.AuditID], link.FileID)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
 func (s AuditService) GenerateReportURL(
 	ctx context.Context, scope coredata.Scoper,
 	auditID gid.GID,
-	expiresIn time.Duration,
+	fileID gid.GID,
 ) (*string, error) {
-	audit, err := s.Get(ctx, scope, auditID)
+	file := &coredata.File{}
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			var link coredata.AuditReportFile
+			if err := link.LoadByAuditIDAndFileID(ctx, conn, scope, auditID, fileID); err != nil {
+				return fmt.Errorf("cannot load audit report file: %w", err)
+			}
+
+			if err := file.LoadByID(ctx, conn, scope, fileID); err != nil {
+				return fmt.Errorf("cannot load file: %w", err)
+			}
+
+			return nil
+		},
+	)
 	if err != nil {
-		return nil, fmt.Errorf("cannot get audit: %w", err)
+		return nil, err
 	}
 
-	if audit.ReportFileID == nil {
-		return nil, fmt.Errorf("audit has no report")
-	}
-
-	url, err := s.svc.Files.GenerateFileURL(ctx, scope, *audit.ReportFileID, expiresIn)
-	if err != nil {
-		return nil, fmt.Errorf("cannot generate report download URL: %w", err)
-	}
+	url := s.svc.fileManager.GenerateFileURL(file)
 
 	return &url, nil
 }
@@ -842,6 +942,7 @@ func (s AuditService) GenerateReportURL(
 func (s AuditService) DeleteReport(
 	ctx context.Context, scope coredata.Scoper,
 	auditID gid.GID,
+	fileID gid.GID,
 ) (*coredata.Audit, error) {
 	audit := &coredata.Audit{}
 
@@ -852,30 +953,39 @@ func (s AuditService) DeleteReport(
 				return fmt.Errorf("cannot load audit: %w", err)
 			}
 
-			if audit.ReportFileID != nil {
-				file := coredata.File{ID: *audit.ReportFileID}
-
-				if err := file.SoftDelete(ctx, conn, scope); err != nil {
-					return fmt.Errorf("cannot soft-delete report file: %w", err)
+			var link coredata.AuditReportFile
+			if err := link.LoadByAuditIDAndFileID(ctx, conn, scope, auditID, fileID); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return nil
 				}
 
-				audit.ReportFileID = nil
-				audit.UpdatedAt = time.Now()
+				return fmt.Errorf("cannot load audit report file: %w", err)
+			}
 
-				if err := audit.Update(ctx, conn, scope); err != nil {
-					return fmt.Errorf("cannot update audit: %w", err)
-				}
+			if err := link.Delete(ctx, conn, scope); err != nil {
+				return fmt.Errorf("cannot delete audit report file link: %w", err)
+			}
 
-				if err := coredata.UpsertSearchResource(
-					ctx,
-					conn,
-					audit.ID,
-					audit.OrganizationID,
-					ref.UnrefOrZero(audit.Name),
-					audit.SearchText(),
-				); err != nil {
-					return fmt.Errorf("cannot sync search: %w", err)
-				}
+			file := coredata.File{ID: fileID}
+			if err := file.SoftDelete(ctx, conn, scope); err != nil {
+				return fmt.Errorf("cannot soft-delete report file: %w", err)
+			}
+
+			audit.UpdatedAt = time.Now()
+
+			if err := audit.Update(ctx, conn, scope); err != nil {
+				return fmt.Errorf("cannot update audit: %w", err)
+			}
+
+			if err := coredata.UpsertSearchResource(
+				ctx,
+				conn,
+				audit.ID,
+				audit.OrganizationID,
+				ref.UnrefOrZero(audit.Name),
+				audit.SearchText(),
+			); err != nil {
+				return fmt.Errorf("cannot sync search: %w", err)
 			}
 
 			return nil

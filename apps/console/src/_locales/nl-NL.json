@@ -3224,9 +3224,9 @@
       "download": "Downloaden"
     },
     "report": {
-      "title": "Auditrapport",
+      "title": "Auditrapporten",
       "uploaded": "Geüpload op {{date}}",
-      "uploadDescription": "Upload het definitieve auditrapport (PDF aanbevolen)",
+      "uploadDescription": "Upload een of meer auditrapporten (PDF aanbevolen)",
       "dropzoneDescription": "Alleen PDF tot 25 MB is toegestaan",
       "errors": {
         "invalidFileType": "Alleen PDF-bestanden worden ondersteund.",
@@ -3336,6 +3336,10 @@
       "create": "Aanmaken",
       "remove": "{{name}} verwijderen",
       "retry": "Opnieuw proberen"
+    },
+    "report": {
+      "title": "Auditrapport",
+      "uploadDescription": "Upload het eerste auditrapport (PDF aanbevolen)"
     }
   },
   "context": {

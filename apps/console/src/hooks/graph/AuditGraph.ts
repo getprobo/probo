@@ -81,7 +81,7 @@ export const auditNodeQuery = graphql`
           start
           end
         }
-        reportFile {
+        reportFiles {
           id
           fileName
           mimeType
@@ -134,7 +134,7 @@ export const createAuditMutation = graphql`
             start
             end
           }
-          reportFile {
+          reportFiles {
             id
             fileName
           }
@@ -164,7 +164,7 @@ export const updateAuditMutation = graphql`
           start
           end
         }
-        reportFile {
+        reportFiles {
           id
           fileName
         }
@@ -283,9 +283,11 @@ export const uploadAuditReportMutation = graphql`
     uploadAuditReport(input: $input) {
       audit {
         id
-        reportFile {
+        reportFiles {
           id
           fileName
+          mimeType
+          size
           downloadUrl
           createdAt
         }
@@ -328,9 +330,11 @@ export const deleteAuditReportMutation = graphql`
     deleteAuditReport(input: $input) {
       audit {
         id
-        reportFile {
+        reportFiles {
           id
           fileName
+          mimeType
+          size
           downloadUrl
           createdAt
         }
@@ -347,11 +351,12 @@ export const useDeleteAuditReport = () => {
     errorMessage: t("auditGraph.errors.deleteReport"),
   });
 
-  const deleteAuditReport = (input: { auditId: string }) => {
+  const deleteAuditReport = (input: { auditId: string; fileId: string }) => {
     return mutate({
       variables: {
         input: {
           auditId: input.auditId,
+          fileId: input.fileId,
         },
       },
     });

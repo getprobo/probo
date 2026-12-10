@@ -55,7 +55,7 @@ const auditListItemFragment = graphql`
       start
       end
     }
-    reportFile {
+    reportFiles {
       id
     }
     state
@@ -122,7 +122,7 @@ export function AuditListItem({
           {formatPeriod(audit.validity?.start, audit.validity?.end)}
         </TableCell>
         <TableCell>
-          {audit.reportFile
+          {(audit.reportFiles?.length ?? 0) > 0
             ? (
                 <Badge color="green">
                   {t("auditsPage.row.uploaded")}

@@ -111,28 +111,27 @@ LEFT JOIN cp_document_accesses da
 UNION ALL
 
 SELECT
-    audits.report_file_id AS id,
+    arf.file_id AS id,
     @kind_report::text AS kind,
     files.file_name AS name,
     COALESCE(framework_names.category, '') AS category,
     da.status
 FROM (
     SELECT
-        id,
-        report_file_id
+        audit_id,
+        file_id
     FROM
-        audits
+        audits_report_files
     WHERE
         %s
         AND organization_id = @organization_id
-        AND report_file_id IS NOT NULL
-) audits
+) arf
 INNER JOIN cp_audits cpa
-    ON cpa.audit_id = audits.id
+    ON cpa.audit_id = arf.audit_id
     AND cpa.compliance_portal_id = @compliance_portal_id
     AND cpa.visibility = @visibility_restricted::compliance_portal_visibility
 INNER JOIN files
-    ON files.id = audits.report_file_id
+    ON files.id = arf.file_id
 LEFT JOIN LATERAL (
     SELECT
         string_agg(
@@ -145,7 +144,7 @@ LEFT JOIN LATERAL (
         ON frameworks.id = audits_frameworks.framework_id
         AND frameworks.tenant_id = @tenant_id
     WHERE
-        audits_frameworks.audit_id = audits.id
+        audits_frameworks.audit_id = arf.audit_id
         AND audits_frameworks.tenant_id = @tenant_id
 ) framework_names ON TRUE
 LEFT JOIN cp_document_accesses da
