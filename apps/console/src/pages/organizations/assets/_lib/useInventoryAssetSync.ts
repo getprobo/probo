@@ -112,6 +112,7 @@ export function useInventoryAssetSync(
       }
       stopped = true;
       setWatching(false);
+      setVisible(null);
       onWatchEndedRef.current(reason);
     };
 

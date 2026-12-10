@@ -131,7 +131,8 @@
       "count": "{{selected}} of {{total}} selected",
       "unnamed": "This asset"
     },
-    "tagOverflow": "{{count}} more tags",
+    "tagOverflow_one": "{{count}} more tag",
+    "tagOverflow_other": "{{count}} more tags",
     "sync": {
       "QUEUED": "Sync queued",
       "RUNNING": "Sync running",

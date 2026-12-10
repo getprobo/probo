@@ -131,7 +131,8 @@
       "count": "{{selected}} sur {{total}} sélectionnés",
       "unnamed": "Cet actif"
     },
-    "tagOverflow": "{{count}} étiquettes de plus",
+    "tagOverflow_one": "{{count}} étiquette de plus",
+    "tagOverflow_other": "{{count}} étiquettes de plus",
     "sync": {
       "QUEUED": "Synchronisation en file d'attente",
       "RUNNING": "Synchronisation en cours",

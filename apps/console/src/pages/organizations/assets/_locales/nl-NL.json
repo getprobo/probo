@@ -132,7 +132,8 @@
       "count": "{{selected}} van {{total}} geselecteerd",
       "unnamed": "Dit asset"
     },
-    "tagOverflow": "Nog {{count}} tags",
+    "tagOverflow_one": "Nog {{count}} tag",
+    "tagOverflow_other": "Nog {{count}} tags",
     "sync": {
       "QUEUED": "Synchronisatie in de wachtrij",
       "RUNNING": "Synchronisatie bezig",
