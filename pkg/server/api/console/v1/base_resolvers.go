@@ -459,6 +459,36 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewTreatmentPlan(plan), nil
 		}
+	case coredata.DocumentSigningConfigEntityType:
+		action = probo.ActionDocumentSigningConfigGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			cfg, err := r.sign.GetSigningConfig(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewDocumentSigningConfig(cfg), nil
+		}
+	case coredata.ClickwrapAcceptanceEntityType:
+		action = probo.ActionClickwrapAcceptanceGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			acceptance, err := r.sign.GetAcceptance(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewClickwrapAcceptance(acceptance), nil
+		}
+	case coredata.ClickwrapSubjectEntityType:
+		action = probo.ActionClickwrapSubjectGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			subject, err := r.sign.GetSubject(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewClickwrapSubject(subject), nil
+		}
 	case coredata.FindingEntityType:
 		action = probo.ActionFindingList
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
