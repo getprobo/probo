@@ -155,11 +155,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
           />
         </TableCell>
       )}
-      <TableRowHeaderCell
-        className={nameColumn()}
-        minWidth={assetColumnWidth.name}
-        width={assetColumnWidth.name}
-      >
+      <TableRowHeaderCell className={nameColumn()} width={assetColumnWidth.name}>
         <span className={name()}>
           <span className={mark()}>
             <AssetProviderMark
@@ -251,7 +247,6 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
       <TableCell className={contentColumn({ className: seen() })} width={assetColumnWidth.content}>
         <Text size={2}>{seenAt}</Text>
       </TableCell>
-      <TableCell aria-hidden width={assetColumnWidth.spare} />
     </TableRow>
   );
 }

@@ -34,7 +34,7 @@ import type { CursorPageInfo } from "#/lib/relay/useCursorPagination";
 
 import { assetColumnWidth, assetListRow, inventoryAssetsPage } from "./variants";
 
-const assetTableColumnCount = 7;
+const assetTableColumnCount = 6;
 
 export interface AssetTableSelection {
   allSelected: boolean;
@@ -92,11 +92,7 @@ export function AssetTable(props: AssetTableProps) {
                 />
               </TableColumnHeaderCell>
             )}
-            <TableColumnHeaderCell
-              className={nameColumn()}
-              minWidth={assetColumnWidth.name}
-              width={assetColumnWidth.name}
-            >
+            <TableColumnHeaderCell className={nameColumn()} width={assetColumnWidth.name}>
               {t("list.columns.name")}
             </TableColumnHeaderCell>
             <TableColumnHeaderCell
@@ -118,7 +114,6 @@ export function AssetTable(props: AssetTableProps) {
             <TableColumnHeaderCell className={contentColumn()} width={assetColumnWidth.content}>
               {t("list.columns.lastSeen")}
             </TableColumnHeaderCell>
-            <TableColumnHeaderCell aria-hidden width={assetColumnWidth.spare} />
           </TableRow>
         </TableHeader>
         <TableBody>

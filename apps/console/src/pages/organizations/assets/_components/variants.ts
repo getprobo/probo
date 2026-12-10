@@ -125,17 +125,19 @@ export const assetInlineSelect = tv({
   },
 });
 
-// Name is clipped at 16rem: max-w-0 stops the nowrap title from widening
-// the column, and the min width is the floor. Tags is a fixed 12rem so
-// the fit measures the column, not the overflow trigger, and still has
-// room for one chip. Text columns hug their content. The spare width is
-// a trailing column so Kind sits against the tags.
+// Name is the only flexible column: width 100% takes the leftover, and
+// max-w-0 stops the nowrap title from widening it, so the title
+// ellipsizes only when it is longer than that leftover. A fixed table
+// cannot do this and also size the text columns to their content, so
+// the table stays automatic. Tags is 18rem, enough for one chip such as
+// aws/account:123456789012 plus the +N trigger, and max-w-0 keeps
+// TagList measuring the column rather than the trigger. Text columns
+// use 1% so they hug their content. There is no spacer.
 export const assetColumnWidth = {
   select: "3rem",
-  name: "16rem",
-  tags: "12rem",
+  name: "100%",
+  tags: "18rem",
   content: "1%",
-  spare: "100%",
 } as const;
 
 export const assetListRow = tv({
@@ -146,7 +148,7 @@ export const assetListRow = tv({
     owner: "flex min-w-0 items-center gap-2",
     badgeTrigger: "inline-flex",
     status: "uppercase",
-    nameColumn: "max-w-0 overflow-hidden",
+    nameColumn: "min-w-0 max-w-0 overflow-hidden",
     tagsColumn: "max-w-0 overflow-hidden",
     contentColumn: "whitespace-nowrap",
     seen: "whitespace-nowrap",
