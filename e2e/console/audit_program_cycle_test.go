@@ -32,15 +32,7 @@ import (
 )
 
 type auditProgramCycleNode struct {
-	Status         string  `json:"status"`
 	NextAuditDueAt *string `json:"nextAuditDueAt"`
-	Slots          []struct {
-		DueAt string `json:"dueAt"`
-		Done  bool   `json:"done"`
-		Audit *struct {
-			ID string `json:"id"`
-		} `json:"audit"`
-	} `json:"slots"`
 }
 
 func datetime(t time.Time) string {
@@ -60,7 +52,7 @@ func getAuditProgramCycle(t *testing.T, c *testutil.Client, id string) auditProg
 		`query($id: ID!) {
 			node(id: $id) {
 				... on AuditProgram {
-					cycle { status nextAuditDueAt slots { dueAt done audit { id } } }
+					cycle { nextAuditDueAt }
 				}
 			}
 		}`,
@@ -203,94 +195,72 @@ func TestAuditProgram_Cycle(t *testing.T) {
 	frameworkID := factory.NewFramework(owner).Create()
 	now := time.Now().UTC()
 
-	t.Run("no certificate window", func(t *testing.T) {
+	t.Run("no audits", func(t *testing.T) {
 		t.Parallel()
 
 		programID := factory.NewAuditProgram(owner, frameworkID).Create()
 
 		cycle := getAuditProgramCycle(t, owner, programID)
-		assert.Equal(t, "NOT_CERTIFIED", cycle.Status)
 		assert.Nil(t, cycle.NextAuditDueAt)
-		assert.Empty(t, cycle.Slots)
 	})
 
-	t.Run("certified with the first surveillance ahead", func(t *testing.T) {
+	t.Run("upcoming audit returns its start date", func(t *testing.T) {
 		t.Parallel()
 
-		start := now.AddDate(0, -6, 0)
-		programID := factory.NewAuditProgram(owner, frameworkID).
-			WithValidity(datetime(start), datetime(start.AddDate(3, 0, 0))).
-			Create()
-
-		cycle := getAuditProgramCycle(t, owner, programID)
-		assert.Equal(t, "CERTIFIED", cycle.Status)
-		assertSameDay(t, start.AddDate(1, 0, 0), cycle.NextAuditDueAt)
-		assert.Len(t, cycle.Slots, 3)
-	})
-
-	t.Run("overdue when a yearly audit is missed", func(t *testing.T) {
-		t.Parallel()
-
-		start := now.AddDate(0, -13, 0)
-		programID := factory.NewAuditProgram(owner, frameworkID).
-			WithValidity(datetime(start), datetime(start.AddDate(3, 0, 0))).
-			Create()
-
-		cycle := getAuditProgramCycle(t, owner, programID)
-		assert.Equal(t, "OVERDUE", cycle.Status)
-		assertSameDay(t, start.AddDate(1, 0, 0), cycle.NextAuditDueAt)
-	})
-
-	t.Run("a completed audit fulfils its year", func(t *testing.T) {
-		t.Parallel()
-
-		start := now.AddDate(0, -13, 0)
-		programID := factory.NewAuditProgram(owner, frameworkID).
-			WithValidity(datetime(start), datetime(start.AddDate(3, 0, 0))).
-			Create()
-		auditID, err := createProgramAudit(t, owner, map[string]any{
+		programID := factory.NewAuditProgram(owner, frameworkID).Create()
+		auditStart := now.AddDate(0, 2, 0)
+		_, err := createProgramAudit(t, owner, map[string]any{
 			"frameworkIds":   []string{frameworkID},
 			"auditProgramId": programID,
-			"state":          "COMPLETED",
+			"state":          "AUDIT_BOOKED",
 			"auditDates": map[string]any{
-				"start": datetime(now.AddDate(0, -3, 0)),
-				"end":   datetime(now.AddDate(0, -2, 0)),
+				"start": datetime(auditStart),
+				"end":   datetime(auditStart.AddDate(0, 0, 10)),
 			},
 		})
 		require.NoError(t, err)
 
 		cycle := getAuditProgramCycle(t, owner, programID)
-		assert.Equal(t, "CERTIFIED", cycle.Status)
-		assertSameDay(t, start.AddDate(2, 0, 0), cycle.NextAuditDueAt)
-		require.Len(t, cycle.Slots, 3)
-		assert.True(t, cycle.Slots[0].Done)
-		require.NotNil(t, cycle.Slots[0].Audit)
-		assert.Equal(t, auditID, cycle.Slots[0].Audit.ID)
-		assert.False(t, cycle.Slots[1].Done)
+		assertSameDay(t, auditStart, cycle.NextAuditDueAt)
 	})
 
-	t.Run("expiring close to valid until", func(t *testing.T) {
+	t.Run("ongoing audit stays until its end date passes", func(t *testing.T) {
 		t.Parallel()
 
-		end := now.AddDate(0, 0, 30)
-		programID := factory.NewAuditProgram(owner, frameworkID).
-			WithValidity("", datetime(end)).
-			Create()
+		programID := factory.NewAuditProgram(owner, frameworkID).Create()
+		auditStart := now.AddDate(0, 0, -5)
+		_, err := createProgramAudit(t, owner, map[string]any{
+			"frameworkIds":   []string{frameworkID},
+			"auditProgramId": programID,
+			"state":          "IN_PROGRESS",
+			"auditDates": map[string]any{
+				"start": datetime(auditStart),
+				"end":   datetime(now.AddDate(0, 0, 5)),
+			},
+		})
+		require.NoError(t, err)
 
 		cycle := getAuditProgramCycle(t, owner, programID)
-		assert.Equal(t, "EXPIRING", cycle.Status)
-		assertSameDay(t, end, cycle.NextAuditDueAt)
+		assertSameDay(t, auditStart, cycle.NextAuditDueAt)
 	})
 
-	t.Run("expired after valid until", func(t *testing.T) {
+	t.Run("ended audit is ignored", func(t *testing.T) {
 		t.Parallel()
 
-		programID := factory.NewAuditProgram(owner, frameworkID).
-			WithValidity("", datetime(now.AddDate(0, 0, -10))).
-			Create()
+		programID := factory.NewAuditProgram(owner, frameworkID).Create()
+		_, err := createProgramAudit(t, owner, map[string]any{
+			"frameworkIds":   []string{frameworkID},
+			"auditProgramId": programID,
+			"state":          "IN_PROGRESS",
+			"auditDates": map[string]any{
+				"start": datetime(now.AddDate(0, 0, -10)),
+				"end":   datetime(now.AddDate(0, 0, -1)),
+			},
+		})
+		require.NoError(t, err)
 
 		cycle := getAuditProgramCycle(t, owner, programID)
-		assert.Equal(t, "EXPIRED", cycle.Status)
+		assert.Nil(t, cycle.NextAuditDueAt)
 	})
 }
 
@@ -337,12 +307,6 @@ func TestAuditProgram_PlanNextAudit(t *testing.T) {
 
 	assert.Equal(t, []string{frameworkID}, frameworkIDs)
 
-	cycle := getAuditProgramCycle(t, owner, programID)
-	require.NotEmpty(t, cycle.Slots)
-	require.NotNil(t, cycle.Slots[0].Audit)
-	assert.Equal(t, audit.ID, cycle.Slots[0].Audit.ID)
-	assert.False(t, cycle.Slots[0].Done)
-
 	_, err = planNextAudit(owner, programID, nil)
 	testutil.RequireErrorCode(t, err, "INVALID")
 
@@ -353,8 +317,8 @@ func TestAuditProgram_PlanNextAudit_WithoutRole(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	frameworkID := factory.NewFramework(owner).Create()
-	start := time.Now().UTC().AddDate(0, -6, 0)
-	due := start.AddDate(1, 0, 0)
+	now := time.Now().UTC()
+	start := now.AddDate(0, -6, 0)
 	programID := factory.NewAuditProgram(owner, frameworkID).
 		WithName("ISO certification").
 		WithValidity(datetime(start), datetime(start.AddDate(3, 0, 0))).
@@ -364,7 +328,7 @@ func TestAuditProgram_PlanNextAudit_WithoutRole(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, audit.AuditProgramRole)
 	require.NotNil(t, audit.Name)
-	assert.Equal(t, fmt.Sprintf("ISO certification %d", due.Year()), *audit.Name)
+	assert.Equal(t, fmt.Sprintf("ISO certification %d", now.Year()), *audit.Name)
 }
 
 func TestAuditProgram_PlanNextAudit_RBAC(t *testing.T) {
@@ -378,7 +342,7 @@ func TestAuditProgram_PlanNextAudit_RBAC(t *testing.T) {
 		t.Parallel()
 
 		cycle := getAuditProgramCycle(t, viewer, programID)
-		assert.Equal(t, "NOT_CERTIFIED", cycle.Status)
+		assert.Nil(t, cycle.NextAuditDueAt)
 	})
 
 	t.Run("viewer cannot plan", func(t *testing.T) {

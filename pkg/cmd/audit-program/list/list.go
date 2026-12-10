@@ -48,7 +48,6 @@ query AuditProgramList($id: ID!, $first: Int, $after: CursorKey, $orderBy: Audit
               end
             }
             cycle {
-              status
               nextAuditDueAt
             }
           }
@@ -75,7 +74,6 @@ type auditProgram struct {
 		End   *string `json:"end"`
 	} `json:"validity"`
 	Cycle struct {
-		Status         string  `json:"status"`
 		NextAuditDueAt *string `json:"nextAuditDueAt"`
 	} `json:"cycle"`
 }
@@ -155,7 +153,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 					Empty:      "No audit programs found.",
 					Noun:       "audit programs",
 					NextCursor: nextCursor,
-					Headers:    []string{"ID", "NAME", "FRAMEWORK", "VALID FROM", "VALID UNTIL", "STATUS", "NEXT AUDIT DUE"},
+					Headers:    []string{"ID", "NAME", "FRAMEWORK", "VALID FROM", "VALID UNTIL", "NEXT AUDIT DUE"},
 					Row: func(p auditProgram) ([]string, error) {
 						validFrom, validUntil := "", ""
 
@@ -180,7 +178,6 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 							p.Framework.Name,
 							validFrom,
 							validUntil,
-							p.Cycle.Status,
 							nextDue,
 						}, nil
 					},

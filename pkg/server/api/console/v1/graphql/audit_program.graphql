@@ -26,45 +26,8 @@ input AuditProgramOrder
     field: AuditProgramOrderField!
 }
 
-enum AuditProgramStatus
-    @goModel(model: "go.probo.inc/probo/pkg/coredata.AuditProgramStatus") {
-    NOT_CERTIFIED
-        @goEnum(
-            value: "go.probo.inc/probo/pkg/coredata.AuditProgramStatusNotCertified"
-        )
-    CERTIFIED
-        @goEnum(
-            value: "go.probo.inc/probo/pkg/coredata.AuditProgramStatusCertified"
-        )
-    DUE_SOON
-        @goEnum(
-            value: "go.probo.inc/probo/pkg/coredata.AuditProgramStatusDueSoon"
-        )
-    OVERDUE
-        @goEnum(
-            value: "go.probo.inc/probo/pkg/coredata.AuditProgramStatusOverdue"
-        )
-    EXPIRING
-        @goEnum(
-            value: "go.probo.inc/probo/pkg/coredata.AuditProgramStatusExpiring"
-        )
-    EXPIRED
-        @goEnum(
-            value: "go.probo.inc/probo/pkg/coredata.AuditProgramStatusExpired"
-        )
-}
-
 type AuditProgramCycle {
-    status: AuditProgramStatus!
     nextAuditDueAt: Datetime
-    slots: [AuditProgramCycleSlot!]!
-}
-
-type AuditProgramCycleSlot {
-    startsAt: Datetime
-    dueAt: Datetime!
-    done: Boolean!
-    audit: Audit
 }
 
 type AuditProgram implements Node {

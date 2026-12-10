@@ -7586,17 +7586,6 @@ components:
           $ref: "#/components/schemas/GID"
           description: Deleted audit ID
 
-    AuditProgramStatus:
-      type: string
-      enum:
-        - NOT_CERTIFIED
-        - CERTIFIED
-        - DUE_SOON
-        - OVERDUE
-        - EXPIRING
-        - EXPIRED
-      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AuditProgramStatus
-
     AuditProgramOrderField:
       type: string
       enum:
@@ -7626,7 +7615,6 @@ components:
         - organization_id
         - framework_id
         - name
-        - status
         - created_at
         - updated_at
       properties:
@@ -7645,11 +7633,6 @@ components:
         validity:
           $ref: "#/components/schemas/Period"
           description: Certificate validity window
-        status:
-          $ref: "#/components/schemas/AuditProgramStatus"
-          description: >
-            Derived from the certificate window and the completed audits.
-            Each year of the window expects one completed audit.
         next_audit_due_at:
           type: ["string", "null"]
           format: date-time

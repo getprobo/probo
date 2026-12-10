@@ -35,6 +35,7 @@ import { Field } from "@probo/ui/src/v2/form/Field";
 import { TextField } from "@probo/ui/src/v2/form/TextField";
 import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
 import { Link } from "@probo/ui/src/v2/Link/Link";
+import { Pagination } from "@probo/ui/src/v2/Pagination/Pagination";
 import { SelectSkeleton } from "@probo/ui/src/v2/Select/SelectSkeleton";
 import { Table } from "@probo/ui/src/v2/Table/Table";
 import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
@@ -43,15 +44,15 @@ import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { Suspense, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 import { Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
   ConnectionHandler,
   graphql,
   type PreloadedQuery,
-  usePaginationFragment,
   usePreloadedQuery,
+  useRefetchableFragment,
 } from "react-relay";
 import { useLocation, useNavigate } from "react-router";
 
@@ -61,6 +62,10 @@ import type { AuditProgramDetailsPageQuery } from "#/__generated__/core/AuditPro
 import { useFormWithSchema } from "#/hooks/useFormWithSchema";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
+import {
+  type CursorPaginationVariables,
+  useCursorPagination,
+} from "#/lib/relay/useCursorPagination";
 import { z } from "#/lib/zod";
 
 import { AuditProgramAuditListItem } from "./_components/AuditProgramAuditListItem";
@@ -102,10 +107,18 @@ const auditProgramAuditsFragment = graphql`
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 20 }
     after: { type: "CursorKey", defaultValue: null }
+    last: { type: "Int", defaultValue: null }
+    before: { type: "CursorKey", defaultValue: null }
   ) {
-    audits(first: $first, after: $after)
-      @connection(key: "AuditProgramDetailsPage_audits") @required(action: THROW) {
+    audits(first: $first, after: $after, last: $last, before: $before)
+      @required(action: THROW) {
       totalCount
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
       edges {
         node {
           id
@@ -142,16 +155,25 @@ export function AuditProgramDetailsPage({ queryRef }: AuditProgramDetailsPagePro
   }
 
   const programsPath = `/organizations/${organizationId}/governance/audits/programs`;
-  const {
-    data: auditsData,
-    hasNext,
-    isLoadingNext,
-    loadNext,
-  } = usePaginationFragment<
+  const [auditsData, refetchAudits] = useRefetchableFragment<
     AuditProgramDetailsPageAuditsQuery,
     AuditProgramDetailsPage_audits$key
   >(auditProgramAuditsFragment, auditProgram);
   const audits = auditsData.audits.edges.map(edge => edge.node);
+  const pageInfo = auditsData.audits.pageInfo;
+
+  const refetchAuditsPage = useCallback(
+    (variables: CursorPaginationVariables) => {
+      refetchAudits(variables, { fetchPolicy: "store-or-network" });
+    },
+    [refetchAudits],
+  );
+
+  const { isPending: isPagePending, goPrevious, goNext } = useCursorPagination(
+    refetchAuditsPage,
+    pageInfo,
+    AUDITS_PAGE_SIZE,
+  );
 
   const [updateAuditProgram] = useUpdateAuditProgram();
   const [deleteAuditProgram, isDeleting] = useDeleteAuditProgram();
@@ -358,15 +380,17 @@ export function AuditProgramDetailsPage({ queryRef }: AuditProgramDetailsPagePro
                 </TableBody>
               </Table>
             )}
-        {hasNext && (
-          <Button
-            variant="soft"
-            color="neutral"
-            disabled={isLoadingNext}
-            onClick={() => loadNext(AUDITS_PAGE_SIZE)}
-          >
-            {t("auditPrograms.details.audits.loadMore")}
-          </Button>
+        {(pageInfo.hasPreviousPage || pageInfo.hasNextPage) && (
+          <div className="flex justify-end">
+            <Pagination
+              hasPrevious={pageInfo.hasPreviousPage}
+              hasNext={pageInfo.hasNextPage}
+              showLabels
+              disabled={isPagePending}
+              onPrevious={goPrevious}
+              onNext={goNext}
+            />
+          </div>
         )}
       </Card>
 

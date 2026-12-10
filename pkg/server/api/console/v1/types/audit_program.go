@@ -24,7 +24,6 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
-	"go.probo.inc/probo/pkg/probo"
 )
 
 type (
@@ -79,27 +78,5 @@ func NewAuditProgram(a *coredata.AuditProgram) *AuditProgram {
 		Validity:  NewPeriod(a.ValidFrom, a.ValidUntil),
 		CreatedAt: a.CreatedAt,
 		UpdatedAt: a.UpdatedAt,
-	}
-}
-
-func NewAuditProgramCycle(c *probo.AuditProgramCycle) *AuditProgramCycle {
-	slots := make([]*AuditProgramCycleSlot, 0, len(c.Slots))
-	for _, slot := range c.Slots {
-		node := &AuditProgramCycleSlot{
-			StartsAt: slot.StartsAt,
-			DueAt:    slot.DueAt,
-			Done:     slot.Done(),
-		}
-		if slot.Audit != nil {
-			node.Audit = NewAudit(slot.Audit)
-		}
-
-		slots = append(slots, node)
-	}
-
-	return &AuditProgramCycle{
-		Status:         c.Status,
-		NextAuditDueAt: c.NextAuditDueAt,
-		Slots:          slots,
 	}
 }

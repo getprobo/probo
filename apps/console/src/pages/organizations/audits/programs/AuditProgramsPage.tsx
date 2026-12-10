@@ -144,7 +144,6 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
             <TableColumnHeaderCell>{t("auditPrograms.list.columns.name")}</TableColumnHeaderCell>
             <TableColumnHeaderCell>{t("auditPrograms.list.columns.framework")}</TableColumnHeaderCell>
             <TableColumnHeaderCell>{t("auditPrograms.list.columns.validity")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("auditPrograms.list.columns.status")}</TableColumnHeaderCell>
             <TableColumnHeaderCell>{t("auditPrograms.list.columns.nextAuditDue")}</TableColumnHeaderCell>
             <TableColumnHeaderCell>{t("auditPrograms.list.columns.audits")}</TableColumnHeaderCell>
             {hasAnyAction && <TableColumnHeaderCell />}
@@ -153,7 +152,7 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
         <TableBody>
           {auditPrograms.length === 0 && (
             <TableRow>
-              <TableCell colSpan={hasAnyAction ? 7 : 6} className="py-8 text-center">
+              <TableCell colSpan={hasAnyAction ? 6 : 5} className="py-8 text-center">
                 <Text size={2} color="neutral">
                   {t("auditPrograms.list.empty")}
                 </Text>

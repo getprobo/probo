@@ -81,31 +81,102 @@ func TestPlannedAuditName(t *testing.T) {
 	})
 }
 
-func TestCreateAuditProgramRequest_Validate_Window(t *testing.T) {
+func nextAuditDueAtDate(year int, month time.Month, day int) time.Time {
+	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
+}
+
+func nextAuditDueAtAudit(state coredata.AuditState, startDate, endDate *time.Time) *coredata.Audit {
+	return &coredata.Audit{
+		ID:             gid.New(gid.NewTenantID(), coredata.AuditEntityType),
+		State:          state,
+		AuditStartDate: startDate,
+		AuditEndDate:   endDate,
+		CreatedAt:      nextAuditDueAtDate(2020, time.January, 1),
+		UpdatedAt:      nextAuditDueAtDate(2020, time.January, 1),
+	}
+}
+
+func TestNextAuditDueAt(t *testing.T) {
 	t.Parallel()
 
-	from := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
-	request := func(until time.Time) *CreateAuditProgramRequest {
-		return &CreateAuditProgramRequest{
-			OrganizationID: gid.New(gid.NewTenantID(), coredata.OrganizationEntityType),
-			FrameworkID:    gid.New(gid.NewTenantID(), coredata.FrameworkEntityType),
-			Name:           "ISO 27001",
-			ValidFrom:      &from,
-			ValidUntil:     &until,
-		}
-	}
+	now := nextAuditDueAtDate(2026, time.June, 15)
 
-	t.Run("at the limit", func(t *testing.T) {
+	t.Run("no audits", func(t *testing.T) {
 		t.Parallel()
 
-		require.NoError(t, request(from.AddDate(auditProgramMaxSlots, 0, 0)).Validate())
+		assert.Nil(t, nextAuditDueAt(nil, now))
 	})
 
-	t.Run("beyond the limit", func(t *testing.T) {
+	t.Run("upcoming audit returns its start date", func(t *testing.T) {
 		t.Parallel()
 
-		err := request(from.AddDate(auditProgramMaxSlots, 0, 1)).Validate()
-		require.Error(t, err)
-		assert.Contains(t, err.Error(), "valid_until")
+		start := nextAuditDueAtDate(2026, time.September, 1)
+		end := nextAuditDueAtDate(2026, time.September, 10)
+		audits := coredata.Audits{
+			nextAuditDueAtAudit(coredata.AuditStateAuditBooked, &start, &end),
+		}
+
+		next := nextAuditDueAt(audits, now)
+
+		require.NotNil(t, next)
+		assert.Equal(t, start, *next)
+	})
+
+	t.Run("ongoing audit stays until its end date passes", func(t *testing.T) {
+		t.Parallel()
+
+		start := nextAuditDueAtDate(2026, time.June, 10)
+		end := nextAuditDueAtDate(2026, time.June, 20)
+		audits := coredata.Audits{
+			nextAuditDueAtAudit(coredata.AuditStateInProgress, &start, &end),
+		}
+
+		next := nextAuditDueAt(audits, now)
+
+		require.NotNil(t, next)
+		assert.Equal(t, start, *next)
+	})
+
+	t.Run("ended audit is ignored", func(t *testing.T) {
+		t.Parallel()
+
+		start := nextAuditDueAtDate(2026, time.June, 1)
+		end := nextAuditDueAtDate(2026, time.June, 10)
+		audits := coredata.Audits{
+			nextAuditDueAtAudit(coredata.AuditStateInProgress, &start, &end),
+		}
+
+		assert.Nil(t, nextAuditDueAt(audits, now))
+	})
+
+	t.Run("picks earliest start date among active audits", func(t *testing.T) {
+		t.Parallel()
+
+		laterStart := nextAuditDueAtDate(2026, time.November, 1)
+		earlierStart := nextAuditDueAtDate(2026, time.August, 1)
+		audits := coredata.Audits{
+			nextAuditDueAtAudit(coredata.AuditStateToBook, &laterStart, nil),
+			nextAuditDueAtAudit(coredata.AuditStateAuditBooked, &earlierStart, nil),
+		}
+
+		next := nextAuditDueAt(audits, now)
+
+		require.NotNil(t, next)
+		assert.Equal(t, earlierStart, *next)
+	})
+
+	t.Run("ignores completed, rejected, outdated, and dateless audits", func(t *testing.T) {
+		t.Parallel()
+
+		start := nextAuditDueAtDate(2026, time.September, 1)
+		end := nextAuditDueAtDate(2026, time.September, 10)
+		audits := coredata.Audits{
+			nextAuditDueAtAudit(coredata.AuditStateCompleted, &start, &end),
+			nextAuditDueAtAudit(coredata.AuditStateRejected, &start, &end),
+			nextAuditDueAtAudit(coredata.AuditStateOutdated, &start, &end),
+			nextAuditDueAtAudit(coredata.AuditStateToBook, nil, &end),
+		}
+
+		assert.Nil(t, nextAuditDueAt(audits, now))
 	})
 }

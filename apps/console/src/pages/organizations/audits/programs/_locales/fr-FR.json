@@ -8,7 +8,6 @@
         "name": "Nom",
         "framework": "Référentiel",
         "validity": "Période du certificat",
-        "status": "Statut",
         "nextAuditDue": "Prochain audit dû",
         "audits": "Audits"
       },
@@ -69,14 +68,6 @@
           "validity": "Période de validité"
         }
       }
-    },
-    "status": {
-      "not_certified": "Non certifié",
-      "certified": "Certifié",
-      "due_soon": "Audit bientôt dû",
-      "overdue": "Audit en retard",
-      "expiring": "Expire bientôt",
-      "expired": "Expiré"
     },
     "period": {
       "from": "À partir du {{date}}",

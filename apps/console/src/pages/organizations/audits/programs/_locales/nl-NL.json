@@ -8,7 +8,6 @@
         "name": "Naam",
         "framework": "Framework",
         "validity": "Certificaatperiode",
-        "status": "Status",
         "nextAuditDue": "Volgende audit uiterlijk",
         "audits": "Audits"
       },
@@ -69,14 +68,6 @@
           "validity": "Geldigheidsperiode"
         }
       }
-    },
-    "status": {
-      "not_certified": "Niet gecertificeerd",
-      "certified": "Gecertificeerd",
-      "due_soon": "Audit binnenkort",
-      "overdue": "Audit te laat",
-      "expiring": "Verloopt binnenkort",
-      "expired": "Verlopen"
     },
     "period": {
       "from": "Vanaf {{date}}",

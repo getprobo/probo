@@ -85,7 +85,6 @@ export async function execute(
 									end
 								}
 								cycle {
-									status
 									nextAuditDueAt
 								}
 								createdAt

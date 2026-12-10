@@ -39,8 +39,6 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { formatAuditPeriod, formatCalendarDate } from "../../_lib/formatAuditPeriod";
 import { useDeleteAuditProgram } from "../_lib/auditProgramMutations";
 
-import { AuditProgramStatusBadge } from "./AuditProgramStatusBadge";
-
 const auditProgramListItemFragment = graphql`
   fragment AuditProgramListItem_auditProgram on AuditProgram {
     id
@@ -57,7 +55,6 @@ const auditProgramListItemFragment = graphql`
       totalCount
     }
     cycle @required(action: THROW) {
-      status
       nextAuditDueAt
     }
     canDelete: permission(action: "core:audit-program:delete")
@@ -101,9 +98,6 @@ export function AuditProgramListItem({
             until: date => t("auditPrograms.period.until", { date }),
             notSet: t("auditPrograms.period.notSet"),
           })}
-        </TableCell>
-        <TableCell>
-          <AuditProgramStatusBadge status={auditProgram.cycle.status} />
         </TableCell>
         <TableCell className="whitespace-nowrap">
           {auditProgram.cycle.nextAuditDueAt

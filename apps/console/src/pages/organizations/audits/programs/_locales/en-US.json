@@ -8,7 +8,6 @@
         "name": "Name",
         "framework": "Framework",
         "validity": "Certificate window",
-        "status": "Status",
         "nextAuditDue": "Next audit due",
         "audits": "Audits"
       },
@@ -69,14 +68,6 @@
           "validity": "Validity period"
         }
       }
-    },
-    "status": {
-      "not_certified": "Not certified",
-      "certified": "Certified",
-      "due_soon": "Audit due soon",
-      "overdue": "Audit overdue",
-      "expiring": "Expiring",
-      "expired": "Expired"
     },
     "period": {
       "from": "From {{date}}",

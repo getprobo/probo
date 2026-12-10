@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"time"
 
 	"github.com/vikstrous/dataloadgen"
 	"go.probo.inc/probo/pkg/complianceportal/management"
@@ -167,7 +168,7 @@ type (
 		CompliancePortalDocumentAccessByFile       *dataloadgen.Loader[CompliancePortalDocumentAccessByFileKey, *coredata.CompliancePortalDocumentAccess]
 		Audit                                      *dataloadgen.Loader[gid.GID, *coredata.Audit]
 		AuditProgram                               *dataloadgen.Loader[gid.GID, *coredata.AuditProgram]
-		AuditProgramCycle                          *dataloadgen.Loader[gid.GID, *probo.AuditProgramCycle]
+		AuditProgramNextAuditDueAt                 *dataloadgen.Loader[gid.GID, *time.Time]
 		Authorize                                  *dataloadgen.Loader[AuthorizeKey, AuthorizeResult]
 		DocumentCommentsByThread                   *dataloadgen.Loader[gid.GID, []*coredata.DocumentComment]
 		DocumentSuggestion                         *dataloadgen.Loader[gid.GID, *coredata.DocumentSuggestion]
@@ -265,7 +266,7 @@ func (f *batchFetcher) newLoaders() *Loaders {
 		CompliancePortalDocumentAccessByFile:       dataloadgen.NewMappedLoader(f.fetchCompliancePortalDocumentAccessesByFile),
 		Audit:                                      dataloadgen.NewMappedLoader(f.fetchAudits),
 		AuditProgram:                               dataloadgen.NewMappedLoader(f.fetchAuditPrograms),
-		AuditProgramCycle:                          dataloadgen.NewMappedLoader(f.fetchAuditProgramCycles),
+		AuditProgramNextAuditDueAt:                 dataloadgen.NewMappedLoader(f.fetchAuditProgramNextAuditDueAts),
 		Authorize: dataloadgen.NewMappedLoader(
 			f.fetchAuthorizes,
 			dataloadgen.WithoutCache(),
@@ -649,8 +650,8 @@ func (f *batchFetcher) fetchAuditPrograms(ctx context.Context, keys []gid.GID) (
 	return result, nil
 }
 
-func (f *batchFetcher) fetchAuditProgramCycles(ctx context.Context, keys []gid.GID) (map[gid.GID]*probo.AuditProgramCycle, error) {
-	result := make(map[gid.GID]*probo.AuditProgramCycle, len(keys))
+func (f *batchFetcher) fetchAuditProgramNextAuditDueAts(ctx context.Context, keys []gid.GID) (map[gid.GID]*time.Time, error) {
+	result := make(map[gid.GID]*time.Time, len(keys))
 
 	for tenantID, auditProgramIDs := range gidKeysByTenant(keys) {
 		scope := scopeFromContext(ctx, tenantID)
@@ -660,12 +661,12 @@ func (f *batchFetcher) fetchAuditProgramCycles(ctx context.Context, keys []gid.G
 			return nil, fmt.Errorf("cannot batch load audit programs: %w", err)
 		}
 
-		cycles, err := f.probo.AuditPrograms.CyclesByAuditPrograms(ctx, scope, auditPrograms)
+		nextAuditDueAts, err := f.probo.AuditPrograms.NextAuditDueAtByAuditPrograms(ctx, scope, auditPrograms)
 		if err != nil {
-			return nil, fmt.Errorf("cannot batch compute audit program cycles: %w", err)
+			return nil, fmt.Errorf("cannot batch compute audit program next audit due dates: %w", err)
 		}
 
-		maps.Copy(result, cycles)
+		maps.Copy(result, nextAuditDueAts)
 	}
 
 	return result, nil

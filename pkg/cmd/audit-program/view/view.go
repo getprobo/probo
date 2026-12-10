@@ -45,7 +45,6 @@ query AuditProgramView($id: ID!) {
         end
       }
       cycle {
-        status
         nextAuditDueAt
       }
       audits(first: 0) {
@@ -71,7 +70,6 @@ type auditProgramNode struct {
 		End   *string `json:"end"`
 	} `json:"validity"`
 	Cycle struct {
-		Status         string  `json:"status"`
 		NextAuditDueAt *string `json:"nextAuditDueAt"`
 	} `json:"cycle"`
 	Audits struct {
@@ -141,8 +139,6 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 			if p.Validity != nil && p.Validity.End != nil {
 				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Valid Until:"), *p.Validity.End)
 			}
-
-			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Status:"), p.Cycle.Status)
 
 			if p.Cycle.NextAuditDueAt != nil {
 				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Next Audit Due:"), cmdutil.FormatTime(*p.Cycle.NextAuditDueAt))

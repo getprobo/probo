@@ -70,7 +70,7 @@ func (r *CreateAuditProgramRequest) Validate() error {
 	v.Check(r.OrganizationID, "organization_id", validator.Required(), validator.GID(coredata.OrganizationEntityType))
 	v.Check(r.FrameworkID, "framework_id", validator.Required(), validator.GID(coredata.FrameworkEntityType))
 	v.Check(r.Name, "name", validator.Required(), validator.SafeTextNoNewLine(TitleMaxLength))
-	v.Check(r.ValidUntil, "valid_until", validator.After(r.ValidFrom), auditProgramWindowLimit(r.ValidFrom))
+	v.Check(r.ValidUntil, "valid_until", validator.After(r.ValidFrom))
 
 	return v.Error()
 }
@@ -96,26 +96,6 @@ func (r *PlanNextAuditRequest) Validate() error {
 	v.Check(normalizeAuditProgramRole(r.AuditProgramRole), "audit_program_role", validator.SafeTextNoNewLine(TitleMaxLength))
 
 	return v.Error()
-}
-
-// auditProgramWindowLimit refuses a certificate window longer than the
-// yearly slots the cycle can split it into.
-func auditProgramWindowLimit(validFrom *time.Time) validator.ValidatorFunc {
-	return func(value any) *validator.ValidationError {
-		validUntil, ok := value.(time.Time)
-		if !ok || validFrom == nil {
-			return nil
-		}
-
-		if !validUntil.After(validFrom.AddDate(auditProgramMaxSlots, 0, 0)) {
-			return nil
-		}
-
-		return &validator.ValidationError{
-			Code:    validator.ErrorCodeCustom,
-			Message: fmt.Sprintf("the certificate window cannot exceed %d years", auditProgramMaxSlots),
-		}
-	}
 }
 
 // loadAuditProgramFramework loads the framework a program covers, which
@@ -283,7 +263,6 @@ func (s *AuditProgramService) Update(
 				auditProgram.ValidUntil,
 				"valid_until",
 				validator.After(auditProgram.ValidFrom),
-				auditProgramWindowLimit(auditProgram.ValidFrom),
 			)
 
 			if err := v.Error(); err != nil {
@@ -512,11 +491,11 @@ func checkAuditProgramLink(
 	return nil
 }
 
-func (s AuditProgramService) CyclesByAuditPrograms(
+func (s AuditProgramService) NextAuditDueAtByAuditPrograms(
 	ctx context.Context,
 	scope coredata.Scoper,
 	auditPrograms coredata.AuditPrograms,
-) (map[gid.GID]*AuditProgramCycle, error) {
+) (map[gid.GID]*time.Time, error) {
 	auditProgramIDs := make([]gid.GID, 0, len(auditPrograms))
 	for _, auditProgram := range auditPrograms {
 		auditProgramIDs = append(auditProgramIDs, auditProgram.ID)
@@ -545,25 +524,64 @@ func (s AuditProgramService) CyclesByAuditPrograms(
 
 	now := time.Now()
 
-	cycles := make(map[gid.GID]*AuditProgramCycle, len(auditPrograms))
+	nextAuditDueAts := make(map[gid.GID]*time.Time, len(auditPrograms))
 	for _, auditProgram := range auditPrograms {
-		cycles[auditProgram.ID] = NewAuditProgramCycle(auditProgram, byProgram[auditProgram.ID], now)
+		nextAuditDueAts[auditProgram.ID] = nextAuditDueAt(byProgram[auditProgram.ID], now)
 	}
 
-	return cycles, nil
+	return nextAuditDueAts, nil
 }
 
-func (s AuditProgramService) Cycle(
+func (s AuditProgramService) NextAuditDueAt(
 	ctx context.Context,
 	scope coredata.Scoper,
 	auditProgram *coredata.AuditProgram,
-) (*AuditProgramCycle, error) {
-	cycles, err := s.CyclesByAuditPrograms(ctx, scope, coredata.AuditPrograms{auditProgram})
+) (*time.Time, error) {
+	nextAuditDueAts, err := s.NextAuditDueAtByAuditPrograms(ctx, scope, coredata.AuditPrograms{auditProgram})
 	if err != nil {
 		return nil, err
 	}
 
-	return cycles[auditProgram.ID], nil
+	return nextAuditDueAts[auditProgram.ID], nil
+}
+
+func isOpenAuditState(state coredata.AuditState) bool {
+	switch state {
+	case coredata.AuditStateToBook,
+		coredata.AuditStateAuditBooked,
+		coredata.AuditStateNotStarted,
+		coredata.AuditStateInProgress:
+		return true
+	}
+
+	return false
+}
+
+// nextAuditDueAt is the earliest start date of an open audit whose period has not ended.
+func nextAuditDueAt(audits coredata.Audits, now time.Time) *time.Time {
+	var next *time.Time
+
+	for _, audit := range audits {
+		if !isOpenAuditState(audit.State) || audit.AuditStartDate == nil {
+			continue
+		}
+
+		periodEnd := audit.AuditEndDate
+		if periodEnd == nil {
+			periodEnd = audit.AuditStartDate
+		}
+
+		if now.After(*periodEnd) {
+			continue
+		}
+
+		if next == nil || audit.AuditStartDate.Before(*next) {
+			start := *audit.AuditStartDate
+			next = &start
+		}
+	}
+
+	return next
 }
 
 // PlanNextAudit creates the next audit of the cycle, linked to the program,
@@ -615,14 +633,7 @@ func (s *AuditProgramService) PlanNextAudit(
 			}
 
 			now := time.Now()
-			cycle := NewAuditProgramCycle(auditProgram, audits, now)
-
-			year := now.Year()
-			if cycle.NextAuditDueAt != nil {
-				year = cycle.NextAuditDueAt.Year()
-			}
-
-			name := plannedAuditName(auditProgram.Name, role, year)
+			name := plannedAuditName(auditProgram.Name, role, now.Year())
 
 			audit = &coredata.Audit{
 				ID:               gid.New(scope.GetTenantID(), coredata.AuditEntityType),
