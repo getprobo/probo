@@ -45,6 +45,7 @@ import { cookieBannerRoutes } from "./pages/organizations/cookie-banners/routes"
 import { deviceRoutes } from "./pages/organizations/devices/routes";
 import { documentsRoutes } from "./pages/organizations/documents/routes";
 import { employeePortalRoutes } from "./pages/organizations/employee-portal/routes";
+import { agreementRoutes } from "./pages/organizations/agreements/routes";
 import { findingRoutes } from "./pages/organizations/findings/routes";
 import { internalControlRoutes } from "./pages/organizations/internal-controls/routes";
 import { riskRoutes } from "./pages/organizations/risks/routes";
@@ -221,6 +222,7 @@ const routes = [
               ...findingRoutes,
               ...internalControlRoutes,
               ...documentsRoutes,
+              ...agreementRoutes,
               ...taskRoutes,
               ...statementsOfApplicabilityRoutes,
             ],

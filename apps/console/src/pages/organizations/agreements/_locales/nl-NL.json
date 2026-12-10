@@ -1,0 +1,178 @@
+{
+  "list": {
+    "title": "Overeenkomsten",
+    "description": "Beheer clickwrap-overeenkomsten gekoppeld aan je documenten.",
+    "columns": {
+      "name": "Naam",
+      "document": "Document",
+      "state": "Status",
+      "mode": "Modus",
+      "acceptances": "Acceptaties",
+      "updated": "Bijgewerkt"
+    },
+    "states": {
+      "draft": "Concept",
+      "active": "Actief",
+      "archived": "Gearchiveerd"
+    },
+    "modes": {
+      "test": "Test",
+      "live": "Live"
+    },
+    "kinds": {
+      "terms_of_service": "Gebruiksvoorwaarden",
+      "acceptable_use_policy": "Acceptabel gebruiksbeleid",
+      "other": "Overig"
+    },
+    "reacceptance": {
+      "on_major": "Bij majorversie",
+      "on_any": "Bij elke versie",
+      "never": "Nooit"
+    },
+    "actions": {
+      "new": "Nieuwe overeenkomst",
+      "signingSecret": "Ondertekeningsgeheim",
+      "previous": "Vorige",
+      "next": "Volgende"
+    },
+    "empty": {
+      "title": "Nog geen overeenkomsten",
+      "description": "Maak een overeenkomst op basis van een gepubliceerd document om acceptaties te verzamelen."
+    },
+    "messages": {
+      "created": "Overeenkomst aangemaakt",
+      "activated": "Overeenkomst geactiveerd",
+      "archived": "Overeenkomst gearchiveerd"
+    },
+    "errors": {
+      "create": "Overeenkomst aanmaken mislukt",
+      "activate": "Overeenkomst activeren mislukt",
+      "archive": "Overeenkomst archiveren mislukt"
+    }
+  },
+  "create": {
+    "title": "Nieuwe overeenkomst",
+    "back": "Overeenkomsten",
+    "fields": {
+      "name": "Naam",
+      "document": "Document",
+      "kind": "Soort",
+      "reacceptance": "Heracceptatiebeleid",
+      "mode": "Modus"
+    },
+    "placeholders": {
+      "name": "Klantvoorwaarden — Productie",
+      "document": "Selecteer een gepubliceerd document"
+    },
+    "document": {
+      "empty": "Geen gepubliceerde documenten gevonden",
+      "loadError": "Documenten laden mislukt",
+      "loadMore": "Meer laden"
+    },
+    "actions": {
+      "create": "Overeenkomst maken",
+      "cancel": "Annuleren"
+    },
+    "validation": {
+      "nameRequired": "Naam is verplicht",
+      "documentRequired": "Selecteer een document"
+    }
+  },
+  "details": {
+    "back": "Overeenkomsten",
+    "tabs": {
+      "overview": "Overzicht",
+      "acceptances": "Acceptaties"
+    },
+    "actions": {
+      "activate": "Activeren",
+      "archive": "Archiveren"
+    },
+    "activateConfirmation": "Deze overeenkomst activeren? Er worden handtekeningen geaccepteerd in {{mode}}-modus.",
+    "archiveConfirmation": "Deze overeenkomst archiveren? Nieuwe acceptaties worden geweigerd.",
+    "fields": {
+      "document": "Document",
+      "publishableKey": "Publiceerbare sleutel",
+      "reacceptance": "Heracceptatiebeleid",
+      "kind": "Soort",
+      "version": "Gepubliceerde versie"
+    },
+    "values": {
+      "noVersion": "Geen gepubliceerde versie"
+    }
+  },
+  "acceptances": {
+    "title": "Acceptaties",
+    "columns": {
+      "email": "E-mail",
+      "externalUserId": "Externe gebruikers-ID",
+      "acceptedAt": "Geaccepteerd op",
+      "version": "Versie",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Actief",
+      "revoked": "Ingetrokken"
+    },
+    "actions": {
+      "revoke": "Intrekken",
+      "previous": "Vorige",
+      "next": "Volgende"
+    },
+    "empty": {
+      "title": "Nog geen acceptaties",
+      "description": "Acceptaties verschijnen hier nadat eindgebruikers dit document accepteren."
+    },
+    "revokeConfirmation": "Acceptatie van {{email}} intrekken? Dit kan niet ongedaan worden gemaakt.",
+    "messages": {
+      "revoked": "Acceptatie ingetrokken"
+    },
+    "errors": {
+      "revoke": "Acceptatie intrekken mislukt"
+    }
+  },
+  "signingSecret": {
+    "title": "Ondertekeningsgeheim",
+    "back": "Overeenkomsten",
+    "description": "Servergeheim om schrijfverzoeken naar de ondertekenings-API te authenticeren.",
+    "fields": {
+      "status": "Status",
+      "lastRotated": "Laatst geroteerd",
+      "mode": "Modus",
+      "secret": "Geheime sleutel"
+    },
+    "status": {
+      "configured": "Geconfigureerd",
+      "missing": "Niet geconfigureerd"
+    },
+    "values": {
+      "neverRotated": "Nooit",
+      "masked": "sk_{{mode}}_••••••••••••••••"
+    },
+    "actions": {
+      "rotate": "Geheim roteren",
+      "copy": "Geheim kopiëren",
+      "done": "Klaar"
+    },
+    "rotateConfirmation": "Het organisatie-ondertekeningsgeheim roteren? Bestaande geheime sleutels werken niet meer voor schrijf-eindpunten.",
+    "rotateDialog": {
+      "title": "Nieuw ondertekeningsgeheim",
+      "description": "Kopieer dit geheim nu. Het wordt niet opnieuw getoond."
+    },
+    "messages": {
+      "rotated": "Ondertekeningsgeheim geroteerd",
+      "copied": "Gekopieerd naar klembord"
+    },
+    "errors": {
+      "rotate": "Geheim roteren mislukt",
+      "copy": "Geheim kopiëren mislukt"
+    }
+  },
+  "copy": {
+    "copied": "Gekopieerd naar klembord",
+    "copyAria": "Waarde kopiëren",
+    "errors": {
+      "copy": "Kopiëren mislukt"
+    }
+  }
+}
