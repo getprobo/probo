@@ -136,3 +136,138 @@ func TestComplianceFramework_Status(t *testing.T) {
 	assert.Equal(t, cfID, updateResult.UpdateComplianceFramework.ComplianceFramework.ID)
 	assert.Equal(t, "COMPLIANT", updateResult.UpdateComplianceFramework.ComplianceFramework.Status)
 }
+
+func TestComplianceFramework_UpdateRankMultiplePortals(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+
+	portal1ID := compliancePortalID(t, owner)
+	portal2ID := compliancePortalID(t, owner)
+
+	createComplianceFramework := func(portalID string) string {
+		t.Helper()
+
+		frameworkID := factory.CreateFramework(owner)
+
+		var result struct {
+			CreateComplianceFramework struct {
+				ComplianceFrameworkEdge struct {
+					Node struct {
+						ID string `json:"id"`
+					} `json:"node"`
+				} `json:"complianceFrameworkEdge"`
+			} `json:"createComplianceFramework"`
+		}
+
+		err := owner.Execute(`
+			mutation($input: CreateComplianceFrameworkInput!) {
+				createComplianceFramework(input: $input) {
+					complianceFrameworkEdge { node { id } }
+				}
+			}
+		`, map[string]any{
+			"input": map[string]any{
+				"compliancePortalId": portalID,
+				"frameworkId":        frameworkID,
+				"status":             "COMPLIANT",
+			},
+		}, &result)
+		require.NoError(t, err)
+
+		return result.CreateComplianceFramework.ComplianceFrameworkEdge.Node.ID
+	}
+
+	// Create 3 compliance frameworks in portal 1 (ranks 1, 2, 3) and 3 in portal 2 (ranks 1, 2, 3).
+	p1f1 := createComplianceFramework(portal1ID)
+	p1f2 := createComplianceFramework(portal1ID)
+	p1f3 := createComplianceFramework(portal1ID)
+
+	p2f1 := createComplianceFramework(portal2ID)
+	p2f2 := createComplianceFramework(portal2ID)
+	p2f3 := createComplianceFramework(portal2ID)
+
+	var updateResult struct {
+		UpdateComplianceFramework struct {
+			ComplianceFramework struct {
+				ID   string `json:"id"`
+				Rank int    `json:"rank"`
+			} `json:"complianceFramework"`
+		} `json:"updateComplianceFramework"`
+	}
+
+	// Moving rank 2 -> 1 in portal 1 must not shift portal 2's ranks.
+	err := owner.Execute(`
+		mutation($input: UpdateComplianceFrameworkInput!) {
+			updateComplianceFramework(input: $input) {
+				complianceFramework { id rank }
+			}
+		}
+	`, map[string]any{
+		"input": map[string]any{
+			"id":   p1f2,
+			"rank": 1,
+		},
+	}, &updateResult)
+	require.NoError(t, err)
+	assert.Equal(t, p1f2, updateResult.UpdateComplianceFramework.ComplianceFramework.ID)
+	assert.Equal(t, 1, updateResult.UpdateComplianceFramework.ComplianceFramework.Rank)
+
+	queryRanks := func(portalID string) map[string]int {
+		t.Helper()
+
+		var result struct {
+			Node struct {
+				ComplianceFrameworks struct {
+					Edges []struct {
+						Node struct {
+							ID         string `json:"id"`
+							Rank       int    `json:"rank"`
+							Visibility string `json:"visibility"`
+						} `json:"node"`
+					} `json:"edges"`
+				} `json:"complianceFrameworks"`
+			} `json:"node"`
+		}
+
+		err := owner.Execute(`
+			query($id: ID!) {
+				node(id: $id) {
+					... on CompliancePortal {
+						complianceFrameworks(first: 10) {
+							edges {
+								node {
+									id
+									rank
+									visibility
+								}
+							}
+						}
+					}
+				}
+			}
+		`, map[string]any{"id": portalID}, &result)
+		require.NoError(t, err)
+
+		ranks := make(map[string]int)
+
+		for _, edge := range result.Node.ComplianceFrameworks.Edges {
+			if edge.Node.Visibility == "PUBLIC" {
+				ranks[edge.Node.ID] = edge.Node.Rank
+			}
+		}
+
+		return ranks
+	}
+
+	assert.Equal(t, map[string]int{
+		p1f2: 1,
+		p1f1: 2,
+		p1f3: 3,
+	}, queryRanks(portal1ID))
+
+	assert.Equal(t, map[string]int{
+		p2f1: 1,
+		p2f2: 2,
+		p2f3: 3,
+	}, queryRanks(portal2ID))
+}

@@ -342,6 +342,7 @@ SET
     updated_at = @updated_at
 FROM old
 WHERE %s
+  AND compliance_portal_id = @compliance_portal_id
   AND (
     id = @id
     OR (rank BETWEEN LEAST(old.old_rank, @new_rank) AND GREATEST(old.old_rank, @new_rank))
