@@ -4,6 +4,36 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.370.0] - 2026-12-10
+
+### Added
+
+- Treatment plans are standalone objects of an organization with a
+  title, description, owner, and due date. A plan links many-to-many to
+  findings and to tasks, and never to internal controls. A finding
+  reaches its tasks, and a task its findings, through the plans they
+  share. Available on GraphQL, MCP, the `prb treatment-plan` command,
+  the n8n Treatment Plan resource, and a plans section with task
+  linking and progress on the finding page. The migration creates one
+  plan per finding that had linked tasks, so no existing link is lost
+- Compliance frameworks have a status, either Compliant or In progress.
+  The compliance portal shows an "In progress" badge on in-progress
+  framework tiles. In the console, operators toggle the status with a
+  switch and drag active frameworks to reorder them
+
+### Changed
+
+- The audit and audit program pages use the new UI. Creating an audit
+  or audit program happens on its own page instead of in a dialog.
+  Dropping a PDF on the Audits page opens the new audit page with the
+  file preselected
+
+### Removed
+
+- The direct finding-to-task mutations and MCP tools are removed. Link
+  findings and tasks through treatment plans instead. `Finding.tasks`
+  and `Task.findings` remain as read-only fields derived from the plans
+
 ## [0.369.0] - 2026-12-10
 
 ### Changed
