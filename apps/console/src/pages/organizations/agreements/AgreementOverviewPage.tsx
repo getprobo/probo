@@ -40,9 +40,6 @@ export const agreementOverviewPageQuery = graphql`
       __typename
       ... on DocumentSigningConfig {
         id
-        name
-        state
-        mode
         kind
         reacceptancePolicy
         publishableKey

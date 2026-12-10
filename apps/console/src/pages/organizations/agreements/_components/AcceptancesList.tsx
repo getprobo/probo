@@ -55,7 +55,6 @@ export const acceptancesListFragment = graphql`
     acceptances(first: $first, after: $after, last: $last, before: $before)
       @connection(key: "AcceptancesList_acceptances")
       @required(action: THROW) {
-      totalCount
       pageInfo {
         hasNextPage
         hasPreviousPage

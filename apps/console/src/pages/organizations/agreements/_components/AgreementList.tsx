@@ -60,7 +60,6 @@ export const agreementListFragment = graphql`
       before: $before
       orderBy: { field: CREATED_AT, direction: DESC }
     ) @required(action: THROW) {
-      totalCount
       pageInfo {
         hasNextPage
         hasPreviousPage

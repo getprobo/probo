@@ -49,12 +49,12 @@ import {
 import { agreementsPage } from "./_components/variants";
 import {
   type AgreementKind,
-  type AgreementMode,
-  type AgreementReacceptancePolicy,
   agreementKinds,
+  type AgreementMode,
   agreementModes,
   agreementOptionKey,
   agreementReacceptancePolicies,
+  type AgreementReacceptancePolicy,
   isAgreementKind,
   isAgreementMode,
   isAgreementReacceptancePolicy,

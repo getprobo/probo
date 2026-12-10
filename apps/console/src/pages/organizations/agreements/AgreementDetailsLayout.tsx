@@ -57,7 +57,6 @@ export const agreementDetailsLayoutQuery = graphql`
         mode
         canActivate: permission(action: "core:document-signing-config:activate")
         canArchive: permission(action: "core:document-signing-config:archive")
-        canUpdate: permission(action: "core:document-signing-config:update")
       }
     }
   }

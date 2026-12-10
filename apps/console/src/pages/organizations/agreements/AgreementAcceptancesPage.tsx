@@ -42,7 +42,6 @@ export const agreementAcceptancesPageQuery = graphql`
     node(id: $agreementId) @required(action: THROW) {
       __typename
       ... on DocumentSigningConfig {
-        id
         name
         ...AcceptancesList_documentSigningConfig
           @arguments(first: $first, after: $after, last: $last, before: $before)
