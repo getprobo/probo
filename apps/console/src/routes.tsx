@@ -36,6 +36,7 @@ import { authRoutes } from "./pages/iam/organizations/auth/routes";
 import { settingsRoutes } from "./pages/iam/organizations/settings/routes";
 import { usersRoutes } from "./pages/iam/organizations/users/routes";
 import { accessReviewRoutes } from "./pages/organizations/access-reviews/routes";
+import { agreementRoutes } from "./pages/organizations/agreements/routes";
 import { aiSystemRoutes } from "./pages/organizations/aiSystems/routes";
 import { assetRoutes } from "./pages/organizations/assets/routes";
 import { auditProgramRoutes } from "./pages/organizations/audits/programs/routes";
@@ -45,7 +46,6 @@ import { cookieBannerRoutes } from "./pages/organizations/cookie-banners/routes"
 import { deviceRoutes } from "./pages/organizations/devices/routes";
 import { documentsRoutes } from "./pages/organizations/documents/routes";
 import { employeePortalRoutes } from "./pages/organizations/employee-portal/routes";
-import { agreementRoutes } from "./pages/organizations/agreements/routes";
 import { findingRoutes } from "./pages/organizations/findings/routes";
 import { internalControlRoutes } from "./pages/organizations/internal-controls/routes";
 import { riskRoutes } from "./pages/organizations/risks/routes";
