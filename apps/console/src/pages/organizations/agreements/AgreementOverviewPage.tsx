@@ -39,7 +39,6 @@ export const agreementOverviewPageQuery = graphql`
     node(id: $agreementId) @required(action: THROW) {
       __typename
       ... on DocumentSigningConfig {
-        id
         kind
         reacceptancePolicy
         publishableKey
