@@ -125,6 +125,16 @@ export const assetInlineSelect = tv({
   },
 });
 
+// Name stays at 16rem so a long title ellipsizes there and the spare
+// width stays with tags. Content columns use 1% so an auto table hugs
+// their text. Tags is 100% and takes whatever is left.
+export const assetColumnWidth = {
+  select: "3rem",
+  name: "16rem",
+  content: "1%",
+  tags: "100%",
+} as const;
+
 export const assetListRow = tv({
   slots: {
     name: "flex min-w-0 items-center gap-2",
@@ -133,7 +143,9 @@ export const assetListRow = tv({
     owner: "flex min-w-0 items-center gap-2",
     badgeTrigger: "inline-flex",
     status: "uppercase",
-    lastSeen: "overflow-hidden text-ellipsis whitespace-nowrap",
+    nameColumn: "overflow-hidden",
+    tagsColumn: "min-w-0 overflow-hidden",
+    contentColumn: "whitespace-nowrap",
     seen: "whitespace-nowrap",
   },
 });

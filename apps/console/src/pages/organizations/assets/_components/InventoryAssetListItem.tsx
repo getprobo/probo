@@ -50,7 +50,7 @@ import { AssetOwnerSelect } from "./AssetOwnerSelect";
 import { AssetProviderMark } from "./AssetProviderMark";
 import { TruncatedControl } from "./TruncatedControl";
 import { TruncatedText } from "./TruncatedText";
-import { assetInlineSelect, assetListRow } from "./variants";
+import { assetColumnWidth, assetInlineSelect, assetListRow } from "./variants";
 
 const inventoryAssetListItemFragment = graphql`
   fragment InventoryAssetListItem_asset on Asset {
@@ -126,7 +126,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
         day: "numeric",
       });
   const canEdit = editing && asset.canUpdate === true;
-  const { name, mark, link, owner, seen } = assetListRow();
+  const { name, mark, link, owner, seen, nameColumn, tagsColumn, contentColumn } = assetListRow();
   const accountName = connectorAccountLabel(asset.connectorAccount);
   const kindName = assetKindLabel(asset.kind, t);
 
@@ -143,7 +143,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
   return (
     <TableRow align="center" interactive>
       {onSelectedChange != null && (
-        <TableCell interactive width="3rem">
+        <TableCell interactive width={assetColumnWidth.select}>
           <Checkbox
             checked={selected ?? false}
             onCheckedChange={(checked) => {
@@ -155,7 +155,12 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
           />
         </TableCell>
       )}
-      <TableRowHeaderCell overflow="truncate">
+      <TableRowHeaderCell
+        className={nameColumn()}
+        minWidth={assetColumnWidth.name}
+        width={assetColumnWidth.name}
+        maxWidth={assetColumnWidth.name}
+      >
         <span className={name()}>
           <span className={mark()}>
             <AssetProviderMark
@@ -175,18 +180,18 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
           </TableLink>
         </span>
       </TableRowHeaderCell>
-      <TableCell>
+      <TableCell className={tagsColumn()} width={assetColumnWidth.tags}>
         <TagList taggableKey={asset} labels={assetTagListLabels(t)} />
       </TableCell>
-      <TableCell>
+      <TableCell className={contentColumn()} width={assetColumnWidth.content}>
         <TruncatedText value={kindName ?? empty} label={kindName} />
       </TableCell>
-      <TableCell>
+      <TableCell className={contentColumn()} width={assetColumnWidth.content}>
         <TruncatedText value={accountName ?? empty} label={accountName} />
       </TableCell>
       {canEdit
         ? (
-            <TableCell interactive>
+            <TableCell interactive className={contentColumn()} width={assetColumnWidth.content}>
               <TruncatedControl watch={ownerId ?? ""} empty={noOwner}>
                 <Suspense
                   fallback={(
@@ -221,7 +226,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
             </TableCell>
           )
         : (
-            <TableCell>
+            <TableCell className={contentColumn()} width={assetColumnWidth.content}>
               <span className={owner()}>
                 {asset.owner != null && (
                   <Avatar
@@ -240,7 +245,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
               </span>
             </TableCell>
           )}
-      <TableCell className={seen()}>
+      <TableCell className={contentColumn({ className: seen() })} width={assetColumnWidth.content}>
         <Text size={2}>{seenAt}</Text>
       </TableCell>
     </TableRow>
