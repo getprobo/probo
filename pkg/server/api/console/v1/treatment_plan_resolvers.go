@@ -12,6 +12,7 @@ import (
 	"github.com/vikstrous/dataloadgen"
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/page"
@@ -292,7 +293,7 @@ func (r *mutationResolver) PublishTreatmentPlan(ctx context.Context, input types
 		input.Minor,
 	)
 	if err != nil {
-		if errPending, ok := errors.AsType[*probo.ErrDocumentVersionPendingApproval](err); ok {
+		if errPending, ok := errors.AsType[*documentpkg.ErrDocumentVersionPendingApproval](err); ok {
 			return nil, gqlx.Conflict(ctx, errPending)
 		}
 
@@ -343,7 +344,7 @@ func (r *treatmentPlanResolver) Document(ctx context.Context, obj *types.Treatme
 		return nil, nil
 	}
 
-	if _, err := r.authorize(ctx, obj.Document.ID, probo.ActionDocumentGet); err != nil {
+	if _, err := r.authorize(ctx, obj.Document.ID, documentpkg.ActionDocumentGet); err != nil {
 		return nil, err
 	}
 

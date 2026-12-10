@@ -147,7 +147,7 @@ func (r *queryResolver) loadSearchNodeGroup(
 			r.logger,
 			scope,
 			ids,
-			r.probo.Documents.GetByIDs,
+			r.document.GetByIDs,
 			types.NewDocument,
 		)
 	case coredata.EvidenceEntityType:

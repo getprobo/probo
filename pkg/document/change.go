@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package probo
+package document
 
 import (
 	"context"
@@ -107,7 +107,7 @@ type ChangeDocumentBlockRequest struct {
 }
 
 // ChangeText replaces quoted text, or stores that replacement as a suggestion.
-func (s *DocumentService) ChangeText(
+func (s *Service) ChangeText(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req ChangeDocumentTextRequest,
@@ -151,7 +151,7 @@ func (s *DocumentService) ChangeText(
 }
 
 // ChangeFormat sets or clears a style, or stores that change as a suggestion.
-func (s *DocumentService) ChangeFormat(
+func (s *Service) ChangeFormat(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req ChangeDocumentFormatRequest,
@@ -205,7 +205,7 @@ func (s *DocumentService) ChangeFormat(
 }
 
 // ChangeTable edits a table, or stores that edit as a suggestion.
-func (s *DocumentService) ChangeTable(
+func (s *Service) ChangeTable(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req ChangeDocumentTableRequest,
@@ -289,7 +289,7 @@ func (s *DocumentService) ChangeTable(
 
 // ChangeBlock edits a heading, list, image, or other block, or stores that
 // edit as a suggestion.
-func (s *DocumentService) ChangeBlock(
+func (s *Service) ChangeBlock(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req ChangeDocumentBlockRequest,
@@ -365,7 +365,7 @@ type documentChange struct {
 // prepareDocumentChange loads the document, the caller's profile, and any
 // extra rows the edit needs on one transaction. A suggestion edit also loads
 // the open suggestion and checks that the caller wrote it.
-func (s *DocumentService) prepareDocumentChange(
+func (s *Service) prepareDocumentChange(
 	ctx context.Context,
 	scope coredata.Scoper,
 	mode DocumentChangeMode,
@@ -376,7 +376,7 @@ func (s *DocumentService) prepareDocumentChange(
 ) (*documentChange, error) {
 	prepared := &documentChange{}
 
-	err := s.svc.pg.WithTx(
+	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			switch mode {
@@ -436,7 +436,7 @@ func (s *DocumentService) prepareDocumentChange(
 	return prepared, nil
 }
 
-func (s *DocumentService) commitDocumentChange(
+func (s *Service) commitDocumentChange(
 	ctx context.Context,
 	scope coredata.Scoper,
 	prepared *documentChange,
@@ -490,7 +490,7 @@ func (s *DocumentService) commitDocumentChange(
 	return &DocumentChangeResult{Document: document, Suggestion: prepared.Suggestion}, nil
 }
 
-func (s *DocumentService) paintTextChange(
+func (s *Service) paintTextChange(
 	ctx context.Context,
 	scope coredata.Scoper,
 	prepared *documentChange,
@@ -527,7 +527,7 @@ func (s *DocumentService) paintTextChange(
 	)
 }
 
-func (s *DocumentService) paintFormatChange(
+func (s *Service) paintFormatChange(
 	ctx context.Context,
 	scope coredata.Scoper,
 	prepared *documentChange,
@@ -561,7 +561,7 @@ func (s *DocumentService) paintFormatChange(
 	)
 }
 
-func (s *DocumentService) paintTableChange(
+func (s *Service) paintTableChange(
 	ctx context.Context,
 	scope coredata.Scoper,
 	prepared *documentChange,
@@ -595,7 +595,7 @@ func (s *DocumentService) paintTableChange(
 	)
 }
 
-func (s *DocumentService) paintBlockChange(
+func (s *Service) paintBlockChange(
 	ctx context.Context,
 	scope coredata.Scoper,
 	prepared *documentChange,
@@ -684,7 +684,7 @@ func resolveBlockChange(
 	return change, nil
 }
 
-func (s *DocumentService) finishDirectEdit(
+func (s *Service) finishDirectEdit(
 	ctx context.Context,
 	scope coredata.Scoper,
 	document *coredata.Document,
@@ -716,14 +716,14 @@ func (s *DocumentService) finishDirectEdit(
 
 // persistedReviewDocument loads the document after its live content has been
 // written. The row read before the paint still has the previous content.
-func (s *DocumentService) persistedReviewDocument(
+func (s *Service) persistedReviewDocument(
 	ctx context.Context,
 	scope coredata.Scoper,
 	documentID gid.GID,
 ) (*coredata.Document, error) {
 	document := &coredata.Document{}
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := document.LoadByID(ctx, conn, scope, documentID); err != nil {

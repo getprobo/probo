@@ -26,9 +26,9 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/iam/oauth2"
 	"go.probo.inc/probo/pkg/iam/oauth2scope"
-	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/uri"
 )
 
@@ -37,8 +37,8 @@ func TestNewProtectedResourceMetadata(t *testing.T) {
 
 	reg := oauth2scope.NewRegistry().Register(
 		map[coredata.OAuth2Scope][]string{
-			probo.ScopeV1DocumentRead: {"core:document:get"},
-			probo.ScopeV1Document:     {"core:document:create"},
+			document.ScopeV1DocumentRead: {"core:document:get"},
+			document.ScopeV1Document:     {"core:document:create"},
 		},
 	)
 
@@ -52,7 +52,7 @@ func TestNewProtectedResourceMetadata(t *testing.T) {
 	assert.Equal(t, []uri.URI{authorizationServer}, metadata.AuthorizationServers)
 	assert.Equal(t, []string{"header"}, metadata.BearerMethodsSupported)
 	assert.Contains(t, metadata.ScopesSupported, oauth2.ScopeOpenID)
-	assert.Contains(t, metadata.ScopesSupported, probo.ScopeV1Document)
-	assert.NotContains(t, metadata.ScopesSupported, probo.ScopeV1DocumentRead)
+	assert.Contains(t, metadata.ScopesSupported, document.ScopeV1Document)
+	assert.NotContains(t, metadata.ScopesSupported, document.ScopeV1DocumentRead)
 	assert.NotContains(t, metadata.ScopesSupported, oauth2.ScopeProfile)
 }
