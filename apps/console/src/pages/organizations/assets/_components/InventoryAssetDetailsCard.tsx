@@ -33,7 +33,7 @@ import { SelectPopup } from "@probo/ui/src/v2/Select/SelectPopup";
 import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { type ReactNode, Suspense, useId, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFragment } from "react-relay";
 import { graphql } from "relay-runtime";
@@ -101,9 +101,12 @@ const updateInventoryAssetMutation = graphql`
 
 interface InventoryAssetDetailsCardProps {
   assetKey: InventoryAssetDetailsCard_asset$key;
+  onDirtyChange?: (dirty: boolean) => void;
+  onDeactivate?: () => void;
 }
 
 export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps) {
+  const { onDirtyChange, onDeactivate } = props;
   const asset = useFragment(inventoryAssetDetailsCardFragment, props.assetKey);
   const { i18n, t } = useTranslation("organizations/assets");
   const formId = useId();
@@ -128,7 +131,20 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
       errorToast: t("list.errors.save"),
     },
   );
-  const { root, property, wide } = assetCardFields();
+  const { root, property, wide, group, quiet } = assetCardFields();
+  const dirty = assetDraftDirty({
+    name,
+    amount,
+    assetType,
+    dataTypesStored,
+    ownerId,
+    thirdPartyIds,
+    asset,
+    loadedThirdPartyIds,
+  });
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
   const { stateOption } = taskListItem({ field: true });
   const canUpdate = asset.canUpdate ?? false;
   const empty = t("list.emptyValue");
@@ -138,21 +154,26 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   const connector = asset.connector;
 
   function onSubmit() {
+    const trimmedName = name.trim();
+    const trimmedDataTypes = dataTypesStored.trim();
     const parsedAmount = Number(amount);
-    if (name.trim() === "" || invalidAssetAmount(amount)) {
+    if (trimmedName === "" || invalidAssetAmount(amount)) {
       return;
     }
 
+    setName(trimmedName);
+    setAmount(String(parsedAmount));
+    setDataTypesStored(trimmedDataTypes);
     const thirdPartiesChanged = !sameIds(thirdPartyIds, loadedThirdPartyIds);
     void updateAsset({
       variables: {
         input: {
           id: asset.id,
-          name: name.trim(),
+          name: trimmedName,
           amount: parsedAmount,
           assetType,
           ownerId,
-          dataTypesStored: dataTypesStored.trim(),
+          dataTypesStored: trimmedDataTypes,
           ...(thirdPartiesChanged ? { thirdPartyIds } : {}),
         },
       },
@@ -161,13 +182,16 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
 
   return (
     <TonedCard
-      tone={asset.status === "DEACTIVATED" ? "sand" : "green"}
+      tone="sand"
       fill={false}
       icon={<PackageIcon weight="duotone" />}
       lead={(
-        <Heading level={2} size={4} weight="medium" highContrast>
-          {t("details.title")}
-        </Heading>
+        <span className={group()}>
+          <Heading level={2} size={4} weight="medium" highContrast>
+            {t("details.title")}
+          </Heading>
+          <AssetStatusBadge status={asset.status} />
+        </span>
       )}
       control={canUpdate
         ? (
@@ -179,6 +203,11 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
     >
       <Form id={formId} onFormSubmit={onSubmit}>
         <div className={root()}>
+          <div className={wide()}>
+            <Heading level={3} size={2} weight="medium">
+              {t("details.groups.record")}
+            </Heading>
+          </div>
           <AssetProperty className={property()} label={t("details.fields.name")} controlId={nameId}>
             <Field.Root name="name" className="flex flex-col gap-1">
               <TextField
@@ -217,9 +246,6 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
                 <SelectItem value="PHYSICAL">{t("list.types.physical")}</SelectItem>
               </SelectPopup>
             </Select>
-          </AssetProperty>
-          <AssetProperty className={property()} label={t("list.columns.kind")}>
-            <Text size={2}>{assetKindLabel(asset.kind, t) ?? empty}</Text>
           </AssetProperty>
           <AssetProperty className={property()} label={t("details.fields.owner")}>
             <TaskListItemAssignee
@@ -290,10 +316,22 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
               onChange={event => setDataTypesStored(event.currentTarget.value)}
             />
           </AssetProperty>
-          <AssetProperty className={property()} label={t("list.columns.status")}>
-            <span>
-              <AssetStatusBadge status={asset.status} />
-            </span>
+          <AssetProperty className={wide()} label={t("details.fields.tags")}>
+            <TagList taggableKey={asset} emptyLabel={empty} />
+          </AssetProperty>
+          <div className={wide()}>
+            <Heading level={3} size={2} weight="medium">
+              {t("details.groups.discovery")}
+            </Heading>
+          </div>
+          <AssetProperty className={property()} label={t("list.columns.kind")}>
+            <Text size={2}>{assetKindLabel(asset.kind, t) ?? empty}</Text>
+          </AssetProperty>
+          <AssetProperty className={property()} label={t("details.fields.region")}>
+            <Text size={2}>{asset.region ?? empty}</Text>
+          </AssetProperty>
+          <AssetProperty className={property()} label={t("details.fields.externalId")}>
+            <Text size={2}>{asset.externalId ?? empty}</Text>
           </AssetProperty>
           <AssetProperty className={property()} label={t("list.columns.lastSeen")}>
             <Text size={2}>
@@ -302,12 +340,6 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
                 : dateTimeFormat(i18n.language, asset.lastSeenAt)}
             </Text>
           </AssetProperty>
-          <AssetProperty className={property()} label={t("details.fields.externalId")}>
-            <Text size={2}>{asset.externalId ?? empty}</Text>
-          </AssetProperty>
-          <AssetProperty className={property()} label={t("details.fields.region")}>
-            <Text size={2}>{asset.region ?? empty}</Text>
-          </AssetProperty>
           <AssetProperty className={property()} label={t("details.connector.title")}>
             <Text size={2}>
               {connector == null
@@ -315,9 +347,13 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
                 : `${connector.displayName} · ${connector.name}`}
             </Text>
           </AssetProperty>
-          <AssetProperty className={wide()} label={t("details.fields.tags")}>
-            <TagList taggableKey={asset} emptyLabel={empty} />
-          </AssetProperty>
+          {onDeactivate != null && (
+            <div className={quiet()}>
+              <Button variant="ghost" color="red" onClick={onDeactivate}>
+                {t("list.actions.deactivate")}
+              </Button>
+            </div>
+          )}
         </div>
       </Form>
     </TonedCard>
@@ -341,6 +377,30 @@ function AssetProperty(props: {
       {props.children}
     </div>
   );
+}
+
+function assetDraftDirty(draft: {
+  name: string;
+  amount: string;
+  assetType: string;
+  dataTypesStored: string;
+  ownerId: string | null;
+  thirdPartyIds: readonly string[];
+  asset: {
+    name: string;
+    amount: number;
+    assetType: string;
+    dataTypesStored: string | null | undefined;
+    owner: { id: string } | null | undefined;
+  };
+  loadedThirdPartyIds: readonly string[];
+}): boolean {
+  return draft.name.trim() !== draft.asset.name
+    || draft.amount !== String(draft.asset.amount)
+    || draft.assetType !== draft.asset.assetType
+    || draft.dataTypesStored.trim() !== (draft.asset.dataTypesStored ?? "")
+    || draft.ownerId !== (draft.asset.owner?.id ?? null)
+    || !sameIds(draft.thirdPartyIds, draft.loadedThirdPartyIds);
 }
 
 function invalidAssetAmount(amount: string): boolean {

@@ -33,6 +33,7 @@ import { Select } from "@probo/ui/src/v2/Select/Select";
 import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
 import { SelectPopup } from "@probo/ui/src/v2/Select/SelectPopup";
 import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
+import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { Tooltip } from "@probo/ui/src/v2/Tooltip/Tooltip";
 import { TooltipPopup } from "@probo/ui/src/v2/Tooltip/TooltipPopup";
 import { TooltipTrigger } from "@probo/ui/src/v2/Tooltip/TooltipTrigger";
@@ -40,7 +41,7 @@ import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type PreloadedQuery, usePreloadedQuery } from "react-relay";
+import { type PreloadedQuery, usePreloadedQuery, useRelayEnvironment } from "react-relay";
 import { Link, useLocation, useNavigate } from "react-router";
 import { graphql } from "relay-runtime";
 
@@ -61,11 +62,13 @@ import { UpdateAssetOwnersDialog } from "./_components/UpdateAssetOwnersDialog";
 import { inventoryAssetsPage } from "./_components/variants";
 import { assetKindLabel } from "./_lib/assetKindLabel";
 import { newAssetPath } from "./_lib/assetPath";
+import { loadInventoryAssetIds } from "./_lib/loadInventoryAssetIds";
 import {
   type InventoryAssetListFilter,
   isInventoryAssetListView,
   useInventoryAssetListFilters,
 } from "./_lib/useInventoryAssetListFilters";
+import { useInventoryAssetSync } from "./_lib/useInventoryAssetSync";
 import { PublishAssetListDialog } from "./dialogs/PublishAssetListDialog";
 
 export const inventoryAssetsPageQuery = graphql`
@@ -85,6 +88,7 @@ export const inventoryAssetsPageQuery = graphql`
         canDeleteAsset: permission(action: "core:asset:delete")
         canPublishAssets: permission(action: "core:asset:publish")
         canRefreshAssetInventory: permission(action: "core:asset:refresh")
+        inventoryAssetSyncStatus
         assetListDocument {
           id
         }
@@ -130,6 +134,8 @@ interface InventoryAssetsPageProps {
 export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const { t } = useTranslation("organizations/assets");
   const organizationId = useOrganizationId();
+  const environment = useRelayEnvironment();
+  const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
   const listRefetchRef = useRef<(() => void) | null>(null);
@@ -140,6 +146,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const [ownerAssetIds, setOwnerAssetIds] = useState<readonly string[]>([]);
   const [editing, setEditing] = useState(false);
   const [selecting, setSelecting] = useState(false);
+  const [selectingFiltered, setSelectingFiltered] = useState(false);
   const [reloadOnMount, setReloadOnMount] = useState(false);
   const handleVisibleAssets = useCallback((assets: readonly { id: string; name: string }[]) => {
     setVisibleAssets((current) => {
@@ -167,6 +174,12 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     [props.queryRef],
   );
   const data = usePreloadedQuery<InventoryAssetsPageQuery>(inventoryAssetsPageQuery, props.queryRef);
+  const sync = useInventoryAssetSync(
+    data.node.__typename === "Organization" ? data.node.inventoryAssetSyncStatus : null,
+    () => {
+      listRefetchRef.current?.();
+    },
+  );
   usePageTitle(t("list.title"));
   const queriedCount = data.node.__typename !== "Organization"
     ? 0
@@ -178,6 +191,19 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   if (queriedCount !== seenQueryCount) {
     setSeenQueryCount(queriedCount);
     setTotalCount(queriedCount);
+  }
+  const filterKey = [
+    filter.query ?? "",
+    filter.providers?.join("\0") ?? "",
+    filter.kinds?.join("\0") ?? "",
+    filter.ownerId ?? "",
+  ].join("\n");
+  const [seenFilter, setSeenFilter] = useState(filterKey);
+  if (seenFilter !== filterKey) {
+    setSeenFilter(filterKey);
+    if (selection.length > 0) {
+      reset([]);
+    }
   }
   const handleTotalCount = useCallback((count: number) => {
     setTotalCount(count);
@@ -195,10 +221,11 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const canRefresh = organization.canRefreshAssetInventory ?? false;
   const canOfferSelection = view === "active" && (canPublish || canDelete || canUpdate);
   const canSelect = canOfferSelection && selecting;
-  const visibleIds = visibleAssets.map(asset => asset.id);
-  const visibleIdSet = new Set(visibleIds);
-  const selectedIds = canSelect ? selection.filter(id => visibleIdSet.has(id)) : [];
-  const selectedAssets = visibleAssets.filter(asset => selectedIds.includes(asset.id));
+  const selectedIds = canSelect ? [...selection] : [];
+  const selectedAssets = selectedIds.map(id => ({
+    id,
+    name: visibleAssets.find(asset => asset.id === id)?.name ?? id,
+  }));
   const hasSelection = selectedIds.length > 0;
   const listSelection = canSelect
     ? {
@@ -209,7 +236,16 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
           }
         },
         onSelectVisible: (ids: readonly string[], checked: boolean) => {
-          reset(checked ? [...ids] : []);
+          if (checked) {
+            const next = new Set(selection);
+            for (const id of ids) {
+              next.add(id);
+            }
+            reset([...next]);
+            return;
+          }
+          const drop = new Set(ids);
+          reset(selection.filter(id => !drop.has(id)));
         },
         onVisibleAssetsChange: handleVisibleAssets,
       }
@@ -217,7 +253,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const showActionsMenu = canCreate
     || canRefresh
     || (view === "active" && (canDelete || (canUpdate && hasSelection)));
-  const editLabel = editing ? t("list.actions.doneEditing") : t("list.actions.editFields");
+  const editLabel = editing ? t("list.actions.editing") : t("list.actions.editFields");
   const selectLabel = selecting ? t("list.actions.doneSelecting") : t("list.actions.select");
   const kindChoices = kindOptions(organization.inventoryAssetKinds, kinds);
   const knownProviders = organization.inventoryAssetProviders;
@@ -232,12 +268,37 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     results,
     views,
     tools,
+    selectionBar,
     tableFilters,
     kindFilter,
   } = inventoryAssetsPage();
 
   function refetchList() {
     listRefetchRef.current?.();
+  }
+
+  const publishBlocked = view === "active" && hasFilter && selectedIds.length === 0;
+  const publishLabel = view === "active" && selectedIds.length > 0
+    ? t("list.actions.publishThese", { count: selectedIds.length })
+    : publishBlocked
+      ? t("list.actions.publishNeedsSelection")
+      : t("list.actions.publishAll");
+
+  function selectFiltered() {
+    setSelecting(true);
+    setSelectingFiltered(true);
+    void loadInventoryAssetIds(environment, organizationId, {
+      query: filter.query,
+      providers: filter.providers,
+      kinds: filter.kinds,
+      ownerId: filter.ownerId,
+    }).then((ids) => {
+      reset(ids);
+    }).catch(() => {
+      toast.add({ title: t("list.errors.selectFiltered"), type: "error" });
+    }).finally(() => {
+      setSelectingFiltered(false);
+    });
   }
 
   return (
@@ -304,23 +365,28 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               {t("list.actions.document")}
             </ButtonLink>
           )}
-          {canPublish && (
-            <PublishAssetListDialog
-              organizationKey={organization}
-              assetIds={view === "active" && hasSelection ? selectedIds : undefined}
-              onPublished={(publishedDocumentId) => {
-                void navigate(
-                  `/organizations/${organizationId}/governance/documents/${publishedDocumentId}`,
-                );
-              }}
-            >
-              <Button variant="solid" iconStart={<UploadSimpleIcon />}>
-                {view === "active" && hasSelection
-                  ? t("list.actions.publishCount", { count: selectedIds.length })
-                  : t("list.actions.publish")}
-              </Button>
-            </PublishAssetListDialog>
-          )}
+          {canPublish && (publishBlocked
+            ? (
+                <Button variant="solid" iconStart={<UploadSimpleIcon />} disabled>
+                  {publishLabel}
+                </Button>
+              )
+            : (
+                <PublishAssetListDialog
+                  organizationKey={organization}
+                  title={publishLabel}
+                  assetIds={view === "active" && selectedIds.length > 0 ? selectedIds : undefined}
+                  onPublished={(publishedDocumentId) => {
+                    void navigate(
+                      `/organizations/${organizationId}/governance/documents/${publishedDocumentId}`,
+                    );
+                  }}
+                >
+                  <Button variant="solid" iconStart={<UploadSimpleIcon />}>
+                    {publishLabel}
+                  </Button>
+                </PublishAssetListDialog>
+              ))}
           {showActionsMenu && (
             <Dropdown>
               <DropdownTrigger
@@ -335,7 +401,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                 )}
               />
               <DropdownPopup align="end">
-                {canRefresh && <RefreshAssetInventoryItem />}
+                {canRefresh && <RefreshAssetInventoryItem onQueued={sync.queue} />}
                 {canCreate && (
                   <DropdownItem
                     iconStart={<PlusIcon />}
@@ -399,6 +465,9 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
         }}
       />
       <div className={results()}>
+        {sync.status != null && (
+          <Text size={2} color="faint">{t(`list.sync.${sync.status}`)}</Text>
+        )}
         <div className={views()}>
           <SegmentedControl
             size={2}
@@ -485,6 +554,26 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
             <InventoryAssetOwnerFilter />
           </div>
         </div>
+        {canOfferSelection && (
+          <div className={selectionBar()}>
+            {canSelect && (
+              <Text size={2} color="faint">
+                {t("list.selection.count", { selected: selectedIds.length, total: totalCount })}
+              </Text>
+            )}
+            <Button
+              variant="soft"
+              color="neutral"
+              loading={selectingFiltered}
+              disabled={totalCount === 0}
+              onClick={selectFiltered}
+            >
+              {hasFilter
+                ? t("list.actions.selectFiltered")
+                : t("list.actions.selectAllActive")}
+            </Button>
+          </div>
+        )}
         {view === "active"
           ? (
               <InventoryAssetList

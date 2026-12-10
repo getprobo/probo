@@ -30,6 +30,11 @@ import { graphql } from "relay-runtime";
 import type { AssetChangeHistoryListItem_event$key } from "#/__generated__/core/AssetChangeHistoryListItem_event.graphql";
 
 import { assetChangeHistory, assetChangeLine } from "./_components/variants";
+import {
+  type AssetChangeClause,
+  type AssetChangeSentence,
+  assetChangeSummary,
+} from "./_lib/assetChangeSummary";
 import { type ChangeDiffKind, jsonChangeDiff } from "./_lib/jsonChangeDiff";
 
 const assetChangeHistoryListItemFragment = graphql`
@@ -56,6 +61,10 @@ export function AssetChangeHistoryListItem(props: AssetChangeHistoryListItemProp
   const { time } = assetChangeHistory();
   const actor = event.actor?.fullName
     ?? (event.assetSyncId != null ? t("details.history.sync") : t("list.emptyValue"));
+  const sentence = changeSentence(
+    assetChangeSummary(event.changeType, event.before, event.after),
+    (key, values) => t(key, values),
+  );
 
   return (
     <>
@@ -72,14 +81,14 @@ export function AssetChangeHistoryListItem(props: AssetChangeHistoryListItemProp
           </button>
         </TableCell>
         <TableCell overflow="truncate">
-          {t(`details.history.types.${event.changeType}`, { defaultValue: event.changeType })}
+          {sentence}
         </TableCell>
         <TableCell overflow="truncate">{actor}</TableCell>
       </TableRow>
       {expanded && (
         <TableRow>
           <TableCell colSpan={3}>
-            <AssetChangeDiff before={event.before} after={event.after} />
+            <AssetChangeDiff before={event.before} after={event.after} label={sentence} />
           </TableCell>
         </TableRow>
       )}
@@ -87,18 +96,18 @@ export function AssetChangeHistoryListItem(props: AssetChangeHistoryListItemProp
   );
 }
 
-function AssetChangeDiff({ before, after }: {
+function AssetChangeDiff({ before, after, label }: {
   before: string | null | undefined;
   after: string | null | undefined;
+  label: string;
 }) {
-  const { t } = useTranslation("organizations/assets");
   const { diff } = assetChangeHistory();
   const lines = jsonChangeDiff(before, after);
 
   return (
     <pre
       className={diff()}
-      aria-label={`${t("details.history.before")} ${t("details.history.after")}`}
+      aria-label={label}
     >
       {lines.map((line, index) => (
         <span key={`${index}-${line.kind}`} className={assetChangeLine({ kind: line.kind })}>
@@ -108,6 +117,39 @@ function AssetChangeDiff({ before, after }: {
       ))}
     </pre>
   );
+}
+
+function changeSentence(
+  summary: AssetChangeSentence,
+  translate: (key: string, values?: Record<string, string>) => string,
+): string {
+  if (summary.kind === "created") {
+    return translate("details.history.sentences.created");
+  }
+
+  if (summary.kind === "recorded") {
+    return translate("details.history.sentences.recorded");
+  }
+
+  const changes = summary.clauses.map(clause => clauseSentence(clause, translate)).join(", ");
+  if (summary.kind === "deactivated") {
+    return changes === ""
+      ? translate("details.history.sentences.deactivated")
+      : translate("details.history.sentences.deactivatedMore", { changes });
+  }
+
+  return changes;
+}
+
+function clauseSentence(
+  clause: AssetChangeClause,
+  translate: (key: string, values?: Record<string, string>) => string,
+): string {
+  return translate(`details.history.sentences.${clause.change}`, {
+    field: translate(`details.history.fields.${clause.field}`, {
+      defaultValue: clause.field.replaceAll("_", " "),
+    }),
+  });
 }
 
 function lineMark(kind: ChangeDiffKind): string {

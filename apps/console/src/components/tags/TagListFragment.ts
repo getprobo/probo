@@ -33,6 +33,7 @@ export const tagListFragment = graphql`
         node {
           id
           name
+          color
         }
       }
     }

@@ -3,6 +3,20 @@ enum AssetType @goModel(model: "go.probo.inc/probo/pkg/coredata.AssetType") {
     VIRTUAL @goEnum(value: "go.probo.inc/probo/pkg/coredata.AssetTypeVirtual")
 }
 
+enum AssetSyncStatus
+    @goModel(model: "go.probo.inc/probo/pkg/coredata.AssetSyncStatus") {
+    QUEUED
+        @goEnum(value: "go.probo.inc/probo/pkg/coredata.AssetSyncStatusQueued")
+    RUNNING
+        @goEnum(value: "go.probo.inc/probo/pkg/coredata.AssetSyncStatusRunning")
+    SUCCEEDED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AssetSyncStatusSucceeded"
+        )
+    FAILED
+        @goEnum(value: "go.probo.inc/probo/pkg/coredata.AssetSyncStatusFailed")
+}
+
 enum AssetStatus
     @goModel(model: "go.probo.inc/probo/pkg/coredata.AssetStatus") {
     ACTIVE

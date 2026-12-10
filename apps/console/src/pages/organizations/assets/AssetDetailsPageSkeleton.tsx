@@ -33,7 +33,7 @@ import { assetCardFields, inventoryAssetsPage } from "./_components/variants";
 const detailFieldCount = 13;
 
 export function AssetDetailsPageSkeleton() {
-  const { root, header, intro, actions, sections, history } = inventoryAssetsPage();
+  const { root, header, intro, sections, history } = inventoryAssetsPage();
   const {
     frame,
     header: cardHeader,
@@ -41,7 +41,7 @@ export function AssetDetailsPageSkeleton() {
     lead,
     control,
     body,
-  } = tonedCard({ tone: "green", fill: false, size: 1 });
+  } = tonedCard({ tone: "sand", fill: false, size: 1 });
   const { root: fields, property, wide } = assetCardFields();
 
   return (
@@ -50,9 +50,6 @@ export function AssetDetailsPageSkeleton() {
       <div className={header()}>
         <div className={intro()}>
           <HeadingSkeleton size={6} className="w-48" />
-        </div>
-        <div className={actions()}>
-          <ButtonSkeleton size={2} className="w-28" />
         </div>
       </div>
       <div className={sections()}>

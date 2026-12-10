@@ -19,21 +19,30 @@
 // SOFTWARE.
 
 import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { Link } from "@probo/ui/src/v2/Link/Link";
 import { Text } from "@probo/ui/src/v2/typography/Text";
+import type { CSSProperties } from "react";
 import { useFragment } from "react-relay";
 
 import type { TagListFragment_taggable$key } from "#/__generated__/core/TagListFragment_taggable.graphql";
 
+import { tagBadgeColor } from "./tagColor";
 import { tagListFragment } from "./TagListFragment";
 import { tagList } from "./variants";
 
 interface TagListProps {
   taggableKey: TagListFragment_taggable$key;
   emptyLabel: string;
+  // How many names to show before the remainder. The details row omits it
+  // and shows every tag the fragment loaded.
+  limit?: number;
+  // Where the remainder opens the full list. The details row leaves this
+  // unset, so the extra count stays a badge.
+  overflowTo?: { pathname: string; search: string };
 }
 
 export function TagList(props: TagListProps) {
-  const { taggableKey, emptyLabel } = props;
+  const { taggableKey, emptyLabel, limit, overflowTo } = props;
   const data = useFragment(tagListFragment, taggableKey);
   const { root, name, label, extra } = tagList();
   const tags = data.tags?.edges.flatMap(edge => (
@@ -45,27 +54,48 @@ export function TagList(props: TagListProps) {
     return <Text size={2}>{emptyLabel}</Text>;
   }
 
-  const remaining = totalCount - tags.length;
+  const shown = limit == null ? tags : tags.slice(0, limit);
+  const remaining = totalCount - shown.length;
 
   return (
     <span className={root()}>
-      {tags.map(tag => (
+      {shown.map(tag => (
         <Badge
           key={tag.id}
           className={name()}
           variant="soft"
-          color="neutral"
+          color={tagBadgeColor(tag.color) ?? "neutral"}
+          style={tagTextColor(tag.color)}
         >
           <Text size={1} color="current" title={tag.name} className={label()}>
             {tag.name}
           </Text>
         </Badge>
       ))}
-      {remaining > 0 && (
+      {remaining > 0 && overflowTo != null && (
+        <Link
+          className={extra()}
+          to={overflowTo}
+          size={1}
+          color="neutral"
+          underline
+        >
+          {`+${remaining}`}
+        </Link>
+      )}
+      {remaining > 0 && overflowTo == null && (
         <Badge className={extra()} variant="soft" color="neutral">
           {`+${remaining}`}
         </Badge>
       )}
     </span>
   );
+}
+
+function tagTextColor(color: string | null | undefined): CSSProperties | undefined {
+  if (color == null || color.trim() === "" || tagBadgeColor(color) != null) {
+    return undefined;
+  }
+
+  return { color };
 }

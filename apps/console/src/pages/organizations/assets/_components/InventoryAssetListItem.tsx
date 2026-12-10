@@ -44,6 +44,7 @@ import type { InventoryAssetListItem_asset$key } from "#/__generated__/core/Inve
 import type { InventoryAssetListItemRestoreMutation } from "#/__generated__/core/InventoryAssetListItemRestoreMutation.graphql";
 import type { InventoryAssetListItemUpdateMutation } from "#/__generated__/core/InventoryAssetListItemUpdateMutation.graphql";
 import { UserSelectOption } from "#/components/form/UserSelectOption";
+import { TagList } from "#/components/tags/TagList";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { useMutation } from "#/lib/relay/useMutation";
 
@@ -84,6 +85,7 @@ const inventoryAssetListItemFragment = graphql`
       name
       externalAccountId
     }
+    ...TagListFragment_taggable @arguments(first: 3)
   }
 `;
 
@@ -138,6 +140,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
     errorToast: t("list.errors.restore"),
   });
   const [updateAsset, isUpdating] = useMutation<InventoryAssetListItemUpdateMutation>(updateAssetMutation, {
+    successMessage: t("list.messages.ownerUpdated"),
     errorToast: t("list.errors.save"),
   });
   const empty = t("list.emptyValue");
@@ -204,6 +207,17 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
             </TableLink>
           </span>
         </TableRowHeaderCell>
+        <TableCell>
+          <TagList
+            taggableKey={asset}
+            emptyLabel={empty}
+            limit={2}
+            overflowTo={{
+              pathname: assetPath(organizationId, asset.id),
+              search: assetDetailSearch(deactivated, searchParams),
+            }}
+          />
+        </TableCell>
         <TableCell>
           <TruncatedText value={kindName ?? empty} label={kindName} />
         </TableCell>

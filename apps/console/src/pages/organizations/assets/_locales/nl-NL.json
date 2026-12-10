@@ -12,6 +12,7 @@
       "kind": "Soort",
       "region": "Regio",
       "account": "Account",
+      "tags": "Labels",
       "owner": "Eigenaar",
       "thirdParties": "Derde partijen",
       "status": "Status",
@@ -99,14 +100,21 @@
     "actions": {
       "add": "Asset toevoegen",
       "editFields": "Eigenaren bewerken",
+      "editing": "Bewerken",
       "doneEditing": "Klaar met bewerken",
       "select": "Assets selecteren",
       "doneSelecting": "Klaar met selecteren",
       "updateOwner": "Eigenaar bijwerken",
       "publish": "Publiceren",
+      "publishAll": "Alle actieve assets publiceren",
+      "publishThese": "Deze {{count}} publiceren",
+      "publishNeedsSelection": "Selecteer assets om te publiceren",
       "publishCount": "Publiceren ({{count}})",
       "more": "Meer acties",
       "selectAll": "Alle assets selecteren",
+      "selectPage": "Alles op deze pagina selecteren",
+      "selectFiltered": "Gefilterde assets selecteren",
+      "selectAllActive": "Alle actieve assets selecteren",
       "selectAsset": "{{name}} selecteren",
       "document": "Document",
       "menu": "Assetacties",
@@ -119,6 +127,15 @@
       "save": "Opslaan",
       "saving": "Bezig met opslaan...",
       "loadMore": "Meer laden"
+    },
+    "selection": {
+      "count": "{{selected}} van {{total}} geselecteerd"
+    },
+    "sync": {
+      "QUEUED": "Synchronisatie in de wachtrij",
+      "RUNNING": "Synchronisatie bezig",
+      "SUCCEEDED": "Synchronisatie voltooid",
+      "FAILED": "Synchronisatie mislukt"
     },
     "messages": {
       "deactivated": "Asset gedeactiveerd",
@@ -135,7 +152,8 @@
       "save": "De asset kon niet worden opgeslagen",
       "updateOwner": "De eigenaar kon niet worden bijgewerkt",
       "updateOwnerPartial": "Eigenaar bijgewerkt voor {{updated}} van {{count}} assets. De rest is niet opgeslagen.",
-      "refresh": "De assets konden niet worden vernieuwd"
+      "refresh": "De assets konden niet worden vernieuwd",
+      "selectFiltered": "De gefilterde assets konden niet worden geselecteerd"
     },
     "deactivateConfirmation": "{{name}} deactiveren? De asset verlaat het actieve register en kan later worden hersteld.",
     "deactivateManyConfirmation": "{{count}} assets deactiveren? Ze verlaten het actieve register en kunnen later worden hersteld."
@@ -144,6 +162,16 @@
     "title": "Details",
     "back": "Assets",
     "backDeactivated": "Gedeactiveerde assets",
+    "groups": {
+      "record": "Register",
+      "discovery": "Ontdekking"
+    },
+    "leave": {
+      "title": "Deze wijzigingen bewaren?",
+      "description": "De asset heeft nog niet-opgeslagen wijzigingen.",
+      "stay": "Verder bewerken",
+      "discard": "Wijzigingen weggooien"
+    },
     "fields": {
       "name": "Naam",
       "amount": "Aantal",
@@ -176,6 +204,35 @@
       "showMore": "Meer tonen",
       "before": "Voor",
       "after": "Na",
+      "diff": "Wijziging",
+      "sentences": {
+        "created": "Aangemaakt",
+        "deactivated": "Gedeactiveerd",
+        "deactivatedMore": "Gedeactiveerd, {{changes}}",
+        "recorded": "Wijziging vastgelegd",
+        "changed": "{{field}} gewijzigd",
+        "added": "{{field}} toegevoegd",
+        "removed": "{{field}} verwijderd"
+      },
+      "fields": {
+        "name": "Naam",
+        "amount": "Aantal",
+        "asset_type": "Type",
+        "owner_profile_id": "Eigenaar",
+        "data_types_stored": "Gegevenstypen",
+        "third_party_ids": "Derde partijen",
+        "business_function_ids": "Bedrijfsfuncties",
+        "tags": "Labels",
+        "kind": "Soort",
+        "region": "Regio",
+        "external_id": "Externe ID",
+        "status": "Status",
+        "last_seen_at": "Laatst gezien",
+        "configuration": "Configuratie",
+        "schema_version": "Schemaversie",
+        "connector_id": "Connector",
+        "connector_account_id": "Account"
+      },
       "sync": "Synchronisatie",
       "columns": {
         "time": "Tijd",

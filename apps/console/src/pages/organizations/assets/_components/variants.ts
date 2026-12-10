@@ -32,6 +32,7 @@ export const inventoryAssetsPage = tv({
     results: "flex flex-col gap-4",
     views: "flex flex-wrap items-center",
     tools: "flex flex-wrap items-center justify-between gap-2",
+    selectionBar: "flex flex-wrap items-center gap-2",
     tableFilters: "flex flex-wrap items-center justify-end gap-2",
     filter: "w-40 shrink-0",
     kindFilter: "w-56 shrink-0",
@@ -95,6 +96,8 @@ export const assetCardFields = tv({
     // Tags sit on their own row. col-span-full follows the grid as it
     // drops from three columns to one.
     wide: "col-span-full flex min-w-0 flex-col gap-1",
+    group: "flex min-w-0 items-center gap-2",
+    quiet: "col-span-full",
   },
 });
 
