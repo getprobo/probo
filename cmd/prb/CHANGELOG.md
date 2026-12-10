@@ -4,6 +4,17 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.283.0] - 2026-12-10
+
+### Changed
+
+- The `treatment-plan` command group is renamed to `mitigation`, with the
+  same `create`, `delete`, `list`, `update` and `view` subcommands.
+  `link-treatment-plan` and `unlink-treatment-plan` are now
+  `link-mitigation` and `unlink-mitigation`, and their
+  `--treatment-plan-id` flag is `--mitigation-id`. Scripts that use the
+  old names must switch to the new ones
+
 ## [0.282.0] - 2026-12-09
 
 ### Added
