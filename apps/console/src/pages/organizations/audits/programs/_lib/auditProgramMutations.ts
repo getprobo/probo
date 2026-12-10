@@ -23,7 +23,6 @@ import { graphql } from "relay-runtime";
 
 import type { auditProgramMutationsCreateMutation } from "#/__generated__/core/auditProgramMutationsCreateMutation.graphql";
 import type { auditProgramMutationsDeleteMutation } from "#/__generated__/core/auditProgramMutationsDeleteMutation.graphql";
-import type { auditProgramMutationsPlanNextAuditMutation } from "#/__generated__/core/auditProgramMutationsPlanNextAuditMutation.graphql";
 import type { auditProgramMutationsUpdateMutation } from "#/__generated__/core/auditProgramMutationsUpdateMutation.graphql";
 import { useMutationWithToasts } from "#/hooks/useMutationWithToasts";
 
@@ -58,7 +57,6 @@ const updateAuditProgramMutation = graphql`
           name
         }
         updatedAt
-        ...AuditProgramCycleCard_auditProgram
       }
     }
   }
@@ -71,26 +69,6 @@ const deleteAuditProgramMutation = graphql`
   ) {
     deleteAuditProgram(input: $input) {
       deletedAuditProgramId @deleteEdge(connections: $connections)
-    }
-  }
-`;
-
-const planNextAuditMutation = graphql`
-  mutation auditProgramMutationsPlanNextAuditMutation(
-    $input: PlanNextAuditInput!
-    $connections: [ID!]!
-  ) {
-    planNextAudit(input: $input) {
-      auditEdge @prependEdge(connections: $connections) {
-        node {
-          id
-          ...AuditProgramAuditListItem_audit
-          auditProgram {
-            id
-            ...AuditProgramCycleCard_auditProgram
-          }
-        }
-      }
     }
   }
 `;
@@ -129,32 +107,4 @@ export function useDeleteAuditProgram() {
       errorMessage: t("auditPrograms.errors.delete"),
     },
   );
-}
-
-export function usePlanNextAudit(auditProgramId: string, connectionId: string) {
-  const { t } = useTranslation("organizations/audits/programs");
-  const [mutate, isPlanning] = useMutationWithToasts<auditProgramMutationsPlanNextAuditMutation>(
-    planNextAuditMutation,
-    {
-      successMessage: t("auditPrograms.messages.planned"),
-      errorMessage: t("auditPrograms.errors.plan"),
-    },
-  );
-
-  const planNextAudit = async (auditProgramRole: string | null): Promise<string | null> => {
-    let auditId: string | null = null;
-    await mutate({
-      variables: {
-        input: { auditProgramId, auditProgramRole },
-        connections: [connectionId],
-      },
-      onCompleted: (response) => {
-        auditId = response.planNextAudit?.auditEdge?.node.id ?? null;
-      },
-    });
-
-    return auditId;
-  };
-
-  return [planNextAudit, isPlanning] as const;
 }

@@ -21,9 +21,9 @@
 import { Badge, type BadgeProps } from "@probo/ui/src/v2/Badge/Badge";
 import { useTranslation } from "react-i18next";
 
-import type { AuditProgramCycleCard_auditProgram$data } from "#/__generated__/core/AuditProgramCycleCard_auditProgram.graphql";
+import type { AuditProgramListItem_auditProgram$data } from "#/__generated__/core/AuditProgramListItem_auditProgram.graphql";
 
-type AuditProgramStatus = AuditProgramCycleCard_auditProgram$data["cycle"]["status"];
+type AuditProgramStatus = AuditProgramListItem_auditProgram$data["cycle"]["status"];
 
 function getStatusColor(status: AuditProgramStatus): NonNullable<BadgeProps["color"]> {
   switch (status) {

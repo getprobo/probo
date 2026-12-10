@@ -58,6 +58,9 @@
         "title": "Audits",
         "empty": "No audits are linked to this program.",
         "loadMore": "Load more",
+        "actions": {
+          "add": "Add audit"
+        },
         "columns": {
           "name": "Name",
           "role": "Role",
@@ -65,34 +68,6 @@
           "auditPeriod": "Audit period",
           "validity": "Validity period"
         }
-      }
-    },
-    "cycle": {
-      "title": "Certification cycle",
-      "expiresIn_one": "Certificate expires in {{count}} day",
-      "expiresIn_other": "Certificate expires in {{count}} days",
-      "expiredAgo_one": "Certificate expired {{count}} day ago",
-      "expiredAgo_other": "Certificate expired {{count}} days ago",
-      "nextAuditDue": "Next audit due by {{date}}",
-      "noWindow": "Set the certificate window to see the expected audits.",
-      "year_one": "Year {{count}}",
-      "year_other": "Year {{count}}",
-      "dueBy": "Due by {{date}}",
-      "done": "Done",
-      "planned": "Planned",
-      "overdue": "Overdue",
-      "notPlanned": "Not planned",
-      "openAuditHint": "An open audit is already planned.",
-      "actions": {
-        "plan": "Plan next audit"
-      },
-      "plan": {
-        "title": "Plan next audit",
-        "role": "Role in program",
-        "rolePlaceholder": "Surveillance 1",
-        "roleHelp": "Optional. For example Initial certification, Surveillance 1 or Recertification.",
-        "submit": "Plan audit",
-        "roleTooLong": "The role must be at most 1000 characters"
       }
     },
     "status": {
@@ -121,14 +96,12 @@
     "messages": {
       "created": "Program created",
       "updated": "Program updated",
-      "deleted": "Program deleted",
-      "planned": "Audit planned"
+      "deleted": "Program deleted"
     },
     "errors": {
       "create": "Failed to create program",
       "update": "Failed to update program",
-      "delete": "Failed to delete program",
-      "plan": "Failed to plan the next audit"
+      "delete": "Failed to delete program"
     },
     "deleteConfirmation": "This will permanently delete the program \"{{name}}\". Its audits are kept and unlinked."
   }

@@ -18,11 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { CaretLeftIcon, DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, DotsThreeIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
 import { formatDatetime } from "@probo/helpers";
 import { usePageTitle } from "@probo/hooks";
 import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { Button } from "@probo/ui/src/v2/Button/Button";
+import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
 import { Card } from "@probo/ui/src/v2/Card/Card";
 import { ConfirmDialog } from "@probo/ui/src/v2/Dialog/ConfirmDialog";
 import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
@@ -63,7 +64,6 @@ import { NotFoundError } from "#/lib/relay/errors";
 import { z } from "#/lib/zod";
 
 import { AuditProgramAuditListItem } from "./_components/AuditProgramAuditListItem";
-import { AuditProgramCycleCard } from "./_components/AuditProgramCycleCard";
 import { AuditProgramFrameworkSelect } from "./_components/AuditProgramFrameworkSelect";
 import {
   useDeleteAuditProgram,
@@ -89,7 +89,7 @@ export const auditProgramDetailsPageQuery = graphql`
         }
         canUpdate: permission(action: "core:audit-program:update")
         canDelete: permission(action: "core:audit-program:delete")
-        ...AuditProgramCycleCard_auditProgram
+        canCreateAudit: permission(action: "core:audit:create")
         ...AuditProgramDetailsPage_audits
       }
     }
@@ -232,8 +232,6 @@ export function AuditProgramDetailsPage({ queryRef }: AuditProgramDetailsPagePro
         )}
       </div>
 
-      <AuditProgramCycleCard auditProgramKey={auditProgram} />
-
       <Card size={2}>
         <form noValidate onSubmit={e => void onSubmit(e).catch(() => {})} className="space-y-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -316,11 +314,25 @@ export function AuditProgramDetailsPage({ queryRef }: AuditProgramDetailsPagePro
       </Card>
 
       <Card size={2} className="space-y-4">
-        <div className="flex items-center gap-2">
-          <Heading level={2} size={4} weight="medium" highContrast>
-            {t("auditPrograms.details.audits.title")}
-          </Heading>
-          <Badge color="neutral">{auditsData.audits.totalCount}</Badge>
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2">
+            <Heading level={2} size={4} weight="medium" highContrast>
+              {t("auditPrograms.details.audits.title")}
+            </Heading>
+            <Badge color="neutral">{auditsData.audits.totalCount}</Badge>
+          </div>
+          {auditProgram.canCreateAudit && (
+            <ButtonLink
+              to={`/organizations/${organizationId}/governance/audits/new`}
+              state={{
+                auditProgramId: auditProgram.id,
+                frameworkId: auditProgram.framework.id,
+              }}
+              iconStart={<PlusIcon />}
+            >
+              {t("auditPrograms.details.audits.actions.add")}
+            </ButtonLink>
+          )}
         </div>
         {audits.length === 0
           ? (

@@ -58,6 +58,9 @@
         "title": "Audits",
         "empty": "Aucun audit n'est lié à ce programme.",
         "loadMore": "Charger plus",
+        "actions": {
+          "add": "Ajouter un audit"
+        },
         "columns": {
           "name": "Nom",
           "role": "Rôle",
@@ -65,34 +68,6 @@
           "auditPeriod": "Période d'audit",
           "validity": "Période de validité"
         }
-      }
-    },
-    "cycle": {
-      "title": "Cycle de certification",
-      "expiresIn_one": "Le certificat expire dans {{count}} jour",
-      "expiresIn_other": "Le certificat expire dans {{count}} jours",
-      "expiredAgo_one": "Le certificat a expiré il y a {{count}} jour",
-      "expiredAgo_other": "Le certificat a expiré il y a {{count}} jours",
-      "nextAuditDue": "Prochain audit attendu avant le {{date}}",
-      "noWindow": "Renseignez la période du certificat pour voir les audits attendus.",
-      "year_one": "Année {{count}}",
-      "year_other": "Année {{count}}",
-      "dueBy": "Avant le {{date}}",
-      "done": "Fait",
-      "planned": "Planifié",
-      "overdue": "En retard",
-      "notPlanned": "Non planifié",
-      "openAuditHint": "Un audit ouvert est déjà planifié.",
-      "actions": {
-        "plan": "Planifier le prochain audit"
-      },
-      "plan": {
-        "title": "Planifier le prochain audit",
-        "role": "Rôle dans le programme",
-        "rolePlaceholder": "Surveillance 1",
-        "roleHelp": "Facultatif. Par exemple Certification initiale, Surveillance 1 ou Renouvellement.",
-        "submit": "Planifier l’audit",
-        "roleTooLong": "Le rôle ne doit pas dépasser 1000 caractères"
       }
     },
     "status": {
@@ -121,14 +96,12 @@
     "messages": {
       "created": "Programme créé",
       "updated": "Programme mis à jour",
-      "deleted": "Programme supprimé",
-      "planned": "Audit planifié"
+      "deleted": "Programme supprimé"
     },
     "errors": {
       "create": "Échec de la création du programme",
       "update": "Échec de la mise à jour du programme",
-      "delete": "Échec de la suppression du programme",
-      "plan": "Échec de la planification du prochain audit"
+      "delete": "Échec de la suppression du programme"
     },
     "deleteConfirmation": "Le programme « {{name}} » sera définitivement supprimé. Ses audits sont conservés et dissociés."
   }

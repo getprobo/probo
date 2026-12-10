@@ -60,6 +60,8 @@ import { z } from "#/lib/zod";
 
 type LocationState = {
   file?: File | null;
+  auditProgramId?: string | null;
+  frameworkId?: string | null;
 } | null;
 
 export default function NewAuditPage() {
@@ -68,8 +70,9 @@ export default function NewAuditPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const organizationId = useOrganizationId();
+  const locationState = location.state as LocationState;
   const [file, setFile] = useState<File | null>(
-    () => (location.state as LocationState)?.file ?? null,
+    () => locationState?.file ?? null,
   );
 
   const { getRootProps, getInputProps, isDragActive } = useFileDropzone({
@@ -108,7 +111,7 @@ export default function NewAuditPage() {
   const { control, handleSubmit, register, formState }
     = useFormWithSchema(schema, {
       defaultValues: {
-        frameworkIds: [],
+        frameworkIds: locationState?.frameworkId ? [locationState.frameworkId] : [],
         name: "",
         firm: "",
         validFrom: "",
@@ -116,7 +119,7 @@ export default function NewAuditPage() {
         auditStartDate: "",
         auditEndDate: "",
         state: "NOT_STARTED",
-        auditProgramId: "",
+        auditProgramId: locationState?.auditProgramId ?? "",
         auditProgramRole: "",
       },
     });
