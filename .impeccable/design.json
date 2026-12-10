@@ -216,7 +216,7 @@
     "rules": [
       {
         "name": "The Step Rule",
-        "body": "Every hue runs twelve steps. Steps 1–2 are the page, 3–5 are controls, 6–8 are borders and focus, 9–10 are solid fills, 11–12 are text. A text step is never a fill.",
+        "body": "Every hue runs twelve steps. Steps 1–2 are the page, 3–5 are controls, 6–8 are borders and focus, 9–10 are solid fills, 11–12 are text. A text step is never a fill, except a high-contrast solid, which uses step 12 as the fill and step 1 as the text.",
         "section": "colors"
       },
       {
@@ -250,7 +250,7 @@
     "donts": [
       "Don't use the older forest-green console theme, its text tokens, or its green-black (`#141e12`).",
       "Don't hardcode a hex, a t-shirt type size, `rounded-lg`, or `shadow-md`.",
-      "Don't fill a control with a text step (11 or 12).",
+      "Don't fill a control with a text step (11 or 12), except a high-contrast solid, which uses step 12 with step-1 text.",
       "Don't use Acid Lime as a button fill or as body text.",
       "Don't put a shadow on a resting card or a default button. A shadow only separates a floating layer."
     ]

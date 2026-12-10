@@ -191,7 +191,7 @@ The desk is Paper Sand. Hue is rare, and each hue is a 12-step scale with one jo
 
 Status uses the same steps on its own hue. Success green (`green-9`, #30a46c) for a positive solid, with `green-3` / `green-11` for a soft status. Danger red (`red-9`, #e5484d; soft `red-3` / `red-11`). Warning amber (`amber-9`, #ffc53d) and info sky (`sky-9`, #7ce2fe) are light solids: their text is the step-12 ink of that hue (`amber-12`, `sky-12`), not white. Linear (`linear`, #5e6ad2) is one solid for Linear integration, not a Probo scale.
 
-**The Step Rule.** Every hue runs twelve steps. Steps 1–2 are the page, 3–5 are controls, 6–8 are borders and focus, 9–10 are solid fills, 11–12 are text. A text step is never a fill.
+**The Step Rule.** Every hue runs twelve steps. Steps 1–2 are the page, 3–5 are controls, 6–8 are borders and focus, 9–10 are solid fills, 11–12 are text. A text step is never a fill, except a high-contrast solid, which uses step 12 as the fill and step 1 as the text.
 
 **The Rare Color Rule.** Sand carries the screen. A hue appears for a status, an action, the gold attention tint, or the lime wash.
 
@@ -299,6 +299,6 @@ Navigation is a row of ghost buttons. The current item keeps the `sand-3` tint a
 
 - **Don't** use the older forest-green console theme, its text tokens, or its green-black (`#141e12`).
 - **Don't** hardcode a hex, a t-shirt type size, `rounded-lg`, or `shadow-md`.
-- **Don't** fill a control with a text step (11 or 12).
+- **Don't** fill a control with a text step (11 or 12), except a high-contrast solid, which uses step 12 with step-1 text.
 - **Don't** use Acid Lime as a button fill or as body text.
 - **Don't** put a shadow on a resting card or a default button. A shadow only separates a floating layer.
