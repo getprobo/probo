@@ -4,6 +4,24 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.371.0] - 2026-12-10
+
+### Changed
+
+- The audit program details page replaces the certification cycle card
+  with an "Add audit" button in the audits section. The button opens the
+  new audit page with the program and its framework preselected. The
+  plan-next-audit dialog is removed while certification cycle logic is
+  deferred
+- Audit and audit program page headings, descriptions, and layout match
+  the v2 style
+
+### Fixed
+
+- Reordering a compliance framework no longer shifts ranks in other
+  compliance portals when a tenant has several, which could fail the
+  rank uniqueness constraint on save
+
 ## [0.370.0] - 2026-12-10
 
 ### Added
