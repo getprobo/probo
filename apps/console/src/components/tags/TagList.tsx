@@ -21,39 +21,14 @@
 import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useFragment } from "react-relay";
-import { graphql } from "relay-runtime";
-import { tv } from "tailwind-variants/lite";
 
-import type { TagList_taggable$key } from "#/__generated__/core/TagList_taggable.graphql";
+import type { TagListFragment_taggable$key } from "#/__generated__/core/TagListFragment_taggable.graphql";
 
-const tagList = tv({
-  slots: {
-    root: "flex w-full min-w-0 flex-wrap items-center gap-1",
-    // Keep each name at its own width so the row wraps. A name wider than
-    // the container is the only one that truncates.
-    name: "max-w-full min-w-0 shrink-0 justify-start overflow-hidden",
-    label: "block min-w-0 truncate",
-    extra: "shrink-0",
-  },
-});
-
-const tagListFragment = graphql`
-  fragment TagList_taggable on Taggable
-  @argumentDefinitions(first: { type: "Int", defaultValue: 100 }) {
-    tags(first: $first, orderBy: { direction: ASC, field: NAME }) {
-      totalCount
-      edges {
-        node {
-          id
-          name
-        }
-      }
-    }
-  }
-`;
+import { tagListFragment } from "./TagListFragment";
+import { tagList } from "./variants";
 
 interface TagListProps {
-  taggableKey: TagList_taggable$key;
+  taggableKey: TagListFragment_taggable$key;
   emptyLabel: string;
 }
 

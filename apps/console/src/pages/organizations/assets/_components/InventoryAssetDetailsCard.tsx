@@ -61,7 +61,7 @@ const inventoryAssetDetailsCardFragment = graphql`
     kind
     externalId
     region
-    ...TagList_taggable
+    ...TagListFragment_taggable
     status
     lastSeenAt
     canUpdate: permission(action: "core:asset:update")
