@@ -34,4 +34,9 @@ describe("tagBadgeColor", () => {
   it("leaves a custom color for the chip text", () => {
     expect(tagBadgeColor("#30a46c")).toBeNull();
   });
+
+  it("does not read Object.prototype names as aliases", () => {
+    expect(tagBadgeColor("constructor")).toBeNull();
+    expect(tagBadgeColor("toString")).toBeNull();
+  });
 });

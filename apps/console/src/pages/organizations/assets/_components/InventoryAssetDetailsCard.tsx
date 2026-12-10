@@ -395,12 +395,21 @@ function assetDraftDirty(draft: {
   };
   loadedThirdPartyIds: readonly string[];
 }): boolean {
-  return draft.name.trim() !== draft.asset.name
-    || draft.amount !== String(draft.asset.amount)
+  return draft.name.trim() !== draft.asset.name.trim()
+    || amountChanged(draft.amount, draft.asset.amount)
     || draft.assetType !== draft.asset.assetType
-    || draft.dataTypesStored.trim() !== (draft.asset.dataTypesStored ?? "")
+    || draft.dataTypesStored.trim() !== (draft.asset.dataTypesStored ?? "").trim()
     || draft.ownerId !== (draft.asset.owner?.id ?? null)
     || !sameIds(draft.thirdPartyIds, draft.loadedThirdPartyIds);
+}
+
+function amountChanged(draft: string, saved: number): boolean {
+  const parsed = Number(draft);
+  if (!Number.isInteger(parsed)) {
+    return true;
+  }
+
+  return parsed !== saved;
 }
 
 function invalidAssetAmount(amount: string): boolean {

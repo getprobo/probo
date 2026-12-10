@@ -135,7 +135,8 @@ WHERE
     )
 ORDER BY
     completed_at DESC NULLS LAST,
-    updated_at DESC
+    updated_at DESC,
+    id DESC
 LIMIT 1
 `
 	q = fmt.Sprintf(q, scope.SQLFragment())

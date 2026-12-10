@@ -215,6 +215,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
             overflowTo={{
               pathname: assetPath(organizationId, asset.id),
               search: assetDetailSearch(deactivated, searchParams),
+              label: count => t("list.tagOverflow", { count }),
             }}
           />
         </TableCell>

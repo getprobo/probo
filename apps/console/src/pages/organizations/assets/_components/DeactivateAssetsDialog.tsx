@@ -28,6 +28,10 @@ import { graphql } from "relay-runtime";
 import type { DeactivateAssetsDialogMutation } from "#/__generated__/core/DeactivateAssetsDialogMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 
+// deleteAsset updates one asset. A filtered selection can be much larger
+// than a page, and stopping halfway would leave the register half changed.
+export const deactivateBatchCap = 100;
+
 const deactivateAssetsMutation = graphql`
   mutation DeactivateAssetsDialogMutation($input: DeleteAssetInput!) {
     deleteAsset(input: $input) {
@@ -64,6 +68,14 @@ export function DeactivateAssetsDialog(props: DeactivateAssetsDialogProps) {
       loading={pending}
       onOpenChange={onOpenChange}
       onConfirm={() => {
+        if (assets.length > deactivateBatchCap) {
+          toast.add({
+            title: t("list.errors.deactivateLimit", { count: deactivateBatchCap }),
+            type: "error",
+          });
+          return;
+        }
+
         setPending(true);
         void (async () => {
           try {

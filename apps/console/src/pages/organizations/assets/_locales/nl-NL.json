@@ -129,8 +129,10 @@
       "loadMore": "Meer laden"
     },
     "selection": {
-      "count": "{{selected}} van {{total}} geselecteerd"
+      "count": "{{selected}} van {{total}} geselecteerd",
+      "unnamed": "Dit asset"
     },
+    "tagOverflow": "Nog {{count}} tags",
     "sync": {
       "QUEUED": "Synchronisatie in de wachtrij",
       "RUNNING": "Synchronisatie bezig",
@@ -153,7 +155,11 @@
       "updateOwner": "De eigenaar kon niet worden bijgewerkt",
       "updateOwnerPartial": "Eigenaar bijgewerkt voor {{updated}} van {{count}} assets. De rest is niet opgeslagen.",
       "refresh": "De assets konden niet worden vernieuwd",
-      "selectFiltered": "De gefilterde assets konden niet worden geselecteerd"
+      "selectFiltered": "De gefilterde assets konden niet worden geselecteerd",
+      "selectFilteredLimit": "Te veel assets om in één keer te selecteren",
+      "deactivateLimit": "Selecteer maximaal {{count}} assets om te deactiveren",
+      "syncStatus": "De synchronisatie kon niet worden gecontroleerd",
+      "syncStatusTimeout": "Controleren van de synchronisatie gestopt"
     },
     "deactivateConfirmation": "{{name}} deactiveren? De asset verlaat het actieve register en kan later worden hersteld.",
     "deactivateManyConfirmation": "{{count}} assets deactiveren? Ze verlaten het actieve register en kunnen later worden hersteld."

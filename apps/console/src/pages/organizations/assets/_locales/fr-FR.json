@@ -105,7 +105,7 @@
       "doneSelecting": "Terminer la sélection",
       "updateOwner": "Modifier le propriétaire",
       "publish": "Publier",
-      "publishAll": "Publier tous les actifs",
+      "publishAll": "Publier tous les actifs en activité",
       "publishThese": "Publier ces {{count}}",
       "publishNeedsSelection": "Sélectionner des actifs à publier",
       "publishCount": "Publier ({{count}})",
@@ -113,7 +113,7 @@
       "selectAll": "Sélectionner tous les actifs",
       "selectPage": "Sélectionner toute la page",
       "selectFiltered": "Sélectionner les actifs filtrés",
-      "selectAllActive": "Sélectionner tous les actifs",
+      "selectAllActive": "Sélectionner tous les actifs en activité",
       "selectAsset": "Sélectionner {{name}}",
       "document": "Document",
       "menu": "Actions de l'actif",
@@ -128,10 +128,12 @@
       "loadMore": "Charger plus"
     },
     "selection": {
-      "count": "{{selected}} sur {{total}} sélectionnés"
+      "count": "{{selected}} sur {{total}} sélectionnés",
+      "unnamed": "Cet actif"
     },
+    "tagOverflow": "{{count}} étiquettes de plus",
     "sync": {
-      "QUEUED": "Synchronisation en file",
+      "QUEUED": "Synchronisation en file d'attente",
       "RUNNING": "Synchronisation en cours",
       "SUCCEEDED": "Synchronisation terminée",
       "FAILED": "Synchronisation échouée"
@@ -152,7 +154,11 @@
       "updateOwner": "Impossible de modifier le propriétaire",
       "updateOwnerPartial": "Propriétaire modifié sur {{updated}} actifs sur {{count}}. Les autres n'ont pas été enregistrés.",
       "refresh": "Impossible d'actualiser les actifs",
-      "selectFiltered": "Impossible de sélectionner les actifs filtrés"
+      "selectFiltered": "Impossible de sélectionner les actifs filtrés",
+      "selectFilteredLimit": "Trop d'actifs à sélectionner en une fois",
+      "deactivateLimit": "Sélectionnez au plus {{count}} actifs à désactiver",
+      "syncStatus": "Impossible de vérifier la synchronisation",
+      "syncStatusTimeout": "Vérification de la synchronisation arrêtée"
     },
     "deactivateConfirmation": "Désactiver {{name}} ? Il quitte le registre actif et pourra être restauré.",
     "deactivateManyConfirmation": "Désactiver {{count}} actifs ? Ils quittent le registre actif et pourront être restaurés."
@@ -209,9 +215,9 @@
         "deactivated": "Désactivé",
         "deactivatedMore": "Désactivé, {{changes}}",
         "recorded": "Modification enregistrée",
-        "changed": "{{field}} modifié",
-        "added": "{{field}} ajouté",
-        "removed": "{{field}} retiré"
+        "changed": "Modification de {{field}}",
+        "added": "Ajout de {{field}}",
+        "removed": "Suppression de {{field}}"
       },
       "fields": {
         "name": "Nom",

@@ -27,6 +27,10 @@ import type { useInventoryAssetSyncQuery } from "#/__generated__/core/useInvento
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
 const pollMs = 3000;
+const watchLimitMs = 10 * 60 * 1000;
+const maxFailedPolls = 5;
+
+export type InventoryAssetSyncWatchEnd = "failed" | "timedOut";
 
 const inventoryAssetSyncQuery = graphql`
   query useInventoryAssetSyncQuery($organizationId: ID!) {
@@ -45,6 +49,7 @@ const inventoryAssetSyncQuery = graphql`
 export function useInventoryAssetSync(
   initial: AssetSyncStatus | null | undefined,
   onSettled: () => void,
+  onWatchEnded: (reason: InventoryAssetSyncWatchEnd) => void,
 ) {
   const environment = useRelayEnvironment();
   const organizationId = useOrganizationId();
@@ -55,9 +60,12 @@ export function useInventoryAssetSync(
   const settledPolls = useRef(0);
   const settled = useRef(false);
   const onSettledRef = useRef(onSettled);
+  const onWatchEndedRef = useRef(onWatchEnded);
+  const [watchGeneration, setWatchGeneration] = useState(0);
 
   useEffect(() => {
     onSettledRef.current = onSettled;
+    onWatchEndedRef.current = onWatchEnded;
   });
 
   const note = useCallback((next: AssetSyncStatus | null) => {
@@ -93,18 +101,44 @@ export function useInventoryAssetSync(
     }
 
     let cancelled = false;
+    let stopped = false;
+    let inFlight = false;
+    let failures = 0;
+    const startedAt = Date.now();
+
+    const stop = (reason: InventoryAssetSyncWatchEnd) => {
+      if (cancelled || stopped) {
+        return;
+      }
+      stopped = true;
+      setWatching(false);
+      onWatchEndedRef.current(reason);
+    };
 
     const tick = () => {
+      if (cancelled || stopped) {
+        return;
+      }
+      if (Date.now() - startedAt >= watchLimitMs) {
+        stop("timedOut");
+        return;
+      }
+      if (inFlight) {
+        return;
+      }
+
+      inFlight = true;
       fetchQuery<useInventoryAssetSyncQuery>(
         environment,
         inventoryAssetSyncQuery,
         { organizationId },
         { fetchPolicy: "network-only" },
       ).toPromise().then((data) => {
-        if (cancelled) {
+        if (cancelled || stopped) {
           return;
         }
 
+        failures = 0;
         const node = data?.node;
         const next = node != null && node.__typename === "Organization"
           ? node.inventoryAssetSyncStatus ?? null
@@ -113,7 +147,17 @@ export function useInventoryAssetSync(
         if (!awaitingOpen.current && sawOpen.current && isSettled(next)) {
           setWatching(false);
         }
-      }).catch(() => {});
+      }).catch(() => {
+        if (cancelled || stopped) {
+          return;
+        }
+        failures += 1;
+        if (failures >= maxFailedPolls) {
+          stop("failed");
+        }
+      }).finally(() => {
+        inFlight = false;
+      });
     };
 
     tick();
@@ -123,7 +167,7 @@ export function useInventoryAssetSync(
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [environment, note, organizationId, watching]);
+  }, [environment, note, organizationId, watchGeneration, watching]);
 
   const queue = useCallback(() => {
     awaitingOpen.current = true;
@@ -132,6 +176,7 @@ export function useInventoryAssetSync(
     settled.current = false;
     setVisible("QUEUED");
     setWatching(true);
+    setWatchGeneration(generation => generation + 1);
   }, []);
 
   return { status: visible, queue };

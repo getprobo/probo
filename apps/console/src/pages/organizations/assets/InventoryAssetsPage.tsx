@@ -52,7 +52,7 @@ import type {
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
 
-import { DeactivateAssetsDialog } from "./_components/DeactivateAssetsDialog";
+import { DeactivateAssetsDialog, deactivateBatchCap } from "./_components/DeactivateAssetsDialog";
 import { DeactivatedAssetList } from "./_components/DeactivatedAssetList";
 import { InventoryAssetList } from "./_components/InventoryAssetList";
 import { InventoryAssetListSearch } from "./_components/InventoryAssetListSearch";
@@ -62,7 +62,7 @@ import { UpdateAssetOwnersDialog } from "./_components/UpdateAssetOwnersDialog";
 import { inventoryAssetsPage } from "./_components/variants";
 import { assetKindLabel } from "./_lib/assetKindLabel";
 import { newAssetPath } from "./_lib/assetPath";
-import { loadInventoryAssetIds } from "./_lib/loadInventoryAssetIds";
+import { InventoryAssetSelectionLimitError, loadInventoryAssetIds } from "./_lib/loadInventoryAssetIds";
 import {
   type InventoryAssetListFilter,
   isInventoryAssetListView,
@@ -147,6 +147,12 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const [editing, setEditing] = useState(false);
   const [selecting, setSelecting] = useState(false);
   const [selectingFiltered, setSelectingFiltered] = useState(false);
+  const [selectedNames, setSelectedNames] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [pendingSelection, setPendingSelection] = useState<{
+    filterKey: string;
+    assets: readonly { id: string; name: string }[];
+  } | null>(null);
+  const selectionRequest = useRef(0);
   const [reloadOnMount, setReloadOnMount] = useState(false);
   const handleVisibleAssets = useCallback((assets: readonly { id: string; name: string }[]) => {
     setVisibleAssets((current) => {
@@ -178,6 +184,12 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     data.node.__typename === "Organization" ? data.node.inventoryAssetSyncStatus : null,
     () => {
       listRefetchRef.current?.();
+    },
+    (reason) => {
+      toast.add({
+        title: t(reason === "failed" ? "list.errors.syncStatus" : "list.errors.syncStatusTimeout"),
+        type: "error",
+      });
     },
   );
   usePageTitle(t("list.title"));
@@ -221,10 +233,21 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const canRefresh = organization.canRefreshAssetInventory ?? false;
   const canOfferSelection = view === "active" && (canPublish || canDelete || canUpdate);
   const canSelect = canOfferSelection && selecting;
+  if (pendingSelection != null) {
+    if (pendingSelection.filterKey === filterKey && selecting) {
+      setPendingSelection(null);
+      setSelectedNames(new Map(pendingSelection.assets.map(asset => [asset.id, asset.name])));
+      reset(pendingSelection.assets.map(asset => asset.id));
+    } else {
+      setPendingSelection(null);
+    }
+  }
   const selectedIds = canSelect ? [...selection] : [];
   const selectedAssets = selectedIds.map(id => ({
     id,
-    name: visibleAssets.find(asset => asset.id === id)?.name ?? id,
+    name: visibleAssets.find(asset => asset.id === id)?.name
+      ?? selectedNames.get(id)
+      ?? t("list.selection.unnamed"),
   }));
   const hasSelection = selectedIds.length > 0;
   const listSelection = canSelect
@@ -285,6 +308,9 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
       : t("list.actions.publishAll");
 
   function selectFiltered() {
+    const request = selectionRequest.current + 1;
+    selectionRequest.current = request;
+    const requestedFilter = filterKey;
     setSelecting(true);
     setSelectingFiltered(true);
     void loadInventoryAssetIds(environment, organizationId, {
@@ -292,12 +318,25 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
       providers: filter.providers,
       kinds: filter.kinds,
       ownerId: filter.ownerId,
-    }).then((ids) => {
-      reset(ids);
-    }).catch(() => {
-      toast.add({ title: t("list.errors.selectFiltered"), type: "error" });
+    }).then((assets) => {
+      if (selectionRequest.current !== request) {
+        return;
+      }
+      setPendingSelection({ filterKey: requestedFilter, assets });
+    }).catch((error: unknown) => {
+      if (selectionRequest.current !== request) {
+        return;
+      }
+      toast.add({
+        title: t(error instanceof InventoryAssetSelectionLimitError
+          ? "list.errors.selectFilteredLimit"
+          : "list.errors.selectFiltered"),
+        type: "error",
+      });
     }).finally(() => {
-      setSelectingFiltered(false);
+      if (selectionRequest.current === request) {
+        setSelectingFiltered(false);
+      }
     });
   }
 
@@ -433,7 +472,16 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                     color="error"
                     iconStart={<TrashIcon />}
                     disabled={!hasSelection}
-                    onClick={() => setDeactivateOpen(true)}
+                    onClick={() => {
+                      if (selectedIds.length > deactivateBatchCap) {
+                        toast.add({
+                          title: t("list.errors.deactivateLimit", { count: deactivateBatchCap }),
+                          type: "error",
+                        });
+                        return;
+                      }
+                      setDeactivateOpen(true);
+                    }}
                   >
                     {t("list.actions.deactivate")}
                   </DropdownItem>

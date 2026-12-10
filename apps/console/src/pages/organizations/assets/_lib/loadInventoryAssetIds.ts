@@ -30,6 +30,20 @@ import type {
 const pageSize = 500;
 const pageCap = 40;
 
+export interface InventoryAssetSelection {
+  id: string;
+  name: string;
+}
+
+// InventoryAssetSelectionLimitError means the filter has more rows than
+// this read will collect. Callers must not act on a prefix of that set.
+export class InventoryAssetSelectionLimitError extends Error {
+  constructor() {
+    super("inventory asset selection exceeds the page cap");
+    this.name = "InventoryAssetSelectionLimitError";
+  }
+}
+
 const inventoryAssetIdsQuery = graphql`
   query loadInventoryAssetIdsQuery(
     $organizationId: ID!
@@ -48,6 +62,7 @@ const inventoryAssetIdsQuery = graphql`
           edges {
             node {
               id
+              name
             }
           }
         }
@@ -62,8 +77,8 @@ export async function loadInventoryAssetIds(
   environment: Environment,
   organizationId: string,
   filter: InventoryAssetFilter,
-): Promise<string[]> {
-  const ids: string[] = [];
+): Promise<InventoryAssetSelection[]> {
+  const assets: InventoryAssetSelection[] = [];
   let after: string | null = null;
 
   for (let page = 0; page < pageCap; page += 1) {
@@ -82,22 +97,22 @@ export async function loadInventoryAssetIds(
 
     const node = data?.node;
     if (node == null || node.__typename !== "Organization" || node.inventoryAssets == null) {
-      break;
+      throw new Error("inventory asset selection is unavailable");
     }
 
     for (const edge of node.inventoryAssets.edges) {
-      ids.push(edge.node.id);
+      assets.push({ id: edge.node.id, name: edge.node.name });
     }
 
     if (!node.inventoryAssets.pageInfo.hasNextPage) {
-      return ids;
+      return assets;
     }
 
     after = node.inventoryAssets.pageInfo.endCursor ?? null;
     if (after == null) {
-      break;
+      throw new InventoryAssetSelectionLimitError();
     }
   }
 
-  return ids;
+  throw new InventoryAssetSelectionLimitError();
 }

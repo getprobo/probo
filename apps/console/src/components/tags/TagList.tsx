@@ -37,8 +37,12 @@ interface TagListProps {
   // and shows every tag the fragment loaded.
   limit?: number;
   // Where the remainder opens the full list. The details row leaves this
-  // unset, so the extra count stays a badge.
-  overflowTo?: { pathname: string; search: string };
+  // unset, so the extra count stays a badge. label names that link.
+  overflowTo?: {
+    pathname: string;
+    search: string;
+    label: (remaining: number) => string;
+  };
 }
 
 export function TagList(props: TagListProps) {
@@ -79,6 +83,7 @@ export function TagList(props: TagListProps) {
           size={1}
           color="neutral"
           underline
+          aria-label={overflowTo.label(remaining)}
         >
           {`+${remaining}`}
         </Link>

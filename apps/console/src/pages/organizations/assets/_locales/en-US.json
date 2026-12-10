@@ -128,8 +128,10 @@
       "loadMore": "Load more"
     },
     "selection": {
-      "count": "{{selected}} of {{total}} selected"
+      "count": "{{selected}} of {{total}} selected",
+      "unnamed": "This asset"
     },
+    "tagOverflow": "{{count}} more tags",
     "sync": {
       "QUEUED": "Sync queued",
       "RUNNING": "Sync running",
@@ -152,7 +154,11 @@
       "updateOwner": "Couldn't update the owner",
       "updateOwnerPartial": "Updated the owner on {{updated}} of {{count}} assets. The rest were not saved.",
       "refresh": "Couldn't refresh assets",
-      "selectFiltered": "Couldn't select the filtered assets"
+      "selectFiltered": "Couldn't select the filtered assets",
+      "selectFilteredLimit": "Too many assets to select at once",
+      "deactivateLimit": "Select at most {{count}} assets to deactivate",
+      "syncStatus": "Couldn't check the sync",
+      "syncStatusTimeout": "Stopped checking the sync"
     },
     "deactivateConfirmation": "Deactivate {{name}}? It leaves the active register and can be restored later.",
     "deactivateManyConfirmation": "Deactivate {{count}} assets? They leave the active register and can be restored later."

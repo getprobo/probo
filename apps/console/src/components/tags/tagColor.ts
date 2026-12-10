@@ -22,13 +22,15 @@ const badgeColors = ["neutral", "gold", "red", "green", "amber", "sky", "indigo"
 
 export type TagBadgeColor = (typeof badgeColors)[number];
 
-const aliases: Record<string, TagBadgeColor> = {
-  blue: "indigo",
-  gray: "neutral",
-  grey: "neutral",
-  orange: "amber",
-  yellow: "amber",
-};
+// A Map ignores Object.prototype, so a stored color named constructor
+// or toString stays a custom color instead of becoming a function.
+const aliases = new Map<string, TagBadgeColor>([
+  ["blue", "indigo"],
+  ["gray", "neutral"],
+  ["grey", "neutral"],
+  ["orange", "amber"],
+  ["yellow", "amber"],
+]);
 
 // tagBadgeColor maps a stored tag color onto a kit badge hue. A custom
 // value stays null so the chip can use that color as text on sand.
@@ -46,5 +48,5 @@ export function tagBadgeColor(color: string | null | undefined): TagBadgeColor |
     return normalized as TagBadgeColor;
   }
 
-  return aliases[normalized] ?? null;
+  return aliases.get(normalized) ?? null;
 }
