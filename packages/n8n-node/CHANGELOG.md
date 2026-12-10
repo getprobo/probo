@@ -4,6 +4,16 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.284.0] - 2026-12-10
+
+### Changed
+
+- The Treatment Plan resource is renamed to Mitigation, with the same
+  Create, Delete, Get, Get Many and Update operations. Link Treatment
+  Plan and Unlink Treatment Plan are now Link Mitigation and Unlink
+  Mitigation, and their ID field is Mitigation ID. Workflows that use
+  the old resource or operation names must select the new ones
+
 ## [0.283.0] - 2026-12-09
 
 ### Added
