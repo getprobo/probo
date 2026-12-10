@@ -28,7 +28,6 @@ export const tagListFragment = graphql`
   fragment TagListFragment_taggable on Taggable
   @argumentDefinitions(first: { type: "Int", defaultValue: 100 }) {
     tags(first: $first, orderBy: { direction: ASC, field: NAME }) {
-      totalCount
       edges {
         node {
           id

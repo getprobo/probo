@@ -46,6 +46,7 @@ import { TonedCard } from "#/components/TonedCard/TonedCard";
 import { useMutation } from "#/lib/relay/useMutation";
 
 import { assetKindLabel } from "../_lib/assetKindLabel";
+import { assetTagListLabels } from "../_lib/assetTagListLabels";
 
 import { AssetStatusBadge } from "./AssetStatusBadge";
 import { AssetThirdPartySelect } from "./AssetThirdPartySelect";
@@ -317,7 +318,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
             />
           </AssetProperty>
           <AssetProperty className={wide()} label={t("details.fields.tags")}>
-            <TagList taggableKey={asset} emptyLabel={empty} />
+            <TagList taggableKey={asset} labels={assetTagListLabels(t)} />
           </AssetProperty>
           <div className={wide()}>
             <Heading level={3} size={2} weight="medium">

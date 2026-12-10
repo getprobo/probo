@@ -50,6 +50,7 @@ import { useMutation } from "#/lib/relay/useMutation";
 
 import { assetKindLabel } from "../_lib/assetKindLabel";
 import { assetDetailSearch, assetPath } from "../_lib/assetPath";
+import { assetTagListLabels } from "../_lib/assetTagListLabels";
 import { connectorAccountLabel } from "../_lib/connectorAccountLabel";
 
 import { AssetOwnerSelect } from "./AssetOwnerSelect";
@@ -85,7 +86,7 @@ const inventoryAssetListItemFragment = graphql`
       name
       externalAccountId
     }
-    ...TagListFragment_taggable @arguments(first: 3)
+    ...TagListFragment_taggable
   }
 `;
 
@@ -208,16 +209,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
           </span>
         </TableRowHeaderCell>
         <TableCell>
-          <TagList
-            taggableKey={asset}
-            emptyLabel={empty}
-            limit={2}
-            overflowTo={{
-              pathname: assetPath(organizationId, asset.id),
-              search: assetDetailSearch(deactivated, searchParams),
-              label: count => t("list.tagOverflow", { count }),
-            }}
-          />
+          <TagList taggableKey={asset} labels={assetTagListLabels(t)} />
         </TableCell>
         <TableCell>
           <TruncatedText value={kindName ?? empty} label={kindName} />

@@ -133,6 +133,8 @@
     },
     "tagOverflow_one": "{{count}} étiquette de plus",
     "tagOverflow_other": "{{count}} étiquettes de plus",
+    "tagOverflowWithNames_one": "{{count}} étiquette de plus : {{names}}",
+    "tagOverflowWithNames_other": "{{count}} étiquettes de plus : {{names}}",
     "sync": {
       "QUEUED": "Synchronisation en file d'attente",
       "RUNNING": "Synchronisation en cours",

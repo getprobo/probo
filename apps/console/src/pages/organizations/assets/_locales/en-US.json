@@ -133,6 +133,8 @@
     },
     "tagOverflow_one": "{{count}} more tag",
     "tagOverflow_other": "{{count}} more tags",
+    "tagOverflowWithNames_one": "{{count}} more tag: {{names}}",
+    "tagOverflowWithNames_other": "{{count}} more tags: {{names}}",
     "sync": {
       "QUEUED": "Sync queued",
       "RUNNING": "Sync running",

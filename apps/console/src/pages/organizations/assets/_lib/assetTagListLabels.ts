@@ -18,25 +18,20 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { describe, expect, it } from "vitest";
+import type { TagListProps } from "@probo/ui/src/v2/TagList/TagList";
+import type { TFunction } from "i18next";
 
-import { tagBadgeColor } from "./tagColor";
-
-describe("tagBadgeColor", () => {
-  it("keeps a kit hue", () => {
-    expect(tagBadgeColor("Green")).toBe("green");
-  });
-
-  it("maps a nearby name onto the kit", () => {
-    expect(tagBadgeColor("blue")).toBe("indigo");
-  });
-
-  it("leaves a custom color for the chip text", () => {
-    expect(tagBadgeColor("#30a46c")).toBeNull();
-  });
-
-  it("does not read Object.prototype names as aliases", () => {
-    expect(tagBadgeColor("constructor")).toBeNull();
-    expect(tagBadgeColor("toString")).toBeNull();
-  });
-});
+// Names the kit list and its overflow. The page owns the copy; the kit
+// only receives the strings its API asks for.
+export function assetTagListLabels(
+  t: TFunction<"organizations/assets">,
+): TagListProps["labels"] {
+  return {
+    list: t("list.columns.tags"),
+    overflowHeader: count => t("list.tagOverflow", { count }),
+    overflowTrigger: (count, names) => t("list.tagOverflowWithNames", {
+      count,
+      names: names.join(", "),
+    }),
+  };
+}

@@ -134,6 +134,8 @@
     },
     "tagOverflow_one": "Nog {{count}} tag",
     "tagOverflow_other": "Nog {{count}} tags",
+    "tagOverflowWithNames_one": "Nog {{count}} tag: {{names}}",
+    "tagOverflowWithNames_other": "Nog {{count}} tags: {{names}}",
     "sync": {
       "QUEUED": "Synchronisatie in de wachtrij",
       "RUNNING": "Synchronisatie bezig",
