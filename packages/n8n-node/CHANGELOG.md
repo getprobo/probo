@@ -4,6 +4,21 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.285.0] - 2026-12-10
+
+### Added
+
+- Treatment Plan resource with Create, Delete, Get, Get Many, Update,
+  Link Finding, Unlink Finding, Link Task and Unlink Task operations.
+  Treatment plans are standalone objects linked to findings and tasks,
+  and are separate from the Mitigation resource, which covers risk
+  treatment plans
+
+### Removed
+
+- Finding Link Task and Finding Unlink Task operations are removed.
+  Link and unlink tasks through a Treatment Plan instead
+
 ## [0.284.0] - 2026-12-10
 
 ### Changed
