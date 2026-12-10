@@ -177,7 +177,6 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
           onSelectedChange={selection == null
             ? undefined
             : checked => selection.onSelectedChange(edge.node.id, checked)}
-          onChanged={refetchCurrent}
         />
       ))}
     </AssetTable>

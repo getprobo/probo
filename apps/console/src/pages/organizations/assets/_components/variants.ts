@@ -30,7 +30,7 @@ export const inventoryAssetsPage = tv({
     actions: "flex flex-wrap items-center gap-2",
     sections: "flex flex-col gap-8",
     results: "flex flex-col gap-4",
-    views: "flex flex-wrap items-center",
+    views: "flex flex-wrap items-center gap-2",
     tools: "flex flex-wrap items-center justify-between gap-2",
     selectionBar: "flex flex-wrap items-center gap-2",
     tableFilters: "flex flex-wrap items-center justify-end gap-2",

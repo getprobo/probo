@@ -34,7 +34,7 @@ import type { CursorPageInfo } from "#/lib/relay/useCursorPagination";
 
 import { assetListRow, inventoryAssetsPage } from "./variants";
 
-const assetTableColumnCount = 7;
+const assetTableColumnCount = 6;
 
 export interface AssetTableSelection {
   allSelected: boolean;
@@ -110,7 +110,6 @@ export function AssetTable(props: AssetTableProps) {
             <TableColumnHeaderCell width="8.5rem" className={lastSeen()}>
               {t("list.columns.lastSeen")}
             </TableColumnHeaderCell>
-            <TableColumnHeaderCell width="3rem" />
           </TableRow>
         </TableHeader>
         <TableBody>

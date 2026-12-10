@@ -307,6 +307,15 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
       ? t("list.actions.publishNeedsSelection")
       : t("list.actions.publishAll");
 
+  const allSelected = totalCount > 0 && selectedIds.length === totalCount;
+
+  function unselectAll() {
+    selectionRequest.current += 1;
+    setSelectingFiltered(false);
+    setPendingSelection(null);
+    reset([]);
+  }
+
   function selectFiltered() {
     const request = selectionRequest.current + 1;
     selectionRequest.current = request;
@@ -541,6 +550,19 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               {t("list.views.deactivated")}
             </SegmentedControlItem>
           </SegmentedControl>
+          {canSelect && (
+            <Button
+              variant="soft"
+              color="neutral"
+              loading={selectingFiltered}
+              disabled={totalCount === 0}
+              onClick={allSelected ? unselectAll : selectFiltered}
+            >
+              {allSelected
+                ? t("list.actions.unselectAll")
+                : t("list.actions.selectAll")}
+            </Button>
+          )}
         </div>
         <div className={tools()}>
           <InventoryAssetListSearch />
@@ -602,24 +624,11 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
             <InventoryAssetOwnerFilter />
           </div>
         </div>
-        {canOfferSelection && (
+        {canSelect && (
           <div className={selectionBar()}>
-            {canSelect && (
-              <Text size={2} color="faint">
-                {t("list.selection.count", { selected: selectedIds.length, total: totalCount })}
-              </Text>
-            )}
-            <Button
-              variant="soft"
-              color="neutral"
-              loading={selectingFiltered}
-              disabled={totalCount === 0}
-              onClick={selectFiltered}
-            >
-              {hasFilter
-                ? t("list.actions.selectFiltered")
-                : t("list.actions.selectAllActive")}
-            </Button>
+            <Text size={2} color="faint">
+              {t("list.selection.count", { selected: selectedIds.length, total: totalCount })}
+            </Text>
           </div>
         )}
         {view === "active"
