@@ -125,14 +125,16 @@ export const assetInlineSelect = tv({
   },
 });
 
-// Name stays at 16rem so a long title ellipsizes there and the spare
-// width stays with tags. Content columns use 1% so an auto table hugs
-// their text. Tags is 100% and takes whatever is left.
+// Name is clipped at 16rem: max-w-0 stops the nowrap title from widening
+// the column, and the min width is the floor. Tags and the text columns
+// hug their content (1% / max-content). The spare width is a trailing
+// column so Kind sits against the chips.
 export const assetColumnWidth = {
   select: "3rem",
   name: "16rem",
+  tags: "max-content",
   content: "1%",
-  tags: "100%",
+  spare: "100%",
 } as const;
 
 export const assetListRow = tv({
@@ -143,8 +145,8 @@ export const assetListRow = tv({
     owner: "flex min-w-0 items-center gap-2",
     badgeTrigger: "inline-flex",
     status: "uppercase",
-    nameColumn: "overflow-hidden",
-    tagsColumn: "min-w-0 overflow-hidden",
+    nameColumn: "max-w-0 overflow-hidden",
+    tagsColumn: "w-max whitespace-nowrap",
     contentColumn: "whitespace-nowrap",
     seen: "whitespace-nowrap",
   },
