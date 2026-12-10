@@ -1,0 +1,258 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-10T11:15:00.000Z",
+  "title": "Design System: Probo",
+  "extensions": {
+    "colorMeta": {
+      "sand-1": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#fdfdfc",
+        "tonalRamp": ["#21201c", "#63635e", "#8d8d86", "#bcbbb5", "#cfceca", "#e2e1de", "#f1f0ef", "#fdfdfc"]
+      },
+      "sand-2": {
+        "role": "neutral",
+        "displayName": "Paper sheet",
+        "canonical": "#f9f9f8",
+        "tonalRamp": ["#21201c", "#63635e", "#8d8d86", "#bcbbb5", "#cfceca", "#e2e1de", "#f1f0ef", "#fdfdfc"]
+      },
+      "sand-3": {
+        "role": "neutral",
+        "displayName": "Element",
+        "canonical": "#f1f0ef",
+        "tonalRamp": ["#21201c", "#63635e", "#8d8d86", "#bcbbb5", "#cfceca", "#e2e1de", "#f1f0ef", "#fdfdfc"]
+      },
+      "sand-12": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#21201c",
+        "tonalRamp": ["#21201c", "#63635e", "#8d8d86", "#bcbbb5", "#cfceca", "#e2e1de", "#f1f0ef", "#fdfdfc"]
+      },
+      "indigo-9": {
+        "role": "primary",
+        "displayName": "Action Indigo",
+        "canonical": "#3e63dd",
+        "tonalRamp": ["#1f2d5c", "#3a5bc7", "#3e63dd", "#8da4ef", "#abbdf9", "#d2deff", "#edf2fe", "#fdfdfe"]
+      },
+      "lime-9": {
+        "role": "secondary",
+        "displayName": "Acid Lime",
+        "canonical": "#e6ff03",
+        "tonalRamp": ["#e6ff03"]
+      },
+      "gold-9": {
+        "role": "tertiary",
+        "displayName": "Warm Gold",
+        "canonical": "#978365",
+        "tonalRamp": ["#3b352b", "#71624b", "#978365", "#b9a88d", "#cbc0aa", "#e1dccf", "#f2f0e7", "#fdfdfc"]
+      },
+      "green-9": {
+        "role": "success",
+        "displayName": "Success Green",
+        "canonical": "#30a46c",
+        "tonalRamp": ["#193b2d", "#218358", "#30a46c", "#5bb98b", "#8eceaa", "#c4e8d1", "#e6f6eb", "#fbfefc"]
+      },
+      "red-9": {
+        "role": "danger",
+        "displayName": "Danger Red",
+        "canonical": "#e5484d",
+        "tonalRamp": ["#641723", "#ce2c31", "#e5484d", "#eb8e90", "#f4a9aa", "#ffcdce", "#feebec", "#fffcfc"]
+      },
+      "amber-9": {
+        "role": "warning",
+        "displayName": "Warning Amber",
+        "canonical": "#ffc53d",
+        "tonalRamp": ["#4f3422", "#ab6400", "#ffc53d", "#e2a336", "#e9c162", "#fbe577", "#fff7c2", "#fefdfb"]
+      },
+      "sky-9": {
+        "role": "info",
+        "displayName": "Info Sky",
+        "canonical": "#7ce2fe",
+        "tonalRamp": ["#1d3e56", "#00749e", "#7ce2fe", "#60b3d7", "#8dcae3", "#bee7f5", "#e1f6fd", "#f9feff"]
+      },
+      "linear": {
+        "role": "integration",
+        "displayName": "Linear",
+        "canonical": "#5e6ad2",
+        "tonalRamp": ["#5e6ad2"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero only. Weight is not bound to the step." },
+      "headline": { "displayName": "Headline", "purpose": "The page heading." },
+      "title": { "displayName": "Title", "purpose": "A section heading." },
+      "body": { "displayName": "Body", "purpose": "Reading text." },
+      "label": { "displayName": "Label", "purpose": "Buttons, fields, and field labels." }
+    },
+    "shadows": [
+      {
+        "name": "separator",
+        "value": "0 0 0 1px var(--sand-a3), 0 0 0 0.5px var(--black-a1), 0 1px 1px 0 var(--sand-a2), 0 2px 1px -1px var(--black-a1), 0 1px 3px 0 var(--black-a1)",
+        "purpose": "Classic buttons and classic cards. A 1px sand ring plus a short drop."
+      },
+      {
+        "name": "menu",
+        "value": "0 0 0 1px var(--sand-a3), 0 2px 3px -2px var(--sand-a3), 0 3px 12px -4px var(--black-a2), 0 4px 16px -8px var(--black-a2)",
+        "purpose": "Dropdowns and popovers."
+      },
+      {
+        "name": "dialog",
+        "value": "0 0 0 1px var(--sand-a3), 0 8px 40px var(--black-a1), 0 12px 32px -16px var(--sand-a3)",
+        "purpose": "Dialogs."
+      },
+      {
+        "name": "overlay",
+        "value": "0 0 0 1px var(--sand-a3), 0 12px 60px var(--black-a3), 0 12px 32px -16px var(--sand-a5)",
+        "purpose": "Larger overlays."
+      },
+      {
+        "name": "overlay-high",
+        "value": "0 0 0 1px var(--sand-a3), 0 12px 60px var(--black-a3), 0 16px 64px var(--sand-a2), 0 16px 36px -20px var(--sand-a7)",
+        "purpose": "The highest layer."
+      },
+      {
+        "name": "hairline",
+        "value": "0 0 0 1px var(--sand-a3), 0 1px 2px 0 var(--black-a1)",
+        "purpose": "The lightest drop, one notch under the separator."
+      },
+      {
+        "name": "recess",
+        "value": "inset 0 1px 1px var(--sand-a3)",
+        "purpose": "The classic field, recessed into the page."
+      }
+    ],
+    "motion": [
+      {
+        "name": "color",
+        "value": "background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Hover and focus on controls. The kit uses a color transition and no travel."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Solid Button",
+      "kind": "button",
+      "refersTo": "button-solid",
+      "description": "The default button. Warm Gold fill, white text, no shadow.",
+      "html": "<button class=\"ds-btn-solid\">Save</button>",
+      "css": ".ds-btn-solid { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-2, 0.25rem); background: var(--gold-9, #978365); color: #fff; font-family: \"Inter Variable\", ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-solid:hover { background: var(--gold-10, #8c7a5e); } .ds-btn-solid:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--sand-1, #fdfdfc), 0 0 0 3px var(--sand-8, #bcbbb5); }"
+    },
+    {
+      "name": "Action Button",
+      "kind": "button",
+      "refersTo": "button-action",
+      "description": "The same solid button in Action Indigo, for the action on the desk.",
+      "html": "<button class=\"ds-btn-action\">Review</button>",
+      "css": ".ds-btn-action { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-2, 0.25rem); background: var(--indigo-9, #3e63dd); color: #fff; font-family: \"Inter Variable\", ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-action:hover { background: var(--indigo-10, #3358d4); } .ds-btn-action:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--sand-1, #fdfdfc), 0 0 0 3px var(--sand-8, #bcbbb5); }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "A quiet button. Transparent, sand border, sand text.",
+      "html": "<button class=\"ds-btn-outline\">Cancel</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border: 1px solid var(--sand-7, #cfceca); border-radius: var(--radius-2, 0.25rem); background: transparent; color: var(--sand-11, #63635e); font-family: \"Inter Variable\", ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-outline:hover { background: var(--sand-3, #f1f0ef); } .ds-btn-outline:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--sand-1, #fdfdfc), 0 0 0 3px var(--sand-8, #bcbbb5); }"
+    },
+    {
+      "name": "Classic Button",
+      "kind": "button",
+      "refersTo": "button-solid",
+      "description": "The solid button plus the separator shadow, for a layer that is not the page.",
+      "html": "<button class=\"ds-btn-classic\">Publish</button>",
+      "css": ".ds-btn-classic { display: inline-flex; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border: 1px solid transparent; border-radius: var(--radius-2, 0.25rem); background: var(--gold-9, #978365); color: #fff; font-family: \"Inter Variable\", ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; cursor: pointer; box-shadow: 0 0 0 1px var(--sand-a3), 0 0 0 0.5px var(--black-a1), 0 1px 1px 0 var(--sand-a2), 0 2px 1px -1px var(--black-a1), 0 1px 3px 0 var(--black-a1); transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-classic:hover { background: var(--gold-10, #8c7a5e); } .ds-btn-classic:focus-visible { outline: none; box-shadow: 0 0 0 1px var(--sand-1, #fdfdfc), 0 0 0 3px var(--sand-8, #bcbbb5); }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "refersTo": "button-ghost",
+      "description": "Ghost links. The current item keeps a sand tint and Ink.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-link ds-nav-link-active\">Documents</a><a class=\"ds-nav-link\">Vendors</a><a class=\"ds-nav-link\">Audits</a></nav>",
+      "css": ".ds-nav { display: flex; gap: 4px; } .ds-nav-link { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border-radius: var(--radius-2, 0.25rem); color: var(--sand-11, #63635e); font-family: \"Inter Variable\", ui-sans-serif, system-ui, sans-serif; font-size: 0.875rem; font-weight: 500; text-decoration: none; } .ds-nav-link:hover { background: var(--sand-3, #f1f0ef); } .ds-nav-link-active { background: var(--sand-3, #f1f0ef); color: var(--sand-12, #21201c); }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-surface",
+      "description": "The default field. Paper fill, translucent sand border, Ink text.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Owner</span><input class=\"ds-input\" placeholder=\"Search people\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; font-family: \"Inter Variable\", ui-sans-serif, system-ui, sans-serif; } .ds-field-label { font-size: 0.875rem; font-weight: 500; color: var(--sand-12, #21201c); } .ds-input { height: 32px; padding: 0 8px; border: 1px solid var(--sand-a5, #0000000d); border-radius: var(--radius-2, 0.25rem); background: var(--sand-1, #fdfdfc); color: var(--sand-12, #21201c); font: inherit; font-size: 0.875rem; font-weight: 500; } .ds-input::placeholder { color: var(--sand-a9, #21201c66); font-weight: 400; } .ds-input:focus { outline: none; box-shadow: 0 0 0 1px var(--sand-1, #fdfdfc), 0 0 0 3px var(--sand-8, #bcbbb5); }"
+    },
+    {
+      "name": "Surface Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "The default card. A paper sheet, a hairline, no shadow.",
+      "html": "<article class=\"ds-card\"><h3 class=\"ds-card-title\">Access review</h3><p class=\"ds-card-body\">Twelve accounts still need a decision.</p></article>",
+      "css": ".ds-card { background: var(--sand-2, #f9f9f8); border: 1px solid var(--sand-6, #dad9d6); border-radius: var(--radius-4, 0.5rem); padding: 12px; font-family: \"Inter Variable\", ui-sans-serif, system-ui, sans-serif; } .ds-card-title { margin: 0; font-size: 1.25rem; font-weight: 500; line-height: 1.75rem; letter-spacing: -0.005em; color: var(--sand-12, #21201c); } .ds-card-body { margin: 8px 0 0; font-size: 1rem; font-weight: 400; line-height: 1.5rem; color: var(--sand-11, #63635e); }"
+    },
+    {
+      "name": "Attention Card",
+      "kind": "custom",
+      "refersTo": "card-surface",
+      "description": "Warm Gold tint for something that asks to be read, such as an open review comment.",
+      "html": "<article class=\"ds-card-gold\"><p class=\"ds-card-gold-text\">Open comment from the reviewer.</p></article>",
+      "css": ".ds-card-gold { background: var(--gold-3, #f2f0e7); border: 1px solid var(--gold-5, #e1dccf); border-radius: var(--radius-4, 0.5rem); padding: 12px; font-family: \"Inter Variable\", ui-sans-serif, system-ui, sans-serif; } .ds-card-gold-text { margin: 0; font-size: 0.875rem; font-weight: 400; line-height: 1.25rem; color: var(--gold-12, #3b352b); }"
+    },
+    {
+      "name": "Status Badge",
+      "kind": "chip",
+      "refersTo": "badge-soft",
+      "description": "The default badge is soft sand. A status swaps the hue and keeps the steps.",
+      "html": "<span class=\"ds-badge\">Draft</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: var(--radius-1, 0.1875rem); background: var(--sand-3, #f1f0ef); color: var(--sand-11, #63635e); font-family: \"Inter Variable\", ui-sans-serif, system-ui, sans-serif; font-size: 0.75rem; font-weight: 500; line-height: 1rem; letter-spacing: 0.0025em; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Audit Desk",
+    "overview": "The Audit Desk is a place to keep a record, not a place to perform. The page is warm paper. Chrome stays quiet: medium-weight Inter, small corners, no decorative fill. A color appears when a record has a status, or when the person at the desk needs to act.\n\nThis is the v2 theme. Sand is the paper, indigo is the action, and a single lime step is the brand wash. Numbered scales do the work: twelve color steps, nine type steps, six radii. The employee portal and the compliance portal run this theme, and new console surfaces use it. The confirmed visual refusal is the older forest-green console theme. A new screen does not take its text color, its tokens, or its green-black.\n\nDensity is the density of a review. The default control is 32px tall, body text is 16px, and a card is one sand step off the page with a hairline border. The page is flat. A shadow shows up only to separate a layer that is not the page: a classic control, a menu, a dialog. It is a separator, not a mood.",
+    "keyCharacteristics": [
+      "Warm paper neutrals, with hue reserved for status and action",
+      "Numbered scales: color steps 1–12, type steps 1–9, radius steps 1–6",
+      "Quiet controls: medium weight, small radius, color steps instead of decoration",
+      "A flat page; a shadow only separates a floating layer",
+      "Dark mode flips the same steps; the older forest-green theme stays out"
+    ],
+    "rules": [
+      {
+        "name": "The Step Rule",
+        "body": "Every hue runs twelve steps. Steps 1–2 are the page, 3–5 are controls, 6–8 are borders and focus, 9–10 are solid fills, 11–12 are text. A text step is never a fill.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rare Color Rule",
+        "body": "Sand carries the screen. A hue appears for a status, an action, the gold attention tint, or the lime wash.",
+        "section": "colors"
+      },
+      {
+        "name": "The Numbered Type Rule",
+        "body": "Use type steps 1–9. A t-shirt size or a one-off pixel size is outside the desk.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Page Rule",
+        "body": "A resting surface is a sand step and a hairline. A shadow only separates a layer that floats above the page.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Bound Radius Rule",
+        "body": "Radius comes from the component's size. It is not a per-screen choice.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "Do build chrome from the sand steps, and spend a hue on status or action.",
+      "Do use type steps 1–9, radius steps 1–6, and the framework's 4px spacing scale.",
+      "Do let `.dark` flip the scales. Write the light step and stop.",
+      "Do keep Acid Lime as a wash behind a header or an auth panel.",
+      "Do use white text on solid gold, indigo, green, red, and sand, and step-12 text on solid amber and sky."
+    ],
+    "donts": [
+      "Don't use the older forest-green console theme, its text tokens, or its green-black (`#141e12`).",
+      "Don't hardcode a hex, a t-shirt type size, `rounded-lg`, or `shadow-md`.",
+      "Don't fill a control with a text step (11 or 12).",
+      "Don't use Acid Lime as a button fill or as body text.",
+      "Don't put a shadow on a resting card or a default button. A shadow only separates a floating layer."
+    ]
+  }
+}
