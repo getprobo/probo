@@ -14,6 +14,7 @@ import (
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/cookiebanner"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
@@ -216,7 +217,7 @@ func (r *cookieBannerResolver) PolicyDocument(ctx context.Context, obj *types.Co
 		return nil, nil
 	}
 
-	if _, err := r.authorize(ctx, obj.PolicyDocument.ID, probo.ActionDocumentGet); err != nil {
+	if _, err := r.authorize(ctx, obj.PolicyDocument.ID, documentpkg.ActionDocumentGet); err != nil {
 		return nil, err
 	}
 

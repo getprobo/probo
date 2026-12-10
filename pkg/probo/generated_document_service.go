@@ -5081,7 +5081,7 @@ func (s *GeneratedDocumentService) publishOrRequestApproval(
 		status = coredata.DocumentVersionStatusPendingApproval
 	}
 
-	snapshot, err := s.svc.Documents.insertSnapshot(ctx, scope, tx, document, minor, status, nil)
+	snapshot, err := s.svc.documents.InsertSnapshot(ctx, scope, tx, document, minor, status, nil)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 			return fmt.Errorf("a version is pending approval, approve or reject it before publishing a new one: %w", err)
@@ -5103,18 +5103,18 @@ func (s *GeneratedDocumentService) publishOrRequestApproval(
 			return fmt.Errorf("cannot save default approvers: %w", err)
 		}
 
-		quorum, err := s.svc.DocumentApprovals.RequestApproval(ctx, scope, tx, document, version, approverIDs, nil)
+		quorum, err := s.svc.documents.Approvals.RequestApproval(ctx, scope, tx, document, version, approverIDs, nil)
 		if err != nil {
 			return fmt.Errorf("cannot request approval: %w", err)
 		}
 
 		if isFirstVersion {
-			if err := s.svc.Documents.emitDocumentEvent(ctx, scope, tx, document.ID, coredata.WebhookEventTypeDocumentCreated, nil, nil, nil, nil); err != nil {
+			if err := s.svc.documents.EmitDocumentEvent(ctx, scope, tx, document.ID, coredata.WebhookEventTypeDocumentCreated, nil, nil, nil, nil); err != nil {
 				return fmt.Errorf("cannot emit document created webhook: %w", err)
 			}
 		}
 
-		if err := s.svc.Documents.emitDocumentEvent(
+		if err := s.svc.documents.EmitDocumentEvent(
 			ctx,
 			scope,
 			tx,
@@ -5132,18 +5132,18 @@ func (s *GeneratedDocumentService) publishOrRequestApproval(
 	}
 
 	if !minor {
-		if err := s.svc.Documents.cancelPreviousMajorSignatureRequestsInTx(ctx, scope, tx, document.ID, version.Major); err != nil {
+		if err := s.svc.documents.CancelPreviousMajorSignatureRequestsInTx(ctx, scope, tx, document.ID, version.Major); err != nil {
 			return fmt.Errorf("cannot cancel signature requests from previous major versions: %w", err)
 		}
 	}
 
 	if isFirstVersion {
-		if err := s.svc.Documents.emitDocumentEvent(ctx, scope, tx, document.ID, coredata.WebhookEventTypeDocumentCreated, nil, nil, nil, nil); err != nil {
+		if err := s.svc.documents.EmitDocumentEvent(ctx, scope, tx, document.ID, coredata.WebhookEventTypeDocumentCreated, nil, nil, nil, nil); err != nil {
 			return fmt.Errorf("cannot emit document created webhook: %w", err)
 		}
 	}
 
-	if err := s.svc.Documents.emitDocumentEvent(
+	if err := s.svc.documents.EmitDocumentEvent(
 		ctx,
 		scope,
 		tx,
@@ -5183,14 +5183,14 @@ func (s *GeneratedDocumentService) saveGeneratedDraft(
 	}
 
 	if isFirstVersion {
-		if err := s.svc.Documents.emitDocumentEvent(ctx, scope, tx, document.ID, coredata.WebhookEventTypeDocumentCreated, nil, nil, nil, nil); err != nil {
+		if err := s.svc.documents.EmitDocumentEvent(ctx, scope, tx, document.ID, coredata.WebhookEventTypeDocumentCreated, nil, nil, nil, nil); err != nil {
 			return fmt.Errorf("cannot emit document created webhook: %w", err)
 		}
 
 		return nil
 	}
 
-	if err := s.svc.Documents.emitDocumentEvent(
+	if err := s.svc.documents.EmitDocumentEvent(
 		ctx,
 		scope,
 		tx,
@@ -5218,7 +5218,7 @@ func (s *GeneratedDocumentService) writeGeneratedLiveDocument(
 	version *coredata.DocumentVersion,
 	now time.Time,
 ) (bool, error) {
-	if err := s.svc.Documents.ensureNoPendingApproval(ctx, scope, tx, document.ID); err != nil {
+	if err := s.svc.documents.EnsureNoPendingApproval(ctx, scope, tx, document.ID); err != nil {
 		return false, err
 	}
 
@@ -5241,7 +5241,7 @@ func (s *GeneratedDocumentService) writeGeneratedLiveDocument(
 	document.Content = content
 	document.UpdatedAt = now
 
-	if err := s.svc.Documents.collaboration.PutContent(
+	if err := s.svc.documents.Collaboration().PutContent(
 		ctx,
 		tx,
 		scope,

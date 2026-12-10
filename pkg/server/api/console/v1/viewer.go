@@ -25,9 +25,9 @@ import (
 
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
-	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
@@ -46,7 +46,7 @@ func (r *viewerResolver) listEmployeeDocuments(
 	filterMode types.EmployeeDocumentFilterMode,
 	listErrorMessage string,
 ) (*types.EmployeeDocumentConnection, error) {
-	scope, err := r.authorize(ctx, organizationID, probo.ActionEmployeeDocumentList)
+	scope, err := r.authorize(ctx, organizationID, document.ActionEmployeeDocumentList)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +84,7 @@ func (r *viewerResolver) listEmployeeDocuments(
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	documentsPage, err := r.probo.Documents.ListByOrganizationID(
+	documentsPage, err := r.document.ListByOrganizationID(
 		ctx,
 		scope,
 		organizationID,

@@ -26,6 +26,7 @@ import (
 	"fmt"
 
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/itam"
@@ -44,7 +45,7 @@ var searchableActions = map[uint16]iam.Action{
 	coredata.DataProtectionImpactAssessmentEntityType: probo.ActionDataProtectionImpactAssessmentGet,
 	coredata.DatumEntityType:                          probo.ActionDatumList,
 	coredata.DeviceEntityType:                         itam.ActionDeviceGet,
-	coredata.DocumentEntityType:                       probo.ActionDocumentGet,
+	coredata.DocumentEntityType:                       document.ActionDocumentGet,
 	coredata.EvidenceEntityType:                       probo.ActionEvidenceList,
 	coredata.FindingEntityType:                        probo.ActionFindingList,
 	coredata.FrameworkEntityType:                      probo.ActionFrameworkGet,

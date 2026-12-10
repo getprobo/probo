@@ -42,6 +42,7 @@ import (
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/cookiebanner"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/gid"
@@ -92,6 +93,7 @@ type Resolver struct {
 	riskManagement        *riskmanagement.Service
 	itamSvc               *itam.Service
 	task                  *task.Service
+	document              *document.Service
 	mailman               *mailman.Service
 	logger                *log.Logger
 	fileManager           *filemanager.Service
@@ -312,7 +314,7 @@ func (r *Resolver) documentWithHeads(
 	scope *coredata.Scope,
 	document *coredata.Document,
 ) (*types.Document, error) {
-	heads, err := r.proboSvc.Documents.CollaborationHeads(ctx, scope, document.ID)
+	heads, err := r.document.CollaborationHeads(ctx, scope, document.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) ||
 			errors.Is(err, collaboration.ErrDocumentCollaborationNotFound) {

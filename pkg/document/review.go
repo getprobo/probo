@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package probo
+package document
 
 import (
 	"context"
@@ -235,7 +235,7 @@ func (req *UpdateDocumentCommentRequest) Validate() error {
 	return v.Error()
 }
 
-func (s *DocumentService) ListCommentThreads(
+func (s *Service) ListCommentThreads(
 	ctx context.Context,
 	scope coredata.Scoper,
 	documentID gid.GID,
@@ -244,7 +244,7 @@ func (s *DocumentService) ListCommentThreads(
 ) (*page.Page[*coredata.DocumentCommentThread, coredata.DocumentCommentThreadOrderField], error) {
 	var threads coredata.DocumentCommentThreads
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := threads.LoadByDocumentID(ctx, conn, scope, documentID, cursor, filter); err != nil {
@@ -261,7 +261,7 @@ func (s *DocumentService) ListCommentThreads(
 	return page.NewPage(threads, cursor), nil
 }
 
-func (s *DocumentService) CountCommentThreads(
+func (s *Service) CountCommentThreads(
 	ctx context.Context,
 	scope coredata.Scoper,
 	documentID gid.GID,
@@ -269,7 +269,7 @@ func (s *DocumentService) CountCommentThreads(
 ) (int, error) {
 	var count int
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			var (
@@ -292,14 +292,14 @@ func (s *DocumentService) CountCommentThreads(
 	return count, nil
 }
 
-func (s *DocumentService) GetCommentThread(
+func (s *Service) GetCommentThread(
 	ctx context.Context,
 	scope coredata.Scoper,
 	threadID gid.GID,
 ) (*coredata.DocumentCommentThread, error) {
 	thread := &coredata.DocumentCommentThread{}
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := thread.LoadByID(ctx, conn, scope, threadID); err != nil {
@@ -316,7 +316,7 @@ func (s *DocumentService) GetCommentThread(
 	return thread, nil
 }
 
-func (s *DocumentService) ListComments(
+func (s *Service) ListComments(
 	ctx context.Context,
 	scope coredata.Scoper,
 	threadID gid.GID,
@@ -324,7 +324,7 @@ func (s *DocumentService) ListComments(
 ) (*page.Page[*coredata.DocumentComment, coredata.DocumentCommentOrderField], error) {
 	var comments coredata.DocumentComments
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := comments.LoadByThreadID(ctx, conn, scope, threadID, cursor); err != nil {
@@ -341,14 +341,14 @@ func (s *DocumentService) ListComments(
 	return page.NewPage(comments, cursor), nil
 }
 
-func (s *DocumentService) LoadCommentsByThreadIDs(
+func (s *Service) LoadCommentsByThreadIDs(
 	ctx context.Context,
 	scope coredata.Scoper,
 	threadIDs []gid.GID,
 ) (coredata.DocumentComments, error) {
 	var comments coredata.DocumentComments
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := comments.LoadByThreadIDs(ctx, conn, scope, threadIDs); err != nil {
@@ -365,14 +365,14 @@ func (s *DocumentService) LoadCommentsByThreadIDs(
 	return comments, nil
 }
 
-func (s *DocumentService) CountComments(
+func (s *Service) CountComments(
 	ctx context.Context,
 	scope coredata.Scoper,
 	threadID gid.GID,
 ) (int, error) {
 	var count int
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			var (
@@ -395,14 +395,14 @@ func (s *DocumentService) CountComments(
 	return count, nil
 }
 
-func (s *DocumentService) GetComment(
+func (s *Service) GetComment(
 	ctx context.Context,
 	scope coredata.Scoper,
 	commentID gid.GID,
 ) (*coredata.DocumentComment, error) {
 	comment := &coredata.DocumentComment{}
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := comment.LoadByID(ctx, conn, scope, commentID); err != nil {
@@ -419,7 +419,7 @@ func (s *DocumentService) GetComment(
 	return comment, nil
 }
 
-func (s *DocumentService) CreateCommentThread(
+func (s *Service) CreateCommentThread(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req CreateDocumentCommentThreadRequest,
@@ -482,7 +482,7 @@ func (s *DocumentService) CreateCommentThread(
 		thread.AnchorEnd = end
 	}
 
-	err = s.svc.pg.WithTx(
+	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			document, err := s.editableReviewDocument(ctx, tx, scope, req.DocumentID)
@@ -522,7 +522,7 @@ func (s *DocumentService) CreateCommentThread(
 
 // commentOnSuggestion adds the comment to the thread the suggestion owns.
 // The suggestion's marks locate it, so the thread keeps no anchor.
-func (s *DocumentService) commentOnSuggestion(
+func (s *Service) commentOnSuggestion(
 	ctx context.Context,
 	scope coredata.Scoper,
 	documentID gid.GID,
@@ -532,7 +532,7 @@ func (s *DocumentService) commentOnSuggestion(
 ) (*coredata.DocumentCommentThread, *coredata.DocumentComment, error) {
 	thread := &coredata.DocumentCommentThread{}
 
-	err := s.svc.pg.WithTx(
+	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			document, err := s.editableReviewDocument(ctx, tx, scope, documentID)
@@ -595,7 +595,7 @@ func newSuggestionThread(
 	}
 }
 
-func (s *DocumentService) CreateComment(
+func (s *Service) CreateComment(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req CreateDocumentCommentRequest,
@@ -620,7 +620,7 @@ func (s *DocumentService) CreateComment(
 
 	var documentID gid.GID
 
-	err = s.svc.pg.WithTx(
+	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			thread := &coredata.DocumentCommentThread{}
@@ -661,7 +661,7 @@ func (s *DocumentService) CreateComment(
 	return comment, nil
 }
 
-func (s *DocumentService) UpdateComment(
+func (s *Service) UpdateComment(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req UpdateDocumentCommentRequest,
@@ -679,7 +679,7 @@ func (s *DocumentService) UpdateComment(
 
 	var documentID gid.GID
 
-	err = s.svc.pg.WithTx(
+	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := comment.LoadByID(ctx, tx, scope, req.CommentID); err != nil {
@@ -724,7 +724,7 @@ func (s *DocumentService) UpdateComment(
 	return comment, nil
 }
 
-func (s *DocumentService) DeleteComment(
+func (s *Service) DeleteComment(
 	ctx context.Context,
 	scope coredata.Scoper,
 	commentID gid.GID,
@@ -735,7 +735,7 @@ func (s *DocumentService) DeleteComment(
 		deletedThreadID *gid.GID
 	)
 
-	err := s.svc.pg.WithTx(
+	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			comment := &coredata.DocumentComment{}
@@ -796,7 +796,7 @@ func (s *DocumentService) DeleteComment(
 	return deletedThreadID, nil
 }
 
-func (s *DocumentService) SetCommentThreadResolved(
+func (s *Service) SetCommentThreadResolved(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req ResolveDocumentCommentThreadRequest,
@@ -811,7 +811,7 @@ func (s *DocumentService) SetCommentThreadResolved(
 
 	thread := &coredata.DocumentCommentThread{}
 
-	err := s.svc.pg.WithTx(
+	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := thread.LoadByID(ctx, tx, scope, req.ThreadID); err != nil {
@@ -860,7 +860,7 @@ func (s *DocumentService) SetCommentThreadResolved(
 // LoadOpenSuggestionIDs reports which of the given ids a comment-only peer may
 // put marks for. A suggestion rejected automatically counts as open: its
 // marks coming back, as on redo, reopen it.
-func (s *DocumentService) LoadOpenSuggestionIDs(
+func (s *Service) LoadOpenSuggestionIDs(
 	ctx context.Context,
 	scope coredata.Scoper,
 	documentID gid.GID,
@@ -886,7 +886,7 @@ func (s *DocumentService) LoadOpenSuggestionIDs(
 
 	var suggestions coredata.DocumentSuggestions
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := suggestions.LoadMarkableByIDs(ctx, conn, scope, documentID, ids); err != nil {
@@ -908,7 +908,7 @@ func (s *DocumentService) LoadOpenSuggestionIDs(
 	return open, nil
 }
 
-func (s *DocumentService) ListSuggestions(
+func (s *Service) ListSuggestions(
 	ctx context.Context,
 	scope coredata.Scoper,
 	documentID gid.GID,
@@ -917,7 +917,7 @@ func (s *DocumentService) ListSuggestions(
 ) (*page.Page[*coredata.DocumentSuggestion, coredata.DocumentSuggestionOrderField], error) {
 	var suggestions coredata.DocumentSuggestions
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := suggestions.LoadByDocumentID(ctx, conn, scope, documentID, cursor, filter); err != nil {
@@ -934,7 +934,7 @@ func (s *DocumentService) ListSuggestions(
 	return page.NewPage(suggestions, cursor), nil
 }
 
-func (s *DocumentService) CountSuggestions(
+func (s *Service) CountSuggestions(
 	ctx context.Context,
 	scope coredata.Scoper,
 	documentID gid.GID,
@@ -942,7 +942,7 @@ func (s *DocumentService) CountSuggestions(
 ) (int, error) {
 	var count int
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			var (
@@ -965,14 +965,14 @@ func (s *DocumentService) CountSuggestions(
 	return count, nil
 }
 
-func (s *DocumentService) GetSuggestion(
+func (s *Service) GetSuggestion(
 	ctx context.Context,
 	scope coredata.Scoper,
 	suggestionID gid.GID,
 ) (*coredata.DocumentSuggestion, error) {
 	suggestion := &coredata.DocumentSuggestion{}
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := suggestion.LoadByID(ctx, conn, scope, suggestionID); err != nil {
@@ -989,14 +989,14 @@ func (s *DocumentService) GetSuggestion(
 	return suggestion, nil
 }
 
-func (s *DocumentService) LoadSuggestionsByIDs(
+func (s *Service) LoadSuggestionsByIDs(
 	ctx context.Context,
 	scope coredata.Scoper,
 	suggestionIDs []gid.GID,
 ) (coredata.DocumentSuggestions, error) {
 	var suggestions coredata.DocumentSuggestions
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := suggestions.LoadByIDs(ctx, conn, scope, suggestionIDs); err != nil {
@@ -1013,14 +1013,14 @@ func (s *DocumentService) LoadSuggestionsByIDs(
 	return suggestions, nil
 }
 
-func (s *DocumentService) LoadCommentThreadsBySuggestionIDs(
+func (s *Service) LoadCommentThreadsBySuggestionIDs(
 	ctx context.Context,
 	scope coredata.Scoper,
 	suggestionIDs []gid.GID,
 ) (coredata.DocumentCommentThreads, error) {
 	var threads coredata.DocumentCommentThreads
 
-	err := s.svc.pg.WithConn(
+	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			if err := threads.LoadBySuggestionIDs(ctx, conn, scope, suggestionIDs); err != nil {
@@ -1037,7 +1037,7 @@ func (s *DocumentService) LoadCommentThreadsBySuggestionIDs(
 	return threads, nil
 }
 
-func (s *DocumentService) StartSuggestion(
+func (s *Service) StartSuggestion(
 	ctx context.Context,
 	scope coredata.Scoper,
 	documentID gid.GID,
@@ -1059,7 +1059,7 @@ func (s *DocumentService) StartSuggestion(
 		UpdatedAt: now,
 	}
 
-	err := s.svc.pg.WithTx(
+	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			document, err := s.editableReviewDocument(ctx, tx, scope, documentID)
@@ -1099,7 +1099,7 @@ func (s *DocumentService) StartSuggestion(
 // SuggestChange allocates a suggestion. When quote is set, it paints that
 // redline on the quoted text the way the editor does, and attaches comment
 // when one is given. Without a quote it only allocates an ID.
-func (s *DocumentService) SuggestChange(
+func (s *Service) SuggestChange(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req SuggestDocumentChangeRequest,
@@ -1139,7 +1139,7 @@ func (s *DocumentService) SuggestChange(
 		profileID      gid.GID
 	)
 
-	err := s.svc.pg.WithTx(
+	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			document, err := s.editableReviewDocument(ctx, tx, scope, req.DocumentID)
@@ -1191,7 +1191,7 @@ func (s *DocumentService) SuggestChange(
 
 	defer func() { _ = painted.Close() }()
 
-	err = s.svc.pg.WithTx(
+	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := suggestion.Insert(ctx, tx, scope); err != nil {
@@ -1262,7 +1262,7 @@ func (s *DocumentService) SuggestChange(
 // editor does the same thing while suggesting stays on: later keystrokes keep
 // the suggestion ID and mark a new range. The quote must not cover a redline
 // that is already there.
-func (s *DocumentService) AddSuggestionChange(
+func (s *Service) AddSuggestionChange(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req AddDocumentSuggestionChangeRequest,
@@ -1310,7 +1310,7 @@ func (s *DocumentService) AddSuggestionChange(
 
 // AddSuggestionFormatChange suggests bold, italic, or another style on quoted
 // text. Accepting keeps the style and rejecting restores the text.
-func (s *DocumentService) AddSuggestionFormatChange(
+func (s *Service) AddSuggestionFormatChange(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req AddDocumentSuggestionFormatChangeRequest,
@@ -1365,7 +1365,7 @@ func (s *DocumentService) AddSuggestionFormatChange(
 // AddSuggestionTableChange adds a structural table redline to an open
 // suggestion: a new or removed row, column, or table. Accepting the
 // suggestion applies it and rejecting it leaves the table as it was.
-func (s *DocumentService) AddSuggestionTableChange(
+func (s *Service) AddSuggestionTableChange(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req AddDocumentSuggestionTableChangeRequest,
@@ -1449,7 +1449,7 @@ func (s *DocumentService) AddSuggestionTableChange(
 // openSuggestionForChange loads an open suggestion the caller wrote. Only its
 // author may add redlines, matching the editor where the suggestion id lives
 // in the author's own controller.
-func (s *DocumentService) openSuggestionForChange(
+func (s *Service) openSuggestionForChange(
 	ctx context.Context,
 	scope coredata.Scoper,
 	suggestionID gid.GID,
@@ -1459,7 +1459,7 @@ func (s *DocumentService) openSuggestionForChange(
 
 	var profileID gid.GID
 
-	err := s.svc.pg.WithTx(
+	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := suggestion.LoadByIDForUpdate(ctx, tx, scope, suggestionID); err != nil {
@@ -1495,7 +1495,7 @@ func (s *DocumentService) openSuggestionForChange(
 	return suggestion, profileID, nil
 }
 
-func (s *DocumentService) persistSuggestionChange(
+func (s *Service) persistSuggestionChange(
 	ctx context.Context,
 	scope coredata.Scoper,
 	suggestion *coredata.DocumentSuggestion,
@@ -1520,7 +1520,7 @@ func (s *DocumentService) persistSuggestionChange(
 		return fmt.Errorf("cannot persist suggestion: %w", err)
 	}
 
-	err := s.svc.pg.WithTx(
+	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := suggestion.LoadByIDForUpdate(ctx, tx, scope, suggestion.ID); err != nil {
@@ -1558,14 +1558,14 @@ func (s *DocumentService) persistSuggestionChange(
 // Reject drops any marks already stored and closes the row, so a retry does
 // not leave an open redline behind the error. Nobody decided it, so it is
 // recorded as rejected automatically.
-func (s *DocumentService) abandonSuggestion(
+func (s *Service) abandonSuggestion(
 	ctx context.Context,
 	scope coredata.Scoper,
 	suggestionID gid.GID,
 ) {
 	suggestion := &coredata.DocumentSuggestion{}
 
-	err := s.svc.pg.WithTx(
+	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := suggestion.LoadByIDForUpdate(ctx, tx, scope, suggestionID); err != nil {
@@ -1576,7 +1576,7 @@ func (s *DocumentService) abandonSuggestion(
 		},
 	)
 	if err != nil {
-		s.svc.logger.ErrorCtx(
+		s.logger.ErrorCtx(
 			ctx,
 			"cannot roll back document suggestion",
 			log.String("suggestion_id", suggestionID.String()),
@@ -1589,7 +1589,7 @@ func (s *DocumentService) abandonSuggestion(
 	s.notifyReview(ctx, suggestion.DocumentID)
 }
 
-func (s *DocumentService) DecideSuggestion(
+func (s *Service) DecideSuggestion(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req DecideDocumentSuggestionRequest,
@@ -1604,7 +1604,7 @@ func (s *DocumentService) DecideSuggestion(
 
 	suggestion := &coredata.DocumentSuggestion{}
 
-	err := s.svc.pg.WithTx(
+	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			if err := suggestion.LoadByIDForUpdate(ctx, tx, scope, req.SuggestionID); err != nil {
@@ -1631,7 +1631,7 @@ func (s *DocumentService) DecideSuggestion(
 // decideSuggestion closes a suggestion loaded for update and applies the
 // decision to the body. A nil resolvedBy records the decision as an automatic
 // rejection: nobody resolved it and nothing is snapshotted.
-func (s *DocumentService) decideSuggestion(
+func (s *Service) decideSuggestion(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
@@ -1704,7 +1704,7 @@ func (s *DocumentService) decideSuggestion(
 	return nil
 }
 
-func (s *DocumentService) resolveSuggestionThread(
+func (s *Service) resolveSuggestionThread(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
@@ -1738,7 +1738,7 @@ func (s *DocumentService) resolveSuggestionThread(
 	return nil
 }
 
-func (s *DocumentService) applySuggestionDecision(
+func (s *Service) applySuggestionDecision(
 	ctx context.Context,
 	scope coredata.Scoper,
 	suggestion *coredata.DocumentSuggestion,
@@ -1767,9 +1767,9 @@ func (s *DocumentService) applySuggestionDecision(
 	return nil
 }
 
-func (s *DocumentService) notifyReview(ctx context.Context, documentID gid.GID) {
+func (s *Service) notifyReview(ctx context.Context, documentID gid.GID) {
 	if err := s.collaboration.NotifyReview(ctx, documentID); err != nil {
-		s.svc.logger.WarnCtx(
+		s.logger.WarnCtx(
 			ctx,
 			"cannot notify document review",
 			log.String("document_id", documentID.String()),
@@ -1778,7 +1778,7 @@ func (s *DocumentService) notifyReview(ctx context.Context, documentID gid.GID) 
 	}
 }
 
-func (s *DocumentService) editableReviewDocument(
+func (s *Service) editableReviewDocument(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
@@ -1800,7 +1800,7 @@ func (s *DocumentService) editableReviewDocument(
 	return document, nil
 }
 
-func (s *DocumentService) reviewProfile(
+func (s *Service) reviewProfile(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
@@ -1818,7 +1818,7 @@ func (s *DocumentService) reviewProfile(
 // decisionSnapshot reads, before a decision applies, where the suggestion's
 // kept text is and what the suggestion changes. The cursors are nil when no
 // text of the suggestion is left to locate, as for a block retype alone.
-func (s *DocumentService) decisionSnapshot(
+func (s *Service) decisionSnapshot(
 	ctx context.Context,
 	scope coredata.Scoper,
 	documentID gid.GID,
@@ -1845,7 +1845,7 @@ func (s *DocumentService) decisionSnapshot(
 	return start, end, collaboration.SuggestionChanges(spans, suggestionID), nil
 }
 
-func (s *DocumentService) quoteAnchor(
+func (s *Service) quoteAnchor(
 	ctx context.Context,
 	scope coredata.Scoper,
 	documentID gid.GID,

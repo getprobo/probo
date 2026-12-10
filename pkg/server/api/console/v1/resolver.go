@@ -40,6 +40,7 @@ import (
 	"go.probo.inc/probo/pkg/connectorprotocol/provider"
 	"go.probo.inc/probo/pkg/cookiebanner"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/filemanager"
@@ -101,6 +102,7 @@ type (
 		thirdParty              *thirdparty.Service
 		itam                    *itam.Service
 		task                    *task.Service
+		document                *document.Service
 		notification            *notification.Service
 		logger                  *log.Logger
 		fileManager             *filemanager.Service
@@ -149,6 +151,7 @@ func NewMux(
 	graphqlLimits gqlx.Limits,
 	itamSvc *itam.Service,
 	taskSvc *task.Service,
+	documentSvc *document.Service,
 	notificationSvc *notification.Service,
 	identityFederation *identityfederation.Issuer,
 	awsConnectorInstall cloudaws.ConnectorInstallConfig,
@@ -183,6 +186,7 @@ func NewMux(
 		graphqlLimits,
 		itamSvc,
 		taskSvc,
+		documentSvc,
 		notificationSvc,
 		probotIdentityBindings,
 		slackbotInstallations,
@@ -207,6 +211,7 @@ func NewMux(
 			managementSvc,
 			riskManagementSvc,
 			taskSvc,
+			documentSvc,
 			employeePortalSvc,
 		))
 

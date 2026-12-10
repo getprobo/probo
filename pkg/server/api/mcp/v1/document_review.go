@@ -28,8 +28,8 @@ import (
 	"go.gearno.de/x/ref"
 	"go.probo.inc/probo/pkg/collaboration"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/gid"
-	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/mcp/mcpx"
 	"go.probo.inc/probo/pkg/server/api/mcp/v1/types"
@@ -41,17 +41,17 @@ func (r *Resolver) setDocumentCommentThreadResolved(
 	threadID gid.GID,
 	resolved bool,
 ) (*types.DocumentCommentThread, error) {
-	scope, err := r.Authorize(ctx, threadID, probo.ActionDocumentCommentResolve)
+	scope, err := r.Authorize(ctx, threadID, document.ActionDocumentCommentResolve)
 	if err != nil {
 		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	thread, err := r.proboSvc.Documents.SetCommentThreadResolved(
+	thread, err := r.document.SetCommentThreadResolved(
 		ctx,
 		scope,
-		probo.ResolveDocumentCommentThreadRequest{
+		document.ResolveDocumentCommentThreadRequest{
 			ThreadID:   threadID,
 			IdentityID: identity.ID,
 			Resolved:   resolved,
@@ -66,18 +66,18 @@ func (r *Resolver) setDocumentCommentThreadResolved(
 
 func (r *Resolver) documentReviewError(ctx context.Context, message string, err error) error {
 	switch {
-	case errors.Is(err, probo.ErrNotDocumentCommentAuthor):
-		return probo.ErrNotDocumentCommentAuthor
-	case errors.Is(err, probo.ErrNotDocumentSuggestionAuthor):
-		return probo.ErrNotDocumentSuggestionAuthor
-	case errors.Is(err, probo.ErrDocumentSuggestionClosed):
-		return probo.ErrDocumentSuggestionClosed
-	case errors.Is(err, probo.ErrDocumentCommentThreadResolved):
-		return probo.ErrDocumentCommentThreadResolved
-	case errors.Is(err, probo.ErrDocumentSuggestionThread):
-		return probo.ErrDocumentSuggestionThread
-	case errors.Is(err, probo.ErrInvalidDocumentAnchor):
-		return probo.ErrInvalidDocumentAnchor
+	case errors.Is(err, document.ErrNotDocumentCommentAuthor):
+		return document.ErrNotDocumentCommentAuthor
+	case errors.Is(err, document.ErrNotDocumentSuggestionAuthor):
+		return document.ErrNotDocumentSuggestionAuthor
+	case errors.Is(err, document.ErrDocumentSuggestionClosed):
+		return document.ErrDocumentSuggestionClosed
+	case errors.Is(err, document.ErrDocumentCommentThreadResolved):
+		return document.ErrDocumentCommentThreadResolved
+	case errors.Is(err, document.ErrDocumentSuggestionThread):
+		return document.ErrDocumentSuggestionThread
+	case errors.Is(err, document.ErrInvalidDocumentAnchor):
+		return document.ErrInvalidDocumentAnchor
 	case errors.Is(err, collaboration.ErrQuoteNotFound):
 		return collaboration.ErrQuoteNotFound
 	case errors.Is(err, collaboration.ErrSuggestionUnchanged):
@@ -113,7 +113,7 @@ func (r *Resolver) documentReviewError(ctx context.Context, message string, err 
 		return errArchived
 	}
 
-	if errGenerated, ok := errors.AsType[*probo.ErrDocumentGenerated](err); ok {
+	if errGenerated, ok := errors.AsType[*document.ErrDocumentGenerated](err); ok {
 		return errGenerated
 	}
 
@@ -122,18 +122,18 @@ func (r *Resolver) documentReviewError(ctx context.Context, message string, err 
 
 func (r *Resolver) authorizeDocumentChange(
 	ctx context.Context,
-	mode probo.DocumentChangeMode,
+	mode document.DocumentChangeMode,
 	documentID *gid.GID,
 	suggestionID *gid.GID,
 ) (*coredata.Scope, error) {
 	target := documentID
 	field := "document_id"
-	action := probo.ActionDocumentUpdate
+	action := document.ActionDocumentUpdate
 
-	if mode == probo.DocumentChangeModeSuggest {
+	if mode == document.DocumentChangeModeSuggest {
 		target = suggestionID
 		field = "suggestion_id"
-		action = probo.ActionDocumentSuggest
+		action = document.ActionDocumentSuggest
 	}
 
 	if ref.UnrefOrZero(target) == gid.Nil {
@@ -149,7 +149,7 @@ func (r *Resolver) authorizeDocumentChange(
 func (r *Resolver) changeDocumentParts(
 	ctx context.Context,
 	scope coredata.Scoper,
-	result *probo.DocumentChangeResult,
+	result *document.DocumentChangeResult,
 ) (*types.Document, *types.DocumentSuggestion, error) {
 	document := types.NewDocument(result.Document)
 
@@ -204,7 +204,7 @@ func (r *Resolver) documentSuggestionThreadIDs(
 		suggestionIDs[i] = suggestion.ID
 	}
 
-	threads, err := r.proboSvc.Documents.LoadCommentThreadsBySuggestionIDs(ctx, scope, suggestionIDs)
+	threads, err := r.document.LoadCommentThreadsBySuggestionIDs(ctx, scope, suggestionIDs)
 	if err != nil {
 		return nil, r.documentReviewError(ctx, "cannot load document suggestion threads", err)
 	}

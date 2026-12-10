@@ -10341,7 +10341,7 @@ components:
       enum:
         - APPLY
         - SUGGEST
-      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/probo.DocumentChangeMode
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/document.DocumentChangeMode
 
     DocumentBlockOperation:
       type: string
