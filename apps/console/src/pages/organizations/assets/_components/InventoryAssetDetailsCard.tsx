@@ -132,7 +132,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
       errorToast: t("list.errors.save"),
     },
   );
-  const { root, property, wide, group, quiet } = assetCardFields();
+  const { root, property, wide, group, controls } = assetCardFields();
   const dirty = assetDraftDirty({
     name,
     amount,
@@ -194,11 +194,20 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
           <AssetStatusBadge status={asset.status} />
         </span>
       )}
-      control={canUpdate
+      control={canUpdate || onDeactivate != null
         ? (
-            <Button type="submit" form={formId} loading={isUpdating}>
-              {isUpdating ? t("list.actions.saving") : t("list.actions.save")}
-            </Button>
+            <div className={controls()}>
+              {onDeactivate != null && (
+                <Button variant="ghost" color="red" onClick={onDeactivate}>
+                  {t("list.actions.deactivate")}
+                </Button>
+              )}
+              {canUpdate && (
+                <Button type="submit" form={formId} loading={isUpdating}>
+                  {isUpdating ? t("list.actions.saving") : t("list.actions.save")}
+                </Button>
+              )}
+            </div>
           )
         : undefined}
     >
@@ -348,13 +357,6 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
                 : `${connector.displayName} · ${connector.name}`}
             </Text>
           </AssetProperty>
-          {onDeactivate != null && (
-            <div className={quiet()}>
-              <Button variant="ghost" color="red" onClick={onDeactivate}>
-                {t("list.actions.deactivate")}
-              </Button>
-            </div>
-          )}
         </div>
       </Form>
     </TonedCard>

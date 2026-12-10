@@ -97,7 +97,7 @@ export const assetCardFields = tv({
     // drops from three columns to one.
     wide: "col-span-full flex min-w-0 flex-col gap-1",
     group: "flex min-w-0 items-center gap-2",
-    quiet: "col-span-full",
+    controls: "flex items-center gap-2",
   },
 });
 

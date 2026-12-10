@@ -19,7 +19,7 @@
 // SOFTWARE.
 
 import { ArrowCounterClockwiseIcon, DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
-import { compactDateTimeFormat } from "@probo/i18n";
+import { dateFormat } from "@probo/i18n";
 import { Avatar } from "@probo/ui/src/v2/Avatar/Avatar";
 import { Checkbox } from "@probo/ui/src/v2/Checkbox/Checkbox";
 import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
@@ -66,7 +66,6 @@ const inventoryAssetListItemFragment = graphql`
     name
     assetType
     kind
-    region
     lastSeenAt
     canUpdate: permission(action: "core:asset:update")
     canDelete: permission(action: "core:asset:delete")
@@ -146,7 +145,12 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
   });
   const empty = t("list.emptyValue");
   const noOwner = t("details.placeholders.noOwner");
-  const seenAt = asset.lastSeenAt == null ? empty : compactDateTimeFormat(i18n.language, asset.lastSeenAt);
+  const seenAt = asset.lastSeenAt == null
+    ? empty
+    : dateFormat(i18n.language, asset.lastSeenAt, {
+        month: "short",
+        day: "numeric",
+      });
   const canEdit = editing && asset.canUpdate === true;
   const showRestore = deactivated && asset.canUpdate;
   const showDeactivate = !deactivated && asset.canDelete;
@@ -213,9 +217,6 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
         </TableCell>
         <TableCell>
           <TruncatedText value={kindName ?? empty} label={kindName} />
-        </TableCell>
-        <TableCell>
-          <TruncatedText value={asset.region ?? empty} label={asset.region ?? null} />
         </TableCell>
         <TableCell>
           <TruncatedText value={accountName ?? empty} label={accountName} />
