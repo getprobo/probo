@@ -18,13 +18,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import {
-  ActionDropdown,
-  DropdownItem,
-  IconTrashCan,
-  Td,
-  Tr,
-} from "@probo/ui";
+import { DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
+import { ConfirmDialog } from "@probo/ui/src/v2/Dialog/ConfirmDialog";
+import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
+import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
+import { DropdownPopup } from "@probo/ui/src/v2/Dropdown/DropdownPopup";
+import { DropdownTrigger } from "@probo/ui/src/v2/Dropdown/DropdownTrigger";
+import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
+import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
+import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
@@ -73,48 +78,88 @@ export function AuditProgramListItem({
   const { i18n, t } = useTranslation("organizations/audits/programs");
   const organizationId = useOrganizationId();
   const auditProgram = useFragment(auditProgramListItemFragment, auditProgramKey);
-  const deleteAuditProgram = useDeleteAuditProgram(auditProgram, connectionId);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteAuditProgram, isDeleting] = useDeleteAuditProgram();
 
   return (
-    <Tr to={`/organizations/${organizationId}/governance/audits/programs/${auditProgram.id}`}>
-      <Td>{auditProgram.name}</Td>
-      <Td>
-        {auditProgram.framework.name}
-      </Td>
-      <Td className="whitespace-nowrap">
-        {formatAuditPeriod({
-          language: i18n.language,
-          start: auditProgram.validity?.start,
-          end: auditProgram.validity?.end,
-          from: date => t("auditPrograms.period.from", { date }),
-          until: date => t("auditPrograms.period.until", { date }),
-          notSet: t("auditPrograms.period.notSet"),
-        })}
-      </Td>
-      <Td>
-        <AuditProgramStatusBadge status={auditProgram.cycle.status} />
-      </Td>
-      <Td className="whitespace-nowrap">
-        {auditProgram.cycle.nextAuditDueAt
-          ? formatCalendarDate(i18n.language, auditProgram.cycle.nextAuditDueAt)
-          : "-"}
-      </Td>
-      <Td>{auditProgram.audits.totalCount}</Td>
-      {hasAnyAction && (
-        <Td noLink width={50} className="text-end">
-          {auditProgram.canDelete && (
-            <ActionDropdown>
-              <DropdownItem
-                onClick={deleteAuditProgram}
-                variant="danger"
-                icon={IconTrashCan}
-              >
-                {t("auditPrograms.list.actions.delete")}
-              </DropdownItem>
-            </ActionDropdown>
-          )}
-        </Td>
-      )}
-    </Tr>
+    <>
+      <TableRow align="center" interactive>
+        <TableRowHeaderCell>
+          <TableLink to={`/organizations/${organizationId}/governance/audits/programs/${auditProgram.id}`}>
+            {auditProgram.name}
+          </TableLink>
+        </TableRowHeaderCell>
+        <TableCell>
+          {auditProgram.framework.name}
+        </TableCell>
+        <TableCell className="whitespace-nowrap">
+          {formatAuditPeriod({
+            language: i18n.language,
+            start: auditProgram.validity?.start,
+            end: auditProgram.validity?.end,
+            from: date => t("auditPrograms.period.from", { date }),
+            until: date => t("auditPrograms.period.until", { date }),
+            notSet: t("auditPrograms.period.notSet"),
+          })}
+        </TableCell>
+        <TableCell>
+          <AuditProgramStatusBadge status={auditProgram.cycle.status} />
+        </TableCell>
+        <TableCell className="whitespace-nowrap">
+          {auditProgram.cycle.nextAuditDueAt
+            ? formatCalendarDate(i18n.language, auditProgram.cycle.nextAuditDueAt)
+            : "-"}
+        </TableCell>
+        <TableCell>{auditProgram.audits.totalCount}</TableCell>
+        {hasAnyAction && (
+          <TableCell interactive={auditProgram.canDelete} className="w-12 text-end">
+            {auditProgram.canDelete && (
+              <Dropdown>
+                <DropdownTrigger
+                  render={(
+                    <IconButton
+                      variant="ghost"
+                      size={1}
+                      aria-label={t("common.actions.moreActions")}
+                    >
+                      <DotsThreeIcon />
+                    </IconButton>
+                  )}
+                />
+                <DropdownPopup align="end">
+                  <DropdownItem
+                    color="error"
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    <TrashIcon />
+                    {t("auditPrograms.list.actions.delete")}
+                  </DropdownItem>
+                </DropdownPopup>
+              </Dropdown>
+            )}
+          </TableCell>
+        )}
+      </TableRow>
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={t("auditPrograms.list.actions.delete")}
+        description={t("auditPrograms.deleteConfirmation", { name: auditProgram.name })}
+        cancelLabel={t("common.actions.cancel")}
+        confirmLabel={t("auditPrograms.list.actions.delete")}
+        confirmIcon={<TrashIcon />}
+        loading={isDeleting}
+        onConfirm={() => {
+          void deleteAuditProgram({
+            variables: {
+              input: { auditProgramId: auditProgram.id },
+              connections: [connectionId],
+            },
+          }).then(() => {
+            setDeleteOpen(false);
+          }).catch(() => {});
+        }}
+      />
+    </>
   );
 }

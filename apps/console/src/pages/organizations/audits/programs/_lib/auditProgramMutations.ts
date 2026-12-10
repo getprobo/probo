@@ -18,7 +18,6 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { useConfirm } from "@probo/ui";
 import { useTranslation } from "react-i18next";
 import { graphql } from "relay-runtime";
 
@@ -120,39 +119,16 @@ export function useUpdateAuditProgram() {
   );
 }
 
-export function useDeleteAuditProgram(
-  auditProgram: { id: string; name: string },
-  connectionId: string,
-  onSuccess?: () => void,
-) {
+export function useDeleteAuditProgram() {
   const { t } = useTranslation("organizations/audits/programs");
-  const confirm = useConfirm();
-  const [mutate] = useMutationWithToasts<auditProgramMutationsDeleteMutation>(
+
+  return useMutationWithToasts<auditProgramMutationsDeleteMutation>(
     deleteAuditProgramMutation,
     {
       successMessage: t("auditPrograms.messages.deleted"),
       errorMessage: t("auditPrograms.errors.delete"),
     },
   );
-
-  return () => {
-    confirm(
-      async () => {
-        await mutate({
-          variables: {
-            input: { auditProgramId: auditProgram.id },
-            connections: [connectionId],
-          },
-        });
-        onSuccess?.();
-      },
-      {
-        message: t("auditPrograms.deleteConfirmation", {
-          name: auditProgram.name,
-        }),
-      },
-    );
-  };
 }
 
 export function usePlanNextAudit(auditProgramId: string, connectionId: string) {

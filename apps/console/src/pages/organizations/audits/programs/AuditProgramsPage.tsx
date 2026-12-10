@@ -18,18 +18,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { PlusIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
-import {
-  Button,
-  IconPlusLarge,
-  PageHeader,
-  Table,
-  Tbody,
-  Td,
-  Th,
-  Thead,
-  Tr,
-} from "@probo/ui";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
+import { Table } from "@probo/ui/src/v2/Table/Table";
+import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
+import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
+import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
+import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
 import {
   graphql,
@@ -47,7 +47,6 @@ import { NotFoundError } from "#/lib/relay/errors";
 import { AuditsTabs } from "../_components/AuditsTabs";
 
 import { AuditProgramListItem } from "./_components/AuditProgramListItem";
-import { CreateAuditProgramDialog } from "./_components/CreateAuditProgramDialog";
 
 const PAGE_SIZE = 20;
 
@@ -101,6 +100,7 @@ interface AuditProgramsPageProps {
 export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
   const { t } = useTranslation("organizations/audits/programs");
   const organizationId = useOrganizationId();
+  const newProgramPath = `/organizations/${organizationId}/governance/audits/programs/new`;
   const { organization } = usePreloadedQuery<AuditProgramsPageQuery>(
     auditProgramsPageQuery,
     queryRef,
@@ -122,41 +122,43 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        title={t("auditPrograms.list.title")}
-        description={t("auditPrograms.list.description")}
-      >
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1">
+          <Heading size={6}>
+            {t("auditPrograms.list.title")}
+          </Heading>
+          <Text size={2} color="neutral">
+            {t("auditPrograms.list.description")}
+          </Text>
+        </div>
         {organization.canCreateAuditProgram && (
-          <CreateAuditProgramDialog
-            connectionId={connectionId}
-            organizationId={organizationId}
-          >
-            <Button icon={IconPlusLarge}>
-              {t("auditPrograms.list.actions.create")}
-            </Button>
-          </CreateAuditProgramDialog>
+          <ButtonLink to={newProgramPath} iconStart={<PlusIcon />}>
+            {t("auditPrograms.list.actions.create")}
+          </ButtonLink>
         )}
-      </PageHeader>
+      </div>
       <AuditsTabs organizationKey={organization} />
-      <Table>
-        <Thead>
-          <Tr>
-            <Th>{t("auditPrograms.list.columns.name")}</Th>
-            <Th>{t("auditPrograms.list.columns.framework")}</Th>
-            <Th>{t("auditPrograms.list.columns.validity")}</Th>
-            <Th>{t("auditPrograms.list.columns.status")}</Th>
-            <Th>{t("auditPrograms.list.columns.nextAuditDue")}</Th>
-            <Th>{t("auditPrograms.list.columns.audits")}</Th>
-            {hasAnyAction && <Th></Th>}
-          </Tr>
-        </Thead>
-        <Tbody>
+      <Table variant="surface">
+        <TableHeader>
+          <TableRow>
+            <TableColumnHeaderCell>{t("auditPrograms.list.columns.name")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("auditPrograms.list.columns.framework")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("auditPrograms.list.columns.validity")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("auditPrograms.list.columns.status")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("auditPrograms.list.columns.nextAuditDue")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("auditPrograms.list.columns.audits")}</TableColumnHeaderCell>
+            {hasAnyAction && <TableColumnHeaderCell />}
+          </TableRow>
+        </TableHeader>
+        <TableBody>
           {auditPrograms.length === 0 && (
-            <Tr>
-              <Td colSpan={6} className="text-center text-txt-secondary">
-                {t("auditPrograms.list.empty")}
-              </Td>
-            </Tr>
+            <TableRow>
+              <TableCell colSpan={hasAnyAction ? 7 : 6} className="py-8 text-center">
+                <Text size={2} color="neutral">
+                  {t("auditPrograms.list.empty")}
+                </Text>
+              </TableCell>
+            </TableRow>
           )}
           {auditPrograms.map(auditProgram => (
             <AuditProgramListItem
@@ -166,11 +168,12 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
               hasAnyAction={hasAnyAction}
             />
           ))}
-        </Tbody>
+        </TableBody>
       </Table>
       {hasNext && (
         <Button
-          variant="tertiary"
+          variant="soft"
+          color="neutral"
           disabled={isLoadingNext}
           onClick={() => loadNext(PAGE_SIZE)}
         >

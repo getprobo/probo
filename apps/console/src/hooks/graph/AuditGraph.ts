@@ -19,12 +19,9 @@
 // SOFTWARE.
 
 import { type Period, promisifyMutation } from "@probo/helpers";
-import { useConfirm } from "@probo/ui";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "react-relay";
 import { graphql } from "relay-runtime";
-
-import { auditFrameworkNames } from "#/components/audits/formatAuditFrameworkNames";
 
 import { useMutationWithToasts } from "../useMutationWithToasts";
 
@@ -198,43 +195,6 @@ export const deleteAuditMutation = graphql`
   }
 `;
 
-export const useDeleteAudit = (
-  audit: {
-    id: string;
-    frameworks?: Parameters<typeof auditFrameworkNames>[0];
-  },
-  connectionId: string,
-  onSuccess?: () => void,
-) => {
-  const { t } = useTranslation();
-  const [mutate] = useMutationWithToasts(deleteAuditMutation, {
-    successMessage: t("auditGraph.messages.deleted"),
-    errorMessage: t("auditGraph.errors.delete"),
-  });
-  const confirm = useConfirm();
-
-  return () => {
-    confirm(
-      async () => {
-        await mutate({
-          variables: {
-            input: {
-              auditId: audit.id,
-            },
-            connections: [connectionId],
-          },
-        });
-        onSuccess?.();
-      },
-      {
-        message: t("auditGraph.deleteConfirmation", {
-          frameworkName: auditFrameworkNames(audit.frameworks),
-        }),
-      },
-    );
-  };
-};
-
 export const useCreateAudit = (connectionId: string) => {
   // eslint-disable-next-line relay/generated-typescript-types
   const [mutate] = useMutation(createAuditMutation);
@@ -382,12 +342,12 @@ export const deleteAuditReportMutation = graphql`
 
 export const useDeleteAuditReport = () => {
   const { t } = useTranslation();
-  const [mutate] = useMutationWithToasts(deleteAuditReportMutation, {
+  const [mutate, isLoading] = useMutationWithToasts(deleteAuditReportMutation, {
     successMessage: t("auditGraph.messages.reportDeleted"),
     errorMessage: t("auditGraph.errors.deleteReport"),
   });
 
-  return (input: { auditId: string }) => {
+  const deleteAuditReport = (input: { auditId: string }) => {
     return mutate({
       variables: {
         input: {
@@ -396,6 +356,8 @@ export const useDeleteAuditReport = () => {
       },
     });
   };
+
+  return [deleteAuditReport, isLoading] as const;
 };
 
 export const linkAuditFrameworkMutation = graphql`

@@ -32,6 +32,13 @@ export const auditProgramRoutes = [
     ),
   },
   {
+    path: "audits/programs/new",
+    Fallback: PageSkeleton,
+    Component: lazy(
+      () => import("#/pages/organizations/audits/programs/NewAuditProgramPage"),
+    ),
+  },
+  {
     path: "audits/programs/:auditProgramId",
     Fallback: PageSkeleton,
     Component: lazy(

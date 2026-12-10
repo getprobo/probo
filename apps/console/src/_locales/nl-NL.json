@@ -1473,9 +1473,12 @@
     "create": "Aanmaken",
     "actions": {
       "back": "Terug",
+      "cancel": "Annuleren",
       "close": "Sluiten",
       "continue": "Doorgaan",
       "copy": "Kopiëren",
+      "loadMore": "Meer laden",
+      "moreActions": "Meer acties",
       "tryAgain": "Opnieuw proberen"
     },
     "messages": {
@@ -3224,7 +3227,12 @@
       "title": "Auditrapport",
       "uploaded": "Geüpload op {{date}}",
       "uploadDescription": "Upload het definitieve auditrapport (PDF aanbevolen)",
-      "dropzoneDescription": "Alleen PDF tot 25 MB is toegestaan"
+      "dropzoneDescription": "Alleen PDF tot 25 MB is toegestaan",
+      "errors": {
+        "invalidFileType": "Alleen PDF-bestanden worden ondersteund.",
+        "fileTooLarge": "Het bestand overschrijdt de maximale grootte van 25 MB.",
+        "tooManyFiles": "Er kan slechts één bestand tegelijk worden geüpload."
+      }
     }
   },
   "auditProgramSelect": {
@@ -3239,6 +3247,7 @@
     },
     "title": "Audits",
     "description": "Beheer de compliance-audits van uw organisatie en hun voortgang.",
+    "empty": "Nog geen audits.",
     "errors": {
       "unsupportedFileType": {
         "title": "Niet-ondersteund bestandstype",

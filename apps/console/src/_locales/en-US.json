@@ -1042,7 +1042,7 @@
     "error": "Error",
     "success": "Success",
     "create": "Create",
-    "actions": { "back": "Back", "close": "Close", "continue": "Continue", "copy": "Copy", "tryAgain": "Try again" },
+    "actions": { "back": "Back", "cancel": "Cancel", "close": "Close", "continue": "Continue", "copy": "Copy", "loadMore": "Load more", "moreActions": "More actions", "tryAgain": "Try again" },
     "messages": { "copied": "Copied", "copiedToClipboard": "Copied to clipboard" }
   },
   "mutation": {
@@ -2071,7 +2071,17 @@
     "fields": { "program": "Program", "programLoading": "Loading...", "programOpen": "Open {{name}}", "programRole": "Role in program", "programRolePlaceholder": "e.g. Surveillance 1", "name": "Name", "namePlaceholder": "Audit name", "firm": "Audit firm", "firmPlaceholder": "Audit firm", "state": "State", "validFrom": "Valid From", "validUntil": "Valid Until", "auditStartDate": "Audit Start Date", "auditEndDate": "Audit End Date" },
     "frameworks": { "title": "Frameworks", "empty": "No frameworks linked.", "addPlaceholder": "Link a framework", "unlink": "Unlink", "linked": "Framework linked", "unlinked": "Framework unlinked", "linkError": "Failed to link framework", "unlinkError": "Failed to unlink framework", "retry": "Retry" },
     "actions": { "delete": "Delete", "update": "Update", "updating": "Updating...", "download": "Download" },
-    "report": { "title": "Audit Report", "uploaded": "Uploaded {{date}}", "uploadDescription": "Upload the final audit report document (PDF recommended)", "dropzoneDescription": "Only PDF up to 25MB are allowed" }
+    "report": {
+      "title": "Audit Report",
+      "uploaded": "Uploaded {{date}}",
+      "uploadDescription": "Upload the final audit report document (PDF recommended)",
+      "dropzoneDescription": "Only PDF up to 25MB are allowed",
+      "errors": {
+        "invalidFileType": "Only PDF files are supported.",
+        "fileTooLarge": "The file exceeds the 25MB size limit.",
+        "tooManyFiles": "Only one file can be uploaded at a time."
+      }
+    }
   },
   "auditProgramSelect": {
     "placeholder": "Select a program",
@@ -2085,6 +2095,7 @@
     },
     "title": "Audits",
     "description": "Manage your organization's compliance audits and their progress.",
+    "empty": "No audits yet.",
     "errors": {
       "unsupportedFileType": { "title": "Unsupported file type", "description": "Only PDF files are supported." }
     },

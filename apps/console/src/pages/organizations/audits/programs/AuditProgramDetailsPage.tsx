@@ -18,26 +18,31 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { CaretLeftIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
 import { formatDatetime } from "@probo/helpers";
 import { usePageTitle } from "@probo/hooks";
-import {
-  ActionDropdown,
-  Button,
-  Card,
-  DropdownItem,
-  Field,
-  IconTrashCan,
-  Input,
-  Select,
-  Table,
-  Tbody,
-  Th,
-  Thead,
-  Tr,
-} from "@probo/ui";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Card } from "@probo/ui/src/v2/Card/Card";
+import { ConfirmDialog } from "@probo/ui/src/v2/Dialog/ConfirmDialog";
+import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
+import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
+import { DropdownPopup } from "@probo/ui/src/v2/Dropdown/DropdownPopup";
+import { DropdownTrigger } from "@probo/ui/src/v2/Dropdown/DropdownTrigger";
+import { DateField } from "@probo/ui/src/v2/form/DateField";
+import { Field } from "@probo/ui/src/v2/form/Field";
+import { TextField } from "@probo/ui/src/v2/form/TextField";
+import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
 import { Link } from "@probo/ui/src/v2/Link/Link";
-import { Suspense } from "react";
+import { SelectSkeleton } from "@probo/ui/src/v2/Select/SelectSkeleton";
+import { Table } from "@probo/ui/src/v2/Table/Table";
+import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
+import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
+import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { Suspense, useState } from "react";
 import { Controller } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
@@ -123,10 +128,11 @@ interface AuditProgramDetailsPageProps {
 }
 
 export function AuditProgramDetailsPage({ queryRef }: AuditProgramDetailsPageProps) {
-  const { t } = useTranslation("organizations/audits/programs");
+  const { i18n, t } = useTranslation("organizations/audits/programs");
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
   const location = useLocation();
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const { auditProgram } = usePreloadedQuery<AuditProgramDetailsPageQuery>(
     auditProgramDetailsPageQuery,
     queryRef,
@@ -148,11 +154,7 @@ export function AuditProgramDetailsPage({ queryRef }: AuditProgramDetailsPagePro
   const audits = auditsData.audits.edges.map(edge => edge.node);
 
   const [updateAuditProgram] = useUpdateAuditProgram();
-  const deleteAuditProgram = useDeleteAuditProgram(
-    auditProgram,
-    ConnectionHandler.getConnectionID(organizationId, "AuditProgramsPage_auditPrograms"),
-    () => void navigate(programsPath),
-  );
+  const [deleteAuditProgram, isDeleting] = useDeleteAuditProgram();
 
   const { control, formState, handleSubmit, register, reset }
     = useFormWithSchema(updateAuditProgramSchema, {
@@ -194,107 +196,159 @@ export function AuditProgramDetailsPage({ queryRef }: AuditProgramDetailsPagePro
       >
         {t("auditPrograms.details.back")}
       </Link>
-      <div className="flex items-start justify-between">
+      <div className="flex items-start justify-between gap-4">
         <div className="space-y-1">
-          <div className="text-2xl">{auditProgram.name}</div>
-          <div className="text-txt-secondary">
+          <Heading size={6}>
+            {auditProgram.name}
+          </Heading>
+          <Text size={2} color="neutral">
             {auditProgram.framework.name}
-          </div>
+          </Text>
         </div>
         {auditProgram.canDelete && (
-          <ActionDropdown variant="secondary">
-            <DropdownItem
-              variant="danger"
-              icon={IconTrashCan}
-              onClick={deleteAuditProgram}
-            >
-              {t("auditPrograms.details.actions.delete")}
-            </DropdownItem>
-          </ActionDropdown>
+          <Dropdown>
+            <DropdownTrigger
+              render={(
+                <IconButton
+                  variant="soft"
+                  color="neutral"
+                  aria-label={t("common.actions.moreActions")}
+                >
+                  <DotsThreeIcon />
+                </IconButton>
+              )}
+            />
+            <DropdownPopup align="end">
+              <DropdownItem
+                color="error"
+                onClick={() => setDeleteOpen(true)}
+              >
+                <TrashIcon />
+                {t("auditPrograms.details.actions.delete")}
+              </DropdownItem>
+            </DropdownPopup>
+          </Dropdown>
         )}
       </div>
 
       <AuditProgramCycleCard auditProgramKey={auditProgram} />
 
-      <form onSubmit={e => void onSubmit(e).catch(() => {})} className="space-y-6">
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <Field
-            label={t("auditPrograms.details.fields.name")}
-            error={formState.errors.name?.message}
-          >
-            <Input {...register("name")} disabled={!auditProgram.canUpdate} />
-          </Field>
-          <Field
-            label={t("auditPrograms.details.fields.framework")}
-            error={formState.errors.frameworkId?.message}
-          >
-            <Suspense fallback={<Select variant="editor" disabled />}>
+      <Card size={2}>
+        <form noValidate onSubmit={e => void onSubmit(e).catch(() => {})} className="space-y-6">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <Field
+              label={t("auditPrograms.details.fields.name")}
+              error={formState.errors.name?.message}
+            >
+              <TextField {...register("name")} disabled={!auditProgram.canUpdate} />
+            </Field>
+            <Suspense
+              fallback={(
+                <Field
+                  label={t("auditPrograms.details.fields.framework")}
+                  error={formState.errors.frameworkId?.message}
+                >
+                  <SelectSkeleton className="w-full" />
+                </Field>
+              )}
+            >
               <Controller
                 control={control}
                 name="frameworkId"
                 render={({ field }) => (
-                  <AuditProgramFrameworkSelect
-                    organizationId={organizationId}
-                    value={field.value}
-                    onValueChange={field.onChange}
-                    selectedFramework={auditProgram.framework}
-                    disabled={!auditProgram.canUpdate}
-                  />
+                  <Field
+                    label={t("auditPrograms.details.fields.framework")}
+                    error={formState.errors.frameworkId?.message}
+                  >
+                    <AuditProgramFrameworkSelect
+                      organizationId={organizationId}
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      selectedFramework={auditProgram.framework}
+                      disabled={!auditProgram.canUpdate}
+                    />
+                  </Field>
                 )}
               />
             </Suspense>
-          </Field>
-          <Field label={t("auditPrograms.details.fields.validFrom")}>
-            <Input {...register("validFrom")} type="date" disabled={!auditProgram.canUpdate} />
-          </Field>
-          <Field label={t("auditPrograms.details.fields.validUntil")}>
-            <Input {...register("validUntil")} type="date" disabled={!auditProgram.canUpdate} />
-          </Field>
-        </div>
-        <div className="flex justify-end">
+            <Controller
+              control={control}
+              name="validFrom"
+              render={({ field }) => (
+                <Field label={t("auditPrograms.details.fields.validFrom")}>
+                  <DateField
+                    value={field.value ?? ""}
+                    onValueChange={field.onChange}
+                    locale={i18n.language}
+                    disabled={!auditProgram.canUpdate}
+                    nullable
+                  />
+                </Field>
+              )}
+            />
+            <Controller
+              control={control}
+              name="validUntil"
+              render={({ field }) => (
+                <Field label={t("auditPrograms.details.fields.validUntil")}>
+                  <DateField
+                    value={field.value ?? ""}
+                    onValueChange={field.onChange}
+                    locale={i18n.language}
+                    disabled={!auditProgram.canUpdate}
+                    nullable
+                  />
+                </Field>
+              )}
+            />
+          </div>
           {formState.isDirty && auditProgram.canUpdate && (
-            <Button type="submit" disabled={formState.isSubmitting}>
-              {formState.isSubmitting
-                ? t("auditPrograms.details.actions.updating")
-                : t("auditPrograms.details.actions.update")}
-            </Button>
+            <div className="flex justify-end">
+              <Button type="submit" disabled={formState.isSubmitting}>
+                {formState.isSubmitting
+                  ? t("auditPrograms.details.actions.updating")
+                  : t("auditPrograms.details.actions.update")}
+              </Button>
+            </div>
           )}
-        </div>
-      </form>
+        </form>
+      </Card>
 
-      <Card padded className="space-y-4">
-        <h3 className="text-lg font-medium">
-          {t("auditPrograms.details.audits.title")}
-          {" "}
-          <span className="text-txt-tertiary">{auditsData.audits.totalCount}</span>
-        </h3>
+      <Card size={2} className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Heading level={2} size={4}>
+            {t("auditPrograms.details.audits.title")}
+          </Heading>
+          <Badge color="neutral">{auditsData.audits.totalCount}</Badge>
+        </div>
         {audits.length === 0
           ? (
-              <p className="text-txt-secondary">
+              <Text size={2} color="neutral">
                 {t("auditPrograms.details.audits.empty")}
-              </p>
+              </Text>
             )
           : (
-              <Table>
-                <Thead>
-                  <Tr>
-                    <Th>{t("auditPrograms.details.audits.columns.name")}</Th>
-                    <Th>{t("auditPrograms.details.audits.columns.role")}</Th>
-                    <Th>{t("auditPrograms.details.audits.columns.state")}</Th>
-                    <Th>{t("auditPrograms.details.audits.columns.auditPeriod")}</Th>
-                    <Th>{t("auditPrograms.details.audits.columns.validity")}</Th>
-                  </Tr>
-                </Thead>
-                <Tbody>
+              <Table variant="surface">
+                <TableHeader>
+                  <TableRow>
+                    <TableColumnHeaderCell>{t("auditPrograms.details.audits.columns.name")}</TableColumnHeaderCell>
+                    <TableColumnHeaderCell>{t("auditPrograms.details.audits.columns.role")}</TableColumnHeaderCell>
+                    <TableColumnHeaderCell>{t("auditPrograms.details.audits.columns.state")}</TableColumnHeaderCell>
+                    <TableColumnHeaderCell>{t("auditPrograms.details.audits.columns.auditPeriod")}</TableColumnHeaderCell>
+                    <TableColumnHeaderCell>{t("auditPrograms.details.audits.columns.validity")}</TableColumnHeaderCell>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {audits.map(audit => (
                     <AuditProgramAuditListItem key={audit.id} auditKey={audit} />
                   ))}
-                </Tbody>
+                </TableBody>
               </Table>
             )}
         {hasNext && (
           <Button
-            variant="tertiary"
+            variant="soft"
+            color="neutral"
             disabled={isLoadingNext}
             onClick={() => loadNext(AUDITS_PAGE_SIZE)}
           >
@@ -302,6 +356,30 @@ export function AuditProgramDetailsPage({ queryRef }: AuditProgramDetailsPagePro
           </Button>
         )}
       </Card>
+
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={t("auditPrograms.details.actions.delete")}
+        description={t("auditPrograms.deleteConfirmation", { name: auditProgram.name })}
+        cancelLabel={t("common.actions.cancel")}
+        confirmLabel={t("auditPrograms.details.actions.delete")}
+        confirmIcon={<TrashIcon />}
+        loading={isDeleting}
+        onConfirm={() => {
+          void deleteAuditProgram({
+            variables: {
+              input: { auditProgramId: auditProgram.id },
+              connections: [
+                ConnectionHandler.getConnectionID(organizationId, "AuditProgramsPage_auditPrograms"),
+              ],
+            },
+          }).then(() => {
+            setDeleteOpen(false);
+            void navigate(programsPath);
+          }).catch(() => {});
+        }}
+      />
     </div>
   );
 }

@@ -44,7 +44,7 @@ export const dialog = tv({
     title: "text-4 font-medium text-sand-12",
     description: "text-2 text-sand-11",
     body: "px-6",
-    footer: "flex flex-wrap items-center justify-end gap-3 px-6 max-sm:flex-col-reverse max-sm:items-stretch",
+    footer: "flex flex-wrap items-center justify-end gap-3 px-6 pt-4 max-sm:flex-col-reverse max-sm:items-stretch",
     // Fixed to the viewport so absolute menus inside it do not grow the page
     // and shift the dialog. Clicks pass through the empty layer.
     overlayRoot: "pointer-events-none fixed inset-0 z-5 [&>*]:pointer-events-auto",

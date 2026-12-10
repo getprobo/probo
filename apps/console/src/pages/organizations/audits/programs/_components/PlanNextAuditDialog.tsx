@@ -17,17 +17,19 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-import {
-  Breadcrumb,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  Field,
-  Input,
-  useDialogRef,
-} from "@probo/ui";
-import type { ReactNode } from "react";
+
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Dialog } from "@probo/ui/src/v2/Dialog/Dialog";
+import { DialogBody } from "@probo/ui/src/v2/Dialog/DialogBody";
+import { DialogClose } from "@probo/ui/src/v2/Dialog/DialogClose";
+import { DialogFooter } from "@probo/ui/src/v2/Dialog/DialogFooter";
+import { DialogHeader } from "@probo/ui/src/v2/Dialog/DialogHeader";
+import { DialogPopup } from "@probo/ui/src/v2/Dialog/DialogPopup";
+import { DialogTitle } from "@probo/ui/src/v2/Dialog/DialogTitle";
+import { Field } from "@probo/ui/src/v2/form/Field";
+import { TextField } from "@probo/ui/src/v2/form/TextField";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useFormWithSchema } from "#/hooks/useFormWithSchema";
@@ -36,19 +38,22 @@ import { z } from "#/lib/zod";
 import { usePlanNextAudit } from "../_lib/auditProgramMutations";
 
 interface PlanNextAuditDialogProps {
-  children: ReactNode;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   auditProgramId: string;
   connectionId: string;
   onPlanned: (auditId: string) => void;
 }
 
 export function PlanNextAuditDialog({
-  children,
+  open,
+  onOpenChange,
   auditProgramId,
   connectionId,
   onPlanned,
 }: PlanNextAuditDialogProps) {
   const { t } = useTranslation("organizations/audits/programs");
+  const roleHelpId = useId();
   const schema = z.object({
     auditProgramRole: z.string().trim().max(1000, t("auditPrograms.cycle.plan.roleTooLong")),
   });
@@ -58,12 +63,11 @@ export function PlanNextAuditDialog({
         auditProgramRole: "",
       },
     });
-  const ref = useDialogRef();
   const [planNextAudit] = usePlanNextAudit(auditProgramId, connectionId);
 
   const onSubmit = async (data: z.infer<typeof schema>) => {
     const auditId = await planNextAudit(data.auditProgramRole || null);
-    ref.current?.close();
+    onOpenChange(false);
     reset();
     if (auditId) {
       onPlanned(auditId);
@@ -71,37 +75,41 @@ export function PlanNextAuditDialog({
   };
 
   return (
-    <Dialog
-      ref={ref}
-      trigger={children}
-      title={(
-        <Breadcrumb
-          items={[
-            t("auditPrograms.cycle.title"),
-            t("auditPrograms.cycle.plan.title"),
-          ]}
-        />
-      )}
-    >
-      <form onSubmit={e => void handleSubmit(onSubmit)(e).catch(() => {})} className="space-y-4">
-        <DialogContent padded className="space-y-4">
-          <Field
-            label={t("auditPrograms.cycle.plan.role")}
-            help={t("auditPrograms.cycle.plan.roleHelp")}
-            error={formState.errors.auditProgramRole?.message}
-          >
-            <Input
-              {...register("auditProgramRole")}
-              placeholder={t("auditPrograms.cycle.plan.rolePlaceholder")}
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogPopup>
+        <DialogHeader>
+          <DialogTitle>{t("auditPrograms.cycle.plan.title")}</DialogTitle>
+        </DialogHeader>
+        <form noValidate onSubmit={e => void handleSubmit(onSubmit)(e).catch(() => {})}>
+          <DialogBody className="space-y-4">
+            <Field
+              label={t("auditPrograms.cycle.plan.role")}
+              error={formState.errors.auditProgramRole?.message}
+            >
+              <TextField
+                {...register("auditProgramRole")}
+                aria-describedby={roleHelpId}
+                placeholder={t("auditPrograms.cycle.plan.rolePlaceholder")}
+              />
+            </Field>
+            <Text id={roleHelpId} size={2} color="neutral">
+              {t("auditPrograms.cycle.plan.roleHelp")}
+            </Text>
+          </DialogBody>
+          <DialogFooter>
+            <DialogClose
+              render={(
+                <Button type="button" variant="soft" color="neutral">
+                  {t("common.actions.cancel")}
+                </Button>
+              )}
             />
-          </Field>
-        </DialogContent>
-        <DialogFooter>
-          <Button disabled={formState.isSubmitting} type="submit">
-            {t("auditPrograms.cycle.plan.submit")}
-          </Button>
-        </DialogFooter>
-      </form>
+            <Button disabled={formState.isSubmitting} type="submit">
+              {t("auditPrograms.cycle.plan.submit")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogPopup>
     </Dialog>
   );
 }

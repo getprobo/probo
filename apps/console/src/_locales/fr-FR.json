@@ -1474,9 +1474,12 @@
     "create": "Créer",
     "actions": {
       "back": "Retour",
+      "cancel": "Annuler",
       "close": "Fermer",
       "continue": "Continuer",
       "copy": "Copier",
+      "loadMore": "Charger plus",
+      "moreActions": "Plus d’actions",
       "tryAgain": "Réessayer"
     },
     "messages": {
@@ -3229,7 +3232,12 @@
       "title": "Rapport d’audit",
       "uploaded": "Téléversé le {{date}}",
       "uploadDescription": "Téléversez le document final du rapport d’audit (PDF recommandé)",
-      "dropzoneDescription": "Seuls les fichiers PDF jusqu’à 25 Mo sont autorisés"
+      "dropzoneDescription": "Seuls les fichiers PDF jusqu’à 25 Mo sont autorisés",
+      "errors": {
+        "invalidFileType": "Seuls les fichiers PDF sont pris en charge.",
+        "fileTooLarge": "Le fichier dépasse la taille maximale de 25 Mo.",
+        "tooManyFiles": "Un seul fichier peut être téléversé à la fois."
+      }
     }
   },
   "auditProgramSelect": {
@@ -3244,6 +3252,7 @@
     },
     "title": "Audits",
     "description": "Gérez les audits de conformité de votre organisation et suivez leur progression.",
+    "empty": "Aucun audit pour le moment.",
     "errors": {
       "unsupportedFileType": {
         "title": "Type de fichier non pris en charge",

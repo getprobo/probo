@@ -18,7 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Button, Option, Select } from "@probo/ui";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Select } from "@probo/ui/src/v2/Select/Select";
+import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
+import { SelectList } from "@probo/ui/src/v2/Select/SelectList";
+import { SelectPopup } from "@probo/ui/src/v2/Select/SelectPopup";
+import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
 import { useTranslation } from "react-i18next";
 
 import { useOrganizationFrameworkOptions } from "#/components/audits/useOrganizationFrameworkOptions";
@@ -26,15 +31,25 @@ import { useOrganizationFrameworkOptions } from "#/components/audits/useOrganiza
 type FrameworkOption = { id: string; name: string };
 
 interface AuditProgramFrameworkSelectProps {
-  organizationId: string;
-  value: string;
-  onValueChange: (frameworkId: string) => void;
+  "id"?: string;
+  "required"?: boolean;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
+  "aria-required"?: boolean;
+  "organizationId": string;
+  "value": string;
+  "onValueChange": (frameworkId: string) => void;
   // The framework the program already covers, which may not be on a loaded page.
-  selectedFramework?: FrameworkOption | null;
-  disabled?: boolean;
+  "selectedFramework"?: FrameworkOption | null;
+  "disabled"?: boolean;
 }
 
 export function AuditProgramFrameworkSelect({
+  id,
+  required,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
+  "aria-required": ariaRequired,
   organizationId,
   value,
   onValueChange,
@@ -48,24 +63,38 @@ export function AuditProgramFrameworkSelect({
     && !frameworks.some(framework => framework.id === selectedFramework.id)
     ? [selectedFramework, ...frameworks]
     : frameworks;
+  const labelById = new Map(options.map(framework => [framework.id, framework.name]));
 
   return (
     <div className="space-y-2">
       <Select
-        variant="editor"
         disabled={disabled}
-        placeholder={t("auditPrograms.create.fields.frameworkPlaceholder")}
-        value={value}
-        onValueChange={onValueChange}
+        required={required}
+        value={value || null}
+        onValueChange={next => onValueChange(next ?? "")}
       >
-        {options.map(framework => (
-          <Option key={framework.id} value={framework.id}>
-            {framework.name}
-          </Option>
-        ))}
+        <SelectTrigger
+          id={id}
+          aria-invalid={ariaInvalid}
+          aria-describedby={ariaDescribedBy}
+          aria-required={ariaRequired}
+          className="w-full"
+          placeholder={t("auditPrograms.create.fields.frameworkPlaceholder")}
+        >
+          {selectedValue => (typeof selectedValue === "string" ? labelById.get(selectedValue) : undefined)}
+        </SelectTrigger>
+        <SelectPopup>
+          <SelectList>
+            {options.map(framework => (
+              <SelectItem key={framework.id} value={framework.id}>
+                {framework.name}
+              </SelectItem>
+            ))}
+          </SelectList>
+        </SelectPopup>
       </Select>
       {failed && (
-        <Button type="button" variant="tertiary" onClick={retry}>
+        <Button type="button" variant="ghost" size={1} onClick={retry}>
           {t("auditPrograms.create.actions.retry")}
         </Button>
       )}

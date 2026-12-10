@@ -18,7 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Button, Option, Select } from "@probo/ui";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Select } from "@probo/ui/src/v2/Select/Select";
+import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
+import { SelectList } from "@probo/ui/src/v2/Select/SelectList";
+import { SelectPopup } from "@probo/ui/src/v2/Select/SelectPopup";
+import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -30,16 +35,26 @@ import {
 const NO_PROGRAM = "__none__";
 
 interface AuditProgramSelectProps {
-  organizationId: string;
-  frameworkIds: string[];
-  value: string;
-  onValueChange: (auditProgramId: string) => void;
+  "id"?: string;
+  "required"?: boolean;
+  "aria-invalid"?: boolean;
+  "aria-describedby"?: string;
+  "aria-required"?: boolean;
+  "organizationId": string;
+  "frameworkIds": string[];
+  "value": string;
+  "onValueChange": (auditProgramId: string) => void;
   // The program the audit is already linked to, which may not be on a loaded page.
-  linkedAuditProgram?: OrganizationAuditProgramOption | null;
-  disabled?: boolean;
+  "linkedAuditProgram"?: OrganizationAuditProgramOption | null;
+  "disabled"?: boolean;
 }
 
 export function AuditProgramSelect({
+  id,
+  required,
+  "aria-invalid": ariaInvalid,
+  "aria-describedby": ariaDescribedBy,
+  "aria-required": ariaRequired,
   organizationId,
   frameworkIds,
   value,
@@ -67,24 +82,41 @@ export function AuditProgramSelect({
     }
   }, [selectedExcluded, onValueChange]);
 
+  const labelByValue = new Map<string, string>([
+    [NO_PROGRAM, t("auditProgramSelect.none")],
+    ...options.map(program => [program.id, `${program.name} (${program.frameworkName})`] as const),
+  ]);
+
   return (
     <div className="space-y-2">
       <Select
-        variant="editor"
         disabled={disabled}
-        placeholder={t("auditProgramSelect.placeholder")}
         value={value || NO_PROGRAM}
-        onValueChange={(next: string) => onValueChange(next === NO_PROGRAM ? "" : next)}
+        onValueChange={next => onValueChange(!next || next === NO_PROGRAM ? "" : next)}
       >
-        <Option value={NO_PROGRAM}>{t("auditProgramSelect.none")}</Option>
-        {options.map(program => (
-          <Option key={program.id} value={program.id}>
-            {`${program.name} (${program.frameworkName})`}
-          </Option>
-        ))}
+        <SelectTrigger
+          id={id}
+          aria-invalid={ariaInvalid}
+          aria-describedby={ariaDescribedBy}
+          aria-required={ariaRequired ?? required}
+          className="w-full"
+          placeholder={t("auditProgramSelect.placeholder")}
+        >
+          {selectedValue => (typeof selectedValue === "string" ? labelByValue.get(selectedValue) : undefined)}
+        </SelectTrigger>
+        <SelectPopup>
+          <SelectList>
+            <SelectItem value={NO_PROGRAM}>{t("auditProgramSelect.none")}</SelectItem>
+            {options.map(program => (
+              <SelectItem key={program.id} value={program.id}>
+                {`${program.name} (${program.frameworkName})`}
+              </SelectItem>
+            ))}
+          </SelectList>
+        </SelectPopup>
       </Select>
       {failed && (
-        <Button type="button" variant="tertiary" onClick={retry}>
+        <Button type="button" variant="ghost" size={1} onClick={retry}>
           {t("auditProgramSelect.retry")}
         </Button>
       )}

@@ -18,14 +18,18 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { getAuditStateVariant } from "@probo/helpers";
-import { Badge, Td, Tr } from "@probo/ui";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
+import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
 import type { AuditProgramAuditListItem_audit$key } from "#/__generated__/core/AuditProgramAuditListItem_audit.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
+import { getAuditStateBadgeColor } from "../../_lib/auditStateBadgeColor";
 import { formatAuditPeriod } from "../../_lib/formatAuditPeriod";
 
 const auditProgramAuditListItemFragment = graphql`
@@ -66,20 +70,24 @@ export function AuditProgramAuditListItem({ auditKey }: AuditProgramAuditListIte
   }
 
   return (
-    <Tr to={`/organizations/${organizationId}/governance/audits/${audit.id}`}>
-      <Td>{audit.name || t("auditPrograms.untitled")}</Td>
-      <Td>{audit.auditProgramRole ?? "-"}</Td>
-      <Td>
-        <Badge variant={getAuditStateVariant(audit.state)}>
+    <TableRow align="center" interactive>
+      <TableRowHeaderCell>
+        <TableLink to={`/organizations/${organizationId}/governance/audits/${audit.id}`}>
+          {audit.name || t("auditPrograms.untitled")}
+        </TableLink>
+      </TableRowHeaderCell>
+      <TableCell>{audit.auditProgramRole ?? "-"}</TableCell>
+      <TableCell>
+        <Badge color={getAuditStateBadgeColor(audit.state)}>
           {t(`auditPrograms.states.${audit.state.toLowerCase()}`)}
         </Badge>
-      </Td>
-      <Td className="whitespace-nowrap">
+      </TableCell>
+      <TableCell className="whitespace-nowrap">
         {formatPeriod(audit.auditDates?.start, audit.auditDates?.end)}
-      </Td>
-      <Td className="whitespace-nowrap">
+      </TableCell>
+      <TableCell className="whitespace-nowrap">
         {formatPeriod(audit.validity?.start, audit.validity?.end)}
-      </Td>
-    </Tr>
+      </TableCell>
+    </TableRow>
   );
 }

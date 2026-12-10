@@ -18,9 +18,17 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { getAuditStateVariant } from "@probo/helpers";
-import { Badge, Button, Card } from "@probo/ui";
+import { CalendarBlankIcon, CheckIcon, ClockIcon, WarningIcon } from "@phosphor-icons/react";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Card } from "@probo/ui/src/v2/Card/Card";
 import { Link } from "@probo/ui/src/v2/Link/Link";
+import { Timeline } from "@probo/ui/src/v2/Timeline/Timeline";
+import { TimelineContent } from "@probo/ui/src/v2/Timeline/TimelineContent";
+import { TimelineItem } from "@probo/ui/src/v2/Timeline/TimelineItem";
+import { TimelineMarker } from "@probo/ui/src/v2/Timeline/TimelineMarker";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ConnectionHandler, graphql, useFragment } from "react-relay";
@@ -29,6 +37,7 @@ import { useNavigate } from "react-router";
 import type { AuditProgramCycleCard_auditProgram$key } from "#/__generated__/core/AuditProgramCycleCard_auditProgram.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
+import { getAuditStateBadgeColor } from "../../_lib/auditStateBadgeColor";
 import { formatCalendarDate } from "../../_lib/formatAuditPeriod";
 
 import { AuditProgramStatusBadge } from "./AuditProgramStatusBadge";
@@ -72,6 +81,7 @@ export function AuditProgramCycleCard({ auditProgramKey }: AuditProgramCycleCard
   const { cycle } = auditProgram;
 
   const [now] = useState(() => Date.now());
+  const [planOpen, setPlanOpen] = useState(false);
   const formatDate = (date: string) => formatCalendarDate(i18n.language, date);
   const auditPath = (auditId: string) => `/organizations/${organizationId}/governance/audits/${auditId}`;
 
@@ -81,104 +91,119 @@ export function AuditProgramCycleCard({ auditProgramKey }: AuditProgramCycleCard
     : null;
 
   return (
-    <Card padded className="space-y-4">
+    <Card size={2} className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-2">
-          <h3 className="flex items-center gap-2 text-lg font-medium">
-            {t("auditPrograms.cycle.title")}
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            <Heading level={3} size={4}>
+              {t("auditPrograms.cycle.title")}
+            </Heading>
             <AuditProgramStatusBadge status={cycle.status} />
-          </h3>
-          <div className="space-y-1 text-sm text-txt-secondary">
+          </div>
+          <div className="flex flex-col gap-0.5">
             {expiresInDays !== null && (
-              <p>
+              <Text size={2} color="neutral">
                 {expiresInDays > 0
                   ? t("auditPrograms.cycle.expiresIn", { count: expiresInDays })
                   : t("auditPrograms.cycle.expiredAgo", { count: -expiresInDays })}
-              </p>
+              </Text>
             )}
             {cycle.nextAuditDueAt && (
-              <p>
+              <Text size={2} color="neutral">
                 {t("auditPrograms.cycle.nextAuditDue", {
                   date: formatDate(cycle.nextAuditDueAt),
                 })}
-              </p>
+              </Text>
             )}
           </div>
         </div>
         {auditProgram.canPlanNextAudit && (
           <div className="flex flex-col items-end gap-1">
+            <Button
+              type="button"
+              disabled={hasOpenAudit}
+              onClick={() => setPlanOpen(true)}
+            >
+              {t("auditPrograms.cycle.actions.plan")}
+            </Button>
+            {hasOpenAudit && (
+              <Text size={1} color="neutral">
+                {t("auditPrograms.cycle.openAuditHint")}
+              </Text>
+            )}
             <PlanNextAuditDialog
+              open={planOpen}
+              onOpenChange={setPlanOpen}
               auditProgramId={auditProgram.id}
               connectionId={ConnectionHandler.getConnectionID(auditProgram.id, "AuditProgramDetailsPage_audits")}
               onPlanned={auditId => void navigate(auditPath(auditId))}
-            >
-              <Button type="button" disabled={hasOpenAudit}>
-                {t("auditPrograms.cycle.actions.plan")}
-              </Button>
-            </PlanNextAuditDialog>
-            {hasOpenAudit && (
-              <span className="text-xs text-txt-tertiary">
-                {t("auditPrograms.cycle.openAuditHint")}
-              </span>
-            )}
+            />
           </div>
         )}
       </div>
 
       {cycle.slots.length === 0
         ? (
-            <p className="text-txt-secondary">{t("auditPrograms.cycle.noWindow")}</p>
+            <Text size={2} color="neutral">
+              {t("auditPrograms.cycle.noWindow")}
+            </Text>
           )
         : (
-            <ol className="space-y-3 border-l border-border-low pl-4">
+            <Timeline>
               {cycle.slots.map((slot, index) => {
                 const isOverdue = !slot.done && new Date(slot.dueAt).getTime() < now;
+                const markerColor = slot.done ? "green" : isOverdue ? "red" : "neutral";
 
                 return (
-                  <li key={slot.dueAt} className="relative">
-                    <span
-                      className={[
-                        "absolute -left-[21px] top-1.5 size-2.5 rounded-full",
-                        slot.done ? "bg-txt-success" : isOverdue ? "bg-txt-danger" : "bg-border-mid",
-                      ].join(" ")}
-                    />
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-medium">
-                        {t("auditPrograms.cycle.year", { count: index + 1 })}
-                      </span>
-                      <span className="text-sm text-txt-secondary">
-                        {t("auditPrograms.cycle.dueBy", { date: formatDate(slot.dueAt) })}
-                      </span>
-                      {slot.done && (
-                        <Badge variant="success">{t("auditPrograms.cycle.done")}</Badge>
-                      )}
-                      {!slot.done && slot.audit && (
-                        <Badge variant={getAuditStateVariant(slot.audit.state)}>
-                          {t("auditPrograms.cycle.planned")}
-                        </Badge>
-                      )}
-                      {!slot.audit && isOverdue && (
-                        <Badge variant="danger">{t("auditPrograms.cycle.overdue")}</Badge>
-                      )}
-                      {!slot.audit && !isOverdue && (
-                        <Badge variant="neutral">{t("auditPrograms.cycle.notPlanned")}</Badge>
-                      )}
-                    </div>
-                    <div className="text-sm text-txt-secondary">
-                      {slot.audit
-                        ? (
+                  <TimelineItem key={slot.dueAt}>
+                    <TimelineMarker color={markerColor}>
+                      {slot.done
+                        ? <CheckIcon size={12} />
+                        : isOverdue
+                          ? <WarningIcon size={12} />
+                          : slot.audit
+                            ? <ClockIcon size={12} />
+                            : <CalendarBlankIcon size={12} />}
+                    </TimelineMarker>
+                    <TimelineContent>
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Text size={2} weight="medium">
+                            {t("auditPrograms.cycle.year", { count: index + 1 })}
+                          </Text>
+                          <Text size={2} color="neutral">
+                            {t("auditPrograms.cycle.dueBy", { date: formatDate(slot.dueAt) })}
+                          </Text>
+                          {slot.done && (
+                            <Badge color="green">{t("auditPrograms.cycle.done")}</Badge>
+                          )}
+                          {!slot.done && slot.audit && (
+                            <Badge color={getAuditStateBadgeColor(slot.audit.state)}>
+                              {t("auditPrograms.cycle.planned")}
+                            </Badge>
+                          )}
+                          {!slot.audit && isOverdue && (
+                            <Badge color="red">{t("auditPrograms.cycle.overdue")}</Badge>
+                          )}
+                          {!slot.audit && !isOverdue && (
+                            <Badge color="neutral">{t("auditPrograms.cycle.notPlanned")}</Badge>
+                          )}
+                        </div>
+                        {slot.audit && (
+                          <div>
                             <Link to={auditPath(slot.audit.id)} size={2}>
                               {[slot.audit.auditProgramRole, slot.audit.name || t("auditPrograms.untitled")]
                                 .filter(Boolean)
                                 .join(" · ")}
                             </Link>
-                          )
-                        : null}
-                    </div>
-                  </li>
+                          </div>
+                        )}
+                      </div>
+                    </TimelineContent>
+                  </TimelineItem>
                 );
               })}
-            </ol>
+            </Timeline>
           )}
     </Card>
   );

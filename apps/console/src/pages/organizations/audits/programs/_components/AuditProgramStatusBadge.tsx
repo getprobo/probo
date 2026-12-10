@@ -18,23 +18,23 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Badge } from "@probo/ui";
+import { Badge, type BadgeProps } from "@probo/ui/src/v2/Badge/Badge";
 import { useTranslation } from "react-i18next";
 
 import type { AuditProgramCycleCard_auditProgram$data } from "#/__generated__/core/AuditProgramCycleCard_auditProgram.graphql";
 
 type AuditProgramStatus = AuditProgramCycleCard_auditProgram$data["cycle"]["status"];
 
-function getStatusVariant(status: AuditProgramStatus) {
+function getStatusColor(status: AuditProgramStatus): NonNullable<BadgeProps["color"]> {
   switch (status) {
     case "CERTIFIED":
-      return "success";
+      return "green";
     case "DUE_SOON":
     case "EXPIRING":
-      return "warning";
+      return "amber";
     case "OVERDUE":
     case "EXPIRED":
-      return "danger";
+      return "red";
     default:
       return "neutral";
   }
@@ -44,7 +44,7 @@ export function AuditProgramStatusBadge({ status }: { status: AuditProgramStatus
   const { t } = useTranslation("organizations/audits/programs");
 
   return (
-    <Badge variant={getStatusVariant(status)}>
+    <Badge color={getStatusColor(status)}>
       {t(`auditPrograms.status.${status.toLowerCase()}`)}
     </Badge>
   );
