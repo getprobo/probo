@@ -5,6 +5,13 @@ this file.
 
 ## Unreleased
 
+## [0.10.0] - 2026-12-10
+
+### Changed
+
+- `using-prb` lists `mitigation` in its command table in place of
+  `treatment-plan`, matching the renamed `prb mitigation` commands
+
 ## [0.9.0] - 2026-12-07
 
 ### Added
