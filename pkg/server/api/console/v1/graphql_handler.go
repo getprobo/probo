@@ -35,6 +35,7 @@ import (
 	"go.probo.inc/probo/pkg/connectorprotocol"
 	"go.probo.inc/probo/pkg/connectorprotocol/provider"
 	"go.probo.inc/probo/pkg/cookiebanner"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/filemanager"
@@ -81,6 +82,7 @@ func NewGraphQLHandler(
 	limits gqlx.Limits,
 	itamSvc *itam.Service,
 	taskSvc *task.Service,
+	documentSvc *document.Service,
 	notificationSvc *notification.Service,
 	probotIdentityBindings *identitybinding.Service,
 	slackbotInstallations *slackchannel.InstallationService,
@@ -116,6 +118,7 @@ func NewGraphQLHandler(
 			baseURL:                 baseURL,
 			itam:                    itamSvc,
 			task:                    taskSvc,
+			document:                documentSvc,
 			notification:            notificationSvc,
 			logger:                  logger,
 			identityFederation:      identityFederation,

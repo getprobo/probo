@@ -17,6 +17,7 @@ import (
 	"go.probo.inc/probo/pkg/collaboration"
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
@@ -42,12 +43,12 @@ func (r *documentResolver) Tags(ctx context.Context, obj *types.Document, first 
 
 // Content is the resolver for the content field.
 func (r *documentResolver) Content(ctx context.Context, obj *types.Document) (*types.DocumentContent, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
-	content, err := r.probo.Documents.LiveContent(ctx, scope, obj.ID)
+	content, err := r.document.LiveContent(ctx, scope, obj.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, gqlx.NotFound(ctx, err)
@@ -201,12 +202,12 @@ func (r *documentResolver) CompliancePortalDocumentAccess(ctx context.Context, o
 
 // LatestPublishedVersion is the resolver for the latestPublishedVersion field.
 func (r *documentResolver) LatestPublishedVersion(ctx context.Context, obj *types.Document) (*types.DocumentVersion, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionList)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentVersionList)
 	if err != nil {
 		return nil, err
 	}
 
-	version, err := r.probo.Documents.GetPublishedVersion(ctx, scope, obj.ID)
+	version, err := r.document.GetPublishedVersion(ctx, scope, obj.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -222,12 +223,12 @@ func (r *documentResolver) LatestPublishedVersion(ctx context.Context, obj *type
 
 // PendingApprovalVersion is the resolver for the pendingApprovalVersion field.
 func (r *documentResolver) PendingApprovalVersion(ctx context.Context, obj *types.Document) (*types.DocumentVersion, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionList)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentVersionList)
 	if err != nil {
 		return nil, err
 	}
 
-	version, err := r.probo.Documents.GetPendingApprovalVersion(ctx, scope, obj.ID)
+	version, err := r.document.GetPendingApprovalVersion(ctx, scope, obj.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -243,7 +244,7 @@ func (r *documentResolver) PendingApprovalVersion(ctx context.Context, obj *type
 
 // CommentThreads is the resolver for the commentThreads field.
 func (r *documentResolver) CommentThreads(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentCommentThreadOrderBy, filter *types.DocumentCommentThreadFilter) (*types.DocumentCommentThreadConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -262,7 +263,7 @@ func (r *documentResolver) CommentThreads(ctx context.Context, obj *types.Docume
 	threadFilter := documentCommentThreadFilter(filter)
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	threads, err := r.probo.Documents.ListCommentThreads(ctx, scope, obj.ID, cursor, threadFilter)
+	threads, err := r.document.ListCommentThreads(ctx, scope, obj.ID, cursor, threadFilter)
 	if err != nil {
 		return nil, r.documentReviewError(ctx, "cannot list document comment threads", err)
 	}
@@ -272,7 +273,7 @@ func (r *documentResolver) CommentThreads(ctx context.Context, obj *types.Docume
 
 // Suggestions is the resolver for the suggestions field.
 func (r *documentResolver) Suggestions(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentSuggestionOrderBy, filter *types.DocumentSuggestionFilter) (*types.DocumentSuggestionConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -291,7 +292,7 @@ func (r *documentResolver) Suggestions(ctx context.Context, obj *types.Document,
 	suggestionFilter := documentSuggestionFilter(filter)
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	suggestions, err := r.probo.Documents.ListSuggestions(ctx, scope, obj.ID, cursor, suggestionFilter)
+	suggestions, err := r.document.ListSuggestions(ctx, scope, obj.ID, cursor, suggestionFilter)
 	if err != nil {
 		return nil, r.documentReviewError(ctx, "cannot list document suggestions", err)
 	}
@@ -336,12 +337,12 @@ func (r *documentResolver) Controls(ctx context.Context, obj *types.Document, fi
 
 // DefaultApprovers is the resolver for the defaultApprovers field.
 func (r *documentResolver) DefaultApprovers(ctx context.Context, obj *types.Document) ([]*types.Profile, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
-	profiles, err := r.probo.Documents.GetDefaultApprovers(ctx, scope, obj.ID)
+	profiles, err := r.document.GetDefaultApprovers(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot get default approvers", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -357,7 +358,7 @@ func (r *documentResolver) DefaultApprovers(ctx context.Context, obj *types.Docu
 
 // History is the resolver for the history field.
 func (r *documentResolver) History(ctx context.Context, obj *types.Document, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentRevisionOrder, filter *types.DocumentRevisionFilter) (*types.DocumentRevisionConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentRevisionList)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentRevisionList)
 	if err != nil {
 		return nil, err
 	}
@@ -402,7 +403,7 @@ func (r *documentResolver) History(ctx context.Context, obj *types.Document, fir
 
 // Revision is the resolver for the revision field.
 func (r *documentResolver) Revision(ctx context.Context, obj *types.Document, id gid.GID) (*types.DocumentRevision, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentRevisionGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentRevisionGet)
 	if err != nil {
 		return nil, err
 	}
@@ -428,14 +429,14 @@ func (r *documentResolver) Permission(ctx context.Context, obj *types.Document, 
 
 // TotalCount is the resolver for the totalCount field.
 func (r *documentConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentConnection) (*int, error) {
-	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentList)
+	scope, err := r.authorize(ctx, obj.ParentID, documentpkg.ActionDocumentList)
 	if err != nil {
 		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
 	case *controlResolver:
-		count, err := r.probo.Documents.CountForControlID(ctx, scope, obj.ParentID, obj.Filters)
+		count, err := r.document.CountForControlID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count controls", log.Error(err))
 			return nil, gqlx.Internal(ctx)
@@ -443,7 +444,7 @@ func (r *documentConnectionResolver) TotalCount(ctx context.Context, obj *types.
 
 		return new(count), nil
 	case *organizationResolver:
-		count, err := r.probo.Documents.CountForOrganizationID(ctx, scope, obj.ParentID, obj.Filters)
+		count, err := r.document.CountForOrganizationID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count documents", log.Error(err))
 			return nil, gqlx.Internal(ctx)
@@ -451,7 +452,7 @@ func (r *documentConnectionResolver) TotalCount(ctx context.Context, obj *types.
 
 		return new(count), nil
 	case *riskResolver:
-		count, err := r.probo.Documents.CountForRiskID(ctx, scope, obj.ParentID, obj.Filters)
+		count, err := r.document.CountForRiskID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count risks", log.Error(err))
 			return nil, gqlx.Internal(ctx)
@@ -459,7 +460,7 @@ func (r *documentConnectionResolver) TotalCount(ctx context.Context, obj *types.
 
 		return new(count), nil
 	case *internalControlResolver:
-		count, err := r.probo.Documents.CountForInternalControlID(ctx, scope, obj.ParentID, obj.Filters)
+		count, err := r.document.CountForInternalControlID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count documents", log.Error(err))
 			return nil, gqlx.Internal(ctx)
@@ -505,12 +506,12 @@ func (r *documentRevisionResolver) Versions(ctx context.Context, obj *types.Docu
 		return []*types.DocumentVersion{}, nil
 	}
 
-	scope, err := r.authorize(ctx, obj.DocumentID, probo.ActionDocumentVersionList)
+	scope, err := r.authorize(ctx, obj.DocumentID, documentpkg.ActionDocumentVersionList)
 	if err != nil {
 		return nil, err
 	}
 
-	versions, err := r.probo.Documents.GetVersions(ctx, scope, obj.VersionIDs)
+	versions, err := r.document.GetVersions(ctx, scope, obj.VersionIDs)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot load revision versions", log.Error(err))
 
@@ -527,7 +528,7 @@ func (r *documentRevisionResolver) Versions(ctx context.Context, obj *types.Docu
 
 // Snapshot is the resolver for the snapshot field.
 func (r *documentRevisionResolver) Snapshot(ctx context.Context, obj *types.DocumentRevision) (*types.DocumentHistorySnapshot, error) {
-	scope, err := r.authorize(ctx, obj.DocumentID, probo.ActionDocumentRevisionGet)
+	scope, err := r.authorize(ctx, obj.DocumentID, documentpkg.ActionDocumentRevisionGet)
 	if err != nil {
 		return nil, err
 	}
@@ -569,7 +570,7 @@ func (r *documentRevisionConnectionResolver) TotalCount(ctx context.Context, obj
 
 // Document is the resolver for the document field.
 func (r *documentVersionResolver) Document(ctx context.Context, obj *types.DocumentVersion) (*types.Document, error) {
-	if _, err := r.authorize(ctx, obj.Document.ID, probo.ActionDocumentGet); err != nil {
+	if _, err := r.authorize(ctx, obj.Document.ID, documentpkg.ActionDocumentGet); err != nil {
 		return nil, err
 	}
 
@@ -591,7 +592,7 @@ func (r *documentVersionResolver) Document(ctx context.Context, obj *types.Docum
 
 // Signatures is the resolver for the signatures field.
 func (r *documentVersionResolver) Signatures(ctx context.Context, obj *types.DocumentVersion, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentVersionSignatureOrder, filter *types.DocumentVersionSignatureFilter) (*types.DocumentVersionSignatureConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionSignatureList)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentVersionSignatureList)
 	if err != nil {
 		return nil, err
 	}
@@ -635,7 +636,7 @@ func (r *documentVersionResolver) Signatures(ctx context.Context, obj *types.Doc
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	page, err := r.probo.Documents.ListSignatures(ctx, scope, obj.ID, cursor, signatureFilter)
+	page, err := r.document.ListSignatures(ctx, scope, obj.ID, cursor, signatureFilter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot list document version signatures", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -646,7 +647,7 @@ func (r *documentVersionResolver) Signatures(ctx context.Context, obj *types.Doc
 
 // ApprovalQuorums is the resolver for the approvalQuorums field.
 func (r *documentVersionResolver) ApprovalQuorums(ctx context.Context, obj *types.DocumentVersion, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentVersionApprovalQuorumOrder) (*types.DocumentVersionApprovalQuorumConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionApprovalList)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentVersionApprovalList)
 	if err != nil {
 		return nil, err
 	}
@@ -665,7 +666,7 @@ func (r *documentVersionResolver) ApprovalQuorums(ctx context.Context, obj *type
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	p, err := r.probo.DocumentApprovals.ListQuorums(ctx, scope, obj.ID, cursor)
+	p, err := r.document.Approvals.ListQuorums(ctx, scope, obj.ID, cursor)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot list approval quorums", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -681,12 +682,12 @@ func (r *documentVersionResolver) Permission(ctx context.Context, obj *types.Doc
 
 // Quorum is the resolver for the quorum field.
 func (r *documentVersionApprovalDecisionResolver) Quorum(ctx context.Context, obj *types.DocumentVersionApprovalDecision) (*types.DocumentVersionApprovalQuorum, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionApprovalList)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentVersionApprovalList)
 	if err != nil {
 		return nil, err
 	}
 
-	quorum, err := r.probo.DocumentApprovals.GetQuorum(ctx, scope, obj.Quorum.ID)
+	quorum, err := r.document.Approvals.GetQuorum(ctx, scope, obj.Quorum.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, gqlx.NotFound(ctx, err)
@@ -702,12 +703,12 @@ func (r *documentVersionApprovalDecisionResolver) Quorum(ctx context.Context, ob
 
 // DocumentVersion is the resolver for the documentVersion field.
 func (r *documentVersionApprovalDecisionResolver) DocumentVersion(ctx context.Context, obj *types.DocumentVersionApprovalDecision) (*types.DocumentVersion, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentVersionGet)
 	if err != nil {
 		return nil, err
 	}
 
-	quorum, err := r.probo.DocumentApprovals.GetQuorum(ctx, scope, obj.Quorum.ID)
+	quorum, err := r.document.Approvals.GetQuorum(ctx, scope, obj.Quorum.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, gqlx.NotFound(ctx, err)
@@ -718,7 +719,7 @@ func (r *documentVersionApprovalDecisionResolver) DocumentVersion(ctx context.Co
 		return nil, gqlx.Internal(ctx)
 	}
 
-	documentVersion, err := r.probo.Documents.GetVersion(ctx, scope, quorum.VersionID)
+	documentVersion, err := r.document.GetVersion(ctx, scope, quorum.VersionID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, gqlx.NotFound(ctx, err)
@@ -755,7 +756,7 @@ func (r *documentVersionApprovalDecisionResolver) Approver(ctx context.Context, 
 // Permission is the resolver for the permission field.
 func (r *documentVersionApprovalDecisionResolver) Permission(ctx context.Context, obj *types.DocumentVersionApprovalDecision, action string) (bool, error) {
 	// Approve and reject actions are only allowed for the viewer's own decision.
-	if action == probo.ActionDocumentVersionApprove || action == probo.ActionDocumentVersionReject {
+	if action == documentpkg.ActionDocumentVersionApprove || action == documentpkg.ActionDocumentVersionReject {
 		identity := authn.IdentityFromContext(ctx)
 
 		profile, err := r.iam.OrganizationService.GetProfile(ctx, obj.Approver.ID)
@@ -781,7 +782,7 @@ func (r *documentVersionApprovalDecisionConnectionResolver) TotalCount(ctx conte
 		return new(0), nil
 	}
 
-	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentVersionApprovalList)
+	scope, err := r.authorize(ctx, obj.ParentID, documentpkg.ActionDocumentVersionApprovalList)
 	if err != nil {
 		return nil, err
 	}
@@ -791,7 +792,7 @@ func (r *documentVersionApprovalDecisionConnectionResolver) TotalCount(ctx conte
 		filter = obj.Filters
 	}
 
-	count, err := r.probo.DocumentApprovals.CountDecisions(ctx, scope, obj.ParentID, filter)
+	count, err := r.document.Approvals.CountDecisions(ctx, scope, obj.ParentID, filter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count approval decisions", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -802,12 +803,12 @@ func (r *documentVersionApprovalDecisionConnectionResolver) TotalCount(ctx conte
 
 // DocumentVersion is the resolver for the documentVersion field.
 func (r *documentVersionApprovalQuorumResolver) DocumentVersion(ctx context.Context, obj *types.DocumentVersionApprovalQuorum) (*types.DocumentVersion, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentVersionGet)
 	if err != nil {
 		return nil, err
 	}
 
-	documentVersion, err := r.probo.Documents.GetVersion(ctx, scope, obj.DocumentVersion.ID)
+	documentVersion, err := r.document.GetVersion(ctx, scope, obj.DocumentVersion.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, gqlx.NotFound(ctx, err)
@@ -823,7 +824,7 @@ func (r *documentVersionApprovalQuorumResolver) DocumentVersion(ctx context.Cont
 
 // Decisions is the resolver for the decisions field.
 func (r *documentVersionApprovalQuorumResolver) Decisions(ctx context.Context, obj *types.DocumentVersionApprovalQuorum, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentVersionApprovalDecisionOrder, filter *types.DocumentVersionApprovalDecisionFilter) (*types.DocumentVersionApprovalDecisionConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionApprovalList)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentVersionApprovalList)
 	if err != nil {
 		return nil, err
 	}
@@ -854,7 +855,7 @@ func (r *documentVersionApprovalQuorumResolver) Decisions(ctx context.Context, o
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	p, err := r.probo.DocumentApprovals.ListDecisions(ctx, scope, obj.ID, cursor, approvalFilter)
+	p, err := r.document.Approvals.ListDecisions(ctx, scope, obj.ID, cursor, approvalFilter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot list approval decisions", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -865,12 +866,12 @@ func (r *documentVersionApprovalQuorumResolver) Decisions(ctx context.Context, o
 
 // TotalCount is the resolver for the totalCount field.
 func (r *documentVersionApprovalQuorumConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentVersionApprovalQuorumConnection) (*int, error) {
-	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentVersionApprovalList)
+	scope, err := r.authorize(ctx, obj.ParentID, documentpkg.ActionDocumentVersionApprovalList)
 	if err != nil {
 		return nil, err
 	}
 
-	count, err := r.probo.DocumentApprovals.CountQuorums(ctx, scope, obj.ParentID)
+	count, err := r.document.Approvals.CountQuorums(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count approval quorums", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -881,12 +882,12 @@ func (r *documentVersionApprovalQuorumConnectionResolver) TotalCount(ctx context
 
 // DocumentVersion is the resolver for the documentVersion field.
 func (r *documentVersionSignatureResolver) DocumentVersion(ctx context.Context, obj *types.DocumentVersionSignature) (*types.DocumentVersion, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentVersionGet)
 	if err != nil {
 		return nil, err
 	}
 
-	documentVersion, err := r.probo.Documents.GetVersion(ctx, scope, obj.DocumentVersion.ID)
+	documentVersion, err := r.document.GetVersion(ctx, scope, obj.DocumentVersion.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, gqlx.NotFound(ctx, err)
@@ -929,7 +930,7 @@ func (r *documentVersionSignatureResolver) Permission(ctx context.Context, obj *
 
 // TotalCount is the resolver for the totalCount field.
 func (r *documentVersionSignatureConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentVersionSignatureConnection) (*int, error) {
-	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentVersionSignatureList)
+	scope, err := r.authorize(ctx, obj.ParentID, documentpkg.ActionDocumentVersionSignatureList)
 	if err != nil {
 		return nil, err
 	}
@@ -941,7 +942,7 @@ func (r *documentVersionSignatureConnectionResolver) TotalCount(ctx context.Cont
 			filter = obj.Filters
 		}
 
-		count, err := r.probo.Documents.CountSignaturesForVersionID(ctx, scope, obj.ParentID, filter)
+		count, err := r.document.CountSignaturesForVersionID(ctx, scope, obj.ParentID, filter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count signatures", log.Error(err))
 			return nil, gqlx.Internal(ctx)
@@ -957,14 +958,14 @@ func (r *documentVersionSignatureConnectionResolver) TotalCount(ctx context.Cont
 
 // Signed is the resolver for the signed field.
 func (r *employeeDocumentResolver) Signed(ctx context.Context, obj *types.EmployeeDocument) (*bool, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionEmployeeDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionEmployeeDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	signed, err := r.probo.Documents.IsSigned(ctx, scope, obj.ID, identity.EmailAddress)
+	signed, err := r.document.IsSigned(ctx, scope, obj.ID, identity.EmailAddress)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -980,14 +981,14 @@ func (r *employeeDocumentResolver) Signed(ctx context.Context, obj *types.Employ
 
 // ApprovalState is the resolver for the approvalState field.
 func (r *employeeDocumentResolver) ApprovalState(ctx context.Context, obj *types.EmployeeDocument) (*coredata.DocumentVersionApprovalDecisionState, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionEmployeeDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionEmployeeDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	state, err := r.probo.Documents.GetViewerApprovalState(ctx, scope, obj.ID, identity.ID)
+	state, err := r.document.GetViewerApprovalState(ctx, scope, obj.ID, identity.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -1003,7 +1004,7 @@ func (r *employeeDocumentResolver) ApprovalState(ctx context.Context, obj *types
 
 // Versions is the resolver for the versions field.
 func (r *employeeDocumentResolver) Versions(ctx context.Context, obj *types.EmployeeDocument, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentVersionOrderBy) (*types.EmployeeDocumentVersionConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionEmployeeDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionEmployeeDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1047,7 +1048,7 @@ func (r *employeeDocumentResolver) Versions(ctx context.Context, obj *types.Empl
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	versionsPage, err := r.probo.Documents.ListVersions(ctx, scope, obj.ID, cursor, versionFilter)
+	versionsPage, err := r.document.ListVersions(ctx, scope, obj.ID, cursor, versionFilter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot list employee document versions", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -1081,12 +1082,12 @@ func (r *employeeDocumentResolver) Versions(ctx context.Context, obj *types.Empl
 
 // TotalCount is the resolver for the totalCount field.
 func (r *employeeDocumentConnectionResolver) TotalCount(ctx context.Context, obj *types.EmployeeDocumentConnection) (*int, error) {
-	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionEmployeeDocumentList)
+	scope, err := r.authorize(ctx, obj.ParentID, documentpkg.ActionEmployeeDocumentList)
 	if err != nil {
 		return nil, err
 	}
 
-	count, err := r.probo.Documents.CountForOrganizationID(ctx, scope, obj.ParentID, obj.Filters)
+	count, err := r.document.CountForOrganizationID(ctx, scope, obj.ParentID, obj.Filters)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count employee documents", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -1097,14 +1098,14 @@ func (r *employeeDocumentConnectionResolver) TotalCount(ctx context.Context, obj
 
 // Signed is the resolver for the signed field.
 func (r *employeeDocumentVersionResolver) Signed(ctx context.Context, obj *types.EmployeeDocumentVersion) (*bool, error) {
-	scope, err := r.authorize(ctx, obj.DocumentID, probo.ActionEmployeeDocumentGet)
+	scope, err := r.authorize(ctx, obj.DocumentID, documentpkg.ActionEmployeeDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	signed, err := r.probo.Documents.IsVersionSignedByUserEmail(ctx, scope, obj.ID, identity.EmailAddress)
+	signed, err := r.document.IsVersionSignedByUserEmail(ctx, scope, obj.ID, identity.EmailAddress)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot check if version is signed", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -1115,19 +1116,19 @@ func (r *employeeDocumentVersionResolver) Signed(ctx context.Context, obj *types
 
 // ConsentText is the resolver for the consentText field.
 func (r *employeeDocumentVersionResolver) ConsentText(ctx context.Context, obj *types.EmployeeDocumentVersion) (*string, error) {
-	return new(probo.DocumentSignatureConsentText), nil
+	return new(documentpkg.DocumentSignatureConsentText), nil
 }
 
 // ApprovalDecision is the resolver for the approvalDecision field.
 func (r *employeeDocumentVersionResolver) ApprovalDecision(ctx context.Context, obj *types.EmployeeDocumentVersion) (*types.DocumentVersionApprovalDecision, error) {
-	scope, err := r.authorize(ctx, obj.DocumentID, probo.ActionEmployeeDocumentGet)
+	scope, err := r.authorize(ctx, obj.DocumentID, documentpkg.ActionEmployeeDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	decision, err := r.probo.DocumentApprovals.GetViewerDecision(ctx, scope, obj.ID, identity.ID)
+	decision, err := r.document.Approvals.GetViewerDecision(ctx, scope, obj.ID, identity.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -1143,7 +1144,7 @@ func (r *employeeDocumentVersionResolver) ApprovalDecision(ctx context.Context, 
 
 // TotalCount is the resolver for the totalCount field.
 func (r *employeeDocumentVersionConnectionResolver) TotalCount(ctx context.Context, obj *types.EmployeeDocumentVersionConnection) (*int, error) {
-	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionEmployeeDocumentGet)
+	scope, err := r.authorize(ctx, obj.ParentID, documentpkg.ActionEmployeeDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1153,7 +1154,7 @@ func (r *employeeDocumentVersionConnectionResolver) TotalCount(ctx context.Conte
 		filter = obj.Filters
 	}
 
-	count, err := r.probo.Documents.CountVersionsForDocumentID(ctx, scope, obj.ParentID, filter)
+	count, err := r.document.CountVersionsForDocumentID(ctx, scope, obj.ParentID, filter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count employee document versions", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -1164,7 +1165,7 @@ func (r *employeeDocumentVersionConnectionResolver) TotalCount(ctx context.Conte
 
 // CreateDocument is the resolver for the createDocument field.
 func (r *mutationResolver) CreateDocument(ctx context.Context, input types.CreateDocumentInput) (*types.CreateDocumentPayload, error) {
-	scope, err := r.authorize(ctx, input.OrganizationID, probo.ActionDocumentCreate)
+	scope, err := r.authorize(ctx, input.OrganizationID, documentpkg.ActionDocumentCreate)
 	if err != nil {
 		return nil, err
 	}
@@ -1174,9 +1175,9 @@ func (r *mutationResolver) CreateDocument(ctx context.Context, input types.Creat
 		content = *input.Content
 	}
 
-	document, err := r.probo.Documents.Create(
+	document, err := r.document.Create(
 		ctx, scope,
-		probo.CreateDocumentRequest{
+		documentpkg.CreateDocumentRequest{
 			OrganizationID:     input.OrganizationID,
 			Title:              input.Title,
 			Content:            content,
@@ -1208,7 +1209,7 @@ func (r *mutationResolver) CreateDocument(ctx context.Context, input types.Creat
 
 // UpdateDocument is the resolver for the updateDocument field.
 func (r *mutationResolver) UpdateDocument(ctx context.Context, input types.UpdateDocumentInput) (*types.UpdateDocumentPayload, error) {
-	scope, err := r.authorize(ctx, input.ID, probo.ActionDocumentUpdate)
+	scope, err := r.authorize(ctx, input.ID, documentpkg.ActionDocumentUpdate)
 	if err != nil {
 		return nil, err
 	}
@@ -1218,9 +1219,9 @@ func (r *mutationResolver) UpdateDocument(ctx context.Context, input types.Updat
 		defaultApproverIDs = &input.DefaultApproverIds
 	}
 
-	document, err := r.probo.Documents.Update(
+	document, err := r.document.Update(
 		ctx, scope,
-		probo.UpdateDocumentRequest{
+		documentpkg.UpdateDocumentRequest{
 			DocumentID:         input.ID,
 			Title:              input.Title,
 			Content:            input.Content,
@@ -1262,12 +1263,12 @@ func (r *mutationResolver) UpdateDocument(ctx context.Context, input types.Updat
 
 // ArchiveDocument is the resolver for the archiveDocument field.
 func (r *mutationResolver) ArchiveDocument(ctx context.Context, input types.ArchiveDocumentInput) (*types.ArchiveDocumentPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentID, probo.ActionDocumentArchive)
+	scope, err := r.authorize(ctx, input.DocumentID, documentpkg.ActionDocumentArchive)
 	if err != nil {
 		return nil, err
 	}
 
-	document, err := r.probo.Documents.Archive(ctx, scope, input.DocumentID)
+	document, err := r.document.Archive(ctx, scope, input.DocumentID)
 	if err != nil {
 		if errArchived, ok := errors.AsType[*collaboration.ErrDocumentArchived](err); ok {
 			return nil, gqlx.Conflict(ctx, errArchived)
@@ -1285,14 +1286,14 @@ func (r *mutationResolver) ArchiveDocument(ctx context.Context, input types.Arch
 
 // UnarchiveDocument is the resolver for the unarchiveDocument field.
 func (r *mutationResolver) UnarchiveDocument(ctx context.Context, input types.UnarchiveDocumentInput) (*types.UnarchiveDocumentPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentID, probo.ActionDocumentUnarchive)
+	scope, err := r.authorize(ctx, input.DocumentID, documentpkg.ActionDocumentUnarchive)
 	if err != nil {
 		return nil, err
 	}
 
-	document, err := r.probo.Documents.Unarchive(ctx, scope, input.DocumentID)
+	document, err := r.document.Unarchive(ctx, scope, input.DocumentID)
 	if err != nil {
-		if errNotArchived, ok := errors.AsType[*probo.ErrDocumentNotArchived](err); ok {
+		if errNotArchived, ok := errors.AsType[*documentpkg.ErrDocumentNotArchived](err); ok {
 			return nil, gqlx.Conflict(ctx, errNotArchived)
 		}
 
@@ -1308,12 +1309,12 @@ func (r *mutationResolver) UnarchiveDocument(ctx context.Context, input types.Un
 
 // DeleteDocument is the resolver for the deleteDocument field.
 func (r *mutationResolver) DeleteDocument(ctx context.Context, input types.DeleteDocumentInput) (*types.DeleteDocumentPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentID, probo.ActionDocumentDelete)
+	scope, err := r.authorize(ctx, input.DocumentID, documentpkg.ActionDocumentDelete)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := r.probo.Documents.SoftDelete(ctx, scope, input.DocumentID); err != nil {
+	if err := r.document.SoftDelete(ctx, scope, input.DocumentID); err != nil {
 		r.logger.ErrorCtx(ctx, "cannot soft delete document", log.Error(err))
 		return nil, gqlx.Internal(ctx)
 	}
@@ -1325,14 +1326,14 @@ func (r *mutationResolver) DeleteDocument(ctx context.Context, input types.Delet
 
 // PublishDocument is the resolver for the publishDocument field.
 func (r *mutationResolver) PublishDocument(ctx context.Context, input types.PublishDocumentInput) (*types.PublishDocumentPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentID, probo.ActionDocumentVersionPublish)
+	scope, err := r.authorize(ctx, input.DocumentID, documentpkg.ActionDocumentVersionPublish)
 	if err != nil {
 		return nil, err
 	}
 
-	result, err := r.probo.Documents.PublishVersion(
+	result, err := r.document.PublishVersion(
 		ctx, scope,
-		probo.PublishDocumentRequest{
+		documentpkg.PublishDocumentRequest{
 			DocumentID:  input.DocumentID,
 			Minor:       input.Minor,
 			ApproverIDs: input.ApproverIds,
@@ -1344,11 +1345,11 @@ func (r *mutationResolver) PublishDocument(ctx context.Context, input types.Publ
 			return nil, gqlx.Conflict(ctx, errArchived)
 		}
 
-		if errPending, ok := errors.AsType[*probo.ErrDocumentVersionPendingApproval](err); ok {
+		if errPending, ok := errors.AsType[*documentpkg.ErrDocumentVersionPendingApproval](err); ok {
 			return nil, gqlx.Conflict(ctx, errPending)
 		}
 
-		if errContractEnded, ok := errors.AsType[*probo.ErrProfileContractEnded](err); ok {
+		if errContractEnded, ok := errors.AsType[*documentpkg.ErrProfileContractEnded](err); ok {
 			return nil, gqlx.Conflict(ctx, errContractEnded)
 		}
 
@@ -1385,7 +1386,7 @@ func (r *mutationResolver) BulkPublishDocuments(ctx context.Context, input types
 	var scope *coredata.Scope
 
 	for _, documentID := range input.DocumentIds {
-		authorized, err := r.authorize(ctx, documentID, probo.ActionDocumentVersionPublish)
+		authorized, err := r.authorize(ctx, documentID, documentpkg.ActionDocumentVersionPublish)
 		if err != nil {
 			return nil, err
 		}
@@ -1395,9 +1396,9 @@ func (r *mutationResolver) BulkPublishDocuments(ctx context.Context, input types
 		}
 	}
 
-	versions, documents, err := r.probo.DocumentApprovals.BulkPublishVersions(
+	versions, documents, err := r.document.Approvals.BulkPublishVersions(
 		ctx, scope,
-		probo.BulkPublishVersionsRequest{
+		documentpkg.BulkPublishVersionsRequest{
 			DocumentIDs:     input.DocumentIds,
 			Minor:           input.Minor,
 			RequestApproval: input.RequestApproval,
@@ -1436,12 +1437,12 @@ func (r *mutationResolver) BulkPublishDocuments(ctx context.Context, input types
 
 // VoidDocumentVersionApproval is the resolver for the voidDocumentVersionApproval field.
 func (r *mutationResolver) VoidDocumentVersionApproval(ctx context.Context, input types.VoidDocumentVersionApprovalInput) (*types.VoidDocumentVersionApprovalPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionVoidApproval)
+	scope, err := r.authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionVoidApproval)
 	if err != nil {
 		return nil, err
 	}
 
-	quorum, documentVersion, err := r.probo.DocumentApprovals.VoidApproval(ctx, scope, input.DocumentVersionID)
+	quorum, documentVersion, err := r.document.Approvals.VoidApproval(ctx, scope, input.DocumentVersionID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, gqlx.NotFound(ctx, err)
@@ -1451,7 +1452,7 @@ func (r *mutationResolver) VoidDocumentVersionApproval(ctx context.Context, inpu
 			return nil, gqlx.Conflict(ctx, errArchived)
 		}
 
-		if errNotPending, ok := errors.AsType[*probo.ErrDocumentVersionNotPendingApproval](err); ok {
+		if errNotPending, ok := errors.AsType[*documentpkg.ErrDocumentVersionNotPendingApproval](err); ok {
 			return nil, gqlx.Conflict(ctx, errNotPending)
 		}
 
@@ -1477,7 +1478,7 @@ func (r *mutationResolver) BulkDeleteDocuments(ctx context.Context, input types.
 	var scope *coredata.Scope
 
 	for _, documentID := range input.DocumentIds {
-		authorized, err := r.authorize(ctx, documentID, probo.ActionDocumentDelete)
+		authorized, err := r.authorize(ctx, documentID, documentpkg.ActionDocumentDelete)
 		if err != nil {
 			return nil, err
 		}
@@ -1487,7 +1488,7 @@ func (r *mutationResolver) BulkDeleteDocuments(ctx context.Context, input types.
 		}
 	}
 
-	if err := r.probo.Documents.BulkSoftDelete(ctx, scope, input.DocumentIds); err != nil {
+	if err := r.document.BulkSoftDelete(ctx, scope, input.DocumentIds); err != nil {
 		r.logger.ErrorCtx(ctx, "cannot bulk delete documents", log.Error(err))
 		return nil, gqlx.Internal(ctx)
 	}
@@ -1508,7 +1509,7 @@ func (r *mutationResolver) BulkArchiveDocuments(ctx context.Context, input types
 	var scope *coredata.Scope
 
 	for _, documentID := range input.DocumentIds {
-		authorized, err := r.authorize(ctx, documentID, probo.ActionDocumentArchive)
+		authorized, err := r.authorize(ctx, documentID, documentpkg.ActionDocumentArchive)
 		if err != nil {
 			return nil, err
 		}
@@ -1518,7 +1519,7 @@ func (r *mutationResolver) BulkArchiveDocuments(ctx context.Context, input types
 		}
 	}
 
-	if err := r.probo.Documents.BulkArchive(ctx, scope, input.DocumentIds); err != nil {
+	if err := r.document.BulkArchive(ctx, scope, input.DocumentIds); err != nil {
 		r.logger.ErrorCtx(ctx, "cannot bulk archive documents", log.Error(err))
 		return nil, gqlx.Internal(ctx)
 	}
@@ -1539,7 +1540,7 @@ func (r *mutationResolver) BulkUnarchiveDocuments(ctx context.Context, input typ
 	var scope *coredata.Scope
 
 	for _, documentID := range input.DocumentIds {
-		authorized, err := r.authorize(ctx, documentID, probo.ActionDocumentUnarchive)
+		authorized, err := r.authorize(ctx, documentID, documentpkg.ActionDocumentUnarchive)
 		if err != nil {
 			return nil, err
 		}
@@ -1549,7 +1550,7 @@ func (r *mutationResolver) BulkUnarchiveDocuments(ctx context.Context, input typ
 		}
 	}
 
-	if err := r.probo.Documents.BulkUnarchive(ctx, scope, input.DocumentIds); err != nil {
+	if err := r.document.BulkUnarchive(ctx, scope, input.DocumentIds); err != nil {
 		r.logger.ErrorCtx(ctx, "cannot bulk unarchive documents", log.Error(err))
 		return nil, gqlx.Internal(ctx)
 	}
@@ -1570,7 +1571,7 @@ func (r *mutationResolver) BulkExportDocuments(ctx context.Context, input types.
 	var scope *coredata.Scope
 
 	for _, documentID := range input.DocumentIds {
-		authorized, err := r.authorize(ctx, documentID, probo.ActionDocumentVersionExportPDF)
+		authorized, err := r.authorize(ctx, documentID, documentpkg.ActionDocumentVersionExportPDF)
 		if err != nil {
 			return nil, err
 		}
@@ -1597,13 +1598,13 @@ func (r *mutationResolver) BulkExportDocuments(ctx context.Context, input types.
 		}
 	}
 
-	options := probo.ExportPDFOptions{
+	options := documentpkg.ExportPDFOptions{
 		WithWatermark:  input.WithWatermark,
 		WithSignatures: input.WithSignatures,
 		WatermarkText:  watermarkText,
 	}
 
-	documentExport, exportErr := r.probo.Documents.RequestExport(ctx, scope, input.DocumentIds, identity.EmailAddress, identity.FullName, options)
+	documentExport, exportErr := r.document.RequestExport(ctx, scope, input.DocumentIds, identity.EmailAddress, identity.FullName, options)
 	if exportErr != nil {
 		r.logger.ErrorCtx(ctx, "cannot request document export", log.Error(exportErr))
 		return nil, gqlx.Internal(ctx)
@@ -1616,14 +1617,14 @@ func (r *mutationResolver) BulkExportDocuments(ctx context.Context, input types.
 
 // RequestSignature is the resolver for the requestSignature field.
 func (r *mutationResolver) RequestSignature(ctx context.Context, input types.RequestSignatureInput) (*types.RequestSignaturePayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionSignatureRequest)
+	scope, err := r.authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionSignatureRequest)
 	if err != nil {
 		return nil, err
 	}
 
-	documentVersionSignature, err := r.probo.Documents.RequestSignature(
+	documentVersionSignature, err := r.document.RequestSignature(
 		ctx, scope,
-		probo.RequestSignatureRequest{
+		documentpkg.RequestSignatureRequest{
 			DocumentVersionID: input.DocumentVersionID,
 			Signatory:         input.SignatoryID,
 		},
@@ -1637,15 +1638,15 @@ func (r *mutationResolver) RequestSignature(ctx context.Context, input types.Req
 			return nil, gqlx.Conflict(ctx, errArchived)
 		}
 
-		if errNotPublished, ok := errors.AsType[*probo.ErrDocumentVersionNotPublished](err); ok {
+		if errNotPublished, ok := errors.AsType[*documentpkg.ErrDocumentVersionNotPublished](err); ok {
 			return nil, gqlx.Conflict(ctx, errNotPublished)
 		}
 
-		if errNotCurrent, ok := errors.AsType[*probo.ErrDocumentVersionNotCurrent](err); ok {
+		if errNotCurrent, ok := errors.AsType[*documentpkg.ErrDocumentVersionNotCurrent](err); ok {
 			return nil, gqlx.Conflict(ctx, errNotCurrent)
 		}
 
-		if errContractEnded, ok := errors.AsType[*probo.ErrProfileContractEnded](err); ok {
+		if errContractEnded, ok := errors.AsType[*documentpkg.ErrProfileContractEnded](err); ok {
 			return nil, gqlx.Conflict(ctx, errContractEnded)
 		}
 
@@ -1670,7 +1671,7 @@ func (r *mutationResolver) BulkRequestSignatures(ctx context.Context, input type
 	var scope *coredata.Scope
 
 	for _, documentID := range input.DocumentIds {
-		authorized, err := r.authorize(ctx, documentID, probo.ActionDocumentVersionSignatureRequest)
+		authorized, err := r.authorize(ctx, documentID, documentpkg.ActionDocumentVersionSignatureRequest)
 		if err != nil {
 			return nil, err
 		}
@@ -1680,9 +1681,9 @@ func (r *mutationResolver) BulkRequestSignatures(ctx context.Context, input type
 		}
 	}
 
-	documentVersionSignatures, err := r.probo.Documents.BulkRequestSignatures(
+	documentVersionSignatures, err := r.document.BulkRequestSignatures(
 		ctx, scope,
-		probo.BulkRequestSignaturesRequest{
+		documentpkg.BulkRequestSignaturesRequest{
 			DocumentIDs:  input.DocumentIds,
 			SignatoryIDs: input.SignatoryIds,
 		},
@@ -1692,11 +1693,11 @@ func (r *mutationResolver) BulkRequestSignatures(ctx context.Context, input type
 			return nil, gqlx.NotFound(ctx, err)
 		}
 
-		if errNotPublished, ok := errors.AsType[*probo.ErrDocumentVersionNotPublished](err); ok {
+		if errNotPublished, ok := errors.AsType[*documentpkg.ErrDocumentVersionNotPublished](err); ok {
 			return nil, gqlx.Conflict(ctx, errNotPublished)
 		}
 
-		if errContractEnded, ok := errors.AsType[*probo.ErrProfileContractEnded](err); ok {
+		if errContractEnded, ok := errors.AsType[*documentpkg.ErrProfileContractEnded](err); ok {
 			return nil, gqlx.Conflict(ctx, errContractEnded)
 		}
 
@@ -1712,12 +1713,12 @@ func (r *mutationResolver) BulkRequestSignatures(ctx context.Context, input type
 
 // CancelSignatureRequest is the resolver for the cancelSignatureRequest field.
 func (r *mutationResolver) CancelSignatureRequest(ctx context.Context, input types.CancelSignatureRequestInput) (*types.CancelSignatureRequestPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentVersionSignatureID, probo.ActionDocumentVersionCancelSignature)
+	scope, err := r.authorize(ctx, input.DocumentVersionSignatureID, documentpkg.ActionDocumentVersionCancelSignature)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := r.probo.Documents.CancelSignatureRequest(ctx, scope, input.DocumentVersionSignatureID); err != nil {
+	if err := r.document.CancelSignatureRequest(ctx, scope, input.DocumentVersionSignatureID); err != nil {
 		if errArchived, ok := errors.AsType[*collaboration.ErrDocumentArchived](err); ok {
 			return nil, gqlx.Conflict(ctx, errArchived)
 		}
@@ -1734,7 +1735,7 @@ func (r *mutationResolver) CancelSignatureRequest(ctx context.Context, input typ
 
 // SignDocument is the resolver for the signDocument field.
 func (r *mutationResolver) SignDocument(ctx context.Context, input types.SignDocumentInput) (*types.SignDocumentPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionSign)
+	scope, err := r.authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionSign)
 	if err != nil {
 		return nil, err
 	}
@@ -1744,10 +1745,10 @@ func (r *mutationResolver) SignDocument(ctx context.Context, input types.SignDoc
 
 	signerIP := clientip.Extract(httpReq)
 
-	documentVersionSignature, err := r.probo.Documents.SignDocumentVersionByIdentity(
+	documentVersionSignature, err := r.document.SignDocumentVersionByIdentity(
 		ctx,
 		scope,
-		probo.SignDocumentVersionRequest{
+		documentpkg.SignDocumentVersionRequest{
 			DocumentVersionID: input.DocumentVersionID,
 			IdentityID:        identity.ID,
 			SignerFullName:    identity.FullName,
@@ -1761,11 +1762,11 @@ func (r *mutationResolver) SignDocument(ctx context.Context, input types.SignDoc
 			return nil, gqlx.Conflict(ctx, errArchived)
 		}
 
-		if errNotPublished, ok := errors.AsType[*probo.ErrDocumentVersionNotPublished](err); ok {
+		if errNotPublished, ok := errors.AsType[*documentpkg.ErrDocumentVersionNotPublished](err); ok {
 			return nil, gqlx.Invalid(ctx, errNotPublished)
 		}
 
-		if errAlreadySigned, ok := errors.AsType[*probo.ErrDocumentVersionSignatureAlreadySigned](err); ok {
+		if errAlreadySigned, ok := errors.AsType[*documentpkg.ErrDocumentVersionSignatureAlreadySigned](err); ok {
 			return nil, gqlx.Conflict(ctx, errAlreadySigned)
 		}
 
@@ -1785,7 +1786,7 @@ func (r *mutationResolver) SignDocument(ctx context.Context, input types.SignDoc
 
 // ApproveDocumentVersion is the resolver for the approveDocumentVersion field.
 func (r *mutationResolver) ApproveDocumentVersion(ctx context.Context, input types.ApproveDocumentVersionInput) (*types.ApproveDocumentVersionPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionApprove)
+	scope, err := r.authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionApprove)
 	if err != nil {
 		return nil, err
 	}
@@ -1795,7 +1796,7 @@ func (r *mutationResolver) ApproveDocumentVersion(ctx context.Context, input typ
 
 	signerIP := clientip.Extract(httpReq)
 
-	decision, err := r.probo.DocumentApprovals.Approve(ctx, scope, probo.ApproveDocumentVersionRequest{
+	decision, err := r.document.Approvals.Approve(ctx, scope, documentpkg.ApproveDocumentVersionRequest{
 		DocumentVersionID: input.DocumentVersionID,
 		IdentityID:        identity.ID,
 		Comment:           input.Comment,
@@ -1809,11 +1810,11 @@ func (r *mutationResolver) ApproveDocumentVersion(ctx context.Context, input typ
 			return nil, gqlx.Conflict(ctx, errArchived)
 		}
 
-		if errNotPending, ok := errors.AsType[*probo.ErrDocumentVersionNotPendingApproval](err); ok {
+		if errNotPending, ok := errors.AsType[*documentpkg.ErrDocumentVersionNotPendingApproval](err); ok {
 			return nil, gqlx.Invalid(ctx, errNotPending)
 		}
 
-		if errAlready, ok := errors.AsType[*probo.ErrApprovalDecisionAlreadyMade](err); ok {
+		if errAlready, ok := errors.AsType[*documentpkg.ErrApprovalDecisionAlreadyMade](err); ok {
 			return nil, gqlx.Conflict(ctx, errAlready)
 		}
 
@@ -1833,14 +1834,14 @@ func (r *mutationResolver) ApproveDocumentVersion(ctx context.Context, input typ
 
 // RejectDocumentVersion is the resolver for the rejectDocumentVersion field.
 func (r *mutationResolver) RejectDocumentVersion(ctx context.Context, input types.RejectDocumentVersionInput) (*types.RejectDocumentVersionPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionReject)
+	scope, err := r.authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionReject)
 	if err != nil {
 		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	decision, err := r.probo.DocumentApprovals.Reject(ctx, scope, probo.RejectDocumentVersionRequest{
+	decision, err := r.document.Approvals.Reject(ctx, scope, documentpkg.RejectDocumentVersionRequest{
 		DocumentVersionID: input.DocumentVersionID,
 		IdentityID:        identity.ID,
 		Comment:           input.Comment,
@@ -1850,11 +1851,11 @@ func (r *mutationResolver) RejectDocumentVersion(ctx context.Context, input type
 			return nil, gqlx.Conflict(ctx, errArchived)
 		}
 
-		if errNotPending, ok := errors.AsType[*probo.ErrDocumentVersionNotPendingApproval](err); ok {
+		if errNotPending, ok := errors.AsType[*documentpkg.ErrDocumentVersionNotPendingApproval](err); ok {
 			return nil, gqlx.Invalid(ctx, errNotPending)
 		}
 
-		if errAlready, ok := errors.AsType[*probo.ErrApprovalDecisionAlreadyMade](err); ok {
+		if errAlready, ok := errors.AsType[*documentpkg.ErrApprovalDecisionAlreadyMade](err); ok {
 			return nil, gqlx.Conflict(ctx, errAlready)
 		}
 
@@ -1874,7 +1875,7 @@ func (r *mutationResolver) RejectDocumentVersion(ctx context.Context, input type
 
 // ExportDocumentVersionPDF is the resolver for the exportDocumentVersionPDF field.
 func (r *mutationResolver) ExportDocumentVersionPDF(ctx context.Context, input types.ExportDocumentVersionPDFInput) (*types.ExportDocumentVersionPDFPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentVersionID, probo.ActionDocumentVersionExportPDF)
+	scope, err := r.authorize(ctx, input.DocumentVersionID, documentpkg.ActionDocumentVersionExportPDF)
 	if err != nil {
 		return nil, err
 	}
@@ -1895,13 +1896,13 @@ func (r *mutationResolver) ExportDocumentVersionPDF(ctx context.Context, input t
 		}
 	}
 
-	options := probo.ExportPDFOptions{
+	options := documentpkg.ExportPDFOptions{
 		WithSignatures: input.WithSignatures,
 		WithWatermark:  input.WithWatermark,
 		WatermarkText:  watermarkText,
 	}
 
-	pdf, err := r.probo.Documents.ExportPDF(ctx, scope, input.DocumentVersionID, options)
+	pdf, err := r.document.ExportPDF(ctx, scope, input.DocumentVersionID, options)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot export document version PDF", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -1914,7 +1915,7 @@ func (r *mutationResolver) ExportDocumentVersionPDF(ctx context.Context, input t
 
 // ExportDocumentPDF is the resolver for the exportDocumentPDF field.
 func (r *mutationResolver) ExportDocumentPDF(ctx context.Context, input types.ExportDocumentPDFInput) (*types.ExportDocumentPDFPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentID, probo.ActionDocumentVersionExportPDF)
+	scope, err := r.authorize(ctx, input.DocumentID, documentpkg.ActionDocumentVersionExportPDF)
 	if err != nil {
 		return nil, err
 	}
@@ -1931,12 +1932,12 @@ func (r *mutationResolver) ExportDocumentPDF(ctx context.Context, input types.Ex
 		}
 	}
 
-	options := probo.ExportPDFOptions{
+	options := documentpkg.ExportPDFOptions{
 		WithWatermark: input.WithWatermark,
 		WatermarkText: watermarkText,
 	}
 
-	pdf, err := r.probo.Documents.ExportLivePDF(ctx, scope, input.DocumentID, options)
+	pdf, err := r.document.ExportLivePDF(ctx, scope, input.DocumentID, options)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot export document PDF", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -1949,12 +1950,12 @@ func (r *mutationResolver) ExportDocumentPDF(ctx context.Context, input types.Ex
 
 // ExportEmployeeDocumentVersionPDF is the resolver for the exportEmployeeDocumentVersionPDF field.
 func (r *mutationResolver) ExportEmployeeDocumentVersionPDF(ctx context.Context, input types.ExportEmployeeDocumentVersionPDFInput) (*types.ExportEmployeeDocumentVersionPDFPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentVersionID, probo.ActionEmployeeDocumentVersionExportPDF)
+	scope, err := r.authorize(ctx, input.DocumentVersionID, documentpkg.ActionEmployeeDocumentVersionExportPDF)
 	if err != nil {
 		return nil, err
 	}
 
-	documentVersion, err := r.probo.Documents.GetVersion(ctx, scope, input.DocumentVersionID)
+	documentVersion, err := r.document.GetVersion(ctx, scope, input.DocumentVersionID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot get document version", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -1967,7 +1968,7 @@ func (r *mutationResolver) ExportEmployeeDocumentVersionPDF(ctx context.Context,
 		coredata.EmployeeFilterModeApproval,
 	)
 
-	_, err = r.probo.Documents.GetWithFilter(ctx, scope, documentVersion.DocumentID, documentFilter)
+	_, err = r.document.GetWithFilter(ctx, scope, documentVersion.DocumentID, documentFilter)
 	if err != nil {
 		if !errors.Is(err, coredata.ErrResourceNotFound) {
 			r.logger.ErrorCtx(ctx, "cannot get employee document", log.Error(err))
@@ -1993,13 +1994,13 @@ func (r *mutationResolver) ExportEmployeeDocumentVersionPDF(ctx context.Context,
 		}
 	}
 
-	options := probo.ExportPDFOptions{
+	options := documentpkg.ExportPDFOptions{
 		WithSignatures: false,
 		WithWatermark:  true,
 		WatermarkText:  new(pdfutils.TruncateWatermarkText(identity.EmailAddress.String())),
 	}
 
-	pdf, err := r.probo.Documents.ExportPDF(ctx, scope, input.DocumentVersionID, options)
+	pdf, err := r.document.ExportPDF(ctx, scope, input.DocumentVersionID, options)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot export employee document PDF", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -2012,7 +2013,7 @@ func (r *mutationResolver) ExportEmployeeDocumentVersionPDF(ctx context.Context,
 
 // RestoreDocumentHistory is the resolver for the restoreDocumentHistory field.
 func (r *mutationResolver) RestoreDocumentHistory(ctx context.Context, input types.RestoreDocumentHistoryInput) (*types.RestoreDocumentHistoryPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentID, probo.ActionDocumentUpdate)
+	scope, err := r.authorize(ctx, input.DocumentID, documentpkg.ActionDocumentUpdate)
 	if err != nil {
 		return nil, err
 	}
@@ -2048,7 +2049,7 @@ func (r *mutationResolver) RestoreDocumentHistory(ctx context.Context, input typ
 		return nil, gqlx.Internal(ctx)
 	}
 
-	document, err := r.probo.Documents.Get(ctx, scope, input.DocumentID)
+	document, err := r.document.Get(ctx, scope, input.DocumentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot load restored document", log.Error(err))
 		return nil, gqlx.Internal(ctx)

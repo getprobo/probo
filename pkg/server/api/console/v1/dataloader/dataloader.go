@@ -32,6 +32,7 @@ import (
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/cookiebanner"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
@@ -184,6 +185,7 @@ type (
 		employeePortal   *employeeportalmgmt.Service
 		riskManagement   *riskmanagement.Service
 		task             *task.Service
+		document         *document.Service
 	}
 )
 
@@ -201,6 +203,7 @@ func NewMiddleware(
 	compliancePortalSvc *management.Service,
 	riskManagementSvc *riskmanagement.Service,
 	taskSvc *task.Service,
+	documentSvc *document.Service,
 	employeePortalSvc *employeeportalmgmt.Service,
 ) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
@@ -215,6 +218,7 @@ func NewMiddleware(
 					employeePortal:   employeePortalSvc,
 					riskManagement:   riskManagementSvc,
 					task:             taskSvc,
+					document:         documentSvc,
 				}
 				loaders := f.newLoaders()
 				ctx := context.WithValue(r.Context(), loadersKey, loaders)
@@ -379,7 +383,7 @@ func (f *batchFetcher) fetchDocumentCommentsByThread(
 	}
 
 	for tenantID, threadIDs := range gidKeysByTenant(keys) {
-		comments, err := f.probo.Documents.LoadCommentsByThreadIDs(
+		comments, err := f.document.LoadCommentsByThreadIDs(
 			ctx,
 			scopeFromContext(ctx, tenantID),
 			threadIDs,
@@ -411,7 +415,7 @@ func (f *batchFetcher) fetchDocumentSuggestions(
 	result := make(map[gid.GID]*coredata.DocumentSuggestion, len(keys))
 
 	for tenantID, suggestionIDs := range gidKeysByTenant(keys) {
-		suggestions, err := f.probo.Documents.LoadSuggestionsByIDs(
+		suggestions, err := f.document.LoadSuggestionsByIDs(
 			ctx,
 			scopeFromContext(ctx, tenantID),
 			suggestionIDs,
@@ -435,7 +439,7 @@ func (f *batchFetcher) fetchDocumentCommentThreadsBySuggestion(
 	result := make(map[gid.GID]*coredata.DocumentCommentThread, len(keys))
 
 	for tenantID, suggestionIDs := range gidKeysByTenant(keys) {
-		threads, err := f.probo.Documents.LoadCommentThreadsBySuggestionIDs(
+		threads, err := f.document.LoadCommentThreadsBySuggestionIDs(
 			ctx,
 			scopeFromContext(ctx, tenantID),
 			suggestionIDs,
@@ -1093,7 +1097,7 @@ func (f *batchFetcher) fetchDocuments(ctx context.Context, keys []gid.GID) (map[
 	result := make(map[gid.GID]*coredata.Document, len(keys))
 
 	for tenantID, documentIDs := range gidKeysByTenant(keys) {
-		documents, err := f.probo.Documents.GetByIDs(
+		documents, err := f.document.GetByIDs(
 			ctx,
 			scopeFromContext(ctx, tenantID),
 			documentIDs...,

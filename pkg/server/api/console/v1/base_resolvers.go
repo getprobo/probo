@@ -21,6 +21,7 @@ import (
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/cookiebanner"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
@@ -140,9 +141,9 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			return types.NewTaskComment(taskComment), nil
 		}
 	case coredata.DocumentCommentThreadEntityType:
-		action = probo.ActionDocumentGet
+		action = documentpkg.ActionDocumentGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
-			thread, err := r.probo.Documents.GetCommentThread(ctx, scope, id)
+			thread, err := r.document.GetCommentThread(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}
@@ -150,9 +151,9 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			return types.NewDocumentCommentThread(thread), nil
 		}
 	case coredata.DocumentCommentEntityType:
-		action = probo.ActionDocumentGet
+		action = documentpkg.ActionDocumentGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
-			comment, err := r.probo.Documents.GetComment(ctx, scope, id)
+			comment, err := r.document.GetComment(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}
@@ -160,9 +161,9 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			return types.NewDocumentComment(comment), nil
 		}
 	case coredata.DocumentSuggestionEntityType:
-		action = probo.ActionDocumentGet
+		action = documentpkg.ActionDocumentGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
-			suggestion, err := r.probo.Documents.GetSuggestion(ctx, scope, id)
+			suggestion, err := r.document.GetSuggestion(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}
@@ -190,9 +191,9 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			return types.NewEvidence(evidence), nil
 		}
 	case coredata.DocumentEntityType:
-		action = probo.ActionDocumentGet
+		action = documentpkg.ActionDocumentGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
-			document, err := r.probo.Documents.Get(ctx, scope, id)
+			document, err := r.document.Get(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}
@@ -350,9 +351,9 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			return types.NewThirdPartyService(thirdPartyService), nil
 		}
 	case coredata.DocumentVersionEntityType:
-		action = probo.ActionDocumentVersionList
+		action = documentpkg.ActionDocumentVersionList
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
-			documentVersion, err := r.probo.Documents.GetVersion(ctx, scope, id)
+			documentVersion, err := r.document.GetVersion(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}
@@ -360,9 +361,9 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			return types.NewDocumentVersion(documentVersion), nil
 		}
 	case coredata.DocumentVersionSignatureEntityType:
-		action = probo.ActionDocumentVersionSignatureList
+		action = documentpkg.ActionDocumentVersionSignatureList
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
-			documentVersionSignature, err := r.probo.Documents.GetVersionSignature(ctx, scope, id)
+			documentVersionSignature, err := r.document.GetVersionSignature(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}
@@ -370,9 +371,9 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			return types.NewDocumentVersionSignature(documentVersionSignature), nil
 		}
 	case coredata.DocumentVersionApprovalQuorumEntityType:
-		action = probo.ActionDocumentVersionApprovalList
+		action = documentpkg.ActionDocumentVersionApprovalList
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
-			quorum, err := r.probo.DocumentApprovals.GetQuorum(ctx, scope, id)
+			quorum, err := r.document.Approvals.GetQuorum(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}

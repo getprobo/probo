@@ -17,6 +17,7 @@ import (
 	"go.probo.inc/probo/pkg/agentexecution"
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
@@ -241,7 +242,7 @@ func (r *organizationResolver) AccessReviewCampaigns(ctx context.Context, obj *t
 
 // AssetListDocument is the resolver for the assetListDocument field.
 func (r *organizationResolver) AssetListDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -256,7 +257,7 @@ func (r *organizationResolver) AssetListDocument(ctx context.Context, obj *types
 		return nil, nil
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, *assetDocumentID)
+	doc, err := r.document.Get(ctx, scope, *assetDocumentID)
 	if err != nil {
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get asset list document", err)
 	}
@@ -401,7 +402,7 @@ func (r *organizationResolver) DeactivatedAssets(ctx context.Context, obj *types
 
 // DataListDocument is the resolver for the dataListDocument field.
 func (r *organizationResolver) DataListDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -416,7 +417,7 @@ func (r *organizationResolver) DataListDocument(ctx context.Context, obj *types.
 		return nil, nil
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, *dataDocumentID)
+	doc, err := r.document.Get(ctx, scope, *dataDocumentID)
 	if err != nil {
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get data export document", err)
 	}
@@ -521,7 +522,7 @@ func (r *organizationResolver) AuditPrograms(ctx context.Context, obj *types.Org
 
 // FindingsDocument is the resolver for the findingsDocument field.
 func (r *organizationResolver) FindingsDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -536,7 +537,7 @@ func (r *organizationResolver) FindingsDocument(ctx context.Context, obj *types.
 		return nil, nil
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, *findingDocumentID)
+	doc, err := r.document.Get(ctx, scope, *findingDocumentID)
 	if err != nil {
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get finding list document", err)
 	}
@@ -1338,7 +1339,7 @@ func (r *organizationResolver) DataProtectionImpactAssessments(ctx context.Conte
 
 // DataProtectionImpactAssessmentsDocument is the resolver for the dataProtectionImpactAssessmentsDocument field.
 func (r *organizationResolver) DataProtectionImpactAssessmentsDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1353,7 +1354,7 @@ func (r *organizationResolver) DataProtectionImpactAssessmentsDocument(ctx conte
 		return nil, nil
 	}
 
-	document, err := r.probo.Documents.Get(ctx, scope, *documentID)
+	document, err := r.document.Get(ctx, scope, *documentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -1399,7 +1400,7 @@ func (r *organizationResolver) TransferImpactAssessments(ctx context.Context, ob
 
 // TransferImpactAssessmentsDocument is the resolver for the transferImpactAssessmentsDocument field.
 func (r *organizationResolver) TransferImpactAssessmentsDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1414,7 +1415,7 @@ func (r *organizationResolver) TransferImpactAssessmentsDocument(ctx context.Con
 		return nil, nil
 	}
 
-	document, err := r.probo.Documents.Get(ctx, scope, *documentID)
+	document, err := r.document.Get(ctx, scope, *documentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -1430,7 +1431,7 @@ func (r *organizationResolver) TransferImpactAssessmentsDocument(ctx context.Con
 
 // Documents is the resolver for the documents field.
 func (r *organizationResolver) Documents(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentOrderBy, filter *types.DocumentFilter) (*types.DocumentConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentList)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentList)
 	if err != nil {
 		return nil, err
 	}
@@ -1459,7 +1460,7 @@ func (r *organizationResolver) Documents(ctx context.Context, obj *types.Organiz
 			WithPublished(filter.Published)
 	}
 
-	page, err := r.probo.Documents.ListByOrganizationID(ctx, scope, obj.ID, cursor, documentFilter)
+	page, err := r.document.ListByOrganizationID(ctx, scope, obj.ID, cursor, documentFilter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot list organization documents", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -1543,7 +1544,7 @@ func (r *organizationResolver) InternalControls(ctx context.Context, obj *types.
 
 // ObligationsDocument is the resolver for the obligationsDocument field.
 func (r *organizationResolver) ObligationsDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1558,7 +1559,7 @@ func (r *organizationResolver) ObligationsDocument(ctx context.Context, obj *typ
 		return nil, nil
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, *obligationDocumentID)
+	doc, err := r.document.Get(ctx, scope, *obligationDocumentID)
 	if err != nil {
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get obligation list document", err)
 	}
@@ -1598,7 +1599,7 @@ func (r *organizationResolver) Obligations(ctx context.Context, obj *types.Organ
 
 // BusinessFunctionsDocument is the resolver for the businessFunctionsDocument field.
 func (r *organizationResolver) BusinessFunctionsDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1613,7 +1614,7 @@ func (r *organizationResolver) BusinessFunctionsDocument(ctx context.Context, ob
 		return nil, nil
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, *businessFunctionDocumentID)
+	doc, err := r.document.Get(ctx, scope, *businessFunctionDocumentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -1666,7 +1667,7 @@ func (r *organizationResolver) BusinessFunctions(ctx context.Context, obj *types
 
 // AiSystemsDocument is the resolver for the aiSystemsDocument field.
 func (r *organizationResolver) AiSystemsDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1681,7 +1682,7 @@ func (r *organizationResolver) AiSystemsDocument(ctx context.Context, obj *types
 		return nil, nil
 	}
 
-	doc, err := r.probo.Documents.Get(ctx, scope, *aiSystemDocumentID)
+	doc, err := r.document.Get(ctx, scope, *aiSystemDocumentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -1769,7 +1770,7 @@ func (r *organizationResolver) ProcessingActivities(ctx context.Context, obj *ty
 
 // ProcessingActivitiesDocument is the resolver for the processingActivitiesDocument field.
 func (r *organizationResolver) ProcessingActivitiesDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1784,7 +1785,7 @@ func (r *organizationResolver) ProcessingActivitiesDocument(ctx context.Context,
 		return nil, nil
 	}
 
-	document, err := r.probo.Documents.Get(ctx, scope, *documentID)
+	document, err := r.document.Get(ctx, scope, *documentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -1865,7 +1866,7 @@ func (r *organizationResolver) Risks(ctx context.Context, obj *types.Organizatio
 
 // RisksDocument is the resolver for the risksDocument field.
 func (r *organizationResolver) RisksDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -1880,7 +1881,7 @@ func (r *organizationResolver) RisksDocument(ctx context.Context, obj *types.Org
 		return nil, nil
 	}
 
-	document, err := r.probo.Documents.Get(ctx, scope, *documentID)
+	document, err := r.document.Get(ctx, scope, *documentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil
@@ -2236,7 +2237,7 @@ func (r *organizationResolver) ThirdParties(ctx context.Context, obj *types.Orga
 
 // ThirdPartiesDocument is the resolver for the thirdPartiesDocument field.
 func (r *organizationResolver) ThirdPartiesDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -2251,7 +2252,7 @@ func (r *organizationResolver) ThirdPartiesDocument(ctx context.Context, obj *ty
 		return nil, nil
 	}
 
-	document, err := r.probo.Documents.Get(ctx, scope, *documentID)
+	document, err := r.document.Get(ctx, scope, *documentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, nil

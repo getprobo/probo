@@ -33,9 +33,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.gearno.de/kit/httpclient"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/iam/oauth2"
 	"go.probo.inc/probo/pkg/iam/oauth2scope"
-	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/uri"
 )
 
@@ -115,7 +115,7 @@ func TestNewMetadata(t *testing.T) {
 
 	reg := oauth2scope.NewRegistry().Register(
 		map[coredata.OAuth2Scope][]string{
-			probo.ScopeV1DocumentRead: {"core:document:get"},
+			document.ScopeV1DocumentRead: {"core:document:get"},
 		},
 	)
 
@@ -176,7 +176,7 @@ func TestNewMetadata(t *testing.T) {
 
 			assert.Equal(t, expectedScopes, metadata.ScopesSupported)
 			assert.Contains(t, metadata.ScopesSupported, oauth2.ScopeOpenID)
-			assert.Contains(t, metadata.ScopesSupported, probo.ScopeV1DocumentRead)
+			assert.Contains(t, metadata.ScopesSupported, document.ScopeV1DocumentRead)
 		},
 	)
 
