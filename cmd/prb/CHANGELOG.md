@@ -4,6 +4,16 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.284.0] - 2026-12-10
+
+### Added
+
+- `treatment-plan` commands (`create`, `list`, `view`, `update`,
+  `delete`, `link-finding`, `unlink-finding`, `link-task`,
+  `unlink-task`) manage treatment plans, standalone objects linked to
+  findings and tasks. They are separate from `mitigation`, which
+  covers risk treatment plans
+
 ## [0.283.0] - 2026-12-10
 
 ### Changed
