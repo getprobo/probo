@@ -41,12 +41,12 @@ import { graphql } from "relay-runtime";
 import type { InventoryAssetDetailsCard_asset$key } from "#/__generated__/core/InventoryAssetDetailsCard_asset.graphql";
 import type { InventoryAssetDetailsCardMutation } from "#/__generated__/core/InventoryAssetDetailsCardMutation.graphql";
 import { PeopleMenu } from "#/components/people/PeopleMenu";
+import { TagList } from "#/components/tags/TagList";
 import { TonedCard } from "#/components/TonedCard/TonedCard";
 import { useMutation } from "#/lib/relay/useMutation";
 
 import { assetKindLabel } from "../_lib/assetKindLabel";
 
-import { AssetNameBadges } from "./AssetNameBadges";
 import { AssetStatusBadge } from "./AssetStatusBadge";
 import { AssetThirdPartySelect } from "./AssetThirdPartySelect";
 import { assetCardFields } from "./variants";
@@ -61,15 +61,7 @@ const inventoryAssetDetailsCardFragment = graphql`
     kind
     externalId
     region
-    tags(first: 100, orderBy: { direction: ASC, field: NAME }) {
-      totalCount
-      edges {
-        node {
-          id
-          name
-        }
-      }
-    }
+    ...TagList_taggable
     status
     lastSeenAt
     canUpdate: permission(action: "core:asset:update")
@@ -324,13 +316,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
             </Text>
           </AssetProperty>
           <AssetProperty className={wide()} label={t("details.fields.tags")}>
-            <AssetNameBadges
-              items={asset.tags?.edges.flatMap(edge => (
-                edge.node == null ? [] : [{ id: edge.node.id, name: edge.node.name }]
-              )) ?? []}
-              totalCount={asset.tags?.totalCount ?? 0}
-              emptyLabel={empty}
-            />
+            <TagList taggableKey={asset} emptyLabel={empty} />
           </AssetProperty>
         </div>
       </Form>

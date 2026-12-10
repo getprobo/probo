@@ -128,11 +128,6 @@ export const assetListRow = tv({
     mark: "relative z-1 shrink-0 pointer-events-auto",
     link: "block min-w-0",
     owner: "flex min-w-0 items-center gap-2",
-    badges: "flex w-full min-w-0 flex-wrap items-center gap-1",
-    // Keep each name at its own width so the row wraps. A name wider than
-    // the card is the only one that truncates.
-    badgeName: "max-w-full min-w-0 shrink-0 justify-start overflow-hidden",
-    badgeExtra: "shrink-0",
     badgeTrigger: "inline-flex",
     status: "uppercase",
     lastSeen: "overflow-hidden text-ellipsis whitespace-nowrap",
