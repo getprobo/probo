@@ -99,7 +99,11 @@ export function AssetTable(props: AssetTableProps) {
             >
               {t("list.columns.name")}
             </TableColumnHeaderCell>
-            <TableColumnHeaderCell className={tagsColumn()} width={assetColumnWidth.tags}>
+            <TableColumnHeaderCell
+              className={tagsColumn()}
+              minWidth={assetColumnWidth.tags}
+              width={assetColumnWidth.tags}
+            >
               {t("list.columns.tags")}
             </TableColumnHeaderCell>
             <TableColumnHeaderCell className={contentColumn()} width={assetColumnWidth.content}>

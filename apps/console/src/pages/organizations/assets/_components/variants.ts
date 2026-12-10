@@ -126,13 +126,14 @@ export const assetInlineSelect = tv({
 });
 
 // Name is clipped at 16rem: max-w-0 stops the nowrap title from widening
-// the column, and the min width is the floor. Tags and the text columns
-// hug their content (1% / max-content). The spare width is a trailing
-// column so Kind sits against the chips.
+// the column, and the min width is the floor. Tags is a fixed 12rem so
+// the fit measures the column, not the overflow trigger, and still has
+// room for one chip. Text columns hug their content. The spare width is
+// a trailing column so Kind sits against the tags.
 export const assetColumnWidth = {
   select: "3rem",
   name: "16rem",
-  tags: "max-content",
+  tags: "12rem",
   content: "1%",
   spare: "100%",
 } as const;
@@ -146,7 +147,7 @@ export const assetListRow = tv({
     badgeTrigger: "inline-flex",
     status: "uppercase",
     nameColumn: "max-w-0 overflow-hidden",
-    tagsColumn: "w-max whitespace-nowrap",
+    tagsColumn: "max-w-0 overflow-hidden",
     contentColumn: "whitespace-nowrap",
     seen: "whitespace-nowrap",
   },

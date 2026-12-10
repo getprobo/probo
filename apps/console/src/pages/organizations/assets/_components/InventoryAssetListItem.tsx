@@ -179,7 +179,11 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
           </TableLink>
         </span>
       </TableRowHeaderCell>
-      <TableCell className={tagsColumn()} width={assetColumnWidth.tags}>
+      <TableCell
+        className={tagsColumn()}
+        minWidth={assetColumnWidth.tags}
+        width={assetColumnWidth.tags}
+      >
         <TagList taggableKey={asset} labels={assetTagListLabels(t)} />
       </TableCell>
       <TableCell className={contentColumn()} width={assetColumnWidth.content}>
