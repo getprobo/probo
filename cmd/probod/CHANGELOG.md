@@ -4,6 +4,17 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.369.0] - 2026-12-10
+
+### Changed
+
+- Treatment plans are renamed to mitigations across the product. The
+  console moves from `/treatment-plans` to `/mitigations`, and the
+  GraphQL types, operations, and MCP tools use the `Mitigation` name.
+  The database migration renames the tables, columns, and enum type.
+  Entity type IDs are unchanged. Clients that call the old treatment
+  plan names or URLs must switch to the new ones
+
 ## [0.368.0] - 2026-12-09
 
 ### Added
