@@ -48,6 +48,8 @@
  *   sky    — informational
  *   indigo — action / brand accent
  *   lime   — brand wash (step 9 only; not a Radix scale)
+ *   cyan, teal, grass, orange, crimson, plum, violet
+ *          — tag dots only (step 9; not for status or chrome)
  *
  * Dark mode: toggle .dark on <html>. Radix dark imports handle the rest.
  * P3 wide gamut: included automatically via @radix-ui/colors @supports blocks.
@@ -75,6 +77,20 @@
 @import "@radix-ui/colors/sky-dark.css";
 @import "@radix-ui/colors/indigo.css";
 @import "@radix-ui/colors/indigo-dark.css";
+@import "@radix-ui/colors/cyan.css";
+@import "@radix-ui/colors/cyan-dark.css";
+@import "@radix-ui/colors/teal.css";
+@import "@radix-ui/colors/teal-dark.css";
+@import "@radix-ui/colors/grass.css";
+@import "@radix-ui/colors/grass-dark.css";
+@import "@radix-ui/colors/orange.css";
+@import "@radix-ui/colors/orange-dark.css";
+@import "@radix-ui/colors/crimson.css";
+@import "@radix-ui/colors/crimson-dark.css";
+@import "@radix-ui/colors/plum.css";
+@import "@radix-ui/colors/plum-dark.css";
+@import "@radix-ui/colors/violet.css";
+@import "@radix-ui/colors/violet-dark.css";
 
 /* Alpha scales + black alpha — power the sand-a* utilities and the shadows. */
 @import "@radix-ui/colors/sand-alpha.css";
@@ -235,6 +251,15 @@
     --color-indigo-10: var(--indigo-10);
     --color-indigo-11: var(--indigo-11);
     --color-indigo-12: var(--indigo-12);
+
+    /* Tag dots only. Step 9 solid — do not expose steps 1–8 or 10–12. */
+    --color-cyan-9: var(--cyan-9);
+    --color-teal-9: var(--teal-9);
+    --color-grass-9: var(--grass-9);
+    --color-orange-9: var(--orange-9);
+    --color-crimson-9: var(--crimson-9);
+    --color-plum-9: var(--plum-9);
+    --color-violet-9: var(--violet-9);
 
     /* lime — brand wash solid (step 9 only) */
     --color-lime-9: var(--lime-9);
