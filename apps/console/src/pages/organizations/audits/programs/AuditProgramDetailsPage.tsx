@@ -186,22 +186,23 @@ export function AuditProgramDetailsPage({ queryRef }: AuditProgramDetailsPagePro
   });
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <Link
         to={{ pathname: programsPath, search: location.search }}
         size={2}
         color="neutral"
         underline={false}
         iconStart={<CaretLeftIcon />}
+        className="self-start"
       >
         {t("auditPrograms.details.back")}
       </Link>
       <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1">
-          <Heading size={6}>
+        <div className="flex min-w-0 flex-col gap-2">
+          <Heading level={1} size={6} weight="medium" highContrast>
             {auditProgram.name}
           </Heading>
-          <Text size={2} color="neutral">
+          <Text size={2} color="faint">
             {auditProgram.framework.name}
           </Text>
         </div>
@@ -316,7 +317,7 @@ export function AuditProgramDetailsPage({ queryRef }: AuditProgramDetailsPagePro
 
       <Card size={2} className="space-y-4">
         <div className="flex items-center gap-2">
-          <Heading level={2} size={4}>
+          <Heading level={2} size={4} weight="medium" highContrast>
             {t("auditPrograms.details.audits.title")}
           </Heading>
           <Badge color="neutral">{auditsData.audits.totalCount}</Badge>

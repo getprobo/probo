@@ -170,7 +170,7 @@ export default function NewAuditPage() {
   return (
     <form
       noValidate
-      className="space-y-6"
+      className="flex flex-col gap-6"
       onSubmit={e => void handleSubmit(onSubmit)(e)}
     >
       <Link
@@ -179,12 +179,13 @@ export default function NewAuditPage() {
         color="neutral"
         underline={false}
         iconStart={<CaretLeftIcon />}
+        className="self-start"
       >
         {t("auditsPage.title")}
       </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <Heading size={6}>
+        <Heading level={1} size={6} weight="medium" highContrast>
           {t("createAuditDialog.breadcrumb.newAudit")}
         </Heading>
         <Button type="submit" disabled={formState.isSubmitting}>
@@ -193,7 +194,7 @@ export default function NewAuditPage() {
       </div>
 
       <Card size={2} className="space-y-4">
-        <Heading level={2} size={4}>
+        <Heading level={2} size={4} weight="medium" highContrast>
           {t("auditDetailsPage.frameworks.title")}
         </Heading>
         <Suspense
@@ -360,7 +361,7 @@ export default function NewAuditPage() {
 
         <Card size={2} className="space-y-4">
           <div className="space-y-1">
-            <Heading level={2} size={4}>
+            <Heading level={2} size={4} weight="medium" highContrast>
               {t("auditDetailsPage.report.title")}
             </Heading>
             <Text size={2} color="neutral">

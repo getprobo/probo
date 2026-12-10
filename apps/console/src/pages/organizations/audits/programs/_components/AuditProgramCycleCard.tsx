@@ -95,7 +95,7 @@ export function AuditProgramCycleCard({ auditProgramKey }: AuditProgramCycleCard
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">
-            <Heading level={3} size={4}>
+            <Heading level={3} size={4} weight="medium" highContrast>
               {t("auditPrograms.cycle.title")}
             </Heading>
             <AuditProgramStatusBadge status={cycle.status} />

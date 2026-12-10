@@ -266,13 +266,14 @@ export default function AuditDetailsPage(props: Props) {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-6">
       <Link
         to={{ pathname: auditsPath, search: location.search }}
         size={2}
         color="neutral"
         underline={false}
         iconStart={<CaretLeftIcon />}
+        className="self-start"
       >
         {t("auditsPage.title")}
       </Link>
@@ -287,7 +288,7 @@ export default function AuditDetailsPage(props: Props) {
               darkLogoURL={framework.darkLogo?.downloadUrl}
             />
           ))}
-          <Heading size={6}>
+          <Heading level={1} size={6} weight="medium" highContrast>
             {frameworkLabel || t("auditsPage.row.unknownFramework")}
           </Heading>
           <Badge color={getAuditStateBadgeColor(auditEntry.state || "NOT_STARTED")}>
@@ -321,7 +322,7 @@ export default function AuditDetailsPage(props: Props) {
       </div>
 
       <Card size={2} className="space-y-4">
-        <Heading level={2} size={4}>
+        <Heading level={2} size={4} weight="medium" highContrast>
           {t("auditDetailsPage.frameworks.title")}
         </Heading>
         {frameworks.length === 0 && (
@@ -561,7 +562,7 @@ export default function AuditDetailsPage(props: Props) {
         </Card>
 
         <Card size={2} className="space-y-4">
-          <Heading level={2} size={4}>
+          <Heading level={2} size={4} weight="medium" highContrast>
             {t("auditDetailsPage.report.title")}
           </Heading>
 

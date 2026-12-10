@@ -121,13 +121,13 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
   usePageTitle(t("auditPrograms.list.title"));
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <Heading size={6}>
+    <div className="flex flex-col gap-6">
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex min-w-0 flex-col gap-2">
+          <Heading level={1} size={6} weight="medium" highContrast>
             {t("auditPrograms.list.title")}
           </Heading>
-          <Text size={2} color="neutral">
+          <Text size={2} color="faint">
             {t("auditPrograms.list.description")}
           </Text>
         </div>

@@ -97,7 +97,7 @@ export default function NewAuditProgramPage() {
   return (
     <form
       noValidate
-      className="space-y-6"
+      className="flex flex-col gap-6"
       onSubmit={e => void handleSubmit(onSubmit)(e).catch(() => {})}
     >
       <Link
@@ -106,12 +106,13 @@ export default function NewAuditProgramPage() {
         color="neutral"
         underline={false}
         iconStart={<CaretLeftIcon />}
+        className="self-start"
       >
         {t("auditPrograms.list.title")}
       </Link>
 
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <Heading size={6}>
+        <Heading level={1} size={6} weight="medium" highContrast>
           {t("auditPrograms.create.breadcrumb.new")}
         </Heading>
         <Button type="submit" disabled={formState.isSubmitting}>
