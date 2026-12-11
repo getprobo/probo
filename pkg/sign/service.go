@@ -236,6 +236,26 @@ func (s *Service) GetSigningConfig(
 	return &cfg, nil
 }
 
+func (s *Service) CountSigningConfigs(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+) (int, error) {
+	var count int
+
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		var configs coredata.DocumentSigningConfigs
+		var err error
+		count, err = configs.CountByOrganizationID(ctx, conn, scope, organizationID)
+		return err
+	})
+	if err != nil {
+		return 0, fmt.Errorf("cannot count signing configs: %w", err)
+	}
+
+	return count, nil
+}
+
 func (s *Service) ListSigningConfigs(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -750,6 +770,46 @@ func (s *Service) GetSubject(
 	}
 
 	return &subj, nil
+}
+
+func (s *Service) CountAcceptancesForConfig(
+	ctx context.Context,
+	scope coredata.Scoper,
+	configID gid.GID,
+) (int, error) {
+	var count int
+
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		var acceptances coredata.ClickwrapAcceptances
+		var err error
+		count, err = acceptances.CountBySigningConfigID(ctx, conn, scope, configID)
+		return err
+	})
+	if err != nil {
+		return 0, fmt.Errorf("cannot count acceptances: %w", err)
+	}
+
+	return count, nil
+}
+
+func (s *Service) CountAcceptancesForSubject(
+	ctx context.Context,
+	scope coredata.Scoper,
+	subjectID gid.GID,
+) (int, error) {
+	var count int
+
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		var acceptances coredata.ClickwrapAcceptances
+		var err error
+		count, err = acceptances.CountBySubjectID(ctx, conn, scope, subjectID)
+		return err
+	})
+	if err != nil {
+		return 0, fmt.Errorf("cannot count subject acceptances: %w", err)
+	}
+
+	return count, nil
 }
 
 // ListAcceptancesForConfig returns paginated acceptances for a signing config.

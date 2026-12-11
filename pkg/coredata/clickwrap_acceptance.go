@@ -384,6 +384,58 @@ func (a ClickwrapAcceptance) CursorKey(orderBy ClickwrapAcceptanceOrderField) pa
 	panic(fmt.Sprintf("unsupported order by: %s", orderBy))
 }
 
+func (as *ClickwrapAcceptances) CountBySigningConfigID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	signingConfigID gid.GID,
+) (int, error) {
+	q := `
+SELECT
+	COUNT(id)
+FROM clickwrap_acceptances
+WHERE %s
+	AND signing_config_id = @signing_config_id
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"signing_config_id": signingConfigID}
+	maps.Copy(args, scope.SQLArguments())
+
+	var count int
+	if err := conn.QueryRow(ctx, q, args).Scan(&count); err != nil {
+		return 0, fmt.Errorf("cannot count clickwrap acceptances: %w", err)
+	}
+
+	return count, nil
+}
+
+func (as *ClickwrapAcceptances) CountBySubjectID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	subjectID gid.GID,
+) (int, error) {
+	q := `
+SELECT
+	COUNT(id)
+FROM clickwrap_acceptances
+WHERE %s
+	AND subject_id = @subject_id
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"subject_id": subjectID}
+	maps.Copy(args, scope.SQLArguments())
+
+	var count int
+	if err := conn.QueryRow(ctx, q, args).Scan(&count); err != nil {
+		return 0, fmt.Errorf("cannot count clickwrap acceptances: %w", err)
+	}
+
+	return count, nil
+}
+
 func (as *ClickwrapAcceptances) LoadBySigningConfigID(
 	ctx context.Context,
 	conn pg.Querier,

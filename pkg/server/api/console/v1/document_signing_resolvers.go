@@ -124,7 +124,16 @@ func (r *clickwrapSubjectResolver) Acceptances(ctx context.Context, obj *types.C
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewClickwrapAcceptanceConnection(conn), nil
+	result := types.NewClickwrapAcceptanceConnection(conn)
+	count, err := r.sign.CountAcceptancesForSubject(ctx, scope, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot count subject acceptances", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+	result.TotalCount = count
+
+	return result, nil
 }
 
 // TotalCount resolves the totalCount field on ClickwrapSubjectConnection.
@@ -169,7 +178,16 @@ func (r *documentSigningConfigResolver) Acceptances(ctx context.Context, obj *ty
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewClickwrapAcceptanceConnection(conn), nil
+	result := types.NewClickwrapAcceptanceConnection(conn)
+	count, err := r.sign.CountAcceptancesForConfig(ctx, scope, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot count acceptances", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+	result.TotalCount = count
+
+	return result, nil
 }
 
 // IntegrationHealth resolves the integrationHealth field on DocumentSigningConfig.
@@ -203,7 +221,19 @@ func (r *documentSigningConfigResolver) Permission(ctx context.Context, obj *typ
 
 // TotalCount resolves the totalCount field on DocumentSigningConfigConnection.
 func (r *documentSigningConfigConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentSigningConfigConnection) (*int, error) {
-	return &obj.TotalCount, nil
+	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentSigningConfigList)
+	if err != nil {
+		return nil, err
+	}
+
+	count, err := r.sign.CountSigningConfigs(ctx, scope, obj.ParentID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot count document signing configs", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return new(count), nil
 }
 
 // CreateDocumentSigningConfig creates a new signing config.

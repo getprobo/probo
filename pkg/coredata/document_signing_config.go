@@ -341,6 +341,32 @@ func (c DocumentSigningConfig) CursorKey(orderBy DocumentSigningConfigOrderField
 	panic(fmt.Sprintf("unsupported order by: %s", orderBy))
 }
 
+func (cs *DocumentSigningConfigs) CountByOrganizationID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+) (int, error) {
+	q := `
+SELECT
+	COUNT(id)
+FROM document_signing_configs
+WHERE %s
+	AND organization_id = @organization_id
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"organization_id": organizationID}
+	maps.Copy(args, scope.SQLArguments())
+
+	var count int
+	if err := conn.QueryRow(ctx, q, args).Scan(&count); err != nil {
+		return 0, fmt.Errorf("cannot count document signing configs: %w", err)
+	}
+
+	return count, nil
+}
+
 func (cs *DocumentSigningConfigs) LoadByOrganizationID(
 	ctx context.Context,
 	conn pg.Querier,
