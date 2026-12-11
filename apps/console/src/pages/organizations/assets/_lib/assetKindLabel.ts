@@ -18,20 +18,23 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { AssetNameBadges } from "./AssetNameBadges";
+import type { TFunction } from "i18next";
 
-interface AssetThirdPartiesProps {
-  thirdParties: readonly { id: string; name: string }[];
-  totalCount: number;
-  emptyLabel: string;
-}
+// Kind ids are dotted paths (aws.ec2.instance). i18next uses that same
+// separator, so the catalog nests one object per segment. A kind the
+// catalog does not know stays the stored id.
+export function assetKindLabel(
+  kind: string | null | undefined,
+  t: TFunction,
+): string | null {
+  if (kind == null) {
+    return null;
+  }
 
-export function AssetThirdParties(props: AssetThirdPartiesProps) {
-  return (
-    <AssetNameBadges
-      items={props.thirdParties}
-      totalCount={props.totalCount}
-      emptyLabel={props.emptyLabel}
-    />
-  );
+  const value = kind.trim();
+  if (value === "") {
+    return null;
+  }
+
+  return t(`list.kinds.${value}`, { defaultValue: value });
 }

@@ -11,6 +11,7 @@
       "provider": "Fournisseur",
       "kind": "Nature",
       "region": "Région",
+      "account": "Compte",
       "owner": "Propriétaire",
       "thirdParties": "Tiers",
       "status": "Statut",
@@ -23,6 +24,57 @@
     "statuses": {
       "active": "Actif",
       "deactivated": "Désactivé"
+    },
+    "kinds": {
+      "aws": {
+        "apigateway": {
+          "rest_api": "API Gateway"
+        },
+        "cloudfront": {
+          "distribution": "Distribution CloudFront"
+        },
+        "dynamodb": {
+          "table": "Table DynamoDB"
+        },
+        "ec2": {
+          "address": "Adresse IP Elastic",
+          "instance": "Instance EC2",
+          "internet_gateway": "Passerelle Internet",
+          "nat_gateway": "Passerelle NAT",
+          "security_group": "Groupe de sécurité",
+          "subnet": "Sous-réseau",
+          "transit_gateway": "Passerelle de transit",
+          "vpc": "VPC",
+          "vpc_endpoint": "Point de terminaison VPC",
+          "vpc_peering_connection": "Connexion d'appairage VPC",
+          "vpn_connection": "Connexion VPN"
+        },
+        "ecs": {
+          "service": "Service ECS"
+        },
+        "eks": {
+          "cluster": "Cluster EKS"
+        },
+        "elasticloadbalancing": {
+          "load_balancer": "Équilibreur de charge"
+        },
+        "lambda": {
+          "function": "Fonction Lambda"
+        },
+        "rds": {
+          "db_automated_backup": "Sauvegarde automatique RDS",
+          "db_instance": "Base de données RDS",
+          "db_parameter_group": "Groupe de paramètres RDS",
+          "db_snapshot": "Instantané RDS",
+          "db_subnet_group": "Groupe de sous-réseaux RDS"
+        },
+        "route53": {
+          "hosted_zone": "Zone hébergée Route 53"
+        },
+        "s3": {
+          "bucket": "Compartiment S3"
+        }
+      }
     },
     "views": {
       "ariaLabel": "Listes d'actifs",
@@ -45,8 +97,11 @@
     },
     "actions": {
       "add": "Ajouter un actif",
-      "editFields": "Modifier les responsables et les tiers",
+      "editFields": "Modifier les responsables",
       "doneEditing": "Terminer la modification",
+      "select": "Sélectionner les actifs",
+      "doneSelecting": "Terminer la sélection",
+      "updateOwner": "Modifier le propriétaire",
       "publish": "Publier",
       "publishCount": "Publier ({{count}})",
       "more": "Autres actions",
@@ -69,12 +124,16 @@
       "deactivatedMany": "{{count}} actifs désactivés",
       "restored": "Actif restauré",
       "saved": "Actif enregistré",
+      "ownerUpdated": "Propriétaire modifié",
+      "ownerUpdatedMany": "Propriétaire modifié sur {{count}} actifs",
       "refreshStarted": "Synchronisation des actifs demandée"
     },
     "errors": {
       "deactivate": "Impossible de désactiver l'actif",
       "restore": "Impossible de restaurer l'actif",
       "save": "Impossible d'enregistrer l'actif",
+      "updateOwner": "Impossible de modifier le propriétaire",
+      "updateOwnerPartial": "Propriétaire modifié sur {{updated}} actifs sur {{count}}. Les autres n'ont pas été enregistrés.",
       "refresh": "Impossible d'actualiser les actifs"
     },
     "deactivateConfirmation": "Désactiver {{name}} ? Il quitte le registre actif et pourra être restauré.",

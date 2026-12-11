@@ -11,6 +11,7 @@
       "provider": "Provider",
       "kind": "Soort",
       "region": "Regio",
+      "account": "Account",
       "owner": "Eigenaar",
       "thirdParties": "Derde partijen",
       "status": "Status",
@@ -23,6 +24,57 @@
     "statuses": {
       "active": "Actief",
       "deactivated": "Gedeactiveerd"
+    },
+    "kinds": {
+      "aws": {
+        "apigateway": {
+          "rest_api": "API Gateway-API"
+        },
+        "cloudfront": {
+          "distribution": "CloudFront-distributie"
+        },
+        "dynamodb": {
+          "table": "DynamoDB-tabel"
+        },
+        "ec2": {
+          "address": "Elastic IP-adres",
+          "instance": "EC2-instantie",
+          "internet_gateway": "Internetgateway",
+          "nat_gateway": "NAT-gateway",
+          "security_group": "Beveiligingsgroep",
+          "subnet": "Subnet",
+          "transit_gateway": "Transit-gateway",
+          "vpc": "VPC",
+          "vpc_endpoint": "VPC-eindpunt",
+          "vpc_peering_connection": "VPC-peeringverbinding",
+          "vpn_connection": "VPN-verbinding"
+        },
+        "ecs": {
+          "service": "ECS-service"
+        },
+        "eks": {
+          "cluster": "EKS-cluster"
+        },
+        "elasticloadbalancing": {
+          "load_balancer": "Load balancer"
+        },
+        "lambda": {
+          "function": "Lambda-functie"
+        },
+        "rds": {
+          "db_automated_backup": "Automatische RDS-back-up",
+          "db_instance": "RDS-database",
+          "db_parameter_group": "RDS-parametergroep",
+          "db_snapshot": "RDS-snapshot",
+          "db_subnet_group": "RDS-subnetgroep"
+        },
+        "route53": {
+          "hosted_zone": "Route 53-gehoste zone"
+        },
+        "s3": {
+          "bucket": "S3-bucket"
+        }
+      }
     },
     "views": {
       "ariaLabel": "Assetlijsten",
@@ -46,8 +98,11 @@
     },
     "actions": {
       "add": "Asset toevoegen",
-      "editFields": "Eigenaren en derde partijen bewerken",
+      "editFields": "Eigenaren bewerken",
       "doneEditing": "Klaar met bewerken",
+      "select": "Assets selecteren",
+      "doneSelecting": "Klaar met selecteren",
+      "updateOwner": "Eigenaar bijwerken",
       "publish": "Publiceren",
       "publishCount": "Publiceren ({{count}})",
       "more": "Meer acties",
@@ -70,12 +125,16 @@
       "deactivatedMany": "{{count}} assets gedeactiveerd",
       "restored": "Asset hersteld",
       "saved": "Asset opgeslagen",
+      "ownerUpdated": "Eigenaar bijgewerkt",
+      "ownerUpdatedMany": "Eigenaar bijgewerkt voor {{count}} assets",
       "refreshStarted": "Assetsynchronisatie aangevraagd"
     },
     "errors": {
       "deactivate": "De asset kon niet worden gedeactiveerd",
       "restore": "De asset kon niet worden hersteld",
       "save": "De asset kon niet worden opgeslagen",
+      "updateOwner": "De eigenaar kon niet worden bijgewerkt",
+      "updateOwnerPartial": "Eigenaar bijgewerkt voor {{updated}} van {{count}} assets. De rest is niet opgeslagen.",
       "refresh": "De assets konden niet worden vernieuwd"
     },
     "deactivateConfirmation": "{{name}} deactiveren? De asset verlaat het actieve register en kan later worden hersteld.",

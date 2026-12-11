@@ -87,6 +87,8 @@ func TestAssetSync_RecordsDiscoveredRow(t *testing.T) {
 	require.NotNil(t, asset.ConnectorID)
 	assert.Equal(t, seeded.account.ConnectorID, *asset.ConnectorID)
 	assert.NotEqual(t, seeded.account.ID, *asset.ConnectorID)
+	require.NotNil(t, asset.ConnectorAccountID)
+	assert.Equal(t, seeded.account.ID, *asset.ConnectorAccountID)
 	assert.Nil(t, asset.OwnerID)
 	assert.Nil(t, asset.DataTypesStored)
 	assert.Equal(t, "cdn", asset.Name)
@@ -180,6 +182,8 @@ func TestAssetSync_SecondAccountUpdatesSameConnectorRow(t *testing.T) {
 	assert.Equal(t, "app-from-second-account", asset.Name)
 	require.NotNil(t, asset.ConnectorID)
 	assert.Equal(t, seeded.account.ConnectorID, *asset.ConnectorID)
+	require.NotNil(t, asset.ConnectorAccountID)
+	assert.Equal(t, seeded.account.ID, *asset.ConnectorAccountID)
 }
 
 func TestAssetSync_MissingAssetKeepsLastSeen(t *testing.T) {

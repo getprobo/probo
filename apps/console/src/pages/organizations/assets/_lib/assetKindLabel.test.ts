@@ -1,0 +1,166 @@
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { createInstance, type Resource, type TFunction } from "i18next";
+import { describe, expect, it } from "vitest";
+
+import { assetKindLabel } from "./assetKindLabel";
+
+const assetKinds = [
+  "aws.apigateway.rest_api",
+  "aws.cloudfront.distribution",
+  "aws.dynamodb.table",
+  "aws.ec2.address",
+  "aws.ec2.instance",
+  "aws.ec2.internet_gateway",
+  "aws.ec2.nat_gateway",
+  "aws.ec2.security_group",
+  "aws.ec2.subnet",
+  "aws.ec2.transit_gateway",
+  "aws.ec2.vpc",
+  "aws.ec2.vpc_endpoint",
+  "aws.ec2.vpc_peering_connection",
+  "aws.ec2.vpn_connection",
+  "aws.ecs.service",
+  "aws.eks.cluster",
+  "aws.elasticloadbalancing.load_balancer",
+  "aws.lambda.function",
+  "aws.rds.db_automated_backup",
+  "aws.rds.db_instance",
+  "aws.rds.db_parameter_group",
+  "aws.rds.db_snapshot",
+  "aws.rds.db_subnet_group",
+  "aws.route53.hosted_zone",
+  "aws.s3.bucket",
+] as const;
+
+describe("assetKindLabel", () => {
+  const t = ((key: string, options?: { defaultValue?: string }) => {
+    if (key === "list.kinds.aws.ec2.instance") {
+      return "EC2 instance";
+    }
+    return options?.defaultValue ?? key;
+  }) as TFunction;
+
+  it("uses the catalog label for a known kind", () => {
+    expect(assetKindLabel("aws.ec2.instance", t)).toBe("EC2 instance");
+  });
+
+  it("keeps an unknown kind as its stored id", () => {
+    expect(assetKindLabel("custom.widget", t)).toBe("custom.widget");
+  });
+
+  it("is empty when the asset has no kind", () => {
+    expect(assetKindLabel(null, t)).toBeNull();
+    expect(assetKindLabel(undefined, t)).toBeNull();
+    expect(assetKindLabel("  ", t)).toBeNull();
+  });
+});
+
+describe("asset kind catalogs", () => {
+  const localesDir = join(dirname(fileURLToPath(import.meta.url)), "../_locales");
+
+  it("names every discovered kind in each locale", () => {
+    const leaves = ["en-US", "fr-FR", "nl-NL"].map(locale => ({
+      locale,
+      labels: kindLeaves(readCatalog(join(localesDir, `${locale}.json`))),
+    }));
+    const [english, ...rest] = leaves;
+    expect(english?.labels.size).toBe(assetKinds.length);
+
+    for (const kind of assetKinds) {
+      const label = english?.labels.get(kind);
+      expect(label, kind).toEqual(expect.any(String));
+      expect(label?.trim(), kind).not.toBe("");
+      expect(label, kind).not.toBe(kind);
+    }
+
+    for (const catalog of rest) {
+      expect([...catalog.labels.keys()].sort(), catalog.locale).toEqual([...assetKinds].sort());
+      for (const kind of assetKinds) {
+        const label = catalog.labels.get(kind);
+        expect(label?.trim(), `${catalog.locale} ${kind}`).not.toBe("");
+        expect(label, `${catalog.locale} ${kind}`).not.toBe(kind);
+      }
+    }
+
+    const french = rest.find(catalog => catalog.locale === "fr-FR");
+    expect(french?.labels.get("aws.apigateway.rest_api")).toBe("API Gateway");
+  });
+
+  it("resolves a kind through the assets catalog", async () => {
+    const catalog = readCatalog(join(localesDir, "en-US.json"));
+    const i18n = createInstance();
+    await i18n.init({
+      lng: "en-US",
+      fallbackLng: "en-US",
+      defaultNS: "organizations/assets",
+      ns: ["organizations/assets"],
+      resources: {
+        "en-US": {
+          "organizations/assets": catalog as Resource,
+        },
+      },
+      interpolation: { escapeValue: false },
+    });
+
+    const t = i18n.getFixedT("en-US", "organizations/assets");
+    expect(assetKindLabel("aws.ec2.instance", t)).toBe("EC2 instance");
+  });
+});
+
+function readCatalog(path: string): unknown {
+  return JSON.parse(readFileSync(path, "utf8")) as unknown;
+}
+
+function kindLeaves(catalog: unknown): Map<string, string> {
+  const list = record(catalog)?.list;
+  const kinds = record(list)?.kinds;
+  const labels = new Map<string, string>();
+  collect(kinds, [], labels);
+  return labels;
+}
+
+function collect(node: unknown, path: string[], labels: Map<string, string>) {
+  if (typeof node === "string") {
+    labels.set(path.join("."), node);
+    return;
+  }
+
+  const entries = record(node);
+  if (entries == null) {
+    return;
+  }
+
+  for (const [key, value] of Object.entries(entries)) {
+    collect(value, [...path, key], labels);
+  }
+}
+
+function record(value: unknown): Record<string, unknown> | null {
+  if (value == null || typeof value !== "object" || Array.isArray(value)) {
+    return null;
+  }
+  return value as Record<string, unknown>;
+}
