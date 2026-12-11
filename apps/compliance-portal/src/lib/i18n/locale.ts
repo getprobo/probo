@@ -29,6 +29,7 @@ import {
 export const URL_LOCALES = [
   "en",
   "fr",
+  "ar",
   "de",
   "es",
   "id",
@@ -50,6 +51,7 @@ const DEFAULT_URL_LOCALE: UrlLocale = "en";
 const LANGUAGE_TO_URL_LOCALE: Record<SupportedLanguage, UrlLocale> = {
   "en-US": "en",
   "fr-FR": "fr",
+  "ar-SA": "ar",
   "de-DE": "de",
   "es-ES": "es",
   "id-ID": "id",
@@ -72,6 +74,7 @@ const URL_LOCALE_TO_LANGUAGE = Object.fromEntries(
 export const URL_LOCALE_LABELS: Record<UrlLocale, string> = {
   en: "English",
   fr: "Français",
+  ar: "العربية",
   de: "Deutsch",
   es: "Español",
   id: "Bahasa Indonesia",

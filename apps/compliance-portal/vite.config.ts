@@ -204,6 +204,8 @@ function goHtmlTemplateDevDefaults(): Plugin {
               /\{\{if \.HTMLLang\}\}\{\{\.HTMLLang\}\}\{\{else\}\}en\{\{end\}\}/g,
               "en",
             )
+            // Dev always serves lang="en", so drop the RTL dir conditional.
+            .replace(/\{\{if eq \.HTMLLang "ar"\}\} dir="rtl"\{\{end\}\}/g, "")
             .replace(
               /\{\{if \.FaviconURL\}\}\{\{\.FaviconURL\}\}\{\{else\}\}(\/favicons\/favicon\.ico)\{\{end\}\}/g,
               "$1",
