@@ -18,28 +18,29 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Button, Section, Text } from "react-email";
-import * as React from "react";
+import { Button, Section, Text } from 'react-email';
+import * as React from 'react';
 import EmailLayout, {
   bodyText,
   button,
   buttonContainer,
-} from "./components/EmailLayout";
+} from './components/EmailLayout';
 
 export const CompliancePortalAccess = () => {
   return (
     <EmailLayout
-      subject={`Compliance Page Access Invitation - ${"{{.OrganizationName}}"}`}
+      subject={'{{.OrganizationName}}: your compliance page access is ready'}
+      preview={'You now have access to {{.OrganizationName}} security and compliance documentation.'}
+      brandMode="org"
+      contextEyebrow="Compliance Page"
     >
-      <Text style={bodyText}>
-        You have been granted access to{" "}
-        <strong>{"{{.OrganizationName}}"}</strong>'s compliance page! Click the
-        button below to access it:
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} granted you access to its compliance page and security documentation.'}
       </Text>
 
       <Section style={buttonContainer}>
-        <Button style={button} href={"{{.BaseURL}}"}>
-          Access Compliance Page
+        <Button className="pe-btn" style={button} href={'{{.BaseURL}}'}>
+          Open compliance page
         </Button>
       </Section>
     </EmailLayout>

@@ -1,10 +1,8 @@
-Probo
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+Your Probo {{.ExportLabel}} export finished generating and is ready to download.
 
-Your {{.ExportLabel}} export has been completed successfully. Click the link below to download it:
+Download export: {{.DownloadUrl}}
 
-{{.DownloadUrl}}
-
+---
 {{.SenderCompanyHeadquarterAddress}}
-Powered By Probo

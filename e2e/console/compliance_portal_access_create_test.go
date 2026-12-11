@@ -139,7 +139,7 @@ func requireAccessMailpitMessageEventually(
 	t.Helper()
 
 	expectedSubject := fmt.Sprintf(
-		"Compliance Portal Access Invitation - %s",
+		"%s: your compliance page access is ready",
 		queryOrganizationName(t, client),
 	)
 	searchQuery := fmt.Sprintf("to:%s", recipientEmail)

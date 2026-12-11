@@ -20,18 +20,26 @@
 
 import { Button, Section, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, button, buttonContainer } from './components/EmailLayout';
+import EmailLayout, {
+  bodyText,
+  button,
+  buttonContainer,
+} from './components/EmailLayout';
 
 export const LogExport = () => {
   return (
-    <EmailLayout subject={'{{.Subject}}'}>
-      <Text style={bodyText}>
-        Your {'{{.ExportLabel}}'} export has been completed successfully. Click the button below to download it:
+    <EmailLayout
+      subject={'{{.Subject}}'}
+      preview={'Your Probo {{.ExportLabel}} export finished generating and is ready to download.'}
+      brandMode="probo"
+    >
+      <Text className="pe-ink" style={bodyText}>
+        {'Your Probo {{.ExportLabel}} export finished generating and is ready to download.'}
       </Text>
 
       <Section style={buttonContainer}>
-        <Button style={button} href={'{{.DownloadUrl}}'}>
-          Download Export
+        <Button className="pe-btn" style={button} href={'{{.DownloadUrl}}'}>
+          Download export
         </Button>
       </Section>
     </EmailLayout>
