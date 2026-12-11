@@ -40,6 +40,7 @@ import (
 	"go.probo.inc/probo/pkg/cli/config"
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
@@ -980,7 +981,8 @@ func cliTokenScopes() []string {
 		Register(resourcealias.OAuth2ScopeMappings).
 		Register(itam.OAuth2ScopeMappings).
 		Register(riskmanagement.OAuth2ScopeMappings).
-		Register(task.OAuth2ScopeMappings)
+		Register(task.OAuth2ScopeMappings).
+		Register(document.OAuth2ScopeMappings)
 
 	var scopes []string
 

@@ -118,51 +118,6 @@ const (
 	ActionEvidenceList   = "core:evidence:list"
 	ActionEvidenceDelete = "core:evidence:delete"
 
-	// Document actions
-	ActionDocumentGet       = "core:document:get"
-	ActionDocumentList      = "core:document:list"
-	ActionDocumentCreate    = "core:document:create"
-	ActionDocumentUpdate    = "core:document:update"
-	ActionDocumentDelete    = "core:document:delete"
-	ActionDocumentArchive   = "core:document:archive"
-	ActionDocumentUnarchive = "core:document:unarchive"
-	// Document comment actions
-	ActionDocumentComment        = "core:document:comment"
-	ActionDocumentCommentUpdate  = "core:document:comment-update"
-	ActionDocumentCommentDelete  = "core:document:comment-delete"
-	ActionDocumentCommentResolve = "core:document:comment-resolve"
-
-	// Document suggestion actions
-	ActionDocumentSuggest       = "core:document:suggest"
-	ActionDocumentSuggestAccept = "core:document:suggest-accept"
-	ActionDocumentSuggestReject = "core:document:suggest-reject"
-
-	// DocumentVersion actions
-	ActionDocumentVersionGet          = "core:document-version:get"
-	ActionDocumentVersionList         = "core:document-version:list"
-	ActionDocumentVersionExportPDF    = "core:document-version:export-pdf"
-	ActionDocumentVersionSign         = "core:document-version:sign"
-	ActionDocumentVersionVoidApproval = "core:document-version:void-approval"
-	ActionDocumentVersionApprove      = "core:document-version:approve"
-	ActionDocumentVersionReject       = "core:document-version:reject"
-	ActionDocumentVersionApprovalList = "core:document-version:approval-list"
-	ActionDocumentVersionPublish      = "core:document-version:publish"
-
-	// DocumentRevision actions
-	ActionDocumentRevisionGet  = "core:document-revision:get"
-	ActionDocumentRevisionList = "core:document-revision:list"
-
-	// EmployeeDocument actions
-	ActionEmployeeDocumentGet              = "core:employee-document:get"
-	ActionEmployeeDocumentList             = "core:employee-document:list"
-	ActionEmployeeDocumentVersionExportPDF = "core:employee-document-version:export-pdf"
-
-	// DocumentVersionSignature actions
-	ActionDocumentVersionSignatureRequest = "core:document-version-signature:request"
-	ActionDocumentVersionCancelSignature  = "core:document-version-signature:cancel"
-	ActionDocumentVersionSignatureGet     = "core:document-version-signature:get"
-	ActionDocumentVersionSignatureList    = "core:document-version-signature:list"
-
 	// Risk actions
 	ActionRiskGet                          = "risk-management:risk:get"
 	ActionRiskList                         = "risk-management:risk:list"

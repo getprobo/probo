@@ -39,6 +39,7 @@ import (
 	"go.probo.inc/probo/pkg/bearertoken"
 	"go.probo.inc/probo/pkg/collaboration"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/iam/oauth2"
@@ -83,6 +84,7 @@ type (
 	Handler struct {
 		Logger         *log.Logger
 		Probo          *probo.Service
+		Document       *document.Service
 		IAM            *iam.Service
 		BaseURL        *baseurl.BaseURL
 		AllowedOrigins []string
@@ -303,7 +305,7 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 
 	if !canUpdate && canComment {
 		config.OpenSuggestions = func(ctx context.Context, ids []string) (map[string]bool, error) {
-			return h.Probo.Documents.LoadOpenSuggestionIDs(ctx, scope, documentID, ids)
+			return h.Document.LoadOpenSuggestionIDs(ctx, scope, documentID, ids)
 		}
 	}
 
@@ -325,15 +327,15 @@ func (h *Handler) authorize(
 
 	scope := coredata.NewScopeFromObjectID(documentID)
 
-	document, err := h.Probo.Documents.LoadDocument(ctx, scope, documentID)
+	doc, err := h.Document.LoadDocument(ctx, scope, documentID)
 	if err != nil {
 		return nil, nil, false, false, fmt.Errorf("cannot load document: %w", err)
 	}
 
 	params := iam.AuthorizeParams{
 		Principal:          identity.ID,
-		Resource:           document.ID,
-		Action:             probo.ActionDocumentUpdate,
+		Resource:           doc.ID,
+		Action:             document.ActionDocumentUpdate,
 		ResourceAttributes: make(map[string]string),
 		Request:            request,
 		DryRun:             dryRun,
@@ -344,32 +346,32 @@ func (h *Handler) authorize(
 
 	authScope, err := h.IAM.Authorizer.Authorize(ctx, params)
 	if err == nil {
-		return authScope, document, true, true, nil
+		return authScope, doc, true, true, nil
 	}
 
 	if !insufficientAuthorization(err) {
 		return nil, nil, false, false, fmt.Errorf("cannot authorize document update: %w", err)
 	}
 
-	params.Action = probo.ActionDocumentComment
+	params.Action = document.ActionDocumentComment
 
 	authScope, err = h.IAM.Authorizer.Authorize(ctx, params)
 	if err == nil {
-		return authScope, document, false, true, nil
+		return authScope, doc, false, true, nil
 	}
 
 	if !insufficientAuthorization(err) {
 		return nil, nil, false, false, fmt.Errorf("cannot authorize document comment: %w", err)
 	}
 
-	params.Action = probo.ActionDocumentGet
+	params.Action = document.ActionDocumentGet
 
 	authScope, err = h.IAM.Authorizer.Authorize(ctx, params)
 	if err != nil {
 		return nil, nil, false, false, fmt.Errorf("cannot authorize document read: %w", err)
 	}
 
-	return authScope, document, false, false, nil
+	return authScope, doc, false, false, nil
 }
 
 // reauthorize recomputes the access an open socket has, as the upgrade did.
