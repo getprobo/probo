@@ -36,7 +36,7 @@ import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
 import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type PreloadedQuery, usePreloadedQuery, useRelayEnvironment } from "react-relay";
 import { Link, useLocation, useNavigate } from "react-router";
@@ -155,6 +155,8 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     assets: readonly { id: string; name: string }[];
   } | null>(null);
   const selectionRequest = useRef(0);
+  // Null until the first commit, so mount does not invalidate a request.
+  const selectionFilter = useRef<string | null>(null);
   const [reloadOnMount, setReloadOnMount] = useState(false);
   const handleVisibleAssets = useCallback((assets: readonly { id: string; name: string }[]) => {
     setVisibleAssets((current) => {
@@ -216,9 +218,20 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     filter.ownerId ?? "",
   ].join("\n");
   const [seenFilter, setSeenFilter] = useState(filterKey);
+  // A filter change drops an in-flight select. The counter cannot move
+  // during render; the layout effect still runs before that response applies.
+  useLayoutEffect(() => {
+    if (selectionFilter.current === filterKey) {
+      return;
+    }
+    const previous = selectionFilter.current;
+    selectionFilter.current = filterKey;
+    if (previous != null) {
+      selectionRequest.current += 1;
+    }
+  }, [filterKey]);
   if (seenFilter !== filterKey) {
     setSeenFilter(filterKey);
-    selectionRequest.current += 1;
     if (selectingFiltered) {
       setSelectingFiltered(false);
     }
