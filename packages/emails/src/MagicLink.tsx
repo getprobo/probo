@@ -33,6 +33,7 @@ export const MagicLink = () => {
       subject={'Connect to {{.OrganizationName}}'}
       preview={'One-time link to open the {{.OrganizationName}} compliance page (expires in {{.DurationInMinutes}} minutes).'}
       brandMode="org"
+      contextEyebrow="Compliance Page"
     >
       <Text className="pe-ink" style={bodyText}>
         {'{{.OrganizationName}} sent you a one-time link to open its compliance page.'}

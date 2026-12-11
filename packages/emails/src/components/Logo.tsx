@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -24,13 +24,13 @@ interface LogoProps {
   brandMode?: 'org' | 'probo';
 }
 
-const orgLogoImgHtml = `<img src="{{.SenderCompanyLogoURL}}" alt="{{.SenderCompanyName}}" style="display:block;max-height:32px;max-width:180px;width:auto;height:auto;border:0;outline:none;font-size:18px;font-weight:600;letter-spacing:-0.02em;color:#141e12;line-height:24px;" />`;
+const orgLogoImgHtml = `<img src="{{.SenderCompanyLogoURL}}" alt="{{.SenderCompanyName}}" height="28" style="display:block;max-height:28px;max-width:180px;width:auto;height:auto;border:0;outline:none;font-size:16px;font-weight:500;letter-spacing:-0.01em;color:#21201c;line-height:22px;" />`;
 
 /**
- * Renders the top brand header:
- * - brandMode="probo": official Probo wordmark at 24px height for account/auth/admin emails.
- * - brandMode="org": customer uploaded logo clamped to max-height 32px / max-width 180px,
- *   falling back to clean 18px semibold org name text (never Probo's logo) when no logo is configured.
+ * Renders the unboxed top brand mark sitting directly on --sand-2 above the card:
+ * - brandMode="probo": official Probo wordmark at 22px height for account/auth/admin emails.
+ * - brandMode="org": customer uploaded logo clamped to max-height 28px / max-width 180px,
+ *   falling back to clean 16px medium --sand-12 org name text (never Probo's logo).
  *   Every Go html/template branch contains complete, balanced HTML elements.
  */
 export function Logo({ brandMode = 'org' }: LogoProps) {
@@ -44,18 +44,18 @@ export function Logo({ brandMode = 'org' }: LogoProps) {
           <img
             src="{{.SenderCompanyLogoURL}}"
             alt="Probo"
-            height="24"
+            height="22"
             style={{
               display: 'block',
-              height: '24px',
+              height: '22px',
               width: 'auto',
               border: 0,
               outline: 'none',
-              fontSize: '18px',
-              fontWeight: 600,
-              letterSpacing: '-0.02em',
-              color: '#141e12',
-              lineHeight: '24px',
+              fontSize: '16px',
+              fontWeight: 500,
+              letterSpacing: '-0.01em',
+              color: '#21201c',
+              lineHeight: '22px',
             }}
           />
         </a>
@@ -66,7 +66,7 @@ export function Logo({ brandMode = 'org' }: LogoProps) {
   return (
     <div
       dangerouslySetInnerHTML={{
-        __html: `{{if .SenderCompanyLogoURL}}<span class="pe-logo-badge" style="display:inline-block;">{{if .SenderCompanyWebsiteURL}}<a href="{{.SenderCompanyWebsiteURL}}" style="text-decoration:none;display:inline-block;">${orgLogoImgHtml}</a>{{else}}${orgLogoImgHtml}{{end}}</span>{{else}}<span class="pe-ink" style="display:inline-block;font-size:18px;font-weight:600;letter-spacing:-0.02em;color:#141e12;line-height:24px;">{{.SenderCompanyName}}</span>{{end}}`,
+        __html: `{{if .SenderCompanyLogoURL}}<span class="pe-logo-badge" style="display:inline-block;">{{if .SenderCompanyWebsiteURL}}<a href="{{.SenderCompanyWebsiteURL}}" style="text-decoration:none;display:inline-block;">${orgLogoImgHtml}</a>{{else}}${orgLogoImgHtml}{{end}}</span>{{else}}<span class="pe-ink" style="display:inline-block;font-size:16px;font-weight:500;letter-spacing:-0.01em;color:#21201c;line-height:22px;">{{.SenderCompanyName}}</span>{{end}}`,
       }}
     />
   );

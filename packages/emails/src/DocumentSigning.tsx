@@ -27,21 +27,28 @@ import EmailLayout, {
   buttonContainer,
 } from './components/EmailLayout';
 import {
-  PeekingListCard,
+  FlushListSection,
   clickableRowSnippet,
   overflowRowSnippet,
 } from './components/ItemCard';
 
 export const DocumentSigning = () => {
-  const rowsHtml = `{{range $i, $doc := .Documents}}${clickableRowSnippet(true)}{{end}}${overflowRowSnippet('RemainingCount', 'document', 'documents')}`;
+  const rowsHtml = `{{range .Documents}}${clickableRowSnippet(true, 'Sign')}{{end}}${overflowRowSnippet('RemainingCount', 'document', 'documents')}`;
 
   return (
     <EmailLayout
       subject={'{{.OrganizationName}}: compliance documents to review and sign'}
-      preview={'{{if eq .TotalCount 1}}1 {{.OrganizationName}} compliance document is{{else}}{{.TotalCount}} {{.OrganizationName}} compliance documents are{{end}} ready for your signature.'}
+      preview={'{{if eq .TotalCount 1}}1 {{.OrganizationName}} compliance document is{{else}}{{.TotalCount}} {{.OrganizationName}} compliance documents are{{end}} ready for your review and signature.'}
       brandMode="org"
+      contextEyebrow="Employee Portal"
       showSecurityHelp
       showNotificationSettings
+      flushSections={
+        <>
+          <FlushListSection rowsHtml={rowsHtml} />
+          <SafeSignInHint />
+        </>
+      }
     >
       <Text className="pe-ink" style={bodyText}>
         {'{{.OrganizationName}} shared {{if eq .TotalCount 1}}1 compliance document{{else}}{{.TotalCount}} compliance documents{{end}} for your review and signature.'}
@@ -52,10 +59,6 @@ export const DocumentSigning = () => {
           {'{{if eq .TotalCount 1}}Review document{{else}}Review {{.TotalCount}} documents{{end}}'}
         </Button>
       </Section>
-
-      <PeekingListCard rowsHtml={rowsHtml} />
-
-      <SafeSignInHint />
     </EmailLayout>
   );
 };

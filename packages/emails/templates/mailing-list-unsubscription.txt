@@ -1,6 +1,6 @@
 {{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-{{.OrganizationName}} removed your email address from its compliance updates list. You will no longer receive notifications when new information is published on its compliance page.
+{{.OrganizationName}} removed your email address from its compliance updates list. You will no longer receive notifications when new information is published.
 
 This email confirms your unsubscription request.
 

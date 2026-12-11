@@ -32,20 +32,22 @@ export const MailingListUpdates = () => {
       subject={'{{.OrganizationName}} – {{.NewsTitle}}'}
       preview={'{{.OrganizationName}} published a new compliance update: {{.NewsTitle}}.'}
       brandMode="org"
+      contextEyebrow="Compliance Page"
       unsubscribeUrl={'{{.UnsubscribeURL}}'}
+      flushSections={
+        <Section className="pe-row-border pe-shelf" style={newsBand}>
+          <Text className="pe-ink" style={newsTitle}>
+            {'{{.NewsTitle}}'}
+          </Text>
+          <Text className="pe-muted" style={newsBody}>
+            {'{{.NewsBody}}'}
+          </Text>
+        </Section>
+      }
     >
       <Text className="pe-ink" style={bodyText}>
         {'{{.OrganizationName}} published a new compliance update.'}
       </Text>
-
-      <Section className="pe-news-card" style={newsCard}>
-        <Text className="pe-ink" style={newsTitle}>
-          {'{{.NewsTitle}}'}
-        </Text>
-        <Text className="pe-ink-2" style={newsBody}>
-          {'{{.NewsBody}}'}
-        </Text>
-      </Section>
 
       <Section style={buttonContainer}>
         <Button className="pe-btn" style={button} href={'{{.CompliancePageURL}}'}>
@@ -56,27 +58,24 @@ export const MailingListUpdates = () => {
   );
 };
 
-const newsCard: React.CSSProperties = {
-  margin: '0 0 18px 0',
-  padding: '14px 16px',
-  border: '1px solid #ecefec',
-  borderRadius: '8px',
-  backgroundColor: '#fafbf9',
+const newsBand: React.CSSProperties = {
+  padding: '20px 32px',
+  borderTop: '1px solid #efeee9',
 };
 
 const newsTitle: React.CSSProperties = {
   margin: '0 0 6px 0',
   fontSize: '15px',
-  fontWeight: '600',
+  fontWeight: '500',
   lineHeight: '21px',
-  color: '#141e12',
+  color: '#21201c',
 };
 
 const newsBody: React.CSSProperties = {
   margin: '0',
   fontSize: '14px',
   lineHeight: '21px',
-  color: '#4a5149',
+  color: '#63635e',
 };
 
 export default MailingListUpdates;

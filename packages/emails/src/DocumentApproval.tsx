@@ -27,21 +27,28 @@ import EmailLayout, {
   buttonContainer,
 } from './components/EmailLayout';
 import {
-  PeekingListCard,
+  FlushListSection,
   clickableRowSnippet,
   overflowRowSnippet,
 } from './components/ItemCard';
 
 export const DocumentApproval = () => {
-  const rowsHtml = `{{range $i, $doc := .Documents}}${clickableRowSnippet(true)}{{end}}${overflowRowSnippet('RemainingCount', 'document', 'documents')}`;
+  const rowsHtml = `{{range .Documents}}${clickableRowSnippet(true, 'Review')}{{end}}${overflowRowSnippet('RemainingCount', 'document', 'documents')}`;
 
   return (
     <EmailLayout
       subject={'{{.OrganizationName}}: compliance documents awaiting your approval'}
       preview={'Review and approve {{.OrganizationName}} compliance documents before publication.'}
       brandMode="org"
+      contextEyebrow="Employee Portal"
       showSecurityHelp
       showNotificationSettings
+      flushSections={
+        <>
+          <FlushListSection rowsHtml={rowsHtml} />
+          <SafeSignInHint />
+        </>
+      }
     >
       <Text className="pe-ink" style={bodyText}>
         {'{{.OrganizationName}} requested your approval on {{if eq .TotalCount 1}}1 updated document{{else}}{{.TotalCount}} updated documents{{end}} before publication.'}
@@ -52,10 +59,6 @@ export const DocumentApproval = () => {
           {'{{if eq .TotalCount 1}}Review document{{else}}Review approval queue{{end}}'}
         </Button>
       </Section>
-
-      <PeekingListCard rowsHtml={rowsHtml} />
-
-      <SafeSignInHint />
     </EmailLayout>
   );
 };

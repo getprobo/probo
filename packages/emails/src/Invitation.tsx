@@ -32,12 +32,14 @@ export const Invitation = () => {
   return (
     <EmailLayout
       subject={'Invitation to join {{.OrganizationName}} on Probo'}
-      preview={'Activate your {{.OrganizationName}} compliance portal access on Probo.'}
+      preview={'Activate your {{.OrganizationName}} employee portal access on Probo.'}
       brandMode="org"
+      contextEyebrow="Employee Portal"
       showSecurityHelp
+      flushSections={<SafeSignInHint />}
     >
       <Text className="pe-ink" style={bodyText}>
-        {'{{.OrganizationName}} invited you to its compliance portal on Probo to review company policies and assigned tasks.'}
+        {'{{.OrganizationName}} invited you to its employee portal on Probo to review company policies and assigned tasks.'}
       </Text>
 
       <Section style={buttonContainer}>
@@ -45,8 +47,6 @@ export const Invitation = () => {
           Open employee portal
         </Button>
       </Section>
-
-      <SafeSignInHint />
 
       <Text className="pe-muted" style={footerText}>
         If you were not expecting this invitation, you can safely ignore this email.

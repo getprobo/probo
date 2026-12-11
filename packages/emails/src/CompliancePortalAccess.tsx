@@ -32,6 +32,7 @@ export const CompliancePortalAccess = () => {
       subject={'{{.OrganizationName}}: your compliance page access is ready'}
       preview={'You now have access to {{.OrganizationName}} security and compliance documentation.'}
       brandMode="org"
+      contextEyebrow="Compliance Page"
     >
       <Text className="pe-ink" style={bodyText}>
         {'{{.OrganizationName}} granted you access to its compliance page and security documentation.'}

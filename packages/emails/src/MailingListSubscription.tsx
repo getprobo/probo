@@ -33,6 +33,7 @@ export const MailingListSubscription = () => {
       subject={'{{.OrganizationName}} – Confirm Your Compliance Updates Subscription'}
       preview={'Confirm that you want to receive compliance updates from {{.OrganizationName}}.'}
       brandMode="org"
+      contextEyebrow="Compliance Page"
       unsubscribeUrl={'{{.UnsubscribeURL}}'}
     >
       <Text className="pe-ink" style={bodyText}>

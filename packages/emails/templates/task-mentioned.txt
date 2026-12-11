@@ -6,8 +6,7 @@
 
 {{range .Tasks}}- {{.Title}}: {{.URL}}
 {{end}}{{if gt .RemainingCount 0}}+ {{.RemainingCount}} more {{if eq .RemainingCount 1}}task{{else}}tasks{{end}}
-{{end}}Shared by {{.OrganizationName}} via Probo
-
+{{end}}
 Prefer not to click links in emails? Go directly to {{.DisplayBaseURL}} and sign in with your {{.OrganizationName}} email.
 
 ---

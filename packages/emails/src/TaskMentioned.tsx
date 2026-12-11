@@ -27,21 +27,28 @@ import EmailLayout, {
   buttonContainer,
 } from './components/EmailLayout';
 import {
-  PeekingListCard,
+  FlushListSection,
   clickableRowSnippet,
   overflowRowSnippet,
 } from './components/ItemCard';
 
 export const TaskMentioned = () => {
-  const rowsHtml = `{{range $i, $task := .Tasks}}${clickableRowSnippet(false)}{{end}}${overflowRowSnippet('RemainingCount', 'task', 'tasks')}`;
+  const rowsHtml = `{{range .Tasks}}${clickableRowSnippet(false, 'Open')}{{end}}${overflowRowSnippet('RemainingCount', 'task', 'tasks')}`;
 
   return (
     <EmailLayout
       subject={'{{.OrganizationName}}: you were mentioned in compliance tasks'}
       preview={'You were mentioned in {{if eq .TotalCount 1}}1 open task{{else}}{{.TotalCount}} open tasks{{end}} at {{.OrganizationName}}.'}
       brandMode="org"
+      contextEyebrow="Employee Portal"
       showSecurityHelp
       showNotificationSettings
+      flushSections={
+        <>
+          <FlushListSection rowsHtml={rowsHtml} />
+          <SafeSignInHint />
+        </>
+      }
     >
       <Text className="pe-ink" style={bodyText}>
         {'{{.OrganizationName}} mentioned you in {{if eq .TotalCount 1}}1 compliance task{{else}}{{.TotalCount}} compliance tasks{{end}}.'}
@@ -52,10 +59,6 @@ export const TaskMentioned = () => {
           {'{{if eq .TotalCount 1}}Open task{{else}}Open tasks{{end}}'}
         </Button>
       </Section>
-
-      <PeekingListCard rowsHtml={rowsHtml} />
-
-      <SafeSignInHint />
     </EmailLayout>
   );
 };

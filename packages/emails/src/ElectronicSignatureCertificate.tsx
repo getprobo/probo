@@ -20,21 +20,38 @@
 
 import { Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, footerText } from './components/EmailLayout';
+import EmailLayout, { footerText } from './components/EmailLayout';
 
 export const ElectronicSignatureCertificate = () => {
+  const fileRowHtml = `
+<table role="presentation" cellpadding="0" cellspacing="0" width="100%" class="pe-file-box" style="width:100%;border-collapse:separate;border-spacing:0;margin-top:18px;border:1px solid #dad9d6;border-radius:8px;">
+  <tbody>
+    <tr>
+      <td class="pe-ink" style="padding:10px 14px;font-size:13.5px;font-weight:500;line-height:20px;color:#21201c;vertical-align:middle;">
+        {{.DocumentName}}
+      </td>
+      <td width="1" align="right" style="padding:10px 14px 10px 8px;vertical-align:middle;white-space:nowrap;">
+        <span class="pe-file-badge" style="display:inline-block;padding:2px 6px;border-radius:3px;background-color:#f1f0ef;color:#63635e;font-size:11px;font-weight:500;line-height:15px;">PDF</span>
+      </td>
+    </tr>
+  </tbody>
+</table>
+`.trim();
+
   return (
     <EmailLayout
       subject={'{{.Subject}}'}
       preview={'Certificate of Completion for {{.DocumentName}} is attached as a PDF.'}
       brandMode="org"
-      showSecurityHelp
+      contextEyebrow="Signature Certificate"
     >
-      <Text className="pe-ink" style={bodyText}>
-        {'{{.SenderCompanyName}} attached your Certificate of Completion for '}
-        <strong>{'{{.DocumentName}}'}</strong>
-        {' as a PDF document.'}
-      </Text>
+      <div
+        dangerouslySetInnerHTML={{
+          __html: `<p class="pe-ink" style="margin:0;color:#21201c;font-size:16px;font-weight:400;line-height:24px;">{{if and .SenderCompanyName (ne .SenderCompanyName "Probo")}}{{.SenderCompanyName}} attached your Certificate of Completion for <strong style="font-weight:500;">{{.DocumentName}}</strong> as a PDF document.{{else}}Your Certificate of Completion for <strong style="font-weight:500;">{{.DocumentName}}</strong> is attached as a PDF document.{{end}}</p>`,
+        }}
+      />
+
+      <div dangerouslySetInnerHTML={{ __html: fileRowHtml }} />
 
       <Text className="pe-muted" style={footerText}>
         The certificate contains the complete signing record, including the integrity seal,

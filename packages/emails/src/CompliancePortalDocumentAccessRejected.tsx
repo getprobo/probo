@@ -22,25 +22,25 @@ import { Text } from 'react-email';
 import * as React from 'react';
 import EmailLayout, { bodyText } from './components/EmailLayout';
 import {
-  PeekingListCard,
+  FlushListSection,
   overflowRowSnippet,
   plainRowSnippet,
 } from './components/ItemCard';
 
 export const CompliancePortalDocumentAccessRejected = () => {
-  const rowsHtml = `{{range $i, $file := .FileNames}}${plainRowSnippet()}{{end}}${overflowRowSnippet('RemainingCount', 'file', 'files')}`;
+  const rowsHtml = `{{range .FileNames}}${plainRowSnippet()}{{end}}${overflowRowSnippet('RemainingCount', 'file', 'files')}`;
 
   return (
     <EmailLayout
       subject={'{{.OrganizationName}}: update on your compliance document request'}
       preview={'{{.OrganizationName}} was unable to approve access to your requested compliance files.'}
       brandMode="org"
+      contextEyebrow="Compliance Page"
+      flushSections={<FlushListSection rowsHtml={rowsHtml} />}
     >
       <Text className="pe-ink" style={bodyText}>
         {'{{.OrganizationName}} was unable to approve your request for the following compliance page files.'}
       </Text>
-
-      <PeekingListCard rowsHtml={rowsHtml} peekingVerb="Sent" />
     </EmailLayout>
   );
 };

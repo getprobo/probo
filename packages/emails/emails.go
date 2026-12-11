@@ -91,13 +91,10 @@ type (
 	notificationDigestOrganizationView struct {
 		Name                string
 		Signatures          []DocumentSummary
-		SignaturesCount     int
 		RemainingSignatures int
 		Approvals           []DocumentSummary
-		ApprovalsCount      int
 		RemainingApprovals  int
 		Tasks               []TaskSummary
-		TasksCount          int
 		RemainingTasks      int
 	}
 )
@@ -499,13 +496,10 @@ func (p *Presenter) RenderNotificationDigest(
 	view := notificationDigestOrganizationView{
 		Name:                organization.Name,
 		Signatures:          visibleSigs,
-		SignaturesCount:     len(organization.Signatures),
 		RemainingSignatures: remSigs,
 		Approvals:           visibleApprovals,
-		ApprovalsCount:      len(organization.Approvals),
 		RemainingApprovals:  remApprovals,
 		Tasks:               visibleTasks,
-		TasksCount:          len(organization.Tasks),
 		RemainingTasks:      remTasks,
 	}
 
