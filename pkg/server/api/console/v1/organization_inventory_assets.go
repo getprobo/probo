@@ -30,6 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/tag"
 )
 
 func (r *organizationResolver) listInventoryAssets(
@@ -99,21 +100,17 @@ func inventoryAssetFilter(filter *types.InventoryAssetFilter) *coredata.Inventor
 		return coredata.NewInventoryAssetFilter(nil, nil, nil, nil)
 	}
 
-	var query *string
-
+	parsed := tag.InventoryAssetQuery{}
 	if filter.Query != nil {
-		trimmed := strings.TrimSpace(*filter.Query)
-		if trimmed != "" {
-			query = &trimmed
-		}
+		parsed = tag.ParseInventoryAssetQuery(*filter.Query)
 	}
 
 	return coredata.NewInventoryAssetFilter(
-		query,
+		parsed.Text,
 		inventoryProviders(filter.Providers),
 		inventoryKinds(filter.Kinds),
 		filter.OwnerID,
-	)
+	).WithTagQuery(parsed.TagNames, parsed.Exclude)
 }
 
 func inventoryProviders(providers []coredata.ConnectorProvider) []coredata.ConnectorProvider {
