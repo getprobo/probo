@@ -4,6 +4,13 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.285.0] - 2026-12-11
+
+### Removed
+
+- **Breaking**: Audit program output no longer includes the derived
+  status
+
 ## [0.284.0] - 2026-12-10
 
 ### Added
