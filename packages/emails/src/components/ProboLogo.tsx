@@ -21,13 +21,26 @@
 import { Img } from 'react-email';
 import * as React from 'react';
 
+/**
+ * Quiet footer wordmark rendered from the pre-rendered muted grayscale PNG ({{.PoweredByLogoURL}}).
+ * Avoids CSS filter/position hacks stripped by Gmail and Outlook, and degrades cleanly to alt="Probo".
+ */
 export function ProboLogo() {
   return (
     <Img
-      style={{verticalAlign: "middle", height: "100%"}}
+      style={{
+        verticalAlign: 'middle',
+        height: '13px',
+        width: 'auto',
+        display: 'inline-block',
+        border: 0,
+        fontSize: '12px',
+        fontWeight: 600,
+        color: '#4a5149',
+      }}
       src="{{.PoweredByLogoURL}}"
       alt="Probo"
-      height="16"
+      height="13"
     />
   );
 }

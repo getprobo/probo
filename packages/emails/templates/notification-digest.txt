@@ -1,20 +1,26 @@
-Probo
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+{{.OrganizationName}} has {{if eq .TotalCount 1}}1 compliance item{{else}}{{.TotalCount}} compliance items{{end}} still waiting on you this week.
 
-Here is what is still waiting on you this week at {{.OrganizationName}}:
+Open compliance portal: {{.BaseURL}}
+{{range .Organizations}}{{if .Signatures}}
+SIGNATURES ({{.SignaturesCount}})
+{{range .Signatures}}- {{.Title}}{{if .Type}} ({{.Type}}){{end}}: {{.URL}}
+{{end}}{{if gt .RemainingSignatures 0}}+ {{.RemainingSignatures}} more {{if eq .RemainingSignatures 1}}signature{{else}}signatures{{end}}
+{{end}}{{end}}{{if .Approvals}}
+APPROVALS ({{.ApprovalsCount}})
+{{range .Approvals}}- {{.Title}}{{if .Type}} ({{.Type}}){{end}}: {{.URL}}
+{{end}}{{if gt .RemainingApprovals 0}}+ {{.RemainingApprovals}} more {{if eq .RemainingApprovals 1}}approval{{else}}approvals{{end}}
+{{end}}{{end}}{{if .Tasks}}
+TASKS ({{.TasksCount}})
+{{range .Tasks}}- {{.Title}}: {{.URL}}
+{{end}}{{if gt .RemainingTasks 0}}+ {{.RemainingTasks}} more {{if eq .RemainingTasks 1}}task{{else}}tasks{{end}}
+{{end}}{{end}}{{end}}
+Shared by {{.OrganizationName}} via Probo
 
-{{range .Organizations}}{{with .Signatures}}Signatures
-{{range .}}- {{.Title}} ({{.Type}}): {{.URL}}
-{{end}}{{end}}{{with .Approvals}}Approvals
-{{range .}}- {{.Title}} ({{.Type}}): {{.URL}}
-{{end}}{{end}}{{with .Tasks}}Tasks
-{{range .}}- {{.Title}}: {{.URL}}
-{{end}}{{end}}
-{{end}}
-Notification settings: {{.NotificationSettingsUrl}}
+Prefer not to click links in emails? Go directly to {{.DisplayBaseURL}} and sign in with your {{.OrganizationName}} email.
 
-Best regards,
-
-{{.SenderCompanyHeadquarterAddress}}
-Powered By Probo
+---
+Questions or unexpected email? Check with your internal security or IT team.
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
+{{end}}Sent via Probo · Notification settings: {{.NotificationSettingsUrl}}

@@ -18,29 +18,27 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Text } from "react-email";
-import * as React from "react";
-import EmailLayout, {
-  bodyText,
-  footerText,
-} from "./components/EmailLayout";
+import { Text } from 'react-email';
+import * as React from 'react';
+import EmailLayout, { bodyText, footerText } from './components/EmailLayout';
 
 export const ElectronicSignatureCertificate = () => {
   return (
-    <EmailLayout subject={'{{.Subject}}'}>
-      <Text style={bodyText}>
-        A Certificate of Completion for{" "}
-        <strong>{"{{.DocumentName}}"}</strong> is attached to this email as a
-        PDF document.
+    <EmailLayout
+      subject={'{{.Subject}}'}
+      preview={'Certificate of Completion for {{.DocumentName}} is attached as a PDF.'}
+      brandMode="org"
+      showSecurityHelp
+    >
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.SenderCompanyName}} attached your Certificate of Completion for '}
+        <strong>{'{{.DocumentName}}'}</strong>
+        {' as a PDF document.'}
       </Text>
 
-      <Text style={bodyText}>
-        The certificate contains a complete record of the signing event,
-        including the integrity seal, timestamp, and full audit trail.
-      </Text>
-
-      <Text style={footerText}>
-        If you have any questions, please contact support.
+      <Text className="pe-muted" style={footerText}>
+        The certificate contains the complete signing record, including the integrity seal,
+        timestamp, and full audit trail.
       </Text>
     </EmailLayout>
   );

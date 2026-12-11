@@ -20,37 +20,42 @@
 
 import { Button, Section, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, button, buttonContainer, footerText } from './components/EmailLayout';
-import { NotificationSettingsLink } from './components/NotificationSettingsLink';
-
-const taskList = {
-  ...bodyText,
-  paddingLeft: '20px',
-};
+import EmailLayout, {
+  SafeSignInHint,
+  bodyText,
+  button,
+  buttonContainer,
+} from './components/EmailLayout';
+import {
+  PeekingListCard,
+  clickableRowSnippet,
+  overflowRowSnippet,
+} from './components/ItemCard';
 
 export const TaskMentioned = () => {
+  const rowsHtml = `{{range $i, $task := .Tasks}}${clickableRowSnippet(false)}{{end}}${overflowRowSnippet('RemainingCount', 'task', 'tasks')}`;
+
   return (
-    <EmailLayout subject={'You were mentioned in tasks at {{.OrganizationName}}'}>
-      <Text style={bodyText}>
-        You're receiving this message because <strong>{'{{.OrganizationName}}'}</strong> mentioned you in these tasks:
-      </Text>
-
-      <ul style={taskList} dangerouslySetInnerHTML={{ __html: '{{range .Tasks}}<li><a href="{{.URL}}">{{.Title}}</a></li>{{end}}' }} />
-
-      <Text style={bodyText}>
-        Open your tasks to review them:
+    <EmailLayout
+      subject={'{{.OrganizationName}}: you were mentioned in compliance tasks'}
+      preview={'You were mentioned in {{if eq .TotalCount 1}}1 open task{{else}}{{.TotalCount}} open tasks{{end}} at {{.OrganizationName}}.'}
+      brandMode="org"
+      showSecurityHelp
+      showNotificationSettings
+    >
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} mentioned you in {{if eq .TotalCount 1}}1 compliance task{{else}}{{.TotalCount}} compliance tasks{{end}}.'}
       </Text>
 
       <Section style={buttonContainer}>
-        <Button style={button} href={'{{.TasksUrl}}'}>
-          View tasks
+        <Button className="pe-btn" style={button} href={'{{.TasksUrl}}'}>
+          {'{{if eq .TotalCount 1}}Open task{{else}}Open tasks{{end}}'}
         </Button>
       </Section>
 
-      <NotificationSettingsLink />
-      <Text style={footerText}>
-        Best regards,
-      </Text>
+      <PeekingListCard rowsHtml={rowsHtml} />
+
+      <SafeSignInHint />
     </EmailLayout>
   );
 };

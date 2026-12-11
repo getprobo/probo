@@ -1,22 +1,12 @@
-{{.SenderCompanyName}}
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
-
-{{.OrganizationName}} has published a new compliance update.
+{{.OrganizationName}} published a new compliance update.
 
 {{.NewsTitle}}
-
 {{.NewsBody}}
 
-View the compliance page:
+View compliance page: {{.CompliancePageURL}}
 
-{{.CompliancePageURL}}
-
-You are receiving this email because you subscribed to compliance updates from {{.OrganizationName}}.
-
-To unsubscribe, visit:
-
-{{.UnsubscribeURL}}
-
-{{.SenderCompanyHeadquarterAddress}}
-Powered By Probo
+---
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
+{{end}}Sent via Probo · Unsubscribe: {{.UnsubscribeURL}}

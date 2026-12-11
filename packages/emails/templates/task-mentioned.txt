@@ -1,18 +1,16 @@
-Probo
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+{{.OrganizationName}} mentioned you in {{if eq .TotalCount 1}}1 compliance task{{else}}{{.TotalCount}} compliance tasks{{end}}.
 
-You're receiving this message because {{.OrganizationName}} mentioned you in these tasks:
+{{if eq .TotalCount 1}}Open task{{else}}Open tasks{{end}}: {{.TasksUrl}}
 
 {{range .Tasks}}- {{.Title}}: {{.URL}}
-{{end}}
-Open your tasks to review them:
+{{end}}{{if gt .RemainingCount 0}}+ {{.RemainingCount}} more {{if eq .RemainingCount 1}}task{{else}}tasks{{end}}
+{{end}}Shared by {{.OrganizationName}} via Probo
 
-{{.TasksUrl}}
+Prefer not to click links in emails? Go directly to {{.DisplayBaseURL}} and sign in with your {{.OrganizationName}} email.
 
-Notification settings: {{.NotificationSettingsUrl}}
-
-Best regards,
-
-{{.SenderCompanyHeadquarterAddress}}
-Powered By Probo
+---
+Questions or unexpected email? Check with your internal security or IT team.
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
+{{end}}Sent via Probo · Notification settings: {{.NotificationSettingsUrl}}

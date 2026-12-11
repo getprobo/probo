@@ -18,49 +18,57 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Text } from 'react-email';
+import { Button, Section, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, footerText } from './components/EmailLayout';
-import { NotificationSettingsLink } from './components/NotificationSettingsLink';
+import EmailLayout, {
+  SafeSignInHint,
+  bodyText,
+  button,
+  buttonContainer,
+} from './components/EmailLayout';
+import { PeekingListCard, overflowRowSnippet } from './components/ItemCard';
 
-const sectionHeading = {
-  ...bodyText,
-  margin: '24px 0 8px 0',
-  fontWeight: 600,
-};
-
-const documentList = {
-  ...bodyText,
-  paddingLeft: '20px',
-};
-
-function styleAttribute(style: React.CSSProperties) {
-  return Object.entries(style)
-    .map(([name, value]) => `${name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}:${value}`)
-    .join(';');
+function digestRowSnippet(withType: boolean): string {
+  const subtitle = withType
+    ? `{{if .Type}}<div class="pe-muted" style="font-size:12.5px;line-height:17px;color:#6b716a;margin-top:2px;">{{.Type}}</div>{{end}}`
+    : '';
+  return `<tr><td class="pe-row-border" style="border-top:1px solid #ecefec;padding:0;"><a href="{{.URL}}" style="display:block;padding:12px 16px;text-decoration:none;color:#141e12;"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;"><tr><td style="padding:0;vertical-align:middle;"><div class="pe-ink" style="font-size:14px;font-weight:500;line-height:20px;color:#141e12;">{{.Title}}</div>${subtitle}</td><td width="16" align="right" class="pe-muted" style="padding:0 0 0 12px;vertical-align:middle;font-size:16px;line-height:16px;color:#6b716a;">&#8250;</td></tr></table></a></td></tr>`;
 }
 
-const headingStyle = styleAttribute(sectionHeading);
-const listStyle = styleAttribute(documentList);
+function digestSectionHeader(label: string, countField: string, hasTopBorderExpr?: string): string {
+  const inner = `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;"><tr><td class="pe-muted" style="padding:0;font-size:11px;font-weight:600;letter-spacing:0.03em;text-transform:uppercase;color:#6b716a;">${label}</td><td align="right" class="pe-muted" style="padding:0;font-size:11px;font-weight:500;color:#6b716a;text-align:right;">{{.${countField}}}</td></tr></table>`;
+  const rowWithBorder = `<tr><td class="pe-section-row pe-row-border" style="border-top:1px solid #ecefec;background-color:#fafbf9;padding:8px 16px 6px 16px;">${inner}</td></tr>`;
+  const rowNoBorder = `<tr><td class="pe-section-row" style="background-color:#fafbf9;padding:8px 16px 6px 16px;">${inner}</td></tr>`;
+  if (!hasTopBorderExpr) {
+    return rowNoBorder;
+  }
+  return `{{if ${hasTopBorderExpr}}}${rowWithBorder}{{else}}${rowNoBorder}{{end}}`;
+}
 
 export const NotificationDigest = () => {
+  const rowsHtml = `{{range .Organizations}}{{if .Signatures}}${digestSectionHeader('Signatures', 'SignaturesCount')}{{range .Signatures}}${digestRowSnippet(true)}{{end}}${overflowRowSnippet('RemainingSignatures', 'signature', 'signatures')}{{end}}{{if .Approvals}}${digestSectionHeader('Approvals', 'ApprovalsCount', '.Signatures')}{{range .Approvals}}${digestRowSnippet(true)}{{end}}${overflowRowSnippet('RemainingApprovals', 'approval', 'approvals')}{{end}}{{if .Tasks}}${digestSectionHeader('Tasks', 'TasksCount', 'or .Signatures .Approvals')}{{range .Tasks}}${digestRowSnippet(false)}{{end}}${overflowRowSnippet('RemainingTasks', 'task', 'tasks')}{{end}}{{end}}`;
+
   return (
-    <EmailLayout subject={'Your weekly Probo notifications at {{.OrganizationName}}'}>
-      <Text style={bodyText}>
-        Here is what is still waiting on you this week at <strong>{'{{.OrganizationName}}'}</strong>:
+    <EmailLayout
+      subject={'{{.OrganizationName}}: weekly compliance summary'}
+      preview={'{{if eq .TotalCount 1}}1 compliance item is{{else}}{{.TotalCount}} compliance items are{{end}} still waiting on you this week at {{.OrganizationName}}.'}
+      brandMode="org"
+      showSecurityHelp
+      showNotificationSettings
+    >
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} has {{if eq .TotalCount 1}}1 compliance item{{else}}{{.TotalCount}} compliance items{{end}} still waiting on you this week.'}
       </Text>
 
-      <div
-        dangerouslySetInnerHTML={{
-          __html:
-            `{{range .Organizations}}{{with .Signatures}}<p style="${headingStyle}">Signatures</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a> ({{.Type}})</li>{{end}}</ul>{{end}}{{with .Approvals}}<p style="${headingStyle}">Approvals</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a> ({{.Type}})</li>{{end}}</ul>{{end}}{{with .Tasks}}<p style="${headingStyle}">Tasks</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a></li>{{end}}</ul>{{end}}{{end}}`,
-        }}
-      />
+      <Section style={buttonContainer}>
+        <Button className="pe-btn" style={button} href={'{{.BaseURL}}'}>
+          Open compliance portal
+        </Button>
+      </Section>
 
-      <NotificationSettingsLink />
-      <Text style={footerText}>
-        Best regards,
-      </Text>
+      <PeekingListCard rowsHtml={rowsHtml} />
+
+      <SafeSignInHint />
     </EmailLayout>
   );
 };

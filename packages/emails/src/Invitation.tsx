@@ -20,23 +20,36 @@
 
 import { Button, Section, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, button, buttonContainer, footerText } from './components/EmailLayout';
+import EmailLayout, {
+  SafeSignInHint,
+  bodyText,
+  button,
+  buttonContainer,
+  footerText,
+} from './components/EmailLayout';
 
 export const Invitation = () => {
   return (
-    <EmailLayout subject={'Invitation to join {{.OrganizationName}} on Probo'}>
-      <Text style={bodyText}>
-        You have been invited to join organization <strong>{'{{.OrganizationName}}'}</strong> on Probo. Click the button below to activate your account:
+    <EmailLayout
+      subject={'Invitation to join {{.OrganizationName}} on Probo'}
+      preview={'Activate your {{.OrganizationName}} compliance portal access on Probo.'}
+      brandMode="org"
+      showSecurityHelp
+    >
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} invited you to its compliance portal on Probo to review company policies and assigned tasks.'}
       </Text>
 
       <Section style={buttonContainer}>
-        <Button style={button} href={'{{.InvitationUrl}}'}>
-          Activate Account
+        <Button className="pe-btn" style={button} href={'{{.InvitationUrl}}'}>
+          Open employee portal
         </Button>
       </Section>
 
-      <Text style={footerText}>
-        If you don't want to do so, you can ignore this email.
+      <SafeSignInHint />
+
+      <Text className="pe-muted" style={footerText}>
+        If you were not expecting this invitation, you can safely ignore this email.
       </Text>
     </EmailLayout>
   );

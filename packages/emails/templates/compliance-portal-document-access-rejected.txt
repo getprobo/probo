@@ -1,12 +1,11 @@
-Probo
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+{{.OrganizationName}} was unable to approve your request for the following compliance page files.
 
-Your access request to the following files in {{.OrganizationName}}'s compliance page has been rejected:
+{{range .FileNames}}- {{.}}
+{{end}}{{if gt .RemainingCount 0}}+ {{.RemainingCount}} more {{if eq .RemainingCount 1}}file{{else}}files{{end}}
+{{end}}Sent by {{.OrganizationName}} via Probo
 
-{{range .FileNames}}
-- {{.}}
-{{end}}
-
-{{.SenderCompanyHeadquarterAddress}}
-Powered By Probo
+---
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
+{{end}}Sent via Probo

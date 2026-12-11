@@ -18,48 +18,37 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Button, Section, Text } from "react-email";
-import * as React from "react";
+import { Button, Section, Text } from 'react-email';
+import * as React from 'react';
 import EmailLayout, {
   bodyText,
   button,
   buttonContainer,
-} from "./components/EmailLayout";
+  footerText,
+} from './components/EmailLayout';
 
 export const MagicLink = () => {
   return (
-    <EmailLayout subject="Probo Magic Link">
-      <Text style={bodyText}>{"Please use this link to connect to {{.OrganizationName}}'s Compliance Page:"}</Text>
+    <EmailLayout
+      subject={'Connect to {{.OrganizationName}}'}
+      preview={'One-time link to open the {{.OrganizationName}} compliance page (expires in {{.DurationInMinutes}} minutes).'}
+      brandMode="org"
+    >
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} sent you a one-time link to open its compliance page.'}
+      </Text>
 
       <Section style={buttonContainer}>
-        <Button style={button} href={"{{.MagicLinkURL}}"}>
-          Connect
+        <Button className="pe-btn" style={button} href={'{{.MagicLinkURL}}'}>
+          Open compliance page
         </Button>
       </Section>
 
-      <Section style={expiryBox}>
-        <Text style={expiryText}>
-          {"⚠️ This link expires in {{.DurationInMinutes}} minutes. Use it promptly after receiving this email."}
-        </Text>
-      </Section>
+      <Text className="pe-muted" style={footerText}>
+        {'This link expires in {{.DurationInMinutes}} minutes. If you did not request access, you can safely ignore this email.'}
+      </Text>
     </EmailLayout>
   );
-};
-
-const expiryBox: React.CSSProperties = {
-  backgroundColor: "#fff8e1",
-  border: "1px solid #f9a825",
-  borderRadius: "6px",
-  padding: "12px 16px",
-  marginTop: "8px",
-};
-
-const expiryText: React.CSSProperties = {
-  margin: "0",
-  color: "#7a5900",
-  fontSize: "14px",
-  fontWeight: "600",
-  lineHeight: "20px",
 };
 
 export default MagicLink;

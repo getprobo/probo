@@ -1,12 +1,14 @@
-Probo
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+{{.OrganizationName}} invited you to its compliance portal on Probo to review company policies and assigned tasks.
 
-You have been invited to join organization {{.OrganizationName}} on Probo. Click the link below to activate your account:
+Open employee portal: {{.InvitationUrl}}
 
-{{.InvitationUrl}}
+Prefer not to click links in emails? Go directly to {{.DisplayBaseURL}} and sign in with your {{.OrganizationName}} email.
 
-If you don't want to do so, you can ignore this email.
+If you were not expecting this invitation, you can safely ignore this email.
 
-{{.SenderCompanyHeadquarterAddress}}
-Powered By Probo
+---
+Questions or unexpected email? Check with your internal security or IT team.
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
+{{end}}Sent via Probo

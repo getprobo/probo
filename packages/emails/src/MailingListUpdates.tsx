@@ -18,51 +18,65 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Button, Hr, Link, Section, Text } from "react-email";
-import * as React from "react";
+import { Button, Section, Text } from 'react-email';
+import * as React from 'react';
 import EmailLayout, {
   bodyText,
   button,
   buttonContainer,
-  footerText,
-} from "./components/EmailLayout";
+} from './components/EmailLayout';
 
 export const MailingListUpdates = () => {
   return (
     <EmailLayout
-      subject={`${"{{.OrganizationName}}"} – ${"{{.NewsTitle}}"}`}
+      subject={'{{.OrganizationName}} – {{.NewsTitle}}'}
+      preview={'{{.OrganizationName}} published a new compliance update: {{.NewsTitle}}.'}
+      brandMode="org"
+      unsubscribeUrl={'{{.UnsubscribeURL}}'}
     >
-      <Text style={bodyText}>
-        {"{{.OrganizationName}}"} has published a new compliance update.
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} published a new compliance update.'}
       </Text>
 
-      <Text style={{ ...bodyText, fontWeight: "600", fontSize: "18px" }}>
-        {"{{.NewsTitle}}"}
-      </Text>
-
-      <Text style={bodyText}>{"{{.NewsBody}}"}</Text>
-
-      <Section style={buttonContainer}>
-        <Button style={button} href={"{{.CompliancePageURL}}"}>
-          View Compliance Page
-        </Button>
+      <Section className="pe-news-card" style={newsCard}>
+        <Text className="pe-ink" style={newsTitle}>
+          {'{{.NewsTitle}}'}
+        </Text>
+        <Text className="pe-ink-2" style={newsBody}>
+          {'{{.NewsBody}}'}
+        </Text>
       </Section>
 
-      <Hr style={{ borderColor: "#ecefec", margin: "8px 0 20px" }} />
-
-      <Text style={{ ...footerText, textAlign: "center" }}>
-        You are receiving this email because you subscribed to compliance
-        updates from <strong>{"{{.OrganizationName}}"}</strong>. To
-        unsubscribe,{" "}
-        <Link
-          href={"{{.UnsubscribeURL}}"}
-          style={{ color: "#374151", textDecoration: "underline", fontWeight: "500" }}
-        >
-          click here.
-        </Link>
-      </Text>
+      <Section style={buttonContainer}>
+        <Button className="pe-btn" style={button} href={'{{.CompliancePageURL}}'}>
+          View compliance page
+        </Button>
+      </Section>
     </EmailLayout>
   );
+};
+
+const newsCard: React.CSSProperties = {
+  margin: '0 0 18px 0',
+  padding: '14px 16px',
+  border: '1px solid #ecefec',
+  borderRadius: '8px',
+  backgroundColor: '#fafbf9',
+};
+
+const newsTitle: React.CSSProperties = {
+  margin: '0 0 6px 0',
+  fontSize: '15px',
+  fontWeight: '600',
+  lineHeight: '21px',
+  color: '#141e12',
+};
+
+const newsBody: React.CSSProperties = {
+  margin: '0',
+  fontSize: '14px',
+  lineHeight: '21px',
+  color: '#4a5149',
 };
 
 export default MailingListUpdates;

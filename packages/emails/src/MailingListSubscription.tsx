@@ -18,46 +18,35 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Button, Hr, Link, Section, Text } from "react-email";
-import * as React from "react";
+import { Button, Section, Text } from 'react-email';
+import * as React from 'react';
 import EmailLayout, {
   bodyText,
   button,
   buttonContainer,
   footerText,
-} from "./components/EmailLayout";
+} from './components/EmailLayout';
 
 export const MailingListSubscription = () => {
   return (
     <EmailLayout
-      subject={`${"{{.OrganizationName}}"} – Confirm Your Compliance Updates Subscription`}
+      subject={'{{.OrganizationName}} – Confirm Your Compliance Updates Subscription'}
+      preview={'Confirm that you want to receive compliance updates from {{.OrganizationName}}.'}
+      brandMode="org"
+      unsubscribeUrl={'{{.UnsubscribeURL}}'}
     >
-      <Text style={bodyText}>
-        You requested to subscribe to compliance updates from{" "}
-        <strong>{"{{.OrganizationName}}"}</strong>.
-      </Text>
-
-      <Text style={bodyText}>
-        Please click the button below to confirm your subscription.
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} received your request to subscribe to its compliance page updates.'}
       </Text>
 
       <Section style={buttonContainer}>
-        <Button style={button} href={"{{.ConfirmURL}}"}>
-          Confirm Subscription
+        <Button className="pe-btn" style={button} href={'{{.ConfirmURL}}'}>
+          Confirm subscription
         </Button>
       </Section>
 
-      <Hr style={{ borderColor: "#ecefec", margin: "8px 0 20px" }} />
-
-      <Text style={{ ...footerText, textAlign: "center" }}>
-        If you did not request this subscription, or no longer want to receive
-        these emails,{" "}
-        <Link
-          href={"{{.UnsubscribeURL}}"}
-          style={{ color: "#374151", textDecoration: "underline", fontWeight: "500" }}
-        >
-          unsubscribe here.
-        </Link>
+      <Text className="pe-muted" style={footerText}>
+        If you did not request this subscription, you can safely ignore this email.
       </Text>
     </EmailLayout>
   );

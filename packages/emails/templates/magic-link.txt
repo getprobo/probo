@@ -1,12 +1,11 @@
-Probo
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+{{.OrganizationName}} sent you a one-time link to open its compliance page.
 
-Please use this link to connect to {{.OrganizationName}}'s Compliance Page:
+Open compliance page: {{.MagicLinkURL}}
 
-{{.MagicLinkURL}}
+This link expires in {{.DurationInMinutes}} minutes. If you did not request access, you can safely ignore this email.
 
-IMPORTANT: This link expires in {{.DurationInMinutes}} minutes. Use it promptly after receiving this email.
-
-{{.SenderCompanyHeadquarterAddress}}
-Powered By Prob
+---
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
+{{end}}Sent via Probo

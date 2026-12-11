@@ -1,4 +1,4 @@
-// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+// Copyright (c) 2025-2026 Probo Inc <hello@probo.com>.
 //
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
@@ -20,45 +20,42 @@
 
 import { Button, Section, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, button, buttonContainer, footerText } from './components/EmailLayout';
-import { NotificationSettingsLink } from './components/NotificationSettingsLink';
-
-const documentList = {
-  ...bodyText,
-  paddingLeft: '20px',
-};
+import EmailLayout, {
+  SafeSignInHint,
+  bodyText,
+  button,
+  buttonContainer,
+} from './components/EmailLayout';
+import {
+  PeekingListCard,
+  clickableRowSnippet,
+  overflowRowSnippet,
+} from './components/ItemCard';
 
 export const DocumentApproval = () => {
+  const rowsHtml = `{{range $i, $doc := .Documents}}${clickableRowSnippet(true)}{{end}}${overflowRowSnippet('RemainingCount', 'document', 'documents')}`;
+
   return (
-    <EmailLayout subject={'Action Required – Please review and approve {{.OrganizationName}} compliance documents'}>
-      <Text style={bodyText}>
-        You're receiving this message because <strong>{'{{.OrganizationName}}'}</strong> has requested your approval on the following documents:
-      </Text>
-
-      <ul style={documentList} dangerouslySetInnerHTML={{ __html: '{{range .Documents}}<li><a href="{{.URL}}">{{.Title}}</a> ({{.Type}})</li>{{end}}' }} />
-
-      <Text style={bodyText}>
-        Please take a moment to review them and approve or reject each one by clicking the button below:
+    <EmailLayout
+      subject={'{{.OrganizationName}}: compliance documents awaiting your approval'}
+      preview={'Review and approve {{.OrganizationName}} compliance documents before publication.'}
+      brandMode="org"
+      showSecurityHelp
+      showNotificationSettings
+    >
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} requested your approval on {{if eq .TotalCount 1}}1 updated document{{else}}{{.TotalCount}} updated documents{{end}} before publication.'}
       </Text>
 
       <Section style={buttonContainer}>
-        <Button style={button} href={'{{.ApprovalUrl}}'}>
-          Review and Approve
+        <Button className="pe-btn" style={button} href={'{{.ApprovalUrl}}'}>
+          {'{{if eq .TotalCount 1}}Review document{{else}}Review approval queue{{end}}'}
         </Button>
       </Section>
 
-      <Text style={bodyText}>
-        If you have any questions, please contact your security team.
-      </Text>
+      <PeekingListCard rowsHtml={rowsHtml} />
 
-      <Text style={footerText}>
-        This process is managed securely by Probo, acting as the compliance partner on behalf of <strong>{'{{.OrganizationName}}'}</strong>.
-        Thank you for your prompt attention to this matter.
-      </Text>
-      <NotificationSettingsLink />
-      <Text style={footerText}>
-        Best regards,
-      </Text>
+      <SafeSignInHint />
     </EmailLayout>
   );
 };
