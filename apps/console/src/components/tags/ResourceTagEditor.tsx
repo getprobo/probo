@@ -209,7 +209,7 @@ export function ResourceTagEditor(props: ResourceTagEditorProps) {
     }
   }
 
-  function editor(tags: readonly TagEditorTag[]) {
+  function editor(tags: readonly TagEditorTag[], catalogReady: boolean) {
     return (
       <TagEditor
         id={props.id}
@@ -219,13 +219,17 @@ export function ResourceTagEditor(props: ResourceTagEditorProps) {
         busy={busy}
         disabled={busy}
         onValueChange={next => void onValueChange(next)}
-        onCreate={props.canCreate && props.canAttach ? name => void onCreate(name) : undefined}
+        onCreate={
+          props.canCreate && props.canAttach && catalogReady
+            ? name => void onCreate(name)
+            : undefined
+        }
       />
     );
   }
 
   if (!props.canList) {
-    return editor([]);
+    return editor([], true);
   }
 
   return (

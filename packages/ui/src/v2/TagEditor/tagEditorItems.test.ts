@@ -46,8 +46,14 @@ describe("creatableTagName", () => {
     expect(creatableTagName("   ")).toBeNull();
     expect(creatableTagName("a".repeat(TAG_NAME_MAX_LENGTH))).toHaveLength(TAG_NAME_MAX_LENGTH);
     expect(creatableTagName("a".repeat(TAG_NAME_MAX_LENGTH + 1))).toBeNull();
+    expect(creatableTagName("😀".repeat(25))).toBe("😀".repeat(25));
+    expect(creatableTagName("😀".repeat(26))).toBeNull();
+    expect(creatableTagName("5 < 10")).toBe("5 < 10");
     expect(creatableTagName("aws/<env>")).toBeNull();
     expect(creatableTagName("line\nbreak")).toBeNull();
+    expect(creatableTagName("hid\u200bden")).toBeNull();
+    expect(creatableTagName("over\u202eride")).toBeNull();
+    expect(creatableTagName("c1\u0085")).toBeNull();
   });
 });
 

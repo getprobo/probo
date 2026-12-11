@@ -21,7 +21,7 @@
 import { ConnectionHandler, type RecordProxy, type RecordSourceSelectorProxy } from "relay-runtime";
 
 // Same keys as the @connection directives on TagListFragment_taggable and
-// ResourceTagEditorCatalogQuery.
+// ResourceTagEditorCatalog_organization.
 const tagListConnectionKey = "TagListFragment_tags";
 const tagCatalogConnectionKey = "ResourceTagEditorCatalog_tags";
 

@@ -20,29 +20,40 @@
 
 import type { TagEditorTag } from "@probo/ui/src/v2/TagEditor/TagEditor";
 import type { ReactNode } from "react";
-import { useLazyLoadQuery } from "react-relay";
-import { graphql } from "relay-runtime";
+import { useEffect, useState } from "react";
+import { graphql, useLazyLoadQuery, usePaginationFragment } from "react-relay";
 
+import type { ResourceTagEditorCatalog_organization$key } from "#/__generated__/core/ResourceTagEditorCatalog_organization.graphql";
+import type { ResourceTagEditorCatalogPaginationQuery } from "#/__generated__/core/ResourceTagEditorCatalogPaginationQuery.graphql";
 import type { ResourceTagEditorCatalogQuery } from "#/__generated__/core/ResourceTagEditorCatalogQuery.graphql";
 
-// The loaded page is the search set. A name past this page is offered as new,
-// and the server rejects the duplicate.
-const catalogSize = 100;
+const pageSize = 100;
 
 const resourceTagEditorCatalogQuery = graphql`
   query ResourceTagEditorCatalogQuery($organizationId: ID!) {
     node(id: $organizationId) @required(action: THROW) {
       __typename
       ... on Organization {
-        tags(first: 100, orderBy: { direction: ASC, field: NAME })
-          @connection(key: "ResourceTagEditorCatalog_tags", filters: []) {
-          edges {
-            node {
-              id
-              name
-              color
-            }
-          }
+        ...ResourceTagEditorCatalog_organization
+      }
+    }
+  }
+`;
+
+const resourceTagEditorCatalogFragment = graphql`
+  fragment ResourceTagEditorCatalog_organization on Organization
+  @refetchable(queryName: "ResourceTagEditorCatalogPaginationQuery")
+  @argumentDefinitions(
+    first: { type: "Int", defaultValue: 100 }
+    after: { type: "CursorKey", defaultValue: null }
+  ) {
+    tags(first: $first, after: $after, orderBy: { direction: ASC, field: NAME })
+      @connection(key: "ResourceTagEditorCatalog_tags", filters: []) {
+      edges {
+        node {
+          id
+          name
+          color
         }
       }
     }
@@ -51,7 +62,7 @@ const resourceTagEditorCatalogQuery = graphql`
 
 interface ResourceTagEditorCatalogProps {
   organizationId: string;
-  children: (tags: readonly TagEditorTag[]) => ReactNode;
+  children: (tags: readonly TagEditorTag[], catalogReady: boolean) => ReactNode;
 }
 
 export function ResourceTagEditorCatalog(props: ResourceTagEditorCatalogProps) {
@@ -59,10 +70,42 @@ export function ResourceTagEditorCatalog(props: ResourceTagEditorCatalogProps) {
     resourceTagEditorCatalogQuery,
     { organizationId: props.organizationId },
   );
-  const edges = data.node.__typename === "Organization"
-    ? data.node.tags?.edges ?? []
-    : [];
-  const tags = edges.flatMap((edge) => {
+  if (data.node.__typename !== "Organization") {
+    return props.children([], true);
+  }
+
+  return (
+    <CatalogPages organizationRef={data.node}>
+      {props.children}
+    </CatalogPages>
+  );
+}
+
+function CatalogPages(props: {
+  organizationRef: ResourceTagEditorCatalog_organization$key;
+  children: (tags: readonly TagEditorTag[], catalogReady: boolean) => ReactNode;
+}) {
+  const { data, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
+    ResourceTagEditorCatalogPaginationQuery,
+    ResourceTagEditorCatalog_organization$key
+  >(resourceTagEditorCatalogFragment, props.organizationRef);
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    if (failed || !hasNext || isLoadingNext) {
+      return;
+    }
+
+    loadNext(pageSize, {
+      onComplete: (error) => {
+        if (error != null) {
+          setFailed(true);
+        }
+      },
+    });
+  }, [failed, hasNext, isLoadingNext, loadNext]);
+
+  const tags = data.tags?.edges?.flatMap((edge) => {
     const node = edge?.node;
     if (node == null) {
       return [];
@@ -72,7 +115,10 @@ export function ResourceTagEditorCatalog(props: ResourceTagEditorCatalogProps) {
       name: node.name,
       color: node.color ?? null,
     }];
-  }).slice(0, catalogSize);
+  }) ?? [];
+  // Create stays hidden until every page is loaded, so a later name is not
+  // offered as new.
+  const catalogReady = !hasNext && !isLoadingNext && !failed;
 
-  return props.children(tags);
+  return props.children(tags, catalogReady);
 }

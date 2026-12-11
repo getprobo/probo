@@ -18,8 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-// Same bound as pkg/tag nameMaxLength. A longer name is not offered as new.
+// Same bound as pkg/tag nameMaxLength. Go's MaxLen counts UTF-8 bytes.
 export const TAG_NAME_MAX_LENGTH = 100;
+
+// pkg/validator NoHTML. Bare angle brackets ("5 < 10") are allowed.
+const htmlTag = /<\/?[a-zA-Z][^>]*>|<![^>]*>/;
 
 export interface TagEditorTag {
   id: string;
@@ -31,25 +34,61 @@ export type TagEditorItem
   = | { kind: "tag"; tag: TagEditorTag }
     | { kind: "create"; name: string };
 
-// Trimmed name the server will accept, or null when it should not be offered.
+// Trimmed name createTag will accept, or null when it should not be offered.
+// SafeText allows newlines; a tag name is one line, so those are still refused.
 export function creatableTagName(raw: string): string | null {
   const name = raw.trim();
-  if (name.length === 0 || name.length > TAG_NAME_MAX_LENGTH) {
+  if (name.length === 0 || utf8Length(name) > TAG_NAME_MAX_LENGTH) {
     return null;
   }
 
-  if (/[<>]/.test(name)) {
+  if (htmlTag.test(name) || hasDisallowedTagChar(name)) {
     return null;
-  }
-
-  for (const char of name) {
-    const code = char.codePointAt(0) ?? 0;
-    if (code < 32 || code === 127) {
-      return null;
-    }
   }
 
   return name;
+}
+
+function utf8Length(value: string): number {
+  return new TextEncoder().encode(value).length;
+}
+
+// PrintableText, plus newline and carriage return.
+function hasDisallowedTagChar(value: string): boolean {
+  for (const char of value) {
+    const code = char.codePointAt(0) ?? 0;
+    if (code === 0x0a || code === 0x0d) {
+      return true;
+    }
+    if (code < 0x20 || (code >= 0x7f && code < 0xa0)) {
+      return true;
+    }
+    if (
+      (code >= 0x200e && code <= 0x200f)
+      || (code >= 0x202a && code <= 0x202e)
+      || (code >= 0x2066 && code <= 0x2069)
+    ) {
+      return true;
+    }
+    if (code === 0x200b || code === 0x200c || code === 0x200d || code === 0xfeff) {
+      return true;
+    }
+    if (code === 0x00ad || code === 0x2060 || code === 0x180e) {
+      return true;
+    }
+    if (
+      (code >= 0xe000 && code <= 0xf8ff)
+      || (code >= 0xf0000 && code <= 0xffffd)
+      || (code >= 0x100000 && code <= 0x10fffd)
+    ) {
+      return true;
+    }
+    if (code === 0xfffd) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 export function tagEditorItems(input: {
