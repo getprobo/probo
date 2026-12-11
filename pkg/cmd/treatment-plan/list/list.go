@@ -29,7 +29,7 @@ import (
 )
 
 const listByOrgQuery = `
-query TreatmentPlanListByOrganization($id: ID!, $first: Int, $after: CursorKey, $orderBy: TreatmentPlanOrder) {
+query TreatmentPlanListByOrganization($id: ID!, $first: Int, $after: CursorKey, $orderBy: [TreatmentPlanOrder!]) {
   node(id: $id) {
     __typename
     ... on Organization {
@@ -57,7 +57,7 @@ query TreatmentPlanListByOrganization($id: ID!, $first: Int, $after: CursorKey, 
 `
 
 const listByFindingQuery = `
-query TreatmentPlanListByFinding($id: ID!, $first: Int, $after: CursorKey, $orderBy: TreatmentPlanOrder) {
+query TreatmentPlanListByFinding($id: ID!, $first: Int, $after: CursorKey, $orderBy: [TreatmentPlanOrder!]) {
   node(id: $id) {
     __typename
     ... on Finding {
@@ -85,7 +85,7 @@ query TreatmentPlanListByFinding($id: ID!, $first: Int, $after: CursorKey, $orde
 `
 
 const listByTaskQuery = `
-query TreatmentPlanListByTask($id: ID!, $first: Int, $after: CursorKey, $orderBy: TreatmentPlanOrder) {
+query TreatmentPlanListByTask($id: ID!, $first: Int, $after: CursorKey, $orderBy: [TreatmentPlanOrder!]) {
   node(id: $id) {
     __typename
     ... on Task {
@@ -129,7 +129,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagTask     string
 		flagLimit    int
 		flagAfter    string
-		flagOrderBy  string
+		flagOrderBy  []string
 		flagOrderDir string
 		flagOutput   *string
 	)
@@ -190,19 +190,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				"id": parentID,
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum(
-					"order-by",
-					flagOrderBy,
-					[]string{"CREATED_AT", "DUE_DATE"},
-				); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"CREATED_AT", "DUE_DATE"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			plans, totalCount, nextCursor, err := api.Paginate(
@@ -256,7 +250,12 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagTask, "task", "", "List plans linked to a task ID")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of treatment plans to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT, DUE_DATE)")
+	cmd.Flags().StringSliceVar(
+		&flagOrderBy,
+		"order-by",
+		nil,
+		"Order by field (CREATED_AT, DUE_DATE); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers",
+	)
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "ASC")
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 

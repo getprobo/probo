@@ -171,7 +171,7 @@ export async function execute(
 			$first: Int
 			$after: CursorKey
 			$filter: InternalControlFilter
-			$orderBy: InternalControlOrder
+			$orderBy: [InternalControlOrder!]
 		) {
 			node(id: $organizationId) {
 				... on Organization {

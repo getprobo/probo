@@ -69,7 +69,7 @@ const auditProgramsFragment = graphql`
   @refetchable(queryName: "AuditProgramsPageListQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 20 }
-    orderBy: { type: "AuditProgramOrder", defaultValue: null }
+    orderBy: { type: "[AuditProgramOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }

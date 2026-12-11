@@ -40,7 +40,7 @@ func (r *organizationResolver) listInventoryAssets(
 	after *page.CursorKey,
 	last *int,
 	before *page.CursorKey,
-	orderBy *types.AssetOrderBy,
+	orderBy []*types.AssetOrderBy,
 	filter *types.InventoryAssetFilter,
 ) (*types.AssetConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetList)
@@ -53,19 +53,13 @@ func (r *organizationResolver) listInventoryAssets(
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get organization", err)
 	}
 
-	pageOrderBy := page.OrderBy[coredata.AssetOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.AssetOrderField]{
 		Field:     coredata.AssetOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AssetOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	inventoryFilter := inventoryAssetFilter(filter)
 

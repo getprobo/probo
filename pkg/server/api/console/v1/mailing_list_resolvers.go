@@ -32,7 +32,10 @@ func (r *mailingListResolver) Subscribers(ctx context.Context, obj *types.Mailin
 		Direction: page.OrderDirectionDesc,
 	}
 
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	result, err := r.mailman.ListSubscribers(ctx, obj.ID, cursor)
 	if err != nil {
@@ -54,7 +57,10 @@ func (r *mailingListResolver) Updates(ctx context.Context, obj *types.MailingLis
 		Direction: page.OrderDirectionDesc,
 	}
 
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+	cursor, err := types.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	result, err := r.mailman.ListMailingListUpdates(ctx, obj.ID, cursor)
 	if err != nil {
@@ -262,7 +268,7 @@ func (r *mutationResolver) CreateMailingListSubscriber(ctx context.Context, inpu
 	}
 
 	return &types.CreateMailingListSubscriberPayload{
-		MailingListSubscriberEdge: types.NewMailingListSubscriberEdge(subscriber, coredata.MailingListSubscriberOrderFieldCreatedAt),
+		MailingListSubscriberEdge: types.NewMailingListSubscriberEdge(subscriber, subscriber.CursorKey(coredata.MailingListSubscriberOrderFieldCreatedAt)),
 	}, nil
 }
 

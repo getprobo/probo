@@ -20,11 +20,12 @@
 
 package types
 
-import "go.probo.inc/probo/pkg/page"
-
-type (
-	OrderBy[T page.OrderField] struct {
-		Field     T
-		Direction page.OrderDirection
-	}
+import (
+	"go.probo.inc/probo/pkg/page"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 )
+
+// OrderBy is one field and direction of a client order. Order inputs bound
+// with @goModel must be aliases of this type, not defined types, so the
+// resolver's list is the type NewOrderedCursor infers.
+type OrderBy[T page.OrderField] = cursor.OrderBy[T]

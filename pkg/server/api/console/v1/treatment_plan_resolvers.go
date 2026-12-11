@@ -20,6 +20,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/task"
 	"go.probo.inc/probo/pkg/validator"
 )
@@ -58,7 +59,7 @@ func (r *mutationResolver) CreateTreatmentPlan(ctx context.Context, input types.
 	}
 
 	return &types.CreateTreatmentPlanPayload{
-		TreatmentPlanEdge: types.NewTreatmentPlanEdge(plan, coredata.TreatmentPlanOrderFieldCreatedAt),
+		TreatmentPlanEdge: types.NewTreatmentPlanEdge(plan, plan.CursorKey(coredata.TreatmentPlanOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -142,8 +143,8 @@ func (r *mutationResolver) CreateTreatmentPlanFindingMapping(ctx context.Context
 	}
 
 	return &types.CreateTreatmentPlanFindingMappingPayload{
-		TreatmentPlanEdge: types.NewTreatmentPlanEdge(plan, coredata.TreatmentPlanOrderFieldCreatedAt),
-		FindingEdge:       types.NewFindingEdge(finding, coredata.FindingOrderFieldCreatedAt),
+		TreatmentPlanEdge: types.NewTreatmentPlanEdge(plan, plan.CursorKey(coredata.TreatmentPlanOrderFieldCreatedAt)),
+		FindingEdge:       types.NewFindingEdge(finding, finding.CursorKey(coredata.FindingOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -203,8 +204,8 @@ func (r *mutationResolver) CreateTreatmentPlanTaskMapping(ctx context.Context, i
 	}
 
 	return &types.CreateTreatmentPlanTaskMappingPayload{
-		TreatmentPlanEdge: types.NewTreatmentPlanEdge(plan, coredata.TreatmentPlanOrderFieldCreatedAt),
-		TaskEdge:          types.NewTaskEdge(linkedTask, coredata.TaskOrderFieldCreatedAt),
+		TreatmentPlanEdge: types.NewTreatmentPlanEdge(plan, plan.CursorKey(coredata.TreatmentPlanOrderFieldCreatedAt)),
+		TaskEdge:          types.NewTaskEdge(linkedTask, linkedTask.CursorKey(coredata.TaskOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -287,25 +288,19 @@ func (r *treatmentPlanResolver) Organization(ctx context.Context, obj *types.Tre
 }
 
 // Findings is the resolver for the findings field.
-func (r *treatmentPlanResolver) Findings(ctx context.Context, obj *types.TreatmentPlan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.FindingOrder, filter *types.FindingFilter) (*types.FindingConnection, error) {
+func (r *treatmentPlanResolver) Findings(ctx context.Context, obj *types.TreatmentPlan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.FindingOrderField], filter *types.FindingFilter) (*types.FindingConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionFindingList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.FindingOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.FindingOrderField]{
 		Field:     coredata.FindingOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.FindingOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var (
 		kind     *coredata.FindingKind
@@ -335,25 +330,19 @@ func (r *treatmentPlanResolver) Findings(ctx context.Context, obj *types.Treatme
 }
 
 // Tasks is the resolver for the tasks field.
-func (r *treatmentPlanResolver) Tasks(ctx context.Context, obj *types.TreatmentPlan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TaskOrderBy, filter *types.TaskFilter) (*types.TaskConnection, error) {
+func (r *treatmentPlanResolver) Tasks(ctx context.Context, obj *types.TreatmentPlan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TaskOrderField], filter *types.TaskFilter) (*types.TaskConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, task.ActionTaskList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TaskOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TaskOrderField]{
 		Field:     coredata.TaskOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TaskOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	taskFilter := coredata.NewTaskFilter(nil, nil, nil, nil, nil, nil, nil, nil)
 	if filter != nil {

@@ -52,7 +52,7 @@ const thirdPartyStakeholdersFragment = graphql`
   @refetchable(queryName: "ThirdPartyStakeholdersPageRefetchQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
-    order: { type: "ThirdPartyContactOrder", defaultValue: null }
+    order: { type: "[ThirdPartyContactOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
@@ -146,14 +146,14 @@ export function ThirdPartyStakeholdersPage({ queryRef }: ThirdPartyStakeholdersP
   const refetch = ({
     order,
   }: {
-    order: { direction: string; field: string };
+    order: { direction: string; field: string }[];
   }) => {
     const nextOrder: ContactsOrder = {
-      direction: order.direction as ContactsOrder["direction"],
-      field: order.field as ContactsOrder["field"],
+      direction: order[0].direction as ContactsOrder["direction"],
+      field: order[0].field as ContactsOrder["field"],
     };
     setContactsOrder(nextOrder);
-    pagination.refetch({ order: nextOrder }, { fetchPolicy: "network-only" });
+    pagination.refetch({ order: [nextOrder] }, { fetchPolicy: "network-only" });
   };
 
   // Creates prepend their edge and edits patch the row in place, which only
@@ -162,7 +162,7 @@ export function ThirdPartyStakeholdersPage({ queryRef }: ThirdPartyStakeholdersP
     if (contactsOrder.field === "CREATED_AT") {
       return;
     }
-    pagination.refetch({ order: contactsOrder }, { fetchPolicy: "network-only" });
+    pagination.refetch({ order: [contactsOrder] }, { fetchPolicy: "network-only" });
   };
 
   const connectionId = data.contacts.__id;

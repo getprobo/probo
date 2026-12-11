@@ -55,8 +55,8 @@ func (r *mutationResolver) CreateTaskComment(ctx context.Context, input types.Cr
 	}
 
 	return &types.CreateTaskCommentPayload{
-		TaskCommentEdge:  types.NewTaskCommentEdge(taskComment, coredata.TaskCommentOrderFieldCreatedAt),
-		TaskActivityEdge: types.NewTaskActivityEdge(activity, coredata.TaskActivityOrderFieldCreatedAt),
+		TaskCommentEdge:  types.NewTaskCommentEdge(taskComment, taskComment.CursorKey(coredata.TaskCommentOrderFieldCreatedAt)),
+		TaskActivityEdge: types.NewTaskActivityEdge(activity, activity.CursorKey(coredata.TaskActivityOrderFieldCreatedAt)),
 	}, nil
 }
 

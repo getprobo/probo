@@ -124,7 +124,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ProfileOrder
+        orderBy: [ProfileOrder!]
         filter: ProfileFilter
     ): ProfileConnection @goField(forceResolver: true)
 
@@ -135,7 +135,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AccessReviewSourceOrder
+        orderBy: [AccessReviewSourceOrder!]
     ): AccessReviewSourceConnection @goField(forceResolver: true)
 
     accessReviewCampaigns(
@@ -143,7 +143,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AccessReviewCampaignOrder
+        orderBy: [AccessReviewCampaignOrder!]
     ): AccessReviewCampaignConnection @goField(forceResolver: true)
 
     assetListDocument: Document @goField(forceResolver: true)
@@ -159,7 +159,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AssetOrder
+        orderBy: [AssetOrder!]
     ): AssetConnection @goField(forceResolver: true)
 
     """
@@ -184,7 +184,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AssetOrder
+        orderBy: [AssetOrder!]
         filter: InventoryAssetFilter
     ): AssetConnection @goField(forceResolver: true)
 
@@ -198,7 +198,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AssetOrder
+        orderBy: [AssetOrder!]
         filter: InventoryAssetFilter
     ): AssetConnection @goField(forceResolver: true)
 
@@ -209,7 +209,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DatumOrder
+        orderBy: [DatumOrder!]
     ): DatumConnection @goField(forceResolver: true)
 
     audits(
@@ -217,7 +217,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AuditOrder
+        orderBy: [AuditOrder!]
     ): AuditConnection @goField(forceResolver: true)
 
     auditPrograms(
@@ -225,7 +225,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AuditProgramOrder
+        orderBy: [AuditProgramOrder!]
     ): AuditProgramConnection @goField(forceResolver: true)
 
     findingsDocument: Document @goField(forceResolver: true)
@@ -235,7 +235,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: FindingOrder
+        orderBy: [FindingOrder!]
         filter: FindingFilter
     ): FindingConnection @goField(forceResolver: true)
 
@@ -244,7 +244,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AuditLogEntryOrder
+        orderBy: [AuditLogEntryOrder!]
         filter: AuditLogEntryFilter
     ): AuditLogEntryConnection @goField(forceResolver: true)
 
@@ -298,7 +298,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ControlOrder
+        orderBy: [ControlOrder!]
         filter: ControlFilter
     ): ControlConnection @goField(forceResolver: true)
 
@@ -307,7 +307,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: StatementOfApplicabilityOrder
+        orderBy: [StatementOfApplicabilityOrder!]
     ): StatementOfApplicabilityConnection @goField(forceResolver: true)
 
     dataProtectionImpactAssessments(
@@ -315,7 +315,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DataProtectionImpactAssessmentOrder
+        orderBy: [DataProtectionImpactAssessmentOrder!]
     ): DataProtectionImpactAssessmentConnection @goField(forceResolver: true)
 
     dataProtectionImpactAssessmentsDocument: Document
@@ -326,7 +326,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TransferImpactAssessmentOrder
+        orderBy: [TransferImpactAssessmentOrder!]
     ): TransferImpactAssessmentConnection @goField(forceResolver: true)
 
     transferImpactAssessmentsDocument: Document @goField(forceResolver: true)
@@ -336,7 +336,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentOrder
+        orderBy: [DocumentOrder!]
         filter: DocumentFilter
     ): DocumentConnection @goField(forceResolver: true)
 
@@ -345,7 +345,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: FrameworkOrder
+        orderBy: [FrameworkOrder!]
     ): FrameworkConnection @goField(forceResolver: true)
 
     internalControls(
@@ -353,7 +353,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: InternalControlOrder
+        orderBy: [InternalControlOrder!]
         filter: InternalControlFilter
     ): InternalControlConnection @goField(forceResolver: true)
 
@@ -364,7 +364,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ObligationOrder
+        orderBy: [ObligationOrder!]
     ): ObligationConnection @goField(forceResolver: true)
 
     businessFunctionsDocument: Document @goField(forceResolver: true)
@@ -374,7 +374,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: BusinessFunctionOrder
+        orderBy: [BusinessFunctionOrder!]
         filter: BusinessFunctionFilter
     ): BusinessFunctionConnection @goField(forceResolver: true)
 
@@ -385,7 +385,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AiSystemOrder
+        orderBy: [AiSystemOrder!]
         filter: AiSystemFilter
     ): AiSystemConnection @goField(forceResolver: true)
 
@@ -394,7 +394,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ProcessingActivityOrder
+        orderBy: [ProcessingActivityOrder!]
     ): ProcessingActivityConnection @goField(forceResolver: true)
 
     processingActivitiesDocument: Document @goField(forceResolver: true)
@@ -404,7 +404,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: RightsRequestOrder
+        orderBy: [RightsRequestOrder!]
     ): RightsRequestConnection @goField(forceResolver: true)
 
     risks(
@@ -412,7 +412,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: RiskOrder
+        orderBy: [RiskOrder!]
         filter: RiskFilter
     ): RiskConnection @goField(forceResolver: true)
 
@@ -423,7 +423,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: RiskAnalysisOrder
+        orderBy: [RiskAnalysisOrder!]
     ): RiskAnalysisConnection @goField(forceResolver: true)
 
     mitigations(
@@ -431,7 +431,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: MitigationOrder
+        orderBy: [MitigationOrder!]
         filter: MitigationFilter
     ): MitigationConnection @goField(forceResolver: true)
 
@@ -440,7 +440,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TreatmentPlanOrder
+        orderBy: [TreatmentPlanOrder!]
     ): TreatmentPlanConnection @goField(forceResolver: true)
 
     riskAnalysisScenarios(
@@ -448,7 +448,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: RiskAnalysisScenarioOrder
+        orderBy: [RiskAnalysisScenarioOrder!]
     ): RiskAnalysisScenarioConnection @goField(forceResolver: true)
 
     tasks(
@@ -456,7 +456,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TaskOrder
+        orderBy: [TaskOrder!]
         filter: TaskFilter
     ): TaskConnection @goField(forceResolver: true)
 
@@ -465,7 +465,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AgentExecutionOrder
+        orderBy: [AgentExecutionOrder!]
     ): AgentExecutionConnection @goField(forceResolver: true)
 
     compliancePortals(
@@ -473,7 +473,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CompliancePortalOrder
+        orderBy: [CompliancePortalOrder!]
     ): CompliancePortalConnection @goField(forceResolver: true)
 
     employeePortals(
@@ -481,7 +481,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: EmployeePortalOrder
+        orderBy: [EmployeePortalOrder!]
     ): EmployeePortalConnection @goField(forceResolver: true)
 
     cookieBanners(
@@ -489,7 +489,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: CookieBannerOrder
+        orderBy: [CookieBannerOrder!]
     ): CookieBannerConnection @goField(forceResolver: true)
 
     thirdParties(
@@ -497,7 +497,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyOrder
+        orderBy: [ThirdPartyOrder!]
         filter: ThirdPartyFilter
     ): ThirdPartyConnection @goField(forceResolver: true)
 
@@ -510,7 +510,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DeviceOrder
+        orderBy: [DeviceOrder!]
         filter: DeviceFilter
     ): DeviceConnection @goField(forceResolver: true)
 
@@ -519,7 +519,7 @@ type Organization implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: WebhookSubscriptionOrder
+        orderBy: [WebhookSubscriptionOrder!]
     ): WebhookSubscriptionConnection @goField(forceResolver: true)
 
     createdAt: Datetime!

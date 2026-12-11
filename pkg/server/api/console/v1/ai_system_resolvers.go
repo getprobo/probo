@@ -19,11 +19,12 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
 // Tags is the resolver for the tags field.
-func (r *aiSystemResolver) Tags(ctx context.Context, obj *types.AiSystem, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *aiSystemResolver) Tags(ctx context.Context, obj *types.AiSystem, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -154,7 +155,7 @@ func (r *mutationResolver) CreateAiSystem(ctx context.Context, input types.Creat
 	}
 
 	return &types.CreateAiSystemPayload{
-		AiSystemEdge: types.NewAiSystemEdge(aiSystem, coredata.AiSystemOrderFieldCreatedAt),
+		AiSystemEdge: types.NewAiSystemEdge(aiSystem, aiSystem.CursorKey(coredata.AiSystemOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -257,8 +258,8 @@ func (r *mutationResolver) PublishAiSystemList(ctx context.Context, input types.
 	}
 
 	return &types.PublishAiSystemListPayload{
-		DocumentEdge:        types.NewDocumentEdge(document, coredata.DocumentOrderFieldCreatedAt),
-		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, coredata.DocumentVersionOrderFieldCreatedAt),
+		DocumentEdge:        types.NewDocumentEdge(document, document.CursorKey(coredata.DocumentOrderFieldCreatedAt)),
+		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, documentVersion.CursorKey(coredata.DocumentVersionOrderFieldCreatedAt)),
 	}, nil
 }
 

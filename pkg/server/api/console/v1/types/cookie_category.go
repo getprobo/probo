@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	CookieCategoryOrderBy OrderBy[coredata.CookieCategoryOrderField]
+	CookieCategoryOrderBy = OrderBy[coredata.CookieCategoryOrderField]
 
 	CookieCategoryFilter struct {
 		ExcludeKind *coredata.CookieCategoryKind
@@ -52,7 +52,7 @@ func NewCookieCategoryConnection(
 	var edges = make([]*CookieCategoryEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewCookieCategoryEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewCookieCategoryEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &CookieCategoryConnection{
@@ -76,9 +76,9 @@ func NewCookieCategoryConnectionWithFilter(
 	return conn
 }
 
-func NewCookieCategoryEdge(c *coredata.CookieCategory, orderBy coredata.CookieCategoryOrderField) *CookieCategoryEdge {
+func NewCookieCategoryEdge(c *coredata.CookieCategory, cursor page.CursorKey) *CookieCategoryEdge {
 	return &CookieCategoryEdge{
-		Cursor: c.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewCookieCategory(c),
 	}
 }

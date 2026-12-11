@@ -68,7 +68,7 @@ const sourcesFragment = graphql`
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 20 }
     order: {
-      type: "AccessReviewSourceOrder"
+      type: "[AccessReviewSourceOrder!]"
       defaultValue: { direction: DESC, field: CREATED_AT }
     }
     after: { type: "CursorKey", defaultValue: null }

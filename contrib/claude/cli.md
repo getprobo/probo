@@ -102,7 +102,7 @@ resources, totalCount, nextCursor, err := api.Paginate(
 
 `flagAfter` is `--after`. An empty value starts at the first page. `api.Paginate` walks server pages until `flagLimit` items are collected or the connection ends, then returns the cursor for the following window. Pass that cursor back as `--after` with the same filters. The cursor is empty at the end of the connection. A server that returns more edges than `first` does not yield a cursor, because `endCursor` would skip the edges that were left off the page.
 
-Call `cmdutil.ValidateLimit` before creating the client. A non-positive `--limit` is an error. Register `--order-direction` with `cmdutil.AddOrderDirectionFlag`. It accepts `ASC` and `DESC` even when `--order-by` is omitted, so a bad direction is not silently dropped.
+Call `cmdutil.ValidateLimit` before creating the client. A non-positive `--limit` is an error. `--order-by` is a repeatable, comma-separable `StringSlice` flag of `FIELD` or `FIELD:DIR` entries, most significant first. Build the `orderBy` variable with `cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, allowedFields)`: an entry without a direction takes `--order-direction`, and the API takes at most four entries. Register `--order-direction` with `cmdutil.AddOrderDirectionFlag`. It accepts `ASC` and `DESC` even when `--order-by` is omitted, so a bad direction is not silently dropped.
 
 `api.NodeConnection` reads `data.node.<field>`. A null node returns the not-found string. A different `__typename` returns `expected <type> node, got <actual>`. `api.Paginate` wraps that error as `cannot parse response`.
 

@@ -27,6 +27,8 @@ import (
 )
 
 type (
+	DocumentVersionApprovalQuorumOrderBy = OrderBy[coredata.DocumentVersionApprovalQuorumOrderField]
+
 	DocumentVersionApprovalQuorumConnection struct {
 		TotalCount int
 		Edges      []*DocumentVersionApprovalQuorumEdge
@@ -38,18 +40,18 @@ type (
 )
 
 func NewDocumentVersionApprovalQuorumConnection(
-	page *page.Page[*coredata.DocumentVersionApprovalQuorum, coredata.DocumentVersionApprovalQuorumOrderField],
+	p *page.Page[*coredata.DocumentVersionApprovalQuorum, coredata.DocumentVersionApprovalQuorumOrderField],
 	parentType any,
 	parentID gid.GID,
 ) *DocumentVersionApprovalQuorumConnection {
-	edges := make([]*DocumentVersionApprovalQuorumEdge, len(page.Data))
-	for i, quorum := range page.Data {
-		edges[i] = NewDocumentVersionApprovalQuorumEdge(quorum, page.Cursor.OrderBy.Field)
+	edges := make([]*DocumentVersionApprovalQuorumEdge, len(p.Data))
+	for i, quorum := range p.Data {
+		edges[i] = NewDocumentVersionApprovalQuorumEdge(quorum, page.KeyFor(p.Cursor, quorum))
 	}
 
 	return &DocumentVersionApprovalQuorumConnection{
 		Edges:    edges,
-		PageInfo: *NewPageInfo(page),
+		PageInfo: *NewPageInfo(p),
 
 		Resolver: parentType,
 		ParentID: parentID,
@@ -58,10 +60,10 @@ func NewDocumentVersionApprovalQuorumConnection(
 
 func NewDocumentVersionApprovalQuorumEdge(
 	quorum *coredata.DocumentVersionApprovalQuorum,
-	orderBy coredata.DocumentVersionApprovalQuorumOrderField,
+	cursor page.CursorKey,
 ) *DocumentVersionApprovalQuorumEdge {
 	return &DocumentVersionApprovalQuorumEdge{
-		Cursor: quorum.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewDocumentVersionApprovalQuorum(quorum),
 	}
 }

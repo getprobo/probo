@@ -473,7 +473,7 @@ type Connector implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ConnectorAccountOrder
+        orderBy: [ConnectorAccountOrder!]
     ): ConnectorAccountConnection @goField(forceResolver: true)
     """
     distinctAccountCount is how many external account ids are enabled on
@@ -521,7 +521,7 @@ type Connector implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ConnectorHealthEventOrder
+        orderBy: [ConnectorHealthEventOrder!]
     ): ConnectorHealthEventConnection @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)

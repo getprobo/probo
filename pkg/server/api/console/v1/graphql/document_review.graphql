@@ -330,7 +330,7 @@ type DocumentCommentThread implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentCommentOrder
+        orderBy: [DocumentCommentOrder!]
     ): DocumentCommentConnection @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!

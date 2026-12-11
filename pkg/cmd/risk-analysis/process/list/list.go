@@ -29,7 +29,7 @@ import (
 )
 
 const listQuery = `
-query RiskAnalysisProcessList($id: ID!, $first: Int, $after: CursorKey, $orderBy: RiskAnalysisProcessOrder) {
+query RiskAnalysisProcessList($id: ID!, $first: Int, $after: CursorKey, $orderBy: [RiskAnalysisProcessOrder!]) {
   node(id: $id) {
     __typename
     ... on RiskAnalysisDiagram {
@@ -71,7 +71,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 		flagDiagram  string
 		flagLimit    int
 		flagAfter    string
-		flagOrderBy  string
+		flagOrderBy  []string
 		flagOrderDir string
 		flagOutput   *string
 	)
@@ -108,15 +108,13 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				"id": flagDiagram,
 			}
 
-			if flagOrderBy != "" {
-				if err := cmdutil.ValidateEnum("order-by", flagOrderBy, []string{"CREATED_AT", "NAME"}); err != nil {
+			if len(flagOrderBy) > 0 {
+				orderBy, err := cmdutil.OrderByVariable(flagOrderBy, flagOrderDir, []string{"CREATED_AT", "NAME"})
+				if err != nil {
 					return err
 				}
 
-				variables["orderBy"] = map[string]any{
-					"field":     flagOrderBy,
-					"direction": flagOrderDir,
-				}
+				variables["orderBy"] = orderBy
 			}
 
 			processes, totalCount, nextCursor, err := api.Paginate(
@@ -158,7 +156,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagDiagram, "diagram", "", "Risk analysis diagram ID (required)")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of processes to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
-	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT, NAME)")
+	cmd.Flags().StringSliceVar(&flagOrderBy, "order-by", nil, "Order by field (CREATED_AT, NAME); FIELD:DIR sets a direction, repeat or comma-separate for tie-breakers")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 

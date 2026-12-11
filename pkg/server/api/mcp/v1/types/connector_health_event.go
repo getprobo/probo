@@ -47,7 +47,7 @@ func NewListConnectorHealthEventsOutput(
 	var nextCursor *page.CursorKey
 
 	if eventPage.Info.HasNext && len(eventPage.Data) > 0 {
-		cursorKey := eventPage.Data[len(eventPage.Data)-1].CursorKey(eventPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(eventPage.Cursor, eventPage.Data[len(eventPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

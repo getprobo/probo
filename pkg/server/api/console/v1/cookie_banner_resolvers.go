@@ -22,6 +22,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -57,24 +58,19 @@ func (r *cookieBannerResolver) Organization(ctx context.Context, obj *types.Cook
 }
 
 // Categories is the resolver for the categories field.
-func (r *cookieBannerResolver) Categories(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.CookieCategoryOrderBy, filter *types.CookieCategoryFilter) (*types.CookieCategoryConnection, error) {
+func (r *cookieBannerResolver) Categories(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.CookieCategoryOrderField], filter *types.CookieCategoryFilter) (*types.CookieCategoryConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionCookieCategoryList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.CookieCategoryOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.CookieCategoryOrderField]{
 		Field:     coredata.CookieCategoryOrderFieldRank,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CookieCategoryOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var excludeKind *coredata.CookieCategoryKind
 	if filter != nil {
@@ -125,9 +121,11 @@ func (r *cookieBannerResolver) LatestVersion(ctx context.Context, obj *types.Coo
 	cursor := &page.Cursor[coredata.CookieBannerVersionOrderField]{
 		Size:     1,
 		Position: page.Head,
-		OrderBy: page.OrderBy[coredata.CookieBannerVersionOrderField]{
-			Field:     coredata.CookieBannerVersionOrderFieldCreatedAt,
-			Direction: page.OrderDirectionDesc,
+		OrderBy: []page.OrderBy[coredata.CookieBannerVersionOrderField]{
+			{
+				Field:     coredata.CookieBannerVersionOrderFieldCreatedAt,
+				Direction: page.OrderDirectionDesc,
+			},
 		},
 	}
 
@@ -180,24 +178,19 @@ func (r *cookieBannerResolver) PublishedVersion(ctx context.Context, obj *types.
 }
 
 // Versions is the resolver for the versions field.
-func (r *cookieBannerResolver) Versions(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.CookieBannerVersionOrderBy) (*types.CookieBannerVersionConnection, error) {
+func (r *cookieBannerResolver) Versions(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.CookieBannerVersionOrderField]) (*types.CookieBannerVersionConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionCookieBannerVersionList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.CookieBannerVersionOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.CookieBannerVersionOrderField]{
 		Field:     coredata.CookieBannerVersionOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CookieBannerVersionOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	versions, err := r.cookieBanner.ListCookieBannerVersionsForBanner(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -237,24 +230,19 @@ func (r *cookieBannerResolver) PolicyDocument(ctx context.Context, obj *types.Co
 }
 
 // ConsentRecords is the resolver for the consentRecords field.
-func (r *cookieBannerResolver) ConsentRecords(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.CookieConsentRecordOrderBy, filter *types.CookieConsentRecordFilter) (*types.CookieConsentRecordConnection, error) {
+func (r *cookieBannerResolver) ConsentRecords(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.CookieConsentRecordOrderField], filter *types.CookieConsentRecordFilter) (*types.CookieConsentRecordConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionCookieConsentRecordList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.CookieConsentRecordOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.CookieConsentRecordOrderField]{
 		Field:     coredata.CookieConsentRecordOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CookieConsentRecordOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var (
 		action    *coredata.CookieConsentAction
@@ -281,24 +269,19 @@ func (r *cookieBannerResolver) ConsentRecords(ctx context.Context, obj *types.Co
 }
 
 // TrackerPatterns is the resolver for the trackerPatterns field.
-func (r *cookieBannerResolver) TrackerPatterns(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TrackerPatternOrderBy, filter *types.TrackerPatternFilter) (*types.TrackerPatternConnection, error) {
+func (r *cookieBannerResolver) TrackerPatterns(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TrackerPatternOrderField], filter *types.TrackerPatternFilter) (*types.TrackerPatternConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionTrackerPatternList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TrackerPatternOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TrackerPatternOrderField]{
 		Field:     coredata.TrackerPatternOrderFieldName,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TrackerPatternOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	coredataFilter, err := trackerPatternCoredataFilter(ctx, filter)
 	if err != nil {
@@ -382,24 +365,19 @@ func (r *cookieBannerResolver) LinkedThirdParties(ctx context.Context, obj *type
 }
 
 // GvlVendors is the resolver for the gvlVendors field.
-func (r *cookieBannerResolver) GvlVendors(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.CommonGVLVendorOrderBy) (*types.CommonGVLVendorConnection, error) {
+func (r *cookieBannerResolver) GvlVendors(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.CommonGVLVendorOrderField]) (*types.CommonGVLVendorConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionCookieBannerGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.CommonGVLVendorOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.CommonGVLVendorOrderField]{
 		Field:     coredata.CommonGVLVendorOrderFieldName,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CommonGVLVendorOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	vendors, err := r.cookieBanner.ListCookieBannerGVLVendors(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -435,24 +413,19 @@ func (r *cookieBannerResolver) DailyPageLoads(ctx context.Context, obj *types.Co
 }
 
 // UncategorisedTrackerResources is the resolver for the uncategorisedTrackerResources field.
-func (r *cookieBannerResolver) UncategorisedTrackerResources(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TrackerResourceOrderBy, filter *types.TrackerResourceFilter) (*types.TrackerResourceConnection, error) {
+func (r *cookieBannerResolver) UncategorisedTrackerResources(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TrackerResourceOrderField], filter *types.TrackerResourceFilter) (*types.TrackerResourceConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionTrackerResourceList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TrackerResourceOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TrackerResourceOrderField]{
 		Field:     coredata.TrackerResourceOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TrackerResourceOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	coredataFilter := coredata.NewTrackerResourceFilter(nil, nil)
 	if filter != nil {
@@ -492,24 +465,19 @@ func (r *cookieBannerResolver) ActiveScan(ctx context.Context, obj *types.Cookie
 }
 
 // Scans is the resolver for the scans field.
-func (r *cookieBannerResolver) Scans(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.CookieBannerScanOrderBy, filter *types.CookieBannerScanFilter) (*types.CookieBannerScanConnection, error) {
+func (r *cookieBannerResolver) Scans(ctx context.Context, obj *types.CookieBanner, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.CookieBannerScanOrderField], filter *types.CookieBannerScanFilter) (*types.CookieBannerScanConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionCookieBannerGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.CookieBannerScanOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.CookieBannerScanOrderField]{
 		Field:     coredata.CookieBannerScanOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.CookieBannerScanOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var state *coredata.CookieBannerScanState
 	if filter != nil {
@@ -573,7 +541,7 @@ func (r *cookieBannerScanResolver) CookieBanner(ctx context.Context, obj *types.
 }
 
 // DetectedTrackers is the resolver for the detectedTrackers field.
-func (r *cookieBannerScanResolver) DetectedTrackers(ctx context.Context, obj *types.CookieBannerScan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DetectedTrackerOrderBy, filter *types.DetectedTrackerFilter) (*types.DetectedTrackerConnection, error) {
+func (r *cookieBannerScanResolver) DetectedTrackers(ctx context.Context, obj *types.CookieBannerScan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DetectedTrackerOrderField], filter *types.DetectedTrackerFilter) (*types.DetectedTrackerConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionCookieBannerGet)
 	if err != nil {
 		return nil, err
@@ -584,18 +552,13 @@ func (r *cookieBannerScanResolver) DetectedTrackers(ctx context.Context, obj *ty
 		trackerTypes = filter.TrackerTypes
 	}
 
-	pageOrderBy := page.OrderBy[coredata.DetectedTrackerOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.DetectedTrackerOrderField]{
 		Field:     coredata.DetectedTrackerOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DetectedTrackerOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	trackers, err := r.cookieBanner.ListDetectedTrackersForScan(
 		ctx,
@@ -613,24 +576,19 @@ func (r *cookieBannerScanResolver) DetectedTrackers(ctx context.Context, obj *ty
 }
 
 // TrackerResources is the resolver for the trackerResources field.
-func (r *cookieBannerScanResolver) TrackerResources(ctx context.Context, obj *types.CookieBannerScan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TrackerResourceOrderBy) (*types.TrackerResourceConnection, error) {
+func (r *cookieBannerScanResolver) TrackerResources(ctx context.Context, obj *types.CookieBannerScan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TrackerResourceOrderField]) (*types.TrackerResourceConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionCookieBannerGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TrackerResourceOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TrackerResourceOrderField]{
 		Field:     coredata.TrackerResourceOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TrackerResourceOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	resources, err := r.cookieBanner.ListTrackerResourcesForScan(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -791,24 +749,19 @@ func (r *cookieCategoryResolver) CookieBanner(ctx context.Context, obj *types.Co
 }
 
 // TrackerPatterns is the resolver for the trackerPatterns field.
-func (r *cookieCategoryResolver) TrackerPatterns(ctx context.Context, obj *types.CookieCategory, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TrackerPatternOrderBy) (*types.TrackerPatternConnection, error) {
+func (r *cookieCategoryResolver) TrackerPatterns(ctx context.Context, obj *types.CookieCategory, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TrackerPatternOrderField]) (*types.TrackerPatternConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionTrackerPatternList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TrackerPatternOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TrackerPatternOrderField]{
 		Field:     coredata.TrackerPatternOrderFieldCreatedAt,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TrackerPatternOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	patterns, err := r.cookieBanner.ListTrackerPatternsForCategory(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -822,24 +775,19 @@ func (r *cookieCategoryResolver) TrackerPatterns(ctx context.Context, obj *types
 }
 
 // TrackerResources is the resolver for the trackerResources field.
-func (r *cookieCategoryResolver) TrackerResources(ctx context.Context, obj *types.CookieCategory, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TrackerResourceOrderBy) (*types.TrackerResourceConnection, error) {
+func (r *cookieCategoryResolver) TrackerResources(ctx context.Context, obj *types.CookieCategory, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TrackerResourceOrderField]) (*types.TrackerResourceConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionTrackerResourceList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TrackerResourceOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TrackerResourceOrderField]{
 		Field:     coredata.TrackerResourceOrderFieldCreatedAt,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TrackerResourceOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	resources, err := r.cookieBanner.ListTrackerResourcesForCategory(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -943,7 +891,7 @@ func (r *mutationResolver) CreateCookieBanner(ctx context.Context, input types.C
 	}
 
 	return &types.CreateCookieBannerPayload{
-		CookieBannerEdge: types.NewCookieBannerEdge(banner, coredata.CookieBannerOrderFieldCreatedAt),
+		CookieBannerEdge: types.NewCookieBannerEdge(banner, banner.CursorKey(coredata.CookieBannerOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -1181,7 +1129,7 @@ func (r *mutationResolver) CreateCookieCategory(ctx context.Context, input types
 	}
 
 	return &types.CreateCookieCategoryPayload{
-		CookieCategoryEdge: types.NewCookieCategoryEdge(category, coredata.CookieCategoryOrderFieldRank),
+		CookieCategoryEdge: types.NewCookieCategoryEdge(category, category.CursorKey(coredata.CookieCategoryOrderFieldRank)),
 		CookieBanner:       types.NewCookieBanner(banner),
 	}, nil
 }
@@ -1429,7 +1377,7 @@ func (r *mutationResolver) CreateTrackerPattern(ctx context.Context, input types
 	}
 
 	return &types.CreateTrackerPatternPayload{
-		TrackerPatternEdge: types.NewTrackerPatternEdge(pattern, coredata.TrackerPatternOrderFieldCreatedAt),
+		TrackerPatternEdge: types.NewTrackerPatternEdge(pattern, pattern.CursorKey(coredata.TrackerPatternOrderFieldCreatedAt)),
 		CookieBanner:       types.NewCookieBanner(banner),
 	}, nil
 }
@@ -1605,7 +1553,7 @@ func (r *mutationResolver) CreateTrackerResource(ctx context.Context, input type
 	}
 
 	return &types.CreateTrackerResourcePayload{
-		TrackerResourceEdge: types.NewTrackerResourceEdge(resource, coredata.TrackerResourceOrderFieldCreatedAt),
+		TrackerResourceEdge: types.NewTrackerResourceEdge(resource, resource.CursorKey(coredata.TrackerResourceOrderFieldCreatedAt)),
 		CookieBanner:        types.NewCookieBanner(banner),
 	}, nil
 }
@@ -2044,24 +1992,19 @@ func (r *trackerPatternResolver) ObservedBy(ctx context.Context, obj *types.Trac
 }
 
 // DetectedTrackers is the resolver for the detectedTrackers field.
-func (r *trackerPatternResolver) DetectedTrackers(ctx context.Context, obj *types.TrackerPattern, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DetectedTrackerOrderBy) (*types.DetectedTrackerConnection, error) {
+func (r *trackerPatternResolver) DetectedTrackers(ctx context.Context, obj *types.TrackerPattern, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DetectedTrackerOrderField]) (*types.DetectedTrackerConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionTrackerPatternGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.DetectedTrackerOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.DetectedTrackerOrderField]{
 		Field:     coredata.DetectedTrackerOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DetectedTrackerOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	trackers, err := r.cookieBanner.ListDetectedTrackersForPattern(ctx, scope, obj.ID, cursor)
 	if err != nil {

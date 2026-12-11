@@ -17,6 +17,8 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
+	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 )
 
 // Thread is the resolver for the thread field.
@@ -92,16 +94,10 @@ func (r *documentCommentThreadResolver) ResolvedBy(ctx context.Context, obj *typ
 }
 
 // Comments is the resolver for the comments field.
-func (r *documentCommentThreadResolver) Comments(ctx context.Context, obj *types.DocumentCommentThread, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentCommentOrderBy) (*types.DocumentCommentConnection, error) {
-	pageOrderBy := page.OrderBy[coredata.DocumentCommentOrderField]{
+func (r *documentCommentThreadResolver) Comments(ctx context.Context, obj *types.DocumentCommentThread, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.DocumentCommentOrderField]) (*types.DocumentCommentConnection, error) {
+	defaultOrder := page.OrderBy[coredata.DocumentCommentOrderField]{
 		Field:     coredata.DocumentCommentOrderFieldCreatedAt,
 		Direction: page.OrderDirectionAsc,
-	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.DocumentCommentOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
 	}
 
 	if after != nil || before != nil || last != nil || orderBy != nil {
@@ -110,7 +106,10 @@ func (r *documentCommentThreadResolver) Comments(ctx context.Context, obj *types
 			return nil, err
 		}
 
-		cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+		cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, defaultOrder)
+		if err != nil {
+			return nil, gqlx.Invalid(ctx, err)
+		}
 
 		comments, err := r.probo.Documents.ListComments(ctx, scope, obj.ID, cursor)
 		if err != nil {
@@ -144,7 +143,7 @@ func (r *documentCommentThreadResolver) Comments(ctx context.Context, obj *types
 		loaded = loaded[:limit+1]
 	}
 
-	cursor := types.NewCursor(&limit, nil, nil, nil, pageOrderBy)
+	cursor := page.NewCursor(limit, nil, page.Head, defaultOrder)
 
 	return types.NewDocumentCommentConnection(page.NewPage(loaded, cursor), r, obj.ID), nil
 }
@@ -255,7 +254,7 @@ func (r *mutationResolver) CreateDocumentCommentThread(ctx context.Context, inpu
 	}
 
 	return &types.CreateDocumentCommentThreadPayload{
-		DocumentCommentThreadEdge: types.NewDocumentCommentThreadEdge(thread, coredata.DocumentCommentThreadOrderFieldCreatedAt),
+		DocumentCommentThreadEdge: types.NewDocumentCommentThreadEdge(thread, thread.CursorKey(coredata.DocumentCommentThreadOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -282,7 +281,7 @@ func (r *mutationResolver) CreateDocumentComment(ctx context.Context, input type
 	}
 
 	return &types.CreateDocumentCommentPayload{
-		DocumentCommentEdge: types.NewDocumentCommentEdge(comment, coredata.DocumentCommentOrderFieldCreatedAt),
+		DocumentCommentEdge: types.NewDocumentCommentEdge(comment, comment.CursorKey(coredata.DocumentCommentOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -397,7 +396,7 @@ func (r *mutationResolver) StartDocumentSuggestion(ctx context.Context, input ty
 	}
 
 	return &types.StartDocumentSuggestionPayload{
-		DocumentSuggestionEdge: types.NewDocumentSuggestionEdge(suggestion, coredata.DocumentSuggestionOrderFieldCreatedAt),
+		DocumentSuggestionEdge: types.NewDocumentSuggestionEdge(suggestion, suggestion.CursorKey(coredata.DocumentSuggestionOrderFieldCreatedAt)),
 	}, nil
 }
 

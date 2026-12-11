@@ -29,9 +29,9 @@ import (
 )
 
 type (
-	TagOrderBy OrderBy[coredata.TagOrderField]
+	TagOrderBy = OrderBy[coredata.TagOrderField]
 
-	TagAssignmentOrderBy OrderBy[coredata.TagAssignmentOrderField]
+	TagAssignmentOrderBy = OrderBy[coredata.TagAssignmentOrderField]
 
 	TagConnection struct {
 		TotalCount int
@@ -67,7 +67,7 @@ func NewTagConnection(
 	var edges = make([]*TagEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewTagEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewTagEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &TagConnection{
@@ -79,9 +79,9 @@ func NewTagConnection(
 	}
 }
 
-func NewTagEdge(tag *coredata.Tag, orderBy coredata.TagOrderField) *TagEdge {
+func NewTagEdge(tag *coredata.Tag, cursor page.CursorKey) *TagEdge {
 	return &TagEdge{
-		Cursor: tag.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewTag(tag),
 	}
 }
@@ -107,7 +107,7 @@ func NewTagAssignmentConnection(
 	var edges = make([]*TagAssignmentEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewTagAssignmentEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewTagAssignmentEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &TagAssignmentConnection{
@@ -121,10 +121,10 @@ func NewTagAssignmentConnection(
 
 func NewTagAssignmentEdge(
 	assignment *coredata.TagAssignment,
-	orderBy coredata.TagAssignmentOrderField,
+	cursor page.CursorKey,
 ) *TagAssignmentEdge {
 	return &TagAssignmentEdge{
-		Cursor:     assignment.CursorKey(orderBy),
+		Cursor:     cursor,
 		CreatedAt:  assignment.CreatedAt,
 		ResourceID: assignment.ResourceID,
 	}

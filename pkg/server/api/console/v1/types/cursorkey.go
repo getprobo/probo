@@ -30,7 +30,20 @@ func NewCursor[O page.OrderField](
 	after *page.CursorKey,
 	last *int,
 	before *page.CursorKey,
-	orderBy page.OrderBy[O],
-) *page.Cursor[O] {
-	return cursor.NewCursor(first, after, last, before, orderBy)
+	orderBy ...page.OrderBy[O],
+) (*page.Cursor[O], error) {
+	return cursor.NewCursor(first, after, last, before, orderBy...)
+}
+
+// NewOrderedCursor returns the cursor for a connection's pagination and
+// orderBy arguments, using def when the client sent no order.
+func NewOrderedCursor[O page.OrderField](
+	first *int,
+	after *page.CursorKey,
+	last *int,
+	before *page.CursorKey,
+	orderBy []*OrderBy[O],
+	def page.OrderBy[O],
+) (*page.Cursor[O], error) {
+	return cursor.NewOrderedCursor(first, after, last, before, orderBy, def)
 }

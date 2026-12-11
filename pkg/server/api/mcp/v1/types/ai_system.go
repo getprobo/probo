@@ -67,7 +67,7 @@ func NewListAiSystemsOutput(
 	var nextCursor *page.CursorKey
 
 	if len(aiSystemPage.Data) > 0 {
-		cursorKey := aiSystemPage.Data[len(aiSystemPage.Data)-1].CursorKey(aiSystemPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(aiSystemPage.Cursor, aiSystemPage.Data[len(aiSystemPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

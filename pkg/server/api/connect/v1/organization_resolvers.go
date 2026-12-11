@@ -237,7 +237,7 @@ func (r *organizationResolver) HorizontalLogo(ctx context.Context, obj *types.Or
 }
 
 // Profiles is the resolver for the profiles field.
-func (r *organizationResolver) Profiles(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ProfileOrderBy, filter *types.ProfileFilter) (*types.ProfileConnection, error) {
+func (r *organizationResolver) Profiles(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.MembershipProfileOrderField], filter *types.ProfileFilter) (*types.ProfileConnection, error) {
 	if _, err := r.authorize(ctx, obj.ID, iam.ActionMembershipProfileList); err != nil {
 		return nil, err
 	}
@@ -271,18 +271,13 @@ func (r *organizationResolver) Profiles(ctx context.Context, obj *types.Organiza
 		}, nil
 	}
 
-	pageOrderBy := page.OrderBy[coredata.MembershipProfileOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.MembershipProfileOrderField]{
 		Field:     coredata.MembershipProfileOrderFieldFullName,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.MembershipProfileOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := cursor.NewCursor(first, after, last, before, pageOrderBy)
 
 	page, err := r.iam.OrganizationService.ListProfiles(ctx, obj.ID, cursor, filters)
 	if err != nil {
@@ -311,7 +306,10 @@ func (r *organizationResolver) SamlConfigurations(ctx context.Context, obj *type
 		Direction: page.OrderDirectionDesc,
 	}
 
-	cursor := cursor.NewCursor(first, after, last, before, pageOrderBy)
+	cursor, err := cursor.NewCursor(first, after, last, before, pageOrderBy)
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
+	}
 
 	page, err := r.iam.OrganizationService.ListSAMLConfigurations(ctx, obj.ID, cursor)
 	if err != nil {
@@ -357,23 +355,18 @@ func (r *organizationResolver) ScimBridgeTypes(ctx context.Context, obj *types.O
 }
 
 // AuditLogEntries is the resolver for the auditLogEntries field.
-func (r *organizationResolver) AuditLogEntries(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AuditLogEntryOrderBy, filter *types.AuditLogEntryFilter) (*types.AuditLogEntryConnection, error) {
+func (r *organizationResolver) AuditLogEntries(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.AuditLogEntryOrderField], filter *types.AuditLogEntryFilter) (*types.AuditLogEntryConnection, error) {
 	if _, err := r.authorize(ctx, obj.ID, iam.ActionAuditLogEntryList); err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.AuditLogEntryOrderField]{
+	c, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.AuditLogEntryOrderField]{
 		Field:     coredata.AuditLogEntryOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AuditLogEntryOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	c := cursor.NewCursor(first, after, last, before, pageOrderBy)
 
 	coredataFilter := coredata.NewAuditLogEntryFilter()
 
@@ -451,7 +444,7 @@ func (r *organizationResolver) Viewer(ctx context.Context, obj *types.Organizati
 }
 
 // EmployeePortals is the resolver for the employeePortals field.
-func (r *organizationResolver) EmployeePortals(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.EmployeePortalOrderBy) (*types.EmployeePortalConnection, error) {
+func (r *organizationResolver) EmployeePortals(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.EmployeePortalOrderField]) (*types.EmployeePortalConnection, error) {
 	scope, err := r.authorize(
 		ctx,
 		obj.ID,
@@ -466,19 +459,13 @@ func (r *organizationResolver) EmployeePortals(ctx context.Context, obj *types.O
 		return &types.EmployeePortalConnection{ParentID: obj.ID}, nil
 	}
 
-	pageOrderBy := page.OrderBy[coredata.EmployeePortalOrderField]{
+	c, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.EmployeePortalOrderField]{
 		Field:     coredata.EmployeePortalOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.EmployeePortalOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	c := cursor.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.employeePortal.ListForOrganizationID(ctx, scope, obj.ID, c)
 	if err != nil {

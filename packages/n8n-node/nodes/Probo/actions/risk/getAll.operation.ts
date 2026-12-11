@@ -162,7 +162,7 @@ export async function execute(
 	const parentType = byAnalysis ? 'RiskAnalysis' : 'Organization';
 
 	const query = `
-		query GetRisks($id: ID!, $first: Int, $after: CursorKey, $orderBy: RiskOrder, $filter: RiskFilter) {
+		query GetRisks($id: ID!, $first: Int, $after: CursorKey, $orderBy: [RiskOrder!], $filter: RiskFilter) {
 			node(id: $id) {
 				... on ${parentType} {
 					${connectionField}(first: $first, after: $after, orderBy: $orderBy, filter: $filter) {

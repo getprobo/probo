@@ -270,7 +270,10 @@ input ThirdPartyServiceOrder
     field: ThirdPartyServiceOrderField!
 }
 
-input ThirdPartyRiskAssessmentOrder {
+input ThirdPartyRiskAssessmentOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ThirdPartyRiskAssessmentOrderBy"
+    ) {
     field: ThirdPartyRiskAssessmentOrderField!
     direction: OrderDirection!
 }
@@ -281,7 +284,7 @@ type ThirdParty implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection @goField(forceResolver: true)
 
     id: ID!
@@ -299,7 +302,7 @@ type ThirdParty implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyComplianceReportOrder
+        orderBy: [ThirdPartyComplianceReportOrder!]
     ): ThirdPartyComplianceReportConnection @goField(forceResolver: true)
 
     agreements(
@@ -307,7 +310,7 @@ type ThirdParty implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyAgreementOrder
+        orderBy: [ThirdPartyAgreementOrder!]
     ): ThirdPartyAgreementConnection @goField(forceResolver: true)
 
     contacts(
@@ -315,7 +318,7 @@ type ThirdParty implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyContactOrder
+        orderBy: [ThirdPartyContactOrder!]
     ): ThirdPartyContactConnection @goField(forceResolver: true)
 
     services(
@@ -323,7 +326,7 @@ type ThirdParty implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyServiceOrder
+        orderBy: [ThirdPartyServiceOrder!]
     ): ThirdPartyServiceConnection @goField(forceResolver: true)
 
     riskAssessments(
@@ -331,7 +334,7 @@ type ThirdParty implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyRiskAssessmentOrder
+        orderBy: [ThirdPartyRiskAssessmentOrder!]
     ): ThirdPartyRiskAssessmentConnection @goField(forceResolver: true)
 
     internalControls(
@@ -339,7 +342,7 @@ type ThirdParty implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: InternalControlOrder
+        orderBy: [InternalControlOrder!]
         filter: InternalControlFilter
     ): InternalControlConnection @goField(forceResolver: true)
 
@@ -369,7 +372,7 @@ type ThirdParty implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyOrder
+        orderBy: [ThirdPartyOrder!]
     ): ThirdPartyConnection @goField(forceResolver: true)
 
     vettingStatus: ThirdPartyVettingStatus @goField(forceResolver: true)

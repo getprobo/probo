@@ -50,7 +50,7 @@ func NewListTaskActivitiesOutput(
 	var nextCursor *page.CursorKey
 
 	if activityPage.Info.HasNext && len(activityPage.Data) > 0 {
-		cursorKey := activityPage.Data[len(activityPage.Data)-1].CursorKey(activityPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(activityPage.Cursor, activityPage.Data[len(activityPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 

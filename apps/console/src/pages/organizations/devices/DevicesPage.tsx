@@ -122,7 +122,7 @@ const devicesPageFragment = graphql`
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 25 }
     order: {
-      type: "DeviceOrder"
+      type: "[DeviceOrder!]"
       defaultValue: { direction: DESC, field: CREATED_AT }
     }
     after: { type: "CursorKey", defaultValue: null }
@@ -226,7 +226,7 @@ export function DevicesPage({ queryRef }: DevicesPageProps) {
           states: optionalList(states),
           platforms: optionalList(platforms),
           agentVersions: optionalList(agentVersions),
-          order,
+          order: [order],
           first: devicePageSize,
           after: null,
           last: null,
@@ -289,7 +289,7 @@ export function DevicesPage({ queryRef }: DevicesPageProps) {
           states: optionalList(states),
           platforms: optionalList(platforms),
           agentVersions: optionalList(agentVersions),
-          order,
+          order: [order],
           first: devicePageSize,
           after: null,
           last: null,

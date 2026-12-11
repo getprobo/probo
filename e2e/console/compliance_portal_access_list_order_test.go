@@ -36,7 +36,7 @@ import (
 )
 
 const listCompliancePortalAccessesQuery = `
-	query($id: ID!, $orderBy: CompliancePortalAccessOrder) {
+	query($id: ID!, $orderBy: [CompliancePortalAccessOrder!]) {
 		node(id: $id) {
 			... on CompliancePortal {
 				accesses(first: 10, orderBy: $orderBy) {

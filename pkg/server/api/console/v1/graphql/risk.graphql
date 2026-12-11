@@ -65,7 +65,7 @@ type Risk implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection @goField(forceResolver: true)
 
     id: ID!
@@ -90,7 +90,7 @@ type Risk implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: InternalControlOrder
+        orderBy: [InternalControlOrder!]
         filter: InternalControlFilter
     ): InternalControlConnection @goField(forceResolver: true)
 
@@ -99,7 +99,7 @@ type Risk implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentOrder
+        orderBy: [DocumentOrder!]
         filter: DocumentFilter
     ): DocumentConnection @goField(forceResolver: true)
 
@@ -108,7 +108,7 @@ type Risk implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ControlOrder
+        orderBy: [ControlOrder!]
         filter: ControlFilter
     ): ControlConnection @goField(forceResolver: true)
 
@@ -117,7 +117,7 @@ type Risk implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ObligationOrder
+        orderBy: [ObligationOrder!]
     ): ObligationConnection @goField(forceResolver: true)
 
     scenarios(
@@ -125,7 +125,7 @@ type Risk implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: RiskAnalysisScenarioOrder
+        orderBy: [RiskAnalysisScenarioOrder!]
     ): RiskAnalysisScenarioConnection @goField(forceResolver: true)
 
     mitigations(
@@ -133,7 +133,7 @@ type Risk implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: MitigationOrder
+        orderBy: [MitigationOrder!]
         filter: MitigationFilter
     ): MitigationConnection @goField(forceResolver: true)
 

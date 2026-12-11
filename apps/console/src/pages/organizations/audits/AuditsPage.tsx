@@ -60,7 +60,7 @@ const paginatedAuditsFragment = graphql`
   @refetchable(queryName: "AuditsListQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 10 }
-    orderBy: { type: "AuditOrder", defaultValue: null }
+    orderBy: { type: "[AuditOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }

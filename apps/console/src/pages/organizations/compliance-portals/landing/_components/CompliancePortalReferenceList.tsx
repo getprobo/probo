@@ -37,7 +37,7 @@ const fragment = graphql`
   @argumentDefinitions (
     first: { type: Int defaultValue: 100 }
     after: { type: CursorKey defaultValue: null }
-    order: { type: CompliancePortalReferenceOrder, defaultValue: { field: RANK, direction: ASC } }
+    order: { type: "[CompliancePortalReferenceOrder!]", defaultValue: { field: RANK, direction: ASC } }
   ) {
     references(first: $first, after: $after, orderBy: $order)
     @connection(key: "CompliancePortalReferenceList_references", filters: ["orderBy"]) @required(action: THROW) {

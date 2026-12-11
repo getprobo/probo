@@ -21,12 +21,13 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/task"
 	"go.probo.inc/probo/pkg/validator"
 )
 
 // Tags is the resolver for the tags field.
-func (r *auditResolver) Tags(ctx context.Context, obj *types.Audit, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *auditResolver) Tags(ctx context.Context, obj *types.Audit, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -53,24 +54,19 @@ func (r *auditResolver) Organization(ctx context.Context, obj *types.Audit) (*ty
 }
 
 // Frameworks is the resolver for the frameworks field.
-func (r *auditResolver) Frameworks(ctx context.Context, obj *types.Audit, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.FrameworkOrderBy) (*types.FrameworkConnection, error) {
+func (r *auditResolver) Frameworks(ctx context.Context, obj *types.Audit, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.FrameworkOrderField]) (*types.FrameworkConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionFrameworkList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.FrameworkOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.FrameworkOrderField]{
 		Field:     coredata.FrameworkOrderFieldCreatedAt,
 		Direction: page.OrderDirectionAsc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.FrameworkOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	frameworkPage, err := r.probo.Audits.ListFrameworksForAuditID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -203,25 +199,19 @@ func (r *auditResolver) CompliancePortalDocumentAccess(ctx context.Context, obj 
 }
 
 // Controls is the resolver for the controls field.
-func (r *auditResolver) Controls(ctx context.Context, obj *types.Audit, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ControlOrderBy, filter *types.ControlFilter) (*types.ControlConnection, error) {
+func (r *auditResolver) Controls(ctx context.Context, obj *types.Audit, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ControlOrderField], filter *types.ControlFilter) (*types.ControlConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionControlList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ControlOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ControlOrderField]{
 		Field:     coredata.ControlOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ControlOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var controlFilter = coredata.NewControlFilter(nil)
 	if filter != nil {
@@ -238,25 +228,19 @@ func (r *auditResolver) Controls(ctx context.Context, obj *types.Audit, first *i
 }
 
 // Findings is the resolver for the findings field.
-func (r *auditResolver) Findings(ctx context.Context, obj *types.Audit, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.FindingOrder, filter *types.FindingFilter) (*types.FindingConnection, error) {
+func (r *auditResolver) Findings(ctx context.Context, obj *types.Audit, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.FindingOrderField], filter *types.FindingFilter) (*types.FindingConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionFindingList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.FindingOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.FindingOrderField]{
 		Field:     coredata.FindingOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.FindingOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	var (
 		kind     *coredata.FindingKind
@@ -346,7 +330,7 @@ func (r *auditConnectionResolver) TotalCount(ctx context.Context, obj *types.Aud
 }
 
 // Tags is the resolver for the tags field.
-func (r *findingResolver) Tags(ctx context.Context, obj *types.Finding, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+func (r *findingResolver) Tags(ctx context.Context, obj *types.Finding, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TagOrderField]) (*types.TagConnection, error) {
 	return r.tagsForResourceID(ctx, obj.ID, first, after, last, before, orderBy)
 }
 
@@ -373,25 +357,19 @@ func (r *findingResolver) Organization(ctx context.Context, obj *types.Finding) 
 }
 
 // Audits is the resolver for the audits field.
-func (r *findingResolver) Audits(ctx context.Context, obj *types.Finding, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AuditOrderBy) (*types.AuditConnection, error) {
+func (r *findingResolver) Audits(ctx context.Context, obj *types.Finding, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.AuditOrderField]) (*types.AuditConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionAuditList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.AuditOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.AuditOrderField]{
 		Field:     coredata.AuditOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.AuditOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.probo.Audits.ListForFindingID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -471,25 +449,19 @@ func (r *findingResolver) Risk(ctx context.Context, obj *types.Finding) (*types.
 }
 
 // TreatmentPlans is the resolver for the treatmentPlans field.
-func (r *findingResolver) TreatmentPlans(ctx context.Context, obj *types.Finding, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TreatmentPlanOrderBy) (*types.TreatmentPlanConnection, error) {
+func (r *findingResolver) TreatmentPlans(ctx context.Context, obj *types.Finding, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TreatmentPlanOrderField]) (*types.TreatmentPlanConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionTreatmentPlanList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TreatmentPlanOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TreatmentPlanOrderField]{
 		Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TreatmentPlanOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.probo.TreatmentPlans.ListForFindingID(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -501,25 +473,19 @@ func (r *findingResolver) TreatmentPlans(ctx context.Context, obj *types.Finding
 }
 
 // Tasks is the resolver for the tasks field.
-func (r *findingResolver) Tasks(ctx context.Context, obj *types.Finding, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TaskOrderBy, filter *types.TaskFilter) (*types.TaskConnection, error) {
+func (r *findingResolver) Tasks(ctx context.Context, obj *types.Finding, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.TaskOrderField], filter *types.TaskFilter) (*types.TaskConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, task.ActionTaskList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TaskOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.TaskOrderField]{
 		Field:     coredata.TaskOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TaskOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	taskFilter := coredata.NewTaskFilter(nil, nil, nil, nil, nil, nil, nil, nil)
 	if filter != nil {
@@ -673,7 +639,7 @@ func (r *mutationResolver) CreateAudit(ctx context.Context, input types.CreateAu
 	}
 
 	return &types.CreateAuditPayload{
-		AuditEdge: types.NewAuditEdge(audit, coredata.AuditOrderFieldCreatedAt),
+		AuditEdge: types.NewAuditEdge(audit, audit.CursorKey(coredata.AuditOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -819,7 +785,7 @@ func (r *mutationResolver) CreateFinding(ctx context.Context, input types.Create
 	}
 
 	return &types.CreateFindingPayload{
-		FindingEdge: types.NewFindingEdge(finding, coredata.FindingOrderFieldCreatedAt),
+		FindingEdge: types.NewFindingEdge(finding, finding.CursorKey(coredata.FindingOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -899,10 +865,10 @@ func (r *mutationResolver) CreateFindingAuditMapping(ctx context.Context, input 
 	}
 
 	return &types.CreateFindingAuditMappingPayload{
-		FindingEdge: types.NewFindingEdge(finding, coredata.FindingOrderFieldCreatedAt),
+		FindingEdge: types.NewFindingEdge(finding, finding.CursorKey(coredata.FindingOrderFieldCreatedAt)),
 		AuditEdge: types.NewFindingAuditEdge(
 			audit,
-			coredata.AuditOrderFieldCreatedAt,
+			audit.CursorKey(coredata.AuditOrderFieldCreatedAt),
 			&findingAudit.ReferenceID,
 		),
 	}, nil
@@ -961,8 +927,8 @@ func (r *mutationResolver) CreateAuditFrameworkMapping(ctx context.Context, inpu
 	}
 
 	return &types.CreateAuditFrameworkMappingPayload{
-		AuditEdge:     types.NewAuditEdge(audit, coredata.AuditOrderFieldCreatedAt),
-		FrameworkEdge: types.NewFrameworkEdge(framework, coredata.FrameworkOrderFieldCreatedAt),
+		AuditEdge:     types.NewAuditEdge(audit, audit.CursorKey(coredata.AuditOrderFieldCreatedAt)),
+		FrameworkEdge: types.NewFrameworkEdge(framework, framework.CursorKey(coredata.FrameworkOrderFieldCreatedAt)),
 	}, nil
 }
 
@@ -1030,8 +996,8 @@ func (r *mutationResolver) PublishFindingList(ctx context.Context, input types.P
 	}
 
 	return &types.PublishFindingListPayload{
-		DocumentEdge:        types.NewDocumentEdge(document, coredata.DocumentOrderFieldCreatedAt),
-		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, coredata.DocumentVersionOrderFieldCreatedAt),
+		DocumentEdge:        types.NewDocumentEdge(document, document.CursorKey(coredata.DocumentOrderFieldCreatedAt)),
+		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, documentVersion.CursorKey(coredata.DocumentVersionOrderFieldCreatedAt)),
 	}, nil
 }
 

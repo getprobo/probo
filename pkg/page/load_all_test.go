@@ -40,7 +40,7 @@ type loadAllItem struct {
 }
 
 func (i *loadAllItem) CursorKey(_ testOrderField) CursorKey {
-	return CursorKey{ID: i.id, Value: i.value}
+	return NewCursorKey(i.id, i.value)
 }
 
 // newLoadAllStore builds n items pre-sorted ascending by value (value == i).
@@ -69,7 +69,7 @@ func keysetPage(store []*loadAllItem, cursor *Cursor[testOrderField]) []*loadAll
 
 	for _, it := range store {
 		if cursor.Key != nil {
-			keyValue := cursor.Key.Value.(int)
+			keyValue := cursor.Key.FieldValue().(int)
 			if it.value < keyValue {
 				continue
 			}

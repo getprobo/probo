@@ -68,7 +68,7 @@ type BusinessFunction implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection @goField(forceResolver: true)
 
     id: ID!
@@ -87,14 +87,14 @@ type BusinessFunction implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: AssetOrder
+        orderBy: [AssetOrder!]
     ): AssetConnection @goField(forceResolver: true)
     thirdParties(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ThirdPartyOrder
+        orderBy: [ThirdPartyOrder!]
     ): ThirdPartyConnection @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!

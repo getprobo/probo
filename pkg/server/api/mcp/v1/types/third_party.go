@@ -49,7 +49,7 @@ func NewListThirdPartyRiskAssessmentsOutput(p *page.Page[*coredata.ThirdPartyRis
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -114,7 +114,7 @@ func NewListThirdPartiesOutput(
 	var nextCursor *page.CursorKey
 
 	if len(thirdPartyPage.Data) > 0 {
-		cursorKey := thirdPartyPage.Data[len(thirdPartyPage.Data)-1].CursorKey(thirdPartyPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(thirdPartyPage.Cursor, thirdPartyPage.Data[len(thirdPartyPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -136,7 +136,7 @@ func NewListChildThirdPartiesOutput(
 	var nextCursor *page.CursorKey
 
 	if len(thirdPartyPage.Data) > 0 {
-		cursorKey := thirdPartyPage.Data[len(thirdPartyPage.Data)-1].CursorKey(thirdPartyPage.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(thirdPartyPage.Cursor, thirdPartyPage.Data[len(thirdPartyPage.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -200,7 +200,7 @@ func NewListThirdPartyContactsOutput(p *page.Page[*coredata.ThirdPartyContact, c
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -235,7 +235,7 @@ func NewListThirdPartyServicesOutput(p *page.Page[*coredata.ThirdPartyService, c
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -275,7 +275,7 @@ func NewListThirdPartyAgreementsOutput(p *page.Page[*coredata.ThirdPartyAgreemen
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 

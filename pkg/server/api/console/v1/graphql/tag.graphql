@@ -51,7 +51,7 @@ type Tag implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagAssignmentOrder
+        orderBy: [TagAssignmentOrder!]
     ): TagAssignmentConnection @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
@@ -114,7 +114,7 @@ interface Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection @goField(forceResolver: true)
 }
 
@@ -139,7 +139,7 @@ extend type Organization {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection @goField(forceResolver: true)
 }
 

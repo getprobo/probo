@@ -589,6 +589,73 @@ func TestCLI_DocumentExport(t *testing.T) {
 	assert.Contains(t, stderr, "--watermark-text requires --watermark")
 }
 
+func TestCLI_ListMultiLevelOrder(t *testing.T) {
+	t.Parallel()
+
+	session := newPRBSession(t)
+	name := factory.SafeName("order")
+
+	createAsset := func(label string, amount string) string {
+		return session.mustID(
+			"asset", "create",
+			"--org", session.orgID,
+			"--name", name+"-"+label,
+			"--asset-type", "VIRTUAL",
+			"--amount", amount,
+			"--owner", session.profileID,
+			"--data-types-stored", "PII",
+		)
+	}
+
+	olderTied := createAsset("older", "5")
+	newerTied := createAsset("newer", "5")
+	smaller := createAsset("smaller", "1")
+	want := []string{smaller, newerTied, olderTied}
+
+	repeated := decodeListIDs(t, session.must(
+		"asset", "list",
+		"--org", session.orgID,
+		"--order-by", "AMOUNT:ASC",
+		"--order-by", "CREATED_AT:DESC",
+		"--json",
+	))
+	assert.Equal(t, want, repeated)
+
+	commaSeparated := decodeListIDs(t, session.must(
+		"asset", "list",
+		"--org", session.orgID,
+		"--order-by", "AMOUNT:ASC,CREATED_AT:DESC",
+		"--json",
+	))
+	assert.Equal(t, want, commaSeparated)
+
+	single := decodeListIDs(t, session.must(
+		"asset", "list",
+		"--org", session.orgID,
+		"--order-by", "AMOUNT",
+		"--order-direction", "ASC",
+		"--json",
+	))
+	require.Len(t, single, 3)
+	assert.Equal(t, smaller, single[0])
+
+	_, stderr, err := session.run(
+		"asset", "list",
+		"--org", session.orgID,
+		"--order-by", "AMOUNT:SIDEWAYS",
+	)
+	require.Error(t, err)
+	assert.Contains(t, stderr, "direction")
+
+	_, stderr, err = session.run(
+		"asset", "list",
+		"--org", session.orgID,
+		"--order-by", "AMOUNT,AMOUNT,AMOUNT,AMOUNT,AMOUNT",
+	)
+	require.Error(t, err)
+	assert.Contains(t, stderr, "at most")
+}
+
 func TestCLI_ListWindow(t *testing.T) {
 	t.Parallel()
 

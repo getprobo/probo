@@ -627,9 +627,11 @@ func (s *Service) Search(
 			Size:     cursor.Size,
 			Position: cursor.Position,
 			Key:      cursor.Key,
-			OrderBy: page.OrderBy[coredata.SearchResultOrderField]{
-				Field:     coredata.SearchResultOrderFieldRank,
-				Direction: page.OrderDirectionDesc,
+			OrderBy: []page.OrderBy[coredata.SearchResultOrderField]{
+				{
+					Field:     coredata.SearchResultOrderFieldRank,
+					Direction: page.OrderDirectionDesc,
+				},
 			},
 		}
 	}
