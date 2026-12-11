@@ -68,38 +68,21 @@ func (f *InventoryAssetFilter) SQLArguments() pgx.StrictNamedArgs {
 }
 
 // WithTagQuery keeps rows that carry every tag name. exclude matches no rows.
+// A repeated name is still that one tag. The SQL counts distinct names.
 func (f *InventoryAssetFilter) WithTagQuery(names []string, exclude bool) *InventoryAssetFilter {
 	if f == nil {
 		f = NewInventoryAssetFilter(nil, nil, nil, nil)
 	}
 
-	f.tagNames = uniqueTagNames(names)
+	if len(names) == 0 {
+		f.tagNames = nil
+	} else {
+		f.tagNames = append([]string(nil), names...)
+	}
+
 	f.exclude = exclude
 
 	return f
-}
-
-// uniqueTagNames keeps the first occurrence of each name. The SQL
-// compares COUNT(DISTINCT tag_id) with the length of this list, so a
-// repeated name would match no rows.
-func uniqueTagNames(names []string) []string {
-	if len(names) == 0 {
-		return nil
-	}
-
-	seen := make(map[string]struct{}, len(names))
-	unique := make([]string, 0, len(names))
-
-	for _, name := range names {
-		if _, ok := seen[name]; ok {
-			continue
-		}
-
-		seen[name] = struct{}{}
-		unique = append(unique, name)
-	}
-
-	return unique
 }
 
 func (f *InventoryAssetFilter) SQLFragment() string {
@@ -140,7 +123,10 @@ AND
 			GROUP BY
 				resource_id
 			HAVING
-				COUNT(DISTINCT tag_id) = @filter_tag_count
+				COUNT(DISTINCT tag_id) = (
+					SELECT COUNT(DISTINCT n)
+					FROM unnest(@filter_tag_names::text[]) AS n
+				)
 		)
 	END
 )
