@@ -41,3 +41,5 @@ coverage-e2e-packages.txt
 
 .terraform/
 .terraform.lock.hcl
+
+.impeccable*
