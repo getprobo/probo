@@ -7,7 +7,9 @@ package console_v1
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
+	"fmt"
 
 	"github.com/vikstrous/dataloadgen"
 	"go.gearno.de/kit/log"
@@ -261,6 +263,32 @@ func (r *mutationResolver) PlanNextAudit(ctx context.Context, input types.PlanNe
 
 	return &types.PlanNextAuditPayload{
 		AuditEdge: types.NewAuditEdge(audit, coredata.AuditOrderFieldCreatedAt),
+	}, nil
+}
+
+// ExportAuditProgramCalendar is the resolver for the exportAuditProgramCalendar field.
+func (r *mutationResolver) ExportAuditProgramCalendar(ctx context.Context, input types.ExportAuditProgramCalendarInput) (*types.ExportAuditProgramCalendarPayload, error) {
+	scope, err := r.authorize(ctx, input.AuditProgramID, probo.ActionAuditProgramGet)
+	if err != nil {
+		return nil, err
+	}
+
+	exported, err := r.probo.AuditPrograms.ExportCalendar(ctx, scope, input.AuditProgramID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "audit program %q not found", input.AuditProgramID)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot export audit program calendar", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.ExportAuditProgramCalendarPayload{
+		Data:      fmt.Sprintf("data:text/calendar;charset=utf-8;base64,%s", base64.StdEncoding.EncodeToString(exported.ICS)),
+		Filename:  exported.Filename,
+		FeedURL:   exported.FeedURL,
+		WebcalURL: exported.WebcalURL,
 	}, nil
 }
 

@@ -74,6 +74,9 @@ extend type Mutation {
         input: DeleteAuditProgramInput!
     ): DeleteAuditProgramPayload
     planNextAudit(input: PlanNextAuditInput!): PlanNextAuditPayload
+    exportAuditProgramCalendar(
+        input: ExportAuditProgramCalendarInput!
+    ): ExportAuditProgramCalendarPayload!
 }
 
 input CreateAuditProgramInput {
@@ -113,4 +116,15 @@ type UpdateAuditProgramPayload {
 
 type DeleteAuditProgramPayload {
     deletedAuditProgramId: ID
+}
+
+input ExportAuditProgramCalendarInput {
+    auditProgramId: ID!
+}
+
+type ExportAuditProgramCalendarPayload {
+    data: String!
+    filename: String!
+    feedUrl: String!
+    webcalUrl: String!
 }

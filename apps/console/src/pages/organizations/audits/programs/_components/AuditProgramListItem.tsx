@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
+import { CalendarPlusIcon, DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
 import { ConfirmDialog } from "@probo/ui/src/v2/Dialog/ConfirmDialog";
 import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
 import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
@@ -38,6 +38,7 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 
 import { formatAuditPeriod, formatCalendarDate } from "../../_lib/formatAuditPeriod";
 import { useDeleteAuditProgram } from "../_lib/auditProgramMutations";
+import { useAuditProgramCalendarExport } from "../_lib/useAuditProgramCalendarExport";
 
 const auditProgramListItemFragment = graphql`
   fragment AuditProgramListItem_auditProgram on AuditProgram {
@@ -64,17 +65,16 @@ const auditProgramListItemFragment = graphql`
 interface AuditProgramListItemProps {
   auditProgramKey: AuditProgramListItem_auditProgram$key;
   connectionId: string;
-  hasAnyAction: boolean;
 }
 
 export function AuditProgramListItem({
   auditProgramKey,
   connectionId,
-  hasAnyAction,
 }: AuditProgramListItemProps) {
   const { i18n, t } = useTranslation("organizations/audits/programs");
   const organizationId = useOrganizationId();
   const auditProgram = useFragment(auditProgramListItemFragment, auditProgramKey);
+  const { exportCalendar, isExporting } = useAuditProgramCalendarExport();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteAuditProgram, isDeleting] = useDeleteAuditProgram();
 
@@ -105,34 +105,39 @@ export function AuditProgramListItem({
             : "-"}
         </TableCell>
         <TableCell>{auditProgram.audits.totalCount}</TableCell>
-        {hasAnyAction && (
-          <TableCell interactive={auditProgram.canDelete} className="w-12 text-end">
-            {auditProgram.canDelete && (
-              <Dropdown>
-                <DropdownTrigger
-                  render={(
-                    <IconButton
-                      variant="ghost"
-                      size={1}
-                      aria-label={t("common.actions.moreActions")}
-                    >
-                      <DotsThreeIcon />
-                    </IconButton>
-                  )}
-                />
-                <DropdownPopup align="end">
-                  <DropdownItem
-                    color="error"
-                    onClick={() => setDeleteOpen(true)}
-                  >
-                    <TrashIcon />
-                    {t("auditPrograms.list.actions.delete")}
-                  </DropdownItem>
-                </DropdownPopup>
-              </Dropdown>
-            )}
-          </TableCell>
-        )}
+        <TableCell interactive className="w-12 text-end">
+          <Dropdown>
+            <DropdownTrigger
+              render={(
+                <IconButton
+                  variant="ghost"
+                  size={1}
+                  aria-label={t("common.actions.moreActions")}
+                >
+                  <DotsThreeIcon />
+                </IconButton>
+              )}
+            />
+            <DropdownPopup align="end">
+              <DropdownItem
+                disabled={isExporting}
+                iconStart={<CalendarPlusIcon />}
+                onClick={() => void exportCalendar(auditProgram.id).catch(() => {})}
+              >
+                {t("auditPrograms.details.actions.addToCalendar")}
+              </DropdownItem>
+              {auditProgram.canDelete && (
+                <DropdownItem
+                  color="error"
+                  onClick={() => setDeleteOpen(true)}
+                >
+                  <TrashIcon />
+                  {t("auditPrograms.list.actions.delete")}
+                </DropdownItem>
+              )}
+            </DropdownPopup>
+          </Dropdown>
+        </TableCell>
       </TableRow>
       <ConfirmDialog
         open={deleteOpen}

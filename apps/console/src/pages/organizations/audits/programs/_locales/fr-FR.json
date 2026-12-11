@@ -49,6 +49,7 @@
         "validUntil": "Valide jusqu'au"
       },
       "actions": {
+        "addToCalendar": "Ajouter au calendrier",
         "update": "Mettre à jour",
         "updating": "Mise à jour...",
         "delete": "Supprimer"
@@ -92,7 +93,8 @@
     "errors": {
       "create": "Échec de la création du programme",
       "update": "Échec de la mise à jour du programme",
-      "delete": "Échec de la suppression du programme"
+      "delete": "Échec de la suppression du programme",
+      "exportCalendar": "Échec de l'export du calendrier"
     },
     "deleteConfirmation": "Le programme « {{name}} » sera définitivement supprimé. Ses audits sont conservés et dissociés."
   }

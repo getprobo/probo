@@ -25,6 +25,7 @@ import * as deleteOp from './delete.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
 import * as planNextAuditOp from './planNextAudit.operation';
+import * as exportCalendarOp from './exportCalendar.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -49,6 +50,12 @@ export const description: INodeProperties[] = [
 				value: 'delete',
 				description: 'Delete an audit program',
 				action: 'Delete an audit program',
+			},
+			{
+				name: 'Export Calendar',
+				value: 'exportCalendar',
+				description: 'Export an audit program schedule as an iCalendar (.ics) file',
+				action: 'Export an audit program calendar',
 			},
 			{
 				name: 'Get',
@@ -83,6 +90,7 @@ export const description: INodeProperties[] = [
 	...getOp.description,
 	...getAllOp.description,
 	...planNextAuditOp.description,
+	...exportCalendarOp.description,
 ];
 
-export { createOp as create, updateOp as update, deleteOp as delete, getOp as get, getAllOp as getAll, planNextAuditOp as planNextAudit };
+export { createOp as create, updateOp as update, deleteOp as delete, getOp as get, getAllOp as getAll, planNextAuditOp as planNextAudit, exportCalendarOp as exportCalendar };
