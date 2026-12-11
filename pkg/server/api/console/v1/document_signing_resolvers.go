@@ -125,12 +125,14 @@ func (r *clickwrapSubjectResolver) Acceptances(ctx context.Context, obj *types.C
 	}
 
 	result := types.NewClickwrapAcceptanceConnection(conn)
+
 	count, err := r.sign.CountAcceptancesForSubject(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count subject acceptances", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
+
 	result.TotalCount = count
 
 	return result, nil
@@ -179,12 +181,14 @@ func (r *documentSigningConfigResolver) Acceptances(ctx context.Context, obj *ty
 	}
 
 	result := types.NewClickwrapAcceptanceConnection(conn)
+
 	count, err := r.sign.CountAcceptancesForConfig(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count acceptances", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
+
 	result.TotalCount = count
 
 	return result, nil

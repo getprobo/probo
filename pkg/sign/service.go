@@ -243,12 +243,19 @@ func (s *Service) CountSigningConfigs(
 ) (int, error) {
 	var count int
 
-	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		var configs coredata.DocumentSigningConfigs
-		var err error
-		count, err = configs.CountByOrganizationID(ctx, conn, scope, organizationID)
-		return err
-	})
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) (err error) {
+			configs := coredata.DocumentSigningConfigs{}
+
+			count, err = configs.CountByOrganizationID(ctx, conn, scope, organizationID)
+			if err != nil {
+				return fmt.Errorf("cannot count signing configs by organization: %w", err)
+			}
+
+			return nil
+		},
+	)
 	if err != nil {
 		return 0, fmt.Errorf("cannot count signing configs: %w", err)
 	}
@@ -779,12 +786,19 @@ func (s *Service) CountAcceptancesForConfig(
 ) (int, error) {
 	var count int
 
-	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		var acceptances coredata.ClickwrapAcceptances
-		var err error
-		count, err = acceptances.CountBySigningConfigID(ctx, conn, scope, configID)
-		return err
-	})
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) (err error) {
+			acceptances := coredata.ClickwrapAcceptances{}
+
+			count, err = acceptances.CountBySigningConfigID(ctx, conn, scope, configID)
+			if err != nil {
+				return fmt.Errorf("cannot count acceptances by signing config: %w", err)
+			}
+
+			return nil
+		},
+	)
 	if err != nil {
 		return 0, fmt.Errorf("cannot count acceptances: %w", err)
 	}
@@ -799,12 +813,19 @@ func (s *Service) CountAcceptancesForSubject(
 ) (int, error) {
 	var count int
 
-	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		var acceptances coredata.ClickwrapAcceptances
-		var err error
-		count, err = acceptances.CountBySubjectID(ctx, conn, scope, subjectID)
-		return err
-	})
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) (err error) {
+			acceptances := coredata.ClickwrapAcceptances{}
+
+			count, err = acceptances.CountBySubjectID(ctx, conn, scope, subjectID)
+			if err != nil {
+				return fmt.Errorf("cannot count acceptances by subject: %w", err)
+			}
+
+			return nil
+		},
+	)
 	if err != nil {
 		return 0, fmt.Errorf("cannot count subject acceptances: %w", err)
 	}
