@@ -6,6 +6,7 @@ node_modules/
 .vscode
 .cursor/*
 !.cursor/rules/
+!.cursor/skills/
 dist/
 .react-email/
 sbom.json
