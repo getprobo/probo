@@ -110,16 +110,18 @@ LEFT JOIN cp_document_accesses da
 
 UNION ALL
 
-SELECT
+(
+SELECT DISTINCT ON (cpa.id)
     arf.file_id AS id,
     @kind_report::text AS kind,
-    files.file_name AS name,
+    COALESCE(NULLIF(audits.name, ''), files.file_name) AS name,
     COALESCE(framework_names.category, '') AS category,
     da.status
 FROM (
     SELECT
         audit_id,
-        file_id
+        file_id,
+        created_at
     FROM
         audits_report_files
     WHERE
@@ -130,6 +132,8 @@ INNER JOIN cp_audits cpa
     ON cpa.audit_id = arf.audit_id
     AND cpa.compliance_portal_id = @compliance_portal_id
     AND cpa.visibility = @visibility_restricted::compliance_portal_visibility
+INNER JOIN audits
+    ON audits.id = arf.audit_id
 INNER JOIN files
     ON files.id = arf.file_id
 LEFT JOIN LATERAL (
@@ -150,6 +154,8 @@ LEFT JOIN LATERAL (
 LEFT JOIN cp_document_accesses da
     ON da.compliance_portal_access_id = @compliance_portal_access_id
     AND da.compliance_portal_audit_id = cpa.id
+ORDER BY cpa.id, arf.created_at ASC, arf.file_id COLLATE "C"
+)
 
 UNION ALL
 

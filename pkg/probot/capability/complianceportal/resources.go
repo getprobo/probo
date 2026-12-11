@@ -153,46 +153,41 @@ func loadResources(
 				baseTitle += *audit.Name
 			}
 
-			fileNamesByID := make(map[gid.GID]string)
-
-			if baseTitle == "" {
-				fileIDs := make([]gid.GID, 0, len(reportLinks))
-				for _, reportLink := range reportLinks {
-					fileIDs = append(fileIDs, reportLink.FileID)
-				}
-
-				var reportFiles coredata.Files
-				if err := reportFiles.LoadByIDs(ctx, conn, scope, fileIDs); err != nil {
-					if !errors.Is(err, coredata.ErrResourceNotFound) {
-						return nil, nil, nil, fmt.Errorf("cannot load audit report files: %w", err)
-					}
-				}
-
-				for _, reportFile := range reportFiles {
-					fileNamesByID[reportFile.ID] = reportFile.FileName
+			representative := reportLinks[0]
+			for _, reportLink := range reportLinks[1:] {
+				if reportLink.CreatedAt.Before(representative.CreatedAt) ||
+					(reportLink.CreatedAt.Equal(representative.CreatedAt) &&
+						reportLink.FileID.String() < representative.FileID.String()) {
+					representative = reportLink
 				}
 			}
 
-			for _, reportLink := range reportLinks {
-				title := baseTitle
-				if title == "" {
-					title = fileNamesByID[reportLink.FileID]
+			representativeFileID := representative.FileID
+
+			title := baseTitle
+			if title == "" {
+				var reportFile coredata.File
+				if err := reportFile.LoadByID(ctx, conn, scope, representativeFileID); err != nil &&
+					!errors.Is(err, coredata.ErrResourceNotFound) {
+					return nil, nil, nil, fmt.Errorf("cannot load audit report file: %w", err)
 				}
 
-				if title == "" {
-					title = "Audit"
-				}
-
-				reports = append(
-					reports,
-					messageReport{
-						ID:      reportLink.FileID.String(),
-						Title:   title,
-						AuditID: audit.ID.String(),
-						Status:  access.Status.String(),
-					},
-				)
+				title = reportFile.FileName
 			}
+
+			if title == "" {
+				title = "Audit"
+			}
+
+			reports = append(
+				reports,
+				messageReport{
+					ID:      representativeFileID.String(),
+					Title:   title,
+					AuditID: audit.ID.String(),
+					Status:  access.Status.String(),
+				},
+			)
 		}
 
 		if access.CompliancePortalFileID != nil {

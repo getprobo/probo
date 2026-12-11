@@ -393,3 +393,252 @@ func TestCompliancePortalAccessResources_LoadByCompliancePortalAccessID_Excludes
 	require.NotNil(t, documentResource.Status)
 	assert.Equal(t, coredata.CompliancePortalDocumentAccessStatusRequested, *documentResource.Status)
 }
+
+func TestCompliancePortalAccessResources_LoadByCompliancePortalAccessID_GroupsReportFilesByAudit(t *testing.T) {
+	t.Parallel()
+
+	client := test.PGClient(t)
+	ctx := t.Context()
+	fx := seedPortalAccessResourceFixture(t, ctx, client)
+
+	var (
+		reportFileIDs []gid.GID
+		auditName     = "Q1 audit"
+	)
+
+	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		now := time.Now()
+
+		audit := coredata.Audit{
+			ID:             gid.New(fx.organizationID.TenantID(), coredata.AuditEntityType),
+			OrganizationID: fx.organizationID,
+			Name:           &auditName,
+			State:          coredata.AuditStateCompleted,
+			CreatedAt:      now,
+			UpdatedAt:      now,
+		}
+		if err := audit.Insert(ctx, tx, fx.scope); err != nil {
+			return err
+		}
+
+		for i, name := range []string{"soc2-part-1", "soc2-part-2"} {
+			fileID, err := insertPortalAccessResourceReportFile(ctx, tx, fx.scope, fx.organizationID, name)
+			if err != nil {
+				return err
+			}
+
+			reportFileIDs = append(reportFileIDs, fileID)
+
+			link := coredata.AuditReportFile{
+				AuditID:        audit.ID,
+				FileID:         fileID,
+				OrganizationID: fx.organizationID,
+				CreatedAt:      now.Add(-time.Duration(i) * time.Minute),
+			}
+			if err := link.Insert(ctx, tx, fx.scope); err != nil {
+				return err
+			}
+		}
+
+		portalAudit := coredata.CompliancePortalAudit{
+			ID:                 gid.New(fx.organizationID.TenantID(), coredata.CompliancePortalAuditEntityType),
+			OrganizationID:     fx.organizationID,
+			CompliancePortalID: fx.portalID,
+			AuditID:            audit.ID,
+			Visibility:         coredata.CompliancePortalVisibilityRestricted,
+			CreatedAt:          now,
+			UpdatedAt:          now,
+		}
+		if err := portalAudit.Upsert(ctx, tx, fx.scope); err != nil {
+			return err
+		}
+
+		auditAccess := coredata.CompliancePortalDocumentAccess{
+			ID:                       gid.New(fx.organizationID.TenantID(), coredata.CompliancePortalDocumentAccessEntityType),
+			OrganizationID:           fx.organizationID,
+			CompliancePortalAccessID: fx.accessID,
+			CompliancePortalAuditID:  &portalAudit.ID,
+			Status:                   coredata.CompliancePortalDocumentAccessStatusGranted,
+			CreatedAt:                now,
+			UpdatedAt:                now,
+		}
+
+		return auditAccess.Insert(ctx, tx, fx.scope)
+	}))
+
+	var resources coredata.CompliancePortalAccessResources
+
+	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		cursor := page.NewCursor(
+			50,
+			nil,
+			page.Head,
+			page.OrderBy[coredata.CompliancePortalAccessResourceOrderField]{
+				Field:     coredata.CompliancePortalAccessResourceOrderFieldAccessStatus,
+				Direction: page.OrderDirectionAsc,
+			},
+		)
+
+		return resources.LoadByCompliancePortalAccessID(
+			ctx,
+			conn,
+			fx.scope,
+			fx.accessID,
+			fx.organizationID,
+			fx.portalID,
+			cursor,
+			coredata.NewCompliancePortalAccessResourceFilter(nil),
+		)
+	}))
+
+	var reportResources []*coredata.CompliancePortalAccessResource
+
+	for _, resource := range resources {
+		if resource.Kind == coredata.CompliancePortalAccessResourceKindReport {
+			reportResources = append(reportResources, resource)
+		}
+	}
+
+	require.Len(t, reportResources, 1)
+	assert.Equal(t, reportFileIDs[1], reportResources[0].ID)
+	assert.Equal(t, auditName, reportResources[0].Name)
+	require.NotNil(t, reportResources[0].Status)
+	assert.Equal(t, coredata.CompliancePortalDocumentAccessStatusGranted, *reportResources[0].Status)
+}
+
+func TestCompliancePortalAccessResources_LoadByCompliancePortalAccessID_FallsBackToReportFileNameWhenAuditNameEmpty(t *testing.T) {
+	t.Parallel()
+
+	client := test.PGClient(t)
+	ctx := t.Context()
+	fx := seedPortalAccessResourceFixture(t, ctx, client)
+
+	emptyName := ""
+	expectedNameByFileID := make(map[gid.GID]string, 2)
+
+	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		now := time.Now()
+
+		cases := []struct {
+			auditName *string
+			fileName  string
+		}{
+			{auditName: nil, fileName: "nil-audit-report"},
+			{auditName: &emptyName, fileName: "empty-audit-report"},
+		}
+
+		for _, tc := range cases {
+			audit := coredata.Audit{
+				ID:             gid.New(fx.organizationID.TenantID(), coredata.AuditEntityType),
+				OrganizationID: fx.organizationID,
+				Name:           tc.auditName,
+				State:          coredata.AuditStateCompleted,
+				CreatedAt:      now,
+				UpdatedAt:      now,
+			}
+			if err := audit.Insert(ctx, tx, fx.scope); err != nil {
+				return err
+			}
+
+			fileID, err := insertPortalAccessResourceReportFile(ctx, tx, fx.scope, fx.organizationID, tc.fileName)
+			if err != nil {
+				return err
+			}
+
+			expectedNameByFileID[fileID] = tc.fileName + ".pdf"
+
+			link := coredata.AuditReportFile{
+				AuditID:        audit.ID,
+				FileID:         fileID,
+				OrganizationID: fx.organizationID,
+				CreatedAt:      now,
+			}
+			if err := link.Insert(ctx, tx, fx.scope); err != nil {
+				return err
+			}
+
+			portalAudit := coredata.CompliancePortalAudit{
+				ID:                 gid.New(fx.organizationID.TenantID(), coredata.CompliancePortalAuditEntityType),
+				OrganizationID:     fx.organizationID,
+				CompliancePortalID: fx.portalID,
+				AuditID:            audit.ID,
+				Visibility:         coredata.CompliancePortalVisibilityRestricted,
+				CreatedAt:          now,
+				UpdatedAt:          now,
+			}
+			if err := portalAudit.Upsert(ctx, tx, fx.scope); err != nil {
+				return err
+			}
+		}
+
+		return nil
+	}))
+
+	var resources coredata.CompliancePortalAccessResources
+
+	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		cursor := page.NewCursor(
+			50,
+			nil,
+			page.Head,
+			page.OrderBy[coredata.CompliancePortalAccessResourceOrderField]{
+				Field:     coredata.CompliancePortalAccessResourceOrderFieldAccessStatus,
+				Direction: page.OrderDirectionAsc,
+			},
+		)
+
+		return resources.LoadByCompliancePortalAccessID(
+			ctx,
+			conn,
+			fx.scope,
+			fx.accessID,
+			fx.organizationID,
+			fx.portalID,
+			cursor,
+			coredata.NewCompliancePortalAccessResourceFilter(nil),
+		)
+	}))
+
+	actualNameByFileID := make(map[gid.GID]string)
+
+	for _, resource := range resources {
+		if resource.Kind == coredata.CompliancePortalAccessResourceKindReport {
+			actualNameByFileID[resource.ID] = resource.Name
+		}
+	}
+
+	assert.Equal(t, expectedNameByFileID, actualNameByFileID)
+}
+
+func insertPortalAccessResourceReportFile(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	name string,
+) (gid.GID, error) {
+	now := time.Now()
+
+	objectKey, err := uuid.NewV7()
+	if err != nil {
+		return gid.Nil, err
+	}
+
+	file := coredata.File{
+		ID:             gid.New(organizationID.TenantID(), coredata.FileEntityType),
+		OrganizationID: organizationID,
+		BucketName:     "uploads",
+		MimeType:       "application/pdf",
+		FileName:       name + ".pdf",
+		FileKey:        objectKey.String(),
+		FileSize:       1,
+		Visibility:     coredata.FileVisibilityPrivate,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+	if err := file.Insert(ctx, tx, scope); err != nil {
+		return gid.Nil, err
+	}
+
+	return file.ID, nil
+}
