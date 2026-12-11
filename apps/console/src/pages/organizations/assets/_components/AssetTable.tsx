@@ -102,10 +102,10 @@ export function AssetTable(props: AssetTableProps) {
               {t("list.columns.region")}
             </TableColumnHeaderCell>
             <TableColumnHeaderCell width="12rem">
-              {t("list.columns.owner")}
+              {t("list.columns.account")}
             </TableColumnHeaderCell>
             <TableColumnHeaderCell width="12rem">
-              {t("list.columns.thirdParties")}
+              {t("list.columns.owner")}
             </TableColumnHeaderCell>
             <TableColumnHeaderCell width="8.5rem" className={lastSeen()}>
               {t("list.columns.lastSeen")}
