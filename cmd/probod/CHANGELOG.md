@@ -4,6 +4,18 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.372.0] - 2026-12-11
+
+### Changed
+
+- An audit program's due date is the earliest start date among its open
+  audits whose audit period has not ended
+
+### Removed
+
+- **Breaking**: Audit program status is removed from the console and
+  the GraphQL and MCP schemas
+
 ## [0.371.0] - 2026-12-10
 
 ### Changed
