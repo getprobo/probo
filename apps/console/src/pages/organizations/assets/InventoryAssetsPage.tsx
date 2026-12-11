@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ArchiveIcon, DotsThreeVerticalIcon, FileTextIcon, ListChecksIcon, PackageIcon, PlusIcon, UploadSimpleIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, DotsThreeVerticalIcon, FileTextIcon, ListChecksIcon, PackageIcon, PlusIcon, SpinnerGapIcon, UploadSimpleIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
 import { useList, usePageTitle } from "@probo/hooks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
@@ -38,7 +38,7 @@ import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type PreloadedQuery, usePreloadedQuery } from "react-relay";
+import { type PreloadedQuery, usePreloadedQuery, useRelayEnvironment } from "react-relay";
 import { Link, useLocation, useNavigate } from "react-router";
 import { graphql } from "relay-runtime";
 
@@ -61,6 +61,7 @@ import { UpdateAssetOwnersDialog } from "./_components/UpdateAssetOwnersDialog";
 import { inventoryAssetsPage } from "./_components/variants";
 import { assetKindLabel } from "./_lib/assetKindLabel";
 import { newAssetPath } from "./_lib/assetPath";
+import { InventoryAssetSelectionLimitError, loadInventoryAssetIds } from "./_lib/loadInventoryAssetIds";
 import {
   type InventoryAssetListFilter,
   isInventoryAssetListView,
@@ -135,6 +136,7 @@ interface InventoryAssetsPageProps {
 export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const { t } = useTranslation("organizations/assets");
   const organizationId = useOrganizationId();
+  const environment = useRelayEnvironment();
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -146,6 +148,13 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const [ownerOpen, setOwnerOpen] = useState(false);
   const [ownerAssetIds, setOwnerAssetIds] = useState<readonly string[]>([]);
   const [selecting, setSelecting] = useState(false);
+  const [selectingFiltered, setSelectingFiltered] = useState(false);
+  const [selectedNames, setSelectedNames] = useState<ReadonlyMap<string, string>>(() => new Map());
+  const [pendingSelection, setPendingSelection] = useState<{
+    filterKey: string;
+    assets: readonly { id: string; name: string }[];
+  } | null>(null);
+  const selectionRequest = useRef(0);
   const [reloadOnMount, setReloadOnMount] = useState(false);
   const handleVisibleAssets = useCallback((assets: readonly { id: string; name: string }[]) => {
     setVisibleAssets((current) => {
@@ -209,6 +218,13 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   const [seenFilter, setSeenFilter] = useState(filterKey);
   if (seenFilter !== filterKey) {
     setSeenFilter(filterKey);
+    selectionRequest.current += 1;
+    if (selectingFiltered) {
+      setSelectingFiltered(false);
+    }
+    if (pendingSelection != null) {
+      setPendingSelection(null);
+    }
     if (selection.length > 0) {
       reset([]);
     }
@@ -234,16 +250,23 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     ? (canPublish || canDelete || canUpdate)
     : canUpdate;
   const canSelect = canOfferSelection && selecting;
+  if (pendingSelection != null) {
+    if (pendingSelection.filterKey === filterKey && selecting) {
+      setPendingSelection(null);
+      setSelectedNames(new Map(pendingSelection.assets.map(asset => [asset.id, asset.name])));
+      reset(pendingSelection.assets.map(asset => asset.id));
+    } else {
+      setPendingSelection(null);
+    }
+  }
   const selectedIds = canSelect ? [...selection] : [];
   const selectedAssets = selectedIds.map(id => ({
     id,
     name: visibleAssets.find(asset => asset.id === id)?.name
+      ?? selectedNames.get(id)
       ?? t("list.selection.unnamed"),
   }));
   const hasSelection = selectedIds.length > 0;
-  const visibleIds = visibleAssets.map(asset => asset.id);
-  const pageSelected = visibleIds.length > 0
-    && visibleIds.every(id => selection.includes(id));
 
   function selectVisible(ids: readonly string[], checked: boolean) {
     if (checked) {
@@ -305,6 +328,8 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
       ? t("list.actions.publishNeedsSelection")
       : t("list.actions.publishAll");
 
+  const allSelected = totalCount > 0 && selectedIds.length === totalCount;
+
   function openDeactivate() {
     if (selectedIds.length > deactivateBatchCap) {
       toast.add({
@@ -325,6 +350,51 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
       return;
     }
     setActivateOpen(true);
+  }
+
+  function unselectAll() {
+    selectionRequest.current += 1;
+    setSelectingFiltered(false);
+    setPendingSelection(null);
+    reset([]);
+  }
+
+  function selectFiltered() {
+    const request = selectionRequest.current + 1;
+    selectionRequest.current = request;
+    const requestedFilter = filterKey;
+    setSelecting(true);
+    setSelectingFiltered(true);
+    void loadInventoryAssetIds(
+      environment,
+      organizationId,
+      {
+        query: filter.query,
+        providers: filter.providers,
+        kinds: filter.kinds,
+        ownerId: filter.ownerId,
+      },
+      view === "active",
+    ).then((assets) => {
+      if (selectionRequest.current !== request) {
+        return;
+      }
+      setPendingSelection({ filterKey: requestedFilter, assets });
+    }).catch((error: unknown) => {
+      if (selectionRequest.current !== request) {
+        return;
+      }
+      toast.add({
+        title: t(error instanceof InventoryAssetSelectionLimitError
+          ? "list.errors.selectFilteredLimit"
+          : "list.errors.selectFiltered"),
+        type: "error",
+      });
+    }).finally(() => {
+      if (selectionRequest.current === request) {
+        setSelectingFiltered(false);
+      }
+    });
   }
 
   return (
@@ -557,12 +627,14 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               </span>
             </Text>
             <Button
+              className="relative"
               variant="soft"
               color="neutral"
-              disabled={visibleIds.length === 0}
-              onClick={() => selectVisible(visibleIds, !pageSelected)}
+              disabled={totalCount === 0 || selectingFiltered}
+              aria-busy={selectingFiltered || undefined}
+              onClick={allSelected ? unselectAll : selectFiltered}
             >
-              <span className={selectionSwitch()}>
+              <span className={selectionSwitch({ className: selectingFiltered ? "text-transparent" : undefined })}>
                 <span className={selectionSizer()} aria-hidden>
                   {t("list.actions.selectAll")}
                 </span>
@@ -570,11 +642,17 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                   {t("list.actions.unselectAll")}
                 </span>
                 <span className={selectionValue()}>
-                  {pageSelected
+                  {allSelected
                     ? t("list.actions.unselectAll")
                     : t("list.actions.selectAll")}
                 </span>
               </span>
+              {selectingFiltered && (
+                <SpinnerGapIcon
+                  className="pointer-events-none absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 animate-spin"
+                  aria-hidden
+                />
+              )}
             </Button>
             {view === "active" && canUpdate && (
               <Button
