@@ -105,7 +105,7 @@ func TestAsset_InventoryTagSearch(t *testing.T) {
 
 	afterDeactivate := loadFilteredInventoryLists(t, owner, "tag:InventoryProduction")
 	assert.ElementsMatch(t, []string{laptopID}, idsOf(afterDeactivate.Node.InventoryAssets.Edges))
-	assert.Empty(t, afterDeactivate.Node.DeactivatedAssets.Edges)
+	assert.ElementsMatch(t, []string{serverID}, idsOf(afterDeactivate.Node.DeactivatedAssets.Edges))
 
 	byName := loadFilteredInventoryLists(t, owner, "server")
 	assert.Empty(t, byName.Node.InventoryAssets.Edges)
