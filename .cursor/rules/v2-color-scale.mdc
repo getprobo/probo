@@ -6,7 +6,7 @@ alwaysApply: false
 
 # v2 color scale
 
-Use the Radix 12-step numbered scale for all colors in v2 components: `sand`, `gold`, `red`, `green`, `amber`, `sky` (steps 1–12).
+Use the Radix 12-step numbered scale for all colors in v2 components: `sand`, `gold`, `red`, `green`, `amber`, `sky`, `indigo` (steps 1–12). Tag dots also use step 9 only of `cyan`, `teal`, `grass`, `orange`, `crimson`, `plum`, and `violet` — do not use other steps of those scales.
 
 ## Rules
 
