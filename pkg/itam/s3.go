@@ -22,12 +22,14 @@ package itam
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws/arn"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/smithy-go"
 	aws "go.probo.inc/probo/pkg/cloud/aws"
 )
 
@@ -82,6 +84,12 @@ func ListS3Buckets(
 			return nil, err
 		}
 
+		tags, err := s3BucketTags(ctx, session, item.Name, stringOrEmpty(bucket.BucketRegion))
+		if err != nil {
+			return nil, err
+		}
+
+		item.Tags = tags
 		observed = append(observed, item)
 	}
 
@@ -111,6 +119,43 @@ func mapS3Bucket(session *aws.Session, item types.Bucket) (AssetObservation, err
 		},
 		SchemaVersion: S3BucketSchemaVersion,
 	}, nil
+}
+
+func s3BucketTags(
+	ctx context.Context,
+	session *aws.Session,
+	name string,
+	region string,
+) ([]AssetTag, error) {
+	client := s3.NewFromConfig(
+		session.Config(),
+		func(options *s3.Options) {
+			if region != "" {
+				options.Region = region
+			}
+		},
+	)
+
+	out, err := client.GetBucketTagging(ctx, &s3.GetBucketTaggingInput{Bucket: &name})
+	if err != nil {
+		var apiErr smithy.APIError
+		if errors.As(err, &apiErr) && apiErr.ErrorCode() == "NoSuchTagSet" {
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("cannot list S3 bucket tags: %w", err)
+	}
+
+	if out == nil {
+		return nil, nil
+	}
+
+	return pointerTags(
+		out.TagSet,
+		func(tag types.Tag) (*string, *string) {
+			return tag.Key, tag.Value
+		},
+	), nil
 }
 
 func observedRegion(region string) *string {

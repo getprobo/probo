@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { TrashIcon } from "@phosphor-icons/react";
+import { ArchiveIcon } from "@phosphor-icons/react";
 import { ConfirmDialog } from "@probo/ui/src/v2/Dialog/ConfirmDialog";
 import { useTranslation } from "react-i18next";
 import { graphql } from "relay-runtime";
@@ -60,7 +60,7 @@ export function DeactivateAssetDialog(props: DeactivateAssetDialogProps) {
       description={t("list.deactivateConfirmation", { name })}
       cancelLabel={t("list.actions.cancel")}
       confirmLabel={t("list.actions.deactivate")}
-      confirmIcon={<TrashIcon />}
+      confirmIcon={<ArchiveIcon />}
       loading={isDeactivating}
       onOpenChange={onOpenChange}
       onConfirm={() => {

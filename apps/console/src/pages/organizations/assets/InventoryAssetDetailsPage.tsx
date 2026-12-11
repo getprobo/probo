@@ -18,15 +18,16 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ArrowCounterClockwiseIcon, CaretLeftIcon, TrashIcon } from "@phosphor-icons/react";
+import { ArrowCounterClockwiseIcon, CaretLeftIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
+import { ConfirmDialog } from "@probo/ui/src/v2/Dialog/ConfirmDialog";
 import { Link } from "@probo/ui/src/v2/Link/Link";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type PreloadedQuery, usePreloadedQuery } from "react-relay";
-import { useNavigate, useSearchParams } from "react-router";
+import { type BlockerFunction, useBlocker, useNavigate, useSearchParams } from "react-router";
 import { graphql } from "relay-runtime";
 
 import type { InventoryAssetDetailsPageQuery } from "#/__generated__/core/InventoryAssetDetailsPageQuery.graphql";
@@ -88,6 +89,28 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const [draftKey, setDraftKey] = useState(0);
+  const skipBlock = useRef(false);
+  const shouldBlock = useCallback<BlockerFunction>(
+    () => dirty && !skipBlock.current,
+    [dirty],
+  );
+  const blocker = useBlocker(shouldBlock);
+  useEffect(() => {
+    if (!dirty) {
+      return;
+    }
+
+    const onLeave = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onLeave);
+
+    return () => {
+      window.removeEventListener("beforeunload", onLeave);
+    };
+  }, [dirty]);
   const data = usePreloadedQuery<InventoryAssetDetailsPageQuery>(
     inventoryAssetDetailsPageQuery,
     props.queryRef,
@@ -113,6 +136,14 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
   const canUpdate = asset.canUpdate ?? false;
   const canDelete = asset.canDelete ?? false;
   const { root, back, header, intro, title, actions, sections } = inventoryAssetsPage();
+  function leaveWithoutPrompt(action: () => void) {
+    skipBlock.current = true;
+    action();
+    queueMicrotask(() => {
+      skipBlock.current = false;
+    });
+  }
+
   const listTarget = {
     pathname: assetsPath(organizationId),
     search: assetListSearch(searchParams, fromDeactivated),
@@ -154,39 +185,57 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
                 void restoreAsset({
                   variables: { input: { id: asset.id, status: "ACTIVE" } },
                 }).then(() => {
-                  setSearchParams(
-                    previous => new URLSearchParams(assetListSearch(previous, false)),
-                    { replace: true },
-                  );
+                  leaveWithoutPrompt(() => {
+                    setSearchParams(
+                      previous => new URLSearchParams(assetListSearch(previous, false)),
+                      { replace: true },
+                    );
+                  });
                 }).catch(() => {});
               }}
             >
               {t("list.actions.restore")}
             </Button>
           )}
-          {!deactivated && canDelete && (
-            <Button
-              variant="solid"
-              color="red"
-              iconStart={<TrashIcon />}
-              onClick={() => setDeactivateOpen(true)}
-            >
-              {t("list.actions.deactivate")}
-            </Button>
-          )}
         </div>
       </div>
+      <ConfirmDialog
+        open={blocker.state === "blocked"}
+        onOpenChange={(open) => {
+          if (!open && blocker.state === "blocked") {
+            blocker.reset();
+          }
+        }}
+        title={t("details.leave.title")}
+        description={t("details.leave.description")}
+        cancelLabel={t("details.leave.stay")}
+        confirmLabel={t("details.leave.discard")}
+        onConfirm={() => {
+          setDraftKey(key => key + 1);
+          setDirty(false);
+          if (blocker.state === "blocked") {
+            blocker.proceed();
+          }
+        }}
+      />
       <DeactivateAssetDialog
         open={deactivateOpen}
         assetId={asset.id}
         name={asset.name}
         onOpenChange={setDeactivateOpen}
         onDeactivated={() => {
-          void navigate(listTarget, { replace: true });
+          leaveWithoutPrompt(() => {
+            void navigate(listTarget, { replace: true });
+          });
         }}
       />
       <div className={sections()}>
-        <InventoryAssetDetailsCard assetKey={asset} />
+        <InventoryAssetDetailsCard
+          key={draftKey}
+          assetKey={asset}
+          onDirtyChange={setDirty}
+          onDeactivate={!deactivated && canDelete ? () => setDeactivateOpen(true) : undefined}
+        />
         <InventoryAssetConfiguration assetKey={asset} />
         <AssetChangeHistory asset={asset} />
       </div>

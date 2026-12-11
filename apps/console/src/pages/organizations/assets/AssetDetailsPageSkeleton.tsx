@@ -28,11 +28,12 @@ import { tonedCard } from "#/components/TonedCard/variants";
 
 import { assetCardFields, inventoryAssetsPage } from "./_components/variants";
 
-// One placeholder per field on the loaded details card (name through connector).
-const detailFieldCount = 12;
+// One placeholder per field on the loaded details card. The last one is the
+// tags row, which spans the card.
+const detailFieldCount = 13;
 
 export function AssetDetailsPageSkeleton() {
-  const { root, header, intro, actions, sections, history } = inventoryAssetsPage();
+  const { root, header, intro, sections, history } = inventoryAssetsPage();
   const {
     frame,
     header: cardHeader,
@@ -40,8 +41,8 @@ export function AssetDetailsPageSkeleton() {
     lead,
     control,
     body,
-  } = tonedCard({ tone: "green", fill: false, size: 1 });
-  const { root: fields, property } = assetCardFields();
+  } = tonedCard({ tone: "sand", fill: false, size: 1 });
+  const { root: fields, property, wide } = assetCardFields();
 
   return (
     <div className={root()}>
@@ -49,9 +50,6 @@ export function AssetDetailsPageSkeleton() {
       <div className={header()}>
         <div className={intro()}>
           <HeadingSkeleton size={6} className="w-48" />
-        </div>
-        <div className={actions()}>
-          <ButtonSkeleton size={2} className="w-28" />
         </div>
       </div>
       <div className={sections()}>
@@ -69,12 +67,16 @@ export function AssetDetailsPageSkeleton() {
           </div>
           <div className={body()}>
             <div className={fields()}>
-              {Array.from({ length: detailFieldCount }, (_, index) => (
+              {Array.from({ length: detailFieldCount - 1 }, (_, index) => (
                 <div key={index} className={property()}>
                   <TextSkeleton size={1} className="w-16" />
                   <TextFieldSkeleton size={2} className="w-full" />
                 </div>
               ))}
+              <div className={wide()}>
+                <TextSkeleton size={1} className="w-16" />
+                <TextFieldSkeleton size={2} className="w-full" />
+              </div>
             </div>
           </div>
         </div>

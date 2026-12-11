@@ -49,6 +49,100 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
+func TestAssetSync_ImportsAWSTags(t *testing.T) {
+	t.Parallel()
+
+	seeded := seedAWSAccount(t)
+	require.NoError(t, seeded.pg.WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
+		_, err := conn.Exec(
+			ctx,
+			`UPDATE connector_accounts SET name = $2 WHERE id = $1`,
+			seeded.account.ID,
+			"Finance",
+		)
+
+		return err
+	}))
+
+	externalID := "arn:aws:ec2:us-east-1:222222222222:instance/i-tags"
+	region := "us-east-1"
+	listers := map[string]itam.AssetLister{
+		itam.EC2InstanceKind: observations(itam.AssetObservation{
+			ExternalID:    externalID,
+			Name:          "web",
+			Region:        &region,
+			Configuration: itam.EC2InstanceConfiguration{State: "running"},
+			SchemaVersion: itam.EC2InstanceSchemaVersion,
+			Tags: []itam.AssetTag{
+				{Key: "Environment", Value: "prod"},
+				{Key: "Team", Value: "web"},
+			},
+		}),
+	}
+
+	syncAccount(t, seeded, listers)
+
+	asset := loadDiscovered(t, seeded, itam.EC2InstanceKind, externalID)
+	assert.ElementsMatch(
+		t,
+		[]string{
+			"aws/Environment:prod",
+			"aws/Team:web",
+			"aws/region:us-east-1",
+			"aws/account:222222222222",
+		},
+		loadAssetTagNames(t, seeded, asset.ID),
+	)
+
+	now := time.Now()
+	kept := &coredata.Tag{
+		ID:             gid.New(seeded.account.ID.TenantID(), coredata.TagEntityType),
+		OrganizationID: seeded.account.OrganizationID,
+		Name:           "kept",
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+	assignment := &coredata.TagAssignment{
+		ID:             gid.New(seeded.account.ID.TenantID(), coredata.TagAssignmentEntityType),
+		OrganizationID: seeded.account.OrganizationID,
+		ResourceID:     asset.ID,
+		TagID:          kept.ID,
+		CreatedAt:      now,
+	}
+	require.NoError(t, seeded.pg.WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
+		if err := kept.Insert(ctx, conn, seeded.scope); err != nil {
+			return err
+		}
+
+		return assignment.Insert(ctx, conn, seeded.scope)
+	}))
+
+	makeAccountDue(t, seeded)
+
+	listers[itam.EC2InstanceKind] = observations(itam.AssetObservation{
+		ExternalID:    externalID,
+		Name:          "web",
+		Region:        &region,
+		Configuration: itam.EC2InstanceConfiguration{State: "running"},
+		SchemaVersion: itam.EC2InstanceSchemaVersion,
+		Tags: []itam.AssetTag{
+			{Key: "Environment", Value: "dev"},
+		},
+	})
+	syncAccount(t, seeded, listers)
+
+	assert.ElementsMatch(
+		t,
+		[]string{
+			"aws/Environment:dev",
+			"aws/region:us-east-1",
+			"aws/account:222222222222",
+			"kept",
+		},
+		loadAssetTagNames(t, seeded, asset.ID),
+	)
+}
+
 func TestAssetSync_RecordsDiscoveredRow(t *testing.T) {
 	t.Parallel()
 
@@ -812,6 +906,37 @@ func loadAssetChangeEvents(
 	slices.Reverse(events)
 
 	return events
+}
+
+func loadAssetTagNames(t *testing.T, seeded seededAWS, assetID gid.GID) []string {
+	t.Helper()
+
+	var tags coredata.Tags
+
+	require.NoError(t, seeded.pg.WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
+		return tags.LoadByResourceID(
+			ctx,
+			conn,
+			seeded.scope,
+			assetID,
+			page.NewCursor(
+				100,
+				nil,
+				page.Head,
+				page.OrderBy[coredata.TagOrderField]{
+					Field:     coredata.TagOrderFieldName,
+					Direction: page.OrderDirectionAsc,
+				},
+			),
+		)
+	}))
+
+	names := make([]string, len(tags))
+	for i, tag := range tags {
+		names[i] = tag.Name
+	}
+
+	return names
 }
 
 func loadDiscovered(

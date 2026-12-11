@@ -33,7 +33,7 @@ import { graphql, usePaginationFragment } from "react-relay";
 import type { AssetChangeHistory_asset$key } from "#/__generated__/core/AssetChangeHistory_asset.graphql";
 import type { AssetChangeHistoryRefetchQuery } from "#/__generated__/core/AssetChangeHistoryRefetchQuery.graphql";
 
-import { assetChangeHistory, inventoryAssetsPage } from "./_components/variants";
+import { assetChangeHistory, historyColumnWidth, inventoryAssetsPage } from "./_components/variants";
 import { AssetChangeHistoryListItem } from "./AssetChangeHistoryListItem";
 
 const pageSize = 20;
@@ -67,7 +67,7 @@ export function AssetChangeHistory(props: { asset: AssetChangeHistory_asset$key 
     AssetChangeHistory_asset$key
   >(assetChangeHistoryFragment, props.asset);
   const { history } = inventoryAssetsPage();
-  const { more } = assetChangeHistory();
+  const { more, shortColumn, changeColumn } = assetChangeHistory();
   const edges = data.changeEvents.edges;
 
   return (
@@ -78,9 +78,15 @@ export function AssetChangeHistory(props: { asset: AssetChangeHistory_asset$key 
       <Table size={2} variant="surface">
         <TableHeader>
           <TableRow>
-            <TableColumnHeaderCell>{t("details.history.columns.time")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("details.history.columns.change")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("details.history.columns.actor")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell className={shortColumn()} width={historyColumnWidth.short}>
+              {t("details.history.columns.time")}
+            </TableColumnHeaderCell>
+            <TableColumnHeaderCell className={shortColumn()} width={historyColumnWidth.short}>
+              {t("details.history.columns.actor")}
+            </TableColumnHeaderCell>
+            <TableColumnHeaderCell className={changeColumn()} width={historyColumnWidth.change}>
+              {t("details.history.columns.change")}
+            </TableColumnHeaderCell>
           </TableRow>
         </TableHeader>
         <TableBody>

@@ -12,6 +12,7 @@
       "kind": "Kind",
       "region": "Region",
       "account": "Account",
+      "tags": "Tags",
       "owner": "Owner",
       "thirdParties": "Third parties",
       "status": "Status",
@@ -97,20 +98,27 @@
     },
     "actions": {
       "add": "Add asset",
-      "editFields": "Edit owners",
-      "doneEditing": "Done editing",
       "select": "Select assets",
       "doneSelecting": "Done selecting",
       "updateOwner": "Update owner",
       "publish": "Publish",
+      "publishAll": "Publish all active assets",
+      "publishThese": "Publish these {{count}}",
+      "publishNeedsSelection": "Select assets to publish",
       "publishCount": "Publish ({{count}})",
       "more": "More actions",
-      "selectAll": "Select all assets",
+      "selectAll": "Select all",
+      "selectAllCount": "Select all ({{count}})",
+      "unselectAll": "Unselect all",
+      "selectPage": "Select this page",
+      "selectFiltered": "Select filtered assets",
+      "selectAllActive": "Select all active assets",
       "selectAsset": "Select {{name}}",
       "document": "Document",
       "menu": "Asset actions",
       "refresh": "Refresh",
       "deactivate": "Deactivate",
+      "activate": "Activate",
       "restore": "Restore",
       "cancel": "Cancel",
       "previous": "Previous",
@@ -119,10 +127,25 @@
       "saving": "Saving",
       "loadMore": "Load more"
     },
+    "selection": {
+      "count": "{{selected}} of {{total}} selected assets",
+      "unnamed": "This asset"
+    },
+    "tagOverflow_one": "{{count}} more tag",
+    "tagOverflow_other": "{{count}} more tags",
+    "tagOverflowWithNames_one": "{{count}} more tag: {{names}}",
+    "tagOverflowWithNames_other": "{{count}} more tags: {{names}}",
+    "sync": {
+      "QUEUED": "Sync queued",
+      "RUNNING": "Sync running",
+      "SUCCEEDED": "Sync finished",
+      "FAILED": "Sync failed"
+    },
     "messages": {
       "deactivated": "Asset deactivated",
       "deactivatedMany": "{{count}} assets deactivated",
       "restored": "Asset restored",
+      "restoredMany": "{{count}} assets restored",
       "saved": "Asset saved",
       "ownerUpdated": "Owner updated",
       "ownerUpdatedMany": "Owner updated on {{count}} assets",
@@ -134,15 +157,33 @@
       "save": "Couldn't save the asset",
       "updateOwner": "Couldn't update the owner",
       "updateOwnerPartial": "Updated the owner on {{updated}} of {{count}} assets. The rest were not saved.",
-      "refresh": "Couldn't refresh assets"
+      "refresh": "Couldn't refresh assets",
+      "selectFiltered": "Couldn't select the filtered assets",
+      "selectFilteredLimit": "Too many assets to select at once",
+      "deactivateLimit": "Select at most {{count}} assets to deactivate",
+      "activateLimit": "Select at most {{count}} assets to activate",
+      "syncStatus": "Couldn't check the sync",
+      "syncStatusTimeout": "Stopped checking the sync"
     },
     "deactivateConfirmation": "Deactivate {{name}}? It leaves the active register and can be restored later.",
-    "deactivateManyConfirmation": "Deactivate {{count}} assets? They leave the active register and can be restored later."
+    "deactivateManyConfirmation": "Deactivate {{count}} assets? They leave the active register and can be restored later.",
+    "activateConfirmation": "Activate {{name}}? It returns to the active register.",
+    "activateManyConfirmation": "Activate {{count}} assets? They return to the active register."
   },
   "details": {
     "title": "Details",
     "back": "Assets",
     "backDeactivated": "Deactivated assets",
+    "groups": {
+      "record": "Record",
+      "discovery": "Discovery"
+    },
+    "leave": {
+      "title": "Keep these edits?",
+      "description": "The asset still has unsaved changes.",
+      "stay": "Keep editing",
+      "discard": "Discard changes"
+    },
     "fields": {
       "name": "Name",
       "amount": "Amount",
@@ -151,7 +192,8 @@
       "thirdParties": "Third parties",
       "dataTypes": "Data types stored",
       "externalId": "External ID",
-      "region": "Region"
+      "region": "Region",
+      "tags": "Tags"
     },
     "placeholders": {
       "owner": "No owner",
@@ -174,6 +216,35 @@
       "showMore": "Show more",
       "before": "Before",
       "after": "After",
+      "diff": "Change",
+      "sentences": {
+        "created": "Created",
+        "deactivated": "Deactivated",
+        "deactivatedMore": "Deactivated, {{changes}}",
+        "recorded": "Recorded a change",
+        "changed": "{{field}} changed",
+        "added": "{{field}} added",
+        "removed": "{{field}} removed"
+      },
+      "fields": {
+        "name": "Name",
+        "amount": "Amount",
+        "asset_type": "Type",
+        "owner_profile_id": "Owner",
+        "data_types_stored": "Data types",
+        "third_party_ids": "Third parties",
+        "business_function_ids": "Business functions",
+        "tags": "Tags",
+        "kind": "Kind",
+        "region": "Region",
+        "external_id": "External ID",
+        "status": "Status",
+        "last_seen_at": "Last seen",
+        "configuration": "Configuration",
+        "schema_version": "Schema version",
+        "connector_id": "Connector",
+        "connector_account_id": "Account"
+      },
       "sync": "Sync",
       "columns": {
         "time": "Time",

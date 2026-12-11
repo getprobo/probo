@@ -58,7 +58,6 @@ interface DeactivatedAssetListProps {
   loadedFilter: InventoryAssetListFilter;
   loadOnMount: boolean;
   hasFilter: boolean;
-  editing: boolean;
   onTotalCount: (count: number) => void;
   refetchRef: RefObject<(() => void) | null>;
   selection?: InventoryAssetListSelection;

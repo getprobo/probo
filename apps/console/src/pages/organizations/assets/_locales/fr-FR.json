@@ -12,6 +12,7 @@
       "kind": "Nature",
       "region": "Région",
       "account": "Compte",
+      "tags": "Étiquettes",
       "owner": "Propriétaire",
       "thirdParties": "Tiers",
       "status": "Statut",
@@ -97,20 +98,27 @@
     },
     "actions": {
       "add": "Ajouter un actif",
-      "editFields": "Modifier les responsables",
-      "doneEditing": "Terminer la modification",
       "select": "Sélectionner les actifs",
       "doneSelecting": "Terminer la sélection",
       "updateOwner": "Modifier le propriétaire",
       "publish": "Publier",
+      "publishAll": "Publier tous les actifs en activité",
+      "publishThese": "Publier ces {{count}}",
+      "publishNeedsSelection": "Sélectionner des actifs à publier",
       "publishCount": "Publier ({{count}})",
       "more": "Autres actions",
-      "selectAll": "Sélectionner tous les actifs",
+      "selectAll": "Tout sélectionner",
+      "selectAllCount": "Tout sélectionner ({{count}})",
+      "unselectAll": "Tout désélectionner",
+      "selectPage": "Sélectionner cette page",
+      "selectFiltered": "Sélectionner les actifs filtrés",
+      "selectAllActive": "Sélectionner tous les actifs en activité",
       "selectAsset": "Sélectionner {{name}}",
       "document": "Document",
       "menu": "Actions de l'actif",
       "refresh": "Actualiser",
       "deactivate": "Désactiver",
+      "activate": "Restaurer",
       "restore": "Restaurer",
       "cancel": "Annuler",
       "previous": "Précédent",
@@ -119,10 +127,25 @@
       "saving": "Enregistrement",
       "loadMore": "Charger plus"
     },
+    "selection": {
+      "count": "{{selected}} sur {{total}} actifs sélectionnés",
+      "unnamed": "Cet actif"
+    },
+    "tagOverflow_one": "{{count}} étiquette de plus",
+    "tagOverflow_other": "{{count}} étiquettes de plus",
+    "tagOverflowWithNames_one": "{{count}} étiquette de plus : {{names}}",
+    "tagOverflowWithNames_other": "{{count}} étiquettes de plus : {{names}}",
+    "sync": {
+      "QUEUED": "Synchronisation en file d'attente",
+      "RUNNING": "Synchronisation en cours",
+      "SUCCEEDED": "Synchronisation terminée",
+      "FAILED": "Synchronisation échouée"
+    },
     "messages": {
       "deactivated": "Actif désactivé",
       "deactivatedMany": "{{count}} actifs désactivés",
       "restored": "Actif restauré",
+      "restoredMany": "{{count}} actifs restaurés",
       "saved": "Actif enregistré",
       "ownerUpdated": "Propriétaire modifié",
       "ownerUpdatedMany": "Propriétaire modifié sur {{count}} actifs",
@@ -134,15 +157,33 @@
       "save": "Impossible d'enregistrer l'actif",
       "updateOwner": "Impossible de modifier le propriétaire",
       "updateOwnerPartial": "Propriétaire modifié sur {{updated}} actifs sur {{count}}. Les autres n'ont pas été enregistrés.",
-      "refresh": "Impossible d'actualiser les actifs"
+      "refresh": "Impossible d'actualiser les actifs",
+      "selectFiltered": "Impossible de sélectionner les actifs filtrés",
+      "selectFilteredLimit": "Trop d'actifs à sélectionner en une fois",
+      "deactivateLimit": "Sélectionnez au plus {{count}} actifs à désactiver",
+      "activateLimit": "Sélectionnez au plus {{count}} actifs à restaurer",
+      "syncStatus": "Impossible de vérifier la synchronisation",
+      "syncStatusTimeout": "Vérification de la synchronisation arrêtée"
     },
     "deactivateConfirmation": "Désactiver {{name}} ? Il quitte le registre actif et pourra être restauré.",
-    "deactivateManyConfirmation": "Désactiver {{count}} actifs ? Ils quittent le registre actif et pourront être restaurés."
+    "deactivateManyConfirmation": "Désactiver {{count}} actifs ? Ils quittent le registre actif et pourront être restaurés.",
+    "activateConfirmation": "Restaurer {{name}} ? Il revient dans le registre actif.",
+    "activateManyConfirmation": "Restaurer {{count}} actifs ? Ils reviennent dans le registre actif."
   },
   "details": {
     "title": "Détails",
     "back": "Actifs",
     "backDeactivated": "Actifs désactivés",
+    "groups": {
+      "record": "Registre",
+      "discovery": "Découverte"
+    },
+    "leave": {
+      "title": "Garder ces modifications ?",
+      "description": "L'actif a encore des modifications non enregistrées.",
+      "stay": "Continuer la modification",
+      "discard": "Abandonner les modifications"
+    },
     "fields": {
       "name": "Nom",
       "amount": "Quantité",
@@ -151,7 +192,8 @@
       "thirdParties": "Tiers",
       "dataTypes": "Types de données stockées",
       "externalId": "Identifiant externe",
-      "region": "Région"
+      "region": "Région",
+      "tags": "Étiquettes"
     },
     "placeholders": {
       "owner": "Aucun propriétaire",
@@ -174,6 +216,35 @@
       "showMore": "Afficher plus",
       "before": "Avant",
       "after": "Après",
+      "diff": "Modification",
+      "sentences": {
+        "created": "Créé",
+        "deactivated": "Désactivé",
+        "deactivatedMore": "Désactivé, {{changes}}",
+        "recorded": "Modification enregistrée",
+        "changed": "Modification de {{field}}",
+        "added": "Ajout de {{field}}",
+        "removed": "Suppression de {{field}}"
+      },
+      "fields": {
+        "name": "Nom",
+        "amount": "Quantité",
+        "asset_type": "Type",
+        "owner_profile_id": "Propriétaire",
+        "data_types_stored": "Types de données",
+        "third_party_ids": "Tiers",
+        "business_function_ids": "Fonctions métier",
+        "tags": "Étiquettes",
+        "kind": "Type d'actif",
+        "region": "Région",
+        "external_id": "Identifiant externe",
+        "status": "Statut",
+        "last_seen_at": "Dernière observation",
+        "configuration": "Configuration",
+        "schema_version": "Version du schéma",
+        "connector_id": "Connecteur",
+        "connector_account_id": "Compte"
+      },
       "sync": "Synchronisation",
       "columns": {
         "time": "Heure",

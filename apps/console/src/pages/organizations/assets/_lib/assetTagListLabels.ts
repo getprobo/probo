@@ -18,45 +18,20 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Badge } from "@probo/ui/src/v2/Badge/Badge";
-import { Text } from "@probo/ui/src/v2/typography/Text";
+import type { TagListProps } from "@probo/ui/src/v2/TagList/TagList";
+import type { TFunction } from "i18next";
 
-import { TruncatedText } from "./TruncatedText";
-import { assetListRow } from "./variants";
-
-interface AssetNameBadgesProps {
-  items: readonly { id: string; name: string }[];
-  totalCount: number;
-  emptyLabel: string;
-}
-
-export function AssetNameBadges(props: AssetNameBadgesProps) {
-  const { items, totalCount, emptyLabel } = props;
-  const { badges, badgeName, badgeExtra } = assetListRow();
-  if (totalCount === 0) {
-    return <Text size={2}>{emptyLabel}</Text>;
-  }
-
-  const extra = totalCount - items.length;
-
-  return (
-    <span className={badges()}>
-      {items.map(item => (
-        <Badge
-          key={item.id}
-          className={badgeName()}
-          variant="soft"
-          color="neutral"
-        >
-          <TruncatedText value={item.name} size={1} color="current" />
-        </Badge>
-      ))}
-      {extra > 0 && (
-        <Badge className={badgeExtra()} variant="soft" color="neutral">
-          +
-          {extra}
-        </Badge>
-      )}
-    </span>
-  );
+// Names the kit list and its overflow. The page owns the copy; the kit
+// only receives the strings its API asks for.
+export function assetTagListLabels(
+  t: TFunction<"organizations/assets">,
+): TagListProps["labels"] {
+  return {
+    list: t("list.columns.tags"),
+    overflowHeader: count => t("list.tagOverflow", { count }),
+    overflowTrigger: (count, names) => t("list.tagOverflowWithNames", {
+      count,
+      names: names.join(", "),
+    }),
+  };
 }
