@@ -69,18 +69,18 @@ func (r *auditProgramResolver) Cycle(ctx context.Context, obj *types.AuditProgra
 		return nil, err
 	}
 
-	nextAuditDueAt, err := dataloader.FromContext(ctx).AuditProgramNextAuditDueAt.Load(ctx, obj.ID)
+	nextAuditAt, err := dataloader.FromContext(ctx).AuditProgramNextAuditAt.Load(ctx, obj.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
 			return nil, gqlx.NotFound(ctx, err)
 		}
 
-		r.logger.ErrorCtx(ctx, "cannot compute audit program next audit due date", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot compute audit program next audit date", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return &types.AuditProgramCycle{NextAuditDueAt: nextAuditDueAt}, nil
+	return &types.AuditProgramCycle{NextAuditAt: nextAuditAt}, nil
 }
 
 // Audits is the resolver for the audits field.

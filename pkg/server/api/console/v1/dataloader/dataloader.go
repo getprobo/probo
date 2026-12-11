@@ -168,7 +168,7 @@ type (
 		CompliancePortalDocumentAccessByFile       *dataloadgen.Loader[CompliancePortalDocumentAccessByFileKey, *coredata.CompliancePortalDocumentAccess]
 		Audit                                      *dataloadgen.Loader[gid.GID, *coredata.Audit]
 		AuditProgram                               *dataloadgen.Loader[gid.GID, *coredata.AuditProgram]
-		AuditProgramNextAuditDueAt                 *dataloadgen.Loader[gid.GID, *time.Time]
+		AuditProgramNextAuditAt                    *dataloadgen.Loader[gid.GID, *time.Time]
 		Authorize                                  *dataloadgen.Loader[AuthorizeKey, AuthorizeResult]
 		DocumentCommentsByThread                   *dataloadgen.Loader[gid.GID, []*coredata.DocumentComment]
 		DocumentSuggestion                         *dataloadgen.Loader[gid.GID, *coredata.DocumentSuggestion]
@@ -266,7 +266,7 @@ func (f *batchFetcher) newLoaders() *Loaders {
 		CompliancePortalDocumentAccessByFile:       dataloadgen.NewMappedLoader(f.fetchCompliancePortalDocumentAccessesByFile),
 		Audit:                                      dataloadgen.NewMappedLoader(f.fetchAudits),
 		AuditProgram:                               dataloadgen.NewMappedLoader(f.fetchAuditPrograms),
-		AuditProgramNextAuditDueAt:                 dataloadgen.NewMappedLoader(f.fetchAuditProgramNextAuditDueAts),
+		AuditProgramNextAuditAt:                    dataloadgen.NewMappedLoader(f.fetchAuditProgramNextAuditAts),
 		Authorize: dataloadgen.NewMappedLoader(
 			f.fetchAuthorizes,
 			dataloadgen.WithoutCache(),
@@ -650,7 +650,7 @@ func (f *batchFetcher) fetchAuditPrograms(ctx context.Context, keys []gid.GID) (
 	return result, nil
 }
 
-func (f *batchFetcher) fetchAuditProgramNextAuditDueAts(ctx context.Context, keys []gid.GID) (map[gid.GID]*time.Time, error) {
+func (f *batchFetcher) fetchAuditProgramNextAuditAts(ctx context.Context, keys []gid.GID) (map[gid.GID]*time.Time, error) {
 	result := make(map[gid.GID]*time.Time, len(keys))
 
 	for tenantID, auditProgramIDs := range gidKeysByTenant(keys) {
@@ -661,12 +661,12 @@ func (f *batchFetcher) fetchAuditProgramNextAuditDueAts(ctx context.Context, key
 			return nil, fmt.Errorf("cannot batch load audit programs: %w", err)
 		}
 
-		nextAuditDueAts, err := f.probo.AuditPrograms.NextAuditDueAtByAuditPrograms(ctx, scope, auditPrograms)
+		nextAuditAts, err := f.probo.AuditPrograms.NextAuditAtByAuditPrograms(ctx, scope, auditPrograms)
 		if err != nil {
-			return nil, fmt.Errorf("cannot batch compute audit program next audit due dates: %w", err)
+			return nil, fmt.Errorf("cannot batch compute audit program next audit dates: %w", err)
 		}
 
-		maps.Copy(result, nextAuditDueAts)
+		maps.Copy(result, nextAuditAts)
 	}
 
 	return result, nil

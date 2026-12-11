@@ -32,7 +32,7 @@ import (
 )
 
 type auditProgramCycleNode struct {
-	NextAuditDueAt *string `json:"nextAuditDueAt"`
+	NextAuditAt *string `json:"nextAuditAt"`
 }
 
 func datetime(t time.Time) string {
@@ -52,7 +52,7 @@ func getAuditProgramCycle(t *testing.T, c *testutil.Client, id string) auditProg
 		`query($id: ID!) {
 			node(id: $id) {
 				... on AuditProgram {
-					cycle { nextAuditDueAt }
+					cycle { nextAuditAt }
 				}
 			}
 		}`,
@@ -201,7 +201,7 @@ func TestAuditProgram_Cycle(t *testing.T) {
 		programID := factory.NewAuditProgram(owner, frameworkID).Create()
 
 		cycle := getAuditProgramCycle(t, owner, programID)
-		assert.Nil(t, cycle.NextAuditDueAt)
+		assert.Nil(t, cycle.NextAuditAt)
 	})
 
 	t.Run("upcoming audit returns its start date", func(t *testing.T) {
@@ -221,7 +221,7 @@ func TestAuditProgram_Cycle(t *testing.T) {
 		require.NoError(t, err)
 
 		cycle := getAuditProgramCycle(t, owner, programID)
-		assertSameDay(t, auditStart, cycle.NextAuditDueAt)
+		assertSameDay(t, auditStart, cycle.NextAuditAt)
 	})
 
 	t.Run("ongoing audit stays until its end date passes", func(t *testing.T) {
@@ -241,7 +241,7 @@ func TestAuditProgram_Cycle(t *testing.T) {
 		require.NoError(t, err)
 
 		cycle := getAuditProgramCycle(t, owner, programID)
-		assertSameDay(t, auditStart, cycle.NextAuditDueAt)
+		assertSameDay(t, auditStart, cycle.NextAuditAt)
 	})
 
 	t.Run("ended audit is ignored", func(t *testing.T) {
@@ -260,7 +260,7 @@ func TestAuditProgram_Cycle(t *testing.T) {
 		require.NoError(t, err)
 
 		cycle := getAuditProgramCycle(t, owner, programID)
-		assert.Nil(t, cycle.NextAuditDueAt)
+		assert.Nil(t, cycle.NextAuditAt)
 	})
 }
 
@@ -342,7 +342,7 @@ func TestAuditProgram_PlanNextAudit_RBAC(t *testing.T) {
 		t.Parallel()
 
 		cycle := getAuditProgramCycle(t, viewer, programID)
-		assert.Nil(t, cycle.NextAuditDueAt)
+		assert.Nil(t, cycle.NextAuditAt)
 	})
 
 	t.Run("viewer cannot plan", func(t *testing.T) {

@@ -8,7 +8,7 @@
         "name": "Naam",
         "framework": "Framework",
         "validity": "Certificaatperiode",
-        "nextAuditDue": "Volgende audit uiterlijk",
+        "nextAudit": "Volgende audit",
         "audits": "Audits"
       },
       "actions": {

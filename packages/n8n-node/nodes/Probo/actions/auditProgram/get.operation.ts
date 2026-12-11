@@ -59,7 +59,7 @@ export async function execute(
 						end
 					}
 					cycle {
-						nextAuditDueAt
+						nextAuditAt
 					}
 					createdAt
 					updatedAt

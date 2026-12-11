@@ -491,7 +491,7 @@ func checkAuditProgramLink(
 	return nil
 }
 
-func (s AuditProgramService) NextAuditDueAtByAuditPrograms(
+func (s AuditProgramService) NextAuditAtByAuditPrograms(
 	ctx context.Context,
 	scope coredata.Scoper,
 	auditPrograms coredata.AuditPrograms,
@@ -524,25 +524,25 @@ func (s AuditProgramService) NextAuditDueAtByAuditPrograms(
 
 	now := time.Now()
 
-	nextAuditDueAts := make(map[gid.GID]*time.Time, len(auditPrograms))
+	nextAuditAts := make(map[gid.GID]*time.Time, len(auditPrograms))
 	for _, auditProgram := range auditPrograms {
-		nextAuditDueAts[auditProgram.ID] = nextAuditDueAt(byProgram[auditProgram.ID], now)
+		nextAuditAts[auditProgram.ID] = nextAuditAt(byProgram[auditProgram.ID], now)
 	}
 
-	return nextAuditDueAts, nil
+	return nextAuditAts, nil
 }
 
-func (s AuditProgramService) NextAuditDueAt(
+func (s AuditProgramService) NextAuditAt(
 	ctx context.Context,
 	scope coredata.Scoper,
 	auditProgram *coredata.AuditProgram,
 ) (*time.Time, error) {
-	nextAuditDueAts, err := s.NextAuditDueAtByAuditPrograms(ctx, scope, coredata.AuditPrograms{auditProgram})
+	nextAuditAts, err := s.NextAuditAtByAuditPrograms(ctx, scope, coredata.AuditPrograms{auditProgram})
 	if err != nil {
 		return nil, err
 	}
 
-	return nextAuditDueAts[auditProgram.ID], nil
+	return nextAuditAts[auditProgram.ID], nil
 }
 
 func isOpenAuditState(state coredata.AuditState) bool {
@@ -557,8 +557,8 @@ func isOpenAuditState(state coredata.AuditState) bool {
 	return false
 }
 
-// nextAuditDueAt is the earliest start date of an open audit whose period has not ended.
-func nextAuditDueAt(audits coredata.Audits, now time.Time) *time.Time {
+// nextAuditAt is the earliest start date of an open audit whose period has not ended.
+func nextAuditAt(audits coredata.Audits, now time.Time) *time.Time {
 	var next *time.Time
 
 	for _, audit := range audits {

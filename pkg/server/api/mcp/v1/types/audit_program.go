@@ -28,14 +28,14 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
-func NewAuditProgram(a *coredata.AuditProgram, nextAuditDueAt *time.Time) *AuditProgram {
+func NewAuditProgram(a *coredata.AuditProgram, nextAuditAt *time.Time) *AuditProgram {
 	return &AuditProgram{
 		ID:             a.ID,
 		OrganizationID: a.OrganizationID,
 		FrameworkID:    a.FrameworkID,
 		Name:           a.Name,
 		Validity:       NewPeriod(a.ValidFrom, a.ValidUntil),
-		NextAuditDueAt: nextAuditDueAt,
+		NextAuditAt:    nextAuditAt,
 		CreatedAt:      a.CreatedAt,
 		UpdatedAt:      a.UpdatedAt,
 	}
@@ -43,11 +43,11 @@ func NewAuditProgram(a *coredata.AuditProgram, nextAuditDueAt *time.Time) *Audit
 
 func NewListAuditProgramsOutput(
 	auditProgramPage *page.Page[*coredata.AuditProgram, coredata.AuditProgramOrderField],
-	nextAuditDueAts map[gid.GID]*time.Time,
+	nextAuditAts map[gid.GID]*time.Time,
 ) ListAuditProgramsOutput {
 	auditPrograms := make([]*AuditProgram, 0, len(auditProgramPage.Data))
 	for _, v := range auditProgramPage.Data {
-		auditPrograms = append(auditPrograms, NewAuditProgram(v, nextAuditDueAts[v.ID]))
+		auditPrograms = append(auditPrograms, NewAuditProgram(v, nextAuditAts[v.ID]))
 	}
 
 	var nextCursor *page.CursorKey

@@ -81,42 +81,42 @@ func TestPlannedAuditName(t *testing.T) {
 	})
 }
 
-func nextAuditDueAtDate(year int, month time.Month, day int) time.Time {
+func nextAuditAtDate(year int, month time.Month, day int) time.Time {
 	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
 }
 
-func nextAuditDueAtAudit(state coredata.AuditState, startDate, endDate *time.Time) *coredata.Audit {
+func nextAuditAtAudit(state coredata.AuditState, startDate, endDate *time.Time) *coredata.Audit {
 	return &coredata.Audit{
 		ID:             gid.New(gid.NewTenantID(), coredata.AuditEntityType),
 		State:          state,
 		AuditStartDate: startDate,
 		AuditEndDate:   endDate,
-		CreatedAt:      nextAuditDueAtDate(2020, time.January, 1),
-		UpdatedAt:      nextAuditDueAtDate(2020, time.January, 1),
+		CreatedAt:      nextAuditAtDate(2020, time.January, 1),
+		UpdatedAt:      nextAuditAtDate(2020, time.January, 1),
 	}
 }
 
-func TestNextAuditDueAt(t *testing.T) {
+func TestNextAuditAt(t *testing.T) {
 	t.Parallel()
 
-	now := nextAuditDueAtDate(2026, time.June, 15)
+	now := nextAuditAtDate(2026, time.June, 15)
 
 	t.Run("no audits", func(t *testing.T) {
 		t.Parallel()
 
-		assert.Nil(t, nextAuditDueAt(nil, now))
+		assert.Nil(t, nextAuditAt(nil, now))
 	})
 
 	t.Run("upcoming audit returns its start date", func(t *testing.T) {
 		t.Parallel()
 
-		start := nextAuditDueAtDate(2026, time.September, 1)
-		end := nextAuditDueAtDate(2026, time.September, 10)
+		start := nextAuditAtDate(2026, time.September, 1)
+		end := nextAuditAtDate(2026, time.September, 10)
 		audits := coredata.Audits{
-			nextAuditDueAtAudit(coredata.AuditStateAuditBooked, &start, &end),
+			nextAuditAtAudit(coredata.AuditStateAuditBooked, &start, &end),
 		}
 
-		next := nextAuditDueAt(audits, now)
+		next := nextAuditAt(audits, now)
 
 		require.NotNil(t, next)
 		assert.Equal(t, start, *next)
@@ -125,13 +125,13 @@ func TestNextAuditDueAt(t *testing.T) {
 	t.Run("ongoing audit stays until its end date passes", func(t *testing.T) {
 		t.Parallel()
 
-		start := nextAuditDueAtDate(2026, time.June, 10)
-		end := nextAuditDueAtDate(2026, time.June, 20)
+		start := nextAuditAtDate(2026, time.June, 10)
+		end := nextAuditAtDate(2026, time.June, 20)
 		audits := coredata.Audits{
-			nextAuditDueAtAudit(coredata.AuditStateInProgress, &start, &end),
+			nextAuditAtAudit(coredata.AuditStateInProgress, &start, &end),
 		}
 
-		next := nextAuditDueAt(audits, now)
+		next := nextAuditAt(audits, now)
 
 		require.NotNil(t, next)
 		assert.Equal(t, start, *next)
@@ -140,26 +140,26 @@ func TestNextAuditDueAt(t *testing.T) {
 	t.Run("ended audit is ignored", func(t *testing.T) {
 		t.Parallel()
 
-		start := nextAuditDueAtDate(2026, time.June, 1)
-		end := nextAuditDueAtDate(2026, time.June, 10)
+		start := nextAuditAtDate(2026, time.June, 1)
+		end := nextAuditAtDate(2026, time.June, 10)
 		audits := coredata.Audits{
-			nextAuditDueAtAudit(coredata.AuditStateInProgress, &start, &end),
+			nextAuditAtAudit(coredata.AuditStateInProgress, &start, &end),
 		}
 
-		assert.Nil(t, nextAuditDueAt(audits, now))
+		assert.Nil(t, nextAuditAt(audits, now))
 	})
 
 	t.Run("picks earliest start date among active audits", func(t *testing.T) {
 		t.Parallel()
 
-		laterStart := nextAuditDueAtDate(2026, time.November, 1)
-		earlierStart := nextAuditDueAtDate(2026, time.August, 1)
+		laterStart := nextAuditAtDate(2026, time.November, 1)
+		earlierStart := nextAuditAtDate(2026, time.August, 1)
 		audits := coredata.Audits{
-			nextAuditDueAtAudit(coredata.AuditStateToBook, &laterStart, nil),
-			nextAuditDueAtAudit(coredata.AuditStateAuditBooked, &earlierStart, nil),
+			nextAuditAtAudit(coredata.AuditStateToBook, &laterStart, nil),
+			nextAuditAtAudit(coredata.AuditStateAuditBooked, &earlierStart, nil),
 		}
 
-		next := nextAuditDueAt(audits, now)
+		next := nextAuditAt(audits, now)
 
 		require.NotNil(t, next)
 		assert.Equal(t, earlierStart, *next)
@@ -168,15 +168,15 @@ func TestNextAuditDueAt(t *testing.T) {
 	t.Run("ignores completed, rejected, outdated, and dateless audits", func(t *testing.T) {
 		t.Parallel()
 
-		start := nextAuditDueAtDate(2026, time.September, 1)
-		end := nextAuditDueAtDate(2026, time.September, 10)
+		start := nextAuditAtDate(2026, time.September, 1)
+		end := nextAuditAtDate(2026, time.September, 10)
 		audits := coredata.Audits{
-			nextAuditDueAtAudit(coredata.AuditStateCompleted, &start, &end),
-			nextAuditDueAtAudit(coredata.AuditStateRejected, &start, &end),
-			nextAuditDueAtAudit(coredata.AuditStateOutdated, &start, &end),
-			nextAuditDueAtAudit(coredata.AuditStateToBook, nil, &end),
+			nextAuditAtAudit(coredata.AuditStateCompleted, &start, &end),
+			nextAuditAtAudit(coredata.AuditStateRejected, &start, &end),
+			nextAuditAtAudit(coredata.AuditStateOutdated, &start, &end),
+			nextAuditAtAudit(coredata.AuditStateToBook, nil, &end),
 		}
 
-		assert.Nil(t, nextAuditDueAt(audits, now))
+		assert.Nil(t, nextAuditAt(audits, now))
 	})
 }

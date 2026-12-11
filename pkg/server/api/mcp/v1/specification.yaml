@@ -7647,10 +7647,10 @@ components:
         validity:
           $ref: "#/components/schemas/Period"
           description: Certificate validity window
-        next_audit_due_at:
+        next_audit_at:
           type: ["string", "null"]
           format: date-time
-          description: When the next expected audit must be completed. Null when no audit is expected
+          description: Start date of the next open audit. Null when no open audit is scheduled
         created_at:
           type: string
           format: date-time

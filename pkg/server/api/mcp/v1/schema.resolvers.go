@@ -12990,12 +12990,12 @@ func (r *Resolver) ListAuditProgramsTool(ctx context.Context, req *mcp.CallToolR
 		return nil, types.ListAuditProgramsOutput{}, fmt.Errorf("cannot list audit programs: %w", err)
 	}
 
-	nextAuditDueAts, err := r.proboSvc.AuditPrograms.NextAuditDueAtByAuditPrograms(ctx, scope, page.Data)
+	nextAuditAts, err := r.proboSvc.AuditPrograms.NextAuditAtByAuditPrograms(ctx, scope, page.Data)
 	if err != nil {
-		return nil, types.ListAuditProgramsOutput{}, fmt.Errorf("cannot compute audit program next audit due dates: %w", err)
+		return nil, types.ListAuditProgramsOutput{}, fmt.Errorf("cannot compute audit program next audit dates: %w", err)
 	}
 
-	return nil, types.NewListAuditProgramsOutput(page, nextAuditDueAts), nil
+	return nil, types.NewListAuditProgramsOutput(page, nextAuditAts), nil
 }
 
 func (r *Resolver) GetAuditProgramTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAuditProgramInput) (*mcp.CallToolResult, types.GetAuditProgramOutput, error) {
@@ -13009,13 +13009,13 @@ func (r *Resolver) GetAuditProgramTool(ctx context.Context, req *mcp.CallToolReq
 		return nil, types.GetAuditProgramOutput{}, fmt.Errorf("cannot get audit program: %w", err)
 	}
 
-	nextAuditDueAt, err := r.proboSvc.AuditPrograms.NextAuditDueAt(ctx, scope, auditProgram)
+	nextAuditAt, err := r.proboSvc.AuditPrograms.NextAuditAt(ctx, scope, auditProgram)
 	if err != nil {
-		return nil, types.GetAuditProgramOutput{}, fmt.Errorf("cannot compute audit program next audit due date: %w", err)
+		return nil, types.GetAuditProgramOutput{}, fmt.Errorf("cannot compute audit program next audit date: %w", err)
 	}
 
 	return nil, types.GetAuditProgramOutput{
-		AuditProgram: types.NewAuditProgram(auditProgram, nextAuditDueAt),
+		AuditProgram: types.NewAuditProgram(auditProgram, nextAuditAt),
 	}, nil
 }
 
@@ -13042,13 +13042,13 @@ func (r *Resolver) AddAuditProgramTool(ctx context.Context, req *mcp.CallToolReq
 		return nil, types.AddAuditProgramOutput{}, fmt.Errorf("cannot create audit program: %w", err)
 	}
 
-	nextAuditDueAt, err := r.proboSvc.AuditPrograms.NextAuditDueAt(ctx, scope, auditProgram)
+	nextAuditAt, err := r.proboSvc.AuditPrograms.NextAuditAt(ctx, scope, auditProgram)
 	if err != nil {
-		return nil, types.AddAuditProgramOutput{}, fmt.Errorf("cannot compute audit program next audit due date: %w", err)
+		return nil, types.AddAuditProgramOutput{}, fmt.Errorf("cannot compute audit program next audit date: %w", err)
 	}
 
 	return nil, types.AddAuditProgramOutput{
-		AuditProgram: types.NewAuditProgram(auditProgram, nextAuditDueAt),
+		AuditProgram: types.NewAuditProgram(auditProgram, nextAuditAt),
 	}, nil
 }
 
@@ -13075,13 +13075,13 @@ func (r *Resolver) UpdateAuditProgramTool(ctx context.Context, req *mcp.CallTool
 		return nil, types.UpdateAuditProgramOutput{}, fmt.Errorf("cannot update audit program: %w", err)
 	}
 
-	nextAuditDueAt, err := r.proboSvc.AuditPrograms.NextAuditDueAt(ctx, scope, auditProgram)
+	nextAuditAt, err := r.proboSvc.AuditPrograms.NextAuditAt(ctx, scope, auditProgram)
 	if err != nil {
-		return nil, types.UpdateAuditProgramOutput{}, fmt.Errorf("cannot compute audit program next audit due date: %w", err)
+		return nil, types.UpdateAuditProgramOutput{}, fmt.Errorf("cannot compute audit program next audit date: %w", err)
 	}
 
 	return nil, types.UpdateAuditProgramOutput{
-		AuditProgram: types.NewAuditProgram(auditProgram, nextAuditDueAt),
+		AuditProgram: types.NewAuditProgram(auditProgram, nextAuditAt),
 	}, nil
 }
 
