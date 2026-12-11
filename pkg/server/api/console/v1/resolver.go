@@ -314,6 +314,7 @@ func NewMux(
 	// during authorization, with no Probo credentials. Mounted outside the
 	// auth group above.
 	r.Get("/connectors/oauth-client-metadata", handleConnectorOAuth2ClientMetadata(baseURL))
+	r.Get("/audit-programs/calendar.ics", handleAuditProgramCalendarFeed(logger, proboSvc))
 
 	return r
 }

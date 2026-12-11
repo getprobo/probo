@@ -85,7 +85,6 @@ const auditProgramsFragment = graphql`
       edges {
         node {
           id
-          canDelete: permission(action: "core:audit-program:delete")
           ...AuditProgramListItem_auditProgram
         }
       }
@@ -116,7 +115,6 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
   const { hasNext, isLoadingNext, loadNext } = pagination;
   const connectionId = pagination.data.auditPrograms.__id;
   const auditPrograms = pagination.data.auditPrograms.edges.map(edge => edge.node);
-  const hasAnyAction = auditPrograms.some(auditProgram => auditProgram.canDelete);
 
   usePageTitle(t("auditPrograms.list.title"));
 
@@ -146,13 +144,13 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
             <TableColumnHeaderCell>{t("auditPrograms.list.columns.validity")}</TableColumnHeaderCell>
             <TableColumnHeaderCell>{t("auditPrograms.list.columns.nextAudit")}</TableColumnHeaderCell>
             <TableColumnHeaderCell>{t("auditPrograms.list.columns.audits")}</TableColumnHeaderCell>
-            {hasAnyAction && <TableColumnHeaderCell />}
+            <TableColumnHeaderCell />
           </TableRow>
         </TableHeader>
         <TableBody>
           {auditPrograms.length === 0 && (
             <TableRow>
-              <TableCell colSpan={hasAnyAction ? 6 : 5} className="py-8 text-center">
+              <TableCell colSpan={6} className="py-8 text-center">
                 <Text size={2} color="neutral">
                   {t("auditPrograms.list.empty")}
                 </Text>
@@ -164,7 +162,6 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
               key={auditProgram.id}
               auditProgramKey={auditProgram}
               connectionId={connectionId}
-              hasAnyAction={hasAnyAction}
             />
           ))}
         </TableBody>

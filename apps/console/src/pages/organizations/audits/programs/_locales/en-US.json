@@ -49,6 +49,7 @@
         "validUntil": "Valid until"
       },
       "actions": {
+        "addToCalendar": "Add to calendar",
         "update": "Update",
         "updating": "Updating...",
         "delete": "Delete"
@@ -92,7 +93,8 @@
     "errors": {
       "create": "Failed to create program",
       "update": "Failed to update program",
-      "delete": "Failed to delete program"
+      "delete": "Failed to delete program",
+      "exportCalendar": "Failed to export calendar"
     },
     "deleteConfirmation": "This will permanently delete the program \"{{name}}\". Its audits are kept and unlinked."
   }

@@ -315,6 +315,19 @@
     "unassigned": "Unassigned",
     "none": "None"
   },
+  "addToCalendarButton": {
+    "trigger": "Add to calendar",
+    "providers": {
+      "google": "Google",
+      "apple": "Apple",
+      "office365": "Office 365",
+      "outlook": "Outlook"
+    },
+    "downloadIcal": "Download iCal",
+    "copyWebcalUrl": "Copy subscription link (WebCal)",
+    "feedCopied": "Calendar subscription link copied",
+    "feedCopyFailed": "Failed to copy calendar subscription link"
+  },
   "linkedAuditsCard": {
     "title": "Audits",
     "columns": {

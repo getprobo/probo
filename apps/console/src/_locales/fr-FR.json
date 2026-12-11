@@ -610,6 +610,19 @@
     "unassigned": "Non attribué",
     "none": "Aucun"
   },
+  "addToCalendarButton": {
+    "trigger": "Ajouter au calendrier",
+    "providers": {
+      "google": "Google",
+      "apple": "Apple",
+      "office365": "Office 365",
+      "outlook": "Outlook"
+    },
+    "downloadIcal": "Télécharger iCal",
+    "copyWebcalUrl": "Copier le lien d'abonnement (WebCal)",
+    "feedCopied": "Lien d'abonnement au calendrier copié",
+    "feedCopyFailed": "Impossible de copier le lien d'abonnement au calendrier"
+  },
   "linkedAuditsCard": {
     "title": "Audits",
     "columns": {

@@ -49,6 +49,7 @@
         "validUntil": "Geldig tot"
       },
       "actions": {
+        "addToCalendar": "Toevoegen aan agenda",
         "update": "Bijwerken",
         "updating": "Bijwerken...",
         "delete": "Verwijderen"
@@ -92,7 +93,8 @@
     "errors": {
       "create": "Programma aanmaken mislukt",
       "update": "Programma bijwerken mislukt",
-      "delete": "Programma verwijderen mislukt"
+      "delete": "Programma verwijderen mislukt",
+      "exportCalendar": "Agenda exporteren mislukt"
     },
     "deleteConfirmation": "Het programma \"{{name}}\" wordt permanent verwijderd. De audits blijven behouden en worden ontkoppeld."
   }

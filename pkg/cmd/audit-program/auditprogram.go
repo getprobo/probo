@@ -24,6 +24,7 @@ import (
 	"github.com/spf13/cobra"
 	"go.probo.inc/probo/pkg/cmd/audit-program/create"
 	"go.probo.inc/probo/pkg/cmd/audit-program/delete"
+	"go.probo.inc/probo/pkg/cmd/audit-program/exportcalendar"
 	"go.probo.inc/probo/pkg/cmd/audit-program/list"
 	"go.probo.inc/probo/pkg/cmd/audit-program/plannext"
 	"go.probo.inc/probo/pkg/cmd/audit-program/update"
@@ -43,6 +44,7 @@ func NewCmdAuditProgram(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(update.NewCmdUpdate(f))
 	cmd.AddCommand(delete.NewCmdDelete(f))
 	cmd.AddCommand(plannext.NewCmdPlanNext(f))
+	cmd.AddCommand(exportcalendar.NewCmdExportCalendar(f))
 
 	return cmd
 }

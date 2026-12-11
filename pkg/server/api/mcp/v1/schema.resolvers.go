@@ -13464,3 +13464,22 @@ func (r *Resolver) UnlinkTreatmentPlanTaskTool(ctx context.Context, req *mcp.Cal
 
 	return nil, types.UnlinkTreatmentPlanTaskOutput{TreatmentPlan: types.NewTreatmentPlan(plan)}, nil
 }
+
+func (r *Resolver) ExportAuditProgramCalendarTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ExportAuditProgramCalendarInput) (*mcp.CallToolResult, types.ExportAuditProgramCalendarOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionAuditProgramGet)
+	if err != nil {
+		return nil, types.ExportAuditProgramCalendarOutput{}, err
+	}
+
+	exported, err := r.proboSvc.AuditPrograms.ExportCalendar(ctx, scope, input.ID)
+	if err != nil {
+		return nil, types.ExportAuditProgramCalendarOutput{}, fmt.Errorf("cannot export audit program calendar: %w", err)
+	}
+
+	return nil, types.ExportAuditProgramCalendarOutput{
+		Filename:  exported.Filename,
+		Content:   string(exported.ICS),
+		FeedURL:   exported.FeedURL,
+		WebcalURL: exported.WebcalURL,
+	}, nil
+}

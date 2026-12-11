@@ -609,6 +609,19 @@
     "unassigned": "Niet toegewezen",
     "none": "Geen"
   },
+  "addToCalendarButton": {
+    "trigger": "Toevoegen aan agenda",
+    "providers": {
+      "google": "Google",
+      "apple": "Apple",
+      "office365": "Office 365",
+      "outlook": "Outlook"
+    },
+    "downloadIcal": "iCal downloaden",
+    "copyWebcalUrl": "Abonnementslink kopiëren (WebCal)",
+    "feedCopied": "Agenda-abonnementslink gekopieerd",
+    "feedCopyFailed": "Kan agenda-abonnementslink niet kopiëren"
+  },
   "linkedAuditsCard": {
     "title": "Audits",
     "columns": {

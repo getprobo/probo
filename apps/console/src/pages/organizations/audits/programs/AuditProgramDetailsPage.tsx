@@ -68,6 +68,7 @@ import {
 } from "#/lib/relay/useCursorPagination";
 import { z } from "#/lib/zod";
 
+import { AddAuditProgramToCalendarButton } from "./_components/AddAuditProgramToCalendarButton";
 import { AuditProgramAuditListItem } from "./_components/AuditProgramAuditListItem";
 import { AuditProgramFrameworkSelect } from "./_components/AuditProgramFrameworkSelect";
 import {
@@ -228,30 +229,33 @@ export function AuditProgramDetailsPage({ queryRef }: AuditProgramDetailsPagePro
             {auditProgram.framework.name}
           </Text>
         </div>
-        {auditProgram.canDelete && (
-          <Dropdown>
-            <DropdownTrigger
-              render={(
-                <IconButton
-                  variant="soft"
-                  color="neutral"
-                  aria-label={t("common.actions.moreActions")}
+        <div className="flex items-center gap-2">
+          <AddAuditProgramToCalendarButton auditProgramId={auditProgram.id} />
+          {auditProgram.canDelete && (
+            <Dropdown>
+              <DropdownTrigger
+                render={(
+                  <IconButton
+                    variant="soft"
+                    color="neutral"
+                    aria-label={t("common.actions.moreActions")}
+                  >
+                    <DotsThreeIcon />
+                  </IconButton>
+                )}
+              />
+              <DropdownPopup align="end">
+                <DropdownItem
+                  color="error"
+                  onClick={() => setDeleteOpen(true)}
                 >
-                  <DotsThreeIcon />
-                </IconButton>
-              )}
-            />
-            <DropdownPopup align="end">
-              <DropdownItem
-                color="error"
-                onClick={() => setDeleteOpen(true)}
-              >
-                <TrashIcon />
-                {t("auditPrograms.details.actions.delete")}
-              </DropdownItem>
-            </DropdownPopup>
-          </Dropdown>
-        )}
+                  <TrashIcon />
+                  {t("auditPrograms.details.actions.delete")}
+                </DropdownItem>
+              </DropdownPopup>
+            </Dropdown>
+          )}
+        </div>
       </div>
 
       <Card size={2}>

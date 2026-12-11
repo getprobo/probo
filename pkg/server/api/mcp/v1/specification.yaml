@@ -7804,6 +7804,36 @@ components:
         audit:
           $ref: "#/components/schemas/Audit"
 
+    ExportAuditProgramCalendarInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Audit program ID
+
+    ExportAuditProgramCalendarOutput:
+      type: object
+      required:
+        - filename
+        - content
+        - feed_url
+        - webcal_url
+      properties:
+        filename:
+          type: string
+          description: Suggested .ics filename for the exported calendar
+        content:
+          type: string
+          description: RFC 5545 iCalendar (.ics) content
+        feed_url:
+          type: string
+          description: HTTPS subscription feed URL for the live .ics calendar
+        webcal_url:
+          type: string
+          description: WebCal subscription URL (webcal://) for calendar apps
+
     LinkAuditFrameworkInput:
       type: object
       required:
@@ -22710,6 +22740,18 @@ tools:
       $ref: "#/components/schemas/PlanAuditProgramNextAuditInput"
     outputSchema:
       $ref: "#/components/schemas/PlanAuditProgramNextAuditOutput"
+  - name: exportAuditProgramCalendar
+    title: Export Audit Program Calendar
+    description: Export an audit program schedule as an RFC 5545 iCalendar (.ics) file
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ExportAuditProgramCalendarInput"
+    outputSchema:
+      $ref: "#/components/schemas/ExportAuditProgramCalendarOutput"
   - name: deleteAuditProgram
     title: Delete Audit Program
     description: Delete an audit program. Its audits are kept and unlinked
