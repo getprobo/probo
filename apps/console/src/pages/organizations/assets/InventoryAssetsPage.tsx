@@ -212,6 +212,9 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     if (selection.length > 0) {
       reset([]);
     }
+    if (visibleAssets.length > 0) {
+      setVisibleAssets([]);
+    }
   }
   const handleTotalCount = useCallback((count: number) => {
     setTotalCount(count);
