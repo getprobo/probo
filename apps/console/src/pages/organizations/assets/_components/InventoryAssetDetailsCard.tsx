@@ -41,11 +41,13 @@ import { graphql } from "relay-runtime";
 import type { InventoryAssetDetailsCard_asset$key } from "#/__generated__/core/InventoryAssetDetailsCard_asset.graphql";
 import type { InventoryAssetDetailsCardMutation } from "#/__generated__/core/InventoryAssetDetailsCardMutation.graphql";
 import { PeopleMenu } from "#/components/people/PeopleMenu";
+import { ResourceTagEditor } from "#/components/tags/ResourceTagEditor";
 import { TagList } from "#/components/tags/TagList";
 import { TonedCard } from "#/components/TonedCard/TonedCard";
 import { useMutation } from "#/lib/relay/useMutation";
 
 import { assetKindLabel } from "../_lib/assetKindLabel";
+import { assetTagEditorLabels } from "../_lib/assetTagEditorLabels";
 import { assetTagListLabels } from "../_lib/assetTagListLabels";
 
 import { AssetStatusBadge } from "./AssetStatusBadge";
@@ -63,12 +65,17 @@ const inventoryAssetDetailsCardFragment = graphql`
     externalId
     region
     ...TagListFragment_taggable
+    ...ResourceTagEditor_taggable
     status
     lastSeenAt
     canUpdate: permission(action: "core:asset:update")
     canDelete: permission(action: "core:asset:delete")
+    canAttachTag: permission(action: "tag:assignment:attach")
+    canDetachTag: permission(action: "tag:assignment:detach")
     organization @required(action: THROW) {
       id
+      canCreateTag: permission(action: "tag:catalog:create")
+      canListTags: permission(action: "tag:catalog:list")
     }
     owner {
       id
@@ -119,6 +126,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   const thirdPartyId = useId();
   const amountId = useId();
   const dataTypesId = useId();
+  const tagsId = useId();
   const [name, setName] = useState(asset.name);
   const [amount, setAmount] = useState(String(asset.amount));
   const [assetType, setAssetType] = useState(asset.assetType);
@@ -155,6 +163,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   const canRestore = canUpdate && asset.status === "DEACTIVATED";
   const showDeactivate = canDeactivate && onDeactivate != null;
   const showRestore = canRestore && onRestore != null;
+  const canEditTags = (asset.canAttachTag ?? false) || (asset.canDetachTag ?? false);
   const empty = t("list.emptyValue");
   const amountError = invalidAssetAmount(amount)
     ? t("details.validation.amountRequired")
@@ -349,8 +358,25 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
               onChange={event => setDataTypesStored(event.currentTarget.value)}
             />
           </AssetProperty>
-          <AssetProperty className={wide()} label={t("details.fields.tags")}>
-            <TagList taggableKey={asset} labels={assetTagListLabels(t)} />
+          <AssetProperty
+            className={wide()}
+            label={t("details.fields.tags")}
+            controlId={canEditTags ? tagsId : undefined}
+          >
+            {canEditTags
+              ? (
+                  <ResourceTagEditor
+                    id={tagsId}
+                    taggableKey={asset}
+                    organizationId={asset.organization.id}
+                    canAttach={asset.canAttachTag ?? false}
+                    canDetach={asset.canDetachTag ?? false}
+                    canCreate={asset.organization.canCreateTag ?? false}
+                    canList={asset.organization.canListTags ?? false}
+                    labels={assetTagEditorLabels(t)}
+                  />
+                )
+              : <TagList taggableKey={asset} labels={assetTagListLabels(t)} />}
           </AssetProperty>
           <div className={wide()}>
             <Heading level={3} size={2} weight="medium">

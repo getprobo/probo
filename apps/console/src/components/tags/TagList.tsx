@@ -30,8 +30,11 @@ import type { TagListFragment_taggable$key } from "#/__generated__/core/TagListF
 const tagListFragment = graphql`
   fragment TagListFragment_taggable on Taggable
   @argumentDefinitions(first: { type: "Int", defaultValue: 100 }) {
-    tags(first: $first, orderBy: { direction: ASC, field: NAME }) {
+    tags(first: $first, orderBy: { direction: ASC, field: NAME })
+      @connection(key: "TagListFragment_tags", filters: []) {
       edges {
+        # eslint-disable-next-line relay/unused-fields -- required by @connection
+        cursor
         node {
           id
           name

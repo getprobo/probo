@@ -18,11 +18,24 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Badge } from "../Badge/Badge";
+import { badge } from "../Badge/variants";
 
 import { resolveTagColor } from "./tagColor";
 import { TagDot } from "./TagDot";
 import type { TagListItem } from "./TagList";
+
+const tagChipBadge = {
+  variant: "outline",
+  color: "neutral",
+  highContrast: true,
+  size: 1,
+  textSize: 1,
+} as const;
+
+// Shared with the tag editor so a selected chip is the same badge as the list.
+export function tagChipClassName(): string {
+  return badge(tagChipBadge);
+}
 
 export interface TagChipProps {
   tag: TagListItem;
@@ -30,14 +43,9 @@ export interface TagChipProps {
 
 export function TagChip({ tag }: TagChipProps) {
   return (
-    <Badge
-      variant="outline"
-      color="neutral"
-      highContrast
-      size={1}
-      iconStart={<TagDot color={resolveTagColor(tag)} />}
-    >
+    <span className={tagChipClassName()}>
+      <TagDot color={resolveTagColor(tag)} />
       {tag.name}
-    </Badge>
+    </span>
   );
 }

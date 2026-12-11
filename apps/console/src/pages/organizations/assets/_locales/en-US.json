@@ -215,6 +215,15 @@
       "region": "Region",
       "tags": "Tags"
     },
+    "tagsEditor": {
+      "add": "Add a tag",
+      "remove": "Remove {{name}}",
+      "create": "Create \"{{name}}\"",
+      "empty": "No matching tags",
+      "errors": {
+        "save": "Couldn't update tags"
+      }
+    },
     "placeholders": {
       "owner": "No owner",
       "noOwner": "No owner"
