@@ -686,7 +686,7 @@ func TestDeleteConnector(t *testing.T) {
 	assert.Equal(t, connectorID, deleteResult.DeleteConnector.DeletedConnectorID)
 }
 
-func TestDeleteConnectorRefusedWhileReferenced(t *testing.T) {
+func TestDeleteConnectorCascadesToAccessReviewSources(t *testing.T) {
 	t.Parallel()
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
@@ -708,19 +708,43 @@ func TestDeleteConnectorRefusedWhileReferenced(t *testing.T) {
 		}
 	`
 
-	var deleted struct{}
+	var deleteResult struct {
+		DeleteConnector struct {
+			DeletedConnectorID string `json:"deletedConnectorId"`
+		} `json:"deleteConnector"`
+	}
 
 	err := owner.Execute(deleteQuery, map[string]any{
 		"input": map[string]any{"connectorId": connectorID},
-	}, &deleted)
-	testutil.RequireErrorCode(t, err, "CONFLICT")
-	assert.Contains(t, err.Error(), "access review source")
+	}, &deleteResult)
+	require.NoError(t, err)
+	assert.Equal(t, connectorID, deleteResult.DeleteConnector.DeletedConnectorID)
 
-	var alive connectorAccountsResult
+	var connectorNode struct {
+		Node *struct {
+			ID string `json:"id"`
+		} `json:"node"`
+	}
 
-	require.NoError(t, owner.Execute(connectorAccountsQuery, map[string]any{"id": connectorID}, &alive))
-	assert.Equal(t, connectorID, alive.Node.ID)
-	assert.Equal(t, 1, alive.Node.Accounts.TotalCount)
+	err = owner.Execute(
+		`query($id: ID!) { node(id: $id) { ... on Connector { id } } }`,
+		map[string]any{"id": connectorID},
+		&connectorNode,
+	)
+	testutil.RequireErrorCode(t, err, "NOT_FOUND")
+
+	var sourceNode struct {
+		Node *struct {
+			ID string `json:"id"`
+		} `json:"node"`
+	}
+
+	err = owner.Execute(
+		`query($id: ID!) { node(id: $id) { ... on AccessReviewSource { id } } }`,
+		map[string]any{"id": sourceID},
+		&sourceNode,
+	)
+	testutil.RequireErrorCode(t, err, "NOT_FOUND")
 }
 
 func TestConnectorPermission(t *testing.T) {
