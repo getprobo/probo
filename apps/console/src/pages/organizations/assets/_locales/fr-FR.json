@@ -103,7 +103,8 @@
       "updateOwner": "Modifier le propriétaire",
       "publish": "Publier",
       "publishAll": "Publier tous les actifs en activité",
-      "publishThese": "Publier ces {{count}}",
+      "publishThese_one": "Publier cet actif",
+      "publishThese_other": "Publier ces {{count}}",
       "publishNeedsSelection": "Sélectionner des actifs à publier",
       "publishCount": "Publier ({{count}})",
       "more": "Autres actions",
@@ -136,10 +137,10 @@
     "tagOverflowWithNames_one": "{{count}} étiquette de plus : {{names}}",
     "tagOverflowWithNames_other": "{{count}} étiquettes de plus : {{names}}",
     "sync": {
-      "QUEUED": "Synchronisation en file d'attente",
-      "RUNNING": "Synchronisation en cours",
-      "SUCCEEDED": "Synchronisation terminée",
-      "FAILED": "Synchronisation échouée"
+      "QUEUED": "Synchronisation des actifs demandée",
+      "RUNNING": "Synchronisation des actifs en cours",
+      "SUCCEEDED": "Actifs synchronisés",
+      "FAILED": "Synchronisation des actifs échouée"
     },
     "messages": {
       "deactivated": "Actif désactivé",

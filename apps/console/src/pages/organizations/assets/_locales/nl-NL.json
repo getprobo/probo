@@ -104,7 +104,8 @@
       "updateOwner": "Eigenaar bijwerken",
       "publish": "Publiceren",
       "publishAll": "Alle actieve assets publiceren",
-      "publishThese": "Deze {{count}} publiceren",
+      "publishThese_one": "Dit asset publiceren",
+      "publishThese_other": "Deze {{count}} publiceren",
       "publishNeedsSelection": "Selecteer assets om te publiceren",
       "publishCount": "Publiceren ({{count}})",
       "more": "Meer acties",
@@ -137,10 +138,10 @@
     "tagOverflowWithNames_one": "Nog {{count}} tag: {{names}}",
     "tagOverflowWithNames_other": "Nog {{count}} tags: {{names}}",
     "sync": {
-      "QUEUED": "Synchronisatie in de wachtrij",
-      "RUNNING": "Synchronisatie bezig",
-      "SUCCEEDED": "Synchronisatie voltooid",
-      "FAILED": "Synchronisatie mislukt"
+      "QUEUED": "Assetsynchronisatie aangevraagd",
+      "RUNNING": "Assetsynchronisatie bezig",
+      "SUCCEEDED": "Assets gesynchroniseerd",
+      "FAILED": "Assetsynchronisatie mislukt"
     },
     "messages": {
       "deactivated": "Asset gedeactiveerd",

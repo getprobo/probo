@@ -50,6 +50,7 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
 
 import { ActivateAssetsDialog } from "./_components/ActivateAssetsDialog";
+import { AssetSyncChip } from "./_components/AssetSyncChip";
 import { DeactivateAssetsDialog, deactivateBatchCap } from "./_components/DeactivateAssetsDialog";
 import { DeactivatedAssetList } from "./_components/DeactivatedAssetList";
 import { InventoryAssetList } from "./_components/InventoryAssetList";
@@ -387,6 +388,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               {t("list.title")}
             </Heading>
             <Text size={2} color="faint">{totalCount}</Text>
+            <AssetSyncChip status={sync.status} />
           </div>
           <Text size={2} color="faint">{t("list.description")}</Text>
         </div>
@@ -507,9 +509,6 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
         }}
       />
       <div className={results()}>
-        {sync.status != null && (
-          <Text size={2} color="faint">{t(`list.sync.${sync.status}`)}</Text>
-        )}
         <div className={views()}>
           <SegmentedControl
             size={2}

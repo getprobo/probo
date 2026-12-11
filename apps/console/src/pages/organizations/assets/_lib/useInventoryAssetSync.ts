@@ -43,9 +43,9 @@ const inventoryAssetSyncQuery = graphql`
   }
 `;
 
-// useInventoryAssetSync keeps queued, running, and the settled result on
-// the register. A finished sync that was already over when the page opened
-// stays quiet. Settling refreshes the rows once.
+// useInventoryAssetSync shows the register's last sync, including a
+// finished one that was already over when the page opened. No sync at
+// all stays empty. Settling refreshes the rows once.
 export function useInventoryAssetSync(
   initial: AssetSyncStatus | null | undefined,
   onSettled: () => void,
@@ -53,7 +53,7 @@ export function useInventoryAssetSync(
 ) {
   const environment = useRelayEnvironment();
   const organizationId = useOrganizationId();
-  const [visible, setVisible] = useState<AssetSyncStatus | null>(isOpen(initial) ? initial : null);
+  const [visible, setVisible] = useState<AssetSyncStatus | null>(initial ?? null);
   const [watching, setWatching] = useState(isOpen(initial));
   const sawOpen = useRef(isOpen(initial));
   const awaitingOpen = useRef(false);
@@ -112,7 +112,6 @@ export function useInventoryAssetSync(
       }
       stopped = true;
       setWatching(false);
-      setVisible(null);
       onWatchEndedRef.current(reason);
     };
 

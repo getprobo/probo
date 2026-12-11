@@ -103,7 +103,8 @@
       "updateOwner": "Update owner",
       "publish": "Publish",
       "publishAll": "Publish all active assets",
-      "publishThese": "Publish these {{count}}",
+      "publishThese_one": "Publish this asset",
+      "publishThese_other": "Publish these {{count}}",
       "publishNeedsSelection": "Select assets to publish",
       "publishCount": "Publish ({{count}})",
       "more": "More actions",
@@ -136,10 +137,10 @@
     "tagOverflowWithNames_one": "{{count}} more tag: {{names}}",
     "tagOverflowWithNames_other": "{{count}} more tags: {{names}}",
     "sync": {
-      "QUEUED": "Sync queued",
-      "RUNNING": "Sync running",
-      "SUCCEEDED": "Sync finished",
-      "FAILED": "Sync failed"
+      "QUEUED": "Assets synchronization requested",
+      "RUNNING": "Assets synchronization running",
+      "SUCCEEDED": "Assets synchronized",
+      "FAILED": "Assets synchronization failed"
     },
     "messages": {
       "deactivated": "Asset deactivated",
