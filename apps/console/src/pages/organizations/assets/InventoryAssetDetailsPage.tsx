@@ -18,16 +18,15 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ArrowCounterClockwiseIcon, CaretLeftIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
-import { Button } from "@probo/ui/src/v2/Button/Button";
 import { ConfirmDialog } from "@probo/ui/src/v2/Dialog/ConfirmDialog";
 import { Link } from "@probo/ui/src/v2/Link/Link";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type PreloadedQuery, usePreloadedQuery } from "react-relay";
-import { type BlockerFunction, useBlocker, useNavigate, useSearchParams } from "react-router";
+import { type BlockerFunction, useBlocker, useSearchParams } from "react-router";
 import { graphql } from "relay-runtime";
 
 import type { InventoryAssetDetailsPageQuery } from "#/__generated__/core/InventoryAssetDetailsPageQuery.graphql";
@@ -86,9 +85,9 @@ interface InventoryAssetDetailsPageProps {
 
 export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps) {
   const { t } = useTranslation("organizations/assets");
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const refreshHistoryRef = useRef<(() => void) | null>(null);
   const [dirty, setDirty] = useState(false);
   const [draftKey, setDraftKey] = useState(0);
   const skipBlock = useRef(false);
@@ -135,7 +134,7 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
   const deactivated = asset.status === "DEACTIVATED";
   const canUpdate = asset.canUpdate ?? false;
   const canDelete = asset.canDelete ?? false;
-  const { root, back, header, intro, title, actions, sections } = inventoryAssetsPage();
+  const { root, back, header, intro, title, sections } = inventoryAssetsPage();
   function leaveWithoutPrompt(action: () => void) {
     skipBlock.current = true;
     action();
@@ -174,30 +173,6 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
             />
           </div>
         </div>
-        <div className={actions()}>
-          {deactivated && canUpdate && (
-            <Button
-              variant="soft"
-              color="neutral"
-              iconStart={<ArrowCounterClockwiseIcon />}
-              loading={isRestoring}
-              onClick={() => {
-                void restoreAsset({
-                  variables: { input: { id: asset.id, status: "ACTIVE" } },
-                }).then(() => {
-                  leaveWithoutPrompt(() => {
-                    setSearchParams(
-                      previous => new URLSearchParams(assetListSearch(previous, false)),
-                      { replace: true },
-                    );
-                  });
-                }).catch(() => {});
-              }}
-            >
-              {t("list.actions.restore")}
-            </Button>
-          )}
-        </div>
       </div>
       <ConfirmDialog
         open={blocker.state === "blocked"}
@@ -224,9 +199,7 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
         name={asset.name}
         onOpenChange={setDeactivateOpen}
         onDeactivated={() => {
-          leaveWithoutPrompt(() => {
-            void navigate(listTarget, { replace: true });
-          });
+          refreshHistoryRef.current?.();
         }}
       />
       <div className={sections()}>
@@ -235,9 +208,24 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
           assetKey={asset}
           onDirtyChange={setDirty}
           onDeactivate={!deactivated && canDelete ? () => setDeactivateOpen(true) : undefined}
+          onRestore={deactivated && canUpdate
+            ? () => {
+                void restoreAsset({
+                  variables: { input: { id: asset.id, status: "ACTIVE" } },
+                }).then(() => {
+                  leaveWithoutPrompt(() => {
+                    setSearchParams(
+                      previous => new URLSearchParams(assetListSearch(previous, false)),
+                      { replace: true },
+                    );
+                  });
+                }).catch(() => {});
+              }
+            : undefined}
+          restoring={isRestoring}
         />
         <InventoryAssetConfiguration assetKey={asset} />
-        <AssetChangeHistory asset={asset} />
+        <AssetChangeHistory asset={asset} refreshHistoryRef={refreshHistoryRef} />
       </div>
     </div>
   );

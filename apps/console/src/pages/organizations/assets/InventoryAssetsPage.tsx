@@ -87,7 +87,10 @@ export const inventoryAssetsPageQuery = graphql`
         canDeleteAsset: permission(action: "core:asset:delete")
         canPublishAssets: permission(action: "core:asset:publish")
         canRefreshAssetInventory: permission(action: "core:asset:refresh")
-        inventoryAssetSyncStatus
+        inventoryAssetSyncStatus {
+          status
+          at
+        }
         assetListDocument {
           id
         }
@@ -180,7 +183,9 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
   );
   const data = usePreloadedQuery<InventoryAssetsPageQuery>(inventoryAssetsPageQuery, props.queryRef);
   const sync = useInventoryAssetSync(
-    data.node.__typename === "Organization" ? data.node.inventoryAssetSyncStatus : null,
+    data.node.__typename === "Organization"
+      ? data.node.inventoryAssetSyncStatus
+      : null,
     () => {
       listRefetchRef.current?.();
     },
@@ -388,7 +393,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               {t("list.title")}
             </Heading>
             <Text size={2} color="faint">{totalCount}</Text>
-            <AssetSyncChip status={sync.status} />
+            <AssetSyncChip status={sync.status} at={sync.at} />
           </div>
           <Text size={2} color="faint">{t("list.description")}</Text>
         </div>

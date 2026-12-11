@@ -98,6 +98,18 @@ type InventoryAssetProvider
     displayName: String!
 }
 
+"""
+Sync the register is showing. At is the creation time while the status is
+queued or running, and the update time once the sync has finished.
+"""
+type InventoryAssetSync
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.InventoryAssetSync"
+    ) {
+    status: AssetSyncStatus!
+    at: Datetime!
+}
+
 input DatumOrder
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DatumOrderBy"

@@ -22,6 +22,7 @@ package coredata_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"go.probo.inc/probo/pkg/coredata"
@@ -67,5 +68,60 @@ func TestRollupAssetSyncStatus(t *testing.T) {
 		t.Parallel()
 
 		assert.Nil(t, coredata.RollupAssetSyncStatus(0, 0, nil))
+	})
+}
+
+func TestInventoryAssetSync_ShownAt(t *testing.T) {
+	t.Parallel()
+
+	created := time.Date(2026, 12, 11, 16, 0, 0, 0, time.UTC)
+	updated := time.Date(2026, 12, 11, 16, 8, 0, 0, time.UTC)
+
+	t.Run("queued uses the creation time", func(t *testing.T) {
+		t.Parallel()
+
+		sync := coredata.InventoryAssetSync{
+			Status:    coredata.AssetSyncStatusQueued,
+			CreatedAt: created,
+			UpdatedAt: updated,
+		}
+
+		assert.Equal(t, created, sync.ShownAt())
+	})
+
+	t.Run("running uses the creation time", func(t *testing.T) {
+		t.Parallel()
+
+		sync := coredata.InventoryAssetSync{
+			Status:    coredata.AssetSyncStatusRunning,
+			CreatedAt: created,
+			UpdatedAt: updated,
+		}
+
+		assert.Equal(t, created, sync.ShownAt())
+	})
+
+	t.Run("a succeeded sync uses the update time", func(t *testing.T) {
+		t.Parallel()
+
+		sync := coredata.InventoryAssetSync{
+			Status:    coredata.AssetSyncStatusSucceeded,
+			CreatedAt: created,
+			UpdatedAt: updated,
+		}
+
+		assert.Equal(t, updated, sync.ShownAt())
+	})
+
+	t.Run("a failed sync uses the update time", func(t *testing.T) {
+		t.Parallel()
+
+		sync := coredata.InventoryAssetSync{
+			Status:    coredata.AssetSyncStatusFailed,
+			CreatedAt: created,
+			UpdatedAt: updated,
+		}
+
+		assert.Equal(t, updated, sync.ShownAt())
 	})
 }

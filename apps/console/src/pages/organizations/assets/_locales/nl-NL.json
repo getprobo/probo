@@ -138,10 +138,24 @@
     "tagOverflowWithNames_one": "Nog {{count}} tag: {{names}}",
     "tagOverflowWithNames_other": "Nog {{count}} tags: {{names}}",
     "sync": {
-      "QUEUED": "Assetsynchronisatie aangevraagd",
-      "RUNNING": "Assetsynchronisatie bezig",
-      "SUCCEEDED": "Assets gesynchroniseerd",
-      "FAILED": "Assetsynchronisatie mislukt"
+      "label": {
+        "QUEUED": "In wachtrij",
+        "RUNNING": "Bezig",
+        "SUCCEEDED": "Succes",
+        "FAILED": "Mislukt"
+      },
+      "tooltip": {
+        "QUEUED": "Assetsynchronisatie aangevraagd",
+        "RUNNING": "Assetsynchronisatie bezig",
+        "SUCCEEDED": "Assets gesynchroniseerd",
+        "FAILED": "Assetsynchronisatie mislukt"
+      },
+      "tooltipAt": {
+        "QUEUED": "Assetsynchronisatie aangevraagd op {{at}}",
+        "RUNNING": "Assetsynchronisatie bezig op {{at}}",
+        "SUCCEEDED": "Assets gesynchroniseerd op {{at}}",
+        "FAILED": "Assetsynchronisatie mislukt op {{at}}"
+      }
     },
     "messages": {
       "deactivated": "Asset gedeactiveerd",

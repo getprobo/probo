@@ -137,10 +137,24 @@
     "tagOverflowWithNames_one": "{{count}} étiquette de plus : {{names}}",
     "tagOverflowWithNames_other": "{{count}} étiquettes de plus : {{names}}",
     "sync": {
-      "QUEUED": "Synchronisation des actifs demandée",
-      "RUNNING": "Synchronisation des actifs en cours",
-      "SUCCEEDED": "Actifs synchronisés",
-      "FAILED": "Synchronisation des actifs échouée"
+      "label": {
+        "QUEUED": "En file",
+        "RUNNING": "En cours",
+        "SUCCEEDED": "Réussi",
+        "FAILED": "Échoué"
+      },
+      "tooltip": {
+        "QUEUED": "Synchronisation des actifs demandée",
+        "RUNNING": "Synchronisation des actifs en cours",
+        "SUCCEEDED": "Actifs synchronisés",
+        "FAILED": "Synchronisation des actifs échouée"
+      },
+      "tooltipAt": {
+        "QUEUED": "Synchronisation des actifs demandée le {{at}}",
+        "RUNNING": "Synchronisation des actifs en cours le {{at}}",
+        "SUCCEEDED": "Actifs synchronisés le {{at}}",
+        "FAILED": "Synchronisation des actifs échouée le {{at}}"
+      }
     },
     "messages": {
       "deactivated": "Actif désactivé",

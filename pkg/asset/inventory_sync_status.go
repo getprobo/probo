@@ -35,16 +35,16 @@ func (s *Service) InventorySyncStatus(
 	ctx context.Context,
 	scope coredata.Scoper,
 	organizationID gid.GID,
-) (*coredata.AssetSyncStatus, error) {
-	var status *coredata.AssetSyncStatus
+) (*coredata.InventoryAssetSync, error) {
+	var sync *coredata.InventoryAssetSync
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		loaded, err := coredata.LoadInventoryAssetSyncStatus(ctx, conn, scope, organizationID)
+		loaded, err := coredata.LoadInventoryAssetSync(ctx, conn, scope, organizationID)
 		if err != nil {
 			return fmt.Errorf("cannot load inventory asset sync: %w", err)
 		}
 
-		status = loaded
+		sync = loaded
 
 		return nil
 	})
@@ -52,5 +52,5 @@ func (s *Service) InventorySyncStatus(
 		return nil, err
 	}
 
-	return status, nil
+	return sync, nil
 }

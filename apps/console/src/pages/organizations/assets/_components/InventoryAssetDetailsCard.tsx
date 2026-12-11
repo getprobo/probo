@@ -20,7 +20,7 @@
 
 import { Field } from "@base-ui/react/field";
 import { Form } from "@base-ui/react/form";
-import { PackageIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, ArrowCounterClockwiseIcon, PackageIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
 import { dateTimeFormat } from "@probo/i18n";
 import { taskListItem, TaskListItemAssignee } from "@probo/tasks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
@@ -104,10 +104,12 @@ interface InventoryAssetDetailsCardProps {
   assetKey: InventoryAssetDetailsCard_asset$key;
   onDirtyChange?: (dirty: boolean) => void;
   onDeactivate?: () => void;
+  onRestore?: () => void;
+  restoring?: boolean;
 }
 
 export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps) {
-  const { onDirtyChange, onDeactivate } = props;
+  const { onDirtyChange, onDeactivate, onRestore, restoring } = props;
   const asset = useFragment(inventoryAssetDetailsCardFragment, props.assetKey);
   const { i18n, t } = useTranslation("organizations/assets");
   const formId = useId();
@@ -194,12 +196,28 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
           <AssetStatusBadge status={asset.status} />
         </span>
       )}
-      control={canUpdate || onDeactivate != null
+      control={canUpdate || onDeactivate != null || onRestore != null
         ? (
             <div className={controls()}>
               {onDeactivate != null && (
-                <Button variant="ghost" color="red" onClick={onDeactivate}>
+                <Button
+                  variant="ghost"
+                  color="red"
+                  iconStart={<ArchiveIcon />}
+                  onClick={onDeactivate}
+                >
                   {t("list.actions.deactivate")}
+                </Button>
+              )}
+              {onRestore != null && (
+                <Button
+                  variant="soft"
+                  color="neutral"
+                  iconStart={<ArrowCounterClockwiseIcon />}
+                  loading={restoring}
+                  onClick={onRestore}
+                >
+                  {t("list.actions.restore")}
                 </Button>
               )}
               {canUpdate && (

@@ -22,9 +22,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRelayEnvironment } from "react-relay";
 import { fetchQuery, graphql } from "relay-runtime";
 
-import type { AssetSyncStatus } from "#/__generated__/core/InventoryAssetsPageQuery.graphql";
 import type { useInventoryAssetSyncQuery } from "#/__generated__/core/useInventoryAssetSyncQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
+
+import {
+  type InventoryAssetSyncSnapshot,
+  noteSyncPoll,
+  queueSyncWatch,
+  watchFromInitial,
+} from "./inventoryAssetSyncWatch";
+
+export type { InventoryAssetSyncSnapshot } from "./inventoryAssetSyncWatch";
 
 const pollMs = 3000;
 const watchLimitMs = 10 * 60 * 1000;
@@ -37,7 +45,10 @@ const inventoryAssetSyncQuery = graphql`
     node(id: $organizationId) {
       __typename
       ... on Organization {
-        inventoryAssetSyncStatus
+        inventoryAssetSyncStatus {
+          status
+          at
+        }
       }
     }
   }
@@ -47,18 +58,16 @@ const inventoryAssetSyncQuery = graphql`
 // finished one that was already over when the page opened. No sync at
 // all stays empty. Settling refreshes the rows once.
 export function useInventoryAssetSync(
-  initial: AssetSyncStatus | null | undefined,
+  initial: InventoryAssetSyncSnapshot | null | undefined,
   onSettled: () => void,
   onWatchEnded: (reason: InventoryAssetSyncWatchEnd) => void,
 ) {
   const environment = useRelayEnvironment();
   const organizationId = useOrganizationId();
-  const [visible, setVisible] = useState<AssetSyncStatus | null>(initial ?? null);
-  const [watching, setWatching] = useState(isOpen(initial));
-  const sawOpen = useRef(isOpen(initial));
-  const awaitingOpen = useRef(false);
-  const settledPolls = useRef(0);
-  const settled = useRef(false);
+  const [started] = useState(() => watchFromInitial(initial));
+  const watchRef = useRef(started);
+  const [visible, setVisible] = useState(started.visible);
+  const [watching, setWatching] = useState(started.sawOpen);
   const onSettledRef = useRef(onSettled);
   const onWatchEndedRef = useRef(onWatchEnded);
   const [watchGeneration, setWatchGeneration] = useState(0);
@@ -68,31 +77,22 @@ export function useInventoryAssetSync(
     onWatchEndedRef.current = onWatchEnded;
   });
 
-  const note = useCallback((next: AssetSyncStatus | null) => {
-    if (isOpen(next)) {
-      awaitingOpen.current = false;
-      settledPolls.current = 0;
-      sawOpen.current = true;
-      settled.current = false;
-      setVisible(next);
-      return;
-    }
-
-    // The row we just queued can still read as the previous finished sync
-    // for one poll. A second settled read means this run already ended.
-    if (awaitingOpen.current) {
-      settledPolls.current += 1;
-      if (settledPolls.current < 2) {
-        return;
+  const note = useCallback((next: InventoryAssetSyncSnapshot | null) => {
+    const step = noteSyncPoll(watchRef.current, next);
+    watchRef.current = step.watch;
+    setVisible((current) => {
+      const shown = step.watch.visible;
+      if (current?.status === shown?.status && (current?.at ?? null) === (shown?.at ?? null)) {
+        return current;
       }
-      awaitingOpen.current = false;
-    }
 
-    if (sawOpen.current && isSettled(next) && !settled.current) {
-      settled.current = true;
-      setVisible(next);
+      return shown;
+    });
+    if (step.refreshList) {
       onSettledRef.current();
     }
+
+    return step.stop;
   }, []);
 
   useEffect(() => {
@@ -141,10 +141,9 @@ export function useInventoryAssetSync(
         failures = 0;
         const node = data?.node;
         const next = node != null && node.__typename === "Organization"
-          ? node.inventoryAssetSyncStatus ?? null
+          ? snapshot(node.inventoryAssetSyncStatus)
           : null;
-        note(next);
-        if (!awaitingOpen.current && sawOpen.current && isSettled(next)) {
+        if (note(next)) {
           setWatching(false);
         }
       }).catch(() => {
@@ -170,22 +169,26 @@ export function useInventoryAssetSync(
   }, [environment, note, organizationId, watchGeneration, watching]);
 
   const queue = useCallback(() => {
-    awaitingOpen.current = true;
-    settledPolls.current = 0;
-    sawOpen.current = true;
-    settled.current = false;
-    setVisible("QUEUED");
+    const next = queueSyncWatch(watchRef.current);
+    watchRef.current = next;
+    setVisible(next.visible);
     setWatching(true);
     setWatchGeneration(generation => generation + 1);
   }, []);
 
-  return { status: visible, queue };
+  return {
+    status: visible?.status ?? null,
+    at: visible?.at ?? null,
+    queue,
+  };
 }
 
-function isOpen(status: AssetSyncStatus | null | undefined): status is "QUEUED" | "RUNNING" {
-  return status === "QUEUED" || status === "RUNNING";
-}
+function snapshot(
+  sync: { readonly status: InventoryAssetSyncSnapshot["status"]; readonly at: string } | null | undefined,
+): InventoryAssetSyncSnapshot | null {
+  if (sync == null) {
+    return null;
+  }
 
-function isSettled(status: AssetSyncStatus | null | undefined): status is "SUCCEEDED" | "FAILED" {
-  return status === "SUCCEEDED" || status === "FAILED";
+  return { status: sync.status, at: sync.at };
 }

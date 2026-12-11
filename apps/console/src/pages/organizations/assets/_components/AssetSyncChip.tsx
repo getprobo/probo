@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { dateTimeFormat } from "@probo/i18n";
 import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { Tooltip } from "@probo/ui/src/v2/Tooltip/Tooltip";
 import { TooltipPopup } from "@probo/ui/src/v2/Tooltip/TooltipPopup";
@@ -28,22 +29,33 @@ import type { AssetSyncStatus } from "#/__generated__/core/InventoryAssetsPageQu
 
 import { assetListRow } from "./variants";
 
-export function AssetSyncChip(props: { status: AssetSyncStatus | null }) {
-  const { t } = useTranslation("organizations/assets");
+export function AssetSyncChip(props: {
+  status: AssetSyncStatus | null;
+  at: string | null;
+}) {
+  const { status, at } = props;
+  const { t, i18n } = useTranslation("organizations/assets");
   const { badgeTrigger } = assetListRow();
 
-  if (props.status == null) {
+  if (status == null) {
     return null;
   }
 
-  const label = t(`list.sync.${props.status}`);
-  const tone = syncTones[props.status];
+  const label = t(`list.sync.label.${status}`);
+  const tone = syncTones[status];
+  const formattedAt = at == null || at === ""
+    ? ""
+    : dateTimeFormat(i18n.language, at);
+  const tooltip = formattedAt === ""
+    ? t(`list.sync.tooltip.${status}`)
+    : t(`list.sync.tooltipAt.${status}`, { at: formattedAt });
 
   return (
     <Tooltip>
       <TooltipTrigger
         render={(
-          <span tabIndex={0} className={badgeTrigger()}>
+          // The badge's caps sit about a pixel above the title.
+          <span tabIndex={0} className={`${badgeTrigger()} translate-y-px`}>
             <Badge variant={tone.variant} color={tone.color}>
               {label}
             </Badge>
@@ -51,7 +63,7 @@ export function AssetSyncChip(props: { status: AssetSyncStatus | null }) {
         )}
       />
       <TooltipPopup className="max-w-64">
-        {label}
+        {tooltip}
       </TooltipPopup>
     </Tooltip>
   );

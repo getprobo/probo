@@ -27,6 +27,7 @@ import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
+import { type RefObject, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, usePaginationFragment } from "react-relay";
 
@@ -60,12 +61,29 @@ const assetChangeHistoryFragment = graphql`
   }
 `;
 
-export function AssetChangeHistory(props: { asset: AssetChangeHistory_asset$key }) {
+export function AssetChangeHistory(props: {
+  asset: AssetChangeHistory_asset$key;
+  refreshHistoryRef?: RefObject<(() => void) | null>;
+}) {
+  const { asset, refreshHistoryRef } = props;
   const { t } = useTranslation("organizations/assets");
-  const { data, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
+  const { data, hasNext, isLoadingNext, loadNext, refetch } = usePaginationFragment<
     AssetChangeHistoryRefetchQuery,
     AssetChangeHistory_asset$key
-  >(assetChangeHistoryFragment, props.asset);
+  >(assetChangeHistoryFragment, asset);
+  useEffect(() => {
+    if (refreshHistoryRef == null) {
+      return;
+    }
+
+    refreshHistoryRef.current = () => {
+      refetch({}, { fetchPolicy: "network-only" });
+    };
+
+    return () => {
+      refreshHistoryRef.current = null;
+    };
+  }, [refetch, refreshHistoryRef]);
   const { history } = inventoryAssetsPage();
   const { more, shortColumn, changeColumn } = assetChangeHistory();
   const edges = data.changeEvents.edges;

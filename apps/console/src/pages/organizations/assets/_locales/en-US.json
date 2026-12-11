@@ -137,10 +137,24 @@
     "tagOverflowWithNames_one": "{{count}} more tag: {{names}}",
     "tagOverflowWithNames_other": "{{count}} more tags: {{names}}",
     "sync": {
-      "QUEUED": "Assets synchronization requested",
-      "RUNNING": "Assets synchronization running",
-      "SUCCEEDED": "Assets synchronized",
-      "FAILED": "Assets synchronization failed"
+      "label": {
+        "QUEUED": "Queued",
+        "RUNNING": "Running",
+        "SUCCEEDED": "Success",
+        "FAILED": "Failed"
+      },
+      "tooltip": {
+        "QUEUED": "Assets synchronization requested",
+        "RUNNING": "Assets synchronization running",
+        "SUCCEEDED": "Assets synchronized",
+        "FAILED": "Assets synchronization failed"
+      },
+      "tooltipAt": {
+        "QUEUED": "Assets synchronization requested on {{at}}",
+        "RUNNING": "Assets synchronization running on {{at}}",
+        "SUCCEEDED": "Assets synchronized on {{at}}",
+        "FAILED": "Assets synchronization failed on {{at}}"
+      }
     },
     "messages": {
       "deactivated": "Asset deactivated",

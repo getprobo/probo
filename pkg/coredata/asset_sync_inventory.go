@@ -25,11 +25,33 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/gid"
 )
+
+// InventoryAssetSync is the sync row the register shows, with the times
+// the tooltip chooses from.
+type InventoryAssetSync struct {
+	Status    AssetSyncStatus `db:"status"`
+	CreatedAt time.Time       `db:"created_at"`
+	UpdatedAt time.Time       `db:"updated_at"`
+}
+
+// ShownAt is the time next to this status. Queued and running use the
+// creation time. Running has no later timestamp of its own: a row inserted
+// already running shares that instant with started_at. A finished sync
+// uses the update time.
+func (s InventoryAssetSync) ShownAt() time.Time {
+	switch s.Status {
+	case AssetSyncStatusSucceeded, AssetSyncStatusFailed:
+		return s.UpdatedAt
+	default:
+		return s.CreatedAt
+	}
+}
 
 // RollupAssetSyncStatus is the status the register shows. A running sync
 // wins over a queued one. When nothing is open, the latest completed sync
@@ -54,88 +76,44 @@ func RollupAssetSyncStatus(
 	return latestCompleted
 }
 
-// LoadInventoryAssetSyncStatus reads the register's sync rollup.
-func LoadInventoryAssetSyncStatus(
+// LoadInventoryAssetSync reads the register's sync rollup and the times
+// on that row. Running wins over queued. When nothing is open, this is
+// the latest completed sync. No syncs at all returns nil.
+func LoadInventoryAssetSync(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
 	organizationID gid.GID,
-) (*AssetSyncStatus, error) {
-	running, queued, err := countOpenAssetSyncs(ctx, conn, scope, organizationID)
-	if err != nil {
-		return nil, err
-	}
-
-	latest, err := loadLatestCompletedAssetSyncStatus(ctx, conn, scope, organizationID)
-	if err != nil {
-		return nil, err
-	}
-
-	return RollupAssetSyncStatus(running, queued, latest), nil
-}
-
-func countOpenAssetSyncs(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-	organizationID gid.GID,
-) (int, int, error) {
+) (*InventoryAssetSync, error) {
 	q := `
 SELECT
-    COUNT(*) FILTER (WHERE status = @running_status::asset_sync_status),
-    COUNT(*) FILTER (WHERE status = @queued_status::asset_sync_status)
+    status,
+    created_at,
+    updated_at
 FROM
     asset_syncs
 WHERE
     %s
     AND organization_id = @organization_id
-    AND status IN (
-        @running_status::asset_sync_status,
-        @queued_status::asset_sync_status
-    )
-`
-	q = fmt.Sprintf(q, scope.SQLFragment())
-
-	args := pgx.StrictNamedArgs{
-		"organization_id": organizationID,
-		"running_status":  AssetSyncStatusRunning,
-		"queued_status":   AssetSyncStatusQueued,
-	}
-	maps.Copy(args, scope.SQLArguments())
-
-	var (
-		running int
-		queued  int
-	)
-
-	if err := conn.QueryRow(ctx, q, args).Scan(&running, &queued); err != nil {
-		return 0, 0, fmt.Errorf("cannot count open asset syncs: %w", err)
-	}
-
-	return running, queued, nil
-}
-
-func loadLatestCompletedAssetSyncStatus(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-	organizationID gid.GID,
-) (*AssetSyncStatus, error) {
-	q := `
-SELECT
-    status
-FROM
-    asset_syncs
-WHERE
-    %s
-    AND organization_id = @organization_id
-    AND status IN (
-        @succeeded_status::asset_sync_status,
-        @failed_status::asset_sync_status
-    )
 ORDER BY
-    completed_at DESC NULLS LAST,
-    updated_at DESC,
+    CASE status
+        WHEN @running_status::asset_sync_status THEN 0
+        WHEN @queued_status::asset_sync_status THEN 1
+        ELSE 2
+    END ASC,
+    CASE
+        WHEN status IN (
+            @succeeded_status::asset_sync_status,
+            @failed_status::asset_sync_status
+        ) THEN completed_at
+    END DESC NULLS LAST,
+    CASE
+        WHEN status IN (
+            @succeeded_status::asset_sync_status,
+            @failed_status::asset_sync_status
+        ) THEN updated_at
+    END DESC,
+    created_at DESC,
     id DESC
 LIMIT 1
 `
@@ -143,21 +121,26 @@ LIMIT 1
 
 	args := pgx.StrictNamedArgs{
 		"organization_id":  organizationID,
+		"running_status":   AssetSyncStatusRunning,
+		"queued_status":    AssetSyncStatusQueued,
 		"succeeded_status": AssetSyncStatusSucceeded,
 		"failed_status":    AssetSyncStatusFailed,
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	var status AssetSyncStatus
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot query inventory asset sync: %w", err)
+	}
 
-	err := conn.QueryRow(ctx, q, args).Scan(&status)
+	sync, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[InventoryAssetSync])
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, nil
 		}
 
-		return nil, fmt.Errorf("cannot query latest asset sync: %w", err)
+		return nil, fmt.Errorf("cannot collect inventory asset sync: %w", err)
 	}
 
-	return &status, nil
+	return &sync, nil
 }

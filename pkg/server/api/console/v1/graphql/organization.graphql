@@ -178,8 +178,10 @@ type Organization implements Node {
     """
     Sync the register is waiting on. Running wins over queued. When nothing
     is open, this is the latest completed sync. Null when none have run.
+    The time is the row's creation time while queued or running, and its
+    update time once the sync has finished.
     """
-    inventoryAssetSyncStatus: AssetSyncStatus @goField(forceResolver: true)
+    inventoryAssetSyncStatus: InventoryAssetSync @goField(forceResolver: true)
 
     """
     Active manual and, when assetInventoryEnabled is true, discovered rows.

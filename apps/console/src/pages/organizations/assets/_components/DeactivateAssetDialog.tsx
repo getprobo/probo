@@ -39,7 +39,7 @@ interface DeactivateAssetDialogProps {
   assetId: string;
   name: string;
   onOpenChange: (open: boolean) => void;
-  onDeactivated: () => void;
+  onDeactivated?: () => void;
 }
 
 export function DeactivateAssetDialog(props: DeactivateAssetDialogProps) {
@@ -66,9 +66,12 @@ export function DeactivateAssetDialog(props: DeactivateAssetDialogProps) {
       onConfirm={() => {
         void deactivateAsset({
           variables: { input: { assetId } },
+          updater: (store) => {
+            store.get(assetId)?.setValue("DEACTIVATED", "status");
+          },
         }).then(() => {
           onOpenChange(false);
-          onDeactivated();
+          onDeactivated?.();
         }).catch(() => {});
       }}
     />
