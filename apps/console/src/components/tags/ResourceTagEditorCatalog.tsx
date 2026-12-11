@@ -28,6 +28,14 @@ import type { ResourceTagEditorCatalogPaginationQuery } from "#/__generated__/co
 import type { ResourceTagEditorCatalogQuery } from "#/__generated__/core/ResourceTagEditorCatalogQuery.graphql";
 
 const pageSize = 100;
+const maxPageAttempts = 4;
+
+function pageRetryDelay(attempt: number): number {
+  if (attempt === 0) {
+    return 0;
+  }
+  return 300 * 2 ** (attempt - 1);
+}
 
 const resourceTagEditorCatalogQuery = graphql`
   query ResourceTagEditorCatalogQuery($organizationId: ID!) {
@@ -89,21 +97,23 @@ function CatalogPages(props: {
     ResourceTagEditorCatalogPaginationQuery,
     ResourceTagEditorCatalog_organization$key
   >(resourceTagEditorCatalogFragment, props.organizationRef);
-  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (failed || !hasNext || isLoadingNext) {
+    if (attempt >= maxPageAttempts || !hasNext || isLoadingNext) {
       return;
     }
 
-    loadNext(pageSize, {
-      onComplete: (error) => {
-        if (error != null) {
-          setFailed(true);
-        }
-      },
-    });
-  }, [failed, hasNext, isLoadingNext, loadNext]);
+    const timer = setTimeout(() => {
+      loadNext(pageSize, {
+        onComplete: (error) => {
+          setAttempt(current => (error == null ? 0 : current + 1));
+        },
+      });
+    }, pageRetryDelay(attempt));
+
+    return () => clearTimeout(timer);
+  }, [attempt, hasNext, isLoadingNext, loadNext]);
 
   const tags = data.tags?.edges?.flatMap((edge) => {
     const node = edge?.node;
@@ -117,8 +127,8 @@ function CatalogPages(props: {
     }];
   }) ?? [];
   // Create stays hidden until every page is loaded, so a later name is not
-  // offered as new.
-  const catalogReady = !hasNext && !isLoadingNext && !failed;
+  // offered as new. A failed page is retried before that stays blocked.
+  const catalogReady = !hasNext && !isLoadingNext && attempt < maxPageAttempts;
 
   return props.children(tags, catalogReady);
 }
