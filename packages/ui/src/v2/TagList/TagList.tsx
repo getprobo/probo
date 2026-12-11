@@ -63,14 +63,13 @@ export function TagList({ tags, labels }: TagListProps) {
         ))}
         {tags.map((tag, index) => {
           const count = tags.length - index;
-          const overflowTags = tags.slice(index);
           return (
             <span
               key={`overflow-${tag.id}`}
               data-tag-overflow={count}
               className={trigger()}
             >
-              <TagListOverflowFace tags={overflowTags} />
+              <TagListOverflowFace tags={tags} start={index} count={count} />
             </span>
           );
         })}

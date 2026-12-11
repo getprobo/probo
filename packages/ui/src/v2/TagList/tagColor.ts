@@ -53,13 +53,21 @@ const TAG_COLOR_BY_NAME: Record<string, TagColor> = {
 
 export function resolveTagColor(tag: { id: string; color: string | null }): TagColor {
   if (tag.color != null && tag.color !== "") {
-    const known = TAG_COLOR_BY_NAME[tag.color.toLowerCase()];
+    const known = lookupTagColor(tag.color.toLowerCase());
     if (known != null) {
       return known;
     }
   }
   const index = fnv1a32(tag.id) % HASH_COLORS.length;
   return HASH_COLORS[index] ?? "indigo";
+}
+
+// Own keys only. A plain record would return Object.prototype for "__proto__".
+function lookupTagColor(name: string): TagColor | undefined {
+  if (!Object.prototype.hasOwnProperty.call(TAG_COLOR_BY_NAME, name)) {
+    return undefined;
+  }
+  return TAG_COLOR_BY_NAME[name];
 }
 
 // FNV-1a 32-bit over UTF-16 code units. Stable for a given id.
