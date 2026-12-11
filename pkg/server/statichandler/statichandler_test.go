@@ -232,6 +232,123 @@ func TestServeHTTP_RefusesGzipQualityZero(t *testing.T) {
 	}
 }
 
+func TestAppendVary(t *testing.T) {
+	t.Parallel()
+
+	t.Run(
+		"sets initial value",
+		func(t *testing.T) {
+			t.Parallel()
+
+			header := make(http.Header)
+			statichandler.AppendVary(header, "Accept-Encoding")
+			assert.Equal(t, "Accept-Encoding", header.Get("Vary"))
+		},
+	)
+
+	t.Run(
+		"appends distinct value",
+		func(t *testing.T) {
+			t.Parallel()
+
+			header := make(http.Header)
+			statichandler.AppendVary(header, "Accept-Encoding")
+			statichandler.AppendVary(header, "User-Agent")
+			assert.Equal(t, "Accept-Encoding, User-Agent", header.Get("Vary"))
+		},
+	)
+
+	t.Run(
+		"dedupes case insensitive",
+		func(t *testing.T) {
+			t.Parallel()
+
+			header := make(http.Header)
+			statichandler.AppendVary(header, "User-Agent")
+			statichandler.AppendVary(header, "user-agent")
+			assert.Equal(t, "User-Agent", header.Get("Vary"))
+		},
+	)
+}
+
+func TestSetDocumentHTMLHeaders(t *testing.T) {
+	t.Parallel()
+
+	t.Run(
+		"no-store without user-agent vary when not enriched",
+		func(t *testing.T) {
+			t.Parallel()
+
+			recorder := httptest.NewRecorder()
+			statichandler.SetDocumentHTMLHeaders(recorder, false)
+			assert.Equal(
+				t,
+				"no-cache, no-store, must-revalidate",
+				recorder.Header().Get("Cache-Control"),
+			)
+			assert.Empty(t, recorder.Header().Get("Vary"))
+		},
+	)
+
+	t.Run(
+		"varies on user-agent when enriched",
+		func(t *testing.T) {
+			t.Parallel()
+
+			recorder := httptest.NewRecorder()
+			statichandler.SetDocumentHTMLHeaders(recorder, true)
+			assert.Equal(
+				t,
+				"no-cache, no-store, must-revalidate",
+				recorder.Header().Get("Cache-Control"),
+			)
+			assert.Equal(t, "User-Agent", recorder.Header().Get("Vary"))
+		},
+	)
+}
+
+func TestServeHTTP_EnrichedDocumentVariesUserAgent(t *testing.T) {
+	t.Parallel()
+
+	renderer, err := statichandler.NewIndexRenderer(
+		fstest.MapFS{
+			"dist/index.html": &fstest.MapFile{Data: []byte("index")},
+		},
+		"dist",
+		struct{}{},
+	)
+	require.NoError(t, err)
+
+	server, err := statichandler.NewServer(
+		fstest.MapFS{
+			"dist/index.html": &fstest.MapFile{Data: []byte("index")},
+		},
+		"dist",
+		statichandler.GzipOptions{
+			EnableFileTypeCheck: true,
+			FileTypes:           []string{".html"},
+		},
+		statichandler.WithFileRenderer("/index.html", renderer),
+		statichandler.WithDocumentEnriched(func(*http.Request) bool {
+			return true
+		}),
+	)
+	require.NoError(t, err)
+
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/index.html", nil)
+	request.Header.Set("Accept-Encoding", "gzip")
+	server.ServeHTTP(recorder, request)
+
+	assert.Equal(t, http.StatusOK, recorder.Code)
+	assert.Equal(
+		t,
+		"no-cache, no-store, must-revalidate",
+		recorder.Header().Get("Cache-Control"),
+	)
+	assert.Equal(t, "Accept-Encoding, User-Agent", recorder.Header().Get("Vary"))
+}
+
 func newMapServer(t *testing.T) *statichandler.Server {
 	t.Helper()
 

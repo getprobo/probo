@@ -29,6 +29,7 @@ import (
 	"text/template"
 
 	"go.gearno.de/x/ref"
+	portal "go.probo.inc/probo/pkg/complianceportal"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
@@ -66,58 +67,140 @@ var robotsTmpl = template.Must(
 )
 
 type (
-	compliancePageData struct {
+	// PublicFacts is the shared public SEO/GEO dataset for llms.txt and
+	// (later) bot HTML enrichment. Only publicly visible portal fields.
+	PublicFacts struct {
 		OrgName      string
 		Description  string
-		Details      []compliancePageDetail
-		Frameworks   []compliancePageFramework
-		Documents    []compliancePageDocument
-		Audits       []compliancePageAudit
-		ThirdParties []compliancePageThirdParty
-		References   []compliancePageReference
-		CustomLinks  []compliancePageCustomLink
+		Details      []PublicFactDetail
+		Frameworks   []PublicFactFramework
+		Documents    []PublicFactDocument
+		Audits       []PublicFactAudit
+		ThirdParties []PublicFactThirdParty
+		References   []PublicFactReference
+		CustomLinks  []PublicFactCustomLink
 	}
 
-	compliancePageDetail struct {
+	PublicFactDetail struct {
 		Label string
 		Value string
 	}
 
-	compliancePageFramework struct {
+	PublicFactFramework struct {
 		Name        string
 		Description string
 	}
 
-	compliancePageDocument struct {
+	PublicFactDocument struct {
 		Title string
 		Type  string
 	}
 
-	compliancePageAudit struct {
+	PublicFactAudit struct {
 		Name       string
 		Frameworks string
 		ValidFrom  string
 		ValidUntil string
 	}
 
-	compliancePageThirdParty struct {
+	PublicFactThirdParty struct {
 		Name      string
 		Category  string
 		Countries string
 		Website   string
 	}
 
-	compliancePageReference struct {
+	PublicFactReference struct {
 		Name        string
 		Description string
 		Website     string
 	}
 
-	compliancePageCustomLink struct {
+	PublicFactCustomLink struct {
 		Name string
 		URL  string
 	}
 )
+
+// LoadPublicFacts assembles the public compliance-portal facts used by
+// llms.txt and bot HTML enrichment. Filters match the unauthenticated
+// markdown / sitemap surface (public visibility only).
+func (s *Service) LoadPublicFacts(
+	ctx context.Context,
+	compliancePageID gid.GID,
+	scope coredata.Scoper,
+) (*PublicFacts, error) {
+	org, err := s.GetPortalOrganization(ctx, compliancePageID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot load organization for compliance page: %w", err)
+	}
+
+	compliancePage, err := s.GetPortalByID(ctx, compliancePageID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot load compliance page: %w", err)
+	}
+
+	facts := &PublicFacts{
+		OrgName: org.Name,
+	}
+
+	if compliancePage.Description != nil && *compliancePage.Description != "" {
+		facts.Description = *compliancePage.Description
+	}
+
+	if compliancePage.WebsiteURL != nil && *compliancePage.WebsiteURL != "" {
+		facts.Details = append(
+			facts.Details,
+			PublicFactDetail{Label: "Website", Value: *compliancePage.WebsiteURL},
+		)
+	}
+
+	if compliancePage.Email != nil && *compliancePage.Email != "" {
+		facts.Details = append(
+			facts.Details,
+			PublicFactDetail{Label: "Email", Value: *compliancePage.Email},
+		)
+	}
+
+	if compliancePage.HeadquarterAddress != nil && *compliancePage.HeadquarterAddress != "" {
+		facts.Details = append(
+			facts.Details,
+			PublicFactDetail{Label: "Headquarters", Value: *compliancePage.HeadquarterAddress},
+		)
+	}
+
+	facts.Frameworks, err = s.fetchComplianceFrameworks(ctx, scope, compliancePageID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot fetch compliance frameworks: %w", err)
+	}
+
+	facts.Documents, err = s.fetchDocuments(ctx, scope, compliancePageID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot fetch documents: %w", err)
+	}
+
+	facts.Audits, err = s.fetchAudits(ctx, scope, compliancePageID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot fetch audits: %w", err)
+	}
+
+	facts.ThirdParties, err = s.fetchThirdParties(ctx, scope, compliancePageID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot fetch thirdParties: %w", err)
+	}
+
+	facts.References, err = s.fetchReferences(ctx, scope, compliancePageID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot fetch references: %w", err)
+	}
+
+	facts.CustomLinks, err = s.fetchCustomLinks(ctx, scope, compliancePageID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot fetch external links: %w", err)
+	}
+
+	return facts, nil
+}
 
 func (s *Service) RenderCompliancePortalMarkdown(
 	ctx context.Context,
@@ -125,67 +208,12 @@ func (s *Service) RenderCompliancePortalMarkdown(
 	compliancePageID gid.GID,
 	scope coredata.Scoper,
 ) error {
-	org, err := s.GetPortalOrganization(ctx, compliancePageID)
+	facts, err := s.LoadPublicFacts(ctx, compliancePageID, scope)
 	if err != nil {
-		return fmt.Errorf("cannot load organization for compliance page: %w", err)
+		return err
 	}
 
-	compliancePage, err := s.GetPortalByID(ctx, compliancePageID)
-	if err != nil {
-		return fmt.Errorf("cannot load compliance page: %w", err)
-	}
-
-	data := &compliancePageData{
-		OrgName: org.Name,
-	}
-
-	if compliancePage.Description != nil && *compliancePage.Description != "" {
-		data.Description = *compliancePage.Description
-	}
-
-	if compliancePage.WebsiteURL != nil && *compliancePage.WebsiteURL != "" {
-		data.Details = append(data.Details, compliancePageDetail{Label: "Website", Value: *compliancePage.WebsiteURL})
-	}
-
-	if compliancePage.Email != nil && *compliancePage.Email != "" {
-		data.Details = append(data.Details, compliancePageDetail{Label: "Email", Value: *compliancePage.Email})
-	}
-
-	if compliancePage.HeadquarterAddress != nil && *compliancePage.HeadquarterAddress != "" {
-		data.Details = append(data.Details, compliancePageDetail{Label: "Headquarters", Value: *compliancePage.HeadquarterAddress})
-	}
-
-	data.Frameworks, err = s.fetchComplianceFrameworks(ctx, scope, compliancePageID)
-	if err != nil {
-		return fmt.Errorf("cannot fetch compliance frameworks: %w", err)
-	}
-
-	data.Documents, err = s.fetchDocuments(ctx, scope, compliancePageID)
-	if err != nil {
-		return fmt.Errorf("cannot fetch documents: %w", err)
-	}
-
-	data.Audits, err = s.fetchAudits(ctx, scope, compliancePageID)
-	if err != nil {
-		return fmt.Errorf("cannot fetch audits: %w", err)
-	}
-
-	data.ThirdParties, err = s.fetchThirdParties(ctx, scope, compliancePageID)
-	if err != nil {
-		return fmt.Errorf("cannot fetch thirdParties: %w", err)
-	}
-
-	data.References, err = s.fetchReferences(ctx, scope, compliancePageID)
-	if err != nil {
-		return fmt.Errorf("cannot fetch references: %w", err)
-	}
-
-	data.CustomLinks, err = s.fetchCustomLinks(ctx, scope, compliancePageID)
-	if err != nil {
-		return fmt.Errorf("cannot fetch external links: %w", err)
-	}
-
-	if err := complianceTmpl.Execute(w, data); err != nil {
+	if err := complianceTmpl.Execute(w, facts); err != nil {
 		return fmt.Errorf("cannot render compliance page markdown: %w", err)
 	}
 
@@ -195,6 +223,7 @@ func (s *Service) RenderCompliancePortalMarkdown(
 type (
 	sitemapData struct {
 		BaseURL   string
+		Locale    string
 		Documents []string
 	}
 
@@ -210,9 +239,15 @@ func (s *Service) RenderSitemap(
 	compliancePageID gid.GID,
 	scope coredata.Scoper,
 	baseURL string,
+	locale string,
 ) error {
+	if locale == "" {
+		locale = portal.DefaultLocale
+	}
+
 	data := &sitemapData{
 		BaseURL: baseURL,
+		Locale:  locale,
 	}
 
 	documents, err := s.fetchDocumentIDs(ctx, scope, compliancePageID)
@@ -399,8 +434,8 @@ func (s *Service) fetchComplianceFrameworks(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePageID gid.GID,
-) ([]compliancePageFramework, error) {
-	var frameworks []compliancePageFramework
+) ([]PublicFactFramework, error) {
+	var frameworks []PublicFactFramework
 
 	var cursorKey *page.CursorKey
 	for {
@@ -429,7 +464,7 @@ func (s *Service) fetchComplianceFrameworks(
 				return nil, fmt.Errorf("cannot get framework %s: %w", cf.FrameworkID, err)
 			}
 
-			fi := compliancePageFramework{Name: fw.Name}
+			fi := PublicFactFramework{Name: fw.Name}
 			if fw.Description != nil {
 				fi.Description = *fw.Description
 			}
@@ -453,8 +488,8 @@ func (s *Service) fetchDocuments(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePageID gid.GID,
-) ([]compliancePageDocument, error) {
-	var docs []compliancePageDocument
+) ([]PublicFactDocument, error) {
+	var docs []PublicFactDocument
 
 	// The markdown rendition is served unauthenticated: only documents
 	// published publicly on this portal may be listed.
@@ -481,7 +516,7 @@ func (s *Service) fetchDocuments(
 		for _, doc := range result.Data {
 			docs = append(
 				docs,
-				compliancePageDocument{
+				PublicFactDocument{
 					Title: doc.Title,
 					Type:  doc.DocumentType.String(),
 				},
@@ -504,8 +539,8 @@ func (s *Service) fetchAudits(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePageID gid.GID,
-) ([]compliancePageAudit, error) {
-	var audits []compliancePageAudit
+) ([]PublicFactAudit, error) {
+	var audits []PublicFactAudit
 
 	// The markdown rendition is served unauthenticated: only audits published
 	// publicly on this portal may be listed.
@@ -541,7 +576,7 @@ func (s *Service) fetchAudits(
 		}
 
 		for _, audit := range result.Data {
-			ai := compliancePageAudit{
+			ai := PublicFactAudit{
 				Name:       ref.UnrefOrZero(audit.Name),
 				Frameworks: strings.Join(namesByAudit[audit.ID], ", "),
 			}
@@ -572,8 +607,8 @@ func (s *Service) fetchThirdParties(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePageID gid.GID,
-) ([]compliancePageThirdParty, error) {
-	var thirdParties []compliancePageThirdParty
+) ([]PublicFactThirdParty, error) {
+	var thirdParties []PublicFactThirdParty
 
 	var cursorKey *page.CursorKey
 	for {
@@ -600,7 +635,7 @@ func (s *Service) fetchThirdParties(
 
 			thirdParties = append(
 				thirdParties,
-				compliancePageThirdParty{
+				PublicFactThirdParty{
 					Name:      v.Name,
 					Category:  v.Category.String(),
 					Countries: strings.Join(countries, ", "),
@@ -625,8 +660,8 @@ func (s *Service) fetchReferences(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePageID gid.GID,
-) ([]compliancePageReference, error) {
-	var refs []compliancePageReference
+) ([]PublicFactReference, error) {
+	var refs []PublicFactReference
 
 	var cursorKey *page.CursorKey
 	for {
@@ -646,7 +681,7 @@ func (s *Service) fetchReferences(
 		}
 
 		for _, r := range result.Data {
-			ri := compliancePageReference{
+			ri := PublicFactReference{
 				Name:    r.Name,
 				Website: r.WebsiteURL,
 			}
@@ -673,8 +708,8 @@ func (s *Service) fetchCustomLinks(
 	ctx context.Context,
 	scope coredata.Scoper,
 	compliancePageID gid.GID,
-) ([]compliancePageCustomLink, error) {
-	var links []compliancePageCustomLink
+) ([]PublicFactCustomLink, error) {
+	var links []PublicFactCustomLink
 
 	var cursorKey *page.CursorKey
 	for {
@@ -696,7 +731,7 @@ func (s *Service) fetchCustomLinks(
 		for _, l := range result.Data {
 			links = append(
 				links,
-				compliancePageCustomLink{
+				PublicFactCustomLink{
 					Name: l.Name,
 					URL:  l.URL,
 				},
