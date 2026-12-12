@@ -152,6 +152,334 @@ func TestAccessInventory_ListGrantsAfterCSVSync(t *testing.T) {
 	assert.Equal(t, "PRESENT", nodeResult.Node.Presence)
 }
 
+func TestAccessInventory_ViewerCanReadInventory(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	viewer := testutil.NewClientInOrg(t, testutil.RoleViewer, owner)
+	orgID := owner.GetOrganizationID().String()
+
+	_ = factory.NewAccessReviewSource(owner, orgID).
+		WithName("Inventory Viewer Read").
+		WithCsvData(testCsvData).
+		Create()
+
+	waitForAccessInventoryGrants(t, owner, orgID, 1)
+
+	const query = `
+		query($id: ID!) {
+			node(id: $id) {
+				... on Organization {
+					accessInventoryGrants(first: 10) {
+						totalCount
+						edges {
+							node {
+								id
+								presence
+							}
+						}
+					}
+					accessInventoryPrincipals(first: 10) {
+						totalCount
+					}
+					accessInventoryResources(first: 10) {
+						totalCount
+					}
+				}
+			}
+		}
+	`
+
+	var result struct {
+		Node struct {
+			AccessInventoryGrants struct {
+				TotalCount int `json:"totalCount"`
+				Edges      []struct {
+					Node struct {
+						ID       string `json:"id"`
+						Presence string `json:"presence"`
+					} `json:"node"`
+				} `json:"edges"`
+			} `json:"accessInventoryGrants"`
+			AccessInventoryPrincipals struct {
+				TotalCount int `json:"totalCount"`
+			} `json:"accessInventoryPrincipals"`
+			AccessInventoryResources struct {
+				TotalCount int `json:"totalCount"`
+			} `json:"accessInventoryResources"`
+		} `json:"node"`
+	}
+
+	err := viewer.Execute(query, map[string]any{"id": orgID}, &result)
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, result.Node.AccessInventoryGrants.TotalCount, 1)
+	require.NotEmpty(t, result.Node.AccessInventoryGrants.Edges)
+	assert.Equal(t, "PRESENT", result.Node.AccessInventoryGrants.Edges[0].Node.Presence)
+	assert.GreaterOrEqual(t, result.Node.AccessInventoryPrincipals.TotalCount, 1)
+	assert.GreaterOrEqual(t, result.Node.AccessInventoryResources.TotalCount, 1)
+
+	grantID := result.Node.AccessInventoryGrants.Edges[0].Node.ID
+
+	const nodeQuery = `
+		query($id: ID!) {
+			node(id: $id) {
+				... on AccessInventoryGrant {
+					id
+					presence
+				}
+			}
+		}
+	`
+
+	var nodeResult struct {
+		Node *struct {
+			ID       string `json:"id"`
+			Presence string `json:"presence"`
+		} `json:"node"`
+	}
+
+	err = viewer.Execute(nodeQuery, map[string]any{"id": grantID}, &nodeResult)
+	require.NoError(t, err)
+	require.NotNil(t, nodeResult.Node)
+	assert.Equal(t, grantID, nodeResult.Node.ID)
+}
+
+func TestAccessInventory_OtherOrganizationCannotReadByID(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	orgID := owner.GetOrganizationID().String()
+
+	_ = factory.NewAccessReviewSource(owner, orgID).
+		WithName("Inventory Tenant Isolation").
+		WithCsvData(testCsvData).
+		Create()
+
+	waitForAccessInventoryGrants(t, owner, orgID, 1)
+
+	const listQuery = `
+		query($id: ID!) {
+			node(id: $id) {
+				... on Organization {
+					accessInventoryGrants(first: 1) {
+						edges {
+							node {
+								id
+								principal { id }
+								resource { id }
+							}
+						}
+					}
+				}
+			}
+		}
+	`
+
+	var listed struct {
+		Node struct {
+			AccessInventoryGrants struct {
+				Edges []struct {
+					Node struct {
+						ID        string `json:"id"`
+						Principal struct {
+							ID string `json:"id"`
+						} `json:"principal"`
+						Resource struct {
+							ID string `json:"id"`
+						} `json:"resource"`
+					} `json:"node"`
+				} `json:"edges"`
+			} `json:"accessInventoryGrants"`
+		} `json:"node"`
+	}
+
+	err := owner.Execute(listQuery, map[string]any{"id": orgID}, &listed)
+	require.NoError(t, err)
+	require.NotEmpty(t, listed.Node.AccessInventoryGrants.Edges)
+
+	grant := listed.Node.AccessInventoryGrants.Edges[0].Node
+	stranger := testutil.NewClient(t, testutil.RoleOwner)
+
+	assertInventoryNodeHidden(t, stranger, grant.ID, "AccessInventoryGrant")
+	assertInventoryNodeHidden(t, stranger, grant.Principal.ID, "AccessInventoryPrincipal")
+	assertInventoryNodeHidden(t, stranger, grant.Resource.ID, "AccessInventoryResource")
+}
+
+func assertInventoryNodeHidden(t *testing.T, client *testutil.Client, id string, typeName string) {
+	t.Helper()
+
+	query := `
+		query($id: ID!) {
+			node(id: $id) {
+				__typename
+				... on ` + typeName + ` {
+					id
+				}
+			}
+		}
+	`
+
+	var result struct {
+		Node *struct {
+			Typename string `json:"__typename"`
+			ID       string `json:"id"`
+		} `json:"node"`
+	}
+
+	err := client.Execute(query, map[string]any{"id": id}, &result)
+	nodeIsNil := result.Node == nil || result.Node.ID == ""
+	testutil.AssertNodeNotAccessible(t, err, nodeIsNil, typeName)
+}
+
+func TestAccessInventory_SettingsAndCadenceOverrides(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	viewer := testutil.NewClientInOrg(t, testutil.RoleViewer, owner)
+	orgID := owner.GetOrganizationID().String()
+
+	const updateSettings = `
+		mutation($input: UpdateAccessInventorySettingsInput!) {
+			updateAccessInventorySettings(input: $input) {
+				accessInventorySettings {
+					id
+					hideAfterMissingSyncs
+				}
+			}
+		}
+	`
+
+	var settingsResult struct {
+		UpdateAccessInventorySettings struct {
+			AccessInventorySettings *struct {
+				ID                    string `json:"id"`
+				HideAfterMissingSyncs int    `json:"hideAfterMissingSyncs"`
+			} `json:"accessInventorySettings"`
+		} `json:"updateAccessInventorySettings"`
+	}
+
+	err := owner.Execute(
+		updateSettings,
+		map[string]any{
+			"input": map[string]any{
+				"organizationId":        orgID,
+				"hideAfterMissingSyncs": 5,
+			},
+		},
+		&settingsResult,
+	)
+	require.NoError(t, err)
+	require.NotNil(t, settingsResult.UpdateAccessInventorySettings.AccessInventorySettings)
+	assert.Equal(t, 5, settingsResult.UpdateAccessInventorySettings.AccessInventorySettings.HideAfterMissingSyncs)
+
+	const readSettings = `
+		query($id: ID!) {
+			node(id: $id) {
+				... on Organization {
+					accessInventorySettings {
+						hideAfterMissingSyncs
+					}
+				}
+			}
+		}
+	`
+
+	var readResult struct {
+		Node struct {
+			AccessInventorySettings *struct {
+				HideAfterMissingSyncs int `json:"hideAfterMissingSyncs"`
+			} `json:"accessInventorySettings"`
+		} `json:"node"`
+	}
+
+	err = viewer.Execute(readSettings, map[string]any{"id": orgID}, &readResult)
+	require.NoError(t, err)
+	require.NotNil(t, readResult.Node.AccessInventorySettings)
+	assert.Equal(t, 5, readResult.Node.AccessInventorySettings.HideAfterMissingSyncs)
+
+	err = viewer.ExecuteShouldFail(
+		updateSettings,
+		map[string]any{
+			"input": map[string]any{
+				"organizationId":        orgID,
+				"hideAfterMissingSyncs": 4,
+			},
+		},
+	)
+	require.Error(t, err)
+
+	const updateCadence = `
+		mutation($input: UpdateAccessInventoryProviderSyncConfigInput!) {
+			updateAccessInventoryProviderSyncConfig(input: $input) {
+				accessInventoryProviderSyncConfig {
+					id
+					providerKey
+					syncCadence
+				}
+			}
+		}
+	`
+
+	var cadenceResult struct {
+		UpdateAccessInventoryProviderSyncConfig struct {
+			AccessInventoryProviderSyncConfig *struct {
+				ID          string `json:"id"`
+				ProviderKey string `json:"providerKey"`
+				SyncCadence string `json:"syncCadence"`
+			} `json:"accessInventoryProviderSyncConfig"`
+		} `json:"updateAccessInventoryProviderSyncConfig"`
+	}
+
+	err = owner.Execute(
+		updateCadence,
+		map[string]any{
+			"input": map[string]any{
+				"organizationId": orgID,
+				"providerKey":    "CSV",
+				"syncCadence":    "PT2H",
+			},
+		},
+		&cadenceResult,
+	)
+	require.NoError(t, err)
+	require.NotNil(t, cadenceResult.UpdateAccessInventoryProviderSyncConfig.AccessInventoryProviderSyncConfig)
+	assert.Equal(t, "CSV", cadenceResult.UpdateAccessInventoryProviderSyncConfig.AccessInventoryProviderSyncConfig.ProviderKey)
+
+	const listCadence = `
+		query($id: ID!) {
+			node(id: $id) {
+				... on Organization {
+					accessInventoryProviderSyncConfigs(first: 10) {
+						totalCount
+						edges {
+							node {
+								providerKey
+							}
+						}
+					}
+				}
+			}
+		}
+	`
+
+	var listResult struct {
+		Node struct {
+			AccessInventoryProviderSyncConfigs struct {
+				TotalCount int `json:"totalCount"`
+				Edges      []struct {
+					Node struct {
+						ProviderKey string `json:"providerKey"`
+					} `json:"node"`
+				} `json:"edges"`
+			} `json:"accessInventoryProviderSyncConfigs"`
+		} `json:"node"`
+	}
+
+	err = owner.Execute(listCadence, map[string]any{"id": orgID}, &listResult)
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, listResult.Node.AccessInventoryProviderSyncConfigs.TotalCount, 1)
+}
+
 func waitForAccessInventoryGrants(
 	t *testing.T,
 	client *testutil.Client,

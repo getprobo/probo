@@ -215,6 +215,70 @@ func NewAccessInventoryResourceEdge(
 	}
 }
 
+func NewAccessInventorySettings(s *coredata.AccessInventorySettings) *AccessInventorySettings {
+	return &AccessInventorySettings{
+		ID: s.ID,
+		Organization: &Organization{
+			ID: s.OrganizationID,
+		},
+		HideAfterMissingSyncs: s.HideAfterMissingSyncs,
+		ChangeEventRetention:  s.ChangeEventRetention,
+		SnapshotRetention:     s.SnapshotRetention,
+		CreatedAt:             s.CreatedAt,
+		UpdatedAt:             s.UpdatedAt,
+	}
+}
+
+func NewAccessInventoryProviderSyncConfig(
+	c *coredata.AccessInventoryProviderSyncConfig,
+) *AccessInventoryProviderSyncConfig {
+	return &AccessInventoryProviderSyncConfig{
+		ID: c.ID,
+		Organization: &Organization{
+			ID: c.OrganizationID,
+		},
+		ProviderKey: c.ProviderKey.String(),
+		SyncCadence: c.SyncCadence,
+		CreatedAt:   c.CreatedAt,
+		UpdatedAt:   c.UpdatedAt,
+	}
+}
+
+type (
+	AccessInventoryProviderSyncConfigOrderBy OrderBy[coredata.AccessInventoryProviderSyncConfigOrderField]
+
+	AccessInventoryProviderSyncConfigConnection struct {
+		TotalCount int
+		Edges      []*AccessInventoryProviderSyncConfigEdge
+		PageInfo   PageInfo
+
+		Resolver any
+		ParentID gid.GID
+	}
+)
+
+func NewAccessInventoryProviderSyncConfigConnection(
+	p *page.Page[*coredata.AccessInventoryProviderSyncConfig, coredata.AccessInventoryProviderSyncConfigOrderField],
+	parentType any,
+	parentID gid.GID,
+) *AccessInventoryProviderSyncConfigConnection {
+	edges := make([]*AccessInventoryProviderSyncConfigEdge, len(p.Data))
+
+	for i := range edges {
+		edges[i] = &AccessInventoryProviderSyncConfigEdge{
+			Cursor: p.Data[i].CursorKey(p.Cursor.OrderBy.Field),
+			Node:   NewAccessInventoryProviderSyncConfig(p.Data[i]),
+		}
+	}
+
+	return &AccessInventoryProviderSyncConfigConnection{
+		Edges:    edges,
+		PageInfo: *NewPageInfo(p),
+		Resolver: parentType,
+		ParentID: parentID,
+	}
+}
+
 func NewAccessInventoryResource(r *coredata.AccessInventoryResource) *AccessInventoryResource {
 	return &AccessInventoryResource{
 		ID: r.ID,

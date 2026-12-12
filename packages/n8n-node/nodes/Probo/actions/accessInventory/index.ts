@@ -23,6 +23,10 @@ import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
 import * as listPrincipalsOp from './listPrincipals.operation';
 import * as listResourcesOp from './listResources.operation';
+import * as getSettingsOp from './getSettings.operation';
+import * as updateSettingsOp from './updateSettings.operation';
+import * as listProviderSyncConfigsOp from './listProviderSyncConfigs.operation';
+import * as updateProviderSyncConfigOp from './updateProviderSyncConfig.operation';
 
 export const description: INodeProperties[] = [
 	{
@@ -60,6 +64,30 @@ export const description: INodeProperties[] = [
 				description: 'List access inventory resources',
 				action: 'List access inventory resources',
 			},
+			{
+				name: 'Get Settings',
+				value: 'getSettings',
+				description: 'Get live inventory hide-after settings',
+				action: 'Get live inventory settings',
+			},
+			{
+				name: 'Update Settings',
+				value: 'updateSettings',
+				description: 'Set live inventory hide-after-X',
+				action: 'Update live inventory settings',
+			},
+			{
+				name: 'List Provider Sync Configs',
+				value: 'listProviderSyncConfigs',
+				description: 'List provider sync cadence overrides',
+				action: 'List provider sync configs',
+			},
+			{
+				name: 'Update Provider Sync Config',
+				value: 'updateProviderSyncConfig',
+				description: 'Set a provider sync cadence override',
+				action: 'Update provider sync config',
+			},
 		],
 		default: 'getAll',
 	},
@@ -67,6 +95,10 @@ export const description: INodeProperties[] = [
 	...getAllOp.description,
 	...listPrincipalsOp.description,
 	...listResourcesOp.description,
+	...getSettingsOp.description,
+	...updateSettingsOp.description,
+	...listProviderSyncConfigsOp.description,
+	...updateProviderSyncConfigOp.description,
 ];
 
 export {
@@ -74,4 +106,8 @@ export {
 	getAllOp as getAll,
 	listPrincipalsOp as listPrincipals,
 	listResourcesOp as listResources,
+	getSettingsOp as getSettings,
+	updateSettingsOp as updateSettings,
+	listProviderSyncConfigsOp as listProviderSyncConfigs,
+	updateProviderSyncConfigOp as updateProviderSyncConfig,
 };

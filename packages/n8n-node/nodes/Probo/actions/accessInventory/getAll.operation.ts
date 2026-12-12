@@ -41,6 +41,50 @@ export const description: INodeProperties[] = [
 		description: 'Filter grants by access review source ID',
 	},
 	{
+		displayName: 'Principal ID',
+		name: 'principalId',
+		type: 'string',
+		displayOptions: {
+			show: {
+				resource: ['accessInventory'],
+				operation: ['getAll'],
+			},
+		},
+		default: '',
+		description: 'Filter grants by access inventory principal ID',
+	},
+	{
+		displayName: 'Resource ID',
+		name: 'resourceId',
+		type: 'string',
+		displayOptions: {
+			show: {
+				resource: ['accessInventory'],
+				operation: ['getAll'],
+			},
+		},
+		default: '',
+		description: 'Filter grants by access inventory resource ID',
+	},
+	{
+		displayName: 'Presence',
+		name: 'presence',
+		type: 'options',
+		displayOptions: {
+			show: {
+				resource: ['accessInventory'],
+				operation: ['getAll'],
+			},
+		},
+		options: [
+			{ name: 'Any', value: '' },
+			{ name: 'Present', value: 'PRESENT' },
+			{ name: 'Disappeared', value: 'DISAPPEARED' },
+		],
+		default: '',
+		description: 'Filter grants by presence',
+	},
+	{
 		displayName: 'Include Disappeared',
 		name: 'includeDisappeared',
 		type: 'boolean',
@@ -91,6 +135,9 @@ export async function execute(
 ): Promise<INodeExecutionData[]> {
 	const organizationId = this.getNodeParameter('organizationId', itemIndex, '', { extractValue: true }) as string;
 	const accessReviewSourceId = this.getNodeParameter('accessReviewSourceId', itemIndex, '') as string;
+	const principalId = this.getNodeParameter('principalId', itemIndex, '') as string;
+	const resourceId = this.getNodeParameter('resourceId', itemIndex, '') as string;
+	const presence = this.getNodeParameter('presence', itemIndex, '') as string;
 	const includeDisappeared = this.getNodeParameter('includeDisappeared', itemIndex) as boolean;
 	const returnAll = this.getNodeParameter('returnAll', itemIndex) as boolean;
 	const limit = this.getNodeParameter('limit', itemIndex, 50) as number;
@@ -98,6 +145,15 @@ export async function execute(
 	const filter: IDataObject = {};
 	if (accessReviewSourceId) {
 		filter.accessReviewSourceId = accessReviewSourceId;
+	}
+	if (principalId) {
+		filter.principalId = principalId;
+	}
+	if (resourceId) {
+		filter.resourceId = resourceId;
+	}
+	if (presence) {
+		filter.presence = presence;
 	}
 	if (includeDisappeared) {
 		filter.includeDisappeared = true;

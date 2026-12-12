@@ -19,6 +19,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/validator"
 )
 
 // Organization is the resolver for the organization field.
@@ -112,10 +113,10 @@ func (r *accessInventoryGrantResolver) Permission(ctx context.Context, obj *type
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *accessInventoryGrantConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessInventoryGrantConnection) (int, error) {
+func (r *accessInventoryGrantConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessInventoryGrantConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, accessreview.ActionInventoryGrantList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -129,15 +130,15 @@ func (r *accessInventoryGrantConnectionResolver) TotalCount(ctx context.Context,
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count access inventory grants", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return &count, nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // Organization is the resolver for the organization field.
@@ -189,10 +190,10 @@ func (r *accessInventoryPrincipalResolver) Permission(ctx context.Context, obj *
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *accessInventoryPrincipalConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessInventoryPrincipalConnection) (int, error) {
+func (r *accessInventoryPrincipalConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessInventoryPrincipalConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, accessreview.ActionInventoryPrincipalList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -206,15 +207,59 @@ func (r *accessInventoryPrincipalConnectionResolver) TotalCount(ctx context.Cont
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count access inventory principals", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return &count, nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
+}
+
+// Organization is the resolver for the organization field.
+func (r *accessInventoryProviderSyncConfigResolver) Organization(ctx context.Context, obj *types.AccessInventoryProviderSyncConfig) (*types.Organization, error) {
+	if _, err := r.authorize(ctx, obj.ID, probo.ActionOrganizationGet); err != nil {
+		return nil, err
+	}
+
+	loaders := dataloader.FromContext(ctx)
+
+	organization, err := loaders.Organization.Load(ctx, obj.Organization.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load organization", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewOrganization(organization), nil
+}
+
+// Permission is the resolver for the permission field.
+func (r *accessInventoryProviderSyncConfigResolver) Permission(ctx context.Context, obj *types.AccessInventoryProviderSyncConfig, action string) (bool, error) {
+	return r.Resolver.Permission(ctx, obj, action)
+}
+
+// TotalCount is the resolver for the totalCount field.
+func (r *accessInventoryProviderSyncConfigConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessInventoryProviderSyncConfigConnection) (*int, error) {
+	scope, err := r.authorize(ctx, obj.ParentID, accessreview.ActionInventoryProviderSyncConfigList)
+	if err != nil {
+		return nil, err
+	}
+
+	count, err := r.accessReview.CountInventoryProviderSyncConfigs(ctx, scope, obj.ParentID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot count access inventory provider sync configs", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &count, nil
 }
 
 // Organization is the resolver for the organization field.
@@ -266,10 +311,10 @@ func (r *accessInventoryResourceResolver) Permission(ctx context.Context, obj *t
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *accessInventoryResourceConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessInventoryResourceConnection) (int, error) {
+func (r *accessInventoryResourceConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessInventoryResourceConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, accessreview.ActionInventoryResourceList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -283,15 +328,103 @@ func (r *accessInventoryResourceConnectionResolver) TotalCount(ctx context.Conte
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count access inventory resources", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return &count, nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
+}
+
+// Organization is the resolver for the organization field.
+func (r *accessInventorySettingsResolver) Organization(ctx context.Context, obj *types.AccessInventorySettings) (*types.Organization, error) {
+	if _, err := r.authorize(ctx, obj.ID, probo.ActionOrganizationGet); err != nil {
+		return nil, err
+	}
+
+	loaders := dataloader.FromContext(ctx)
+
+	organization, err := loaders.Organization.Load(ctx, obj.Organization.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load organization", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewOrganization(organization), nil
+}
+
+// Permission is the resolver for the permission field.
+func (r *accessInventorySettingsResolver) Permission(ctx context.Context, obj *types.AccessInventorySettings, action string) (bool, error) {
+	return r.Resolver.Permission(ctx, obj, action)
+}
+
+// UpdateAccessInventorySettings is the resolver for the updateAccessInventorySettings field.
+func (r *mutationResolver) UpdateAccessInventorySettings(ctx context.Context, input types.UpdateAccessInventorySettingsInput) (*types.UpdateAccessInventorySettingsPayload, error) {
+	scope, err := r.authorize(ctx, input.OrganizationID, accessreview.ActionInventorySettingsUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	settings, err := r.accessReview.UpdateInventorySettings(
+		ctx,
+		scope,
+		&accessreview.UpdateInventorySettingsRequest{
+			OrganizationID:        input.OrganizationID,
+			HideAfterMissingSyncs: input.HideAfterMissingSyncs,
+		},
+	)
+	if err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot update access inventory settings", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.UpdateAccessInventorySettingsPayload{
+		AccessInventorySettings: types.NewAccessInventorySettings(settings),
+	}, nil
+}
+
+// UpdateAccessInventoryProviderSyncConfig is the resolver for the updateAccessInventoryProviderSyncConfig field.
+func (r *mutationResolver) UpdateAccessInventoryProviderSyncConfig(ctx context.Context, input types.UpdateAccessInventoryProviderSyncConfigInput) (*types.UpdateAccessInventoryProviderSyncConfigPayload, error) {
+	scope, err := r.authorize(ctx, input.OrganizationID, accessreview.ActionInventoryProviderSyncConfigUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	config, err := r.accessReview.UpdateInventoryProviderSyncConfig(
+		ctx,
+		scope,
+		&accessreview.UpdateInventoryProviderSyncConfigRequest{
+			OrganizationID: input.OrganizationID,
+			ProviderKey:    coredata.AccessInventoryProviderKey(input.ProviderKey),
+			SyncCadence:    input.SyncCadence,
+		},
+	)
+	if err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot update access inventory provider sync config", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.UpdateAccessInventoryProviderSyncConfigPayload{
+		AccessInventoryProviderSyncConfig: types.NewAccessInventoryProviderSyncConfig(config),
+	}, nil
 }
 
 // AccessInventoryGrant returns schema.AccessInventoryGrantResolver implementation.
@@ -314,6 +447,16 @@ func (r *Resolver) AccessInventoryPrincipalConnection() schema.AccessInventoryPr
 	return &accessInventoryPrincipalConnectionResolver{r}
 }
 
+// AccessInventoryProviderSyncConfig returns schema.AccessInventoryProviderSyncConfigResolver implementation.
+func (r *Resolver) AccessInventoryProviderSyncConfig() schema.AccessInventoryProviderSyncConfigResolver {
+	return &accessInventoryProviderSyncConfigResolver{r}
+}
+
+// AccessInventoryProviderSyncConfigConnection returns schema.AccessInventoryProviderSyncConfigConnectionResolver implementation.
+func (r *Resolver) AccessInventoryProviderSyncConfigConnection() schema.AccessInventoryProviderSyncConfigConnectionResolver {
+	return &accessInventoryProviderSyncConfigConnectionResolver{r}
+}
+
 // AccessInventoryResource returns schema.AccessInventoryResourceResolver implementation.
 func (r *Resolver) AccessInventoryResource() schema.AccessInventoryResourceResolver {
 	return &accessInventoryResourceResolver{r}
@@ -324,11 +467,19 @@ func (r *Resolver) AccessInventoryResourceConnection() schema.AccessInventoryRes
 	return &accessInventoryResourceConnectionResolver{r}
 }
 
+// AccessInventorySettings returns schema.AccessInventorySettingsResolver implementation.
+func (r *Resolver) AccessInventorySettings() schema.AccessInventorySettingsResolver {
+	return &accessInventorySettingsResolver{r}
+}
+
 type (
-	accessInventoryGrantResolver               struct{ *Resolver }
-	accessInventoryGrantConnectionResolver     struct{ *Resolver }
-	accessInventoryPrincipalResolver           struct{ *Resolver }
-	accessInventoryPrincipalConnectionResolver struct{ *Resolver }
-	accessInventoryResourceResolver            struct{ *Resolver }
-	accessInventoryResourceConnectionResolver  struct{ *Resolver }
+	accessInventoryGrantResolver                        struct{ *Resolver }
+	accessInventoryGrantConnectionResolver              struct{ *Resolver }
+	accessInventoryPrincipalResolver                    struct{ *Resolver }
+	accessInventoryPrincipalConnectionResolver          struct{ *Resolver }
+	accessInventoryProviderSyncConfigResolver           struct{ *Resolver }
+	accessInventoryProviderSyncConfigConnectionResolver struct{ *Resolver }
+	accessInventoryResourceResolver                     struct{ *Resolver }
+	accessInventoryResourceConnectionResolver           struct{ *Resolver }
+	accessInventorySettingsResolver                     struct{ *Resolver }
 )

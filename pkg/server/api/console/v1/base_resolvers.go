@@ -753,6 +753,26 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewAccessInventoryPrincipal(principal), nil
 		}
+	case coredata.AccessInventorySettingsEntityType:
+		action = accessreview.ActionInventorySettingsGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			settings, err := r.accessReview.GetInventorySettingsByID(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAccessInventorySettings(settings), nil
+		}
+	case coredata.AccessInventoryProviderSyncConfigEntityType:
+		action = accessreview.ActionInventoryProviderSyncConfigGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			config, err := r.accessReview.GetInventoryProviderSyncConfig(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAccessInventoryProviderSyncConfig(config), nil
+		}
 	case coredata.AccessInventoryResourceEntityType:
 		action = accessreview.ActionInventoryResourceGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {

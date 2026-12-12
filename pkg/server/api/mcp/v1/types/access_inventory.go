@@ -25,6 +25,52 @@ import (
 	"go.probo.inc/probo/pkg/page"
 )
 
+func NewAccessInventorySettings(s *coredata.AccessInventorySettings) *AccessInventorySettings {
+	return &AccessInventorySettings{
+		ID:                    s.ID,
+		OrganizationID:        s.OrganizationID,
+		HideAfterMissingSyncs: s.HideAfterMissingSyncs,
+		ChangeEventRetention:  s.ChangeEventRetention,
+		SnapshotRetention:     s.SnapshotRetention,
+		CreatedAt:             s.CreatedAt,
+		UpdatedAt:             s.UpdatedAt,
+	}
+}
+
+func NewAccessInventoryProviderSyncConfig(
+	c *coredata.AccessInventoryProviderSyncConfig,
+) *AccessInventoryProviderSyncConfig {
+	return &AccessInventoryProviderSyncConfig{
+		ID:             c.ID,
+		OrganizationID: c.OrganizationID,
+		ProviderKey:    c.ProviderKey.String(),
+		SyncCadence:    c.SyncCadence,
+		CreatedAt:      c.CreatedAt,
+		UpdatedAt:      c.UpdatedAt,
+	}
+}
+
+func NewListAccessInventoryProviderSyncConfigsOutput(
+	p *page.Page[*coredata.AccessInventoryProviderSyncConfig, coredata.AccessInventoryProviderSyncConfigOrderField],
+) ListAccessInventoryProviderSyncConfigsOutput {
+	configs := make([]*AccessInventoryProviderSyncConfig, 0, len(p.Data))
+	for _, config := range p.Data {
+		configs = append(configs, NewAccessInventoryProviderSyncConfig(config))
+	}
+
+	var nextCursor *page.CursorKey
+
+	if p.Info.HasNext && len(p.Data) > 0 {
+		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		nextCursor = &cursorKey
+	}
+
+	return ListAccessInventoryProviderSyncConfigsOutput{
+		NextCursor: nextCursor,
+		Configs:    configs,
+	}
+}
+
 func NewAccessInventoryGrant(g *coredata.AccessInventoryGrant) *AccessInventoryGrant {
 	return &AccessInventoryGrant{
 		ID:                      g.ID,

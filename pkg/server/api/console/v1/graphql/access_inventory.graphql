@@ -89,8 +89,8 @@ input AccessInventoryResourceFilter
 
 type AccessInventoryPrincipal implements Node {
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
-    source: AccessReviewSource! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
+    source: AccessReviewSource @goField(forceResolver: true)
     principalKey: String!
     email: String!
     fullName: String!
@@ -113,8 +113,8 @@ type AccessInventoryPrincipal implements Node {
 
 type AccessInventoryResource implements Node {
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
-    source: AccessReviewSource! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
+    source: AccessReviewSource @goField(forceResolver: true)
     resourceKey: String!
     displayName: String!
     kind: String!
@@ -128,10 +128,10 @@ type AccessInventoryResource implements Node {
 
 type AccessInventoryGrant implements Node {
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
-    source: AccessReviewSource! @goField(forceResolver: true)
-    principal: AccessInventoryPrincipal! @goField(forceResolver: true)
-    resource: AccessInventoryResource! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
+    source: AccessReviewSource @goField(forceResolver: true)
+    principal: AccessInventoryPrincipal @goField(forceResolver: true)
+    resource: AccessInventoryResource @goField(forceResolver: true)
     principalKey: String!
     resourceKey: String!
     entitlementKey: String!
@@ -151,7 +151,7 @@ type AccessInventoryGrantConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessInventoryGrantConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AccessInventoryGrantEdge!]!
     pageInfo: PageInfo!
 }
@@ -165,7 +165,7 @@ type AccessInventoryPrincipalConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessInventoryPrincipalConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AccessInventoryPrincipalEdge!]!
     pageInfo: PageInfo!
 }
@@ -179,7 +179,7 @@ type AccessInventoryResourceConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessInventoryResourceConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AccessInventoryResourceEdge!]!
     pageInfo: PageInfo!
 }
@@ -187,4 +187,83 @@ type AccessInventoryResourceConnection
 type AccessInventoryResourceEdge {
     cursor: CursorKey!
     node: AccessInventoryResource!
+}
+
+type AccessInventorySettings implements Node {
+    id: ID!
+    organization: Organization @goField(forceResolver: true)
+    hideAfterMissingSyncs: Int!
+    changeEventRetention: TimeSpan
+    snapshotRetention: TimeSpan
+    createdAt: Datetime!
+    updatedAt: Datetime!
+    permission(action: String!): Boolean! @goField(forceResolver: true)
+}
+
+enum AccessInventoryProviderSyncConfigOrderField
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.AccessInventoryProviderSyncConfigOrderField"
+    ) {
+    CREATED_AT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AccessInventoryProviderSyncConfigOrderFieldCreatedAt"
+        )
+}
+
+input AccessInventoryProviderSyncConfigOrder {
+    direction: OrderDirection!
+    field: AccessInventoryProviderSyncConfigOrderField!
+}
+
+type AccessInventoryProviderSyncConfig implements Node {
+    id: ID!
+    organization: Organization @goField(forceResolver: true)
+    providerKey: String!
+    syncCadence: TimeSpan!
+    createdAt: Datetime!
+    updatedAt: Datetime!
+    permission(action: String!): Boolean! @goField(forceResolver: true)
+}
+
+type AccessInventoryProviderSyncConfigConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessInventoryProviderSyncConfigConnection"
+    ) {
+    totalCount: Int @goField(forceResolver: true)
+    edges: [AccessInventoryProviderSyncConfigEdge!]!
+    pageInfo: PageInfo!
+}
+
+type AccessInventoryProviderSyncConfigEdge {
+    cursor: CursorKey!
+    node: AccessInventoryProviderSyncConfig!
+}
+
+input UpdateAccessInventorySettingsInput {
+    organizationId: ID!
+    hideAfterMissingSyncs: Int!
+}
+
+type UpdateAccessInventorySettingsPayload {
+    accessInventorySettings: AccessInventorySettings
+}
+
+input UpdateAccessInventoryProviderSyncConfigInput {
+    organizationId: ID!
+    providerKey: String!
+    syncCadence: TimeSpan!
+}
+
+type UpdateAccessInventoryProviderSyncConfigPayload {
+    accessInventoryProviderSyncConfig: AccessInventoryProviderSyncConfig
+}
+
+extend type Mutation {
+    updateAccessInventorySettings(
+        input: UpdateAccessInventorySettingsInput!
+    ): UpdateAccessInventorySettingsPayload
+
+    updateAccessInventoryProviderSyncConfig(
+        input: UpdateAccessInventoryProviderSyncConfigInput!
+    ): UpdateAccessInventoryProviderSyncConfigPayload
 }
