@@ -125,6 +125,7 @@ func (s *Service) UpdateInventorySettings(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
 			existing := &coredata.AccessInventorySettings{}
+
 			err := existing.LoadByOrganizationID(ctx, tx, scope, req.OrganizationID)
 			switch {
 			case err == nil:
@@ -201,7 +202,9 @@ func (s *Service) CountInventoryProviderSyncConfigs(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			var configs coredata.AccessInventoryProviderSyncConfigs
+
 			var err error
+
 			count, err = configs.CountByOrganizationID(ctx, conn, scope, organizationID)
 
 			return err
