@@ -23,6 +23,7 @@ package accessreview
 import (
 	"context"
 	"io"
+	"sync"
 	"testing"
 	"time"
 
@@ -101,8 +102,16 @@ func TestSyncNow_EnqueuesQueuedRun(t *testing.T) {
 	}))
 }
 
+// inventorySyncScheduleClaimMu serializes scheduler claims. Parallel tests
+// that park other due sources would otherwise push this source out of the
+// due set before Claim runs.
+var inventorySyncScheduleClaimMu sync.Mutex
+
 func TestInventorySyncScheduler_EnqueuesDueSource(t *testing.T) {
 	t.Parallel()
+
+	inventorySyncScheduleClaimMu.Lock()
+	t.Cleanup(inventorySyncScheduleClaimMu.Unlock)
 
 	client := test.PGClient(t)
 	ctx := context.Background()
