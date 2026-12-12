@@ -31,9 +31,10 @@ import { Select } from "@probo/ui/src/v2/Select/Select";
 import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
 import { SelectPopup } from "@probo/ui/src/v2/Select/SelectPopup";
 import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
+import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { type ReactNode, Suspense, useEffect, useId, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFragment } from "react-relay";
 import { graphql } from "relay-runtime";
@@ -41,7 +42,7 @@ import { graphql } from "relay-runtime";
 import type { InventoryAssetDetailsCard_asset$key } from "#/__generated__/core/InventoryAssetDetailsCard_asset.graphql";
 import type { InventoryAssetDetailsCardMutation } from "#/__generated__/core/InventoryAssetDetailsCardMutation.graphql";
 import { PeopleMenu } from "#/components/people/PeopleMenu";
-import { ResourceTagEditor } from "#/components/tags/ResourceTagEditor";
+import { ResourceTagEditor, type ResourceTagEditorHandle } from "#/components/tags/ResourceTagEditor";
 import { TagList } from "#/components/tags/TagList";
 import { TonedCard } from "#/components/TonedCard/TonedCard";
 import { useMutation } from "#/lib/relay/useMutation";
@@ -136,6 +137,11 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   const [ownerEmail, setOwnerEmail] = useState(asset.owner?.emailAddress ?? "");
   const loadedThirdPartyIds = asset.thirdParties?.edges.flatMap(edge => edge.node == null ? [] : [edge.node.id]) ?? [];
   const [thirdPartyIds, setThirdPartyIds] = useState(loadedThirdPartyIds);
+  const [tagsDirty, setTagsDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const tagEditorRef = useRef<ResourceTagEditorHandle>(null);
+  const toast = useToast();
   const [updateAsset, isUpdating] = useMutation<InventoryAssetDetailsCardMutation>(
     updateInventoryAssetMutation,
     {
@@ -144,7 +150,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
     },
   );
   const { root, property, wide, group, controls } = assetCardFields();
-  const dirty = assetDraftDirty({
+  const fieldsDirty = assetDraftDirty({
     name,
     amount,
     assetType,
@@ -154,6 +160,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
     asset,
     loadedThirdPartyIds,
   });
+  const dirty = fieldsDirty || tagsDirty;
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
@@ -164,6 +171,8 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   const showDeactivate = canDeactivate && onDeactivate != null;
   const showRestore = canRestore && onRestore != null;
   const canEditTags = (asset.canAttachTag ?? false) || (asset.canDetachTag ?? false);
+  const showSave = canUpdate || canEditTags;
+  const savingChanges = saving || isUpdating;
   const empty = t("list.emptyValue");
   const amountError = invalidAssetAmount(amount)
     ? t("details.validation.amountRequired")
@@ -171,30 +180,70 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   const connector = asset.connector;
 
   function onSubmit() {
-    const trimmedName = name.trim();
-    const trimmedDataTypes = dataTypesStored.trim();
-    const parsedAmount = Number(amount);
-    if (trimmedName === "" || invalidAssetAmount(amount)) {
+    if (savingRef.current) {
       return;
     }
 
-    setName(trimmedName);
-    setAmount(String(parsedAmount));
-    setDataTypesStored(trimmedDataTypes);
+    const trimmedName = name.trim();
+    const trimmedDataTypes = dataTypesStored.trim();
+    const parsedAmount = Number(amount);
+    if (canUpdate && (trimmedName === "" || invalidAssetAmount(amount))) {
+      return;
+    }
+
+    // A clean asset still saves, matching the button's previous behavior.
+    // Tag-only edits skip that write so they do not bump the asset row.
+    const saveFields = canUpdate && (fieldsDirty || !tagsDirty);
+    const saveTags = tagsDirty;
+    if (!saveFields && !saveTags) {
+      return;
+    }
+
+    if (saveFields) {
+      setName(trimmedName);
+      setAmount(String(parsedAmount));
+      setDataTypesStored(trimmedDataTypes);
+    }
     const thirdPartiesChanged = !sameIds(thirdPartyIds, loadedThirdPartyIds);
-    void updateAsset({
-      variables: {
-        input: {
-          id: asset.id,
-          name: trimmedName,
-          amount: parsedAmount,
-          assetType,
-          ownerId,
-          dataTypesStored: trimmedDataTypes,
-          ...(thirdPartiesChanged ? { thirdPartyIds } : {}),
-        },
-      },
-    }).catch(() => {});
+    savingRef.current = true;
+    setSaving(true);
+    void (async () => {
+      try {
+        if (saveFields) {
+          // The asset payload includes the tag connection. Write it first so
+          // that response cannot restore tags this save is about to change.
+          await updateAsset({
+            variables: {
+              input: {
+                id: asset.id,
+                name: trimmedName,
+                amount: parsedAmount,
+                assetType,
+                ownerId,
+                dataTypesStored: trimmedDataTypes,
+                ...(thirdPartiesChanged ? { thirdPartyIds } : {}),
+              },
+            },
+          }, saveTags ? { successMessage: "" } : undefined);
+        }
+        if (saveTags) {
+          const editor = tagEditorRef.current;
+          if (editor == null) {
+            throw new Error(t("details.tagsEditor.errors.save"));
+          }
+          await editor.save();
+          toast.add({
+            title: t("list.messages.saved"),
+            type: "success",
+          });
+        }
+      } catch {
+        // The mutation reports its own error toast.
+      } finally {
+        savingRef.current = false;
+        setSaving(false);
+      }
+    })();
   }
 
   return (
@@ -210,7 +259,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
           <AssetStatusBadge status={asset.status} />
         </span>
       )}
-      control={canUpdate || showDeactivate || showRestore
+      control={showSave || showDeactivate || showRestore
         ? (
             <div className={controls()}>
               {canDeactivate && onDeactivate != null && (
@@ -234,9 +283,9 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
                   {t("list.actions.restore")}
                 </Button>
               )}
-              {canUpdate && (
-                <Button type="submit" form={formId} loading={isUpdating}>
-                  {isUpdating ? t("list.actions.saving") : t("list.actions.save")}
+              {showSave && (
+                <Button type="submit" form={formId} loading={savingChanges}>
+                  {savingChanges ? t("list.actions.saving") : t("list.actions.save")}
                 </Button>
               )}
             </div>
@@ -366,6 +415,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
             {canEditTags
               ? (
                   <ResourceTagEditor
+                    ref={tagEditorRef}
                     id={tagsId}
                     taggableKey={asset}
                     organizationId={asset.organization.id}
@@ -374,6 +424,8 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
                     canCreate={asset.organization.canCreateTag ?? false}
                     canList={asset.organization.canListTags ?? false}
                     labels={assetTagEditorLabels(t)}
+                    disabled={savingChanges}
+                    onDirtyChange={setTagsDirty}
                   />
                 )
               : <TagList taggableKey={asset} labels={assetTagListLabels(t)} />}
