@@ -52,10 +52,10 @@ export const accessInventoryGrantPageQuery = graphql`
         entitlementDisplayName
         entitlementKey
         presence
-        organization {
+        organization @required(action: THROW) {
           id
         }
-        principal {
+        principal @required(action: THROW) {
           email
           fullName
         }

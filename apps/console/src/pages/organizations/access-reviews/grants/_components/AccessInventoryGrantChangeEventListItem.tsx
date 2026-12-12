@@ -65,9 +65,13 @@ function changeTypeBadgeColor(
 }
 
 function presenceLabel(
-  presence: "PRESENT" | "DISAPPEARED",
+  presence: "PRESENT" | "DISAPPEARED" | null | undefined,
   t: (key: string) => string,
 ): string {
+  if (presence == null) {
+    return "";
+  }
+
   return t(
     presence === "DISAPPEARED"
       ? "grants.presence.disappeared"
@@ -141,7 +145,7 @@ export function AccessInventoryGrantChangeEventListItem({
               : (
                   <div className={snapshotBody()}>
                     <Text size={2} highContrast>
-                      {event.before.entitlementDisplayName.trim()
+                      {event.before.entitlementDisplayName?.trim()
                         || entitlementFallback}
                     </Text>
                     <Text size={1} color="faint">
@@ -163,7 +167,7 @@ export function AccessInventoryGrantChangeEventListItem({
               : (
                   <div className={snapshotBody()}>
                     <Text size={2} highContrast>
-                      {event.after.entitlementDisplayName.trim()
+                      {event.after.entitlementDisplayName?.trim()
                         || entitlementFallback}
                     </Text>
                     <Text size={1} color="faint">
