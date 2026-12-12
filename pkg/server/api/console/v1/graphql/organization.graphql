@@ -146,6 +146,43 @@ type Organization implements Node {
         orderBy: AccessReviewCampaignOrder
     ): AccessReviewCampaignConnection @goField(forceResolver: true)
 
+    accessInventoryGrants(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AccessInventoryGrantOrder
+        filter: AccessInventoryGrantFilter
+    ): AccessInventoryGrantConnection @goField(forceResolver: true)
+
+    accessInventoryPrincipals(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AccessInventoryPrincipalOrder
+        filter: AccessInventoryPrincipalFilter
+    ): AccessInventoryPrincipalConnection @goField(forceResolver: true)
+
+    accessInventoryResources(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AccessInventoryResourceOrder
+        filter: AccessInventoryResourceFilter
+    ): AccessInventoryResourceConnection @goField(forceResolver: true)
+
+    accessInventorySettings: AccessInventorySettings @goField(forceResolver: true)
+
+    accessInventoryProviderSyncConfigs(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AccessInventoryProviderSyncConfigOrder
+    ): AccessInventoryProviderSyncConfigConnection @goField(forceResolver: true)
+
     assetListDocument: Document @goField(forceResolver: true)
 
     """
