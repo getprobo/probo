@@ -495,7 +495,8 @@ func TestApplyInventorySyncJitter_CapsFailureBackoff(t *testing.T) {
 }
 
 func TestUpdateSource_EnqueuesSyncOnCSVUpload(t *testing.T) {
-	// Not parallel: leaves a cross-tenant QUEUED run until cleanup.
+	t.Parallel()
+
 	client := test.PGClient(t)
 	ctx := context.Background()
 	logger := log.NewLogger(log.WithOutput(io.Discard))
@@ -547,7 +548,8 @@ func TestUpdateSource_EnqueuesSyncOnCSVUpload(t *testing.T) {
 }
 
 func TestUpdateSource_EnqueuesQueuedWhileRunning(t *testing.T) {
-	// Not parallel: leaves a cross-tenant QUEUED run until cleanup.
+	t.Parallel()
+
 	client := test.PGClient(t)
 	ctx := context.Background()
 	logger := log.NewLogger(log.WithOutput(io.Discard))
@@ -624,7 +626,8 @@ func TestUpdateSource_NameOnlyDoesNotEnqueueSync(t *testing.T) {
 }
 
 func TestSyncNow_EnqueuesProboMembershipsSource(t *testing.T) {
-	// Not parallel: leaves a cross-tenant QUEUED run until cleanup.
+	t.Parallel()
+
 	client := test.PGClient(t)
 	ctx := context.Background()
 	logger := log.NewLogger(log.WithOutput(io.Discard))
@@ -658,7 +661,8 @@ func TestSyncNow_EnqueuesProboMembershipsSource(t *testing.T) {
 }
 
 func TestInventorySyncScheduler_EnqueuesDueMembershipsSource(t *testing.T) {
-	// Not parallel: shares the cross-tenant due-source claim queue.
+	t.Parallel()
+
 	client := test.PGClient(t)
 	ctx := context.Background()
 	logger := log.NewLogger(log.WithOutput(io.Discard))
