@@ -50,16 +50,16 @@ export const description: INodeProperties[] = [
 				action: 'Get an access inventory grant',
 			},
 			{
-				name: 'Get Many',
-				value: 'getAll',
-				description: 'Get many access inventory grants',
-				action: 'Get many access inventory grants',
-			},
-			{
 				name: 'Get Change Event',
 				value: 'getChangeEvent',
 				description: 'Get one access inventory change event',
 				action: 'Get an access inventory change event',
+			},
+			{
+				name: 'Get Many',
+				value: 'getAll',
+				description: 'Get many access inventory grants',
+				action: 'Get many access inventory grants',
 			},
 			{
 				name: 'Get Settings',
