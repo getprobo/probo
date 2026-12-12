@@ -882,6 +882,7 @@ func TestAssetSync_UnchangedListWritesChangeEvent(t *testing.T) {
 	require.Len(t, events, 4)
 
 	var created int
+
 	var refreshes int
 
 	for _, event := range events {
@@ -896,11 +897,13 @@ func TestAssetSync_UnchangedListWritesChangeEvent(t *testing.T) {
 		}
 
 		refreshes++
+
 		assert.False(t, payloadHas(event.After, "name"))
 	}
 
 	assert.Equal(t, 1, created)
 	assert.Equal(t, 1, refreshes)
+
 	added, removed := tagChangeNames(events)
 	assert.ElementsMatch(t, []string{"aws/region:us-east-1", "aws/account:222222222222"}, added)
 	assert.Empty(t, removed)
@@ -960,11 +963,13 @@ func assertImportedTagEvents(t *testing.T, events coredata.AssetChangeEvents) {
 	for _, event := range events {
 		_, added := tagPayloadName(event.After)
 		_, removed := tagPayloadName(event.Before)
+
 		if !added && !removed {
 			continue
 		}
 
 		tagged++
+
 		require.NotNil(t, event.AssetSyncID)
 		assert.Nil(t, event.ActorID)
 		assert.Equal(t, coredata.AssetChangeTypeUpdated, event.ChangeType)
