@@ -188,27 +188,15 @@ var (
 func formatDisplayBaseURL(rawURL string) string {
 	trimmed := strings.TrimPrefix(rawURL, "https://")
 	trimmed = strings.TrimPrefix(trimmed, "http://")
+
 	return strings.TrimRight(trimmed, "/")
 }
 
-func capDocuments(docs []DocumentSummary) ([]DocumentSummary, int) {
-	if len(docs) <= maxVisibleItems {
-		return docs, 0
-	}
-	return docs[:maxVisibleItems], len(docs) - maxVisibleItems
-}
-
-func capTasks(tasks []TaskSummary) ([]TaskSummary, int) {
-	if len(tasks) <= maxVisibleItems {
-		return tasks, 0
-	}
-	return tasks[:maxVisibleItems], len(tasks) - maxVisibleItems
-}
-
-func capStrings(items []string) ([]string, int) {
+func capItems[T any](items []T) ([]T, int) {
 	if len(items) <= maxVisibleItems {
 		return items, 0
 	}
+
 	return items[:maxVisibleItems], len(items) - maxVisibleItems
 }
 
@@ -342,7 +330,7 @@ func (p *Presenter) RenderDocumentApproval(
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	visibleDocs, remaining := capDocuments(documents)
+	visibleDocs, remaining := capItems(documents)
 
 	data := struct {
 		*CommonVariables
@@ -379,7 +367,7 @@ func (p *Presenter) RenderDocumentSigning(
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	visibleDocs, remaining := capDocuments(documents)
+	visibleDocs, remaining := capItems(documents)
 
 	data := struct {
 		*CommonVariables
@@ -416,7 +404,7 @@ func (p *Presenter) RenderTaskAssigned(
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	visibleTasks, remaining := capTasks(tasks)
+	visibleTasks, remaining := capItems(tasks)
 
 	data := struct {
 		*CommonVariables
@@ -453,7 +441,7 @@ func (p *Presenter) RenderTaskMentioned(
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	visibleTasks, remaining := capTasks(tasks)
+	visibleTasks, remaining := capItems(tasks)
 
 	data := struct {
 		*CommonVariables
@@ -488,9 +476,9 @@ func (p *Presenter) RenderNotificationDigest(
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	visibleSigs, remSigs := capDocuments(organization.Signatures)
-	visibleApprovals, remApprovals := capDocuments(organization.Approvals)
-	visibleTasks, remTasks := capTasks(organization.Tasks)
+	visibleSigs, remSigs := capItems(organization.Signatures)
+	visibleApprovals, remApprovals := capItems(organization.Approvals)
+	visibleTasks, remTasks := capItems(organization.Tasks)
 	totalCount := len(organization.Signatures) + len(organization.Approvals) + len(organization.Tasks)
 
 	view := notificationDigestOrganizationView{
@@ -620,7 +608,7 @@ func (p *Presenter) RenderCompliancePortalDocumentAccessRejected(
 		return "", "", nil, fmt.Errorf("cannot get common variables: %w", err)
 	}
 
-	visibleFiles, remaining := capStrings(fileNames)
+	visibleFiles, remaining := capItems(fileNames)
 
 	data := struct {
 		*CommonVariables
