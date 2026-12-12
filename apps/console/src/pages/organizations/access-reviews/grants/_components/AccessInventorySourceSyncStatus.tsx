@@ -24,6 +24,7 @@ import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useTranslation } from "react-i18next";
 import { graphql } from "relay-runtime";
 
+import type { AccessInventorySourceSyncStatusMutation } from "#/__generated__/core/AccessInventorySourceSyncStatusMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
 
 import { accessReviewSourceLabel } from "../../_lib/sourceLabel";
@@ -73,7 +74,7 @@ export function AccessInventorySourceSyncStatus({
 }: AccessInventorySourceSyncStatusProps) {
   const { i18n, t } = useTranslation("organizations/access-reviews");
   const [syncAccessInventory, isSyncing]
-    = useMutation(syncAccessInventoryMutation, {
+    = useMutation<AccessInventorySourceSyncStatusMutation>(syncAccessInventoryMutation, {
       errorToast: t("grants.sync.errors.sync"),
     });
   const { root } = accessInventoryGrantsList();
