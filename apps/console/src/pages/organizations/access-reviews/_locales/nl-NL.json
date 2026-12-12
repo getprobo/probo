@@ -44,8 +44,15 @@
       "next": "Volgende synchronisatie: {{time}}",
       "failures": "Opeenvolgende fouten: {{count}}",
       "latest": "Laatste uitvoering: {{status}}",
+      "statuses": {
+        "queued": "In wachtrij",
+        "running": "Bezig",
+        "success": "Geslaagd",
+        "failed": "Mislukt"
+      },
       "errors": {
-        "sync": "Synchronisatie kon niet worden gestart"
+        "sync": "Synchronisatie kon niet worden gestart",
+        "loadSources": "Meer bronnen konden niet worden geladen"
       }
     }
   }

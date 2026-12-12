@@ -67,10 +67,30 @@ export interface AccessInventorySourceSyncStatusSource {
 
 interface AccessInventorySourceSyncStatusProps {
   sources: readonly AccessInventorySourceSyncStatusSource[];
+  onSynced?: () => void;
+}
+
+function syncStatusLabel(
+  status: string,
+  t: (key: string) => string,
+): string {
+  switch (status) {
+    case "QUEUED":
+      return t("grants.sync.statuses.queued");
+    case "RUNNING":
+      return t("grants.sync.statuses.running");
+    case "SUCCESS":
+      return t("grants.sync.statuses.success");
+    case "FAILED":
+      return t("grants.sync.statuses.failed");
+    default:
+      return status;
+  }
 }
 
 export function AccessInventorySourceSyncStatus({
   sources,
+  onSynced,
 }: AccessInventorySourceSyncStatusProps) {
   const { i18n, t } = useTranslation("organizations/access-reviews");
   const [syncAccessInventory, isSyncing]
@@ -116,7 +136,9 @@ export function AccessInventorySourceSyncStatus({
             </Text>
             {source.latestSyncStatus != null && (
               <Text size={2} color="faint">
-                {t("grants.sync.latest", { status: source.latestSyncStatus })}
+                {t("grants.sync.latest", {
+                  status: syncStatusLabel(source.latestSyncStatus ?? "", t),
+                })}
               </Text>
             )}
             {source.canSync && (
@@ -130,6 +152,10 @@ export function AccessInventorySourceSyncStatus({
                     variables: {
                       input: { accessReviewSourceId: source.id },
                     },
+                  }).then(() => {
+                    onSynced?.();
+                  }).catch(() => {
+                    // The mutation hook already reports the failure.
                   });
                 }}
               >
