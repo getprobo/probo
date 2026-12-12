@@ -563,6 +563,110 @@ RETURNING
 	return originalID == g.ID, nil
 }
 
+// InsertIfAbsent inserts the grant when the natural key is free. A concurrent
+// insert of the same source, principal, resource, and entitlement is left
+// unchanged.
+func (g *AccessInventoryGrant) InsertIfAbsent(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+) (inserted bool, err error) {
+	q := `
+INSERT INTO access_inventory_grants (
+    id,
+    tenant_id,
+    organization_id,
+    access_review_source_id,
+    principal_id,
+    resource_id,
+    principal_key,
+    resource_key,
+    entitlement_key,
+    entitlement_display_name,
+    presence,
+    consecutive_missing_syncs,
+    first_seen_at,
+    last_seen_at,
+    provider_changed_at,
+    created_at,
+    updated_at
+) VALUES (
+    @id,
+    @tenant_id,
+    @organization_id,
+    @access_review_source_id,
+    @principal_id,
+    @resource_id,
+    @principal_key,
+    @resource_key,
+    @entitlement_key,
+    @entitlement_display_name,
+    @presence,
+    @consecutive_missing_syncs,
+    @first_seen_at,
+    @last_seen_at,
+    @provider_changed_at,
+    @created_at,
+    @updated_at
+)
+ON CONFLICT (access_review_source_id, principal_key, resource_key, entitlement_key) DO NOTHING
+RETURNING
+    id,
+    organization_id,
+    access_review_source_id,
+    principal_id,
+    resource_id,
+    principal_key,
+    resource_key,
+    entitlement_key,
+    entitlement_display_name,
+    presence,
+    consecutive_missing_syncs,
+    first_seen_at,
+    last_seen_at,
+    provider_changed_at,
+    created_at,
+    updated_at
+`
+	args := pgx.StrictNamedArgs{
+		"id":                        g.ID,
+		"tenant_id":                 scope.GetTenantID(),
+		"organization_id":           g.OrganizationID,
+		"access_review_source_id":   g.AccessReviewSourceID,
+		"principal_id":              g.PrincipalID,
+		"resource_id":               g.ResourceID,
+		"principal_key":             g.PrincipalKey,
+		"resource_key":              g.ResourceKey,
+		"entitlement_key":           g.EntitlementKey,
+		"entitlement_display_name":  g.EntitlementDisplayName,
+		"presence":                  g.Presence,
+		"consecutive_missing_syncs": g.ConsecutiveMissingSyncs,
+		"first_seen_at":             g.FirstSeenAt,
+		"last_seen_at":              g.LastSeenAt,
+		"provider_changed_at":       g.ProviderChangedAt,
+		"created_at":                g.CreatedAt,
+		"updated_at":                g.UpdatedAt,
+	}
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return false, fmt.Errorf("cannot insert access inventory grant: %w", err)
+	}
+
+	grants, err := pgx.CollectRows(rows, pgx.RowToStructByName[AccessInventoryGrant])
+	if err != nil {
+		return false, fmt.Errorf("cannot collect access inventory grant insert result: %w", err)
+	}
+
+	if len(grants) == 0 {
+		return false, nil
+	}
+
+	*g = grants[0]
+
+	return true, nil
+}
+
 func (g *AccessInventoryGrant) Update(
 	ctx context.Context,
 	conn pg.Tx,

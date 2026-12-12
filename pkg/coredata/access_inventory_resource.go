@@ -407,6 +407,95 @@ RETURNING
 	return originalID == r.ID, nil
 }
 
+// InsertIfAbsent inserts the resource when the natural key is free. A
+// concurrent insert of the same source and resource key is left unchanged.
+func (r *AccessInventoryResource) InsertIfAbsent(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+) (inserted bool, err error) {
+	q := `
+INSERT INTO access_inventory_resources (
+    id,
+    tenant_id,
+    organization_id,
+    access_review_source_id,
+    resource_key,
+    display_name,
+    kind,
+    first_seen_at,
+    last_seen_at,
+    created_at,
+    updated_at
+) VALUES (
+    @id,
+    @tenant_id,
+    @organization_id,
+    @access_review_source_id,
+    @resource_key,
+    @display_name,
+    @kind,
+    @first_seen_at,
+    @last_seen_at,
+    @created_at,
+    @updated_at
+)
+ON CONFLICT (access_review_source_id, resource_key) DO NOTHING
+RETURNING
+    id,
+    organization_id,
+    access_review_source_id,
+    resource_key,
+    display_name,
+    kind,
+    first_seen_at,
+    last_seen_at,
+    created_at,
+    updated_at
+`
+	args := pgx.StrictNamedArgs{
+		"id":                      r.ID,
+		"tenant_id":               scope.GetTenantID(),
+		"organization_id":         r.OrganizationID,
+		"access_review_source_id": r.AccessReviewSourceID,
+		"resource_key":            r.ResourceKey,
+		"display_name":            r.DisplayName,
+		"kind":                    r.Kind,
+		"first_seen_at":           r.FirstSeenAt,
+		"last_seen_at":            r.LastSeenAt,
+		"created_at":              r.CreatedAt,
+		"updated_at":              r.UpdatedAt,
+	}
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return false, fmt.Errorf("cannot insert access inventory resource: %w", err)
+	}
+
+	resources, err := pgx.CollectRows(rows, pgx.RowToStructByName[AccessInventoryResource])
+	if err != nil {
+		return false, fmt.Errorf("cannot collect access inventory resource insert result: %w", err)
+	}
+
+	if len(resources) == 0 {
+		if err := r.LoadBySourceIDAndResourceKey(
+			ctx,
+			conn,
+			scope,
+			r.AccessReviewSourceID,
+			r.ResourceKey,
+		); err != nil {
+			return false, fmt.Errorf("cannot load existing access inventory resource: %w", err)
+		}
+
+		return false, nil
+	}
+
+	*r = resources[0]
+
+	return true, nil
+}
+
 func (r *AccessInventoryResource) Delete(
 	ctx context.Context,
 	conn pg.Tx,
