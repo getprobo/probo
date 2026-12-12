@@ -21,6 +21,9 @@
 import type { INodeProperties } from 'n8n-workflow';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
+import * as getChangeEventOp from './getChangeEvent.operation';
+import * as listChangeEventsOp from './listChangeEvents.operation';
+import * as listGrantChangeEventsOp from './listGrantChangeEvents.operation';
 import * as listPrincipalsOp from './listPrincipals.operation';
 import * as listResourcesOp from './listResources.operation';
 import * as getSettingsOp from './getSettings.operation';
@@ -47,6 +50,12 @@ export const description: INodeProperties[] = [
 				action: 'Get an access inventory grant',
 			},
 			{
+				name: 'Get Change Event',
+				value: 'getChangeEvent',
+				description: 'Get one access inventory change event',
+				action: 'Get an access inventory change event',
+			},
+			{
 				name: 'Get Many',
 				value: 'getAll',
 				description: 'Get many access inventory grants',
@@ -57,6 +66,18 @@ export const description: INodeProperties[] = [
 				value: 'getSettings',
 				description: 'Get live inventory hide-after settings',
 				action: 'Get live inventory settings',
+			},
+			{
+				name: 'List Change Events',
+				value: 'listChangeEvents',
+				description: 'List the always-on access inventory diff feed',
+				action: 'List access inventory change events',
+			},
+			{
+				name: 'List Grant Change Events',
+				value: 'listGrantChangeEvents',
+				description: 'List the changelog for one access inventory grant',
+				action: 'List grant change events',
 			},
 			{
 				name: 'List Principals',
@@ -93,6 +114,9 @@ export const description: INodeProperties[] = [
 	},
 	...getOp.description,
 	...getAllOp.description,
+	...getChangeEventOp.description,
+	...listChangeEventsOp.description,
+	...listGrantChangeEventsOp.description,
 	...listPrincipalsOp.description,
 	...listResourcesOp.description,
 	...getSettingsOp.description,
@@ -104,6 +128,9 @@ export const description: INodeProperties[] = [
 export {
 	getOp as get,
 	getAllOp as getAll,
+	getChangeEventOp as getChangeEvent,
+	listChangeEventsOp as listChangeEvents,
+	listGrantChangeEventsOp as listGrantChangeEvents,
 	listPrincipalsOp as listPrincipals,
 	listResourcesOp as listResources,
 	getSettingsOp as getSettings,

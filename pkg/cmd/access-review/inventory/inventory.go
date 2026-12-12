@@ -22,6 +22,8 @@ package inventory
 
 import (
 	"github.com/spf13/cobra"
+	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listchangeevents"
+	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listgrantchangeevents"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listgrants"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listprincipals"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listprovidersyncconfigs"
@@ -29,6 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/settings"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/updateprovidersyncconfig"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/updatesettings"
+	"go.probo.inc/probo/pkg/cmd/access-review/inventory/viewchangeevent"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/viewgrant"
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
 )
@@ -47,6 +50,9 @@ func NewCmdInventory(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(updatesettings.NewCmdUpdateSettings(f))
 	cmd.AddCommand(listprovidersyncconfigs.NewCmdListProviderSyncConfigs(f))
 	cmd.AddCommand(updateprovidersyncconfig.NewCmdUpdateProviderSyncConfig(f))
+	cmd.AddCommand(listchangeevents.NewCmdListChangeEvents(f))
+	cmd.AddCommand(listgrantchangeevents.NewCmdListGrantChangeEvents(f))
+	cmd.AddCommand(viewchangeevent.NewCmdViewChangeEvent(f))
 
 	return cmd
 }

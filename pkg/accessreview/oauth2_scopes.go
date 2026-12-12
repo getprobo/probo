@@ -45,6 +45,8 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionInventorySettingsGet,
 		ActionInventoryProviderSyncConfigGet,
 		ActionInventoryProviderSyncConfigList,
+		ActionInventoryChangeEventGet,
+		ActionInventoryChangeEventList,
 		ActionDriverCatalogList,
 	},
 	ScopeV1AccessReview: {
@@ -63,6 +65,8 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionInventorySettingsGet,
 		ActionInventoryProviderSyncConfigGet,
 		ActionInventoryProviderSyncConfigList,
+		ActionInventoryChangeEventGet,
+		ActionInventoryChangeEventList,
 		ActionDriverCatalogList,
 		ActionInventorySettingsUpdate,
 		ActionInventoryProviderSyncConfigUpdate,

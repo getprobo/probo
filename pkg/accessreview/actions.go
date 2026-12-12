@@ -62,6 +62,8 @@ const (
 	ActionInventoryProviderSyncConfigGet    = "access-review:inventory-provider-sync-config:get"
 	ActionInventoryProviderSyncConfigList   = "access-review:inventory-provider-sync-config:list"
 	ActionInventoryProviderSyncConfigUpdate = "access-review:inventory-provider-sync-config:update"
+	ActionInventoryChangeEventGet           = "access-review:inventory-change-event:get"
+	ActionInventoryChangeEventList          = "access-review:inventory-change-event:list"
 
 	// Driver catalog actions (global deployment-scoped catalog).
 	ActionDriverCatalogList = "access-review:driver-catalog:list"
