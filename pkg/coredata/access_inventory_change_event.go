@@ -338,7 +338,8 @@ SELECT
     before,
     after,
     idempotency_key,
-    created_at
+    created_at,
+    updated_at
 FROM
     access_inventory_change_events
 WHERE
