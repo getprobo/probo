@@ -165,7 +165,9 @@ func TestInventorySyncHandler_RecoverStale(t *testing.T) {
 	logger := log.NewLogger(log.WithOutput(io.Discard))
 	svc := NewService(client, cipher.EncryptionKey{}, nil, provider.NewBuiltinRegistry(), logger)
 
-	staleAt := time.Date(2011, time.January, 1, 0, 0, 0, 0, time.UTC)
+	// Threshold stays in 1999 so this sweep cannot recover the 2001
+	// RUNNING fixtures used by coredata stale-claim tests.
+	staleAt := time.Date(1999, time.January, 1, 0, 0, 0, 0, time.UTC)
 	fx := seedInventorySyncFixture(t, ctx, client, "email,full_name\neve@example.com,Eve\n")
 	run := insertQueuedInventorySyncRun(t, ctx, client, fx)
 
