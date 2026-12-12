@@ -365,6 +365,30 @@ func (r *organizationResolver) InventoryAssetProviders(ctx context.Context, obj 
 	return listed, nil
 }
 
+// InventoryAssetSyncStatus is the resolver for the inventoryAssetSyncStatus field.
+func (r *organizationResolver) InventoryAssetSyncStatus(ctx context.Context, obj *types.Organization) (*types.InventoryAssetSync, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetList)
+	if err != nil {
+		return nil, err
+	}
+
+	sync, err := r.probo.Assets.InventorySyncStatus(ctx, scope, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot load inventory asset sync", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	if sync == nil {
+		return nil, nil
+	}
+
+	return &types.InventoryAssetSync{
+		Status: sync.Status,
+		At:     sync.ShownAt(),
+	}, nil
+}
+
 // InventoryAssets is the resolver for the inventoryAssets field.
 func (r *organizationResolver) InventoryAssets(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AssetOrderBy, filter *types.InventoryAssetFilter) (*types.AssetConnection, error) {
 	return r.listInventoryAssets(ctx, obj, coredata.AssetStatusActive, first, after, last, before, orderBy, filter)

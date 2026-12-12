@@ -37,15 +37,12 @@ const refreshAssetInventoryMutation = graphql`
   }
 `;
 
-export function RefreshAssetInventoryItem() {
+export function RefreshAssetInventoryItem(props: { onQueued: () => void }) {
   const { t } = useTranslation("organizations/assets");
   const organizationId = useOrganizationId();
   const [refresh, isRefreshing] = useMutation<RefreshAssetInventoryItemMutation>(
     refreshAssetInventoryMutation,
-    {
-      successMessage: t("list.messages.refreshStarted"),
-      errorToast: t("list.errors.refresh"),
-    },
+    { errorToast: t("list.errors.refresh") },
   );
 
   return (
@@ -55,6 +52,8 @@ export function RefreshAssetInventoryItem() {
       onClick={() => {
         void refresh({
           variables: { input: { organizationId } },
+        }).then(() => {
+          props.onQueued();
         }).catch(() => {});
       }}
     >

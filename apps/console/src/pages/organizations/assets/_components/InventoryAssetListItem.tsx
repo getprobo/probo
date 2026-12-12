@@ -18,45 +18,31 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { ArrowCounterClockwiseIcon, DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
-import { compactDateTimeFormat } from "@probo/i18n";
+import { dateFormat } from "@probo/i18n";
 import { Avatar } from "@probo/ui/src/v2/Avatar/Avatar";
 import { Checkbox } from "@probo/ui/src/v2/Checkbox/Checkbox";
-import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
-import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
-import { DropdownPopup } from "@probo/ui/src/v2/Dropdown/DropdownPopup";
-import { DropdownTrigger } from "@probo/ui/src/v2/Dropdown/DropdownTrigger";
-import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
-import { Select } from "@probo/ui/src/v2/Select/Select";
-import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
 import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
 import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { type ReactNode, Suspense, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFragment } from "react-relay";
 import { useSearchParams } from "react-router";
 import { graphql } from "relay-runtime";
 
 import type { InventoryAssetListItem_asset$key } from "#/__generated__/core/InventoryAssetListItem_asset.graphql";
-import type { InventoryAssetListItemRestoreMutation } from "#/__generated__/core/InventoryAssetListItemRestoreMutation.graphql";
-import type { InventoryAssetListItemUpdateMutation } from "#/__generated__/core/InventoryAssetListItemUpdateMutation.graphql";
-import { UserSelectOption } from "#/components/form/UserSelectOption";
+import { TagList } from "#/components/tags/TagList";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
-import { useMutation } from "#/lib/relay/useMutation";
 
 import { assetKindLabel } from "../_lib/assetKindLabel";
 import { assetDetailSearch, assetPath } from "../_lib/assetPath";
+import { assetTagListLabels } from "../_lib/assetTagListLabels";
 import { connectorAccountLabel } from "../_lib/connectorAccountLabel";
 
-import { AssetOwnerSelect } from "./AssetOwnerSelect";
 import { AssetProviderMark } from "./AssetProviderMark";
-import { DeactivateAssetDialog } from "./DeactivateAssetDialog";
-import { TruncatedControl } from "./TruncatedControl";
 import { TruncatedText } from "./TruncatedText";
-import { assetInlineSelect, assetListRow } from "./variants";
+import { assetColumnWidth, assetListRow } from "./variants";
 
 const inventoryAssetListItemFragment = graphql`
   fragment InventoryAssetListItem_asset on Asset {
@@ -64,10 +50,7 @@ const inventoryAssetListItemFragment = graphql`
     name
     assetType
     kind
-    region
     lastSeenAt
-    canUpdate: permission(action: "core:asset:update")
-    canDelete: permission(action: "core:asset:delete")
     owner {
       id
       fullName
@@ -84,250 +67,104 @@ const inventoryAssetListItemFragment = graphql`
       name
       externalAccountId
     }
-  }
-`;
-
-const updateAssetMutation = graphql`
-  mutation InventoryAssetListItemUpdateMutation($input: UpdateAssetInput!) {
-    updateAsset(input: $input) {
-      asset {
-        id
-        owner {
-          id
-          fullName
-          emailAddress
-          avatar {
-            downloadUrl
-          }
-        }
-      }
-    }
-  }
-`;
-
-const restoreAssetMutation = graphql`
-  mutation InventoryAssetListItemRestoreMutation($input: UpdateAssetInput!) {
-    updateAsset(input: $input) {
-      asset {
-        id
-        status
-      }
-    }
+    ...TagListFragment_taggable
   }
 `;
 
 interface InventoryAssetListItemProps {
   assetKey: InventoryAssetListItem_asset$key;
   deactivated: boolean;
-  editing: boolean;
   selected?: boolean;
   onSelectedChange?: (checked: boolean) => void;
-  onChanged: () => void;
 }
 
 export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
-  const { assetKey, deactivated, editing, selected, onSelectedChange, onChanged } = props;
+  const { assetKey, deactivated, selected, onSelectedChange } = props;
   const asset = useFragment(inventoryAssetListItemFragment, assetKey);
   const { i18n, t } = useTranslation("organizations/assets");
   const organizationId = useOrganizationId();
   const [searchParams] = useSearchParams();
-  const [deactivateOpen, setDeactivateOpen] = useState(false);
-  const [ownerId, setOwnerId] = useState(asset.owner?.id ?? null);
-  const [restoreAsset, isRestoring] = useMutation<InventoryAssetListItemRestoreMutation>(restoreAssetMutation, {
-    successMessage: t("list.messages.restored"),
-    errorToast: t("list.errors.restore"),
-  });
-  const [updateAsset, isUpdating] = useMutation<InventoryAssetListItemUpdateMutation>(updateAssetMutation, {
-    errorToast: t("list.errors.save"),
-  });
   const empty = t("list.emptyValue");
-  const noOwner = t("details.placeholders.noOwner");
-  const seenAt = asset.lastSeenAt == null ? empty : compactDateTimeFormat(i18n.language, asset.lastSeenAt);
-  const canEdit = editing && asset.canUpdate === true;
-  const showRestore = deactivated && asset.canUpdate;
-  const showDeactivate = !deactivated && asset.canDelete;
-  const hasActions = showRestore || showDeactivate;
-  const { name, mark, link, owner, seen } = assetListRow();
+  const seenAt = asset.lastSeenAt == null
+    ? empty
+    : dateFormat(i18n.language, asset.lastSeenAt, {
+        month: "short",
+        day: "numeric",
+      });
+  const { name, mark, link, owner, seen, nameColumn, tagsColumn, contentColumn } = assetListRow();
   const accountName = connectorAccountLabel(asset.connectorAccount);
   const kindName = assetKindLabel(asset.kind, t);
 
-  function saveOwner(next: string | null) {
-    const previous = ownerId;
-    setOwnerId(next);
-    void updateAsset({
-      variables: { input: { id: asset.id, ownerId: next } },
-    }).catch(() => {
-      setOwnerId(previous);
-    });
-  }
-
   return (
-    <>
-      <DeactivateAssetDialog
-        open={deactivateOpen}
-        assetId={asset.id}
-        name={asset.name}
-        onOpenChange={setDeactivateOpen}
-        onDeactivated={onChanged}
-      />
-      <TableRow align="center" interactive>
-        {onSelectedChange != null && (
-          <TableCell interactive width="3rem">
-            <Checkbox
-              checked={selected ?? false}
-              onCheckedChange={(checked) => {
-                if (checked === true || checked === false) {
-                  onSelectedChange(checked);
-                }
-              }}
-              aria-label={t("list.actions.selectAsset", { name: asset.name })}
+    <TableRow align="center" interactive>
+      {onSelectedChange != null && (
+        <TableCell interactive width={assetColumnWidth.select}>
+          <Checkbox
+            checked={selected ?? false}
+            onCheckedChange={(checked) => {
+              if (checked === true || checked === false) {
+                onSelectedChange(checked);
+              }
+            }}
+            aria-label={t("list.actions.selectAsset", { name: asset.name })}
+          />
+        </TableCell>
+      )}
+      <TableRowHeaderCell className={nameColumn()} width={assetColumnWidth.name}>
+        <span className={name()}>
+          <span className={mark()}>
+            <AssetProviderMark
+              assetType={asset.assetType}
+              provider={asset.connector?.provider ?? null}
+              providerLabel={asset.connector?.displayName ?? null}
             />
-          </TableCell>
-        )}
-        <TableRowHeaderCell overflow="truncate">
-          <span className={name()}>
-            <span className={mark()}>
-              <AssetProviderMark
-                assetType={asset.assetType}
-                provider={asset.connector?.provider ?? null}
-                providerLabel={asset.connector?.displayName ?? null}
-              />
-            </span>
-            <TableLink
-              className={link()}
-              to={{
-                pathname: assetPath(organizationId, asset.id),
-                search: assetDetailSearch(deactivated, searchParams),
-              }}
-            >
-              <TruncatedText value={asset.name} color="current" focusable={false} />
-            </TableLink>
           </span>
-        </TableRowHeaderCell>
-        <TableCell>
-          <TruncatedText value={kindName ?? empty} label={kindName} />
-        </TableCell>
-        <TableCell>
-          <TruncatedText value={asset.region ?? empty} label={asset.region ?? null} />
-        </TableCell>
-        <TableCell>
-          <TruncatedText value={accountName ?? empty} label={accountName} />
-        </TableCell>
-        {canEdit
-          ? (
-              <TableCell interactive>
-                <TruncatedControl watch={ownerId ?? ""} empty={noOwner}>
-                  <Suspense
-                    fallback={(
-                      <InlineSelectFallback
-                        label={t("list.columns.owner")}
-                        value={asset.owner == null
-                          ? noOwner
-                          : (
-                              <UserSelectOption
-                                fullName={asset.owner.fullName}
-                                emailAddress={asset.owner.emailAddress}
-                                avatarUrl={asset.owner.avatar?.downloadUrl}
-                                size={1}
-                              />
-                            )}
-                      />
-                    )}
-                  >
-                    <AssetOwnerSelect
-                      organizationId={organizationId}
-                      value={ownerId}
-                      currentName={asset.owner?.fullName ?? null}
-                      currentEmail={asset.owner?.emailAddress ?? null}
-                      currentAvatarUrl={asset.owner?.avatar?.downloadUrl ?? null}
-                      disabled={isUpdating}
-                      label={t("list.columns.owner")}
-                      emptyLabel={noOwner}
-                      onValueChange={saveOwner}
-                    />
-                  </Suspense>
-                </TruncatedControl>
-              </TableCell>
-            )
-          : (
-              <TableCell>
-                <span className={owner()}>
-                  {asset.owner != null && (
-                    <Avatar
-                      size={1}
-                      radius="full"
-                      name={asset.owner.fullName}
-                      email={asset.owner.emailAddress}
-                      src={asset.owner.avatar?.downloadUrl}
-                      alt=""
-                    />
-                  )}
-                  <TruncatedText
-                    value={asset.owner?.fullName ?? empty}
-                    label={asset.owner?.fullName ?? null}
-                  />
-                </span>
-              </TableCell>
-            )}
-        <TableCell className={seen()}>
-          <Text size={2}>{seenAt}</Text>
-        </TableCell>
-        <TableCell interactive justify="end" width="3rem">
-          {hasActions && (
-            <Dropdown>
-              <DropdownTrigger
-                render={(
-                  <IconButton variant="ghost" color="neutral" aria-label={t("list.actions.menu")}>
-                    <DotsThreeIcon />
-                  </IconButton>
-                )}
-              />
-              <DropdownPopup>
-                {showRestore && (
-                  <DropdownItem
-                    iconStart={<ArrowCounterClockwiseIcon />}
-                    onClick={() => {
-                      if (isRestoring) {
-                        return;
-                      }
-                      void restoreAsset({
-                        variables: { input: { id: asset.id, status: "ACTIVE" } },
-                      }).then(onChanged).catch(() => {});
-                    }}
-                  >
-                    {t("list.actions.restore")}
-                  </DropdownItem>
-                )}
-                {showDeactivate && (
-                  <DropdownItem
-                    color="error"
-                    iconStart={<TrashIcon />}
-                    onClick={() => {
-                      setDeactivateOpen(true);
-                    }}
-                  >
-                    {t("list.actions.deactivate")}
-                  </DropdownItem>
-                )}
-              </DropdownPopup>
-            </Dropdown>
+          <TableLink
+            className={link()}
+            to={{
+              pathname: assetPath(organizationId, asset.id),
+              search: assetDetailSearch(deactivated, searchParams),
+            }}
+          >
+            <TruncatedText value={asset.name} color="current" focusable={false} />
+          </TableLink>
+        </span>
+      </TableRowHeaderCell>
+      <TableCell
+        interactive
+        className={tagsColumn()}
+        minWidth={assetColumnWidth.tags}
+        width={assetColumnWidth.tags}
+      >
+        <TagList taggableKey={asset} labels={assetTagListLabels(t)} />
+      </TableCell>
+      <TableCell className={contentColumn()} width={assetColumnWidth.content}>
+        <TruncatedText value={kindName ?? empty} label={kindName} />
+      </TableCell>
+      <TableCell className={contentColumn()} width={assetColumnWidth.content}>
+        <TruncatedText value={accountName ?? empty} label={accountName} />
+      </TableCell>
+      <TableCell className={contentColumn()} width={assetColumnWidth.content}>
+        <span className={owner()}>
+          {asset.owner != null && (
+            <Avatar
+              size={1}
+              radius="full"
+              name={asset.owner.fullName}
+              email={asset.owner.emailAddress}
+              src={asset.owner.avatar?.downloadUrl}
+              alt=""
+            />
           )}
-        </TableCell>
-      </TableRow>
-    </>
-  );
-}
-
-function InlineSelectFallback(props: { label: string; value: ReactNode }) {
-  const { root } = assetInlineSelect();
-
-  return (
-    <div className={root()}>
-      <Select disabled>
-        <SelectTrigger size={1} aria-label={props.label} placeholder={props.value}>
-          {props.value}
-        </SelectTrigger>
-      </Select>
-    </div>
+          <TruncatedText
+            value={asset.owner?.fullName ?? empty}
+            label={asset.owner?.fullName ?? null}
+          />
+        </span>
+      </TableCell>
+      <TableCell className={contentColumn({ className: seen() })} width={assetColumnWidth.content}>
+        <Text size={2}>{seenAt}</Text>
+      </TableCell>
+    </TableRow>
   );
 }

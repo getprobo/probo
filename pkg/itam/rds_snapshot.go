@@ -134,5 +134,6 @@ func mapRDSDBSnapshot(region string, item types.DBSnapshot) (AssetObservation, e
 			SnapshotCreateTime:   formatTimeUTC(item.SnapshotCreateTime),
 		},
 		SchemaVersion: RDSDBSnapshotSchemaVersion,
+		Tags:          rdsAssetTags(item.TagList),
 	}, nil
 }

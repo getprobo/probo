@@ -22,6 +22,7 @@ package itam_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"testing"
@@ -48,6 +49,143 @@ import (
 	"go.probo.inc/probo/pkg/mail"
 	"go.probo.inc/probo/pkg/page"
 )
+
+func TestAssetSync_ImportsAWSTags(t *testing.T) {
+	t.Parallel()
+
+	seeded := seedAWSAccount(t)
+	require.NoError(t, seeded.pg.WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
+		_, err := conn.Exec(
+			ctx,
+			`UPDATE connector_accounts SET name = $2 WHERE id = $1`,
+			seeded.account.ID,
+			"Finance",
+		)
+
+		return err
+	}))
+
+	externalID := "arn:aws:ec2:us-east-1:222222222222:instance/i-tags"
+	region := "us-east-1"
+	listers := map[string]itam.AssetLister{
+		itam.EC2InstanceKind: observations(itam.AssetObservation{
+			ExternalID:    externalID,
+			Name:          "web",
+			Region:        &region,
+			Configuration: itam.EC2InstanceConfiguration{State: "running"},
+			SchemaVersion: itam.EC2InstanceSchemaVersion,
+			Tags: []itam.AssetTag{
+				{Key: "Environment", Value: "prod"},
+				{Key: "Team", Value: "web"},
+			},
+		}),
+	}
+
+	syncAccount(t, seeded, listers)
+
+	asset := loadDiscovered(t, seeded, itam.EC2InstanceKind, externalID)
+	assert.ElementsMatch(
+		t,
+		[]string{
+			"aws/Environment:prod",
+			"aws/Team:web",
+			"aws/region:us-east-1",
+			"aws/account:222222222222",
+		},
+		loadAssetTagNames(t, seeded, asset.ID),
+	)
+	added, removed := tagChangeNames(loadAssetChangeEvents(t, seeded, asset.ID))
+	assert.ElementsMatch(
+		t,
+		[]string{
+			"aws/Environment:prod",
+			"aws/Team:web",
+			"aws/region:us-east-1",
+			"aws/account:222222222222",
+		},
+		added,
+	)
+	assert.Empty(t, removed)
+	assertImportedTagEvents(t, loadAssetChangeEvents(t, seeded, asset.ID))
+
+	now := time.Now()
+	kept := &coredata.Tag{
+		ID:             gid.New(seeded.account.ID.TenantID(), coredata.TagEntityType),
+		OrganizationID: seeded.account.OrganizationID,
+		Name:           "kept",
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+	assignment := &coredata.TagAssignment{
+		ID:             gid.New(seeded.account.ID.TenantID(), coredata.TagAssignmentEntityType),
+		OrganizationID: seeded.account.OrganizationID,
+		ResourceID:     asset.ID,
+		TagID:          kept.ID,
+		CreatedAt:      now,
+	}
+	require.NoError(t, seeded.pg.WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
+		if err := kept.Insert(ctx, conn, seeded.scope); err != nil {
+			return err
+		}
+
+		return assignment.Insert(ctx, conn, seeded.scope)
+	}))
+
+	makeAccountDue(t, seeded)
+
+	listers[itam.EC2InstanceKind] = observations(itam.AssetObservation{
+		ExternalID:    externalID,
+		Name:          "web",
+		Region:        &region,
+		Configuration: itam.EC2InstanceConfiguration{State: "running"},
+		SchemaVersion: itam.EC2InstanceSchemaVersion,
+		Tags: []itam.AssetTag{
+			{Key: "Environment", Value: "dev"},
+		},
+	})
+	syncAccount(t, seeded, listers)
+
+	assert.ElementsMatch(
+		t,
+		[]string{
+			"aws/Environment:dev",
+			"aws/region:us-east-1",
+			"aws/account:222222222222",
+			"kept",
+		},
+		loadAssetTagNames(t, seeded, asset.ID),
+	)
+	added, removed = tagChangeNames(loadAssetChangeEvents(t, seeded, asset.ID))
+	assert.ElementsMatch(
+		t,
+		[]string{
+			"aws/Environment:prod",
+			"aws/Environment:dev",
+			"aws/Team:web",
+			"aws/region:us-east-1",
+			"aws/account:222222222222",
+		},
+		added,
+	)
+	assert.ElementsMatch(t, []string{"aws/Environment:prod", "aws/Team:web"}, removed)
+
+	makeAccountDue(t, seeded)
+	syncAccount(t, seeded, listers)
+
+	added, removed = tagChangeNames(loadAssetChangeEvents(t, seeded, asset.ID))
+	assert.ElementsMatch(
+		t,
+		[]string{
+			"aws/Environment:prod",
+			"aws/Environment:dev",
+			"aws/Team:web",
+			"aws/region:us-east-1",
+			"aws/account:222222222222",
+		},
+		added,
+	)
+	assert.ElementsMatch(t, []string{"aws/Environment:prod", "aws/Team:web"}, removed)
+}
 
 func TestAssetSync_RecordsDiscoveredRow(t *testing.T) {
 	t.Parallel()
@@ -272,8 +410,8 @@ func TestAssetSync_FailedKindDoesNotMoveLastSeen(t *testing.T) {
 	assert.Equal(t, itam.AssetSyncFailureMessageForTest(), *sync.Error)
 	assert.NotContains(t, *sync.Error, "secret-token")
 	assert.Equal(t, awsSyncKinds(itam.CloudFrontDistributionKind), sync.CompletedKinds)
-	assert.Equal(t, 1, countAssetChangeEvents(t, seeded, distribution.ID))
-	assert.Equal(t, 2, countAssetChangeEvents(t, seeded, instance.ID))
+	assert.Equal(t, 2, countAssetChangeEvents(t, seeded, distribution.ID))
+	assert.Equal(t, 4, countAssetChangeEvents(t, seeded, instance.ID))
 
 	_, err := itam.ClaimAssetSyncForTest(
 		itam.NewAssetSyncHandlerWithListersForTest(seeded.pg, seeded.opener, nil),
@@ -741,11 +879,103 @@ func TestAssetSync_UnchangedListWritesChangeEvent(t *testing.T) {
 	syncAccount(t, seeded, listers)
 
 	events := loadAssetChangeEvents(t, seeded, asset.ID)
-	require.Len(t, events, 2)
-	assert.Equal(t, coredata.AssetChangeTypeCreated, events[0].ChangeType)
-	assert.Equal(t, coredata.AssetChangeTypeUpdated, events[1].ChangeType)
-	assert.Contains(t, string(events[1].After), "last_seen_at")
-	assert.NotContains(t, string(events[1].After), `"name"`)
+	require.Len(t, events, 4)
+
+	var created int
+
+	var refreshes int
+
+	for _, event := range events {
+		if event.ChangeType == coredata.AssetChangeTypeCreated {
+			created++
+
+			continue
+		}
+
+		if !payloadHas(event.After, "last_seen_at") {
+			continue
+		}
+
+		refreshes++
+
+		assert.False(t, payloadHas(event.After, "name"))
+	}
+
+	assert.Equal(t, 1, created)
+	assert.Equal(t, 1, refreshes)
+
+	added, removed := tagChangeNames(events)
+	assert.ElementsMatch(t, []string{"aws/region:us-east-1", "aws/account:222222222222"}, added)
+	assert.Empty(t, removed)
+}
+
+func tagChangeNames(events coredata.AssetChangeEvents) (added []string, removed []string) {
+	for _, event := range events {
+		addedName, addedOK := tagPayloadName(event.After)
+		removedName, removedOK := tagPayloadName(event.Before)
+
+		if addedOK && !removedOK {
+			added = append(added, addedName)
+		}
+
+		if removedOK && !addedOK {
+			removed = append(removed, removedName)
+		}
+	}
+
+	return added, removed
+}
+
+func tagPayloadName(raw json.RawMessage) (string, bool) {
+	if len(raw) == 0 {
+		return "", false
+	}
+
+	var payload map[string]any
+	if json.Unmarshal(raw, &payload) != nil {
+		return "", false
+	}
+
+	name, ok := payload["tags"].(string)
+	if !ok || name == "" {
+		return "", false
+	}
+
+	return name, true
+}
+
+func payloadHas(raw json.RawMessage, key string) bool {
+	var payload map[string]any
+	if json.Unmarshal(raw, &payload) != nil {
+		return false
+	}
+
+	_, ok := payload[key]
+
+	return ok
+}
+
+func assertImportedTagEvents(t *testing.T, events coredata.AssetChangeEvents) {
+	t.Helper()
+
+	var tagged int
+
+	for _, event := range events {
+		_, added := tagPayloadName(event.After)
+		_, removed := tagPayloadName(event.Before)
+
+		if !added && !removed {
+			continue
+		}
+
+		tagged++
+
+		require.NotNil(t, event.AssetSyncID)
+		assert.Nil(t, event.ActorID)
+		assert.Equal(t, coredata.AssetChangeTypeUpdated, event.ChangeType)
+	}
+
+	require.NotZero(t, tagged)
 }
 
 func countAssetChangeEvents(t *testing.T, seeded seededAWS, assetID gid.GID) int {
@@ -812,6 +1042,37 @@ func loadAssetChangeEvents(
 	slices.Reverse(events)
 
 	return events
+}
+
+func loadAssetTagNames(t *testing.T, seeded seededAWS, assetID gid.GID) []string {
+	t.Helper()
+
+	var tags coredata.Tags
+
+	require.NoError(t, seeded.pg.WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
+		return tags.LoadByResourceID(
+			ctx,
+			conn,
+			seeded.scope,
+			assetID,
+			page.NewCursor(
+				100,
+				nil,
+				page.Head,
+				page.OrderBy[coredata.TagOrderField]{
+					Field:     coredata.TagOrderFieldName,
+					Direction: page.OrderDirectionAsc,
+				},
+			),
+		)
+	}))
+
+	names := make([]string, len(tags))
+	for i, tag := range tags {
+		names[i] = tag.Name
+	}
+
+	return names
 }
 
 func loadDiscovered(

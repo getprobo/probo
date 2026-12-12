@@ -65,6 +65,14 @@ func TestMapEC2Instance_UsesInstanceFields(t *testing.T) {
 
 	assert.Equal(t, "arn:aws:ec2:us-east-1:123456789012:instance/i-abc", observed.ExternalID)
 	assert.Equal(t, "web", observed.Name)
+	assert.Equal(
+		t,
+		[]itam.AssetTag{
+			{Key: "Name", Value: "web"},
+			{Key: "Environment", Value: "prod"},
+		},
+		observed.Tags,
+	)
 	require.NotNil(t, observed.Region)
 	assert.Equal(t, "us-east-1", *observed.Region)
 	assert.Equal(t, itam.EC2InstanceSchemaVersion, observed.SchemaVersion)

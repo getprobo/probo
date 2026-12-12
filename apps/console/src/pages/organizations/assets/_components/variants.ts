@@ -30,8 +30,17 @@ export const inventoryAssetsPage = tv({
     actions: "flex flex-wrap items-center gap-2",
     sections: "flex flex-col gap-8",
     results: "flex flex-col gap-4",
-    views: "flex flex-wrap items-center",
+    views: "flex flex-wrap items-center gap-2",
     tools: "flex flex-wrap items-center justify-between gap-2",
+    selectionBar: "flex flex-wrap items-center gap-2",
+    // The count and the select-all label reserve their widest text, so
+    // checking a row does not change the line's height or push the buttons.
+    selectionCount: "inline-grid h-8 shrink-0 items-center whitespace-nowrap tabular-nums",
+    selectionSwitch: "inline-grid",
+    selectionButton: "relative",
+    selectionSpinner: "pointer-events-none absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 animate-spin",
+    selectionSizer: "invisible col-start-1 row-start-1 whitespace-nowrap",
+    selectionValue: "col-start-1 row-start-1 whitespace-nowrap",
     tableFilters: "flex flex-wrap items-center justify-end gap-2",
     filter: "w-40 shrink-0",
     kindFilter: "w-56 shrink-0",
@@ -58,8 +67,20 @@ export const assetChangeHistory = tv({
     more: "flex justify-center",
     time: "inline-flex cursor-pointer items-center gap-2 whitespace-nowrap border-0 bg-transparent p-0 text-inherit",
     diff: "overflow-x-auto rounded-2 border border-sand-6 bg-sand-2 py-2 font-mono text-1",
+    // Date and actor hug their text. The extra end padding is the gutter
+    // before the next column, on top of the table's own cell padding.
+    shortColumn: "whitespace-nowrap pr-9",
+    // The sentence is the only flexible column. width 100% takes the
+    // leftover after the date and actor, and max-w-0 lets a long
+    // sentence ellipsize instead of opening a gap.
+    changeColumn: "min-w-0 max-w-0 overflow-hidden",
   },
 });
+
+export const historyColumnWidth = {
+  short: "1%",
+  change: "100%",
+} as const;
 
 export const assetChangeLine = tv({
   base: "block px-3 whitespace-pre",
@@ -92,6 +113,11 @@ export const assetCardFields = tv({
   slots: {
     root: "grid grid-cols-3 gap-4 max-lg:grid-cols-2 max-sm:grid-cols-1 *:min-w-0",
     property: "flex min-w-0 flex-col gap-1",
+    // Tags sit on their own row. col-span-full follows the grid as it
+    // drops from three columns to one.
+    wide: "col-span-full flex min-w-0 flex-col gap-1",
+    group: "flex min-w-0 items-center gap-2",
+    controls: "flex items-center gap-2",
   },
 });
 
@@ -119,18 +145,35 @@ export const assetInlineSelect = tv({
   },
 });
 
+// Name is the only flexible column: width 100% takes the leftover, and
+// max-w-0 stops the nowrap title from widening it, so the title
+// ellipsizes only when it is longer than that leftover. A fixed table
+// cannot do this and also size the text columns to their content, so
+// the table stays automatic. Tags is 18rem, enough for one chip such as
+// aws/account:123456789012 plus the +N trigger, and max-w-0 keeps
+// TagList measuring the column rather than the trigger. Text columns
+// use 1% so they hug their content. There is no spacer.
+export const assetColumnWidth = {
+  select: "3rem",
+  name: "100%",
+  tags: "18rem",
+  content: "1%",
+} as const;
+
 export const assetListRow = tv({
   slots: {
     name: "flex min-w-0 items-center gap-2",
     mark: "relative z-1 shrink-0 pointer-events-auto",
     link: "block min-w-0",
     owner: "flex min-w-0 items-center gap-2",
-    badges: "flex w-full min-w-0 items-center gap-1",
-    badgeName: "min-w-0 shrink justify-start overflow-hidden",
-    badgeExtra: "shrink-0",
     badgeTrigger: "inline-flex",
+    // The badge's caps sit about a pixel above the size-6 title.
+    syncBadge: "inline-flex translate-y-px",
+    syncTooltip: "max-w-64",
     status: "uppercase",
-    lastSeen: "overflow-hidden text-ellipsis whitespace-nowrap",
+    nameColumn: "min-w-0 max-w-0 overflow-hidden",
+    tagsColumn: "max-w-0 overflow-hidden",
+    contentColumn: "whitespace-nowrap",
     seen: "whitespace-nowrap",
   },
 });

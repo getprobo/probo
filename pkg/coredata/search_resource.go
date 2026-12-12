@@ -34,6 +34,18 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
+// searchResourceBatchSize matches the discovered-asset upsert batch.
+const searchResourceBatchSize = 500
+
+// SearchResourceRow is one palette index row. Body is joined the same way
+// as a single upsert.
+type SearchResourceRow struct {
+	ID             gid.GID
+	OrganizationID gid.GID
+	Title          string
+	Body           []string
+}
+
 // UpsertSearchResource writes the palette index row for a live resource.
 // tag_vector is left untouched when the row already exists.
 func UpsertSearchResource(
@@ -44,6 +56,79 @@ func UpsertSearchResource(
 	title string,
 	body []string,
 ) error {
+	return UpsertSearchResources(
+		ctx,
+		conn,
+		[]SearchResourceRow{{
+			ID:             id,
+			OrganizationID: organizationID,
+			Title:          title,
+			Body:           body,
+		}},
+	)
+}
+
+// UpsertSearchResources writes index rows in batches. tag_vector is left
+// untouched when a row already exists. A repeated resource id keeps the
+// last row, so one statement does not update the same row twice.
+func UpsertSearchResources(
+	ctx context.Context,
+	conn pg.Querier,
+	rows []SearchResourceRow,
+) error {
+	deduped := dedupeSearchResources(rows)
+	if len(deduped) == 0 {
+		return nil
+	}
+
+	for start := 0; start < len(deduped); start += searchResourceBatchSize {
+		end := min(start+searchResourceBatchSize, len(deduped))
+		if err := upsertSearchResourceBatch(ctx, conn, deduped[start:end]); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func dedupeSearchResources(rows []SearchResourceRow) []SearchResourceRow {
+	indexByID := make(map[string]int, len(rows))
+	deduped := make([]SearchResourceRow, 0, len(rows))
+
+	for _, row := range rows {
+		key := row.ID.String()
+		if index, exists := indexByID[key]; exists {
+			deduped[index] = row
+
+			continue
+		}
+
+		indexByID[key] = len(deduped)
+		deduped = append(deduped, row)
+	}
+
+	return deduped
+}
+
+func upsertSearchResourceBatch(
+	ctx context.Context,
+	conn pg.Querier,
+	rows []SearchResourceRow,
+) error {
+	resourceIDs := make([]string, len(rows))
+	tenantIDs := make([]string, len(rows))
+	organizationIDs := make([]string, len(rows))
+	titles := make([]string, len(rows))
+	bodies := make([]string, len(rows))
+
+	for i, row := range rows {
+		resourceIDs[i] = row.ID.String()
+		tenantIDs[i] = row.ID.TenantID().String()
+		organizationIDs[i] = row.OrganizationID.String()
+		titles[i] = row.Title
+		bodies[i] = strings.Join(row.Body, " ")
+	}
+
 	q := `
 INSERT INTO search_resources (
 	resource_id,
@@ -53,15 +138,22 @@ INSERT INTO search_resources (
 	title,
 	body_vector,
 	tag_vector
-) VALUES (
-	@resource_id,
-	@tenant_id,
-	@organization_id,
-	extract_entity_type(parse_gid(@resource_id)),
-	COALESCE(NULLIF(BTRIM(@title), ''), @resource_id),
-	to_tsvector('simple', translate(COALESCE(@body, '') || ' ' || @resource_id, '-+', '  ')),
-	''::tsvector
 )
+SELECT
+	resource_id,
+	tenant_id,
+	organization_id,
+	extract_entity_type(parse_gid(resource_id)),
+	COALESCE(NULLIF(BTRIM(title), ''), resource_id),
+	to_tsvector('simple', translate(COALESCE(body, '') || ' ' || resource_id, '-+', '  ')),
+	''::tsvector
+FROM unnest(
+	@resource_ids::text[],
+	@tenant_ids::text[],
+	@organization_ids::text[],
+	@titles::text[],
+	@bodies::text[]
+) AS incoming(resource_id, tenant_id, organization_id, title, body)
 ON CONFLICT (resource_id) DO UPDATE SET
 	tenant_id = EXCLUDED.tenant_id,
 	organization_id = EXCLUDED.organization_id,
@@ -71,15 +163,15 @@ ON CONFLICT (resource_id) DO UPDATE SET
 `
 
 	args := pgx.StrictNamedArgs{
-		"resource_id":     id,
-		"tenant_id":       id.TenantID(),
-		"organization_id": organizationID,
-		"title":           title,
-		"body":            strings.Join(body, " "),
+		"resource_ids":     resourceIDs,
+		"tenant_ids":       tenantIDs,
+		"organization_ids": organizationIDs,
+		"titles":           titles,
+		"bodies":           bodies,
 	}
 
 	if _, err := conn.Exec(ctx, q, args); err != nil {
-		return fmt.Errorf("cannot upsert search resource: %w", err)
+		return fmt.Errorf("cannot upsert search resources: %w", err)
 	}
 
 	return nil
@@ -123,6 +215,8 @@ func SearchResourceExists(
 }
 
 // DeleteSearchResource removes the index row and the resource's tag assignments.
+// A soft hide, such as deactivating an asset, must use DeleteSearchIndex so
+// the assignments stay readable on the deactivated record.
 func DeleteSearchResource(
 	ctx context.Context,
 	conn pg.Querier,
@@ -148,6 +242,54 @@ WHERE resource_id = @resource_id
 	return nil
 }
 
+// DeleteSearchIndex removes the palette index row and leaves tag assignments.
+func DeleteSearchIndex(
+	ctx context.Context,
+	conn pg.Querier,
+	id gid.GID,
+) error {
+	q := `
+DELETE FROM search_resources
+WHERE resource_id = @resource_id
+`
+
+	if err := LockSearchResource(ctx, conn, id); err != nil {
+		return err
+	}
+
+	if _, err := conn.Exec(ctx, q, pgx.StrictNamedArgs{"resource_id": id}); err != nil {
+		return fmt.Errorf("cannot delete search index: %w", err)
+	}
+
+	return nil
+}
+
+// LockSearchResources takes advisory locks in id order. Bulk callers share
+// this order so two transactions cannot deadlock. One statement cannot
+// promise that order, so each lock is its own query.
+func LockSearchResources(
+	ctx context.Context,
+	conn pg.Querier,
+	ids []gid.GID,
+) error {
+	if len(ids) == 0 {
+		return nil
+	}
+
+	sorted := slices.Clone(ids)
+	slices.SortFunc(sorted, func(a, b gid.GID) int {
+		return bytes.Compare(a[:], b[:])
+	})
+
+	for _, id := range sorted {
+		if err := LockSearchResource(ctx, conn, id); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // DeleteSearchResources removes index rows and tag assignments for many resources.
 func DeleteSearchResources(
 	ctx context.Context,
@@ -158,16 +300,8 @@ func DeleteSearchResources(
 		return nil
 	}
 
-	// Concurrent bulk deletes must take advisory locks in the same order.
-	sorted := slices.Clone(ids)
-	slices.SortFunc(sorted, func(a, b gid.GID) int {
-		return bytes.Compare(a[:], b[:])
-	})
-
-	for _, id := range sorted {
-		if err := LockSearchResource(ctx, conn, id); err != nil {
-			return err
-		}
+	if err := LockSearchResources(ctx, conn, ids); err != nil {
+		return err
 	}
 
 	q := `

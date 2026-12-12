@@ -75,6 +75,12 @@ func ListCloudFrontDistributions(
 			return nil, err
 		}
 
+		tags, err := cloudFrontTags(ctx, client, item.ExternalID)
+		if err != nil {
+			return nil, err
+		}
+
+		item.Tags = tags
 		observed = append(observed, item)
 	}
 
@@ -113,6 +119,33 @@ func mapCloudFrontDistribution(item types.DistributionSummary) (AssetObservation
 		Configuration: configuration,
 		SchemaVersion: CloudFrontDistributionSchemaVersion,
 	}, nil
+}
+
+func cloudFrontTags(
+	ctx context.Context,
+	client *cloudfront.Client,
+	resourceARN string,
+) ([]AssetTag, error) {
+	out, err := client.ListTagsForResource(
+		ctx,
+		&cloudfront.ListTagsForResourceInput{
+			Resource: &resourceARN,
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot list CloudFront tags: %w", err)
+	}
+
+	if out == nil || out.Tags == nil {
+		return nil, nil
+	}
+
+	return pointerTags(
+		out.Tags.Items,
+		func(tag types.Tag) (*string, *string) {
+			return tag.Key, tag.Value
+		},
+	), nil
 }
 
 // collectPages gathers every page. A truncated list that never ends returns

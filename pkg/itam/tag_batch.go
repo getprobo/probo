@@ -18,45 +18,56 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Badge } from "@probo/ui/src/v2/Badge/Badge";
-import { Text } from "@probo/ui/src/v2/typography/Text";
+package itam
 
-import { TruncatedText } from "./TruncatedText";
-import { assetListRow } from "./variants";
+import (
+	"context"
+	"maps"
+)
 
-interface AssetNameBadgesProps {
-  items: readonly { id: string; name: string }[];
-  totalCount: number;
-  emptyLabel: string;
-}
+// splitMissingTagBatch loads tags for keys. A deleted resource makes the tag
+// API fail the whole batch, and the error does not name which key. Split
+// until that key is alone, then leave it untagged. Any other error is returned.
+func splitMissingTagBatch(
+	ctx context.Context,
+	keys []string,
+	fetch func(context.Context, []string) (map[string][]AssetTag, error),
+	missing func(error) bool,
+) (map[string][]AssetTag, error) {
+	if len(keys) == 0 {
+		return map[string][]AssetTag{}, nil
+	}
 
-export function AssetNameBadges(props: AssetNameBadgesProps) {
-  const { items, totalCount, emptyLabel } = props;
-  const { badges, badgeName, badgeExtra } = assetListRow();
-  if (totalCount === 0) {
-    return <Text size={2}>{emptyLabel}</Text>;
-  }
+	tags, err := fetch(ctx, keys)
+	if err == nil {
+		if tags == nil {
+			return map[string][]AssetTag{}, nil
+		}
 
-  const extra = totalCount - items.length;
+		return tags, nil
+	}
 
-  return (
-    <span className={badges()}>
-      {items.map(item => (
-        <Badge
-          key={item.id}
-          className={badgeName()}
-          variant="soft"
-          color="neutral"
-        >
-          <TruncatedText value={item.name} size={1} color="current" />
-        </Badge>
-      ))}
-      {extra > 0 && (
-        <Badge className={badgeExtra()} variant="soft" color="neutral">
-          +
-          {extra}
-        </Badge>
-      )}
-    </span>
-  );
+	if missing(err) && len(keys) > 1 {
+		mid := len(keys) / 2
+
+		left, err := splitMissingTagBatch(ctx, keys[:mid], fetch, missing)
+		if err != nil {
+			return nil, err
+		}
+
+		right, err := splitMissingTagBatch(ctx, keys[mid:], fetch, missing)
+		if err != nil {
+			return nil, err
+		}
+
+		maps.Copy(left, right)
+
+		return left, nil
+	}
+
+	if missing(err) {
+		return map[string][]AssetTag{}, nil
+	}
+
+	return nil, err
 }
