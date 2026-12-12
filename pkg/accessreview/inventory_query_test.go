@@ -130,6 +130,27 @@ func TestListInventoryGrants_HidesPastThreshold(t *testing.T) {
 			return err
 		}
 
+		present := &coredata.AccessInventoryGrant{
+			ID:                      gid.New(tenantID, coredata.AccessInventoryGrantEntityType),
+			OrganizationID:          fx.organizationID,
+			AccessReviewSourceID:    fx.sourceID,
+			PrincipalID:             principal.ID,
+			ResourceID:              resource.ID,
+			PrincipalKey:            principal.PrincipalKey,
+			ResourceKey:             resource.ResourceKey,
+			EntitlementKey:          "viewer",
+			EntitlementDisplayName:  "Viewer",
+			Presence:                coredata.AccessInventoryGrantPresencePresent,
+			ConsecutiveMissingSyncs: 0,
+			FirstSeenAt:             now,
+			LastSeenAt:              now,
+			CreatedAt:               now,
+			UpdatedAt:               now,
+		}
+		if _, err := present.Upsert(ctx, tx, fx.scope); err != nil {
+			return err
+		}
+
 		return nil
 	}))
 
@@ -151,8 +172,9 @@ func TestListInventoryGrants_HidesPastThreshold(t *testing.T) {
 		nil,
 	)
 	require.NoError(t, err)
-	require.Len(t, defaultPage.Data, 1)
+	require.Len(t, defaultPage.Data, 2)
 	assert.Equal(t, "member", defaultPage.Data[0].EntitlementKey)
+	assert.Equal(t, "viewer", defaultPage.Data[1].EntitlementKey)
 
 	include := true
 	allPage, err := svc.ListInventoryGrantsForOrganizationID(
@@ -163,7 +185,7 @@ func TestListInventoryGrants_HidesPastThreshold(t *testing.T) {
 		&coredata.AccessInventoryGrantFilter{IncludeDisappeared: &include},
 	)
 	require.NoError(t, err)
-	require.Len(t, allPage.Data, 2)
+	require.Len(t, allPage.Data, 3)
 
 	disappeared := coredata.AccessInventoryGrantPresenceDisappeared
 	disappearedPage, err := svc.ListInventoryGrantsForOrganizationID(
@@ -177,6 +199,18 @@ func TestListInventoryGrants_HidesPastThreshold(t *testing.T) {
 	require.Len(t, disappearedPage.Data, 1)
 	assert.Equal(t, "member", disappearedPage.Data[0].EntitlementKey)
 
+	present := coredata.AccessInventoryGrantPresencePresent
+	presentPage, err := svc.ListInventoryGrantsForOrganizationID(
+		ctx,
+		fx.scope,
+		fx.organizationID,
+		cursor,
+		&coredata.AccessInventoryGrantFilter{Presence: &present},
+	)
+	require.NoError(t, err)
+	require.Len(t, presentPage.Data, 1)
+	assert.Equal(t, "viewer", presentPage.Data[0].EntitlementKey)
+
 	omittedPresencePage, err := svc.ListInventoryGrantsForOrganizationID(
 		ctx,
 		fx.scope,
@@ -185,6 +219,7 @@ func TestListInventoryGrants_HidesPastThreshold(t *testing.T) {
 		&coredata.AccessInventoryGrantFilter{},
 	)
 	require.NoError(t, err)
-	require.Len(t, omittedPresencePage.Data, 1)
+	require.Len(t, omittedPresencePage.Data, 2)
 	assert.Equal(t, "member", omittedPresencePage.Data[0].EntitlementKey)
+	assert.Equal(t, "viewer", omittedPresencePage.Data[1].EntitlementKey)
 }

@@ -45,6 +45,16 @@ function isPresenceFilter(
   return (accessInventoryGrantPresences as readonly string[]).includes(value);
 }
 
+function preserveLegacyIncludeDisappeared(next: URLSearchParams) {
+  if (
+    next.get("presence") == null
+    && next.get("includeDisappeared") === "1"
+  ) {
+    next.set("presence", "all");
+  }
+  next.delete("includeDisappeared");
+}
+
 export function presenceFromSearchParams(
   searchParams: URLSearchParams,
 ): AccessInventoryGrantPresenceFilter {
@@ -143,8 +153,7 @@ export function useAccessInventoryGrantsFilters(): AccessInventoryGrantsFilters 
       } else {
         next.delete("source");
       }
-      // Drop the legacy toggle param if a bookmark still carries it.
-      next.delete("includeDisappeared");
+      preserveLegacyIncludeDisappeared(next);
       return next;
     }, { replace: true });
   }, [setSearchParams]);

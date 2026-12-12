@@ -22,15 +22,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   accessInventoryGrantsGraphqlFilter,
-  defaultAccessInventoryGrantPresence,
   presenceFromSearchParams,
 } from "./useAccessInventoryGrantsFilters";
 
 describe("access inventory grants presence filter", () => {
   it("defaults to Present so disappeared grants stay hidden", () => {
-    expect(presenceFromSearchParams(new URLSearchParams())).toBe(
-      defaultAccessInventoryGrantPresence,
-    );
+    expect(presenceFromSearchParams(new URLSearchParams())).toBe("PRESENT");
 
     expect(accessInventoryGrantsGraphqlFilter({
       sourceId: null,
