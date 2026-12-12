@@ -312,7 +312,6 @@ func disappearInventoryGrant(
 	observedAt time.Time,
 ) error {
 	wasPresent := grant.Presence == coredata.AccessInventoryGrantPresencePresent
-	priorDisplayName := grant.EntitlementDisplayName
 	priorPresence := grant.Presence
 
 	grant.Presence = coredata.AccessInventoryGrantPresenceDisappeared
@@ -327,12 +326,7 @@ func disappearInventoryGrant(
 		return nil
 	}
 
-	before, err := marshalGrantSnapshot(
-		&coredata.AccessInventoryGrant{
-			EntitlementDisplayName: priorDisplayName,
-			Presence:               priorPresence,
-		},
-	)
+	before, err := marshalGrantPresenceSnapshot(priorPresence)
 	if err != nil {
 		return err
 	}
