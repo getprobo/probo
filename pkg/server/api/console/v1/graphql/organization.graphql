@@ -522,6 +522,16 @@ type Organization implements Node {
         orderBy: WebhookSubscriptionOrder
     ): WebhookSubscriptionConnection @goField(forceResolver: true)
 
+    documentSigningConfigs(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: DocumentSigningConfigOrder
+    ): DocumentSigningConfigConnection @goField(forceResolver: true)
+
+    signingSecret: OrganizationSigningSecretInfo @goField(forceResolver: true)
+
     createdAt: Datetime!
     updatedAt: Datetime!
 

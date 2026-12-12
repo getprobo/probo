@@ -1,0 +1,235 @@
+enum DocumentSigningConfigState
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.DocumentSigningConfigState"
+    ) {
+    DRAFT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentSigningConfigStateDraft"
+        )
+    ACTIVE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentSigningConfigStateActive"
+        )
+    ARCHIVED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentSigningConfigStateArchived"
+        )
+}
+
+enum DocumentSigningConfigKind
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.DocumentSigningConfigKind"
+    ) {
+    TERMS_OF_SERVICE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentSigningConfigKindTermsOfService"
+        )
+    ACCEPTABLE_USE_POLICY
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentSigningConfigKindAcceptableUsePolicy"
+        )
+    OTHER
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentSigningConfigKindOther"
+        )
+}
+
+enum DocumentSigningReacceptancePolicy
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.DocumentSigningReacceptancePolicy"
+    ) {
+    ON_MAJOR
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentSigningReacceptancePolicyOnMajor"
+        )
+    ON_ANY
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentSigningReacceptancePolicyOnAny"
+        )
+    NEVER
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentSigningReacceptancePolicyNever"
+        )
+}
+
+enum DocumentSigningConfigOrderField
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.DocumentSigningConfigOrderField"
+    ) {
+    CREATED_AT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.DocumentSigningConfigOrderFieldCreatedAt"
+        )
+}
+
+input DocumentSigningConfigOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentSigningConfigOrderBy"
+    ) {
+    direction: OrderDirection!
+    field: DocumentSigningConfigOrderField!
+}
+
+type DocumentSigningConfig implements Node {
+    id: ID!
+    name: String!
+    document: Document @goField(forceResolver: true)
+    publishableKey: String!
+    state: DocumentSigningConfigState!
+    kind: DocumentSigningConfigKind!
+    reacceptancePolicy: DocumentSigningReacceptancePolicy!
+    allowedOrigins: [String!]!
+    acceptances(first: Int, after: CursorKey, last: Int, before: CursorKey): ClickwrapAcceptanceConnection @goField(forceResolver: true)
+    integrationHealth: DocumentSigningIntegrationHealth @goField(forceResolver: true)
+    createdAt: Datetime!
+    updatedAt: Datetime!
+    permission(action: String!): Boolean! @goField(forceResolver: true)
+}
+
+type DocumentSigningConfigConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentSigningConfigConnection"
+    ) {
+    totalCount: Int @goField(forceResolver: true)
+    edges: [DocumentSigningConfigEdge!]!
+    pageInfo: PageInfo!
+}
+
+type DocumentSigningConfigEdge {
+    cursor: CursorKey!
+    node: DocumentSigningConfig!
+}
+
+type DocumentSigningIntegrationHealth {
+    lastRejectedRequests: [DataPlaneRequestLogEntry!]!
+    lastAcceptanceAt: Datetime
+}
+
+type DataPlaneRequestLogEntry implements Node {
+    id: ID!
+    requestPath: String!
+    method: String!
+    statusCode: Int!
+    errorCode: String!
+    requestId: String!
+    occurredAt: Datetime!
+}
+
+type ClickwrapAcceptance implements Node {
+    id: ID!
+    signingConfig: DocumentSigningConfig @goField(forceResolver: true)
+    documentVersion: DocumentVersion @goField(forceResolver: true)
+    subject: ClickwrapSubject @goField(forceResolver: true)
+    acceptedEmail: String!
+    acceptedFullName: String
+    consentText: String!
+    contentSha256: String!
+    ipAddress: String!
+    sealed: Boolean!
+    revokedAt: Datetime
+    acceptedAt: Datetime!
+    createdAt: Datetime!
+    updatedAt: Datetime!
+    permission(action: String!): Boolean! @goField(forceResolver: true)
+}
+
+type ClickwrapAcceptanceConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ClickwrapAcceptanceConnection"
+    ) {
+    edges: [ClickwrapAcceptanceEdge!]!
+    pageInfo: PageInfo!
+    totalCount: Int @goField(forceResolver: true)
+}
+
+type ClickwrapAcceptanceEdge {
+    node: ClickwrapAcceptance!
+    cursor: CursorKey!
+}
+
+type ClickwrapSubject implements Node {
+    id: ID!
+    organization: Organization @goField(forceResolver: true)
+    externalUserId: String!
+    email: String!
+    fullName: String
+    externalAccountId: String
+    acceptances(first: Int, after: CursorKey, last: Int, before: CursorKey): ClickwrapAcceptanceConnection @goField(forceResolver: true)
+    updatedAt: Datetime!
+    createdAt: Datetime!
+}
+
+type ClickwrapSubjectConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ClickwrapSubjectConnection"
+    ) {
+    edges: [ClickwrapSubjectEdge!]!
+    pageInfo: PageInfo!
+    totalCount: Int @goField(forceResolver: true)
+}
+
+type ClickwrapSubjectEdge {
+    node: ClickwrapSubject!
+    cursor: CursorKey!
+}
+
+input CreateDocumentSigningConfigInput {
+    documentId: ID!
+    name: String!
+    kind: DocumentSigningConfigKind!
+    reacceptancePolicy: DocumentSigningReacceptancePolicy!
+    allowedOrigins: [String!]
+}
+
+input UpdateDocumentSigningConfigInput {
+    id: ID!
+    name: String
+    kind: DocumentSigningConfigKind
+    reacceptancePolicy: DocumentSigningReacceptancePolicy
+    allowedOrigins: [String!]
+}
+
+type CreateDocumentSigningConfigPayload {
+    documentSigningConfig: DocumentSigningConfig!
+    documentSigningConfigEdge: DocumentSigningConfigEdge!
+}
+
+type UpdateDocumentSigningConfigPayload {
+    documentSigningConfig: DocumentSigningConfig!
+}
+
+type ActivateDocumentSigningConfigPayload {
+    documentSigningConfig: DocumentSigningConfig!
+}
+
+type ArchiveDocumentSigningConfigPayload {
+    documentSigningConfig: DocumentSigningConfig!
+}
+
+type RotateOrganizationSigningSecretPayload {
+    secretKeyPlaintext: String!
+}
+
+type RevokeClickwrapAcceptancePayload {
+    acceptance: ClickwrapAcceptance!
+}
+
+type OrganizationSigningSecret implements Node {
+    id: ID!
+    createdAt: Datetime!
+    updatedAt: Datetime!
+}
+
+type OrganizationSigningSecretInfo {
+    exists: Boolean!
+    lastRotatedAt: Datetime
+}
+
+extend type Mutation {
+    createDocumentSigningConfig(input: CreateDocumentSigningConfigInput!): CreateDocumentSigningConfigPayload!
+    updateDocumentSigningConfig(input: UpdateDocumentSigningConfigInput!): UpdateDocumentSigningConfigPayload!
+    activateDocumentSigningConfig(id: ID!): ActivateDocumentSigningConfigPayload!
+    archiveDocumentSigningConfig(id: ID!): ArchiveDocumentSigningConfigPayload!
+    rotateOrganizationSigningSecret(organizationId: ID!): RotateOrganizationSigningSecretPayload!
+    revokeClickwrapAcceptance(id: ID!, reason: String): RevokeClickwrapAcceptancePayload!
+}

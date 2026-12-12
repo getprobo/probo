@@ -2322,6 +2322,57 @@ func (r *organizationResolver) WebhookSubscriptions(ctx context.Context, obj *ty
 	return types.NewWebhookSubscriptionConnection(page, r, obj.ID), nil
 }
 
+// DocumentSigningConfigs is the resolver for the documentSigningConfigs field.
+func (r *organizationResolver) DocumentSigningConfigs(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentSigningConfigOrderBy) (*types.DocumentSigningConfigConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentSigningConfigList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.DocumentSigningConfigOrderField]{
+		Field:     coredata.DocumentSigningConfigOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.DocumentSigningConfigOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	pageResult, err := r.sign.ListSigningConfigs(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list document signing configs", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewDocumentSigningConfigConnection(pageResult, r, obj.ID), nil
+}
+
+// SigningSecret is the resolver for the signingSecret field.
+func (r *organizationResolver) SigningSecret(ctx context.Context, obj *types.Organization) (*types.OrganizationSigningSecretInfo, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionOrganizationSigningSecretGet)
+	if err != nil {
+		return nil, err
+	}
+
+	info, err := r.sign.GetOrganizationSigningSecretInfo(ctx, scope, obj.ID)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot get signing secret info", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.OrganizationSigningSecretInfo{
+		Exists:        info.Exists,
+		LastRotatedAt: info.LastRotatedAt,
+	}, nil
+}
+
 // Permission is the resolver for the permission field.
 func (r *organizationResolver) Permission(ctx context.Context, obj *types.Organization, action string) (bool, error) {
 	return r.Resolver.Permission(ctx, obj, action)
