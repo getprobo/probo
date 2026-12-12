@@ -22,6 +22,7 @@ package accessreview
 
 import (
 	"context"
+	"errors"
 	"io"
 	"sync"
 	"testing"
@@ -31,6 +32,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
+	"go.gearno.de/kit/worker"
 	"go.probo.inc/probo/internal/test"
 	"go.probo.inc/probo/pkg/connectorprotocol/provider"
 	"go.probo.inc/probo/pkg/coredata"
@@ -38,6 +40,60 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/timespan"
 )
+
+// claimDueInventorySyncSchedule claims until sourceID is the claimed row.
+// Scheduler Claim is global, and parallel packages insert sources whose
+// NULL next_sync_at sorts ahead of this fixture.
+func claimDueInventorySyncSchedule(
+	t *testing.T,
+	ctx context.Context,
+	client *pg.Client,
+	h *inventorySyncSchedulerHandler,
+	scope coredata.Scoper,
+	sourceID gid.GID,
+) coredata.AccessReviewSource {
+	t.Helper()
+
+	past := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	var last coredata.AccessReviewSource
+
+	for attempt := 0; attempt < 40; attempt++ {
+		require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+			source := &coredata.AccessReviewSource{}
+			if err := source.LoadByID(ctx, tx, scope, sourceID); err != nil {
+				return err
+			}
+
+			source.NextSyncAt = &past
+			source.UpdatedAt = time.Now().UTC()
+
+			return source.UpdateInventorySyncSchedule(ctx, tx, scope)
+		}))
+		require.NoError(t, holdDueInventorySyncSchedulesExcept(t, ctx, client, sourceID))
+
+		claimed, err := h.Claim(ctx)
+		if err != nil {
+			if !errors.Is(err, worker.ErrNoTask) || attempt == 39 {
+				require.NoError(t, err)
+			}
+
+			time.Sleep(25 * time.Millisecond)
+
+			continue
+		}
+
+		if claimed.ID == sourceID {
+			return claimed
+		}
+
+		last = claimed
+	}
+
+	require.Equal(t, sourceID, last.ID)
+
+	return last
+}
 
 func TestInventorySyncFailureBackoff(t *testing.T) {
 	t.Parallel()
@@ -137,8 +193,7 @@ func TestInventorySyncScheduler_EnqueuesDueSource(t *testing.T) {
 	}))
 
 	h := &inventorySyncSchedulerHandler{svc: svc, pg: client, logger: logger}
-	claimed, err := h.Claim(ctx)
-	require.NoError(t, err)
+	claimed := claimDueInventorySyncSchedule(t, ctx, client, h, fx.scope, fx.sourceID)
 	assert.Equal(t, fx.sourceID, claimed.ID)
 
 	inflight := &coredata.AccessSourceSyncRun{}
@@ -159,7 +214,7 @@ func TestInventorySyncScheduler_EnqueuesDueSource(t *testing.T) {
 	// Still in flight + next_sync_at in the future: this source must not be due.
 	due := &coredata.AccessReviewSource{}
 
-	err = client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+	err := client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		return due.LoadNextDueForInventorySyncSkipLocked(ctx, tx, time.Now().UTC())
 	})
 	if err == nil {
