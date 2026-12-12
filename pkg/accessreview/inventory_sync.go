@@ -380,9 +380,6 @@ func upsertInventoryGrant(
 		grant.ID = prior.ID
 		grant.FirstSeenAt = prior.FirstSeenAt
 		grant.CreatedAt = prior.CreatedAt
-		if triple.ProviderChangedAt == nil {
-			grant.ProviderChangedAt = prior.ProviderChangedAt
-		}
 	}
 
 	if _, err := grant.Upsert(ctx, tx, scope); err != nil {
