@@ -501,6 +501,7 @@ func TestBackfillInventoryFromLatestCampaignEntries_KeepsConcurrentFirstSync(t *
 			func(ctx context.Context, tx pg.Tx) error {
 				principalID := gid.New(fx.scope.GetTenantID(), coredata.AccessInventoryPrincipalEntityType)
 				resourceID := gid.New(fx.scope.GetTenantID(), coredata.AccessInventoryResourceEntityType)
+
 				principal := &coredata.AccessInventoryPrincipal{
 					ID:                   principalID,
 					OrganizationID:       fx.organizationID,
