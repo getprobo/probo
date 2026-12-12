@@ -136,6 +136,11 @@
     "tagOverflow_other": "{{count}} étiquettes de plus",
     "tagOverflowWithNames_one": "{{count}} étiquette de plus : {{names}}",
     "tagOverflowWithNames_other": "{{count}} étiquettes de plus : {{names}}",
+    "join": {
+      "pair": "{{first}} et {{second}}",
+      "earlier": "{{earlier}}, {{next}}",
+      "last": "{{earlier}} et {{last}}"
+    },
     "sync": {
       "label": {
         "QUEUED": "En file",
@@ -239,7 +244,10 @@
         "recorded": "Modification enregistrée",
         "changed": "Modification de {{field}}",
         "added": "Ajout de {{field}}",
-        "removed": "Suppression de {{field}}"
+        "removed": "Suppression de {{field}}",
+        "changedUnknown": "Modification d'un champ",
+        "addedUnknown": "Ajout d'un champ",
+        "removedUnknown": "Suppression d'un champ"
       },
       "fields": {
         "name": "Nom",

@@ -131,6 +131,7 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
         </span>
       </TableRowHeaderCell>
       <TableCell
+        interactive
         className={tagsColumn()}
         minWidth={assetColumnWidth.tags}
         width={assetColumnWidth.tags}

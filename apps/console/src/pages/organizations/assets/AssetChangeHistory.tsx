@@ -27,7 +27,7 @@ import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { type RefObject, useEffect } from "react";
+import { type RefObject, useEffect, useTransition } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, usePaginationFragment } from "react-relay";
 
@@ -71,25 +71,28 @@ export function AssetChangeHistory(props: {
     AssetChangeHistoryRefetchQuery,
     AssetChangeHistory_asset$key
   >(assetChangeHistoryFragment, asset);
+  const [isRefreshing, startTransition] = useTransition();
   useEffect(() => {
     if (refreshHistoryRef == null) {
       return;
     }
 
     refreshHistoryRef.current = () => {
-      refetch({}, { fetchPolicy: "network-only" });
+      startTransition(() => {
+        refetch({}, { fetchPolicy: "network-only" });
+      });
     };
 
     return () => {
       refreshHistoryRef.current = null;
     };
-  }, [refetch, refreshHistoryRef]);
+  }, [refetch, refreshHistoryRef, startTransition]);
   const { history } = inventoryAssetsPage();
   const { more, shortColumn, changeColumn } = assetChangeHistory();
   const edges = data.changeEvents.edges;
 
   return (
-    <section className={history()} aria-busy={isLoadingNext}>
+    <section className={history()} aria-busy={isLoadingNext || isRefreshing}>
       <Heading level={2} size={3} weight="medium">
         {t("details.history.title")}
       </Heading>

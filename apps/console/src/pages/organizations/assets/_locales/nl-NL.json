@@ -137,6 +137,11 @@
     "tagOverflow_other": "Nog {{count}} tags",
     "tagOverflowWithNames_one": "Nog {{count}} tag: {{names}}",
     "tagOverflowWithNames_other": "Nog {{count}} tags: {{names}}",
+    "join": {
+      "pair": "{{first}} en {{second}}",
+      "earlier": "{{earlier}}, {{next}}",
+      "last": "{{earlier}} en {{last}}"
+    },
     "sync": {
       "label": {
         "QUEUED": "In wachtrij",
@@ -240,7 +245,10 @@
         "recorded": "Wijziging vastgelegd",
         "changed": "{{field}} gewijzigd",
         "added": "{{field}} toegevoegd",
-        "removed": "{{field}} verwijderd"
+        "removed": "{{field}} verwijderd",
+        "changedUnknown": "Een veld gewijzigd",
+        "addedUnknown": "Een veld toegevoegd",
+        "removedUnknown": "Een veld verwijderd"
       },
       "fields": {
         "name": "Naam",

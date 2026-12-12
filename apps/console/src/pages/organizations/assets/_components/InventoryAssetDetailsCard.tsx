@@ -66,6 +66,7 @@ const inventoryAssetDetailsCardFragment = graphql`
     status
     lastSeenAt
     canUpdate: permission(action: "core:asset:update")
+    canDelete: permission(action: "core:asset:delete")
     organization @required(action: THROW) {
       id
     }
@@ -150,6 +151,10 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   }, [dirty, onDirtyChange]);
   const { stateOption } = taskListItem({ field: true });
   const canUpdate = asset.canUpdate ?? false;
+  const canDeactivate = (asset.canDelete ?? false) && asset.status !== "DEACTIVATED";
+  const canRestore = canUpdate && asset.status === "DEACTIVATED";
+  const showDeactivate = canDeactivate && onDeactivate != null;
+  const showRestore = canRestore && onRestore != null;
   const empty = t("list.emptyValue");
   const amountError = invalidAssetAmount(amount)
     ? t("details.validation.amountRequired")
@@ -196,10 +201,10 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
           <AssetStatusBadge status={asset.status} />
         </span>
       )}
-      control={canUpdate || onDeactivate != null || onRestore != null
+      control={canUpdate || showDeactivate || showRestore
         ? (
             <div className={controls()}>
-              {onDeactivate != null && (
+              {canDeactivate && onDeactivate != null && (
                 <Button
                   variant="ghost"
                   color="red"
@@ -209,7 +214,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
                   {t("list.actions.deactivate")}
                 </Button>
               )}
-              {onRestore != null && (
+              {canRestore && onRestore != null && (
                 <Button
                   variant="soft"
                   color="neutral"

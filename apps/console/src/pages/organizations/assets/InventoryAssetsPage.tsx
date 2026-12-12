@@ -324,6 +324,8 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
     selectionBar,
     selectionCount,
     selectionSwitch,
+    selectionButton,
+    selectionSpinner,
     selectionSizer,
     selectionValue,
     tableFilters,
@@ -640,7 +642,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               </span>
             </Text>
             <Button
-              className="relative"
+              className={selectionButton()}
               variant="soft"
               color="neutral"
               disabled={totalCount === 0 || selectingFiltered}
@@ -662,7 +664,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               </span>
               {selectingFiltered && (
                 <SpinnerGapIcon
-                  className="pointer-events-none absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 animate-spin"
+                  className={selectionSpinner()}
                   aria-hidden
                 />
               )}

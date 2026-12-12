@@ -35,6 +35,7 @@ import {
   type AssetChangeSentence,
   assetChangeSummary,
 } from "./_lib/assetChangeSummary";
+import { joinPhrases } from "./_lib/joinPhrases";
 import { type ChangeDiffKind, jsonChangeDiff } from "./_lib/jsonChangeDiff";
 
 const assetChangeHistoryListItemFragment = graphql`
@@ -131,7 +132,8 @@ function changeSentence(
     return translate("details.history.sentences.recorded");
   }
 
-  const changes = summary.clauses.map(clause => clauseSentence(clause, translate)).join(", ");
+  const clauses = summary.clauses.map(clause => clauseSentence(clause, translate));
+  const changes = joinPhrases(translate, clauses);
   if (summary.kind === "deactivated") {
     return changes === ""
       ? translate("details.history.sentences.deactivated")
@@ -145,11 +147,12 @@ function clauseSentence(
   clause: AssetChangeClause,
   translate: (key: string, values?: Record<string, string>) => string,
 ): string {
-  return translate(`details.history.sentences.${clause.change}`, {
-    field: translate(`details.history.fields.${clause.field}`, {
-      defaultValue: clause.field.replaceAll("_", " "),
-    }),
-  });
+  const field = translate(`details.history.fields.${clause.field}`, { defaultValue: "" });
+  if (field === "") {
+    return translate(`details.history.sentences.${clause.change}Unknown`);
+  }
+
+  return translate(`details.history.sentences.${clause.change}`, { field });
 }
 
 function lineMark(kind: ChangeDiffKind): string {

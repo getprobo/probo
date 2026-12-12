@@ -35,7 +35,7 @@ export function AssetSyncChip(props: {
 }) {
   const { status, at } = props;
   const { t, i18n } = useTranslation("organizations/assets");
-  const { badgeTrigger } = assetListRow();
+  const { syncBadge, syncTooltip } = assetListRow();
 
   if (status == null) {
     return null;
@@ -54,15 +54,14 @@ export function AssetSyncChip(props: {
     <Tooltip>
       <TooltipTrigger
         render={(
-          // The badge's caps sit about a pixel above the title.
-          <span tabIndex={0} className={`${badgeTrigger()} translate-y-px`}>
+          <span tabIndex={0} className={syncBadge()}>
             <Badge variant={tone.variant} color={tone.color}>
               {label}
             </Badge>
           </span>
         )}
       />
-      <TooltipPopup className="max-w-64">
+      <TooltipPopup className={syncTooltip()}>
         {tooltip}
       </TooltipPopup>
     </Tooltip>

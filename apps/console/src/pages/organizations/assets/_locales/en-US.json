@@ -136,6 +136,11 @@
     "tagOverflow_other": "{{count}} more tags",
     "tagOverflowWithNames_one": "{{count}} more tag: {{names}}",
     "tagOverflowWithNames_other": "{{count}} more tags: {{names}}",
+    "join": {
+      "pair": "{{first}} and {{second}}",
+      "earlier": "{{earlier}}, {{next}}",
+      "last": "{{earlier}}, and {{last}}"
+    },
     "sync": {
       "label": {
         "QUEUED": "Queued",
@@ -239,7 +244,10 @@
         "recorded": "Recorded a change",
         "changed": "{{field}} changed",
         "added": "{{field}} added",
-        "removed": "{{field}} removed"
+        "removed": "{{field}} removed",
+        "changedUnknown": "A field changed",
+        "addedUnknown": "A field added",
+        "removedUnknown": "A field removed"
       },
       "fields": {
         "name": "Name",
