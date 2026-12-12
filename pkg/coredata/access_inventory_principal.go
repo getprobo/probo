@@ -497,6 +497,131 @@ RETURNING
 	return originalID == p.ID, nil
 }
 
+// InsertIfAbsent inserts the principal when the natural key is free. A
+// concurrent insert of the same source and principal key is left unchanged.
+func (p *AccessInventoryPrincipal) InsertIfAbsent(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+) (inserted bool, err error) {
+	q := `
+INSERT INTO access_inventory_principals (
+    id,
+    tenant_id,
+    organization_id,
+    access_review_source_id,
+    principal_key,
+    email,
+    full_name,
+    external_id,
+    job_title,
+    is_admin,
+    mfa_status,
+    auth_method,
+    account_type,
+    active,
+    last_login,
+    account_created_at,
+    first_seen_at,
+    last_seen_at,
+    created_at,
+    updated_at
+) VALUES (
+    @id,
+    @tenant_id,
+    @organization_id,
+    @access_review_source_id,
+    @principal_key,
+    @email,
+    @full_name,
+    @external_id,
+    @job_title,
+    @is_admin,
+    @mfa_status,
+    @auth_method,
+    @account_type,
+    @active,
+    @last_login,
+    @account_created_at,
+    @first_seen_at,
+    @last_seen_at,
+    @created_at,
+    @updated_at
+)
+ON CONFLICT (access_review_source_id, principal_key) DO NOTHING
+RETURNING
+    id,
+    organization_id,
+    access_review_source_id,
+    principal_key,
+    email,
+    full_name,
+    external_id,
+    job_title,
+    is_admin,
+    mfa_status,
+    auth_method,
+    account_type,
+    active,
+    last_login,
+    account_created_at,
+    first_seen_at,
+    last_seen_at,
+    created_at,
+    updated_at
+`
+	args := pgx.StrictNamedArgs{
+		"id":                      p.ID,
+		"tenant_id":               scope.GetTenantID(),
+		"organization_id":         p.OrganizationID,
+		"access_review_source_id": p.AccessReviewSourceID,
+		"principal_key":           p.PrincipalKey,
+		"email":                   p.Email,
+		"full_name":               p.FullName,
+		"external_id":             p.ExternalID,
+		"job_title":               p.JobTitle,
+		"is_admin":                p.IsAdmin,
+		"mfa_status":              p.MFAStatus,
+		"auth_method":             p.AuthMethod,
+		"account_type":            p.AccountType,
+		"active":                  p.Active,
+		"last_login":              p.LastLogin,
+		"account_created_at":      p.AccountCreatedAt,
+		"first_seen_at":           p.FirstSeenAt,
+		"last_seen_at":            p.LastSeenAt,
+		"created_at":              p.CreatedAt,
+		"updated_at":              p.UpdatedAt,
+	}
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return false, fmt.Errorf("cannot insert access inventory principal: %w", err)
+	}
+
+	principals, err := pgx.CollectRows(rows, pgx.RowToStructByName[AccessInventoryPrincipal])
+	if err != nil {
+		return false, fmt.Errorf("cannot collect access inventory principal insert result: %w", err)
+	}
+
+	if len(principals) == 0 {
+		if err := p.LoadBySourceIDAndPrincipalKey(
+			ctx,
+			conn,
+			scope,
+			p.AccessReviewSourceID,
+			p.PrincipalKey,
+		); err != nil {
+			return false, fmt.Errorf("cannot load existing access inventory principal: %w", err)
+		}
+
+		return false, nil
+	}
+
+	*p = principals[0]
+
+	return true, nil
+}
+
 func (p *AccessInventoryPrincipal) Delete(
 	ctx context.Context,
 	conn pg.Tx,
