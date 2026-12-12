@@ -151,7 +151,7 @@ type AccessInventoryGrant implements Node {
         before: CursorKey
         orderBy: AccessInventoryChangeEventOrder
         filter: AccessInventoryChangeEventFilter
-    ): AccessInventoryChangeEventConnection! @goField(forceResolver: true)
+    ): AccessInventoryChangeEventConnection @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
 }
@@ -360,14 +360,14 @@ input AccessInventoryChangeEventFilter
 }
 
 type AccessInventoryGrantAttributeSnapshot {
-    entitlementDisplayName: String!
-    presence: AccessInventoryGrantPresence!
+    entitlementDisplayName: String
+    presence: AccessInventoryGrantPresence
 }
 
 type AccessInventoryChangeEvent implements Node {
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
-    source: AccessReviewSource! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
+    source: AccessReviewSource @goField(forceResolver: true)
     grant: AccessInventoryGrant @goField(forceResolver: true)
     principalKey: String!
     resourceKey: String!
@@ -391,7 +391,7 @@ type AccessInventoryChangeEventConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AccessInventoryChangeEventConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AccessInventoryChangeEventEdge!]!
     pageInfo: PageInfo!
 }

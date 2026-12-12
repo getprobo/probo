@@ -31,6 +31,7 @@ import (
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/settings"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/updateprovidersyncconfig"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/updatesettings"
+	"go.probo.inc/probo/pkg/cmd/access-review/inventory/viewchangeevent"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/viewgrant"
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
 )
@@ -51,6 +52,7 @@ func NewCmdInventory(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(updateprovidersyncconfig.NewCmdUpdateProviderSyncConfig(f))
 	cmd.AddCommand(listchangeevents.NewCmdListChangeEvents(f))
 	cmd.AddCommand(listgrantchangeevents.NewCmdListGrantChangeEvents(f))
+	cmd.AddCommand(viewchangeevent.NewCmdViewChangeEvent(f))
 
 	return cmd
 }

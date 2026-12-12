@@ -122,10 +122,10 @@ func (r *accessInventoryChangeEventResolver) Permission(ctx context.Context, obj
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *accessInventoryChangeEventConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessInventoryChangeEventConnection) (int, error) {
+func (r *accessInventoryChangeEventConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessInventoryChangeEventConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, accessreview.ActionInventoryChangeEventList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.ParentKind {
@@ -139,10 +139,10 @@ func (r *accessInventoryChangeEventConnectionResolver) TotalCount(ctx context.Co
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count access inventory change events", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return &count, nil
 	case types.AccessInventoryChangeEventParentGrant:
 		count, err := r.accessReview.CountInventoryChangeEventsForGrantID(
 			ctx,
@@ -153,10 +153,10 @@ func (r *accessInventoryChangeEventConnectionResolver) TotalCount(ctx context.Co
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count access inventory change events", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return &count, nil
 	}
 
 	panic(fmt.Errorf("unsupported parent for access inventory change event connection"))
@@ -708,6 +708,8 @@ func (r *Resolver) AccessSourceSyncRun() schema.AccessSourceSyncRunResolver {
 }
 
 type (
+	accessInventoryChangeEventResolver                  struct{ *Resolver }
+	accessInventoryChangeEventConnectionResolver        struct{ *Resolver }
 	accessInventoryGrantResolver                        struct{ *Resolver }
 	accessInventoryGrantConnectionResolver              struct{ *Resolver }
 	accessInventoryPrincipalResolver                    struct{ *Resolver }
@@ -718,13 +720,4 @@ type (
 	accessInventoryResourceConnectionResolver           struct{ *Resolver }
 	accessInventorySettingsResolver                     struct{ *Resolver }
 	accessSourceSyncRunResolver                         struct{ *Resolver }
-	accessInventoryChangeEventResolver           struct{ *Resolver }
-	accessInventoryChangeEventConnectionResolver struct{ *Resolver }
-	accessInventoryGrantResolver                 struct{ *Resolver }
-	accessInventoryGrantConnectionResolver       struct{ *Resolver }
-	accessInventoryPrincipalResolver             struct{ *Resolver }
-	accessInventoryPrincipalConnectionResolver   struct{ *Resolver }
-	accessInventoryResourceResolver              struct{ *Resolver }
-	accessInventoryResourceConnectionResolver    struct{ *Resolver }
-	accessSourceSyncRunResolver                  struct{ *Resolver }
 )

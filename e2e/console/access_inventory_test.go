@@ -305,6 +305,65 @@ func TestAccessInventory_OtherOrganizationCannotReadByID(t *testing.T) {
 	assertInventoryNodeHidden(t, stranger, grant.Resource.ID, "AccessInventoryResource")
 }
 
+func TestAccessInventory_OtherOrganizationCannotReadChangeEvent(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	orgID := owner.GetOrganizationID().String()
+
+	sourceID := factory.NewAccessReviewSource(owner, orgID).
+		WithName("Inventory Change Event Isolation").
+		WithCsvData(testCsvData).
+		Create()
+
+	waitForAccessInventoryGrants(t, owner, orgID, 1)
+
+	const listQuery = `
+		query($id: ID!, $sourceId: ID!) {
+			node(id: $id) {
+				... on Organization {
+					accessInventoryChangeEvents(
+						first: 1
+						filter: { accessReviewSourceId: $sourceId }
+					) {
+						edges {
+							node { id }
+						}
+					}
+				}
+			}
+		}
+	`
+
+	var listed struct {
+		Node struct {
+			AccessInventoryChangeEvents struct {
+				Edges []struct {
+					Node struct {
+						ID string `json:"id"`
+					} `json:"node"`
+				} `json:"edges"`
+			} `json:"accessInventoryChangeEvents"`
+		} `json:"node"`
+	}
+
+	err := owner.Execute(
+		listQuery,
+		map[string]any{"id": orgID, "sourceId": sourceID},
+		&listed,
+	)
+	require.NoError(t, err)
+	require.NotEmpty(t, listed.Node.AccessInventoryChangeEvents.Edges)
+
+	stranger := testutil.NewClient(t, testutil.RoleOwner)
+	assertInventoryNodeHidden(
+		t,
+		stranger,
+		listed.Node.AccessInventoryChangeEvents.Edges[0].Node.ID,
+		"AccessInventoryChangeEvent",
+	)
+}
+
 func assertInventoryNodeHidden(t *testing.T, client *testutil.Client, id string, typeName string) {
 	t.Helper()
 

@@ -21,6 +21,7 @@
 import type { INodeProperties } from 'n8n-workflow';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
+import * as getChangeEventOp from './getChangeEvent.operation';
 import * as listChangeEventsOp from './listChangeEvents.operation';
 import * as listGrantChangeEventsOp from './listGrantChangeEvents.operation';
 import * as listPrincipalsOp from './listPrincipals.operation';
@@ -53,6 +54,12 @@ export const description: INodeProperties[] = [
 				value: 'getAll',
 				description: 'Get many access inventory grants',
 				action: 'Get many access inventory grants',
+			},
+			{
+				name: 'Get Change Event',
+				value: 'getChangeEvent',
+				description: 'Get one access inventory change event',
+				action: 'Get an access inventory change event',
 			},
 			{
 				name: 'Get Settings',
@@ -107,6 +114,7 @@ export const description: INodeProperties[] = [
 	},
 	...getOp.description,
 	...getAllOp.description,
+	...getChangeEventOp.description,
 	...listChangeEventsOp.description,
 	...listGrantChangeEventsOp.description,
 	...listPrincipalsOp.description,
@@ -120,6 +128,7 @@ export const description: INodeProperties[] = [
 export {
 	getOp as get,
 	getAllOp as getAll,
+	getChangeEventOp as getChangeEvent,
 	listChangeEventsOp as listChangeEvents,
 	listGrantChangeEventsOp as listGrantChangeEvents,
 	listPrincipalsOp as listPrincipals,
