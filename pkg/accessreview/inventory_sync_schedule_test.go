@@ -663,6 +663,9 @@ func TestSyncNow_EnqueuesProboMembershipsSource(t *testing.T) {
 func TestInventorySyncScheduler_EnqueuesDueMembershipsSource(t *testing.T) {
 	t.Parallel()
 
+	inventorySyncScheduleClaimMu.Lock()
+	t.Cleanup(inventorySyncScheduleClaimMu.Unlock)
+
 	client := test.PGClient(t)
 	ctx := context.Background()
 	logger := log.NewLogger(log.WithOutput(io.Discard))
