@@ -1,0 +1,59 @@
+{
+  "grants": {
+    "title": "Live toegang",
+    "description": "Huidige toegangsrechten gesynchroniseerd vanaf uw gekoppelde bronnen.",
+    "empty": "Nog geen toegangsrechten",
+    "emptyFiltered": "Geen rechten komen overeen met deze filters",
+    "columns": {
+      "principal": "Principal",
+      "resource": "Resource",
+      "entitlement": "Recht",
+      "source": "Bron",
+      "presence": "Aanwezigheid",
+      "lastSeen": "Laatst gezien"
+    },
+    "presence": {
+      "present": "Aanwezig",
+      "disappeared": "Verdwenen"
+    },
+    "filters": {
+      "source": "Bron",
+      "allSources": "Alle bronnen",
+      "presence": "Aanwezigheid",
+      "allPresence": "Alle aanwezigheid",
+      "includeDisappeared": "Verdwenen opnemen"
+    },
+    "actions": {
+      "previous": "Vorige",
+      "next": "Volgende",
+      "loadMoreSources": "Meer bronnen laden"
+    },
+    "values": {
+      "unknown": "Onbekend"
+    },
+    "error": {
+      "title": "Live toegang laden mislukt",
+      "description": "Er ging iets mis bij het laden van toegangsrechten. Probeer het opnieuw.",
+      "retry": "Opnieuw proberen"
+    },
+    "sync": {
+      "title": "Synchronisatiestatus",
+      "action": "Nu synchroniseren",
+      "never": "Nooit",
+      "lastSuccess": "Laatste geslaagde synchronisatie: {{time}}",
+      "next": "Volgende synchronisatie: {{time}}",
+      "failures": "Opeenvolgende fouten: {{count}}",
+      "latest": "Laatste uitvoering: {{status}}",
+      "statuses": {
+        "queued": "In wachtrij",
+        "running": "Bezig",
+        "success": "Geslaagd",
+        "failed": "Mislukt"
+      },
+      "errors": {
+        "sync": "Synchronisatie kon niet worden gestart",
+        "loadSources": "Meer bronnen konden niet worden geladen"
+      }
+    }
+  }
+}
