@@ -6,7 +6,6 @@
       "name": "Name",
       "document": "Document",
       "state": "Status",
-      "mode": "Mode",
       "acceptances": "Acceptances",
       "updated": "Updated"
     },
@@ -14,10 +13,6 @@
       "draft": "Draft",
       "active": "Active",
       "archived": "Archived"
-    },
-    "modes": {
-      "test": "Test",
-      "live": "Live"
     },
     "kinds": {
       "terms_of_service": "Terms of service",
@@ -57,8 +52,7 @@
       "name": "Name",
       "document": "Document",
       "kind": "Kind",
-      "reacceptance": "Re-acceptance policy",
-      "mode": "Mode"
+      "reacceptance": "Re-acceptance policy"
     },
     "placeholders": {
       "name": "Customer Terms — Production",
@@ -88,7 +82,7 @@
       "activate": "Activate",
       "archive": "Archive"
     },
-    "activateConfirmation": "Activate this agreement? It will start accepting signatures in {{mode}} mode.",
+    "activateConfirmation": "Activate this agreement? It will start accepting signatures.",
     "archiveConfirmation": "Archive this agreement? New acceptances will be rejected.",
     "fields": {
       "document": "Document",
@@ -138,7 +132,6 @@
     "fields": {
       "status": "Status",
       "lastRotated": "Last rotated",
-      "mode": "Mode",
       "secret": "Secret key"
     },
     "status": {
@@ -147,7 +140,7 @@
     },
     "values": {
       "neverRotated": "Never",
-      "masked": "sk_{{mode}}_••••••••••••••••"
+      "masked": "sk_live_••••••••••••••••"
     },
     "actions": {
       "rotate": "Rotate secret",

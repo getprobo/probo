@@ -57,11 +57,6 @@ import { NotFoundError } from "#/lib/relay/errors";
 import { useMutation } from "#/lib/relay/useMutation";
 
 import { agreementsPage } from "./_components/variants";
-import {
-  type AgreementMode,
-  agreementOptionKey,
-  isAgreementMode,
-} from "./_lib/agreementOptions";
 import { agreementListPath } from "./_lib/agreementPath";
 
 export const signingSecretPageQuery = graphql`
@@ -78,7 +73,6 @@ export const signingSecretPageQuery = graphql`
         signingSecret {
           exists
           lastRotatedAt
-          mode
         }
       }
     }
@@ -86,11 +80,8 @@ export const signingSecretPageQuery = graphql`
 `;
 
 const rotateSigningSecretMutation = graphql`
-  mutation SigningSecretPageRotateMutation(
-    $organizationId: ID!
-    $mode: DocumentSigningConfigMode
-  ) {
-    rotateOrganizationSigningSecret(organizationId: $organizationId, mode: $mode) {
+  mutation SigningSecretPageRotateMutation($organizationId: ID!) {
+    rotateOrganizationSigningSecret(organizationId: $organizationId) {
       secretKeyPlaintext
     }
   }
@@ -141,11 +132,7 @@ export function SigningSecretPage({ queryRef }: SigningSecretPageProps) {
   }
 
   const secret = data.organization.signingSecret;
-  const rawMode = secret.mode ?? null;
-  const mode: AgreementMode | null = isAgreementMode(rawMode) ? rawMode : null;
-  const masked = t("signingSecret.values.masked", {
-    mode: (mode ?? "test").toLowerCase(),
-  });
+  const masked = t("signingSecret.values.masked");
 
   function handleRotate() {
     confirm(
@@ -153,7 +140,6 @@ export function SigningSecretPage({ queryRef }: SigningSecretPageProps) {
         const response = await rotateSecret({
           variables: {
             organizationId,
-            mode: mode ?? "TEST",
           },
         });
         const next = response.rotateOrganizationSigningSecret?.secretKeyPlaintext;
@@ -248,14 +234,6 @@ export function SigningSecretPage({ queryRef }: SigningSecretPageProps) {
                 : t("signingSecret.values.neverRotated")}
             </Text>
           </div>
-          {mode != null && (
-            <div className={fieldRow()}>
-              <Text size={2} weight="medium">
-                {t("signingSecret.fields.mode")}
-              </Text>
-              <Text size={2}>{t(`list.modes.${agreementOptionKey(mode)}`)}</Text>
-            </div>
-          )}
           {secret.exists && (
             <div className={fieldRow()}>
               <Text size={2} weight="medium">

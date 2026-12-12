@@ -50,13 +50,10 @@ import { agreementsPage } from "./_components/variants";
 import {
   type AgreementKind,
   agreementKinds,
-  type AgreementMode,
-  agreementModes,
   agreementOptionKey,
   agreementReacceptancePolicies,
   type AgreementReacceptancePolicy,
   isAgreementKind,
-  isAgreementMode,
   isAgreementReacceptancePolicy,
 } from "./_lib/agreementOptions";
 import { agreementDetailsPath, agreementListPath } from "./_lib/agreementPath";
@@ -99,7 +96,6 @@ export function NewAgreementPage({ queryRef }: NewAgreementPageProps) {
   const [kind, setKind] = useState<AgreementKind>("OTHER");
   const [reacceptancePolicy, setReacceptancePolicy]
     = useState<AgreementReacceptancePolicy>("ON_MAJOR");
-  const [mode, setMode] = useState<AgreementMode>("TEST");
   const [nameError, setNameError] = useState<string | null>(null);
   const [documentError, setDocumentError] = useState<string | null>(null);
   const { root, back, form, formActions } = agreementsPage();
@@ -149,7 +145,6 @@ export function NewAgreementPage({ queryRef }: NewAgreementPageProps) {
             name: trimmedName,
             kind,
             reacceptancePolicy,
-            mode,
           },
         },
       });
@@ -257,31 +252,6 @@ export function NewAgreementPage({ queryRef }: NewAgreementPageProps) {
                 {agreementReacceptancePolicies.map(option => (
                   <SelectItem key={option} value={option}>
                     {t(`list.reacceptance.${agreementOptionKey(option)}`)}
-                  </SelectItem>
-                ))}
-              </SelectPopup>
-            </Select>
-          </Field>
-          <Field label={t("create.fields.mode")} required>
-            <Select
-              value={mode}
-              disabled={isCreating}
-              onValueChange={(value) => {
-                if (isAgreementMode(value)) {
-                  setMode(value);
-                }
-              }}
-            >
-              <SelectTrigger>
-                {(value: string | null) =>
-                  value == null
-                    ? t("create.fields.mode")
-                    : t(`list.modes.${agreementOptionKey(value)}`)}
-              </SelectTrigger>
-              <SelectPopup>
-                {agreementModes.map(option => (
-                  <SelectItem key={option} value={option}>
-                    {t(`list.modes.${agreementOptionKey(option)}`)}
                   </SelectItem>
                 ))}
               </SelectPopup>

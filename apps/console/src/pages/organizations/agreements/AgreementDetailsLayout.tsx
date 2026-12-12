@@ -40,7 +40,6 @@ import { useMutation } from "#/lib/relay/useMutation";
 import { AgreementDetailsTabs } from "./_components/AgreementDetailsTabs";
 import { agreementsPage } from "./_components/variants";
 import {
-  agreementModeColor,
   agreementOptionKey,
   agreementStateColor,
 } from "./_lib/agreementOptions";
@@ -54,7 +53,6 @@ export const agreementDetailsLayoutQuery = graphql`
         id
         name
         state
-        mode
         canActivate: permission(action: "core:document-signing-config:activate")
         canArchive: permission(action: "core:document-signing-config:archive")
       }
@@ -68,7 +66,6 @@ const activateAgreementMutation = graphql`
       documentSigningConfig {
         id
         state
-        mode
       }
     }
   }
@@ -131,9 +128,7 @@ export function AgreementDetailsLayout({ queryRef }: AgreementDetailsLayoutProps
         await activateAgreement({ variables: { id: agreement.id } });
       },
       {
-        message: t("details.activateConfirmation", {
-          mode: t(`list.modes.${agreementOptionKey(agreement.mode)}`),
-        }),
+        message: t("details.activateConfirmation"),
         label: t("details.actions.activate"),
       },
     );
@@ -176,9 +171,6 @@ export function AgreementDetailsLayout({ queryRef }: AgreementDetailsLayoutProps
           <div className={badges()}>
             <Badge variant="soft" color={agreementStateColor(agreement.state)}>
               {t(`list.states.${agreementOptionKey(agreement.state)}`)}
-            </Badge>
-            <Badge variant="soft" color={agreementModeColor(agreement.mode)}>
-              {t(`list.modes.${agreementOptionKey(agreement.mode)}`)}
             </Badge>
           </div>
         </div>

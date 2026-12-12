@@ -43,6 +43,7 @@ import (
 	"go.probo.inc/probo/pkg/awsconfig"
 	"go.probo.inc/probo/pkg/collaboration"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/hash"
 	"go.probo.inc/probo/pkg/docgen"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/gid"
@@ -4058,6 +4059,9 @@ func (s *DocumentService) generateAndUploadPublicationPDF(
 			}
 
 			documentVersion.FileID = &fileRecord.ID
+			contentHash := hash.SHA256Hex(pdfData)
+			documentVersion.ContentSha256 = &contentHash
+			documentVersion.PresentableAt = &now
 
 			documentVersion.UpdatedAt = now
 			if err := documentVersion.Update(ctx, tx, scope); err != nil {

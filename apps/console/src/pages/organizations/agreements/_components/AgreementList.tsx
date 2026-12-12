@@ -125,9 +125,6 @@ export function AgreementList({ organizationKey, create }: AgreementListProps) {
             <TableColumnHeaderCell width={agreementColumnWidth.state}>
               {t("list.columns.state")}
             </TableColumnHeaderCell>
-            <TableColumnHeaderCell width={agreementColumnWidth.mode}>
-              {t("list.columns.mode")}
-            </TableColumnHeaderCell>
             <TableColumnHeaderCell width={agreementColumnWidth.acceptances}>
               {t("list.columns.acceptances")}
             </TableColumnHeaderCell>

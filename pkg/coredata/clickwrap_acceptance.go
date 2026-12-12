@@ -509,6 +509,7 @@ WHERE %s
 func (a *ClickwrapAcceptance) LoadNextPendingSealForUpdate(
 	ctx context.Context,
 	conn pg.Tx,
+	staleAfter time.Duration,
 ) error {
 	q := `
 SELECT ` + clickwrapAcceptanceColumns + `
@@ -516,12 +517,16 @@ FROM clickwrap_acceptances
 WHERE seal IS NULL
 	AND revoked_at IS NULL
 	AND seal_attempt_count < seal_max_attempts
+	AND (
+		seal_processing_started_at IS NULL
+		OR seal_processing_started_at < NOW() - @stale_after::interval
+	)
 ORDER BY created_at ASC
 LIMIT 1
 FOR UPDATE SKIP LOCKED
 `
 
-	rows, err := conn.Query(ctx, q)
+	rows, err := conn.Query(ctx, q, pgx.StrictNamedArgs{"stale_after": staleAfter.String()})
 	if err != nil {
 		return fmt.Errorf("cannot query pending seal clickwrap acceptances: %w", err)
 	}
@@ -536,6 +541,28 @@ FOR UPDATE SKIP LOCKED
 	}
 
 	*a = acc
+
+	return nil
+}
+
+func ResetStaleClickwrapSeals(
+	ctx context.Context,
+	conn pg.Querier,
+	staleAfter time.Duration,
+) error {
+	q := `
+UPDATE clickwrap_acceptances
+SET seal_processing_started_at = NULL,
+	updated_at = NOW()
+WHERE seal IS NULL
+	AND seal_processing_started_at IS NOT NULL
+	AND seal_processing_started_at < NOW() - @stale_after::interval
+`
+
+	_, err := conn.Exec(ctx, q, pgx.StrictNamedArgs{"stale_after": staleAfter.String()})
+	if err != nil {
+		return fmt.Errorf("cannot reset stale clickwrap seals: %w", err)
+	}
 
 	return nil
 }

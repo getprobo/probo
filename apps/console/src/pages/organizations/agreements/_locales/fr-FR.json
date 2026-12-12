@@ -6,7 +6,6 @@
       "name": "Nom",
       "document": "Document",
       "state": "Statut",
-      "mode": "Mode",
       "acceptances": "Acceptations",
       "updated": "Mis à jour"
     },
@@ -14,10 +13,6 @@
       "draft": "Brouillon",
       "active": "Actif",
       "archived": "Archivé"
-    },
-    "modes": {
-      "test": "Test",
-      "live": "Production"
     },
     "kinds": {
       "terms_of_service": "Conditions d'utilisation",
@@ -57,8 +52,7 @@
       "name": "Nom",
       "document": "Document",
       "kind": "Type",
-      "reacceptance": "Politique de réacceptation",
-      "mode": "Mode"
+      "reacceptance": "Politique de réacceptation"
     },
     "placeholders": {
       "name": "Conditions client — Production",
@@ -88,7 +82,7 @@
       "activate": "Activer",
       "archive": "Archiver"
     },
-    "activateConfirmation": "Activer cet accord ? Il commencera à accepter les signatures en mode {{mode}}.",
+    "activateConfirmation": "Activer cet accord ? Il commencera à accepter les signatures.",
     "archiveConfirmation": "Archiver cet accord ? Les nouvelles acceptations seront refusées.",
     "fields": {
       "document": "Document",
@@ -138,7 +132,6 @@
     "fields": {
       "status": "Statut",
       "lastRotated": "Dernière rotation",
-      "mode": "Mode",
       "secret": "Clé secrète"
     },
     "status": {
@@ -147,7 +140,7 @@
     },
     "values": {
       "neverRotated": "Jamais",
-      "masked": "sk_{{mode}}_••••••••••••••••"
+      "masked": "sk_live_••••••••••••••••"
     },
     "actions": {
       "rotate": "Faire tourner le secret",

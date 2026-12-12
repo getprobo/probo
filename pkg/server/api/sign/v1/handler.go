@@ -258,6 +258,125 @@ func verifySecretKey(plaintext, hash string) error {
 	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(plaintext))
 }
 
+type dataPlaneError struct {
+	status  int
+	code    string
+	message string
+}
+
+func (e *dataPlaneError) Error() string {
+	return e.code
+}
+
+func (h *Handler) authorizeConfigKey(
+	ctx context.Context,
+	conn pg.Querier,
+	key string,
+	cfg *coredata.DocumentSigningConfig,
+) error {
+	mode, ok := keyModeFromKey(key)
+	if !ok {
+		return &dataPlaneError{
+			status:  http.StatusUnauthorized,
+			code:    codeInvalidKey,
+			message: "Invalid authorization.",
+		}
+	}
+
+	if isPublishableKey(key) {
+		if cfg.PublishableKey != key {
+			return &dataPlaneError{
+				status:  http.StatusUnauthorized,
+				code:    codeInvalidKey,
+				message: "Invalid authorization.",
+			}
+		}
+	} else if isSecretKeyStr(key) {
+		orgScope := coredata.NewScopeFromObjectID(cfg.OrganizationID)
+
+		var secret coredata.OrganizationSigningSecret
+		if err := secret.LoadByOrganizationID(ctx, conn, orgScope, cfg.OrganizationID); err != nil {
+			return &dataPlaneError{
+				status:  http.StatusUnauthorized,
+				code:    codeInvalidKey,
+				message: "Invalid authorization.",
+			}
+		}
+
+		if err := verifySecretKey(key, secret.SecretKeyHash); err != nil {
+			return &dataPlaneError{
+				status:  http.StatusUnauthorized,
+				code:    codeInvalidKey,
+				message: "Invalid authorization.",
+			}
+		}
+	} else {
+		return &dataPlaneError{
+			status:  http.StatusUnauthorized,
+			code:    codeInvalidKey,
+			message: "Invalid authorization.",
+		}
+	}
+
+	if cfg.Mode == coredata.DocumentSigningConfigModeLive &&
+		mode == coredata.DocumentSigningConfigModeTest {
+		return &dataPlaneError{
+			status:  http.StatusForbidden,
+			code:    codeTestKeyOnLiveConfig,
+			message: "Test key used against live config.",
+		}
+	}
+
+	return nil
+}
+
+func (h *Handler) authorizeOrganizationSecret(
+	ctx context.Context,
+	conn pg.Querier,
+	key string,
+	organizationID gid.GID,
+) error {
+	if !isSecretKeyStr(key) {
+		return &dataPlaneError{
+			status:  http.StatusForbidden,
+			code:    codeInvalidKey,
+			message: "Secret key required.",
+		}
+	}
+
+	orgScope := coredata.NewScopeFromObjectID(organizationID)
+
+	var secret coredata.OrganizationSigningSecret
+	if err := secret.LoadByOrganizationID(ctx, conn, orgScope, organizationID); err != nil {
+		return &dataPlaneError{
+			status:  http.StatusUnauthorized,
+			code:    codeInvalidKey,
+			message: "Invalid authorization.",
+		}
+	}
+
+	if err := verifySecretKey(key, secret.SecretKeyHash); err != nil {
+		return &dataPlaneError{
+			status:  http.StatusUnauthorized,
+			code:    codeInvalidKey,
+			message: "Invalid authorization.",
+		}
+	}
+
+	return nil
+}
+
+func renderDataPlaneError(w http.ResponseWriter, err error, reqID string) bool {
+	var dpErr *dataPlaneError
+	if !errors.As(err, &dpErr) {
+		return false
+	}
+
+	renderError(w, dpErr.status, dpErr.code, dpErr.message, reqID)
+
+	return true
+}
+
 // ─── Handlers ───────────────────────────────────────────────────────────────
 
 type documentContentResponse struct {
@@ -488,7 +607,11 @@ func (h *Handler) handleBatchSubjectStatus(w http.ResponseWriter, r *http.Reques
 		for _, cfgIDStr := range body.SigningConfigIDs {
 			cfgID, err := gid.ParseGID(cfgIDStr)
 			if err != nil {
-				return fmt.Errorf("invalid signing config ID %q: %w", cfgIDStr, err)
+				return &dataPlaneError{
+					status:  http.StatusBadRequest,
+					code:    "invalid_request",
+					message: "Invalid signing config ID.",
+				}
 			}
 
 			cfgScope := coredata.NewScopeFromObjectID(cfgID)
@@ -502,8 +625,8 @@ func (h *Handler) handleBatchSubjectStatus(w http.ResponseWriter, r *http.Reques
 				return fmt.Errorf("cannot load signing config: %w", err)
 			}
 
-			if !keyBelongsToOrg(key, &cfg) {
-				return sign.ErrInvalidKey
+			if err := h.authorizeConfigKey(ctx, conn, key, &cfg); err != nil {
+				return err
 			}
 
 			scope := coredata.NewScopeFromObjectID(cfg.OrganizationID)
@@ -553,6 +676,15 @@ func (h *Handler) handleBatchSubjectStatus(w http.ResponseWriter, r *http.Reques
 		return nil
 	})
 	if err != nil {
+		if renderDataPlaneError(w, err, reqID) {
+			return
+		}
+
+		if errors.Is(err, sign.ErrConfigNotFound) {
+			renderError(w, http.StatusNotFound, codeConfigNotFound, "Signing config not found.", reqID)
+			return
+		}
+
 		h.logger.ErrorCtx(r.Context(), "cannot get batch subject status", log.Error(err))
 		renderError(w, http.StatusInternalServerError, "internal_error", "Internal server error.", reqID)
 
@@ -744,11 +876,47 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 			return
 		}
 
-		scope := coredata.NewScopeFromObjectID(cfgID)
+		var cfg coredata.DocumentSigningConfig
+
+		authErr := h.pgClient.WithConn(r.Context(), func(ctx context.Context, conn pg.Querier) error {
+			cfgScope := coredata.NewScopeFromObjectID(cfgID)
+			if err := cfg.LoadByID(ctx, conn, cfgScope, cfgID); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return sign.ErrConfigNotFound
+				}
+
+				return fmt.Errorf("cannot load signing config: %w", err)
+			}
+
+			return h.authorizeOrganizationSecret(ctx, conn, parts[1], cfg.OrganizationID)
+		})
+		if authErr != nil {
+			if renderDataPlaneError(w, authErr, reqID) {
+				return
+			}
+
+			if errors.Is(authErr, sign.ErrConfigNotFound) {
+				renderError(w, http.StatusNotFound, codeConfigNotFound, "Signing config not found.", reqID)
+				return
+			}
+
+			h.logger.ErrorCtx(r.Context(), "cannot authorize batch acceptance", log.Error(authErr))
+			renderError(w, http.StatusInternalServerError, "internal_error", "Internal server error.", reqID)
+
+			return
+		}
+
+		if cfg.Mode == coredata.DocumentSigningConfigModeLive &&
+			mode == coredata.DocumentSigningConfigModeTest {
+			renderError(w, http.StatusForbidden, codeTestKeyOnLiveConfig, "Test key used against live config.", reqID)
+			return
+		}
+
+		scope := coredata.NewScopeFromObjectID(cfg.OrganizationID)
 
 		result, err := h.signSvc.RecordAcceptance(r.Context(), scope, sign.RecordAcceptanceRequest{
-			OrganizationID:    cfgID,
-			SigningConfigID:   cfgID,
+			OrganizationID:    cfg.OrganizationID,
+			SigningConfigID:   cfg.ID,
 			ExternalUserID:    body.ExternalUserID,
 			Email:             body.Email,
 			FullName:          body.FullName,
@@ -763,8 +931,12 @@ func (h *Handler) handleBatchRecordAcceptances(w http.ResponseWriter, r *http.Re
 			Mode:              mode,
 		})
 		if err != nil {
-			renderError(w, http.StatusBadRequest, codeBatchValidationFailed,
-				fmt.Sprintf("acceptance for config %s failed: %s", item.SigningConfigID, err.Error()), reqID)
+			status, code, message, known := acceptanceErrorFields(err)
+			if !known {
+				h.logger.ErrorCtx(r.Context(), "cannot record batch acceptance", log.Error(err))
+			}
+
+			renderError(w, status, code, message, reqID)
 
 			return
 		}
@@ -814,7 +986,65 @@ func (h *Handler) handleRevokeAcceptance(w http.ResponseWriter, r *http.Request)
 
 	_ = json.NewDecoder(r.Body).Decode(&body)
 
-	scope := coredata.NewScopeFromObjectID(acceptanceID)
+	var stored coredata.ClickwrapAcceptance
+
+	authErr := h.pgClient.WithConn(r.Context(), func(ctx context.Context, conn pg.Querier) error {
+		scope := coredata.NewScopeFromObjectID(acceptanceID)
+		if err := stored.LoadByID(ctx, conn, scope, acceptanceID); err != nil {
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				return sign.ErrAcceptanceNotFound
+			}
+
+			return fmt.Errorf("cannot load acceptance: %w", err)
+		}
+
+		if err := h.authorizeOrganizationSecret(ctx, conn, parts[1], stored.OrganizationID); err != nil {
+			return err
+		}
+
+		var cfg coredata.DocumentSigningConfig
+		cfgScope := coredata.NewScopeFromObjectID(stored.SigningConfigID)
+		if err := cfg.LoadByID(ctx, conn, cfgScope, stored.SigningConfigID); err != nil {
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				return sign.ErrConfigNotFound
+			}
+
+			return fmt.Errorf("cannot load signing config: %w", err)
+		}
+
+		if cfg.OrganizationID != stored.OrganizationID {
+			return sign.ErrAcceptanceNotFound
+		}
+
+		mode, _ := keyModeFromKey(parts[1])
+		if cfg.Mode == coredata.DocumentSigningConfigModeLive &&
+			mode == coredata.DocumentSigningConfigModeTest {
+			return &dataPlaneError{
+				status:  http.StatusForbidden,
+				code:    codeTestKeyOnLiveConfig,
+				message: "Test key used against live config.",
+			}
+		}
+
+		return nil
+	})
+	if authErr != nil {
+		if renderDataPlaneError(w, authErr, reqID) {
+			return
+		}
+
+		if errors.Is(authErr, sign.ErrAcceptanceNotFound) || errors.Is(authErr, sign.ErrConfigNotFound) {
+			renderError(w, http.StatusNotFound, codeAcceptanceNotFound, "Acceptance not found.", reqID)
+			return
+		}
+
+		h.logger.ErrorCtx(r.Context(), "cannot authorize acceptance revocation", log.Error(authErr))
+		renderError(w, http.StatusInternalServerError, "internal_error", "Internal server error.", reqID)
+
+		return
+	}
+
+	scope := coredata.NewScopeFromObjectID(stored.OrganizationID)
 
 	acceptance, err := h.signSvc.RevokeAcceptance(r.Context(), scope, acceptanceID, body.Reason)
 	if err != nil {
@@ -842,6 +1072,29 @@ func (h *Handler) handleRevokeAcceptance(w http.ResponseWriter, r *http.Request)
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
+func acceptanceErrorFields(err error) (int, string, string, bool) {
+	switch {
+	case errors.Is(err, sign.ErrConfigNotFound):
+		return http.StatusNotFound, codeConfigNotFound, "Signing config not found.", true
+	case errors.Is(err, sign.ErrConfigNotActive):
+		return http.StatusForbidden, codeConfigNotActive, "Signing config is not active.", true
+	case errors.Is(err, sign.ErrVersionNotPresentable):
+		return http.StatusBadRequest, codeVersionNotPresentable, "Document version has no published PDF yet.", true
+	case errors.Is(err, sign.ErrVersionMismatch):
+		return http.StatusBadRequest, codeVersionMismatch, "Document version is not current.", true
+	case errors.Is(err, sign.ErrConsentTextMismatch):
+		return http.StatusBadRequest, codeConsentTextMismatch, "Consent text does not match.", true
+	case errors.Is(err, sign.ErrInvalidEmail):
+		return http.StatusBadRequest, codeInvalidEmail, "Invalid email address.", true
+	case errors.Is(err, sign.ErrInvalidIPAddress):
+		return http.StatusBadRequest, codeInvalidIPAddress, "Invalid IP address.", true
+	case errors.Is(err, sign.ErrTestKeyOnLiveConfig):
+		return http.StatusForbidden, codeTestKeyOnLiveConfig, "Test key used against live config.", true
+	default:
+		return http.StatusInternalServerError, "internal_error", "Internal server error.", false
+	}
+}
+
 func (h *Handler) handleAcceptanceError(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -849,30 +1102,19 @@ func (h *Handler) handleAcceptanceError(
 	signingConfigIDStr string,
 	reqID string,
 ) {
-	switch {
-	case errors.Is(err, sign.ErrConfigNotFound):
-		h.logAndRecordRejection(r, signingConfigIDStr, http.StatusNotFound, codeConfigNotFound, reqID)
-		renderError(w, http.StatusNotFound, codeConfigNotFound, "Signing config not found.", reqID)
-	case errors.Is(err, sign.ErrConfigNotActive):
-		h.logAndRecordRejection(r, signingConfigIDStr, http.StatusForbidden, codeConfigNotActive, reqID)
-		renderError(w, http.StatusForbidden, codeConfigNotActive, "Signing config is not active.", reqID)
-	case errors.Is(err, sign.ErrVersionNotPresentable):
-		renderError(w, http.StatusBadRequest, codeVersionNotPresentable, "Document version has no published PDF yet.", reqID)
-	case errors.Is(err, sign.ErrVersionMismatch):
-		renderError(w, http.StatusBadRequest, codeVersionMismatch, "Document version is not current.", reqID)
-	case errors.Is(err, sign.ErrConsentTextMismatch):
-		renderError(w, http.StatusBadRequest, codeConsentTextMismatch, "Consent text does not match.", reqID)
-	case errors.Is(err, sign.ErrInvalidEmail):
-		renderError(w, http.StatusBadRequest, codeInvalidEmail, "Invalid email address.", reqID)
-	case errors.Is(err, sign.ErrInvalidIPAddress):
-		renderError(w, http.StatusBadRequest, codeInvalidIPAddress, "Invalid IP address.", reqID)
-	case errors.Is(err, sign.ErrTestKeyOnLiveConfig):
-		h.logAndRecordRejection(r, signingConfigIDStr, http.StatusForbidden, codeTestKeyOnLiveConfig, reqID)
-		renderError(w, http.StatusForbidden, codeTestKeyOnLiveConfig, "Test key used against live config.", reqID)
-	default:
+	status, code, message, known := acceptanceErrorFields(err)
+	if !known {
 		h.logger.ErrorCtx(r.Context(), "cannot record acceptance", log.Error(err))
-		renderError(w, http.StatusInternalServerError, "internal_error", "Internal server error.", reqID)
+		renderError(w, status, code, message, reqID)
+
+		return
 	}
+
+	if code == codeConfigNotFound || code == codeConfigNotActive || code == codeTestKeyOnLiveConfig {
+		h.logAndRecordRejection(r, signingConfigIDStr, status, code, reqID)
+	}
+
+	renderError(w, status, code, message, reqID)
 }
 
 func (h *Handler) logAndRecordRejection(
@@ -985,10 +1227,4 @@ func ptrStr(s *string) string {
 
 func isSecretKeyStr(key string) bool {
 	return strings.HasPrefix(key, "sk_live_") || strings.HasPrefix(key, "sk_test_")
-}
-
-func keyBelongsToOrg(key string, cfg *coredata.DocumentSigningConfig) bool {
-	return cfg.PublishableKey == key ||
-		strings.HasPrefix(key, "sk_live_") ||
-		strings.HasPrefix(key, "sk_test_")
 }

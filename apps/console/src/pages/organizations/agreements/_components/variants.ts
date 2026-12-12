@@ -24,7 +24,6 @@ export const agreementColumnWidth = {
   name: "14rem",
   document: "14rem",
   state: "7rem",
-  mode: "6rem",
   acceptances: "7rem",
   updated: "8rem",
 } as const;

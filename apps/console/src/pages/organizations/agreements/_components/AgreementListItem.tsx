@@ -34,7 +34,6 @@ import type { AgreementListItem_documentSigningConfig$key } from "#/__generated_
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
 import {
-  agreementModeColor,
   agreementOptionKey,
   agreementStateColor,
 } from "../_lib/agreementOptions";
@@ -47,7 +46,6 @@ const agreementListItemFragment = graphql`
     id
     name
     state
-    mode
     updatedAt
     document {
       id
@@ -90,11 +88,6 @@ export function AgreementListItem({ agreementKey }: AgreementListItemProps) {
       <TableCell width={agreementColumnWidth.state}>
         <Badge variant="soft" color={agreementStateColor(agreement.state)}>
           {t(`list.states.${agreementOptionKey(agreement.state)}`)}
-        </Badge>
-      </TableCell>
-      <TableCell width={agreementColumnWidth.mode}>
-        <Badge variant="soft" color={agreementModeColor(agreement.mode)}>
-          {t(`list.modes.${agreementOptionKey(agreement.mode)}`)}
         </Badge>
       </TableCell>
       <TableCell width={agreementColumnWidth.acceptances}>

@@ -19,7 +19,6 @@
 // SOFTWARE.
 
 export const agreementStates = ["DRAFT", "ACTIVE", "ARCHIVED"] as const;
-export const agreementModes = ["TEST", "LIVE"] as const;
 export const agreementKinds = [
   "TERMS_OF_SERVICE",
   "ACCEPTABLE_USE_POLICY",
@@ -32,13 +31,8 @@ export const agreementReacceptancePolicies = [
 ] as const;
 
 export type AgreementState = (typeof agreementStates)[number];
-export type AgreementMode = (typeof agreementModes)[number];
 export type AgreementKind = (typeof agreementKinds)[number];
 export type AgreementReacceptancePolicy = (typeof agreementReacceptancePolicies)[number];
-
-export function isAgreementMode(value: string | null): value is AgreementMode {
-  return value != null && (agreementModes as readonly string[]).includes(value);
-}
 
 export function isAgreementKind(value: string | null): value is AgreementKind {
   return value != null && (agreementKinds as readonly string[]).includes(value);
@@ -62,17 +56,6 @@ export function agreementStateColor(state: string) {
     case "DRAFT":
       return "gold" as const;
     case "ARCHIVED":
-      return "neutral" as const;
-    default:
-      return "neutral" as const;
-  }
-}
-
-export function agreementModeColor(mode: string) {
-  switch (mode) {
-    case "LIVE":
-      return "indigo" as const;
-    case "TEST":
       return "neutral" as const;
     default:
       return "neutral" as const;

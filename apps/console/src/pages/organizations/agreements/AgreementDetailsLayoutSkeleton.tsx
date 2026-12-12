@@ -49,7 +49,6 @@ export function AgreementDetailsLayoutSkeleton() {
           </div>
           <div className={badges()}>
             <TextSkeleton size={2} className="w-16" />
-            <TextSkeleton size={2} className="w-14" />
           </div>
         </div>
         <div className={actions()}>

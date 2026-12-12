@@ -59,7 +59,7 @@ export function AgreementsPageSkeleton() {
       </div>
       <div className={results()}>
         <div className={list()}>
-          <TableSkeleton size={2} variant="surface" layout="fixed" columns={6} count={6} />
+          <TableSkeleton size={2} variant="surface" layout="fixed" columns={5} count={6} />
           <div className={pager()}>
             <PaginationSkeleton />
           </div>

@@ -31,6 +31,7 @@ import (
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/hash"
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
@@ -73,7 +74,7 @@ func (s *Service) CreateSigningConfig(
 	scope coredata.Scoper,
 	req CreateSigningConfigRequest,
 ) (*coredata.DocumentSigningConfig, error) {
-	publishableKey, err := newPublishableKey(req.Mode)
+	publishableKey, err := newPublishableKey()
 	if err != nil {
 		return nil, fmt.Errorf("cannot generate publishable key: %w", err)
 	}
@@ -86,7 +87,7 @@ func (s *Service) CreateSigningConfig(
 		Name:               req.Name,
 		PublishableKey:     publishableKey,
 		State:              coredata.DocumentSigningConfigStateDraft,
-		Mode:               req.Mode,
+		Mode:               coredata.DocumentSigningConfigModeLive,
 		Kind:               req.Kind,
 		ReacceptancePolicy: req.ReacceptancePolicy,
 		AllowedOrigins:     req.AllowedOrigins,
@@ -344,9 +345,9 @@ func (s *Service) RotateOrganizationSigningSecret(
 	ctx context.Context,
 	scope coredata.Scoper,
 	organizationID gid.GID,
-	mode coredata.DocumentSigningConfigMode,
+	_ coredata.DocumentSigningConfigMode,
 ) (string, *coredata.OrganizationSigningSecret, error) {
-	plaintext, err := newSecretKeyPlaintext(mode)
+	plaintext, err := newSecretKeyPlaintext()
 	if err != nil {
 		return "", nil, fmt.Errorf("cannot generate secret key: %w", err)
 	}
@@ -361,7 +362,7 @@ func (s *Service) RotateOrganizationSigningSecret(
 		ID:             gid.New(scope.GetTenantID(), coredata.OrganizationSigningSecretEntityType),
 		OrganizationID: organizationID,
 		SecretKeyHash:  string(hash),
-		Mode:           mode,
+		Mode:           coredata.DocumentSigningConfigModeLive,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
@@ -538,6 +539,12 @@ func (s *Service) RecordAcceptance(
 		}
 
 		if !isVersionPresentable(&docVersion) {
+			if err := s.markVersionPresentable(ctx, scope, &docVersion); err != nil {
+				return err
+			}
+		}
+
+		if !isVersionPresentable(&docVersion) {
 			return ErrVersionNotPresentable
 		}
 
@@ -700,10 +707,63 @@ func validateIPAddress(ip string) error {
 }
 
 func isVersionPresentable(dv *coredata.DocumentVersion) bool {
-	return dv.Status == "PUBLISHED" &&
+	return dv.Status == coredata.DocumentVersionStatusPublished &&
 		dv.FileID != nil &&
 		dv.ContentSha256 != nil &&
 		dv.PresentableAt != nil
+}
+
+func (s *Service) markVersionPresentable(
+	ctx context.Context,
+	scope coredata.Scoper,
+	dv *coredata.DocumentVersion,
+) error {
+	if dv.Status != coredata.DocumentVersionStatusPublished || dv.FileID == nil {
+		return ErrVersionNotPresentable
+	}
+
+	if dv.ContentSha256 != nil && dv.PresentableAt != nil {
+		return nil
+	}
+
+	var file coredata.File
+
+	fileScope := coredata.NewScopeFromObjectID(*dv.FileID)
+
+	if err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return file.LoadByID(ctx, conn, fileScope, *dv.FileID)
+		},
+	); err != nil {
+		return fmt.Errorf("cannot load publication file: %w", err)
+	}
+
+	pdfBytes, err := s.fileManager.GetFileBytes(ctx, &file)
+	if err != nil {
+		return fmt.Errorf("cannot read publication PDF: %w", err)
+	}
+
+	sum := hash.SHA256Hex(pdfBytes)
+	now := time.Now()
+	dv.ContentSha256 = &sum
+
+	if dv.PresentableAt == nil {
+		dv.PresentableAt = &now
+	}
+
+	dv.UpdatedAt = now
+
+	if err := s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			return dv.Update(ctx, tx, scope)
+		},
+	); err != nil {
+		return fmt.Errorf("cannot mark document version presentable: %w", err)
+	}
+
+	return nil
 }
 
 // buildConsentText constructs the canonical consent text the customer must
@@ -934,11 +994,34 @@ func (s *Service) GetCurrentPresentableVersion(
 	var dv coredata.DocumentVersion
 
 	if err := dv.LoadCurrentPresentable(ctx, conn, scope, cfg.DocumentID); err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, ErrDocumentNotPresentable
+		if !errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, fmt.Errorf("cannot load current presentable version: %w", err)
 		}
 
-		return nil, fmt.Errorf("cannot load current presentable version: %w", err)
+		var published coredata.DocumentVersion
+		if err := published.LoadLatestPublishedVersion(ctx, conn, scope, cfg.DocumentID); err != nil {
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				return nil, ErrDocumentNotPresentable
+			}
+
+			return nil, fmt.Errorf("cannot load latest published version: %w", err)
+		}
+
+		if err := s.markVersionPresentable(ctx, scope, &published); err != nil {
+			if errors.Is(err, ErrVersionNotPresentable) {
+				return nil, ErrDocumentNotPresentable
+			}
+
+			return nil, err
+		}
+
+		if err := dv.LoadCurrentPresentable(ctx, conn, scope, cfg.DocumentID); err != nil {
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				return nil, ErrDocumentNotPresentable
+			}
+
+			return nil, fmt.Errorf("cannot load current presentable version: %w", err)
+		}
 	}
 
 	return &dv, nil

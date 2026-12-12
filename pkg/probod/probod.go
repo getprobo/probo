@@ -1724,6 +1724,16 @@ func (impl *Implm) Run(
 		},
 	)
 
+	signServiceCtx, stopSignService := context.WithCancel(context.Background())
+
+	wg.Go(
+		func() {
+			if err := signService.Run(signServiceCtx); err != nil {
+				cancel(fmt.Errorf("sign service crashed: %w", err))
+			}
+		},
+	)
+
 	stopCertManagerService := func() {}
 
 	if !impl.cfg.CompliancePortal.TLSMode.IsExternal() {
@@ -1988,6 +1998,7 @@ func (impl *Implm) Run(
 	stopCompliancePortalServer()
 	stopWebhookWorker()
 	stopESignService()
+	stopSignService()
 	stopCertManagerService()
 	stopTrackerPatternAnalysisWorker()
 	stopBannerSourcePromotionWorker()

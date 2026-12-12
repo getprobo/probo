@@ -252,12 +252,6 @@ func (r *mutationResolver) CreateDocumentSigningConfig(ctx context.Context, inpu
 		return nil, gqlx.MapError(ctx, r.logger, "cannot get document", err)
 	}
 
-	mode := coredata.DocumentSigningConfigModeLive
-
-	if input.Mode != nil {
-		mode = *input.Mode
-	}
-
 	var origins []string
 
 	if input.AllowedOrigins != nil {
@@ -270,7 +264,7 @@ func (r *mutationResolver) CreateDocumentSigningConfig(ctx context.Context, inpu
 		Name:               input.Name,
 		Kind:               input.Kind,
 		ReacceptancePolicy: input.ReacceptancePolicy,
-		Mode:               mode,
+		Mode:               coredata.DocumentSigningConfigModeLive,
 		AllowedOrigins:     origins,
 	})
 	if err != nil {
@@ -366,19 +360,18 @@ func (r *mutationResolver) ArchiveDocumentSigningConfig(ctx context.Context, id 
 }
 
 // RotateOrganizationSigningSecret rotates the signing secret for an org.
-func (r *mutationResolver) RotateOrganizationSigningSecret(ctx context.Context, organizationID gid.GID, mode *coredata.DocumentSigningConfigMode) (*types.RotateOrganizationSigningSecretPayload, error) {
+func (r *mutationResolver) RotateOrganizationSigningSecret(ctx context.Context, organizationID gid.GID, _ *coredata.DocumentSigningConfigMode) (*types.RotateOrganizationSigningSecretPayload, error) {
 	scope, err := r.authorize(ctx, organizationID, probo.ActionOrganizationSigningSecretRotate)
 	if err != nil {
 		return nil, err
 	}
 
-	m := coredata.DocumentSigningConfigModeLive
-
-	if mode != nil {
-		m = *mode
-	}
-
-	plaintext, _, err := r.sign.RotateOrganizationSigningSecret(ctx, scope, organizationID, m)
+	plaintext, _, err := r.sign.RotateOrganizationSigningSecret(
+		ctx,
+		scope,
+		organizationID,
+		coredata.DocumentSigningConfigModeLive,
+	)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot rotate signing secret", log.Error(err))
 

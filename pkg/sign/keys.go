@@ -35,32 +35,22 @@ const (
 	secretKeyTestPfx      = "sk_test_"
 )
 
-func newPublishableKey(mode coredata.DocumentSigningConfigMode) (string, error) {
+func newPublishableKey() (string, error) {
 	b := make([]byte, 24)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
 	}
 
-	pfx := publishableKeyLivePfx
-	if mode == coredata.DocumentSigningConfigModeTest {
-		pfx = publishableKeyTestPfx
-	}
-
-	return pfx + hex.EncodeToString(b), nil
+	return publishableKeyLivePfx + hex.EncodeToString(b), nil
 }
 
-func newSecretKeyPlaintext(mode coredata.DocumentSigningConfigMode) (string, error) {
+func newSecretKeyPlaintext() (string, error) {
 	b := make([]byte, 32)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
 	}
 
-	pfx := secretKeyLivePfx
-	if mode == coredata.DocumentSigningConfigModeTest {
-		pfx = secretKeyTestPfx
-	}
-
-	return pfx + hex.EncodeToString(b), nil
+	return secretKeyLivePfx + hex.EncodeToString(b), nil
 }
 
 func keyMode(key string) (coredata.DocumentSigningConfigMode, bool) {
