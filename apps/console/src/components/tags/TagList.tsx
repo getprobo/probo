@@ -48,11 +48,10 @@ const tagListFragment = graphql`
 interface TagListProps {
   taggableKey: TagListFragment_taggable$key;
   labels: TagListViewProps["labels"];
-  overflow?: TagListViewProps["overflow"];
 }
 
 export function TagList(props: TagListProps) {
-  const { taggableKey, labels, overflow } = props;
+  const { taggableKey, labels } = props;
   const data = useFragment(tagListFragment, taggableKey);
   const tags = data.tags?.edges.flatMap((edge) => {
     if (edge.node == null) {
@@ -66,5 +65,5 @@ export function TagList(props: TagListProps) {
     }];
   }) ?? [];
 
-  return <TagListView tags={tags} labels={labels} overflow={overflow} />;
+  return <TagListView tags={tags} labels={labels} />;
 }

@@ -131,11 +131,12 @@ export function InventoryAssetListItem(props: InventoryAssetListItemProps) {
         </span>
       </TableRowHeaderCell>
       <TableCell
+        interactive
         className={tagsColumn()}
         minWidth={assetColumnWidth.tags}
         width={assetColumnWidth.tags}
       >
-        <TagList taggableKey={asset} labels={assetTagListLabels(t)} overflow="static" />
+        <TagList taggableKey={asset} labels={assetTagListLabels(t)} />
       </TableCell>
       <TableCell className={contentColumn()} width={assetColumnWidth.content}>
         <TruncatedText value={kindName ?? empty} label={kindName} />
