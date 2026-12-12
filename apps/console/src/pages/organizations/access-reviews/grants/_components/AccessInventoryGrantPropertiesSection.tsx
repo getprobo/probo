@@ -42,17 +42,17 @@ const accessInventoryGrantPropertiesSectionFragment = graphql`
     firstSeenAt
     lastSeenAt
     providerChangedAt
-    principal {
+    principal @required(action: THROW) {
       email
       fullName
       principalKey
     }
-    resource {
+    resource @required(action: THROW) {
       displayName
       kind
       resourceKey
     }
-    source {
+    source @required(action: THROW) {
       name
       connectorAccount {
         name

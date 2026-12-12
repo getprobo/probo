@@ -91,12 +91,22 @@ export function AccessInventoryGrantChangeEventList({
 
   const { isPending, goPrevious, goNext } = useCursorPagination(
     refetchPage,
-    grant.changeEvents.pageInfo,
+    grant.changeEvents?.pageInfo ?? {
+      hasNextPage: false,
+      hasPreviousPage: false,
+      startCursor: null,
+      endCursor: null,
+    },
     ACCESS_INVENTORY_GRANT_CHANGE_EVENTS_PAGE_SIZE,
   );
 
-  const edges = grant.changeEvents.edges;
-  const pageInfo = grant.changeEvents.pageInfo;
+  const edges = grant.changeEvents?.edges ?? [];
+  const pageInfo = grant.changeEvents?.pageInfo ?? {
+    hasNextPage: false,
+    hasPreviousPage: false,
+    startCursor: null,
+    endCursor: null,
+  };
   const { root, heading, results, empty, item, pager }
     = accessInventoryGrantChangeEventList({ pending: isPending });
 
@@ -105,7 +115,7 @@ export function AccessInventoryGrantChangeEventList({
       <div className={heading()}>
         <Heading level={2} size={4} weight="medium" highContrast>
           {t("grantDetail.changelog.title", {
-            count: grant.changeEvents.totalCount,
+            count: grant.changeEvents?.totalCount ?? 0,
           })}
         </Heading>
         <Text size={2} color="neutral">
