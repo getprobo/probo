@@ -22,10 +22,13 @@ package sign
 
 import (
 	"crypto/rand"
+	"crypto/subtle"
 	"encoding/hex"
 	"strings"
 
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/hash"
+	"golang.org/x/crypto/bcrypt"
 )
 
 const (
@@ -74,4 +77,20 @@ func isPublishableKey(key string) bool {
 func isSecretKey(key string) bool {
 	return strings.HasPrefix(key, secretKeyLivePfx) ||
 		strings.HasPrefix(key, secretKeyTestPfx)
+}
+
+func hashSecretKey(plaintext string) string {
+	return hash.SHA256HexString(plaintext)
+}
+
+// SecretHashMatches accepts a SHA-256 hash and a legacy bcrypt hash so
+// secrets issued before the hash change keep verifying.
+func SecretHashMatches(plaintext, stored string) bool {
+	if strings.HasPrefix(stored, "$2") {
+		return bcrypt.CompareHashAndPassword([]byte(stored), []byte(plaintext)) == nil
+	}
+
+	sum := hashSecretKey(plaintext)
+
+	return subtle.ConstantTimeCompare([]byte(sum), []byte(stored)) == 1
 }

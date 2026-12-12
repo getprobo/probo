@@ -24,10 +24,11 @@ import { useQueryLoader } from "react-relay";
 import type { NewAgreementPageQuery } from "#/__generated__/core/NewAgreementPageQuery.graphql";
 import { PageSkeleton } from "#/components/skeletons/PageSkeleton";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
+import { CoreRelayProvider } from "#/providers/CoreRelayProvider";
 
 import { NewAgreementPage, newAgreementPageQuery } from "./NewAgreementPage";
 
-export default function NewAgreementPageLoader() {
+function NewAgreementPageLoaderContent() {
   const organizationId = useOrganizationId();
   const [queryRef, loadQuery] = useQueryLoader<NewAgreementPageQuery>(newAgreementPageQuery);
 
@@ -48,5 +49,13 @@ export default function NewAgreementPageLoader() {
     <Suspense fallback={<PageSkeleton />}>
       <NewAgreementPage queryRef={currentQueryRef} />
     </Suspense>
+  );
+}
+
+export default function NewAgreementPageLoader() {
+  return (
+    <CoreRelayProvider>
+      <NewAgreementPageLoaderContent />
+    </CoreRelayProvider>
   );
 }

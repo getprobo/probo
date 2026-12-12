@@ -22,6 +22,7 @@ package coredata
 
 import (
 	"context"
+	"encoding"
 	"errors"
 	"fmt"
 	"maps"
@@ -368,12 +369,43 @@ LIMIT 1
 	return nil
 }
 
+var (
+	_ page.OrderField          = ClickwrapAcceptanceOrderField("")
+	_ fmt.Stringer             = ClickwrapAcceptanceOrderField("")
+	_ encoding.TextMarshaler   = ClickwrapAcceptanceOrderField("")
+	_ encoding.TextUnmarshaler = (*ClickwrapAcceptanceOrderField)(nil)
+)
+
 type ClickwrapAcceptanceOrderField string
 
-const ClickwrapAcceptanceOrderFieldAcceptedAt ClickwrapAcceptanceOrderField = "accepted_at"
+const ClickwrapAcceptanceOrderFieldAcceptedAt ClickwrapAcceptanceOrderField = "ACCEPTED_AT"
+
+func ClickwrapAcceptanceOrderFields() []ClickwrapAcceptanceOrderField {
+	return []ClickwrapAcceptanceOrderField{ClickwrapAcceptanceOrderFieldAcceptedAt}
+}
+
+func (f ClickwrapAcceptanceOrderField) IsValid() bool {
+	return isValidOrderField(f, ClickwrapAcceptanceOrderFields())
+}
 
 func (f ClickwrapAcceptanceOrderField) String() string { return string(f) }
-func (f ClickwrapAcceptanceOrderField) Column() string { return string(f) }
+
+func (f ClickwrapAcceptanceOrderField) MarshalText() ([]byte, error) {
+	return []byte(f.String()), nil
+}
+
+func (f *ClickwrapAcceptanceOrderField) UnmarshalText(text []byte) error {
+	return unmarshalOrderField(f, text, ClickwrapAcceptanceOrderFields())
+}
+
+func (f ClickwrapAcceptanceOrderField) Column() string {
+	switch f {
+	case ClickwrapAcceptanceOrderFieldAcceptedAt:
+		return "accepted_at"
+	}
+
+	panic(fmt.Sprintf("unsupported order by: %s", f))
+}
 
 func (a ClickwrapAcceptance) CursorKey(orderBy ClickwrapAcceptanceOrderField) page.CursorKey {
 	switch orderBy {

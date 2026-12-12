@@ -30,15 +30,49 @@ import (
 	"github.com/jackc/pgx/v5"
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/iam/policy"
 )
 
 type OrganizationSigningSecret struct {
-	ID             gid.GID                   `db:"id"`
-	OrganizationID gid.GID                   `db:"organization_id"`
-	SecretKeyHash  string                    `db:"secret_key_hash"`
-	Mode           DocumentSigningConfigMode `db:"mode"`
-	CreatedAt      time.Time                 `db:"created_at"`
-	UpdatedAt      time.Time                 `db:"updated_at"`
+	ID              gid.GID                   `db:"id"`
+	OrganizationID  gid.GID                   `db:"organization_id"`
+	HashedSecretKey string                    `db:"hashed_secret_key"`
+	Mode            DocumentSigningConfigMode `db:"mode"`
+	CreatedAt       time.Time                 `db:"created_at"`
+	UpdatedAt       time.Time                 `db:"updated_at"`
+}
+
+func (s *OrganizationSigningSecret) AuthorizationAttributes(
+	ctx context.Context,
+	conn pg.Querier,
+	resourceIDs []gid.GID,
+) (policy.AttributesByID, error) {
+	q := `SELECT id, organization_id FROM organization_signing_secrets WHERE id = ANY(@resource_ids::text[])`
+
+	rows, err := conn.Query(ctx, q, pgx.StrictNamedArgs{"resource_ids": resourceIDs})
+	if err != nil {
+		return nil, fmt.Errorf("cannot query organization signing secret authorization attributes: %w", err)
+	}
+	defer rows.Close()
+
+	attrsByID := make(policy.AttributesByID)
+
+	for rows.Next() {
+		var id, organizationID gid.GID
+		if err := rows.Scan(&id, &organizationID); err != nil {
+			return nil, fmt.Errorf("cannot scan organization signing secret authorization attributes: %w", err)
+		}
+
+		attrsByID[id] = policy.Attributes{
+			"organization_id": organizationID.String(),
+		}
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("cannot iterate organization signing secret authorization attributes: %w", err)
+	}
+
+	return attrsByID, nil
 }
 
 func (s *OrganizationSigningSecret) Upsert(
@@ -49,29 +83,29 @@ func (s *OrganizationSigningSecret) Upsert(
 	q := `
 INSERT INTO organization_signing_secrets (
 	id, tenant_id, organization_id,
-	secret_key_hash, mode,
+	hashed_secret_key, mode,
 	created_at, updated_at
 ) VALUES (
 	@id, @tenant_id, @organization_id,
-	@secret_key_hash, @mode,
+	@hashed_secret_key, @mode,
 	@created_at, @updated_at
 )
 ON CONFLICT (organization_id) DO UPDATE SET
-	secret_key_hash = EXCLUDED.secret_key_hash,
-	mode            = EXCLUDED.mode,
-	updated_at      = EXCLUDED.updated_at
-RETURNING id, organization_id, secret_key_hash, mode, created_at, updated_at
+	hashed_secret_key = EXCLUDED.hashed_secret_key,
+	mode              = EXCLUDED.mode,
+	updated_at        = EXCLUDED.updated_at
+RETURNING id, organization_id, hashed_secret_key, mode, created_at, updated_at
 `
 	originalID := s.ID
 
 	args := pgx.StrictNamedArgs{
-		"id":              s.ID,
-		"tenant_id":       scope.GetTenantID(),
-		"organization_id": s.OrganizationID,
-		"secret_key_hash": s.SecretKeyHash,
-		"mode":            s.Mode,
-		"created_at":      s.CreatedAt,
-		"updated_at":      s.UpdatedAt,
+		"id":                s.ID,
+		"tenant_id":         scope.GetTenantID(),
+		"organization_id":   s.OrganizationID,
+		"hashed_secret_key": s.HashedSecretKey,
+		"mode":              s.Mode,
+		"created_at":        s.CreatedAt,
+		"updated_at":        s.UpdatedAt,
 	}
 
 	rows, err := conn.Query(ctx, q, args)
@@ -97,7 +131,7 @@ func (s *OrganizationSigningSecret) LoadByOrganizationID(
 	organizationID gid.GID,
 ) error {
 	q := `
-SELECT id, organization_id, secret_key_hash, mode, created_at, updated_at
+SELECT id, organization_id, hashed_secret_key, mode, created_at, updated_at
 FROM organization_signing_secrets
 WHERE %s AND organization_id = @organization_id
 LIMIT 1
@@ -105,6 +139,42 @@ LIMIT 1
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{"organization_id": organizationID}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query organization signing secret: %w", err)
+	}
+
+	secret, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[OrganizationSigningSecret])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect organization signing secret: %w", err)
+	}
+
+	*s = secret
+
+	return nil
+}
+
+func (s *OrganizationSigningSecret) LoadByID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	id gid.GID,
+) error {
+	q := `
+SELECT id, organization_id, hashed_secret_key, mode, created_at, updated_at
+FROM organization_signing_secrets
+WHERE %s AND id = @id
+LIMIT 1
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"id": id}
 	maps.Copy(args, scope.SQLArguments())
 
 	rows, err := conn.Query(ctx, q, args)

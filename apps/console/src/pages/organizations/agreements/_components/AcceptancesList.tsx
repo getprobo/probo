@@ -18,16 +18,12 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Pagination } from "@probo/ui/src/v2/Pagination/Pagination";
 import { Table } from "@probo/ui/src/v2/Table/Table";
 import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
-import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
 import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
 import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
-import { Heading } from "@probo/ui/src/v2/typography/Heading";
-import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useCallback, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useRefetchableFragment } from "react-relay";
@@ -39,6 +35,7 @@ import type { CursorPaginationVariables } from "#/lib/relay/useCursorPagination"
 import { useCursorPagination } from "#/lib/relay/useCursorPagination";
 
 import { AcceptanceListItem } from "./AcceptanceListItem";
+import { AcceptancesEmpty } from "./AcceptancesEmpty";
 import { acceptanceColumnWidth, agreementsPage } from "./variants";
 
 export const ACCEPTANCE_PAGE_SIZE = 25;
@@ -48,12 +45,11 @@ export const acceptancesListFragment = graphql`
   @refetchable(queryName: "AcceptancesListRefetchQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 25 }
-    after: { type: "String", defaultValue: null }
+    after: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
-    before: { type: "String", defaultValue: null }
+    before: { type: "CursorKey", defaultValue: null }
   ) {
     acceptances(first: $first, after: $after, last: $last, before: $before)
-      @connection(key: "AcceptancesList_acceptances")
       @required(action: THROW) {
       pageInfo {
         hasNextPage
@@ -102,7 +98,7 @@ export function AcceptancesList({ agreementKey }: AcceptancesListProps) {
 
   const edges = agreement.acceptances.edges;
   const pageInfo = agreement.acceptances.pageInfo;
-  const { list, pager, empty } = agreementsPage({ pending: isPending });
+  const { list, pager } = agreementsPage({ pending: isPending });
 
   return (
     <div aria-busy={isPending} className={list()}>
@@ -129,21 +125,7 @@ export function AcceptancesList({ agreementKey }: AcceptancesListProps) {
         </TableHeader>
         <TableBody>
           {edges.length === 0
-            ? (
-                <TableRow>
-                  <TableCell colSpan={6}>
-                    <div className={empty()}>
-                      <MagnifyingGlassIcon size={32} weight="duotone" aria-hidden />
-                      <Heading level={2} size={4} weight="medium">
-                        {t("acceptances.empty.title")}
-                      </Heading>
-                      <Text size={2} color="faint">
-                        {t("acceptances.empty.description")}
-                      </Text>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              )
+            ? <AcceptancesEmpty />
             : edges.map(({ node }) => (
                 <AcceptanceListItem key={node.id} acceptanceKey={node} />
               ))}

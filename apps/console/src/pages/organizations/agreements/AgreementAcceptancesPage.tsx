@@ -35,9 +35,9 @@ export const agreementAcceptancesPageQuery = graphql`
   query AgreementAcceptancesPageQuery(
     $agreementId: ID!
     $first: Int
-    $after: String
+    $after: CursorKey
     $last: Int
-    $before: String
+    $before: CursorKey
   ) {
     node(id: $agreementId) @required(action: THROW) {
       __typename

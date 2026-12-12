@@ -48,7 +48,7 @@ import {
   usePreloadedQuery,
   useRelayEnvironment,
 } from "react-relay";
-import { Navigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 
 import type { SigningSecretPageQuery } from "#/__generated__/core/SigningSecretPageQuery.graphql";
 import type { SigningSecretPageRotateMutation } from "#/__generated__/core/SigningSecretPageRotateMutation.graphql";
@@ -94,6 +94,7 @@ interface SigningSecretPageProps {
 export function SigningSecretPage({ queryRef }: SigningSecretPageProps) {
   const { i18n, t } = useTranslation("organizations/agreements");
   const organizationId = useOrganizationId();
+  const location = useLocation();
   const confirm = useConfirm();
   const toast = useToast();
   const environment = useRelayEnvironment();
@@ -128,10 +129,16 @@ export function SigningSecretPage({ queryRef }: SigningSecretPageProps) {
   }
 
   if (!data.organization.canGetOrganizationSigningSecret) {
-    return <Navigate to={agreementListPath(organizationId)} replace />;
+    return (
+      <Navigate
+        to={{ pathname: agreementListPath(organizationId), search: location.search }}
+        replace
+      />
+    );
   }
 
   const secret = data.organization.signingSecret;
+  const secretExists = secret?.exists === true;
   const masked = t("signingSecret.values.masked");
 
   function handleRotate() {
@@ -182,7 +189,7 @@ export function SigningSecretPage({ queryRef }: SigningSecretPageProps) {
   return (
     <div className={root()}>
       <Link
-        to={agreementListPath(organizationId)}
+        to={{ pathname: agreementListPath(organizationId), search: location.search }}
         size={2}
         color="neutral"
         underline={false}
@@ -218,8 +225,8 @@ export function SigningSecretPage({ queryRef }: SigningSecretPageProps) {
             <Text size={2} weight="medium">
               {t("signingSecret.fields.status")}
             </Text>
-            <Badge variant="soft" color={secret.exists ? "green" : "amber"}>
-              {secret.exists
+            <Badge variant="soft" color={secretExists ? "green" : "amber"}>
+              {secretExists
                 ? t("signingSecret.status.configured")
                 : t("signingSecret.status.missing")}
             </Badge>
@@ -229,12 +236,12 @@ export function SigningSecretPage({ queryRef }: SigningSecretPageProps) {
               {t("signingSecret.fields.lastRotated")}
             </Text>
             <Text size={2}>
-              {secret.lastRotatedAt != null
+              {secret?.lastRotatedAt != null
                 ? dateTimeFormat(i18n.language, secret.lastRotatedAt)
                 : t("signingSecret.values.neverRotated")}
             </Text>
           </div>
-          {secret.exists && (
+          {secretExists && (
             <div className={fieldRow()}>
               <Text size={2} weight="medium">
                 {t("signingSecret.fields.secret")}

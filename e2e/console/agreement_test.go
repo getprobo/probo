@@ -34,13 +34,13 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	documentID := createTestDocument(t, owner)
+	publishMajorDocumentVersion(t, owner, documentID)
 
 	var created struct {
 		CreateDocumentSigningConfig struct {
 			DocumentSigningConfig struct {
 				ID             string `json:"id"`
 				Name           string `json:"name"`
-				Mode           string `json:"mode"`
 				PublishableKey string `json:"publishableKey"`
 				State          string `json:"state"`
 			} `json:"documentSigningConfig"`
@@ -54,7 +54,6 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 				documentSigningConfig {
 					id
 					name
-					mode
 					publishableKey
 					state
 				}
@@ -67,7 +66,6 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 				"name":               "Customer Terms",
 				"kind":               "TERMS_OF_SERVICE",
 				"reacceptancePolicy": "ON_MAJOR",
-				"mode":               "TEST",
 			},
 		},
 		&created,
@@ -76,7 +74,6 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 
 	agreement := created.CreateDocumentSigningConfig.DocumentSigningConfig
 	assert.Equal(t, "Customer Terms", agreement.Name)
-	assert.Equal(t, "LIVE", agreement.Mode)
 	assert.Equal(t, "DRAFT", agreement.State)
 	assert.True(t, strings.HasPrefix(agreement.PublishableKey, "pk_live_"))
 
@@ -86,8 +83,7 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 				TotalCount int `json:"totalCount"`
 				Edges      []struct {
 					Node struct {
-						ID   string `json:"id"`
-						Mode string `json:"mode"`
+						ID string `json:"id"`
 					} `json:"node"`
 				} `json:"edges"`
 			} `json:"documentSigningConfigs"`
@@ -104,7 +100,6 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 						edges {
 							node {
 								id
-								mode
 							}
 						}
 					}
@@ -121,7 +116,6 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 	require.GreaterOrEqual(t, listed.Node.DocumentSigningConfigs.TotalCount, 1)
 	require.NotEmpty(t, listed.Node.DocumentSigningConfigs.Edges)
 	assert.Equal(t, agreement.ID, listed.Node.DocumentSigningConfigs.Edges[0].Node.ID)
-	assert.Equal(t, "LIVE", listed.Node.DocumentSigningConfigs.Edges[0].Node.Mode)
 
 	var rotated struct {
 		RotateOrganizationSigningSecret struct {
@@ -132,7 +126,7 @@ func TestAgreement_CreateListAndRotateSecret(t *testing.T) {
 	err = owner.Execute(
 		`
 		mutation RotateSigningSecret($organizationId: ID!) {
-			rotateOrganizationSigningSecret(organizationId: $organizationId, mode: TEST) {
+			rotateOrganizationSigningSecret(organizationId: $organizationId) {
 				secretKeyPlaintext
 			}
 		}

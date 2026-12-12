@@ -410,4 +410,7 @@ const (
 	// OrganizationSigningSecret actions.
 	ActionOrganizationSigningSecretGet    = "core:organization-signing-secret:get"
 	ActionOrganizationSigningSecretRotate = "core:organization-signing-secret:rotate"
+
+	// DataPlaneRequestLog actions.
+	ActionDataPlaneRequestLogGet = "core:data-plane-request-log:get"
 )

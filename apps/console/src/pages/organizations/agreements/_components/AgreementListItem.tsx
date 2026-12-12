@@ -83,7 +83,7 @@ export function AgreementListItem({ agreementKey }: AgreementListItemProps) {
         </TableLink>
       </TableRowHeaderCell>
       <TableCell minWidth={agreementColumnWidth.document}>
-        <Text size={2}>{agreement.document.title}</Text>
+        <Text size={2}>{agreement.document?.title ?? "—"}</Text>
       </TableCell>
       <TableCell width={agreementColumnWidth.state}>
         <Badge variant="soft" color={agreementStateColor(agreement.state)}>
@@ -91,7 +91,7 @@ export function AgreementListItem({ agreementKey }: AgreementListItemProps) {
         </Badge>
       </TableCell>
       <TableCell width={agreementColumnWidth.acceptances}>
-        <Text size={2}>{agreement.acceptances.totalCount}</Text>
+        <Text size={2}>{agreement.acceptances?.totalCount ?? "—"}</Text>
       </TableCell>
       <TableCell width={agreementColumnWidth.updated}>
         <Text size={2}>

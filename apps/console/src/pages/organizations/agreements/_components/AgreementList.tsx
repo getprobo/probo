@@ -59,6 +59,9 @@ export const agreementListFragment = graphql`
       last: $last
       before: $before
       orderBy: { field: CREATED_AT, direction: DESC }
+    ) @connection(
+      key: "AgreementList_documentSigningConfigs"
+      filters: ["orderBy"]
     ) @required(action: THROW) {
       pageInfo {
         hasNextPage

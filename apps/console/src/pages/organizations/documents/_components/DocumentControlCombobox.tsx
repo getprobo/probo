@@ -34,7 +34,7 @@ import { graphql } from "react-relay";
 
 import type { DocumentControlComboboxQuery } from "#/__generated__/core/DocumentControlComboboxQuery.graphql";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
-import { useComboboxPage } from "#/pages/organizations/tasks/_lib/useComboboxPage";
+import { useComboboxPage } from "#/lib/useComboboxPage";
 
 const pageSize = 20;
 const skeletonWidths = ["w-28", "w-36", "w-24"] as const;

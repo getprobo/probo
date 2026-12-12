@@ -52,14 +52,14 @@ export function AgreementDetailsTabs({ agreementId }: AgreementDetailsTabsProps)
         <TabsTab
           value="overview"
           nativeButton={false}
-          render={<RouterLink to={overviewPath} />}
+          render={<RouterLink to={{ pathname: overviewPath, search: location.search }} />}
         >
           {t("details.tabs.overview")}
         </TabsTab>
         <TabsTab
           value="acceptances"
           nativeButton={false}
-          render={<RouterLink to={acceptancesPath} />}
+          render={<RouterLink to={{ pathname: acceptancesPath, search: location.search }} />}
         >
           {t("details.tabs.acceptances")}
         </TabsTab>

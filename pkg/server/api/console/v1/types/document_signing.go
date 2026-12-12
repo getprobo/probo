@@ -37,6 +37,18 @@ type (
 		Resolver any
 		ParentID gid.GID
 	}
+
+	ClickwrapAcceptanceConnection struct {
+		TotalCount *int
+		Edges      []*ClickwrapAcceptanceEdge
+		PageInfo   *PageInfo
+	}
+
+	ClickwrapSubjectConnection struct {
+		TotalCount *int
+		Edges      []*ClickwrapSubjectEdge
+		PageInfo   *PageInfo
+	}
 )
 
 func NewDocumentSigningConfig(c *coredata.DocumentSigningConfig) *DocumentSigningConfig {
@@ -53,7 +65,6 @@ func NewDocumentSigningConfig(c *coredata.DocumentSigningConfig) *DocumentSignin
 		},
 		PublishableKey:     c.PublishableKey,
 		State:              c.State,
-		Mode:               c.Mode,
 		Kind:               c.Kind,
 		ReacceptancePolicy: c.ReacceptancePolicy,
 		AllowedOrigins:     origins,
@@ -108,7 +119,6 @@ func NewClickwrapAcceptance(a *coredata.ClickwrapAcceptance) *ClickwrapAcceptanc
 		ConsentText:      a.ConsentText,
 		ContentSha256:    a.ContentSha256,
 		IPAddress:        a.IPAddress,
-		Mode:             a.Mode,
 		Sealed:           a.SealedAt != nil,
 		RevokedAt:        a.RevokedAt,
 		AcceptedAt:       a.AcceptedAt,
@@ -122,7 +132,7 @@ func NewClickwrapAcceptanceEdge(
 	orderBy coredata.ClickwrapAcceptanceOrderField,
 ) *ClickwrapAcceptanceEdge {
 	return &ClickwrapAcceptanceEdge{
-		Cursor: a.CursorKey(orderBy).String(),
+		Cursor: a.CursorKey(orderBy),
 		Node:   NewClickwrapAcceptance(a),
 	}
 }
@@ -138,6 +148,14 @@ func NewClickwrapAcceptanceConnection(
 	return &ClickwrapAcceptanceConnection{
 		Edges:    edges,
 		PageInfo: NewPageInfo(p),
+	}
+}
+
+func NewOrganizationSigningSecret(s *coredata.OrganizationSigningSecret) *OrganizationSigningSecret {
+	return &OrganizationSigningSecret{
+		ID:        s.ID,
+		CreatedAt: s.CreatedAt,
+		UpdatedAt: s.UpdatedAt,
 	}
 }
 
@@ -161,7 +179,7 @@ func NewClickwrapSubjectEdge(
 	orderBy coredata.ClickwrapSubjectOrderField,
 ) *ClickwrapSubjectEdge {
 	return &ClickwrapSubjectEdge{
-		Cursor: s.CursorKey(orderBy).String(),
+		Cursor: s.CursorKey(orderBy),
 		Node:   NewClickwrapSubject(s),
 	}
 }

@@ -37,6 +37,7 @@ export function AgreementDetailsLayoutSkeleton() {
     tabs,
     skeletonTitle,
     skeletonAction,
+    skeletonBadge,
   } = agreementsPage();
 
   return (
@@ -48,7 +49,7 @@ export function AgreementDetailsLayoutSkeleton() {
             <HeadingSkeleton size={6} className={skeletonTitle()} />
           </div>
           <div className={badges()}>
-            <TextSkeleton size={2} className="w-16" />
+            <TextSkeleton size={2} className={skeletonBadge()} />
           </div>
         </div>
         <div className={actions()}>

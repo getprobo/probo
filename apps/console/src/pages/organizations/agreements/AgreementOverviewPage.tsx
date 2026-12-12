@@ -71,8 +71,9 @@ export function AgreementOverviewPage({ queryRef }: AgreementOverviewPageProps) 
   }
 
   const agreement = data.node;
-  const major = agreement.document.currentPublishedMajor;
-  const minor = agreement.document.currentPublishedMinor;
+  const document = agreement.document;
+  const major = document?.currentPublishedMajor;
+  const minor = document?.currentPublishedMinor;
   const versionLabel = major != null && minor != null
     ? `${major}.${minor}`
     : t("details.values.noVersion");
@@ -84,12 +85,16 @@ export function AgreementOverviewPage({ queryRef }: AgreementOverviewPageProps) 
           <Text size={2} weight="medium">
             {t("details.fields.document")}
           </Text>
-          <Link
-            to={agreementDocumentPath(organizationId, agreement.document.id)}
-            size={2}
-          >
-            {agreement.document.title}
-          </Link>
+          {document != null
+            ? (
+                <Link
+                  to={agreementDocumentPath(organizationId, document.id)}
+                  size={2}
+                >
+                  {document.title}
+                </Link>
+              )
+            : <Text size={2}>{t("details.values.noVersion")}</Text>}
         </div>
         <div className={fieldRow()}>
           <Text size={2} weight="medium">

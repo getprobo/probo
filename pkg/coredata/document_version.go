@@ -1042,6 +1042,7 @@ func (dv *DocumentVersion) LoadCurrentPresentable(
 	conn pg.Querier,
 	scope Scoper,
 	documentID gid.GID,
+	status DocumentVersionStatus,
 ) error {
 	q := `
 SELECT
@@ -1068,7 +1069,7 @@ SELECT
 FROM document_versions
 WHERE %s
 	AND document_id = @document_id
-	AND status = 'PUBLISHED'
+	AND status = @status
 	AND file_id IS NOT NULL
 	AND content_sha256 IS NOT NULL
 	AND presentable_at IS NOT NULL
@@ -1077,7 +1078,10 @@ LIMIT 1
 `
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	args := pgx.StrictNamedArgs{"document_id": documentID}
+	args := pgx.StrictNamedArgs{
+		"document_id": documentID,
+		"status":      status,
+	}
 	maps.Copy(args, scope.SQLArguments())
 
 	rows, err := conn.Query(ctx, q, args)

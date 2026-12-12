@@ -22,6 +22,7 @@ package coredata
 
 import (
 	"context"
+	"encoding"
 	"errors"
 	"fmt"
 	"maps"
@@ -78,10 +79,137 @@ const (
 	DocumentSigningReacceptancePolicyNever   DocumentSigningReacceptancePolicy = "NEVER"
 )
 
+var (
+	_ fmt.Stringer             = DocumentSigningConfigState("")
+	_ encoding.TextMarshaler   = DocumentSigningConfigState("")
+	_ encoding.TextUnmarshaler = (*DocumentSigningConfigState)(nil)
+	_ fmt.Stringer             = DocumentSigningConfigMode("")
+	_ encoding.TextMarshaler   = DocumentSigningConfigMode("")
+	_ encoding.TextUnmarshaler = (*DocumentSigningConfigMode)(nil)
+	_ fmt.Stringer             = DocumentSigningConfigKind("")
+	_ encoding.TextMarshaler   = DocumentSigningConfigKind("")
+	_ encoding.TextUnmarshaler = (*DocumentSigningConfigKind)(nil)
+	_ fmt.Stringer             = DocumentSigningReacceptancePolicy("")
+	_ encoding.TextMarshaler   = DocumentSigningReacceptancePolicy("")
+	_ encoding.TextUnmarshaler = (*DocumentSigningReacceptancePolicy)(nil)
+)
+
 func (s DocumentSigningConfigState) String() string        { return string(s) }
 func (m DocumentSigningConfigMode) String() string         { return string(m) }
 func (k DocumentSigningConfigKind) String() string         { return string(k) }
 func (p DocumentSigningReacceptancePolicy) String() string { return string(p) }
+
+func (s DocumentSigningConfigState) IsValid() bool {
+	switch s {
+	case DocumentSigningConfigStateDraft, DocumentSigningConfigStateActive, DocumentSigningConfigStateArchived:
+		return true
+	}
+
+	return false
+}
+
+func (s DocumentSigningConfigState) MarshalText() ([]byte, error) {
+	return []byte(s.String()), nil
+}
+
+func (s *DocumentSigningConfigState) UnmarshalText(text []byte) error {
+	value := DocumentSigningConfigState(text)
+	if !value.IsValid() {
+		return fmt.Errorf("invalid document signing config state %q", text)
+	}
+
+	*s = value
+
+	return nil
+}
+
+func (m DocumentSigningConfigMode) IsValid() bool {
+	switch m {
+	case DocumentSigningConfigModeLive, DocumentSigningConfigModeTest:
+		return true
+	}
+
+	return false
+}
+
+func (m DocumentSigningConfigMode) MarshalText() ([]byte, error) {
+	return []byte(m.String()), nil
+}
+
+func (m *DocumentSigningConfigMode) UnmarshalText(text []byte) error {
+	value := DocumentSigningConfigMode(text)
+	if !value.IsValid() {
+		return fmt.Errorf("invalid document signing config mode %q", text)
+	}
+
+	*m = value
+
+	return nil
+}
+
+func (k DocumentSigningConfigKind) IsValid() bool {
+	switch k {
+	case DocumentSigningConfigKindTermsOfService, DocumentSigningConfigKindAcceptableUsePolicy, DocumentSigningConfigKindOther:
+		return true
+	}
+
+	return false
+}
+
+func (k DocumentSigningConfigKind) MarshalText() ([]byte, error) {
+	return []byte(k.String()), nil
+}
+
+func (k *DocumentSigningConfigKind) UnmarshalText(text []byte) error {
+	value := DocumentSigningConfigKind(text)
+	if !value.IsValid() {
+		return fmt.Errorf("invalid document signing config kind %q", text)
+	}
+
+	*k = value
+
+	return nil
+}
+
+func DocumentSigningConfigKinds() []DocumentSigningConfigKind {
+	return []DocumentSigningConfigKind{
+		DocumentSigningConfigKindTermsOfService,
+		DocumentSigningConfigKindAcceptableUsePolicy,
+		DocumentSigningConfigKindOther,
+	}
+}
+
+func DocumentSigningReacceptancePolicies() []DocumentSigningReacceptancePolicy {
+	return []DocumentSigningReacceptancePolicy{
+		DocumentSigningReacceptancePolicyOnMajor,
+		DocumentSigningReacceptancePolicyOnAny,
+		DocumentSigningReacceptancePolicyNever,
+	}
+}
+
+func (p DocumentSigningReacceptancePolicy) IsValid() bool {
+	switch p {
+	case DocumentSigningReacceptancePolicyOnMajor, DocumentSigningReacceptancePolicyOnAny, DocumentSigningReacceptancePolicyNever:
+		return true
+	}
+
+	return false
+}
+
+func (p DocumentSigningReacceptancePolicy) MarshalText() ([]byte, error) {
+	return []byte(p.String()), nil
+}
+
+func (p *DocumentSigningReacceptancePolicy) UnmarshalText(text []byte) error {
+	value := DocumentSigningReacceptancePolicy(text)
+	if !value.IsValid() {
+		return fmt.Errorf("invalid document signing reacceptance policy %q", text)
+	}
+
+	*p = value
+
+	return nil
+}
 
 func (c *DocumentSigningConfig) AuthorizationAttributes(
 	ctx context.Context,
@@ -247,6 +375,9 @@ LIMIT 1
 	return nil
 }
 
+// LoadByPublishableKey looks up a signing config by its public key.
+// The tenant is unknown until the row is found, so this data-plane lookup
+// is intentionally cross-tenant and does not take a Scoper.
 func (c *DocumentSigningConfig) LoadByPublishableKey(
 	ctx context.Context,
 	conn pg.Querier,
@@ -280,6 +411,43 @@ LIMIT 1
 	}
 
 	*c = cfg
+
+	return nil
+}
+
+func (cs *DocumentSigningConfigs) LoadByDocumentID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	documentID gid.GID,
+) error {
+	q := `
+SELECT
+	id, organization_id, document_id, name,
+	publishable_key,
+	state, mode, kind, reacceptance_policy,
+	allowed_origins,
+	created_at, updated_at
+FROM document_signing_configs
+WHERE %s AND document_id = @document_id
+ORDER BY created_at DESC
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"document_id": documentID}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query document signing configs: %w", err)
+	}
+
+	configs, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[DocumentSigningConfig])
+	if err != nil {
+		return fmt.Errorf("cannot collect document signing configs: %w", err)
+	}
+
+	*cs = configs
 
 	return nil
 }
@@ -325,12 +493,43 @@ LIMIT 1
 	return nil
 }
 
+var (
+	_ page.OrderField          = DocumentSigningConfigOrderField("")
+	_ fmt.Stringer             = DocumentSigningConfigOrderField("")
+	_ encoding.TextMarshaler   = DocumentSigningConfigOrderField("")
+	_ encoding.TextUnmarshaler = (*DocumentSigningConfigOrderField)(nil)
+)
+
 type DocumentSigningConfigOrderField string
 
-const DocumentSigningConfigOrderFieldCreatedAt DocumentSigningConfigOrderField = "created_at"
+const DocumentSigningConfigOrderFieldCreatedAt DocumentSigningConfigOrderField = "CREATED_AT"
+
+func DocumentSigningConfigOrderFields() []DocumentSigningConfigOrderField {
+	return []DocumentSigningConfigOrderField{DocumentSigningConfigOrderFieldCreatedAt}
+}
+
+func (f DocumentSigningConfigOrderField) IsValid() bool {
+	return isValidOrderField(f, DocumentSigningConfigOrderFields())
+}
 
 func (f DocumentSigningConfigOrderField) String() string { return string(f) }
-func (f DocumentSigningConfigOrderField) Column() string { return string(f) }
+
+func (f DocumentSigningConfigOrderField) MarshalText() ([]byte, error) {
+	return []byte(f.String()), nil
+}
+
+func (f *DocumentSigningConfigOrderField) UnmarshalText(text []byte) error {
+	return unmarshalOrderField(f, text, DocumentSigningConfigOrderFields())
+}
+
+func (f DocumentSigningConfigOrderField) Column() string {
+	switch f {
+	case DocumentSigningConfigOrderFieldCreatedAt:
+		return "created_at"
+	}
+
+	panic(fmt.Sprintf("unsupported order by: %s", f))
+}
 
 func (c DocumentSigningConfig) CursorKey(orderBy DocumentSigningConfigOrderField) page.CursorKey {
 	switch orderBy {

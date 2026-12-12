@@ -24,13 +24,14 @@ import { useParams } from "react-router";
 
 import type { AgreementOverviewPageQuery } from "#/__generated__/core/AgreementOverviewPageQuery.graphql";
 import { PageSkeleton } from "#/components/skeletons/PageSkeleton";
+import { CoreRelayProvider } from "#/providers/CoreRelayProvider";
 
 import {
   AgreementOverviewPage,
   agreementOverviewPageQuery,
 } from "./AgreementOverviewPage";
 
-export default function AgreementOverviewPageLoader() {
+function AgreementOverviewPageLoaderContent() {
   const { agreementId } = useParams<{ agreementId: string }>();
   const [queryRef, loadQuery] = useQueryLoader<AgreementOverviewPageQuery>(
     agreementOverviewPageQuery,
@@ -55,5 +56,13 @@ export default function AgreementOverviewPageLoader() {
     <Suspense fallback={<PageSkeleton />}>
       <AgreementOverviewPage key={agreementId} queryRef={currentQueryRef} />
     </Suspense>
+  );
+}
+
+export default function AgreementOverviewPageLoader() {
+  return (
+    <CoreRelayProvider>
+      <AgreementOverviewPageLoaderContent />
+    </CoreRelayProvider>
   );
 }

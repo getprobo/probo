@@ -67,6 +67,7 @@ export const agreementsPage = tv({
     skeletonCount: "w-4",
     skeletonIntro: "w-80",
     skeletonAction: "w-28",
+    skeletonBadge: "w-16",
   },
   variants: {
     pending: {

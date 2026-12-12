@@ -22,6 +22,7 @@ package coredata
 
 import (
 	"context"
+	"encoding"
 	"errors"
 	"fmt"
 	"maps"
@@ -214,12 +215,43 @@ LIMIT 1
 	return nil
 }
 
+var (
+	_ page.OrderField          = ClickwrapSubjectOrderField("")
+	_ fmt.Stringer             = ClickwrapSubjectOrderField("")
+	_ encoding.TextMarshaler   = ClickwrapSubjectOrderField("")
+	_ encoding.TextUnmarshaler = (*ClickwrapSubjectOrderField)(nil)
+)
+
 type ClickwrapSubjectOrderField string
 
-const ClickwrapSubjectOrderFieldCreatedAt ClickwrapSubjectOrderField = "created_at"
+const ClickwrapSubjectOrderFieldCreatedAt ClickwrapSubjectOrderField = "CREATED_AT"
+
+func ClickwrapSubjectOrderFields() []ClickwrapSubjectOrderField {
+	return []ClickwrapSubjectOrderField{ClickwrapSubjectOrderFieldCreatedAt}
+}
+
+func (f ClickwrapSubjectOrderField) IsValid() bool {
+	return isValidOrderField(f, ClickwrapSubjectOrderFields())
+}
 
 func (f ClickwrapSubjectOrderField) String() string { return string(f) }
-func (f ClickwrapSubjectOrderField) Column() string { return string(f) }
+
+func (f ClickwrapSubjectOrderField) MarshalText() ([]byte, error) {
+	return []byte(f.String()), nil
+}
+
+func (f *ClickwrapSubjectOrderField) UnmarshalText(text []byte) error {
+	return unmarshalOrderField(f, text, ClickwrapSubjectOrderFields())
+}
+
+func (f ClickwrapSubjectOrderField) Column() string {
+	switch f {
+	case ClickwrapSubjectOrderFieldCreatedAt:
+		return "created_at"
+	}
+
+	panic(fmt.Sprintf("unsupported order by: %s", f))
+}
 
 func (s ClickwrapSubject) CursorKey(orderBy ClickwrapSubjectOrderField) page.CursorKey {
 	switch orderBy {

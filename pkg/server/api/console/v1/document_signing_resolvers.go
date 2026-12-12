@@ -22,7 +22,7 @@ import (
 
 // SigningConfig resolves the signingConfig field on ClickwrapAcceptance.
 func (r *clickwrapAcceptanceResolver) SigningConfig(ctx context.Context, obj *types.ClickwrapAcceptance) (*types.DocumentSigningConfig, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentSigningConfigGet)
+	scope, err := r.authorize(ctx, obj.SigningConfig.ID, probo.ActionDocumentSigningConfigGet)
 	if err != nil {
 		return nil, err
 	}
@@ -43,7 +43,7 @@ func (r *clickwrapAcceptanceResolver) SigningConfig(ctx context.Context, obj *ty
 
 // DocumentVersion resolves the documentVersion field on ClickwrapAcceptance.
 func (r *clickwrapAcceptanceResolver) DocumentVersion(ctx context.Context, obj *types.ClickwrapAcceptance) (*types.DocumentVersion, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentVersionGet)
+	scope, err := r.authorize(ctx, obj.DocumentVersion.ID, probo.ActionDocumentVersionGet)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +58,7 @@ func (r *clickwrapAcceptanceResolver) DocumentVersion(ctx context.Context, obj *
 
 // Subject resolves the subject field on ClickwrapAcceptance.
 func (r *clickwrapAcceptanceResolver) Subject(ctx context.Context, obj *types.ClickwrapAcceptance) (*types.ClickwrapSubject, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionClickwrapSubjectGet)
+	scope, err := r.authorize(ctx, obj.Subject.ID, probo.ActionClickwrapSubjectGet)
 	if err != nil {
 		return nil, err
 	}
@@ -83,13 +83,13 @@ func (r *clickwrapAcceptanceResolver) Permission(ctx context.Context, obj *types
 }
 
 // TotalCount resolves the totalCount field on ClickwrapAcceptanceConnection.
-func (r *clickwrapAcceptanceConnectionResolver) TotalCount(ctx context.Context, obj *types.ClickwrapAcceptanceConnection) (int, error) {
+func (r *clickwrapAcceptanceConnectionResolver) TotalCount(ctx context.Context, obj *types.ClickwrapAcceptanceConnection) (*int, error) {
 	return obj.TotalCount, nil
 }
 
 // Organization resolves the organization field on ClickwrapSubject.
 func (r *clickwrapSubjectResolver) Organization(ctx context.Context, obj *types.ClickwrapSubject) (*types.Organization, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionOrganizationGet)
+	scope, err := r.authorize(ctx, obj.Organization.ID, probo.ActionOrganizationGet)
 	if err != nil {
 		return nil, err
 	}
@@ -103,14 +103,14 @@ func (r *clickwrapSubjectResolver) Organization(ctx context.Context, obj *types.
 }
 
 // Acceptances resolves the acceptances field on ClickwrapSubject.
-func (r *clickwrapSubjectResolver) Acceptances(ctx context.Context, obj *types.ClickwrapSubject, first *int, after *string, last *int, before *string) (*types.ClickwrapAcceptanceConnection, error) {
+func (r *clickwrapSubjectResolver) Acceptances(ctx context.Context, obj *types.ClickwrapSubject, first *int, after *page.CursorKey, last *int, before *page.CursorKey) (*types.ClickwrapAcceptanceConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionClickwrapAcceptanceList)
 	if err != nil {
 		return nil, err
 	}
 
 	cursor := types.NewCursor(
-		first, parseStrCursorKey(after), last, parseStrCursorKey(before),
+		first, after, last, before,
 		page.OrderBy[coredata.ClickwrapAcceptanceOrderField]{
 			Field:     coredata.ClickwrapAcceptanceOrderFieldAcceptedAt,
 			Direction: page.OrderDirectionDesc,
@@ -133,19 +133,19 @@ func (r *clickwrapSubjectResolver) Acceptances(ctx context.Context, obj *types.C
 		return nil, gqlx.Internal(ctx)
 	}
 
-	result.TotalCount = count
+	result.TotalCount = &count
 
 	return result, nil
 }
 
 // TotalCount resolves the totalCount field on ClickwrapSubjectConnection.
-func (r *clickwrapSubjectConnectionResolver) TotalCount(ctx context.Context, obj *types.ClickwrapSubjectConnection) (int, error) {
+func (r *clickwrapSubjectConnectionResolver) TotalCount(ctx context.Context, obj *types.ClickwrapSubjectConnection) (*int, error) {
 	return obj.TotalCount, nil
 }
 
 // Document resolves the document field on DocumentSigningConfig.
 func (r *documentSigningConfigResolver) Document(ctx context.Context, obj *types.DocumentSigningConfig) (*types.Document, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.Document.ID, probo.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
@@ -159,14 +159,14 @@ func (r *documentSigningConfigResolver) Document(ctx context.Context, obj *types
 }
 
 // Acceptances resolves the acceptances field on DocumentSigningConfig.
-func (r *documentSigningConfigResolver) Acceptances(ctx context.Context, obj *types.DocumentSigningConfig, first *int, after *string, last *int, before *string) (*types.ClickwrapAcceptanceConnection, error) {
+func (r *documentSigningConfigResolver) Acceptances(ctx context.Context, obj *types.DocumentSigningConfig, first *int, after *page.CursorKey, last *int, before *page.CursorKey) (*types.ClickwrapAcceptanceConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionClickwrapAcceptanceList)
 	if err != nil {
 		return nil, err
 	}
 
 	cursor := types.NewCursor(
-		first, parseStrCursorKey(after), last, parseStrCursorKey(before),
+		first, after, last, before,
 		page.OrderBy[coredata.ClickwrapAcceptanceOrderField]{
 			Field:     coredata.ClickwrapAcceptanceOrderFieldAcceptedAt,
 			Direction: page.OrderDirectionDesc,
@@ -189,18 +189,19 @@ func (r *documentSigningConfigResolver) Acceptances(ctx context.Context, obj *ty
 		return nil, gqlx.Internal(ctx)
 	}
 
-	result.TotalCount = count
+	result.TotalCount = &count
 
 	return result, nil
 }
 
 // IntegrationHealth resolves the integrationHealth field on DocumentSigningConfig.
 func (r *documentSigningConfigResolver) IntegrationHealth(ctx context.Context, obj *types.DocumentSigningConfig) (*types.DocumentSigningIntegrationHealth, error) {
-	if _, err := r.authorize(ctx, obj.ID, probo.ActionDocumentSigningConfigGet); err != nil {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentSigningConfigGet)
+	if err != nil {
 		return nil, err
 	}
 
-	health, err := r.sign.GetIntegrationHealth(ctx, obj.ID)
+	health, err := r.sign.GetIntegrationHealth(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot get integration health", log.Error(err))
 
@@ -268,13 +269,23 @@ func (r *mutationResolver) CreateDocumentSigningConfig(ctx context.Context, inpu
 		AllowedOrigins:     origins,
 	})
 	if err != nil {
+		if mapped := mapSigningMutationError(ctx, err); mapped != nil {
+			return nil, mapped
+		}
+
 		r.logger.ErrorCtx(ctx, "cannot create signing config", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
 
+	node := types.NewDocumentSigningConfig(cfg)
+
 	return &types.CreateDocumentSigningConfigPayload{
-		DocumentSigningConfig: types.NewDocumentSigningConfig(cfg),
+		DocumentSigningConfig: node,
+		DocumentSigningConfigEdge: types.NewDocumentSigningConfigEdge(
+			cfg,
+			coredata.DocumentSigningConfigOrderFieldCreatedAt,
+		),
 	}, nil
 }
 
@@ -299,8 +310,8 @@ func (r *mutationResolver) UpdateDocumentSigningConfig(ctx context.Context, inpu
 		AllowedOrigins:     allowedOrigins,
 	})
 	if err != nil {
-		if errors.Is(err, sign.ErrConfigNotFound) {
-			return nil, gqlx.NotFound(ctx, err)
+		if mapped := mapSigningMutationError(ctx, err); mapped != nil {
+			return nil, mapped
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot update signing config", log.Error(err))
@@ -322,8 +333,8 @@ func (r *mutationResolver) ActivateDocumentSigningConfig(ctx context.Context, id
 
 	cfg, err := r.sign.ActivateSigningConfig(ctx, scope, id)
 	if err != nil {
-		if errors.Is(err, sign.ErrConfigNotFound) {
-			return nil, gqlx.NotFound(ctx, err)
+		if mapped := mapSigningMutationError(ctx, err); mapped != nil {
+			return nil, mapped
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot activate signing config", log.Error(err))
@@ -345,8 +356,8 @@ func (r *mutationResolver) ArchiveDocumentSigningConfig(ctx context.Context, id 
 
 	cfg, err := r.sign.ArchiveSigningConfig(ctx, scope, id)
 	if err != nil {
-		if errors.Is(err, sign.ErrConfigNotFound) {
-			return nil, gqlx.NotFound(ctx, err)
+		if mapped := mapSigningMutationError(ctx, err); mapped != nil {
+			return nil, mapped
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot archive signing config", log.Error(err))
@@ -360,7 +371,7 @@ func (r *mutationResolver) ArchiveDocumentSigningConfig(ctx context.Context, id 
 }
 
 // RotateOrganizationSigningSecret rotates the signing secret for an org.
-func (r *mutationResolver) RotateOrganizationSigningSecret(ctx context.Context, organizationID gid.GID, mode *coredata.DocumentSigningConfigMode) (*types.RotateOrganizationSigningSecretPayload, error) {
+func (r *mutationResolver) RotateOrganizationSigningSecret(ctx context.Context, organizationID gid.GID) (*types.RotateOrganizationSigningSecretPayload, error) {
 	scope, err := r.authorize(ctx, organizationID, probo.ActionOrganizationSigningSecretRotate)
 	if err != nil {
 		return nil, err
@@ -373,6 +384,10 @@ func (r *mutationResolver) RotateOrganizationSigningSecret(ctx context.Context, 
 		coredata.DocumentSigningConfigModeLive,
 	)
 	if err != nil {
+		if mapped := mapSigningMutationError(ctx, err); mapped != nil {
+			return nil, mapped
+		}
+
 		r.logger.ErrorCtx(ctx, "cannot rotate signing secret", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)

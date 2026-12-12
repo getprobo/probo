@@ -125,7 +125,10 @@ export function AgreementsPage({ queryRef }: AgreementsPageProps) {
         <div className={actions()}>
           {canGetSecret && (
             <ButtonLink
-              to={agreementSigningSecretPath(organizationId)}
+              to={{
+                pathname: agreementSigningSecretPath(organizationId),
+                search: location.search,
+              }}
               variant="soft"
               color="neutral"
               iconStart={<KeyIcon />}

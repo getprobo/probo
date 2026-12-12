@@ -23,6 +23,7 @@ import { useQueryLoader } from "react-relay";
 import { useParams } from "react-router";
 
 import type { AgreementDetailsLayoutQuery } from "#/__generated__/core/AgreementDetailsLayoutQuery.graphql";
+import { CoreRelayProvider } from "#/providers/CoreRelayProvider";
 
 import {
   AgreementDetailsLayout,
@@ -30,7 +31,7 @@ import {
 } from "./AgreementDetailsLayout";
 import { AgreementDetailsLayoutSkeleton } from "./AgreementDetailsLayoutSkeleton";
 
-export default function AgreementDetailsLayoutLoader() {
+function AgreementDetailsLayoutLoaderContent() {
   const { agreementId } = useParams<{ agreementId: string }>();
   const [queryRef, loadQuery] = useQueryLoader<AgreementDetailsLayoutQuery>(
     agreementDetailsLayoutQuery,
@@ -55,5 +56,13 @@ export default function AgreementDetailsLayoutLoader() {
     <Suspense fallback={<AgreementDetailsLayoutSkeleton />}>
       <AgreementDetailsLayout key={agreementId} queryRef={currentQueryRef} />
     </Suspense>
+  );
+}
+
+export default function AgreementDetailsLayoutLoader() {
+  return (
+    <CoreRelayProvider>
+      <AgreementDetailsLayoutLoaderContent />
+    </CoreRelayProvider>
   );
 }

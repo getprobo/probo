@@ -108,7 +108,7 @@ export function AcceptanceListItem({ acceptanceKey }: AcceptanceListItemProps) {
         <Text size={2}>{acceptance.acceptedEmail}</Text>
       </TableCell>
       <TableCell minWidth={acceptanceColumnWidth.externalUserId}>
-        <Text size={2}>{acceptance.subject.externalUserId}</Text>
+        <Text size={2}>{acceptance.subject?.externalUserId ?? "—"}</Text>
       </TableCell>
       <TableCell width={acceptanceColumnWidth.acceptedAt}>
         <Text size={2}>

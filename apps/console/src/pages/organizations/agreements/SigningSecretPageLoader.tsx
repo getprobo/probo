@@ -24,10 +24,11 @@ import { useQueryLoader } from "react-relay";
 import type { SigningSecretPageQuery } from "#/__generated__/core/SigningSecretPageQuery.graphql";
 import { PageSkeleton } from "#/components/skeletons/PageSkeleton";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
+import { CoreRelayProvider } from "#/providers/CoreRelayProvider";
 
 import { SigningSecretPage, signingSecretPageQuery } from "./SigningSecretPage";
 
-export default function SigningSecretPageLoader() {
+function SigningSecretPageLoaderContent() {
   const organizationId = useOrganizationId();
   const [queryRef, loadQuery] = useQueryLoader<SigningSecretPageQuery>(
     signingSecretPageQuery,
@@ -50,5 +51,13 @@ export default function SigningSecretPageLoader() {
     <Suspense fallback={<PageSkeleton />}>
       <SigningSecretPage key={organizationId} queryRef={currentQueryRef} />
     </Suspense>
+  );
+}
+
+export default function SigningSecretPageLoader() {
+  return (
+    <CoreRelayProvider>
+      <SigningSecretPageLoaderContent />
+    </CoreRelayProvider>
   );
 }

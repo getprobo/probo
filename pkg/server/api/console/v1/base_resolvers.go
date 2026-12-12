@@ -479,6 +479,26 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewClickwrapAcceptance(acceptance), nil
 		}
+	case coredata.OrganizationSigningSecretEntityType:
+		action = probo.ActionOrganizationSigningSecretGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			secret, err := r.sign.GetOrganizationSigningSecret(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewOrganizationSigningSecret(secret), nil
+		}
+	case coredata.DataPlaneRequestLogEntityType:
+		action = probo.ActionDataPlaneRequestLogGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			entry, err := r.sign.GetDataPlaneRequestLog(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewDataPlaneRequestLogEntry(entry), nil
+		}
 	case coredata.ClickwrapSubjectEntityType:
 		action = probo.ActionClickwrapSubjectGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {

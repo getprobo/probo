@@ -2370,7 +2370,6 @@ func (r *organizationResolver) SigningSecret(ctx context.Context, obj *types.Org
 	return &types.OrganizationSigningSecretInfo{
 		Exists:        info.Exists,
 		LastRotatedAt: info.LastRotatedAt,
-		Mode:          info.Mode,
 	}, nil
 }
 

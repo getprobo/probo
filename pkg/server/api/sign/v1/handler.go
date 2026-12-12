@@ -39,7 +39,6 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/server/api/clientip"
 	"go.probo.inc/probo/pkg/sign"
-	"golang.org/x/crypto/bcrypt"
 )
 
 type Handler struct {
@@ -65,11 +64,17 @@ func NewMux(
 	r := chi.NewMux()
 
 	r.Get("/documents/{signingConfigID}/content", h.handleGetDocumentContent)
+	r.Options("/documents/{signingConfigID}/content", h.handlePreflight)
 	r.Get("/documents/{signingConfigID}/subjects/{externalUserID}/status", h.handleGetSubjectStatus)
+	r.Options("/documents/{signingConfigID}/subjects/{externalUserID}/status", h.handlePreflight)
 	r.Post("/subjects/{externalUserID}/status", h.handleBatchSubjectStatus)
+	r.Options("/subjects/{externalUserID}/status", h.handlePreflight)
 	r.Post("/documents/{signingConfigID}/acceptances", h.handleRecordAcceptance)
+	r.Options("/documents/{signingConfigID}/acceptances", h.handlePreflight)
 	r.Post("/acceptances/batch", h.handleBatchRecordAcceptances)
+	r.Options("/acceptances/batch", h.handlePreflight)
 	r.Post("/acceptances/{acceptanceID}/revoke", h.handleRevokeAcceptance)
+	r.Options("/acceptances/{acceptanceID}/revoke", h.handlePreflight)
 
 	return r
 }
@@ -94,7 +99,7 @@ type authResult struct {
 
 // resolveAuth authenticates a data plane request by its Authorization bearer
 // key (publishable or secret). It resolves the signing config for publishable
-// keys, and verifies the bcrypt hash for secret keys.
+// keys, and verifies the stored hash for secret keys.
 func (h *Handler) resolveAuth(
 	ctx context.Context,
 	conn pg.Querier,
@@ -223,7 +228,7 @@ func (h *Handler) resolveSecretKey(
 		return nil, http.StatusUnauthorized, codeInvalidKey
 	}
 
-	if err := verifySecretKey(key, secret.SecretKeyHash); err != nil {
+	if err := verifySecretKey(key, secret.HashedSecretKey); err != nil {
 		return nil, http.StatusUnauthorized, codeInvalidKey
 	}
 
@@ -254,8 +259,12 @@ func originAllowed(origin string, allowed []string) bool {
 	return false
 }
 
-func verifySecretKey(plaintext, hash string) error {
-	return bcrypt.CompareHashAndPassword([]byte(hash), []byte(plaintext))
+func verifySecretKey(plaintext, stored string) error {
+	if !sign.SecretHashMatches(plaintext, stored) {
+		return errors.New("secret mismatch")
+	}
+
+	return nil
 }
 
 type dataPlaneError struct {
@@ -303,7 +312,7 @@ func (h *Handler) authorizeConfigKey(
 			}
 		}
 
-		if err := verifySecretKey(key, secret.SecretKeyHash); err != nil {
+		if err := verifySecretKey(key, secret.HashedSecretKey); err != nil {
 			return &dataPlaneError{
 				status:  http.StatusUnauthorized,
 				code:    codeInvalidKey,
@@ -355,7 +364,7 @@ func (h *Handler) authorizeOrganizationSecret(
 		}
 	}
 
-	if err := verifySecretKey(key, secret.SecretKeyHash); err != nil {
+	if err := verifySecretKey(key, secret.HashedSecretKey); err != nil {
 		return &dataPlaneError{
 			status:  http.StatusUnauthorized,
 			code:    codeInvalidKey,
@@ -1125,42 +1134,68 @@ func (h *Handler) logAndRecordRejection(
 	errCode string,
 	reqID string,
 ) {
+	route := chi.RouteContext(r.Context()).RoutePattern()
+	if route == "" {
+		route = "unmatched"
+	}
+
 	h.logger.InfoCtx(
 		r.Context(),
 		"data plane request rejected",
 		log.String("error_code", errCode),
-		log.String("path", r.URL.Path),
+		log.String("route", route),
 		log.String("method", r.Method),
 		log.Int("status_code", statusCode),
 	)
 
+	method := r.Method
+
 	go func() {
 		ctx := context.Background()
 		_ = h.pgClient.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
-			var cfgID *gid.GID
-
-			if signingConfigIDStr != "" {
-				id, err := gid.ParseGID(signingConfigIDStr)
-				if err == nil {
-					cfgID = &id
-				}
+			if signingConfigIDStr == "" {
+				return nil
 			}
 
-			var orgID gid.GID
+			id, err := gid.ParseGID(signingConfigIDStr)
+			if err != nil {
+				return nil
+			}
 
-			scope := coredata.NewScope(gid.TenantID{}, gid.Nil)
+			scope := coredata.NewScopeFromObjectID(id)
 
-			if cfgID != nil {
-				scope = coredata.NewScopeFromObjectID(*cfgID)
-				orgID = *cfgID
+			var (
+				orgID gid.GID
+				cfgID *gid.GID
+			)
+
+			switch id.EntityType() {
+			case coredata.DocumentSigningConfigEntityType:
+				var cfg coredata.DocumentSigningConfig
+				if err := cfg.LoadByID(ctx, tx, scope, id); err != nil {
+					return nil
+				}
+
+				orgID = cfg.OrganizationID
+				cfgID = &cfg.ID
+			case coredata.ClickwrapAcceptanceEntityType:
+				var acceptance coredata.ClickwrapAcceptance
+				if err := acceptance.LoadByID(ctx, tx, scope, id); err != nil {
+					return nil
+				}
+
+				orgID = acceptance.OrganizationID
+				cfgID = &acceptance.SigningConfigID
+			default:
+				return nil
 			}
 
 			entry := &coredata.DataPlaneRequestLog{
 				ID:              gid.New(scope.GetTenantID(), coredata.DataPlaneRequestLogEntityType),
 				OrganizationID:  orgID,
 				SigningConfigID: cfgID,
-				RequestPath:     r.URL.Path,
-				Method:          r.Method,
+				RequestPath:     route,
+				Method:          method,
 				StatusCode:      statusCode,
 				ErrorCode:       errCode,
 				RequestID:       reqID,
@@ -1170,6 +1205,41 @@ func (h *Handler) logAndRecordRejection(
 			return entry.Insert(ctx, tx, scope)
 		})
 	}()
+}
+
+func (h *Handler) handlePreflight(w http.ResponseWriter, r *http.Request) {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		w.WriteHeader(http.StatusNoContent)
+
+		return
+	}
+
+	allowed := true
+
+	if idStr := chi.URLParam(r, "signingConfigID"); idStr != "" {
+		allowed = false
+
+		if id, err := gid.ParseGID(idStr); err == nil {
+			var cfg coredata.DocumentSigningConfig
+
+			scope := coredata.NewScopeFromObjectID(id)
+			_ = h.pgClient.WithConn(r.Context(), func(ctx context.Context, conn pg.Querier) error {
+				return cfg.LoadByID(ctx, conn, scope, id)
+			})
+			allowed = originAllowed(origin, cfg.AllowedOrigins)
+		}
+	}
+
+	if allowed {
+		w.Header().Set("Access-Control-Allow-Origin", origin)
+		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Request-ID")
+		w.Header().Set("Access-Control-Expose-Headers", "X-Request-ID")
+		w.Header().Set("Vary", "Origin")
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (h *Handler) resolveCountryCode(r *http.Request) *string {

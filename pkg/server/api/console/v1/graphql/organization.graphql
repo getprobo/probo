@@ -528,9 +528,9 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: DocumentSigningConfigOrder
-    ): DocumentSigningConfigConnection! @goField(forceResolver: true)
+    ): DocumentSigningConfigConnection @goField(forceResolver: true)
 
-    signingSecret: OrganizationSigningSecretInfo! @goField(forceResolver: true)
+    signingSecret: OrganizationSigningSecretInfo @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!

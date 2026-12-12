@@ -35,6 +35,7 @@ import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, type PreloadedQuery, usePreloadedQuery } from "react-relay";
 import { Navigate, useLocation, useNavigate } from "react-router";
+import { ConnectionHandler } from "relay-runtime";
 
 import type { NewAgreementPageCreateMutation } from "#/__generated__/core/NewAgreementPageCreateMutation.graphql";
 import type { NewAgreementPageQuery } from "#/__generated__/core/NewAgreementPageQuery.graphql";
@@ -59,10 +60,19 @@ import {
 import { agreementDetailsPath, agreementListPath } from "./_lib/agreementPath";
 
 const createAgreementMutation = graphql`
-  mutation NewAgreementPageCreateMutation($input: CreateDocumentSigningConfigInput!) {
+  mutation NewAgreementPageCreateMutation(
+    $input: CreateDocumentSigningConfigInput!
+    $connections: [ID!]!
+  ) {
     createDocumentSigningConfig(input: $input) {
       documentSigningConfig {
         id
+      }
+      documentSigningConfigEdge @prependEdge(connections: $connections) {
+        node {
+          id
+          ...AgreementListItem_documentSigningConfig
+        }
       }
     }
   }
@@ -96,7 +106,6 @@ export function NewAgreementPage({ queryRef }: NewAgreementPageProps) {
   const [kind, setKind] = useState<AgreementKind>("OTHER");
   const [reacceptancePolicy, setReacceptancePolicy]
     = useState<AgreementReacceptancePolicy>("ON_MAJOR");
-  const [nameError, setNameError] = useState<string | null>(null);
   const [documentError, setDocumentError] = useState<string | null>(null);
   const { root, back, form, formActions } = agreementsPage();
   const [createAgreement, isCreating] = useMutation<NewAgreementPageCreateMutation>(
@@ -125,15 +134,11 @@ export function NewAgreementPage({ queryRef }: NewAgreementPageProps) {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmedName = name.trim();
-    const nextNameError = trimmedName === ""
-      ? t("create.validation.nameRequired")
-      : null;
     const nextDocumentError = document == null
       ? t("create.validation.documentRequired")
       : null;
-    setNameError(nextNameError);
     setDocumentError(nextDocumentError);
-    if (nextNameError != null || nextDocumentError != null || document == null) {
+    if (nextDocumentError != null || document == null) {
       return;
     }
 
@@ -146,6 +151,13 @@ export function NewAgreementPage({ queryRef }: NewAgreementPageProps) {
             kind,
             reacceptancePolicy,
           },
+          connections: [
+            ConnectionHandler.getConnectionID(
+              organizationId,
+              "AgreementList_documentSigningConfigs",
+              { orderBy: { direction: "DESC", field: "CREATED_AT" } },
+            ),
+          ],
         },
       });
       const agreementId = response.createDocumentSigningConfig?.documentSigningConfig.id;
@@ -180,16 +192,15 @@ export function NewAgreementPage({ queryRef }: NewAgreementPageProps) {
           <Field
             label={t("create.fields.name")}
             required
-            error={nameError ?? undefined}
           >
             <TextField
               value={name}
               required
+              maxLength={200}
               disabled={isCreating}
               placeholder={t("create.placeholders.name")}
               onChange={(event) => {
                 setName(event.currentTarget.value);
-                setNameError(null);
               }}
             />
           </Field>

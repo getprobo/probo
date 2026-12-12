@@ -294,6 +294,7 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionClickwrapSubjectGet,
 		ActionClickwrapSubjectList,
 		ActionOrganizationSigningSecretGet,
+		ActionDataPlaneRequestLogGet,
 	},
 	ScopeV1Document: {
 		ActionDocumentGet,
@@ -343,6 +344,7 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionClickwrapSubjectGet,
 		ActionClickwrapSubjectList,
 		ActionOrganizationSigningSecretGet,
+		ActionDataPlaneRequestLogGet,
 		ActionOrganizationSigningSecretRotate,
 	},
 	ScopeV1OrgRead: {

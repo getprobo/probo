@@ -19,7 +19,7 @@
 // SOFTWARE.
 
 export function agreementListPath(organizationId: string) {
-  return `/organizations/${organizationId}/governance/agreements`;
+  return `/organizations/${encodeURIComponent(organizationId)}/governance/agreements`;
 }
 
 export function agreementNewPath(organizationId: string) {
@@ -31,7 +31,7 @@ export function agreementSigningSecretPath(organizationId: string) {
 }
 
 export function agreementDetailsPath(organizationId: string, agreementId: string) {
-  return `${agreementListPath(organizationId)}/${agreementId}`;
+  return `${agreementListPath(organizationId)}/${encodeURIComponent(agreementId)}`;
 }
 
 export function agreementAcceptancesPath(organizationId: string, agreementId: string) {
@@ -39,5 +39,5 @@ export function agreementAcceptancesPath(organizationId: string, agreementId: st
 }
 
 export function agreementDocumentPath(organizationId: string, documentId: string) {
-  return `/organizations/${organizationId}/governance/documents/${documentId}`;
+  return `/organizations/${encodeURIComponent(organizationId)}/governance/documents/${encodeURIComponent(documentId)}`;
 }

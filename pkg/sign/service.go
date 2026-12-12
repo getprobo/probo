@@ -35,8 +35,8 @@ import (
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
+	"go.probo.inc/probo/pkg/validator"
 	"go.probo.inc/probo/pkg/webhook"
-	"golang.org/x/crypto/bcrypt"
 )
 
 type Service struct {
@@ -69,11 +69,49 @@ type CreateSigningConfigRequest struct {
 	AllowedOrigins     []string
 }
 
+func (req *CreateSigningConfigRequest) Validate() error {
+	v := validator.New()
+
+	v.Check(req.OrganizationID, "organization_id",
+		validator.Required(),
+		validator.GID(coredata.OrganizationEntityType),
+	)
+	v.Check(req.DocumentID, "document_id",
+		validator.Required(),
+		validator.GID(coredata.DocumentEntityType),
+	)
+	v.Check(req.Name, "name",
+		validator.Required(),
+		validator.SafeTextNoNewLine(200),
+	)
+	v.Check(req.Kind, "kind",
+		validator.Required(),
+		validator.OneOfSlice(coredata.DocumentSigningConfigKinds()),
+	)
+	v.Check(req.ReacceptancePolicy, "reacceptance_policy",
+		validator.Required(),
+		validator.OneOfSlice(coredata.DocumentSigningReacceptancePolicies()),
+	)
+	v.CheckEach(req.AllowedOrigins, "allowed_origins", func(index int, item any) {
+		origin, _ := item.(string)
+		v.Check(origin, fmt.Sprintf("allowed_origins[%d]", index),
+			validator.Required(),
+			validator.MaxLen(2048),
+		)
+	})
+
+	return v.Error()
+}
+
 func (s *Service) CreateSigningConfig(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req CreateSigningConfigRequest,
 ) (*coredata.DocumentSigningConfig, error) {
+	if err := req.Validate(); err != nil {
+		return nil, err
+	}
+
 	publishableKey, err := newPublishableKey()
 	if err != nil {
 		return nil, fmt.Errorf("cannot generate publishable key: %w", err)
@@ -96,10 +134,23 @@ func (s *Service) CreateSigningConfig(
 	}
 
 	err = s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		var document coredata.Document
+		if err := document.LoadByID(ctx, tx, scope, req.DocumentID); err != nil {
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				return ErrDocumentNotFound
+			}
+
+			return fmt.Errorf("cannot load document: %w", err)
+		}
+
+		if document.CurrentPublishedMajor == nil {
+			return ErrDocumentNotPublished
+		}
+
 		return cfg.Insert(ctx, tx, scope)
 	})
 	if err != nil {
-		return nil, fmt.Errorf("cannot create signing config: %w", err)
+		return nil, err
 	}
 
 	return cfg, nil
@@ -113,11 +164,45 @@ type UpdateSigningConfigRequest struct {
 	AllowedOrigins     *[]string
 }
 
+func (req *UpdateSigningConfigRequest) Validate() error {
+	v := validator.New()
+
+	v.Check(req.ID, "id",
+		validator.Required(),
+		validator.GID(coredata.DocumentSigningConfigEntityType),
+	)
+	v.Check(req.Name, "name",
+		validator.SafeTextNoNewLine(200),
+	)
+	v.Check(req.Kind, "kind",
+		validator.OneOfSlice(coredata.DocumentSigningConfigKinds()),
+	)
+	v.Check(req.ReacceptancePolicy, "reacceptance_policy",
+		validator.OneOfSlice(coredata.DocumentSigningReacceptancePolicies()),
+	)
+
+	if req.AllowedOrigins != nil {
+		v.CheckEach(*req.AllowedOrigins, "allowed_origins", func(index int, item any) {
+			origin, _ := item.(string)
+			v.Check(origin, fmt.Sprintf("allowed_origins[%d]", index),
+				validator.Required(),
+				validator.MaxLen(2048),
+			)
+		})
+	}
+
+	return v.Error()
+}
+
 func (s *Service) UpdateSigningConfig(
 	ctx context.Context,
 	scope coredata.Scoper,
 	req UpdateSigningConfigRequest,
 ) (*coredata.DocumentSigningConfig, error) {
+	if err := req.Validate(); err != nil {
+		return nil, err
+	}
+
 	var cfg coredata.DocumentSigningConfig
 
 	err := s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
@@ -172,6 +257,28 @@ func (s *Service) ActivateSigningConfig(
 			return fmt.Errorf("cannot load signing config: %w", err)
 		}
 
+		if cfg.State != coredata.DocumentSigningConfigStateDraft {
+			return ErrConfigStateConflict
+		}
+
+		var presentable coredata.DocumentVersion
+		if err := presentable.LoadCurrentPresentable(
+			ctx, tx, scope, cfg.DocumentID, coredata.DocumentVersionStatusPublished,
+		); err != nil {
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				var published coredata.DocumentVersion
+				if err := published.LoadLatestPublishedVersion(ctx, tx, scope, cfg.DocumentID); err != nil {
+					return ErrDocumentNotPresentable
+				}
+
+				if err := s.markVersionPresentable(ctx, scope, &published); err != nil {
+					return err
+				}
+			} else {
+				return fmt.Errorf("cannot load presentable version: %w", err)
+			}
+		}
+
 		cfg.State = coredata.DocumentSigningConfigStateActive
 		cfg.UpdatedAt = time.Now()
 
@@ -200,6 +307,10 @@ func (s *Service) ArchiveSigningConfig(
 			return fmt.Errorf("cannot load signing config: %w", err)
 		}
 
+		if cfg.State == coredata.DocumentSigningConfigStateArchived {
+			return ErrConfigStateConflict
+		}
+
 		cfg.State = coredata.DocumentSigningConfigStateArchived
 		cfg.UpdatedAt = time.Now()
 
@@ -210,6 +321,56 @@ func (s *Service) ArchiveSigningConfig(
 	}
 
 	return &cfg, nil
+}
+
+func (s *Service) GetOrganizationSigningSecret(
+	ctx context.Context,
+	scope coredata.Scoper,
+	id gid.GID,
+) (*coredata.OrganizationSigningSecret, error) {
+	var secret coredata.OrganizationSigningSecret
+
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		if err := secret.LoadByID(ctx, conn, scope, id); err != nil {
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				return ErrSecretNotFound
+			}
+
+			return fmt.Errorf("cannot load organization signing secret: %w", err)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &secret, nil
+}
+
+func (s *Service) GetDataPlaneRequestLog(
+	ctx context.Context,
+	scope coredata.Scoper,
+	id gid.GID,
+) (*coredata.DataPlaneRequestLog, error) {
+	var entry coredata.DataPlaneRequestLog
+
+	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		if err := entry.LoadByID(ctx, conn, scope, id); err != nil {
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				return coredata.ErrResourceNotFound
+			}
+
+			return fmt.Errorf("cannot load data plane request log: %w", err)
+		}
+
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &entry, nil
 }
 
 func (s *Service) GetSigningConfig(
@@ -287,15 +448,11 @@ func (s *Service) GetSigningConfigForDocument(
 	scope coredata.Scoper,
 	documentID gid.GID,
 ) (*coredata.DocumentSigningConfig, error) {
-	var cfg coredata.DocumentSigningConfig
+	var configs coredata.DocumentSigningConfigs
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
-		if err := cfg.LoadByDocumentID(ctx, conn, scope, documentID); err != nil {
-			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return ErrConfigNotFound
-			}
-
-			return fmt.Errorf("cannot load signing config for document: %w", err)
+		if err := configs.LoadByDocumentID(ctx, conn, scope, documentID); err != nil {
+			return fmt.Errorf("cannot load signing configs for document: %w", err)
 		}
 
 		return nil
@@ -304,7 +461,15 @@ func (s *Service) GetSigningConfigForDocument(
 		return nil, err
 	}
 
-	return &cfg, nil
+	if len(configs) == 0 {
+		return nil, ErrConfigNotFound
+	}
+
+	if len(configs) > 1 {
+		return nil, ErrConfigStateConflict
+	}
+
+	return configs[0], nil
 }
 
 // OrganizationSigningSecretInfo holds summary info about the org secret.
@@ -352,19 +517,14 @@ func (s *Service) RotateOrganizationSigningSecret(
 		return "", nil, fmt.Errorf("cannot generate secret key: %w", err)
 	}
 
-	hash, err := bcrypt.GenerateFromPassword([]byte(plaintext), bcrypt.DefaultCost)
-	if err != nil {
-		return "", nil, fmt.Errorf("cannot hash secret key: %w", err)
-	}
-
 	now := time.Now()
 	secret := &coredata.OrganizationSigningSecret{
-		ID:             gid.New(scope.GetTenantID(), coredata.OrganizationSigningSecretEntityType),
-		OrganizationID: organizationID,
-		SecretKeyHash:  string(hash),
-		Mode:           coredata.DocumentSigningConfigModeLive,
-		CreatedAt:      now,
-		UpdatedAt:      now,
+		ID:              gid.New(scope.GetTenantID(), coredata.OrganizationSigningSecretEntityType),
+		OrganizationID:  organizationID,
+		HashedSecretKey: hashSecretKey(plaintext),
+		Mode:            coredata.DocumentSigningConfigModeLive,
+		CreatedAt:       now,
+		UpdatedAt:       now,
 	}
 
 	err = s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
@@ -411,7 +571,7 @@ func (s *Service) ComputeSubjectStatus(
 	}
 
 	var currentVersion coredata.DocumentVersion
-	if err := currentVersion.LoadCurrentPresentable(ctx, conn, scope, cfg.DocumentID); err != nil {
+	if err := currentVersion.LoadCurrentPresentable(ctx, conn, scope, cfg.DocumentID, coredata.DocumentVersionStatusPublished); err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
 			return &SubjectStatus{Status: AcceptanceStatusRequired}, nil
 		}
@@ -549,6 +709,21 @@ func (s *Service) RecordAcceptance(
 		}
 
 		if docVersion.DocumentID != cfg.DocumentID {
+			return ErrVersionMismatch
+		}
+
+		var current coredata.DocumentVersion
+		if err := current.LoadCurrentPresentable(
+			ctx, tx, scope, cfg.DocumentID, coredata.DocumentVersionStatusPublished,
+		); err != nil {
+			if errors.Is(err, coredata.ErrResourceNotFound) {
+				return ErrVersionNotPresentable
+			}
+
+			return fmt.Errorf("cannot load current presentable version: %w", err)
+		}
+
+		if current.ID != docVersion.ID {
 			return ErrVersionMismatch
 		}
 
@@ -757,10 +932,47 @@ func (s *Service) markVersionPresentable(
 	if err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			return dv.Update(ctx, tx, scope)
+			if err := dv.Update(ctx, tx, scope); err != nil {
+				return err
+			}
+
+			return s.fireReacceptanceRequired(ctx, tx, scope, dv)
 		},
 	); err != nil {
 		return fmt.Errorf("cannot mark document version presentable: %w", err)
+	}
+
+	return nil
+}
+
+func (s *Service) fireReacceptanceRequired(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	dv *coredata.DocumentVersion,
+) error {
+	var configs coredata.DocumentSigningConfigs
+	if err := configs.LoadByDocumentID(ctx, tx, scope, dv.DocumentID); err != nil {
+		return fmt.Errorf("cannot load signing configs for reacceptance: %w", err)
+	}
+
+	for _, cfg := range configs {
+		if cfg.State != coredata.DocumentSigningConfigStateActive {
+			continue
+		}
+
+		switch cfg.ReacceptancePolicy {
+		case coredata.DocumentSigningReacceptancePolicyNever:
+			continue
+		case coredata.DocumentSigningReacceptancePolicyOnMajor:
+			if dv.Minor != 0 {
+				continue
+			}
+		}
+
+		if err := s.FireReacceptanceRequiredWebhook(ctx, tx, scope, cfg, dv); err != nil {
+			return err
+		}
 	}
 
 	return nil
@@ -940,10 +1152,9 @@ type IntegrationHealth struct {
 // GetIntegrationHealth returns rejected requests and last acceptance for a config.
 func (s *Service) GetIntegrationHealth(
 	ctx context.Context,
+	scope coredata.Scoper,
 	configID gid.GID,
 ) (*IntegrationHealth, error) {
-	scope := coredata.NewScopeFromObjectID(configID)
-
 	var health IntegrationHealth
 
 	err := s.pg.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
@@ -993,7 +1204,7 @@ func (s *Service) GetCurrentPresentableVersion(
 ) (*coredata.DocumentVersion, error) {
 	var dv coredata.DocumentVersion
 
-	if err := dv.LoadCurrentPresentable(ctx, conn, scope, cfg.DocumentID); err != nil {
+	if err := dv.LoadCurrentPresentable(ctx, conn, scope, cfg.DocumentID, coredata.DocumentVersionStatusPublished); err != nil {
 		if !errors.Is(err, coredata.ErrResourceNotFound) {
 			return nil, fmt.Errorf("cannot load current presentable version: %w", err)
 		}
@@ -1015,7 +1226,7 @@ func (s *Service) GetCurrentPresentableVersion(
 			return nil, err
 		}
 
-		if err := dv.LoadCurrentPresentable(ctx, conn, scope, cfg.DocumentID); err != nil {
+		if err := dv.LoadCurrentPresentable(ctx, conn, scope, cfg.DocumentID, coredata.DocumentVersionStatusPublished); err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
 				return nil, ErrDocumentNotPresentable
 			}
@@ -1086,7 +1297,7 @@ func (s *Service) ResolveSecretKey(
 		return nil, fmt.Errorf("cannot load signing secret: %w", err)
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(secret.SecretKeyHash), []byte(key)); err != nil {
+	if !SecretHashMatches(key, secret.HashedSecretKey) {
 		return nil, ErrInvalidKey
 	}
 

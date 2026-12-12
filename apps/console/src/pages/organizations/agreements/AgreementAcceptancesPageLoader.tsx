@@ -24,6 +24,7 @@ import { useParams } from "react-router";
 
 import type { AgreementAcceptancesPageQuery } from "#/__generated__/core/AgreementAcceptancesPageQuery.graphql";
 import { PageSkeleton } from "#/components/skeletons/PageSkeleton";
+import { CoreRelayProvider } from "#/providers/CoreRelayProvider";
 
 import {
   ACCEPTANCE_PAGE_SIZE,
@@ -31,7 +32,7 @@ import {
   agreementAcceptancesPageQuery,
 } from "./AgreementAcceptancesPage";
 
-export default function AgreementAcceptancesPageLoader() {
+function AgreementAcceptancesPageLoaderContent() {
   const { agreementId } = useParams<{ agreementId: string }>();
   const [queryRef, loadQuery] = useQueryLoader<AgreementAcceptancesPageQuery>(
     agreementAcceptancesPageQuery,
@@ -62,5 +63,13 @@ export default function AgreementAcceptancesPageLoader() {
     <Suspense fallback={<PageSkeleton />}>
       <AgreementAcceptancesPage key={agreementId} queryRef={currentQueryRef} />
     </Suspense>
+  );
+}
+
+export default function AgreementAcceptancesPageLoader() {
+  return (
+    <CoreRelayProvider>
+      <AgreementAcceptancesPageLoaderContent />
+    </CoreRelayProvider>
   );
 }
