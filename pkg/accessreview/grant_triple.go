@@ -22,6 +22,7 @@ package accessreview
 
 import (
 	"strings"
+	"time"
 
 	"go.probo.inc/probo/pkg/accessreview/drivers"
 )
@@ -51,6 +52,7 @@ type GrantTriple struct {
 	ResourceKind           string
 	EntitlementKey         string
 	EntitlementDisplayName string
+	ProviderChangedAt      *time.Time
 }
 
 // GrantTriplesFromAccount normalises one roster account into grant triples.
@@ -79,6 +81,7 @@ func GrantTriplesFromAccount(account drivers.AccountRecord) ([]GrantTriple, erro
 				ResourceKind:           DefaultResourceKind,
 				EntitlementKey:         entitlement.key,
 				EntitlementDisplayName: entitlement.displayName,
+				ProviderChangedAt:      account.ProviderChangedAt,
 			},
 		)
 	}

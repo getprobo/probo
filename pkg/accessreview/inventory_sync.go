@@ -37,8 +37,8 @@ import (
 )
 
 type grantSnapshot struct {
-	EntitlementDisplayName string `json:"entitlement_display_name"`
-	Presence               string `json:"presence"`
+	EntitlementDisplayName *string `json:"entitlement_display_name,omitempty"`
+	Presence               *string `json:"presence,omitempty"`
 }
 
 // SyncInventorySource pulls the live roster for one AccessReviewSource and
@@ -343,14 +343,12 @@ func upsertInventoryGrant(
 		appeared         bool
 		attributeChanged bool
 		priorDisplayName string
-		priorPresence    coredata.AccessInventoryGrantPresence
 	)
 
 	switch {
 	case err == nil:
 		prior = existing
 		priorDisplayName = existing.EntitlementDisplayName
-		priorPresence = existing.Presence
 		appeared = existing.Presence == coredata.AccessInventoryGrantPresenceDisappeared
 		attributeChanged = existing.EntitlementDisplayName != triple.EntitlementDisplayName
 	case errors.Is(err, coredata.ErrResourceNotFound):
@@ -375,13 +373,16 @@ func upsertInventoryGrant(
 		LastSeenAt:              observedAt,
 		CreatedAt:               observedAt,
 		UpdatedAt:               observedAt,
+		ProviderChangedAt:       triple.ProviderChangedAt,
 	}
 
 	if prior != nil {
 		grant.ID = prior.ID
 		grant.FirstSeenAt = prior.FirstSeenAt
 		grant.CreatedAt = prior.CreatedAt
-		grant.ProviderChangedAt = prior.ProviderChangedAt
+		if triple.ProviderChangedAt == nil {
+			grant.ProviderChangedAt = prior.ProviderChangedAt
+		}
 	}
 
 	if _, err := grant.Upsert(ctx, tx, scope); err != nil {
@@ -389,7 +390,7 @@ func upsertInventoryGrant(
 	}
 
 	if appeared {
-		after, err := marshalGrantSnapshot(grant)
+		after, err := marshalGrantCreatedSnapshot(grant)
 		if err != nil {
 			return err
 		}
@@ -411,17 +412,12 @@ func upsertInventoryGrant(
 	}
 
 	if attributeChanged {
-		beforePayload, err := marshalGrantSnapshot(
-			&coredata.AccessInventoryGrant{
-				EntitlementDisplayName: priorDisplayName,
-				Presence:               priorPresence,
-			},
-		)
+		beforePayload, err := marshalGrantDisplayNameSnapshot(priorDisplayName)
 		if err != nil {
 			return err
 		}
 
-		after, err := marshalGrantSnapshot(grant)
+		after, err := marshalGrantDisplayNameSnapshot(grant.EntitlementDisplayName)
 		if err != nil {
 			return err
 		}
@@ -451,13 +447,32 @@ func upsertInventoryGrant(
 	return nil
 }
 
-func marshalGrantSnapshot(grant *coredata.AccessInventoryGrant) (*json.RawMessage, error) {
-	payload, err := json.Marshal(
+func marshalGrantCreatedSnapshot(grant *coredata.AccessInventoryGrant) (*json.RawMessage, error) {
+	displayName := grant.EntitlementDisplayName
+	presence := grant.Presence.String()
+
+	return marshalGrantSnapshot(
 		grantSnapshot{
-			EntitlementDisplayName: grant.EntitlementDisplayName,
-			Presence:               grant.Presence.String(),
+			EntitlementDisplayName: &displayName,
+			Presence:               &presence,
 		},
 	)
+}
+
+func marshalGrantDisplayNameSnapshot(displayName string) (*json.RawMessage, error) {
+	name := displayName
+
+	return marshalGrantSnapshot(grantSnapshot{EntitlementDisplayName: &name})
+}
+
+func marshalGrantPresenceSnapshot(presence coredata.AccessInventoryGrantPresence) (*json.RawMessage, error) {
+	value := presence.String()
+
+	return marshalGrantSnapshot(grantSnapshot{Presence: &value})
+}
+
+func marshalGrantSnapshot(snapshot grantSnapshot) (*json.RawMessage, error) {
+	payload, err := json.Marshal(snapshot)
 	if err != nil {
 		return nil, fmt.Errorf("cannot marshal grant snapshot: %w", err)
 	}
@@ -502,6 +517,7 @@ func insertInventoryChangeEvent(
 		EntitlementKey:       grant.EntitlementKey,
 		ChangeType:           changeType,
 		ObservedAt:           observedAt,
+		ProviderOccurredAt:   grant.ProviderChangedAt,
 		SyncRunID:            &syncRunID,
 		Before:               before,
 		After:                after,

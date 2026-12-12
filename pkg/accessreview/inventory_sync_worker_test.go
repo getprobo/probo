@@ -37,7 +37,8 @@ import (
 )
 
 func TestInventorySyncHandler_ClaimAndProcess(t *testing.T) {
-	// Not parallel: shares the cross-tenant QUEUED claim queue.
+	t.Parallel()
+
 	client := test.PGClient(t)
 	ctx := context.Background()
 	logger := log.NewLogger(log.WithOutput(io.Discard))
@@ -103,7 +104,8 @@ func TestInventorySyncHandler_ProcessFailedDriver(t *testing.T) {
 }
 
 func TestInventorySyncHandler_RecoverStale(t *testing.T) {
-	// Not parallel: shares the cross-tenant stale RUNNING sweep.
+	t.Parallel()
+
 	client := test.PGClient(t)
 	ctx := context.Background()
 	logger := log.NewLogger(log.WithOutput(io.Discard))
