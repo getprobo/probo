@@ -79,8 +79,8 @@ type sourceNode struct {
 		CompletedAt         *string `json:"completedAt"`
 		CreatedAt           string  `json:"createdAt"`
 	} `json:"latestSyncRun"`
-	CreatedAt string `json:"createdAt"`
-	UpdatedAt string `json:"updatedAt"`
+	CreatedAt        string `json:"createdAt"`
+	UpdatedAt        string `json:"updatedAt"`
 	ConnectorAccount *struct {
 		Name string `json:"name"`
 	} `json:"connectorAccount"`
