@@ -419,16 +419,16 @@ export function AccessInventoryGrantsList({
                     <TableColumnHeaderCell overflow="truncate">
                       {t("grants.columns.resource")}
                     </TableColumnHeaderCell>
-                    <TableColumnHeaderCell overflow="truncate">
+                    <TableColumnHeaderCell width="8rem" minWidth="8rem">
                       {t("grants.columns.entitlement")}
                     </TableColumnHeaderCell>
-                    <TableColumnHeaderCell width="10rem" overflow="truncate">
+                    <TableColumnHeaderCell width="12rem" minWidth="12rem">
                       {t("grants.columns.source")}
                     </TableColumnHeaderCell>
-                    <TableColumnHeaderCell width="8rem">
+                    <TableColumnHeaderCell width="8rem" minWidth="8rem">
                       {t("grants.columns.presence")}
                     </TableColumnHeaderCell>
-                    <TableColumnHeaderCell width="10rem">
+                    <TableColumnHeaderCell width="10rem" minWidth="10rem">
                       {t("grants.columns.lastSeen")}
                     </TableColumnHeaderCell>
                   </TableRow>
