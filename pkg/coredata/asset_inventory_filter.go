@@ -29,9 +29,11 @@ import (
 type (
 	InventoryAssetFilter struct {
 		query     *string
+		tagNames  []string
 		providers []ConnectorProvider
 		kinds     []string
 		ownerID   *gid.GID
+		exclude   bool
 	}
 )
 
@@ -56,18 +58,76 @@ func (f *InventoryAssetFilter) SQLArguments() pgx.StrictNamedArgs {
 
 	return pgx.StrictNamedArgs{
 		"filter_query":     f.query,
+		"filter_tag_names": filterStrings(f.tagNames),
+		"filter_tag_count": len(f.tagNames),
+		"filter_exclude":   f.exclude,
 		"filter_providers": filterStrings(f.providers),
 		"filter_kinds":     filterStrings(f.kinds),
 		"filter_owner_id":  f.ownerID,
 	}
 }
 
+// WithTagQuery keeps rows that carry every tag name. exclude matches no rows.
+// A repeated name is still that one tag. The SQL counts distinct names.
+func (f *InventoryAssetFilter) WithTagQuery(names []string, exclude bool) *InventoryAssetFilter {
+	if f == nil {
+		f = NewInventoryAssetFilter(nil, nil, nil, nil)
+	}
+
+	if len(names) == 0 {
+		f.tagNames = nil
+	} else {
+		f.tagNames = append([]string(nil), names...)
+	}
+
+	f.exclude = exclude
+
+	return f
+}
+
 func (f *InventoryAssetFilter) SQLFragment() string {
 	return `
 (
 	CASE
+		WHEN @filter_exclude::boolean THEN FALSE
+		ELSE TRUE
+	END
+)
+AND
+(
+	CASE
 		WHEN @filter_query::text IS NULL OR btrim(@filter_query::text) = '' THEN TRUE
 		ELSE position(lower(@filter_query::text) IN lower(name)) > 0
+	END
+)
+AND
+(
+	CASE
+		WHEN @filter_tag_count::integer = 0 THEN TRUE
+		ELSE id IN (
+			SELECT
+				resource_id
+			FROM
+				tag_assignments
+			WHERE
+				organization_id = @organization_id
+				AND tag_id IN (
+					SELECT
+						id
+					FROM
+						tags
+					WHERE
+						organization_id = @organization_id
+						AND name = ANY(@filter_tag_names::text[])
+				)
+			GROUP BY
+				resource_id
+			HAVING
+				COUNT(DISTINCT tag_id) = (
+					SELECT COUNT(DISTINCT n)
+					FROM unnest(@filter_tag_names::text[]) AS n
+				)
+		)
 	END
 )
 AND
