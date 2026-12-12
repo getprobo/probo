@@ -201,6 +201,24 @@ func TestAccessInventoryChangeEvent_Insert_Idempotent(t *testing.T) {
 		assert.Nil(t, loaded.Before)
 		assert.Nil(t, loaded.SyncRunID)
 		assert.WithinDuration(t, now, loaded.ObservedAt, time.Millisecond)
+		assert.WithinDuration(t, now, loaded.UpdatedAt, time.Millisecond)
+
+		return nil
+	}))
+
+	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		_, err := tx.Exec(ctx, `DELETE FROM access_inventory_grants WHERE id = $1`, grantID)
+		return err
+	}))
+
+	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		loaded := &coredata.AccessInventoryChangeEvent{}
+		if err := loaded.LoadByID(ctx, conn, fx.scope, eventID); err != nil {
+			return err
+		}
+
+		require.NotNil(t, loaded.GrantID)
+		assert.Equal(t, grantID, *loaded.GrantID)
 
 		return nil
 	}))

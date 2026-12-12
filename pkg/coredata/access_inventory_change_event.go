@@ -52,6 +52,7 @@ type (
 		After                *json.RawMessage          `db:"after"`
 		IdempotencyKey       string                    `db:"idempotency_key"`
 		CreatedAt            time.Time                 `db:"created_at"`
+		UpdatedAt            time.Time                 `db:"updated_at"`
 	}
 
 	AccessInventoryChangeEvents []*AccessInventoryChangeEvent
@@ -129,7 +130,8 @@ SELECT
     before,
     after,
     idempotency_key,
-    created_at
+    created_at,
+    updated_at
 FROM
     access_inventory_change_events
 WHERE
@@ -184,7 +186,8 @@ SELECT
     before,
     after,
     idempotency_key,
-    created_at
+    created_at,
+    updated_at
 FROM
     access_inventory_change_events
 WHERE
@@ -236,7 +239,8 @@ SELECT
     before,
     after,
     idempotency_key,
-    created_at
+    created_at,
+    updated_at
 FROM
     access_inventory_change_events
 WHERE
@@ -290,7 +294,8 @@ INSERT INTO access_inventory_change_events (
     before,
     after,
     idempotency_key,
-    created_at
+    created_at,
+    updated_at
 ) VALUES (
     @id,
     @tenant_id,
@@ -307,7 +312,8 @@ INSERT INTO access_inventory_change_events (
     @before,
     @after,
     @idempotency_key,
-    @created_at
+    @created_at,
+    @updated_at
 )
 ON CONFLICT (access_review_source_id, idempotency_key) DO NOTHING
 `
@@ -329,6 +335,11 @@ ON CONFLICT (access_review_source_id, idempotency_key) DO NOTHING
 		"after":                   e.After,
 		"idempotency_key":         e.IdempotencyKey,
 		"created_at":              e.CreatedAt,
+		"updated_at":              e.UpdatedAt,
+	}
+
+	if e.UpdatedAt.IsZero() {
+		args["updated_at"] = e.CreatedAt
 	}
 
 	result, err := conn.Exec(ctx, q, args)
