@@ -18,18 +18,5 @@
 -- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 -- SOFTWARE.
 
--- Campaign→inventory backfill looks up the latest SUCCESS fetch per live
--- source (and lists orgs with any such fetch) on every service boot. Neither
--- access_review_source_id nor SUCCESS fetch attempts had a supporting index.
-
-CREATE INDEX idx_access_review_campaign_sources_access_review_source_id
-    ON access_review_campaign_sources (access_review_source_id)
-    WHERE access_review_source_id IS NOT NULL;
-
-CREATE INDEX idx_access_review_campaign_source_fetch_attempts_success
-    ON access_review_campaign_source_fetch_attempts (
-        access_review_campaign_source_id,
-        (COALESCE(completed_at, created_at)) DESC,
-        attempt_number DESC
-    )
-    WHERE status = 'SUCCESS';
+-- Campaign backfill lookup indexes are omitted until production query
+-- latency justifies them. Unique constraints on the inventory tables stay.

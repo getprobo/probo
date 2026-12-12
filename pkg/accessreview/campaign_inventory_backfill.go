@@ -496,7 +496,7 @@ func ensureBackfillInventoryPrincipal(
 		UpdatedAt:            observedAt,
 	}
 
-	if _, err := principal.Upsert(ctx, tx, scope); err != nil {
+	if _, err := principal.InsertIfAbsent(ctx, tx, scope); err != nil {
 		return nil, fmt.Errorf("cannot insert backfill inventory principal: %w", err)
 	}
 
@@ -552,7 +552,7 @@ func ensureBackfillInventoryResource(
 		UpdatedAt:            observedAt,
 	}
 
-	if _, err := resource.Upsert(ctx, tx, scope); err != nil {
+	if _, err := resource.InsertIfAbsent(ctx, tx, scope); err != nil {
 		return nil, fmt.Errorf("cannot insert backfill inventory resource: %w", err)
 	}
 
@@ -610,9 +610,10 @@ func insertBackfillInventoryGrantIfAbsent(
 		UpdatedAt:               observedAt,
 	}
 
-	if _, err := grant.Upsert(ctx, tx, scope); err != nil {
+	inserted, err := grant.InsertIfAbsent(ctx, tx, scope)
+	if err != nil {
 		return false, fmt.Errorf("cannot insert backfill inventory grant: %w", err)
 	}
 
-	return true, nil
+	return inserted, nil
 }
