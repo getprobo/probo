@@ -47,16 +47,16 @@ const accessInventoryChangeEventListItemFragment = graphql`
     grant {
       id
       entitlementDisplayName
-      principal {
+      principal @required(action: THROW) {
         email
         fullName
       }
-      resource {
+      resource @required(action: THROW) {
         displayName
         kind
       }
     }
-    source {
+    source @required(action: THROW) {
       name
       connectorAccount {
         name

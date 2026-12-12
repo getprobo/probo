@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { Button } from "@probo/ui/src/v2/Button/Button";
 import { Card } from "@probo/ui/src/v2/Card/Card";
 import { Pagination } from "@probo/ui/src/v2/Pagination/Pagination";
 import { Table } from "@probo/ui/src/v2/Table/Table";
@@ -26,10 +27,12 @@ import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderC
 import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { useCallback, useEffect, useMemo, useRef, useTransition } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslation } from "react-i18next";
-import { useRefetchableFragment } from "react-relay";
-import { graphql } from "relay-runtime";
+import { useRefetchableFragment, useRelayEnvironment } from "react-relay";
+import { fetchQuery, graphql } from "relay-runtime";
+
+import type { AccessInventoryChangeEventsListSourcesQuery } from "#/__generated__/core/AccessInventoryChangeEventsListSourcesQuery.graphql";
 
 import type { AccessInventoryChangeEventsList_organization$key } from "#/__generated__/core/AccessInventoryChangeEventsList_organization.graphql";
 import type { AccessInventoryChangeEventsListRefetchQuery } from "#/__generated__/core/AccessInventoryChangeEventsListRefetchQuery.graphql";
@@ -43,6 +46,43 @@ import { AccessInventoryChangeEventListItem } from "./AccessInventoryChangeEvent
 import { AccessInventoryChangeEventsFilters } from "./AccessInventoryChangeEventsFilters";
 import { accessInventoryChangeEventsList } from "./variants";
 
+const accessInventoryChangeEventsListSourcesQuery = graphql`
+  query AccessInventoryChangeEventsListSourcesQuery(
+    $organizationId: ID!
+    $after: CursorKey
+  ) {
+    organization: node(id: $organizationId) {
+      ... on Organization {
+        accessReviewSources(
+          first: 50
+          after: $after
+          orderBy: { direction: ASC, field: CREATED_AT }
+        ) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          edges {
+            node {
+              id
+              name
+              connectorAccount {
+                name
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
+interface ChangeFeedSourceOption {
+  id: string;
+  name: string;
+  accountName?: string | null;
+}
+
 export const accessInventoryChangeEventsListFragment = graphql`
   fragment AccessInventoryChangeEventsList_organization on Organization
   @refetchable(queryName: "AccessInventoryChangeEventsListRefetchQuery")
@@ -53,7 +93,15 @@ export const accessInventoryChangeEventsListFragment = graphql`
     before: { type: "CursorKey", defaultValue: null }
     filter: { type: "AccessInventoryChangeEventFilter", defaultValue: null }
   ) {
-    accessReviewSources(first: 100, orderBy: { direction: ASC, field: CREATED_AT }) {
+    id
+    accessReviewSources(
+      first: 50
+      orderBy: { direction: ASC, field: CREATED_AT }
+    ) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
       edges {
         node {
           id
@@ -146,14 +194,71 @@ export function AccessInventoryChangeEventsList({
     });
   }, [graphqlFilter, refetch]);
 
-  const sources = useMemo(
-    () => organization.accessReviewSources.edges.map(({ node }) => ({
+  const environment = useRelayEnvironment();
+  const [extraSources, setExtraSources] = useState<ChangeFeedSourceOption[]>([]);
+  const [sourceCursor, setSourceCursor] = useState<string | null>(
+    organization.accessReviewSources?.pageInfo.endCursor ?? null,
+  );
+  const [hasMoreSources, setHasMoreSources] = useState(
+    organization.accessReviewSources?.pageInfo.hasNextPage ?? false,
+  );
+  const [loadingSources, setLoadingSources] = useState(false);
+
+  const sources = useMemo(() => {
+    const initial = (organization.accessReviewSources?.edges ?? []).map(({ node }) => ({
       id: node.id,
       name: node.name,
       accountName: node.connectorAccount?.name,
-    })),
-    [organization.accessReviewSources.edges],
-  );
+    }));
+    const seen = new Set(initial.map(source => source.id));
+    return [
+      ...initial,
+      ...extraSources.filter(source => !seen.has(source.id)),
+    ];
+  }, [extraSources, organization.accessReviewSources?.edges]);
+
+  const loadMoreSources = useCallback(() => {
+    if (!hasMoreSources || loadingSources || sourceCursor == null) {
+      return;
+    }
+
+    setLoadingSources(true);
+    fetchQuery<AccessInventoryChangeEventsListSourcesQuery>(
+      environment,
+      accessInventoryChangeEventsListSourcesQuery,
+      { organizationId: organization.id, after: sourceCursor },
+      { fetchPolicy: "network-only" },
+    ).subscribe({
+      next: (data) => {
+        const connection = data.organization?.accessReviewSources;
+        if (connection == null) {
+          setLoadingSources(false);
+          return;
+        }
+
+        setExtraSources(previous => [
+          ...previous,
+          ...connection.edges.map(({ node }) => ({
+            id: node.id,
+            name: node.name,
+            accountName: node.connectorAccount?.name,
+          })),
+        ]);
+        setSourceCursor(connection.pageInfo.endCursor ?? null);
+        setHasMoreSources(connection.pageInfo.hasNextPage);
+        setLoadingSources(false);
+      },
+      error: () => {
+        setLoadingSources(false);
+      },
+    });
+  }, [
+    environment,
+    hasMoreSources,
+    loadingSources,
+    organization.id,
+    sourceCursor,
+  ]);
 
   const edges = organization.accessInventoryChangeEvents.edges;
   const pageInfo = organization.accessInventoryChangeEvents.pageInfo;
@@ -165,6 +270,17 @@ export function AccessInventoryChangeEventsList({
   return (
     <div className={root()}>
       <AccessInventoryChangeEventsFilters sources={sources} />
+      {hasMoreSources && (
+        <Button
+          size={2}
+          variant="soft"
+          color="neutral"
+          disabled={loadingSources}
+          onClick={loadMoreSources}
+        >
+          {t("grants.actions.loadMoreSources")}
+        </Button>
+      )}
       {edges.length === 0
         ? (
             <Card variant="soft" size={2}>
