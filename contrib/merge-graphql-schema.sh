@@ -199,6 +199,16 @@ def skip_implements(text, tokens, i):
     return i
 
 
+def join_bodies(bodies):
+    """Keep fields apart when compact definitions have no whitespace between them."""
+    parts = []
+    for body in bodies:
+        if parts and body and not parts[-1][-1].isspace() and not body[0].isspace():
+            parts.append("\n")
+        parts.append(body)
+    return "".join(parts)
+
+
 def fields_body(text, tokens, name_at):
     """Return (open, close, next) for the { } body after a type name, or None."""
     i = skip_implements(text, tokens, name_at + 1)
@@ -276,7 +286,10 @@ if extensions:
                 continue
             _open_tok, close_tok, next_index = body
             if name in extensions:
-                insertions.append((close_tok[1], "".join(extensions.pop(name))))
+                fields = join_bodies(extensions.pop(name))
+                if fields and not merged[close_tok[1] - 1].isspace() and not fields[0].isspace():
+                    fields = "\n" + fields
+                insertions.append((close_tok[1], fields))
             index = next_index
             continue
         index += 1
