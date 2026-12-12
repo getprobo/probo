@@ -451,6 +451,202 @@ func TestBackfillInventoryFromLatestCampaignEntries_UsesLatestSuccessfulSnapshot
 	assert.Empty(t, loadInventoryChangeEvents(t, ctx, client, inventoryFX))
 }
 
+func TestBackfillInventoryFromLatestCampaignEntries_KeepsConcurrentFirstSync(t *testing.T) {
+	t.Parallel()
+
+	client := test.PGClient(t)
+	ctx := context.Background()
+	logger := log.NewLogger(log.WithOutput(io.Discard))
+	svc := NewService(client, cipher.EncryptionKey{}, nil, provider.NewBuiltinRegistry(), logger)
+
+	fx := seedFetchFixture(t, ctx, client, "email,full_name,role\nunused@example.com,Unused,Admin\n")
+	now := time.Now().UTC()
+
+	insertCampaignEntry(
+		t,
+		ctx,
+		client,
+		fx,
+		"alice@example.com",
+		"Alice",
+		[]string{"Admin"},
+		now,
+	)
+
+	completedAt := now
+	attempt := &coredata.AccessReviewCampaignSourceFetchAttempt{
+		ID:                           gid.New(fx.scope.GetTenantID(), coredata.AccessReviewCampaignSourceFetchAttemptEntityType),
+		OrganizationID:               fx.organizationID,
+		TenantID:                     fx.scope.GetTenantID(),
+		AccessReviewCampaignSourceID: fx.campaignSourceID,
+		Status:                       coredata.AccessReviewCampaignSourceFetchStatusSuccess,
+		FetchedAccountsCount:         1,
+		StartedAt:                    &now,
+		CompletedAt:                  &completedAt,
+		CreatedAt:                    now,
+		UpdatedAt:                    now,
+	}
+
+	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		return attempt.Insert(ctx, tx, fx.scope)
+	}))
+
+	started := make(chan int32, 1)
+	release := make(chan struct{})
+	committed := make(chan error, 1)
+
+	go func() {
+		committed <- client.WithTx(
+			ctx,
+			func(ctx context.Context, tx pg.Tx) error {
+				principalID := gid.New(fx.scope.GetTenantID(), coredata.AccessInventoryPrincipalEntityType)
+				resourceID := gid.New(fx.scope.GetTenantID(), coredata.AccessInventoryResourceEntityType)
+				principal := &coredata.AccessInventoryPrincipal{
+					ID:                   principalID,
+					OrganizationID:       fx.organizationID,
+					AccessReviewSourceID: fx.sourceID,
+					PrincipalKey:         "alice@example.com",
+					Email:                "alice@example.com",
+					FullName:             "Live Alice",
+					MFAStatus:            coredata.MFAStatusUnknown,
+					AuthMethod:           coredata.AccessReviewEntryAuthMethodUnknown,
+					AccountType:          coredata.AccessReviewEntryAccountTypeUser,
+					FirstSeenAt:          now,
+					LastSeenAt:           now,
+					CreatedAt:            now,
+					UpdatedAt:            now,
+				}
+				if _, err := principal.Upsert(ctx, tx, fx.scope); err != nil {
+					return err
+				}
+
+				resource := &coredata.AccessInventoryResource{
+					ID:                   resourceID,
+					OrganizationID:       fx.organizationID,
+					AccessReviewSourceID: fx.sourceID,
+					ResourceKey:          DefaultResourceKey,
+					DisplayName:          "Live resource",
+					Kind:                 DefaultResourceKind,
+					FirstSeenAt:          now,
+					LastSeenAt:           now,
+					CreatedAt:            now,
+					UpdatedAt:            now,
+				}
+				if _, err := resource.Upsert(ctx, tx, fx.scope); err != nil {
+					return err
+				}
+
+				grant := &coredata.AccessInventoryGrant{
+					ID:                      gid.New(fx.scope.GetTenantID(), coredata.AccessInventoryGrantEntityType),
+					OrganizationID:          fx.organizationID,
+					AccessReviewSourceID:    fx.sourceID,
+					PrincipalID:             principal.ID,
+					ResourceID:              resource.ID,
+					PrincipalKey:            "alice@example.com",
+					ResourceKey:             DefaultResourceKey,
+					EntitlementKey:          "Admin",
+					EntitlementDisplayName:  "Live Admin",
+					Presence:                coredata.AccessInventoryGrantPresenceDisappeared,
+					ConsecutiveMissingSyncs: 2,
+					FirstSeenAt:             now,
+					LastSeenAt:              now,
+					CreatedAt:               now,
+					UpdatedAt:               now,
+				}
+				if _, err := grant.Upsert(ctx, tx, fx.scope); err != nil {
+					return err
+				}
+
+				var pid int32
+				if err := tx.QueryRow(ctx, "SELECT pg_backend_pid()").Scan(&pid); err != nil {
+					return err
+				}
+
+				started <- pid
+
+				<-release
+
+				return nil
+			},
+		)
+	}()
+
+	holder := <-started
+	backfilled := make(chan error, 1)
+
+	go func() {
+		_, err := svc.BackfillInventoryFromLatestCampaignEntries(
+			ctx,
+			fx.scope,
+			fx.organizationID,
+		)
+		backfilled <- err
+	}()
+
+	require.Eventually(
+		t,
+		func() bool {
+			var waiting bool
+
+			err := client.WithConn(
+				ctx,
+				func(ctx context.Context, conn pg.Querier) error {
+					return conn.QueryRow(
+						ctx,
+						"SELECT EXISTS (SELECT 1 FROM pg_stat_activity WHERE $1 = ANY (pg_blocking_pids(pid)))",
+						holder,
+					).Scan(&waiting)
+				},
+			)
+
+			return err == nil && waiting
+		},
+		10*time.Second,
+		20*time.Millisecond,
+		"campaign backfill must wait on the concurrent first sync insert",
+	)
+
+	close(release)
+	require.NoError(t, <-committed)
+	require.NoError(t, <-backfilled)
+
+	inventoryFX := inventorySyncFixture{
+		scope:          fx.scope,
+		organizationID: fx.organizationID,
+		sourceID:       fx.sourceID,
+	}
+	grants := loadInventoryGrants(t, ctx, client, inventoryFX)
+	require.Len(t, grants, 1)
+	assert.Equal(t, "Live Admin", grants[0].EntitlementDisplayName)
+	assert.Equal(t, coredata.AccessInventoryGrantPresenceDisappeared, grants[0].Presence)
+	assert.Equal(t, 2, grants[0].ConsecutiveMissingSyncs)
+
+	principal := &coredata.AccessInventoryPrincipal{}
+	resource := &coredata.AccessInventoryResource{}
+
+	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		if err := principal.LoadBySourceIDAndPrincipalKey(
+			ctx,
+			conn,
+			fx.scope,
+			fx.sourceID,
+			"alice@example.com",
+		); err != nil {
+			return err
+		}
+
+		return resource.LoadBySourceIDAndResourceKey(
+			ctx,
+			conn,
+			fx.scope,
+			fx.sourceID,
+			DefaultResourceKey,
+		)
+	}))
+	assert.Equal(t, "Live Alice", principal.FullName)
+	assert.Equal(t, "Live resource", resource.DisplayName)
+}
+
 func insertCampaignEntry(
 	t *testing.T,
 	ctx context.Context,
