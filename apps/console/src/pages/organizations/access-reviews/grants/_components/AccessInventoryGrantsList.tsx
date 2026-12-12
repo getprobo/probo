@@ -18,6 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { Button } from "@probo/ui/src/v2/Button/Button";
 import { Card } from "@probo/ui/src/v2/Card/Card";
 import { Pagination } from "@probo/ui/src/v2/Pagination/Pagination";
 import { Table } from "@probo/ui/src/v2/Table/Table";
@@ -26,16 +27,14 @@ import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderC
 import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { Button } from "@probo/ui/src/v2/Button/Button";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslation } from "react-i18next";
 import { useRefetchableFragment, useRelayEnvironment } from "react-relay";
 import { fetchQuery, graphql } from "relay-runtime";
 
-import type { AccessInventoryGrantsListSourcesQuery } from "#/__generated__/core/AccessInventoryGrantsListSourcesQuery.graphql";
-
 import type { AccessInventoryGrantsList_organization$key } from "#/__generated__/core/AccessInventoryGrantsList_organization.graphql";
 import type { AccessInventoryGrantsListRefetchQuery } from "#/__generated__/core/AccessInventoryGrantsListRefetchQuery.graphql";
+import type { AccessInventoryGrantsListSourcesQuery } from "#/__generated__/core/AccessInventoryGrantsListSourcesQuery.graphql";
 import type { CursorPaginationVariables } from "#/lib/relay/useCursorPagination";
 import { useCursorPagination } from "#/lib/relay/useCursorPagination";
 
