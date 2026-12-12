@@ -18,22 +18,5 @@
 -- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 -- SOFTWARE.
 
--- Org feed and per-grant changelog page by COALESCE(provider_occurred_at,
--- observed_at) (EFFECTIVE_AT). No prior index covers those list shapes.
-
-CREATE INDEX idx_access_inventory_change_events_organization_id_effective_at
-    ON access_inventory_change_events (
-        organization_id,
-        tenant_id,
-        (COALESCE(provider_occurred_at, observed_at)) DESC,
-        id DESC
-    );
-
-CREATE INDEX idx_access_inventory_change_events_grant_id_effective_at
-    ON access_inventory_change_events (
-        grant_id,
-        tenant_id,
-        (COALESCE(provider_occurred_at, observed_at)) DESC,
-        id DESC
-    )
-    WHERE grant_id IS NOT NULL;
+-- Change-event list indexes are omitted until production query latency
+-- justifies them. Unique constraints on access_inventory_change_events stay.

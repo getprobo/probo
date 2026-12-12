@@ -391,13 +391,8 @@ func newAccessInventoryGrantAttributeSnapshot(
 		return nil
 	}
 
-	out := &AccessInventoryGrantAttributeSnapshot{}
-	if snapshot.EntitlementDisplayName != nil {
-		out.EntitlementDisplayName = *snapshot.EntitlementDisplayName
+	return &AccessInventoryGrantAttributeSnapshot{
+		EntitlementDisplayName: snapshot.EntitlementDisplayName,
+		Presence:               snapshot.Presence,
 	}
-	if snapshot.Presence != nil {
-		out.Presence = *snapshot.Presence
-	}
-
-	return out
 }

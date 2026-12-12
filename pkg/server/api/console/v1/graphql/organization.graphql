@@ -190,7 +190,7 @@ type Organization implements Node {
         before: CursorKey
         orderBy: AccessInventoryChangeEventOrder
         filter: AccessInventoryChangeEventFilter
-    ): AccessInventoryChangeEventConnection! @goField(forceResolver: true)
+    ): AccessInventoryChangeEventConnection @goField(forceResolver: true)
 
     assetListDocument: Document @goField(forceResolver: true)
 
