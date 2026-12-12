@@ -26,10 +26,13 @@ import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderC
 import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { useCallback, useEffect, useMemo, useRef, useTransition } from "react";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslation } from "react-i18next";
-import { useRefetchableFragment } from "react-relay";
-import { graphql } from "relay-runtime";
+import { useRefetchableFragment, useRelayEnvironment } from "react-relay";
+import { fetchQuery, graphql } from "relay-runtime";
+
+import type { AccessInventoryGrantsListSourcesQuery } from "#/__generated__/core/AccessInventoryGrantsListSourcesQuery.graphql";
 
 import type { AccessInventoryGrantsList_organization$key } from "#/__generated__/core/AccessInventoryGrantsList_organization.graphql";
 import type { AccessInventoryGrantsListRefetchQuery } from "#/__generated__/core/AccessInventoryGrantsListRefetchQuery.graphql";
@@ -44,7 +47,57 @@ import {
 
 import { AccessInventoryGrantListItem } from "./AccessInventoryGrantListItem";
 import { AccessInventoryGrantsFilters } from "./AccessInventoryGrantsFilters";
+import { AccessInventorySourceSyncStatus } from "./AccessInventorySourceSyncStatus";
 import { accessInventoryGrantsList } from "./variants";
+
+const accessInventoryGrantsListSourcesQuery = graphql`
+  query AccessInventoryGrantsListSourcesQuery(
+    $organizationId: ID!
+    $after: CursorKey
+  ) {
+    organization: node(id: $organizationId) {
+      ... on Organization {
+        accessReviewSources(
+          first: 50
+          after: $after
+          orderBy: { direction: ASC, field: CREATED_AT }
+        ) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          edges {
+            node {
+              id
+              name
+              lastSuccessfulSyncAt
+              nextSyncAt
+              syncConsecutiveFailures
+              canSync: permission(action: "access-review:source:sync")
+              latestSyncRun {
+                status
+              }
+              connectorAccount {
+                name
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
+interface InventorySourceOption {
+  id: string;
+  name: string;
+  accountName?: string | null;
+  lastSuccessfulSyncAt?: string | null;
+  nextSyncAt?: string | null;
+  syncConsecutiveFailures: number;
+  canSync: boolean;
+  latestSyncStatus?: string | null;
+}
 
 export const accessInventoryGrantsListFragment = graphql`
   fragment AccessInventoryGrantsList_organization on Organization
@@ -56,11 +109,26 @@ export const accessInventoryGrantsListFragment = graphql`
     before: { type: "CursorKey", defaultValue: null }
     filter: { type: "AccessInventoryGrantFilter", defaultValue: null }
   ) {
-    accessReviewSources(first: 100, orderBy: { direction: ASC, field: CREATED_AT }) {
+    id
+    accessReviewSources(
+      first: 50
+      orderBy: { direction: ASC, field: CREATED_AT }
+    ) {
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
       edges {
         node {
           id
           name
+          lastSuccessfulSyncAt
+          nextSyncAt
+          syncConsecutiveFailures
+          canSync: permission(action: "access-review:source:sync")
+          latestSyncRun {
+            status
+          }
           connectorAccount {
             name
           }
@@ -154,14 +222,81 @@ export function AccessInventoryGrantsList({
     });
   }, [graphqlFilter, loadedFilterKey, refetch]);
 
-  const sources = useMemo(
-    () => organization.accessReviewSources.edges.map(({ node }) => ({
+  const environment = useRelayEnvironment();
+  const [extraSources, setExtraSources] = useState<InventorySourceOption[]>([]);
+  const [sourceCursor, setSourceCursor] = useState<string | null>(
+    organization.accessReviewSources?.pageInfo.endCursor ?? null,
+  );
+  const [hasMoreSources, setHasMoreSources] = useState(
+    organization.accessReviewSources?.pageInfo.hasNextPage ?? false,
+  );
+  const [loadingSources, setLoadingSources] = useState(false);
+
+  const sources = useMemo(() => {
+    const initial = (organization.accessReviewSources?.edges ?? []).map(({ node }) => ({
       id: node.id,
       name: node.name,
       accountName: node.connectorAccount?.name,
-    })),
-    [organization.accessReviewSources.edges],
-  );
+      lastSuccessfulSyncAt: node.lastSuccessfulSyncAt,
+      nextSyncAt: node.nextSyncAt,
+      syncConsecutiveFailures: node.syncConsecutiveFailures,
+      canSync: node.canSync,
+      latestSyncStatus: node.latestSyncRun?.status ?? null,
+    }));
+    const seen = new Set(initial.map(source => source.id));
+    return [
+      ...initial,
+      ...extraSources.filter(source => !seen.has(source.id)),
+    ];
+  }, [extraSources, organization.accessReviewSources?.edges]);
+
+  const loadMoreSources = useCallback(() => {
+    if (!hasMoreSources || loadingSources || sourceCursor == null) {
+      return;
+    }
+
+    setLoadingSources(true);
+    fetchQuery<AccessInventoryGrantsListSourcesQuery>(
+      environment,
+      accessInventoryGrantsListSourcesQuery,
+      { organizationId: organization.id, after: sourceCursor },
+      { fetchPolicy: "network-only" },
+    ).subscribe({
+      next: (data) => {
+        const connection = data.organization?.accessReviewSources;
+        if (connection == null) {
+          setLoadingSources(false);
+          return;
+        }
+
+        setExtraSources(previous => [
+          ...previous,
+          ...connection.edges.map(({ node }) => ({
+            id: node.id,
+            name: node.name,
+            accountName: node.connectorAccount?.name,
+            lastSuccessfulSyncAt: node.lastSuccessfulSyncAt,
+            nextSyncAt: node.nextSyncAt,
+            syncConsecutiveFailures: node.syncConsecutiveFailures,
+            canSync: node.canSync,
+            latestSyncStatus: node.latestSyncRun?.status ?? null,
+          })),
+        ]);
+        setSourceCursor(connection.pageInfo.endCursor ?? null);
+        setHasMoreSources(connection.pageInfo.hasNextPage);
+        setLoadingSources(false);
+      },
+      error: () => {
+        setLoadingSources(false);
+      },
+    });
+  }, [
+    environment,
+    hasMoreSources,
+    loadingSources,
+    organization.id,
+    sourceCursor,
+  ]);
 
   const edges = organization.accessInventoryGrants.edges;
   const pageInfo = organization.accessInventoryGrants.pageInfo;
@@ -176,6 +311,18 @@ export function AccessInventoryGrantsList({
   return (
     <div className={root()}>
       <AccessInventoryGrantsFilters sources={sources} />
+      {hasMoreSources && (
+        <Button
+          size={2}
+          variant="soft"
+          color="neutral"
+          disabled={loadingSources}
+          onClick={loadMoreSources}
+        >
+          {t("grants.actions.loadMoreSources")}
+        </Button>
+      )}
+      <AccessInventorySourceSyncStatus sources={sources} />
       {edges.length === 0
         ? (
             <Card variant="soft" size={2}>

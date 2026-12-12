@@ -25,7 +25,8 @@
     },
     "actions": {
       "previous": "Vorige",
-      "next": "Volgende"
+      "next": "Volgende",
+      "loadMoreSources": "Meer bronnen laden"
     },
     "values": {
       "unknown": "Onbekend"
@@ -34,6 +35,18 @@
       "title": "Live toegang laden mislukt",
       "description": "Er ging iets mis bij het laden van toegangsrechten. Probeer het opnieuw.",
       "retry": "Opnieuw proberen"
+    },
+    "sync": {
+      "title": "Synchronisatiestatus",
+      "action": "Nu synchroniseren",
+      "never": "Nooit",
+      "lastSuccess": "Laatste geslaagde synchronisatie: {{time}}",
+      "next": "Volgende synchronisatie: {{time}}",
+      "failures": "Opeenvolgende fouten: {{count}}",
+      "latest": "Laatste uitvoering: {{status}}",
+      "errors": {
+        "sync": "Synchronisatie kon niet worden gestart"
+      }
     }
   }
 }

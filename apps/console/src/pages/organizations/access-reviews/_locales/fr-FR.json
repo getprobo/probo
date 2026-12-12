@@ -25,7 +25,8 @@
     },
     "actions": {
       "previous": "Précédent",
-      "next": "Suivant"
+      "next": "Suivant",
+      "loadMoreSources": "Charger plus de sources"
     },
     "values": {
       "unknown": "Inconnu"
@@ -34,6 +35,18 @@
       "title": "Impossible de charger l'accès en direct",
       "description": "Une erreur est survenue lors du chargement des droits d'accès. Réessayez.",
       "retry": "Réessayer"
+    },
+    "sync": {
+      "title": "État de synchronisation",
+      "action": "Synchroniser",
+      "never": "Jamais",
+      "lastSuccess": "Dernière synchronisation réussie : {{time}}",
+      "next": "Prochaine synchronisation : {{time}}",
+      "failures": "Échecs consécutifs : {{count}}",
+      "latest": "Dernière exécution : {{status}}",
+      "errors": {
+        "sync": "Impossible de démarrer la synchronisation"
+      }
     }
   }
 }

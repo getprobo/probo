@@ -25,7 +25,8 @@
     },
     "actions": {
       "previous": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "loadMoreSources": "Load more sources"
     },
     "values": {
       "unknown": "Unknown"
@@ -34,6 +35,18 @@
       "title": "Could not load live access",
       "description": "Something went wrong while loading access grants. Try again.",
       "retry": "Try again"
+    },
+    "sync": {
+      "title": "Sync status",
+      "action": "Sync now",
+      "never": "Never",
+      "lastSuccess": "Last successful sync: {{time}}",
+      "next": "Next sync: {{time}}",
+      "failures": "Consecutive failures: {{count}}",
+      "latest": "Latest run: {{status}}",
+      "errors": {
+        "sync": "Could not start sync"
+      }
     }
   }
 }
