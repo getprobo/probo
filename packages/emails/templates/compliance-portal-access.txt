@@ -1,10 +1,9 @@
-Probo
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+{{.OrganizationName}} granted you access to its compliance page and security documentation.
 
-You have been granted access to {{.OrganizationName}}'s compliance page! Click the link below to access it:
+Open compliance page: {{.BaseURL}}
 
-{{.BaseURL}}
-
-{{.SenderCompanyHeadquarterAddress}}
-Powered By Probo
+---
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
+{{end}}Sent via Probo

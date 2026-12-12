@@ -1,16 +1,11 @@
-{{.SenderCompanyName}}
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+{{.OrganizationName}} received your request to subscribe to its compliance page updates.
 
-You requested to subscribe to compliance updates from {{.OrganizationName}}.
+Confirm subscription: {{.ConfirmURL}}
 
-Please click the link below to confirm your subscription:
+If you did not request this subscription, you can safely ignore this email.
 
-{{.ConfirmURL}}
-
-If you did not request this subscription, or no longer want to receive these emails, unsubscribe here:
-
-{{.UnsubscribeURL}}
-
-{{.SenderCompanyHeadquarterAddress}}
-Powered By Probo
+---
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
+{{end}}Sent via Probo · Unsubscribe: {{.UnsubscribeURL}}

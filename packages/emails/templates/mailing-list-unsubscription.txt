@@ -1,8 +1,9 @@
-{{.SenderCompanyName}}
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+{{.OrganizationName}} removed your email address from its compliance updates list. You will no longer receive notifications when new information is published.
 
-You've been successfully unsubscribed from {{.OrganizationName}}'s compliance updates. You will no longer receive notifications when new information is published on their compliance page.
+This email confirms your unsubscription request.
 
-{{.SenderCompanyHeadquarterAddress}}
-Powered By Probo
+---
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
+{{end}}Sent via Probo

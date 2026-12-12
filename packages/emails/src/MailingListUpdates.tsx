@@ -18,51 +18,64 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Button, Hr, Link, Section, Text } from "react-email";
-import * as React from "react";
+import { Button, Section, Text } from 'react-email';
+import * as React from 'react';
 import EmailLayout, {
   bodyText,
   button,
   buttonContainer,
-  footerText,
-} from "./components/EmailLayout";
+} from './components/EmailLayout';
 
 export const MailingListUpdates = () => {
   return (
     <EmailLayout
-      subject={`${"{{.OrganizationName}}"} – ${"{{.NewsTitle}}"}`}
+      subject={'{{.OrganizationName}} – {{.NewsTitle}}'}
+      preview={'{{.OrganizationName}} published a new compliance update: {{.NewsTitle}}.'}
+      brandMode="org"
+      contextEyebrow="Compliance Page"
+      unsubscribeUrl={'{{.UnsubscribeURL}}'}
+      flushSections={
+        <Section className="pe-row-border pe-shelf" style={newsBand}>
+          <Text className="pe-ink" style={newsTitle}>
+            {'{{.NewsTitle}}'}
+          </Text>
+          <Text className="pe-muted" style={newsBody}>
+            {'{{.NewsBody}}'}
+          </Text>
+        </Section>
+      }
     >
-      <Text style={bodyText}>
-        {"{{.OrganizationName}}"} has published a new compliance update.
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} published a new compliance update.'}
       </Text>
-
-      <Text style={{ ...bodyText, fontWeight: "600", fontSize: "18px" }}>
-        {"{{.NewsTitle}}"}
-      </Text>
-
-      <Text style={bodyText}>{"{{.NewsBody}}"}</Text>
 
       <Section style={buttonContainer}>
-        <Button style={button} href={"{{.CompliancePageURL}}"}>
-          View Compliance Page
+        <Button className="pe-btn" style={button} href={'{{.CompliancePageURL}}'}>
+          View compliance page
         </Button>
       </Section>
-
-      <Hr style={{ borderColor: "#ecefec", margin: "8px 0 20px" }} />
-
-      <Text style={{ ...footerText, textAlign: "center" }}>
-        You are receiving this email because you subscribed to compliance
-        updates from <strong>{"{{.OrganizationName}}"}</strong>. To
-        unsubscribe,{" "}
-        <Link
-          href={"{{.UnsubscribeURL}}"}
-          style={{ color: "#374151", textDecoration: "underline", fontWeight: "500" }}
-        >
-          click here.
-        </Link>
-      </Text>
     </EmailLayout>
   );
+};
+
+const newsBand: React.CSSProperties = {
+  padding: '20px 32px',
+  borderTop: '1px solid #efeee9',
+};
+
+const newsTitle: React.CSSProperties = {
+  margin: '0 0 6px 0',
+  fontSize: '15px',
+  fontWeight: '500',
+  lineHeight: '21px',
+  color: '#21201c',
+};
+
+const newsBody: React.CSSProperties = {
+  margin: '0',
+  fontSize: '14px',
+  lineHeight: '21px',
+  color: '#63635e',
 };
 
 export default MailingListUpdates;

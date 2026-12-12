@@ -1,24 +1,15 @@
-Probo
+{{if .RecipientFullName}}Hi {{.RecipientFullName}},{{else}}Hi,{{end}}
 
-Hi {{.RecipientFullName}},
+{{.OrganizationName}} shared {{if eq .TotalCount 1}}1 compliance document{{else}}{{.TotalCount}} compliance documents{{end}} for your review and signature.
 
-You're receiving this message because your company, {{.OrganizationName}}, has shared compliance documents that require your review and signature:
+{{if eq .TotalCount 1}}Review document{{else}}Review {{.TotalCount}} documents{{end}}: {{.SigningUrl}}
 
-{{range .Documents}}- {{.Title}} ({{.Type}}): {{.URL}}
+{{range .Documents}}- {{.Title}}{{if .Type}} ({{.Type}}){{end}}: {{.URL}}
+{{end}}{{if gt .RemainingCount 0}}+ {{.RemainingCount}} more {{if eq .RemainingCount 1}}document{{else}}documents{{end}}
 {{end}}
-To stay compliant with company policies, please take a moment to review and sign them by clicking the link below:
+Prefer not to click links in emails? Go directly to {{.DisplayBaseURL}} and sign in with your {{.OrganizationName}} email.
 
-{{.SigningUrl}}
-
-If you have any questions, please contact your security team.
-
-This process is managed securely by Probo, acting as the compliance partner on behalf of {{.OrganizationName}}.
-
-Thank you for your prompt attention to this matter.
-
-Notification settings: {{.NotificationSettingsUrl}}
-
-Best regards,
-
-{{.SenderCompanyHeadquarterAddress}}
-Powered By Probo
+---
+Questions or unexpected email? Check with your internal security or IT team.
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
+{{end}}Sent via Probo · Notification settings: {{.NotificationSettingsUrl}}

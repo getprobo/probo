@@ -18,49 +18,50 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { Text } from 'react-email';
+import { Button, Section, Text } from 'react-email';
 import * as React from 'react';
-import EmailLayout, { bodyText, footerText } from './components/EmailLayout';
-import { NotificationSettingsLink } from './components/NotificationSettingsLink';
-
-const sectionHeading = {
-  ...bodyText,
-  margin: '24px 0 8px 0',
-  fontWeight: 600,
-};
-
-const documentList = {
-  ...bodyText,
-  paddingLeft: '20px',
-};
-
-function styleAttribute(style: React.CSSProperties) {
-  return Object.entries(style)
-    .map(([name, value]) => `${name.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)}:${value}`)
-    .join(';');
-}
-
-const headingStyle = styleAttribute(sectionHeading);
-const listStyle = styleAttribute(documentList);
+import EmailLayout, {
+  SafeSignInHint,
+  bodyText,
+  button,
+  buttonContainer,
+} from './components/EmailLayout';
+import {
+  FlushListSection,
+  clickableRowSnippet,
+  digestGroupHeaderSnippet,
+  digestGroupSpacerSnippet,
+  overflowRowSnippet,
+} from './components/ItemCard';
 
 export const NotificationDigest = () => {
+  const spacer = digestGroupSpacerSnippet();
+  const rowsHtml = `{{range .Organizations}}{{if .Signatures}}${digestGroupHeaderSnippet('Signatures')}{{range .Signatures}}${clickableRowSnippet(true, 'Sign')}{{end}}${overflowRowSnippet('RemainingSignatures', 'signature', 'signatures')}{{if or .Approvals .Tasks}}${spacer}{{end}}{{end}}{{if .Approvals}}${digestGroupHeaderSnippet('Approvals')}{{range .Approvals}}${clickableRowSnippet(true, 'Review')}{{end}}${overflowRowSnippet('RemainingApprovals', 'approval', 'approvals')}{{if .Tasks}}${spacer}{{end}}{{end}}{{if .Tasks}}${digestGroupHeaderSnippet('Tasks')}{{range .Tasks}}${clickableRowSnippet(false, 'Open')}{{end}}${overflowRowSnippet('RemainingTasks', 'task', 'tasks')}{{end}}{{end}}`;
+
   return (
-    <EmailLayout subject={'Your weekly Probo notifications at {{.OrganizationName}}'}>
-      <Text style={bodyText}>
-        Here is what is still waiting on you this week at <strong>{'{{.OrganizationName}}'}</strong>:
+    <EmailLayout
+      subject={'{{.OrganizationName}}: weekly compliance summary'}
+      preview={'{{if eq .TotalCount 1}}1 compliance item is{{else}}{{.TotalCount}} compliance items are{{end}} still waiting on you this week at {{.OrganizationName}}.'}
+      brandMode="org"
+      contextEyebrow="Employee Portal"
+      showSecurityHelp
+      showNotificationSettings
+      flushSections={
+        <>
+          <FlushListSection rowsHtml={rowsHtml} />
+          <SafeSignInHint />
+        </>
+      }
+    >
+      <Text className="pe-ink" style={bodyText}>
+        {'{{.OrganizationName}} has {{if eq .TotalCount 1}}1 compliance item{{else}}{{.TotalCount}} compliance items{{end}} still waiting on you this week.'}
       </Text>
 
-      <div
-        dangerouslySetInnerHTML={{
-          __html:
-            `{{range .Organizations}}{{with .Signatures}}<p style="${headingStyle}">Signatures</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a> ({{.Type}})</li>{{end}}</ul>{{end}}{{with .Approvals}}<p style="${headingStyle}">Approvals</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a> ({{.Type}})</li>{{end}}</ul>{{end}}{{with .Tasks}}<p style="${headingStyle}">Tasks</p><ul style="${listStyle}">{{range .}}<li><a href="{{.URL}}">{{.Title}}</a></li>{{end}}</ul>{{end}}{{end}}`,
-        }}
-      />
-
-      <NotificationSettingsLink />
-      <Text style={footerText}>
-        Best regards,
-      </Text>
+      <Section style={buttonContainer}>
+        <Button className="pe-btn" style={button} href={'{{.BaseURL}}'}>
+          Open employee portal
+        </Button>
+      </Section>
     </EmailLayout>
   );
 };
