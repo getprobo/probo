@@ -557,26 +557,14 @@ func (s *Service) Delete(
 }
 
 // refuseReferencedConnector names the module still holding the credential.
-// The foreign key that fires first names the account, because connector_accounts
-// cascades while the source restricts. Accounts are not counted: they cascade
-// with the connector, so a connector with accounts and no source stays deletable.
+// Accounts and access review sources cascade with the connector; SCIM
+// configurations restrict deletion.
 func refuseReferencedConnector(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
 	connectorID gid.GID,
 ) error {
-	sources := &coredata.AccessReviewSources{}
-
-	sourceCount, err := sources.CountByConnectorID(ctx, tx, scope, connectorID)
-	if err != nil {
-		return fmt.Errorf("cannot count access review sources for connector: %w", err)
-	}
-
-	if sourceCount > 0 {
-		return fmt.Errorf("cannot delete connector: it is used by an access review source: %w", coredata.ErrResourceInUse)
-	}
-
 	bridges := &coredata.SCIMBridges{}
 
 	bridgeCount, err := bridges.CountByConnectorID(ctx, tx, scope, connectorID)

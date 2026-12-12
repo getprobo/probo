@@ -365,10 +365,10 @@ export default function NewAuditPage() {
         <Card size={2} className="space-y-4">
           <div className="space-y-1">
             <Heading level={2} size={4} weight="medium" highContrast>
-              {t("auditDetailsPage.report.title")}
+              {t("createAuditDialog.report.title")}
             </Heading>
             <Text size={2} color="neutral">
-              {t("auditDetailsPage.report.uploadDescription")}
+              {t("createAuditDialog.report.uploadDescription")}
             </Text>
           </div>
           {file

@@ -180,7 +180,7 @@ type Audit implements Node & Taggable {
     ): FrameworkConnection @goField(forceResolver: true)
     validity: Period
     auditDates: Period
-    reportFile: File @goField(forceResolver: true)
+    reportFiles: [File!] @goField(forceResolver: true)
     auditProgram: AuditProgram @goField(forceResolver: true)
     auditProgramRole: String
     state: AuditState!
@@ -374,6 +374,7 @@ input UploadAuditReportInput {
 
 input DeleteAuditReportInput {
     auditId: ID!
+    fileId: ID!
 }
 
 input CreateFindingInput {

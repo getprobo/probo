@@ -123,7 +123,7 @@ export default function AuditDetailsPage(props: Props) {
   const navigate = useNavigate();
   const location = useLocation();
   const [deleteAuditOpen, setDeleteAuditOpen] = useState(false);
-  const [deleteReportOpen, setDeleteReportOpen] = useState(false);
+  const [deleteReportTarget, setDeleteReportTarget] = useState<{ id: string; fileName: string } | null>(null);
 
   const {
     data: frameworkConnection,
@@ -245,7 +245,6 @@ export default function AuditDetailsPage(props: Props) {
         auditId: auditEntry.id,
         file,
       });
-      window.location.reload();
     }
   };
 
@@ -566,24 +565,28 @@ export default function AuditDetailsPage(props: Props) {
             {t("auditDetailsPage.report.title")}
           </Heading>
 
-          {auditEntry.reportFile
-            ? (
-                <div className="flex items-center justify-between gap-3 rounded-3 border border-green-6 bg-green-2 p-4">
+          {(auditEntry.reportFiles?.length ?? 0) > 0 && (
+            <div className="space-y-3">
+              {auditEntry.reportFiles?.map(reportFile => (
+                <div
+                  key={reportFile.id}
+                  className="flex items-center justify-between gap-3 rounded-3 border border-green-6 bg-green-2 p-4"
+                >
                   <div className="flex min-w-0 items-center gap-3">
                     <FilePdfIcon size={24} className="shrink-0 text-green-11" />
                     <div className="min-w-0 flex-1">
                       <Text size={2} weight="medium" className="block truncate text-green-12">
-                        {auditEntry.reportFile.fileName}
+                        {reportFile.fileName}
                       </Text>
                       <div className="flex flex-wrap items-center gap-3">
                         <Text size={1} className="text-green-11">
-                          {fileSize(auditEntry.reportFile.size, t)}
+                          {fileSize(reportFile.size, t)}
                         </Text>
                         <Text size={1} className="text-green-11">
                           {t("auditDetailsPage.report.uploaded", {
                             date: dateFormat(
                               i18n.language,
-                              auditEntry.reportFile.createdAt,
+                              reportFile.createdAt,
                             ),
                           })}
                         </Text>
@@ -605,8 +608,8 @@ export default function AuditDetailsPage(props: Props) {
                     <DropdownPopup align="end">
                       <DropdownItem
                         onClick={() => {
-                          if (auditEntry.reportFile?.downloadUrl) {
-                            window.open(auditEntry.reportFile.downloadUrl, "_blank", "noopener,noreferrer");
+                          if (reportFile.downloadUrl) {
+                            window.open(reportFile.downloadUrl, "_blank", "noopener,noreferrer");
                           }
                         }}
                       >
@@ -615,7 +618,7 @@ export default function AuditDetailsPage(props: Props) {
                       </DropdownItem>
                       <DropdownItem
                         color="error"
-                        onClick={() => setDeleteReportOpen(true)}
+                        onClick={() => setDeleteReportTarget({ id: reportFile.id, fileName: reportFile.fileName })}
                       >
                         <TrashIcon />
                         {t("auditDetailsPage.actions.delete")}
@@ -623,30 +626,31 @@ export default function AuditDetailsPage(props: Props) {
                     </DropdownPopup>
                   </Dropdown>
                 </div>
-              )
-            : (
-                <div className="space-y-4">
-                  <Text size={2} color="neutral" className="block">
-                    {t("auditDetailsPage.report.uploadDescription")}
-                  </Text>
-                  <div
-                    {...getRootProps()}
-                    className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-3 border border-dashed p-8 text-center transition-colors ${
-                      isDragActive
-                        ? "border-gold-8 bg-gold-3"
-                        : "border-sand-7 bg-sand-2 hover:border-sand-8 hover:bg-sand-3"
-                    }`}
-                  >
-                    <input {...getInputProps()} />
-                    {isUploading
-                      ? <Spinner size={2} />
-                      : <UploadSimpleIcon size={24} className="text-sand-11" />}
-                    <Text size={2} color="neutral">
-                      {t("auditDetailsPage.report.dropzoneDescription")}
-                    </Text>
-                  </div>
-                </div>
-              )}
+              ))}
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <Text size={2} color="neutral" className="block">
+              {t("auditDetailsPage.report.uploadDescription")}
+            </Text>
+            <div
+              {...getRootProps()}
+              className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-3 border border-dashed p-8 text-center transition-colors ${
+                isDragActive
+                  ? "border-gold-8 bg-gold-3"
+                  : "border-sand-7 bg-sand-2 hover:border-sand-8 hover:bg-sand-3"
+              }`}
+            >
+              <input {...getInputProps()} />
+              {isUploading
+                ? <Spinner size={2} />
+                : <UploadSimpleIcon size={24} className="text-sand-11" />}
+              <Text size={2} color="neutral">
+                {t("auditDetailsPage.report.dropzoneDescription")}
+              </Text>
+            </div>
+          </div>
         </Card>
       </div>
 
@@ -680,20 +684,22 @@ export default function AuditDetailsPage(props: Props) {
       />
 
       <ConfirmDialog
-        open={deleteReportOpen}
-        onOpenChange={setDeleteReportOpen}
+        open={deleteReportTarget != null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteReportTarget(null);
+        }}
         title={t("auditDetailsPage.actions.delete")}
         description={t("auditDetailsPage.deleteReportConfirmation", {
-          name: auditEntry.reportFile?.fileName ?? "",
+          name: deleteReportTarget?.fileName ?? "",
         })}
         cancelLabel={t("common.actions.cancel")}
         confirmLabel={t("auditDetailsPage.actions.delete")}
         confirmIcon={<TrashIcon />}
         loading={isDeletingReport}
         onConfirm={() => {
-          if (!auditEntry.id) return;
-          void deleteAuditReport({ auditId: auditEntry.id }).then(() => {
-            setDeleteReportOpen(false);
+          if (!auditEntry.id || !deleteReportTarget) return;
+          void deleteAuditReport({ auditId: auditEntry.id, fileId: deleteReportTarget.id }).then(() => {
+            setDeleteReportTarget(null);
           }).catch(() => {});
         }}
       />

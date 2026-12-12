@@ -812,26 +812,27 @@ func (r *compliancePortalDocumentAccessResolver) ReportFile(ctx context.Context,
 		return nil, gqlx.Internal(ctx)
 	}
 
-	if audit.ReportFileID == nil {
-		return nil, nil
-	}
-
-	if _, err := r.authorize(ctx, *audit.ReportFileID, probo.ActionFileGet); err != nil {
+	scope, err := r.authorize(ctx, audit.ID, probo.ActionAuditGet)
+	if err != nil {
 		return nil, err
 	}
 
-	file, err := dataloader.FromContext(ctx).File.Load(ctx, *audit.ReportFileID)
+	reportFiles, err := r.probo.Audits.ListReportFilesForAuditID(ctx, scope, audit.ID)
 	if err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
-			return nil, gqlx.NotFound(ctx, err)
-		}
-
-		r.logger.ErrorCtx(ctx, "cannot load report file", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot list audit report files", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewFile(file, r.fileManager), nil
+	if len(reportFiles) == 0 {
+		return nil, nil
+	}
+
+	if _, err := r.authorize(ctx, reportFiles[0].ID, probo.ActionFileGet); err != nil {
+		return nil, err
+	}
+
+	return types.NewFile(reportFiles[0], r.fileManager), nil
 }
 
 // Audit is the resolver for the audit field.

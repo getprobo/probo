@@ -8,7 +8,7 @@
         "name": "Name",
         "framework": "Framework",
         "validity": "Certificate window",
-        "nextAuditDue": "Next audit due",
+        "nextAudit": "Next audit",
         "audits": "Audits"
       },
       "actions": {

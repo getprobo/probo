@@ -53,16 +53,70 @@ func (r *Resolver) auditFrameworkIDs(
 	return frameworkIDs, nil
 }
 
+func (r *Resolver) auditReportFileIDs(
+	ctx context.Context,
+	scope coredata.Scoper,
+	ids []gid.GID,
+) (map[gid.GID][]gid.GID, error) {
+	reportFileIDs, err := r.proboSvc.Audits.ListReportFileIDsByAuditIDs(ctx, scope, ids)
+	if err != nil {
+		return nil, fmt.Errorf("cannot list audit report files: %w", err)
+	}
+
+	return reportFileIDs, nil
+}
+
 func (r *Resolver) newAudit(
 	ctx context.Context,
 	scope coredata.Scoper,
 	audit *coredata.Audit,
-	file *coredata.File,
+) (*types.Audit, error) {
+	ids := []gid.GID{audit.ID}
+
+	frameworkIDs, err := r.auditFrameworkIDs(ctx, scope, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	reportFileIDs, err := r.auditReportFileIDs(ctx, scope, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	return types.NewAudit(
+		audit,
+		nil,
+		types.FrameworkIDsFor(frameworkIDs, audit.ID),
+		types.ReportFileIDsFor(reportFileIDs, audit.ID),
+	), nil
+}
+
+func (r *Resolver) newAuditWithFiles(
+	ctx context.Context,
+	scope coredata.Scoper,
+	audit *coredata.Audit,
+	files coredata.Files,
 ) (*types.Audit, error) {
 	frameworkIDs, err := r.auditFrameworkIDs(ctx, scope, []gid.GID{audit.ID})
 	if err != nil {
 		return nil, err
 	}
 
-	return types.NewAudit(audit, file, types.FrameworkIDsFor(frameworkIDs, audit.ID)), nil
+	var file *coredata.File
+
+	reportFileIDs := make([]gid.GID, 0, len(files))
+	for _, f := range files {
+		reportFileIDs = append(reportFileIDs, f.ID)
+	}
+
+	if len(files) > 0 {
+		file = files[0]
+	}
+
+	return types.NewAudit(
+		audit,
+		file,
+		types.FrameworkIDsFor(frameworkIDs, audit.ID),
+		reportFileIDs,
+	), nil
 }

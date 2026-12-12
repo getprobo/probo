@@ -55,7 +55,7 @@ const auditProgramListItemFragment = graphql`
       totalCount
     }
     cycle @required(action: THROW) {
-      nextAuditDueAt
+      nextAuditAt
     }
     canDelete: permission(action: "core:audit-program:delete")
   }
@@ -100,8 +100,8 @@ export function AuditProgramListItem({
           })}
         </TableCell>
         <TableCell className="whitespace-nowrap">
-          {auditProgram.cycle.nextAuditDueAt
-            ? formatCalendarDate(i18n.language, auditProgram.cycle.nextAuditDueAt)
+          {auditProgram.cycle.nextAuditAt
+            ? formatCalendarDate(i18n.language, auditProgram.cycle.nextAuditAt)
             : "-"}
         </TableCell>
         <TableCell>{auditProgram.audits.totalCount}</TableCell>

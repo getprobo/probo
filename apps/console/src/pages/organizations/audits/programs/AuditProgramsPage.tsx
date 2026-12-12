@@ -144,7 +144,7 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
             <TableColumnHeaderCell>{t("auditPrograms.list.columns.name")}</TableColumnHeaderCell>
             <TableColumnHeaderCell>{t("auditPrograms.list.columns.framework")}</TableColumnHeaderCell>
             <TableColumnHeaderCell>{t("auditPrograms.list.columns.validity")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("auditPrograms.list.columns.nextAuditDue")}</TableColumnHeaderCell>
+            <TableColumnHeaderCell>{t("auditPrograms.list.columns.nextAudit")}</TableColumnHeaderCell>
             <TableColumnHeaderCell>{t("auditPrograms.list.columns.audits")}</TableColumnHeaderCell>
             {hasAnyAction && <TableColumnHeaderCell />}
           </TableRow>

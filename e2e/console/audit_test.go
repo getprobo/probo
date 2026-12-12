@@ -1296,7 +1296,7 @@ func TestAudit_UploadReport(t *testing.T) {
 				uploadAuditReport(input: $input) {
 					audit {
 						id
-						reportFile {
+						reportFiles {
 							id
 							fileName
 							size
@@ -1312,12 +1312,12 @@ func TestAudit_UploadReport(t *testing.T) {
 		var result struct {
 			UploadAuditReport struct {
 				Audit struct {
-					ID         string `json:"id"`
-					ReportFile *struct {
+					ID          string `json:"id"`
+					ReportFiles []struct {
 						ID       string `json:"id"`
 						FileName string `json:"fileName"`
 						Size     int64  `json:"size"`
-					} `json:"reportFile"`
+					} `json:"reportFiles"`
 				} `json:"audit"`
 			} `json:"uploadAuditReport"`
 		}
@@ -1335,20 +1335,20 @@ func TestAudit_UploadReport(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, auditID, result.UploadAuditReport.Audit.ID)
-		require.NotNil(t, result.UploadAuditReport.Audit.ReportFile)
-		assert.Equal(t, "audit-report.pdf", result.UploadAuditReport.Audit.ReportFile.FileName)
-		assert.Equal(t, int64(len(pdfContent)), result.UploadAuditReport.Audit.ReportFile.Size)
+		require.Len(t, result.UploadAuditReport.Audit.ReportFiles, 1)
+		assert.Equal(t, "audit-report.pdf", result.UploadAuditReport.Audit.ReportFiles[0].FileName)
+		assert.Equal(t, int64(len(pdfContent)), result.UploadAuditReport.Audit.ReportFiles[0].Size)
 	})
 
-	t.Run("upload replaces existing report", func(t *testing.T) {
-		auditID := factory.NewAudit(owner, frameworkID).WithName("Replace Report Test").Create()
+	t.Run("upload appends multiple reports", func(t *testing.T) {
+		auditID := factory.NewAudit(owner, frameworkID).WithName("Multiple Reports Test").Create()
 
 		query := `
 			mutation UploadAuditReport($input: UploadAuditReportInput!) {
 				uploadAuditReport(input: $input) {
 					audit {
 						id
-						reportFile {
+						reportFiles {
 							id
 							fileName
 						}
@@ -1363,11 +1363,11 @@ func TestAudit_UploadReport(t *testing.T) {
 		var result1 struct {
 			UploadAuditReport struct {
 				Audit struct {
-					ID         string `json:"id"`
-					ReportFile *struct {
+					ID          string `json:"id"`
+					ReportFiles []struct {
 						ID       string `json:"id"`
 						FileName string `json:"fileName"`
-					} `json:"reportFile"`
+					} `json:"reportFiles"`
 				} `json:"audit"`
 			} `json:"uploadAuditReport"`
 		}
@@ -1384,19 +1384,20 @@ func TestAudit_UploadReport(t *testing.T) {
 		}, &result1)
 		require.NoError(t, err)
 
-		firstReportID := result1.UploadAuditReport.Audit.ReportFile.ID
+		require.Len(t, result1.UploadAuditReport.Audit.ReportFiles, 1)
+		firstReportID := result1.UploadAuditReport.Audit.ReportFiles[0].ID
 
-		// Upload second report (should replace)
+		// Upload second report (should append)
 		pdfContent2 := []byte("%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Version /1.4 >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF")
 
 		var result2 struct {
 			UploadAuditReport struct {
 				Audit struct {
-					ID         string `json:"id"`
-					ReportFile *struct {
+					ID          string `json:"id"`
+					ReportFiles []struct {
 						ID       string `json:"id"`
 						FileName string `json:"fileName"`
-					} `json:"reportFile"`
+					} `json:"reportFiles"`
 				} `json:"audit"`
 			} `json:"uploadAuditReport"`
 		}
@@ -1413,8 +1414,11 @@ func TestAudit_UploadReport(t *testing.T) {
 		}, &result2)
 		require.NoError(t, err)
 
-		assert.Equal(t, "second-report.pdf", result2.UploadAuditReport.Audit.ReportFile.FileName)
-		assert.NotEqual(t, firstReportID, result2.UploadAuditReport.Audit.ReportFile.ID, "Report file ID should change when replaced")
+		require.Len(t, result2.UploadAuditReport.Audit.ReportFiles, 2)
+		assert.Equal(t, firstReportID, result2.UploadAuditReport.Audit.ReportFiles[0].ID)
+		assert.Equal(t, "first-report.pdf", result2.UploadAuditReport.Audit.ReportFiles[0].FileName)
+		assert.Equal(t, "second-report.pdf", result2.UploadAuditReport.Audit.ReportFiles[1].FileName)
+		assert.NotEqual(t, firstReportID, result2.UploadAuditReport.Audit.ReportFiles[1].ID)
 	})
 }
 
@@ -1550,7 +1554,7 @@ func TestAudit_DeleteReport(t *testing.T) {
 				uploadAuditReport(input: $input) {
 					audit {
 						id
-						reportFile {
+						reportFiles {
 							id
 						}
 					}
@@ -1559,6 +1563,17 @@ func TestAudit_DeleteReport(t *testing.T) {
 		`
 
 		pdfContent := []byte("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF")
+
+		var uploadResult struct {
+			UploadAuditReport struct {
+				Audit struct {
+					ID          string `json:"id"`
+					ReportFiles []struct {
+						ID string `json:"id"`
+					} `json:"reportFiles"`
+				} `json:"audit"`
+			} `json:"uploadAuditReport"`
+		}
 
 		err := owner.ExecuteWithFile(uploadQuery, map[string]any{
 			"input": map[string]any{
@@ -1569,8 +1584,10 @@ func TestAudit_DeleteReport(t *testing.T) {
 			Filename:    "report.pdf",
 			ContentType: "application/pdf",
 			Content:     pdfContent,
-		}, nil)
+		}, &uploadResult)
 		require.NoError(t, err)
+		require.Len(t, uploadResult.UploadAuditReport.Audit.ReportFiles, 1)
+		fileID := uploadResult.UploadAuditReport.Audit.ReportFiles[0].ID
 
 		// Now delete the report
 		deleteQuery := `
@@ -1578,7 +1595,7 @@ func TestAudit_DeleteReport(t *testing.T) {
 				deleteAuditReport(input: $input) {
 					audit {
 						id
-						reportFile {
+						reportFiles {
 							id
 						}
 					}
@@ -1589,10 +1606,10 @@ func TestAudit_DeleteReport(t *testing.T) {
 		var deleteResult struct {
 			DeleteAuditReport struct {
 				Audit struct {
-					ID         string `json:"id"`
-					ReportFile *struct {
+					ID          string `json:"id"`
+					ReportFiles []struct {
 						ID string `json:"id"`
-					} `json:"reportFile"`
+					} `json:"reportFiles"`
 				} `json:"audit"`
 			} `json:"deleteAuditReport"`
 		}
@@ -1600,11 +1617,12 @@ func TestAudit_DeleteReport(t *testing.T) {
 		err = owner.Execute(deleteQuery, map[string]any{
 			"input": map[string]any{
 				"auditId": auditID,
+				"fileId":  fileID,
 			},
 		}, &deleteResult)
 		require.NoError(t, err)
 		assert.Equal(t, auditID, deleteResult.DeleteAuditReport.Audit.ID)
-		assert.Nil(t, deleteResult.DeleteAuditReport.Audit.ReportFile, "Report file should be nil after deletion")
+		assert.Empty(t, deleteResult.DeleteAuditReport.Audit.ReportFiles, "Report files should be empty after deletion")
 	})
 }
 

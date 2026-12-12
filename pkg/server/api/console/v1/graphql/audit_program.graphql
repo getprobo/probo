@@ -27,7 +27,7 @@ input AuditProgramOrder
 }
 
 type AuditProgramCycle {
-    nextAuditDueAt: Datetime
+    nextAuditAt: Datetime
 }
 
 type AuditProgram implements Node {

@@ -2073,9 +2073,9 @@
     "frameworks": { "title": "Frameworks", "empty": "No frameworks linked.", "addPlaceholder": "Link a framework", "unlink": "Unlink", "linked": "Framework linked", "unlinked": "Framework unlinked", "linkError": "Failed to link framework", "unlinkError": "Failed to unlink framework", "retry": "Retry" },
     "actions": { "delete": "Delete", "update": "Update", "updating": "Updating...", "download": "Download" },
     "report": {
-      "title": "Audit Report",
+      "title": "Audit Reports",
       "uploaded": "Uploaded {{date}}",
-      "uploadDescription": "Upload the final audit report document (PDF recommended)",
+      "uploadDescription": "Upload one or more audit report documents (PDF recommended)",
       "dropzoneDescription": "Only PDF up to 25MB are allowed",
       "errors": {
         "invalidFileType": "Only PDF files are supported.",
@@ -2125,7 +2125,8 @@
     "loading": "Loading...",
     "fields": { "program": "Program", "programRole": "Role in program", "programRolePlaceholder": "e.g. Surveillance 1", "framework": "Frameworks", "frameworkPlaceholder": "Select frameworks", "name": "Name", "namePlaceholder": "Audit name", "firm": "Audit firm", "firmPlaceholder": "Audit firm", "state": "State", "validFrom": "Valid From", "validUntil": "Valid Until", "auditStartDate": "Audit Start Date", "auditEndDate": "Audit End Date" },
     "states": { "to_book": "To book", "audit_booked": "Audit booked", "not_started": "Not Started", "in_progress": "In Progress", "completed": "Completed", "rejected": "Rejected", "outdated": "Outdated" },
-    "actions": { "create": "Create", "remove": "Remove {{name}}", "retry": "Retry" }
+    "actions": { "create": "Create", "remove": "Remove {{name}}", "retry": "Retry" },
+    "report": { "title": "Audit Report", "uploadDescription": "Upload the initial audit report document (PDF recommended)" }
   },
   "context": {
     "title": "Context",

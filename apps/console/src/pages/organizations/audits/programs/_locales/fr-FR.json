@@ -8,7 +8,7 @@
         "name": "Nom",
         "framework": "Référentiel",
         "validity": "Période du certificat",
-        "nextAuditDue": "Prochain audit dû",
+        "nextAudit": "Prochain audit",
         "audits": "Audits"
       },
       "actions": {

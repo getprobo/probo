@@ -72,7 +72,7 @@ const reportMutation = graphql`
     requestReportAccess(input: $input) {
       audit {
         id
-        reportFile {
+        reportFiles {
           id
           access {
             id

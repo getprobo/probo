@@ -45,7 +45,6 @@ type (
 		Name             *string    `db:"name"`
 		Firm             *string    `db:"firm"`
 		OrganizationID   gid.GID    `db:"organization_id"`
-		ReportFileID     *gid.GID   `db:"report_file_id"`
 		ValidFrom        *time.Time `db:"valid_from"`
 		ValidUntil       *time.Time `db:"valid_until"`
 		AuditStartDate   *time.Time `db:"audit_start_date"`
@@ -135,7 +134,6 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
@@ -194,7 +192,6 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
@@ -289,7 +286,6 @@ SELECT
 	audits.name,
 	audits.firm,
 	audits.organization_id,
-	audits.report_file_id,
 	audits.valid_from,
 	audits.valid_until,
 	audits.audit_start_date,
@@ -346,7 +342,6 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
@@ -399,7 +394,6 @@ INSERT INTO audits (
 	firm,
 	tenant_id,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
@@ -415,7 +409,6 @@ INSERT INTO audits (
 	@firm,
 	@tenant_id,
 	@organization_id,
-	@report_file_id,
 	@valid_from,
 	@valid_until,
 	@audit_start_date,
@@ -434,7 +427,6 @@ INSERT INTO audits (
 		"firm":               a.Firm,
 		"tenant_id":          scope.GetTenantID(),
 		"organization_id":    a.OrganizationID,
-		"report_file_id":     a.ReportFileID,
 		"valid_from":         a.ValidFrom,
 		"valid_until":        a.ValidUntil,
 		"audit_start_date":   a.AuditStartDate,
@@ -464,7 +456,6 @@ UPDATE audits
 SET
 	name = @name,
 	firm = @firm,
-	report_file_id = @report_file_id,
 	valid_from = @valid_from,
 	valid_until = @valid_until,
 	audit_start_date = @audit_start_date,
@@ -484,7 +475,6 @@ WHERE
 		"id":                 a.ID,
 		"name":               a.Name,
 		"firm":               a.Firm,
-		"report_file_id":     a.ReportFileID,
 		"valid_from":         a.ValidFrom,
 		"valid_until":        a.ValidUntil,
 		"audit_start_date":   a.AuditStartDate,
@@ -548,7 +538,6 @@ WITH audits_by_control AS (
 		a.name,
 		a.firm,
 		a.organization_id,
-		a.report_file_id,
 		a.valid_from,
 		a.valid_until,
 		a.audit_start_date,
@@ -570,7 +559,6 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
@@ -621,7 +609,6 @@ WITH audits_by_finding AS (
 		a.name,
 		a.firm,
 		a.organization_id,
-		a.report_file_id,
 		a.valid_from,
 		a.valid_until,
 		a.audit_start_date,
@@ -643,7 +630,6 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
@@ -777,7 +763,6 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
@@ -790,10 +775,17 @@ SELECT
 FROM
 	audits
 WHERE %s
-	AND report_file_id = @report_file_id
+	AND id IN (
+		SELECT
+			audit_id
+		FROM
+			audits_report_files
+		WHERE %s
+			AND file_id = @report_file_id
+	)
 LIMIT 1;
 `
-	q = fmt.Sprintf(q, scope.SQLFragment())
+	q = fmt.Sprintf(q, scope.SQLFragment(), scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{"report_file_id": fileID}
 	maps.Copy(args, scope.SQLArguments())
@@ -833,7 +825,6 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
@@ -903,7 +894,6 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
@@ -917,10 +907,17 @@ FROM
 	audits
 WHERE
 	%s
-	AND report_file_id = ANY(@file_ids)
+	AND id IN (
+		SELECT
+			audit_id
+		FROM
+			audits_report_files
+		WHERE %s
+			AND file_id = ANY(@file_ids)
+	)
 `
 
-	q = fmt.Sprintf(q, scope.SQLFragment())
+	q = fmt.Sprintf(q, scope.SQLFragment(), scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{"file_ids": fileIDs}
 	maps.Copy(args, scope.SQLArguments())
@@ -955,7 +952,6 @@ WITH audits_by_framework AS (
 		a.name,
 		a.firm,
 		a.organization_id,
-		a.report_file_id,
 		a.valid_from,
 		a.valid_until,
 		a.audit_start_date,
@@ -977,7 +973,6 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
@@ -1069,7 +1064,6 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
@@ -1120,7 +1114,6 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,

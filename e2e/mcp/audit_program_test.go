@@ -202,9 +202,9 @@ func TestMCP_AuditProgram_PlanNextAudit(t *testing.T) {
 
 	var addResult struct {
 		AuditProgram struct {
-			ID             string  `json:"id"`
-			Status         string  `json:"status"`
-			NextAuditDueAt *string `json:"next_audit_due_at"`
+			ID          string  `json:"id"`
+			Status      string  `json:"status"`
+			NextAuditAt *string `json:"next_audit_at"`
 		} `json:"audit_program"`
 	}
 	mc.CallToolInto("addAuditProgram", map[string]any{
@@ -218,7 +218,7 @@ func TestMCP_AuditProgram_PlanNextAudit(t *testing.T) {
 	}, &addResult)
 	program := addResult.AuditProgram
 	assert.Equal(t, "CERTIFIED", program.Status)
-	assert.NotNil(t, program.NextAuditDueAt)
+	assert.NotNil(t, program.NextAuditAt)
 
 	var addAuditResult struct {
 		Audit mcpProgramAudit `json:"audit"`

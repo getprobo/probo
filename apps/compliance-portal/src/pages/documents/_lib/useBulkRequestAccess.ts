@@ -43,7 +43,7 @@ const bulkMutation = graphql`
       }
       audits {
         id
-        reportFile {
+        reportFiles {
           id
           access {
             id

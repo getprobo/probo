@@ -236,7 +236,7 @@
     },
     "delete": {
       "title": "Verbinding met integratie verbreken",
-      "description": "Het verbreken verwijdert de credential die Probo voor {{name}} bewaart. Alles wat deze nog gebruikt moet eerst worden verwijderd.",
+      "description": "Het verbreken verwijdert de credential die Probo voor {{name}} bewaart en verwijdert alle toegangsbeoordelingsbronnen die deze gebruiken. SCIM-bruggen die deze connector gebruiken moeten eerst worden verwijderd. De geschiedenis van eerdere campagnes blijft behouden.",
       "confirm": "Verbinding verbreken"
     },
     "messages": {

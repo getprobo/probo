@@ -71,7 +71,7 @@ const documentsPageFragment = graphql`
         edges {
           node {
             id
-            reportFile {
+            reportFiles {
               id
               isUserAuthorized
               access {
@@ -160,9 +160,10 @@ export function DocumentsPage({ queryRef }: DocumentsPageProps) {
   const fileNodes = currentCompliancePortal.compliancePortalFiles.edges.map(edge => edge.node);
   const auditNodes = currentCompliancePortal.audits.edges
     .map(edge => edge.node)
-    .filter(node => node.reportFile != null);
+    .filter(node => node.reportFiles.length > 0);
 
-  const total = documentNodes.length + fileNodes.length + auditNodes.length;
+  const reportCount = auditNodes.reduce((sum, node) => sum + node.reportFiles.length, 0);
+  const total = documentNodes.length + fileNodes.length + reportCount;
 
   // A row is "locked" (a bulk access request would actually do something) only
   // when the viewer is not authorized and no access record exists yet. The
@@ -180,17 +181,13 @@ export function DocumentsPage({ queryRef }: DocumentsPageProps) {
       kind: "Document" as const,
       locked: isLocked(node.isUserAuthorized, node.access?.status),
     })),
-    ...auditNodes.flatMap((node): DocumentSelectionEntry[] => {
-      const report = node.reportFile;
-      if (report == null) {
-        return [];
-      }
-      return [{
+    ...auditNodes.flatMap((node): DocumentSelectionEntry[] =>
+      node.reportFiles.map(report => ({
         id: report.id,
         kind: "AuditReport",
         locked: isLocked(report.isUserAuthorized, report.access?.status),
-      }];
-    }),
+      })),
+    ),
     ...fileNodes.map(node => ({
       id: node.id,
       kind: "CompliancePortalFile" as const,

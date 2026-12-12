@@ -53,6 +53,9 @@ interface DocumentEntryProps {
   // Toggles this row's membership in the multi-selection. When provided, a
   // leading checkbox is rendered; omit it to render a non-selectable row.
   onSelectedChange?: () => void;
+  // Optional accessible label for the selection checkbox when `title` alone is
+  // not unique across rows (e.g. multiple report files under one audit).
+  selectionLabel?: string;
 }
 
 // Presentational row shared by the document / file / report list items: a title
@@ -69,6 +72,7 @@ export function DocumentEntry({
   isRequesting,
   selected,
   onSelectedChange,
+  selectionLabel,
 }: DocumentEntryProps) {
   const { t } = useTranslation("documents");
   const copyDocumentLink = useCopyDocumentLink();
@@ -104,7 +108,9 @@ export function DocumentEntry({
           checked={selectable && (selected ?? false)}
           disabled={!selectable}
           onCheckedChange={selectable ? onSelectedChange : undefined}
-          aria-label={t("selection.selectRow", { title: typeof title === "string" ? title : "" })}
+          aria-label={t("selection.selectRow", {
+            title: selectionLabel ?? (typeof title === "string" ? title : ""),
+          })}
         />
       )}
 

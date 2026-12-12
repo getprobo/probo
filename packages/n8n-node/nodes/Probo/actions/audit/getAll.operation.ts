@@ -91,7 +91,7 @@ export async function execute(
 									name
 								}
 								auditProgramRole
-								reportFile {
+								reportFiles {
 									id
 									fileName
 									downloadUrl

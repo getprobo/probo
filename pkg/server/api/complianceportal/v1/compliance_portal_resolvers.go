@@ -60,8 +60,8 @@ func (r *auditResolver) Frameworks(ctx context.Context, obj *types.Audit) ([]*ty
 	return result, nil
 }
 
-// ReportFile is the resolver for the reportFile field.
-func (r *auditResolver) ReportFile(ctx context.Context, obj *types.Audit) (*types.AuditReport, error) {
+// ReportFiles is the resolver for the reportFiles field.
+func (r *auditResolver) ReportFiles(ctx context.Context, obj *types.Audit) ([]*types.AuditReport, error) {
 	visitorService := r.visitor
 	compliancePortal := complianceportal.CompliancePortalFromContext(ctx)
 	scope := coredata.NewScopeFromObjectID(compliancePortal.ID)
@@ -74,7 +74,7 @@ func (r *auditResolver) ReportFile(ctx context.Context, obj *types.Audit) (*type
 	)
 	if err != nil {
 		if errors.Is(err, visitor.ErrAuditNotFound) || errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, nil
+			return []*types.AuditReport{}, nil
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot load audit", log.Error(err))
@@ -82,22 +82,23 @@ func (r *auditResolver) ReportFile(ctx context.Context, obj *types.Audit) (*type
 		return nil, gqlx.Internal(ctx)
 	}
 
-	if audit.ReportFileID == nil {
-		return nil, nil
-	}
-
-	file, err := visitorService.GetReport(ctx, scope, compliancePortal.ID, *audit.ReportFileID)
+	files, err := visitorService.ListReportFilesForAuditID(ctx, scope, audit.ID)
 	if err != nil {
-		if errors.Is(err, visitor.ErrReportNotFound) || errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, nil
-		}
-
-		r.logger.ErrorCtx(ctx, "cannot load report file", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot load report files", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewAuditReport(file), nil
+	result := make([]*types.AuditReport, 0, len(files))
+	for _, file := range files {
+		if file.DeletedAt != nil {
+			continue
+		}
+
+		result = append(result, types.NewAuditReport(file))
+	}
+
+	return result, nil
 }
 
 // Alias is the resolver for the alias field.

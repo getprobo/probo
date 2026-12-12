@@ -3230,9 +3230,9 @@
       "download": "Télécharger"
     },
     "report": {
-      "title": "Rapport d’audit",
+      "title": "Rapports d’audit",
       "uploaded": "Téléversé le {{date}}",
-      "uploadDescription": "Téléversez le document final du rapport d’audit (PDF recommandé)",
+      "uploadDescription": "Téléversez un ou plusieurs documents de rapport d’audit (PDF recommandé)",
       "dropzoneDescription": "Seuls les fichiers PDF jusqu’à 25 Mo sont autorisés",
       "errors": {
         "invalidFileType": "Seuls les fichiers PDF sont pris en charge.",
@@ -3295,6 +3295,10 @@
     }
   },
   "createAuditDialog": {
+    "report": {
+      "title": "Rapport d’audit",
+      "uploadDescription": "Téléversez le document initial du rapport d’audit (PDF recommandé)"
+    },
     "breadcrumb": {
       "audits": "Audits",
       "newAudit": "Nouvel audit"

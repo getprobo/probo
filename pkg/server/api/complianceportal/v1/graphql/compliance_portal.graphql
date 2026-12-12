@@ -170,7 +170,7 @@ type Audit implements Node {
   id: ID!
   name: String
   frameworks: [Framework!]! @goField(forceResolver: true)
-  reportFile: AuditReport @goField(forceResolver: true)
+  reportFiles: [AuditReport!]! @goField(forceResolver: true)
 }
 
 type AuditConnection {

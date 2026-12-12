@@ -86,30 +86,29 @@ func (r *auditResolver) Frameworks(ctx context.Context, obj *types.Audit, first 
 	return types.NewFrameworkConnection(frameworkPage, r, obj.ID), nil
 }
 
-// ReportFile is the resolver for the reportFile field.
-func (r *auditResolver) ReportFile(ctx context.Context, obj *types.Audit) (*types.File, error) {
-	if obj.ReportFile == nil {
-		return nil, nil
-	}
-
-	if _, err := r.authorize(ctx, obj.ReportFile.ID, probo.ActionReportGet); err != nil {
+// ReportFiles is the resolver for the reportFiles field.
+func (r *auditResolver) ReportFiles(ctx context.Context, obj *types.Audit) ([]*types.File, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAuditGet)
+	if err != nil {
 		return nil, err
 	}
 
-	loaders := dataloader.FromContext(ctx)
-
-	file, err := loaders.File.Load(ctx, obj.ReportFile.ID)
+	files, err := r.probo.Audits.ListReportFilesForAuditID(ctx, scope, obj.ID)
 	if err != nil {
-		if errors.Is(err, dataloadgen.ErrNotFound) {
-			return nil, gqlx.NotFound(ctx, err)
-		}
-
-		r.logger.ErrorCtx(ctx, "cannot load report file", log.Error(err))
-
+		r.logger.ErrorCtx(ctx, "cannot list audit report files", log.Error(err))
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewFile(file, r.fileManager), nil
+	result := make([]*types.File, len(files))
+	for i, file := range files {
+		if _, err := r.authorize(ctx, file.ID, probo.ActionFileGet); err != nil {
+			return nil, err
+		}
+
+		result[i] = types.NewFile(file, r.fileManager)
+	}
+
+	return result, nil
 }
 
 // AuditProgram is the resolver for the auditProgram field.
@@ -166,13 +165,20 @@ func (r *auditResolver) CompliancePortalAudit(ctx context.Context, obj *types.Au
 
 // CompliancePortalDocumentAccess is the resolver for the compliancePortalDocumentAccess field.
 func (r *auditResolver) CompliancePortalDocumentAccess(ctx context.Context, obj *types.Audit, compliancePortalAccessID gid.GID) (*types.CompliancePortalDocumentAccess, error) {
-	if obj.ReportFile == nil {
-		return nil, nil
-	}
-
 	scope, err := r.authorize(ctx, compliancePortalAccessID, management.ActionCompliancePortalAccessGet)
 	if err != nil {
 		return nil, err
+	}
+
+	reportFileIDsByAuditID, err := r.probo.Audits.ListReportFileIDsByAuditIDs(ctx, scope, []gid.GID{obj.ID})
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list audit report files", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	reportFileIDs := reportFileIDsByAuditID[obj.ID]
+	if len(reportFileIDs) == 0 {
+		return nil, nil
 	}
 
 	access, err := dataloader.FromContext(ctx).CompliancePortalDocumentAccessByReportFile.Load(
@@ -180,7 +186,7 @@ func (r *auditResolver) CompliancePortalDocumentAccess(ctx context.Context, obj 
 		dataloader.CompliancePortalDocumentAccessByReportFileKey{
 			TenantID:                 scope.GetTenantID(),
 			CompliancePortalAccessID: compliancePortalAccessID,
-			ReportFileID:             obj.ReportFile.ID,
+			ReportFileID:             reportFileIDs[0],
 		},
 	)
 	if err != nil {
@@ -766,7 +772,7 @@ func (r *mutationResolver) DeleteAuditReport(ctx context.Context, input types.De
 		return nil, err
 	}
 
-	audit, err := r.probo.Audits.DeleteReport(ctx, scope, input.AuditID)
+	audit, err := r.probo.Audits.DeleteReport(ctx, scope, input.AuditID, input.FileID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot delete audit report", log.Error(err))
 		return nil, gqlx.Internal(ctx)

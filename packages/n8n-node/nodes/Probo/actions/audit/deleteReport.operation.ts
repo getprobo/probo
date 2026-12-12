@@ -33,6 +33,20 @@ export const description: INodeProperties[] = [
 		resource: ['audit'],
 		operation: ['deleteReport'],
 	}),
+	{
+		displayName: 'File ID',
+		name: 'fileId',
+		type: 'string',
+		required: true,
+		default: '',
+		description: 'The ID of the report file to delete',
+		displayOptions: {
+			show: {
+				resource: ['audit'],
+				operation: ['deleteReport'],
+			},
+		},
+	},
 ];
 
 export async function execute(
@@ -40,6 +54,7 @@ export async function execute(
 	itemIndex: number,
 ): Promise<INodeExecutionData> {
 	const auditId = this.getNodeParameter('auditId', itemIndex, '', { extractValue: true }) as string;
+	const fileId = this.getNodeParameter('fileId', itemIndex) as string;
 
 	const query = `
 		mutation DeleteAuditReport($input: DeleteAuditReportInput!) {
@@ -56,7 +71,7 @@ export async function execute(
 						start
 						end
 					}
-					reportFile {
+					reportFiles {
 						id
 						fileName
 						downloadUrl
@@ -68,7 +83,7 @@ export async function execute(
 		}
 	`;
 
-	const responseData = await proboApiRequest.call(this, query, { input: { auditId } });
+	const responseData = await proboApiRequest.call(this, query, { input: { auditId, fileId } });
 
 	return {
 		json: responseData,
