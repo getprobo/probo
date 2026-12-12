@@ -77,7 +77,7 @@ export function accessInventoryGrantsGraphqlFilter(filters: {
         principalId: null,
         resourceId: null,
         presence: "DISAPPEARED" as const,
-        includeDisappeared: true,
+        includeDisappeared: null,
       };
     case "ALL":
       return {
@@ -85,7 +85,7 @@ export function accessInventoryGrantsGraphqlFilter(filters: {
         principalId: null,
         resourceId: null,
         presence: null,
-        includeDisappeared: true,
+        includeDisappeared: null,
       };
     case "PRESENT":
       return {

@@ -44,7 +44,7 @@ describe("access inventory grants presence filter", () => {
     });
   });
 
-  it("maps All presence to includeDisappeared without a presence constraint", () => {
+  it("maps All presence without bypassing the hide-after window", () => {
     expect(presenceFromSearchParams(new URLSearchParams("presence=all")))
       .toBe("ALL");
 
@@ -56,11 +56,11 @@ describe("access inventory grants presence filter", () => {
       principalId: null,
       resourceId: null,
       presence: null,
-      includeDisappeared: true,
+      includeDisappeared: null,
     });
   });
 
-  it("maps Disappeared to presence and includeDisappeared", () => {
+  it("maps Disappeared without bypassing the hide-after window", () => {
     expect(
       presenceFromSearchParams(new URLSearchParams("presence=disappeared")),
     ).toBe("DISAPPEARED");
@@ -73,7 +73,7 @@ describe("access inventory grants presence filter", () => {
       principalId: null,
       resourceId: null,
       presence: "DISAPPEARED",
-      includeDisappeared: true,
+      includeDisappeared: null,
     });
   });
 
