@@ -424,4 +424,7 @@ func TestSyncInventorySource_AttributeChangedDisplayName(t *testing.T) {
 	assert.Equal(t, coredata.AccessInventoryChangeTypeAttributeChanged, events[0].ChangeType)
 	require.NotNil(t, events[0].Before)
 	require.NotNil(t, events[0].After)
+	assert.JSONEq(t, `{"entitlement_display_name":"Admin (legacy)"}`, string(*events[0].Before))
+	assert.JSONEq(t, `{"entitlement_display_name":"admin"}`, string(*events[0].After))
+	assert.Nil(t, events[0].ProviderOccurredAt)
 }
