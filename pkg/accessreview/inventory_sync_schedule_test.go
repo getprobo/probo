@@ -102,7 +102,8 @@ func TestSyncNow_EnqueuesQueuedRun(t *testing.T) {
 }
 
 func TestInventorySyncScheduler_EnqueuesDueSource(t *testing.T) {
-	// Not parallel: shares the cross-tenant due-source claim queue.
+	t.Parallel()
+
 	client := test.PGClient(t)
 	ctx := context.Background()
 	logger := log.NewLogger(log.WithOutput(io.Discard))
