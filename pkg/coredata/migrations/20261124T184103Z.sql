@@ -32,7 +32,7 @@ CREATE TABLE access_inventory_change_events (
     tenant_id TEXT NOT NULL,
     organization_id TEXT NOT NULL REFERENCES organizations(id) ON UPDATE CASCADE ON DELETE CASCADE,
     access_review_source_id TEXT NOT NULL REFERENCES access_review_sources(id) ON UPDATE CASCADE ON DELETE CASCADE,
-    grant_id TEXT REFERENCES access_inventory_grants(id) ON UPDATE CASCADE ON DELETE SET NULL,
+    grant_id TEXT,
     principal_key TEXT NOT NULL,
     resource_key TEXT NOT NULL,
     entitlement_key TEXT NOT NULL,
@@ -44,6 +44,7 @@ CREATE TABLE access_inventory_change_events (
     after JSONB,
     idempotency_key TEXT NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
     UNIQUE (access_review_source_id, idempotency_key),
     CHECK (
         (change_type = 'APPEARED' AND before IS NULL AND after IS NOT NULL)
