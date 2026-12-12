@@ -134,6 +134,8 @@ func TestAccessSourceSyncRun_LoadNextQueuedForUpdateSkipLocked(t *testing.T) {
 
 func TestAccessSourceSyncRun_LoadNextQueuedForUpdateSkipLocked_SkipsSourceWithRunning(t *testing.T) {
 	// Not parallel: shares the cross-tenant QUEUED claim queue.
+	lockAccessSourceSyncRunClaimQueue(t)
+
 	client := test.PGClient(t)
 	ctx := context.Background()
 	drainInFlightAccessSourceSyncRuns(t, ctx, client)
@@ -153,6 +155,8 @@ func TestAccessSourceSyncRun_LoadNextQueuedForUpdateSkipLocked_SkipsSourceWithRu
 
 func TestAccessSourceSyncRun_LoadNextQueuedForUpdateSkipLocked_OneQueuedPerSource(t *testing.T) {
 	// Not parallel: shares the cross-tenant QUEUED claim queue.
+	lockAccessSourceSyncRunClaimQueue(t)
+
 	client := test.PGClient(t)
 	ctx := context.Background()
 	drainInFlightAccessSourceSyncRuns(t, ctx, client)
@@ -243,6 +247,7 @@ func TestAccessSourceSyncRun_LoadNextQueuedForUpdateSkipLocked_SkipLocked(t *tes
 
 func TestAccessSourceSyncRuns_LoadStaleRunningForUpdateSkipLocked(t *testing.T) {
 	t.Parallel()
+	lockAccessSourceSyncRunClaimQueue(t)
 
 	client := test.PGClient(t)
 	ctx := context.Background()
@@ -293,6 +298,7 @@ func TestAccessSourceSyncRuns_LoadStaleRunningForUpdateSkipLocked(t *testing.T) 
 
 func TestAccessSourceSyncRuns_LoadStaleRunningForUpdateSkipLocked_SkipLocked(t *testing.T) {
 	t.Parallel()
+	lockAccessSourceSyncRunClaimQueue(t)
 
 	client := test.PGClient(t)
 	ctx := context.Background()
