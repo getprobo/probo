@@ -26,6 +26,7 @@ import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
 import { TableColumnHeaderCell } from "@probo/ui/src/v2/Table/TableColumnHeaderCell";
 import { TableHeader } from "@probo/ui/src/v2/Table/TableHeader";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { Text } from "@probo/ui/src/v2/typography/Text";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useTranslation } from "react-i18next";
@@ -222,6 +223,7 @@ export function AccessInventoryGrantsList({
   }, [graphqlFilter, loadedFilterKey, refetch]);
 
   const environment = useRelayEnvironment();
+  const toast = useToast();
   const [extraSources, setExtraSources] = useState<InventorySourceOption[]>([]);
   const [sourceCursor, setSourceCursor] = useState<string | null>(
     organization.accessReviewSources?.pageInfo.endCursor ?? null,
@@ -287,6 +289,10 @@ export function AccessInventoryGrantsList({
       },
       error: () => {
         setLoadingSources(false);
+        toast.add({
+          title: t("grants.sync.errors.loadSources"),
+          type: "error",
+        });
       },
     });
   }, [
@@ -295,6 +301,73 @@ export function AccessInventoryGrantsList({
     loadingSources,
     organization.id,
     sourceCursor,
+    t,
+    toast,
+  ]);
+
+  const refreshExtraSources = useCallback(() => {
+    const firstCursor = organization.accessReviewSources?.pageInfo.endCursor ?? null;
+    if (extraSources.length === 0 || firstCursor == null) {
+      return;
+    }
+
+    const wanted = extraSources.length;
+
+    const loadPage = (after: string, collected: InventorySourceOption[]) => {
+      fetchQuery<AccessInventoryGrantsListSourcesQuery>(
+        environment,
+        accessInventoryGrantsListSourcesQuery,
+        { organizationId: organization.id, after },
+        { fetchPolicy: "network-only" },
+      ).subscribe({
+        next: (data) => {
+          const connection = data.organization?.accessReviewSources;
+          if (connection == null) {
+            return;
+          }
+
+          const next = [
+            ...collected,
+            ...connection.edges.map(({ node }) => ({
+              id: node.id,
+              name: node.name,
+              accountName: node.connectorAccount?.name,
+              lastSuccessfulSyncAt: node.lastSuccessfulSyncAt,
+              nextSyncAt: node.nextSyncAt,
+              syncConsecutiveFailures: node.syncConsecutiveFailures,
+              canSync: node.canSync,
+              latestSyncStatus: node.latestSyncRun?.status ?? null,
+            })),
+          ];
+
+          if (
+            connection.pageInfo.hasNextPage
+            && next.length < wanted
+            && connection.pageInfo.endCursor != null
+          ) {
+            loadPage(connection.pageInfo.endCursor, next);
+            return;
+          }
+
+          setExtraSources(next);
+        },
+        error: () => {
+          toast.add({
+            title: t("grants.sync.errors.loadSources"),
+            type: "error",
+          });
+        },
+      });
+    };
+
+    loadPage(firstCursor, []);
+  }, [
+    environment,
+    extraSources.length,
+    organization.accessReviewSources?.pageInfo.endCursor,
+    organization.id,
+    t,
+    toast,
   ]);
 
   const edges = organization.accessInventoryGrants.edges;
@@ -321,7 +394,10 @@ export function AccessInventoryGrantsList({
           {t("grants.actions.loadMoreSources")}
         </Button>
       )}
-      <AccessInventorySourceSyncStatus sources={sources} />
+      <AccessInventorySourceSyncStatus
+        sources={sources}
+        onSynced={refreshExtraSources}
+      />
       {edges.length === 0
         ? (
             <Card variant="soft" size={2}>

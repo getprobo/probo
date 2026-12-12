@@ -44,8 +44,15 @@
       "next": "Next sync: {{time}}",
       "failures": "Consecutive failures: {{count}}",
       "latest": "Latest run: {{status}}",
+      "statuses": {
+        "queued": "Queued",
+        "running": "Running",
+        "success": "Succeeded",
+        "failed": "Failed"
+      },
       "errors": {
-        "sync": "Could not start sync"
+        "sync": "Could not start sync",
+        "loadSources": "Could not load more sources"
       }
     }
   }

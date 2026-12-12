@@ -44,8 +44,15 @@
       "next": "Prochaine synchronisation : {{time}}",
       "failures": "Échecs consécutifs : {{count}}",
       "latest": "Dernière exécution : {{status}}",
+      "statuses": {
+        "queued": "En file d'attente",
+        "running": "En cours",
+        "success": "Réussie",
+        "failed": "Échouée"
+      },
       "errors": {
-        "sync": "Impossible de démarrer la synchronisation"
+        "sync": "Impossible de démarrer la synchronisation",
+        "loadSources": "Impossible de charger plus de sources"
       }
     }
   }
