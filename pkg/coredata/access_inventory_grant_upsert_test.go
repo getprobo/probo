@@ -344,8 +344,7 @@ func TestAccessInventoryGrantRejectsCrossSourcePrincipal(t *testing.T) {
 	})
 	require.Error(t, err)
 
-	var pgErr *pgconn.PgError
-
-	require.True(t, errors.As(err, &pgErr))
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
+	require.True(t, ok)
 	assert.Equal(t, "23503", pgErr.Code)
 }
