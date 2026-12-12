@@ -19,9 +19,8 @@
 -- SOFTWARE.
 
 -- Live inventory source sync runs (AR-P1-03). Claim/stale helpers use
--- FOR UPDATE SKIP LOCKED. Change events may reference a completed run; the
--- composite FK keeps tenant/org/source aligned while only sync_run_id is
--- cleared on run delete.
+-- FOR UPDATE SKIP LOCKED. Change events store the source run id without a
+-- foreign key, so deleting a run does not rewrite historical events.
 
 CREATE TYPE access_source_sync_run_status AS ENUM (
     'QUEUED',
@@ -44,10 +43,3 @@ CREATE TABLE access_source_sync_runs (
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
     UNIQUE (tenant_id, organization_id, access_review_source_id, id)
 );
-
-ALTER TABLE access_inventory_change_events
-    ADD CONSTRAINT access_inventory_change_events_sync_run_id_fkey
-    FOREIGN KEY (tenant_id, organization_id, access_review_source_id, sync_run_id)
-    REFERENCES access_source_sync_runs (tenant_id, organization_id, access_review_source_id, id)
-    ON UPDATE CASCADE
-    ON DELETE SET NULL (sync_run_id);

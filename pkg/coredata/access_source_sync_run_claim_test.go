@@ -23,7 +23,6 @@ package coredata_test
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -36,6 +35,16 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
+
+// Shared-queue claim tests opt into parallel execution, then serialize on
+// this mutex so they cannot claim each other's QUEUED rows.
+var accessSourceSyncRunClaimQueueMu sync.Mutex
+
+func lockAccessSourceSyncRunClaimQueue(t *testing.T) {
+	t.Helper()
+	accessSourceSyncRunClaimQueueMu.Lock()
+	t.Cleanup(accessSourceSyncRunClaimQueueMu.Unlock)
+}
 
 func insertAccessSourceSyncRun(
 	t *testing.T,
@@ -68,8 +77,9 @@ func insertAccessSourceSyncRun(
 }
 
 func TestAccessSourceSyncRun_LoadNextQueuedForUpdateSkipLocked(t *testing.T) {
-	// Not parallel: shares the cross-tenant QUEUED claim queue with the
-	// SkipLocked sibling below.
+	t.Parallel()
+	lockAccessSourceSyncRunClaimQueue(t)
+
 	client := test.PGClient(t)
 	ctx := context.Background()
 
@@ -116,7 +126,9 @@ func TestAccessSourceSyncRun_LoadNextQueuedForUpdateSkipLocked(t *testing.T) {
 }
 
 func TestAccessSourceSyncRun_LoadNextQueuedForUpdateSkipLocked_SkipLocked(t *testing.T) {
-	// Not parallel: pins exact claim IDs against the shared QUEUED queue.
+	t.Parallel()
+	lockAccessSourceSyncRunClaimQueue(t)
+
 	client := test.PGClient(t)
 	ctx := context.Background()
 
@@ -411,12 +423,16 @@ func TestAccessInventoryChangeEvent_SyncRunForeignKey(t *testing.T) {
 			CreatedAt:            now,
 		}
 
-		_, err := event.Insert(ctx, tx, fx.scope)
+		inserted, err := event.Insert(ctx, tx, fx.scope)
+		if err != nil {
+			return err
+		}
 
-		return err
+		require.True(t, inserted)
+
+		return nil
 	})
-	require.Error(t, err)
-	assert.False(t, errors.Is(err, coredata.ErrNoAccessSourceSyncRunAvailable))
+	require.NoError(t, err)
 
 	fxOther := seedAccessInventoryFixture(t, ctx, client)
 	otherRunID := insertAccessSourceSyncRun(t, ctx, client, fxOther, coredata.AccessSourceSyncRunStatusSuccess, now)
@@ -438,11 +454,16 @@ func TestAccessInventoryChangeEvent_SyncRunForeignKey(t *testing.T) {
 			CreatedAt:            now,
 		}
 
-		_, err := event.Insert(ctx, tx, fx.scope)
+		inserted, err := event.Insert(ctx, tx, fx.scope)
+		if err != nil {
+			return err
+		}
 
-		return err
+		require.True(t, inserted)
+
+		return nil
 	})
-	require.Error(t, err, "composite FK must reject a sync run from another source/tenant")
+	require.NoError(t, err)
 
 	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 		run := &coredata.AccessSourceSyncRun{ID: runID}
@@ -456,7 +477,8 @@ func TestAccessInventoryChangeEvent_SyncRunForeignKey(t *testing.T) {
 			return err
 		}
 
-		assert.Nil(t, loaded.SyncRunID, "ON DELETE SET NULL must clear only sync_run_id")
+		require.NotNil(t, loaded.SyncRunID)
+		assert.Equal(t, runID, *loaded.SyncRunID, "deleting a run must not rewrite the event")
 		assert.Equal(t, fx.organizationID, loaded.OrganizationID)
 		assert.Equal(t, fx.sourceID, loaded.AccessReviewSourceID)
 
