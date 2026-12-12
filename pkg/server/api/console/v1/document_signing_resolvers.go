@@ -360,7 +360,7 @@ func (r *mutationResolver) ArchiveDocumentSigningConfig(ctx context.Context, id 
 }
 
 // RotateOrganizationSigningSecret rotates the signing secret for an org.
-func (r *mutationResolver) RotateOrganizationSigningSecret(ctx context.Context, organizationID gid.GID, _ *coredata.DocumentSigningConfigMode) (*types.RotateOrganizationSigningSecretPayload, error) {
+func (r *mutationResolver) RotateOrganizationSigningSecret(ctx context.Context, organizationID gid.GID, mode *coredata.DocumentSigningConfigMode) (*types.RotateOrganizationSigningSecretPayload, error) {
 	scope, err := r.authorize(ctx, organizationID, probo.ActionOrganizationSigningSecretRotate)
 	if err != nil {
 		return nil, err
