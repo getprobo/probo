@@ -58,7 +58,7 @@ func claimDueInventorySyncSchedule(
 
 	var last coredata.AccessReviewSource
 
-	for attempt := 0; attempt < 40; attempt++ {
+	for attempt := range 40 {
 		require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
 			source := &coredata.AccessReviewSource{}
 			if err := source.LoadByID(ctx, tx, scope, sourceID); err != nil {
