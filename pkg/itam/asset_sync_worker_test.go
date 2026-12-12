@@ -22,6 +22,7 @@ package itam_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"slices"
 	"testing"
@@ -93,6 +94,19 @@ func TestAssetSync_ImportsAWSTags(t *testing.T) {
 		},
 		loadAssetTagNames(t, seeded, asset.ID),
 	)
+	added, removed := tagChangeNames(loadAssetChangeEvents(t, seeded, asset.ID))
+	assert.ElementsMatch(
+		t,
+		[]string{
+			"aws/Environment:prod",
+			"aws/Team:web",
+			"aws/region:us-east-1",
+			"aws/account:222222222222",
+		},
+		added,
+	)
+	assert.Empty(t, removed)
+	assertImportedTagEvents(t, loadAssetChangeEvents(t, seeded, asset.ID))
 
 	now := time.Now()
 	kept := &coredata.Tag{
@@ -141,6 +155,36 @@ func TestAssetSync_ImportsAWSTags(t *testing.T) {
 		},
 		loadAssetTagNames(t, seeded, asset.ID),
 	)
+	added, removed = tagChangeNames(loadAssetChangeEvents(t, seeded, asset.ID))
+	assert.ElementsMatch(
+		t,
+		[]string{
+			"aws/Environment:prod",
+			"aws/Environment:dev",
+			"aws/Team:web",
+			"aws/region:us-east-1",
+			"aws/account:222222222222",
+		},
+		added,
+	)
+	assert.ElementsMatch(t, []string{"aws/Environment:prod", "aws/Team:web"}, removed)
+
+	makeAccountDue(t, seeded)
+	syncAccount(t, seeded, listers)
+
+	added, removed = tagChangeNames(loadAssetChangeEvents(t, seeded, asset.ID))
+	assert.ElementsMatch(
+		t,
+		[]string{
+			"aws/Environment:prod",
+			"aws/Environment:dev",
+			"aws/Team:web",
+			"aws/region:us-east-1",
+			"aws/account:222222222222",
+		},
+		added,
+	)
+	assert.ElementsMatch(t, []string{"aws/Environment:prod", "aws/Team:web"}, removed)
 }
 
 func TestAssetSync_RecordsDiscoveredRow(t *testing.T) {
@@ -366,8 +410,8 @@ func TestAssetSync_FailedKindDoesNotMoveLastSeen(t *testing.T) {
 	assert.Equal(t, itam.AssetSyncFailureMessageForTest(), *sync.Error)
 	assert.NotContains(t, *sync.Error, "secret-token")
 	assert.Equal(t, awsSyncKinds(itam.CloudFrontDistributionKind), sync.CompletedKinds)
-	assert.Equal(t, 1, countAssetChangeEvents(t, seeded, distribution.ID))
-	assert.Equal(t, 2, countAssetChangeEvents(t, seeded, instance.ID))
+	assert.Equal(t, 2, countAssetChangeEvents(t, seeded, distribution.ID))
+	assert.Equal(t, 4, countAssetChangeEvents(t, seeded, instance.ID))
 
 	_, err := itam.ClaimAssetSyncForTest(
 		itam.NewAssetSyncHandlerWithListersForTest(seeded.pg, seeded.opener, nil),
@@ -835,11 +879,98 @@ func TestAssetSync_UnchangedListWritesChangeEvent(t *testing.T) {
 	syncAccount(t, seeded, listers)
 
 	events := loadAssetChangeEvents(t, seeded, asset.ID)
-	require.Len(t, events, 2)
-	assert.Equal(t, coredata.AssetChangeTypeCreated, events[0].ChangeType)
-	assert.Equal(t, coredata.AssetChangeTypeUpdated, events[1].ChangeType)
-	assert.Contains(t, string(events[1].After), "last_seen_at")
-	assert.NotContains(t, string(events[1].After), `"name"`)
+	require.Len(t, events, 4)
+
+	var created int
+	var refreshes int
+
+	for _, event := range events {
+		if event.ChangeType == coredata.AssetChangeTypeCreated {
+			created++
+
+			continue
+		}
+
+		if !payloadHas(event.After, "last_seen_at") {
+			continue
+		}
+
+		refreshes++
+		assert.False(t, payloadHas(event.After, "name"))
+	}
+
+	assert.Equal(t, 1, created)
+	assert.Equal(t, 1, refreshes)
+	added, removed := tagChangeNames(events)
+	assert.ElementsMatch(t, []string{"aws/region:us-east-1", "aws/account:222222222222"}, added)
+	assert.Empty(t, removed)
+}
+
+func tagChangeNames(events coredata.AssetChangeEvents) (added []string, removed []string) {
+	for _, event := range events {
+		addedName, addedOK := tagPayloadName(event.After)
+		removedName, removedOK := tagPayloadName(event.Before)
+
+		if addedOK && !removedOK {
+			added = append(added, addedName)
+		}
+
+		if removedOK && !addedOK {
+			removed = append(removed, removedName)
+		}
+	}
+
+	return added, removed
+}
+
+func tagPayloadName(raw json.RawMessage) (string, bool) {
+	if len(raw) == 0 {
+		return "", false
+	}
+
+	var payload map[string]any
+	if json.Unmarshal(raw, &payload) != nil {
+		return "", false
+	}
+
+	name, ok := payload["tags"].(string)
+	if !ok || name == "" {
+		return "", false
+	}
+
+	return name, true
+}
+
+func payloadHas(raw json.RawMessage, key string) bool {
+	var payload map[string]any
+	if json.Unmarshal(raw, &payload) != nil {
+		return false
+	}
+
+	_, ok := payload[key]
+
+	return ok
+}
+
+func assertImportedTagEvents(t *testing.T, events coredata.AssetChangeEvents) {
+	t.Helper()
+
+	var tagged int
+
+	for _, event := range events {
+		_, added := tagPayloadName(event.After)
+		_, removed := tagPayloadName(event.Before)
+		if !added && !removed {
+			continue
+		}
+
+		tagged++
+		require.NotNil(t, event.AssetSyncID)
+		assert.Nil(t, event.ActorID)
+		assert.Equal(t, coredata.AssetChangeTypeUpdated, event.ChangeType)
+	}
+
+	require.NotZero(t, tagged)
 }
 
 func countAssetChangeEvents(t *testing.T, seeded seededAWS, assetID gid.GID) int {

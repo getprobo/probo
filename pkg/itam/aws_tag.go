@@ -149,6 +149,7 @@ func (h *assetSyncHandler) assignDiscoveredTags(
 	account *coredata.ConnectorAccount,
 	pending []pendingAsset,
 	written coredata.Assets,
+	syncID gid.GID,
 ) error {
 	if len(written) == 0 {
 		return nil
@@ -286,7 +287,8 @@ func (h *assetSyncHandler) assignDiscoveredTags(
 		}
 	}
 
-	if err := assignments.InsertNew(ctx, tx, scope); err != nil {
+	inserted, err := assignments.InsertNew(ctx, tx, scope)
+	if err != nil {
 		return err
 	}
 
@@ -295,8 +297,7 @@ func (h *assetSyncHandler) assignDiscoveredTags(
 		resourceIDs[i] = item.asset.ID
 	}
 
-	var removed coredata.TagAssignments
-	if err := removed.DeleteAWSImportedExcept(
+	removed, err := coredata.DeleteAWSImportedExcept(
 		ctx,
 		tx,
 		scope,
@@ -304,12 +305,85 @@ func (h *assetSyncHandler) assignDiscoveredTags(
 		resourceIDs,
 		desiredResourceIDs,
 		desiredNames,
+	)
+	if err != nil {
+		return err
+	}
+
+	if err := recordImportedTagChanges(
+		ctx,
+		tx,
+		scope,
+		account.OrganizationID,
+		syncID,
+		now,
+		inserted,
+		removed,
+		tagIDByName,
 	); err != nil {
 		return err
 	}
 
 	if err := coredata.RefreshSearchTagVectors(ctx, tx, resourceIDs); err != nil {
 		return fmt.Errorf("cannot refresh search tag vectors: %w", err)
+	}
+
+	return nil
+}
+
+func recordImportedTagChanges(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	syncID gid.GID,
+	observedAt time.Time,
+	inserted coredata.TagAssignments,
+	removed []coredata.ImportedTagRemoval,
+	tagIDByName map[string]gid.GID,
+) error {
+	nameByID := make(map[gid.GID]string, len(tagIDByName))
+	for name, id := range tagIDByName {
+		nameByID[id] = name
+	}
+
+	changes := make([]coredata.AssetTagChange, 0, len(inserted)+len(removed))
+
+	for _, assignment := range inserted {
+		name, ok := nameByID[assignment.TagID]
+		if !ok {
+			return fmt.Errorf("cannot record imported tag change")
+		}
+
+		changes = append(changes, coredata.AssetTagChange{
+			AssetID: assignment.ResourceID,
+			Name:    name,
+			Added:   true,
+		})
+	}
+
+	for _, item := range removed {
+		changes = append(changes, coredata.AssetTagChange{
+			AssetID: item.ResourceID,
+			Name:    item.Name,
+			Added:   false,
+		})
+	}
+
+	events, err := coredata.NewAssetTagChangeEvents(
+		scope.GetTenantID(),
+		organizationID,
+		changes,
+		&syncID,
+		nil,
+		observedAt,
+	)
+	if err != nil {
+		return err
+	}
+
+	if err := events.Insert(ctx, tx, scope); err != nil {
+		return fmt.Errorf("cannot insert asset tag change events: %w", err)
 	}
 
 	return nil

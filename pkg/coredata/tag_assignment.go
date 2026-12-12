@@ -44,6 +44,11 @@ type (
 	}
 
 	TagAssignments []*TagAssignment
+
+	ImportedTagRemoval struct {
+		ResourceID gid.GID `db:"resource_id"`
+		Name       string  `db:"name"`
+	}
 )
 
 func (a TagAssignment) CursorKey(orderBy TagAssignmentOrderField) page.CursorKey {
@@ -189,14 +194,15 @@ WHERE
 	return nil
 }
 
-// InsertNew links each assignment. A pair that already exists is left as it is.
+// InsertNew links each assignment. A pair that already exists is left as it
+// is and is absent from the returned rows.
 func (as TagAssignments) InsertNew(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
-) error {
+) (TagAssignments, error) {
 	if len(as) == 0 {
-		return nil
+		return nil, nil
 	}
 
 	ids := make([]string, len(as))
@@ -237,6 +243,12 @@ FROM unnest(
 	@created_ats::timestamptz[]
 ) AS incoming(id, organization_id, resource_id, tag_id, created_at)
 ON CONFLICT (resource_id, tag_id) DO NOTHING
+RETURNING
+	id,
+	organization_id,
+	resource_id,
+	tag_id,
+	created_at
 `
 
 	args := pgx.StrictNamedArgs{
@@ -248,18 +260,24 @@ ON CONFLICT (resource_id, tag_id) DO NOTHING
 		"created_ats":      createdAts,
 	}
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
-		return fmt.Errorf("cannot insert tag assignments: %w", err)
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot insert tag assignments: %w", err)
 	}
 
-	return nil
+	inserted, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[TagAssignment])
+	if err != nil {
+		return nil, fmt.Errorf("cannot collect inserted tag assignments: %w", err)
+	}
+
+	return inserted, nil
 }
 
 // DeleteAWSImportedExcept removes aws/ assignments on these resources whose
 // names are not in the desired pairs. desiredResourceIDs and desiredNames are
 // parallel and may be empty, which removes every aws/ assignment on the
-// resources.
-func (as *TagAssignments) DeleteAWSImportedExcept(
+// resources. The returned rows are the assignments that were removed.
+func DeleteAWSImportedExcept(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
@@ -267,9 +285,9 @@ func (as *TagAssignments) DeleteAWSImportedExcept(
 	resourceIDs []gid.GID,
 	desiredResourceIDs []string,
 	desiredNames []string,
-) error {
+) ([]ImportedTagRemoval, error) {
 	if len(resourceIDs) == 0 {
-		return nil
+		return nil, nil
 	}
 
 	if desiredResourceIDs == nil {
@@ -281,25 +299,37 @@ func (as *TagAssignments) DeleteAWSImportedExcept(
 	}
 
 	q := `
-DELETE FROM tag_assignments
-WHERE
-	%s
-	AND resource_id = ANY(@resource_ids::text[])
-	AND tag_id IN (
-		SELECT tags.id
-		FROM tags
-		WHERE tags.organization_id = @organization_id
-		AND tags.name LIKE @aws_tag_prefix
-		AND NOT EXISTS (
-			SELECT 1
-			FROM unnest(
-				@desired_resource_ids::text[],
-				@desired_names::text[]
-			) AS desired(resource_id, name)
-			WHERE desired.resource_id = tag_assignments.resource_id
-			AND desired.name = tags.name
+WITH deleted AS (
+	DELETE FROM tag_assignments
+	WHERE
+		%s
+		AND resource_id = ANY(@resource_ids::text[])
+		AND tag_id IN (
+			SELECT tags.id
+			FROM tags
+			WHERE tags.organization_id = @organization_id
+			AND tags.name LIKE @aws_tag_prefix
+			AND NOT EXISTS (
+				SELECT 1
+				FROM unnest(
+					@desired_resource_ids::text[],
+					@desired_names::text[]
+				) AS desired(resource_id, name)
+				WHERE desired.resource_id = tag_assignments.resource_id
+				AND desired.name = tags.name
+			)
 		)
-	)
+	RETURNING
+		resource_id,
+		tag_id
+)
+SELECT
+	deleted.resource_id,
+	tags.name
+FROM
+	deleted
+INNER JOIN
+	tags ON tags.id = deleted.tag_id
 `
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
@@ -313,11 +343,17 @@ WHERE
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	if _, err := conn.Exec(ctx, q, args); err != nil {
-		return fmt.Errorf("cannot delete imported aws tag assignments: %w", err)
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot delete imported aws tag assignments: %w", err)
 	}
 
-	return nil
+	removed, err := pgx.CollectRows(rows, pgx.RowToStructByName[ImportedTagRemoval])
+	if err != nil {
+		return nil, fmt.Errorf("cannot collect removed imported tags: %w", err)
+	}
+
+	return removed, nil
 }
 
 func (as *TagAssignments) LoadByTagID(

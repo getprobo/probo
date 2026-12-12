@@ -65,6 +65,13 @@ type (
 		BusinessFunctions *AssetLinkChange
 		RecordLastSeen    bool
 	}
+
+	// AssetTagChange is one tag added to or removed from an asset.
+	AssetTagChange struct {
+		AssetID gid.GID
+		Name    string
+		Added   bool
+	}
 )
 
 func (e AssetChangeEvent) CursorKey(orderBy AssetChangeEventOrderField) page.CursorKey {
@@ -361,6 +368,51 @@ FROM unnest(
 	}
 
 	return nil
+}
+
+// NewAssetTagChangeEvents builds one updated event per tag name. An empty
+// name is skipped. Adding and removing the same name are separate events.
+func NewAssetTagChangeEvents(
+	tenantID gid.TenantID,
+	organizationID gid.GID,
+	changes []AssetTagChange,
+	syncID *gid.GID,
+	actorID *gid.GID,
+	observedAt time.Time,
+) (AssetChangeEvents, error) {
+	events := make(AssetChangeEvents, 0, len(changes))
+
+	for _, change := range changes {
+		if change.Name == "" {
+			continue
+		}
+
+		payload, err := json.Marshal(map[string]string{"tags": change.Name})
+		if err != nil {
+			return nil, fmt.Errorf("cannot encode asset tag change: %w", err)
+		}
+
+		before := json.RawMessage(`{}`)
+		after := json.RawMessage(payload)
+
+		if !change.Added {
+			before, after = after, before
+		}
+
+		events = append(events, &AssetChangeEvent{
+			ID:             gid.New(tenantID, AssetChangeEventEntityType),
+			OrganizationID: organizationID,
+			AssetID:        change.AssetID,
+			ObservedAt:     observedAt,
+			AssetSyncID:    syncID,
+			ActorID:        actorID,
+			ChangeType:     AssetChangeTypeUpdated,
+			Before:         before,
+			After:          after,
+		})
+	}
+
+	return events, nil
 }
 
 func DiscoveredAssetChangeEvents(

@@ -23,6 +23,9 @@ export type AssetChangeKind = "changed" | "added" | "removed";
 export interface AssetChangeClause {
   field: string;
   change: AssetChangeKind;
+  // label is the text the sentence uses for this clause. A tag change
+  // carries the tag name so the added and removed sentences can name it.
+  label?: string;
 }
 
 export type AssetChangeSentence
@@ -93,8 +96,14 @@ function changeClauses(
 
   const fields = new Set([...Object.keys(previous), ...Object.keys(next)]);
   const clauses: AssetChangeClause[] = [];
+  const tags = namedTagClauses(previous.tags, next.tags);
 
   for (const field of orderedFields(fields)) {
+    if (field === "tags" && tags != null) {
+      clauses.push(...tags);
+      continue;
+    }
+
     const change = fieldChange(previous[field], next[field], field in previous, field in next);
     if (change != null) {
       clauses.push({ field, change });
@@ -102,6 +111,66 @@ function changeClauses(
   }
 
   return clauses;
+}
+
+function namedTagClauses(before: unknown, after: unknown): AssetChangeClause[] | null {
+  const previous = tagNames(before);
+  const next = tagNames(after);
+  if (previous == null || next == null) {
+    return null;
+  }
+
+  const beforeNames = new Set(previous);
+  const afterNames = new Set(next);
+  const clauses: AssetChangeClause[] = [];
+  const seen = new Set<string>();
+
+  for (const name of next) {
+    if (beforeNames.has(name) || seen.has(name)) {
+      continue;
+    }
+
+    seen.add(name);
+    clauses.push({ field: "tags", change: "added", label: name });
+  }
+
+  for (const name of previous) {
+    if (afterNames.has(name) || seen.has(`removed:${name}`)) {
+      continue;
+    }
+
+    seen.add(`removed:${name}`);
+    clauses.push({ field: "tags", change: "removed", label: name });
+  }
+
+  return clauses;
+}
+
+function tagNames(value: unknown): string[] | null {
+  if (value == null) {
+    return [];
+  }
+
+  if (typeof value === "string") {
+    return value === "" ? [] : [value];
+  }
+
+  if (!Array.isArray(value)) {
+    return null;
+  }
+
+  const names: string[] = [];
+  for (const item of value) {
+    if (typeof item !== "string") {
+      return null;
+    }
+
+    if (item !== "") {
+      names.push(item);
+    }
+  }
+
+  return names;
 }
 
 function orderedFields(fields: Set<string>): string[] {

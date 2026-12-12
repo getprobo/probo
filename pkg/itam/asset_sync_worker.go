@@ -549,7 +549,7 @@ func (h *assetSyncHandler) store(
 			return err
 		}
 
-		if err := h.assignDiscoveredTags(ctx, tx, scope, account, pending, written); err != nil {
+		if err := h.assignDiscoveredTags(ctx, tx, scope, account, pending, written, sync.ID); err != nil {
 			return err
 		}
 

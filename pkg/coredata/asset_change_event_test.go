@@ -155,6 +155,69 @@ func TestDiffAssetChange_Deactivate(t *testing.T) {
 	assert.Contains(t, string(after), `"status":"DEACTIVATED"`)
 }
 
+func TestNewAssetTagChangeEvents_NamesAddedAndRemovedTags(t *testing.T) {
+	t.Parallel()
+
+	tenantID := gid.NewTenantID()
+	organizationID := gid.New(tenantID, OrganizationEntityType)
+	assetID := gid.New(tenantID, AssetEntityType)
+	syncID := gid.New(tenantID, AssetSyncEntityType)
+	actorID := gid.New(tenantID, MembershipProfileEntityType)
+	observedAt := time.Date(2026, 12, 12, 10, 0, 0, 0, time.UTC)
+
+	added, err := NewAssetTagChangeEvents(
+		tenantID,
+		organizationID,
+		[]AssetTagChange{{
+			AssetID: assetID,
+			Name:    "aws/Environment:prod",
+			Added:   true,
+		}},
+		&syncID,
+		nil,
+		observedAt,
+	)
+	require.NoError(t, err)
+	require.Len(t, added, 1)
+	assert.Equal(t, AssetChangeTypeUpdated, added[0].ChangeType)
+	assert.Equal(t, assetID, added[0].AssetID)
+	assert.Equal(t, &syncID, added[0].AssetSyncID)
+	assert.Nil(t, added[0].ActorID)
+	assert.JSONEq(t, `{}`, string(added[0].Before))
+	assert.JSONEq(t, `{"tags":"aws/Environment:prod"}`, string(added[0].After))
+
+	removed, err := NewAssetTagChangeEvents(
+		tenantID,
+		organizationID,
+		[]AssetTagChange{{
+			AssetID: assetID,
+			Name:    "aws/Team:web",
+			Added:   false,
+		}},
+		nil,
+		&actorID,
+		observedAt,
+	)
+	require.NoError(t, err)
+	require.Len(t, removed, 1)
+	assert.Equal(t, AssetChangeTypeUpdated, removed[0].ChangeType)
+	assert.Nil(t, removed[0].AssetSyncID)
+	assert.Equal(t, &actorID, removed[0].ActorID)
+	assert.JSONEq(t, `{"tags":"aws/Team:web"}`, string(removed[0].Before))
+	assert.JSONEq(t, `{}`, string(removed[0].After))
+
+	skipped, err := NewAssetTagChangeEvents(
+		tenantID,
+		organizationID,
+		[]AssetTagChange{{AssetID: assetID, Name: "", Added: true}},
+		nil,
+		nil,
+		observedAt,
+	)
+	require.NoError(t, err)
+	assert.Empty(t, skipped)
+}
+
 func sampleAsset() *Asset {
 	seen := time.Date(2026, 11, 27, 12, 0, 0, 0, time.UTC)
 	kind := "aws.cloudfront.distribution"

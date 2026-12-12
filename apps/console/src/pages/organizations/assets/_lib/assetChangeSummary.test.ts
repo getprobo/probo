@@ -41,7 +41,43 @@ describe("assetChangeSummary", () => {
   it("says a field that appears was added", () => {
     expect(assetChangeSummary("UPDATED", "{}", "{\"tags\":[\"aws/region:eu\"]}")).toEqual({
       kind: "updated",
-      clauses: [{ field: "tags", change: "added" }],
+      clauses: [{ field: "tags", change: "added", label: "aws/region:eu" }],
+    });
+  });
+
+  it("names one tag that was added", () => {
+    expect(assetChangeSummary(
+      "UPDATED",
+      "{}",
+      "{\"tags\":\"aws/Environment:prod\"}",
+    )).toEqual({
+      kind: "updated",
+      clauses: [{ field: "tags", change: "added", label: "aws/Environment:prod" }],
+    });
+  });
+
+  it("names one tag that was removed", () => {
+    expect(assetChangeSummary(
+      "UPDATED",
+      "{\"tags\":\"aws/Team:web\"}",
+      "{}",
+    )).toEqual({
+      kind: "updated",
+      clauses: [{ field: "tags", change: "removed", label: "aws/Team:web" }],
+    });
+  });
+
+  it("names each tag when several change together", () => {
+    expect(assetChangeSummary(
+      "UPDATED",
+      "{\"tags\":[\"aws/Team:web\",\"aws/region:eu\"]}",
+      "{\"tags\":[\"aws/region:eu\",\"aws/Environment:dev\"]}",
+    )).toEqual({
+      kind: "updated",
+      clauses: [
+        { field: "tags", change: "added", label: "aws/Environment:dev" },
+        { field: "tags", change: "removed", label: "aws/Team:web" },
+      ],
     });
   });
 

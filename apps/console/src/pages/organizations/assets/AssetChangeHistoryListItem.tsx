@@ -30,12 +30,8 @@ import { graphql } from "relay-runtime";
 import type { AssetChangeHistoryListItem_event$key } from "#/__generated__/core/AssetChangeHistoryListItem_event.graphql";
 
 import { assetChangeHistory, assetChangeLine, historyColumnWidth } from "./_components/variants";
-import {
-  type AssetChangeClause,
-  type AssetChangeSentence,
-  assetChangeSummary,
-} from "./_lib/assetChangeSummary";
-import { joinPhrases } from "./_lib/joinPhrases";
+import { assetChangeSentence } from "./_lib/assetChangeSentence";
+import { assetChangeSummary } from "./_lib/assetChangeSummary";
 import { type ChangeDiffKind, jsonChangeDiff } from "./_lib/jsonChangeDiff";
 
 const assetChangeHistoryListItemFragment = graphql`
@@ -62,7 +58,7 @@ export function AssetChangeHistoryListItem(props: AssetChangeHistoryListItemProp
   const { time, shortColumn, changeColumn } = assetChangeHistory();
   const actor = event.actor?.fullName
     ?? (event.assetSyncId != null ? t("details.history.sync") : t("list.emptyValue"));
-  const sentence = changeSentence(
+  const sentence = assetChangeSentence(
     assetChangeSummary(event.changeType, event.before, event.after),
     (key, values) => t(key, values),
   );
@@ -118,41 +114,6 @@ function AssetChangeDiff({ before, after, label }: {
       ))}
     </pre>
   );
-}
-
-function changeSentence(
-  summary: AssetChangeSentence,
-  translate: (key: string, values?: Record<string, string>) => string,
-): string {
-  if (summary.kind === "created") {
-    return translate("details.history.sentences.created");
-  }
-
-  if (summary.kind === "recorded") {
-    return translate("details.history.sentences.recorded");
-  }
-
-  const clauses = summary.clauses.map(clause => clauseSentence(clause, translate));
-  const changes = joinPhrases(translate, clauses);
-  if (summary.kind === "deactivated") {
-    return changes === ""
-      ? translate("details.history.sentences.deactivated")
-      : translate("details.history.sentences.deactivatedMore", { changes });
-  }
-
-  return changes;
-}
-
-function clauseSentence(
-  clause: AssetChangeClause,
-  translate: (key: string, values?: Record<string, string>) => string,
-): string {
-  const field = translate(`details.history.fields.${clause.field}`, { defaultValue: "" });
-  if (field === "") {
-    return translate(`details.history.sentences.${clause.change}Unknown`);
-  }
-
-  return translate(`details.history.sentences.${clause.change}`, { field });
 }
 
 function lineMark(kind: ChangeDiffKind): string {

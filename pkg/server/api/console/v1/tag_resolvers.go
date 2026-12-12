@@ -132,6 +132,7 @@ func (r *mutationResolver) AttachTag(ctx context.Context, input types.AttachTagI
 		tag.AttachRequest{
 			ResourceID: input.ResourceID,
 			TagID:      input.TagID,
+			IdentityID: callerIdentityID(ctx),
 		},
 	)
 	if err != nil {
@@ -171,6 +172,7 @@ func (r *mutationResolver) DetachTag(ctx context.Context, input types.DetachTagI
 		tag.DetachRequest{
 			ResourceID: input.ResourceID,
 			TagID:      input.TagID,
+			IdentityID: callerIdentityID(ctx),
 		},
 	)
 	if err != nil {

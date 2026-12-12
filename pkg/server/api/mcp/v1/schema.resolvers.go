@@ -12591,6 +12591,7 @@ func (r *Resolver) AttachTagTool(ctx context.Context, req *mcp.CallToolRequest, 
 		tag.AttachRequest{
 			ResourceID: input.ResourceID,
 			TagID:      input.TagID,
+			IdentityID: callerIdentityID(ctx),
 		},
 	)
 	if err != nil {
@@ -12614,6 +12615,7 @@ func (r *Resolver) DetachTagTool(ctx context.Context, req *mcp.CallToolRequest, 
 		tag.DetachRequest{
 			ResourceID: input.ResourceID,
 			TagID:      input.TagID,
+			IdentityID: callerIdentityID(ctx),
 		},
 	)
 	if err != nil {
