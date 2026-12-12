@@ -21,44 +21,91 @@
 import { useCallback, useMemo } from "react";
 import { useSearchParams } from "react-router";
 
-export const accessInventoryGrantPresences = ["PRESENT", "DISAPPEARED"] as const;
+export const accessInventoryGrantPresences = [
+  "PRESENT",
+  "DISAPPEARED",
+  "ALL",
+] as const;
+
 export type AccessInventoryGrantPresenceFilter
   = (typeof accessInventoryGrantPresences)[number];
+
+export const defaultAccessInventoryGrantPresence
+  = "PRESENT" satisfies AccessInventoryGrantPresenceFilter;
 
 const presenceParam = {
   PRESENT: "present",
   DISAPPEARED: "disappeared",
+  ALL: "all",
 } as const;
 
-function isPresenceFilter(value: string): value is AccessInventoryGrantPresenceFilter {
+function isPresenceFilter(
+  value: string,
+): value is AccessInventoryGrantPresenceFilter {
   return (accessInventoryGrantPresences as readonly string[]).includes(value);
 }
 
-function presenceFromParam(value: string): AccessInventoryGrantPresenceFilter | null {
-  if (value === "present") {
-    return "PRESENT";
+function preserveLegacyIncludeDisappeared(next: URLSearchParams) {
+  if (
+    next.get("presence") == null
+    && next.get("includeDisappeared") === "1"
+  ) {
+    next.set("presence", "all");
   }
+  next.delete("includeDisappeared");
+}
+
+export function presenceFromSearchParams(
+  searchParams: URLSearchParams,
+): AccessInventoryGrantPresenceFilter {
+  const value = searchParams.get("presence") ?? "";
   if (value === "disappeared") {
     return "DISAPPEARED";
   }
-  return null;
+  if (value === "all") {
+    return "ALL";
+  }
+  if (value === "present") {
+    return "PRESENT";
+  }
+  // Legacy Include disappeared toggle bookmark → All presence.
+  if (value === "" && searchParams.get("includeDisappeared") === "1") {
+    return "ALL";
+  }
+  // Absent or unknown → Present (default hides disappeared).
+  return "PRESENT";
 }
 
-function accessInventoryGrantsGraphqlFilter(filters: {
+export function accessInventoryGrantsGraphqlFilter(filters: {
   sourceId: string | null;
-  presence: AccessInventoryGrantPresenceFilter | null;
-  includeDisappeared: boolean;
+  presence: AccessInventoryGrantPresenceFilter;
 }) {
-  return {
-    accessReviewSourceId: filters.sourceId,
-    principalId: null,
-    resourceId: null,
-    presence: filters.presence,
-    includeDisappeared:
-      filters.includeDisappeared || filters.presence === "DISAPPEARED"
-        ? true
-        : null,
-  };
+  switch (filters.presence) {
+    case "DISAPPEARED":
+      return {
+        accessReviewSourceId: filters.sourceId,
+        principalId: null,
+        resourceId: null,
+        presence: "DISAPPEARED" as const,
+        includeDisappeared: null,
+      };
+    case "ALL":
+      return {
+        accessReviewSourceId: filters.sourceId,
+        principalId: null,
+        resourceId: null,
+        presence: null,
+        includeDisappeared: null,
+      };
+    case "PRESENT":
+      return {
+        accessReviewSourceId: filters.sourceId,
+        principalId: null,
+        resourceId: null,
+        presence: "PRESENT" as const,
+        includeDisappeared: null,
+      };
+  }
 }
 
 export type AccessInventoryGrantsGraphqlFilter = ReturnType<
@@ -78,28 +125,24 @@ export function accessInventoryGrantsFilterKey(
 
 export interface AccessInventoryGrantsFilters {
   sourceId: string | null;
-  presence: AccessInventoryGrantPresenceFilter | null;
-  includeDisappeared: boolean;
+  presence: AccessInventoryGrantPresenceFilter;
   graphqlFilter: AccessInventoryGrantsGraphqlFilter;
   hasActiveFilters: boolean;
   setSourceId: (value: string | null) => void;
-  setPresence: (value: AccessInventoryGrantPresenceFilter | null) => void;
-  setIncludeDisappeared: (value: boolean) => void;
+  setPresence: (value: AccessInventoryGrantPresenceFilter) => void;
 }
 
 export function useAccessInventoryGrantsFilters(): AccessInventoryGrantsFilters {
   const [searchParams, setSearchParams] = useSearchParams();
   const sourceId = searchParams.get("source") || null;
-  const presence = presenceFromParam(searchParams.get("presence") ?? "");
-  const includeDisappeared = searchParams.get("includeDisappeared") === "1";
+  const presence = presenceFromSearchParams(searchParams);
 
   const graphqlFilter = useMemo(
     () => accessInventoryGrantsGraphqlFilter({
       sourceId,
       presence,
-      includeDisappeared,
     }),
-    [sourceId, presence, includeDisappeared],
+    [sourceId, presence],
   );
 
   const setSourceId = useCallback((value: string | null) => {
@@ -110,30 +153,20 @@ export function useAccessInventoryGrantsFilters(): AccessInventoryGrantsFilters 
       } else {
         next.delete("source");
       }
+      preserveLegacyIncludeDisappeared(next);
       return next;
     }, { replace: true });
   }, [setSearchParams]);
 
-  const setPresence = useCallback((value: AccessInventoryGrantPresenceFilter | null) => {
+  const setPresence = useCallback((value: AccessInventoryGrantPresenceFilter) => {
     setSearchParams((previous) => {
       const next = new URLSearchParams(previous);
-      if (value != null && isPresenceFilter(value)) {
-        next.set("presence", presenceParam[value]);
-      } else {
+      if (!isPresenceFilter(value) || value === defaultAccessInventoryGrantPresence) {
         next.delete("presence");
-      }
-      return next;
-    }, { replace: true });
-  }, [setSearchParams]);
-
-  const setIncludeDisappeared = useCallback((value: boolean) => {
-    setSearchParams((previous) => {
-      const next = new URLSearchParams(previous);
-      if (value) {
-        next.set("includeDisappeared", "1");
       } else {
-        next.delete("includeDisappeared");
+        next.set("presence", presenceParam[value]);
       }
+      next.delete("includeDisappeared");
       return next;
     }, { replace: true });
   }, [setSearchParams]);
@@ -141,11 +174,10 @@ export function useAccessInventoryGrantsFilters(): AccessInventoryGrantsFilters 
   return {
     sourceId,
     presence,
-    includeDisappeared,
     graphqlFilter,
-    hasActiveFilters: sourceId != null || presence != null || includeDisappeared,
+    hasActiveFilters:
+      sourceId != null || presence !== defaultAccessInventoryGrantPresence,
     setSourceId,
     setPresence,
-    setIncludeDisappeared,
   };
 }
