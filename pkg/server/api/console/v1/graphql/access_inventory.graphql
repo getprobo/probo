@@ -290,8 +290,8 @@ enum AccessSourceSyncRunStatus
 
 type AccessSourceSyncRun implements Node {
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
-    source: AccessReviewSource! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
+    source: AccessReviewSource @goField(forceResolver: true)
     status: AccessSourceSyncRunStatus!
     grantsUpsertedCount: Int!
     error: String

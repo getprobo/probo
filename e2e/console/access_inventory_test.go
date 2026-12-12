@@ -480,6 +480,70 @@ func TestAccessInventory_SettingsAndCadenceOverrides(t *testing.T) {
 	assert.GreaterOrEqual(t, listResult.Node.AccessInventoryProviderSyncConfigs.TotalCount, 1)
 }
 
+func TestAccessInventory_ViewerCannotSyncAndOtherOrgCannotReadRun(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	viewer := testutil.NewClientInOrg(t, testutil.RoleViewer, owner)
+	orgID := owner.GetOrganizationID().String()
+
+	sourceID := factory.NewAccessReviewSource(owner, orgID).
+		WithName("Inventory Sync RBAC").
+		WithCsvData(testCsvData).
+		Create()
+
+	waitForAccessInventoryGrants(t, owner, orgID, 1)
+
+	const syncMutation = `
+		mutation($input: SyncAccessInventoryInput!) {
+			syncAccessInventory(input: $input) {
+				accessSourceSyncRun {
+					id
+					status
+				}
+			}
+		}
+	`
+
+	err := viewer.ExecuteShouldFail(
+		syncMutation,
+		map[string]any{
+			"input": map[string]any{
+				"accessReviewSourceId": sourceID,
+			},
+		},
+	)
+	require.Error(t, err)
+
+	var syncResult struct {
+		SyncAccessInventory struct {
+			AccessSourceSyncRun struct {
+				ID string `json:"id"`
+			} `json:"accessSourceSyncRun"`
+		} `json:"syncAccessInventory"`
+	}
+
+	err = owner.Execute(
+		syncMutation,
+		map[string]any{
+			"input": map[string]any{
+				"accessReviewSourceId": sourceID,
+			},
+		},
+		&syncResult,
+	)
+	require.NoError(t, err)
+	require.NotEmpty(t, syncResult.SyncAccessInventory.AccessSourceSyncRun.ID)
+
+	stranger := testutil.NewClient(t, testutil.RoleOwner)
+	assertInventoryNodeHidden(
+		t,
+		stranger,
+		syncResult.SyncAccessInventory.AccessSourceSyncRun.ID,
+		"AccessSourceSyncRun",
+	)
+}
+
 func TestAccessInventory_SyncNowAndStatus(t *testing.T) {
 	t.Parallel()
 
