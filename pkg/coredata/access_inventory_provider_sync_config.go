@@ -238,6 +238,32 @@ WHERE
 	return nil
 }
 
+func (cs *AccessInventoryProviderSyncConfigs) CountByOrganizationID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+) (int, error) {
+	q := `
+SELECT COUNT(id)
+FROM access_inventory_provider_sync_configs
+WHERE
+    %s
+    AND organization_id = @organization_id
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"organization_id": organizationID}
+	maps.Copy(args, scope.SQLArguments())
+
+	var count int
+	if err := conn.QueryRow(ctx, q, args).Scan(&count); err != nil {
+		return 0, fmt.Errorf("cannot count access_inventory_provider_sync_configs: %w", err)
+	}
+
+	return count, nil
+}
+
 func (c *AccessInventoryProviderSyncConfig) validateForWrite() error {
 	if !c.ProviderKey.IsValid() {
 		return fmt.Errorf("invalid access inventory provider key: %q", c.ProviderKey)

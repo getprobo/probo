@@ -18,12 +18,5 @@
 -- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 -- SOFTWARE.
 
--- Org-wide inventory list/count filter on organization_id and page by
--- created_at, id. Existing unique indexes lead with access_review_source_id,
--- so they cannot serve Organization.accessInventory* connections.
-
-CREATE INDEX idx_access_inventory_grants_organization_id_created_at
-    ON access_inventory_grants (organization_id, tenant_id, created_at DESC, id DESC);
-
-CREATE INDEX idx_access_inventory_resources_organization_id_created_at
-    ON access_inventory_resources (organization_id, tenant_id, created_at DESC, id DESC);
+-- Org-wide inventory list indexes are omitted until production query
+-- latency justifies them. Unique constraints on the inventory tables stay.

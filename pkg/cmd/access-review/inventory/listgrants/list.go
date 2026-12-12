@@ -89,6 +89,9 @@ func NewCmdListGrants(f *cmdutil.Factory) *cobra.Command {
 		flagOrderBy            string
 		flagOrderDir           string
 		flagSourceID           string
+		flagPrincipalID        string
+		flagResourceID         string
+		flagPresence           string
 		flagIncludeDisappeared bool
 		flagOutput             *string
 	)
@@ -140,6 +143,22 @@ func NewCmdListGrants(f *cmdutil.Factory) *cobra.Command {
 			filter := map[string]any{}
 			if flagSourceID != "" {
 				filter["accessReviewSourceId"] = flagSourceID
+			}
+
+			if flagPrincipalID != "" {
+				filter["principalId"] = flagPrincipalID
+			}
+
+			if flagResourceID != "" {
+				filter["resourceId"] = flagResourceID
+			}
+
+			if flagPresence != "" {
+				if err := cmdutil.ValidateEnum("presence", flagPresence, []string{"PRESENT", "DISAPPEARED"}); err != nil {
+					return err
+				}
+
+				filter["presence"] = flagPresence
 			}
 
 			if flagIncludeDisappeared {
@@ -201,6 +220,9 @@ func NewCmdListGrants(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT)")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
 	cmd.Flags().StringVar(&flagSourceID, "source-id", "", "Filter by access review source ID")
+	cmd.Flags().StringVar(&flagPrincipalID, "principal-id", "", "Filter by access inventory principal ID")
+	cmd.Flags().StringVar(&flagResourceID, "resource-id", "", "Filter by access inventory resource ID")
+	cmd.Flags().StringVar(&flagPresence, "presence", "", "Filter by presence (PRESENT, DISAPPEARED)")
 	cmd.Flags().BoolVar(
 		&flagIncludeDisappeared,
 		"include-disappeared",

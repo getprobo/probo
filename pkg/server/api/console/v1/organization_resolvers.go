@@ -332,6 +332,58 @@ func (r *organizationResolver) AccessInventoryResources(ctx context.Context, obj
 	return types.NewAccessInventoryResourceConnection(p, r, obj.ID, filter), nil
 }
 
+// AccessInventorySettings is the resolver for the accessInventorySettings field.
+func (r *organizationResolver) AccessInventorySettings(ctx context.Context, obj *types.Organization) (*types.AccessInventorySettings, error) {
+	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionInventorySettingsGet)
+	if err != nil {
+		return nil, err
+	}
+
+	settings, err := r.accessReview.GetInventorySettings(ctx, scope, obj.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, nil
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot get access inventory settings", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAccessInventorySettings(settings), nil
+}
+
+// AccessInventoryProviderSyncConfigs is the resolver for the accessInventoryProviderSyncConfigs field.
+func (r *organizationResolver) AccessInventoryProviderSyncConfigs(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AccessInventoryProviderSyncConfigOrder) (*types.AccessInventoryProviderSyncConfigConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionInventoryProviderSyncConfigList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AccessInventoryProviderSyncConfigOrderField]{
+		Field:     coredata.AccessInventoryProviderSyncConfigOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AccessInventoryProviderSyncConfigOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	p, err := r.accessReview.ListInventoryProviderSyncConfigs(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list access inventory provider sync configs", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAccessInventoryProviderSyncConfigConnection(p, r, obj.ID), nil
+}
+
 // AssetListDocument is the resolver for the assetListDocument field.
 func (r *organizationResolver) AssetListDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)

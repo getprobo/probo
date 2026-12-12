@@ -43,6 +43,9 @@ var FullAccessPolicy = policy.NewPolicy(
 		ActionInventoryGrantGet, ActionInventoryGrantList,
 		ActionInventoryPrincipalGet, ActionInventoryPrincipalList,
 		ActionInventoryResourceGet, ActionInventoryResourceList,
+		ActionInventorySettingsGet, ActionInventorySettingsUpdate,
+		ActionInventoryProviderSyncConfigGet, ActionInventoryProviderSyncConfigList,
+		ActionInventoryProviderSyncConfigUpdate,
 	).WithSID("access-review-full-access").When(organizationCondition),
 ).WithDescription("Full access-review access including campaign, entry, and source management")
 
@@ -57,6 +60,8 @@ var ReadAccessPolicy = policy.NewPolicy(
 		ActionInventoryGrantGet, ActionInventoryGrantList,
 		ActionInventoryPrincipalGet, ActionInventoryPrincipalList,
 		ActionInventoryResourceGet, ActionInventoryResourceList,
+		ActionInventorySettingsGet,
+		ActionInventoryProviderSyncConfigGet, ActionInventoryProviderSyncConfigList,
 	).WithSID("access-review-read-access").When(organizationCondition),
 ).WithDescription("Read-only access-review access")
 

@@ -51,12 +51,17 @@ const (
 	ActionSourceSync   = "access-review:source:sync"
 
 	// Live inventory actions (read-only; decide/flag stay campaign-only).
-	ActionInventoryGrantGet      = "access-review:inventory-grant:get"
-	ActionInventoryGrantList     = "access-review:inventory-grant:list"
-	ActionInventoryPrincipalGet  = "access-review:inventory-principal:get"
-	ActionInventoryPrincipalList = "access-review:inventory-principal:list"
-	ActionInventoryResourceGet   = "access-review:inventory-resource:get"
-	ActionInventoryResourceList  = "access-review:inventory-resource:list"
+	ActionInventoryGrantGet                 = "access-review:inventory-grant:get"
+	ActionInventoryGrantList                = "access-review:inventory-grant:list"
+	ActionInventoryPrincipalGet             = "access-review:inventory-principal:get"
+	ActionInventoryPrincipalList            = "access-review:inventory-principal:list"
+	ActionInventoryResourceGet              = "access-review:inventory-resource:get"
+	ActionInventoryResourceList             = "access-review:inventory-resource:list"
+	ActionInventorySettingsGet              = "access-review:inventory-settings:get"
+	ActionInventorySettingsUpdate           = "access-review:inventory-settings:update"
+	ActionInventoryProviderSyncConfigGet    = "access-review:inventory-provider-sync-config:get"
+	ActionInventoryProviderSyncConfigList   = "access-review:inventory-provider-sync-config:list"
+	ActionInventoryProviderSyncConfigUpdate = "access-review:inventory-provider-sync-config:update"
 
 	// Driver catalog actions (global deployment-scoped catalog).
 	ActionDriverCatalogList = "access-review:driver-catalog:list"

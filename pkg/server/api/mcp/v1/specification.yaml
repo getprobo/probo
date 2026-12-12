@@ -13811,6 +13811,136 @@ components:
           items:
             $ref: "#/components/schemas/AccessInventoryResource"
 
+    AccessInventorySettings:
+      type: object
+      required:
+        - id
+        - organization_id
+        - hide_after_missing_syncs
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        hide_after_missing_syncs:
+          type: integer
+        change_event_retention:
+          $ref: "#/components/schemas/TimeSpan"
+        snapshot_retention:
+          $ref: "#/components/schemas/TimeSpan"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    AccessInventoryProviderSyncConfig:
+      type: object
+      required:
+        - id
+        - organization_id
+        - provider_key
+        - sync_cadence
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        provider_key:
+          type: string
+        sync_cadence:
+          $ref: "#/components/schemas/TimeSpan"
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    GetAccessInventorySettingsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+
+    GetAccessInventorySettingsOutput:
+      type: object
+      properties:
+        settings:
+          $ref: "#/components/schemas/AccessInventorySettings"
+
+    UpdateAccessInventorySettingsInput:
+      type: object
+      required:
+        - organization_id
+        - hide_after_missing_syncs
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        hide_after_missing_syncs:
+          type: integer
+
+    UpdateAccessInventorySettingsOutput:
+      type: object
+      required:
+        - settings
+      properties:
+        settings:
+          $ref: "#/components/schemas/AccessInventorySettings"
+
+    ListAccessInventoryProviderSyncConfigsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        size:
+          type: integer
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+
+    ListAccessInventoryProviderSyncConfigsOutput:
+      type: object
+      required:
+        - configs
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+        configs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessInventoryProviderSyncConfig"
+
+    UpdateAccessInventoryProviderSyncConfigInput:
+      type: object
+      required:
+        - organization_id
+        - provider_key
+        - sync_cadence
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+        provider_key:
+          type: string
+        sync_cadence:
+          $ref: "#/components/schemas/TimeSpan"
+
+    UpdateAccessInventoryProviderSyncConfigOutput:
+      type: object
+      required:
+        - config
+      properties:
+        config:
+          $ref: "#/components/schemas/AccessInventoryProviderSyncConfig"
+
     GetAccessReviewStatisticsInput:
       type: object
       required:
@@ -24540,6 +24670,54 @@ tools:
       $ref: "#/components/schemas/ListAccessInventoryResourcesInput"
     outputSchema:
       $ref: "#/components/schemas/ListAccessInventoryResourcesOutput"
+  - name: getAccessInventorySettings
+    title: Get Access Inventory Settings
+    description: Get organization live inventory hide-after settings
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetAccessInventorySettingsInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetAccessInventorySettingsOutput"
+  - name: updateAccessInventorySettings
+    title: Update Access Inventory Settings
+    description: Set the organization hide-after-X threshold for disappeared grants
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateAccessInventorySettingsInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateAccessInventorySettingsOutput"
+  - name: listAccessInventoryProviderSyncConfigs
+    title: List Access Inventory Provider Sync Configs
+    description: List organization overrides of provider sync cadence
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryProviderSyncConfigsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListAccessInventoryProviderSyncConfigsOutput"
+  - name: updateAccessInventoryProviderSyncConfig
+    title: Update Access Inventory Provider Sync Config
+    description: Set the organization sync cadence override for one provider
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateAccessInventoryProviderSyncConfigInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateAccessInventoryProviderSyncConfigOutput"
   - name: listAccessReviewSources
     title: List Access Review Sources
     description: List access sources for an organization

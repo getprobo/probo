@@ -13621,3 +13621,93 @@ func (r *Resolver) ListAccessInventoryResourcesTool(ctx context.Context, req *mc
 
 	return nil, types.NewListAccessInventoryResourcesOutput(p), nil
 }
+
+func (r *Resolver) GetAccessInventorySettingsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.GetAccessInventorySettingsInput) (*mcp.CallToolResult, types.GetAccessInventorySettingsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventorySettingsGet)
+	if err != nil {
+		return nil, types.GetAccessInventorySettingsOutput{}, err
+	}
+
+	settings, err := r.accessReview.GetInventorySettings(ctx, scope, input.OrganizationID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, types.GetAccessInventorySettingsOutput{}, nil
+		}
+
+		return nil, types.GetAccessInventorySettingsOutput{}, fmt.Errorf("cannot get access inventory settings: %w", err)
+	}
+
+	return nil, types.GetAccessInventorySettingsOutput{
+		Settings: types.NewAccessInventorySettings(settings),
+	}, nil
+}
+
+func (r *Resolver) UpdateAccessInventorySettingsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateAccessInventorySettingsInput) (*mcp.CallToolResult, types.UpdateAccessInventorySettingsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventorySettingsUpdate)
+	if err != nil {
+		return nil, types.UpdateAccessInventorySettingsOutput{}, err
+	}
+
+	settings, err := r.accessReview.UpdateInventorySettings(
+		ctx,
+		scope,
+		&accessreview.UpdateInventorySettingsRequest{
+			OrganizationID:        input.OrganizationID,
+			HideAfterMissingSyncs: input.HideAfterMissingSyncs,
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateAccessInventorySettingsOutput{}, fmt.Errorf("cannot update access inventory settings: %w", err)
+	}
+
+	return nil, types.UpdateAccessInventorySettingsOutput{
+		Settings: types.NewAccessInventorySettings(settings),
+	}, nil
+}
+
+func (r *Resolver) ListAccessInventoryProviderSyncConfigsTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ListAccessInventoryProviderSyncConfigsInput) (*mcp.CallToolResult, types.ListAccessInventoryProviderSyncConfigsOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryProviderSyncConfigList)
+	if err != nil {
+		return nil, types.ListAccessInventoryProviderSyncConfigsOutput{}, err
+	}
+
+	cursor := types.NewCursor(
+		input.Size,
+		input.Cursor,
+		page.OrderBy[coredata.AccessInventoryProviderSyncConfigOrderField]{
+			Field:     coredata.AccessInventoryProviderSyncConfigOrderFieldCreatedAt,
+			Direction: page.OrderDirectionDesc,
+		},
+	)
+
+	p, err := r.accessReview.ListInventoryProviderSyncConfigs(ctx, scope, input.OrganizationID, cursor)
+	if err != nil {
+		return nil, types.ListAccessInventoryProviderSyncConfigsOutput{}, fmt.Errorf("cannot list access inventory provider sync configs: %w", err)
+	}
+
+	return nil, types.NewListAccessInventoryProviderSyncConfigsOutput(p), nil
+}
+
+func (r *Resolver) UpdateAccessInventoryProviderSyncConfigTool(ctx context.Context, req *mcp.CallToolRequest, input *types.UpdateAccessInventoryProviderSyncConfigInput) (*mcp.CallToolResult, types.UpdateAccessInventoryProviderSyncConfigOutput, error) {
+	scope, err := r.Authorize(ctx, input.OrganizationID, accessreview.ActionInventoryProviderSyncConfigUpdate)
+	if err != nil {
+		return nil, types.UpdateAccessInventoryProviderSyncConfigOutput{}, err
+	}
+
+	config, err := r.accessReview.UpdateInventoryProviderSyncConfig(
+		ctx,
+		scope,
+		&accessreview.UpdateInventoryProviderSyncConfigRequest{
+			OrganizationID: input.OrganizationID,
+			ProviderKey:    coredata.AccessInventoryProviderKey(input.ProviderKey),
+			SyncCadence:    input.SyncCadence,
+		},
+	)
+	if err != nil {
+		return nil, types.UpdateAccessInventoryProviderSyncConfigOutput{}, fmt.Errorf("cannot update access inventory provider sync config: %w", err)
+	}
+
+	return nil, types.UpdateAccessInventoryProviderSyncConfigOutput{
+		Config: types.NewAccessInventoryProviderSyncConfig(config),
+	}, nil
+}

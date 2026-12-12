@@ -24,7 +24,11 @@ import (
 	"github.com/spf13/cobra"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listgrants"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listprincipals"
+	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listprovidersyncconfigs"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/listresources"
+	"go.probo.inc/probo/pkg/cmd/access-review/inventory/settings"
+	"go.probo.inc/probo/pkg/cmd/access-review/inventory/updateprovidersyncconfig"
+	"go.probo.inc/probo/pkg/cmd/access-review/inventory/updatesettings"
 	"go.probo.inc/probo/pkg/cmd/access-review/inventory/viewgrant"
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
 )
@@ -39,6 +43,10 @@ func NewCmdInventory(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(viewgrant.NewCmdViewGrant(f))
 	cmd.AddCommand(listprincipals.NewCmdListPrincipals(f))
 	cmd.AddCommand(listresources.NewCmdListResources(f))
+	cmd.AddCommand(settings.NewCmdSettings(f))
+	cmd.AddCommand(updatesettings.NewCmdUpdateSettings(f))
+	cmd.AddCommand(listprovidersyncconfigs.NewCmdListProviderSyncConfigs(f))
+	cmd.AddCommand(updateprovidersyncconfig.NewCmdUpdateProviderSyncConfig(f))
 
 	return cmd
 }
