@@ -22,6 +22,7 @@ import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql } from "relay-runtime";
 
+import { useNdaPrompt } from "#/lib/auth/useNdaPrompt";
 import { useMutation } from "#/lib/relay/useMutation";
 
 import type { useBulkRequestAccessMutation } from "./__generated__/useBulkRequestAccessMutation.graphql";
@@ -42,7 +43,7 @@ const bulkMutation = graphql`
       }
       audits {
         id
-        reportFile {
+        reportFiles {
           id
           access {
             id
@@ -60,6 +61,12 @@ const bulkMutation = graphql`
       compliancePortal {
         id
         viewerHasRequestedAccess
+        nonDisclosureAgreement {
+          viewerSignature {
+            id
+            status
+          }
+        }
       }
     }
   }
@@ -81,6 +88,7 @@ export interface BulkAccessRequest {
 // after the gate). Success and non-gate failures use the shared toast feedback.
 export function useBulkRequestAccess(onSuccess?: () => void): BulkAccessRequest {
   const { t } = useTranslation();
+  const promptNda = useNdaPrompt();
   const [mutate, isRequesting] = useMutation<useBulkRequestAccessMutation>(bulkMutation, {
     successMessage: t("auth.requestAccess.success"),
     errorToast: t("auth.errors.requestFailed"),
@@ -113,9 +121,9 @@ export function useBulkRequestAccess(onSuccess?: () => void): BulkAccessRequest 
             onSuccess?.();
           }
         },
-      }).catch(() => {});
+      }).then(response => promptNda(response.requestAccesses.compliancePortal)).catch(() => {});
     },
-    [mutate, onSuccess],
+    [mutate, onSuccess, promptNda],
   );
 
   return { requestAccess, isRequesting };

@@ -29,13 +29,14 @@ import (
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/notification"
+	"go.probo.inc/probo/pkg/ratelimit"
 	"go.probo.inc/probo/pkg/securecookie"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/authz"
 	"go.probo.inc/probo/pkg/server/api/connect/v1/schema"
 	"go.probo.inc/probo/pkg/server/gqlx"
 	"go.probo.inc/probo/pkg/server/gqlx/directives/authentication"
-	"go.probo.inc/probo/pkg/server/gqlx/directives/ratelimit"
+	ratelimitdirective "go.probo.inc/probo/pkg/server/gqlx/directives/ratelimit"
 	"go.probo.inc/probo/pkg/server/gqlx/directives/session"
 )
 
@@ -52,7 +53,7 @@ func NewGraphQLHandler(
 	rateLimits map[string]ratelimit.Budget,
 	slackbotAvailable bool,
 ) http.Handler {
-	rateLimit := ratelimit.New(rateLimitDefault, rateLimits).Directive
+	rateLimit := ratelimitdirective.New(rateLimitDefault, rateLimits).Directive
 
 	config := schema.Config{
 		Resolvers: &Resolver{
@@ -79,7 +80,7 @@ func NewGraphQLHandler(
 	gqlh := gqlx.NewHandler(es, logger, limits)
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx := ratelimit.WithReport(r.Context())
+		ctx := ratelimitdirective.WithReport(r.Context())
 		gqlh.ServeHTTP(w, r.WithContext(ctx))
 	})
 }

@@ -260,7 +260,6 @@ func TestAzureConnectorConnectionStatus_ProbeFailure(t *testing.T) {
 
 	connector := created.CreateWorkloadIdentityConnector.Connector
 	require.NotEmpty(t, connector.ID)
-	assert.Equal(t, "DISCONNECTED", connector.ConnectionStatus)
 
 	payload := resp.DataString()
 	assert.NotContains(t, payload, azureFixtureTenantID)
@@ -294,7 +293,6 @@ func TestAzureConnectorConnectionStatus_GovernmentProbeFailure(t *testing.T) {
 
 	connector := created.CreateWorkloadIdentityConnector.Connector
 	require.NotEmpty(t, connector.ID)
-	assert.Equal(t, "DISCONNECTED", connector.ConnectionStatus)
 
 	payload := resp.DataString()
 	assert.NotContains(t, payload, azureGovTenantID)
@@ -362,7 +360,7 @@ func TestAzureConnector_RBAC(t *testing.T) {
 			"id": orgID,
 		}, &listed)
 		require.NoError(t, err)
-		assert.Equal(t, "DISCONNECTED", connectorStatus(t, listed, connectorID))
+		requireListedConnector(t, listed, connectorID)
 	})
 }
 

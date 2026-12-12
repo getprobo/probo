@@ -35,7 +35,7 @@ import { CompliancePortalCommitmentGroupListItem } from "./CompliancePortalCommi
 const fragment = graphql`
   fragment CompliancePortalCommitmentGroupListFragment on CompliancePortal
   @refetchable(queryName: "CompliancePortalCommitmentGroupListRefetchQuery") {
-    commitmentGroups(first: 100, orderBy: { field: RANK, direction: ASC }) {
+    commitmentGroups(first: 100, orderBy: { field: RANK, direction: ASC }) @required(action: THROW) {
       edges {
         node {
           id

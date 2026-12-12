@@ -55,9 +55,13 @@ const documentActionsMenuFragment = graphql`
     canArchive: permission(action: "core:document:archive")
     canUnarchive: permission(action: "core:document:unarchive")
     canDelete: permission(action: "core:document:delete")
+    pendingApprovalVersion {
+      ...DocumentPdfExportForm_version
+    }
     latestPublishedVersion {
       ...DocumentPdfExportForm_version
     }
+    ...DocumentPdfExportForm_document
   }
 `;
 
@@ -65,8 +69,9 @@ interface DocumentActionsMenuProps {
   documentKey: DocumentActionsMenu_document$key;
 }
 
-// Downloading needs a published version. Archiving asks first, while
-// unarchiving runs straight from the menu.
+// Downloading exports the version pending approval, else the latest published
+// version, else the live draft. Archiving asks first, while unarchiving runs
+// straight from the menu.
 export function DocumentActionsMenu({ documentKey }: DocumentActionsMenuProps) {
   const document = useFragment(documentActionsMenuFragment, documentKey);
   const { t } = useTranslation("organizations/documents");
@@ -74,7 +79,7 @@ export function DocumentActionsMenu({ documentKey }: DocumentActionsMenuProps) {
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const latestPublishedVersion = document.latestPublishedVersion;
+  const downloadVersion = document.pendingApprovalVersion ?? document.latestPublishedVersion ?? null;
   const archived = document.status === "ARCHIVED";
 
   function handleUnarchive() {
@@ -111,7 +116,6 @@ export function DocumentActionsMenu({ documentKey }: DocumentActionsMenuProps) {
           <DropdownItem
             color="neutral"
             iconStart={<DownloadSimpleIcon />}
-            disabled={latestPublishedVersion == null}
             onClick={() => setDownloadOpen(true)}
           >
             {t("details.actions.download.item")}
@@ -146,13 +150,15 @@ export function DocumentActionsMenu({ documentKey }: DocumentActionsMenuProps) {
           )}
         </DropdownPopup>
       </Dropdown>
-      {latestPublishedVersion != null && (
-        <Dialog open={downloadOpen} onOpenChange={setDownloadOpen}>
-          <DialogPopup>
-            <DocumentPdfExportForm versionKey={latestPublishedVersion} onDone={() => setDownloadOpen(false)} />
-          </DialogPopup>
-        </Dialog>
-      )}
+      <Dialog open={downloadOpen} onOpenChange={setDownloadOpen}>
+        <DialogPopup>
+          <DocumentPdfExportForm
+            documentKey={document}
+            versionKey={downloadVersion}
+            onDone={() => setDownloadOpen(false)}
+          />
+        </DialogPopup>
+      </Dialog>
       <DocumentArchiveDialog
         documentId={document.id}
         title={document.title}

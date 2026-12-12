@@ -35,7 +35,7 @@ import { deviceCardFields } from "./variants";
 
 const deviceFragment = graphql`
   fragment DeviceCurrentPostures_deviceFragment on Device {
-    latestPostures {
+    latestPostures @required(action: THROW) {
       id
       checkKey
       status

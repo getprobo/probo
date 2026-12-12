@@ -26,11 +26,13 @@ import * as asset from './asset';
 import * as assetChangeEvent from './assetChangeEvent';
 import * as audit from './audit';
 import * as auditLog from './auditLog';
+import * as auditProgram from './auditProgram';
 import * as businessFunction from './businessFunction';
 import * as control from './control';
 import * as cookieBanner from './cookieBanner';
 import * as cookieCategory from './cookieCategory';
 import * as cookieConsentRecord from './cookieConsentRecord';
+import * as treatmentPlan from './treatmentPlan';
 import * as trackerPattern from './trackerPattern';
 import * as datum from './datum';
 import * as device from './device';
@@ -55,7 +57,7 @@ import * as riskAnalysis from './riskAnalysis';
 import * as user from './user';
 import * as risk from './risk';
 import * as statementOfApplicability from './statementOfApplicability';
-import * as treatmentPlan from './treatmentPlan';
+import * as mitigation from './mitigation';
 import * as task from './task';
 import * as taskComment from './taskComment';
 import * as taskActivity from './taskActivity';
@@ -63,6 +65,7 @@ import * as tia from './tia';
 import * as compliancePortal from './compliancePortal';
 import * as attachment from './attachment';
 import * as connector from './connector';
+import * as connectorHealthEvent from './connectorHealthEvent';
 import * as thirdParty from './thirdParty';
 import * as webhook from './webhook';
 
@@ -87,13 +90,16 @@ export const resources: Record<string, ResourceModule> = {
 	assetChangeEvent: assetChangeEvent as ResourceModule,
 	audit: audit as ResourceModule,
 	auditLog: auditLog as ResourceModule,
+	auditProgram: auditProgram as ResourceModule,
 	businessFunction: businessFunction as ResourceModule,
 	control: control as ResourceModule,
 	connector: connector as ResourceModule,
+	connectorHealthEvent: connectorHealthEvent as ResourceModule,
 	attachment: attachment as ResourceModule,
 	cookieBanner: cookieBanner as ResourceModule,
 	cookieCategory: cookieCategory as ResourceModule,
 	cookieConsentRecord: cookieConsentRecord as ResourceModule,
+	treatmentPlan: treatmentPlan as ResourceModule,
 	trackerPattern: trackerPattern as ResourceModule,
 	datum: datum as ResourceModule,
 	device: device as ResourceModule,
@@ -121,7 +127,7 @@ export const resources: Record<string, ResourceModule> = {
 	task: task as ResourceModule,
 	taskComment: taskComment as ResourceModule,
 	taskActivity: taskActivity as ResourceModule,
-	treatmentPlan: treatmentPlan as ResourceModule,
+	mitigation: mitigation as ResourceModule,
 	tia: tia as ResourceModule,
 	compliancePortal: compliancePortal as ResourceModule,
 	thirdParty: thirdParty as ResourceModule,

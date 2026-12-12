@@ -101,19 +101,19 @@ func (r *mutationResolver) DeleteWebhookSubscription(ctx context.Context, input 
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *webhookEventConnectionResolver) TotalCount(ctx context.Context, obj *types.WebhookEventConnection) (int, error) {
+func (r *webhookEventConnectionResolver) TotalCount(ctx context.Context, obj *types.WebhookEventConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionWebhookSubscriptionGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.WebhookSubscriptions.CountEventsForSubscriptionID(ctx, scope, obj.ParentID, obj.Filters)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count webhook events", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Organization is the resolver for the organization field.
@@ -139,19 +139,19 @@ func (r *webhookSubscriptionResolver) Organization(ctx context.Context, obj *typ
 }
 
 // SigningSecret is the resolver for the signingSecret field.
-func (r *webhookSubscriptionResolver) SigningSecret(ctx context.Context, obj *types.WebhookSubscription) (string, error) {
+func (r *webhookSubscriptionResolver) SigningSecret(ctx context.Context, obj *types.WebhookSubscription) (*string, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionWebhookSubscriptionUpdate)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
 	signingSecret, err := r.probo.WebhookSubscriptions.GetSigningSecret(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot get signing secret", log.Error(err))
-		return "", gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return signingSecret, nil
+	return new(signingSecret), nil
 }
 
 // Events is the resolver for the events field.
@@ -208,10 +208,10 @@ func (r *webhookSubscriptionResolver) Permission(ctx context.Context, obj *types
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *webhookSubscriptionConnectionResolver) TotalCount(ctx context.Context, obj *types.WebhookSubscriptionConnection) (int, error) {
+func (r *webhookSubscriptionConnectionResolver) TotalCount(ctx context.Context, obj *types.WebhookSubscriptionConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionWebhookSubscriptionList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -219,15 +219,15 @@ func (r *webhookSubscriptionConnectionResolver) TotalCount(ctx context.Context, 
 		count, err := r.probo.WebhookSubscriptions.CountForOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count webhook subscriptions", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver for webhook subscription connection", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // WebhookEventConnection returns schema.WebhookEventConnectionResolver implementation.

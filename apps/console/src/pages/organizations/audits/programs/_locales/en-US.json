@@ -1,0 +1,99 @@
+{
+  "auditPrograms": {
+    "list": {
+      "title": "Audit programs",
+      "description": "Certificate cycles. A program covers one framework and groups the audits of each cycle.",
+      "empty": "No programs yet.",
+      "columns": {
+        "name": "Name",
+        "framework": "Framework",
+        "validity": "Certificate window",
+        "nextAudit": "Next audit",
+        "audits": "Audits"
+      },
+      "actions": {
+        "create": "Add program",
+        "delete": "Delete"
+      },
+      "loadMore": "Load more"
+    },
+    "create": {
+      "breadcrumb": {
+        "programs": "Audit programs",
+        "new": "New program"
+      },
+      "fields": {
+        "name": "Name",
+        "namePlaceholder": "ISO 27001 certification",
+        "framework": "Framework",
+        "frameworkPlaceholder": "Select a framework",
+        "validFrom": "Valid from",
+        "validUntil": "Valid until"
+      },
+      "validation": {
+        "nameRequired": "Name is required",
+        "frameworkRequired": "A framework is required"
+      },
+      "actions": {
+        "create": "Create",
+        "retry": "Retry"
+      },
+      "loading": "Loading..."
+    },
+    "details": {
+      "back": "Back to programs",
+      "fields": {
+        "name": "Name",
+        "framework": "Framework",
+        "validFrom": "Valid from",
+        "validUntil": "Valid until"
+      },
+      "actions": {
+        "update": "Update",
+        "updating": "Updating...",
+        "delete": "Delete"
+      },
+      "audits": {
+        "title": "Audits",
+        "empty": "No audits are linked to this program.",
+        "loadMore": "Load more",
+        "actions": {
+          "add": "Add audit"
+        },
+        "columns": {
+          "name": "Name",
+          "role": "Role",
+          "state": "State",
+          "auditPeriod": "Audit period",
+          "validity": "Validity period"
+        }
+      }
+    },
+    "period": {
+      "from": "From {{date}}",
+      "until": "Until {{date}}",
+      "notSet": "Not set"
+    },
+    "states": {
+      "to_book": "To book",
+      "audit_booked": "Audit booked",
+      "not_started": "Not started",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "rejected": "Rejected",
+      "outdated": "Outdated"
+    },
+    "untitled": "Untitled",
+    "messages": {
+      "created": "Program created",
+      "updated": "Program updated",
+      "deleted": "Program deleted"
+    },
+    "errors": {
+      "create": "Failed to create program",
+      "update": "Failed to update program",
+      "delete": "Failed to delete program"
+    },
+    "deleteConfirmation": "This will permanently delete the program \"{{name}}\". Its audits are kept and unlinked."
+  }
+}

@@ -146,18 +146,18 @@ export const newTaskPageQuery = graphql`
       ... on Organization {
         canCreateTask: permission(action: "core:task:create")
         canListInternalControls: permission(action: "core:internal-control:list")
-        connectors(filter: { providers: [LINEAR_SYNC] }) {
+        connectors(filter: { providers: [LINEAR_SYNC] }) @required(action: THROW) {
           __typename
         }
-        asanaConnectors: connectors(filter: { providers: [ASANA] }) {
+        asanaConnectors: connectors(filter: { providers: [ASANA] }) @required(action: THROW) {
           __typename
         }
-        linearSettings {
+        linearSettings @required(action: THROW) {
           defaultTeam {
             id
           }
         }
-        asanaSettings {
+        asanaSettings @required(action: THROW) {
           defaultProject {
             id
           }

@@ -169,7 +169,7 @@ func setupPublicAuditReport(t *testing.T, owner *testutil.Client) (compliancePor
 		mutation UploadAuditReport($input: UploadAuditReportInput!) {
 			uploadAuditReport(input: $input) {
 				audit {
-					reportFile { id }
+					reportFiles { id }
 				}
 			}
 		}
@@ -180,9 +180,9 @@ func setupPublicAuditReport(t *testing.T, owner *testutil.Client) (compliancePor
 	var uploadResult struct {
 		UploadAuditReport struct {
 			Audit struct {
-				ReportFile struct {
+				ReportFiles []struct {
 					ID string `json:"id"`
-				} `json:"reportFile"`
+				} `json:"reportFiles"`
 			} `json:"audit"`
 		} `json:"uploadAuditReport"`
 	}
@@ -199,7 +199,8 @@ func setupPublicAuditReport(t *testing.T, owner *testutil.Client) (compliancePor
 	}, &uploadResult)
 	require.NoError(t, err)
 
-	reportID = uploadResult.UploadAuditReport.Audit.ReportFile.ID
+	require.Len(t, uploadResult.UploadAuditReport.Audit.ReportFiles, 1)
+	reportID = uploadResult.UploadAuditReport.Audit.ReportFiles[0].ID
 	require.NotEmpty(t, reportID)
 
 	compliancePortalID = lookupCompliancePortalID(t, owner)

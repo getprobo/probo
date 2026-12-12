@@ -798,6 +798,54 @@ func (s *Service) ProbeConnector(
 	}
 }
 
+// ClassifyConnectorHealth is the verdict a background probe stores. A
+// provider refusal is a status. A missing connector and any other failure
+// are returned so the run can fail without an event.
+func (s *Service) ClassifyConnectorHealth(
+	ctx context.Context,
+	scope coredata.Scoper,
+	connectorID gid.GID,
+) (coredata.ConnectorHealthStatus, *string, error) {
+	err := s.ProbeConnector(ctx, scope, connectorID)
+	if err != nil {
+		return connectorHealthVerdict(err, false)
+	}
+
+	needsReconnect, err := s.SourceNeedsReconnect(ctx, scope, connectorID)
+	if err != nil {
+		return "", nil, err
+	}
+
+	return connectorHealthVerdict(nil, needsReconnect)
+}
+
+func connectorHealthVerdict(
+	probeErr error,
+	needsReconnect bool,
+) (coredata.ConnectorHealthStatus, *string, error) {
+	if probeErr != nil {
+		// A typed nil is not a verdict. AsType reports it as a match.
+		if typed, ok := errors.AsType[*ProbeError](probeErr); ok && typed != nil {
+			status := coredata.ConnectorHealthStatusDisconnected
+			if IsProbeOperationRefused(probeErr) {
+				status = coredata.ConnectorHealthStatusNotAuthorized
+			}
+
+			code := ProbeFailureCode(probeErr)
+
+			return status, &code, nil
+		}
+
+		return "", nil, probeErr
+	}
+
+	if needsReconnect {
+		return coredata.ConnectorHealthStatusReconnectRequired, nil, nil
+	}
+
+	return coredata.ConnectorHealthStatusConnected, nil, nil
+}
+
 // newConnectorCheckTimeout bounds how long a create waits on the provider.
 const newConnectorCheckTimeout = 15 * time.Second
 

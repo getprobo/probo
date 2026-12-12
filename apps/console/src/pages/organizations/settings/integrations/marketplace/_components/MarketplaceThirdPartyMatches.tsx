@@ -44,7 +44,7 @@ const THIRD_PARTY_PAGE_SIZE = 500;
 
 const marketplaceThirdPartyMatchesQueryFragment = graphql`
   fragment MarketplaceThirdPartyMatches_query on Query {
-    connectorProviders {
+    connectorProviders @required(action: THROW) {
       provider
       displayName
     }
@@ -73,7 +73,7 @@ const marketplaceThirdPartyMatchesFragment = graphql`
     # eslint-disable-next-line relay/unused-fields -- required by @refetchable
     id
     thirdParties(first: $first, after: $after, filter: $filter)
-      @connection(key: "MarketplaceThirdPartyMatches_thirdParties", filters: ["filter"]) {
+      @connection(key: "MarketplaceThirdPartyMatches_thirdParties", filters: ["filter"]) @required(action: THROW) {
       edges {
         node {
           # eslint-disable-next-line relay/unused-fields -- required by @connection

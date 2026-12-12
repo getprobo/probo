@@ -654,6 +654,7 @@ func (s *GeneratedDocumentService) PublishAssetList(
 	organizationID gid.GID,
 	approverIDs []gid.GID,
 	minor bool,
+	assetIDs []gid.GID,
 ) (*coredata.Document, *coredata.DocumentVersion, error) {
 	var (
 		document        *coredata.Document
@@ -668,7 +669,7 @@ func (s *GeneratedDocumentService) PublishAssetList(
 				return fmt.Errorf("cannot load organization: %w", err)
 			}
 
-			documentData, err := s.buildAssetListDocumentData(ctx, scope, tx, organization)
+			documentData, err := s.buildAssetListDocumentData(ctx, scope, tx, organization, assetIDs)
 			if err != nil {
 				return fmt.Errorf("cannot build document data: %w", err)
 			}
@@ -785,25 +786,93 @@ func (s *GeneratedDocumentService) GetAssetListDocumentID(
 	return assetDocumentID, nil
 }
 
+// loadPublishAssets returns the rows a publish writes into the asset-list
+// document. A selection must name active assets of the organization. An
+// inactive asset, or one from another organization, rejects the publish
+// instead of being left out. An empty selection includes every active asset
+// the organization list shows. Discovered rows are included only when
+// inventory is enabled.
+func loadPublishAssets(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	assetIDs []gid.GID,
+	includeDiscovered bool,
+) ([]*coredata.Asset, error) {
+	if len(assetIDs) == 0 {
+		filter := coredata.NewInventoryAssetFilter(nil, nil, nil, nil)
+
+		return page.LoadAll(
+			ctx,
+			page.OrderBy[coredata.AssetOrderField]{
+				Field:     coredata.AssetOrderFieldName,
+				Direction: page.OrderDirectionAsc,
+			},
+			func(ctx context.Context, cursor *page.Cursor[coredata.AssetOrderField]) ([]*coredata.Asset, error) {
+				var batch coredata.Assets
+				if err := batch.LoadInventoryByOrganizationID(
+					ctx,
+					conn,
+					scope,
+					organizationID,
+					coredata.AssetStatusActive,
+					includeDiscovered,
+					filter,
+					cursor,
+				); err != nil {
+					return nil, fmt.Errorf("cannot load assets: %w", err)
+				}
+
+				return batch, nil
+			},
+		)
+	}
+
+	var loaded coredata.Assets
+
+	if err := loaded.LoadByIDs(ctx, conn, scope, assetIDs); err != nil {
+		return nil, fmt.Errorf("cannot load selected assets: %w", err)
+	}
+
+	selected := make([]*coredata.Asset, 0, len(loaded))
+	accepted := make(map[gid.GID]struct{}, len(loaded))
+
+	for _, asset := range loaded {
+		if asset.OrganizationID != organizationID || asset.Status != coredata.AssetStatusActive {
+			return nil, fmt.Errorf("cannot load selected asset: %w", coredata.ErrResourceNotFound)
+		}
+
+		selected = append(selected, asset)
+		accepted[asset.ID] = struct{}{}
+	}
+
+	for _, id := range assetIDs {
+		if _, ok := accepted[id]; !ok {
+			return nil, fmt.Errorf("cannot load selected asset: %w", coredata.ErrResourceNotFound)
+		}
+	}
+
+	slices.SortFunc(selected, func(left, right *coredata.Asset) int {
+		return strings.Compare(left.Name, right.Name)
+	})
+
+	return selected, nil
+}
+
 func (s *GeneratedDocumentService) buildAssetListDocumentData(
 	ctx context.Context, scope coredata.Scoper,
 	conn pg.Querier,
 	organization *coredata.Organization,
+	assetIDs []gid.GID,
 ) (docgen.AssetListData, error) {
-	assets, err := page.LoadAll(
+	assets, err := loadPublishAssets(
 		ctx,
-		page.OrderBy[coredata.AssetOrderField]{
-			Field:     coredata.AssetOrderFieldName,
-			Direction: page.OrderDirectionAsc,
-		},
-		func(ctx context.Context, cursor *page.Cursor[coredata.AssetOrderField]) ([]*coredata.Asset, error) {
-			var batch coredata.Assets
-			if err := batch.LoadByOrganizationID(ctx, conn, scope, organization.ID, cursor); err != nil {
-				return nil, fmt.Errorf("cannot load assets: %w", err)
-			}
-
-			return batch, nil
-		},
+		conn,
+		scope,
+		organization.ID,
+		assetIDs,
+		organization.AssetInventoryEnabled,
 	)
 	if err != nil {
 		return docgen.AssetListData{}, err
@@ -4227,10 +4296,10 @@ func buildRiskAnalysisMatrix(
 		cols = 5
 	}
 
-	countsByType := map[coredata.TreatmentPlanScoreType]map[[2]int]int{
-		coredata.TreatmentPlanScoreTypeInherent: {},
-		coredata.TreatmentPlanScoreTypeNet:      {},
-		coredata.TreatmentPlanScoreTypeResidual: {},
+	countsByType := map[coredata.MitigationScoreType]map[[2]int]int{
+		coredata.MitigationScoreTypeInherent: {},
+		coredata.MitigationScoreTypeNet:      {},
+		coredata.MitigationScoreTypeResidual: {},
 	}
 
 	for _, cell := range cells {
@@ -4249,9 +4318,9 @@ func buildRiskAnalysisMatrix(
 	return docgen.RiskAnalysisMatrix{
 		Size: fmt.Sprintf("%d×%d", rows, cols),
 		Charts: []docgen.RiskAnalysisMatrixChart{
-			riskAnalysisMatrixChart("Initial", rows, cols, countsByType[coredata.TreatmentPlanScoreTypeInherent]),
-			riskAnalysisMatrixChart("Net", rows, cols, countsByType[coredata.TreatmentPlanScoreTypeNet]),
-			riskAnalysisMatrixChart("Residual", rows, cols, countsByType[coredata.TreatmentPlanScoreTypeResidual]),
+			riskAnalysisMatrixChart("Initial", rows, cols, countsByType[coredata.MitigationScoreTypeInherent]),
+			riskAnalysisMatrixChart("Net", rows, cols, countsByType[coredata.MitigationScoreTypeNet]),
+			riskAnalysisMatrixChart("Residual", rows, cols, countsByType[coredata.MitigationScoreTypeResidual]),
 		},
 	}
 }
@@ -4477,16 +4546,16 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 		return docgen.RiskAnalysisData{}, fmt.Errorf("cannot load organization: %w", err)
 	}
 
-	treatmentPlans, err := page.LoadAll(
+	mitigations, err := page.LoadAll(
 		ctx,
-		page.OrderBy[coredata.TreatmentPlanOrderField]{
-			Field:     coredata.TreatmentPlanOrderFieldCategory,
+		page.OrderBy[coredata.MitigationOrderField]{
+			Field:     coredata.MitigationOrderFieldCategory,
 			Direction: page.OrderDirectionAsc,
 		},
-		func(ctx context.Context, cursor *page.Cursor[coredata.TreatmentPlanOrderField]) ([]*coredata.TreatmentPlan, error) {
-			var batch coredata.TreatmentPlans
-			if err := batch.LoadByRiskAnalysisID(ctx, conn, scope, riskAnalysis.ID, cursor, coredata.NewTreatmentPlanFilter(nil, nil, nil)); err != nil {
-				return nil, fmt.Errorf("cannot load treatment plans: %w", err)
+		func(ctx context.Context, cursor *page.Cursor[coredata.MitigationOrderField]) ([]*coredata.Mitigation, error) {
+			var batch coredata.Mitigations
+			if err := batch.LoadByRiskAnalysisID(ctx, conn, scope, riskAnalysis.ID, cursor, coredata.NewMitigationFilter(nil, nil, nil)); err != nil {
+				return nil, fmt.Errorf("cannot load mitigations: %w", err)
 			}
 
 			return batch, nil
@@ -4506,9 +4575,9 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 		return docgen.RiskAnalysisData{}, err
 	}
 
-	var treatmentPlansForMatrix coredata.TreatmentPlans
+	var mitigationsForMatrix coredata.Mitigations
 
-	matrixCells, err := treatmentPlansForMatrix.CountMatrixCellsByRiskAnalysisID(
+	matrixCells, err := mitigationsForMatrix.CountMatrixCellsByRiskAnalysisID(
 		ctx,
 		conn,
 		scope,
@@ -4523,7 +4592,7 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 	scoreBands := formatScoreBands(riskAnalysis.ScoreLevels, maxScore)
 	likelihoods, impacts := buildRiskAnalysisScales(riskAnalysis.MatrixRows, riskAnalysis.MatrixCols)
 
-	if len(treatmentPlans) == 0 {
+	if len(mitigations) == 0 {
 		return docgen.RiskAnalysisData{
 			Title:            sanitizeTrackerCell(riskAnalysis.Name),
 			OrganizationName: sanitizeTrackerCell(organization.Name),
@@ -4540,13 +4609,13 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 		}, nil
 	}
 
-	riskIDs := make([]gid.GID, 0, len(treatmentPlans))
-	riskIDSet := make(map[gid.GID]struct{}, len(treatmentPlans))
-	ownerIDs := make([]gid.GID, 0, len(treatmentPlans))
-	ownerIDSet := make(map[gid.GID]struct{}, len(treatmentPlans))
-	planIDs := make([]gid.GID, 0, len(treatmentPlans))
+	riskIDs := make([]gid.GID, 0, len(mitigations))
+	riskIDSet := make(map[gid.GID]struct{}, len(mitigations))
+	ownerIDs := make([]gid.GID, 0, len(mitigations))
+	ownerIDSet := make(map[gid.GID]struct{}, len(mitigations))
+	planIDs := make([]gid.GID, 0, len(mitigations))
 
-	for _, tp := range treatmentPlans {
+	for _, tp := range mitigations {
 		planIDs = append(planIDs, tp.ID)
 
 		if _, ok := riskIDSet[tp.RiskID]; !ok {
@@ -4591,8 +4660,8 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 		return docgen.RiskAnalysisData{}, err
 	}
 
-	rows := make([]docgen.RiskAnalysisRow, 0, len(treatmentPlans))
-	for _, tp := range treatmentPlans {
+	rows := make([]docgen.RiskAnalysisRow, 0, len(mitigations))
+	for _, tp := range mitigations {
 		name := "Not specified"
 		description := "Not specified"
 		referenceID := ""
@@ -4639,7 +4708,7 @@ func (s *GeneratedDocumentService) buildRiskAnalysisDocumentData(
 		ScoreBands:       scoreBands,
 		Likelihoods:      likelihoods,
 		Impacts:          impacts,
-		TotalPlans:       len(treatmentPlans),
+		TotalPlans:       len(mitigations),
 		Rows:             rows,
 		Diagrams:         diagrams,
 	}, nil
@@ -4669,9 +4738,9 @@ func (s *GeneratedDocumentService) loadRiskAnalysisInternalControlsByPlan(
 	conn pg.Querier,
 	planIDs []gid.GID,
 ) (map[gid.GID][]docgen.RiskAnalysisInternalControl, error) {
-	var mappings coredata.TreatmentPlanInternalControls
-	if err := mappings.LoadByTreatmentPlanIDs(ctx, conn, scope, planIDs); err != nil {
-		return nil, fmt.Errorf("cannot load treatment plan internalControls: %w", err)
+	var mappings coredata.MitigationInternalControls
+	if err := mappings.LoadByMitigationIDs(ctx, conn, scope, planIDs); err != nil {
+		return nil, fmt.Errorf("cannot load mitigation internalControls: %w", err)
 	}
 
 	internalControlIDs := make([]gid.GID, 0, len(mappings))
@@ -4705,8 +4774,8 @@ func (s *GeneratedDocumentService) loadRiskAnalysisInternalControlsByPlan(
 			continue
 		}
 
-		internalControlsByPlan[mapping.TreatmentPlanID] = append(
-			internalControlsByPlan[mapping.TreatmentPlanID],
+		internalControlsByPlan[mapping.MitigationID] = append(
+			internalControlsByPlan[mapping.MitigationID],
 			docgen.RiskAnalysisInternalControl{
 				Name:  sanitizeTrackerCell(internalControl.Name),
 				State: sanitizeTrackerCell(formatInternalControlState(internalControl.State)),

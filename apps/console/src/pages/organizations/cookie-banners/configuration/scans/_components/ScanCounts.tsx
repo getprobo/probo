@@ -47,17 +47,17 @@ const scanCountsFragment = graphql`
         url
       }
     }
-    cookiesInfo: detectedTrackers(first: 1, filter: { trackerTypes: [COOKIE] }) {
-      totalCount
+    cookiesInfo: detectedTrackers(first: 1, filter: { trackerTypes: [COOKIE] }) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     storageInfo: detectedTrackers(
       first: 1
       filter: { trackerTypes: [LOCAL_STORAGE, SESSION_STORAGE] }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
-    resourcesInfo: trackerResources(first: 1) {
-      totalCount
+    resourcesInfo: trackerResources(first: 1) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     ...ScanPages_scan
     ...ScanDetectedTrackers_cookies

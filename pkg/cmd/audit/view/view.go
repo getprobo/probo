@@ -62,6 +62,11 @@ query AuditView($id: ID!, $first: Int, $after: CursorKey) {
         start
         end
       }
+      auditProgram {
+        id
+        name
+      }
+      auditProgramRole
       createdAt
       updatedAt
     }
@@ -93,10 +98,15 @@ type (
 		Frameworks struct {
 			Edges []frameworkEdge `json:"edges"`
 		} `json:"frameworks"`
-		Validity   *period `json:"validity"`
-		AuditDates *period `json:"auditDates"`
-		CreatedAt  string  `json:"createdAt"`
-		UpdatedAt  string  `json:"updatedAt"`
+		Validity     *period `json:"validity"`
+		AuditDates   *period `json:"auditDates"`
+		AuditProgram *struct {
+			ID   string `json:"id"`
+			Name string `json:"name"`
+		} `json:"auditProgram"`
+		AuditProgramRole *string `json:"auditProgramRole"`
+		CreatedAt        string  `json:"createdAt"`
+		UpdatedAt        string  `json:"updatedAt"`
 	}
 )
 
@@ -211,6 +221,14 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 			}
 
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Frameworks:"), strings.Join(names, ", "))
+
+			if a.AuditProgram != nil {
+				_, _ = fmt.Fprintf(out, "%s%s (%s)\n", label.Render("Program:"), a.AuditProgram.Name, a.AuditProgram.ID)
+			}
+
+			if a.AuditProgramRole != nil {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Program Role:"), *a.AuditProgramRole)
+			}
 
 			if a.Validity != nil && a.Validity.Start != nil && *a.Validity.Start != "" {
 				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Valid From:"), *a.Validity.Start)

@@ -63,7 +63,7 @@ const transferImpactAssessmentsPageFragment = graphql`
     transferImpactAssessments(first: $first, after: $after)
       @connection(
         key: "TransferImpactAssessmentsPage_transferImpactAssessments"
-      ) {
+      ) @required(action: THROW) {
       edges {
         node {
           id

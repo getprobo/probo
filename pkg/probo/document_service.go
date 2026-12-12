@@ -2657,6 +2657,54 @@ func (s *DocumentService) ExportPDF(
 	return data, nil
 }
 
+// ExportLivePDF renders the live document, as it stands, without a
+// version. A draft that was never published or sent for approval has no
+// version to export. The live document carries no signatures, so
+// WithSignatures is ignored.
+func (s *DocumentService) ExportLivePDF(
+	ctx context.Context,
+	scope coredata.Scoper,
+	documentID gid.GID,
+	options ExportPDFOptions,
+) ([]byte, error) {
+	options.WithSignatures = false
+
+	if err := options.validate(); err != nil {
+		return nil, fmt.Errorf("cannot validate PDF export options: %w", err)
+	}
+
+	var prepared *preparedDocumentExport
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			document := &coredata.Document{}
+			if err := document.LoadByID(ctx, conn, scope, documentID); err != nil {
+				return fmt.Errorf("cannot load document: %w", err)
+			}
+
+			var err error
+
+			prepared, err = s.prepareLiveDocumentExport(ctx, conn, scope, document, options)
+			if err != nil {
+				return fmt.Errorf("cannot prepare live document export: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot prepare live document PDF: %w", err)
+	}
+
+	data, err := renderPreparedDocumentExport(ctx, s.svc, s.html2pdfConverter, prepared)
+	if err != nil {
+		return nil, fmt.Errorf("cannot export live document PDF: %w", err)
+	}
+
+	return data, nil
+}
+
 func (s *DocumentService) BuildAndUploadExport(ctx context.Context, scope coredata.Scoper, exportJobID gid.GID) (*coredata.ExportJob, error) {
 	exportJob := &coredata.ExportJob{}
 
@@ -2833,6 +2881,93 @@ func prepareDocumentExport(
 	return prepared, nil
 }
 
+// prepareLiveDocumentExport builds an unsaved version from the live
+// document. It carries the number the next major version would take, and no
+// publication date or approvers.
+func (s *DocumentService) prepareLiveDocumentExport(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	document *coredata.Document,
+	options ExportPDFOptions,
+) (*preparedDocumentExport, error) {
+	content, err := s.collaboration.MaterializedContent(ctx, scope, conn, document.ID, document.Content)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read live document content: %w", err)
+	}
+
+	major, minor, err := s.snapshotNumber(ctx, scope, conn, document, false)
+	if err != nil {
+		return nil, fmt.Errorf("cannot compute live document number: %w", err)
+	}
+
+	horizontalLogoFile, err := loadOrganizationHorizontalLogo(ctx, conn, scope, document.OrganizationID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot load organization horizontal logo: %w", err)
+	}
+
+	version := &coredata.DocumentVersion{
+		OrganizationID: document.OrganizationID,
+		DocumentID:     document.ID,
+		Title:          document.Title,
+		Major:          major,
+		Minor:          minor,
+		Classification: document.Classification,
+		DocumentType:   document.DocumentType,
+		Content:        content,
+		Orientation:    document.Orientation,
+		CreatedAt:      document.UpdatedAt,
+		UpdatedAt:      document.UpdatedAt,
+	}
+
+	options.WithSignatures = false
+
+	return &preparedDocumentExport{
+		version: version,
+		input: &documentPDFInput{
+			version:            version,
+			content:            content,
+			horizontalLogoFile: horizontalLogoFile,
+			imageFiles:         docgen.ContentImageFiles(ctx, conn, scope, content, s.svc.logger),
+		},
+		options: options,
+	}, nil
+}
+
+// prepareCurrentDocumentExport exports the version pending approval, else
+// the latest published version, else the live draft.
+func (s *DocumentService) prepareCurrentDocumentExport(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	document *coredata.Document,
+	options ExportPDFOptions,
+) (*preparedDocumentExport, error) {
+	pending := &coredata.DocumentVersion{}
+
+	err := pending.LoadPendingApprovalByDocumentID(ctx, conn, scope, document.ID)
+	if err == nil {
+		return prepareDocumentExport(ctx, conn, scope, pending.ID, options, s.svc.logger)
+	}
+
+	if !errors.Is(err, coredata.ErrResourceNotFound) {
+		return nil, fmt.Errorf("cannot load pending approval version: %w", err)
+	}
+
+	published := &coredata.DocumentVersion{}
+
+	err = published.LoadLatestPublishedVersion(ctx, conn, scope, document.ID)
+	if err == nil {
+		return prepareDocumentExport(ctx, conn, scope, published.ID, options, s.svc.logger)
+	}
+
+	if !errors.Is(err, coredata.ErrResourceNotFound) {
+		return nil, fmt.Errorf("cannot load latest published version: %w", err)
+	}
+
+	return s.prepareLiveDocumentExport(ctx, conn, scope, document, options)
+}
+
 func renderPreparedDocumentExport(
 	ctx context.Context,
 	svc *Service,
@@ -2998,8 +3133,6 @@ func loadDocumentPDFInput(
 	logger *log.Logger,
 ) (*documentPDFInput, error) {
 	document := &coredata.Document{}
-	organization := &coredata.Organization{}
-
 	if err := document.LoadByID(ctx, conn, scope, version.DocumentID); err != nil {
 		return nil, fmt.Errorf("cannot load document: %w", err)
 	}
@@ -3055,17 +3188,9 @@ func loadDocumentPDFInput(
 		}
 	}
 
-	if err := organization.LoadByID(ctx, conn, scope, document.OrganizationID); err != nil {
-		return nil, fmt.Errorf("cannot load organization: %w", err)
-	}
-
-	var horizontalLogoFile *coredata.File
-
-	if organization.HorizontalLogoFileID != nil {
-		fileRecord := &coredata.File{}
-		if err := fileRecord.LoadByID(ctx, conn, scope, *organization.HorizontalLogoFileID); err == nil {
-			horizontalLogoFile = fileRecord
-		}
+	horizontalLogoFile, err := loadOrganizationHorizontalLogo(ctx, conn, scope, document.OrganizationID)
+	if err != nil {
+		return nil, fmt.Errorf("cannot load organization horizontal logo: %w", err)
 	}
 
 	return &documentPDFInput{
@@ -3075,6 +3200,31 @@ func loadDocumentPDFInput(
 		horizontalLogoFile: horizontalLogoFile,
 		imageFiles:         docgen.ContentImageFiles(ctx, conn, scope, version.Content, logger),
 	}, nil
+}
+
+// loadOrganizationHorizontalLogo returns nil when the logo is unset or its
+// file cannot be loaded, so the export renders without it.
+func loadOrganizationHorizontalLogo(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+) (*coredata.File, error) {
+	organization := &coredata.Organization{}
+	if err := organization.LoadByID(ctx, conn, scope, organizationID); err != nil {
+		return nil, fmt.Errorf("cannot load organization: %w", err)
+	}
+
+	if organization.HorizontalLogoFileID == nil {
+		return nil, nil
+	}
+
+	fileRecord := &coredata.File{}
+	if err := fileRecord.LoadByID(ctx, conn, scope, *organization.HorizontalLogoFileID); err != nil {
+		return nil, nil
+	}
+
+	return fileRecord, nil
 }
 
 func renderDocumentPDF(
@@ -3213,16 +3363,7 @@ func (s *DocumentService) Export(
 					return fmt.Errorf("cannot load document %q: %w", documentID, err)
 				}
 
-				documentVersion := &coredata.DocumentVersion{}
-				if err := documentVersion.LoadLatestPublishedVersion(ctx, conn, scope, documentID); err != nil {
-					if errors.Is(err, coredata.ErrResourceNotFound) {
-						return &ErrDocumentVersionNotPublished{}
-					}
-
-					return fmt.Errorf("cannot load document version for %q: %w", documentID, err)
-				}
-
-				prepared, err := prepareDocumentExport(ctx, conn, scope, documentVersion.ID, options, s.svc.logger)
+				prepared, err := s.prepareCurrentDocumentExport(ctx, conn, scope, document, options)
 				if err != nil {
 					return fmt.Errorf("cannot export document PDF for %q: %w", documentID, err)
 				}

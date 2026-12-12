@@ -18,23 +18,29 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { getAuditStateVariant } from "@probo/helpers";
-import {
-  ActionDropdown,
-  Badge,
-  DropdownItem,
-  IconTrashCan,
-  Td,
-  Tr,
-} from "@probo/ui";
+import { DotsThreeIcon, TrashIcon } from "@phosphor-icons/react";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { ConfirmDialog } from "@probo/ui/src/v2/Dialog/ConfirmDialog";
+import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
+import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
+import { DropdownPopup } from "@probo/ui/src/v2/Dropdown/DropdownPopup";
+import { DropdownTrigger } from "@probo/ui/src/v2/Dropdown/DropdownTrigger";
+import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
+import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
+import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
+import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
+import { TableRowHeaderCell } from "@probo/ui/src/v2/Table/TableRowHeaderCell";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
 import type { AuditListItem_audit$key } from "#/__generated__/core/AuditListItem_audit.graphql";
 import { useAuditFrameworkNames } from "#/components/audits/AuditFrameworkNames";
-import { useDeleteAudit } from "#/hooks/graph/AuditGraph";
+import { deleteAuditMutation } from "#/hooks/graph/AuditGraph";
+import { useMutationWithToasts } from "#/hooks/useMutationWithToasts";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 
+import { getAuditStateBadgeColor } from "../_lib/auditStateBadgeColor";
 import { formatAuditPeriod } from "../_lib/formatAuditPeriod";
 
 const auditListItemFragment = graphql`
@@ -49,7 +55,7 @@ const auditListItemFragment = graphql`
       start
       end
     }
-    reportFile {
+    reportFiles {
       id
     }
     state
@@ -72,16 +78,12 @@ export function AuditListItem({
   const audit = useFragment(auditListItemFragment, auditKey);
   const organizationId = useOrganizationId();
   const { i18n, t } = useTranslation();
-  const { label: frameworkLabel, names: frameworkNames } = useAuditFrameworkNames(audit);
-  const deleteAudit = useDeleteAudit(
-    {
-      id: audit.id,
-      frameworks: {
-        edges: frameworkNames.map(name => ({ node: { name } })),
-      },
-    },
-    connectionId,
-  );
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const { label: frameworkLabel } = useAuditFrameworkNames(audit);
+  const [deleteAudit, isDeleting] = useMutationWithToasts(deleteAuditMutation, {
+    successMessage: t("auditGraph.messages.deleted"),
+    errorMessage: t("auditGraph.errors.delete"),
+  });
 
   function formatPeriod(
     start: string | null | undefined,
@@ -98,52 +100,93 @@ export function AuditListItem({
   }
 
   return (
-    <Tr to={`/organizations/${organizationId}/governance/audits/${audit.id}`}>
-      <Td>{audit.name || t("auditsPage.row.untitled")}</Td>
-      <Td>
-        {frameworkLabel || t("auditsPage.row.unknownFramework")}
-      </Td>
-      <Td>
-        <Badge variant={getAuditStateVariant(audit.state)}>
-          {t(`auditsPage.states.${audit.state.toLowerCase()}`)}
-        </Badge>
-      </Td>
-      <Td className="whitespace-nowrap">
-        {formatPeriod(audit.auditDates?.start, audit.auditDates?.end)}
-      </Td>
-      <Td className="whitespace-nowrap">
-        {formatPeriod(audit.validity?.start, audit.validity?.end)}
-      </Td>
-      <Td>
-        {audit.reportFile
-          ? (
-              <div className="flex flex-col">
-                <Badge variant="success">
+    <>
+      <TableRow align="center" interactive>
+        <TableRowHeaderCell>
+          <TableLink to={`/organizations/${organizationId}/governance/audits/${audit.id}`}>
+            {audit.name || t("auditsPage.row.untitled")}
+          </TableLink>
+        </TableRowHeaderCell>
+        <TableCell>
+          {frameworkLabel || t("auditsPage.row.unknownFramework")}
+        </TableCell>
+        <TableCell>
+          <Badge color={getAuditStateBadgeColor(audit.state)}>
+            {t(`auditsPage.states.${audit.state.toLowerCase()}`)}
+          </Badge>
+        </TableCell>
+        <TableCell className="whitespace-nowrap">
+          {formatPeriod(audit.auditDates?.start, audit.auditDates?.end)}
+        </TableCell>
+        <TableCell className="whitespace-nowrap">
+          {formatPeriod(audit.validity?.start, audit.validity?.end)}
+        </TableCell>
+        <TableCell>
+          {(audit.reportFiles?.length ?? 0) > 0
+            ? (
+                <Badge color="green">
                   {t("auditsPage.row.uploaded")}
                 </Badge>
-              </div>
-            )
-          : (
-              <Badge variant="neutral">
-                {t("auditsPage.row.notUploaded")}
-              </Badge>
-            )}
-      </Td>
-      {hasAnyAction && (
-        <Td noLink width={50} className="text-end">
-          <ActionDropdown>
+              )
+            : (
+                <Badge color="neutral">
+                  {t("auditsPage.row.notUploaded")}
+                </Badge>
+              )}
+        </TableCell>
+        {hasAnyAction && (
+          <TableCell interactive={audit.canDelete} className="w-12 text-end">
             {audit.canDelete && (
-              <DropdownItem
-                onClick={deleteAudit}
-                variant="danger"
-                icon={IconTrashCan}
-              >
-                {t("auditsPage.actions.delete")}
-              </DropdownItem>
+              <Dropdown>
+                <DropdownTrigger
+                  render={(
+                    <IconButton
+                      variant="ghost"
+                      size={1}
+                      aria-label={t("common.actions.moreActions")}
+                    >
+                      <DotsThreeIcon />
+                    </IconButton>
+                  )}
+                />
+                <DropdownPopup align="end">
+                  <DropdownItem
+                    color="error"
+                    onClick={() => setDeleteOpen(true)}
+                  >
+                    <TrashIcon />
+                    {t("auditsPage.actions.delete")}
+                  </DropdownItem>
+                </DropdownPopup>
+              </Dropdown>
             )}
-          </ActionDropdown>
-        </Td>
-      )}
-    </Tr>
+          </TableCell>
+        )}
+      </TableRow>
+      <ConfirmDialog
+        open={deleteOpen}
+        onOpenChange={setDeleteOpen}
+        title={t("auditsPage.actions.delete")}
+        description={t("auditGraph.deleteConfirmation", {
+          frameworkName: frameworkLabel || t("auditsPage.row.unknownFramework"),
+        })}
+        cancelLabel={t("common.actions.cancel")}
+        confirmLabel={t("auditsPage.actions.delete")}
+        confirmIcon={<TrashIcon />}
+        loading={isDeleting}
+        onConfirm={() => {
+          void deleteAudit({
+            variables: {
+              input: {
+                auditId: audit.id,
+              },
+              connections: [connectionId],
+            },
+          }).then(() => {
+            setDeleteOpen(false);
+          }).catch(() => {});
+        }}
+      />
+    </>
   );
 }

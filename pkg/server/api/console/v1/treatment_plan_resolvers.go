@@ -8,234 +8,240 @@ package console_v1
 import (
 	"context"
 	"errors"
-	"time"
 
 	"github.com/vikstrous/dataloadgen"
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
-	"go.probo.inc/probo/pkg/riskmanagement"
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/task"
 	"go.probo.inc/probo/pkg/validator"
 )
 
 // CreateTreatmentPlan is the resolver for the createTreatmentPlan field.
 func (r *mutationResolver) CreateTreatmentPlan(ctx context.Context, input types.CreateTreatmentPlanInput) (*types.CreateTreatmentPlanPayload, error) {
-	scope, err := r.authorize(ctx, input.RiskAnalysisID, riskmanagement.ActionTreatmentPlanCreate)
+	scope, err := r.authorize(ctx, input.OrganizationID, probo.ActionTreatmentPlanCreate)
 	if err != nil {
 		return nil, err
 	}
 
-	tp, err := r.riskManagement.CreateTreatmentPlan(
+	plan, err := r.probo.TreatmentPlans.Create(
 		ctx,
 		scope,
-		riskmanagement.CreateTreatmentPlanRequest{
-			RiskID:             input.RiskID,
-			RiskAnalysisID:     input.RiskAnalysisID,
-			Treatment:          input.Treatment,
-			OwnerID:            input.OwnerID,
-			InherentLikelihood: input.InherentLikelihood,
-			InherentImpact:     input.InherentImpact,
-			ResidualLikelihood: input.ResidualLikelihood,
-			ResidualImpact:     input.ResidualImpact,
+		&probo.CreateTreatmentPlanRequest{
+			OrganizationID: input.OrganizationID,
+			FindingID:      input.FindingID,
+			Title:          input.Title,
+			Description:    input.Description,
+			OwnerID:        input.OwnerID,
+			DueDate:        input.DueDate,
 		},
 	)
 	if err != nil {
-		switch {
-		case errors.Is(err, coredata.ErrResourceAlreadyExists):
-			return nil, gqlx.Conflictf(ctx, "treatment plan already exists for this risk and analysis")
-		case errors.Is(err, coredata.ErrResourceNotFound):
-			return nil, gqlx.NotFound(ctx, err)
-		default:
-			if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-				return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
-			}
-
-			r.logger.ErrorCtx(ctx, "cannot create treatment plan", log.Error(err))
-
-			return nil, gqlx.Internal(ctx)
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 		}
+
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "organization, finding, or owner not found")
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot create treatment plan", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
 	}
 
 	return &types.CreateTreatmentPlanPayload{
-		TreatmentPlanEdge: types.NewTreatmentPlanEdge(tp, coredata.TreatmentPlanOrderFieldCreatedAt),
+		TreatmentPlanEdge: types.NewTreatmentPlanEdge(plan, coredata.TreatmentPlanOrderFieldCreatedAt),
 	}, nil
 }
 
 // UpdateTreatmentPlan is the resolver for the updateTreatmentPlan field.
 func (r *mutationResolver) UpdateTreatmentPlan(ctx context.Context, input types.UpdateTreatmentPlanInput) (*types.UpdateTreatmentPlanPayload, error) {
-	scope, err := r.authorize(ctx, input.ID, riskmanagement.ActionTreatmentPlanUpdate)
+	scope, err := r.authorize(ctx, input.ID, probo.ActionTreatmentPlanUpdate)
 	if err != nil {
 		return nil, err
 	}
 
-	tp, err := r.riskManagement.UpdateTreatmentPlan(
+	plan, err := r.probo.TreatmentPlans.Update(
 		ctx,
 		scope,
-		riskmanagement.UpdateTreatmentPlanRequest{
-			ID:                 input.ID,
-			Treatment:          input.Treatment,
-			OwnerID:            gqlx.UnwrapOmittable(input.OwnerID),
-			InherentLikelihood: input.InherentLikelihood,
-			InherentImpact:     input.InherentImpact,
-			ResidualLikelihood: input.ResidualLikelihood,
-			ResidualImpact:     input.ResidualImpact,
+		&probo.UpdateTreatmentPlanRequest{
+			ID:          input.ID,
+			Title:       input.Title,
+			Description: gqlx.UnwrapOmittable(input.Description),
+			OwnerID:     gqlx.UnwrapOmittable(input.OwnerID),
+			DueDate:     gqlx.UnwrapOmittable(input.DueDate),
 		},
 	)
 	if err != nil {
-		switch {
-		case errors.Is(err, coredata.ErrResourceNotFound):
-			return nil, gqlx.NotFound(ctx, err)
-		default:
-			if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-				return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
-			}
-
-			r.logger.ErrorCtx(ctx, "cannot update treatment plan", log.Error(err))
-
-			return nil, gqlx.Internal(ctx)
-		}
-	}
-
-	return &types.UpdateTreatmentPlanPayload{TreatmentPlan: types.NewTreatmentPlan(tp)}, nil
-}
-
-// DeleteTreatmentPlan is the resolver for the deleteTreatmentPlan field.
-func (r *mutationResolver) DeleteTreatmentPlan(ctx context.Context, input types.DeleteTreatmentPlanInput) (*types.DeleteTreatmentPlanPayload, error) {
-	scope, err := r.authorize(ctx, input.TreatmentPlanID, riskmanagement.ActionTreatmentPlanDelete)
-	if err != nil {
-		return nil, err
-	}
-
-	if err := r.riskManagement.DeleteTreatmentPlan(ctx, scope, input.TreatmentPlanID); err != nil {
-		switch {
-		case errors.Is(err, coredata.ErrResourceNotFound):
-			return nil, gqlx.NotFound(ctx, err)
-		default:
-			r.logger.ErrorCtx(ctx, "cannot delete treatment plan", log.Error(err))
-
-			return nil, gqlx.Internal(ctx)
-		}
-	}
-
-	return &types.DeleteTreatmentPlanPayload{DeletedTreatmentPlanID: input.TreatmentPlanID}, nil
-}
-
-// CreateTreatmentPlanInternalControlMapping is the resolver for the createTreatmentPlanInternalControlMapping field.
-func (r *mutationResolver) CreateTreatmentPlanInternalControlMapping(ctx context.Context, input types.CreateTreatmentPlanInternalControlMappingInput) (*types.CreateTreatmentPlanInternalControlMappingPayload, error) {
-	scope, err := r.authorize(ctx, input.TreatmentPlanID, riskmanagement.ActionTreatmentPlanUpdate)
-	if err != nil {
-		return nil, err
-	}
-
-	tp, internalControl, err := r.riskManagement.CreateInternalControlMapping(ctx, scope, input.TreatmentPlanID, input.InternalControlID)
-	if err != nil {
-		switch {
-		case errors.Is(err, coredata.ErrResourceAlreadyExists):
-			return nil, gqlx.Conflictf(ctx, "internal control already linked to this treatment plan")
-		case errors.Is(err, coredata.ErrResourceNotFound):
-			return nil, gqlx.NotFound(ctx, err)
-		default:
-			if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-				return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
-			}
-
-			r.logger.ErrorCtx(ctx, "cannot create treatment plan internal control mapping", log.Error(err))
-
-			return nil, gqlx.Internal(ctx)
-		}
-	}
-
-	return &types.CreateTreatmentPlanInternalControlMappingPayload{
-		TreatmentPlanEdge:   types.NewTreatmentPlanEdge(tp, coredata.TreatmentPlanOrderFieldCreatedAt),
-		InternalControlEdge: types.NewInternalControlEdge(internalControl, coredata.InternalControlOrderFieldCreatedAt),
-	}, nil
-}
-
-// DeleteTreatmentPlanInternalControlMapping is the resolver for the deleteTreatmentPlanInternalControlMapping field.
-func (r *mutationResolver) DeleteTreatmentPlanInternalControlMapping(ctx context.Context, input types.DeleteTreatmentPlanInternalControlMappingInput) (*types.DeleteTreatmentPlanInternalControlMappingPayload, error) {
-	scope, err := r.authorize(ctx, input.TreatmentPlanID, riskmanagement.ActionTreatmentPlanUpdate)
-	if err != nil {
-		return nil, err
-	}
-
-	tp, internalControl, err := r.riskManagement.DeleteInternalControlMapping(ctx, scope, input.TreatmentPlanID, input.InternalControlID)
-	if err != nil {
-		switch {
-		case errors.Is(err, coredata.ErrResourceNotFound):
-			return nil, gqlx.NotFound(ctx, err)
-		default:
-			r.logger.ErrorCtx(ctx, "cannot delete treatment plan internal control mapping", log.Error(err))
-			return nil, gqlx.Internal(ctx)
-		}
-	}
-
-	return &types.DeleteTreatmentPlanInternalControlMappingPayload{
-		DeletedTreatmentPlanID:   tp.ID,
-		DeletedInternalControlID: internalControl.ID,
-		TreatmentPlan:            types.NewTreatmentPlan(tp),
-	}, nil
-}
-
-// NetLikelihood is the resolver for the netLikelihood field.
-func (r *treatmentPlanResolver) NetLikelihood(ctx context.Context, obj *types.TreatmentPlan) (int, error) {
-	likelihood, _, _, err := r.treatmentPlanNetScores(ctx, obj)
-	return likelihood, err
-}
-
-// NetImpact is the resolver for the netImpact field.
-func (r *treatmentPlanResolver) NetImpact(ctx context.Context, obj *types.TreatmentPlan) (int, error) {
-	_, impact, _, err := r.treatmentPlanNetScores(ctx, obj)
-	return impact, err
-}
-
-// NetRiskScore is the resolver for the netRiskScore field.
-func (r *treatmentPlanResolver) NetRiskScore(ctx context.Context, obj *types.TreatmentPlan) (int, error) {
-	_, _, score, err := r.treatmentPlanNetScores(ctx, obj)
-	return score, err
-}
-
-// Progress is the resolver for the progress field.
-func (r *treatmentPlanResolver) Progress(ctx context.Context, obj *types.TreatmentPlan) (*riskmanagement.TreatmentProgress, error) {
-	if obj.AsOf != nil {
-		if _, err := r.authorize(ctx, obj.RiskAnalysis.ID, riskmanagement.ActionTreatmentPlanList); err != nil {
-			return nil, err
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 		}
 
-		if obj.Progress == nil {
-			return &riskmanagement.TreatmentProgress{}, nil
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "treatment plan or owner not found")
 		}
 
-		return obj.Progress, nil
-	}
-
-	if _, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanGet); err != nil {
-		return nil, err
-	}
-
-	loaders := dataloader.FromContext(ctx)
-
-	progress, err := loaders.TreatmentProgress.Load(ctx, obj.ID)
-	if err != nil {
-		r.logger.ErrorCtx(ctx, "cannot get treatment plan progress", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot update treatment plan", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return &progress, nil
+	return &types.UpdateTreatmentPlanPayload{
+		TreatmentPlan: types.NewTreatmentPlan(plan),
+	}, nil
+}
+
+// DeleteTreatmentPlan is the resolver for the deleteTreatmentPlan field.
+func (r *mutationResolver) DeleteTreatmentPlan(ctx context.Context, input types.DeleteTreatmentPlanInput) (*types.DeleteTreatmentPlanPayload, error) {
+	scope, err := r.authorize(ctx, input.TreatmentPlanID, probo.ActionTreatmentPlanDelete)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := r.probo.TreatmentPlans.Delete(ctx, scope, input.TreatmentPlanID); err != nil {
+		r.logger.ErrorCtx(ctx, "cannot delete treatment plan", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.DeleteTreatmentPlanPayload{
+		DeletedTreatmentPlanID: input.TreatmentPlanID,
+	}, nil
+}
+
+// CreateTreatmentPlanFindingMapping is the resolver for the createTreatmentPlanFindingMapping field.
+func (r *mutationResolver) CreateTreatmentPlanFindingMapping(ctx context.Context, input types.CreateTreatmentPlanFindingMappingInput) (*types.CreateTreatmentPlanFindingMappingPayload, error) {
+	scope, err := r.authorize(ctx, input.TreatmentPlanID, probo.ActionTreatmentPlanFindingMappingCreate)
+	if err != nil {
+		return nil, err
+	}
+
+	plan, finding, err := r.probo.TreatmentPlans.CreateFindingMapping(
+		ctx,
+		scope,
+		input.TreatmentPlanID,
+		input.FindingID,
+	)
+	if err != nil {
+		switch {
+		case errors.Is(err, coredata.ErrResourceAlreadyExists):
+			return nil, gqlx.Conflictf(ctx, "finding already linked to this treatment plan")
+		case errors.Is(err, coredata.ErrResourceNotFound):
+			return nil, gqlx.NotFoundf(ctx, "treatment plan or finding not found")
+		default:
+			r.logger.ErrorCtx(ctx, "cannot create treatment plan finding mapping", log.Error(err))
+			return nil, gqlx.Internal(ctx)
+		}
+	}
+
+	return &types.CreateTreatmentPlanFindingMappingPayload{
+		TreatmentPlanEdge: types.NewTreatmentPlanEdge(plan, coredata.TreatmentPlanOrderFieldCreatedAt),
+		FindingEdge:       types.NewFindingEdge(finding, coredata.FindingOrderFieldCreatedAt),
+	}, nil
+}
+
+// DeleteTreatmentPlanFindingMapping is the resolver for the deleteTreatmentPlanFindingMapping field.
+func (r *mutationResolver) DeleteTreatmentPlanFindingMapping(ctx context.Context, input types.DeleteTreatmentPlanFindingMappingInput) (*types.DeleteTreatmentPlanFindingMappingPayload, error) {
+	scope, err := r.authorize(ctx, input.TreatmentPlanID, probo.ActionTreatmentPlanFindingMappingDelete)
+	if err != nil {
+		return nil, err
+	}
+
+	plan, finding, err := r.probo.TreatmentPlans.DeleteFindingMapping(
+		ctx,
+		scope,
+		input.TreatmentPlanID,
+		input.FindingID,
+	)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "treatment plan or finding not found")
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot delete treatment plan finding mapping", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.DeleteTreatmentPlanFindingMappingPayload{
+		DeletedTreatmentPlanID: plan.ID,
+		DeletedFindingID:       finding.ID,
+		TreatmentPlan:          types.NewTreatmentPlan(plan),
+	}, nil
+}
+
+// CreateTreatmentPlanTaskMapping is the resolver for the createTreatmentPlanTaskMapping field.
+func (r *mutationResolver) CreateTreatmentPlanTaskMapping(ctx context.Context, input types.CreateTreatmentPlanTaskMappingInput) (*types.CreateTreatmentPlanTaskMappingPayload, error) {
+	scope, err := r.authorize(ctx, input.TreatmentPlanID, probo.ActionTreatmentPlanTaskMappingCreate)
+	if err != nil {
+		return nil, err
+	}
+
+	plan, linkedTask, err := r.probo.TreatmentPlans.CreateTaskMapping(
+		ctx,
+		scope,
+		input.TreatmentPlanID,
+		input.TaskID,
+	)
+	if err != nil {
+		switch {
+		case errors.Is(err, coredata.ErrResourceAlreadyExists):
+			return nil, gqlx.Conflictf(ctx, "task already linked to this treatment plan")
+		case errors.Is(err, coredata.ErrResourceNotFound):
+			return nil, gqlx.NotFoundf(ctx, "treatment plan or task not found")
+		default:
+			r.logger.ErrorCtx(ctx, "cannot create treatment plan task mapping", log.Error(err))
+			return nil, gqlx.Internal(ctx)
+		}
+	}
+
+	return &types.CreateTreatmentPlanTaskMappingPayload{
+		TreatmentPlanEdge: types.NewTreatmentPlanEdge(plan, coredata.TreatmentPlanOrderFieldCreatedAt),
+		TaskEdge:          types.NewTaskEdge(linkedTask, coredata.TaskOrderFieldCreatedAt),
+	}, nil
+}
+
+// DeleteTreatmentPlanTaskMapping is the resolver for the deleteTreatmentPlanTaskMapping field.
+func (r *mutationResolver) DeleteTreatmentPlanTaskMapping(ctx context.Context, input types.DeleteTreatmentPlanTaskMappingInput) (*types.DeleteTreatmentPlanTaskMappingPayload, error) {
+	scope, err := r.authorize(ctx, input.TreatmentPlanID, probo.ActionTreatmentPlanTaskMappingDelete)
+	if err != nil {
+		return nil, err
+	}
+
+	plan, linkedTask, err := r.probo.TreatmentPlans.DeleteTaskMapping(
+		ctx,
+		scope,
+		input.TreatmentPlanID,
+		input.TaskID,
+	)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "treatment plan or task not found")
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot delete treatment plan task mapping", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.DeleteTreatmentPlanTaskMappingPayload{
+		DeletedTreatmentPlanID: plan.ID,
+		DeletedTaskID:          linkedTask.ID,
+		TreatmentPlan:          types.NewTreatmentPlan(plan),
+	}, nil
 }
 
 // Owner is the resolver for the owner field.
 func (r *treatmentPlanResolver) Owner(ctx context.Context, obj *types.TreatmentPlan) (*types.Profile, error) {
-	if obj.AsOf != nil {
-		if _, err := r.authorize(ctx, obj.RiskAnalysis.ID, riskmanagement.ActionTreatmentPlanList); err != nil {
-			return nil, err
-		}
+	if obj.Owner == nil {
+		return nil, nil
 	}
 
 	if _, err := r.authorize(ctx, obj.Owner.ID, iam.ActionMembershipProfileGet); err != nil {
@@ -250,7 +256,7 @@ func (r *treatmentPlanResolver) Owner(ctx context.Context, obj *types.TreatmentP
 			return nil, gqlx.NotFound(ctx, err)
 		}
 
-		r.logger.ErrorCtx(ctx, "cannot get owner", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot get treatment plan owner", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
@@ -258,68 +264,9 @@ func (r *treatmentPlanResolver) Owner(ctx context.Context, obj *types.TreatmentP
 	return types.NewProfile(owner), nil
 }
 
-// Risk is the resolver for the risk field.
-func (r *treatmentPlanResolver) Risk(ctx context.Context, obj *types.TreatmentPlan) (*types.Risk, error) {
-	resourceID := obj.Risk.ID
-	action := probo.ActionRiskGet
-
-	if obj.AsOf != nil {
-		resourceID = obj.RiskAnalysis.ID
-		action = riskmanagement.ActionTreatmentPlanList
-	}
-
-	scope, err := r.authorize(ctx, resourceID, action)
-	if err != nil {
-		return nil, err
-	}
-
-	risk, err := r.probo.Risks.Get(ctx, scope, obj.Risk.ID)
-	if err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, gqlx.NotFound(ctx, err)
-		}
-
-		r.logger.ErrorCtx(ctx, "cannot get risk", log.Error(err))
-
-		return nil, gqlx.Internal(ctx)
-	}
-
-	return types.NewRisk(risk), nil
-}
-
-// RiskAnalysis is the resolver for the riskAnalysis field.
-func (r *treatmentPlanResolver) RiskAnalysis(ctx context.Context, obj *types.TreatmentPlan) (*types.RiskAnalysis, error) {
-	action := riskmanagement.ActionRiskAnalysisGet
-	if obj.AsOf != nil {
-		action = riskmanagement.ActionTreatmentPlanList
-	}
-
-	scope, err := r.authorize(ctx, obj.RiskAnalysis.ID, action)
-	if err != nil {
-		return nil, err
-	}
-
-	analysis, err := r.riskManagement.Get(ctx, scope, obj.RiskAnalysis.ID)
-	if err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, gqlx.NotFound(ctx, err)
-		}
-
-		r.logger.ErrorCtx(ctx, "cannot get risk analysis", log.Error(err))
-
-		return nil, gqlx.Internal(ctx)
-	}
-
-	return types.NewRiskAnalysis(analysis), nil
-}
-
 // Organization is the resolver for the organization field.
 func (r *treatmentPlanResolver) Organization(ctx context.Context, obj *types.TreatmentPlan) (*types.Organization, error) {
-	if obj.AsOf != nil {
-		if _, err := r.authorize(ctx, obj.RiskAnalysis.ID, riskmanagement.ActionTreatmentPlanList); err != nil {
-			return nil, err
-		}
-	} else if _, err := r.authorize(ctx, obj.ID, probo.ActionOrganizationGet); err != nil {
+	if _, err := r.authorize(ctx, obj.ID, probo.ActionOrganizationGet); err != nil {
 		return nil, err
 	}
 
@@ -331,7 +278,7 @@ func (r *treatmentPlanResolver) Organization(ctx context.Context, obj *types.Tre
 			return nil, gqlx.NotFound(ctx, err)
 		}
 
-		r.logger.ErrorCtx(ctx, "cannot get organization", log.Error(err))
+		r.logger.ErrorCtx(ctx, "cannot get treatment plan organization", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
@@ -339,32 +286,20 @@ func (r *treatmentPlanResolver) Organization(ctx context.Context, obj *types.Tre
 	return types.NewOrganization(organization), nil
 }
 
-// Internal controls is the resolver for the internal controls field.
-func (r *treatmentPlanResolver) InternalControls(ctx context.Context, obj *types.TreatmentPlan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.InternalControlOrderBy, filter *types.InternalControlFilter, asOf *time.Time) (*types.InternalControlConnection, error) {
-	if asOf == nil {
-		asOf = obj.AsOf
-	}
-
-	resourceID := obj.ID
-	action := probo.ActionInternalControlList
-
-	if asOf != nil {
-		resourceID = obj.RiskAnalysis.ID
-		action = riskmanagement.ActionTreatmentPlanList
-	}
-
-	scope, err := r.authorize(ctx, resourceID, action)
+// Findings is the resolver for the findings field.
+func (r *treatmentPlanResolver) Findings(ctx context.Context, obj *types.TreatmentPlan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.FindingOrder, filter *types.FindingFilter) (*types.FindingConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionFindingList)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.InternalControlOrderField]{
-		Field:     coredata.InternalControlOrderFieldCreatedAt,
+	pageOrderBy := page.OrderBy[coredata.FindingOrderField]{
+		Field:     coredata.FindingOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
 	}
 
 	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.InternalControlOrderField]{
+		pageOrderBy = page.OrderBy[coredata.FindingOrderField]{
 			Field:     orderBy.Field,
 			Direction: orderBy.Direction,
 		}
@@ -372,135 +307,118 @@ func (r *treatmentPlanResolver) InternalControls(ctx context.Context, obj *types
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	var internalControlFilter = coredata.NewInternalControlFilter(nil, nil, nil, nil, nil, nil, nil)
+	var (
+		kind     *coredata.FindingKind
+		status   *coredata.FindingStatus
+		priority *coredata.FindingPriority
+		ownerID  *gid.GID
+		auditID  *gid.GID
+		query    *string
+	)
 	if filter != nil {
-		internalControlFilter = coredata.NewInternalControlFilter(
+		kind = filter.Kind
+		status = filter.Status
+		priority = filter.Priority
+		ownerID = filter.OwnerID
+		auditID = filter.AuditID
+		query = filter.Query
+	}
+
+	findingFilter := coredata.NewFindingFilter(kind, status, priority, ownerID, auditID, query)
+
+	findingPage, err := r.probo.Findings.ListForTreatmentPlanID(ctx, scope, obj.ID, cursor, findingFilter)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot list treatment plan findings", err)
+	}
+
+	return types.NewFindingConnection(findingPage, r, obj.ID, filter), nil
+}
+
+// Tasks is the resolver for the tasks field.
+func (r *treatmentPlanResolver) Tasks(ctx context.Context, obj *types.TreatmentPlan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TaskOrderBy, filter *types.TaskFilter) (*types.TaskConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, task.ActionTaskList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.TaskOrderField]{
+		Field:     coredata.TaskOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.TaskOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	taskFilter := coredata.NewTaskFilter(nil, nil, nil, nil, nil, nil, nil, nil)
+	if filter != nil {
+		taskFilter = coredata.NewTaskFilter(
 			filter.Query,
 			filter.State,
-			filter.ImplementationStatus,
-			filter.Category,
-			filter.ImplementationStatuses,
-			filter.OwnerID,
-			filter.NeedsAttention,
+			filter.AssignedToID,
+			filter.InternalControlID,
+			filter.DeadlineOnOrBefore,
+			filter.DeadlineOnOrAfter,
+			filter.HasDeadline,
+			filter.HasAssignee,
 		)
 	}
 
-	if asOf != nil {
-		if filter != nil && (filter.OwnerID != nil || (filter.NeedsAttention != nil && *filter.NeedsAttention)) {
-			return nil, gqlx.Invalidf(ctx, "ownerId and needsAttention filters are not supported with asOf: internal control history does not record owners or due dates")
-		}
-
-		page, total, err := r.riskManagement.ListInternalControlsAsOf(
-			ctx,
-			scope,
-			obj.RiskAnalysis.ID,
-			obj.ID,
-			*asOf,
-			cursor,
-			internalControlFilter,
-		)
-		if err != nil {
-			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return nil, gqlx.NotFound(ctx, err)
-			}
-
-			r.logger.ErrorCtx(ctx, "cannot list treatment plan internal controls as of", log.Error(err))
-
-			return nil, gqlx.Internal(ctx)
-		}
-
-		connection := types.NewInternalControlConnectionAsOf(page, r, obj.ID, internalControlFilter, *asOf, total)
-
-		return connection, nil
-	}
-
-	page, err := r.probo.InternalControls.ListForTreatmentPlanID(ctx, scope, obj.ID, cursor, internalControlFilter)
+	page, err := r.task.ListForTreatmentPlanID(ctx, scope, obj.ID, cursor, taskFilter)
 	if err != nil {
-		r.logger.ErrorCtx(ctx, "cannot list treatment plan internal controls", log.Error(err))
-		return nil, gqlx.Internal(ctx)
+		return nil, gqlx.MapError(ctx, r.logger, "cannot list treatment plan tasks", err)
 	}
 
-	return types.NewInternalControlConnection(page, r, obj.ID, internalControlFilter), nil
+	return types.NewTaskConnection(page, r, obj.ID, taskFilter), nil
 }
 
 // Permission is the resolver for the permission field.
 func (r *treatmentPlanResolver) Permission(ctx context.Context, obj *types.TreatmentPlan, action string) (bool, error) {
-	if obj.AsOf != nil {
-		return false, nil
-	}
-
 	return r.Resolver.Permission(ctx, obj, action)
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *treatmentPlanConnectionResolver) TotalCount(ctx context.Context, obj *types.TreatmentPlanConnection) (int, error) {
-	if obj.AsOf != nil {
-		return obj.TotalCount, nil
-	}
-
-	scope, err := r.authorize(ctx, obj.ParentID, riskmanagement.ActionTreatmentPlanList)
+func (r *treatmentPlanConnectionResolver) TotalCount(ctx context.Context, obj *types.TreatmentPlanConnection) (*int, error) {
+	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionTreatmentPlanList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
+	case *findingResolver:
+		count, err := r.probo.TreatmentPlans.CountForFindingID(ctx, scope, obj.ParentID)
+		if err != nil {
+			r.logger.ErrorCtx(ctx, "cannot count treatment plans", log.Error(err))
+			return nil, gqlx.Internal(ctx)
+		}
+
+		return new(count), nil
+	case *taskResolver:
+		count, err := r.probo.TreatmentPlans.CountForTaskID(ctx, scope, obj.ParentID)
+		if err != nil {
+			r.logger.ErrorCtx(ctx, "cannot count treatment plans", log.Error(err))
+			return nil, gqlx.Internal(ctx)
+		}
+
+		return new(count), nil
 	case *organizationResolver:
-		count, err := r.riskManagement.CountTreatmentPlansForOrganizationID(ctx, scope, obj.ParentID, obj.Filters)
+		count, err := r.probo.TreatmentPlans.CountForOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
-			if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-				return 0, gqlx.InvalidValidationErrors(ctx, validationErrors)
-			}
-
 			r.logger.ErrorCtx(ctx, "cannot count treatment plans", log.Error(err))
-
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
-	case *riskResolver:
-		count, err := r.riskManagement.CountTreatmentPlansForRiskID(ctx, scope, obj.ParentID, obj.Filters)
-		if err != nil {
-			if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-				return 0, gqlx.InvalidValidationErrors(ctx, validationErrors)
-			}
-
-			r.logger.ErrorCtx(ctx, "cannot count treatment plans", log.Error(err))
-
-			return 0, gqlx.Internal(ctx)
-		}
-
-		return count, nil
-	case *riskAnalysisResolver:
-		count, err := r.riskManagement.CountTreatmentPlansForRiskAnalysisID(ctx, scope, obj.ParentID, obj.Filters)
-		if err != nil {
-			if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-				return 0, gqlx.InvalidValidationErrors(ctx, validationErrors)
-			}
-
-			r.logger.ErrorCtx(ctx, "cannot count treatment plans", log.Error(err))
-
-			return 0, gqlx.Internal(ctx)
-		}
-
-		return count, nil
-	case *internalControlResolver:
-		count, err := r.riskManagement.CountTreatmentPlansForInternalControlID(ctx, scope, obj.ParentID, obj.Filters)
-		if err != nil {
-			if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-				return 0, gqlx.InvalidValidationErrors(ctx, validationErrors)
-			}
-
-			r.logger.ErrorCtx(ctx, "cannot count treatment plans", log.Error(err))
-
-			return 0, gqlx.Internal(ctx)
-		}
-
-		return count, nil
+		return new(count), nil
 	}
 
-	r.logger.ErrorCtx(ctx, "unsupported resolver")
+	r.logger.ErrorCtx(ctx, "unsupported resolver", log.Any("resolver", obj.Resolver))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // TreatmentPlan returns schema.TreatmentPlanResolver implementation.

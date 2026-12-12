@@ -28,13 +28,13 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-func NewConnector(c *coredata.Connector, status ConnectorConnectionStatus) *Connector {
+func NewConnector(c *coredata.Connector, status *ConnectorConnectionStatus) *Connector {
 	return &Connector{
 		ID:               c.ID,
 		Name:             c.Name,
 		Provider:         string(c.Provider),
 		Protocol:         string(c.Protocol),
-		ConnectionStatus: new(status),
+		ConnectionStatus: status,
 		CreatedAt:        c.CreatedAt,
 	}
 }

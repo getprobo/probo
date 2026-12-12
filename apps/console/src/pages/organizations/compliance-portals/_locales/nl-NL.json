@@ -40,7 +40,7 @@
     "description": "Laat bezoekers privacyverzoeken over hun persoonsgegevens indienen."
   },
   "accessPage": {
-    "description": "Voeg mensen toe aan het portaal, of wacht tot ze zich aanmelden om documenten aan te vragen of een NDA te accepteren."
+    "description": "Voeg mensen toe aan het portaal, of wacht tot bezoekers documenten, rapporten of bestanden aanvragen. Bezoekers worden gevraagd de NDA te ondertekenen wanneer ze toegang aanvragen. U kunt toegang verlenen voordat ze hebben ondertekend, maar ze kunnen beschermde documenten pas bekijken zodra de NDA is ondertekend."
   },
   "visitorPage": {
     "back": "Bezoekers",
@@ -96,7 +96,7 @@
     "nda": {
       "signed": "NDA ondertekend",
       "processing": "NDA in verwerking",
-      "pending": "NDA in afwachting",
+      "pending": "NDA niet ondertekend",
       "failed": "NDA mislukt"
     },
     "actions": { "open": "Bezoeker openen" }
@@ -503,8 +503,25 @@
     "title": "Complianceframeworks",
     "description": "Selecteer welke frameworks worden weergegeven op uw publieke compliancepagina.",
     "empty": "Geen frameworks beschikbaar",
-    "messages": { "visibilityUpdated": "Zichtbaarheid van framework succesvol bijgewerkt." },
-    "errors": { "visibilityUpdate": "Bijwerken van framework-zichtbaarheid mislukt" }
+    "dragHint": "Sleep actieve frameworks of gebruik de pijlknoppen om hun weergavevolgorde te wijzigen",
+    "actions": {
+      "movePrevious": "{{name}} eerder plaatsen",
+      "moveNext": "{{name}} later plaatsen"
+    },
+    "status": {
+      "compliant": "Conform",
+      "inProgress": "In uitvoering"
+    },
+    "messages": {
+      "visibilityUpdated": "Zichtbaarheid van framework succesvol bijgewerkt.",
+      "statusUpdated": "Status van framework succesvol bijgewerkt.",
+      "orderUpdated": "Volgorde van frameworks succesvol bijgewerkt."
+    },
+    "errors": {
+      "visibilityUpdate": "Bijwerken van framework-zichtbaarheid mislukt",
+      "statusUpdate": "Bijwerken van framework-status mislukt",
+      "orderUpdate": "Bijwerken van framework-volgorde mislukt"
+    }
   },
   "ndaSection": {
     "title": "Geheimhoudingsovereenkomst",

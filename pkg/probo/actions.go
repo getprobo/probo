@@ -184,6 +184,7 @@ const (
 	ActionAssetUpdate  = "core:asset:update"
 	ActionAssetDelete  = "core:asset:delete"
 	ActionAssetPublish = "core:asset:publish"
+	ActionAssetRefresh = "core:asset:refresh"
 
 	// Datum actions
 	ActionDatumGet     = "core:datum:get"
@@ -204,6 +205,13 @@ const (
 	ActionAuditFrameworkMappingCreate = "core:audit:create-framework-mapping"
 	ActionAuditFrameworkMappingDelete = "core:audit:delete-framework-mapping"
 
+	// Audit program actions
+	ActionAuditProgramGet    = "core:audit-program:get"
+	ActionAuditProgramList   = "core:audit-program:list"
+	ActionAuditProgramCreate = "core:audit-program:create"
+	ActionAuditProgramUpdate = "core:audit-program:update"
+	ActionAuditProgramDelete = "core:audit-program:delete"
+
 	// Report actions
 	ActionReportGet            = "core:report:get"
 	ActionReportGetReportUrl   = "core:report:get-report-url"
@@ -217,9 +225,18 @@ const (
 	ActionFindingDelete             = "core:finding:delete"
 	ActionFindingAuditMappingCreate = "core:finding:create-audit-mapping"
 	ActionFindingAuditMappingDelete = "core:finding:delete-audit-mapping"
-	ActionFindingTaskMappingCreate  = "core:finding:create-task-mapping"
-	ActionFindingTaskMappingDelete  = "core:finding:delete-task-mapping"
 	ActionFindingPublish            = "core:finding:publish"
+
+	// TreatmentPlan actions
+	ActionTreatmentPlanGet                  = "core:treatment-plan:get"
+	ActionTreatmentPlanList                 = "core:treatment-plan:list"
+	ActionTreatmentPlanCreate               = "core:treatment-plan:create"
+	ActionTreatmentPlanUpdate               = "core:treatment-plan:update"
+	ActionTreatmentPlanDelete               = "core:treatment-plan:delete"
+	ActionTreatmentPlanFindingMappingCreate = "core:treatment-plan:create-finding-mapping"
+	ActionTreatmentPlanFindingMappingDelete = "core:treatment-plan:delete-finding-mapping"
+	ActionTreatmentPlanTaskMappingCreate    = "core:treatment-plan:create-task-mapping"
+	ActionTreatmentPlanTaskMappingDelete    = "core:treatment-plan:delete-task-mapping"
 
 	// Obligation actions
 	ActionObligationGet     = "core:obligation:get"

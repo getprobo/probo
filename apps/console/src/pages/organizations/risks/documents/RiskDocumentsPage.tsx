@@ -36,7 +36,7 @@ export const riskDocumentsPageQuery = graphql`
         canDeleteDocumentMapping: permission(
           action: "risk-management:risk:delete-document-mapping"
         )
-        documents(first: 100) @connection(key: "RiskDocumentsPage_documents") {
+        documents(first: 100) @connection(key: "RiskDocumentsPage_documents") @required(action: THROW) {
           __id
           edges {
             node {

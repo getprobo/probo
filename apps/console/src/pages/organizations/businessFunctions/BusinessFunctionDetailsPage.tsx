@@ -81,7 +81,7 @@ export const businessFunctionDetailsPageQuery = graphql`
         owner {
           id
         }
-        assets(first: 100) {
+        assets(first: 100) @required(action: THROW) {
           edges {
             node {
               id
@@ -92,7 +92,7 @@ export const businessFunctionDetailsPageQuery = graphql`
             hasNextPage
           }
         }
-        thirdParties(first: 100) {
+        thirdParties(first: 100) @required(action: THROW) {
           edges {
             node {
               id

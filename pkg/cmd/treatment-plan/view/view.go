@@ -23,6 +23,7 @@ package view
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 
 	"github.com/charmbracelet/lipgloss"
 	"github.com/spf13/cobra"
@@ -36,87 +37,109 @@ query TreatmentPlanView($id: ID!) {
     __typename
     ... on TreatmentPlan {
       id
-      treatment
-      category
-      inherentLikelihood
-      inherentImpact
-      inherentRiskScore
-      residualLikelihood
-      residualImpact
-      residualRiskScore
-      netLikelihood
-      netImpact
-      netRiskScore
-      internalControls(first: 0) {
-        totalCount
-      }
-      implementedInternalControls: internalControls(first: 0, filter: { state: IMPLEMENTED }) {
-        totalCount
-      }
-      inProgressInternalControls: internalControls(first: 0, filter: { state: IN_PROGRESS }) {
-        totalCount
-      }
-      notImplementedInternalControls: internalControls(first: 0, filter: { state: NOT_IMPLEMENTED }) {
-        totalCount
-      }
-      createdAt
-      updatedAt
+      title
+      description
+      dueDate
       owner {
         id
         fullName
       }
-      risk {
-        id
-      }
-      riskAnalysis {
-        id
+      createdAt
+      updatedAt
+    }
+  }
+}
+`
+
+const findingsQuery = `
+query TreatmentPlanViewFindings($id: ID!, $first: Int, $after: CursorKey) {
+  node(id: $id) {
+    __typename
+    ... on TreatmentPlan {
+      findings(first: $first, after: $after) {
+        totalCount
+        edges {
+          node {
+            id
+            referenceId
+            title
+          }
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
       }
     }
   }
 }
 `
 
-type viewResponse struct {
-	Node *struct {
-		Typename           string `json:"__typename"`
-		ID                 string `json:"id"`
-		Treatment          string `json:"treatment"`
-		Category           string `json:"category"`
-		InherentLikelihood int    `json:"inherentLikelihood"`
-		InherentImpact     int    `json:"inherentImpact"`
-		InherentRiskScore  int    `json:"inherentRiskScore"`
-		ResidualLikelihood int    `json:"residualLikelihood"`
-		ResidualImpact     int    `json:"residualImpact"`
-		ResidualRiskScore  int    `json:"residualRiskScore"`
-		NetLikelihood      int    `json:"netLikelihood"`
-		NetImpact          int    `json:"netImpact"`
-		NetRiskScore       int    `json:"netRiskScore"`
-		InternalControls   struct {
-			TotalCount int `json:"totalCount"`
-		} `json:"internalControls"`
-		ImplementedInternalControls struct {
-			TotalCount int `json:"totalCount"`
-		} `json:"implementedInternalControls"`
-		InProgressInternalControls struct {
-			TotalCount int `json:"totalCount"`
-		} `json:"inProgressInternalControls"`
-		NotImplementedInternalControls struct {
-			TotalCount int `json:"totalCount"`
-		} `json:"notImplementedInternalControls"`
-		CreatedAt string `json:"createdAt"`
-		UpdatedAt string `json:"updatedAt"`
-		Owner     struct {
+const tasksQuery = `
+query TreatmentPlanViewTasks($id: ID!, $first: Int, $after: CursorKey) {
+  node(id: $id) {
+    __typename
+    ... on TreatmentPlan {
+      tasks(first: $first, after: $after) {
+        totalCount
+        edges {
+          node {
+            id
+            name
+          }
+        }
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
+      }
+    }
+  }
+}
+`
+
+type (
+	findingNode struct {
+		ID          string `json:"id"`
+		ReferenceID string `json:"referenceId"`
+		Title       string `json:"title"`
+	}
+
+	findingEdge struct {
+		Node findingNode `json:"node"`
+	}
+
+	taskNode struct {
+		ID   string `json:"id"`
+		Name string `json:"name"`
+	}
+
+	taskEdge struct {
+		Node taskNode `json:"node"`
+	}
+
+	treatmentPlanNode struct {
+		Typename    string  `json:"__typename"`
+		ID          string  `json:"id"`
+		Title       string  `json:"title"`
+		Description *string `json:"description"`
+		DueDate     *string `json:"dueDate"`
+		Owner       *struct {
 			ID       string `json:"id"`
 			FullName string `json:"fullName"`
 		} `json:"owner"`
-		Risk struct {
-			ID string `json:"id"`
-		} `json:"risk"`
-		RiskAnalysis struct {
-			ID string `json:"id"`
-		} `json:"riskAnalysis"`
-	} `json:"node"`
-}
+		Findings struct {
+			TotalCount int           `json:"totalCount"`
+			Edges      []findingEdge `json:"edges"`
+		} `json:"findings"`
+		Tasks struct {
+			TotalCount int        `json:"totalCount"`
+			Edges      []taskEdge `json:"edges"`
+		} `json:"tasks"`
+		CreatedAt string `json:"createdAt"`
+		UpdatedAt string `json:"updatedAt"`
+	}
+)
 
 func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 	var flagOutput *string
@@ -130,23 +153,10 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 				return err
 			}
 
-			cfg, err := f.Config()
+			client, _, err := f.GraphQLClient(cmdutil.ConsoleEndpoint)
 			if err != nil {
 				return err
 			}
-
-			host, hc, err := cfg.DefaultHost()
-			if err != nil {
-				return err
-			}
-
-			client := api.NewClient(
-				host,
-				hc.Token,
-				"/api/console/v1/graphql",
-				cfg.HTTPTimeoutDuration(),
-				cmdutil.TokenRefreshOption(cfg, host, hc),
-			)
 
 			data, err := client.Do(
 				viewQuery,
@@ -156,7 +166,9 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 				return err
 			}
 
-			var resp viewResponse
+			var resp struct {
+				Node *treatmentPlanNode `json:"node"`
+			}
 			if err := json.Unmarshal(data, &resp); err != nil {
 				return fmt.Errorf("cannot parse response: %w", err)
 			}
@@ -169,6 +181,46 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 				return fmt.Errorf("expected TreatmentPlan node, got %s", resp.Node.Typename)
 			}
 
+			findings, findingsTotal, _, err := api.Paginate(
+				client,
+				findingsQuery,
+				map[string]any{"id": args[0]},
+				math.MaxInt32,
+				"",
+				api.NodeConnectionOrMissing[findingNode]("findings", "TreatmentPlan", fmt.Sprintf("treatment plan %s not found", args[0])),
+			)
+			if err != nil {
+				return err
+			}
+
+			findingEdges := make([]findingEdge, len(findings))
+			for i, finding := range findings {
+				findingEdges[i] = findingEdge{Node: finding}
+			}
+
+			resp.Node.Findings.TotalCount = findingsTotal
+			resp.Node.Findings.Edges = findingEdges
+
+			tasks, tasksTotal, _, err := api.Paginate(
+				client,
+				tasksQuery,
+				map[string]any{"id": args[0]},
+				math.MaxInt32,
+				"",
+				api.NodeConnectionOrMissing[taskNode]("tasks", "TreatmentPlan", fmt.Sprintf("treatment plan %s not found", args[0])),
+			)
+			if err != nil {
+				return err
+			}
+
+			taskEdges := make([]taskEdge, len(tasks))
+			for i, task := range tasks {
+				taskEdges[i] = taskEdge{Node: task}
+			}
+
+			resp.Node.Tasks.TotalCount = tasksTotal
+			resp.Node.Tasks.Edges = taskEdges
+
 			if *flagOutput == cmdutil.OutputJSON {
 				return cmdutil.PrintJSON(f.IOStreams.Out, resp.Node)
 			}
@@ -179,51 +231,35 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 			bold := lipgloss.NewStyle().Bold(true)
 			label := lipgloss.NewStyle().Foreground(lipgloss.Color("242")).Width(22)
 
-			_, _ = fmt.Fprintf(out, "%s\n\n", bold.Render(p.Treatment))
+			_, _ = fmt.Fprintf(out, "%s\n\n", bold.Render(p.Title))
 
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("ID:"), p.ID)
-			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Risk:"), p.Risk.ID)
-			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Risk Analysis:"), p.RiskAnalysis.ID)
-			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Treatment:"), p.Treatment)
-			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Category:"), p.Category)
-			_, _ = fmt.Fprintf(out, "%s%s (%s)\n", label.Render("Owner:"), p.Owner.FullName, p.Owner.ID)
+
+			if p.Owner != nil {
+				_, _ = fmt.Fprintf(out, "%s%s (%s)\n", label.Render("Owner:"), p.Owner.FullName, p.Owner.ID)
+			}
+
+			if p.DueDate != nil {
+				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Due Date:"), cmdutil.FormatTime(*p.DueDate))
+			}
+
+			if p.Description != nil && *p.Description != "" {
+				_, _ = fmt.Fprintf(out, "\n%s\n%s\n", label.Render("Description:"), *p.Description)
+			}
 
 			_, _ = fmt.Fprintln(out)
-			_, _ = fmt.Fprintf(
-				out,
-				"%s%d (likelihood: %d, impact: %d)\n",
-				label.Render("Inherent:"),
-				p.InherentRiskScore,
-				p.InherentLikelihood,
-				p.InherentImpact,
-			)
-			_, _ = fmt.Fprintf(
-				out,
-				"%s%d (likelihood: %d, impact: %d)\n",
-				label.Render("Residual:"),
-				p.ResidualRiskScore,
-				p.ResidualLikelihood,
-				p.ResidualImpact,
-			)
-			_, _ = fmt.Fprintf(
-				out,
-				"%s%d (likelihood: %d, impact: %d)\n",
-				label.Render("Net:"),
-				p.NetRiskScore,
-				p.NetLikelihood,
-				p.NetImpact,
-			)
+			_, _ = fmt.Fprintf(out, "%s%d\n", label.Render("Findings:"), p.Findings.TotalCount)
+
+			for _, e := range p.Findings.Edges {
+				_, _ = fmt.Fprintf(out, "  %s %s (%s)\n", e.Node.ReferenceID, e.Node.Title, e.Node.ID)
+			}
 
 			_, _ = fmt.Fprintln(out)
-			_, _ = fmt.Fprintf(
-				out,
-				"%s%d done, %d in progress, %d not implemented, %d total\n",
-				label.Render("Internal Controls:"),
-				p.ImplementedInternalControls.TotalCount,
-				p.InProgressInternalControls.TotalCount,
-				p.NotImplementedInternalControls.TotalCount,
-				p.InternalControls.TotalCount,
-			)
+			_, _ = fmt.Fprintf(out, "%s%d\n", label.Render("Tasks:"), p.Tasks.TotalCount)
+
+			for _, e := range p.Tasks.Edges {
+				_, _ = fmt.Fprintf(out, "  %s (%s)\n", e.Node.Name, e.Node.ID)
+			}
 
 			_, _ = fmt.Fprintln(out)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Created:"), cmdutil.FormatTime(p.CreatedAt))

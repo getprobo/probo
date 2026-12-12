@@ -52,7 +52,7 @@ const assetsFragment = graphql`
       last: $last
       before: $before
       orderBy: { direction: ASC, field: NAME }
-    ) @connection(key: "usePaginatedAssetsQuery_assets") {
+    ) @connection(key: "usePaginatedAssetsQuery_assets") @required(action: THROW) {
       edges {
         node {
           id

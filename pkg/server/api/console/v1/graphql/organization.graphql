@@ -87,7 +87,7 @@ type ProfileConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ProfileConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [ProfileEdge!]!
     pageInfo: PageInfo!
 }
@@ -116,7 +116,6 @@ type Organization implements Node {
     legalName: String
     logo: File @goField(forceResolver: true)
     horizontalLogo: File @goField(forceResolver: true)
-    assetInventoryEnabled: Boolean!
 
     context: OrganizationContext @goField(forceResolver: true)
 
@@ -127,9 +126,9 @@ type Organization implements Node {
         before: CursorKey
         orderBy: ProfileOrder
         filter: ProfileFilter
-    ): ProfileConnection! @goField(forceResolver: true)
+    ): ProfileConnection @goField(forceResolver: true)
 
-    internalControlCategories: [String!]! @goField(forceResolver: true)
+    internalControlCategories: [String!] @goField(forceResolver: true)
 
     accessReviewSources(
         first: Int
@@ -137,7 +136,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: AccessReviewSourceOrder
-    ): AccessReviewSourceConnection! @goField(forceResolver: true)
+    ): AccessReviewSourceConnection @goField(forceResolver: true)
 
     accessReviewCampaigns(
         first: Int
@@ -145,9 +144,15 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: AccessReviewCampaignOrder
-    ): AccessReviewCampaignConnection! @goField(forceResolver: true)
+    ): AccessReviewCampaignConnection @goField(forceResolver: true)
 
     assetListDocument: Document @goField(forceResolver: true)
+
+    """
+    True when the console shows the inventory assets page. There is no
+    mutation and no console control. Turning it on is a database update.
+    """
+    assetInventoryEnabled: Boolean!
 
     assets(
         first: Int
@@ -155,7 +160,47 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: AssetOrder
-    ): AssetConnection! @goField(forceResolver: true)
+    ): AssetConnection @goField(forceResolver: true)
+
+    """
+    Distinct kinds on rows the inventory lists can show. Discovered kinds
+    are included only while assetInventoryEnabled is true.
+    """
+    inventoryAssetKinds: [String!] @goField(forceResolver: true)
+
+    """
+    Distinct providers on rows the inventory lists can show. Discovered
+    providers are included only while assetInventoryEnabled is true.
+    """
+    inventoryAssetProviders: [InventoryAssetProvider!]
+        @goField(forceResolver: true)
+
+    """
+    Active manual and, when assetInventoryEnabled is true, discovered rows.
+    Discovered rows stay out of this list while the flag is false.
+    """
+    inventoryAssets(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AssetOrder
+        filter: InventoryAssetFilter
+    ): AssetConnection @goField(forceResolver: true)
+
+    """
+    Deactivated rows. This is a separate read, not a filter on assets or
+    inventoryAssets. Discovered rows are included only while
+    assetInventoryEnabled is true.
+    """
+    deactivatedAssets(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AssetOrder
+        filter: InventoryAssetFilter
+    ): AssetConnection @goField(forceResolver: true)
 
     dataListDocument: Document @goField(forceResolver: true)
 
@@ -165,7 +210,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: DatumOrder
-    ): DatumConnection! @goField(forceResolver: true)
+    ): DatumConnection @goField(forceResolver: true)
 
     audits(
         first: Int
@@ -173,7 +218,15 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: AuditOrder
-    ): AuditConnection! @goField(forceResolver: true)
+    ): AuditConnection @goField(forceResolver: true)
+
+    auditPrograms(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: AuditProgramOrder
+    ): AuditProgramConnection @goField(forceResolver: true)
 
     findingsDocument: Document @goField(forceResolver: true)
 
@@ -193,51 +246,51 @@ type Organization implements Node {
         before: CursorKey
         orderBy: AuditLogEntryOrder
         filter: AuditLogEntryFilter
-    ): AuditLogEntryConnection! @goField(forceResolver: true)
+    ): AuditLogEntryConnection @goField(forceResolver: true)
 
     slackConnections(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
-    ): SlackConnectionConnection! @goField(forceResolver: true)
-    connectors(filter: ConnectorFilter): [Connector!]! @goField(forceResolver: true)
-    linearTeams(first: Int, after: String, query: String): LinearTeamConnection!
+    ): SlackConnectionConnection @goField(forceResolver: true)
+    connectors(filter: ConnectorFilter): [Connector!] @goField(forceResolver: true)
+    linearTeams(first: Int, after: String, query: String): LinearTeamConnection
         @goField(forceResolver: true)
-    linearSettings: LinearSettings! @goField(forceResolver: true)
+    linearSettings: LinearSettings @goField(forceResolver: true)
     linearProjects(
         teamId: String!
         first: Int
         after: String
         query: String
-    ): LinearProjectConnection! @goField(forceResolver: true)
+    ): LinearProjectConnection @goField(forceResolver: true)
     linearIssues(
         teamId: String!
         projectId: String
         first: Int
         after: String
         query: String
-    ): LinearIssueConnection! @goField(forceResolver: true)
-    asanaTeams(first: Int, after: String, query: String): AsanaTeamConnection!
+    ): LinearIssueConnection @goField(forceResolver: true)
+    asanaTeams(first: Int, after: String, query: String): AsanaTeamConnection
         @goField(forceResolver: true)
     asanaProjects(
         teamId: String
         first: Int
         after: String
         query: String
-    ): AsanaProjectConnection! @goField(forceResolver: true)
+    ): AsanaProjectConnection @goField(forceResolver: true)
     asanaTasks(
         projectId: String!
         first: Int
         after: String
         query: String
-    ): AsanaTaskConnection! @goField(forceResolver: true)
+    ): AsanaTaskConnection @goField(forceResolver: true)
     asanaProjectSetup(projectId: String!): AsanaProjectSetup
         @goField(forceResolver: true)
-    asanaSettings: AsanaSettings! @goField(forceResolver: true)
-    slackbotAvailable: Boolean! @goField(forceResolver: true)
+    asanaSettings: AsanaSettings @goField(forceResolver: true)
+    slackbotAvailable: Boolean @goField(forceResolver: true)
     slackbotInstallation: SlackbotInstallation @goField(forceResolver: true)
-    slackbotChannels(cursor: String): SlackbotChannelPage!
+    slackbotChannels(cursor: String): SlackbotChannelPage
         @goField(forceResolver: true)
 
     controls(
@@ -247,7 +300,7 @@ type Organization implements Node {
         before: CursorKey
         orderBy: ControlOrder
         filter: ControlFilter
-    ): ControlConnection! @goField(forceResolver: true)
+    ): ControlConnection @goField(forceResolver: true)
 
     statementsOfApplicability(
         first: Int
@@ -255,7 +308,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: StatementOfApplicabilityOrder
-    ): StatementOfApplicabilityConnection! @goField(forceResolver: true)
+    ): StatementOfApplicabilityConnection @goField(forceResolver: true)
 
     dataProtectionImpactAssessments(
         first: Int
@@ -263,7 +316,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: DataProtectionImpactAssessmentOrder
-    ): DataProtectionImpactAssessmentConnection! @goField(forceResolver: true)
+    ): DataProtectionImpactAssessmentConnection @goField(forceResolver: true)
 
     dataProtectionImpactAssessmentsDocument: Document
         @goField(forceResolver: true)
@@ -274,7 +327,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: TransferImpactAssessmentOrder
-    ): TransferImpactAssessmentConnection! @goField(forceResolver: true)
+    ): TransferImpactAssessmentConnection @goField(forceResolver: true)
 
     transferImpactAssessmentsDocument: Document @goField(forceResolver: true)
 
@@ -285,7 +338,7 @@ type Organization implements Node {
         before: CursorKey
         orderBy: DocumentOrder
         filter: DocumentFilter
-    ): DocumentConnection! @goField(forceResolver: true)
+    ): DocumentConnection @goField(forceResolver: true)
 
     frameworks(
         first: Int
@@ -293,7 +346,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: FrameworkOrder
-    ): FrameworkConnection! @goField(forceResolver: true)
+    ): FrameworkConnection @goField(forceResolver: true)
 
     internalControls(
         first: Int
@@ -302,7 +355,7 @@ type Organization implements Node {
         before: CursorKey
         orderBy: InternalControlOrder
         filter: InternalControlFilter
-    ): InternalControlConnection! @goField(forceResolver: true)
+    ): InternalControlConnection @goField(forceResolver: true)
 
     obligationsDocument: Document @goField(forceResolver: true)
 
@@ -312,7 +365,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: ObligationOrder
-    ): ObligationConnection! @goField(forceResolver: true)
+    ): ObligationConnection @goField(forceResolver: true)
 
     businessFunctionsDocument: Document @goField(forceResolver: true)
 
@@ -323,7 +376,7 @@ type Organization implements Node {
         before: CursorKey
         orderBy: BusinessFunctionOrder
         filter: BusinessFunctionFilter
-    ): BusinessFunctionConnection! @goField(forceResolver: true)
+    ): BusinessFunctionConnection @goField(forceResolver: true)
 
     aiSystemsDocument: Document @goField(forceResolver: true)
 
@@ -334,7 +387,7 @@ type Organization implements Node {
         before: CursorKey
         orderBy: AiSystemOrder
         filter: AiSystemFilter
-    ): AiSystemConnection! @goField(forceResolver: true)
+    ): AiSystemConnection @goField(forceResolver: true)
 
     processingActivities(
         first: Int
@@ -342,7 +395,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: ProcessingActivityOrder
-    ): ProcessingActivityConnection! @goField(forceResolver: true)
+    ): ProcessingActivityConnection @goField(forceResolver: true)
 
     processingActivitiesDocument: Document @goField(forceResolver: true)
 
@@ -352,7 +405,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: RightsRequestOrder
-    ): RightsRequestConnection! @goField(forceResolver: true)
+    ): RightsRequestConnection @goField(forceResolver: true)
 
     risks(
         first: Int
@@ -361,7 +414,7 @@ type Organization implements Node {
         before: CursorKey
         orderBy: RiskOrder
         filter: RiskFilter
-    ): RiskConnection! @goField(forceResolver: true)
+    ): RiskConnection @goField(forceResolver: true)
 
     risksDocument: Document @goField(forceResolver: true)
 
@@ -371,7 +424,16 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: RiskAnalysisOrder
-    ): RiskAnalysisConnection! @goField(forceResolver: true)
+    ): RiskAnalysisConnection @goField(forceResolver: true)
+
+    mitigations(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: MitigationOrder
+        filter: MitigationFilter
+    ): MitigationConnection @goField(forceResolver: true)
 
     treatmentPlans(
         first: Int
@@ -379,8 +441,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: TreatmentPlanOrder
-        filter: TreatmentPlanFilter
-    ): TreatmentPlanConnection! @goField(forceResolver: true)
+    ): TreatmentPlanConnection @goField(forceResolver: true)
 
     riskAnalysisScenarios(
         first: Int
@@ -397,7 +458,7 @@ type Organization implements Node {
         before: CursorKey
         orderBy: TaskOrder
         filter: TaskFilter
-    ): TaskConnection! @goField(forceResolver: true)
+    ): TaskConnection @goField(forceResolver: true)
 
     agentExecutions(
         first: Int
@@ -405,7 +466,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: AgentExecutionOrder
-    ): AgentExecutionConnection! @goField(forceResolver: true)
+    ): AgentExecutionConnection @goField(forceResolver: true)
 
     compliancePortals(
         first: Int
@@ -413,7 +474,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: CompliancePortalOrder
-    ): CompliancePortalConnection! @goField(forceResolver: true)
+    ): CompliancePortalConnection @goField(forceResolver: true)
 
     employeePortals(
         first: Int
@@ -438,11 +499,11 @@ type Organization implements Node {
         before: CursorKey
         orderBy: ThirdPartyOrder
         filter: ThirdPartyFilter
-    ): ThirdPartyConnection! @goField(forceResolver: true)
+    ): ThirdPartyConnection @goField(forceResolver: true)
 
     thirdPartiesDocument: Document @goField(forceResolver: true)
 
-    deviceAgentVersions: [String!]! @goField(forceResolver: true)
+    deviceAgentVersions: [String!] @goField(forceResolver: true)
 
     devices(
         first: Int
@@ -451,7 +512,7 @@ type Organization implements Node {
         before: CursorKey
         orderBy: DeviceOrder
         filter: DeviceFilter
-    ): DeviceConnection! @goField(forceResolver: true)
+    ): DeviceConnection @goField(forceResolver: true)
 
     webhookSubscriptions(
         first: Int
@@ -459,7 +520,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: WebhookSubscriptionOrder
-    ): WebhookSubscriptionConnection! @goField(forceResolver: true)
+    ): WebhookSubscriptionConnection @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!

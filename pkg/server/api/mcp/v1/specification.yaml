@@ -2320,7 +2320,7 @@ components:
           $ref: "#/components/schemas/GID"
           description: Deleted risk ID
 
-    TreatmentPlanOrderField:
+    MitigationOrderField:
       type: string
       enum:
         - CREATED_AT
@@ -2328,35 +2328,35 @@ components:
         - CATEGORY
         - INHERENT_RISK_SCORE
         - RESIDUAL_RISK_SCORE
-      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.TreatmentPlanOrderField
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.MitigationOrderField
 
-    TreatmentPlanOrderBy:
+    MitigationOrderBy:
       type: object
       required:
         - field
         - direction
       properties:
         field:
-          $ref: "#/components/schemas/TreatmentPlanOrderField"
+          $ref: "#/components/schemas/MitigationOrderField"
         direction:
           $ref: "#/components/schemas/OrderDirection"
 
-    TreatmentPlanScoreType:
+    MitigationScoreType:
       type: string
       enum:
         - INHERENT
         - NET
         - RESIDUAL
-      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.TreatmentPlanScoreType
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.MitigationScoreType
 
-    TreatmentPlanFilter:
+    MitigationFilter:
       type: object
       description: >
         Matrix cell to match. When set, score_type, likelihood, and impact are
         all required.
       properties:
         score_type:
-          $ref: "#/components/schemas/TreatmentPlanScoreType"
+          $ref: "#/components/schemas/MitigationScoreType"
           description: Score type to match (inherent, net, or residual)
         likelihood:
           type: integer
@@ -2374,7 +2374,7 @@ components:
         - count
       properties:
         type:
-          $ref: "#/components/schemas/TreatmentPlanScoreType"
+          $ref: "#/components/schemas/MitigationScoreType"
         likelihood:
           type: integer
         impact:
@@ -2382,7 +2382,7 @@ components:
         count:
           type: integer
 
-    TreatmentPlan:
+    Mitigation:
       type: object
       required:
         - id
@@ -2410,7 +2410,7 @@ components:
       properties:
         id:
           $ref: "#/components/schemas/GID"
-          description: Treatment plan ID
+          description: Mitigation ID
         organization_id:
           $ref: "#/components/schemas/GID"
           description: Organization ID
@@ -2425,7 +2425,7 @@ components:
           description: Risk treatment
         category:
           type: string
-          description: Risk category stored on the treatment plan
+          description: Risk category stored on the mitigation
         owner_id:
           $ref: "#/components/schemas/GID"
           description: Owner profile ID
@@ -2472,7 +2472,7 @@ components:
           type: array
           description: Linked internal controls as of the requested instant. Present when listing with as_of.
           items:
-            $ref: "#/components/schemas/TreatmentPlanInternalControl"
+            $ref: "#/components/schemas/MitigationInternalControl"
         created_at:
           type: string
           format: date-time
@@ -2482,7 +2482,7 @@ components:
           format: date-time
           description: Last update timestamp
 
-    ListTreatmentPlansInput:
+    ListMitigationsInput:
       type: object
       required:
         - organization_id
@@ -2497,8 +2497,8 @@ components:
           $ref: "#/components/schemas/GID"
           description: Filter by risk analysis ID
         order_by:
-          $ref: "#/components/schemas/TreatmentPlanOrderBy"
-          description: Treatment plan order by
+          $ref: "#/components/schemas/MitigationOrderBy"
+          description: Mitigation order by
         size:
           type: integer
           description: Page size
@@ -2506,45 +2506,45 @@ components:
           $ref: "#/components/schemas/CursorKey"
           description: Page cursor
         filter:
-          $ref: "#/components/schemas/TreatmentPlanFilter"
-          description: Filter treatment plans by matrix cell. All three fields are required when set.
+          $ref: "#/components/schemas/MitigationFilter"
+          description: Filter mitigations by matrix cell. All three fields are required when set.
         as_of:
           type: string
           format: date-time
           go.probo.inc/mcpgen/type: time.Time
           description: Reconstruct plans as of this instant. Only valid with risk_analysis_id. Omit to use live tables.
 
-    ListTreatmentPlansOutput:
+    ListMitigationsOutput:
       type: object
       required:
-        - treatment_plans
+        - mitigations
       properties:
         next_cursor:
           $ref: "#/components/schemas/CursorKey"
           description: Next cursor
-        treatment_plans:
+        mitigations:
           type: array
           items:
-            $ref: "#/components/schemas/TreatmentPlan"
+            $ref: "#/components/schemas/Mitigation"
 
-    GetTreatmentPlanInput:
+    GetMitigationInput:
       type: object
       required:
         - id
       properties:
         id:
           $ref: "#/components/schemas/GID"
-          description: Treatment plan ID
+          description: Mitigation ID
 
-    GetTreatmentPlanOutput:
+    GetMitigationOutput:
       type: object
       required:
-        - treatment_plan
+        - mitigation
       properties:
-        treatment_plan:
-          $ref: "#/components/schemas/TreatmentPlan"
+        mitigation:
+          $ref: "#/components/schemas/Mitigation"
 
-    AddTreatmentPlanInput:
+    AddMitigationInput:
       type: object
       required:
         - risk_id
@@ -2579,22 +2579,22 @@ components:
           type: integer
           description: Residual impact
 
-    AddTreatmentPlanOutput:
+    AddMitigationOutput:
       type: object
       required:
-        - treatment_plan
+        - mitigation
       properties:
-        treatment_plan:
-          $ref: "#/components/schemas/TreatmentPlan"
+        mitigation:
+          $ref: "#/components/schemas/Mitigation"
 
-    UpdateTreatmentPlanInput:
+    UpdateMitigationInput:
       type: object
       required:
         - id
       properties:
         id:
           $ref: "#/components/schemas/GID"
-          description: Treatment plan ID
+          description: Mitigation ID
         treatment:
           $ref: "#/components/schemas/RiskTreatment"
           description: Risk treatment
@@ -2618,33 +2618,33 @@ components:
           type: integer
           description: Residual impact
 
-    UpdateTreatmentPlanOutput:
+    UpdateMitigationOutput:
       type: object
       required:
-        - treatment_plan
+        - mitigation
       properties:
-        treatment_plan:
-          $ref: "#/components/schemas/TreatmentPlan"
+        mitigation:
+          $ref: "#/components/schemas/Mitigation"
 
-    DeleteTreatmentPlanInput:
+    DeleteMitigationInput:
       type: object
       required:
         - id
       properties:
         id:
           $ref: "#/components/schemas/GID"
-          description: Treatment plan ID
+          description: Mitigation ID
 
-    DeleteTreatmentPlanOutput:
+    DeleteMitigationOutput:
       type: object
       required:
-        - deleted_treatment_plan_id
+        - deleted_mitigation_id
       properties:
-        deleted_treatment_plan_id:
+        deleted_mitigation_id:
           $ref: "#/components/schemas/GID"
-          description: Deleted treatment plan ID
+          description: Deleted mitigation ID
 
-    TreatmentPlanInternalControl:
+    MitigationInternalControl:
       type: object
       required:
         - id
@@ -3209,7 +3209,7 @@ components:
           description: Internal control ID
         resource_id:
           $ref: "#/components/schemas/GID"
-          description: ID of the resource to link (control, risk, document, third party, or treatment plan)
+          description: ID of the resource to link (control, risk, document, third party, or mitigation)
 
     LinkInternalControlOutput:
       type: object
@@ -3225,7 +3225,7 @@ components:
           description: Internal control ID
         resource_id:
           $ref: "#/components/schemas/GID"
-          description: ID of the resource to unlink (control, risk, document, third party, or treatment plan)
+          description: ID of the resource to unlink (control, risk, document, third party, or mitigation)
 
     UnlinkInternalControlOutput:
       type: object
@@ -5017,56 +5017,6 @@ components:
           items:
             $ref: "#/components/schemas/Audit"
 
-    LinkFindingTaskInput:
-      type: object
-      required:
-        - finding_id
-        - task_id
-      properties:
-        finding_id:
-          $ref: "#/components/schemas/GID"
-          description: Finding ID
-        task_id:
-          $ref: "#/components/schemas/GID"
-          description: Task ID
-
-    LinkFindingTaskOutput:
-      type: object
-      required:
-        - finding
-        - task
-      properties:
-        finding:
-          $ref: "#/components/schemas/Finding"
-        task:
-          $ref: "#/components/schemas/Task"
-
-    UnlinkFindingTaskInput:
-      type: object
-      required:
-        - finding_id
-        - task_id
-      properties:
-        finding_id:
-          $ref: "#/components/schemas/GID"
-          description: Finding ID
-        task_id:
-          $ref: "#/components/schemas/GID"
-          description: Task ID
-
-    UnlinkFindingTaskOutput:
-      type: object
-      required:
-        - deleted_finding_id
-        - deleted_task_id
-      properties:
-        deleted_finding_id:
-          $ref: "#/components/schemas/GID"
-          description: Deleted finding ID
-        deleted_task_id:
-          $ref: "#/components/schemas/GID"
-          description: Deleted task ID
-
     ListFindingTasksInput:
       type: object
       required:
@@ -5097,6 +5047,415 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Task"
+
+    TreatmentPlanOrderField:
+      type: string
+      enum:
+        - CREATED_AT
+        - DUE_DATE
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.TreatmentPlanOrderField
+
+    TreatmentPlanOrderBy:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          $ref: "#/components/schemas/TreatmentPlanOrderField"
+        direction:
+          $ref: "#/components/schemas/OrderDirection"
+
+    TreatmentPlan:
+      type: object
+      required:
+        - id
+        - organization_id
+        - title
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        title:
+          type: string
+          description: Title
+        description:
+          type:
+            - string
+            - "null"
+          description: Description
+        owner_id:
+          anyOf:
+            - $ref: "#/components/schemas/GID"
+            - type: "null"
+          description: Owner profile ID
+        due_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Due date
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Last update timestamp
+
+    ListTreatmentPlansInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+        size:
+          type: integer
+          description: Page size
+        order_by:
+          $ref: "#/components/schemas/TreatmentPlanOrderBy"
+          description: Treatment plan order by
+
+    ListTreatmentPlansOutput:
+      type: object
+      required:
+        - treatment_plans
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        treatment_plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/TreatmentPlan"
+
+    ListFindingTreatmentPlansInput:
+      type: object
+      required:
+        - finding_id
+      properties:
+        finding_id:
+          $ref: "#/components/schemas/GID"
+          description: Finding ID
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+        size:
+          type: integer
+          description: Page size
+        order_by:
+          $ref: "#/components/schemas/TreatmentPlanOrderBy"
+          description: Treatment plan order by
+
+    ListFindingTreatmentPlansOutput:
+      type: object
+      required:
+        - treatment_plans
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        treatment_plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/TreatmentPlan"
+
+    ListTaskTreatmentPlansInput:
+      type: object
+      required:
+        - task_id
+      properties:
+        task_id:
+          $ref: "#/components/schemas/GID"
+          description: Task ID
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+        size:
+          type: integer
+          description: Page size
+        order_by:
+          $ref: "#/components/schemas/TreatmentPlanOrderBy"
+          description: Treatment plan order by
+
+    ListTaskTreatmentPlansOutput:
+      type: object
+      required:
+        - treatment_plans
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        treatment_plans:
+          type: array
+          items:
+            $ref: "#/components/schemas/TreatmentPlan"
+
+    GetTreatmentPlanInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+
+    GetTreatmentPlanOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
+
+    AddTreatmentPlanInput:
+      type: object
+      required:
+        - organization_id
+        - title
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        finding_id:
+          $ref: "#/components/schemas/GID"
+          description: Finding to link the new plan to
+        title:
+          type: string
+          description: Title
+        description:
+          type: string
+          description: Description
+        owner_id:
+          $ref: "#/components/schemas/GID"
+          description: Owner profile ID
+        due_date:
+          type: string
+          format: date-time
+          description: Due date
+
+    AddTreatmentPlanOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
+
+    UpdateTreatmentPlanInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        title:
+          type: string
+          description: Title
+        description:
+          type:
+            - string
+            - "null"
+          description: Description
+          go.probo.inc/mcpgen/omittable: true
+        owner_id:
+          anyOf:
+            - type: string
+              $ref: "#/components/schemas/GID"
+            - type: "null"
+          description: Owner profile ID
+          go.probo.inc/mcpgen/omittable: true
+        due_date:
+          type:
+            - string
+            - "null"
+          format: date-time
+          description: Due date
+          go.probo.inc/mcpgen/omittable: true
+
+    UpdateTreatmentPlanOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
+
+    DeleteTreatmentPlanInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+
+    DeleteTreatmentPlanOutput:
+      type: object
+      required:
+        - deleted_treatment_plan_id
+      properties:
+        deleted_treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Deleted treatment plan ID
+
+    ListTreatmentPlanFindingsInput:
+      type: object
+      required:
+        - treatment_plan_id
+      properties:
+        treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+        size:
+          type: integer
+          description: Page size
+        order_by:
+          $ref: "#/components/schemas/FindingOrderBy"
+          description: Finding order by
+
+    ListTreatmentPlanFindingsOutput:
+      type: object
+      required:
+        - findings
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Finding"
+
+    ListTreatmentPlanTasksInput:
+      type: object
+      required:
+        - treatment_plan_id
+      properties:
+        treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+        size:
+          type: integer
+          description: Page size
+        order_by:
+          $ref: "#/components/schemas/TaskOrderBy"
+          description: Task order by
+
+    ListTreatmentPlanTasksOutput:
+      type: object
+      required:
+        - tasks
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/Task"
+
+    LinkTreatmentPlanFindingInput:
+      type: object
+      required:
+        - treatment_plan_id
+        - finding_id
+      properties:
+        treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        finding_id:
+          $ref: "#/components/schemas/GID"
+          description: Finding ID
+
+    LinkTreatmentPlanFindingOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
+
+    UnlinkTreatmentPlanFindingInput:
+      type: object
+      required:
+        - treatment_plan_id
+        - finding_id
+      properties:
+        treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        finding_id:
+          $ref: "#/components/schemas/GID"
+          description: Finding ID
+
+    UnlinkTreatmentPlanFindingOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
+
+    LinkTreatmentPlanTaskInput:
+      type: object
+      required:
+        - treatment_plan_id
+        - task_id
+      properties:
+        treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        task_id:
+          $ref: "#/components/schemas/GID"
+          description: Task ID
+
+    LinkTreatmentPlanTaskOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
+
+    UnlinkTreatmentPlanTaskInput:
+      type: object
+      required:
+        - treatment_plan_id
+        - task_id
+      properties:
+        treatment_plan_id:
+          $ref: "#/components/schemas/GID"
+          description: Treatment plan ID
+        task_id:
+          $ref: "#/components/schemas/GID"
+          description: Task ID
+
+    UnlinkTreatmentPlanTaskOutput:
+      type: object
+      required:
+        - treatment_plan
+      properties:
+        treatment_plan:
+          $ref: "#/components/schemas/TreatmentPlan"
 
     ObligationStatus:
       type: string
@@ -6961,6 +7320,7 @@ components:
         - framework_ids
         - state
         - has_report
+        - report_file_ids
         - created_at
         - updated_at
       properties:
@@ -6991,12 +7351,26 @@ components:
         audit_dates:
           $ref: "#/components/schemas/Period"
           description: Audit dates
+        audit_program_id:
+          anyOf:
+            - $ref: "#/components/schemas/GID"
+            - type: "null"
+              description: Not linked to an audit program
+          description: Audit program ID
+        audit_program_role:
+          type: ["string", "null"]
+          description: Role of the audit in its program cycle, for example Surveillance 1
         state:
           $ref: "#/components/schemas/AuditState"
           description: Audit state
         has_report:
           type: boolean
           description: Whether the audit has an attached report
+        report_file_ids:
+          type: array
+          description: Report file IDs attached to the audit
+          items:
+            $ref: "#/components/schemas/GID"
         report_filename:
           type:
             - string
@@ -7020,10 +7394,14 @@ components:
       type: object
       required:
         - id
+        - file_id
       properties:
         id:
           $ref: "#/components/schemas/GID"
           description: Audit ID
+        file_id:
+          $ref: "#/components/schemas/GID"
+          description: Report file ID
 
     GetAuditReportUrlOutput:
       type: object
@@ -7032,16 +7410,20 @@ components:
       properties:
         url:
           type: string
-          description: Presigned download URL for the report (valid for 15 minutes)
+          description: Download URL for the report via the files API
 
     DeleteAuditReportInput:
       type: object
       required:
         - id
+        - file_id
       properties:
         id:
           $ref: "#/components/schemas/GID"
           description: Audit ID
+        file_id:
+          $ref: "#/components/schemas/GID"
+          description: Report file ID
 
     DeleteAuditReportOutput:
       type: object
@@ -7126,6 +7508,16 @@ components:
         audit_dates:
           $ref: "#/components/schemas/Period"
           description: Audit dates
+        audit_program_id:
+          $ref: "#/components/schemas/GID"
+          description: >
+            Audit program ID. The audit framework_ids must include the
+            program framework.
+        audit_program_role:
+          type: string
+          description: >
+            Free-text role of the audit in its program cycle, for example
+            Initial certification or Surveillance 1. Requires audit_program_id.
         state:
           $ref: "#/components/schemas/AuditState"
           description: Audit state
@@ -7160,6 +7552,21 @@ components:
         audit_dates:
           $ref: "#/components/schemas/Period"
           description: Audit dates
+        audit_program_id:
+          anyOf:
+            - $ref: "#/components/schemas/GID"
+            - type: "null"
+              description: Unlink the audit program
+          description: >
+            Audit program ID. Null unlinks the audit, omitted leaves the link
+            unchanged. The audit must cover the program framework.
+          go.probo.inc/mcpgen/omittable: true
+        audit_program_role:
+          type: ["string", "null"]
+          description: >
+            Free-text role of the audit in its program cycle. Null or empty
+            clears it. Unlinking the audit clears it too.
+          go.probo.inc/mcpgen/omittable: true
         state:
           anyOf:
             - $ref: "#/components/schemas/AuditState"
@@ -7192,6 +7599,210 @@ components:
         deleted_audit_id:
           $ref: "#/components/schemas/GID"
           description: Deleted audit ID
+
+    AuditProgramOrderField:
+      type: string
+      enum:
+        - CREATED_AT
+        - NAME
+        - VALID_FROM
+        - VALID_UNTIL
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.AuditProgramOrderField
+
+    AuditProgramOrderBy:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          $ref: "#/components/schemas/AuditProgramOrderField"
+          description: Audit program order field
+        direction:
+          $ref: "#/components/schemas/OrderDirection"
+          description: Audit program order direction
+
+    AuditProgram:
+      type: object
+      required:
+        - id
+        - organization_id
+        - framework_id
+        - name
+        - created_at
+        - updated_at
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Audit program ID
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        framework_id:
+          $ref: "#/components/schemas/GID"
+          description: Framework the certificate cycle covers
+        name:
+          type: string
+          description: Audit program name
+        validity:
+          $ref: "#/components/schemas/Period"
+          description: Certificate validity window
+        next_audit_at:
+          type: ["string", "null"]
+          format: date-time
+          description: Start date of the next open audit. Null when no open audit is scheduled
+        created_at:
+          type: string
+          format: date-time
+          description: Creation timestamp
+        updated_at:
+          type: string
+          format: date-time
+          description: Update timestamp
+
+    ListAuditProgramsInput:
+      type: object
+      required:
+        - organization_id
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        order_by:
+          $ref: "#/components/schemas/AuditProgramOrderBy"
+          description: Audit program order by
+        size:
+          type: integer
+          description: Page size
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+
+    ListAuditProgramsOutput:
+      type: object
+      required:
+        - audit_programs
+      properties:
+        next_cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Next cursor
+        audit_programs:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditProgram"
+
+    GetAuditProgramInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Audit program ID
+
+    GetAuditProgramOutput:
+      type: object
+      required:
+        - audit_program
+      properties:
+        audit_program:
+          $ref: "#/components/schemas/AuditProgram"
+
+    AddAuditProgramInput:
+      type: object
+      required:
+        - organization_id
+        - framework_id
+        - name
+      properties:
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        framework_id:
+          $ref: "#/components/schemas/GID"
+          description: Framework the certificate cycle covers
+        name:
+          type: string
+          description: Audit program name
+        validity:
+          $ref: "#/components/schemas/Period"
+          description: Certificate validity window
+
+    AddAuditProgramOutput:
+      type: object
+      required:
+        - audit_program
+      properties:
+        audit_program:
+          $ref: "#/components/schemas/AuditProgram"
+
+    UpdateAuditProgramInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Audit program ID
+        name:
+          type: string
+          description: Audit program name. Omitted leaves it unchanged
+        validity:
+          $ref: "#/components/schemas/Period"
+          description: >
+            Certificate validity window. When set, both bounds are replaced;
+            a null bound clears it.
+        framework_id:
+          $ref: "#/components/schemas/GID"
+          description: >
+            Replaces the program framework. Every linked audit must cover the
+            new framework. Omitted leaves it unchanged
+
+    UpdateAuditProgramOutput:
+      type: object
+      required:
+        - audit_program
+      properties:
+        audit_program:
+          $ref: "#/components/schemas/AuditProgram"
+
+    DeleteAuditProgramInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Audit program ID
+
+    DeleteAuditProgramOutput:
+      type: object
+      required:
+        - deleted_audit_program_id
+      properties:
+        deleted_audit_program_id:
+          $ref: "#/components/schemas/GID"
+          description: Deleted audit program ID
+
+    PlanAuditProgramNextAuditInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Audit program ID
+        audit_program_role:
+          type: string
+          description: Role of the planned audit in the program cycle, for example Surveillance 1
+
+    PlanAuditProgramNextAuditOutput:
+      type: object
+      required:
+        - audit
+      properties:
+        audit:
+          $ref: "#/components/schemas/Audit"
 
     LinkAuditFrameworkInput:
       type: object
@@ -11077,6 +11688,31 @@ components:
           $ref: "#/components/schemas/DocumentVersionApprovalQuorum"
           description: Set when an approval was requested from the document's default approvers instead of publishing directly.
 
+    ExportDocumentPDFInput:
+      type: object
+      required:
+        - document_id
+        - with_watermark
+      properties:
+        document_id:
+          $ref: "#/components/schemas/GID"
+          description: Document ID
+        with_watermark:
+          type: boolean
+          description: When true, stamp every page with the watermark text
+        watermark_text:
+          type: string
+          description: Watermark text, at most 64 bytes; longer or blank text is rejected. Ignored unless with_watermark is true. Defaults to the caller's email address, cut to 64 bytes when longer.
+
+    ExportDocumentPDFOutput:
+      type: object
+      required:
+        - content_base64
+      properties:
+        content_base64:
+          type: string
+          description: PDF bytes encoded as base64
+
     DeleteDocumentInput:
       type: object
       required:
@@ -11899,6 +12535,11 @@ components:
         minor:
           type: boolean
           description: When true, publish as a minor version (currentMajor.currentMinor+1) and ignore approver_ids; the document must already have a published major version. When false, publish as a new major version; if approver_ids are provided, an approval is requested instead.
+        asset_ids:
+          type: array
+          items:
+            $ref: "#/components/schemas/GID"
+          description: Active assets to include. Omit it, or send an empty list, to publish every active asset.
 
     PublishAssetListOutput:
       type: object
@@ -13144,12 +13785,11 @@ components:
         - RECONNECT_REQUIRED
         - NOT_AUTHORIZED
       description: >-
-        Whether the connector credential is usable right now. NOT_AUTHORIZED
-        means the provider accepted the credential and refused the operation,
-        which the customer fixes on their plan or their roles rather than by
-        supplying another credential. DISCONNECTED covers every other reason it
-        did not work, because the underlying failure wraps provider-controlled
-        text and stays server-side.
+        Newest stored health verdict for the connector. Null when no probe
+        has recorded one yet. NOT_AUTHORIZED means the provider accepted the
+        credential and refused the operation. DISCONNECTED means the probe
+        did not establish a usable connection. RECONNECT_REQUIRED means the
+        probe succeeded and the connector must be reconnected.
 
     Connector:
       type: object
@@ -13158,7 +13798,6 @@ components:
         - name
         - provider
         - protocol
-        - connection_status
         - created_at
       properties:
         id:
@@ -13176,8 +13815,12 @@ components:
           type: string
           description: Connector protocol
         connection_status:
-          $ref: "#/components/schemas/ConnectorConnectionStatus"
-          description: Whether the connector credential is usable right now
+          anyOf:
+            - $ref: "#/components/schemas/ConnectorConnectionStatus"
+            - type: "null"
+          description: >-
+            Newest stored health verdict. Null when no probe has recorded
+            one yet. Reading it does not call the provider.
         created_at:
           type: string
           format: date-time
@@ -13473,6 +14116,126 @@ components:
       properties:
         connector:
           $ref: "#/components/schemas/Connector"
+
+    ConnectorHealthStatus:
+      type: string
+      description: >-
+        Why a background health probe classified a connector. DISCONNECTED
+        means the probe did not establish a usable connection. NOT_AUTHORIZED
+        means the provider accepted the credential and refused the operation.
+        RECONNECT_REQUIRED means the probe succeeded and the connector must
+        be reconnected.
+      enum:
+        - CONNECTED
+        - DISCONNECTED
+        - NOT_AUTHORIZED
+        - RECONNECT_REQUIRED
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ConnectorHealthStatus
+
+    ConnectorHealthEventOrderField:
+      type: string
+      enum:
+        - OBSERVED_AT
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ConnectorHealthEventOrderField
+
+    ConnectorHealthEventOrderBy:
+      type: object
+      required:
+        - field
+        - direction
+      properties:
+        field:
+          $ref: "#/components/schemas/ConnectorHealthEventOrderField"
+          description: Connector health event order field
+        direction:
+          $ref: "#/components/schemas/OrderDirection"
+          description: Connector health event order direction
+
+    ConnectorHealthEvent:
+      type: object
+      required:
+        - id
+        - organization_id
+        - connector_id
+        - observed_at
+        - status
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Connector health event ID
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization ID
+        connector_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector ID
+        observed_at:
+          type: string
+          format: date-time
+          description: When the probe recorded the verdict
+        status:
+          $ref: "#/components/schemas/ConnectorHealthStatus"
+          description: Connector health status
+        failure_code:
+          anyOf:
+            - type: string
+              description: Token for a probe that did not connect
+            - type: "null"
+              description: The probe connected
+          description: >-
+            Token for a probe that did not connect, such as
+            credential_rejected_401. It is not text from the provider.
+
+    ListConnectorHealthEventsInput:
+      type: object
+      required:
+        - connector_id
+      properties:
+        connector_id:
+          $ref: "#/components/schemas/GID"
+          description: Connector ID
+        order_by:
+          $ref: "#/components/schemas/ConnectorHealthEventOrderBy"
+          description: Connector health event order by
+        size:
+          type: integer
+          description: Page size
+        cursor:
+          $ref: "#/components/schemas/CursorKey"
+          description: Page cursor
+
+    ListConnectorHealthEventsOutput:
+      type: object
+      required:
+        - connector_health_events
+      properties:
+        connector_health_events:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConnectorHealthEvent"
+          description: List of connector health events
+        next_cursor:
+          anyOf:
+            - $ref: "#/components/schemas/CursorKey"
+            - type: "null"
+          description: Next page cursor
+
+    GetConnectorHealthEventInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Connector health event ID
+
+    GetConnectorHealthEventOutput:
+      type: object
+      required:
+        - connector_health_event
+      properties:
+        connector_health_event:
+          $ref: "#/components/schemas/ConnectorHealthEvent"
 
     UpdateConnectorMCPInput:
       type: object
@@ -20139,6 +20902,11 @@ components:
       enum: [NONE, PUBLIC]
       go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ComplianceFrameworkVisibility
 
+    CompliancePortalFrameworkStatus:
+      type: string
+      enum: [COMPLIANT, IN_PROGRESS]
+      go.probo.inc/mcpgen/type: go.probo.inc/probo/pkg/coredata.ComplianceFrameworkStatus
+
     CompliancePortalFrameworkOrderField:
       type: string
       enum: [CREATED_AT, RANK]
@@ -20155,7 +20923,7 @@ components:
 
     CompliancePortalFramework:
       type: object
-      required: [id, organization_id, compliance_portal_id, framework_id, rank, visibility, created_at, updated_at]
+      required: [id, organization_id, compliance_portal_id, framework_id, rank, status, visibility, created_at, updated_at]
       properties:
         id:
           $ref: "#/components/schemas/GID"
@@ -20167,6 +20935,8 @@ components:
           $ref: "#/components/schemas/GID"
         rank:
           type: integer
+        status:
+          $ref: "#/components/schemas/CompliancePortalFrameworkStatus"
         visibility:
           $ref: "#/components/schemas/CompliancePortalFrameworkVisibility"
         created_at:
@@ -20202,12 +20972,14 @@ components:
 
     AddCompliancePortalFrameworkInput:
       type: object
-      required: [compliance_portal_id, framework_id]
+      required: [compliance_portal_id, framework_id, status]
       properties:
         compliance_portal_id:
           $ref: "#/components/schemas/GID"
         framework_id:
           $ref: "#/components/schemas/GID"
+        status:
+          $ref: "#/components/schemas/CompliancePortalFrameworkStatus"
 
     AddCompliancePortalFrameworkOutput:
       type: object
@@ -20218,12 +20990,14 @@ components:
 
     UpdateCompliancePortalFrameworkInput:
       type: object
-      required: [id, rank]
+      required: [id]
       properties:
         id:
           $ref: "#/components/schemas/GID"
         rank:
           type: integer
+        status:
+          $ref: "#/components/schemas/CompliancePortalFrameworkStatus"
 
     UpdateCompliancePortalFrameworkOutput:
       type: object
@@ -20870,7 +21644,7 @@ tools:
       $ref: "#/components/schemas/DeleteEvidenceOutput"
   - name: linkInternalControl
     title: Link Internal control
-    description: Link an internal control to a resource (control, risk, document, third party, or treatment plan). The resource type is determined from the resource_id GID.
+    description: Link an internal control to a resource (control, risk, document, third party, or mitigation). The resource type is determined from the resource_id GID.
     hints:
       readonly: false
       destructive: false
@@ -20882,7 +21656,7 @@ tools:
       $ref: "#/components/schemas/LinkInternalControlOutput"
   - name: unlinkInternalControl
     title: Unlink Internal control
-    description: Unlink an internal control from a resource (control, risk, document, third party, or treatment plan). The resource type is determined from the resource_id GID.
+    description: Unlink an internal control from a resource (control, risk, document, third party, or mitigation). The resource type is determined from the resource_id GID.
     hints:
       readonly: false
       destructive: true
@@ -21288,33 +22062,9 @@ tools:
       $ref: "#/components/schemas/ListFindingAuditsInput"
     outputSchema:
       $ref: "#/components/schemas/ListFindingAuditsOutput"
-  - name: linkFindingTask
-    title: Link Finding Task
-    description: Link a task to a finding
-    hints:
-      readonly: false
-      destructive: false
-      idempotent: true
-      openWorld: false
-    inputSchema:
-      $ref: "#/components/schemas/LinkFindingTaskInput"
-    outputSchema:
-      $ref: "#/components/schemas/LinkFindingTaskOutput"
-  - name: unlinkFindingTask
-    title: Unlink Finding Task
-    description: Unlink a task from a finding
-    hints:
-      readonly: false
-      destructive: true
-      idempotent: true
-      openWorld: false
-    inputSchema:
-      $ref: "#/components/schemas/UnlinkFindingTaskInput"
-    outputSchema:
-      $ref: "#/components/schemas/UnlinkFindingTaskOutput"
   - name: listFindingTasks
     title: List Finding Tasks
-    description: List tasks linked to a finding
+    description: List tasks of the finding's treatment plans
     hints:
       readonly: true
       destructive: false
@@ -21324,6 +22074,162 @@ tools:
       $ref: "#/components/schemas/ListFindingTasksInput"
     outputSchema:
       $ref: "#/components/schemas/ListFindingTasksOutput"
+  - name: listTreatmentPlans
+    title: List Treatment Plans
+    description: List treatment plans of an organization
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListTreatmentPlansInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListTreatmentPlansOutput"
+  - name: listFindingTreatmentPlans
+    title: List Finding Treatment Plans
+    description: List treatment plans linked to a finding
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListFindingTreatmentPlansInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListFindingTreatmentPlansOutput"
+  - name: listTaskTreatmentPlans
+    title: List Task Treatment Plans
+    description: List treatment plans linked to a task
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListTaskTreatmentPlansInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListTaskTreatmentPlansOutput"
+  - name: getTreatmentPlan
+    title: Get Treatment Plan
+    description: Get a treatment plan by ID
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetTreatmentPlanInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetTreatmentPlanOutput"
+  - name: addTreatmentPlan
+    title: Add Treatment Plan
+    description: Create a treatment plan for an organization, optionally linked to a finding. A plan can be linked to many findings and tasks with linkTreatmentPlanFinding and linkTreatmentPlanTask.
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/AddTreatmentPlanInput"
+    outputSchema:
+      $ref: "#/components/schemas/AddTreatmentPlanOutput"
+  - name: updateTreatmentPlan
+    title: Update Treatment Plan
+    description: Update an existing treatment plan
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateTreatmentPlanInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateTreatmentPlanOutput"
+  - name: deleteTreatmentPlan
+    title: Delete Treatment Plan
+    description: Delete a treatment plan
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/DeleteTreatmentPlanInput"
+    outputSchema:
+      $ref: "#/components/schemas/DeleteTreatmentPlanOutput"
+  - name: listTreatmentPlanFindings
+    title: List Treatment Plan Findings
+    description: List findings linked to a treatment plan
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListTreatmentPlanFindingsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListTreatmentPlanFindingsOutput"
+  - name: listTreatmentPlanTasks
+    title: List Treatment Plan Tasks
+    description: List tasks linked to a treatment plan
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListTreatmentPlanTasksInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListTreatmentPlanTasksOutput"
+  - name: linkTreatmentPlanFinding
+    title: Link Treatment Plan Finding
+    description: Link a finding to a treatment plan
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/LinkTreatmentPlanFindingInput"
+    outputSchema:
+      $ref: "#/components/schemas/LinkTreatmentPlanFindingOutput"
+  - name: unlinkTreatmentPlanFinding
+    title: Unlink Treatment Plan Finding
+    description: Unlink a finding from a treatment plan
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UnlinkTreatmentPlanFindingInput"
+    outputSchema:
+      $ref: "#/components/schemas/UnlinkTreatmentPlanFindingOutput"
+  - name: linkTreatmentPlanTask
+    title: Link Treatment Plan Task
+    description: Link a task to a treatment plan
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/LinkTreatmentPlanTaskInput"
+    outputSchema:
+      $ref: "#/components/schemas/LinkTreatmentPlanTaskOutput"
+  - name: unlinkTreatmentPlanTask
+    title: Unlink Treatment Plan Task
+    description: Unlink a task from a treatment plan
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UnlinkTreatmentPlanTaskInput"
+    outputSchema:
+      $ref: "#/components/schemas/UnlinkTreatmentPlanTaskOutput"
   - name: listObligations
     title: List Obligations
     description: List all obligations for the organization
@@ -21744,6 +22650,78 @@ tools:
       $ref: "#/components/schemas/DeleteAuditInput"
     outputSchema:
       $ref: "#/components/schemas/DeleteAuditOutput"
+  - name: listAuditPrograms
+    title: List Audit Programs
+    description: List the audit programs (certificate cycles) of the organization
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListAuditProgramsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListAuditProgramsOutput"
+  - name: getAuditProgram
+    title: Get Audit Program
+    description: Get an audit program by ID
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetAuditProgramInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetAuditProgramOutput"
+  - name: addAuditProgram
+    title: Add Audit Program
+    description: Add an audit program grouping the audits of a certificate cycle over one or more frameworks
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/AddAuditProgramInput"
+    outputSchema:
+      $ref: "#/components/schemas/AddAuditProgramOutput"
+  - name: updateAuditProgram
+    title: Update Audit Program
+    description: Update an audit program name, certificate window, or frameworks
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/UpdateAuditProgramInput"
+    outputSchema:
+      $ref: "#/components/schemas/UpdateAuditProgramOutput"
+  - name: planAuditProgramNextAudit
+    title: Plan Next Audit Of Audit Program
+    description: Create the next audit of a program cycle with the program framework, the previous firm, and an optional role. Refused while another linked audit is open
+    hints:
+      readonly: false
+      destructive: false
+      idempotent: false
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/PlanAuditProgramNextAuditInput"
+    outputSchema:
+      $ref: "#/components/schemas/PlanAuditProgramNextAuditOutput"
+  - name: deleteAuditProgram
+    title: Delete Audit Program
+    description: Delete an audit program. Its audits are kept and unlinked
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/DeleteAuditProgramInput"
+    outputSchema:
+      $ref: "#/components/schemas/DeleteAuditProgramOutput"
   - name: linkAuditFramework
     title: Link Audit Framework
     description: Link a framework to an audit
@@ -21770,7 +22748,7 @@ tools:
       $ref: "#/components/schemas/UnlinkAuditFrameworkOutput"
   - name: getAuditReportUrl
     title: Get Audit Report URL
-    description: Get a presigned download URL for an audit's attached report. Returns a time-limited URL valid for 15 minutes. The audit must have an attached report.
+    description: Get the download URL for an audit's attached report via the files API. The audit must have the specified report attached.
     hints:
       readonly: true
       destructive: false
@@ -22680,6 +23658,18 @@ tools:
       $ref: "#/components/schemas/PublishDocumentInput"
     outputSchema:
       $ref: "#/components/schemas/PublishDocumentOutput"
+  - name: exportDocumentPDF
+    title: Export Document PDF
+    description: Render a document as a PDF and return the bytes base64-encoded. The live content is exported as it stands, so a document in Draft or Pending Approval can be exported, and a published document exports its unpublished edits too. The result is numbered as the next major version and has no signatures. Set with_watermark to stamp every page; watermark_text defaults to the caller's email address and is limited to 64 bytes.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ExportDocumentPDFInput"
+    outputSchema:
+      $ref: "#/components/schemas/ExportDocumentPDFOutput"
   - name: deleteDocument
     title: Delete Document
     description: Delete a document
@@ -22862,7 +23852,7 @@ tools:
       $ref: "#/components/schemas/PublishDataListOutput"
   - name: publishAssetList
     title: Publish Asset List
-    description: Publish the asset list for an organization as a document. If a document already exists, a new version is created.
+    description: Publish the asset list for an organization as a document. A selection limits the document to those active assets; otherwise every active asset is included. If a document already exists, a new version is created.
     hints:
       readonly: false
       destructive: false
@@ -23275,6 +24265,33 @@ tools:
       $ref: "#/components/schemas/GetConnectorMCPInput"
     outputSchema:
       $ref: "#/components/schemas/GetConnectorMCPOutput"
+  - name: listConnectorHealthEvents
+    title: List Connector Health Events
+    description: >-
+      List background health probe results for a connector, newest first by
+      default; order_by can change the direction. This does not call the
+      provider.
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ListConnectorHealthEventsInput"
+    outputSchema:
+      $ref: "#/components/schemas/ListConnectorHealthEventsOutput"
+  - name: getConnectorHealthEvent
+    title: Get Connector Health Event
+    description: Get a connector health probe result by ID
+    hints:
+      readonly: true
+      destructive: false
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/GetConnectorHealthEventInput"
+    outputSchema:
+      $ref: "#/components/schemas/GetConnectorHealthEventOutput"
   - name: updateConnector
     title: Update Connector
     description: Rename a connector
@@ -24945,7 +25962,7 @@ tools:
       $ref: "#/components/schemas/DeleteRiskAnalysisOutput"
   - name: forkRiskAnalysis
     title: Fork Risk Analysis
-    description: Fork a risk analysis, copying diagrams, treatment plans, and their relations
+    description: Fork a risk analysis, copying diagrams, mitigations, and their relations
     hints:
       readonly: false
       destructive: false
@@ -25375,66 +26392,66 @@ tools:
       $ref: "#/components/schemas/UnlinkRiskAnalysisScenarioRiskInput"
     outputSchema:
       $ref: "#/components/schemas/UnlinkRiskAnalysisScenarioRiskOutput"
-  - name: listTreatmentPlans
-    title: List Treatment Plans
-    description: List treatment plans for an organization, risk, or risk analysis
+  - name: listMitigations
+    title: List Mitigations
+    description: List mitigations for an organization, risk, or risk analysis
     hints:
       readonly: true
       destructive: false
       idempotent: true
       openWorld: false
     inputSchema:
-      $ref: "#/components/schemas/ListTreatmentPlansInput"
+      $ref: "#/components/schemas/ListMitigationsInput"
     outputSchema:
-      $ref: "#/components/schemas/ListTreatmentPlansOutput"
-  - name: getTreatmentPlan
-    title: Get Treatment Plan
-    description: Get a treatment plan by ID
+      $ref: "#/components/schemas/ListMitigationsOutput"
+  - name: getMitigation
+    title: Get Mitigation
+    description: Get a mitigation by ID
     hints:
       readonly: true
       destructive: false
       idempotent: true
       openWorld: false
     inputSchema:
-      $ref: "#/components/schemas/GetTreatmentPlanInput"
+      $ref: "#/components/schemas/GetMitigationInput"
     outputSchema:
-      $ref: "#/components/schemas/GetTreatmentPlanOutput"
-  - name: addTreatmentPlan
-    title: Add Treatment Plan
-    description: Create a treatment plan for a risk on a risk analysis
+      $ref: "#/components/schemas/GetMitigationOutput"
+  - name: addMitigation
+    title: Add Mitigation
+    description: Create a mitigation for a risk on a risk analysis
     hints:
       readonly: false
       destructive: false
       idempotent: false
       openWorld: false
     inputSchema:
-      $ref: "#/components/schemas/AddTreatmentPlanInput"
+      $ref: "#/components/schemas/AddMitigationInput"
     outputSchema:
-      $ref: "#/components/schemas/AddTreatmentPlanOutput"
-  - name: updateTreatmentPlan
-    title: Update Treatment Plan
-    description: Update an existing treatment plan
+      $ref: "#/components/schemas/AddMitigationOutput"
+  - name: updateMitigation
+    title: Update Mitigation
+    description: Update an existing mitigation
     hints:
       readonly: false
       destructive: false
       idempotent: true
       openWorld: false
     inputSchema:
-      $ref: "#/components/schemas/UpdateTreatmentPlanInput"
+      $ref: "#/components/schemas/UpdateMitigationInput"
     outputSchema:
-      $ref: "#/components/schemas/UpdateTreatmentPlanOutput"
-  - name: deleteTreatmentPlan
-    title: Delete Treatment Plan
-    description: Delete a treatment plan
+      $ref: "#/components/schemas/UpdateMitigationOutput"
+  - name: deleteMitigation
+    title: Delete Mitigation
+    description: Delete a mitigation
     hints:
       readonly: false
       destructive: true
       idempotent: true
       openWorld: false
     inputSchema:
-      $ref: "#/components/schemas/DeleteTreatmentPlanInput"
+      $ref: "#/components/schemas/DeleteMitigationInput"
     outputSchema:
-      $ref: "#/components/schemas/DeleteTreatmentPlanOutput"
+      $ref: "#/components/schemas/DeleteMitigationOutput"
   - name: getMailingList
     title: Get Mailing List
     description: Get the mailing list for a compliance portal
@@ -25593,7 +26610,7 @@ tools:
       $ref: "#/components/schemas/AddCompliancePortalFrameworkOutput"
   - name: updateCompliancePortalFramework
     title: Update Compliance Portal Framework
-    description: Update the rank of a compliance portal framework
+    description: Update the rank or status of a compliance portal framework
     hints:
       readonly: false
       destructive: false

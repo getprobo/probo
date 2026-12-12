@@ -1,0 +1,99 @@
+{
+  "auditPrograms": {
+    "list": {
+      "title": "Auditprogramma's",
+      "description": "Certificeringscycli. Een programma omvat één framework en groepeert de audits van elke cyclus.",
+      "empty": "Nog geen programma's.",
+      "columns": {
+        "name": "Naam",
+        "framework": "Framework",
+        "validity": "Certificaatperiode",
+        "nextAudit": "Volgende audit",
+        "audits": "Audits"
+      },
+      "actions": {
+        "create": "Programma toevoegen",
+        "delete": "Verwijderen"
+      },
+      "loadMore": "Meer laden"
+    },
+    "create": {
+      "breadcrumb": {
+        "programs": "Auditprogramma's",
+        "new": "Nieuw programma"
+      },
+      "fields": {
+        "name": "Naam",
+        "namePlaceholder": "ISO 27001-certificering",
+        "framework": "Framework",
+        "frameworkPlaceholder": "Selecteer een framework",
+        "validFrom": "Geldig vanaf",
+        "validUntil": "Geldig tot"
+      },
+      "validation": {
+        "nameRequired": "Naam is verplicht",
+        "frameworkRequired": "Een framework is verplicht"
+      },
+      "actions": {
+        "create": "Aanmaken",
+        "retry": "Opnieuw proberen"
+      },
+      "loading": "Laden..."
+    },
+    "details": {
+      "back": "Terug naar programma's",
+      "fields": {
+        "name": "Naam",
+        "framework": "Framework",
+        "validFrom": "Geldig vanaf",
+        "validUntil": "Geldig tot"
+      },
+      "actions": {
+        "update": "Bijwerken",
+        "updating": "Bijwerken...",
+        "delete": "Verwijderen"
+      },
+      "audits": {
+        "title": "Audits",
+        "empty": "Er zijn geen audits aan dit programma gekoppeld.",
+        "loadMore": "Meer laden",
+        "actions": {
+          "add": "Audit toevoegen"
+        },
+        "columns": {
+          "name": "Naam",
+          "role": "Rol",
+          "state": "Status",
+          "auditPeriod": "Auditperiode",
+          "validity": "Geldigheidsperiode"
+        }
+      }
+    },
+    "period": {
+      "from": "Vanaf {{date}}",
+      "until": "Tot {{date}}",
+      "notSet": "Niet ingesteld"
+    },
+    "states": {
+      "to_book": "Te boeken",
+      "audit_booked": "Audit geboekt",
+      "not_started": "Niet gestart",
+      "in_progress": "Bezig",
+      "completed": "Voltooid",
+      "rejected": "Afgewezen",
+      "outdated": "Verouderd"
+    },
+    "untitled": "Zonder titel",
+    "messages": {
+      "created": "Programma aangemaakt",
+      "updated": "Programma bijgewerkt",
+      "deleted": "Programma verwijderd"
+    },
+    "errors": {
+      "create": "Programma aanmaken mislukt",
+      "update": "Programma bijwerken mislukt",
+      "delete": "Programma verwijderen mislukt"
+    },
+    "deleteConfirmation": "Het programma \"{{name}}\" wordt permanent verwijderd. De audits blijven behouden en worden ontkoppeld."
+  }
+}

@@ -86,30 +86,53 @@ func (r *auditResolver) Frameworks(ctx context.Context, obj *types.Audit, first 
 	return types.NewFrameworkConnection(frameworkPage, r, obj.ID), nil
 }
 
-// ReportFile is the resolver for the reportFile field.
-func (r *auditResolver) ReportFile(ctx context.Context, obj *types.Audit) (*types.File, error) {
-	if obj.ReportFile == nil {
-		return nil, nil
-	}
-
-	if _, err := r.authorize(ctx, obj.ReportFile.ID, probo.ActionReportGet); err != nil {
+// ReportFiles is the resolver for the reportFiles field.
+func (r *auditResolver) ReportFiles(ctx context.Context, obj *types.Audit) ([]*types.File, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAuditGet)
+	if err != nil {
 		return nil, err
 	}
 
-	loaders := dataloader.FromContext(ctx)
-
-	file, err := loaders.File.Load(ctx, obj.ReportFile.ID)
+	files, err := r.probo.Audits.ListReportFilesForAuditID(ctx, scope, obj.ID)
 	if err != nil {
-		if errors.Is(err, dataloadgen.ErrNotFound) {
-			return nil, gqlx.NotFound(ctx, err)
+		r.logger.ErrorCtx(ctx, "cannot list audit report files", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	result := make([]*types.File, len(files))
+	for i, file := range files {
+		if _, err := r.authorize(ctx, file.ID, probo.ActionFileGet); err != nil {
+			return nil, err
 		}
 
-		r.logger.ErrorCtx(ctx, "cannot load report file", log.Error(err))
+		result[i] = types.NewFile(file, r.fileManager)
+	}
+
+	return result, nil
+}
+
+// AuditProgram is the resolver for the auditProgram field.
+func (r *auditResolver) AuditProgram(ctx context.Context, obj *types.Audit) (*types.AuditProgram, error) {
+	if obj.AuditProgram == nil {
+		return nil, nil
+	}
+
+	if _, err := r.authorize(ctx, obj.AuditProgram.ID, probo.ActionAuditProgramGet); err != nil {
+		return nil, err
+	}
+
+	auditProgram, err := dataloader.FromContext(ctx).AuditProgram.Load(ctx, obj.AuditProgram.ID)
+	if err != nil {
+		if errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, nil
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load audit program", log.Error(err))
 
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewFile(file, r.fileManager), nil
+	return types.NewAuditProgram(auditProgram), nil
 }
 
 // CompliancePortalAudit is the resolver for the compliancePortalAudit field.
@@ -142,13 +165,20 @@ func (r *auditResolver) CompliancePortalAudit(ctx context.Context, obj *types.Au
 
 // CompliancePortalDocumentAccess is the resolver for the compliancePortalDocumentAccess field.
 func (r *auditResolver) CompliancePortalDocumentAccess(ctx context.Context, obj *types.Audit, compliancePortalAccessID gid.GID) (*types.CompliancePortalDocumentAccess, error) {
-	if obj.ReportFile == nil {
-		return nil, nil
-	}
-
 	scope, err := r.authorize(ctx, compliancePortalAccessID, management.ActionCompliancePortalAccessGet)
 	if err != nil {
 		return nil, err
+	}
+
+	reportFileIDsByAuditID, err := r.probo.Audits.ListReportFileIDsByAuditIDs(ctx, scope, []gid.GID{obj.ID})
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list audit report files", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	reportFileIDs := reportFileIDsByAuditID[obj.ID]
+	if len(reportFileIDs) == 0 {
+		return nil, nil
 	}
 
 	access, err := dataloader.FromContext(ctx).CompliancePortalDocumentAccessByReportFile.Load(
@@ -156,7 +186,7 @@ func (r *auditResolver) CompliancePortalDocumentAccess(ctx context.Context, obj 
 		dataloader.CompliancePortalDocumentAccessByReportFileKey{
 			TenantID:                 scope.GetTenantID(),
 			CompliancePortalAccessID: compliancePortalAccessID,
-			ReportFileID:             obj.ReportFile.ID,
+			ReportFileID:             reportFileIDs[0],
 		},
 	)
 	if err != nil {
@@ -262,10 +292,10 @@ func (r *auditResolver) Permission(ctx context.Context, obj *types.Audit, action
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *auditConnectionResolver) TotalCount(ctx context.Context, obj *types.AuditConnection) (int, error) {
+func (r *auditConnectionResolver) TotalCount(ctx context.Context, obj *types.AuditConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionAuditList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -273,37 +303,45 @@ func (r *auditConnectionResolver) TotalCount(ctx context.Context, obj *types.Aud
 		count, err := r.probo.Audits.CountForOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *findingResolver:
 		count, err := r.probo.Audits.CountForFindingID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *controlResolver:
 		count, err := r.probo.Audits.CountForControlID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *frameworkResolver:
 		count, err := r.probo.Audits.CountForFrameworkID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
+	case *auditProgramResolver:
+		count, err := r.probo.AuditPrograms.CountAuditsForAuditProgramID(ctx, scope, obj.ParentID)
+		if err != nil {
+			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
+			return nil, gqlx.Internal(ctx)
+		}
+
+		return new(count), nil
 	default:
 		r.logger.ErrorCtx(ctx, "unsupported resolver", log.Any("resolver", obj.Resolver))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 }
 
@@ -432,6 +470,36 @@ func (r *findingResolver) Risk(ctx context.Context, obj *types.Finding) (*types.
 	return types.NewRisk(risk), nil
 }
 
+// TreatmentPlans is the resolver for the treatmentPlans field.
+func (r *findingResolver) TreatmentPlans(ctx context.Context, obj *types.Finding, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TreatmentPlanOrderBy) (*types.TreatmentPlanConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionTreatmentPlanList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.TreatmentPlanOrderField]{
+		Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.TreatmentPlanOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	p, err := r.probo.TreatmentPlans.ListForFindingID(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list finding treatment plans", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewTreatmentPlanConnection(p, r, obj.ID), nil
+}
+
 // Tasks is the resolver for the tasks field.
 func (r *findingResolver) Tasks(ctx context.Context, obj *types.Finding, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TaskOrderBy, filter *types.TaskFilter) (*types.TaskConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, task.ActionTaskList)
@@ -482,10 +550,10 @@ func (r *findingResolver) Permission(ctx context.Context, obj *types.Finding, ac
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *findingConnectionResolver) TotalCount(ctx context.Context, obj *types.FindingConnection) (int, error) {
+func (r *findingConnectionResolver) TotalCount(ctx context.Context, obj *types.FindingConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionFindingList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	var (
@@ -512,31 +580,39 @@ func (r *findingConnectionResolver) TotalCount(ctx context.Context, obj *types.F
 		count, err := r.probo.Findings.CountForOrganizationID(ctx, scope, obj.ParentID, findingFilter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count findings", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *auditResolver:
 		count, err := r.probo.Findings.CountForAuditID(ctx, scope, obj.ParentID, findingFilter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count findings", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *taskResolver:
 		count, err := r.probo.Findings.CountForTaskID(ctx, scope, obj.ParentID, findingFilter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count findings", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
+	case *treatmentPlanResolver:
+		count, err := r.probo.Findings.CountForTreatmentPlanID(ctx, scope, obj.ParentID, findingFilter)
+		if err != nil {
+			r.logger.ErrorCtx(ctx, "cannot count findings", log.Error(err))
+			return nil, gqlx.Internal(ctx)
+		}
+
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver", log.Any("resolver", obj.Resolver))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // CreateAudit is the resolver for the createAudit field.
@@ -547,11 +623,13 @@ func (r *mutationResolver) CreateAudit(ctx context.Context, input types.CreateAu
 	}
 
 	req := probo.CreateAuditRequest{
-		OrganizationID: input.OrganizationID,
-		FrameworkIDs:   input.FrameworkIds,
-		Name:           input.Name,
-		Firm:           input.Firm,
-		State:          input.State,
+		OrganizationID:   input.OrganizationID,
+		FrameworkIDs:     input.FrameworkIds,
+		Name:             input.Name,
+		Firm:             input.Firm,
+		AuditProgramID:   input.AuditProgramID,
+		AuditProgramRole: input.AuditProgramRole,
+		State:            input.State,
 	}
 	req.ValidFrom, req.ValidUntil = types.PeriodInputDates(input.Validity)
 	req.AuditStartDate, req.AuditEndDate = types.PeriodInputDates(input.AuditDates)
@@ -560,6 +638,10 @@ func (r *mutationResolver) CreateAudit(ctx context.Context, input types.CreateAu
 	if err != nil {
 		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
 			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "framework or audit program not found")
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot create audit", log.Error(err))
@@ -603,10 +685,12 @@ func (r *mutationResolver) UpdateAudit(ctx context.Context, input types.UpdateAu
 	}
 
 	req := probo.UpdateAuditRequest{
-		ID:    input.ID,
-		Name:  gqlx.UnwrapOmittable(input.Name),
-		Firm:  gqlx.UnwrapOmittable(input.Firm),
-		State: input.State,
+		ID:               input.ID,
+		Name:             gqlx.UnwrapOmittable(input.Name),
+		Firm:             gqlx.UnwrapOmittable(input.Firm),
+		AuditProgramID:   gqlx.UnwrapOmittable(input.AuditProgramID),
+		AuditProgramRole: gqlx.UnwrapOmittable(input.AuditProgramRole),
+		State:            input.State,
 	}
 	req.ValidFrom, req.ValidUntil = types.PeriodInputDates(input.Validity)
 	req.AuditStartDate, req.AuditEndDate = types.PeriodInputDates(input.AuditDates)
@@ -615,6 +699,10 @@ func (r *mutationResolver) UpdateAudit(ctx context.Context, input types.UpdateAu
 	if err != nil {
 		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
 			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "audit or audit program not found")
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot update audit", log.Error(err))
@@ -684,7 +772,7 @@ func (r *mutationResolver) DeleteAuditReport(ctx context.Context, input types.De
 		return nil, err
 	}
 
-	audit, err := r.probo.Audits.DeleteReport(ctx, scope, input.AuditID)
+	audit, err := r.probo.Audits.DeleteReport(ctx, scope, input.AuditID, input.FileID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot delete audit report", log.Error(err))
 		return nil, gqlx.Internal(ctx)
@@ -836,58 +924,6 @@ func (r *mutationResolver) DeleteFindingAuditMapping(ctx context.Context, input 
 	return &types.DeleteFindingAuditMappingPayload{
 		DeletedFindingID: &finding.ID,
 		DeletedAuditID:   &audit.ID,
-	}, nil
-}
-
-// CreateFindingTaskMapping is the resolver for the createFindingTaskMapping field.
-func (r *mutationResolver) CreateFindingTaskMapping(ctx context.Context, input types.CreateFindingTaskMappingInput) (*types.CreateFindingTaskMappingPayload, error) {
-	scope, err := r.authorize(ctx, input.FindingID, probo.ActionFindingTaskMappingCreate)
-	if err != nil {
-		return nil, err
-	}
-
-	finding, linkedTask, err := r.probo.Findings.CreateTaskMapping(ctx, scope, input.FindingID, input.TaskID)
-	if err != nil {
-		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
-			return nil, gqlx.Conflictf(ctx, "task is already linked to the finding")
-		}
-
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, gqlx.NotFoundf(ctx, "finding or task not found")
-		}
-
-		r.logger.ErrorCtx(ctx, "cannot create finding task mapping", log.Error(err))
-
-		return nil, gqlx.Internal(ctx)
-	}
-
-	return &types.CreateFindingTaskMappingPayload{
-		FindingEdge: types.NewFindingEdge(finding, coredata.FindingOrderFieldCreatedAt),
-		TaskEdge:    types.NewTaskEdge(linkedTask, coredata.TaskOrderFieldCreatedAt),
-	}, nil
-}
-
-// DeleteFindingTaskMapping is the resolver for the deleteFindingTaskMapping field.
-func (r *mutationResolver) DeleteFindingTaskMapping(ctx context.Context, input types.DeleteFindingTaskMappingInput) (*types.DeleteFindingTaskMappingPayload, error) {
-	scope, err := r.authorize(ctx, input.FindingID, probo.ActionFindingTaskMappingDelete)
-	if err != nil {
-		return nil, err
-	}
-
-	finding, linkedTask, err := r.probo.Findings.DeleteTaskMapping(ctx, scope, input.FindingID, input.TaskID)
-	if err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, gqlx.NotFoundf(ctx, "finding or task not found")
-		}
-
-		r.logger.ErrorCtx(ctx, "cannot delete finding task mapping", log.Error(err))
-
-		return nil, gqlx.Internal(ctx)
-	}
-
-	return &types.DeleteFindingTaskMappingPayload{
-		DeletedFindingID: finding.ID,
-		DeletedTaskID:    linkedTask.ID,
 	}, nil
 }
 

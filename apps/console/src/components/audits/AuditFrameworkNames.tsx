@@ -34,7 +34,7 @@ const auditFrameworkNamesFragment = graphql`
     after: { type: "CursorKey", defaultValue: null }
   ) {
     frameworks(first: $first, after: $after)
-      @connection(key: "AuditGraph_frameworks") {
+      @connection(key: "AuditGraph_frameworks") @required(action: THROW) {
       edges {
         cursor
         node {

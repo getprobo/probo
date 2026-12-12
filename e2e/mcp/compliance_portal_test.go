@@ -558,6 +558,7 @@ func TestMCP_AddCompliancePortalFramework(t *testing.T) {
 			ID                 string `json:"id"`
 			CompliancePortalID string `json:"compliance_portal_id"`
 			FrameworkID        string `json:"framework_id"`
+			Status             string `json:"status"`
 			Visibility         string `json:"visibility"`
 			Rank               int    `json:"rank"`
 		} `json:"compliance_portal_framework"`
@@ -565,11 +566,13 @@ func TestMCP_AddCompliancePortalFramework(t *testing.T) {
 	mc.CallToolInto("addCompliancePortalFramework", map[string]any{
 		"compliance_portal_id": portalID,
 		"framework_id":         frameworkID,
+		"status":               "IN_PROGRESS",
 	}, &result)
 
 	assert.NotEmpty(t, result.CompliancePortalFramework.ID)
 	assert.Equal(t, portalID, result.CompliancePortalFramework.CompliancePortalID)
 	assert.Equal(t, frameworkID, result.CompliancePortalFramework.FrameworkID)
+	assert.Equal(t, "IN_PROGRESS", result.CompliancePortalFramework.Status)
 	assert.Equal(t, "PUBLIC", result.CompliancePortalFramework.Visibility)
 	assert.Positive(t, result.CompliancePortalFramework.Rank)
 }

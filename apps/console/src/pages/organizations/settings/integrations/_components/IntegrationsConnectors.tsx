@@ -60,7 +60,7 @@ const integrationsConnectorsFragment = graphql`
   fragment IntegrationsConnectors_query on Query {
     ...ConnectorGroupList_query
     ...MarketplaceThirdPartyMatches_query
-    connectorProviders {
+    connectorProviders @required(action: THROW) {
       provider
       displayName
     }
@@ -76,7 +76,7 @@ const integrationsConnectorsOrganizationFragment = graphql`
     canCreateConnector: permission(action: "core:connector:create")
     canListThirdParties: permission(action: "core:thirdParty:list")
     # Unfiltered, so a search or status filter cannot mark a connected vendor as available.
-    connectedConnectors: connectors {
+    connectedConnectors: connectors @required(action: THROW) {
       provider
     }
     ...ConnectorGroupList_organization @arguments(filter: $filter)

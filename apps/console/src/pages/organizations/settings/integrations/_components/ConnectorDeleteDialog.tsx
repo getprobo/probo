@@ -38,7 +38,7 @@ const connectorDeleteDialogFragment = graphql`
   fragment ConnectorDeleteDialog_connector on Connector {
     id
     provider
-    displayName
+    displayName @required(action: THROW)
     canDelete: permission(action: "core:connector:delete")
   }
 `;

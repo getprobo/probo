@@ -28,6 +28,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
+	"go.probo.inc/probo/pkg/asset"
 	"go.probo.inc/probo/pkg/collaboration"
 	"go.probo.inc/probo/pkg/connector"
 	"go.probo.inc/probo/pkg/connectorprotocol"
@@ -101,11 +102,13 @@ type (
 		ThirdPartyContacts              *ThirdPartyContactService
 		ThirdPartyServices              *ThirdPartyServiceService
 		Connectors                      *connector.Service
-		Assets                          *AssetService
+		Assets                          *asset.Service
 		Data                            *DatumService
 		Audits                          *AuditService
+		AuditPrograms                   *AuditProgramService
 		WebhookSubscriptions            *WebhookSubscriptionService
 		Findings                        *FindingService
+		TreatmentPlans                  *TreatmentPlanService
 		Obligations                     *ObligationService
 		BusinessFunctions               *BusinessFunctionService
 		AiSystems                       *AiSystemService
@@ -214,11 +217,13 @@ func NewService(
 	svc.ThirdPartyContacts = &ThirdPartyContactService{svc: svc}
 	svc.ThirdPartyServices = &ThirdPartyServiceService{svc: svc}
 	svc.Connectors = connectorsService
-	svc.Assets = &AssetService{svc: svc}
+	svc.Assets = asset.NewService(pgClient, connectorsService.ProviderRegistry())
 	svc.Data = &DatumService{svc: svc}
 	svc.Audits = &AuditService{svc: svc}
+	svc.AuditPrograms = &AuditProgramService{svc: svc}
 	svc.WebhookSubscriptions = &WebhookSubscriptionService{svc: svc}
 	svc.Findings = &FindingService{svc: svc}
+	svc.TreatmentPlans = &TreatmentPlanService{svc: svc}
 	svc.Obligations = &ObligationService{svc: svc}
 	svc.BusinessFunctions = &BusinessFunctionService{svc: svc}
 	svc.AiSystems = &AiSystemService{svc: svc}

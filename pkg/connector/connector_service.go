@@ -215,6 +215,11 @@ type (
 
 		nameWorker *worker.Worker[coredata.ConnectorAccount]
 
+		// healthProbe is the classifier the background worker also runs.
+		// Create uses it for the first check. Nil leaves that check to
+		// the worker.
+		healthProbe HealthProbeFunc
+
 		// httpOptions apply only to the OAuth refresh dial inside Open.
 		// With none, that dial keeps SSRF protection.
 		httpOptions []httpclient.Option
@@ -474,6 +479,65 @@ func (s *Service) Get(
 	return connector, nil
 }
 
+// GetForOrganizationID loads connector metadata that belongs to organizationID.
+// A connector id stored on another row is only a reference, so the organization
+// predicate keeps a same-tenant connector from a different organization out.
+func (s *Service) GetForOrganizationID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	connectorID gid.GID,
+) (*coredata.Connector, error) {
+	connector := &coredata.Connector{}
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return connector.LoadMetadataByOrganizationID(
+				ctx,
+				conn,
+				scope,
+				organizationID,
+				connectorID,
+			)
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot get connector: %w", err)
+	}
+
+	return connector, nil
+}
+
+// GetMetadataByIDsForOrganization loads metadata for the connectors in
+// organizationID. Ids that belong to another organization are omitted.
+func (s *Service) GetMetadataByIDsForOrganization(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	connectorIDs []gid.GID,
+) (coredata.Connectors, error) {
+	var connectors coredata.Connectors
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return connectors.LoadMetadataByIDsForOrganization(
+				ctx,
+				conn,
+				scope,
+				organizationID,
+				connectorIDs,
+			)
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot get connectors: %w", err)
+	}
+
+	return connectors, nil
+}
+
 func (s *Service) Delete(
 	ctx context.Context, scope coredata.Scoper,
 	connectorID gid.GID,
@@ -493,26 +557,14 @@ func (s *Service) Delete(
 }
 
 // refuseReferencedConnector names the module still holding the credential.
-// The foreign key that fires first names the account, because connector_accounts
-// cascades while the source restricts. Accounts are not counted: they cascade
-// with the connector, so a connector with accounts and no source stays deletable.
+// Accounts and access review sources cascade with the connector; SCIM
+// configurations restrict deletion.
 func refuseReferencedConnector(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
 	connectorID gid.GID,
 ) error {
-	sources := &coredata.AccessReviewSources{}
-
-	sourceCount, err := sources.CountByConnectorID(ctx, tx, scope, connectorID)
-	if err != nil {
-		return fmt.Errorf("cannot count access review sources for connector: %w", err)
-	}
-
-	if sourceCount > 0 {
-		return fmt.Errorf("cannot delete connector: it is used by an access review source: %w", coredata.ErrResourceInUse)
-	}
-
 	bridges := &coredata.SCIMBridges{}
 
 	bridgeCount, err := bridges.CountByConnectorID(ctx, tx, scope, connectorID)
@@ -566,6 +618,8 @@ func (s *Service) Create(
 	if err != nil {
 		return nil, err
 	}
+
+	s.probeNewConnector(ctx, newConnector.ID)
 
 	return newConnector, nil
 }
@@ -892,6 +946,8 @@ func (s *Service) CompleteInstall(
 		return nil, fmt.Errorf("cannot marshal connector install settings: %w", err)
 	}
 
+	created := false
+
 	err = s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
@@ -949,6 +1005,8 @@ func (s *Service) CompleteInstall(
 				if err := s.recordInitialAccount(ctx, tx, scope, cnnctr); err != nil {
 					return err
 				}
+
+				created = true
 			default:
 				return fmt.Errorf("cannot load connector: %w", err)
 			}
@@ -962,6 +1020,10 @@ func (s *Service) CompleteInstall(
 	)
 	if err != nil {
 		return nil, err
+	}
+
+	if created {
+		s.probeNewConnector(ctx, cnnctr.ID)
 	}
 
 	return cnnctr, nil

@@ -58,7 +58,7 @@ const fragment = graphql`
     canArchive: permission(action: "core:document:archive")
     canDelete: permission(action: "core:document:delete")
     canUnarchive: permission(action: "core:document:unarchive")
-    defaultApprovers {
+    defaultApprovers @required(action: THROW) {
       id
       fullName
     }
@@ -293,7 +293,9 @@ export function DocumentListItem(props: {
                 if (quorum.status === "REJECTED") {
                   return t("documentListItem.status.rejected");
                 }
-                return `${quorum.approvedDecisions.totalCount}/${quorum.decisions.totalCount}`;
+                if (quorum.approvedDecisions?.totalCount != null && quorum.decisions?.totalCount != null) {
+                  return `${quorum.approvedDecisions.totalCount}/${quorum.decisions.totalCount}`;
+                }
               }
               return "—";
             }
@@ -303,9 +305,9 @@ export function DocumentListItem(props: {
         </Td>
         <Td className="w-40">{dateFormat(i18n.language, document.updatedAt)}</Td>
         <Td className="w-20">
-          {published?.signedSignatures.totalCount ?? 0}
+          {published?.signedSignatures?.totalCount ?? 0}
           /
-          {published?.signatures.totalCount ?? 0}
+          {published?.signatures?.totalCount ?? 0}
         </Td>
         {hasAnyAction && (
           <Td noLink width={50} className="text-end w-18">

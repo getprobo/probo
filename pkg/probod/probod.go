@@ -90,6 +90,7 @@ import (
 	compliancecapability "go.probo.inc/probo/pkg/probot/capability/complianceportal"
 	slackchannel "go.probo.inc/probo/pkg/probot/channel/slack"
 	"go.probo.inc/probo/pkg/probot/identitybinding"
+	"go.probo.inc/probo/pkg/ratelimit"
 	"go.probo.inc/probo/pkg/realtime"
 	"go.probo.inc/probo/pkg/resourcealias"
 	"go.probo.inc/probo/pkg/riskmanagement"
@@ -97,7 +98,6 @@ import (
 	"go.probo.inc/probo/pkg/server"
 	complianceportal_v1 "go.probo.inc/probo/pkg/server/api/complianceportal/v1"
 	"go.probo.inc/probo/pkg/server/gqlx"
-	"go.probo.inc/probo/pkg/server/gqlx/directives/ratelimit"
 	"go.probo.inc/probo/pkg/server/trustedproxy"
 	"go.probo.inc/probo/pkg/slack"
 	"go.probo.inc/probo/pkg/tag"
@@ -827,6 +827,16 @@ func (impl *Implm) Run(
 		impl.cfg.AWS.Bucket,
 	)
 
+	accessReviewService := accessreview.NewService(
+		pgClient,
+		encryptionKey,
+		defaultConnectorRegistry,
+		providerRegistry,
+		l.Named("access-review"),
+		accessreview.WithIdentityFederation(identityFederationIssuer),
+		accessreview.WithRegisterer(r),
+	)
+
 	connectorsService := connector.NewService(
 		pgClient,
 		encryptionKey,
@@ -835,6 +845,7 @@ func (impl *Implm) Run(
 		l.Named("connectors"),
 		connector.WithIdentityFederation(identityFederationIssuer),
 		connector.WithRegisterer(r),
+		connector.WithHealthProbe(accessReviewService.ClassifyConnectorHealth),
 	)
 
 	collaborationService := collaboration.NewService(
@@ -893,16 +904,6 @@ func (impl *Implm) Run(
 
 			return staticCIMDAllow(ctx, clientIDURL)
 		},
-	)
-
-	accessReviewService := accessreview.NewService(
-		pgClient,
-		encryptionKey,
-		defaultConnectorRegistry,
-		providerRegistry,
-		l.Named("access-review"),
-		accessreview.WithIdentityFederation(identityFederationIssuer),
-		accessreview.WithRegisterer(r),
 	)
 
 	agentExecutionService := agentexecution.NewService(pgClient)
@@ -1099,6 +1100,8 @@ func (impl *Implm) Run(
 			},
 			RateLimitDefault:         rateLimitBudget(impl.cfg.Api.GraphQL.RateLimit.Default),
 			RateLimits:               rateLimitBudgets(impl.cfg.Api.GraphQL.RateLimit.Budgets),
+			HTTPRateLimitDefault:     rateLimitBudget(impl.cfg.Api.RateLimit.Default),
+			HTTPRateLimits:           rateLimitBudgets(impl.cfg.Api.RateLimit.Budgets),
 			CustomDomainCname:        impl.cfg.CustomDomains.CnameTarget,
 			TokenSecret:              impl.cfg.Auth.Cookie.Secret,
 			InstallStateKey:          installStateKey,
@@ -1626,6 +1629,25 @@ func (impl *Implm) Run(
 		},
 	)
 
+	healthProbeWorker := connector.NewHealthProbeWorker(
+		pgClient,
+		accessReviewService.ClassifyConnectorHealth,
+		l.Named("connector-health-probe-worker"),
+		worker.WithInterval(30*time.Second),
+		worker.WithMaxConcurrency(10),
+		worker.WithRegisterer(r),
+		worker.WithTracerProvider(tp),
+	)
+	healthProbeWorkerCtx, stopHealthProbeWorker := context.WithCancel(context.Background())
+
+	wg.Go(
+		func() {
+			if err := healthProbeWorker.Run(healthProbeWorkerCtx); err != nil {
+				cancel(fmt.Errorf("connector health probe worker crashed: %w", err))
+			}
+		},
+	)
+
 	accessReviewWorkerCtx, stopAccessReviewWorker := context.WithCancel(context.Background())
 
 	wg.Go(
@@ -1985,6 +2007,7 @@ func (impl *Implm) Run(
 	stopAccessReviewWorker()
 	stopConnectorsService()
 	stopAssetSyncWorker()
+	stopHealthProbeWorker()
 	stopAuditLogRetentionWorker()
 	stopIAMService()
 	stopITAMGC()
@@ -2555,14 +2578,14 @@ func authSecureCookieConfig(c CookieConfig, maxAgeSeconds int) (securecookie.Con
 	}, nil
 }
 
-func rateLimitBudget(configured GraphQLRateLimitBudget) ratelimit.Budget {
+func rateLimitBudget(configured RateLimitBudget) ratelimit.Budget {
 	return ratelimit.Budget{
 		Limit:  configured.Limit,
 		Window: configured.Window,
 	}
 }
 
-func rateLimitBudgets(configured map[string]GraphQLRateLimitBudget) map[string]ratelimit.Budget {
+func rateLimitBudgets(configured map[string]RateLimitBudget) map[string]ratelimit.Budget {
 	if len(configured) == 0 {
 		return nil
 	}

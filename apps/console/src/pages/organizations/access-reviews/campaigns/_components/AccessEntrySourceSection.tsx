@@ -48,7 +48,7 @@ const accessEntrySourceSectionFragment = graphql`
         provider
       }
     }
-    fetchAttempts(first: 1) {
+    fetchAttempts(first: 1) @required(action: THROW) {
       edges {
         node {
           id
@@ -57,8 +57,8 @@ const accessEntrySourceSectionFragment = graphql`
       }
     }
     entries(first: $first, after: $after)
-      @connection(key: "AccessEntrySourceSection_entries", filters: []) {
-      totalCount
+      @connection(key: "AccessEntrySourceSection_entries", filters: []) @required(action: THROW) {
+      totalCount @required(action: THROW)
       edges {
         node {
           id

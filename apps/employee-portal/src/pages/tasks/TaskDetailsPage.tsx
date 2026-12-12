@@ -66,7 +66,7 @@ export const taskDetailsPageFragment = graphql`
     canAssign: permission(action: "core:task:assign")
     canListActivities: permission(action: "core:task-activity:list")
     canCreateComment: permission(action: "core:task-comment:create")
-    organization {
+    organization @required(action: THROW) {
       id
     }
     assignedTo {

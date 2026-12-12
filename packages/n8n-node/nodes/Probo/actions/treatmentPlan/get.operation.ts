@@ -18,8 +18,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
-import { proboApiRequest } from '../../GenericFunctions';
+import type { INodeProperties, IExecuteFunctions, INodeExecutionData, IDataObject } from 'n8n-workflow';
+import { NodeOperationError } from 'n8n-workflow';
+import { proboApiRequest, proboApiRequestAllItems } from '../../GenericFunctions';
+import { treatmentPlanNodeFields } from './fields';
 
 export const description: INodeProperties[] = [
 	{
@@ -45,54 +47,91 @@ export async function execute(
 	const treatmentPlanId = this.getNodeParameter('treatmentPlanId', itemIndex) as string;
 
 	const query = `
-		query GetTreatmentPlan($treatmentPlanId: ID!) {
-			node(id: $treatmentPlanId) {
+		query GetTreatmentPlan($id: ID!) {
+			node(id: $id) {
+				__typename
 				... on TreatmentPlan {
-					id
-					treatment
-					category
-					inherentLikelihood
-					inherentImpact
-					inherentRiskScore
-					residualLikelihood
-					residualImpact
-					residualRiskScore
-					netLikelihood
-					netImpact
-					netRiskScore
-					risk {
-						id
-						name
-					}
-					riskAnalysis {
-						id
-						name
-					}
-					owner {
-						id
-						fullName
-						emailAddress
-					}
-					internalControls(first: 0) {
-						totalCount
-					}
-					implementedInternalControls: internalControls(first: 0, filter: { state: IMPLEMENTED }) {
-						totalCount
-					}
-					inProgressInternalControls: internalControls(first: 0, filter: { state: IN_PROGRESS }) {
-						totalCount
-					}
-					notImplementedInternalControls: internalControls(first: 0, filter: { state: NOT_IMPLEMENTED }) {
-						totalCount
-					}
-					createdAt
-					updatedAt
+					${treatmentPlanNodeFields}
 				}
 			}
 		}
 	`;
 
-	const responseData = await proboApiRequest.call(this, query, { treatmentPlanId });
+	const responseData = await proboApiRequest.call(this, query, { id: treatmentPlanId });
+	const data = responseData?.data as IDataObject | undefined;
+	const node = data?.node as IDataObject | undefined;
+	if (!node || node.__typename !== 'TreatmentPlan') {
+		throw new NodeOperationError(this.getNode(), `Treatment plan ${treatmentPlanId} not found`);
+	}
+
+	const findingsQuery = `
+		query GetTreatmentPlanFindings($id: ID!, $first: Int, $after: CursorKey) {
+			node(id: $id) {
+				__typename
+				... on TreatmentPlan {
+					findings(first: $first, after: $after) {
+						edges {
+							node {
+								id
+								referenceId
+								title
+							}
+						}
+						pageInfo {
+							hasNextPage
+							endCursor
+						}
+					}
+				}
+			}
+		}
+	`;
+
+	const findings = await proboApiRequestAllItems.call(
+		this,
+		findingsQuery,
+		{ id: treatmentPlanId },
+		(response) => {
+			const responseNode = (response?.data as IDataObject | undefined)?.node as IDataObject | undefined;
+			return responseNode?.findings as IDataObject | undefined;
+		},
+	);
+
+	const tasksQuery = `
+		query GetTreatmentPlanTasks($id: ID!, $first: Int, $after: CursorKey) {
+			node(id: $id) {
+				__typename
+				... on TreatmentPlan {
+					tasks(first: $first, after: $after) {
+						edges {
+							node {
+								id
+								name
+								state
+							}
+						}
+						pageInfo {
+							hasNextPage
+							endCursor
+						}
+					}
+				}
+			}
+		}
+	`;
+
+	const tasks = await proboApiRequestAllItems.call(
+		this,
+		tasksQuery,
+		{ id: treatmentPlanId },
+		(response) => {
+			const responseNode = (response?.data as IDataObject | undefined)?.node as IDataObject | undefined;
+			return responseNode?.tasks as IDataObject | undefined;
+		},
+	);
+
+	node.findings = { edges: findings.map((finding) => ({ node: finding })) };
+	node.tasks = { edges: tasks.map((task) => ({ node: task })) };
 
 	return {
 		json: responseData,

@@ -78,7 +78,7 @@ const fragment = graphql`
       after: $after
       orderBy: $order
       filter: $filter
-    ) @connection(key: "CompliancePortalAccessList_accesses", filters: ["orderBy", "filter"]) {
+    ) @connection(key: "CompliancePortalAccessList_accesses", filters: ["orderBy", "filter"]) @required(action: THROW) {
       pageInfo {
         hasNextPage
         hasPreviousPage

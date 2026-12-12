@@ -55,7 +55,7 @@ export const webhookSubscriptionListFragment = graphql`
       after: $after
       last: $last
       before: $before
-    ) {
+    ) @required(action: THROW) {
       pageInfo {
         hasNextPage
         hasPreviousPage

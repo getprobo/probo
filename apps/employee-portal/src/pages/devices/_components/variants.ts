@@ -142,28 +142,73 @@ export const deviceListItem = tv({
   slots: {
     // Size 2 cells are h-11 px-3 py-3; Figma is a 48px row with px-8, a 32px
     // gap between the title and the metadata cluster, and gap-4 inside it.
+    // Every metadata column keeps a fixed width, even when empty, so rows
+    // line up whatever a device has reported.
     cell: "h-12 p-0",
-    row: "flex h-full items-center gap-8 px-8",
-    title: "min-w-0 flex-1 truncate",
+    row: "flex h-12 items-center gap-8 px-8",
+    identity: "flex min-w-0 flex-1 items-center",
+    title: "min-w-0 truncate",
+    toggle: "flex size-6 shrink-0 items-center justify-center",
+    trigger: "group flex size-6 items-center justify-center rounded-2 text-sand-a11 hover:bg-sand-a3 hover:text-sand-12",
+    caret: "size-4 transition-transform group-data-[panel-open]:rotate-180",
     meta: "flex shrink-0 items-center gap-4",
     timestamp: "flex items-center gap-0.75",
     timestampLabel: "text-sand-a8",
     timestampValue: "w-32 text-sand-a11",
     os: "w-24 text-sand-a11",
-    status: "flex w-32 items-center gap-1",
+    status: "flex w-40 items-center gap-1",
     pipWrap: "flex size-4 shrink-0 items-center justify-center",
     pip: "size-1.5 rounded-full",
-    statusLabel: "text-sand-a11",
+    statusLabel: "min-w-0 truncate",
+    checks: "px-8 pb-3",
+    checkList: "flex flex-col gap-1.5 rounded-3 bg-sand-2 px-3 py-2.5",
+    checkItem: "flex items-center gap-2",
+    checkPip: "size-1.5 shrink-0 rounded-full",
+    checkLabel: "min-w-0 flex-1 truncate",
+    checkValue: "text-sand-a11",
+    checkStatus: "w-28 text-right",
   },
   variants: {
-    connected: {
-      true: {
+    tone: {
+      connected: {
         pip: "bg-green-8 ring-4 ring-green-3",
+        statusLabel: "text-sand-a11",
       },
-      false: {
+      pending: {
         pip: "bg-sand-8 ring-4 ring-sand-3",
+        statusLabel: "text-sand-a11",
+      },
+      attention: {
+        pip: "bg-red-8 ring-4 ring-red-3",
+        statusLabel: "text-red-11",
+      },
+      revoked: {
+        pip: "bg-red-8 ring-4 ring-red-3",
+        statusLabel: "text-red-11",
       },
     },
+    check: {
+      fail: {
+        checkPip: "bg-red-8",
+        checkStatus: "text-red-11",
+      },
+      unknown: {
+        checkPip: "bg-amber-8",
+        checkStatus: "text-amber-11",
+      },
+      pass: {
+        checkPip: "bg-green-8",
+        checkStatus: "text-sand-a11",
+      },
+      notApplicable: {
+        checkPip: "bg-sand-8",
+        checkStatus: "text-sand-a11",
+      },
+    },
+  },
+  defaultVariants: {
+    tone: "pending",
+    check: "pass",
   },
 });
 

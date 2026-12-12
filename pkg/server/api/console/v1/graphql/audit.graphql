@@ -165,7 +165,7 @@ type Audit implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     name: String
@@ -177,10 +177,12 @@ type Audit implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: FrameworkOrder
-    ): FrameworkConnection! @goField(forceResolver: true)
+    ): FrameworkConnection @goField(forceResolver: true)
     validity: Period
     auditDates: Period
-    reportFile: File @goField(forceResolver: true)
+    reportFiles: [File!] @goField(forceResolver: true)
+    auditProgram: AuditProgram @goField(forceResolver: true)
+    auditProgramRole: String
     state: AuditState!
     compliancePortalAudit(
         compliancePortalId: ID!
@@ -220,7 +222,7 @@ type Finding implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     organization: Organization @goField(forceResolver: true)
@@ -245,6 +247,13 @@ type Finding implements Node & Taggable {
     priority: FindingPriority!
     risk: Risk @goField(forceResolver: true)
     effectivenessCheck: String
+    treatmentPlans(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: TreatmentPlanOrder
+    ): TreatmentPlanConnection @goField(forceResolver: true)
     tasks(
         first: Int
         after: CursorKey
@@ -252,7 +261,7 @@ type Finding implements Node & Taggable {
         before: CursorKey
         orderBy: TaskOrder
         filter: TaskFilter
-    ): TaskConnection! @goField(forceResolver: true)
+    ): TaskConnection @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
     permission(action: String!): Boolean! @goField(forceResolver: true)
@@ -262,7 +271,7 @@ type AuditConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AuditConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AuditEdge!]!
     pageInfo: PageInfo!
 }
@@ -280,7 +289,7 @@ type FindingConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.FindingConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [FindingEdge!]!
     pageInfo: PageInfo!
 }
@@ -308,12 +317,6 @@ extend type Mutation {
     deleteFindingAuditMapping(
         input: DeleteFindingAuditMappingInput!
     ): DeleteFindingAuditMappingPayload
-    createFindingTaskMapping(
-        input: CreateFindingTaskMappingInput!
-    ): CreateFindingTaskMappingPayload!
-    deleteFindingTaskMapping(
-        input: DeleteFindingTaskMappingInput!
-    ): DeleteFindingTaskMappingPayload!
     createAuditFrameworkMapping(
         input: CreateAuditFrameworkMappingInput!
     ): CreateAuditFrameworkMappingPayload
@@ -343,6 +346,8 @@ input CreateAuditInput {
     firm: String
     validity: PeriodInput
     auditDates: PeriodInput
+    auditProgramId: ID
+    auditProgramRole: String
     state: AuditState
     file: Upload
 }
@@ -353,6 +358,8 @@ input UpdateAuditInput {
     firm: String @goField(omittable: true)
     validity: PeriodInput
     auditDates: PeriodInput
+    auditProgramId: ID @goField(omittable: true)
+    auditProgramRole: String @goField(omittable: true)
     state: AuditState
 }
 
@@ -367,6 +374,7 @@ input UploadAuditReportInput {
 
 input DeleteAuditReportInput {
     auditId: ID!
+    fileId: ID!
 }
 
 input CreateFindingInput {
@@ -415,26 +423,6 @@ input CreateFindingAuditMappingInput {
 input DeleteFindingAuditMappingInput {
     findingId: ID!
     auditId: ID!
-}
-
-input CreateFindingTaskMappingInput {
-    findingId: ID!
-    taskId: ID!
-}
-
-type CreateFindingTaskMappingPayload {
-    findingEdge: FindingEdge!
-    taskEdge: TaskEdge!
-}
-
-input DeleteFindingTaskMappingInput {
-    findingId: ID!
-    taskId: ID!
-}
-
-type DeleteFindingTaskMappingPayload {
-    deletedFindingId: ID!
-    deletedTaskId: ID!
 }
 
 type CreateAuditPayload {

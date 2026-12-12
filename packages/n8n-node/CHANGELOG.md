@@ -4,6 +4,55 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.285.0] - 2026-12-10
+
+### Added
+
+- Treatment Plan resource with Create, Delete, Get, Get Many, Update,
+  Link Finding, Unlink Finding, Link Task and Unlink Task operations.
+  Treatment plans are standalone objects linked to findings and tasks,
+  and are separate from the Mitigation resource, which covers risk
+  treatment plans
+
+### Removed
+
+- Finding Link Task and Finding Unlink Task operations are removed.
+  Link and unlink tasks through a Treatment Plan instead
+
+## [0.284.0] - 2026-12-10
+
+### Changed
+
+- The Treatment Plan resource is renamed to Mitigation, with the same
+  Create, Delete, Get, Get Many and Update operations. Link Treatment
+  Plan and Unlink Treatment Plan are now Link Mitigation and Unlink
+  Mitigation, and their ID field is Mitigation ID. Workflows that use
+  the old resource or operation names must select the new ones
+
+## [0.283.0] - 2026-12-09
+
+### Added
+
+- Audit Program resource with Create, Delete, Get, Get Many, Update and
+  Plan Next Audit operations. Audit Create and Update can link an audit
+  to a program
+- Connector Health Event resource with Get and Get Many operations
+
+## [0.282.0] - 2026-12-08
+
+### Added
+
+- Asset Publish takes an optional Asset IDs list to publish only those
+  active assets. Left empty, it publishes every active asset
+
+## [0.281.0] - 2026-12-07
+
+### Added
+
+- Document Export PDF downloads a document as a PDF file. It exports the
+  live content, so a document in Draft or Pending Approval can be exported,
+  and an optional watermark stamps every page
+
 ## [0.280.1] - 2026-12-04
 
 ### Fixed

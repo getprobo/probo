@@ -52,7 +52,7 @@ type EmployeePortal implements Node {
     darkLogo: File @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     permission(action: String!): Boolean! @goField(forceResolver: true)
     documents(
         first: Int
@@ -60,14 +60,14 @@ type EmployeePortal implements Node {
         last: Int
         before: CursorKey
         orderBy: EmployeePortalDocumentOrder
-    ): EmployeePortalDocumentConnection! @goField(forceResolver: true)
+    ): EmployeePortalDocumentConnection @goField(forceResolver: true)
 }
 
 type EmployeePortalConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.EmployeePortalConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [EmployeePortalEdge!]!
     pageInfo: PageInfo!
 }
@@ -138,9 +138,9 @@ input EmployeePortalDocumentOrder
 type EmployeePortalDocument implements Node {
     id: ID!
     documentId: ID!
-    title: String! @goField(forceResolver: true)
-    documentType: DocumentType! @goField(forceResolver: true)
-    publishedVersionId: ID! @goField(forceResolver: true)
+    title: String @goField(forceResolver: true)
+    documentType: DocumentType @goField(forceResolver: true)
+    publishedVersionId: ID @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 }
@@ -149,7 +149,7 @@ type EmployeePortalDocumentConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.EmployeePortalDocumentConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [EmployeePortalDocumentEdge!]!
     pageInfo: PageInfo!
 }

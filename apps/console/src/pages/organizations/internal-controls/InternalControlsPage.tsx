@@ -81,7 +81,7 @@ export const internalControlsPageQuery = graphql`
       __typename
       ... on Organization {
         canCreateInternalControl: permission(action: "core:internal-control:create")
-        internalControlCategories
+        internalControlCategories @required(action: THROW)
         internalControls(
           first: $first
           after: $after
@@ -95,8 +95,8 @@ export const internalControlsPageQuery = graphql`
             ownerId: $ownerId
             needsAttention: $needsAttention
           }
-        ) {
-          totalCount
+        ) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
         ...InternalControlList_organization
           @arguments(

@@ -4,6 +4,65 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.285.0] - 2026-12-11
+
+### Removed
+
+- **Breaking**: Audit program output no longer includes the derived
+  status
+
+## [0.284.0] - 2026-12-10
+
+### Added
+
+- `treatment-plan` commands (`create`, `list`, `view`, `update`,
+  `delete`, `link-finding`, `unlink-finding`, `link-task`,
+  `unlink-task`) manage treatment plans, standalone objects linked to
+  findings and tasks. They are separate from `mitigation`, which
+  covers risk treatment plans
+
+## [0.283.0] - 2026-12-10
+
+### Changed
+
+- The `treatment-plan` command group is renamed to `mitigation`, with the
+  same `create`, `delete`, `list`, `update` and `view` subcommands.
+  `link-treatment-plan` and `unlink-treatment-plan` are now
+  `link-mitigation` and `unlink-mitigation`, and their
+  `--treatment-plan-id` flag is `--mitigation-id`. Scripts that use the
+  old names must switch to the new ones
+
+## [0.282.0] - 2026-12-09
+
+### Added
+
+- `audit-program` commands (`create`, `list`, `view`, `update`, `delete`,
+  `plan-next`) manage audit programs, the certificate cycle of a
+  framework. `audit create` and `audit update` can link an audit to a
+  program with a role
+- `connector health list` and `connector health view` show the recorded
+  health verdicts of a connector. A missing status or time prints as
+  unknown
+
+## [0.281.0] - 2026-12-08
+
+### Added
+
+- `asset publish --asset <id>` (repeatable) publishes only the selected
+  active assets. Without it, every active asset is still published
+
+## [0.280.0] - 2026-12-07
+
+### Added
+
+- `document export` saves a document as a PDF. It exports the live content,
+  so a document in Draft or Pending Approval can be exported, and a
+  published document exports its unpublished edits too. `--watermark`
+  stamps every page, with `--watermark-text` to set the text (it defaults to
+  your email address). The optional `[path]` is a file or a directory, and
+  defaults to `<document-id>.pdf` in the current directory; `-` writes to
+  stdout. It refuses to overwrite an existing file
+
 ## [0.279.1] - 2026-12-04
 
 ### Fixed

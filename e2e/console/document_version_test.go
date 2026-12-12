@@ -22,6 +22,7 @@ package console_test
 
 import (
 	"maps"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -324,6 +325,7 @@ func TestDocumentVersion(t *testing.T) {
 		{name: "PublishApproverIDsContract", run: documentVersionPublishApproverIDsContract},
 		{name: "DefaultApprovers", run: documentDefaultApprovers},
 		{name: "ExportPDFSignatures", run: documentVersionExportPDFSignatures},
+		{name: "ExportPDFDraftAndPendingApproval", run: documentVersionExportPDFDraftAndPendingApproval},
 		{name: "MajorPublishCancelsSignatureRequests", run: documentVersionMajorPublishCancelsSignatureRequests},
 		{name: "MinorPublishKeepsSignatureRequests", run: documentVersionMinorPublishKeepsSignatureRequests},
 		{name: "MajorApprovalPublishCancelsSignatureRequests", run: documentVersionMajorApprovalPublishCancelsSignatureRequests},
@@ -1873,6 +1875,121 @@ func documentVersionExportPDFSignatures(t *testing.T, actors documentVersionActo
 			}, &result)
 			require.NoError(t, err)
 			assert.NotEmpty(t, result.ExportDocumentVersionPDF.Data)
+		},
+	)
+}
+
+func exportDocumentPDF(t *testing.T, client *testutil.Client, input map[string]any) (string, error) {
+	t.Helper()
+
+	var result struct {
+		ExportDocumentPDF struct {
+			Data string `json:"data"`
+		} `json:"exportDocumentPDF"`
+	}
+
+	err := client.Execute(`
+		mutation ExportDocumentPDF($input: ExportDocumentPDFInput!) {
+			exportDocumentPDF(input: $input) {
+				data
+			}
+		}
+	`, map[string]any{"input": input}, &result)
+
+	return result.ExportDocumentPDF.Data, err
+}
+
+func documentVersionExportPDFDraftAndPendingApproval(t *testing.T, actors documentVersionActors) {
+	t.Run(
+		"can export a draft that has no version",
+		func(t *testing.T) {
+			t.Parallel()
+
+			owner := actors.owner.ForTest(t)
+
+			docID := createTestDocument(t, owner)
+
+			data, err := exportDocumentPDF(t, owner, map[string]any{
+				"documentId":    docID,
+				"withWatermark": false,
+			})
+			require.NoError(t, err)
+			assert.False(t, testutil.PDFHasWatermark(t, testutil.DecodePDFDataURL(t, data)))
+		},
+	)
+
+	t.Run(
+		"can export a draft with a watermark",
+		func(t *testing.T) {
+			t.Parallel()
+
+			owner := actors.owner.ForTest(t)
+
+			docID := createTestDocument(t, owner)
+
+			data, err := exportDocumentPDF(t, owner, map[string]any{
+				"documentId":    docID,
+				"withWatermark": true,
+				"watermarkText": "Internal review",
+			})
+			require.NoError(t, err)
+			assert.True(t, testutil.PDFHasWatermark(t, testutil.DecodePDFDataURL(t, data)))
+		},
+	)
+
+	t.Run(
+		"viewer can export a draft",
+		func(t *testing.T) {
+			t.Parallel()
+
+			owner := actors.owner.ForTest(t)
+			viewer := actors.viewer.ForTest(t)
+
+			docID := createTestDocument(t, owner)
+
+			data, err := exportDocumentPDF(t, viewer, map[string]any{
+				"documentId":    docID,
+				"withWatermark": false,
+			})
+			require.NoError(t, err)
+			assert.NotEmpty(t, data)
+		},
+	)
+
+	t.Run(
+		"can export the version pending approval",
+		func(t *testing.T) {
+			t.Parallel()
+
+			owner := actors.owner.ForTest(t)
+
+			docID := createTestDocument(t, owner)
+			requestDocumentApproval(t, owner, docID, []string{getOwnerProfileID(t, owner)})
+
+			pending := latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+			require.Equal(t, "PENDING_APPROVAL", pending.Status)
+
+			var result struct {
+				ExportDocumentVersionPDF struct {
+					Data string `json:"data"`
+				} `json:"exportDocumentVersionPDF"`
+			}
+
+			err := owner.Execute(`
+				mutation ExportPDF($input: ExportDocumentVersionPDFInput!) {
+					exportDocumentVersionPDF(input: $input) {
+						data
+					}
+				}
+			`, map[string]any{
+				"input": map[string]any{
+					"documentVersionId": pending.ID,
+					"withWatermark":     false,
+					"withSignatures":    false,
+				},
+			}, &result)
+			require.NoError(t, err)
+			assert.True(t, strings.HasPrefix(result.ExportDocumentVersionPDF.Data, "data:application/pdf;base64,"))
 		},
 	)
 }

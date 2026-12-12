@@ -33,11 +33,11 @@ const legacyVersionRedirectQuery = graphql`
     node(id: $documentId) {
       __typename
       ... on Document {
-        history(first: 100, after: $after, orderBy: { field: ENDED_AT, direction: DESC }, filter: { versioned: true }) {
+        history(first: 100, after: $after, orderBy: { field: ENDED_AT, direction: DESC }, filter: { versioned: true }) @required(action: THROW) {
           edges {
             node {
               id
-              versions {
+              versions @required(action: THROW) {
                 id
               }
             }

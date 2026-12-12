@@ -29,7 +29,7 @@ import { navPanelSwitcher } from "#/pages/organizations/_components/NavPanelSwit
 const compliancePortalOpenLinkFragment = graphql`
   fragment CompliancePortalOpenLink_compliancePortal on CompliancePortal {
     active
-    publicUrl
+    publicUrl @required(action: THROW)
   }
 `;
 

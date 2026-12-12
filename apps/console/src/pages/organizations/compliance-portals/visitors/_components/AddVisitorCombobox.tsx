@@ -33,7 +33,7 @@ export const addVisitorComboboxQuery = graphql`
     node(id: $compliancePortalId) {
       __typename
       ... on CompliancePortal {
-        memberCandidates(query: $query) {
+        memberCandidates(query: $query) @required(action: THROW) {
           id
           fullName
           emailAddress

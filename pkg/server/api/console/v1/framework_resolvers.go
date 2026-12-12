@@ -151,10 +151,10 @@ func (r *frameworkResolver) Permission(ctx context.Context, obj *types.Framework
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *frameworkConnectionResolver) TotalCount(ctx context.Context, obj *types.FrameworkConnection) (int, error) {
+func (r *frameworkConnectionResolver) TotalCount(ctx context.Context, obj *types.FrameworkConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionFrameworkList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -162,23 +162,23 @@ func (r *frameworkConnectionResolver) TotalCount(ctx context.Context, obj *types
 		count, err := r.probo.Frameworks.CountForOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count frameworks", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *auditResolver:
 		count, err := r.probo.Audits.CountFrameworksForAuditID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count frameworks", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // CreateFramework is the resolver for the createFramework field.

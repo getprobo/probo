@@ -111,6 +111,21 @@ The application should now be running at `http://localhost:5173`
 
 For detailed information about all Docker services in the development stack, see [`compose.yaml`](compose.yaml).
 
+## Local tracing
+
+Tracing is off in the config `make dev-config` writes, and `make stack-up` does not start Tempo. Turn both on:
+
+```bash
+# In .env
+PROBOD_TRACING_ENABLED=true
+PROBOD_TRACING_ADDR=localhost:4318
+
+make dev-config
+COMPOSE_PROFILES=tracing make stack-up
+```
+
+`make dev-config` rewrites `cfg/dev.yaml` with `unit.tracing.enabled: true` and exports to Tempo on `localhost:4318`. Restart `bin/probod` so it loads that file. The `tracing` Compose profile is what starts Tempo. Grafana keeps Prometheus as its default datasource and lists Tempo for when that profile is running. To turn it off, set `PROBOD_TRACING_ENABLED=false`, run `make dev-config`, restart `bin/probod`, and stop Tempo with `COMPOSE_PROFILES=tracing docker compose stop tempo`. An empty tracing address does not turn tracing off.
+
 ## Need Help?
 
 Create an issue if you:

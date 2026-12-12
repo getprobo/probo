@@ -77,7 +77,7 @@ export async function execute(
 						start
 						end
 					}
-					reportFile {
+					reportFiles {
 						id
 						fileName
 						downloadUrl

@@ -36,7 +36,7 @@ import { dashboardCard, deviceCard } from "./variants";
 
 const slackCardViewerFragment = graphql`
   fragment SlackCard_viewer on Viewer @throwOnFieldError {
-    probotIdentityBindings {
+    probotIdentityBindings @required(action: THROW) {
       __typename
     }
   }

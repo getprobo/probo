@@ -46,7 +46,7 @@ const findingAuditPageQuery = graphql`
           first: $first
           after: $after
           orderBy: { field: CREATED_AT, direction: DESC }
-        ) {
+        ) @required(action: THROW) {
           edges {
             node {
               id

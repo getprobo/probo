@@ -224,15 +224,15 @@ func (r *organizationResolver) Tags(ctx context.Context, obj *types.Organization
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *searchResultConnectionResolver) TotalCount(ctx context.Context, obj *types.SearchResultConnection) (int, error) {
+func (r *searchResultConnectionResolver) TotalCount(ctx context.Context, obj *types.SearchResultConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.OrganizationID, tag.ActionAssignmentGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	entityTypes, err := r.listableSearchEntityTypes(ctx, obj.OrganizationID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.tag.CountSearch(
@@ -246,15 +246,15 @@ func (r *searchResultConnectionResolver) TotalCount(ctx context.Context, obj *ty
 	)
 	if err != nil {
 		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-			return 0, gqlx.InvalidValidationErrors(ctx, validationErrors)
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot count search results", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Organization is the resolver for the organization field.
@@ -316,10 +316,10 @@ func (r *tagResolver) Permission(ctx context.Context, obj *types.Tag, action str
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *tagAssignmentConnectionResolver) TotalCount(ctx context.Context, obj *types.TagAssignmentConnection) (int, error) {
+func (r *tagAssignmentConnectionResolver) TotalCount(ctx context.Context, obj *types.TagAssignmentConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, tag.ActionAssignmentGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -327,15 +327,15 @@ func (r *tagAssignmentConnectionResolver) TotalCount(ctx context.Context, obj *t
 		count, err := r.tag.CountAssignmentsForTagID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count tag assignments", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver for tag assignment connection", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // Node is the resolver for the node field.
@@ -355,39 +355,39 @@ func (r *tagAssignmentEdgeResolver) Node(ctx context.Context, obj *types.TagAssi
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *tagConnectionResolver) TotalCount(ctx context.Context, obj *types.TagConnection) (int, error) {
+func (r *tagConnectionResolver) TotalCount(ctx context.Context, obj *types.TagConnection) (*int, error) {
 	switch obj.Resolver.(type) {
 	case *organizationResolver:
 		scope, err := r.authorize(ctx, obj.ParentID, tag.ActionList)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 
 		count, err := r.tag.CountForOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count tags", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case taggableTagsParent:
 		scope, err := r.authorize(ctx, obj.ParentID, tag.ActionAssignmentGet)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 
 		count, err := r.tag.CountForResourceID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count tags for resource", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver for tag connection", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // SearchResultConnection returns schema.SearchResultConnectionResolver implementation.

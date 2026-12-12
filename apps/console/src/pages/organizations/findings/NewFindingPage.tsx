@@ -227,10 +227,10 @@ export function NewFindingPage({ queryRef }: NewFindingPageProps) {
             <Field label={t("details.fields.correctiveAction")}>
               <Textarea name="correctiveAction" rows={4} disabled={isCreating} />
             </Field>
-            <Field className={narrativeWide()} label={t("details.fields.effectivenessCheck")}>
+            <Field label={t("details.fields.effectivenessCheck")}>
               <Textarea name="effectivenessCheck" rows={4} disabled={isCreating} />
             </Field>
-            <Field className={narrativeWide()} label={t("details.fields.description")}>
+            <Field label={t("details.fields.description")}>
               <Textarea name="description" rows={4} disabled={isCreating} />
             </Field>
           </div>

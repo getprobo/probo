@@ -39,6 +39,7 @@ export const timeline = tv({
   variants: {
     color: {
       neutral: { marker: "bg-sand-3 text-sand-11" },
+      green: { marker: "bg-green-3 text-green-11" },
       red: { marker: "bg-red-3 text-red-11" },
     },
   },

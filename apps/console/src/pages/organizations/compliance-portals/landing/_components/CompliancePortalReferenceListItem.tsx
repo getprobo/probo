@@ -30,7 +30,7 @@ import { DeleteCompliancePortalReferenceDialog } from "#/components/compliancePo
 const fragment = graphql`
   fragment CompliancePortalReferenceListItemFragment on CompliancePortalReference {
     id
-    logo {
+    logo @required(action: THROW) {
       downloadUrl
     }
     name

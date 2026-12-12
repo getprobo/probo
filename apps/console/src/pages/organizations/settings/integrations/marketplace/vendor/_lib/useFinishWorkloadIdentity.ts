@@ -67,7 +67,9 @@ export function useFinishWorkloadIdentity() {
       variables: { input },
     }, { errorToast: errors.create });
     const connector = created.createWorkloadIdentityConnector.connector;
-    if (connector.connectionStatus !== "CONNECTED") {
+    // Null means the first probe did not record a verdict. The connector
+    // stays. A stored refusal still rolls the create back.
+    if (connector.connectionStatus != null && connector.connectionStatus !== "CONNECTED") {
       toast.add({
         title: errors.errorTitle,
         description: errors.disconnected,

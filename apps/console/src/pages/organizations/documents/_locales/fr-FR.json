@@ -37,7 +37,9 @@
       "download": {
         "item": "Télécharger le PDF",
         "title": "Télécharger le PDF",
-        "description": "Exporter la version publiée {{version}} en PDF.",
+        "descriptionPublished": "Exporter la version publiée {{version}} en PDF.",
+        "descriptionPendingApproval": "Exporter la version {{version}}, en attente d'approbation, en PDF.",
+        "descriptionDraft": "Exporter le brouillon actuel en PDF. Il n'a pas encore été publié.",
         "signatures": "Inclure les signatures",
         "signaturesDescription": "Ajouter les signatures recueillies pour cette version.",
         "watermark": "Ajouter un filigrane",

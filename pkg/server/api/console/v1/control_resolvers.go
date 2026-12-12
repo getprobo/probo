@@ -66,10 +66,10 @@ func (r *applicabilityStatementResolver) Permission(ctx context.Context, obj *ty
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *applicabilityStatementConnectionResolver) TotalCount(ctx context.Context, obj *types.ApplicabilityStatementConnection) (int, error) {
+func (r *applicabilityStatementConnectionResolver) TotalCount(ctx context.Context, obj *types.ApplicabilityStatementConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionApplicabilityStatementList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -77,15 +77,15 @@ func (r *applicabilityStatementConnectionResolver) TotalCount(ctx context.Contex
 		count, err := r.probo.StatementsOfApplicability.CountApplicabilityStatements(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count applicability statements", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver for applicability statement connection", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // Tags is the resolver for the tags field.
@@ -116,51 +116,51 @@ func (r *controlResolver) Organization(ctx context.Context, obj *types.Control) 
 }
 
 // Regulatory is the resolver for the regulatory field.
-func (r *controlResolver) Regulatory(ctx context.Context, obj *types.Control) (bool, error) {
+func (r *controlResolver) Regulatory(ctx context.Context, obj *types.Control) (*bool, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionControlGet)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 
 	hasRegulatory, err := r.probo.Controls.HasRegulatoryObligation(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot check regulatory obligation", log.Error(err))
-		return false, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return hasRegulatory, nil
+	return new(hasRegulatory), nil
 }
 
 // Contractual is the resolver for the contractual field.
-func (r *controlResolver) Contractual(ctx context.Context, obj *types.Control) (bool, error) {
+func (r *controlResolver) Contractual(ctx context.Context, obj *types.Control) (*bool, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionControlGet)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 
 	hasContractual, err := r.probo.Controls.HasContractualObligation(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot check contractual obligation", log.Error(err))
-		return false, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return hasContractual, nil
+	return new(hasContractual), nil
 }
 
 // RiskAssessment is the resolver for the riskAssessment field.
-func (r *controlResolver) RiskAssessment(ctx context.Context, obj *types.Control) (bool, error) {
+func (r *controlResolver) RiskAssessment(ctx context.Context, obj *types.Control) (*bool, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionControlGet)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 
 	hasRisk, err := r.probo.Controls.HasRiskAssessment(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot check risk assessment", log.Error(err))
-		return false, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return hasRisk, nil
+	return new(hasRisk), nil
 }
 
 // Framework is the resolver for the framework field.
@@ -332,10 +332,10 @@ func (r *controlResolver) Permission(ctx context.Context, obj *types.Control, ac
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *controlConnectionResolver) TotalCount(ctx context.Context, obj *types.ControlConnection) (int, error) {
+func (r *controlConnectionResolver) TotalCount(ctx context.Context, obj *types.ControlConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionControlList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -343,55 +343,55 @@ func (r *controlConnectionResolver) TotalCount(ctx context.Context, obj *types.C
 		count, err := r.probo.Controls.CountForOrganizationID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *frameworkResolver:
 		count, err := r.probo.Controls.CountForFrameworkID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *documentResolver:
 		count, err := r.probo.Controls.CountForDocumentID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *internalControlResolver:
 		count, err := r.probo.Controls.CountForInternalControlID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *riskResolver:
 		count, err := r.probo.Controls.CountForRiskID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *statementOfApplicabilityResolver:
 		count, err := r.probo.Controls.CountForStatementOfApplicabilityID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count controls", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // CreateControl is the resolver for the createControl field.
@@ -907,10 +907,10 @@ func (r *statementOfApplicabilityResolver) Permission(ctx context.Context, obj *
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *statementOfApplicabilityConnectionResolver) TotalCount(ctx context.Context, obj *types.StatementOfApplicabilityConnection) (int, error) {
+func (r *statementOfApplicabilityConnectionResolver) TotalCount(ctx context.Context, obj *types.StatementOfApplicabilityConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionStatementOfApplicabilityList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -918,15 +918,15 @@ func (r *statementOfApplicabilityConnectionResolver) TotalCount(ctx context.Cont
 		count, err := r.probo.StatementsOfApplicability.CountForOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count statements_of_applicability", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // ApplicabilityStatement returns schema.ApplicabilityStatementResolver implementation.

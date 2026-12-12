@@ -58,16 +58,16 @@ type Obligation implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     area: String
     source: String
     requirement: String
     actionsToBeImplemented: String
     regulator: String
-    owner: Profile! @goField(forceResolver: true)
+    owner: Profile @goField(forceResolver: true)
     lastReviewDate: Datetime
     dueDate: Datetime
     status: ObligationStatus!
@@ -82,7 +82,7 @@ type ObligationConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ObligationConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [ObligationEdge!]!
     pageInfo: PageInfo!
 }

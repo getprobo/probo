@@ -35,7 +35,7 @@ const taskInternalControlIdsFragment = graphql`
   ) {
     id
     internalControls(first: $first, after: $after)
-      @connection(key: "useTaskInternalControlIds_internalControls") {
+      @connection(key: "useTaskInternalControlIds_internalControls") @required(action: THROW) {
       edges {
         node {
           id

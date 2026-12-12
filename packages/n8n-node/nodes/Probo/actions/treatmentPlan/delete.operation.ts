@@ -52,7 +52,9 @@ export async function execute(
 		}
 	`;
 
-	const responseData = await proboApiRequest.call(this, query, { input: { treatmentPlanId } });
+	const responseData = await proboApiRequest.call(this, query, {
+		input: { treatmentPlanId },
+	});
 
 	return {
 		json: responseData,

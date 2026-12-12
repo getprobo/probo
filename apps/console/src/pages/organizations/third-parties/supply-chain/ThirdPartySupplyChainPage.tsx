@@ -66,7 +66,7 @@ export const thirdPartySupplyChainPageQuery = graphql`
         id
         name
         level
-        ancestors {
+        ancestors @required(action: THROW) {
           name
         }
         canUpdate: permission(action: "core:thirdParty:update")
@@ -92,7 +92,7 @@ const paginatedFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "ThirdPartySupplyChainPageFragment_childThirdParties", filters: []) {
+    ) @connection(key: "ThirdPartySupplyChainPageFragment_childThirdParties", filters: []) @required(action: THROW) {
       __id
       edges {
         node {
@@ -102,7 +102,7 @@ const paginatedFragment = graphql`
           riskAssessments(
             first: 1
             orderBy: { direction: DESC, field: CREATED_AT }
-          ) {
+          ) @required(action: THROW) {
             edges {
               node {
                 id

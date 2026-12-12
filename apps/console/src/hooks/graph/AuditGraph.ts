@@ -19,12 +19,9 @@
 // SOFTWARE.
 
 import { type Period, promisifyMutation } from "@probo/helpers";
-import { useConfirm } from "@probo/ui";
 import { useTranslation } from "react-i18next";
 import { useMutation } from "react-relay";
 import { graphql } from "relay-runtime";
-
-import { auditFrameworkNames } from "#/components/audits/formatAuditFrameworkNames";
 
 import { useMutationWithToasts } from "../useMutationWithToasts";
 
@@ -36,6 +33,7 @@ export const auditsQuery = graphql`
       ... on Organization {
         canCreateAudit: permission(action: "core:audit:create")
         ...AuditsPageFragment
+        ...AuditsTabs_organization
       }
     }
   }
@@ -49,7 +47,7 @@ export const auditFrameworksFragment = graphql`
     after: { type: "CursorKey", defaultValue: null }
   ) {
     frameworks(first: $first, after: $after)
-      @connection(key: "AuditGraph_frameworks") {
+      @connection(key: "AuditGraph_frameworks") @required(action: THROW) {
       __id
       edges {
         cursor
@@ -83,7 +81,7 @@ export const auditNodeQuery = graphql`
           start
           end
         }
-        reportFile {
+        reportFiles {
           id
           fileName
           mimeType
@@ -92,6 +90,15 @@ export const auditNodeQuery = graphql`
           createdAt
         }
         state
+        auditProgram {
+          id
+          name
+          framework @required(action: THROW) {
+            id
+            name
+          }
+        }
+        auditProgramRole
         ...AuditGraphFrameworks_audit
         organization {
           id
@@ -127,7 +134,7 @@ export const createAuditMutation = graphql`
             start
             end
           }
-          reportFile {
+          reportFiles {
             id
             fileName
           }
@@ -157,11 +164,20 @@ export const updateAuditMutation = graphql`
           start
           end
         }
-        reportFile {
+        reportFiles {
           id
           fileName
         }
         state
+        auditProgram {
+          id
+          name
+          framework {
+            id
+            name
+          }
+        }
+        auditProgramRole
         updatedAt
       }
     }
@@ -179,43 +195,6 @@ export const deleteAuditMutation = graphql`
   }
 `;
 
-export const useDeleteAudit = (
-  audit: {
-    id: string;
-    frameworks?: Parameters<typeof auditFrameworkNames>[0];
-  },
-  connectionId: string,
-  onSuccess?: () => void,
-) => {
-  const { t } = useTranslation();
-  const [mutate] = useMutationWithToasts(deleteAuditMutation, {
-    successMessage: t("auditGraph.messages.deleted"),
-    errorMessage: t("auditGraph.errors.delete"),
-  });
-  const confirm = useConfirm();
-
-  return () => {
-    confirm(
-      async () => {
-        await mutate({
-          variables: {
-            input: {
-              auditId: audit.id,
-            },
-            connections: [connectionId],
-          },
-        });
-        onSuccess?.();
-      },
-      {
-        message: t("auditGraph.deleteConfirmation", {
-          frameworkName: auditFrameworkNames(audit.frameworks),
-        }),
-      },
-    );
-  };
-};
-
 export const useCreateAudit = (connectionId: string) => {
   // eslint-disable-next-line relay/generated-typescript-types
   const [mutate] = useMutation(createAuditMutation);
@@ -230,6 +209,8 @@ export const useCreateAudit = (connectionId: string) => {
     auditDates?: Period | null;
     reportKey?: string;
     state?: string;
+    auditProgramId?: string | null;
+    auditProgramRole?: string | null;
     file?: File | null;
   }) => {
     if (!input.organizationId) {
@@ -250,6 +231,8 @@ export const useCreateAudit = (connectionId: string) => {
           auditDates: input.auditDates,
           reportKey: input.reportKey,
           state: input.state || "NOT_STARTED",
+          auditProgramId: input.auditProgramId,
+          auditProgramRole: input.auditProgramRole,
           file: input.file ? null : undefined,
         },
         connections: [connectionId],
@@ -271,6 +254,8 @@ export const useUpdateAudit = () => {
     validity?: Period | null;
     auditDates?: Period | null;
     state?: string;
+    auditProgramId?: string | null;
+    auditProgramRole?: string | null;
   }) => {
     if (!input.id) {
       return alert(t("auditGraph.errors.updateIdRequired"));
@@ -285,6 +270,8 @@ export const useUpdateAudit = () => {
           validity: input.validity,
           auditDates: input.auditDates,
           state: input.state,
+          auditProgramId: input.auditProgramId,
+          auditProgramRole: input.auditProgramRole,
         },
       },
     });
@@ -296,9 +283,11 @@ export const uploadAuditReportMutation = graphql`
     uploadAuditReport(input: $input) {
       audit {
         id
-        reportFile {
+        reportFiles {
           id
           fileName
+          mimeType
+          size
           downloadUrl
           createdAt
         }
@@ -341,9 +330,11 @@ export const deleteAuditReportMutation = graphql`
     deleteAuditReport(input: $input) {
       audit {
         id
-        reportFile {
+        reportFiles {
           id
           fileName
+          mimeType
+          size
           downloadUrl
           createdAt
         }
@@ -355,20 +346,23 @@ export const deleteAuditReportMutation = graphql`
 
 export const useDeleteAuditReport = () => {
   const { t } = useTranslation();
-  const [mutate] = useMutationWithToasts(deleteAuditReportMutation, {
+  const [mutate, isLoading] = useMutationWithToasts(deleteAuditReportMutation, {
     successMessage: t("auditGraph.messages.reportDeleted"),
     errorMessage: t("auditGraph.errors.deleteReport"),
   });
 
-  return (input: { auditId: string }) => {
+  const deleteAuditReport = (input: { auditId: string; fileId: string }) => {
     return mutate({
       variables: {
         input: {
           auditId: input.auditId,
+          fileId: input.fileId,
         },
       },
     });
   };
+
+  return [deleteAuditReport, isLoading] as const;
 };
 
 export const linkAuditFrameworkMutation = graphql`

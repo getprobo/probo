@@ -69,7 +69,7 @@ type NotificationConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.NotificationConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [NotificationEdge!]!
     pageInfo: PageInfo!
 }

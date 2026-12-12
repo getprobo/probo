@@ -69,7 +69,7 @@ const tasksFragment = graphql`
       after: $after
       orderBy: { field: CREATED_AT, direction: DESC }
       filter: $filter
-    ) @connection(key: "InternalControlLinkTasksDialog_tasks", filters: ["filter"]) {
+    ) @connection(key: "InternalControlLinkTasksDialog_tasks", filters: ["filter"]) @required(action: THROW) {
       edges {
         node {
           id

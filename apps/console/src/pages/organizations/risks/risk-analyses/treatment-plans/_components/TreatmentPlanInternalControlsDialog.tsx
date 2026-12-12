@@ -32,14 +32,14 @@ import type { TreatmentPlanInternalControlsDialogQuery } from "#/__generated__/c
 
 import { TreatmentPlanInternalControlList } from "./TreatmentPlanInternalControlList";
 
-const treatmentPlanInternalControlsDialogQuery = graphql`
-  query TreatmentPlanInternalControlsDialogQuery($treatmentPlanId: ID!) {
-    node(id: $treatmentPlanId) @required(action: THROW) {
+const mitigationInternalControlsDialogQuery = graphql`
+  query TreatmentPlanInternalControlsDialogQuery($mitigationId: ID!) {
+    node(id: $mitigationId) @required(action: THROW) {
       __typename
-      ... on TreatmentPlan {
-        netLikelihood
-        netImpact
-        netRiskScore
+      ... on Mitigation {
+        netLikelihood @required(action: THROW)
+        netImpact @required(action: THROW)
+        netRiskScore @required(action: THROW)
         ...TreatmentPlanInternalControlList_meta
         ...TreatmentPlanInternalControlList_treatmentPlan
       }
@@ -58,17 +58,17 @@ export function TreatmentPlanInternalControlsDialog({
 }: TreatmentPlanInternalControlsDialogProps) {
   const { t } = useTranslation();
   const [queryRef, loadQuery] = useQueryLoader<TreatmentPlanInternalControlsDialogQuery>(
-    treatmentPlanInternalControlsDialogQuery,
+    mitigationInternalControlsDialogQuery,
   );
 
   const reload = useCallback((policy: "store-and-network" | "network-only") => {
-    loadQuery({ treatmentPlanId }, { fetchPolicy: policy });
+    loadQuery({ mitigationId: treatmentPlanId }, { fetchPolicy: policy });
   }, [loadQuery, treatmentPlanId]);
 
   return (
     <Dialog
       ref={dialogRef}
-      title={t("treatmentPlanInternalControlsDialog.title")}
+      title={t("mitigationInternalControlsDialog.title")}
       onOpenChange={(open) => {
         if (open) {
           reload("store-and-network");
@@ -77,7 +77,7 @@ export function TreatmentPlanInternalControlsDialog({
     >
       {queryRef
         ? (
-            <Suspense fallback={<p className="p-6 text-sm text-txt-secondary">{t("treatmentPlanInternalControlsDialog.loading")}</p>}>
+            <Suspense fallback={<p className="p-6 text-sm text-txt-secondary">{t("mitigationInternalControlsDialog.loading")}</p>}>
               <TreatmentPlanInternalControlsDialogBody
                 queryRef={queryRef}
                 onCompleted={() => reload("network-only")}
@@ -98,17 +98,17 @@ function TreatmentPlanInternalControlsDialogBody({
 }) {
   const { t } = useTranslation();
   const data = usePreloadedQuery<TreatmentPlanInternalControlsDialogQuery>(
-    treatmentPlanInternalControlsDialogQuery,
+    mitigationInternalControlsDialogQuery,
     queryRef,
   );
-  if (data.node.__typename !== "TreatmentPlan") {
+  if (data.node.__typename !== "Mitigation") {
     throw new Error("invalid node type");
   }
 
   return (
     <DialogContent className="p-4">
       <p className="mb-3 text-sm text-txt-secondary">
-        {t("treatmentPlanInternalControlsDialog.netScore", {
+        {t("mitigationInternalControlsDialog.netScore", {
           score: data.node.netRiskScore,
           likelihood: data.node.netLikelihood,
           impact: data.node.netImpact,

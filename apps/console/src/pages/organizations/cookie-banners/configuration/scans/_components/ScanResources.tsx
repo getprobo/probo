@@ -55,7 +55,7 @@ const scanResourcesFragment = graphql`
       last: $last
       before: $before
       orderBy: { field: CREATED_AT, direction: DESC }
-    ) {
+    ) @required(action: THROW) {
       edges {
         node {
           id

@@ -1,0 +1,214 @@
+# Copyright (c) 2026 Probo Inc <hello@probo.com>.
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+enum MitigationOrderField
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.MitigationOrderField"
+    ) {
+    CREATED_AT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.MitigationOrderFieldCreatedAt"
+        )
+    TREATMENT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.MitigationOrderFieldTreatment"
+        )
+    CATEGORY
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.MitigationOrderFieldCategory"
+        )
+    INHERENT_RISK_SCORE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.MitigationOrderFieldInherentRiskScore"
+        )
+    RESIDUAL_RISK_SCORE
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.MitigationOrderFieldResidualRiskScore"
+        )
+}
+
+input MitigationOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.MitigationOrderBy"
+    ) {
+    direction: OrderDirection!
+    field: MitigationOrderField!
+}
+
+enum MitigationScoreType
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.MitigationScoreType"
+    ) {
+    INHERENT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.MitigationScoreTypeInherent"
+        )
+    NET
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.MitigationScoreTypeNet"
+        )
+    RESIDUAL
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.MitigationScoreTypeResidual"
+        )
+}
+
+input MitigationFilter {
+    scoreType: MitigationScoreType
+    likelihood: Int
+    impact: Int
+}
+
+type MitigationProgress
+    @goModel(
+        model: "go.probo.inc/probo/pkg/riskmanagement.TreatmentProgress"
+    ) {
+    done: Int!
+    inProgress: Int!
+    notImplemented: Int!
+    total: Int!
+}
+
+type Mitigation implements Node {
+    id: ID!
+    treatment: RiskTreatment!
+    inherentLikelihood: Int!
+    inherentImpact: Int!
+    inherentRiskScore: Int!
+    residualLikelihood: Int!
+    residualImpact: Int!
+    residualRiskScore: Int!
+    category: String!
+    netLikelihood: Int @goField(forceResolver: true)
+    netImpact: Int @goField(forceResolver: true)
+    netRiskScore: Int @goField(forceResolver: true)
+    progress: MitigationProgress @goField(forceResolver: true)
+    asOf: Datetime
+
+    owner: Profile @goField(forceResolver: true)
+    risk: Risk @goField(forceResolver: true)
+    riskAnalysis: RiskAnalysis @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
+
+    internalControls(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: InternalControlOrder
+        filter: InternalControlFilter
+        asOf: Datetime
+    ): InternalControlConnection @goField(forceResolver: true)
+
+    createdAt: Datetime!
+    updatedAt: Datetime!
+
+    permission(action: String!): Boolean! @goField(forceResolver: true)
+}
+
+type MitigationConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.MitigationConnection"
+    ) {
+    totalCount: Int @goField(forceResolver: true)
+    edges: [MitigationEdge!]!
+    pageInfo: PageInfo!
+}
+
+type MitigationEdge {
+    cursor: CursorKey!
+    node: Mitigation!
+}
+
+extend type Mutation {
+    createMitigation(
+        input: CreateMitigationInput!
+    ): CreateMitigationPayload!
+    updateMitigation(
+        input: UpdateMitigationInput!
+    ): UpdateMitigationPayload!
+    deleteMitigation(
+        input: DeleteMitigationInput!
+    ): DeleteMitigationPayload!
+    createMitigationInternalControlMapping(
+        input: CreateMitigationInternalControlMappingInput!
+    ): CreateMitigationInternalControlMappingPayload!
+    deleteMitigationInternalControlMapping(
+        input: DeleteMitigationInternalControlMappingInput!
+    ): DeleteMitigationInternalControlMappingPayload!
+}
+
+input CreateMitigationInput {
+    riskId: ID!
+    riskAnalysisId: ID!
+    treatment: RiskTreatment!
+    ownerId: ID!
+    inherentLikelihood: Int!
+    inherentImpact: Int!
+    residualLikelihood: Int
+    residualImpact: Int
+}
+
+input UpdateMitigationInput {
+    id: ID!
+    treatment: RiskTreatment
+    ownerId: ID @goField(omittable: true)
+    inherentLikelihood: Int
+    inherentImpact: Int
+    residualLikelihood: Int
+    residualImpact: Int
+}
+
+input DeleteMitigationInput {
+    mitigationId: ID!
+}
+
+input CreateMitigationInternalControlMappingInput {
+    mitigationId: ID!
+    internalControlId: ID!
+}
+
+input DeleteMitigationInternalControlMappingInput {
+    mitigationId: ID!
+    internalControlId: ID!
+}
+
+type CreateMitigationPayload {
+    mitigationEdge: MitigationEdge!
+}
+
+type UpdateMitigationPayload {
+    mitigation: Mitigation!
+}
+
+type DeleteMitigationPayload {
+    deletedMitigationId: ID!
+}
+
+type CreateMitigationInternalControlMappingPayload {
+    mitigationEdge: MitigationEdge!
+    internalControlEdge: InternalControlEdge!
+}
+
+type DeleteMitigationInternalControlMappingPayload {
+    deletedMitigationId: ID!
+    deletedInternalControlId: ID!
+    mitigation: Mitigation!
+}

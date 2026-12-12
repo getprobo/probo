@@ -63,10 +63,10 @@ export const newAccessReviewSourcePageQuery = graphql`
         id
         canCreateSource: permission(action: "access-review:source:create")
         canCreateConnector: permission(action: "core:connector:create")
-        connectors {
+        connectors @required(action: THROW) {
           id
           provider
-          usedByScimBridge
+          usedByScimBridge @required(action: THROW)
           ...AddableConnectorListItem_connector
         }
       }

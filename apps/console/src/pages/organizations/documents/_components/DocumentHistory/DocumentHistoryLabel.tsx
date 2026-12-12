@@ -36,7 +36,7 @@ const documentHistoryLabelFragment = graphql`
   fragment DocumentHistoryLabel_revision on DocumentRevision {
     authorName
     endedAt
-    versions {
+    versions @required(action: THROW) {
       major
       minor
     }

@@ -26,15 +26,21 @@ import (
 	"os"
 	"slices"
 	"strings"
-	"time"
 
 	cloudaws "go.probo.inc/probo/pkg/cloud/aws"
 	cloudazure "go.probo.inc/probo/pkg/cloud/azure"
 	cloudgcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"go.probo.inc/probo/pkg/connectorprotocol"
 	"go.probo.inc/probo/pkg/connectorprotocol/provider"
-	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/probodconfig"
+)
+
+const (
+	// 24h and 90d. builder_test checks these against
+	// iam.DefaultAuditLogRetentionInterval and iam.DefaultAuditLogRetention.
+	// The binary does not import pkg/iam, which embeds email templates.
+	defaultAuditLogRetentionInterval = 24 * 60 * 60
+	defaultAuditLogRetention         = 90 * 24 * 60 * 60
 )
 
 // connectorEndpointFields are the field segments buildConnectorEndpoints reads
@@ -102,7 +108,12 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		return nil, fmt.Errorf("cannot parse PROBOD_TRUST_CENTER_TLS_MODE: %w", err)
 	}
 
-	rateLimit, err := b.rateLimit()
+	rateLimit, err := b.rateLimitConfig("PROBOD_API_GRAPHQL_RATE_LIMIT")
+	if err != nil {
+		return nil, err
+	}
+
+	httpRateLimit, err := b.rateLimitConfig("PROBOD_API_RATE_LIMIT")
 	if err != nil {
 		return nil, err
 	}
@@ -113,6 +124,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 				Addr: b.resolver.getEnvOrDefault("PROBOD_METRICS_ADDR", "localhost:8081"),
 			},
 			Tracing: probodconfig.TracingConfig{
+				Enabled:       b.resolver.getEnvBoolOrDefault("PROBOD_TRACING_ENABLED", true),
 				Addr:          b.resolver.getEnvOrDefault("PROBOD_TRACING_ADDR", "localhost:4318"),
 				MaxBatchSize:  b.resolver.getEnvIntOrDefault("PROBOD_TRACING_MAX_BATCH_SIZE", 512),
 				BatchTimeout:  b.resolver.getEnvIntOrDefault("PROBOD_TRACING_BATCH_TIMEOUT", 5),
@@ -133,6 +145,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 					AllowedOrigins: b.parseOriginsList(b.resolver.getEnv("PROBOD_API_CORS_ALLOWED_ORIGINS")),
 				},
 				ExtraHeaderFields: nil,
+				RateLimit:         httpRateLimit,
 				GraphQL: probodconfig.GraphQLConfig{
 					ParserTokenLimit:  b.resolver.getEnvIntOrDefault("PROBOD_API_GRAPHQL_PARSER_TOKEN_LIMIT", 15000),
 					ComplexityLimit:   b.resolver.getEnvIntOrDefault("PROBOD_API_GRAPHQL_COMPLEXITY_LIMIT", 2000),
@@ -294,11 +307,11 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 			AuditLogRetention: probodconfig.AuditLogRetentionConfig{
 				Interval: b.resolver.getEnvIntOrDefault(
 					"PROBOD_AUDIT_LOG_RETENTION_INTERVAL",
-					int(iam.DefaultAuditLogRetentionInterval/time.Second),
+					defaultAuditLogRetentionInterval,
 				),
 				Retention: b.resolver.getEnvIntOrDefault(
 					"PROBOD_AUDIT_LOG_RETENTION",
-					int(iam.DefaultAuditLogRetention/time.Second),
+					defaultAuditLogRetention,
 				),
 			},
 			Agents: func() probodconfig.AgentsConfig {
@@ -1199,15 +1212,15 @@ func (b *Builder) checkConnectorEndpointEnvTypos(known map[string]bool) error {
 	return nil
 }
 
-func (b *Builder) rateLimit() (probodconfig.GraphQLRateLimitConfig, error) {
-	raw := b.resolver.getEnv("PROBOD_API_GRAPHQL_RATE_LIMIT")
+func (b *Builder) rateLimitConfig(envName string) (probodconfig.RateLimitConfig, error) {
+	raw := b.resolver.getEnv(envName)
 	if raw == "" {
-		return probodconfig.GraphQLRateLimitConfig{}, nil
+		return probodconfig.RateLimitConfig{}, nil
 	}
 
-	var cfg probodconfig.GraphQLRateLimitConfig
+	var cfg probodconfig.RateLimitConfig
 	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
-		return probodconfig.GraphQLRateLimitConfig{}, fmt.Errorf("cannot parse PROBOD_API_GRAPHQL_RATE_LIMIT: %w", err)
+		return probodconfig.RateLimitConfig{}, fmt.Errorf("cannot parse %s: %w", envName, err)
 	}
 
 	return cfg, nil

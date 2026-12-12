@@ -34,55 +34,92 @@ import { type FormEvent, use, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
+import type { DocumentPdfExportForm_document$key } from "#/__generated__/core/DocumentPdfExportForm_document.graphql";
 import type { DocumentPdfExportForm_version$key } from "#/__generated__/core/DocumentPdfExportForm_version.graphql";
 import { CurrentUser } from "#/providers/CurrentUser";
 
+import { useExportDocumentPdf } from "../../_lib/useExportDocumentPdf";
 import { useExportDocumentVersionPdf } from "../../_lib/useExportDocumentVersionPdf";
 import { documentPdfExportForm } from "../../variants";
 
-const documentPdfExportFormFragment = graphql`
+const documentPdfExportFormDocumentFragment = graphql`
+  fragment DocumentPdfExportForm_document on Document {
+    id
+    title
+  }
+`;
+
+const documentPdfExportFormVersionFragment = graphql`
   fragment DocumentPdfExportForm_version on DocumentVersion {
     id
     title
+    status
     major
     minor
   }
 `;
 
 interface DocumentPdfExportFormProps {
-  versionKey: DocumentPdfExportForm_version$key;
+  documentKey: DocumentPdfExportForm_document$key;
+  versionKey: DocumentPdfExportForm_version$key | null;
   onDone: () => void;
 }
 
-// Exports the latest published version. The watermark defaults to the
-// current user's email, which the server also uses when no text is sent.
-export function DocumentPdfExportForm({ versionKey, onDone }: DocumentPdfExportFormProps) {
-  const version = useFragment(documentPdfExportFormFragment, versionKey);
+// Exports the given version, or the live draft when there is none. The
+// watermark defaults to the current user's email, which the server also uses
+// when no text is sent.
+export function DocumentPdfExportForm({ documentKey, versionKey, onDone }: DocumentPdfExportFormProps) {
+  const document = useFragment(documentPdfExportFormDocumentFragment, documentKey);
+  const version = useFragment(documentPdfExportFormVersionFragment, versionKey);
   const { t } = useTranslation("organizations/documents");
   const { email } = use(CurrentUser);
-  const [exportPdf, isExporting] = useExportDocumentVersionPdf();
+  const [exportVersionPdf, isExportingVersion] = useExportDocumentVersionPdf();
+  const [exportDocumentPdf, isExportingDocument] = useExportDocumentPdf();
+  const isExporting = isExportingVersion || isExportingDocument;
   const [withSignatures, setWithSignatures] = useState(false);
   const [withWatermark, setWithWatermark] = useState(false);
   const [watermarkText, setWatermarkText] = useState(email);
   const { form, body, option, optionText } = documentPdfExportForm();
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = watermarkText.trim();
+  function exportPdf(customWatermarkText: string | null) {
+    if (version == null) {
+      return exportDocumentPdf({
+        variables: {
+          input: {
+            documentId: document.id,
+            withWatermark,
+            watermarkText: customWatermarkText,
+          },
+        },
+      }).then(response => ({
+        data: response.exportDocumentPDF.data,
+        filename: `${document.title}-draft.pdf`,
+      }));
+    }
 
-    void exportPdf({
+    return exportVersionPdf({
       variables: {
         input: {
           documentVersionId: version.id,
           withSignatures,
           withWatermark,
-          watermarkText: withWatermark && text !== "" && text !== email ? text : null,
+          watermarkText: customWatermarkText,
         },
       },
-    }).then((response) => {
+    }).then(response => ({
+      data: response.exportDocumentVersionPDF.data,
+      filename: `${version.title}-v${version.major}.${version.minor}.pdf`,
+    }));
+  }
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const text = watermarkText.trim();
+
+    void exportPdf(withWatermark && text !== "" && text !== email ? text : null).then(({ data, filename }) => {
       const link = window.document.createElement("a");
-      link.href = response.exportDocumentVersionPDF.data;
-      link.download = `${version.title}-v${version.major}.${version.minor}.pdf`;
+      link.href = data;
+      link.download = filename;
       window.document.body.appendChild(link);
       link.click();
       link.remove();
@@ -92,29 +129,38 @@ export function DocumentPdfExportForm({ versionKey, onDone }: DocumentPdfExportF
     });
   }
 
+  function description() {
+    if (version == null) {
+      return t("details.actions.download.descriptionDraft");
+    }
+
+    const number = `${version.major}.${version.minor}`;
+    return version.status === "PENDING_APPROVAL"
+      ? t("details.actions.download.descriptionPendingApproval", { version: number })
+      : t("details.actions.download.descriptionPublished", { version: number });
+  }
+
   return (
     <form className={form()} onSubmit={handleSubmit}>
       <DialogHeader>
         <DialogTitle>{t("details.actions.download.title")}</DialogTitle>
-        <DialogDescription>
-          {t("details.actions.download.description", {
-            version: `${version.major}.${version.minor}`,
-          })}
-        </DialogDescription>
+        <DialogDescription>{description()}</DialogDescription>
       </DialogHeader>
       <DialogBody>
         <div className={body()}>
-          <label className={option()}>
-            <Checkbox
-              checked={withSignatures}
-              disabled={isExporting}
-              onCheckedChange={setWithSignatures}
-            />
-            <span className={optionText()}>
-              <Text size={2} weight="medium">{t("details.actions.download.signatures")}</Text>
-              <Text size={1} color="faint">{t("details.actions.download.signaturesDescription")}</Text>
-            </span>
-          </label>
+          {version != null && (
+            <label className={option()}>
+              <Checkbox
+                checked={withSignatures}
+                disabled={isExporting}
+                onCheckedChange={setWithSignatures}
+              />
+              <span className={optionText()}>
+                <Text size={2} weight="medium">{t("details.actions.download.signatures")}</Text>
+                <Text size={1} color="faint">{t("details.actions.download.signaturesDescription")}</Text>
+              </span>
+            </label>
+          )}
           <label className={option()}>
             <Checkbox
               checked={withWatermark}

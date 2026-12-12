@@ -38,7 +38,7 @@ const fragment = graphql`
   fragment CompliancePortalVisitorProfileCard_access on CompliancePortalAccess {
     state
     authenticatedAt
-    identity {
+    identity @required(action: THROW) {
       fullName
       email
     }

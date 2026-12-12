@@ -64,13 +64,13 @@ const controlsFragment = graphql`
       before: $before
       orderBy: $order
       filter: $filter
-    ) @connection(key: "RiskControlsPage_controls") {
+    ) @connection(key: "RiskControlsPage_controls") @required(action: THROW) {
       edges {
         node {
           id
           sectionTitle
           name
-          framework {
+          framework @required(action: THROW) {
             id
             name
           }

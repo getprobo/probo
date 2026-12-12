@@ -34,7 +34,7 @@ export const risksFragment = graphql`
     canDeleteRiskInternalControlMapping: permission(
       action: "risk-management:risk:delete-internal-control-mapping"
     )
-    risks(first: 100) @connection(key: "Measure__risks") {
+    risks(first: 100) @connection(key: "Measure__risks") @required(action: THROW) {
       __id
       edges {
         node {

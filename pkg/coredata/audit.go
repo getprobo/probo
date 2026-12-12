@@ -41,18 +41,19 @@ var (
 
 type (
 	Audit struct {
-		ID             gid.GID    `db:"id"`
-		Name           *string    `db:"name"`
-		Firm           *string    `db:"firm"`
-		OrganizationID gid.GID    `db:"organization_id"`
-		ReportFileID   *gid.GID   `db:"report_file_id"`
-		ValidFrom      *time.Time `db:"valid_from"`
-		ValidUntil     *time.Time `db:"valid_until"`
-		AuditStartDate *time.Time `db:"audit_start_date"`
-		AuditEndDate   *time.Time `db:"audit_end_date"`
-		State          AuditState `db:"state"`
-		CreatedAt      time.Time  `db:"created_at"`
-		UpdatedAt      time.Time  `db:"updated_at"`
+		ID               gid.GID    `db:"id"`
+		Name             *string    `db:"name"`
+		Firm             *string    `db:"firm"`
+		OrganizationID   gid.GID    `db:"organization_id"`
+		ValidFrom        *time.Time `db:"valid_from"`
+		ValidUntil       *time.Time `db:"valid_until"`
+		AuditStartDate   *time.Time `db:"audit_start_date"`
+		AuditEndDate     *time.Time `db:"audit_end_date"`
+		AuditProgramID   *gid.GID   `db:"audit_program_id"`
+		AuditProgramRole *string    `db:"audit_program_role"`
+		State            AuditState `db:"state"`
+		CreatedAt        time.Time  `db:"created_at"`
+		UpdatedAt        time.Time  `db:"updated_at"`
 	}
 
 	Audits []*Audit
@@ -133,11 +134,12 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
 	audit_end_date,
+	audit_program_id,
+	audit_program_role,
 	state,
 	created_at,
 	updated_at
@@ -190,11 +192,12 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
 	audit_end_date,
+	audit_program_id,
+	audit_program_role,
 	state,
 	created_at,
 	updated_at
@@ -283,11 +286,12 @@ SELECT
 	audits.name,
 	audits.firm,
 	audits.organization_id,
-	audits.report_file_id,
 	audits.valid_from,
 	audits.valid_until,
 	audits.audit_start_date,
 	audits.audit_end_date,
+	audits.audit_program_id,
+	audits.audit_program_role,
 	audits.state,
 	audits.created_at,
 	audits.updated_at
@@ -338,11 +342,12 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
 	audit_end_date,
+	audit_program_id,
+	audit_program_role,
 	state,
 	created_at,
 	updated_at
@@ -389,11 +394,12 @@ INSERT INTO audits (
 	firm,
 	tenant_id,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
 	audit_end_date,
+	audit_program_id,
+	audit_program_role,
 	state,
 	created_at,
 	updated_at
@@ -403,11 +409,12 @@ INSERT INTO audits (
 	@firm,
 	@tenant_id,
 	@organization_id,
-	@report_file_id,
 	@valid_from,
 	@valid_until,
 	@audit_start_date,
 	@audit_end_date,
+	@audit_program_id,
+	@audit_program_role,
 	@state,
 	@created_at,
 	@updated_at
@@ -415,19 +422,20 @@ INSERT INTO audits (
 `
 
 	args := pgx.StrictNamedArgs{
-		"id":               a.ID,
-		"name":             a.Name,
-		"firm":             a.Firm,
-		"tenant_id":        scope.GetTenantID(),
-		"organization_id":  a.OrganizationID,
-		"report_file_id":   a.ReportFileID,
-		"valid_from":       a.ValidFrom,
-		"valid_until":      a.ValidUntil,
-		"audit_start_date": a.AuditStartDate,
-		"audit_end_date":   a.AuditEndDate,
-		"state":            a.State,
-		"created_at":       a.CreatedAt,
-		"updated_at":       a.UpdatedAt,
+		"id":                 a.ID,
+		"name":               a.Name,
+		"firm":               a.Firm,
+		"tenant_id":          scope.GetTenantID(),
+		"organization_id":    a.OrganizationID,
+		"valid_from":         a.ValidFrom,
+		"valid_until":        a.ValidUntil,
+		"audit_start_date":   a.AuditStartDate,
+		"audit_end_date":     a.AuditEndDate,
+		"audit_program_id":   a.AuditProgramID,
+		"audit_program_role": a.AuditProgramRole,
+		"state":              a.State,
+		"created_at":         a.CreatedAt,
+		"updated_at":         a.UpdatedAt,
 	}
 
 	_, err := conn.Exec(ctx, q, args)
@@ -448,11 +456,12 @@ UPDATE audits
 SET
 	name = @name,
 	firm = @firm,
-	report_file_id = @report_file_id,
 	valid_from = @valid_from,
 	valid_until = @valid_until,
 	audit_start_date = @audit_start_date,
 	audit_end_date = @audit_end_date,
+	audit_program_id = @audit_program_id,
+	audit_program_role = @audit_program_role,
 	state = @state,
 	updated_at = @updated_at
 WHERE
@@ -463,22 +472,27 @@ WHERE
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{
-		"id":               a.ID,
-		"name":             a.Name,
-		"firm":             a.Firm,
-		"report_file_id":   a.ReportFileID,
-		"valid_from":       a.ValidFrom,
-		"valid_until":      a.ValidUntil,
-		"audit_start_date": a.AuditStartDate,
-		"audit_end_date":   a.AuditEndDate,
-		"state":            a.State,
-		"updated_at":       a.UpdatedAt,
+		"id":                 a.ID,
+		"name":               a.Name,
+		"firm":               a.Firm,
+		"valid_from":         a.ValidFrom,
+		"valid_until":        a.ValidUntil,
+		"audit_start_date":   a.AuditStartDate,
+		"audit_end_date":     a.AuditEndDate,
+		"audit_program_id":   a.AuditProgramID,
+		"audit_program_role": a.AuditProgramRole,
+		"state":              a.State,
+		"updated_at":         a.UpdatedAt,
 	}
 	maps.Copy(args, scope.SQLArguments())
 
-	_, err := conn.Exec(ctx, q, args)
+	result, err := conn.Exec(ctx, q, args)
 	if err != nil {
 		return fmt.Errorf("cannot update audit: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrResourceNotFound
 	}
 
 	return nil
@@ -524,11 +538,12 @@ WITH audits_by_control AS (
 		a.name,
 		a.firm,
 		a.organization_id,
-		a.report_file_id,
 		a.valid_from,
 		a.valid_until,
 		a.audit_start_date,
 		a.audit_end_date,
+		a.audit_program_id,
+		a.audit_program_role,
 		a.state,
 		a.created_at,
 		a.updated_at
@@ -544,11 +559,12 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
 	audit_end_date,
+	audit_program_id,
+	audit_program_role,
 	state,
 	created_at,
 	updated_at
@@ -593,11 +609,12 @@ WITH audits_by_finding AS (
 		a.name,
 		a.firm,
 		a.organization_id,
-		a.report_file_id,
 		a.valid_from,
 		a.valid_until,
 		a.audit_start_date,
 		a.audit_end_date,
+		a.audit_program_id,
+		a.audit_program_role,
 		a.state,
 		a.created_at,
 		a.updated_at
@@ -613,11 +630,12 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
 	audit_end_date,
+	audit_program_id,
+	audit_program_role,
 	state,
 	created_at,
 	updated_at
@@ -745,21 +763,29 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
 	audit_end_date,
+	audit_program_id,
+	audit_program_role,
 	state,
 	created_at,
 	updated_at
 FROM
 	audits
 WHERE %s
-	AND report_file_id = @report_file_id
+	AND id IN (
+		SELECT
+			audit_id
+		FROM
+			audits_report_files
+		WHERE %s
+			AND file_id = @report_file_id
+	)
 LIMIT 1;
 `
-	q = fmt.Sprintf(q, scope.SQLFragment())
+	q = fmt.Sprintf(q, scope.SQLFragment(), scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{"report_file_id": fileID}
 	maps.Copy(args, scope.SQLArguments())
@@ -799,11 +825,12 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
 	audit_end_date,
+	audit_program_id,
+	audit_program_role,
 	state,
 	created_at,
 	updated_at
@@ -867,11 +894,12 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
 	audit_end_date,
+	audit_program_id,
+	audit_program_role,
 	state,
 	created_at,
 	updated_at
@@ -879,10 +907,17 @@ FROM
 	audits
 WHERE
 	%s
-	AND report_file_id = ANY(@file_ids)
+	AND id IN (
+		SELECT
+			audit_id
+		FROM
+			audits_report_files
+		WHERE %s
+			AND file_id = ANY(@file_ids)
+	)
 `
 
-	q = fmt.Sprintf(q, scope.SQLFragment())
+	q = fmt.Sprintf(q, scope.SQLFragment(), scope.SQLFragment())
 
 	args := pgx.StrictNamedArgs{"file_ids": fileIDs}
 	maps.Copy(args, scope.SQLArguments())
@@ -917,11 +952,12 @@ WITH audits_by_framework AS (
 		a.name,
 		a.firm,
 		a.organization_id,
-		a.report_file_id,
 		a.valid_from,
 		a.valid_until,
 		a.audit_start_date,
 		a.audit_end_date,
+		a.audit_program_id,
+		a.audit_program_role,
 		a.state,
 		a.created_at,
 		a.updated_at
@@ -937,11 +973,12 @@ SELECT
 	name,
 	firm,
 	organization_id,
-	report_file_id,
 	valid_from,
 	valid_until,
 	audit_start_date,
 	audit_end_date,
+	audit_program_id,
+	audit_program_role,
 	state,
 	created_at,
 	updated_at
@@ -1008,6 +1045,215 @@ WHERE
 
 	err := row.Scan(&count)
 	if err != nil {
+		return 0, fmt.Errorf("cannot count audits: %w", err)
+	}
+
+	return count, nil
+}
+
+func (a *Audits) LoadByAuditProgramID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	auditProgramID gid.GID,
+	cursor *page.Cursor[AuditOrderField],
+) error {
+	q := `
+SELECT
+	id,
+	name,
+	firm,
+	organization_id,
+	valid_from,
+	valid_until,
+	audit_start_date,
+	audit_end_date,
+	audit_program_id,
+	audit_program_role,
+	state,
+	created_at,
+	updated_at
+FROM
+	audits
+WHERE
+	%s
+	AND audit_program_id = @audit_program_id
+	AND %s
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment(), cursor.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"audit_program_id": auditProgramID}
+	maps.Copy(args, scope.SQLArguments())
+	maps.Copy(args, cursor.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query audits: %w", err)
+	}
+
+	audits, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Audit])
+	if err != nil {
+		return fmt.Errorf("cannot collect audits: %w", err)
+	}
+
+	*a = audits
+
+	return nil
+}
+
+func (a *Audits) LoadAllByAuditProgramIDs(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	auditProgramIDs []gid.GID,
+) error {
+	q := `
+SELECT
+	id,
+	name,
+	firm,
+	organization_id,
+	valid_from,
+	valid_until,
+	audit_start_date,
+	audit_end_date,
+	audit_program_id,
+	audit_program_role,
+	state,
+	created_at,
+	updated_at
+FROM
+	audits
+WHERE
+	%s
+	AND audit_program_id = ANY(@audit_program_ids)
+ORDER BY
+	created_at,
+	id
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"audit_program_ids": auditProgramIDs}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query audits: %w", err)
+	}
+
+	audits, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Audit])
+	if err != nil {
+		return fmt.Errorf("cannot collect audits: %w", err)
+	}
+
+	*a = audits
+
+	return nil
+}
+
+func (a *Audits) CountByAuditProgramID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	auditProgramID gid.GID,
+) (int, error) {
+	q := `
+SELECT
+	COUNT(id)
+FROM
+	audits
+WHERE
+	%s
+	AND audit_program_id = @audit_program_id
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"audit_program_id": auditProgramID}
+	maps.Copy(args, scope.SQLArguments())
+
+	row := conn.QueryRow(ctx, q, args)
+
+	var count int
+
+	err := row.Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("cannot count audits: %w", err)
+	}
+
+	return count, nil
+}
+
+// ClearAuditProgramRolesByFrameworkID clears the role of the audits linked
+// to a program of frameworkID, before the framework and its programs are
+// deleted.
+func (a *Audits) ClearAuditProgramRolesByFrameworkID(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	frameworkID gid.GID,
+) error {
+	q := `
+UPDATE audits
+SET audit_program_role = NULL
+WHERE
+	%s
+	AND audit_program_id IN (
+		SELECT id FROM audit_programs WHERE framework_id = @framework_id
+	)
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"framework_id": frameworkID}
+	maps.Copy(args, scope.SQLArguments())
+
+	if _, err := conn.Exec(ctx, q, args); err != nil {
+		return fmt.Errorf("cannot clear audit program roles: %w", err)
+	}
+
+	return nil
+}
+
+// CountByAuditProgramIDWithoutFramework counts the program's audits that
+// do not cover frameworkID.
+func (a *Audits) CountByAuditProgramIDWithoutFramework(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	auditProgramID gid.GID,
+	frameworkID gid.GID,
+) (int, error) {
+	q := `
+SELECT
+	COUNT(a.id)
+FROM
+	audits a
+WHERE
+	%s
+	AND a.audit_program_id = @audit_program_id
+	AND NOT EXISTS (
+		SELECT 1
+		FROM audits_frameworks af
+		WHERE af.audit_id = a.id
+			AND af.framework_id = @framework_id
+	)
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"audit_program_id": auditProgramID,
+		"framework_id":     frameworkID,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	row := conn.QueryRow(ctx, q, args)
+
+	var count int
+	if err := row.Scan(&count); err != nil {
 		return 0, fmt.Errorf("cannot count audits: %w", err)
 	}
 

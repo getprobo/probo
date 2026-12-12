@@ -106,20 +106,20 @@ export const internalControlNodeQuery = graphql`
         canUpdate: permission(action: "core:internal-control:update")
         canDelete: permission(action: "core:internal-control:delete")
         canListTasks: permission(action: "core:task:list")
-        evidencesInfos: evidences(first: 0) {
-          totalCount
+        evidencesInfos: evidences(first: 0) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
-        risksInfos: risks(first: 0) {
-          totalCount
+        risksInfos: risks(first: 0) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
-        controlsInfos: controls(first: 0) {
-          totalCount
+        controlsInfos: controls(first: 0) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
-        documentsInfos: documents(first: 0) {
-          totalCount
+        documentsInfos: documents(first: 0) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
-        thirdPartiesInfos: thirdParties(first: 0) {
-          totalCount
+        thirdPartiesInfos: thirdParties(first: 0) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
         ...InternalControlRisksTabFragment
         ...InternalControlControlsTabFragment
@@ -136,8 +136,8 @@ const tasksCountQuery = graphql`
   query InternalControlDetailPageTasksCountQuery($internalControlId: ID!) {
     node(id: $internalControlId) {
       ... on InternalControl {
-        tasks(first: 0) {
-          totalCount
+        tasks(first: 0) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
       }
     }

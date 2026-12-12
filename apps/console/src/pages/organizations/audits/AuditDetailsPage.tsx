@@ -19,32 +19,47 @@
 // SOFTWARE.
 
 import {
+  CaretLeftIcon,
+  DotsThreeIcon,
+  DownloadSimpleIcon,
+  FilePdfIcon,
+  TrashIcon,
+  UploadSimpleIcon,
+} from "@phosphor-icons/react";
+import {
   auditStates,
   formatDatetime,
   formatError,
-  getAuditStateVariant,
   type GraphQLError,
   toPeriod,
 } from "@probo/helpers";
 import { dateFormat, fileSize } from "@probo/i18n";
-import {
-  ActionDropdown,
-  Badge,
-  Button,
-  Card,
-  DropdownItem,
-  Dropzone,
-  Field,
-  FrameworkLogo,
-  IconArrowInbox,
-  IconTrashCan,
-  Input,
-  Option,
-  Select,
-  useConfirm,
-} from "@probo/ui";
+import { FrameworkLogo } from "@probo/ui";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Card } from "@probo/ui/src/v2/Card/Card";
+import { ConfirmDialog } from "@probo/ui/src/v2/Dialog/ConfirmDialog";
+import { Dropdown } from "@probo/ui/src/v2/Dropdown/Dropdown";
+import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
+import { DropdownPopup } from "@probo/ui/src/v2/Dropdown/DropdownPopup";
+import { DropdownTrigger } from "@probo/ui/src/v2/Dropdown/DropdownTrigger";
+import { DateField } from "@probo/ui/src/v2/form/DateField";
+import { Field } from "@probo/ui/src/v2/form/Field";
+import { TextField } from "@probo/ui/src/v2/form/TextField";
+import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
+import { Link } from "@probo/ui/src/v2/Link/Link";
+import { Select } from "@probo/ui/src/v2/Select/Select";
+import { SelectItem } from "@probo/ui/src/v2/Select/SelectItem";
+import { SelectList } from "@probo/ui/src/v2/Select/SelectList";
+import { SelectPopup } from "@probo/ui/src/v2/Select/SelectPopup";
+import { SelectSkeleton } from "@probo/ui/src/v2/Select/SelectSkeleton";
+import { SelectTrigger } from "@probo/ui/src/v2/Select/SelectTrigger";
+import { Spinner } from "@probo/ui/src/v2/Spinner/Spinner";
 import useToast from "@probo/ui/src/v2/Toaster/useToast";
-import { Suspense, useEffect, useRef } from "react";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { Text } from "@probo/ui/src/v2/typography/Text";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { Controller, useWatch } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import {
   ConnectionHandler,
@@ -52,28 +67,32 @@ import {
   usePaginationFragment,
   usePreloadedQuery,
 } from "react-relay";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 
 import type { AuditGraphFrameworks_audit$key } from "#/__generated__/core/AuditGraphFrameworks_audit.graphql";
 import type { AuditGraphFrameworksPaginationQuery } from "#/__generated__/core/AuditGraphFrameworksPaginationQuery.graphql";
 import type { AuditGraphNodeQuery } from "#/__generated__/core/AuditGraphNodeQuery.graphql";
+import { AuditProgramSelect } from "#/components/audits/AuditProgramSelect";
 import { auditFrameworkNames } from "#/components/audits/formatAuditFrameworkNames";
 import { useOrganizationFrameworkOptions } from "#/components/audits/useOrganizationFrameworkOptions";
-import { ControlledField } from "#/components/form/ControlledField";
 import { useFormWithSchema } from "#/hooks/useFormWithSchema";
+import { useMutationWithToasts } from "#/hooks/useMutationWithToasts";
 import { useOrganizationId } from "#/hooks/useOrganizationId";
+import { type FileDropzoneError, useFileDropzone } from "#/lib/useFileDropzone";
 import { z } from "#/lib/zod";
 
 import {
   auditFrameworksFragment,
   auditNodeQuery,
-  useDeleteAudit,
+  deleteAuditMutation,
   useDeleteAuditReport,
   useLinkAuditFramework,
   useUnlinkAuditFramework,
   useUpdateAudit,
   useUploadAuditReport,
 } from "../../../hooks/graph/AuditGraph";
+
+import { getAuditStateBadgeColor } from "./_lib/auditStateBadgeColor";
 
 const FRAMEWORK_PAGE_SIZE = 100;
 
@@ -85,6 +104,8 @@ const updateAuditSchema = z.object({
   auditStartDate: z.string().optional(),
   auditEndDate: z.string().optional(),
   state: z.enum(auditStates),
+  auditProgramId: z.string().optional(),
+  auditProgramRole: z.string().optional(),
 });
 
 type Props = {
@@ -100,6 +121,10 @@ export default function AuditDetailsPage(props: Props) {
   const { i18n, t } = useTranslation();
   const organizationId = useOrganizationId();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [deleteAuditOpen, setDeleteAuditOpen] = useState(false);
+  const [deleteReportTarget, setDeleteReportTarget] = useState<{ id: string; fileName: string } | null>(null);
+
   const {
     data: frameworkConnection,
     loadNext,
@@ -141,11 +166,10 @@ export default function AuditDetailsPage(props: Props) {
   const linkFramework = useLinkAuditFramework(frameworksConnectionId);
   const unlinkFramework = useUnlinkAuditFramework(frameworksConnectionId);
 
-  const deleteAudit = useDeleteAudit(
-    { id: auditEntry.id!, frameworks: frameworkConnection.frameworks },
-    ConnectionHandler.getConnectionID(organizationId, "AuditsPage_audits"),
-    () => void navigate(`/organizations/${organizationId}/governance/audits`),
-  );
+  const [deleteAudit, isDeletingAudit] = useMutationWithToasts(deleteAuditMutation, {
+    successMessage: t("auditGraph.messages.deleted"),
+    errorMessage: t("auditGraph.errors.delete"),
+  });
 
   const { control, formState, handleSubmit, register, reset }
     = useFormWithSchema(updateAuditSchema, {
@@ -157,14 +181,18 @@ export default function AuditDetailsPage(props: Props) {
         auditStartDate: auditEntry.auditDates?.start?.split("T")[0] || "",
         auditEndDate: auditEntry.auditDates?.end?.split("T")[0] || "",
         state: auditEntry.state || "NOT_STARTED",
+        auditProgramId: auditEntry.auditProgram?.id ?? "",
+        auditProgramRole: auditEntry.auditProgramRole ?? "",
       },
     });
+  const selectedAuditProgramId = useWatch({ control, name: "auditProgramId" });
 
   const updateAudit = useUpdateAudit();
   const [uploadAuditReport, isUploading] = useUploadAuditReport();
-  const deleteAuditReport = useDeleteAuditReport();
-  const confirm = useConfirm();
+  const [deleteAuditReport, isDeletingReport] = useDeleteAuditReport();
   const toast = useToast();
+
+  const auditsPath = `/organizations/${organizationId}/governance/audits`;
 
   const onSubmit = handleSubmit(async (formData) => {
     if (!auditEntry.id) return;
@@ -183,8 +211,17 @@ export default function AuditDetailsPage(props: Props) {
           formatDatetime(formData.auditEndDate),
         ),
         state: formData.state,
+        auditProgramId: formState.dirtyFields.auditProgramId
+          ? formData.auditProgramId || null
+          : undefined,
+        auditProgramRole: formData.auditProgramId && formState.dirtyFields.auditProgramRole
+          ? formData.auditProgramRole || null
+          : undefined,
       });
-      reset(formData);
+      reset({
+        ...formData,
+        auditProgramRole: formData.auditProgramId ? formData.auditProgramRole : "",
+      });
       toast.add({
         title: t("auditDetailsPage.messages.success"),
         description: t("auditDetailsPage.messages.updated"),
@@ -202,75 +239,95 @@ export default function AuditDetailsPage(props: Props) {
     }
   });
 
-  const handleDeleteReport = () => {
-    if (!auditEntry.reportFile || !auditEntry.id) return;
-
-    confirm(
-      async () => {
-        await deleteAuditReport({ auditId: auditEntry.id! });
-      },
-      {
-        message: t("auditDetailsPage.deleteReportConfirmation", {
-          name: auditEntry.reportFile.fileName,
-        }),
-      },
-    );
-  };
-
-  const handleUploadFile = async (files: File[]) => {
-    if (files.length > 0 && auditEntry.id) {
+  const handleUploadFile = async (file: File) => {
+    if (auditEntry.id) {
       await uploadAuditReport({
         auditId: auditEntry.id,
-        file: files[0],
+        file,
       });
-      window.location.reload();
     }
   };
 
+  const handleDropReject = (error: FileDropzoneError) => {
+    toast.add({
+      title: t("auditDetailsPage.messages.error"),
+      description: t(`auditDetailsPage.report.errors.${error}`),
+      type: "error",
+    });
+  };
+
+  const { getRootProps, getInputProps, isDragActive } = useFileDropzone({
+    accept: { "application/pdf": [".pdf"] },
+    maxSize: 25 * 1024 * 1024,
+    disabled: isUploading,
+    onFile: file => void handleUploadFile(file),
+    onReject: handleDropReject,
+  });
+
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-start">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-3">
-            {frameworks.map(framework => (
-              <FrameworkLogo
-                key={framework.id}
-                name={framework.name}
-                lightLogoURL={framework.lightLogo?.downloadUrl}
-                darkLogoURL={framework.darkLogo?.downloadUrl}
-              />
-            ))}
-            <div className="text-2xl">
-              {frameworkLabel || t("auditsPage.row.unknownFramework")}
-            </div>
-          </div>
-          <Badge
-            variant={getAuditStateVariant(auditEntry.state || "NOT_STARTED")}
-          >
+    <div className="flex flex-col gap-6">
+      <Link
+        to={{ pathname: auditsPath, search: location.search }}
+        size={2}
+        color="neutral"
+        underline={false}
+        iconStart={<CaretLeftIcon />}
+        className="self-start"
+      >
+        {t("auditsPage.title")}
+      </Link>
+
+      <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          {frameworks.map(framework => (
+            <FrameworkLogo
+              key={framework.id}
+              name={framework.name}
+              lightLogoURL={framework.lightLogo?.downloadUrl}
+              darkLogoURL={framework.darkLogo?.downloadUrl}
+            />
+          ))}
+          <Heading level={1} size={6} weight="medium" highContrast>
+            {frameworkLabel || t("auditsPage.row.unknownFramework")}
+          </Heading>
+          <Badge color={getAuditStateBadgeColor(auditEntry.state || "NOT_STARTED")}>
             {t(`auditDetailsPage.states.${(auditEntry.state || "NOT_STARTED").toLowerCase()}`)}
           </Badge>
         </div>
-        <ActionDropdown variant="secondary">
-          {auditEntry.canDelete && (
-            <DropdownItem
-              variant="danger"
-              icon={IconTrashCan}
-              onClick={deleteAudit}
-            >
-              {t("auditDetailsPage.actions.delete")}
-            </DropdownItem>
-          )}
-        </ActionDropdown>
+        {auditEntry.canDelete && (
+          <Dropdown>
+            <DropdownTrigger
+              render={(
+                <IconButton
+                  variant="soft"
+                  color="neutral"
+                  aria-label={t("common.actions.moreActions")}
+                >
+                  <DotsThreeIcon />
+                </IconButton>
+              )}
+            />
+            <DropdownPopup align="end">
+              <DropdownItem
+                color="error"
+                onClick={() => setDeleteAuditOpen(true)}
+              >
+                <TrashIcon />
+                {t("auditDetailsPage.actions.delete")}
+              </DropdownItem>
+            </DropdownPopup>
+          </Dropdown>
+        )}
       </div>
 
-      <Card padded className="space-y-4">
-        <h3 className="text-lg font-medium">
+      <Card size={2} className="space-y-4">
+        <Heading level={2} size={4} weight="medium" highContrast>
           {t("auditDetailsPage.frameworks.title")}
-        </h3>
+        </Heading>
         {frameworks.length === 0 && (
-          <p className="text-txt-secondary">
+          <Text size={2} color="neutral">
             {t("auditDetailsPage.frameworks.empty")}
-          </p>
+          </Text>
         )}
         <ul className="space-y-2">
           {frameworks.map(framework => (
@@ -284,12 +341,17 @@ export default function AuditDetailsPage(props: Props) {
                   lightLogoURL={framework.lightLogo?.downloadUrl}
                   darkLogoURL={framework.darkLogo?.downloadUrl}
                 />
-                <span>{framework.name}</span>
+                <Text size={2} weight="medium">
+                  {framework.name}
+                </Text>
               </div>
               {auditEntry.canUnlinkFramework && (
                 <Button
-                  variant="secondary"
-                  icon={IconTrashCan}
+                  type="button"
+                  variant="soft"
+                  color="neutral"
+                  size={1}
+                  iconStart={<TrashIcon />}
                   onClick={() => {
                     if (!auditEntry.id) {
                       return;
@@ -304,7 +366,7 @@ export default function AuditDetailsPage(props: Props) {
           ))}
         </ul>
         {auditEntry.canLinkFramework && auditEntry.id && (
-          <Suspense fallback={null}>
+          <Suspense fallback={<SelectSkeleton className="w-full" />}>
             <LinkFrameworkSelect
               organizationId={organizationId}
               linkedIds={frameworks.map(framework => framework.id)}
@@ -314,132 +376,333 @@ export default function AuditDetailsPage(props: Props) {
         )}
       </Card>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <form onSubmit={e => void onSubmit(e)} className="space-y-6">
-          <Field label={t("auditDetailsPage.fields.name")}>
-            <Input
-              {...register("name")}
-              placeholder={t("auditDetailsPage.fields.namePlaceholder")}
-            />
-          </Field>
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+        <Card size={2}>
+          <form noValidate onSubmit={e => void onSubmit(e)} className="space-y-5">
+            <Field label={t("auditDetailsPage.fields.name")}>
+              <TextField
+                {...register("name")}
+                placeholder={t("auditDetailsPage.fields.namePlaceholder")}
+                disabled={!auditEntry.canUpdate}
+              />
+            </Field>
 
-          <Field label={t("auditDetailsPage.fields.firm")}>
-            <Input
-              {...register("firm")}
-              placeholder={t("auditDetailsPage.fields.firmPlaceholder")}
-            />
-          </Field>
-
-          <ControlledField
-            control={control}
-            name="state"
-            type="select"
-            label={t("auditDetailsPage.fields.state")}
-          >
-            {auditStates.map(state => (
-              <Option key={state} value={state}>
-                {t(`auditDetailsPage.states.${state.toLowerCase()}`)}
-              </Option>
-            ))}
-          </ControlledField>
-
-          <Field label={t("auditDetailsPage.fields.validFrom")}>
-            <Input {...register("validFrom")} type="date" />
-          </Field>
-
-          <Field label={t("auditDetailsPage.fields.validUntil")}>
-            <Input {...register("validUntil")} type="date" />
-          </Field>
-
-          <Field label={t("auditDetailsPage.fields.auditStartDate")}>
-            <Input {...register("auditStartDate")} type="date" />
-          </Field>
-
-          <Field label={t("auditDetailsPage.fields.auditEndDate")}>
-            <Input {...register("auditEndDate")} type="date" />
-          </Field>
-
-          <div className="flex justify-end">
-            {formState.isDirty && auditEntry.canUpdate && (
-              <Button type="submit" disabled={formState.isSubmitting}>
-                {formState.isSubmitting
-                  ? t("auditDetailsPage.actions.updating")
-                  : t("auditDetailsPage.actions.update")}
-              </Button>
-            )}
-          </div>
-        </form>
-
-        <Card padded className="mt-6">
-          <div className="space-y-4">
-            <h3 className="text-lg font-medium">
-              {t("auditDetailsPage.report.title")}
-            </h3>
-
-            {auditEntry.reportFile
-              ? (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between p-4 bg-success-50 border border-success-200 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <IconArrowInbox className="text-success-600" size={20} />
-                        <div className="flex-1">
-                          <p className="font-medium text-success-900">
-                            {auditEntry.reportFile.fileName}
-                          </p>
-                          <div className="flex items-center gap-4 text-sm text-success-700">
-                            <span>
-                              {fileSize(auditEntry.reportFile.size, t)}
-                            </span>
-                            <span>
-                              {t("auditDetailsPage.report.uploaded", {
-                                date: dateFormat(
-                                  i18n.language,
-                                  auditEntry.reportFile.createdAt,
-                                ),
-                              })}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <ActionDropdown>
-                        <DropdownItem
-                          onClick={() => {
-                            if (auditEntry.reportFile?.downloadUrl) {
-                              window.open(auditEntry.reportFile.downloadUrl, "_blank", "noopener,noreferrer");
+            <div className="space-y-2">
+              <Suspense
+                fallback={(
+                  <Field label={t("auditDetailsPage.fields.program")}>
+                    <SelectSkeleton className="w-full" />
+                  </Field>
+                )}
+              >
+                <Controller
+                  control={control}
+                  name="auditProgramId"
+                  render={({ field }) => (
+                    <Field label={t("auditDetailsPage.fields.program")}>
+                      <AuditProgramSelect
+                        organizationId={organizationId}
+                        frameworkIds={frameworks.map(framework => framework.id)}
+                        value={field.value ?? ""}
+                        onValueChange={field.onChange}
+                        disabled={!auditEntry.canUpdate}
+                        linkedAuditProgram={auditEntry.auditProgram
+                          ? {
+                              id: auditEntry.auditProgram.id,
+                              name: auditEntry.auditProgram.name,
+                              frameworkId: auditEntry.auditProgram.framework.id,
+                              frameworkName: auditEntry.auditProgram.framework.name,
                             }
-                          }}
-                          icon={IconArrowInbox}
-                        >
-                          {t("auditDetailsPage.actions.download")}
-                        </DropdownItem>
-                        <DropdownItem
-                          variant="danger"
-                          icon={IconTrashCan}
-                          onClick={handleDeleteReport}
-                        >
-                          {t("auditDetailsPage.actions.delete")}
-                        </DropdownItem>
-                      </ActionDropdown>
+                          : null}
+                      />
+                    </Field>
+                  )}
+                />
+              </Suspense>
+              {auditEntry.auditProgram && (
+                <Link
+                  size={2}
+                  color="neutral"
+                  to={`/organizations/${organizationId}/governance/audits/programs/${auditEntry.auditProgram.id}`}
+                >
+                  {t("auditDetailsPage.fields.programOpen", {
+                    name: auditEntry.auditProgram.name,
+                  })}
+                </Link>
+              )}
+            </div>
+
+            {selectedAuditProgramId && (
+              <Field label={t("auditDetailsPage.fields.programRole")}>
+                <TextField
+                  {...register("auditProgramRole")}
+                  placeholder={t("auditDetailsPage.fields.programRolePlaceholder")}
+                  disabled={!auditEntry.canUpdate}
+                />
+              </Field>
+            )}
+
+            <Field label={t("auditDetailsPage.fields.firm")}>
+              <TextField
+                {...register("firm")}
+                placeholder={t("auditDetailsPage.fields.firmPlaceholder")}
+                disabled={!auditEntry.canUpdate}
+              />
+            </Field>
+
+            <Controller
+              control={control}
+              name="state"
+              render={({ field }) => (
+                <Field label={t("auditDetailsPage.fields.state")}>
+                  <Select
+                    disabled={!auditEntry.canUpdate}
+                    value={field.value}
+                    onValueChange={(next) => {
+                      if (next) field.onChange(next);
+                    }}
+                  >
+                    <SelectTrigger className="w-full">
+                      {selectedValue =>
+                        typeof selectedValue === "string"
+                          ? t(`auditDetailsPage.states.${selectedValue.toLowerCase()}`)
+                          : undefined}
+                    </SelectTrigger>
+                    <SelectPopup>
+                      <SelectList>
+                        {auditStates.map(state => (
+                          <SelectItem key={state} value={state}>
+                            {t(`auditDetailsPage.states.${state.toLowerCase()}`)}
+                          </SelectItem>
+                        ))}
+                      </SelectList>
+                    </SelectPopup>
+                  </Select>
+                </Field>
+              )}
+            />
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Controller
+                control={control}
+                name="validFrom"
+                render={({ field }) => (
+                  <Field label={t("auditDetailsPage.fields.validFrom")}>
+                    <DateField
+                      value={field.value ?? ""}
+                      onValueChange={field.onChange}
+                      locale={i18n.language}
+                      disabled={!auditEntry.canUpdate}
+                      nullable
+                    />
+                  </Field>
+                )}
+              />
+
+              <Controller
+                control={control}
+                name="validUntil"
+                render={({ field }) => (
+                  <Field label={t("auditDetailsPage.fields.validUntil")}>
+                    <DateField
+                      value={field.value ?? ""}
+                      onValueChange={field.onChange}
+                      locale={i18n.language}
+                      disabled={!auditEntry.canUpdate}
+                      nullable
+                    />
+                  </Field>
+                )}
+              />
+
+              <Controller
+                control={control}
+                name="auditStartDate"
+                render={({ field }) => (
+                  <Field label={t("auditDetailsPage.fields.auditStartDate")}>
+                    <DateField
+                      value={field.value ?? ""}
+                      onValueChange={field.onChange}
+                      locale={i18n.language}
+                      disabled={!auditEntry.canUpdate}
+                      nullable
+                    />
+                  </Field>
+                )}
+              />
+
+              <Controller
+                control={control}
+                name="auditEndDate"
+                render={({ field }) => (
+                  <Field label={t("auditDetailsPage.fields.auditEndDate")}>
+                    <DateField
+                      value={field.value ?? ""}
+                      onValueChange={field.onChange}
+                      locale={i18n.language}
+                      disabled={!auditEntry.canUpdate}
+                      nullable
+                    />
+                  </Field>
+                )}
+              />
+            </div>
+
+            {formState.isDirty && auditEntry.canUpdate && (
+              <div className="flex justify-end">
+                <Button type="submit" disabled={formState.isSubmitting}>
+                  {formState.isSubmitting
+                    ? t("auditDetailsPage.actions.updating")
+                    : t("auditDetailsPage.actions.update")}
+                </Button>
+              </div>
+            )}
+          </form>
+        </Card>
+
+        <Card size={2} className="space-y-4">
+          <Heading level={2} size={4} weight="medium" highContrast>
+            {t("auditDetailsPage.report.title")}
+          </Heading>
+
+          {(auditEntry.reportFiles?.length ?? 0) > 0 && (
+            <div className="space-y-3">
+              {auditEntry.reportFiles?.map(reportFile => (
+                <div
+                  key={reportFile.id}
+                  className="flex items-center justify-between gap-3 rounded-3 border border-green-6 bg-green-2 p-4"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <FilePdfIcon size={24} className="shrink-0 text-green-11" />
+                    <div className="min-w-0 flex-1">
+                      <Text size={2} weight="medium" className="block truncate text-green-12">
+                        {reportFile.fileName}
+                      </Text>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Text size={1} className="text-green-11">
+                          {fileSize(reportFile.size, t)}
+                        </Text>
+                        <Text size={1} className="text-green-11">
+                          {t("auditDetailsPage.report.uploaded", {
+                            date: dateFormat(
+                              i18n.language,
+                              reportFile.createdAt,
+                            ),
+                          })}
+                        </Text>
+                      </div>
                     </div>
                   </div>
-                )
-              : (
-                  <div className="space-y-4">
-                    <p className="text-neutral-600">
-                      {t("auditDetailsPage.report.uploadDescription")}
-                    </p>
-                    <Dropzone
-                      description={t("auditDetailsPage.report.dropzoneDescription")}
-                      isUploading={isUploading}
-                      onDrop={files => void handleUploadFile(files)}
-                      accept={{ "application/pdf": [".pdf"] }}
-                      maxSize={25}
+                  <Dropdown>
+                    <DropdownTrigger
+                      render={(
+                        <IconButton
+                          variant="ghost"
+                          size={1}
+                          aria-label={t("common.actions.moreActions")}
+                        >
+                          <DotsThreeIcon />
+                        </IconButton>
+                      )}
                     />
-                  </div>
-                )}
+                    <DropdownPopup align="end">
+                      <DropdownItem
+                        onClick={() => {
+                          if (reportFile.downloadUrl) {
+                            window.open(reportFile.downloadUrl, "_blank", "noopener,noreferrer");
+                          }
+                        }}
+                      >
+                        <DownloadSimpleIcon />
+                        {t("auditDetailsPage.actions.download")}
+                      </DropdownItem>
+                      <DropdownItem
+                        color="error"
+                        onClick={() => setDeleteReportTarget({ id: reportFile.id, fileName: reportFile.fileName })}
+                      >
+                        <TrashIcon />
+                        {t("auditDetailsPage.actions.delete")}
+                      </DropdownItem>
+                    </DropdownPopup>
+                  </Dropdown>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="space-y-4">
+            <Text size={2} color="neutral" className="block">
+              {t("auditDetailsPage.report.uploadDescription")}
+            </Text>
+            <div
+              {...getRootProps()}
+              className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-3 border border-dashed p-8 text-center transition-colors ${
+                isDragActive
+                  ? "border-gold-8 bg-gold-3"
+                  : "border-sand-7 bg-sand-2 hover:border-sand-8 hover:bg-sand-3"
+              }`}
+            >
+              <input {...getInputProps()} />
+              {isUploading
+                ? <Spinner size={2} />
+                : <UploadSimpleIcon size={24} className="text-sand-11" />}
+              <Text size={2} color="neutral">
+                {t("auditDetailsPage.report.dropzoneDescription")}
+              </Text>
+            </div>
           </div>
         </Card>
       </div>
+
+      <ConfirmDialog
+        open={deleteAuditOpen}
+        onOpenChange={setDeleteAuditOpen}
+        title={t("auditDetailsPage.actions.delete")}
+        description={t("auditGraph.deleteConfirmation", {
+          frameworkName: frameworkLabel || t("auditsPage.row.unknownFramework"),
+        })}
+        cancelLabel={t("common.actions.cancel")}
+        confirmLabel={t("auditDetailsPage.actions.delete")}
+        confirmIcon={<TrashIcon />}
+        loading={isDeletingAudit}
+        onConfirm={() => {
+          if (!auditEntry.id) return;
+          void deleteAudit({
+            variables: {
+              input: {
+                auditId: auditEntry.id,
+              },
+              connections: [
+                ConnectionHandler.getConnectionID(organizationId, "AuditsPage_audits"),
+              ],
+            },
+          }).then(() => {
+            setDeleteAuditOpen(false);
+            void navigate(auditsPath);
+          }).catch(() => {});
+        }}
+      />
+
+      <ConfirmDialog
+        open={deleteReportTarget != null}
+        onOpenChange={(open) => {
+          if (!open) setDeleteReportTarget(null);
+        }}
+        title={t("auditDetailsPage.actions.delete")}
+        description={t("auditDetailsPage.deleteReportConfirmation", {
+          name: deleteReportTarget?.fileName ?? "",
+        })}
+        cancelLabel={t("common.actions.cancel")}
+        confirmLabel={t("auditDetailsPage.actions.delete")}
+        confirmIcon={<TrashIcon />}
+        loading={isDeletingReport}
+        onConfirm={() => {
+          if (!auditEntry.id || !deleteReportTarget) return;
+          void deleteAuditReport({ auditId: auditEntry.id, fileId: deleteReportTarget.id }).then(() => {
+            setDeleteReportTarget(null);
+          }).catch(() => {});
+        }}
+      />
     </div>
   );
 }
@@ -466,20 +729,28 @@ function LinkFrameworkSelect({
     <div className="space-y-2">
       {frameworks.length > 0 && (
         <Select
-          variant="editor"
-          placeholder={t("auditDetailsPage.frameworks.addPlaceholder")}
-          onValueChange={onLink}
-          value=""
+          value={null}
+          onValueChange={(next) => {
+            if (next) onLink(next);
+          }}
         >
-          {frameworks.map(framework => (
-            <Option key={framework.id} value={framework.id}>
-              {framework.name}
-            </Option>
-          ))}
+          <SelectTrigger
+            className="w-full"
+            placeholder={t("auditDetailsPage.frameworks.addPlaceholder")}
+          />
+          <SelectPopup>
+            <SelectList>
+              {frameworks.map(framework => (
+                <SelectItem key={framework.id} value={framework.id}>
+                  {framework.name}
+                </SelectItem>
+              ))}
+            </SelectList>
+          </SelectPopup>
         </Select>
       )}
       {failed && (
-        <Button type="button" variant="tertiary" onClick={retry}>
+        <Button type="button" variant="ghost" size={1} onClick={retry}>
           {t("auditDetailsPage.frameworks.retry")}
         </Button>
       )}

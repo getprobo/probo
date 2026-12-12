@@ -32,6 +32,7 @@ func NewCompliancePortalFramework(cf *coredata.ComplianceFramework) *ComplianceP
 		CompliancePortalID: cf.CompliancePortalID,
 		FrameworkID:        cf.FrameworkID,
 		Rank:               cf.Rank,
+		Status:             cf.Status,
 		Visibility:         cf.Visibility,
 		CreatedAt:          cf.CreatedAt,
 		UpdatedAt:          cf.UpdatedAt,

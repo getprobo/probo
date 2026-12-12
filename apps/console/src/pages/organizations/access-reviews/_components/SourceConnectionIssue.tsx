@@ -34,7 +34,7 @@ import { connectionIssue } from "../sources/_components/variants";
 
 const connectionIssueFragment = graphql`
   fragment SourceConnectionIssue_connector on Connector {
-    displayName
+    displayName @required(action: THROW)
     ...ConnectorDocumentationLink_connector
   }
 `;

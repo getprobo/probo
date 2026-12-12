@@ -282,18 +282,18 @@ type Document implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     title: String!
     classification: DocumentClassification!
     documentType: DocumentType!
     orientation: DocumentVersionOrientation!
-    content: DocumentContent! @goField(forceResolver: true)
+    content: DocumentContent @goField(forceResolver: true)
     currentPublishedMajor: Int
     currentPublishedMinor: Int
     alias: String @goField(forceResolver: true)
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     compliancePortalDocument(
         compliancePortalId: ID!
     ): CompliancePortalDocument @goField(forceResolver: true)
@@ -319,7 +319,7 @@ type Document implements Node & Taggable {
         before: CursorKey
         orderBy: DocumentCommentThreadOrder
         filter: DocumentCommentThreadFilter
-    ): DocumentCommentThreadConnection! @goField(forceResolver: true)
+    ): DocumentCommentThreadConnection @goField(forceResolver: true)
 
     suggestions(
         first: Int
@@ -328,7 +328,7 @@ type Document implements Node & Taggable {
         before: CursorKey
         orderBy: DocumentSuggestionOrder
         filter: DocumentSuggestionFilter
-    ): DocumentSuggestionConnection! @goField(forceResolver: true)
+    ): DocumentSuggestionConnection @goField(forceResolver: true)
 
     controls(
         first: Int
@@ -337,9 +337,9 @@ type Document implements Node & Taggable {
         before: CursorKey
         orderBy: ControlOrder
         filter: ControlFilter
-    ): ControlConnection! @goField(forceResolver: true)
+    ): ControlConnection @goField(forceResolver: true)
 
-    defaultApprovers: [Profile!]! @goField(forceResolver: true)
+    defaultApprovers: [Profile!] @goField(forceResolver: true)
 
     """
     The single history of the document. Entries are revisions of the live
@@ -352,9 +352,9 @@ type Document implements Node & Taggable {
         before: CursorKey
         orderBy: DocumentRevisionOrder
         filter: DocumentRevisionFilter
-    ): DocumentRevisionConnection! @goField(forceResolver: true)
+    ): DocumentRevisionConnection @goField(forceResolver: true)
 
-    revision(id: ID!): DocumentRevision! @goField(forceResolver: true)
+    revision(id: ID!): DocumentRevision @goField(forceResolver: true)
 
     writeMode: DocumentWriteMode!
     status: DocumentStatus!
@@ -373,16 +373,16 @@ type DocumentContent
     """
     Stored ProseMirror document JSON.
     """
-    prosemirror: String! @goField(forceResolver: true)
+    prosemirror: String @goField(forceResolver: true)
     """
     Markdown rendition. Computed only when selected.
     """
-    markdown: String! @goField(forceResolver: true)
+    markdown: String @goField(forceResolver: true)
 }
 
 type DocumentVersion implements Node {
     id: ID!
-    document: Document! @goField(forceResolver: true)
+    document: Document @goField(forceResolver: true)
     status: DocumentVersionStatus!
     major: Int!
     minor: Int!
@@ -399,7 +399,7 @@ type DocumentVersion implements Node {
         before: CursorKey
         orderBy: DocumentVersionSignatureOrder
         filter: DocumentVersionSignatureFilter
-    ): DocumentVersionSignatureConnection! @goField(forceResolver: true)
+    ): DocumentVersionSignatureConnection @goField(forceResolver: true)
 
     approvalQuorums(
         first: Int
@@ -407,7 +407,7 @@ type DocumentVersion implements Node {
         last: Int
         before: CursorKey
         orderBy: DocumentVersionApprovalQuorumOrder
-    ): DocumentVersionApprovalQuorumConnection! @goField(forceResolver: true)
+    ): DocumentVersionApprovalQuorumConnection @goField(forceResolver: true)
 
     publishedAt: Datetime
     createdAt: Datetime!
@@ -451,15 +451,15 @@ type DocumentRevision
     """
     The versions tagging this revision, oldest first.
     """
-    versions: [DocumentVersion!]! @goField(forceResolver: true)
-    snapshot: DocumentHistorySnapshot! @goField(forceResolver: true)
+    versions: [DocumentVersion!] @goField(forceResolver: true)
+    snapshot: DocumentHistorySnapshot @goField(forceResolver: true)
 }
 
 type DocumentRevisionConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentRevisionConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [DocumentRevisionEdge!]!
     pageInfo: PageInfo!
 }
@@ -503,9 +503,9 @@ type DocumentHistorySnapshot
 
 type DocumentVersionSignature implements Node {
     id: ID!
-    documentVersion: DocumentVersion! @goField(forceResolver: true)
+    documentVersion: DocumentVersion @goField(forceResolver: true)
     state: DocumentVersionSignatureState!
-    signedBy: Profile! @goField(forceResolver: true)
+    signedBy: Profile @goField(forceResolver: true)
     signedAt: Datetime
     requestedAt: Datetime!
     createdAt: Datetime!
@@ -516,9 +516,9 @@ type DocumentVersionSignature implements Node {
 
 type DocumentVersionApprovalDecision implements Node {
     id: ID!
-    quorum: DocumentVersionApprovalQuorum! @goField(forceResolver: true)
-    documentVersion: DocumentVersion! @goField(forceResolver: true)
-    approver: Profile! @goField(forceResolver: true)
+    quorum: DocumentVersionApprovalQuorum @goField(forceResolver: true)
+    documentVersion: DocumentVersion @goField(forceResolver: true)
+    approver: Profile @goField(forceResolver: true)
     state: DocumentVersionApprovalDecisionState!
     comment: String
     decidedAt: Datetime
@@ -529,7 +529,7 @@ type DocumentVersionApprovalDecision implements Node {
 
 type DocumentVersionApprovalQuorum implements Node {
     id: ID!
-    documentVersion: DocumentVersion! @goField(forceResolver: true)
+    documentVersion: DocumentVersion @goField(forceResolver: true)
     status: DocumentVersionApprovalQuorumStatus!
     decisions(
         first: Int
@@ -538,7 +538,7 @@ type DocumentVersionApprovalQuorum implements Node {
         before: CursorKey
         orderBy: DocumentVersionApprovalDecisionOrder
         filter: DocumentVersionApprovalDecisionFilter
-    ): DocumentVersionApprovalDecisionConnection! @goField(forceResolver: true)
+    ): DocumentVersionApprovalDecisionConnection @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 }
@@ -558,7 +558,7 @@ type EmployeeDocument
         last: Int
         before: CursorKey
         orderBy: DocumentVersionOrder
-    ): EmployeeDocumentVersionConnection! @goField(forceResolver: true)
+    ): EmployeeDocumentVersionConnection @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -574,8 +574,8 @@ type EmployeeDocumentVersion
     status: DocumentVersionStatus!
     classification: DocumentClassification!
     documentType: DocumentType!
-    signed: Boolean! @goField(forceResolver: true)
-    consentText: String! @goField(forceResolver: true)
+    signed: Boolean @goField(forceResolver: true)
+    consentText: String @goField(forceResolver: true)
     approvalDecision: DocumentVersionApprovalDecision @goField(forceResolver: true)
     publishedAt: Datetime
     createdAt: Datetime!
@@ -586,7 +586,7 @@ type DocumentConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [DocumentEdge!]!
     pageInfo: PageInfo!
 }
@@ -607,7 +607,7 @@ type DocumentVersionSignatureConnection
     ) {
     edges: [DocumentVersionSignatureEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type DocumentVersionSignatureEdge {
@@ -621,7 +621,7 @@ type DocumentVersionApprovalQuorumConnection
     ) {
     edges: [DocumentVersionApprovalQuorumEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type DocumentVersionApprovalQuorumEdge {
@@ -635,7 +635,7 @@ type DocumentVersionApprovalDecisionConnection
     ) {
     edges: [DocumentVersionApprovalDecisionEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type DocumentVersionApprovalDecisionEdge {
@@ -647,7 +647,7 @@ type EmployeeDocumentConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.EmployeeDocumentConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [EmployeeDocumentEdge!]!
     pageInfo: PageInfo!
 }
@@ -664,7 +664,7 @@ type EmployeeDocumentVersionConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.EmployeeDocumentVersionConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [EmployeeDocumentVersionEdge!]!
     pageInfo: PageInfo!
 }
@@ -721,6 +721,7 @@ extend type Mutation {
     exportDocumentVersionPDF(
         input: ExportDocumentVersionPDFInput!
     ): ExportDocumentVersionPDFPayload!
+    exportDocumentPDF(input: ExportDocumentPDFInput!): ExportDocumentPDFPayload!
     exportEmployeeDocumentVersionPDF(
         input: ExportEmployeeDocumentVersionPDFInput!
     ): ExportEmployeeDocumentVersionPDFPayload!
@@ -782,6 +783,12 @@ input ExportDocumentVersionPDFInput {
     watermarkText: String
     watermarkEmail: EmailAddr @deprecated(reason: "Use watermarkText.")
     withSignatures: Boolean!
+}
+
+input ExportDocumentPDFInput {
+    documentId: ID!
+    withWatermark: Boolean!
+    watermarkText: String
 }
 
 input ExportEmployeeDocumentVersionPDFInput {
@@ -891,6 +898,10 @@ type DeleteDocumentPayload {
 }
 
 type ExportDocumentVersionPDFPayload {
+    data: String!
+}
+
+type ExportDocumentPDFPayload {
     data: String!
 }
 

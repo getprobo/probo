@@ -114,15 +114,28 @@ func (s *Service) GetAuditLinksByReportFileIDs(
 			}
 
 			auditIDs := make([]gid.GID, 0, len(audits))
-
-			reportFileIDByAuditID := make(map[gid.GID]gid.GID, len(audits))
 			for _, audit := range audits {
-				if audit.ReportFileID == nil {
+				auditIDs = append(auditIDs, audit.ID)
+			}
+
+			var reportLinks coredata.AuditReportFiles
+			if err := reportLinks.LoadByAuditIDs(ctx, conn, scope, auditIDs); err != nil {
+				return err
+			}
+
+			requested := make(map[gid.GID]struct{}, len(reportFileIDs))
+			for _, id := range reportFileIDs {
+				requested[id] = struct{}{}
+			}
+
+			reportFileIDsByAuditID := make(map[gid.GID][]gid.GID, len(audits))
+
+			for _, link := range reportLinks {
+				if _, ok := requested[link.FileID]; !ok {
 					continue
 				}
 
-				auditIDs = append(auditIDs, audit.ID)
-				reportFileIDByAuditID[audit.ID] = *audit.ReportFileID
+				reportFileIDsByAuditID[link.AuditID] = append(reportFileIDsByAuditID[link.AuditID], link.FileID)
 			}
 
 			linksByAuditID, err := coredata.LoadCompliancePortalAuditsByCompliancePortalIDAndAuditIDs(
@@ -136,14 +149,12 @@ func (s *Service) GetAuditLinksByReportFileIDs(
 				return err
 			}
 
-			rowsByReportFileID = make(map[gid.GID][]*coredata.CompliancePortalAudit, len(linksByAuditID))
-			for auditID, link := range linksByAuditID {
-				reportFileID, ok := reportFileIDByAuditID[auditID]
-				if !ok {
-					continue
-				}
+			rowsByReportFileID = make(map[gid.GID][]*coredata.CompliancePortalAudit, len(reportFileIDs))
 
-				rowsByReportFileID[reportFileID] = append(rowsByReportFileID[reportFileID], link)
+			for auditID, link := range linksByAuditID {
+				for _, reportFileID := range reportFileIDsByAuditID[auditID] {
+					rowsByReportFileID[reportFileID] = append(rowsByReportFileID[reportFileID], link)
+				}
 			}
 
 			return nil

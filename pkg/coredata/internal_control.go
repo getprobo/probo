@@ -333,11 +333,11 @@ WHERE %s
 	return nil
 }
 
-func (m *InternalControls) CountByTreatmentPlanID(
+func (m *InternalControls) CountByMitigationID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
-	treatmentPlanID gid.GID,
+	mitigationID gid.GID,
 	filter *InternalControlFilter,
 ) (int, error) {
 	q := `
@@ -355,9 +355,9 @@ WITH msrs AS (
 	FROM
 		internal_controls m
 	INNER JOIN
-		treatment_plans_internal_controls tpm ON m.id = tpm.internal_control_id
+		mitigations_internal_controls tpm ON m.id = tpm.internal_control_id
 	WHERE
-		tpm.treatment_plan_id = @treatment_plan_id
+		tpm.mitigation_id = @mitigation_id
 )
 SELECT
 	COUNT(id)
@@ -368,7 +368,7 @@ WHERE %s
 `
 	q = fmt.Sprintf(q, scope.SQLFragment(), filter.SQLFragment())
 
-	args := pgx.StrictNamedArgs{"treatment_plan_id": treatmentPlanID}
+	args := pgx.StrictNamedArgs{"mitigation_id": mitigationID}
 	maps.Copy(args, scope.SQLArguments())
 	maps.Copy(args, filter.SQLArguments())
 
@@ -382,11 +382,11 @@ WHERE %s
 	return count, nil
 }
 
-func (m *InternalControls) LoadByTreatmentPlanID(
+func (m *InternalControls) LoadByMitigationID(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
-	treatmentPlanID gid.GID,
+	mitigationID gid.GID,
 	cursor *page.Cursor[InternalControlOrderField],
 	filter *InternalControlFilter,
 ) error {
@@ -420,9 +420,9 @@ WITH msrs AS (
 	FROM
 		internal_controls m
 	INNER JOIN
-		treatment_plans_internal_controls tpm ON m.id = tpm.internal_control_id
+		mitigations_internal_controls tpm ON m.id = tpm.internal_control_id
 	WHERE
-		tpm.treatment_plan_id = @treatment_plan_id
+		tpm.mitigation_id = @mitigation_id
 )
 SELECT
 	id,
@@ -455,7 +455,7 @@ WHERE %s
 `
 	q = fmt.Sprintf(q, scope.SQLFragment(), filter.SQLFragment(), cursor.SQLFragment())
 
-	args := pgx.StrictNamedArgs{"treatment_plan_id": treatmentPlanID}
+	args := pgx.StrictNamedArgs{"mitigation_id": mitigationID}
 	maps.Copy(args, scope.SQLArguments())
 	maps.Copy(args, filter.SQLArguments())
 	maps.Copy(args, cursor.SQLArguments())

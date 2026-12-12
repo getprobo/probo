@@ -1473,9 +1473,12 @@
     "create": "Aanmaken",
     "actions": {
       "back": "Terug",
+      "cancel": "Annuleren",
       "close": "Sluiten",
       "continue": "Doorgaan",
       "copy": "Kopiëren",
+      "loadMore": "Meer laden",
+      "moreActions": "Meer acties",
       "tryAgain": "Opnieuw proberen"
     },
     "messages": {
@@ -2973,20 +2976,6 @@
       "delete": "Verwijderen",
       "update": "Bijwerken",
       "updating": "Bijwerken..."
-    },
-    "changeHistory": {
-      "title": "Wijzigingsgeschiedenis",
-      "empty": "Nog geen wijzigingen.",
-      "previous": "Vorige",
-      "next": "Volgende",
-      "before": "Voor",
-      "after": "Na",
-      "sync": "Synchronisatie",
-      "types": {
-        "CREATED": "Aangemaakt",
-        "UPDATED": "Bijgewerkt",
-        "DEACTIVATED": "Gedeactiveerd"
-      }
     }
   },
   "assetsPage": {
@@ -3182,42 +3171,6 @@
       "published": "AI-systemenlijst succesvol gepubliceerd."
     }
   },
-  "createAssetDialog": {
-    "breadcrumb": {
-      "assets": "Assets",
-      "newAsset": "Nieuwe asset"
-    },
-    "validation": {
-      "nameRequired": "Naam is verplicht",
-      "amountRequired": "Aantal is verplicht",
-      "ownerRequired": "Eigenaar is verplicht",
-      "dataTypesStoredRequired": "Opgeslagen gegevenstypen zijn verplicht"
-    },
-    "fields": {
-      "name": "Naam",
-      "amount": "Aantal",
-      "assetType": "Assettype",
-      "dataTypesStored": "Opgeslagen gegevenstypen",
-      "owner": "Eigenaar",
-      "thirdParties": "Derde partijen"
-    },
-    "assetTypes": {
-      "physical": "Fysiek",
-      "virtual": "Virtueel"
-    },
-    "actions": {
-      "create": "Aanmaken"
-    }
-  },
-  "publishAssetListDialog": {
-    "title": "Assetlijst publiceren",
-    "errors": {
-      "publish": "Publiceren van assetlijst mislukt"
-    },
-    "messages": {
-      "published": "Assetlijst succesvol gepubliceerd."
-    }
-  },
   "auditDetailsPage": {
     "errors": {
       "update": "Bijwerken van audit mislukt"
@@ -3238,6 +3191,11 @@
       "outdated": "Verouderd"
     },
     "fields": {
+      "program": "Programma",
+      "programRole": "Rol in programma",
+      "programRolePlaceholder": "bijv. Surveillance 1",
+      "programLoading": "Laden...",
+      "programOpen": "{{name}} openen",
       "name": "Naam",
       "namePlaceholder": "Auditnaam",
       "firm": "Auditkantoor",
@@ -3266,15 +3224,30 @@
       "download": "Downloaden"
     },
     "report": {
-      "title": "Auditrapport",
+      "title": "Auditrapporten",
       "uploaded": "Geüpload op {{date}}",
-      "uploadDescription": "Upload het definitieve auditrapport (PDF aanbevolen)",
-      "dropzoneDescription": "Alleen PDF tot 25 MB is toegestaan"
+      "uploadDescription": "Upload een of meer auditrapporten (PDF aanbevolen)",
+      "dropzoneDescription": "Alleen PDF tot 25 MB is toegestaan",
+      "errors": {
+        "invalidFileType": "Alleen PDF-bestanden worden ondersteund.",
+        "fileTooLarge": "Het bestand overschrijdt de maximale grootte van 25 MB.",
+        "tooManyFiles": "Er kan slechts één bestand tegelijk worden geüpload."
+      }
     }
   },
+  "auditProgramSelect": {
+    "placeholder": "Selecteer een programma",
+    "none": "Geen programma",
+    "retry": "Opnieuw proberen"
+  },
   "auditsPage": {
+    "tabs": {
+      "audits": "Audits",
+      "programs": "Programma's"
+    },
     "title": "Audits",
     "description": "Beheer de compliance-audits van uw organisatie en hun voortgang.",
+    "empty": "Nog geen audits.",
     "errors": {
       "unsupportedFileType": {
         "title": "Niet-ondersteund bestandstype",
@@ -3335,6 +3308,9 @@
     "fileSize": "{{value}} MB",
     "loading": "Laden...",
     "fields": {
+      "program": "Programma",
+      "programRole": "Rol in programma",
+      "programRolePlaceholder": "bijv. Surveillance 1",
       "framework": "Frameworks",
       "frameworkPlaceholder": "Selecteer frameworks",
       "name": "Naam",
@@ -3360,6 +3336,10 @@
       "create": "Aanmaken",
       "remove": "{{name}} verwijderen",
       "retry": "Opnieuw proberen"
+    },
+    "report": {
+      "title": "Auditrapport",
+      "uploadDescription": "Upload het eerste auditrapport (PDF aanbevolen)"
     }
   },
   "context": {
@@ -4281,7 +4261,7 @@
       "controls": "Controls",
       "obligations": "Verplichtingen",
       "scenarios": "Scenario's",
-      "treatmentPlans": "Behandelplannen"
+      "mitigations": "Mitigaties"
     }
   },
   "risksPage": {
@@ -4302,7 +4282,7 @@
     }
   },
   "riskOverviewPage": {
-    "emptyScores": "Scores worden ingesteld op een behandelplan in een risicoanalyse.",
+    "emptyScores": "Scores worden ingesteld op een mitigatie in een risicoanalyse.",
     "fields": {
       "owner": "Eigenaar",
       "treatment": "Behandeling",
@@ -4466,11 +4446,11 @@
       "description": "Beschrijving"
     },
     "diagrams": "Diagrammen",
-    "treatmentPlans": "Risico's en behandelplannen",
+    "mitigations": "Risico's en mitigaties",
     "emptyDiagrams": "Nog geen diagrammen. Maak een diagram aan om nodes, processen en dreigingen te definiëren.",
     "tabs": {
       "diagrams": "Diagrammen",
-      "treatmentPlans": "Risico's en behandelplannen"
+      "mitigations": "Risico's en mitigaties"
     }
   },
   "riskAnalysesPage": {
@@ -4729,10 +4709,10 @@
       "add": "Toevoegen"
     }
   },
-  "createTreatmentPlanDialog": {
+  "createMitigationDialog": {
     "breadcrumb": {
-      "treatmentPlans": "Risico's en behandelplannen",
-      "new": "Nieuw behandelplan"
+      "mitigations": "Risico's en mitigaties",
+      "new": "Nieuwe mitigatie"
     },
     "fields": {
       "risk": "Risico",
@@ -4757,14 +4737,14 @@
     "hint": "Alleen risico’s die aan een scenario van deze analyse zijn gekoppeld.",
     "emptyEligible": "Koppel eerst een risico aan een scenario op een diagram.",
     "actions": {
-      "add": "Behandelplan toevoegen",
-      "create": "Behandelplan aanmaken"
+      "add": "Mitigatie toevoegen",
+      "create": "Mitigatie aanmaken"
     }
   },
-  "updateTreatmentPlanDialog": {
+  "updateMitigationDialog": {
     "breadcrumb": {
-      "treatmentPlans": "Risico's en behandelplannen",
-      "edit": "Behandelplan bewerken"
+      "mitigations": "Risico's en mitigaties",
+      "edit": "Mitigatie bewerken"
     },
     "fields": {
       "risk": "Risico",
@@ -4785,10 +4765,10 @@
     },
     "properties": "Eigenschappen",
     "actions": {
-      "update": "Behandelplan bijwerken"
+      "update": "Mitigatie bijwerken"
     }
   },
-  "riskAnalysisTreatmentPlansPage": {
+  "riskAnalysisMitigationsPage": {
     "columns": {
       "risk": "Risico",
       "category": "Categorie",
@@ -4799,8 +4779,8 @@
     },
     "empty": "Er zijn nog geen risico’s gekoppeld aan een scenario van deze analyse.",
     "emptyFilter": "Geen gekoppelde risico’s komen overeen met deze cel.",
-    "unplannedWarning_one": "{{count}} gekoppeld risico heeft nog geen behandelplan.",
-    "unplannedWarning_other": "{{count}} gekoppelde risico’s hebben nog geen behandelplan.",
+    "unplannedWarning_one": "{{count}} gekoppeld risico heeft nog geen mitigatie.",
+    "unplannedWarning_other": "{{count}} gekoppelde risico’s hebben nog geen mitigatie.",
     "filter": "{{state}} · L{{likelihood}} × I{{impact}}",
     "asOf": "Per",
     "search": "Zoek risico's",
@@ -4821,13 +4801,13 @@
     "cell": "{{count}} met waarschijnlijkheid {{likelihood}} en impact {{impact}}"
   },
   "linkedRiskListItem": {
-    "empty": "Nog geen behandelplan",
+    "empty": "Nog geen mitigatie",
     "actions": {
-      "create": "Plan toevoegen"
+      "create": "Mitigatie toevoegen"
     }
   },
-  "treatmentPlanListItem": {
-    "deleteConfirmation": "Dit verwijdert het behandelplan voor \"{{name}}\" permanent. Deze actie kan niet ongedaan worden gemaakt.",
+  "mitigationListItem": {
+    "deleteConfirmation": "Dit verwijdert de mitigatie voor \"{{name}}\" permanent. Deze actie kan niet ongedaan worden gemaakt.",
     "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "progress": "{{done}}/{{total}}",
     "progressEmpty": "Geen interne controles",
@@ -4839,17 +4819,17 @@
       "collapse": "Interne controles verbergen"
     }
   },
-  "riskTreatmentPlansPage": {
+  "riskMitigationsPage": {
     "columns": {
       "analysis": "Risicoanalyse",
       "treatment": "Behandeling",
       "owner": "Eigenaar",
       "scores": "Inherent / Residueel"
     },
-    "empty": "Dit risico heeft nog geen behandelplannen."
+    "empty": "Dit risico heeft nog geen mitigaties."
   },
-  "riskTreatmentPlanListItem": {
-    "deleteConfirmation": "Dit verwijdert het behandelplan voor \"{{name}}\" permanent. Deze actie kan niet ongedaan worden gemaakt.",
+  "riskMitigationListItem": {
+    "deleteConfirmation": "Dit verwijdert de mitigatie voor \"{{name}}\" permanent. Deze actie kan niet ongedaan worden gemaakt.",
     "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "actions": {
       "internalControls": "Interne controles",
@@ -4857,7 +4837,7 @@
       "delete": "Verwijderen"
     }
   },
-  "treatmentPlanInternalControlList": {
+  "mitigationInternalControlList": {
     "title": "Interne controles",
     "empty": "Nog geen interne controles gekoppeld.",
     "deleted": "Verwijderde interne controle",
@@ -4869,8 +4849,8 @@
       "showMore": "Meer tonen"
     }
   },
-  "treatmentPlanInternalControlsDialog": {
-    "title": "Interne controles van het behandelplan",
+  "mitigationInternalControlsDialog": {
+    "title": "Interne controles van de mitigatie",
     "loading": "Interne controles laden…",
     "netScore": "Netto {{score}} ({{likelihood}} × {{impact}})"
   },
@@ -5818,12 +5798,13 @@
     "pageTitle": "Doorgaan met inloggen",
     "title": "Doorgaan met inloggen",
     "description": "Klik op doorgaan om het inloggen te voltooien.",
-    "errors": { "continue": "Kan het inloggen niet voltooien" },
+    "errors": { "continue": "Kan het inloggen niet voltooien", "rateLimited": "Te veel pogingen, probeer het later opnieuw" },
     "actions": { "continue": "Doorgaan" }
   },
   "magicLinkForm": {
     "errors": {
-      "send": "Kan magic link niet verzenden"
+      "send": "Kan magic link niet verzenden",
+      "rateLimited": "Te veel pogingen, probeer het later opnieuw"
     },
     "messages": {
       "sent": "Magic link verzonden!"
@@ -5867,6 +5848,10 @@
     "invalidLink": {
       "title": "Ongeldige link",
       "description": "Deze magic link is ongeldig. Vraag een nieuwe aan."
+    },
+    "magicLinkRateLimited": {
+      "title": "Te veel pogingen",
+      "description": "Te veel inlogpogingen. Probeer het later opnieuw."
     },
     "default": {
       "title": "Authenticatie mislukt",

@@ -9,6 +9,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"go.gearno.de/kit/log"
@@ -293,6 +294,87 @@ func (r *organizationResolver) Assets(ctx context.Context, obj *types.Organizati
 	return types.NewAssetConnection(page, r, obj.ID), nil
 }
 
+// InventoryAssetKinds is the resolver for the inventoryAssetKinds field.
+func (r *organizationResolver) InventoryAssetKinds(ctx context.Context, obj *types.Organization) ([]string, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetList)
+	if err != nil {
+		return nil, err
+	}
+
+	organization, err := r.probo.Organizations.Get(ctx, scope, obj.ID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot get organization", err)
+	}
+
+	kinds, err := r.probo.Assets.ListInventoryKindsForOrganizationID(
+		ctx,
+		scope,
+		obj.ID,
+		organization.AssetInventoryEnabled,
+	)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list inventory asset kinds", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return kinds, nil
+}
+
+// InventoryAssetProviders is the resolver for the inventoryAssetProviders field.
+func (r *organizationResolver) InventoryAssetProviders(ctx context.Context, obj *types.Organization) ([]*types.InventoryAssetProvider, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAssetList)
+	if err != nil {
+		return nil, err
+	}
+
+	organization, err := r.probo.Organizations.Get(ctx, scope, obj.ID)
+	if err != nil {
+		return nil, gqlx.MapError(ctx, r.logger, "cannot get organization", err)
+	}
+
+	providers, err := r.probo.Assets.ListInventoryProvidersForOrganizationID(
+		ctx,
+		scope,
+		obj.ID,
+		organization.AssetInventoryEnabled,
+	)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list inventory asset providers", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	listed := make([]*types.InventoryAssetProvider, len(providers))
+	for i, provider := range providers {
+		listed[i] = &types.InventoryAssetProvider{
+			Provider:    provider,
+			DisplayName: r.providerRegistry.ProviderDisplayName(provider),
+		}
+	}
+
+	slices.SortFunc(
+		listed,
+		func(left, right *types.InventoryAssetProvider) int {
+			if order := strings.Compare(left.DisplayName, right.DisplayName); order != 0 {
+				return order
+			}
+
+			return strings.Compare(string(left.Provider), string(right.Provider))
+		},
+	)
+
+	return listed, nil
+}
+
+// InventoryAssets is the resolver for the inventoryAssets field.
+func (r *organizationResolver) InventoryAssets(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AssetOrderBy, filter *types.InventoryAssetFilter) (*types.AssetConnection, error) {
+	return r.listInventoryAssets(ctx, obj, coredata.AssetStatusActive, first, after, last, before, orderBy, filter)
+}
+
+// DeactivatedAssets is the resolver for the deactivatedAssets field.
+func (r *organizationResolver) DeactivatedAssets(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AssetOrderBy, filter *types.InventoryAssetFilter) (*types.AssetConnection, error) {
+	return r.listInventoryAssets(ctx, obj, coredata.AssetStatusDeactivated, first, after, last, before, orderBy, filter)
+}
+
 // DataListDocument is the resolver for the dataListDocument field.
 func (r *organizationResolver) DataListDocument(ctx context.Context, obj *types.Organization) (*types.Document, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
@@ -376,6 +458,36 @@ func (r *organizationResolver) Audits(ctx context.Context, obj *types.Organizati
 	}
 
 	return types.NewAuditConnection(page, r, obj.ID), nil
+}
+
+// AuditPrograms is the resolver for the auditPrograms field.
+func (r *organizationResolver) AuditPrograms(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AuditProgramOrderBy) (*types.AuditProgramConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionAuditProgramList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.AuditProgramOrderField]{
+		Field:     coredata.AuditProgramOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.AuditProgramOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	page, err := r.probo.AuditPrograms.ListForOrganizationID(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list organization audit programs", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewAuditProgramConnection(page, r, obj.ID), nil
 }
 
 // FindingsDocument is the resolver for the findingsDocument field.
@@ -1002,8 +1114,8 @@ func (r *organizationResolver) AsanaSettings(ctx context.Context, obj *types.Org
 }
 
 // SlackbotAvailable is the resolver for the slackbotAvailable field.
-func (r *organizationResolver) SlackbotAvailable(ctx context.Context, obj *types.Organization) (bool, error) {
-	return r.slackbotInstallations != nil, nil
+func (r *organizationResolver) SlackbotAvailable(ctx context.Context, obj *types.Organization) (*bool, error) {
+	return new(r.slackbotInstallations != nil), nil
 }
 
 // SlackbotInstallation is the resolver for the slackbotInstallation field.
@@ -1783,9 +1895,49 @@ func (r *organizationResolver) RiskAnalyses(ctx context.Context, obj *types.Orga
 	return types.NewRiskAnalysisConnection(p, r, obj.ID), nil
 }
 
+// Mitigations is the resolver for the mitigations field.
+func (r *organizationResolver) Mitigations(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.MitigationOrderBy, filter *types.MitigationFilter) (*types.MitigationConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionMitigationList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.MitigationOrderField]{
+		Field:     coredata.MitigationOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.MitigationOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	planFilter := coredata.NewMitigationFilter(nil, nil, nil)
+	if filter != nil {
+		planFilter = coredata.NewMitigationFilter(filter.ScoreType, filter.Likelihood, filter.Impact)
+	}
+
+	p, err := r.riskManagement.ListMitigationsForOrganizationID(ctx, scope, obj.ID, cursor, planFilter)
+	if err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot list mitigations", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewMitigationConnection(p, r, obj.ID, planFilter), nil
+}
+
 // TreatmentPlans is the resolver for the treatmentPlans field.
-func (r *organizationResolver) TreatmentPlans(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TreatmentPlanOrderBy, filter *types.TreatmentPlanFilter) (*types.TreatmentPlanConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, riskmanagement.ActionTreatmentPlanList)
+func (r *organizationResolver) TreatmentPlans(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TreatmentPlanOrderBy) (*types.TreatmentPlanConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionTreatmentPlanList)
 	if err != nil {
 		return nil, err
 	}
@@ -1804,23 +1956,12 @@ func (r *organizationResolver) TreatmentPlans(ctx context.Context, obj *types.Or
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	planFilter := coredata.NewTreatmentPlanFilter(nil, nil, nil)
-	if filter != nil {
-		planFilter = coredata.NewTreatmentPlanFilter(filter.ScoreType, filter.Likelihood, filter.Impact)
-	}
-
-	p, err := r.riskManagement.ListTreatmentPlansForOrganizationID(ctx, scope, obj.ID, cursor, planFilter)
+	p, err := r.probo.TreatmentPlans.ListForOrganizationID(ctx, scope, obj.ID, cursor)
 	if err != nil {
-		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
-			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
-		}
-
-		r.logger.ErrorCtx(ctx, "cannot list treatment plans", log.Error(err))
-
-		return nil, gqlx.Internal(ctx)
+		return nil, gqlx.MapError(ctx, r.logger, "cannot list organization treatment plans", err)
 	}
 
-	return types.NewTreatmentPlanConnection(p, r, obj.ID, planFilter), nil
+	return types.NewTreatmentPlanConnection(p, r, obj.ID), nil
 }
 
 // RiskAnalysisScenarios is the resolver for the riskAnalysisScenarios field.
@@ -2219,9 +2360,9 @@ func (r *profileResolver) Permission(ctx context.Context, obj *types.Profile, ac
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *profileConnectionResolver) TotalCount(ctx context.Context, obj *types.ProfileConnection) (int, error) {
+func (r *profileConnectionResolver) TotalCount(ctx context.Context, obj *types.ProfileConnection) (*int, error) {
 	if _, err := r.authorize(ctx, obj.ParentID, iam.ActionMembershipProfileList); err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -2229,15 +2370,15 @@ func (r *profileConnectionResolver) TotalCount(ctx context.Context, obj *types.P
 		count, err := r.iam.OrganizationService.CountProfiles(ctx, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count profiles", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver for profile connection", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // Organization returns schema.OrganizationResolver implementation.

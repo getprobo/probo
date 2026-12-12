@@ -55,7 +55,7 @@ export const taskDetailsPageFragment = graphql`
     id
     name
     canDelete: permission(action: "core:task:delete")
-    organization {
+    organization @required(action: THROW) {
       id
     }
     ...TaskNameField_task

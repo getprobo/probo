@@ -31,14 +31,14 @@ const approvalDashboardCardFragment = graphql`
     pendingApprovals: approvableDocuments(
       organizationId: $organizationId
       filter: { approvalStates: [PENDING] }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     approvedDocuments: approvableDocuments(
       organizationId: $organizationId
       filter: { approvalStates: [APPROVED] }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
   }
 `;

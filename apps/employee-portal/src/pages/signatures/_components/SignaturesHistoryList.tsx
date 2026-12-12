@@ -50,8 +50,8 @@ const signaturesHistoryListFragment = graphql`
       before: $before
       filter: { signed: true }
       orderBy: { field: UPDATED_AT, direction: DESC }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
       pageInfo {
         hasNextPage
         hasPreviousPage

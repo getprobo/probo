@@ -1,0 +1,185 @@
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+import { type RefObject, useEffect, useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { useFragment } from "react-relay";
+import { graphql } from "relay-runtime";
+
+import type { AssetConnectionList_connection$key } from "#/__generated__/core/AssetConnectionList_connection.graphql";
+import {
+  type CursorPaginationVariables,
+  useCursorPagination,
+} from "#/lib/relay/useCursorPagination";
+
+import type { InventoryAssetListFilter } from "../_lib/useInventoryAssetListFilters";
+import {
+  ASSET_PAGE_SIZE,
+  useInventoryAssetListRefresh,
+} from "../_lib/useInventoryAssetListRefresh";
+
+import { AssetTable } from "./AssetTable";
+import { InventoryAssetListItem } from "./InventoryAssetListItem";
+
+export const assetConnectionListFragment = graphql`
+  fragment AssetConnectionList_connection on AssetConnection {
+    totalCount @required(action: THROW)
+    pageInfo {
+      hasNextPage
+      hasPreviousPage
+      startCursor
+      endCursor
+    }
+    edges {
+      node {
+        id
+        name
+        ...InventoryAssetListItem_asset
+      }
+    }
+  }
+`;
+
+export interface InventoryAssetListSelection {
+  selectedIds: readonly string[];
+  onSelectedChange: (id: string, checked: boolean) => void;
+  onSelectVisible: (ids: readonly string[], checked: boolean) => void;
+  onVisibleAssetsChange: (assets: readonly { id: string; name: string }[]) => void;
+}
+
+type AssetConnectionRefetch = (
+  variables: {
+    first?: number | null;
+    after?: string | null;
+    last?: number | null;
+    before?: string | null;
+    filter: InventoryAssetListFilter;
+  },
+  options?: {
+    fetchPolicy?: "store-and-network" | "network-only" | "store-or-network";
+  },
+) => void;
+
+interface AssetConnectionListProps {
+  connectionKey: AssetConnectionList_connection$key;
+  refetch: AssetConnectionRefetch;
+  refetchRef: RefObject<(() => void) | null>;
+  filter: InventoryAssetListFilter;
+  loadedFilter: InventoryAssetListFilter;
+  loadOnMount: boolean;
+  hasFilter: boolean;
+  editing: boolean;
+  onTotalCount: (count: number) => void;
+  selection?: InventoryAssetListSelection;
+  // Active rows and deactivated rows share this list. The flag chooses the
+  // empty copy and the row actions.
+  deactivated: boolean;
+}
+
+export function AssetConnectionList(props: AssetConnectionListProps) {
+  const {
+    connectionKey,
+    refetch,
+    refetchRef,
+    filter,
+    loadedFilter,
+    loadOnMount,
+    hasFilter,
+    editing,
+    onTotalCount,
+    selection,
+    deactivated,
+  } = props;
+  const { t } = useTranslation("organizations/assets");
+  const connection = useFragment(assetConnectionListFragment, connectionKey);
+  useEffect(() => {
+    onTotalCount(connection.totalCount);
+  }, [connection.totalCount, onTotalCount]);
+  const { isRefreshing, refetchCurrent } = useInventoryAssetListRefresh(
+    (variables, options) => {
+      refetch(variables, options);
+    },
+    filter,
+    loadedFilter,
+    loadOnMount,
+  );
+  useEffect(() => {
+    refetchRef.current = refetchCurrent;
+
+    return () => {
+      refetchRef.current = null;
+    };
+  }, [refetchCurrent, refetchRef]);
+  const visibleAssets = useMemo(
+    () => connection.edges.map(edge => ({ id: edge.node.id, name: edge.node.name })),
+    [connection.edges],
+  );
+  const visibleKey = visibleAssets.map(asset => `${asset.id}\0${asset.name}`).join("\n");
+  const onVisibleAssetsChange = selection?.onVisibleAssetsChange;
+  useEffect(() => {
+    onVisibleAssetsChange?.(visibleAssets);
+  }, [onVisibleAssetsChange, visibleAssets, visibleKey]);
+  const visibleIds = visibleAssets.map(asset => asset.id);
+  const selectedIdSet = new Set(selection?.selectedIds ?? []);
+  const selectedVisibleCount = visibleIds.filter(id => selectedIdSet.has(id)).length;
+  const { isPending, goPrevious, goNext } = useCursorPagination(
+    (variables: CursorPaginationVariables) => {
+      refetch({ ...variables, filter }, { fetchPolicy: "store-or-network" });
+    },
+    connection.pageInfo,
+    ASSET_PAGE_SIZE,
+  );
+  const emptyLabel = hasFilter
+    ? t("list.filters.empty")
+    : t(deactivated ? "list.deactivatedEmpty" : "list.empty");
+
+  return (
+    <AssetTable
+      pending={isPending || isRefreshing}
+      pageInfo={connection.pageInfo}
+      emptyLabel={emptyLabel}
+      isEmpty={connection.edges.length === 0}
+      selection={selection == null
+        ? undefined
+        : {
+            allSelected: visibleIds.length > 0 && selectedVisibleCount === visibleIds.length,
+            indeterminate: selectedVisibleCount > 0 && selectedVisibleCount < visibleIds.length,
+            disabled: visibleIds.length === 0,
+            onCheckedChange: checked => selection.onSelectVisible(visibleIds, checked),
+          }}
+      onPrevious={goPrevious}
+      onNext={goNext}
+    >
+      {connection.edges.map(edge => (
+        <InventoryAssetListItem
+          key={edge.node.id}
+          assetKey={edge.node}
+          deactivated={deactivated}
+          editing={editing}
+          selected={selectedIdSet.has(edge.node.id)}
+          onSelectedChange={selection == null
+            ? undefined
+            : checked => selection.onSelectedChange(edge.node.id, checked)}
+          onChanged={refetchCurrent}
+        />
+      ))}
+    </AssetTable>
+  );
+}

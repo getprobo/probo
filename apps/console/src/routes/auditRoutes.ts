@@ -47,6 +47,11 @@ export const auditRoutes = [
     ),
   },
   {
+    path: "audits/new",
+    Fallback: PageSkeleton,
+    Component: lazy(() => import("#/pages/organizations/audits/NewAuditPage")),
+  },
+  {
     path: "audits/:auditId",
     Fallback: PageSkeleton,
     loader: loaderFromQueryLoader(({ auditId }) =>

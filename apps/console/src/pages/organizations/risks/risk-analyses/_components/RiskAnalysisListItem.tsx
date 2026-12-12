@@ -67,7 +67,7 @@ export function RiskAnalysisListItem({
 
   return (
     <Tr
-      to={`/organizations/${organizationId}/risk-management/risk-analyses/${riskAnalysis.id}/treatment-plans`}
+      to={`/organizations/${organizationId}/risk-management/risk-analyses/${riskAnalysis.id}/mitigations`}
     >
       <Td className="w-72 min-w-48 max-w-72 font-medium wrap-break-word">
         {riskAnalysis.name}

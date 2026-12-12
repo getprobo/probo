@@ -39,44 +39,44 @@ export const homePageQuery = graphql`
       pendingSignatures: signableDocuments(
         organizationId: $organizationId
         filter: { signed: false }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
       }
       completedSignatures: signableDocuments(
         organizationId: $organizationId
         filter: { signed: true }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
       }
       pendingApprovals: approvableDocuments(
         organizationId: $organizationId
         filter: { approvalStates: [PENDING] }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
       }
       approvedDocuments: approvableDocuments(
         organizationId: $organizationId
         filter: { approvalStates: [APPROVED] }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
       }
       inProgressTasks: assignedTasks(
         organizationId: $organizationId
         filter: { state: IN_PROGRESS }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
       }
       todoTasks: assignedTasks(
         organizationId: $organizationId
         filter: { state: TODO }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
       }
       backlogTasks: assignedTasks(
         organizationId: $organizationId
         filter: { state: BACKLOG }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
       }
       ...GetStartedCard_viewer @arguments(organizationId: $organizationId)
       ...DocumentsDashboardCard_viewer @arguments(organizationId: $organizationId)

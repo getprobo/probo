@@ -4,11 +4,216 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.372.0] - 2026-12-11
+
+### Changed
+
+- An audit program's due date is the earliest start date among its open
+  audits whose audit period has not ended
+
+### Removed
+
+- **Breaking**: Audit program status is removed from the console and
+  the GraphQL and MCP schemas
+
+## [0.371.0] - 2026-12-10
+
+### Changed
+
+- The audit program details page replaces the certification cycle card
+  with an "Add audit" button in the audits section. The button opens the
+  new audit page with the program and its framework preselected. The
+  plan-next-audit dialog is removed while certification cycle logic is
+  deferred
+- Audit and audit program page headings, descriptions, and layout match
+  the v2 style
+
 ### Fixed
 
+- Reordering a compliance framework no longer shifts ranks in other
+  compliance portals when a tenant has several, which could fail the
+  rank uniqueness constraint on save
+
+## [0.370.0] - 2026-12-10
+
+### Added
+
+- Treatment plans are standalone objects of an organization with a
+  title, description, owner, and due date. A plan links many-to-many to
+  findings and to tasks, and never to internal controls. A finding
+  reaches its tasks, and a task its findings, through the plans they
+  share. Available on GraphQL, MCP, the `prb treatment-plan` command,
+  the n8n Treatment Plan resource, and a plans section with task
+  linking and progress on the finding page. The migration creates one
+  plan per finding that had linked tasks, so no existing link is lost
+- Compliance frameworks have a status, either Compliant or In progress.
+  The compliance portal shows an "In progress" badge on in-progress
+  framework tiles. In the console, operators toggle the status with a
+  switch and drag active frameworks to reorder them
+
+### Changed
+
+- The audit and audit program pages use the new UI. Creating an audit
+  or audit program happens on its own page instead of in a dialog.
+  Dropping a PDF on the Audits page opens the new audit page with the
+  file preselected
+
+### Removed
+
+- The direct finding-to-task mutations and MCP tools are removed. Link
+  findings and tasks through treatment plans instead. `Finding.tasks`
+  and `Task.findings` remain as read-only fields derived from the plans
+
+## [0.369.0] - 2026-12-10
+
+### Changed
+
+- Treatment plans are renamed to mitigations across the product. The
+  console moves from `/treatment-plans` to `/mitigations`, and the
+  GraphQL types, operations, and MCP tools use the `Mitigation` name.
+  The database migration renames the tables, columns, and enum type.
+  Entity type IDs are unchanged. Clients that call the old treatment
+  plan names or URLs must switch to the new ones
+
+## [0.368.0] - 2026-12-09
+
+### Added
+
+- HTTP routes share one rate-limit map. `PROBOD_API_RATE_LIMIT`, or
+  `api.rate-limit` in the config file, uses the same shape as the
+  GraphQL map. The `magic-link` entry is one budget for send, open,
+  and verify together. Without that entry, the group uses `default`.
+  When neither is set, the group allows 10 requests per 60 seconds
+  per client IP
+- Connector details list the health probes behind the current
+  connection status, the same way asset changes and device reports
+  are listed. Each probe shows the connection badge used on connector
+  cards, and an empty failure code shows as an em dash
+
+### Fixed
+
+- Integrations and access review pages no longer throw when a
+  connector has not been probed yet and its connection status is null
+- Access review source rows no longer stay in a loading placeholder
+  after their connection status has settled without a verdict
+
+## [0.367.0] - 2026-12-09
+
+### Added
+
+- Audit programs track one certificate cycle (initial certification,
+  surveillance, recertification) for a framework. A program holds the
+  certificate window and groups its audits, each with a free-text role
+  such as "Surveillance 1". Its cycle is computed on read: yearly slots
+  fulfilled by completed audits, the next audit due date, and a status
+  (not certified, certified, due soon, overdue, expiring, expired).
+  Planning the next audit creates it linked to the program. Available
+  on GraphQL, MCP, and in the console as a Programs tab under Audits
+- Connector health is probed in the background and each verdict is
+  recorded as a history event. A new connector is probed right after it
+  is created, and the connection status shows the stored verdict
+  instead of calling the provider on every read
+
+### Changed
+
+- Visitors with an unsigned NDA are sent to the NDA page right after a
+  document, report, file or bulk access request, including requests
+  resumed after sign-in. The console visitor status and access page now
+  say that the NDA is not signed yet and that visitors are asked to sign
+  when they request access
+- A failing console field now nulls only that field and adds an entry to
+  `errors`, instead of blanking the whole page or list
+
+### Fixed
+
+- A follow-up portal access request posts a new Slack message when the
+  existing one is more than 6 hours old, because Slack does not notify
+  on edits. The replaced message loses its actions and is marked as
+  superseded
+
+## [0.366.0] - 2026-12-08
+
+### Added
+
+- Inventory assets page in the console lists the assets found by
+  inventory sync, with details and filters, and replaces the old
+  dialog that only listed manual assets. Owners and admins of an
+  organization with asset inventory enabled can refresh the inventory,
+  which queues a sync for every connected account whose provider
+  supports asset sync (AWS) unless one is already queued or running
+- AWS inventory sync lists more assets: S3, Lambda, load balancers,
+  DynamoDB, EKS, ECS, API Gateway, RDS snapshots, subnet groups,
+  parameter groups and automated backups, plus the network they sit on
+  (VPCs, subnets, NAT and internet gateways, addresses, transit
+  gateways, peering, VPNs, VPC endpoints, security groups, Route 53
+  hosted zones). A kind the audit role cannot list fails on its own
+- `publishAssetList` accepts `assetIds` (MCP `asset_ids`) to publish only
+  the selected active assets. Omitted, it still publishes every active
+  asset
+- Compliance portal visitors can open the signed file beside the
+  certificate from the electronic signature download menu
+- Employee device rows show the serial number and agent version when
+  present. A revoked device, or one with a failed posture check, turns
+  red and names the failed checks or the revocation date. Employees can
+  read posture checks on devices they own
+- Tracing can be turned off. `PROBOD_TRACING_ENABLED=false`, or
+  `unit.tracing.enabled: false` in a hand-written config, keeps the
+  OTLP exporter from starting. Inbound W3C trace ids still reach the
+  logs. Unset, the exporter stays on
+
+### Changed
+
+- Local dev turns tracing off. `make dev-config` and the Lima sandbox
+  write `unit.tracing.enabled: false`. Re-run `make dev-config` to
+  pick that up. To export, set `PROBOD_TRACING_ENABLED=true` in `.env`,
+  re-run `make dev-config`, and start Tempo with
+  `COMPOSE_PROFILES=tracing make stack-up`. See CONTRIBUTING.md
+
+## [0.365.0] - 2026-12-07
+
+### Added
+
+- `exportDocumentPDF` console mutation and MCP tool that render the live
+  document as a PDF. A draft that was never published or sent for approval
+  can be exported, and a published document exports its unpublished edits
+  too, numbered as the next major version
+
+### Fixed
+
+- The console downloads a document in Draft or Pending Approval again. The
+  download exports the version pending approval, else the latest published
+  version, else the live draft. The dialog says which one it exports, hides
+  the signatures option for a draft, which has none, and a draft downloads
+  as `<title>-draft.pdf`
+- A bulk document export that includes a draft or a document pending
+  approval no longer fails
 - A document no longer appears twice in a visitor's access list on the
   compliance portal when a rejected or voided version shares the number of
   the published one
+- The finding page no longer fails with an error for an auditor who can read
+  the finding but not its tasks. The tasks load only for a person who can
+  list them
+- A streamed tool call that takes no parameters no longer fails with
+  "Invalid parameters" on Anthropic models, so the agent can use such a tool
+  in a streamed run
+- A conversation with Claude no longer stays stuck after its system prompt,
+  tools or earlier messages change. The refused reasoning is dropped and the
+  call is retried once
+- A run that pauses for approval, or whose checkpoint cannot be saved, fails
+  and retries instead of being parked with no way to resume it
+- A restored run whose sub-agent pauses for approval can be decided again
+  instead of waiting with no pending call, and a restore that fails partway no
+  longer runs an approved call a second time
+- OpenAI tools whose schema an MCP server leaves loose are no longer refused
+  with a 400 `invalid_function_parameters` error
+- OpenAI errors reported inside a streamed response, such as server errors and
+  rate limits, are retried as they are for other requests. An account out of
+  credits is no longer retried before it fails
+- The prompt-injection guardrail checks every new user message of a run, not
+  only the last one, and no longer lets every message through when the
+  provider does not serve its classifier model
+- An agent with an output type whose last turn was prose asks for its output
+  instead of failing to parse that prose
 
 ## [0.364.0] - 2026-12-04
 

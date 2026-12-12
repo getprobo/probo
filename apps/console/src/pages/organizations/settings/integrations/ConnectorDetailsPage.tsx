@@ -38,6 +38,7 @@ import { NotFoundError } from "#/lib/relay/errors";
 import { connectorAccountListQuery } from "./_components/ConnectorAccountList";
 import { ConnectorAccountsDrawer } from "./_components/ConnectorAccountsDrawer";
 import { ConnectorDocumentationLink } from "./_components/ConnectorDocumentationLink";
+import { ConnectorHealthHistory } from "./_components/ConnectorHealthHistory";
 import { ConnectorListItem } from "./_components/ConnectorListItem";
 import { ConnectorProviderName } from "./_components/ConnectorProviderName";
 import { createdConnectorId } from "./_lib/discoveredAccounts";
@@ -53,12 +54,13 @@ export const connectorDetailsPageQuery = graphql`
       __typename
       ... on Organization {
         canCreateConnector: permission(action: "core:connector:create")
-        connectors(filter: { providers: [$provider] }) {
+        connectors(filter: { providers: [$provider] }) @required(action: THROW) {
           id
           provider
-          displayName
+          displayName @required(action: THROW)
           ...ConnectorDocumentationLink_connector
           ...ConnectorListItem_connector
+          ...ConnectorHealthHistory_connector
         }
       }
     }
@@ -109,7 +111,7 @@ export function ConnectorDetailsPage({ queryRef }: ConnectorDetailsPageProps) {
     throw new NotFoundError(t("detailsPage.notFound"));
   }
 
-  const { root, back, header, intro, title, grid } = connectorDetailsPage();
+  const { root, back, header, intro, title, grid, histories } = connectorDetailsPage();
 
   function clearCreatedState() {
     if (createdConnectorId(location.state) == null) {
@@ -184,6 +186,15 @@ export function ConnectorDetailsPage({ queryRef }: ConnectorDetailsPageProps) {
                 void navigate(integrationListPath(organizationId));
               }
             }}
+          />
+        ))}
+      </div>
+      <div className={histories()}>
+        {connectors.map(connector => (
+          <ConnectorHealthHistory
+            key={connector.id}
+            connector={connector}
+            labeled={connectors.length > 1}
           />
         ))}
       </div>

@@ -948,7 +948,8 @@ FOR UPDATE SKIP LOCKED;
 // account for provider whose organization has asset inventory enabled and
 // whose latest finished asset sync is at least dueBefore old, or that has
 // no sync yet. A recent stale failure below maxStaleAttempts is due
-// immediately. The row is locked so two workers cannot claim it.
+// immediately. A queued or running sync is never claimed here. The row
+// is locked so two workers cannot claim it.
 // onlyAccount restricts the claim to one account.
 func (a *ConnectorAccount) LoadNextDueForAssetSyncForUpdateSkipLocked(
 	ctx context.Context,
@@ -980,6 +981,7 @@ func (a *ConnectorAccount) LoadNextDueForAssetSyncForUpdateSkipLocked(
 		"due_before":              dueBefore,
 		"stale_error":             staleError,
 		"max_stale_attempts":      maxStaleAttempts,
+		"queued_status":           AssetSyncStatusQueued,
 		"running_status":          AssetSyncStatusRunning,
 		"succeeded_status":        AssetSyncStatusSucceeded,
 		"failed_status":           AssetSyncStatusFailed,
@@ -1013,9 +1015,12 @@ WHERE
     )
     AND NOT EXISTS (
         SELECT 1
-        FROM asset_syncs running
-        WHERE running.connector_account_id = a.id
-            AND running.status = @running_status::asset_sync_status
+        FROM asset_syncs open
+        WHERE open.connector_account_id = a.id
+            AND open.status IN (
+                @queued_status::asset_sync_status,
+                @running_status::asset_sync_status
+            )
     )
     AND NOT EXISTS (
         SELECT 1

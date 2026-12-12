@@ -35,7 +35,7 @@ const documentSuggestionListItemFragment = graphql`
   fragment DocumentSuggestionListItem_thread on DocumentCommentThread {
     suggestion {
       createdAt
-      author {
+      author @required(action: THROW) {
         ...DocumentReviewAuthor_profile
       }
       canAccept: permission(action: "core:document:suggest-accept")

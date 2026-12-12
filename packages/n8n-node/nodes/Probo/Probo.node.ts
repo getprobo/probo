@@ -158,6 +158,11 @@ export class Probo implements INodeType {
 						description: 'View audit log entries',
 					},
 					{
+						name: 'Audit Program',
+						value: 'auditProgram',
+						description: 'Manage audit programs (certificate cycles)',
+					},
+					{
 						name: 'Business Function',
 						value: 'businessFunction',
 						description: 'Manage business functions',
@@ -171,6 +176,11 @@ export class Probo implements INodeType {
 						name: 'Connector',
 						value: 'connector',
 						description: 'Manage connectors and connector accounts',
+					},
+					{
+						name: 'Connector Health Event',
+						value: 'connectorHealthEvent',
+						description: 'Read background connector health probe results',
 					},
 					{
 						name: 'Control',
@@ -251,6 +261,11 @@ export class Probo implements INodeType {
 						name: 'Internal Control',
 						value: 'internalControl',
 						description: 'Manage internal controls',
+					},
+					{
+						name: 'Mitigation',
+						value: 'mitigation',
+						description: 'Manage mitigations',
 					},
 					{
 						name: 'Obligation',
@@ -335,7 +350,7 @@ export class Probo implements INodeType {
 					{
 						name: 'Treatment Plan',
 						value: 'treatmentPlan',
-						description: 'Manage treatment plans',
+						description: 'Manage treatment plans linked to findings and tasks',
 					},
 					{
 						name: 'User',

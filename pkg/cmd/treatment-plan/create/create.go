@@ -26,7 +26,6 @@ import (
 
 	"github.com/charmbracelet/huh"
 	"github.com/spf13/cobra"
-	"go.probo.inc/probo/pkg/cli/api"
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
 )
 
@@ -36,13 +35,7 @@ mutation TreatmentPlanCreate($input: CreateTreatmentPlanInput!) {
     treatmentPlanEdge {
       node {
         id
-        treatment
-        inherentLikelihood
-        inherentImpact
-        inherentRiskScore
-        residualLikelihood
-        residualImpact
-        residualRiskScore
+        title
       }
     }
   }
@@ -53,14 +46,8 @@ type createResponse struct {
 	CreateTreatmentPlan struct {
 		TreatmentPlanEdge struct {
 			Node struct {
-				ID                 string `json:"id"`
-				Treatment          string `json:"treatment"`
-				InherentLikelihood int    `json:"inherentLikelihood"`
-				InherentImpact     int    `json:"inherentImpact"`
-				InherentRiskScore  int    `json:"inherentRiskScore"`
-				ResidualLikelihood int    `json:"residualLikelihood"`
-				ResidualImpact     int    `json:"residualImpact"`
-				ResidualRiskScore  int    `json:"residualRiskScore"`
+				ID    string `json:"id"`
+				Title string `json:"title"`
 			} `json:"node"`
 		} `json:"treatmentPlanEdge"`
 	} `json:"createTreatmentPlan"`
@@ -68,84 +55,39 @@ type createResponse struct {
 
 func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagRisk               string
-		flagRiskAnalysis       string
-		flagTreatment          string
-		flagOwner              string
-		flagInherentLikelihood int
-		flagInherentImpact     int
-		flagResidualLikelihood int
-		flagResidualImpact     int
+		flagOrg         string
+		flagFinding     string
+		flagTitle       string
+		flagDescription string
+		flagOwner       string
+		flagDueDate     string
 	)
 
 	cmd := &cobra.Command{
 		Use:   "create",
-		Short: "Create a new treatment plan",
+		Short: "Create a treatment plan",
 		Example: `  # Create a treatment plan interactively
-  prb treatment-plan create --inherent-likelihood 3 --inherent-impact 4
+  prb treatment-plan create
 
-  # Create a treatment plan non-interactively
-  prb treatment-plan create --risk <id> --risk-analysis <id> --treatment MITIGATED --owner <id> --inherent-likelihood 3 --inherent-impact 4`,
+  # Create a treatment plan linked to a finding
+  prb treatment-plan create --finding <id> --title "Restore access reviews" --owner <id> --due-date 2027-01-15T00:00:00Z`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := f.Config()
+			client, hc, err := f.GraphQLClient(cmdutil.ConsoleEndpoint)
 			if err != nil {
 				return err
 			}
 
-			host, hc, err := cfg.DefaultHost()
+			flagOrg, err = cmdutil.ResolveOrganization(flagOrg, hc.Organization)
 			if err != nil {
 				return err
 			}
-
-			client := api.NewClient(
-				host,
-				hc.Token,
-				"/api/console/v1/graphql",
-				cfg.HTTPTimeoutDuration(),
-				cmdutil.TokenRefreshOption(cfg, host, hc),
-			)
 
 			if f.IOStreams.IsInteractive() {
-				if flagRisk == "" {
+				if flagTitle == "" {
 					err := huh.NewInput().
-						Title("Risk ID").
-						Value(&flagRisk).
-						Run()
-					if err != nil {
-						return err
-					}
-				}
-
-				if flagRiskAnalysis == "" {
-					err := huh.NewInput().
-						Title("Risk analysis ID").
-						Value(&flagRiskAnalysis).
-						Run()
-					if err != nil {
-						return err
-					}
-				}
-
-				if flagTreatment == "" {
-					err := huh.NewSelect[string]().
-						Title("Treatment").
-						Options(
-							huh.NewOption("Mitigated", "MITIGATED"),
-							huh.NewOption("Accepted", "ACCEPTED"),
-							huh.NewOption("Avoided", "AVOIDED"),
-							huh.NewOption("Transferred", "TRANSFERRED"),
-						).
-						Value(&flagTreatment).
-						Run()
-					if err != nil {
-						return err
-					}
-				}
-
-				if flagOwner == "" {
-					err := huh.NewInput().
-						Title("Owner profile ID").
-						Value(&flagOwner).
+						Title("Title").
+						Value(&flagTitle).
 						Run()
 					if err != nil {
 						return err
@@ -153,37 +95,29 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 				}
 			}
 
-			if flagRisk == "" {
-				return fmt.Errorf("risk is required; pass --risk or run interactively")
-			}
-
-			if flagRiskAnalysis == "" {
-				return fmt.Errorf("risk analysis is required; pass --risk-analysis or run interactively")
-			}
-
-			if flagTreatment == "" {
-				return fmt.Errorf("treatment is required; pass --treatment or run interactively")
-			}
-
-			if flagOwner == "" {
-				return fmt.Errorf("owner is required; pass --owner or run interactively")
+			if flagTitle == "" {
+				return fmt.Errorf("title is required; pass --title or run interactively")
 			}
 
 			input := map[string]any{
-				"riskId":             flagRisk,
-				"riskAnalysisId":     flagRiskAnalysis,
-				"treatment":          flagTreatment,
-				"ownerId":            flagOwner,
-				"inherentLikelihood": flagInherentLikelihood,
-				"inherentImpact":     flagInherentImpact,
+				"organizationId": flagOrg,
+				"title":          flagTitle,
 			}
 
-			if cmd.Flags().Changed("residual-likelihood") {
-				input["residualLikelihood"] = flagResidualLikelihood
+			if flagFinding != "" {
+				input["findingId"] = flagFinding
 			}
 
-			if cmd.Flags().Changed("residual-impact") {
-				input["residualImpact"] = flagResidualImpact
+			if flagDescription != "" {
+				input["description"] = flagDescription
+			}
+
+			if flagOwner != "" {
+				input["ownerId"] = flagOwner
+			}
+
+			if flagDueDate != "" {
+				input["dueDate"] = flagDueDate
 			}
 
 			data, err := client.Do(
@@ -210,17 +144,12 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 		},
 	}
 
-	cmd.Flags().StringVar(&flagRisk, "risk", "", "Risk ID (required)")
-	cmd.Flags().StringVar(&flagRiskAnalysis, "risk-analysis", "", "Risk analysis ID (required)")
-	cmd.Flags().StringVar(&flagTreatment, "treatment", "", "Treatment: MITIGATED, ACCEPTED, AVOIDED, TRANSFERRED (required)")
-	cmd.Flags().StringVar(&flagOwner, "owner", "", "Owner profile ID (required)")
-	cmd.Flags().IntVar(&flagInherentLikelihood, "inherent-likelihood", 0, "Inherent likelihood (required)")
-	cmd.Flags().IntVar(&flagInherentImpact, "inherent-impact", 0, "Inherent impact (required)")
-	cmd.Flags().IntVar(&flagResidualLikelihood, "residual-likelihood", 0, "Residual likelihood")
-	cmd.Flags().IntVar(&flagResidualImpact, "residual-impact", 0, "Residual impact")
-
-	_ = cmd.MarkFlagRequired("inherent-likelihood")
-	_ = cmd.MarkFlagRequired("inherent-impact")
+	cmdutil.AddOrganizationFlag(cmd, &flagOrg, "Organization ID")
+	cmd.Flags().StringVar(&flagFinding, "finding", "", "Finding ID to link the plan to")
+	cmd.Flags().StringVar(&flagTitle, "title", "", "Plan title (required)")
+	cmd.Flags().StringVar(&flagDescription, "description", "", "Plan description")
+	cmd.Flags().StringVar(&flagOwner, "owner", "", "Owner profile ID")
+	cmd.Flags().StringVar(&flagDueDate, "due-date", "", "Due date (RFC3339)")
 
 	return cmd
 }

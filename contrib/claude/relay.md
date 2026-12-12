@@ -261,6 +261,8 @@ const logoUrl = organization.logo?.downloadUrl ?? undefined; // logo stays optio
 
 Do **not** reach for `@required` to silence nullability on fields that are *genuinely* optional (an avatar, a logo, a description that may be empty). Those keep their nullable type and get a real empty/fallback state. Likewise, never select a field, mark it `@required(action: THROW)`, and rely on the throw as control flow for an expected-empty case — that is an error path, not a branch. And there is no need to annotate fields the schema already declares non-null (`String!`, `Organization!`).
 
+Console fields loaded by a resolver are nullable in the schema, so that one failing resolver nulls only its own field (see [`graphql.md`](graphql.md)). A query or fragment that cannot render without such a field marks it `@required(action: THROW)`. A failing resolver then reaches the nearest error boundary, as it did before the field became nullable. A section that can render without the field leaves it nullable and shows its own fallback instead. The Relay compiler rejects `@required` directly inside a mutation or subscription selection, so read nullable fields there as nullable.
+
 ### Node type guards
 
 A `node(id:)` query resolves to an interface (`Node`), so the page must narrow it

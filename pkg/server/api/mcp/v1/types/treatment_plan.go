@@ -24,95 +24,94 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
-	"go.probo.inc/probo/pkg/riskmanagement"
 )
 
-func NewTreatmentPlan(tp *coredata.TreatmentPlan, progress riskmanagement.TreatmentProgress) *TreatmentPlan {
-	netLikelihood, netImpact, netRiskScore := riskmanagement.NetScores(tp, progress)
-
+func NewTreatmentPlan(p *coredata.TreatmentPlan) *TreatmentPlan {
 	return &TreatmentPlan{
-		ID:                             tp.ID,
-		OrganizationID:                 tp.OrganizationID,
-		RiskID:                         tp.RiskID,
-		RiskAnalysisID:                 tp.RiskAnalysisID,
-		Treatment:                      tp.Treatment,
-		Category:                       tp.Category,
-		OwnerID:                        tp.OwnerID,
-		InherentLikelihood:             tp.InherentLikelihood,
-		InherentImpact:                 tp.InherentImpact,
-		InherentRiskScore:              tp.InherentRiskScore,
-		ResidualLikelihood:             tp.ResidualLikelihood,
-		ResidualImpact:                 tp.ResidualImpact,
-		ResidualRiskScore:              tp.ResidualRiskScore,
-		NetLikelihood:                  netLikelihood,
-		NetImpact:                      netImpact,
-		NetRiskScore:                   netRiskScore,
-		InternalControlsTotal:          progress.Total,
-		InternalControlsDone:           progress.Done,
-		InternalControlsInProgress:     progress.InProgress,
-		InternalControlsNotImplemented: progress.NotImplemented,
-		CreatedAt:                      tp.CreatedAt,
-		UpdatedAt:                      tp.UpdatedAt,
+		ID:             p.ID,
+		OrganizationID: p.OrganizationID,
+		Title:          p.Title,
+		Description:    p.Description,
+		OwnerID:        p.OwnerID,
+		DueDate:        p.DueDate,
+		CreatedAt:      p.CreatedAt,
+		UpdatedAt:      p.UpdatedAt,
 	}
-}
-
-func NewTreatmentPlanAsOf(
-	tp *coredata.TreatmentPlan,
-	progress riskmanagement.TreatmentProgress,
-	internalControls []riskmanagement.RiskAnalysisMatrixInternalControl,
-) *TreatmentPlan {
-	plan := NewTreatmentPlan(tp, progress)
-	plan.InternalControls = newTreatmentPlanInternalControls(internalControls)
-
-	return plan
-}
-
-func newTreatmentPlanInternalControls(
-	internalControls []riskmanagement.RiskAnalysisMatrixInternalControl,
-) []*TreatmentPlanInternalControl {
-	items := make([]*TreatmentPlanInternalControl, 0, len(internalControls))
-	for _, internalControl := range internalControls {
-		items = append(items, &TreatmentPlanInternalControl{
-			ID:    internalControl.ID,
-			Name:  internalControl.Name,
-			State: internalControl.State,
-		})
-	}
-
-	return items
 }
 
 func NewListTreatmentPlansOutput(
-	p *page.Page[*coredata.TreatmentPlan, coredata.TreatmentPlanOrderField],
-	progressByID map[gid.GID]riskmanagement.TreatmentProgress,
+	planPage *page.Page[*coredata.TreatmentPlan, coredata.TreatmentPlanOrderField],
 ) ListTreatmentPlansOutput {
-	return NewListTreatmentPlansAsOfOutput(p, progressByID, nil)
-}
-
-func NewListTreatmentPlansAsOfOutput(
-	p *page.Page[*coredata.TreatmentPlan, coredata.TreatmentPlanOrderField],
-	progressByID map[gid.GID]riskmanagement.TreatmentProgress,
-	internalControlsByID map[gid.GID][]riskmanagement.RiskAnalysisMatrixInternalControl,
-) ListTreatmentPlansOutput {
-	items := make([]*TreatmentPlan, 0, len(p.Data))
-	for _, v := range p.Data {
-		if internalControlsByID != nil {
-			items = append(items, NewTreatmentPlanAsOf(v, progressByID[v.ID], internalControlsByID[v.ID]))
-			continue
-		}
-
-		items = append(items, NewTreatmentPlan(v, progressByID[v.ID]))
+	plans := make([]*TreatmentPlan, 0, len(planPage.Data))
+	for _, v := range planPage.Data {
+		plans = append(plans, NewTreatmentPlan(v))
 	}
 
 	var nextCursor *page.CursorKey
 
-	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+	if len(planPage.Data) > 0 {
+		cursorKey := planPage.Data[len(planPage.Data)-1].CursorKey(planPage.Cursor.OrderBy.Field)
 		nextCursor = &cursorKey
 	}
 
 	return ListTreatmentPlansOutput{
 		NextCursor:     nextCursor,
-		TreatmentPlans: items,
+		TreatmentPlans: plans,
 	}
+}
+
+func NewListFindingTreatmentPlansOutput(
+	planPage *page.Page[*coredata.TreatmentPlan, coredata.TreatmentPlanOrderField],
+) ListFindingTreatmentPlansOutput {
+	plans := make([]*TreatmentPlan, 0, len(planPage.Data))
+	for _, v := range planPage.Data {
+		plans = append(plans, NewTreatmentPlan(v))
+	}
+
+	var nextCursor *page.CursorKey
+
+	if len(planPage.Data) > 0 {
+		cursorKey := planPage.Data[len(planPage.Data)-1].CursorKey(planPage.Cursor.OrderBy.Field)
+		nextCursor = &cursorKey
+	}
+
+	return ListFindingTreatmentPlansOutput{
+		NextCursor:     nextCursor,
+		TreatmentPlans: plans,
+	}
+}
+
+func NewListTaskTreatmentPlansOutput(
+	planPage *page.Page[*coredata.TreatmentPlan, coredata.TreatmentPlanOrderField],
+) ListTaskTreatmentPlansOutput {
+	plans := make([]*TreatmentPlan, 0, len(planPage.Data))
+	for _, v := range planPage.Data {
+		plans = append(plans, NewTreatmentPlan(v))
+	}
+
+	var nextCursor *page.CursorKey
+
+	if len(planPage.Data) > 0 {
+		cursorKey := planPage.Data[len(planPage.Data)-1].CursorKey(planPage.Cursor.OrderBy.Field)
+		nextCursor = &cursorKey
+	}
+
+	return ListTaskTreatmentPlansOutput{
+		NextCursor:     nextCursor,
+		TreatmentPlans: plans,
+	}
+}
+
+func NewListTreatmentPlanFindingsOutput(
+	findingPage *page.Page[*coredata.Finding, coredata.FindingOrderField],
+) ListTreatmentPlanFindingsOutput {
+	return ListTreatmentPlanFindingsOutput(NewListFindingsOutput(findingPage))
+}
+
+func NewListTreatmentPlanTasksOutput(
+	taskPage *page.Page[*coredata.Task, coredata.TaskOrderField],
+	links map[gid.GID]*coredata.TaskExternalLink,
+	internalControlIDs map[gid.GID][]gid.GID,
+) ListTreatmentPlanTasksOutput {
+	return ListTreatmentPlanTasksOutput(NewListFindingTasksOutput(taskPage, links, internalControlIDs))
 }

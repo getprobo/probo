@@ -29,6 +29,106 @@ import (
 	"go.probo.inc/probo/pkg/itam"
 )
 
+func TestITAMPolicySet_DeviceOwnerCanListOwnPostures(t *testing.T) {
+	t.Parallel()
+
+	tenantID := gid.NewTenantID()
+	organizationID := gid.New(tenantID, 1)
+	otherOrganizationID := gid.New(gid.NewTenantID(), 1)
+	identityID := gid.New(tenantID, 2)
+	otherIdentityID := gid.New(tenantID, 3)
+	evaluator := policy.NewEvaluator()
+
+	roles := []string{
+		"EMPLOYEE",
+		"COMPLIANCE_PORTAL_MANAGER",
+		"COMPLIANCE_PORTAL_ACCESS_MANAGER",
+	}
+
+	for _, role := range roles {
+		t.Run(role, func(t *testing.T) {
+			t.Parallel()
+
+			policies := itam.ITAMPolicySet().RolePolicies[role]
+
+			t.Run("own device", func(t *testing.T) {
+				t.Parallel()
+
+				result := evaluator.Evaluate(
+					policy.AuthorizationRequest{
+						Principal: identityID,
+						Resource:  organizationID,
+						Action:    itam.ActionDevicePostureList,
+						ConditionContext: policy.ConditionContext{
+							Principal: map[string]string{
+								"id":              identityID.String(),
+								"organization_id": organizationID.String(),
+							},
+							Resource: map[string]string{
+								"organization_id": organizationID.String(),
+								"owner_id":        identityID.String(),
+							},
+						},
+					},
+					policies,
+				)
+
+				assert.True(t, result.IsAllowed())
+			})
+
+			t.Run("another owner", func(t *testing.T) {
+				t.Parallel()
+
+				result := evaluator.Evaluate(
+					policy.AuthorizationRequest{
+						Principal: identityID,
+						Resource:  organizationID,
+						Action:    itam.ActionDevicePostureList,
+						ConditionContext: policy.ConditionContext{
+							Principal: map[string]string{
+								"id":              identityID.String(),
+								"organization_id": organizationID.String(),
+							},
+							Resource: map[string]string{
+								"organization_id": organizationID.String(),
+								"owner_id":        otherIdentityID.String(),
+							},
+						},
+					},
+					policies,
+				)
+
+				assert.False(t, result.IsAllowed())
+			})
+
+			t.Run("other organization", func(t *testing.T) {
+				t.Parallel()
+
+				result := evaluator.Evaluate(
+					policy.AuthorizationRequest{
+						Principal: identityID,
+						Resource:  otherOrganizationID,
+						Action:    itam.ActionDevicePostureList,
+						ConditionContext: policy.ConditionContext{
+							Principal: map[string]string{
+								"id":              identityID.String(),
+								"organization_id": organizationID.String(),
+							},
+							Resource: map[string]string{
+								"organization_id": otherOrganizationID.String(),
+								"owner_id":        identityID.String(),
+							},
+						},
+					},
+					policies,
+				)
+
+				assert.False(t, result.IsAllowed())
+			})
+		})
+	}
+}
+
 func TestITAMPolicySet_CompliancePortalRolesCanListEmployeeDevices(t *testing.T) {
 	t.Parallel()
 

@@ -45,7 +45,7 @@ export const cookieBannerTranslationsPageQuery = graphql`
         id
         defaultLanguage
         showBranding
-        translations {
+        translations @required(action: THROW) {
           id
           language
           translations

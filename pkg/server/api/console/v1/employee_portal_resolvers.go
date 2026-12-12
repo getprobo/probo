@@ -117,83 +117,83 @@ func (r *employeePortalResolver) Documents(ctx context.Context, obj *types.Emplo
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *employeePortalConnectionResolver) TotalCount(ctx context.Context, obj *types.EmployeePortalConnection) (int, error) {
+func (r *employeePortalConnectionResolver) TotalCount(ctx context.Context, obj *types.EmployeePortalConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, employeeportalmgmt.ActionEmployeePortalList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.employeePortal.CountForOrganizationID(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count employee portals", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Title is the resolver for the title field.
-func (r *employeePortalDocumentResolver) Title(ctx context.Context, obj *types.EmployeePortalDocument) (string, error) {
+func (r *employeePortalDocumentResolver) Title(ctx context.Context, obj *types.EmployeePortalDocument) (*string, error) {
 	if _, err := r.authorize(ctx, obj.ID, employeeportalmgmt.ActionEmployeePortalGet); err != nil {
-		return "", err
+		return nil, err
 	}
 
 	version, err := r.publishedVersion(ctx, obj.DocumentID)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
-	return version.Title, nil
+	return new(version.Title), nil
 }
 
 // DocumentType is the resolver for the documentType field.
-func (r *employeePortalDocumentResolver) DocumentType(ctx context.Context, obj *types.EmployeePortalDocument) (coredata.DocumentType, error) {
+func (r *employeePortalDocumentResolver) DocumentType(ctx context.Context, obj *types.EmployeePortalDocument) (*coredata.DocumentType, error) {
 	if _, err := r.authorize(ctx, obj.ID, employeeportalmgmt.ActionEmployeePortalGet); err != nil {
-		return "", err
+		return nil, err
 	}
 
 	version, err := r.publishedVersion(ctx, obj.DocumentID)
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
-	return version.DocumentType, nil
+	return new(version.DocumentType), nil
 }
 
 // PublishedVersionID is the resolver for the publishedVersionId field.
-func (r *employeePortalDocumentResolver) PublishedVersionID(ctx context.Context, obj *types.EmployeePortalDocument) (gid.GID, error) {
+func (r *employeePortalDocumentResolver) PublishedVersionID(ctx context.Context, obj *types.EmployeePortalDocument) (*gid.GID, error) {
 	if _, err := r.authorize(ctx, obj.ID, employeeportalmgmt.ActionEmployeePortalGet); err != nil {
-		return gid.Nil, err
+		return nil, err
 	}
 
 	version, err := r.publishedVersion(ctx, obj.DocumentID)
 	if err != nil {
-		return gid.Nil, err
+		return nil, err
 	}
 
-	return version.ID, nil
+	return new(version.ID), nil
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *employeePortalDocumentConnectionResolver) TotalCount(ctx context.Context, obj *types.EmployeePortalDocumentConnection) (int, error) {
+func (r *employeePortalDocumentConnectionResolver) TotalCount(ctx context.Context, obj *types.EmployeePortalDocumentConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, employeeportalmgmt.ActionEmployeePortalGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.employeePortal.CountDocuments(ctx, scope, obj.ParentID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return 0, gqlx.NotFoundf(ctx, "employee portal %q not found", obj.ParentID)
+			return nil, gqlx.NotFoundf(ctx, "employee portal %q not found", obj.ParentID)
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot count employee portal documents", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // UpdateEmployeePortal is the resolver for the updateEmployeePortal field.
