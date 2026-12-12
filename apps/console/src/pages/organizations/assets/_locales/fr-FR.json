@@ -215,6 +215,15 @@
       "region": "Région",
       "tags": "Étiquettes"
     },
+    "tagsEditor": {
+      "add": "Ajouter une étiquette",
+      "remove": "Retirer {{name}}",
+      "create": "Créer « {{name}} »",
+      "empty": "Aucune étiquette correspondante",
+      "errors": {
+        "save": "Impossible de mettre à jour les étiquettes"
+      }
+    },
     "placeholders": {
       "owner": "Aucun propriétaire",
       "noOwner": "Aucun propriétaire"

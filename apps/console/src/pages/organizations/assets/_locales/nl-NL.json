@@ -216,6 +216,15 @@
       "region": "Regio",
       "tags": "Tags"
     },
+    "tagsEditor": {
+      "add": "Tag toevoegen",
+      "remove": "{{name}} verwijderen",
+      "create": "Maak \"{{name}}\"",
+      "empty": "Geen overeenkomende tags",
+      "errors": {
+        "save": "De tags konden niet worden bijgewerkt"
+      }
+    },
     "placeholders": {
       "owner": "Geen eigenaar",
       "noOwner": "Geen eigenaar"
