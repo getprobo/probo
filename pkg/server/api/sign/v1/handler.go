@@ -1003,6 +1003,7 @@ func (h *Handler) handleRevokeAcceptance(w http.ResponseWriter, r *http.Request)
 		}
 
 		var cfg coredata.DocumentSigningConfig
+
 		cfgScope := coredata.NewScopeFromObjectID(stored.SigningConfigID)
 		if err := cfg.LoadByID(ctx, conn, cfgScope, stored.SigningConfigID); err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
