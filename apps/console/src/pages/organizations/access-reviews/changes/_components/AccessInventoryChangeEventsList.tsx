@@ -32,10 +32,9 @@ import { useTranslation } from "react-i18next";
 import { useRefetchableFragment, useRelayEnvironment } from "react-relay";
 import { fetchQuery, graphql } from "relay-runtime";
 
-import type { AccessInventoryChangeEventsListSourcesQuery } from "#/__generated__/core/AccessInventoryChangeEventsListSourcesQuery.graphql";
-
 import type { AccessInventoryChangeEventsList_organization$key } from "#/__generated__/core/AccessInventoryChangeEventsList_organization.graphql";
 import type { AccessInventoryChangeEventsListRefetchQuery } from "#/__generated__/core/AccessInventoryChangeEventsListRefetchQuery.graphql";
+import type { AccessInventoryChangeEventsListSourcesQuery } from "#/__generated__/core/AccessInventoryChangeEventsListSourcesQuery.graphql";
 import type { CursorPaginationVariables } from "#/lib/relay/useCursorPagination";
 import { useCursorPagination } from "#/lib/relay/useCursorPagination";
 
