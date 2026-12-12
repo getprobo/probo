@@ -556,3 +556,33 @@ func TestBuildRiskAnalysisDocument_UsesConfiguredBands(t *testing.T) {
 	assert.Contains(t, content, "range 1–25")
 	assert.NotContains(t, content, "Critical")
 }
+
+func TestBuildRiskAnalysisDocument_DefinitionsFollowMatrixSize(t *testing.T) {
+	t.Parallel()
+
+	content, err := probo.BuildRiskAnalysisDocument(
+		docgen.RiskAnalysisData{
+			Title:    "Four by four",
+			MaxScore: 16,
+			Matrix:   riskAnalysisMatrixFixture(4),
+			Likelihoods: []docgen.RiskAnalysisScaleLevel{
+				{Value: 1, Label: "Unlikely"},
+				{Value: 2, Label: "Possible"},
+				{Value: 3, Label: "Likely"},
+				{Value: 4, Label: "Almost certain"},
+			},
+			Impacts: []docgen.RiskAnalysisScaleLevel{
+				{Value: 1, Label: "Low"},
+				{Value: 2, Label: "Medium"},
+				{Value: 3, Label: "High"},
+				{Value: 4, Label: "Critical"},
+			},
+		},
+	)
+	require.NoError(t, err)
+	assert.Contains(t, content, "4 — Almost certain")
+	assert.Contains(t, content, "4 — Critical")
+	assert.Contains(t, content, "range 1–16")
+	assert.NotContains(t, content, "5 — Frequent")
+	assert.NotContains(t, content, "5 — Catastrophic")
+}
