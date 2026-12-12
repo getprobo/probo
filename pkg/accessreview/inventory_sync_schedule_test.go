@@ -690,8 +690,7 @@ func TestInventorySyncScheduler_EnqueuesDueMembershipsSource(t *testing.T) {
 	}))
 
 	h := &inventorySyncSchedulerHandler{svc: svc, pg: client, logger: logger}
-	claimed, err := h.Claim(ctx)
-	require.NoError(t, err)
+	claimed := claimDueInventorySyncSchedule(t, ctx, client, h, fx.scope, fx.sourceID)
 	assert.Equal(t, fx.sourceID, claimed.ID)
 
 	inflight := &coredata.AccessSourceSyncRun{}
