@@ -31,7 +31,6 @@ import { accessInventoryGrantChangeEventListItem } from "./variants";
 
 const accessInventoryGrantChangeEventListItemFragment = graphql`
   fragment AccessInventoryGrantChangeEventListItem_event on AccessInventoryChangeEvent {
-    id
     changeType
     entitlementKey
     effectiveAt
