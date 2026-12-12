@@ -34,10 +34,8 @@ export const tagList = tv({
     measureItem: "inline-flex shrink-0",
     empty: "text-1 text-sand-11",
     trigger: [
-      "group relative z-1 inline-flex shrink-0 cursor-pointer items-center rounded-1 border",
-      "border-sand-6 bg-sand-1 px-1.5 py-0.5 pointer-events-auto outline-none",
-      "hover:bg-sand-3 data-popup-open:bg-sand-3",
-      "focus-visible:ring-2 focus-visible:ring-sand-8 focus-visible:ring-offset-1 focus-visible:ring-offset-sand-1",
+      "group relative z-1 inline-flex shrink-0 items-center rounded-1 border",
+      "border-sand-6 bg-sand-1 px-1.5 py-0.5 outline-none",
     ],
     dots: "inline-flex items-center",
     count: "ms-1 text-1 text-sand-11",
@@ -46,6 +44,23 @@ export const tagList = tv({
     menu: "flex flex-col",
     menuItem: "flex min-w-0 items-center gap-2 py-1",
     name: "min-w-0 text-1 text-sand-12",
+  },
+  variants: {
+    overflow: {
+      popover: {
+        trigger: [
+          "cursor-pointer pointer-events-auto",
+          "hover:bg-sand-3 data-popup-open:bg-sand-3",
+          "focus-visible:ring-2 focus-visible:ring-sand-8 focus-visible:ring-offset-1 focus-visible:ring-offset-sand-1",
+        ],
+      },
+      static: {
+        trigger: "pointer-events-none",
+      },
+    },
+  },
+  defaultVariants: {
+    overflow: "popover",
   },
 });
 

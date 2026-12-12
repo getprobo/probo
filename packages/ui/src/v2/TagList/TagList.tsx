@@ -38,12 +38,14 @@ export type TagListProps = {
     overflowHeader: (count: number) => string;
     overflowTrigger: (count: number, names: string[]) => string;
   };
+  // "static" keeps the chips and the +N count, and does not open a popover.
+  overflow?: "popover" | "static";
 };
 
-export function TagList({ tags, labels }: TagListProps) {
+export function TagList({ tags, labels, overflow = "popover" }: TagListProps) {
   const signature = JSON.stringify(tags.map(tag => [tag.id, tag.name, tag.color]));
   const { rootRef, measureRef, visibleCount } = useTagListFit(signature);
-  const { frame, row, item, measure, measureItem, empty, trigger } = tagList();
+  const { frame, row, item, measure, measureItem, empty, trigger } = tagList({ overflow });
 
   if (tags.length === 0) {
     return <span className={empty()}>{EMPTY_MARKER}</span>;
@@ -82,7 +84,20 @@ export function TagList({ tags, labels }: TagListProps) {
         ))}
         {hidden.length > 0 && (
           <li className={item()}>
-            <TagListOverflow tags={hidden} labels={labels} />
+            {overflow === "popover"
+              ? <TagListOverflow tags={hidden} labels={labels} />
+              : (
+                  <span
+                    role="img"
+                    className={trigger()}
+                    aria-label={labels.overflowTrigger(
+                      hidden.length,
+                      hidden.map(tag => tag.name),
+                    )}
+                  >
+                    <TagListOverflowFace tags={hidden} />
+                  </span>
+                )}
           </li>
         )}
       </ul>
