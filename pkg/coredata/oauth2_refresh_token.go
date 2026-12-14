@@ -44,8 +44,25 @@ type (
 		CreatedAt     time.Time    `db:"created_at"`
 		ExpiresAt     time.Time    `db:"expires_at"`
 		RevokedAt     *time.Time   `db:"revoked_at"`
+		FamilyID      *gid.GID     `db:"family_id"`
+		ReplacedByID  *gid.GID     `db:"replaced_by_id"`
 	}
 )
+
+const oauth2RefreshTokenColumns = `
+	id,
+	hashed_value,
+	client_id,
+	identity_id,
+	resources,
+	scopes,
+	access_token_id,
+	created_at,
+	expires_at,
+	revoked_at,
+	family_id,
+	replaced_by_id
+`
 
 func (t *OAuth2RefreshToken) Insert(ctx context.Context, conn pg.Tx) error {
 	q := `
@@ -59,7 +76,9 @@ INSERT INTO iam_oauth2_refresh_tokens (
 	access_token_id,
 	created_at,
 	expires_at,
-	revoked_at
+	revoked_at,
+	family_id,
+	replaced_by_id
 ) VALUES (
 	@id,
 	@hashed_value,
@@ -70,7 +89,9 @@ INSERT INTO iam_oauth2_refresh_tokens (
 	@access_token_id,
 	@created_at,
 	@expires_at,
-	@revoked_at
+	@revoked_at,
+	@family_id,
+	@replaced_by_id
 )
 `
 
@@ -85,6 +106,8 @@ INSERT INTO iam_oauth2_refresh_tokens (
 		"created_at":      t.CreatedAt,
 		"expires_at":      t.ExpiresAt,
 		"revoked_at":      t.RevokedAt,
+		"family_id":       t.FamilyID,
+		"replaced_by_id":  t.ReplacedByID,
 	}
 
 	if _, err := conn.Exec(ctx, q, args); err != nil {
@@ -101,16 +124,7 @@ func (t *OAuth2RefreshToken) LoadByHashedValue(
 ) error {
 	q := `
 SELECT
-	id,
-	hashed_value,
-	client_id,
-	identity_id,
-	resources,
-	scopes,
-	access_token_id,
-	created_at,
-	expires_at,
-	revoked_at
+` + oauth2RefreshTokenColumns + `
 FROM
 	iam_oauth2_refresh_tokens
 WHERE
@@ -149,16 +163,7 @@ func (t *OAuth2RefreshToken) LoadByHashedValueAndClientID(
 ) error {
 	q := `
 SELECT
-	id,
-	hashed_value,
-	client_id,
-	identity_id,
-	resources,
-	scopes,
-	access_token_id,
-	created_at,
-	expires_at,
-	revoked_at
+` + oauth2RefreshTokenColumns + `
 FROM
 	iam_oauth2_refresh_tokens
 WHERE
@@ -201,16 +206,7 @@ func (t *OAuth2RefreshToken) LoadByHashedValueForUpdate(
 ) error {
 	q := `
 SELECT
-	id,
-	hashed_value,
-	client_id,
-	identity_id,
-	resources,
-	scopes,
-	access_token_id,
-	created_at,
-	expires_at,
-	revoked_at
+` + oauth2RefreshTokenColumns + `
 FROM
 	iam_oauth2_refresh_tokens
 WHERE
@@ -243,6 +239,143 @@ FOR UPDATE;
 	*t = token
 
 	return nil
+}
+
+func (t *OAuth2RefreshToken) LoadByHashedValueForUpdateNoWait(
+	ctx context.Context,
+	conn pg.Tx,
+	hashedValue []byte,
+	clientID gid.GID,
+) error {
+	q := `
+SELECT
+` + oauth2RefreshTokenColumns + `
+FROM
+	iam_oauth2_refresh_tokens
+WHERE
+	hashed_value = @hashed_value
+	AND client_id = @client_id
+FOR UPDATE NOWAIT;
+`
+
+	rows, err := conn.Query(
+		ctx,
+		q,
+		pgx.StrictNamedArgs{
+			"hashed_value": hashedValue,
+			"client_id":    clientID,
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("cannot query oauth2_refresh_token without waiting: %w", err)
+	}
+
+	token, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[OAuth2RefreshToken])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect oauth2_refresh_token without waiting: %w", err)
+	}
+
+	*t = token
+
+	return nil
+}
+
+func (t *OAuth2RefreshToken) MarkRotated(
+	ctx context.Context,
+	conn pg.Tx,
+	now time.Time,
+	successorID gid.GID,
+	familyID gid.GID,
+) (int64, error) {
+	q := `
+UPDATE iam_oauth2_refresh_tokens
+SET
+	revoked_at = @revoked_at,
+	replaced_by_id = @replaced_by_id,
+	family_id = @family_id
+WHERE
+	id = @id
+	AND revoked_at IS NULL
+`
+
+	result, err := conn.Exec(
+		ctx,
+		q,
+		pgx.StrictNamedArgs{
+			"id":             t.ID,
+			"revoked_at":     now,
+			"replaced_by_id": successorID,
+			"family_id":      familyID,
+		},
+	)
+	if err != nil {
+		return 0, fmt.Errorf("cannot mark oauth2_refresh_token rotated: %w", err)
+	}
+
+	if result.RowsAffected() > 0 {
+		t.RevokedAt = &now
+		t.ReplacedByID = &successorID
+		t.FamilyID = &familyID
+	}
+
+	return result.RowsAffected(), nil
+}
+
+func (t *OAuth2RefreshToken) HasActiveFamily(
+	ctx context.Context,
+	conn pg.Querier,
+	familyID gid.GID,
+) (bool, error) {
+	q := `
+SELECT EXISTS (
+	SELECT 1
+	FROM iam_oauth2_refresh_tokens
+	WHERE
+		family_id = @family_id
+		AND revoked_at IS NULL
+)
+`
+
+	var active bool
+	if err := conn.QueryRow(ctx, q, pgx.StrictNamedArgs{"family_id": familyID}).Scan(&active); err != nil {
+		return false, fmt.Errorf("cannot check active oauth2_refresh_token family: %w", err)
+	}
+
+	return active, nil
+}
+
+func (t *OAuth2RefreshToken) RevokeByFamilyID(
+	ctx context.Context,
+	conn pg.Tx,
+	familyID gid.GID,
+	now time.Time,
+) (int64, error) {
+	q := `
+UPDATE iam_oauth2_refresh_tokens
+SET
+	revoked_at = @revoked_at
+WHERE
+	family_id = @family_id
+	AND revoked_at IS NULL
+`
+
+	result, err := conn.Exec(
+		ctx,
+		q,
+		pgx.StrictNamedArgs{
+			"family_id":  familyID,
+			"revoked_at": now,
+		},
+	)
+	if err != nil {
+		return 0, fmt.Errorf("cannot revoke oauth2_refresh_tokens by family: %w", err)
+	}
+
+	return result.RowsAffected(), nil
 }
 
 func (t *OAuth2RefreshToken) Revoke(
