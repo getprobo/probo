@@ -4,6 +4,32 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.373.0] - 2026-12-14
+
+### Added
+
+- Audit lists can be filtered by audit program. Each audit shows its
+  linked program, which links to the program page
+- Audit programs export as an iCalendar schedule from the console's
+  "Add to calendar" menu, the GraphQL and MCP APIs, n8n, and
+  `prb audit-program export-calendar`. A live webcal subscription feed
+  keeps calendars in sync as audit dates change
+- An audit can hold several report files instead of one. Uploading a
+  new report adds to the list rather than replacing the previous one.
+  The compliance portal access list and Slack access request
+  notifications group report files by audit
+
+### Changed
+
+- **Breaking**: `nextAuditDueAt` is renamed to `nextAuditAt` across the
+  GraphQL, MCP, CLI, and n8n surfaces. The console label changes from
+  "Next audit due" to "Next audit"
+- **Breaking**: The single report file on an audit is replaced by a
+  list of report files. Report deletion targets a specific file by ID
+- Deleting a connector also removes its access review sources instead of
+  being refused while they exist. Campaign history is kept, and SCIM
+  configurations must still be removed first
+
 ## [0.372.0] - 2026-12-11
 
 ### Changed
