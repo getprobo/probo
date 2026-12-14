@@ -508,8 +508,15 @@ func (s *Service) RefreshToken(
 	if err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
-			waited, err := loadRefreshTokenForUpdate(ctx, tx, &previousRefreshToken, hashedValue, client.ID)
-			if err != nil {
+			// Password reset locks the identity, then revokes refresh tokens.
+			// Read the token without a lock so this transaction can take the
+			// identity lock first and avoid waiting in the opposite order.
+			if err := previousRefreshToken.LoadByHashedValueAndClientID(
+				ctx,
+				tx,
+				hashedValue,
+				client.ID,
+			); err != nil {
 				if errors.Is(err, coredata.ErrResourceNotFound) {
 					return NewError(
 						ErrInvalidGrant,
@@ -520,8 +527,20 @@ func (s *Service) RefreshToken(
 				return fmt.Errorf("cannot load refresh token: %w", err)
 			}
 
-			if err := identity.LoadByID(ctx, tx, previousRefreshToken.IdentityID); err != nil {
-				return fmt.Errorf("cannot load identity: %w", err)
+			if err := identity.LoadByIDForUpdate(ctx, tx, previousRefreshToken.IdentityID); err != nil {
+				return fmt.Errorf("cannot lock identity: %w", err)
+			}
+
+			waited, err := loadRefreshTokenForUpdate(ctx, tx, &previousRefreshToken, hashedValue, client.ID)
+			if err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return NewError(
+						ErrInvalidGrant,
+						WithDescription("refresh token not found"),
+					)
+				}
+
+				return fmt.Errorf("cannot load refresh token: %w", err)
 			}
 
 			if previousRefreshToken.RevokedAt != nil {
