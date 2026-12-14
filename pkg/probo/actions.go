@@ -236,6 +236,7 @@ const (
 	ActionTreatmentPlanFindingMappingCreate = "core:treatment-plan:create-finding-mapping"
 	ActionTreatmentPlanFindingMappingDelete = "core:treatment-plan:delete-finding-mapping"
 	ActionTreatmentPlanTaskMappingCreate    = "core:treatment-plan:create-task-mapping"
+	ActionTreatmentPlanTaskMappingUpdate    = "core:treatment-plan:update-task-mapping"
 	ActionTreatmentPlanTaskMappingDelete    = "core:treatment-plan:delete-task-mapping"
 
 	// Obligation actions

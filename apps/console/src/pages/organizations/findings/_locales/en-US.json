@@ -127,7 +127,16 @@
       "createError": "Failed to create treatment plan",
       "deleteError": "Failed to delete treatment plan",
       "linkError": "Failed to link task",
-      "unlinkError": "Failed to unlink task"
+      "updateTaskTypeError": "Failed to update task type",
+      "unlinkError": "Failed to unlink task",
+      "task": "Task",
+      "linkTask": "Link a task",
+      "linkTaskSubmit": "Link",
+      "taskType": "Task type",
+      "taskTypes": {
+        "correctiveAction": "Corrective action",
+        "effectivenessCheck": "Effectiveness check"
+      }
     },
     "audits": {
       "title": "Linked audits",

@@ -32,6 +32,20 @@ enum TreatmentPlanOrderField
         )
 }
 
+enum TreatmentPlanTaskType
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.TreatmentPlanTaskType"
+    ) {
+    CORRECTIVE_ACTION
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.TreatmentPlanTaskTypeCorrectiveAction"
+        )
+    EFFECTIVENESS_CHECK
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.TreatmentPlanTaskTypeEffectivenessCheck"
+        )
+}
+
 input TreatmentPlanOrder
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.TreatmentPlanOrderBy"
@@ -64,7 +78,7 @@ type TreatmentPlan implements Node {
         before: CursorKey
         orderBy: TaskOrder
         filter: TaskFilter
-    ): TaskConnection @goField(forceResolver: true)
+    ): TreatmentPlanTaskConnection @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -86,6 +100,21 @@ type TreatmentPlanEdge {
     node: TreatmentPlan!
 }
 
+type TreatmentPlanTaskConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.TreatmentPlanTaskConnection"
+    ) {
+    totalCount: Int @goField(forceResolver: true)
+    edges: [TreatmentPlanTaskEdge!]!
+    pageInfo: PageInfo!
+}
+
+type TreatmentPlanTaskEdge {
+    cursor: CursorKey!
+    node: Task!
+    type: TreatmentPlanTaskType!
+}
+
 extend type Mutation {
     createTreatmentPlan(
         input: CreateTreatmentPlanInput!
@@ -105,6 +134,9 @@ extend type Mutation {
     createTreatmentPlanTaskMapping(
         input: CreateTreatmentPlanTaskMappingInput!
     ): CreateTreatmentPlanTaskMappingPayload!
+    updateTreatmentPlanTaskMapping(
+        input: UpdateTreatmentPlanTaskMappingInput!
+    ): UpdateTreatmentPlanTaskMappingPayload!
     deleteTreatmentPlanTaskMapping(
         input: DeleteTreatmentPlanTaskMappingInput!
     ): DeleteTreatmentPlanTaskMappingPayload!
@@ -144,6 +176,13 @@ input DeleteTreatmentPlanFindingMappingInput {
 input CreateTreatmentPlanTaskMappingInput {
     treatmentPlanId: ID!
     taskId: ID!
+    type: TreatmentPlanTaskType!
+}
+
+input UpdateTreatmentPlanTaskMappingInput {
+    treatmentPlanId: ID!
+    taskId: ID!
+    type: TreatmentPlanTaskType!
 }
 
 input DeleteTreatmentPlanTaskMappingInput {
@@ -177,6 +216,11 @@ type DeleteTreatmentPlanFindingMappingPayload {
 type CreateTreatmentPlanTaskMappingPayload {
     treatmentPlanEdge: TreatmentPlanEdge!
     taskEdge: TaskEdge!
+}
+
+type UpdateTreatmentPlanTaskMappingPayload {
+    treatmentPlan: TreatmentPlan!
+    taskEdge: TreatmentPlanTaskEdge!
 }
 
 type DeleteTreatmentPlanTaskMappingPayload {

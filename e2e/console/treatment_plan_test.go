@@ -273,7 +273,11 @@ func linkTreatmentPlanTask(t *testing.T, c *testutil.Client, planID, taskID stri
 	t.Helper()
 
 	err := c.Execute(createTreatmentPlanTaskMappingMutation, map[string]any{
-		"input": map[string]any{"treatmentPlanId": planID, "taskId": taskID},
+		"input": map[string]any{
+			"treatmentPlanId": planID,
+			"taskId":          taskID,
+			"type":            "CORRECTIVE_ACTION",
+		},
 	}, nil)
 	require.NoError(t, err)
 }
@@ -436,7 +440,7 @@ func TestTreatmentPlan_FindingAndTaskLinks(t *testing.T) {
 	testutil.RequireErrorCode(t, err, "CONFLICT", "linking the same finding twice")
 
 	_, err = owner.Do(createTreatmentPlanTaskMappingMutation, map[string]any{
-		"input": map[string]any{"treatmentPlanId": planA.ID, "taskId": taskA},
+		"input": map[string]any{"treatmentPlanId": planA.ID, "taskId": taskA, "type": "CORRECTIVE_ACTION"},
 	})
 	testutil.RequireErrorCode(t, err, "CONFLICT", "linking the same task twice")
 
@@ -606,7 +610,7 @@ func TestTreatmentPlan_RBAC(t *testing.T) {
 		t.Parallel()
 
 		_, err := viewer.Do(createTreatmentPlanTaskMappingMutation, map[string]any{
-			"input": map[string]any{"treatmentPlanId": plan.ID, "taskId": taskID},
+			"input": map[string]any{"treatmentPlanId": plan.ID, "taskId": taskID, "type": "CORRECTIVE_ACTION"},
 		})
 		testutil.RequireForbiddenError(t, err, "viewer cannot link task")
 	})
@@ -734,7 +738,7 @@ func TestTreatmentPlan_TenantIsolation(t *testing.T) {
 		t.Parallel()
 
 		_, err := owner1.Do(createTreatmentPlanTaskMappingMutation, map[string]any{
-			"input": map[string]any{"treatmentPlanId": plan.ID, "taskId": otherTaskID},
+			"input": map[string]any{"treatmentPlanId": plan.ID, "taskId": otherTaskID, "type": "CORRECTIVE_ACTION"},
 		})
 		require.Error(t, err)
 	})

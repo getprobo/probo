@@ -44,12 +44,13 @@ func NewCmdLinkTask(f *cmdutil.Factory) *cobra.Command {
 	var (
 		flagTreatmentPlanID string
 		flagTaskID          string
+		flagType            string
 	)
 
 	cmd := &cobra.Command{
 		Use:     "link-task",
 		Short:   "Link a task to a treatment plan",
-		Example: `  prb treatment-plan link-task --treatment-plan-id <id> --task-id <id>`,
+		Example: `  prb treatment-plan link-task --treatment-plan-id <id> --task-id <id> --type CORRECTIVE_ACTION`,
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			client, _, err := f.GraphQLClient(cmdutil.ConsoleEndpoint)
@@ -63,6 +64,7 @@ func NewCmdLinkTask(f *cmdutil.Factory) *cobra.Command {
 					"input": map[string]any{
 						"treatmentPlanId": flagTreatmentPlanID,
 						"taskId":          flagTaskID,
+						"type":            flagType,
 					},
 				},
 			)
@@ -83,9 +85,11 @@ func NewCmdLinkTask(f *cmdutil.Factory) *cobra.Command {
 
 	cmd.Flags().StringVar(&flagTreatmentPlanID, "treatment-plan-id", "", "Treatment plan ID (required)")
 	cmd.Flags().StringVar(&flagTaskID, "task-id", "", "Task ID (required)")
+	cmd.Flags().StringVar(&flagType, "type", "", "Task type: CORRECTIVE_ACTION or EFFECTIVENESS_CHECK (required)")
 
 	_ = cmd.MarkFlagRequired("treatment-plan-id")
 	_ = cmd.MarkFlagRequired("task-id")
+	_ = cmd.MarkFlagRequired("type")
 
 	return cmd
 }

@@ -36,7 +36,48 @@ type (
 		Resolver any
 		ParentID gid.GID
 	}
+
+	TreatmentPlanTaskConnection struct {
+		TotalCount int
+		Edges      []*TreatmentPlanTaskEdge
+		PageInfo   PageInfo
+
+		ParentID gid.GID
+		Filters  *coredata.TaskFilter
+	}
 )
+
+func NewTreatmentPlanTaskConnection(
+	p *page.Page[*coredata.Task, coredata.TaskOrderField],
+	taskTypes map[gid.GID]coredata.TreatmentPlanTaskType,
+	parentID gid.GID,
+	filters *coredata.TaskFilter,
+) *TreatmentPlanTaskConnection {
+	edges := make([]*TreatmentPlanTaskEdge, len(p.Data))
+	for i, t := range p.Data {
+		edges[i] = NewTreatmentPlanTaskEdge(t, p.Cursor.OrderBy.Field, taskTypes[t.ID])
+	}
+
+	return &TreatmentPlanTaskConnection{
+		Edges:    edges,
+		PageInfo: *NewPageInfo(p),
+
+		ParentID: parentID,
+		Filters:  filters,
+	}
+}
+
+func NewTreatmentPlanTaskEdge(
+	t *coredata.Task,
+	orderField coredata.TaskOrderField,
+	taskType coredata.TreatmentPlanTaskType,
+) *TreatmentPlanTaskEdge {
+	return &TreatmentPlanTaskEdge{
+		Cursor: t.CursorKey(orderField),
+		Node:   NewTask(t),
+		Type:   taskType,
+	}
+}
 
 func NewTreatmentPlanConnection(
 	p *page.Page[*coredata.TreatmentPlan, coredata.TreatmentPlanOrderField],

@@ -50,6 +50,30 @@ export const description: INodeProperties[] = [
 		description: 'The ID of the task',
 		required: true,
 	},
+	{
+		displayName: 'Type',
+		name: 'type',
+		type: 'options',
+		options: [
+			{
+				name: 'Corrective Action',
+				value: 'CORRECTIVE_ACTION',
+			},
+			{
+				name: 'Effectiveness Check',
+				value: 'EFFECTIVENESS_CHECK',
+			},
+		],
+		displayOptions: {
+			show: {
+				resource: ['treatmentPlan'],
+				operation: ['linkTask'],
+			},
+		},
+		default: 'CORRECTIVE_ACTION',
+		description: 'The type of the treatment plan task link',
+		required: true,
+	},
 ];
 
 export async function execute(
@@ -58,6 +82,7 @@ export async function execute(
 ): Promise<INodeExecutionData> {
 	const treatmentPlanId = this.getNodeParameter('treatmentPlanId', itemIndex) as string;
 	const taskId = this.getNodeParameter('taskId', itemIndex) as string;
+	const taskType = this.getNodeParameter('type', itemIndex) as string;
 
 	const query = `
 		mutation CreateTreatmentPlanTaskMapping($input: CreateTreatmentPlanTaskMappingInput!) {
@@ -77,7 +102,7 @@ export async function execute(
 	`;
 
 	const responseData = await proboApiRequest.call(this, query, {
-		input: { treatmentPlanId, taskId },
+		input: { treatmentPlanId, taskId, type: taskType },
 	});
 
 	return {

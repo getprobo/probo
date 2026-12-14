@@ -108,6 +108,7 @@ func TestMCP_TreatmentPlan(t *testing.T) {
 	mc.CallToolInto("linkTreatmentPlanTask", map[string]any{
 		"treatment_plan_id": planID,
 		"task_id":           taskID,
+		"type":              "CORRECTIVE_ACTION",
 	}, &struct{}{})
 
 	mc.CallToolInto("listTaskTreatmentPlans", map[string]any{"task_id": taskID}, &listed)

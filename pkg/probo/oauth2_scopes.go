@@ -152,6 +152,7 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionTreatmentPlanFindingMappingCreate,
 		ActionTreatmentPlanFindingMappingDelete,
 		ActionTreatmentPlanTaskMappingCreate,
+		ActionTreatmentPlanTaskMappingUpdate,
 		ActionTreatmentPlanTaskMappingDelete,
 	},
 	ScopeV1BusinessFunctionRead: {

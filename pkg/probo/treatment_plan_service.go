@@ -503,7 +503,15 @@ func (s TreatmentPlanService) CreateTaskMapping(
 	scope coredata.Scoper,
 	treatmentPlanID gid.GID,
 	taskID gid.GID,
+	taskType coredata.TreatmentPlanTaskType,
 ) (*coredata.TreatmentPlan, *coredata.Task, error) {
+	v := validator.New()
+	v.Check(taskType, "type", validator.Required(), validator.OneOfSlice(coredata.TreatmentPlanTaskTypes()))
+
+	if err := v.Error(); err != nil {
+		return nil, nil, fmt.Errorf("invalid request: %w", err)
+	}
+
 	plan := &coredata.TreatmentPlan{}
 	task := &coredata.Task{}
 
@@ -525,6 +533,7 @@ func (s TreatmentPlanService) CreateTaskMapping(
 			mapping := coredata.TreatmentPlanTask{
 				TreatmentPlanID: plan.ID,
 				TaskID:          task.ID,
+				Type:            taskType,
 				OrganizationID:  plan.OrganizationID,
 				CreatedAt:       time.Now(),
 			}
@@ -541,6 +550,84 @@ func (s TreatmentPlanService) CreateTaskMapping(
 	}
 
 	return plan, task, nil
+}
+
+func (s TreatmentPlanService) UpdateTaskMapping(
+	ctx context.Context,
+	scope coredata.Scoper,
+	treatmentPlanID gid.GID,
+	taskID gid.GID,
+	taskType coredata.TreatmentPlanTaskType,
+) (*coredata.TreatmentPlan, *coredata.Task, error) {
+	v := validator.New()
+	v.Check(taskType, "type", validator.Required(), validator.OneOfSlice(coredata.TreatmentPlanTaskTypes()))
+
+	if err := v.Error(); err != nil {
+		return nil, nil, fmt.Errorf("invalid request: %w", err)
+	}
+
+	plan := &coredata.TreatmentPlan{}
+	task := &coredata.Task{}
+
+	err := s.svc.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := plan.LoadByID(ctx, tx, scope, treatmentPlanID); err != nil {
+				return fmt.Errorf("cannot load treatment plan: %w", err)
+			}
+
+			if err := task.LoadByID(ctx, tx, scope, taskID); err != nil {
+				return fmt.Errorf("cannot load task: %w", err)
+			}
+
+			mapping := coredata.TreatmentPlanTask{
+				TreatmentPlanID: plan.ID,
+				TaskID:          task.ID,
+				Type:            taskType,
+			}
+
+			if err := mapping.Update(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot update treatment plan task: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, nil, fmt.Errorf("cannot update treatment plan task mapping: %w", err)
+	}
+
+	return plan, task, nil
+}
+
+func (s TreatmentPlanService) ListTaskTypesByTreatmentPlanIDAndTaskIDs(
+	ctx context.Context,
+	scope coredata.Scoper,
+	treatmentPlanID gid.GID,
+	taskIDs []gid.GID,
+) (map[gid.GID]coredata.TreatmentPlanTaskType, error) {
+	var mappings coredata.TreatmentPlanTasks
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			if err := mappings.LoadByTreatmentPlanIDAndTaskIDs(ctx, conn, scope, treatmentPlanID, taskIDs); err != nil {
+				return fmt.Errorf("cannot load treatment plan tasks: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make(map[gid.GID]coredata.TreatmentPlanTaskType, len(mappings))
+	for _, mapping := range mappings {
+		result[mapping.TaskID] = mapping.Type
+	}
+
+	return result, nil
 }
 
 func (s TreatmentPlanService) DeleteTaskMapping(

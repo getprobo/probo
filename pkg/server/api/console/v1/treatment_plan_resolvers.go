@@ -189,8 +189,13 @@ func (r *mutationResolver) CreateTreatmentPlanTaskMapping(ctx context.Context, i
 		scope,
 		input.TreatmentPlanID,
 		input.TaskID,
+		input.Type,
 	)
 	if err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
 		switch {
 		case errors.Is(err, coredata.ErrResourceAlreadyExists):
 			return nil, gqlx.Conflictf(ctx, "task already linked to this treatment plan")
@@ -205,6 +210,40 @@ func (r *mutationResolver) CreateTreatmentPlanTaskMapping(ctx context.Context, i
 	return &types.CreateTreatmentPlanTaskMappingPayload{
 		TreatmentPlanEdge: types.NewTreatmentPlanEdge(plan, coredata.TreatmentPlanOrderFieldCreatedAt),
 		TaskEdge:          types.NewTaskEdge(linkedTask, coredata.TaskOrderFieldCreatedAt),
+	}, nil
+}
+
+// UpdateTreatmentPlanTaskMapping is the resolver for the updateTreatmentPlanTaskMapping field.
+func (r *mutationResolver) UpdateTreatmentPlanTaskMapping(ctx context.Context, input types.UpdateTreatmentPlanTaskMappingInput) (*types.UpdateTreatmentPlanTaskMappingPayload, error) {
+	scope, err := r.authorize(ctx, input.TreatmentPlanID, probo.ActionTreatmentPlanTaskMappingUpdate)
+	if err != nil {
+		return nil, err
+	}
+
+	plan, linkedTask, err := r.probo.TreatmentPlans.UpdateTaskMapping(
+		ctx,
+		scope,
+		input.TreatmentPlanID,
+		input.TaskID,
+		input.Type,
+	)
+	if err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFoundf(ctx, "treatment plan task mapping not found")
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot update treatment plan task mapping", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.UpdateTreatmentPlanTaskMappingPayload{
+		TreatmentPlan: types.NewTreatmentPlan(plan),
+		TaskEdge:      types.NewTreatmentPlanTaskEdge(linkedTask, coredata.TaskOrderFieldCreatedAt, input.Type),
 	}, nil
 }
 
@@ -335,7 +374,7 @@ func (r *treatmentPlanResolver) Findings(ctx context.Context, obj *types.Treatme
 }
 
 // Tasks is the resolver for the tasks field.
-func (r *treatmentPlanResolver) Tasks(ctx context.Context, obj *types.TreatmentPlan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TaskOrderBy, filter *types.TaskFilter) (*types.TaskConnection, error) {
+func (r *treatmentPlanResolver) Tasks(ctx context.Context, obj *types.TreatmentPlan, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TaskOrderBy, filter *types.TaskFilter) (*types.TreatmentPlanTaskConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, task.ActionTaskList)
 	if err != nil {
 		return nil, err
@@ -369,12 +408,23 @@ func (r *treatmentPlanResolver) Tasks(ctx context.Context, obj *types.TreatmentP
 		)
 	}
 
-	page, err := r.task.ListForTreatmentPlanID(ctx, scope, obj.ID, cursor, taskFilter)
+	taskPage, err := r.task.ListForTreatmentPlanID(ctx, scope, obj.ID, cursor, taskFilter)
 	if err != nil {
 		return nil, gqlx.MapError(ctx, r.logger, "cannot list treatment plan tasks", err)
 	}
 
-	return types.NewTaskConnection(page, r, obj.ID, taskFilter), nil
+	taskIDs := make([]gid.GID, len(taskPage.Data))
+	for i, t := range taskPage.Data {
+		taskIDs[i] = t.ID
+	}
+
+	taskTypes, err := r.probo.TreatmentPlans.ListTaskTypesByTreatmentPlanIDAndTaskIDs(ctx, scope, obj.ID, taskIDs)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot load treatment plan task types", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewTreatmentPlanTaskConnection(taskPage, taskTypes, obj.ID, taskFilter), nil
 }
 
 // Permission is the resolver for the permission field.
@@ -421,6 +471,22 @@ func (r *treatmentPlanConnectionResolver) TotalCount(ctx context.Context, obj *t
 	return nil, gqlx.Internal(ctx)
 }
 
+// TotalCount is the resolver for the totalCount field.
+func (r *treatmentPlanTaskConnectionResolver) TotalCount(ctx context.Context, obj *types.TreatmentPlanTaskConnection) (*int, error) {
+	scope, err := r.authorize(ctx, obj.ParentID, task.ActionTaskList)
+	if err != nil {
+		return nil, err
+	}
+
+	count, err := r.task.CountForTreatmentPlanID(ctx, scope, obj.ParentID, obj.Filters)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot count treatment plan tasks", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return new(count), nil
+}
+
 // TreatmentPlan returns schema.TreatmentPlanResolver implementation.
 func (r *Resolver) TreatmentPlan() schema.TreatmentPlanResolver { return &treatmentPlanResolver{r} }
 
@@ -429,7 +495,13 @@ func (r *Resolver) TreatmentPlanConnection() schema.TreatmentPlanConnectionResol
 	return &treatmentPlanConnectionResolver{r}
 }
 
+// TreatmentPlanTaskConnection returns schema.TreatmentPlanTaskConnectionResolver implementation.
+func (r *Resolver) TreatmentPlanTaskConnection() schema.TreatmentPlanTaskConnectionResolver {
+	return &treatmentPlanTaskConnectionResolver{r}
+}
+
 type (
-	treatmentPlanResolver           struct{ *Resolver }
-	treatmentPlanConnectionResolver struct{ *Resolver }
+	treatmentPlanResolver               struct{ *Resolver }
+	treatmentPlanConnectionResolver     struct{ *Resolver }
+	treatmentPlanTaskConnectionResolver struct{ *Resolver }
 )

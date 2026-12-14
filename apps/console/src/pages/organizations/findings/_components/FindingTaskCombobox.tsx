@@ -67,12 +67,14 @@ const findingTaskPageQuery = graphql`
 
 interface FindingTaskComboboxProps {
   excludeIds: ReadonlySet<string>;
+  selected?: FindingTaskOption | null;
   disabled?: boolean;
   onSelect: (task: FindingTaskOption) => void;
 }
 
 export function FindingTaskCombobox({
   excludeIds,
+  selected = null,
   disabled,
   onSelect,
 }: FindingTaskComboboxProps) {
@@ -112,8 +114,8 @@ export function FindingTaskCombobox({
       onQueryChange={page.onQueryChange}
       hasNext={page.hasNext}
       onLoadMore={page.onLoadMore}
-      selectedId={null}
-      selectedLabel={placeholder}
+      selectedId={selected?.id ?? null}
+      selectedLabel={selected?.name ?? placeholder}
       ariaLabel={t("details.tasks.title")}
       placeholder={placeholder}
       emptyLabel={t("details.tasks.emptySearch")}

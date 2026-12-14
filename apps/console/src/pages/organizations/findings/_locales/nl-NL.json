@@ -127,7 +127,16 @@
       "createError": "Behandelplan aanmaken mislukt",
       "deleteError": "Behandelplan verwijderen mislukt",
       "linkError": "Taak koppelen mislukt",
-      "unlinkError": "Taak ontkoppelen mislukt"
+      "updateTaskTypeError": "Taaktype bijwerken mislukt",
+      "unlinkError": "Taak ontkoppelen mislukt",
+      "task": "Taak",
+      "linkTask": "Een taak koppelen",
+      "linkTaskSubmit": "Koppelen",
+      "taskType": "Taaktype",
+      "taskTypes": {
+        "correctiveAction": "Corrigerende maatregel",
+        "effectivenessCheck": "Effectiviteitscontrole"
+      }
     },
     "audits": {
       "title": "Gekoppelde audits",

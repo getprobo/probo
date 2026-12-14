@@ -13450,7 +13450,12 @@ func (r *Resolver) LinkTreatmentPlanTaskTool(ctx context.Context, req *mcp.CallT
 		return nil, types.LinkTreatmentPlanTaskOutput{}, err
 	}
 
-	plan, _, err := r.proboSvc.TreatmentPlans.CreateTaskMapping(ctx, scope, input.TreatmentPlanID, input.TaskID)
+	var taskType coredata.TreatmentPlanTaskType
+	if input.Type != nil {
+		taskType = coredata.TreatmentPlanTaskType(*input.Type)
+	}
+
+	plan, _, err := r.proboSvc.TreatmentPlans.CreateTaskMapping(ctx, scope, input.TreatmentPlanID, input.TaskID, taskType)
 	if err != nil {
 		return nil, types.LinkTreatmentPlanTaskOutput{}, mcpx.MapError(ctx, r.logger, "cannot link task to treatment plan", err)
 	}

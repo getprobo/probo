@@ -5433,11 +5433,19 @@ components:
         treatment_plan:
           $ref: "#/components/schemas/TreatmentPlan"
 
+    TreatmentPlanTaskType:
+      type: string
+      enum:
+        - CORRECTIVE_ACTION
+        - EFFECTIVENESS_CHECK
+      description: Treatment plan task type
+
     LinkTreatmentPlanTaskInput:
       type: object
       required:
         - treatment_plan_id
         - task_id
+        - type
       properties:
         treatment_plan_id:
           $ref: "#/components/schemas/GID"
@@ -5445,6 +5453,9 @@ components:
         task_id:
           $ref: "#/components/schemas/GID"
           description: Task ID
+        type:
+          $ref: "#/components/schemas/TreatmentPlanTaskType"
+          description: Treatment plan task type
 
     LinkTreatmentPlanTaskOutput:
       type: object

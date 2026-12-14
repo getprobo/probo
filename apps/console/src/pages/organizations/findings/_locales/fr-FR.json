@@ -127,7 +127,16 @@
       "createError": "Impossible de créer le plan de traitement",
       "deleteError": "Impossible de supprimer le plan de traitement",
       "linkError": "Impossible de lier la tâche",
-      "unlinkError": "Impossible de délier la tâche"
+      "updateTaskTypeError": "Impossible de mettre à jour le type de tâche",
+      "unlinkError": "Impossible de délier la tâche",
+      "task": "Tâche",
+      "linkTask": "Lier une tâche",
+      "linkTaskSubmit": "Lier",
+      "taskType": "Type de tâche",
+      "taskTypes": {
+        "correctiveAction": "Action corrective",
+        "effectivenessCheck": "Vérification d'efficacité"
+      }
     },
     "audits": {
       "title": "Audits liés",

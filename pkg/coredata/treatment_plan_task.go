@@ -33,12 +33,104 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-type TreatmentPlanTask struct {
-	TreatmentPlanID gid.GID      `db:"treatment_plan_id"`
-	TaskID          gid.GID      `db:"task_id"`
-	OrganizationID  gid.GID      `db:"organization_id"`
-	TenantID        gid.TenantID `db:"tenant_id"`
-	CreatedAt       time.Time    `db:"created_at"`
+type (
+	TreatmentPlanTask struct {
+		TreatmentPlanID gid.GID               `db:"treatment_plan_id"`
+		TaskID          gid.GID               `db:"task_id"`
+		Type            TreatmentPlanTaskType `db:"type"`
+		OrganizationID  gid.GID               `db:"organization_id"`
+		TenantID        gid.TenantID          `db:"tenant_id"`
+		CreatedAt       time.Time             `db:"created_at"`
+	}
+
+	TreatmentPlanTasks []*TreatmentPlanTask
+)
+
+func (m *TreatmentPlanTasks) LoadByTreatmentPlanIDAndTaskIDs(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	treatmentPlanID gid.GID,
+	taskIDs []gid.GID,
+) error {
+	if len(taskIDs) == 0 {
+		return nil
+	}
+
+	q := `
+SELECT
+    treatment_plan_id,
+    task_id,
+    type,
+    organization_id,
+    tenant_id,
+    created_at
+FROM
+    treatment_plans_tasks
+WHERE
+    %s
+    AND treatment_plan_id = @treatment_plan_id
+    AND task_id = ANY(@task_ids);
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"treatment_plan_id": treatmentPlanID,
+		"task_ids":          taskIDs,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query treatment plan tasks: %w", err)
+	}
+
+	mappings, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[TreatmentPlanTask])
+	if err != nil {
+		return fmt.Errorf("cannot collect treatment plan tasks: %w", err)
+	}
+
+	*m = mappings
+
+	return nil
+}
+
+func (m TreatmentPlanTask) Update(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+) error {
+	q := `
+UPDATE
+    treatment_plans_tasks
+SET
+    type = @type
+WHERE
+    %s
+    AND treatment_plan_id = @treatment_plan_id
+    AND task_id = @task_id;
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"treatment_plan_id": m.TreatmentPlanID,
+		"task_id":           m.TaskID,
+		"type":              m.Type,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	result, err := conn.Exec(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot update treatment plan task: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrResourceNotFound
+	}
+
+	return nil
 }
 
 func (m TreatmentPlanTask) Insert(
@@ -51,6 +143,7 @@ INSERT INTO
     treatment_plans_tasks (
         treatment_plan_id,
         task_id,
+        type,
         organization_id,
         tenant_id,
         created_at
@@ -58,6 +151,7 @@ INSERT INTO
 VALUES (
     @treatment_plan_id,
     @task_id,
+    @type,
     @organization_id,
     @tenant_id,
     @created_at
@@ -67,6 +161,7 @@ VALUES (
 	args := pgx.StrictNamedArgs{
 		"treatment_plan_id": m.TreatmentPlanID,
 		"task_id":           m.TaskID,
+		"type":              m.Type,
 		"organization_id":   m.OrganizationID,
 		"tenant_id":         scope.GetTenantID(),
 		"created_at":        m.CreatedAt,
