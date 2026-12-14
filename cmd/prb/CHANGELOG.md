@@ -4,6 +4,23 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.286.0] - 2026-12-14
+
+### Added
+
+- `audit list --audit-program <id>` (`prb audit ls --audit-program <id>`)
+  lists the audits of one audit program
+- `audit-program export-calendar` prints an audit program's schedule as
+  an iCalendar (`.ics`) file. With `--url`, it prints the `webcal://`
+  subscription link, which keeps calendars in sync as audit dates change
+
+### Changed
+
+- **Breaking**: `nextAuditDueAt` is renamed to `nextAuditAt`. The
+  `audit-program list` column becomes "NEXT AUDIT", the `audit-program
+  view` line becomes "Next Audit:", and the `--json` output key changes
+  from `nextAuditDueAt` to `nextAuditAt`
+
 ## [0.285.0] - 2026-12-11
 
 ### Removed
