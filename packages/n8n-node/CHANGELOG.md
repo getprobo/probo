@@ -4,6 +4,24 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.286.0] - 2026-12-14
+
+### Added
+
+- Audit Get Many accepts an Audit Program ID filter to list only the
+  audits linked to one audit program
+- Audit Program resource has an Export Calendar operation that returns
+  the program's schedule as an iCalendar (`.ics`) file
+
+### Changed
+
+- **Breaking**: Audit Program operations no longer return the `status`
+  field. The due date output field is renamed from `nextAuditDueAt` to
+  `nextAuditAt`
+- **Breaking**: Audit operations return `reportFiles`, a list of report
+  files, in place of `reportFile`. Audit Delete Report requires a File
+  ID to choose which report file to delete
+
 ## [0.285.0] - 2026-12-10
 
 ### Added
