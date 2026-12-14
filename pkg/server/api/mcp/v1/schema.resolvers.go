@@ -13490,3 +13490,18 @@ func (r *Resolver) ExportAuditProgramCalendarTool(ctx context.Context, req *mcp.
 		WebcalURL: exported.WebcalURL,
 	}, nil
 }
+
+func (r *Resolver) RemoveAssetTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RemoveAssetInput) (*mcp.CallToolResult, types.RemoveAssetOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionAssetDelete)
+	if err != nil {
+		return nil, types.RemoveAssetOutput{}, err
+	}
+
+	if err := r.proboSvc.Assets.Remove(ctx, scope, input.ID); err != nil {
+		return nil, types.RemoveAssetOutput{}, mcpx.MapError(ctx, r.logger, "cannot remove asset", err)
+	}
+
+	return nil, types.RemoveAssetOutput{
+		RemovedAssetID: input.ID,
+	}, nil
+}

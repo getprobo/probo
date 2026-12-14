@@ -26,7 +26,7 @@ import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { type PreloadedQuery, usePreloadedQuery } from "react-relay";
-import { type BlockerFunction, useBlocker, useSearchParams } from "react-router";
+import { type BlockerFunction, useBlocker, useNavigate, useSearchParams } from "react-router";
 import { graphql } from "relay-runtime";
 
 import type { InventoryAssetDetailsPageQuery } from "#/__generated__/core/InventoryAssetDetailsPageQuery.graphql";
@@ -36,6 +36,7 @@ import { useMutation } from "#/lib/relay/useMutation";
 
 import { AssetProviderMark } from "./_components/AssetProviderMark";
 import { DeactivateAssetDialog } from "./_components/DeactivateAssetDialog";
+import { DeleteAssetDialog } from "./_components/DeleteAssetDialog";
 import { InventoryAssetConfiguration } from "./_components/InventoryAssetConfiguration";
 import { InventoryAssetDetailsCard } from "./_components/InventoryAssetDetailsCard";
 import { inventoryAssetsPage } from "./_components/variants";
@@ -83,8 +84,10 @@ interface InventoryAssetDetailsPageProps {
 
 export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps) {
   const { t } = useTranslation("organizations/assets");
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const refreshHistoryRef = useRef<(() => void) | null>(null);
   const [dirty, setDirty] = useState(false);
   const [draftKey, setDraftKey] = useState(0);
@@ -197,12 +200,24 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
           refreshHistoryRef.current?.();
         }}
       />
+      <DeleteAssetDialog
+        open={deleteOpen}
+        assetId={asset.id}
+        name={asset.name}
+        onOpenChange={setDeleteOpen}
+        onDeleted={() => {
+          leaveWithoutPrompt(() => {
+            void navigate(listTarget);
+          });
+        }}
+      />
       <div className={sections()}>
         <InventoryAssetDetailsCard
           key={draftKey}
           assetKey={asset}
           onDirtyChange={setDirty}
           onDeactivate={() => setDeactivateOpen(true)}
+          onDelete={() => setDeleteOpen(true)}
           onRestore={() => {
             void restoreAsset({
               variables: { input: { id: asset.id, status: "ACTIVE" } },

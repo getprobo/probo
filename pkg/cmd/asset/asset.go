@@ -27,6 +27,7 @@ import (
 	"go.probo.inc/probo/pkg/cmd/asset/delete"
 	"go.probo.inc/probo/pkg/cmd/asset/list"
 	"go.probo.inc/probo/pkg/cmd/asset/publish"
+	"go.probo.inc/probo/pkg/cmd/asset/remove"
 	"go.probo.inc/probo/pkg/cmd/asset/update"
 	"go.probo.inc/probo/pkg/cmd/asset/view"
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
@@ -44,6 +45,7 @@ func NewCmdAsset(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(view.NewCmdView(f))
 	cmd.AddCommand(update.NewCmdUpdate(f))
 	cmd.AddCommand(delete.NewCmdDelete(f))
+	cmd.AddCommand(remove.NewCmdRemove(f))
 	cmd.AddCommand(publish.NewCmdPublish(f))
 
 	return cmd

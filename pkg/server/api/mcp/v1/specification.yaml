@@ -3795,6 +3795,24 @@ components:
           $ref: "#/components/schemas/GID"
           description: Deactivated asset ID
 
+    RemoveAssetInput:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          $ref: "#/components/schemas/GID"
+          description: Asset ID
+
+    RemoveAssetOutput:
+      type: object
+      required:
+        - removed_asset_id
+      properties:
+        removed_asset_id:
+          $ref: "#/components/schemas/GID"
+          description: Removed asset ID
+
     AssetChangeType:
       type: string
       enum:
@@ -21836,6 +21854,18 @@ tools:
       $ref: "#/components/schemas/DeleteAssetInput"
     outputSchema:
       $ref: "#/components/schemas/DeleteAssetOutput"
+  - name: removeAsset
+    title: Remove Asset
+    description: Permanently remove an asset a person typed. A discovered asset is refused and stays in the register. Use deleteAsset to deactivate an asset instead.
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/RemoveAssetInput"
+    outputSchema:
+      $ref: "#/components/schemas/RemoveAssetOutput"
   - name: listAssetChangeEvents
     title: List Asset Change Events
     description: List change events for an asset, newest first by default; order_by can change the direction

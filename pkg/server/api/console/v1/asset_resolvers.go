@@ -445,6 +445,28 @@ func (r *mutationResolver) DeleteAsset(ctx context.Context, input types.DeleteAs
 	}, nil
 }
 
+// RemoveAsset is the resolver for the removeAsset field.
+func (r *mutationResolver) RemoveAsset(ctx context.Context, input types.RemoveAssetInput) (*types.RemoveAssetPayload, error) {
+	scope, err := r.authorize(ctx, input.AssetID, probo.ActionAssetDelete)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := r.probo.Assets.Remove(ctx, scope, input.AssetID); err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot remove asset", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.RemoveAssetPayload{
+		RemovedAssetID: input.AssetID,
+	}, nil
+}
+
 // CreateDatum is the resolver for the createDatum field.
 func (r *mutationResolver) CreateDatum(ctx context.Context, input types.CreateDatumInput) (*types.CreateDatumPayload, error) {
 	scope, err := r.authorize(ctx, input.OrganizationID, probo.ActionDatumCreate)

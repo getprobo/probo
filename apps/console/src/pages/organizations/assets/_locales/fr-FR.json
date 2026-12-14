@@ -119,6 +119,7 @@
       "menu": "Actions de l'actif",
       "refresh": "Actualiser",
       "deactivate": "Désactiver",
+      "delete": "Supprimer",
       "activate": "Restaurer",
       "restore": "Restaurer",
       "cancel": "Annuler",
@@ -164,6 +165,7 @@
     },
     "messages": {
       "deactivated": "Actif désactivé",
+      "deleted": "Actif supprimé",
       "deactivatedMany": "{{count}} actifs désactivés",
       "restored": "Actif restauré",
       "restoredMany": "{{count}} actifs restaurés",
@@ -174,6 +176,7 @@
     },
     "errors": {
       "deactivate": "Impossible de désactiver l'actif",
+      "delete": "Impossible de supprimer l'actif",
       "restore": "Impossible de restaurer l'actif",
       "save": "Impossible d'enregistrer l'actif",
       "updateOwner": "Impossible de modifier le propriétaire",
@@ -187,6 +190,7 @@
       "syncStatusTimeout": "Vérification de la synchronisation arrêtée"
     },
     "deactivateConfirmation": "Désactiver {{name}} ? Il quitte le registre actif et pourra être restauré.",
+    "deleteConfirmation": "Supprimer {{name}} ? Cette suppression est définitive.",
     "deactivateManyConfirmation": "Désactiver {{count}} actifs ? Ils quittent le registre actif et pourront être restaurés.",
     "activateConfirmation": "Restaurer {{name}} ? Il revient dans le registre actif.",
     "activateManyConfirmation": "Restaurer {{count}} actifs ? Ils reviennent dans le registre actif."

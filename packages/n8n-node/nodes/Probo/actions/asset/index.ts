@@ -22,6 +22,7 @@ import type { INodeProperties } from 'n8n-workflow';
 import * as createOp from './create.operation';
 import * as updateOp from './update.operation';
 import * as deleteOp from './delete.operation';
+import * as removeOp from './remove.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
 import * as publishOp from './publish.operation';
@@ -47,8 +48,14 @@ export const description: INodeProperties[] = [
 			{
 				name: 'Delete',
 				value: 'delete',
-				description: 'Delete an asset',
-				action: 'Delete an asset',
+				description: 'Deactivate an asset. The row stays and can be restored.',
+				action: 'Deactivate an asset',
+			},
+			{
+				name: 'Remove',
+				value: 'remove',
+				description: 'Permanently remove a manually created asset',
+				action: 'Remove an asset',
 			},
 			{
 				name: 'Get',
@@ -80,9 +87,10 @@ export const description: INodeProperties[] = [
 	...createOp.description,
 	...updateOp.description,
 	...deleteOp.description,
+	...removeOp.description,
 	...getOp.description,
 	...getAllOp.description,
 	...publishOp.description,
 ];
 
-export { createOp as create, updateOp as update, deleteOp as delete, getOp as get, getAllOp as getAll, publishOp as publish };
+export { createOp as create, updateOp as update, deleteOp as delete, removeOp as remove, getOp as get, getAllOp as getAll, publishOp as publish };

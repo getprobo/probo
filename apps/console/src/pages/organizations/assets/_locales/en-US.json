@@ -119,6 +119,7 @@
       "menu": "Asset actions",
       "refresh": "Refresh",
       "deactivate": "Deactivate",
+      "delete": "Delete",
       "activate": "Restore",
       "restore": "Restore",
       "cancel": "Cancel",
@@ -164,6 +165,7 @@
     },
     "messages": {
       "deactivated": "Asset deactivated",
+      "deleted": "Asset deleted",
       "deactivatedMany": "{{count}} assets deactivated",
       "restored": "Asset restored",
       "restoredMany": "{{count}} assets restored",
@@ -174,6 +176,7 @@
     },
     "errors": {
       "deactivate": "Couldn't deactivate the asset",
+      "delete": "Couldn't delete the asset",
       "restore": "Couldn't restore the asset",
       "save": "Couldn't save the asset",
       "updateOwner": "Couldn't update the owner",
@@ -187,6 +190,7 @@
       "syncStatusTimeout": "Stopped checking the sync"
     },
     "deactivateConfirmation": "Deactivate {{name}}? It leaves the active register and can be restored later.",
+    "deleteConfirmation": "Delete {{name}}? This cannot be undone.",
     "deactivateManyConfirmation": "Deactivate {{count}} assets? They leave the active register and can be restored later.",
     "activateConfirmation": "Restore {{name}}? It returns to the active register.",
     "activateManyConfirmation": "Restore {{count}} assets? They return to the active register."

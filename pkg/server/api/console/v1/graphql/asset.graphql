@@ -232,7 +232,14 @@ type DatumEdge {
 extend type Mutation {
     createAsset(input: CreateAssetInput!): CreateAssetPayload!
     updateAsset(input: UpdateAssetInput!): UpdateAssetPayload!
+    """
+    Deactivate an asset. The row stays and can be restored.
+    """
     deleteAsset(input: DeleteAssetInput!): DeleteAssetPayload!
+    """
+    Permanently remove an asset a person typed. A discovered asset is refused.
+    """
+    removeAsset(input: RemoveAssetInput!): RemoveAssetPayload!
     createDatum(input: CreateDatumInput!): CreateDatumPayload!
     updateDatum(input: UpdateDatumInput!): UpdateDatumPayload!
     deleteDatum(input: DeleteDatumInput!): DeleteDatumPayload!
@@ -272,6 +279,10 @@ input DeleteAssetInput {
     assetId: ID!
 }
 
+input RemoveAssetInput {
+    assetId: ID!
+}
+
 input CreateDatumInput {
     organizationId: ID!
     name: String!
@@ -302,6 +313,10 @@ type UpdateAssetPayload {
 
 type DeleteAssetPayload {
     deletedAssetId: ID!
+}
+
+type RemoveAssetPayload {
+    removedAssetId: ID!
 }
 
 type CreateDatumPayload {

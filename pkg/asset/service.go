@@ -605,6 +605,51 @@ func (s *Service) Delete(
 	)
 }
 
+// Remove permanently deletes an asset a person typed. A discovered asset is
+// refused and left unchanged. A missing asset is a no-op so a retry succeeds.
+func (s *Service) Remove(
+	ctx context.Context,
+	scope coredata.Scoper,
+	assetID gid.GID,
+) error {
+	asset := &coredata.Asset{ID: assetID}
+
+	return s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := asset.LoadByID(ctx, tx, scope, assetID); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return nil
+				}
+
+				return fmt.Errorf("cannot load asset: %w", err)
+			}
+
+			if !typedByPerson(asset) {
+				return validator.ValidationErrors{{
+					Field:   "asset",
+					Code:    validator.ErrorCodeCustom,
+					Message: "was discovered and cannot be deleted",
+				}}
+			}
+
+			if err := coredata.DeleteSearchResource(ctx, tx, asset.ID); err != nil {
+				return fmt.Errorf("cannot delete asset search: %w", err)
+			}
+
+			if err := asset.Delete(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot delete asset: %w", err)
+			}
+
+			return nil
+		},
+	)
+}
+
+func typedByPerson(asset *coredata.Asset) bool {
+	return asset.ConnectorID == nil && asset.Kind == nil && asset.ExternalID == nil
+}
+
 func (s *Service) GetChangeEvent(
 	ctx context.Context,
 	scope coredata.Scoper,

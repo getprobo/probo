@@ -120,6 +120,7 @@
       "menu": "Assetacties",
       "refresh": "Vernieuwen",
       "deactivate": "Deactiveren",
+      "delete": "Verwijderen",
       "activate": "Herstellen",
       "restore": "Herstellen",
       "cancel": "Annuleren",
@@ -165,6 +166,7 @@
     },
     "messages": {
       "deactivated": "Asset gedeactiveerd",
+      "deleted": "Asset verwijderd",
       "deactivatedMany": "{{count}} assets gedeactiveerd",
       "restored": "Asset hersteld",
       "restoredMany": "{{count}} assets hersteld",
@@ -175,6 +177,7 @@
     },
     "errors": {
       "deactivate": "De asset kon niet worden gedeactiveerd",
+      "delete": "De asset kon niet worden verwijderd",
       "restore": "De asset kon niet worden hersteld",
       "save": "De asset kon niet worden opgeslagen",
       "updateOwner": "De eigenaar kon niet worden bijgewerkt",
@@ -188,6 +191,7 @@
       "syncStatusTimeout": "Controleren van de synchronisatie gestopt"
     },
     "deactivateConfirmation": "{{name}} deactiveren? De asset verlaat het actieve register en kan later worden hersteld.",
+    "deleteConfirmation": "{{name}} verwijderen? Dit kan niet ongedaan worden gemaakt.",
     "deactivateManyConfirmation": "{{count}} assets deactiveren? Ze verlaten het actieve register en kunnen later worden hersteld.",
     "activateConfirmation": "{{name}} herstellen? De asset keert terug in het actieve register.",
     "activateManyConfirmation": "{{count}} assets herstellen? Ze keren terug in het actieve register."

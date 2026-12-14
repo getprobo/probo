@@ -20,7 +20,7 @@
 
 import { Field } from "@base-ui/react/field";
 import { Form } from "@base-ui/react/form";
-import { ArchiveIcon, ArrowCounterClockwiseIcon, PackageIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
+import { ArchiveIcon, ArrowCounterClockwiseIcon, PackageIcon, TrashIcon, UserCircleDashedIcon } from "@phosphor-icons/react";
 import { dateTimeFormat } from "@probo/i18n";
 import { taskListItem, TaskListItemAssignee } from "@probo/tasks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
@@ -105,12 +105,13 @@ interface InventoryAssetDetailsCardProps {
   assetKey: InventoryAssetDetailsCard_asset$key;
   onDirtyChange?: (dirty: boolean) => void;
   onDeactivate?: () => void;
+  onDelete?: () => void;
   onRestore?: () => void;
   restoring?: boolean;
 }
 
 export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps) {
-  const { onDirtyChange, onDeactivate, onRestore, restoring } = props;
+  const { onDirtyChange, onDeactivate, onDelete, onRestore, restoring } = props;
   const asset = useFragment(inventoryAssetDetailsCardFragment, props.assetKey);
   const { i18n, t } = useTranslation("organizations/assets");
   const formId = useId();
@@ -153,7 +154,9 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   const canUpdate = asset.canUpdate ?? false;
   const canDeactivate = (asset.canDelete ?? false) && asset.status !== "DEACTIVATED";
   const canRestore = canUpdate && asset.status === "DEACTIVATED";
-  const showDeactivate = canDeactivate && onDeactivate != null;
+  const manual = asset.connector == null && asset.kind == null && asset.externalId == null;
+  const showDelete = (asset.canDelete ?? false) && manual && onDelete != null;
+  const showDeactivate = canDeactivate && onDeactivate != null && !showDelete;
   const showRestore = canRestore && onRestore != null;
   const empty = t("list.emptyValue");
   const amountError = invalidAssetAmount(amount)
@@ -201,10 +204,10 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
           <AssetStatusBadge status={asset.status} />
         </span>
       )}
-      control={canUpdate || showDeactivate || showRestore
+      control={canUpdate || showDeactivate || showDelete || showRestore
         ? (
             <div className={controls()}>
-              {canDeactivate && onDeactivate != null && (
+              {showDeactivate && (
                 <Button
                   variant="ghost"
                   color="red"
@@ -212,6 +215,18 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
                   onClick={onDeactivate}
                 >
                   {t("list.actions.deactivate")}
+                </Button>
+              )}
+              {showDelete && (
+                <Button
+                  variant="ghost"
+                  color="red"
+                  iconStart={<TrashIcon />}
+                  onClick={() => {
+                    onDelete?.();
+                  }}
+                >
+                  {t("list.actions.delete")}
                 </Button>
               )}
               {canRestore && onRestore != null && (
