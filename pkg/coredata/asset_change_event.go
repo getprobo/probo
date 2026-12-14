@@ -535,6 +535,15 @@ func DiffAssetChange(
 		&changed,
 		beforeMap,
 		afterMap,
+		"connector_account_id",
+		!sameGID(before.ConnectorAccountID, after.ConnectorAccountID),
+		gidValue(before.ConnectorAccountID),
+		gidValue(after.ConnectorAccountID),
+	)
+	recordChange(
+		&changed,
+		beforeMap,
+		afterMap,
 		"last_seen_at",
 		input.RecordLastSeen || !sameTime(before.LastSeenAt, after.LastSeenAt),
 		timeValue(before.LastSeenAt),
@@ -625,6 +634,10 @@ func createdAssetChange(asset *Asset, input AssetChangeInput) (json.RawMessage, 
 
 	if asset.ConnectorID != nil {
 		payload["connector_id"] = asset.ConnectorID.String()
+	}
+
+	if asset.ConnectorAccountID != nil {
+		payload["connector_account_id"] = asset.ConnectorAccountID.String()
 	}
 
 	if asset.LastSeenAt != nil {

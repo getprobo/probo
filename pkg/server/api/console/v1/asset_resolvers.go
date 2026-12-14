@@ -114,6 +114,30 @@ func (r *assetResolver) Connector(ctx context.Context, obj *types.Asset) (*types
 	return types.NewConnector(connector), nil
 }
 
+// ConnectorAccount is the resolver for the connectorAccount field.
+func (r *assetResolver) ConnectorAccount(ctx context.Context, obj *types.Asset) (*types.ConnectorAccount, error) {
+	if obj.ConnectorAccount == nil {
+		return nil, nil
+	}
+
+	if _, err := r.authorize(ctx, obj.ID, probo.ActionAssetGet); err != nil {
+		return nil, err
+	}
+
+	account, err := dataloader.FromContext(ctx).ConnectorAccount.Load(ctx, obj.ConnectorAccount.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, nil
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot get asset connector account", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewConnectorAccount(account), nil
+}
+
 // Organization is the resolver for the organization field.
 func (r *assetResolver) Organization(ctx context.Context, obj *types.Asset) (*types.Organization, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionOrganizationGet)

@@ -91,6 +91,64 @@ func TestAsset_InventoryPageLists(t *testing.T) {
 	assert.Equal(t, connectorID, viewed.Node.Connector.ID)
 }
 
+func TestAsset_InventoryAccountName(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	orgID := owner.GetOrganizationID()
+	connectorID := factory.CreateConnector(owner)
+	accountID := factory.NewConnectorAccount(owner, connectorID).
+		WithExternalAccountID("111111111111").
+		WithName("Production").
+		Create()
+	rawAccountID := factory.NewConnectorAccount(owner, connectorID).
+		WithExternalAccountID("222222222222").
+		WithName("222222222222").
+		Create()
+	// An unreachable AWS account is renamed to its 12-digit id. Retire
+	// the name sync so the stored display name is what the list reads.
+	retireConnectorAccountNameSync(t, accountID)
+	retireConnectorAccountNameSync(t, rawAccountID)
+	manualID := createManualAsset(t, owner, "Manual laptop")
+	namedID := insertInventoryAssetWithKind(
+		t,
+		orgID,
+		gid.MustParseGID(connectorID),
+		"Named account instance",
+		coredata.AssetStatusActive,
+		new("aws.ec2.instance"),
+		new(gid.MustParseGID(accountID)),
+	)
+	rawID := insertInventoryAssetWithKind(
+		t,
+		orgID,
+		gid.MustParseGID(connectorID),
+		"Raw account instance",
+		coredata.AssetStatusActive,
+		new("aws.ec2.instance"),
+		new(gid.MustParseGID(rawAccountID)),
+	)
+
+	named := loadInventoryAccount(t, owner, namedID)
+	require.NotNil(t, named.Node.ConnectorAccount)
+	assert.Equal(t, accountID, named.Node.ConnectorAccount.ID)
+	assert.Equal(t, "Production", named.Node.ConnectorAccount.Name)
+	assert.Equal(t, "111111111111", named.Node.ConnectorAccount.ExternalAccountID)
+
+	raw := loadInventoryAccount(t, owner, rawID)
+	require.NotNil(t, raw.Node.ConnectorAccount)
+	assert.Equal(t, "222222222222", raw.Node.ConnectorAccount.Name)
+	assert.Equal(t, "222222222222", raw.Node.ConnectorAccount.ExternalAccountID)
+
+	manual := loadInventoryAccount(t, owner, manualID)
+	assert.Nil(t, manual.Node.ConnectorAccount)
+
+	viewer := testutil.NewClientInOrg(t, testutil.RoleViewer, owner)
+	viewed := loadInventoryAccount(t, viewer, namedID)
+	require.NotNil(t, viewed.Node.ConnectorAccount)
+	assert.Equal(t, "Production", viewed.Node.ConnectorAccount.Name)
+}
+
 func TestAsset_InventoryProvidersMatchVisibleRows(t *testing.T) {
 	t.Parallel()
 
@@ -104,6 +162,7 @@ func TestAsset_InventoryProvidersMatchVisibleRows(t *testing.T) {
 		connectorGID,
 		"Kindless instance",
 		coredata.AssetStatusActive,
+		nil,
 		nil,
 	)
 
@@ -303,7 +362,7 @@ func insertInventoryAsset(
 
 	kind := "aws.ec2.instance"
 
-	return insertInventoryAssetWithKind(t, orgID, connectorID, name, status, &kind)
+	return insertInventoryAssetWithKind(t, orgID, connectorID, name, status, &kind, nil)
 }
 
 func insertInventoryAssetWithKind(
@@ -313,6 +372,7 @@ func insertInventoryAssetWithKind(
 	name string,
 	status coredata.AssetStatus,
 	kind *string,
+	accountID *gid.GID,
 ) string {
 	t.Helper()
 
@@ -322,21 +382,22 @@ func insertInventoryAssetWithKind(
 	region := "eu-west-1"
 	schemaVersion := 1
 	asset := &coredata.Asset{
-		ID:             assetID,
-		Name:           name,
-		Amount:         1,
-		OrganizationID: orgID,
-		AssetType:      coredata.AssetTypeVirtual,
-		Kind:           kind,
-		ExternalID:     &externalID,
-		Region:         &region,
-		Configuration:  json.RawMessage(`{"instanceType":"t3.micro"}`),
-		SchemaVersion:  &schemaVersion,
-		LastSeenAt:     &now,
-		Status:         status,
-		ConnectorID:    &connectorID,
-		CreatedAt:      now,
-		UpdatedAt:      now,
+		ID:                 assetID,
+		Name:               name,
+		Amount:             1,
+		OrganizationID:     orgID,
+		AssetType:          coredata.AssetTypeVirtual,
+		Kind:               kind,
+		ExternalID:         &externalID,
+		Region:             &region,
+		Configuration:      json.RawMessage(`{"instanceType":"t3.micro"}`),
+		SchemaVersion:      &schemaVersion,
+		LastSeenAt:         &now,
+		Status:             status,
+		ConnectorID:        &connectorID,
+		ConnectorAccountID: accountID,
+		CreatedAt:          now,
+		UpdatedAt:          now,
 	}
 	scope := coredata.NewScope(orgID.TenantID(), gid.Nil)
 
@@ -349,6 +410,30 @@ func insertInventoryAssetWithKind(
 	require.NoError(t, err)
 
 	return assetID.String()
+}
+
+func retireConnectorAccountNameSync(t *testing.T, accountID string) {
+	t.Helper()
+
+	err := test.PGClient(t).WithConn(
+		t.Context(),
+		func(ctx context.Context, conn pg.Querier) error {
+			_, err := conn.Exec(
+				ctx,
+				`
+UPDATE connector_accounts
+SET
+    name_synced_at = now()
+WHERE
+    id = $1
+`,
+				accountID,
+			)
+
+			return err
+		},
+	)
+	require.NoError(t, err)
 }
 
 func setAssetInventoryEnabled(t *testing.T, orgID gid.GID, enabled bool) {
@@ -500,6 +585,43 @@ func idsOf(edges []inventoryEdge) []string {
 	}
 
 	return ids
+}
+
+func loadInventoryAccount(t *testing.T, client *testutil.Client, assetID string) struct {
+	Node struct {
+		ConnectorAccount *struct {
+			ID                string `json:"id"`
+			Name              string `json:"name"`
+			ExternalAccountID string `json:"externalAccountId"`
+		} `json:"connectorAccount"`
+	} `json:"node"`
+} {
+	t.Helper()
+
+	const query = `
+		query($id: ID!) {
+			node(id: $id) {
+				... on Asset {
+					connectorAccount { id name externalAccountId }
+				}
+			}
+		}
+	`
+
+	var result struct {
+		Node struct {
+			ConnectorAccount *struct {
+				ID                string `json:"id"`
+				Name              string `json:"name"`
+				ExternalAccountID string `json:"externalAccountId"`
+			} `json:"connectorAccount"`
+		} `json:"node"`
+	}
+
+	err := client.Execute(query, map[string]any{"id": assetID}, &result)
+	require.NoError(t, err)
+
+	return result
 }
 
 func loadInventoryAsset(t *testing.T, client *testutil.Client, assetID string) struct {

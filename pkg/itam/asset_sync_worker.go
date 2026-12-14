@@ -512,20 +512,21 @@ func (h *assetSyncHandler) store(
 
 		for _, item := range pending {
 			assets = append(assets, &coredata.Asset{
-				ID:             gid.New(account.ID.TenantID(), coredata.AssetEntityType),
-				OrganizationID: account.OrganizationID,
-				Name:           item.observation.Name,
-				AssetType:      coredata.AssetTypeVirtual,
-				Kind:           &item.kind,
-				ExternalID:     &item.observation.ExternalID,
-				Region:         item.observation.Region,
-				Configuration:  item.configuration,
-				SchemaVersion:  &item.observation.SchemaVersion,
-				LastSeenAt:     &now,
-				Status:         coredata.AssetStatusActive,
-				ConnectorID:    &account.ConnectorID,
-				CreatedAt:      now,
-				UpdatedAt:      now,
+				ID:                 gid.New(account.ID.TenantID(), coredata.AssetEntityType),
+				OrganizationID:     account.OrganizationID,
+				Name:               item.observation.Name,
+				AssetType:          coredata.AssetTypeVirtual,
+				Kind:               &item.kind,
+				ExternalID:         &item.observation.ExternalID,
+				Region:             item.observation.Region,
+				Configuration:      item.configuration,
+				SchemaVersion:      &item.observation.SchemaVersion,
+				LastSeenAt:         &now,
+				Status:             coredata.AssetStatusActive,
+				ConnectorID:        &account.ConnectorID,
+				ConnectorAccountID: &account.ID,
+				CreatedAt:          now,
+				UpdatedAt:          now,
 			})
 		}
 

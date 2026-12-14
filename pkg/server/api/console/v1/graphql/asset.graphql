@@ -126,6 +126,11 @@ type Asset implements Node & Taggable {
     lastSeenAt: Datetime
     status: AssetStatus!
     connector: Connector @goField(forceResolver: true)
+    """
+    Account this row was discovered in. Null on a row a person typed,
+    and null when that account is gone.
+    """
+    connectorAccount: ConnectorAccount @goField(forceResolver: true)
     organization: Organization @goField(forceResolver: true)
     changeEvents(
         first: Int

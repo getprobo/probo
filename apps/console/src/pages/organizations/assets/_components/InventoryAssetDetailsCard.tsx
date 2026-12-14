@@ -44,6 +44,8 @@ import { PeopleMenu } from "#/components/people/PeopleMenu";
 import { TonedCard } from "#/components/TonedCard/TonedCard";
 import { useMutation } from "#/lib/relay/useMutation";
 
+import { assetKindLabel } from "../_lib/assetKindLabel";
+
 import { AssetStatusBadge } from "./AssetStatusBadge";
 import { AssetThirdPartySelect } from "./AssetThirdPartySelect";
 import { assetCardFields } from "./variants";
@@ -215,7 +217,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
             </Select>
           </AssetProperty>
           <AssetProperty className={property()} label={t("list.columns.kind")}>
-            <Text size={2}>{asset.kind ?? empty}</Text>
+            <Text size={2}>{assetKindLabel(asset.kind, t) ?? empty}</Text>
           </AssetProperty>
           <AssetProperty className={property()} label={t("details.fields.owner")}>
             <TaskListItemAssignee

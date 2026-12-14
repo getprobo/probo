@@ -58,6 +58,7 @@ import { InventoryAssetListSearch } from "./_components/InventoryAssetListSearch
 import { InventoryAssetOwnerFilter } from "./_components/InventoryAssetOwnerFilter";
 import { RefreshAssetInventoryItem } from "./_components/RefreshAssetInventoryItem";
 import { inventoryAssetsPage } from "./_components/variants";
+import { assetKindLabel } from "./_lib/assetKindLabel";
 import { newAssetPath } from "./_lib/assetPath";
 import {
   type InventoryAssetListFilter,
@@ -414,13 +415,15 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
                   {(value: readonly string[]) => selectedFilterLabel(
                     value,
                     t("list.filters.allKinds"),
-                    kind => kind,
+                    kind => assetKindLabel(kind, t) ?? kind,
                     t("list.filters.selectedKindCount", { count: value.length }),
                   )}
                 </SelectTrigger>
                 <SelectPopup align="end">
                   {kindChoices.map(kind => (
-                    <SelectItem key={kind} value={kind}>{kind}</SelectItem>
+                    <SelectItem key={kind} value={kind}>
+                      {assetKindLabel(kind, t) ?? kind}
+                    </SelectItem>
                   ))}
                 </SelectPopup>
               </Select>

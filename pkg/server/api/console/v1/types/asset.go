@@ -119,5 +119,9 @@ func NewAsset(asset *coredata.Asset) *Asset {
 		node.Connector = &Connector{ID: *asset.ConnectorID}
 	}
 
+	if asset.ConnectorAccountID != nil {
+		node.ConnectorAccount = &ConnectorAccount{ID: *asset.ConnectorAccountID}
+	}
+
 	return node
 }
