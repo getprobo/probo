@@ -52,12 +52,6 @@ export const description: INodeProperties[] = [
 				action: 'Deactivate an asset',
 			},
 			{
-				name: 'Remove',
-				value: 'remove',
-				description: 'Permanently remove a manually created asset',
-				action: 'Remove an asset',
-			},
-			{
 				name: 'Get',
 				value: 'get',
 				description: 'Get an asset',
@@ -74,6 +68,12 @@ export const description: INodeProperties[] = [
 				value: 'publish',
 				description: 'Publish the asset list as a document',
 				action: 'Publish the asset list',
+			},
+			{
+				name: 'Remove',
+				value: 'remove',
+				description: 'Permanently remove a manually created asset',
+				action: 'Remove an asset',
 			},
 			{
 				name: 'Update',
