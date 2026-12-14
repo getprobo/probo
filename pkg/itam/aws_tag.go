@@ -297,12 +297,13 @@ func (h *assetSyncHandler) assignDiscoveredTags(
 		resourceIDs[i] = item.asset.ID
 	}
 
-	removed, err := coredata.DeleteAWSImportedExcept(
+	removed, err := coredata.DeleteTagAssignmentsByPrefixExcept(
 		ctx,
 		tx,
 		scope,
 		account.OrganizationID,
 		resourceIDs,
+		awsImportedTagPrefix,
 		desiredResourceIDs,
 		desiredNames,
 	)

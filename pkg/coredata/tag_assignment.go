@@ -273,21 +273,28 @@ RETURNING
 	return inserted, nil
 }
 
-// DeleteAWSImportedExcept removes aws/ assignments on these resources whose
-// names are not in the desired pairs. desiredResourceIDs and desiredNames are
-// parallel and may be empty, which removes every aws/ assignment on the
-// resources. The returned rows are the assignments that were removed.
-func DeleteAWSImportedExcept(
+// DeleteTagAssignmentsByPrefixExcept removes assignments on these resources
+// whose tag names start with namePrefix, except the desired pairs.
+// desiredResourceIDs and desiredNames are parallel and may be empty, which
+// removes every assignment with that prefix on the resources. Names that do
+// not start with the prefix stay. The returned rows are the assignments that
+// were removed.
+func DeleteTagAssignmentsByPrefixExcept(
 	ctx context.Context,
 	conn pg.Querier,
 	scope Scoper,
 	organizationID gid.GID,
 	resourceIDs []gid.GID,
+	namePrefix string,
 	desiredResourceIDs []string,
 	desiredNames []string,
 ) ([]ImportedTagRemoval, error) {
 	if len(resourceIDs) == 0 {
 		return nil, nil
+	}
+
+	if namePrefix == "" {
+		return nil, fmt.Errorf("tag name prefix is required")
 	}
 
 	if desiredResourceIDs == nil {
@@ -308,7 +315,7 @@ WITH deleted AS (
 			SELECT tags.id
 			FROM tags
 			WHERE tags.organization_id = @organization_id
-			AND tags.name LIKE @aws_tag_prefix
+			AND tags.name LIKE @name_prefix ESCAPE '\'
 			AND NOT EXISTS (
 				SELECT 1
 				FROM unnest(
@@ -337,7 +344,7 @@ INNER JOIN
 	args := pgx.StrictNamedArgs{
 		"organization_id":      organizationID,
 		"resource_ids":         resourceIDs,
-		"aws_tag_prefix":       "aws/%",
+		"name_prefix":          escapeLikePattern(namePrefix) + "%",
 		"desired_resource_ids": desiredResourceIDs,
 		"desired_names":        desiredNames,
 	}
@@ -345,12 +352,12 @@ INNER JOIN
 
 	rows, err := conn.Query(ctx, q, args)
 	if err != nil {
-		return nil, fmt.Errorf("cannot delete imported aws tag assignments: %w", err)
+		return nil, fmt.Errorf("cannot delete prefixed tag assignments: %w", err)
 	}
 
 	removed, err := pgx.CollectRows(rows, pgx.RowToStructByName[ImportedTagRemoval])
 	if err != nil {
-		return nil, fmt.Errorf("cannot collect removed imported tags: %w", err)
+		return nil, fmt.Errorf("cannot collect removed prefixed tags: %w", err)
 	}
 
 	return removed, nil
