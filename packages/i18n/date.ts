@@ -118,6 +118,20 @@ export function compactDateFormat(
   return dateFormat(language, dateValue, options);
 }
 
+// Numeric day and month, plus a time, with no year. Order and the hour
+// cycle come from the locale.
+export function compactDateTimeFormat(
+  language: string,
+  date: Date | string | null | undefined,
+): string {
+  return dateFormat(language, date, {
+    day: "numeric",
+    month: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
 function asCalendarDate(date: Date | string): Date {
   if (typeof date !== "string") {
     return date;

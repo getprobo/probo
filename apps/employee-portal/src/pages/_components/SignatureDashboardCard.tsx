@@ -31,14 +31,14 @@ const signatureDashboardCardFragment = graphql`
     pendingSignatures: signableDocuments(
       organizationId: $organizationId
       filter: { signed: false }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     completedSignatures: signableDocuments(
       organizationId: $organizationId
       filter: { signed: true }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
   }
 `;

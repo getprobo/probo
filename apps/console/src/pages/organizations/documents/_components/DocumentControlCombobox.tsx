@@ -60,7 +60,7 @@ const documentControlPageQuery = graphql`
           after: $after
           orderBy: { field: SECTION_TITLE, direction: ASC }
           filter: { query: $query }
-        ) {
+        ) @required(action: THROW) {
           edges {
             node {
               id

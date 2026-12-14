@@ -67,7 +67,7 @@ const trackerPatternFragment = graphql`
     }
     description
     ...TrackerSourceBadge_trackerPattern
-    dailyHits(days: 30) {
+    dailyHits(days: 30) @required(action: THROW) {
       hits {
         count
       }
@@ -82,7 +82,7 @@ const trackerPatternFragment = graphql`
       name
     }
     attribution
-    observedBy
+    observedBy @required(action: THROW)
     canUpdate: permission(action: "core:tracker-pattern:update")
     canDelete: permission(action: "core:tracker-pattern:delete")
   }

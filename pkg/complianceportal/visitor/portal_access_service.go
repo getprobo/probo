@@ -24,6 +24,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -92,6 +93,23 @@ func accessMutationEventKey(
 	return bot.StableEventKey(action, components...)
 }
 
+// staleAccessMessageAge is the age after which a follow-up posts a new message:
+// edits notify nobody, so an old message is likely unseen.
+const staleAccessMessageAge = 6 * time.Hour
+
+// postedAtFromSlackTS reads the post time from a Slack timestamp. The subject
+// row's CreatedAt is rewritten on every delivery, so it cannot be used.
+func postedAtFromSlackTS(messageTS string) (time.Time, bool) {
+	secondsPart, _, _ := strings.Cut(messageTS, ".")
+
+	seconds, err := strconv.ParseInt(secondsPart, 10, 64)
+	if err != nil {
+		return time.Time{}, false
+	}
+
+	return time.Unix(seconds, 0), true
+}
+
 func requestPortalAccessBotEnqueue(
 	existingCompliancePortalDocumentIDs []gid.GID,
 	existingCompliancePortalAuditIDs []gid.GID,
@@ -99,6 +117,8 @@ func requestPortalAccessBotEnqueue(
 	newCompliancePortalDocumentIDs []gid.GID,
 	newCompliancePortalAuditIDs []gid.GID,
 	newCompliancePortalFileIDs []gid.GID,
+	messagePostedAt *time.Time,
+	now time.Time,
 ) (eventKey string, purpose coredata.BotMessagePurpose, enqueue bool) {
 	if len(newCompliancePortalDocumentIDs) == 0 &&
 		len(newCompliancePortalAuditIDs) == 0 &&
@@ -111,6 +131,10 @@ func requestPortalAccessBotEnqueue(
 		len(existingCompliancePortalAuditIDs) > 0 ||
 		len(existingCompliancePortalFileIDs) > 0 {
 		purpose = coredata.BotMessagePurposeUpdate
+
+		if messagePostedAt != nil && now.Sub(*messagePostedAt) > staleAccessMessageAge {
+			purpose = coredata.BotMessagePurposePost
+		}
 	}
 
 	return accessMutationEventKey(
@@ -277,6 +301,28 @@ func (s *Service) RequestPortalAccess(
 				return fmt.Errorf("cannot rerequest compliance page file accesses: %w", err)
 			}
 
+			var messagePostedAt *time.Time
+
+			var subject coredata.BotThreadSubject
+
+			err = subject.LoadBySubject(
+				ctx,
+				tx,
+				scope,
+				access.OrganizationID,
+				portal.AccessSubjectNamespace,
+				access.ID.String(),
+			)
+			if err != nil && !errors.Is(err, coredata.ErrResourceNotFound) {
+				return fmt.Errorf("cannot load compliance portal bot thread: %w", err)
+			}
+
+			if err == nil {
+				if postedAt, ok := postedAtFromSlackTS(subject.ExternalMessageID); ok {
+					messagePostedAt = &postedAt
+				}
+			}
+
 			eventKey, purpose, enqueue := requestPortalAccessBotEnqueue(
 				existingCompliancePortalDocumentIDs,
 				existingCompliancePortalAuditIDs,
@@ -284,6 +330,8 @@ func (s *Service) RequestPortalAccess(
 				newCompliancePortalDocumentIDs,
 				newCompliancePortalAuditIDs,
 				newCompliancePortalFileIDs,
+				messagePostedAt,
+				now,
 			)
 			if enqueue {
 				if _, err := s.bot.EnqueueMessage(

@@ -46,7 +46,7 @@ export const processingActivitiesQuery = graphql`
         )
         processingActivitiesDocument {
           id
-          defaultApprovers {
+          defaultApprovers @required(action: THROW) {
             ...PublishListDialog_approver
           }
         }
@@ -67,7 +67,7 @@ export const dataProtectionImpactAssessmentsQuery = graphql`
         )
         dataProtectionImpactAssessmentsDocument {
           id
-          defaultApprovers {
+          defaultApprovers @required(action: THROW) {
             ...PublishListDialog_approver
           }
         }
@@ -88,7 +88,7 @@ export const transferImpactAssessmentsQuery = graphql`
         )
         transferImpactAssessmentsDocument {
           id
-          defaultApprovers {
+          defaultApprovers @required(action: THROW) {
             ...PublishListDialog_approver
           }
         }
@@ -125,7 +125,7 @@ export const processingActivityNodeQuery = graphql`
           id
           fullName
         }
-        thirdParties(first: 50) {
+        thirdParties(first: 50) @required(action: THROW) {
           edges {
             node {
               id
@@ -167,7 +167,7 @@ export const processingActivityNodeQuery = graphql`
             action: "core:transfer-impact-assessment:delete"
           )
         }
-        organization {
+        organization @required(action: THROW) {
           id
           name
         }

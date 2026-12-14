@@ -1202,7 +1202,7 @@ func TestRiskAnalysis_MatrixAsOf(t *testing.T) {
 	riskID := factory.CreateRisk(owner)
 	analysisID := factory.CreateRiskAnalysis(owner)
 	factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-	factory.CreateTreatmentPlan(owner, riskID, analysisID, factory.Attrs{
+	factory.CreateMitigation(owner, riskID, analysisID, factory.Attrs{
 		"treatment":          "MITIGATED",
 		"inherentLikelihood": 4,
 		"inherentImpact":     4,
@@ -1217,9 +1217,9 @@ func TestRiskAnalysis_MatrixAsOf(t *testing.T) {
 	}
 
 	live := queryPlans(nil, 1)
-	require.Equal(t, 1, live.Node.TreatmentPlans.TotalCount)
-	require.Len(t, live.Node.TreatmentPlans.Edges, 1)
-	livePlan := live.Node.TreatmentPlans.Edges[0].Node
+	require.Equal(t, 1, live.Node.Mitigations.TotalCount)
+	require.Len(t, live.Node.Mitigations.Edges, 1)
+	livePlan := live.Node.Mitigations.Edges[0].Node
 	assert.Nil(t, livePlan.AsOf)
 	assert.Equal(t, 4, livePlan.NetLikelihood)
 	assert.Equal(t, 4, livePlan.NetImpact)
@@ -1232,9 +1232,9 @@ func TestRiskAnalysis_MatrixAsOf(t *testing.T) {
 
 	asOf := time.Now().UTC().Format(time.RFC3339Nano)
 	asOfResult := queryPlans(&asOf, 1)
-	require.Equal(t, 1, asOfResult.Node.TreatmentPlans.TotalCount)
-	require.Len(t, asOfResult.Node.TreatmentPlans.Edges, 1)
-	asOfPlan := asOfResult.Node.TreatmentPlans.Edges[0].Node
+	require.Equal(t, 1, asOfResult.Node.Mitigations.TotalCount)
+	require.Len(t, asOfResult.Node.Mitigations.Edges, 1)
+	asOfPlan := asOfResult.Node.Mitigations.Edges[0].Node
 	require.NotNil(t, asOfPlan.AsOf)
 	assert.Equal(t, 4, asOfPlan.NetLikelihood)
 	assert.Equal(t, 4, asOfPlan.NetImpact)
@@ -1244,12 +1244,12 @@ func TestRiskAnalysis_MatrixAsOf(t *testing.T) {
 
 	internalControlID := factory.CreateInternalControl(owner, factory.Attrs{"name": "Matrix mitigation"})
 	createdPlanID := livePlan.ID
-	factory.LinkTreatmentPlanInternalControl(owner, createdPlanID, internalControlID)
+	factory.LinkMitigationInternalControl(owner, createdPlanID, internalControlID)
 	updateInternalControlState(t, owner, internalControlID, "IMPLEMENTED")
 
 	afterImplement := queryPlans(nil, 10)
-	require.Len(t, afterImplement.Node.TreatmentPlans.Edges, 1)
-	afterPlan := afterImplement.Node.TreatmentPlans.Edges[0].Node
+	require.Len(t, afterImplement.Node.Mitigations.Edges, 1)
+	afterPlan := afterImplement.Node.Mitigations.Edges[0].Node
 	assert.Equal(t, 1, afterPlan.NetLikelihood)
 	assert.Equal(t, 2, afterPlan.NetImpact)
 	require.Len(t, afterPlan.InternalControls.Edges, 1)
@@ -1264,29 +1264,29 @@ func TestRiskAnalysis_MatrixAsOf(t *testing.T) {
 	implementedAsOf := time.Now().UTC().Format(time.RFC3339Nano)
 
 	var deleteResult struct {
-		DeleteTreatmentPlan struct {
-			DeletedTreatmentPlanID string `json:"deletedTreatmentPlanId"`
-		} `json:"deleteTreatmentPlan"`
+		DeleteMitigation struct {
+			DeletedMitigationID string `json:"deletedMitigationId"`
+		} `json:"deleteMitigation"`
 	}
 
 	err := owner.Execute(`
-		mutation($input: DeleteTreatmentPlanInput!) {
-			deleteTreatmentPlan(input: $input) {
-				deletedTreatmentPlanId
+		mutation($input: DeleteMitigationInput!) {
+			deleteMitigation(input: $input) {
+				deletedMitigationId
 			}
 		}
-	`, map[string]any{"input": map[string]any{"treatmentPlanId": createdPlanID}}, &deleteResult)
+	`, map[string]any{"input": map[string]any{"mitigationId": createdPlanID}}, &deleteResult)
 	require.NoError(t, err)
 
 	empty := queryPlans(nil, 10)
-	assert.Equal(t, 0, empty.Node.TreatmentPlans.TotalCount)
-	assert.Empty(t, empty.Node.TreatmentPlans.Edges)
+	assert.Equal(t, 0, empty.Node.Mitigations.TotalCount)
+	assert.Empty(t, empty.Node.Mitigations.Edges)
 	assert.Equal(t, 0, asOfMatrixCellCount(empty.Node.MatrixCells, "NET", 1, 2))
 
 	restored := queryPlans(&implementedAsOf, 10)
-	require.Equal(t, 1, restored.Node.TreatmentPlans.TotalCount)
-	require.Len(t, restored.Node.TreatmentPlans.Edges, 1)
-	restoredPlan := restored.Node.TreatmentPlans.Edges[0].Node
+	require.Equal(t, 1, restored.Node.Mitigations.TotalCount)
+	require.Len(t, restored.Node.Mitigations.Edges, 1)
+	restoredPlan := restored.Node.Mitigations.Edges[0].Node
 	assert.Equal(t, createdPlanID, restoredPlan.ID)
 	assert.Equal(t, 1, restoredPlan.NetLikelihood)
 	assert.Equal(t, 2, restoredPlan.NetImpact)
@@ -1309,7 +1309,7 @@ func TestRiskAnalysis_ListInternalControlsAsOfViaNode(t *testing.T) {
 	riskID := factory.CreateRisk(owner)
 	analysisID := factory.CreateRiskAnalysis(owner)
 	factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-	planID := factory.CreateTreatmentPlan(owner, riskID, analysisID, factory.Attrs{
+	planID := factory.CreateMitigation(owner, riskID, analysisID, factory.Attrs{
 		"treatment":          "MITIGATED",
 		"inherentLikelihood": 3,
 		"inherentImpact":     3,
@@ -1322,8 +1322,8 @@ func TestRiskAnalysis_ListInternalControlsAsOfViaNode(t *testing.T) {
 		"name":     "Newer as-of internal control",
 		"category": "TECHNICAL",
 	})
-	factory.LinkTreatmentPlanInternalControl(owner, planID, olderInternalControlID)
-	factory.LinkTreatmentPlanInternalControl(owner, planID, newerInternalControlID)
+	factory.LinkMitigationInternalControl(owner, planID, olderInternalControlID)
+	factory.LinkMitigationInternalControl(owner, planID, newerInternalControlID)
 	updateInternalControlState(t, owner, olderInternalControlID, "IMPLEMENTED")
 
 	asOf := time.Now().UTC().Format(time.RFC3339Nano)
@@ -1344,8 +1344,8 @@ func TestRiskAnalysis_ListInternalControlsAsOfViaNode(t *testing.T) {
 	queryInternalControls := func(asOf *string, first int, after *string, filter map[string]any) asOfInternalControlConnection {
 		t.Helper()
 
-		result := queryTreatmentPlanInternalControlsAsOf(t, owner, planID, asOf, first, after, filter)
-		assert.Equal(t, "TreatmentPlan", result.Typename)
+		result := queryMitigationInternalControlsAsOf(t, owner, planID, asOf, first, after, filter)
+		assert.Equal(t, "Mitigation", result.Typename)
 		assert.Nil(t, result.AsOf)
 
 		return result.InternalControls
@@ -1388,7 +1388,7 @@ func TestRiskAnalysis_ListInternalControlsAsOfViaNode(t *testing.T) {
 		"owner":           {"ownerId": owner.GetProfileID().String()},
 		"needs attention": {"needsAttention": true},
 	} {
-		_, err := owner.Do(treatmentPlanInternalControlsAsOfQuery, map[string]any{
+		_, err := owner.Do(mitigationInternalControlsAsOfQuery, map[string]any{
 			"id":     planID,
 			"asOf":   asOf,
 			"first":  10,
@@ -1419,13 +1419,13 @@ func TestRiskAnalysis_DeleteInternalControlKeepsAsOfHistory(t *testing.T) {
 	riskID := factory.CreateRisk(owner)
 	analysisID := factory.CreateRiskAnalysis(owner)
 	factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-	planID := factory.CreateTreatmentPlan(owner, riskID, analysisID, factory.Attrs{
+	planID := factory.CreateMitigation(owner, riskID, analysisID, factory.Attrs{
 		"treatment":          "MITIGATED",
 		"inherentLikelihood": 3,
 		"inherentImpact":     3,
 	})
 	internalControlID := factory.CreateInternalControl(owner, factory.Attrs{"name": "Keep after delete"})
-	factory.LinkTreatmentPlanInternalControl(owner, planID, internalControlID)
+	factory.LinkMitigationInternalControl(owner, planID, internalControlID)
 
 	asOf := time.Now().UTC().Format(time.RFC3339Nano)
 
@@ -1461,7 +1461,7 @@ func TestRiskAnalysis_DeleteInternalControlKeepsAsOfHistory(t *testing.T) {
 		t.Helper()
 
 		return asOfInternalControlNodes(
-			queryTreatmentPlanInternalControlsAsOf(t, owner, planID, asOf, 10, nil, nil).InternalControls,
+			queryMitigationInternalControlsAsOf(t, owner, planID, asOf, 10, nil, nil).InternalControls,
 		)
 	}
 
@@ -1472,16 +1472,16 @@ func TestRiskAnalysis_DeleteInternalControlKeepsAsOfHistory(t *testing.T) {
 	assert.Equal(t, internalControlID, historical[0].ID)
 	assert.Equal(t, "Keep after delete", historical[0].Name)
 	require.NotNil(t, historical[0].AsOf)
-	assert.Equal(t, 1, historical[0].TreatmentPlans.TotalCount)
-	require.Len(t, historical[0].TreatmentPlans.Edges, 1)
-	assert.Equal(t, planID, historical[0].TreatmentPlans.Edges[0].Node.ID)
-	require.NotNil(t, historical[0].TreatmentPlans.Edges[0].Node.AsOf)
+	assert.Equal(t, 1, historical[0].Mitigations.TotalCount)
+	require.Len(t, historical[0].Mitigations.Edges, 1)
+	assert.Equal(t, planID, historical[0].Mitigations.Edges[0].Node.ID)
+	require.NotNil(t, historical[0].Mitigations.Edges[0].Node.AsOf)
 
 	afterDelete := time.Now().UTC().Format(time.RFC3339Nano)
 	assert.Empty(t, queryInternalControls(&afterDelete))
 }
 
-func TestRiskAnalysis_TreatmentPlanCategoryAsOf(t *testing.T) {
+func TestRiskAnalysis_MitigationCategoryAsOf(t *testing.T) {
 	t.Parallel()
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
@@ -1490,12 +1490,12 @@ func TestRiskAnalysis_TreatmentPlanCategoryAsOf(t *testing.T) {
 	zuluRiskID := factory.CreateRisk(owner, factory.Attrs{"category": "ZuluCat"})
 	factory.LinkRiskToAnalysis(owner, alphaRiskID, analysisID)
 	factory.LinkRiskToAnalysis(owner, zuluRiskID, analysisID)
-	alphaPlanID := factory.CreateTreatmentPlan(owner, alphaRiskID, analysisID, factory.Attrs{
+	alphaPlanID := factory.CreateMitigation(owner, alphaRiskID, analysisID, factory.Attrs{
 		"treatment":          "MITIGATED",
 		"inherentLikelihood": 2,
 		"inherentImpact":     2,
 	})
-	zuluPlanID := factory.CreateTreatmentPlan(owner, zuluRiskID, analysisID, factory.Attrs{
+	zuluPlanID := factory.CreateMitigation(owner, zuluRiskID, analysisID, factory.Attrs{
 		"treatment":          "MITIGATED",
 		"inherentLikelihood": 3,
 		"inherentImpact":     3,
@@ -1557,7 +1557,7 @@ func TestRiskAnalysis_TreatmentPlanCategoryAsOf(t *testing.T) {
 	assert.Equal(t, "ZzzCat", historicalAlpha.Risk.Category)
 }
 
-func TestRiskAnalysis_NestedTreatmentPlansAsOf(t *testing.T) {
+func TestRiskAnalysis_NestedMitigationsAsOf(t *testing.T) {
 	t.Parallel()
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
@@ -1566,43 +1566,43 @@ func TestRiskAnalysis_NestedTreatmentPlansAsOf(t *testing.T) {
 	analysisID := factory.CreateRiskAnalysis(owner)
 	factory.LinkRiskToAnalysis(owner, historicalRiskID, analysisID)
 	factory.LinkRiskToAnalysis(owner, liveRiskID, analysisID)
-	historicalPlanID := factory.CreateTreatmentPlan(owner, historicalRiskID, analysisID, factory.Attrs{
+	historicalPlanID := factory.CreateMitigation(owner, historicalRiskID, analysisID, factory.Attrs{
 		"treatment":          "MITIGATED",
 		"inherentLikelihood": 2,
 		"inherentImpact":     2,
 	})
-	livePlanID := factory.CreateTreatmentPlan(owner, liveRiskID, analysisID, factory.Attrs{
+	livePlanID := factory.CreateMitigation(owner, liveRiskID, analysisID, factory.Attrs{
 		"treatment":          "MITIGATED",
 		"inherentLikelihood": 4,
 		"inherentImpact":     4,
 	})
 	internalControlID := factory.CreateInternalControl(owner, factory.Attrs{"name": "Nested as-of plans"})
-	factory.LinkTreatmentPlanInternalControl(owner, historicalPlanID, internalControlID)
+	factory.LinkMitigationInternalControl(owner, historicalPlanID, internalControlID)
 
 	asOf := time.Now().UTC().Format(time.RFC3339Nano)
 
-	factory.UnlinkTreatmentPlanInternalControl(owner, historicalPlanID, internalControlID)
-	factory.LinkTreatmentPlanInternalControl(owner, livePlanID, internalControlID)
+	factory.UnlinkMitigationInternalControl(owner, historicalPlanID, internalControlID)
+	factory.LinkMitigationInternalControl(owner, livePlanID, internalControlID)
 
-	historical := queryTreatmentPlanInternalControlsAsOf(t, owner, historicalPlanID, &asOf, 10, nil, nil)
+	historical := queryMitigationInternalControlsAsOf(t, owner, historicalPlanID, &asOf, 10, nil, nil)
 	require.Len(t, historical.InternalControls.Edges, 1)
 
 	historicalInternalControl := historical.InternalControls.Edges[0].Node
 	assert.Equal(t, internalControlID, historicalInternalControl.ID)
 	require.NotNil(t, historicalInternalControl.AsOf)
-	assert.Equal(t, 1, historicalInternalControl.TreatmentPlans.TotalCount)
-	require.Len(t, historicalInternalControl.TreatmentPlans.Edges, 1)
-	assert.Equal(t, historicalPlanID, historicalInternalControl.TreatmentPlans.Edges[0].Node.ID)
-	require.NotNil(t, historicalInternalControl.TreatmentPlans.Edges[0].Node.AsOf)
+	assert.Equal(t, 1, historicalInternalControl.Mitigations.TotalCount)
+	require.Len(t, historicalInternalControl.Mitigations.Edges, 1)
+	assert.Equal(t, historicalPlanID, historicalInternalControl.Mitigations.Edges[0].Node.ID)
+	require.NotNil(t, historicalInternalControl.Mitigations.Edges[0].Node.AsOf)
 
-	live := queryInternalControlTreatmentPlansAsOf(t, owner, internalControlID, nil)
+	live := queryInternalControlMitigationsAsOf(t, owner, internalControlID, nil)
 	assert.Equal(t, 1, live.TotalCount)
 	require.Len(t, live.Edges, 1)
 	assert.Equal(t, livePlanID, live.Edges[0].Node.ID)
 	assert.Nil(t, live.Edges[0].Node.AsOf)
 }
 
-func TestRiskAnalysis_DeleteRiskRemovesTreatmentPlanHistory(t *testing.T) {
+func TestRiskAnalysis_DeleteRiskRemovesMitigationHistory(t *testing.T) {
 	t.Parallel()
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
@@ -1635,7 +1635,7 @@ func TestRiskAnalysis_DeleteRiskRemovesTreatmentPlanHistory(t *testing.T) {
 
 	assert.Equal(t, 0, queryHistoryCount())
 
-	planID := factory.CreateTreatmentPlan(owner, riskID, analysisID, factory.Attrs{
+	planID := factory.CreateMitigation(owner, riskID, analysisID, factory.Attrs{
 		"treatment":          "MITIGATED",
 		"inherentLikelihood": 3,
 		"inherentImpact":     3,
@@ -1661,25 +1661,25 @@ func TestRiskAnalysis_DeleteRiskRemovesTreatmentPlanHistory(t *testing.T) {
 	asOf := time.Now().UTC().Format(time.RFC3339Nano)
 
 	var deletePlan struct {
-		DeleteTreatmentPlan struct {
-			DeletedTreatmentPlanID string `json:"deletedTreatmentPlanId"`
-		} `json:"deleteTreatmentPlan"`
+		DeleteMitigation struct {
+			DeletedMitigationID string `json:"deletedMitigationId"`
+		} `json:"deleteMitigation"`
 	}
 
 	err = owner.Execute(`
-		mutation($input: DeleteTreatmentPlanInput!) {
-			deleteTreatmentPlan(input: $input) { deletedTreatmentPlanId }
+		mutation($input: DeleteMitigationInput!) {
+			deleteMitigation(input: $input) { deletedMitigationId }
 		}
-	`, map[string]any{"input": map[string]any{"treatmentPlanId": planID}}, &deletePlan)
+	`, map[string]any{"input": map[string]any{"mitigationId": planID}}, &deletePlan)
 	require.NoError(t, err)
-	assert.Equal(t, planID, deletePlan.DeleteTreatmentPlan.DeletedTreatmentPlanID)
+	assert.Equal(t, planID, deletePlan.DeleteMitigation.DeletedMitigationID)
 	assert.Equal(t, 1, queryHistoryCount())
 
 	restored := queryRiskAnalysisPlansAsOf(t, owner, analysisID, &asOf, 10, nil)
-	require.Len(t, restored.Node.TreatmentPlans.Edges, 1)
-	assert.Equal(t, planID, restored.Node.TreatmentPlans.Edges[0].Node.ID)
-	assert.Equal(t, riskID, restored.Node.TreatmentPlans.Edges[0].Node.Risk.ID)
-	assert.NotEmpty(t, restored.Node.TreatmentPlans.Edges[0].Node.Risk.Name)
+	require.Len(t, restored.Node.Mitigations.Edges, 1)
+	assert.Equal(t, planID, restored.Node.Mitigations.Edges[0].Node.ID)
+	assert.Equal(t, riskID, restored.Node.Mitigations.Edges[0].Node.Risk.ID)
+	assert.NotEmpty(t, restored.Node.Mitigations.Edges[0].Node.Risk.Name)
 
 	var deleteRisk struct {
 		DeleteRisk struct {
@@ -1696,5 +1696,5 @@ func TestRiskAnalysis_DeleteRiskRemovesTreatmentPlanHistory(t *testing.T) {
 	assert.Equal(t, riskID, deleteRisk.DeleteRisk.DeletedRiskID)
 
 	wiped := queryRiskAnalysisPlansAsOf(t, owner, analysisID, &asOf, 10, nil)
-	assert.Empty(t, wiped.Node.TreatmentPlans.Edges)
+	assert.Empty(t, wiped.Node.Mitigations.Edges)
 }

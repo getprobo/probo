@@ -41,7 +41,7 @@ const deviceCardViewerFragment = graphql`
       organizationId: $organizationId
       first: 20
       orderBy: { field: LAST_SEEN_AT, direction: DESC }
-    ) {
+    ) @required(action: THROW) {
       edges {
         node {
           state

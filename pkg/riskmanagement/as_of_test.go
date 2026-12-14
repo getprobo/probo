@@ -30,11 +30,11 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-func TestTreatmentPlanEvent_TreatmentPlan(t *testing.T) {
+func TestMitigationEvent_Mitigation(t *testing.T) {
 	t.Parallel()
 
 	tenantID := gid.NewTenantID()
-	planID := gid.New(tenantID, coredata.TreatmentPlanEntityType)
+	planID := gid.New(tenantID, coredata.MitigationEntityType)
 	riskID := gid.New(tenantID, coredata.RiskEntityType)
 	ownerID := gid.New(tenantID, coredata.MembershipProfileEntityType)
 	internalControlID := gid.New(tenantID, coredata.InternalControlEntityType)
@@ -43,7 +43,7 @@ func TestTreatmentPlanEvent_TreatmentPlan(t *testing.T) {
 	createdAt := time.Unix(1_700_000_000, 0).UTC()
 	updatedAt := createdAt.Add(time.Hour)
 
-	tp := &coredata.TreatmentPlan{
+	tp := &coredata.Mitigation{
 		ID:                 planID,
 		OrganizationID:     orgID,
 		RiskID:             riskID,
@@ -59,9 +59,9 @@ func TestTreatmentPlanEvent_TreatmentPlan(t *testing.T) {
 		UpdatedAt:          updatedAt,
 	}
 
-	event := coredata.NewTreatmentPlanEvent(
+	event := coredata.NewMitigationEvent(
 		tp,
-		coredata.TreatmentPlanEventTypeUpdated,
+		coredata.MitigationEventTypeUpdated,
 		[]gid.GID{internalControlID},
 		updatedAt,
 	)
@@ -72,7 +72,7 @@ func TestTreatmentPlanEvent_TreatmentPlan(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []gid.GID{internalControlID}, linked)
 
-	reconstructed := event.TreatmentPlan()
+	reconstructed := event.Mitigation()
 	assert.Equal(t, planID, reconstructed.ID)
 	assert.Equal(t, ownerID, reconstructed.OwnerID)
 	assert.Equal(t, 3, reconstructed.InherentLikelihood)
@@ -96,15 +96,15 @@ func TestTreatmentPlanEvent_TreatmentPlan(t *testing.T) {
 	assert.Equal(t, 2, entry.NetImpact)
 }
 
-func TestTreatmentPlanEvent_TreatmentPlan_InternalControlLinkedKeepsUpdatedAt(t *testing.T) {
+func TestMitigationEvent_Mitigation_InternalControlLinkedKeepsUpdatedAt(t *testing.T) {
 	t.Parallel()
 
 	tenantID := gid.NewTenantID()
 	createdAt := time.Unix(1_700_000_000, 0).UTC()
 	updatedAt := createdAt.Add(time.Hour)
 	linkedAt := updatedAt.Add(time.Hour)
-	tp := &coredata.TreatmentPlan{
-		ID:                 gid.New(tenantID, coredata.TreatmentPlanEntityType),
+	tp := &coredata.Mitigation{
+		ID:                 gid.New(tenantID, coredata.MitigationEntityType),
 		OrganizationID:     gid.New(tenantID, coredata.OrganizationEntityType),
 		RiskID:             gid.New(tenantID, coredata.RiskEntityType),
 		RiskAnalysisID:     gid.New(tenantID, coredata.RiskAnalysisEntityType),
@@ -118,22 +118,22 @@ func TestTreatmentPlanEvent_TreatmentPlan_InternalControlLinkedKeepsUpdatedAt(t 
 		UpdatedAt:          updatedAt,
 	}
 
-	event := coredata.NewTreatmentPlanEvent(
+	event := coredata.NewMitigationEvent(
 		tp,
-		coredata.TreatmentPlanEventTypeInternalControlLinked,
+		coredata.MitigationEventTypeInternalControlLinked,
 		nil,
 		linkedAt,
 	)
-	reconstructed := event.TreatmentPlan()
+	reconstructed := event.Mitigation()
 
 	assert.Equal(t, createdAt, reconstructed.CreatedAt)
 	assert.Equal(t, updatedAt, reconstructed.UpdatedAt)
 }
 
-func TestTreatmentPlanEvent_LinkedInternalControlIDs_Invalid(t *testing.T) {
+func TestMitigationEvent_LinkedInternalControlIDs_Invalid(t *testing.T) {
 	t.Parallel()
 
-	event := &coredata.TreatmentPlanEvent{InternalControlIDs: []string{"not-a-gid"}}
+	event := &coredata.MitigationEvent{InternalControlIDs: []string{"not-a-gid"}}
 	_, err := event.LinkedInternalControlIDs()
 	require.Error(t, err)
 }
@@ -252,7 +252,7 @@ func TestCellsFromMatrixEntries(t *testing.T) {
 	cells := cellsFromMatrixEntries(entries)
 	require.Len(t, cells, 5)
 
-	countOf := func(scoreType coredata.TreatmentPlanScoreType, likelihood, impact int) int {
+	countOf := func(scoreType coredata.MitigationScoreType, likelihood, impact int) int {
 		for _, cell := range cells {
 			if cell.Type == scoreType && cell.Likelihood == likelihood && cell.Impact == impact {
 				return cell.Count
@@ -262,9 +262,9 @@ func TestCellsFromMatrixEntries(t *testing.T) {
 		return 0
 	}
 
-	assert.Equal(t, 2, countOf(coredata.TreatmentPlanScoreTypeInherent, 4, 4))
-	assert.Equal(t, 1, countOf(coredata.TreatmentPlanScoreTypeNet, 1, 2))
-	assert.Equal(t, 1, countOf(coredata.TreatmentPlanScoreTypeNet, 4, 4))
-	assert.Equal(t, 1, countOf(coredata.TreatmentPlanScoreTypeResidual, 1, 2))
-	assert.Equal(t, 1, countOf(coredata.TreatmentPlanScoreTypeResidual, 1, 1))
+	assert.Equal(t, 2, countOf(coredata.MitigationScoreTypeInherent, 4, 4))
+	assert.Equal(t, 1, countOf(coredata.MitigationScoreTypeNet, 1, 2))
+	assert.Equal(t, 1, countOf(coredata.MitigationScoreTypeNet, 4, 4))
+	assert.Equal(t, 1, countOf(coredata.MitigationScoreTypeResidual, 1, 2))
+	assert.Equal(t, 1, countOf(coredata.MitigationScoreTypeResidual, 1, 1))
 }

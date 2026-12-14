@@ -76,7 +76,7 @@ const thirdPartiesFragment = graphql`
     canPublishThirdParty: permission(action: "core:thirdParty:publish")
     thirdPartiesDocument {
       id
-      defaultApprovers {
+      defaultApprovers @required(action: THROW) {
         ...PublishListDialog_approver
       }
     }
@@ -87,7 +87,7 @@ const thirdPartiesFragment = graphql`
       before: $before
       orderBy: $order
       filter: $filter
-    ) @connection(key: "ThirdPartiesPage_thirdParties", filters: ["filter"]) {
+    ) @connection(key: "ThirdPartiesPage_thirdParties", filters: ["filter"]) @required(action: THROW) {
       __id
       edges {
         node {

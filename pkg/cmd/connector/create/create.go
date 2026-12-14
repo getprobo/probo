@@ -69,11 +69,11 @@ mutation ConnectorCreateClientCredentials($input: CreateClientCredentialsConnect
 )
 
 type createdConnector struct {
-	ID               string `json:"id"`
-	Name             string `json:"name"`
-	Provider         string `json:"provider"`
-	Protocol         string `json:"protocol"`
-	ConnectionStatus string `json:"connectionStatus"`
+	ID               string  `json:"id"`
+	Name             string  `json:"name"`
+	Provider         string  `json:"provider"`
+	Protocol         string  `json:"protocol"`
+	ConnectionStatus *string `json:"connectionStatus"`
 }
 
 func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
@@ -261,12 +261,23 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 				return cmdutil.PrintJSON(f.IOStreams.Out, created.Connector)
 			}
 
+			if created.Connector.ConnectionStatus == nil {
+				_, _ = fmt.Fprintf(
+					f.IOStreams.Out,
+					"Created connector %s (%s)\n",
+					created.Connector.ID,
+					created.Connector.Provider,
+				)
+
+				return nil
+			}
+
 			_, _ = fmt.Fprintf(
 				f.IOStreams.Out,
 				"Created connector %s (%s, %s)\n",
 				created.Connector.ID,
 				created.Connector.Provider,
-				created.Connector.ConnectionStatus,
+				*created.Connector.ConnectionStatus,
 			)
 
 			return nil

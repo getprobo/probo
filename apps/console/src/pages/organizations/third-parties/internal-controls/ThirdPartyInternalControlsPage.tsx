@@ -38,7 +38,7 @@ export const thirdPartyInternalControlsPageQuery = graphql`
         canDeleteInternalControlThirdPartyMapping: permission(
           action: "core:internal-control:delete-third-party-mapping"
         )
-        internalControls(first: 100) @connection(key: "ThirdPartyInternalControlsPage_internalControls") {
+        internalControls(first: 100) @connection(key: "ThirdPartyInternalControlsPage_internalControls") @required(action: THROW) {
           __id
           edges {
             node {

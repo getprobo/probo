@@ -5,6 +5,20 @@ this file.
 
 ## Unreleased
 
+## [0.10.0] - 2026-12-10
+
+### Changed
+
+- `using-prb` lists `mitigation` in its command table in place of
+  `treatment-plan`, matching the renamed `prb mitigation` commands
+
+## [0.9.0] - 2026-12-07
+
+### Added
+
+- `using-prb` explains that `prb document export` saves the live document as
+  a PDF, including a draft, without publishing or changing it
+
 ## [0.8.0] - 2026-12-03
 
 ### Changed

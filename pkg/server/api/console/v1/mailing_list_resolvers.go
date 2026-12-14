@@ -66,9 +66,9 @@ func (r *mailingListResolver) Updates(ctx context.Context, obj *types.MailingLis
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *mailingListSubscriberConnectionResolver) TotalCount(ctx context.Context, obj *types.MailingListSubscriberConnection) (int, error) {
+func (r *mailingListSubscriberConnectionResolver) TotalCount(ctx context.Context, obj *types.MailingListSubscriberConnection) (*int, error) {
 	if _, err := r.authorize(ctx, obj.ParentID, management.ActionMailingListSubscriberList); err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -76,30 +76,30 @@ func (r *mailingListSubscriberConnectionResolver) TotalCount(ctx context.Context
 		count, err := r.mailman.CountSubscribers(ctx, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count mailing list subscribers", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver for mailing list subscriber connection", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // TotalCount is the resolver for the totalCount field on MailingListUpdateConnection.
-func (r *mailingListUpdateConnectionResolver) TotalCount(ctx context.Context, obj *types.MailingListUpdateConnection) (int, error) {
+func (r *mailingListUpdateConnectionResolver) TotalCount(ctx context.Context, obj *types.MailingListUpdateConnection) (*int, error) {
 	if _, err := r.authorize(ctx, obj.ParentID, management.ActionMailingListUpdateList); err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.mailman.CountMailingListUpdates(ctx, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count mailing list updates", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CreateMailingListUpdate is the resolver for the createMailingListUpdate field.

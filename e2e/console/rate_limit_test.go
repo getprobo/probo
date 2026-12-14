@@ -21,8 +21,13 @@
 package console_test
 
 import (
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
 	"testing"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/e2e/internal/factory"
 	"go.probo.inc/probo/e2e/internal/testutil"
@@ -33,6 +38,7 @@ const (
 	signUpLimit                  = 10
 	forgotPasswordLimit          = 10
 	resendVerificationEmailLimit = 10
+	magicLinkSendLimit           = 10
 )
 
 const (
@@ -103,6 +109,77 @@ func TestConnectRateLimit_RejectsAtConfiguredLimits(t *testing.T) {
 	// resolver after the other fields are exhausted.
 	err = client.SignIn(factory.SafeEmail(), "TestPassword123!")
 	testutil.RequireErrorCode(t, err, "INVALID_CREDENTIALS")
+
+	for range magicLinkSendLimit {
+		requireMagicLinkSend(t, env.BaseURL)
+	}
+
+	status, retryAfter := postMagicLinkSend(t, env.BaseURL)
+	assert.Equal(t, http.StatusTooManyRequests, status)
+	assert.NotEmpty(t, retryAfter)
+
+	verifyStatus, verifyLocation, verifyRetryAfter := getMagicLinkVerify(t, env.BaseURL)
+	assert.Equal(t, http.StatusFound, verifyStatus)
+	assert.Contains(t, verifyLocation, "error=magic_link_rate_limited")
+	assert.NotEmpty(t, verifyRetryAfter)
+}
+
+func requireMagicLinkSend(t *testing.T, baseURL string) {
+	t.Helper()
+
+	status, _ := postMagicLinkSend(t, baseURL)
+	require.Equal(t, http.StatusNoContent, status, "magic-link send")
+}
+
+func postMagicLinkSend(t *testing.T, baseURL string) (int, string) {
+	t.Helper()
+
+	body := url.Values{}
+	body.Set("email", factory.SafeEmail())
+	body.Set("continue", "/")
+
+	req, err := http.NewRequest(
+		http.MethodPost,
+		baseURL+"/api/connect/v1/magic-link/send",
+		strings.NewReader(body.Encode()),
+	)
+	require.NoError(t, err)
+
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+
+	resp, err := http.DefaultClient.Do(req)
+	require.NoError(t, err, "magic-link send request failed")
+
+	defer func() { _ = resp.Body.Close() }()
+
+	_, _ = io.Copy(io.Discard, resp.Body)
+
+	return resp.StatusCode, resp.Header.Get("Retry-After")
+}
+
+func getMagicLinkVerify(t *testing.T, baseURL string) (int, string, string) {
+	t.Helper()
+
+	req, err := http.NewRequest(
+		http.MethodGet,
+		baseURL+"/api/connect/v1/magic-link/verify?token=abc.def",
+		nil,
+	)
+	require.NoError(t, err)
+
+	client := &http.Client{
+		CheckRedirect: func(*http.Request, []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	resp, err := client.Do(req)
+	require.NoError(t, err, "magic-link verify request failed")
+
+	defer func() { _ = resp.Body.Close() }()
+
+	_, _ = io.Copy(io.Discard, resp.Body)
+
+	return resp.StatusCode, resp.Header.Get("Location"), resp.Header.Get("Retry-After")
 }
 
 func requireForgotPassword(t *testing.T, client *testutil.Client) {

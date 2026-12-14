@@ -41,7 +41,7 @@ import { MarketplaceEntryCard } from "./MarketplaceEntryCard";
 
 const connectorGroupListQueryFragment = graphql`
   fragment ConnectorGroupList_query on Query {
-    connectorProviders {
+    connectorProviders @required(action: THROW) {
       provider
       ...ConnectorGroupListItem_provider
     }
@@ -56,10 +56,10 @@ const connectorGroupListOrganizationFragment = graphql`
     canCreateConnector: permission(action: "core:connector:create")
     ...ConnectorGroupListItem_organization
     ...MarketplaceEntryCard_organization
-    connectors(filter: $filter) {
+    connectors(filter: $filter) @required(action: THROW) {
       id
       provider
-      canReconnect
+      canReconnect @required(action: THROW)
       ...ConnectorGroupListItem_connector
       # Streamed after the list, so the page renders before the probes finish.
       ...useConnectorStatuses_connector @defer

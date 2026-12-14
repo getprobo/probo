@@ -25,10 +25,10 @@ import { NotFoundError } from "#/lib/relay/errors";
 
 import { RiskAnalysisPlansSection } from "../_components/RiskAnalysisPlansSection";
 
-export const riskAnalysisTreatmentPlansPageQuery = graphql`
+export const riskAnalysisMitigationsPageQuery = graphql`
   query RiskAnalysisTreatmentPlansPageQuery(
     $riskAnalysisId: ID!
-    $filter: TreatmentPlanFilter
+    $filter: MitigationFilter
     $asOf: Datetime
     $includeUnplanned: Boolean!
   ) {
@@ -50,7 +50,7 @@ export default function RiskAnalysisTreatmentPlansPage({
   queryRef,
 }: RiskAnalysisTreatmentPlansPageProps) {
   const data = usePreloadedQuery<RiskAnalysisTreatmentPlansPageQuery>(
-    riskAnalysisTreatmentPlansPageQuery,
+    riskAnalysisMitigationsPageQuery,
     queryRef,
   );
   if (data.node?.__typename !== "RiskAnalysis") {

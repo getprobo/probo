@@ -19,7 +19,9 @@
 // SOFTWARE.
 
 import { CertificateIcon } from "@phosphor-icons/react";
+import { Badge } from "@probo/ui/src/v2/Badge/Badge";
 import { Text } from "@probo/ui/src/v2/typography/Text";
+import { useTranslation } from "react-i18next";
 import { graphql, useFragment } from "react-relay";
 
 import { MediaTile } from "#/components/MediaTile/MediaTile";
@@ -28,6 +30,7 @@ import type { ComplianceFrameworkListItem_complianceFramework$key } from "./__ge
 
 const complianceFrameworkListItemFragment = graphql`
   fragment ComplianceFrameworkListItem_complianceFramework on ComplianceFramework @throwOnFieldError {
+    status
     framework {
       name
       themedLogoUrl
@@ -41,7 +44,8 @@ interface ComplianceFrameworkListItemProps {
 
 // A single framework tile in the Compliance grid.
 export function ComplianceFrameworkListItem({ complianceFrameworkKey }: ComplianceFrameworkListItemProps) {
-  const { framework } = useFragment(complianceFrameworkListItemFragment, complianceFrameworkKey);
+  const { t } = useTranslation();
+  const { status, framework } = useFragment(complianceFrameworkListItemFragment, complianceFrameworkKey);
   const logoUrl = framework.themedLogoUrl;
 
   return (
@@ -52,9 +56,16 @@ export function ComplianceFrameworkListItem({ complianceFrameworkKey }: Complian
           : <CertificateIcon size={48} weight="duotone" className="text-gold-9" />
       }
       label={(
-        <Text size={2} weight="medium" color="neutral" highContrast align="center">
-          {framework.name}
-        </Text>
+        <div className="flex flex-col items-center gap-1.5">
+          <Text size={2} weight="medium" color="neutral" highContrast align="center">
+            {framework.name}
+          </Text>
+          {status === "IN_PROGRESS" && (
+            <Badge size={1} variant="soft" color="amber">
+              {t("home.compliance.inProgress")}
+            </Badge>
+          )}
+        </div>
       )}
     />
   );

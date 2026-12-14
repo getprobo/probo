@@ -21,7 +21,9 @@
 package mcp_test
 
 import (
+	"encoding/base64"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -535,4 +537,192 @@ func TestMCP_Document_StartingVersion(t *testing.T) {
 	assert.Equal(t, "PUBLISHED", published.DocumentVersion.Status)
 	assert.Equal(t, 3, published.DocumentVersion.Major)
 	assert.Equal(t, 2, published.DocumentVersion.Minor)
+}
+
+func TestMCP_Document_ExportPDF(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	mc := testutil.NewMCPClient(t, owner)
+	orgID := owner.GetOrganizationID().String()
+
+	var addResult struct {
+		Document struct {
+			ID string `json:"id"`
+		} `json:"document"`
+	}
+	mc.CallToolInto("addDocument", map[string]any{
+		"organization_id": orgID,
+		"title":           factory.SafeName("Export Doc"),
+		"content":         proseMirrorDoc("Draft body to export"),
+		"classification":  "INTERNAL",
+		"document_type":   "POLICY",
+	}, &addResult)
+	require.NotEmpty(t, addResult.Document.ID)
+
+	decodePDF := func(t *testing.T, encoded string) []byte {
+		t.Helper()
+
+		raw, err := base64.StdEncoding.DecodeString(encoded)
+		require.NoError(t, err)
+
+		testutil.RequirePDF(t, raw)
+
+		return raw
+	}
+
+	t.Run("Draft", func(t *testing.T) {
+		t.Parallel()
+
+		var result struct {
+			ContentBase64 string `json:"content_base64"`
+		}
+		mc.CallToolInto("exportDocumentPDF", map[string]any{
+			"document_id":    addResult.Document.ID,
+			"with_watermark": false,
+		}, &result)
+		assert.False(t, testutil.PDFHasWatermark(t, decodePDF(t, result.ContentBase64)))
+	})
+
+	t.Run("WatermarkDefaultsToCallerEmail", func(t *testing.T) {
+		t.Parallel()
+
+		var result struct {
+			ContentBase64 string `json:"content_base64"`
+		}
+		mc.CallToolInto("exportDocumentPDF", map[string]any{
+			"document_id":    addResult.Document.ID,
+			"with_watermark": true,
+		}, &result)
+		assert.True(t, testutil.PDFHasWatermark(t, decodePDF(t, result.ContentBase64)))
+	})
+
+	t.Run("WatermarkText", func(t *testing.T) {
+		t.Parallel()
+
+		var result struct {
+			ContentBase64 string `json:"content_base64"`
+		}
+		mc.CallToolInto("exportDocumentPDF", map[string]any{
+			"document_id":    addResult.Document.ID,
+			"with_watermark": true,
+			"watermark_text": "Reviewer copy",
+		}, &result)
+		assert.True(t, testutil.PDFHasWatermark(t, decodePDF(t, result.ContentBase64)))
+	})
+
+	exportLive := func(t *testing.T, documentID string) []byte {
+		t.Helper()
+
+		var result struct {
+			ContentBase64 string `json:"content_base64"`
+		}
+		mc.CallToolInto("exportDocumentPDF", map[string]any{
+			"document_id":    documentID,
+			"with_watermark": false,
+		}, &result)
+
+		return decodePDF(t, result.ContentBase64)
+	}
+
+	addDraft := func(t *testing.T, body string) string {
+		t.Helper()
+
+		var added struct {
+			Document struct {
+				ID string `json:"id"`
+			} `json:"document"`
+		}
+		mc.CallToolInto("addDocument", map[string]any{
+			"organization_id": orgID,
+			"title":           factory.SafeName("Export Doc"),
+			"content":         proseMirrorDoc(body),
+			"classification":  "INTERNAL",
+			"document_type":   "POLICY",
+		}, &added)
+		require.NotEmpty(t, added.Document.ID)
+
+		return added.Document.ID
+	}
+
+	publish := func(t *testing.T, documentID string, approverIDs []string) string {
+		t.Helper()
+
+		var published struct {
+			DocumentVersion struct {
+				Status string `json:"status"`
+			} `json:"document_version"`
+		}
+		mc.CallToolInto("publishDocument", map[string]any{
+			"document_id":  documentID,
+			"minor":        false,
+			"approver_ids": approverIDs,
+			"changelog":    "Initial major",
+		}, &published)
+
+		return published.DocumentVersion.Status
+	}
+
+	t.Run("PendingApproval", func(t *testing.T) {
+		t.Parallel()
+
+		docID := addDraft(t, "Awaiting approval")
+		require.Equal(t, "PENDING_APPROVAL", publish(t, docID, []string{owner.GetProfileID().String()}))
+
+		assert.NotEmpty(t, exportLive(t, docID))
+	})
+
+	t.Run("PublishedWithUnpublishedEdits", func(t *testing.T) {
+		t.Parallel()
+
+		docID := addDraft(t, "Published body")
+		require.Equal(t, "PUBLISHED", publish(t, docID, []string{}))
+
+		before := exportLive(t, docID)
+
+		var current struct {
+			Document struct {
+				Content            string   `json:"content"`
+				CollaborationHeads []string `json:"collaboration_heads"`
+			} `json:"document"`
+		}
+		mc.CallToolInto("getDocument", map[string]any{"id": docID}, &current)
+
+		lines := make([]map[string]any, 0, 150)
+		for i := range 150 {
+			lines = append(lines, map[string]any{
+				"type": "paragraph",
+				"content": []map[string]any{
+					{"type": "text", "text": fmt.Sprintf("Unpublished edit, line %d", i)},
+				},
+			})
+		}
+
+		replacement, err := json.Marshal(lines)
+		require.NoError(t, err)
+
+		mc.CallToolInto("updateDocument", map[string]any{
+			"id":         docID,
+			"base_heads": current.Document.CollaborationHeads,
+			"edits": []map[string]any{
+				{
+					"target":      paragraphNodeJSON(t, current.Document.Content, "Published body"),
+					"replacement": string(replacement),
+				},
+			},
+		}, &struct{}{})
+
+		after := exportLive(t, docID)
+		assert.Greater(t, testutil.PDFPageCount(t, after), testutil.PDFPageCount(t, before))
+	})
+
+	t.Run("BlankWatermarkTextRejected", func(t *testing.T) {
+		t.Parallel()
+
+		errText := mc.CallToolExpectToolError("exportDocumentPDF", map[string]any{
+			"document_id":    addResult.Document.ID,
+			"with_watermark": true,
+			"watermark_text": "   ",
+		})
+		assert.Contains(t, errText, "watermark text is required")
+	})
 }

@@ -24,85 +24,66 @@ import (
 	"context"
 	"errors"
 
+	"github.com/vikstrous/dataloadgen"
 	"go.gearno.de/kit/log"
-	"go.probo.inc/probo/pkg/accessreview"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
+	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
 )
 
-// connectorConnectionStatus reports whether the connector's credential is
-// usable right now, by probing the provider and comparing the granted OAuth
-// scopes against the current registration.
-//
-// Obtaining a credential may succeed even when it is expired or invalid (no
-// refresh token available, a dead API key, a role Probo can no longer assume),
-// so the probe is what makes the answer trustworthy. coredata.ErrResourceNotFound
-// is propagated; every caller decides for itself what a missing connector means.
+// connectorConnectionStatus is the newest stored health verdict. A connector
+// with no event yet has no status: the background probe has not recorded one,
+// and this read does not call the provider.
 func (r *Resolver) connectorConnectionStatus(
 	ctx context.Context,
-	scope coredata.Scoper,
 	connectorID gid.GID,
-) (types.ConnectorConnectionStatus, error) {
-	if err := r.accessReview.ProbeConnector(ctx, scope, connectorID); err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return "", err
+) (*types.ConnectorConnectionStatus, error) {
+	event, err := dataloader.FromContext(ctx).ConnectorLatestHealthEvent.Load(ctx, connectorID)
+	if err != nil {
+		if errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, nil
 		}
 
-		// A code, not the error: probe errors wrap provider-controlled text
-		// and customer-chosen hosts, which logging.md keeps out of the logs.
-		field := log.String("connector_id", connectorID.String())
-
-		if probeErr, ok := errors.AsType[*accessreview.ProbeError](err); ok && probeErr != nil {
-			// The provider took the credential and refused the operation: the
-			// customer has a plan or a role to fix, not a key to re-paste.
-			status := types.ConnectorConnectionStatusDisconnected
-			if accessreview.IsProbeOperationRefused(err) {
-				status = types.ConnectorConnectionStatusNotAuthorized
-			}
-
-			// Not Probo's failure, so not in the error budget. The status is
-			// logged rather than spelled into the message, which would then
-			// have to agree with what is returned below.
-			r.logger.WarnCtx(
-				ctx,
-				"connector credential probe failed",
-				field,
-				log.String("provider", probeErr.Provider.String()),
-				log.String("probe_failure", accessreview.ProbeFailureCode(err)),
-				log.String("connection_status", string(status)),
-			)
-
-			return status, nil
-		}
-
-		// A database read, a decrypt, a deployment without identity
-		// federation: ours, so it keeps its message in the logs.
 		r.logger.ErrorCtx(
 			ctx,
-			"cannot probe connector, reporting disconnected",
-			field,
+			"cannot load connector health",
+			log.String("connector_id", connectorID.String()),
 			log.Error(err),
 		)
 
-		return types.ConnectorConnectionStatusDisconnected, nil
+		return nil, gqlx.Internal(ctx)
 	}
 
-	needsReconnect, err := r.accessReview.SourceNeedsReconnect(ctx, scope, connectorID)
-	if err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return "", err
-		}
+	status, ok := storedConnectorConnectionStatus(event.Status)
+	if !ok {
+		r.logger.ErrorCtx(
+			ctx,
+			"cannot map connector health status",
+			log.String("connector_id", connectorID.String()),
+			log.String("status", event.Status.String()),
+		)
 
-		r.logger.ErrorCtx(ctx, "cannot determine connector reconnect requirement", log.Error(err))
-
-		return "", gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	if needsReconnect {
-		return types.ConnectorConnectionStatusReconnectRequired, nil
-	}
+	return &status, nil
+}
 
-	return types.ConnectorConnectionStatusConnected, nil
+func storedConnectorConnectionStatus(
+	status coredata.ConnectorHealthStatus,
+) (types.ConnectorConnectionStatus, bool) {
+	switch status {
+	case coredata.ConnectorHealthStatusConnected:
+		return types.ConnectorConnectionStatusConnected, true
+	case coredata.ConnectorHealthStatusDisconnected:
+		return types.ConnectorConnectionStatusDisconnected, true
+	case coredata.ConnectorHealthStatusNotAuthorized:
+		return types.ConnectorConnectionStatusNotAuthorized, true
+	case coredata.ConnectorHealthStatusReconnectRequired:
+		return types.ConnectorConnectionStatusReconnectRequired, true
+	default:
+		return "", false
+	}
 }

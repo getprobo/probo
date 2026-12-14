@@ -53,7 +53,7 @@ const fragment = graphql`
     updates(
       first: $first
       after: $after
-    ) @connection(key: "CompliancePortalUpdatesList_updates") {
+    ) @connection(key: "CompliancePortalUpdatesList_updates") @required(action: THROW) {
       __id
       pageInfo {
         hasNextPage

@@ -37,8 +37,8 @@ export const documentViewContentQuery = graphql`
       __typename
       ... on Document {
         orientation
-        content {
-          prosemirror
+        content @required(action: THROW) {
+          prosemirror @required(action: THROW)
         }
       }
     }

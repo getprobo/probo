@@ -99,7 +99,7 @@ type Control implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     organization: Organization @goField(forceResolver: true)
@@ -109,11 +109,11 @@ type Control implements Node & Taggable {
     bestPractice: Boolean!
     notImplementedJustification: String
     maturityLevel: ControlMaturityLevel!
-    regulatory: Boolean! @goField(forceResolver: true)
-    contractual: Boolean! @goField(forceResolver: true)
-    riskAssessment: Boolean! @goField(forceResolver: true)
+    regulatory: Boolean @goField(forceResolver: true)
+    contractual: Boolean @goField(forceResolver: true)
+    riskAssessment: Boolean @goField(forceResolver: true)
 
-    framework: Framework! @goField(forceResolver: true)
+    framework: Framework @goField(forceResolver: true)
 
     internalControls(
         first: Int
@@ -122,7 +122,7 @@ type Control implements Node & Taggable {
         before: CursorKey
         orderBy: InternalControlOrder
         filter: InternalControlFilter
-    ): InternalControlConnection! @goField(forceResolver: true)
+    ): InternalControlConnection @goField(forceResolver: true)
 
     documents(
         first: Int
@@ -131,7 +131,7 @@ type Control implements Node & Taggable {
         before: CursorKey
         orderBy: DocumentOrder
         filter: DocumentFilter
-    ): DocumentConnection! @goField(forceResolver: true)
+    ): DocumentConnection @goField(forceResolver: true)
 
     audits(
         first: Int
@@ -139,7 +139,7 @@ type Control implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: AuditOrder
-    ): AuditConnection! @goField(forceResolver: true)
+    ): AuditConnection @goField(forceResolver: true)
 
     obligations(
         first: Int
@@ -147,7 +147,7 @@ type Control implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ObligationOrder
-    ): ObligationConnection! @goField(forceResolver: true)
+    ): ObligationConnection @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -159,7 +159,7 @@ type ControlConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ControlConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [ControlEdge!]!
     pageInfo: PageInfo!
 }
@@ -176,7 +176,7 @@ type StatementOfApplicability implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     name: String!
@@ -191,7 +191,7 @@ type StatementOfApplicability implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ApplicabilityStatementOrder
-    ): ApplicabilityStatementConnection! @goField(forceResolver: true)
+    ): ApplicabilityStatementConnection @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
 }
@@ -200,7 +200,7 @@ type ApplicabilityStatementConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ApplicabilityStatementConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [ApplicabilityStatementEdge!]!
     pageInfo: PageInfo!
 }
@@ -212,8 +212,8 @@ type ApplicabilityStatementEdge {
 
 type ApplicabilityStatement implements Node {
     id: ID!
-    statementOfApplicability: StatementOfApplicability! @goField(forceResolver: true)
-    control: Control! @goField(forceResolver: true)
+    statementOfApplicability: StatementOfApplicability @goField(forceResolver: true)
+    control: Control @goField(forceResolver: true)
     applicability: Boolean!
     justification: String!
     createdAt: Datetime!
@@ -226,7 +226,7 @@ type StatementOfApplicabilityConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.StatementOfApplicabilityConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [StatementOfApplicabilityEdge!]!
     pageInfo: PageInfo!
 }

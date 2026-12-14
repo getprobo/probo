@@ -34,7 +34,7 @@ export const dataQuery = graphql`
         canPublishData: permission(action: "core:datum:publish")
         dataListDocument {
           id
-          defaultApprovers {
+          defaultApprovers @required(action: THROW) {
             ...PublishListDialog_approver
           }
         }
@@ -51,11 +51,11 @@ export const datumNodeQuery = graphql`
         id
         name
         dataClassification
-        owner {
+        owner @required(action: THROW) {
           id
           fullName
         }
-        thirdParties(first: 50) {
+        thirdParties(first: 50) @required(action: THROW) {
           edges {
             node {
               id
@@ -65,7 +65,7 @@ export const datumNodeQuery = graphql`
             }
           }
         }
-        organization {
+        organization @required(action: THROW) {
           id
         }
         createdAt

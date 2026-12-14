@@ -56,7 +56,7 @@ const documentSignatoryMenuQuery = graphql`
           after: $after
           orderBy: { direction: ASC, field: FULL_NAME }
           filter: { states: [ACTIVE], contractEnded: false, query: $query }
-        ) {
+        ) @required(action: THROW) {
           edges {
             node {
               id

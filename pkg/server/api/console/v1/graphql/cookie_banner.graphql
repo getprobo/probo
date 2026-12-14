@@ -335,7 +335,7 @@ type CookieBannerScanCheckpoint {
 
 type CookieBannerScan implements Node {
     id: ID!
-    cookieBanner: CookieBanner! @goField(forceResolver: true)
+    cookieBanner: CookieBanner @goField(forceResolver: true)
     state: CookieBannerScanState!
     failureReason: CookieBannerScanFailureReason
     truncated: Boolean!
@@ -356,7 +356,7 @@ type CookieBannerScan implements Node {
         before: CursorKey
         orderBy: DetectedTrackerOrder
         filter: DetectedTrackerFilter
-    ): DetectedTrackerConnection! @goField(forceResolver: true)
+    ): DetectedTrackerConnection @goField(forceResolver: true)
 
     trackerResources(
         first: Int
@@ -364,14 +364,14 @@ type CookieBannerScan implements Node {
         last: Int
         before: CursorKey
         orderBy: TrackerResourceOrder
-    ): TrackerResourceConnection! @goField(forceResolver: true)
+    ): TrackerResourceConnection @goField(forceResolver: true)
 }
 
 type CookieBannerScanConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.CookieBannerScanConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [CookieBannerScanEdge!]!
     pageInfo: PageInfo!
 }
@@ -398,7 +398,7 @@ type CookieBanner implements Node {
     IAB TCF CMP ID for this instance, from probod config. 4095 is a
     placeholder until IAB Europe issues a registered ID.
     """
-    tcfCmpId: Int! @goField(forceResolver: true)
+    tcfCmpId: Int @goField(forceResolver: true)
 
     organization: Organization @goField(forceResolver: true)
 
@@ -411,7 +411,7 @@ type CookieBanner implements Node {
         filter: CookieCategoryFilter
     ): CookieCategoryConnection @goField(forceResolver: true)
 
-    translations: [CookieBannerTranslation!]! @goField(forceResolver: true)
+    translations: [CookieBannerTranslation!] @goField(forceResolver: true)
 
     latestVersion: CookieBannerVersion @goField(forceResolver: true)
     publishedVersion: CookieBannerVersion @goField(forceResolver: true)
@@ -449,7 +449,7 @@ type CookieBanner implements Node {
     tracker patterns. Powers the third-party filter combobox on the
     trackers list page.
     """
-    linkedThirdParties: [CommonThirdParty!]!
+    linkedThirdParties: [CommonThirdParty!]
         @goField(forceResolver: true)
 
     gvlVendors(
@@ -460,14 +460,14 @@ type CookieBanner implements Node {
         orderBy: CommonGVLVendorOrder
     ): CommonGVLVendorConnection @goField(forceResolver: true)
 
-    gvlVendorIds: [Int!]! @goField(forceResolver: true)
+    gvlVendorIds: [Int!] @goField(forceResolver: true)
 
     """
     Page loads per browser family for each of the last `days` UTC days,
     today included and oldest first. Days with no loads are included
     with an empty list. Defaults to 7 days; at most 90.
     """
-    dailyPageLoads(days: Int): [DailyPageLoads!]!
+    dailyPageLoads(days: Int): [DailyPageLoads!]
         @goField(forceResolver: true)
 
     uncategorisedTrackerResources(
@@ -491,7 +491,7 @@ type CookieBanner implements Node {
         before: CursorKey
         orderBy: CookieBannerScanOrder
         filter: CookieBannerScanFilter
-    ): CookieBannerScanConnection! @goField(forceResolver: true)
+    ): CookieBannerScanConnection @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -617,13 +617,13 @@ type TrackerPattern implements Node
     """
     sourceCookieBanner: CookieBanner @goField(forceResolver: true)
     excluded: Boolean!
-    detectedCount: Int! @goField(forceResolver: true)
+    detectedCount: Int @goField(forceResolver: true)
     """
     Detections of this pattern per browser family for each of the last
     `days` UTC days, today included and oldest first. Days with no hits
     are included with an empty list. Defaults to 7 days; at most 90.
     """
-    dailyHits(days: Int): [DailyHits!]! @goField(forceResolver: true)
+    dailyHits(days: Int): [DailyHits!] @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 
@@ -657,7 +657,7 @@ type TrackerPattern implements Node
     Distinct observers that reported a detection of this pattern.
     Empty when the pattern has no detections.
     """
-    observedBy: [DetectedTrackerObserver!]!
+    observedBy: [DetectedTrackerObserver!]
         @goField(forceResolver: true)
 
     detectedTrackers(
@@ -675,7 +675,7 @@ type TrackerPatternConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.TrackerPatternConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [TrackerPatternEdge!]!
     pageInfo: PageInfo!
 }
@@ -778,7 +778,7 @@ type DetectedTrackerConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DetectedTrackerConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [DetectedTrackerEdge!]!
     pageInfo: PageInfo!
 }
@@ -865,7 +865,7 @@ type TrackerResourceConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.TrackerResourceConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [TrackerResourceEdge!]!
     pageInfo: PageInfo!
 }
@@ -895,9 +895,9 @@ type CookieBannerVersion implements Node {
     id: ID!
     version: Int!
     state: String!
-    categories: [CookieBannerVersionCategory!]! @goField(forceResolver: true)
-    gvlVendorCount: Int! @goField(forceResolver: true)
-    gvlVendorIds: [Int!]! @goField(forceResolver: true)
+    categories: [CookieBannerVersionCategory!] @goField(forceResolver: true)
+    gvlVendorCount: Int @goField(forceResolver: true)
+    gvlVendorIds: [Int!] @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 }
@@ -921,7 +921,7 @@ type CookieBannerVersionConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.CookieBannerVersionConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [CookieBannerVersionEdge!]!
     pageInfo: PageInfo!
 }
@@ -935,7 +935,7 @@ type CookieBannerConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.CookieBannerConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [CookieBannerEdge!]!
     pageInfo: PageInfo!
 }
@@ -949,7 +949,7 @@ type CookieCategoryConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.CookieCategoryConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [CookieCategoryEdge!]!
     pageInfo: PageInfo!
 }

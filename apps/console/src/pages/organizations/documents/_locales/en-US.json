@@ -37,7 +37,9 @@
       "download": {
         "item": "Download PDF",
         "title": "Download PDF",
-        "description": "Export published version {{version}} as a PDF.",
+        "descriptionPublished": "Export published version {{version}} as a PDF.",
+        "descriptionPendingApproval": "Export version {{version}}, pending approval, as a PDF.",
+        "descriptionDraft": "Export the current draft as a PDF. It has not been published yet.",
         "signatures": "Include signatures",
         "signaturesDescription": "Add the signatures collected for this version.",
         "watermark": "Add a watermark",

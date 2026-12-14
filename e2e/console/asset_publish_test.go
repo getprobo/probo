@@ -21,12 +21,18 @@
 package console_test
 
 import (
+	"context"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/e2e/internal/factory"
 	"go.probo.inc/probo/e2e/internal/testutil"
+	"go.probo.inc/probo/internal/test"
+	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 )
 
 func TestAsset_PublishAssetList(t *testing.T) {
@@ -338,6 +344,218 @@ func TestAsset_PublishAssetList(t *testing.T) {
 			assert.Equal(t, docID, orgResult.Node.AssetListDocument.ID)
 		},
 	)
+}
+
+func TestAsset_PublishAssetListOmitsDiscoveredUntilInventory(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	orgID := owner.GetOrganizationID()
+	profileID := factory.CreateUser(owner)
+	createAssetForPublish(t, owner, profileID, "Manual register asset")
+
+	connectorID := factory.CreateConnector(owner)
+	insertInventoryAsset(
+		t,
+		orgID,
+		gid.MustParseGID(connectorID),
+		"Discovered register asset",
+		coredata.AssetStatusActive,
+	)
+
+	manualOnly := publishAssetListContent(t, owner)
+	assert.Contains(t, manualOnly, "Manual register asset")
+	assert.NotContains(t, manualOnly, "Discovered register asset")
+
+	setAssetInventoryEnabled(t, orgID, true)
+
+	withInventory := publishAssetListContent(t, owner)
+	assert.Contains(t, withInventory, "Manual register asset")
+	assert.Contains(t, withInventory, "Discovered register asset")
+}
+
+func TestAsset_PublishAssetListRejectsIneligibleSelection(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	profileID := factory.CreateUser(owner)
+	activeID := createAssetForPublish(t, owner, profileID, "Selected active asset")
+	inactiveID := createAssetForPublish(t, owner, profileID, "Selected inactive asset")
+	deactivateManualAsset(t, owner, inactiveID)
+
+	const query = `
+		mutation($input: PublishAssetListInput!) {
+			publishAssetList(input: $input) {
+				documentVersionEdge {
+					node { id }
+				}
+			}
+		}
+	`
+
+	err := owner.Execute(
+		query,
+		map[string]any{
+			"input": map[string]any{
+				"minor":          false,
+				"organizationId": owner.GetOrganizationID(),
+				"assetIds":       []string{activeID, inactiveID},
+			},
+		},
+		&struct{}{},
+	)
+	testutil.RequireErrorCode(t, err, "NOT_FOUND", "an inactive asset must reject the selection")
+
+	otherOrgID := insertOrganizationInTenant(t, owner.GetOrganizationID().TenantID())
+	foreignID := insertActiveAssetForOrganization(t, otherOrgID, "Foreign organization asset")
+
+	err = owner.Execute(
+		query,
+		map[string]any{
+			"input": map[string]any{
+				"minor":          false,
+				"organizationId": owner.GetOrganizationID(),
+				"assetIds":       []string{activeID, foreignID},
+			},
+		},
+		&struct{}{},
+	)
+	testutil.RequireErrorCode(t, err, "NOT_FOUND", "another organization's asset must reject the selection")
+
+	const selectedQuery = `
+		mutation($input: PublishAssetListInput!) {
+			publishAssetList(input: $input) {
+				documentVersionEdge {
+					node {
+						content {
+							prosemirror
+						}
+					}
+				}
+			}
+		}
+	`
+
+	var published struct {
+		PublishAssetList struct {
+			DocumentVersionEdge struct {
+				Node struct {
+					Content struct {
+						Prosemirror string `json:"prosemirror"`
+					} `json:"content"`
+				} `json:"node"`
+			} `json:"documentVersionEdge"`
+		} `json:"publishAssetList"`
+	}
+
+	err = owner.Execute(
+		selectedQuery,
+		map[string]any{
+			"input": map[string]any{
+				"minor":          false,
+				"organizationId": owner.GetOrganizationID(),
+				"assetIds":       []string{activeID},
+			},
+		},
+		&published,
+	)
+	require.NoError(t, err)
+	assert.Contains(t, published.PublishAssetList.DocumentVersionEdge.Node.Content.Prosemirror, "Selected active asset")
+	assert.NotContains(t, published.PublishAssetList.DocumentVersionEdge.Node.Content.Prosemirror, "Selected inactive asset")
+}
+
+func publishAssetListContent(t *testing.T, owner *testutil.Client) string {
+	t.Helper()
+
+	const query = `
+		mutation($input: PublishAssetListInput!) {
+			publishAssetList(input: $input) {
+				documentVersionEdge {
+					node {
+						content {
+							prosemirror
+						}
+					}
+				}
+			}
+		}
+	`
+
+	var result struct {
+		PublishAssetList struct {
+			DocumentVersionEdge struct {
+				Node struct {
+					Content struct {
+						Prosemirror string `json:"prosemirror"`
+					} `json:"content"`
+				} `json:"node"`
+			} `json:"documentVersionEdge"`
+		} `json:"publishAssetList"`
+	}
+
+	err := owner.Execute(
+		query,
+		map[string]any{
+			"input": map[string]any{
+				"minor":          false,
+				"organizationId": owner.GetOrganizationID(),
+			},
+		},
+		&result,
+	)
+	require.NoError(t, err)
+
+	return result.PublishAssetList.DocumentVersionEdge.Node.Content.Prosemirror
+}
+
+func insertOrganizationInTenant(t *testing.T, tenantID gid.TenantID) gid.GID {
+	t.Helper()
+
+	now := time.Now().UTC()
+	organization := &coredata.Organization{
+		ID:        gid.New(tenantID, coredata.OrganizationEntityType),
+		TenantID:  tenantID,
+		Name:      "Foreign organization",
+		CreatedAt: now,
+		UpdatedAt: now,
+	}
+
+	err := test.PGClient(t).WithTx(
+		t.Context(),
+		func(ctx context.Context, tx pg.Tx) error {
+			return organization.Insert(ctx, tx)
+		},
+	)
+	require.NoError(t, err)
+
+	return organization.ID
+}
+
+func insertActiveAssetForOrganization(t *testing.T, organizationID gid.GID, name string) string {
+	t.Helper()
+
+	now := time.Now().UTC()
+	asset := &coredata.Asset{
+		ID:             gid.New(organizationID.TenantID(), coredata.AssetEntityType),
+		Name:           name,
+		Amount:         1,
+		OrganizationID: organizationID,
+		AssetType:      coredata.AssetTypeVirtual,
+		Status:         coredata.AssetStatusActive,
+		CreatedAt:      now,
+		UpdatedAt:      now,
+	}
+	scope := coredata.NewScope(organizationID.TenantID(), gid.Nil)
+
+	err := test.PGClient(t).WithTx(
+		t.Context(),
+		func(ctx context.Context, tx pg.Tx) error {
+			return asset.Insert(ctx, tx, scope)
+		},
+	)
+	require.NoError(t, err)
+
+	return asset.ID.String()
 }
 
 func createAssetForPublish(t *testing.T, client *testutil.Client, ownerProfileID string, name string) string {

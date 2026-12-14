@@ -91,6 +91,12 @@ func listByRegion[T any](
 	return listed, nil
 }
 
+// everyRegionDenied is an access failure in every enabled region.
+// No enabled regions is a finished list with nothing to store.
+func everyRegionDenied(regions, listed int) bool {
+	return regions > 0 && listed == 0
+}
+
 func isRegionAccessError(err error) bool {
 	if err == nil {
 		return false

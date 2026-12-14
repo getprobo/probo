@@ -48,7 +48,7 @@ export const riskScenariosPageQuery = graphql`
       ... on Risk {
         id
         scenarios(first: 100)
-          @connection(key: "RiskScenariosPage_scenarios", filters: []) {
+          @connection(key: "RiskScenariosPage_scenarios", filters: []) @required(action: THROW) {
           __id
           edges {
             node {
@@ -174,7 +174,7 @@ export default function RiskScenariosPage(props: RiskScenariosPageProps) {
           </Tr>
         )}
         {scenarios.map(scenario => (
-          <Tr key={scenario.id} to={`/organizations/${organizationId}/risk-management/risk-analyses/${scenario.diagram?.riskAnalysisId}/treatment-plans`}>
+          <Tr key={scenario.id} to={`/organizations/${organizationId}/risk-management/risk-analyses/${scenario.diagram?.riskAnalysisId}/mitigations`}>
             <Td className="font-medium">{scenario.name}</Td>
             <Td className="text-txt-secondary">
               {scenario.description || "—"}

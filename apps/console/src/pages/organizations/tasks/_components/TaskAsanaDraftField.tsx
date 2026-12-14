@@ -36,7 +36,7 @@ export interface AsanaDraft {
 
 const taskAsanaDraftFieldFragment = graphql`
   fragment TaskAsanaDraftField_organization on Organization {
-    asanaSettings {
+    asanaSettings @required(action: THROW) {
       defaultProject {
         id
         name

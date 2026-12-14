@@ -96,7 +96,7 @@ type TaskActivityConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.TaskActivityConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [TaskActivityEdge!]!
     pageInfo: PageInfo!
 }

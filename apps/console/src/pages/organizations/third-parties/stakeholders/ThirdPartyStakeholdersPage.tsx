@@ -65,7 +65,7 @@ const thirdPartyStakeholdersFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "ThirdPartyStakeholdersPage_contacts") {
+    ) @connection(key: "ThirdPartyStakeholdersPage_contacts") @required(action: THROW) {
       __id
       edges {
         node {
@@ -88,7 +88,7 @@ export const thirdPartyStakeholdersPageQuery = graphql`
         id
         name
         canUpdate: permission(action: "core:thirdParty:update")
-        administrators {
+        administrators @required(action: THROW) {
           id
           fullName
           emailAddress

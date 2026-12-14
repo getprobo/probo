@@ -55,6 +55,7 @@ import (
 	"go.probo.inc/probo/pkg/probot"
 	slackchannel "go.probo.inc/probo/pkg/probot/channel/slack"
 	"go.probo.inc/probo/pkg/probot/identitybinding"
+	"go.probo.inc/probo/pkg/ratelimit"
 	"go.probo.inc/probo/pkg/realtime"
 	"go.probo.inc/probo/pkg/resourcealias"
 	"go.probo.inc/probo/pkg/riskmanagement"
@@ -62,7 +63,6 @@ import (
 	"go.probo.inc/probo/pkg/server/api"
 	connect_v1 "go.probo.inc/probo/pkg/server/api/connect/v1"
 	"go.probo.inc/probo/pkg/server/gqlx"
-	"go.probo.inc/probo/pkg/server/gqlx/directives/ratelimit"
 	server_identityfederation "go.probo.inc/probo/pkg/server/identityfederation"
 	"go.probo.inc/probo/pkg/server/mailactions"
 	console_web "go.probo.inc/probo/pkg/server/web"
@@ -117,14 +117,16 @@ type Config struct {
 	TokenSecret             string
 	// InstallStateKey signs the app-install state tokens the connector install
 	// ceremony carries across the vendor.
-	InstallStateKey   string
-	ConnectorRegistry *connectorprotocol.Registry
-	ProviderRegistry  *provider.Registry
-	CustomDomainCname string
-	GraphQLLimits     gqlx.Limits
-	RateLimitDefault  ratelimit.Budget
-	RateLimits        map[string]ratelimit.Budget
-	Logger            *log.Logger
+	InstallStateKey      string
+	ConnectorRegistry    *connectorprotocol.Registry
+	ProviderRegistry     *provider.Registry
+	CustomDomainCname    string
+	GraphQLLimits        gqlx.Limits
+	RateLimitDefault     ratelimit.Budget
+	RateLimits           map[string]ratelimit.Budget
+	HTTPRateLimitDefault ratelimit.Budget
+	HTTPRateLimits       map[string]ratelimit.Budget
+	Logger               *log.Logger
 
 	// IdentityFederationIssuer serves the outbound OIDC documents. It is nil when the
 	// identity federation issuer is disabled, in which case no /federation route exists.
@@ -197,6 +199,8 @@ func NewServer(cfg Config) (*Server, error) {
 		GraphQLLimits:            cfg.GraphQLLimits,
 		RateLimitDefault:         cfg.RateLimitDefault,
 		RateLimits:               cfg.RateLimits,
+		HTTPRateLimitDefault:     cfg.HTTPRateLimitDefault,
+		HTTPRateLimits:           cfg.HTTPRateLimits,
 		Logger:                   cfg.Logger.Named("api"),
 		IdentityFederationIssuer: cfg.IdentityFederationIssuer,
 		AWSConnectorInstall:      cfg.AWSConnectorInstall,

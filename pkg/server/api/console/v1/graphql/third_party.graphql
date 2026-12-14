@@ -282,14 +282,14 @@ type ThirdParty implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     name: String!
     category: ThirdPartyCategory!
     description: String
 
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     compliancePortalThirdParty(
         compliancePortalId: ID!
     ): CompliancePortalThirdParty @goField(forceResolver: true)
@@ -300,7 +300,7 @@ type ThirdParty implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ThirdPartyComplianceReportOrder
-    ): ThirdPartyComplianceReportConnection! @goField(forceResolver: true)
+    ): ThirdPartyComplianceReportConnection @goField(forceResolver: true)
 
     agreements(
         first: Int
@@ -308,7 +308,7 @@ type ThirdParty implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ThirdPartyAgreementOrder
-    ): ThirdPartyAgreementConnection! @goField(forceResolver: true)
+    ): ThirdPartyAgreementConnection @goField(forceResolver: true)
 
     contacts(
         first: Int
@@ -316,7 +316,7 @@ type ThirdParty implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ThirdPartyContactOrder
-    ): ThirdPartyContactConnection! @goField(forceResolver: true)
+    ): ThirdPartyContactConnection @goField(forceResolver: true)
 
     services(
         first: Int
@@ -324,7 +324,7 @@ type ThirdParty implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ThirdPartyServiceOrder
-    ): ThirdPartyServiceConnection! @goField(forceResolver: true)
+    ): ThirdPartyServiceConnection @goField(forceResolver: true)
 
     riskAssessments(
         first: Int
@@ -332,7 +332,7 @@ type ThirdParty implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ThirdPartyRiskAssessmentOrder
-    ): ThirdPartyRiskAssessmentConnection! @goField(forceResolver: true)
+    ): ThirdPartyRiskAssessmentConnection @goField(forceResolver: true)
 
     internalControls(
         first: Int
@@ -341,9 +341,9 @@ type ThirdParty implements Node & Taggable {
         before: CursorKey
         orderBy: InternalControlOrder
         filter: InternalControlFilter
-    ): InternalControlConnection! @goField(forceResolver: true)
+    ): InternalControlConnection @goField(forceResolver: true)
 
-    administrators: [Profile!]! @goField(forceResolver: true)
+    administrators: [Profile!] @goField(forceResolver: true)
 
     statusPageUrl: String
     termsOfServiceUrl: String
@@ -362,7 +362,7 @@ type ThirdParty implements Node & Taggable {
     level: Int!
 
     parentThirdParty: ThirdParty @goField(forceResolver: true)
-    ancestors: [ThirdParty!]! @goField(forceResolver: true)
+    ancestors: [ThirdParty!] @goField(forceResolver: true)
 
     childThirdParties(
         first: Int
@@ -370,7 +370,7 @@ type ThirdParty implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ThirdPartyOrder
-    ): ThirdPartyConnection! @goField(forceResolver: true)
+    ): ThirdPartyConnection @goField(forceResolver: true)
 
     vettingStatus: ThirdPartyVettingStatus @goField(forceResolver: true)
 
@@ -382,7 +382,7 @@ type ThirdParty implements Node & Taggable {
 
 type ThirdPartyComplianceReport implements Node {
     id: ID!
-    thirdParty: ThirdParty! @goField(forceResolver: true)
+    thirdParty: ThirdParty @goField(forceResolver: true)
     reportDate: Datetime!
     validUntil: Datetime
     reportName: String!
@@ -395,11 +395,11 @@ type ThirdPartyComplianceReport implements Node {
 
 type ThirdPartyAgreement implements Node {
     id: ID!
-    thirdParty: ThirdParty! @goField(forceResolver: true)
+    thirdParty: ThirdParty @goField(forceResolver: true)
     title: String!
     type: ThirdPartyAgreementType!
     validity: Period
-    file: File! @goField(forceResolver: true)
+    file: File @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 
@@ -408,7 +408,7 @@ type ThirdPartyAgreement implements Node {
 
 type ThirdPartyContact implements Node {
     id: ID!
-    thirdParty: ThirdParty! @goField(forceResolver: true)
+    thirdParty: ThirdParty @goField(forceResolver: true)
     fullName: String
     email: EmailAddr
     phone: String
@@ -421,7 +421,7 @@ type ThirdPartyContact implements Node {
 
 type ThirdPartyService implements Node {
     id: ID!
-    thirdParty: ThirdParty! @goField(forceResolver: true)
+    thirdParty: ThirdParty @goField(forceResolver: true)
     name: String!
     description: String
     createdAt: Datetime!
@@ -432,7 +432,7 @@ type ThirdPartyService implements Node {
 
 type ThirdPartyRiskAssessment implements Node {
     id: ID!
-    thirdParty: ThirdParty! @goField(forceResolver: true)
+    thirdParty: ThirdParty @goField(forceResolver: true)
     expiresAt: Datetime!
     dataSensitivity: DataSensitivity!
     businessImpact: BusinessImpact!
@@ -447,7 +447,7 @@ type ThirdPartyConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ThirdPartyConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [ThirdPartyEdge!]!
     pageInfo: PageInfo!
 }

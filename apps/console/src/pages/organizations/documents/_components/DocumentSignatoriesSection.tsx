@@ -70,21 +70,21 @@ const documentSignatoriesListFragment = graphql`
   ) {
     id
     canRequestSignature: permission(action: "core:document-version-signature:request")
-    allSignatures: signatures(first: 0, filter: $baseFilter) {
-      totalCount
+    allSignatures: signatures(first: 0, filter: $baseFilter) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     signatures(
       first: $first
       after: $after
       filter: $filter
-    ) @connection(key: "DocumentSignatoriesSection_signatures") {
+    ) @connection(key: "DocumentSignatoriesSection_signatures") @required(action: THROW) {
       __id
       edges {
         node {
           id
           state
           canCancel: permission(action: "core:document-version-signature:cancel")
-          signedBy {
+          signedBy @required(action: THROW) {
             id
             fullName
           }

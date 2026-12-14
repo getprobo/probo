@@ -2078,21 +2078,21 @@ func untreatedScenarioRiskIDs(
 
 	plans, err := page.LoadAll(
 		ctx,
-		page.OrderBy[coredata.TreatmentPlanOrderField]{
-			Field:     coredata.TreatmentPlanOrderFieldCreatedAt,
+		page.OrderBy[coredata.MitigationOrderField]{
+			Field:     coredata.MitigationOrderFieldCreatedAt,
 			Direction: page.OrderDirectionAsc,
 		},
-		func(ctx context.Context, cursor *page.Cursor[coredata.TreatmentPlanOrderField]) ([]*coredata.TreatmentPlan, error) {
-			var batch coredata.TreatmentPlans
+		func(ctx context.Context, cursor *page.Cursor[coredata.MitigationOrderField]) ([]*coredata.Mitigation, error) {
+			var batch coredata.Mitigations
 			if err := batch.LoadByRiskAnalysisID(
 				ctx,
 				conn,
 				scope,
 				analysisID,
 				cursor,
-				coredata.NewTreatmentPlanFilter(nil, nil, nil),
+				coredata.NewMitigationFilter(nil, nil, nil),
 			); err != nil {
-				return nil, fmt.Errorf("cannot load treatment plans: %w", err)
+				return nil, fmt.Errorf("cannot load mitigations: %w", err)
 			}
 
 			return batch, nil

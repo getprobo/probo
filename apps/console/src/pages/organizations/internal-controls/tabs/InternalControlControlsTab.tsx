@@ -50,7 +50,7 @@ export const controlsFragment = graphql`
       before: $before
       orderBy: $order
       filter: $filter
-    ) @connection(key: "InternalControlControlsTab_controls") {
+    ) @connection(key: "InternalControlControlsTab_controls") @required(action: THROW) {
       __id
       edges {
         node {

@@ -655,6 +655,11 @@ func (s FrameworkService) Delete(
 			return fmt.Errorf("cannot sync search: %w", err)
 		}
 
+		audits := coredata.Audits{}
+		if err := audits.ClearAuditProgramRolesByFrameworkID(ctx, tx, scope, frameworkID); err != nil {
+			return fmt.Errorf("cannot clear audit program roles: %w", err)
+		}
+
 		return framework.Delete(ctx, tx, scope, frameworkID)
 	})
 }

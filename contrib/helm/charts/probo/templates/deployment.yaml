@@ -46,8 +46,10 @@ spec:
             # Observability - Metrics
             - name: PROBOD_METRICS_ADDR
               value: "0.0.0.0:{{ .Values.probo.metrics.port }}"
-            {{- if .Values.probo.tracing.enabled }}
             # Observability - Tracing
+            - name: PROBOD_TRACING_ENABLED
+              value: {{ .Values.probo.tracing.enabled | quote }}
+            {{- if .Values.probo.tracing.enabled }}
             - name: PROBOD_TRACING_ADDR
               value: {{ .Values.probo.tracing.addr | quote }}
             - name: PROBOD_TRACING_MAX_BATCH_SIZE
@@ -99,6 +101,10 @@ spec:
               value: {{ .Values.probo.graphql.queryCacheSize | quote }}
             - name: PROBOD_API_GRAPHQL_DISABLE_SUGGESTION
               value: {{ .Values.probo.graphql.disableSuggestion | quote }}
+            {{- if .Values.probo.rateLimit }}
+            - name: PROBOD_API_RATE_LIMIT
+              value: {{ .Values.probo.rateLimit | toJson | quote }}
+            {{- end }}
             {{- if .Values.probo.graphql.rateLimit }}
             - name: PROBOD_API_GRAPHQL_RATE_LIMIT
               value: {{ .Values.probo.graphql.rateLimit | toJson | quote }}

@@ -38,7 +38,7 @@ export const obligationsQuery = graphql`
         canPublishObligations: permission(action: "core:obligation:publish")
         obligationsDocument {
           id
-          defaultApprovers {
+          defaultApprovers @required(action: THROW) {
             ...PublishListDialog_approver
           }
         }
@@ -62,11 +62,11 @@ export const obligationNodeQuery = graphql`
         lastReviewDate
         dueDate
         status
-        owner {
+        owner @required(action: THROW) {
           id
           fullName
         }
-        organization {
+        organization @required(action: THROW) {
           id
           name
         }

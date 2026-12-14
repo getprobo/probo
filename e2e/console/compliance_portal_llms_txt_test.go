@@ -85,6 +85,7 @@ func TestCompliancePortal_LLMsTxt(t *testing.T) {
 			"input": map[string]any{
 				"compliancePortalId": portalID,
 				"frameworkId":        frameworkID,
+				"status":             "COMPLIANT",
 			},
 		},
 		nil,

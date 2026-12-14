@@ -52,8 +52,8 @@ const approvalsHistoryListFragment = graphql`
       before: $before
       filter: { approvalStates: [APPROVED, REJECTED] }
       orderBy: { field: UPDATED_AT, direction: DESC }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
       pageInfo {
         hasNextPage
         hasPreviousPage

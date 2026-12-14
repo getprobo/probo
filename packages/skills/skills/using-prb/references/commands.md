@@ -16,12 +16,13 @@ only.
 | `soa` | Statement of applicability |
 | `risk` | Risks |
 | `risk-analysis` | Risk analysis diagrams |
-| `treatment-plan` | Treatment plans |
+| `mitigation` | Mitigations |
 | `task` | Tasks |
 | `document` | Documents |
 | `evidence` | Evidence |
 | `audit` | Audits |
 | `finding` | Findings |
+| `treatment-plan` | Treatment plans linked to findings and tasks |
 | `asset` | Assets |
 | `datum` | Data |
 | `third-party` | Vendors |

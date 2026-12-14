@@ -38,8 +38,8 @@ export const pendingCountQuery = graphql`
     node(id: $campaignId) {
       ... on AccessReviewCampaign {
         id
-        pendingEntries: entries(first: 0, filter: { decision: PENDING }) {
-          totalCount
+        pendingEntries: entries(first: 0, filter: { decision: PENDING }) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
       }
     }

@@ -70,6 +70,15 @@ export default function MagicLinkPage() {
         return;
       }
 
+      if (response.status === 429) {
+        toast.add({
+          title: t("common.error"),
+          description: t("magicLinkPage.errors.rateLimited"),
+          type: "error",
+        });
+        return;
+      }
+
       if (!response.ok) {
         showContinueError();
         return;

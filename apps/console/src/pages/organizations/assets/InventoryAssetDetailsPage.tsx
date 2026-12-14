@@ -1,0 +1,195 @@
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+import { ArrowCounterClockwiseIcon, CaretLeftIcon, TrashIcon } from "@phosphor-icons/react";
+import { usePageTitle } from "@probo/hooks";
+import { Button } from "@probo/ui/src/v2/Button/Button";
+import { Link } from "@probo/ui/src/v2/Link/Link";
+import { Heading } from "@probo/ui/src/v2/typography/Heading";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { type PreloadedQuery, usePreloadedQuery } from "react-relay";
+import { useNavigate, useSearchParams } from "react-router";
+import { graphql } from "relay-runtime";
+
+import type { InventoryAssetDetailsPageQuery } from "#/__generated__/core/InventoryAssetDetailsPageQuery.graphql";
+import type { InventoryAssetDetailsPageRestoreMutation } from "#/__generated__/core/InventoryAssetDetailsPageRestoreMutation.graphql";
+import { NotFoundError } from "#/lib/relay/errors";
+import { useMutation } from "#/lib/relay/useMutation";
+
+import { AssetProviderMark } from "./_components/AssetProviderMark";
+import { DeactivateAssetDialog } from "./_components/DeactivateAssetDialog";
+import { InventoryAssetConfiguration } from "./_components/InventoryAssetConfiguration";
+import { InventoryAssetDetailsCard } from "./_components/InventoryAssetDetailsCard";
+import { inventoryAssetsPage } from "./_components/variants";
+import { assetListSearch, assetsPath, isDeactivatedOrigin } from "./_lib/assetPath";
+import { AssetChangeHistory } from "./AssetChangeHistory";
+
+export const inventoryAssetDetailsPageQuery = graphql`
+  query InventoryAssetDetailsPageQuery($assetId: ID!) {
+    node(id: $assetId) @required(action: THROW) {
+      __typename
+      ... on Asset {
+        id
+        name
+        assetType
+        status
+        canUpdate: permission(action: "core:asset:update")
+        canDelete: permission(action: "core:asset:delete")
+        organization @required(action: THROW) {
+          id
+        }
+        connector {
+          provider
+          displayName @required(action: THROW)
+        }
+        ...InventoryAssetDetailsCard_asset
+        ...InventoryAssetConfiguration_asset
+        ...AssetChangeHistory_asset
+      }
+    }
+  }
+`;
+
+const restoreAssetMutation = graphql`
+  mutation InventoryAssetDetailsPageRestoreMutation($input: UpdateAssetInput!) {
+    updateAsset(input: $input) {
+      asset {
+        id
+        status
+      }
+    }
+  }
+`;
+
+interface InventoryAssetDetailsPageProps {
+  queryRef: PreloadedQuery<InventoryAssetDetailsPageQuery>;
+}
+
+export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps) {
+  const { t } = useTranslation("organizations/assets");
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [deactivateOpen, setDeactivateOpen] = useState(false);
+  const data = usePreloadedQuery<InventoryAssetDetailsPageQuery>(
+    inventoryAssetDetailsPageQuery,
+    props.queryRef,
+  );
+  const asset = data.node;
+  usePageTitle(asset.__typename === "Asset" ? asset.name : "");
+  const [restoreAsset, isRestoring] = useMutation<InventoryAssetDetailsPageRestoreMutation>(
+    restoreAssetMutation,
+    {
+      successMessage: t("list.messages.restored"),
+      errorToast: t("list.errors.restore"),
+    },
+  );
+
+  if (asset.__typename !== "Asset" || asset.organization == null) {
+    throw new NotFoundError("invalid type for asset node");
+  }
+
+  const fromDeactivated = isDeactivatedOrigin(searchParams.get("view"))
+    || isDeactivatedOrigin(searchParams.get("from"));
+  const organizationId = asset.organization.id;
+  const deactivated = asset.status === "DEACTIVATED";
+  const canUpdate = asset.canUpdate ?? false;
+  const canDelete = asset.canDelete ?? false;
+  const { root, back, header, intro, title, actions, sections } = inventoryAssetsPage();
+  const listTarget = {
+    pathname: assetsPath(organizationId),
+    search: assetListSearch(searchParams, fromDeactivated),
+  };
+
+  return (
+    <div className={root()}>
+      <Link
+        to={listTarget}
+        size={2}
+        color="neutral"
+        underline={false}
+        iconStart={<CaretLeftIcon />}
+        className={back()}
+      >
+        {fromDeactivated ? t("details.backDeactivated") : t("details.back")}
+      </Link>
+      <div className={header()}>
+        <div className={intro()}>
+          <div className={title()}>
+            <Heading level={1} size={6} weight="medium" highContrast>
+              {asset.name}
+            </Heading>
+            <AssetProviderMark
+              assetType={asset.assetType}
+              provider={asset.connector?.provider ?? null}
+              providerLabel={asset.connector?.displayName ?? null}
+            />
+          </div>
+        </div>
+        <div className={actions()}>
+          {deactivated && canUpdate && (
+            <Button
+              variant="soft"
+              color="neutral"
+              iconStart={<ArrowCounterClockwiseIcon />}
+              loading={isRestoring}
+              onClick={() => {
+                void restoreAsset({
+                  variables: { input: { id: asset.id, status: "ACTIVE" } },
+                }).then(() => {
+                  setSearchParams(
+                    previous => new URLSearchParams(assetListSearch(previous, false)),
+                    { replace: true },
+                  );
+                }).catch(() => {});
+              }}
+            >
+              {t("list.actions.restore")}
+            </Button>
+          )}
+          {!deactivated && canDelete && (
+            <Button
+              variant="solid"
+              color="red"
+              iconStart={<TrashIcon />}
+              onClick={() => setDeactivateOpen(true)}
+            >
+              {t("list.actions.deactivate")}
+            </Button>
+          )}
+        </div>
+      </div>
+      <DeactivateAssetDialog
+        open={deactivateOpen}
+        assetId={asset.id}
+        name={asset.name}
+        onOpenChange={setDeactivateOpen}
+        onDeactivated={() => {
+          void navigate(listTarget, { replace: true });
+        }}
+      />
+      <div className={sections()}>
+        <InventoryAssetDetailsCard assetKey={asset} />
+        <InventoryAssetConfiguration assetKey={asset} />
+        <AssetChangeHistory asset={asset} />
+      </div>
+    </div>
+  );
+}

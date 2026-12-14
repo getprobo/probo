@@ -103,7 +103,7 @@ const aiSystemsPageFragment = graphql`
       @connection(
         key: "AiSystemsPage_aiSystems"
         filters: ["filter"]
-      ) {
+      ) @required(action: THROW) {
       edges {
         node {
           id

@@ -110,6 +110,9 @@ if [ ! -f "${IDENTITY_FEDERATION_SIGNING_KEY_PATH}" ]; then
   chmod 600 "${IDENTITY_FEDERATION_SIGNING_KEY_PATH}"
 fi
 
+# The local stack does not run a trace collector. .sandbox.env can turn it on.
+export PROBOD_TRACING_ENABLED=false
+
 # Load developer-specific overrides (not committed to repo).
 if [ -f /workspace/.sandbox.env ]; then
   set -a

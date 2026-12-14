@@ -176,20 +176,20 @@ func (r *taskCommentResolver) Permission(ctx context.Context, obj *types.TaskCom
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *taskCommentConnectionResolver) TotalCount(ctx context.Context, obj *types.TaskCommentConnection) (int, error) {
+func (r *taskCommentConnectionResolver) TotalCount(ctx context.Context, obj *types.TaskCommentConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, task.ActionTaskCommentList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.task.CountCommentsForTaskID(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count task comments", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return &count, nil
 }
 
 // TaskComment returns schema.TaskCommentResolver implementation.

@@ -81,9 +81,9 @@ const sourcesFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "AccessReviewSourcesPage_accessReviewSources", filters: []) {
+    ) @connection(key: "AccessReviewSourcesPage_accessReviewSources", filters: []) @required(action: THROW) {
       __id
-      totalCount
+      totalCount @required(action: THROW)
       edges {
         node {
           id

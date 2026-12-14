@@ -36,11 +36,13 @@ type (
 	CreateFrameworkRequest struct {
 		CompliancePortalID gid.GID
 		FrameworkID        gid.GID
+		Status             coredata.ComplianceFrameworkStatus
 	}
 
 	UpdateFrameworkRequest struct {
-		ID   gid.GID
-		Rank int
+		ID     gid.GID
+		Rank   *int
+		Status *coredata.ComplianceFrameworkStatus
 	}
 
 	DeleteFrameworkRequest struct {
@@ -53,6 +55,7 @@ func (r *CreateFrameworkRequest) Validate() error {
 
 	v.Check(r.CompliancePortalID, "compliance_portal_id", validator.Required(), validator.GID(coredata.CompliancePortalEntityType))
 	v.Check(r.FrameworkID, "framework_id", validator.Required(), validator.GID(coredata.FrameworkEntityType))
+	v.Check(r.Status, "status", validator.Required(), validator.OneOfSlice(coredata.ComplianceFrameworkStatuses()))
 
 	return v.Error()
 }
@@ -61,6 +64,14 @@ func (r *UpdateFrameworkRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(r.ID, "id", validator.Required(), validator.GID(coredata.ComplianceFrameworkEntityType))
+
+	if r.Rank == nil && r.Status == nil {
+		v.Check(nil, "rank", validator.Required())
+	}
+
+	if r.Status != nil {
+		v.Check(*r.Status, "status", validator.OneOfSlice(coredata.ComplianceFrameworkStatuses()))
+	}
 
 	return v.Error()
 }
@@ -93,6 +104,12 @@ func (s *Service) ListFrameworksWithHidden(
 	)
 	if err != nil {
 		return nil, err
+	}
+
+	for _, cf := range cfs {
+		if cf.Status == "" {
+			cf.Status = coredata.ComplianceFrameworkStatusCompliant
+		}
 	}
 
 	return page.NewPage(cfs, cursor), nil
@@ -131,6 +148,7 @@ func (s *Service) CreateFramework(
 				OrganizationID:     compliancePage.OrganizationID,
 				CompliancePortalID: req.CompliancePortalID,
 				FrameworkID:        req.FrameworkID,
+				Status:             req.Status,
 				CreatedAt:          now,
 				UpdatedAt:          now,
 			}
@@ -169,11 +187,24 @@ func (s *Service) UpdateFramework(
 				return fmt.Errorf("cannot load framework: %w", err)
 			}
 
-			cf.Rank = req.Rank
-			cf.UpdatedAt = time.Now()
+			now := time.Now()
 
-			if err := cf.UpdateRank(ctx, tx, scope); err != nil {
-				return fmt.Errorf("cannot update framework rank: %w", err)
+			if req.Rank != nil {
+				cf.Rank = *req.Rank
+				cf.UpdatedAt = now
+
+				if err := cf.UpdateRank(ctx, tx, scope); err != nil {
+					return fmt.Errorf("cannot update framework rank: %w", err)
+				}
+			}
+
+			if req.Status != nil {
+				cf.Status = *req.Status
+				cf.UpdatedAt = now
+
+				if err := cf.Update(ctx, tx, scope); err != nil {
+					return fmt.Errorf("cannot update framework status: %w", err)
+				}
 			}
 
 			return nil

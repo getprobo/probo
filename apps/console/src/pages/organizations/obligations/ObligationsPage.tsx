@@ -88,7 +88,7 @@ const obligationsPageFragment = graphql`
     obligations(
       first: $first
       after: $after
-    ) @connection(key: "ObligationsPage_obligations") {
+    ) @connection(key: "ObligationsPage_obligations") @required(action: THROW) {
       __id
       edges {
         node {
@@ -97,7 +97,7 @@ const obligationsPageFragment = graphql`
           source
           status
           dueDate
-          owner {
+          owner @required(action: THROW) {
             id
             fullName
           }

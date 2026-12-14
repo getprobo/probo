@@ -32,7 +32,7 @@ input AgentExecutionOrder
 
 type AgentExecution implements Node {
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     agentName: String!
     status: AgentExecutionStatus!
     errorMessage: String
@@ -47,7 +47,7 @@ type AgentExecutionConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AgentExecutionConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AgentExecutionEdge!]!
     pageInfo: PageInfo!
 }

@@ -36,7 +36,7 @@ export const frameworksQuery = graphql`
         id
         canCreateFramework: permission(action: "core:framework:create")
         frameworks(first: 100)
-          @connection(key: "FrameworksListQuery_frameworks") {
+          @connection(key: "FrameworksListQuery_frameworks") @required(action: THROW) {
           __id
           edges {
             node {
@@ -150,7 +150,7 @@ export const frameworkControlNodeQuery = graphql`
         )
         ...FrameworkControlDialogFragment
         internalControls(first: 100)
-          @connection(key: "FrameworkGraphControl_internalControls") {
+          @connection(key: "FrameworkGraphControl_internalControls") @required(action: THROW) {
           __id
           edges {
             node {
@@ -160,7 +160,7 @@ export const frameworkControlNodeQuery = graphql`
           }
         }
         documents(first: 100)
-          @connection(key: "FrameworkGraphControl_documents") {
+          @connection(key: "FrameworkGraphControl_documents") @required(action: THROW) {
           __id
           edges {
             node {
@@ -169,7 +169,7 @@ export const frameworkControlNodeQuery = graphql`
             }
           }
         }
-        audits(first: 100) @connection(key: "FrameworkGraphControl_audits") {
+        audits(first: 100) @connection(key: "FrameworkGraphControl_audits") @required(action: THROW) {
           __id
           edges {
             node {
@@ -179,7 +179,7 @@ export const frameworkControlNodeQuery = graphql`
           }
         }
         obligations(first: 100)
-          @connection(key: "FrameworkGraphControl_obligations") {
+          @connection(key: "FrameworkGraphControl_obligations") @required(action: THROW) {
           __id
           edges {
             node {

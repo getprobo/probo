@@ -53,7 +53,7 @@ const taskLinearPublishFieldQuery = graphql`
     node(id: $organizationId) {
       __typename
       ... on Organization {
-        linearSettings {
+        linearSettings @required(action: THROW) {
           defaultTeam {
             id
           }

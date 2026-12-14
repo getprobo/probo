@@ -59,11 +59,11 @@ type DataProtectionImpactAssessment implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
-    processingActivity: ProcessingActivity! @goField(forceResolver: true)
-    organization: Organization! @goField(forceResolver: true)
+    processingActivity: ProcessingActivity @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     description: String
     necessityAndProportionality: String
     potentialRisk: String
@@ -82,11 +82,11 @@ type TransferImpactAssessment implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
-    processingActivity: ProcessingActivity! @goField(forceResolver: true)
-    organization: Organization! @goField(forceResolver: true)
+    processingActivity: ProcessingActivity @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     dataSubjects: String
     legalMechanism: String
     transfer: String
@@ -102,7 +102,7 @@ type DataProtectionImpactAssessmentConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DataProtectionImpactAssessmentConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [DataProtectionImpactAssessmentEdge!]!
     pageInfo: PageInfo!
 }
@@ -116,7 +116,7 @@ type TransferImpactAssessmentConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.TransferImpactAssessmentConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [TransferImpactAssessmentEdge!]!
     pageInfo: PageInfo!
 }

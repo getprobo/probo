@@ -145,10 +145,10 @@ type ProcessingActivity implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     name: String!
     purpose: String
     dataSubjectCategory: String
@@ -174,7 +174,7 @@ type ProcessingActivity implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ThirdPartyOrder
-    ): ThirdPartyConnection! @goField(forceResolver: true)
+    ): ThirdPartyConnection @goField(forceResolver: true)
     dataProtectionImpactAssessment: DataProtectionImpactAssessment
         @goField(forceResolver: true)
     transferImpactAssessment: TransferImpactAssessment
@@ -189,7 +189,7 @@ type ProcessingActivityConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ProcessingActivityConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [ProcessingActivityEdge!]!
     pageInfo: PageInfo!
 }

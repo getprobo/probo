@@ -72,10 +72,11 @@ jobs:
         with:
           submodules: recursive
       - uses: "runs-on/action@v2.7.1"
+        with:
+          remote_cache: "go"
       - uses: "$/.github/actions/setup"
         with:
           node: "false"
-          go-cache-key-prefix: "${{ github.workflow }}-${{ github.job }}-${{ matrix.goos }}-${{ matrix.goarch }}"
       - uses: "actions/download-artifact@v8.0.2"
         with:
           name: "frontend-apps"

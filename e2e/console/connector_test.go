@@ -296,9 +296,7 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	orgID := owner.GetOrganizationID().String()
 
-	// displayName and documentationUrl are selected here and connectionStatus
-	// is not: the first two read the provider registration, while the third
-	// would probe Brex live from a test.
+	// displayName and documentationUrl read the provider registration.
 	const query = `
 		mutation($input: CreateAPIKeyConnectorInput!) {
 			createAPIKeyConnector(input: $input) {
@@ -344,6 +342,67 @@ func TestCreateAPIKeyConnector(t *testing.T) {
 		"https://www.probo.com/docs/product/access-review/brex",
 		*connector.DocumentationURL,
 	)
+}
+
+// TestCreateAPIKeyConnector_RecordsHealthVerdict asserts that create runs
+// the health probe before it returns. Grafana's probe URL is the instance
+// the customer names. A .invalid host does not resolve, and that refusal
+// is stored as disconnected.
+func TestCreateAPIKeyConnector_RecordsHealthVerdict(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+
+	const query = `
+		mutation($input: CreateAPIKeyConnectorInput!) {
+			createAPIKeyConnector(input: $input) {
+				connector {
+					id
+					connectionStatus
+					healthEvents(first: 1) {
+						totalCount
+						edges { node { status } }
+					}
+				}
+			}
+		}
+	`
+
+	var result struct {
+		CreateAPIKeyConnector struct {
+			Connector struct {
+				ID               string  `json:"id"`
+				ConnectionStatus *string `json:"connectionStatus"`
+				HealthEvents     struct {
+					TotalCount int `json:"totalCount"`
+					Edges      []struct {
+						Node struct {
+							Status *string `json:"status"`
+						} `json:"node"`
+					} `json:"edges"`
+				} `json:"healthEvents"`
+			} `json:"connector"`
+		} `json:"createAPIKeyConnector"`
+	}
+
+	err := owner.Execute(query, map[string]any{
+		"input": map[string]any{
+			"organizationId": owner.GetOrganizationID().String(),
+			"name":           "Test",
+			"provider":       "GRAFANA",
+			"apiKey":         "glsa_test",
+			"grafanaBaseUrl": "https://probo-connector-health.invalid",
+		},
+	}, &result)
+	require.NoError(t, err)
+
+	connector := result.CreateAPIKeyConnector.Connector
+	require.NotEmpty(t, connector.ID)
+	require.NotNil(t, connector.ConnectionStatus)
+	assert.Equal(t, "DISCONNECTED", *connector.ConnectionStatus)
+	assert.Equal(t, 1, connector.HealthEvents.TotalCount)
+	require.Len(t, connector.HealthEvents.Edges, 1)
+	require.NotNil(t, connector.HealthEvents.Edges[0].Node.Status)
+	assert.Equal(t, "DISCONNECTED", *connector.HealthEvents.Edges[0].Node.Status)
 }
 
 // TestCreateAPIKeyConnectorSentryMissingSlug asserts that creating a
@@ -627,7 +686,7 @@ func TestDeleteConnector(t *testing.T) {
 	assert.Equal(t, connectorID, deleteResult.DeleteConnector.DeletedConnectorID)
 }
 
-func TestDeleteConnectorRefusedWhileReferenced(t *testing.T) {
+func TestDeleteConnectorCascadesToAccessReviewSources(t *testing.T) {
 	t.Parallel()
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
@@ -649,19 +708,43 @@ func TestDeleteConnectorRefusedWhileReferenced(t *testing.T) {
 		}
 	`
 
-	var deleted struct{}
+	var deleteResult struct {
+		DeleteConnector struct {
+			DeletedConnectorID string `json:"deletedConnectorId"`
+		} `json:"deleteConnector"`
+	}
 
 	err := owner.Execute(deleteQuery, map[string]any{
 		"input": map[string]any{"connectorId": connectorID},
-	}, &deleted)
-	testutil.RequireErrorCode(t, err, "CONFLICT")
-	assert.Contains(t, err.Error(), "access review source")
+	}, &deleteResult)
+	require.NoError(t, err)
+	assert.Equal(t, connectorID, deleteResult.DeleteConnector.DeletedConnectorID)
 
-	var alive connectorAccountsResult
+	var connectorNode struct {
+		Node *struct {
+			ID string `json:"id"`
+		} `json:"node"`
+	}
 
-	require.NoError(t, owner.Execute(connectorAccountsQuery, map[string]any{"id": connectorID}, &alive))
-	assert.Equal(t, connectorID, alive.Node.ID)
-	assert.Equal(t, 1, alive.Node.Accounts.TotalCount)
+	err = owner.Execute(
+		`query($id: ID!) { node(id: $id) { ... on Connector { id } } }`,
+		map[string]any{"id": connectorID},
+		&connectorNode,
+	)
+	testutil.RequireErrorCode(t, err, "NOT_FOUND")
+
+	var sourceNode struct {
+		Node *struct {
+			ID string `json:"id"`
+		} `json:"node"`
+	}
+
+	err = owner.Execute(
+		`query($id: ID!) { node(id: $id) { ... on AccessReviewSource { id } } }`,
+		map[string]any{"id": sourceID},
+		&sourceNode,
+	)
+	testutil.RequireErrorCode(t, err, "NOT_FOUND")
 }
 
 func TestConnectorPermission(t *testing.T) {

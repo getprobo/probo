@@ -30,7 +30,7 @@ import { TextPreview } from "#/components/documents/TextPreview";
 const agreementFragment = graphql`
   fragment ThirdPartyAgreementPreviewDialog_agreement on ThirdPartyAgreement {
     title
-    file {
+    file @required(action: THROW) {
       fileName
       mimeType
       downloadUrl

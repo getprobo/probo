@@ -141,10 +141,10 @@ func (r *businessFunctionResolver) Permission(ctx context.Context, obj *types.Bu
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *businessFunctionConnectionResolver) TotalCount(ctx context.Context, obj *types.BusinessFunctionConnection) (int, error) {
+func (r *businessFunctionConnectionResolver) TotalCount(ctx context.Context, obj *types.BusinessFunctionConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionBusinessFunctionList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	var classification *coredata.BusinessFunctionClassification
@@ -157,10 +157,10 @@ func (r *businessFunctionConnectionResolver) TotalCount(ctx context.Context, obj
 	count, err := r.probo.BusinessFunctions.CountForOrganizationID(ctx, scope, obj.ParentID, filter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count business functions", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CreateBusinessFunction is the resolver for the createBusinessFunction field.

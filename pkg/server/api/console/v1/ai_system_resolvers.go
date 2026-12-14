@@ -81,10 +81,10 @@ func (r *aiSystemResolver) Permission(ctx context.Context, obj *types.AiSystem, 
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *aiSystemConnectionResolver) TotalCount(ctx context.Context, obj *types.AiSystemConnection) (int, error) {
+func (r *aiSystemConnectionResolver) TotalCount(ctx context.Context, obj *types.AiSystemConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionAiSystemList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	var (
@@ -102,10 +102,10 @@ func (r *aiSystemConnectionResolver) TotalCount(ctx context.Context, obj *types.
 	count, err := r.probo.AiSystems.CountForOrganizationID(ctx, scope, obj.ParentID, filter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count ai systems", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CreateAiSystem is the resolver for the createAiSystem field.

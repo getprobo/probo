@@ -41,9 +41,6 @@ export const assetsQuery = graphql`
         canPublishAssets: permission(action: "core:asset:publish")
         assetListDocument {
           id
-          defaultApprovers {
-            ...PublishListDialog_approver
-          }
         }
         ...AssetsPageFragment
       }
@@ -65,7 +62,7 @@ export const assetNodeQuery = graphql`
           fullName
           emailAddress
         }
-        thirdParties(first: 50) {
+        thirdParties(first: 50) @required(action: THROW) {
           edges {
             node {
               id
@@ -79,11 +76,6 @@ export const assetNodeQuery = graphql`
         updatedAt
         canUpdate: permission(action: "core:asset:update")
         canDelete: permission(action: "core:asset:delete")
-        organization {
-          id
-          assetInventoryEnabled
-        }
-        ...AssetChangeHistory_asset
       }
     }
   }
@@ -195,7 +187,7 @@ export const useDeleteAsset = (
   };
 };
 
-export const useCreateAsset = (connectionId: string) => {
+export const useCreateAsset = (connectionId?: string) => {
   const [mutate, isMutating] = useMutation<AssetGraphCreateMutation>(createAssetMutation);
   const { t } = useTranslation();
 
@@ -229,7 +221,7 @@ export const useCreateAsset = (connectionId: string) => {
               ? { dataTypesStored: input.dataTypesStored.trim() }
               : {}),
           },
-          connections: [connectionId],
+          connections: connectionId == null ? [] : [connectionId],
         },
       });
     },

@@ -25,7 +25,6 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
-	"go.probo.inc/probo/pkg/cli/api"
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
 )
 
@@ -34,10 +33,7 @@ mutation TreatmentPlanUpdate($input: UpdateTreatmentPlanInput!) {
   updateTreatmentPlan(input: $input) {
     treatmentPlan {
       id
-      treatment
-      inherentRiskScore
-      residualRiskScore
-      netRiskScore
+      title
     }
   }
 }
@@ -46,82 +42,66 @@ mutation TreatmentPlanUpdate($input: UpdateTreatmentPlanInput!) {
 type updateResponse struct {
 	UpdateTreatmentPlan struct {
 		TreatmentPlan struct {
-			ID                string `json:"id"`
-			Treatment         string `json:"treatment"`
-			InherentRiskScore int    `json:"inherentRiskScore"`
-			ResidualRiskScore int    `json:"residualRiskScore"`
-			NetRiskScore      int    `json:"netRiskScore"`
+			ID    string `json:"id"`
+			Title string `json:"title"`
 		} `json:"treatmentPlan"`
 	} `json:"updateTreatmentPlan"`
 }
 
 func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagTreatment          string
-		flagOwner              string
-		flagInherentLikelihood int
-		flagInherentImpact     int
-		flagResidualLikelihood int
-		flagResidualImpact     int
+		flagTitle       string
+		flagDescription string
+		flagOwner       string
+		flagDueDate     string
 	)
 
 	cmd := &cobra.Command{
 		Use:   "update <id>",
 		Short: "Update a treatment plan",
-		Args:  cobra.ExactArgs(1),
+		Example: `  # Rename a plan and clear its due date
+  prb treatment-plan update <id> --title "Rotate credentials" --due-date ""`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			cfg, err := f.Config()
-			if err != nil {
-				return err
-			}
-
-			host, hc, err := cfg.DefaultHost()
-			if err != nil {
-				return err
-			}
-
-			client := api.NewClient(
-				host,
-				hc.Token,
-				"/api/console/v1/graphql",
-				cfg.HTTPTimeoutDuration(),
-				cmdutil.TokenRefreshOption(cfg, host, hc),
-			)
-
 			input := map[string]any{
 				"id": args[0],
 			}
 
-			if cmd.Flags().Changed("treatment") {
-				input["treatment"] = flagTreatment
+			if cmd.Flags().Changed("title") {
+				input["title"] = flagTitle
 			}
 
-			if cmd.Flags().Changed("inherent-likelihood") {
-				input["inherentLikelihood"] = flagInherentLikelihood
-			}
-
-			if cmd.Flags().Changed("inherent-impact") {
-				input["inherentImpact"] = flagInherentImpact
-			}
-
-			if cmd.Flags().Changed("residual-likelihood") {
-				input["residualLikelihood"] = flagResidualLikelihood
-			}
-
-			if cmd.Flags().Changed("residual-impact") {
-				input["residualImpact"] = flagResidualImpact
+			if cmd.Flags().Changed("description") {
+				if flagDescription == "" {
+					input["description"] = nil
+				} else {
+					input["description"] = flagDescription
+				}
 			}
 
 			if cmd.Flags().Changed("owner") {
 				if flagOwner == "" {
-					return fmt.Errorf("owner is required; pass a profile ID")
+					input["ownerId"] = nil
+				} else {
+					input["ownerId"] = flagOwner
 				}
+			}
 
-				input["ownerId"] = flagOwner
+			if cmd.Flags().Changed("due-date") {
+				if flagDueDate == "" {
+					input["dueDate"] = nil
+				} else {
+					input["dueDate"] = flagDueDate
+				}
 			}
 
 			if len(input) == 1 {
 				return fmt.Errorf("at least one field must be specified for update")
+			}
+
+			client, _, err := f.GraphQLClient(cmdutil.ConsoleEndpoint)
+			if err != nil {
+				return err
 			}
 
 			data, err := client.Do(
@@ -137,23 +117,20 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				return fmt.Errorf("cannot parse response: %w", err)
 			}
 
-			p := resp.UpdateTreatmentPlan.TreatmentPlan
 			_, _ = fmt.Fprintf(
 				f.IOStreams.Out,
 				"Updated treatment plan %s\n",
-				p.ID,
+				resp.UpdateTreatmentPlan.TreatmentPlan.ID,
 			)
 
 			return nil
 		},
 	}
 
-	cmd.Flags().StringVar(&flagTreatment, "treatment", "", "Treatment: MITIGATED, ACCEPTED, AVOIDED, TRANSFERRED")
-	cmd.Flags().StringVar(&flagOwner, "owner", "", "Owner profile ID")
-	cmd.Flags().IntVar(&flagInherentLikelihood, "inherent-likelihood", 0, "Inherent likelihood")
-	cmd.Flags().IntVar(&flagInherentImpact, "inherent-impact", 0, "Inherent impact")
-	cmd.Flags().IntVar(&flagResidualLikelihood, "residual-likelihood", 0, "Residual likelihood")
-	cmd.Flags().IntVar(&flagResidualImpact, "residual-impact", 0, "Residual impact")
+	cmd.Flags().StringVar(&flagTitle, "title", "", "Plan title")
+	cmd.Flags().StringVar(&flagDescription, "description", "", "Plan description (empty to clear)")
+	cmd.Flags().StringVar(&flagOwner, "owner", "", "Owner profile ID (empty to clear)")
+	cmd.Flags().StringVar(&flagDueDate, "due-date", "", "Due date in RFC3339 (empty to clear)")
 
 	return cmd
 }

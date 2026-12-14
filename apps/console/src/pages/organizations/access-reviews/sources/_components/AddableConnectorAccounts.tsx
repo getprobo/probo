@@ -43,7 +43,7 @@ const fragment = graphql`
       first: $first
       after: $after
       orderBy: { direction: DESC, field: CREATED_AT }
-    ) @connection(key: "AddableConnectorAccounts_accounts", filters: []) {
+    ) @connection(key: "AddableConnectorAccounts_accounts", filters: []) @required(action: THROW) {
       edges {
         node {
           ...ResolvedAddableConnectorCard_account

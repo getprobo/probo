@@ -28,6 +28,7 @@ import (
 	"go.probo.inc/probo/pkg/cmd/asset"
 	"go.probo.inc/probo/pkg/cmd/attachment"
 	"go.probo.inc/probo/pkg/cmd/audit"
+	auditprogram "go.probo.inc/probo/pkg/cmd/audit-program"
 	"go.probo.inc/probo/pkg/cmd/auditlog"
 	"go.probo.inc/probo/pkg/cmd/auth"
 	"go.probo.inc/probo/pkg/cmd/browse"
@@ -51,6 +52,7 @@ import (
 	"go.probo.inc/probo/pkg/cmd/finding"
 	"go.probo.inc/probo/pkg/cmd/framework"
 	internalcontrol "go.probo.inc/probo/pkg/cmd/internal-control"
+	mitigation "go.probo.inc/probo/pkg/cmd/mitigation"
 	"go.probo.inc/probo/pkg/cmd/obligation"
 	"go.probo.inc/probo/pkg/cmd/org"
 	processingactivity "go.probo.inc/probo/pkg/cmd/processing-activity"
@@ -111,6 +113,7 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(asset.NewCmdAsset(f))
 	cmd.AddCommand(attachment.NewCmdAttachment(f))
 	cmd.AddCommand(audit.NewCmdAudit(f))
+	cmd.AddCommand(auditprogram.NewCmdAuditProgram(f))
 	cmd.AddCommand(auditlog.NewCmdAuditLog(f))
 	cmd.AddCommand(auth.NewCmdAuth(f))
 	cmd.AddCommand(browse.NewCmdBrowse(f))
@@ -125,6 +128,7 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(cookiecategory.NewCmdCookieCategory(f))
 	cmd.AddCommand(trackerpattern.NewCmdTrackerPattern(f))
 	cmd.AddCommand(trackerresource.NewCmdTrackerResource(f))
+	cmd.AddCommand(treatmentplan.NewCmdTreatmentPlan(f))
 	cmd.AddCommand(datum.NewCmdDatum(f))
 	cmd.AddCommand(device.NewCmdDevice(f))
 	cmd.AddCommand(document.NewCmdDocument(f))
@@ -146,7 +150,7 @@ func NewCmdRoot(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(search.NewCmdSearch(f))
 	cmd.AddCommand(soa.NewCmdSoa(f))
 	cmd.AddCommand(task.NewCmdTask(f))
-	cmd.AddCommand(treatmentplan.NewCmdTreatmentPlan(f))
+	cmd.AddCommand(mitigation.NewCmdMitigation(f))
 	cmd.AddCommand(tia.NewCmdTIA(f))
 	cmd.AddCommand(complianceportal.NewCmdCompliancePortal(f))
 	cmd.AddCommand(user.NewCmdUser(f))

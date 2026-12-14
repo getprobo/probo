@@ -67,7 +67,7 @@ const processingActivitiesPageFragment = graphql`
   ) {
     id
     processingActivities(first: $first, after: $after)
-      @connection(key: "ProcessingActivitiesPage_processingActivities") {
+      @connection(key: "ProcessingActivitiesPage_processingActivities") @required(action: THROW) {
       edges {
         node {
           id

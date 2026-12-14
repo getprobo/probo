@@ -71,14 +71,14 @@ const sourcesQuery = graphql`
   query AddCampaignSourceDialogSourcesQuery($organizationId: ID!) {
     organization: node(id: $organizationId) {
       ... on Organization {
-        accessReviewSources(first: 100) {
+        accessReviewSources(first: 100) @required(action: THROW) {
           edges {
             node {
               id
               name
               connector {
                 provider
-                displayName
+                displayName @required(action: THROW)
               }
               connectorAccount {
                 name

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"go.gearno.de/kit/pg"
+	"go.probo.inc/probo/pkg/asset"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
@@ -263,7 +264,7 @@ func (s *BusinessFunctionService) Create(
 			}
 
 			if len(req.AssetIDs) > 0 {
-				if err := recordBusinessFunctionAssetChanges(
+				if err := asset.RecordBusinessFunctionAssetChanges(
 					ctx,
 					conn,
 					scope,
@@ -384,7 +385,7 @@ func (s *BusinessFunctionService) Update(
 					return err
 				}
 
-				if err := recordBusinessFunctionAssetChanges(
+				if err := asset.RecordBusinessFunctionAssetChanges(
 					ctx,
 					conn,
 					scope,
@@ -479,7 +480,7 @@ func (s BusinessFunctionService) Delete(
 				return err
 			}
 
-			if err := recordBusinessFunctionAssetChanges(
+			if err := asset.RecordBusinessFunctionAssetChanges(
 				ctx,
 				tx,
 				scope,

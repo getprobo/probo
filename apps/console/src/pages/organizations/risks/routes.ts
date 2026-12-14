@@ -58,12 +58,12 @@ export const riskRoutes = [
         path: "",
         loader: () => {
           // eslint-disable-next-line
-          throw redirect("treatment-plans");
+          throw redirect("mitigations");
         },
         Component: Fragment,
       },
       {
-        path: "treatment-plans",
+        path: "mitigations",
         Fallback: LinkCardSkeleton,
         Component: lazy(
           () => import("./treatment-plans/RiskTreatmentPlansPageLoader"),
@@ -113,12 +113,12 @@ export const riskRoutes = [
         path: "",
         loader: () => {
           // eslint-disable-next-line
-          throw redirect("treatment-plans");
+          throw redirect("mitigations");
         },
         Component: Fragment,
       },
       {
-        path: "treatment-plans",
+        path: "mitigations",
         Fallback: LinkCardSkeleton,
         Component: lazy(
           () =>
@@ -139,7 +139,7 @@ export const riskRoutes = [
     path: "risk-assessments/:riskAssessmentId",
     loader: ({ params }) => {
       // eslint-disable-next-line
-      throw redirect(`../risk-analyses/${params.riskAssessmentId}/treatment-plans`);
+      throw redirect(`../risk-analyses/${params.riskAssessmentId}/mitigations`);
     },
     Component: Fragment,
   },

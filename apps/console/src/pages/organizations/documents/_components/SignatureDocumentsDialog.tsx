@@ -91,7 +91,7 @@ const signatureDocumentsDialogPeopleFragment = graphql`
       before: $before
       orderBy: $order
       filter: $filter
-    ) @connection(key: "SignatureDocumentsDialog_profiles") {
+    ) @connection(key: "SignatureDocumentsDialog_profiles") @required(action: THROW) {
       edges {
         node {
           id

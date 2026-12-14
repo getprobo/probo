@@ -1,0 +1,169 @@
+{
+  "list": {
+    "title": "Assets",
+    "description": "Handmatige en ontdekte assets in het register.",
+    "empty": "Nog geen actieve assets.",
+    "deactivatedEmpty": "Geen gedeactiveerde assets.",
+    "emptyValue": "—",
+    "columns": {
+      "name": "Naam",
+      "type": "Type",
+      "provider": "Provider",
+      "kind": "Soort",
+      "region": "Regio",
+      "owner": "Eigenaar",
+      "thirdParties": "Derde partijen",
+      "status": "Status",
+      "lastSeen": "Laatst gezien"
+    },
+    "types": {
+      "physical": "Fysiek",
+      "virtual": "Virtueel"
+    },
+    "statuses": {
+      "active": "Actief",
+      "deactivated": "Gedeactiveerd"
+    },
+    "views": {
+      "ariaLabel": "Assetlijsten",
+      "active": "Actief",
+      "deactivated": "Gedeactiveerd"
+    },
+    "filters": {
+      "search": "Assets zoeken",
+      "allProviders": "Alle providers",
+      "selectedProviderCount": "{{count}} providers",
+      "allKinds": "Alle soorten",
+      "selectedKindCount_one": "{{count}} soort",
+      "selectedKindCount_other": "{{count}} soorten",
+      "allOwners": "Alle eigenaren",
+      "empty": "Geen assets komen overeen met deze filters."
+    },
+    "placeholders": {
+      "noThirdParties": "Geen derde partijen",
+      "noPeople": "Geen personen",
+      "noThirdPartyMatches": "Geen derde partijen"
+    },
+    "actions": {
+      "add": "Asset toevoegen",
+      "editFields": "Eigenaren en derde partijen bewerken",
+      "doneEditing": "Klaar met bewerken",
+      "publish": "Publiceren",
+      "publishCount": "Publiceren ({{count}})",
+      "more": "Meer acties",
+      "selectAll": "Alle assets selecteren",
+      "selectAsset": "{{name}} selecteren",
+      "document": "Document",
+      "menu": "Assetacties",
+      "refresh": "Vernieuwen",
+      "deactivate": "Deactiveren",
+      "restore": "Herstellen",
+      "cancel": "Annuleren",
+      "previous": "Vorige",
+      "next": "Volgende",
+      "save": "Opslaan",
+      "saving": "Bezig met opslaan...",
+      "loadMore": "Meer laden"
+    },
+    "messages": {
+      "deactivated": "Asset gedeactiveerd",
+      "deactivatedMany": "{{count}} assets gedeactiveerd",
+      "restored": "Asset hersteld",
+      "saved": "Asset opgeslagen",
+      "refreshStarted": "Assetsynchronisatie aangevraagd"
+    },
+    "errors": {
+      "deactivate": "De asset kon niet worden gedeactiveerd",
+      "restore": "De asset kon niet worden hersteld",
+      "save": "De asset kon niet worden opgeslagen",
+      "refresh": "De assets konden niet worden vernieuwd"
+    },
+    "deactivateConfirmation": "{{name}} deactiveren? De asset verlaat het actieve register en kan later worden hersteld.",
+    "deactivateManyConfirmation": "{{count}} assets deactiveren? Ze verlaten het actieve register en kunnen later worden hersteld."
+  },
+  "details": {
+    "title": "Details",
+    "back": "Assets",
+    "backDeactivated": "Gedeactiveerde assets",
+    "fields": {
+      "name": "Naam",
+      "amount": "Aantal",
+      "type": "Type",
+      "owner": "Eigenaar",
+      "thirdParties": "Derde partijen",
+      "dataTypes": "Opgeslagen gegevenstypen",
+      "externalId": "Externe ID",
+      "region": "Regio"
+    },
+    "placeholders": {
+      "owner": "Geen eigenaar",
+      "noOwner": "Geen eigenaar"
+    },
+    "validation": {
+      "nameRequired": "Naam is verplicht",
+      "amountRequired": "Aantal is verplicht"
+    },
+    "configuration": {
+      "title": "Configuratie"
+    },
+    "connector": {
+      "title": "Connector",
+      "empty": "Geen connector"
+    },
+    "history": {
+      "title": "Wijzigingsgeschiedenis",
+      "empty": "Nog geen wijzigingen.",
+      "showMore": "Meer tonen",
+      "before": "Voor",
+      "after": "Na",
+      "sync": "Synchronisatie",
+      "columns": {
+        "time": "Tijd",
+        "change": "Wijziging",
+        "actor": "Actor"
+      },
+      "types": {
+        "CREATED": "Aangemaakt",
+        "UPDATED": "Bijgewerkt",
+        "DEACTIVATED": "Gedeactiveerd"
+      }
+    }
+  },
+  "createAssetDialog": {
+    "breadcrumb": {
+      "assets": "Assets",
+      "newAsset": "Nieuwe asset"
+    },
+    "validation": {
+      "nameRequired": "Naam is verplicht",
+      "amountRequired": "Aantal is verplicht",
+      "ownerRequired": "Eigenaar is verplicht",
+      "dataTypesStoredRequired": "Opgeslagen gegevenstypen zijn verplicht"
+    },
+    "fields": {
+      "name": "Naam",
+      "amount": "Aantal",
+      "assetType": "Assettype",
+      "dataTypesStored": "Opgeslagen gegevenstypen",
+      "owner": "Eigenaar",
+      "thirdParties": "Derde partijen"
+    },
+    "assetTypes": {
+      "physical": "Fysiek",
+      "virtual": "Virtueel"
+    },
+    "actions": {
+      "cancel": "Annuleren",
+      "create": "Aanmaken"
+    }
+  },
+  "publishAssetListDialog": {
+    "title": "Assetlijst publiceren",
+    "errors": {
+      "publish": "Publiceren van assetlijst mislukt"
+    },
+    "messages": {
+      "published": "Assetlijst succesvol gepubliceerd."
+    }
+  }
+}

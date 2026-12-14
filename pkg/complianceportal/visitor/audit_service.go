@@ -96,6 +96,86 @@ func (s *Service) GetAuditForCompliancePortalID(
 	return audit, nil
 }
 
+func (s *Service) ListReportFileIDsByAuditIDs(
+	ctx context.Context,
+	scope coredata.Scoper,
+	auditIDs []gid.GID,
+) (map[gid.GID][]gid.GID, error) {
+	result := make(map[gid.GID][]gid.GID, len(auditIDs))
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			var links coredata.AuditReportFiles
+			if err := links.LoadByAuditIDs(ctx, conn, scope, auditIDs); err != nil {
+				return fmt.Errorf("cannot load audit report files: %w", err)
+			}
+
+			for _, link := range links {
+				result[link.AuditID] = append(result[link.AuditID], link.FileID)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
+func (s *Service) ListReportFilesForAuditID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	auditID gid.GID,
+) (coredata.Files, error) {
+	var files coredata.Files
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			var links coredata.AuditReportFiles
+			if err := links.LoadByAuditID(ctx, conn, scope, auditID); err != nil {
+				return fmt.Errorf("cannot load audit report files: %w", err)
+			}
+
+			if len(links) == 0 {
+				return nil
+			}
+
+			fileIDs := make([]gid.GID, len(links))
+			for i, link := range links {
+				fileIDs[i] = link.FileID
+			}
+
+			var loaded coredata.Files
+			if err := loaded.LoadByIDs(ctx, conn, scope, fileIDs); err != nil {
+				return fmt.Errorf("cannot load report files: %w", err)
+			}
+
+			byID := make(map[gid.GID]*coredata.File, len(loaded))
+			for _, f := range loaded {
+				byID[f.ID] = f
+			}
+
+			files = make(coredata.Files, 0, len(links))
+			for _, link := range links {
+				if f, ok := byID[link.FileID]; ok {
+					files = append(files, f)
+				}
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return files, nil
+}
+
 func (s *Service) GetAuditByReportFileID(
 	ctx context.Context,
 	scope coredata.Scoper,

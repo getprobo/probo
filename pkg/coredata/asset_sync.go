@@ -154,6 +154,112 @@ func (y *AssetSync) LoadLatestByConnectorAccountID(
 	return nil
 }
 
+// LoadNextQueuedForUpdateSkipLocked locks the oldest refresh row whose
+// organization has asset inventory enabled. onlyAccount restricts the
+// claim to one account.
+func (y *AssetSync) LoadNextQueuedForUpdateSkipLocked(
+	ctx context.Context,
+	conn pg.Tx,
+	onlyAccount *gid.GID,
+) error {
+	args := pgx.StrictNamedArgs{
+		"queued_status":           AssetSyncStatusQueued,
+		"asset_inventory_enabled": true,
+		"only_account_id":         onlyAccount,
+	}
+
+	q := `
+SELECT
+    s.id,
+    s.tenant_id,
+    s.organization_id,
+    s.connector_account_id,
+    s.status,
+    s.error,
+    s.completed_kinds,
+    s.attempt_number,
+    s.started_at,
+    s.completed_at,
+    s.created_at,
+    s.updated_at
+FROM
+    asset_syncs s
+    INNER JOIN organizations o ON o.id = s.organization_id
+WHERE
+    s.status = @queued_status::asset_sync_status
+    AND o.asset_inventory_enabled = @asset_inventory_enabled
+    AND (
+        @only_account_id::text IS NULL
+        OR s.connector_account_id = @only_account_id
+    )
+ORDER BY
+    s.created_at ASC
+LIMIT 1
+FOR UPDATE OF s SKIP LOCKED
+`
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query queued asset sync: %w", err)
+	}
+
+	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[AssetSync])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect queued asset sync: %w", err)
+	}
+
+	*y = row
+
+	return nil
+}
+
+// ClaimQueued marks a queued refresh running and records when the
+// worker took it. False means another worker took it.
+func (y *AssetSync) ClaimQueued(
+	ctx context.Context,
+	conn pg.Tx,
+	startedAt time.Time,
+) (bool, error) {
+	q := `
+UPDATE
+    asset_syncs
+SET
+    status = @running_status::asset_sync_status,
+    started_at = @started_at,
+    updated_at = @updated_at
+WHERE
+    id = @id
+    AND status = @queued_status::asset_sync_status
+`
+
+	args := pgx.StrictNamedArgs{
+		"id":             y.ID,
+		"queued_status":  AssetSyncStatusQueued,
+		"running_status": AssetSyncStatusRunning,
+		"started_at":     startedAt,
+		"updated_at":     startedAt,
+	}
+
+	tag, err := conn.Exec(ctx, q, args)
+	if err != nil {
+		return false, fmt.Errorf("cannot claim queued asset sync: %w", err)
+	}
+
+	if tag.RowsAffected() == 0 {
+		return false, nil
+	}
+
+	y.Status = AssetSyncStatusRunning
+	y.StartedAt = startedAt
+	y.UpdatedAt = startedAt
+
+	return true, nil
+}
+
 // FinishIfRunning records the outcome when the sync is still running.
 // A stale sweep may have failed it already; false leaves that row alone.
 func (y *AssetSync) FinishIfRunning(
@@ -210,7 +316,9 @@ WHERE
 }
 
 // FailStaleAssetSyncs fails running syncs that started at or before
-// staleBefore. onlyAccount limits the sweep to one account.
+// staleBefore. A refresh row still waiting to be claimed is left alone;
+// its clock starts when the worker claims it. onlyAccount limits the
+// sweep to one account.
 func FailStaleAssetSyncs(
 	ctx context.Context,
 	conn pg.Tx,

@@ -402,16 +402,22 @@ input ConnectorFilter {
 }
 
 """
-Why a connector's credential is or is not usable right now.
+Why the last probe did or did not establish a usable connection.
 
-DISCONNECTED covers every reason the credential itself did not work —
-revoked, expired, a role Probo cannot assume, a provider outage — because
-the underlying failure wraps provider-controlled text and stays
-server-side. A credential the provider took before refusing the operation
-is NOT_AUTHORIZED instead: a different thing for the customer to fix.
+DISCONNECTED means the probe did not establish a usable connection.
+The credential may still be valid, as when the endpoint is not the
+provider's API. The underlying failure wraps provider-controlled text
+and stays server-side. A credential the provider took before refusing
+the operation is NOT_AUTHORIZED instead: a different thing for the
+customer to fix.
 """
 enum ConnectorConnectionStatus {
     CONNECTED
+    """
+    The probe ran and did not establish a usable connection. The
+    credential may still be valid, as when the endpoint is not the
+    provider's API. The provider's own message stays server-side.
+    """
     DISCONNECTED
     """
     NOT_AUTHORIZED means the provider accepted the credential and refused the
@@ -420,6 +426,9 @@ enum ConnectorConnectionStatus {
     apart from DISCONNECTED.
     """
     NOT_AUTHORIZED
+    """
+    The probe succeeded, and the connector must be reconnected.
+    """
     RECONNECT_REQUIRED
 }
 
@@ -432,21 +441,20 @@ type Connector implements Node {
     name: String!
     provider: ConnectorProvider!
     protocol: ConnectorProtocol!
-    canReconnect: Boolean! @goField(forceResolver: true)
-    canReplaceAPIKey: Boolean! @goField(forceResolver: true)
+    canReconnect: Boolean @goField(forceResolver: true)
+    canReplaceAPIKey: Boolean @goField(forceResolver: true)
     apiKeyFormat: ConnectorAPIKeyFormat @goField(forceResolver: true)
-    oauth2Scopes: [String!]! @goField(forceResolver: true)
+    oauth2Scopes: [String!] @goField(forceResolver: true)
     """
-    connectionStatus probes the provider live on every read, so selecting it
-    across a list of connectors costs one outbound call per connector. Select
-    it on a single connector, or on the one a mutation just returned.
+    connectionStatus is the newest stored health verdict. Null when no probe
+    has recorded one yet. Reading it does not call the provider.
     """
-    connectionStatus: ConnectorConnectionStatus! @goField(forceResolver: true)
+    connectionStatus: ConnectorConnectionStatus @goField(forceResolver: true)
     """
     displayName is the provider's own name as it should be shown to a user
     ("Google Workspace", not GOOGLE_WORKSPACE).
     """
-    displayName: String! @goField(forceResolver: true)
+    displayName: String @goField(forceResolver: true)
     """
     documentationUrl is the public probo.com docs page for connecting this
     provider as an access source, or null when no doc page exists yet.
@@ -466,19 +474,19 @@ type Connector implements Node {
         last: Int
         before: CursorKey
         orderBy: ConnectorAccountOrder
-    ): ConnectorAccountConnection! @goField(forceResolver: true)
+    ): ConnectorAccountConnection @goField(forceResolver: true)
     """
     distinctAccountCount is how many external account ids are enabled on
     connectors of this provider that a SCIM bridge does not hold. The same
     external id on two credentials counts once. It does not follow accounts
     pagination.
     """
-    distinctAccountCount: Int! @goField(forceResolver: true)
+    distinctAccountCount: Int @goField(forceResolver: true)
     """
     usedByScimBridge is true when a SCIM bridge holds this connector. That
     connector stays in the SCIM module. Other modules must not offer it.
     """
-    usedByScimBridge: Boolean! @goField(forceResolver: true)
+    usedByScimBridge: Boolean @goField(forceResolver: true)
     """
     discoveredAccounts probes the provider live on every read, so selecting it
     across a list of connectors costs one outbound call per connector. Select
@@ -487,37 +495,48 @@ type Connector implements Node {
     listing is also an empty list. accountDiscovery separates that failure
     from a real empty result. Do not select both fields: each one probes.
     """
-    discoveredAccounts: [DiscoveredConnectorAccount!]!
+    discoveredAccounts: [DiscoveredConnectorAccount!]
         @goField(forceResolver: true)
     """
     accountDiscovery is the live account listing and why the list is empty.
     It probes the provider on every read. Select it on one connector at a
     time, and not together with discoveredAccounts.
     """
-    accountDiscovery: AccountDiscovery! @goField(forceResolver: true)
+    accountDiscovery: AccountDiscovery @goField(forceResolver: true)
     createdAt: Datetime!
     """
     providerOrganizations lists the orgs a picker connector can be scoped to.
     NOT_APPLICABLE when this provider has no picker. Listing probes the
     provider, so select it on one connector at a time.
     """
-    providerOrganizations: ProviderOrganizations! @goField(forceResolver: true)
+    providerOrganizations: ProviderOrganizations @goField(forceResolver: true)
     selectedOrganization: String @goField(forceResolver: true)
+    """
+    healthEvents is the history of background health probes, newest first.
+    Reading it does not call the provider. connectionStatus is the newest
+    of these events, or null when the list is empty.
+    """
+    healthEvents(
+        first: Int
+        after: CursorKey
+        last: Int
+        before: CursorKey
+        orderBy: ConnectorHealthEventOrder
+    ): ConnectorHealthEventConnection @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
 }
 
 type ConnectorAccount implements Node {
     id: ID!
-    connector: Connector! @goField(forceResolver: true)
+    connector: Connector @goField(forceResolver: true)
     externalAccountId: String!
     name: String!
     """
-    connectionStatus probes the provider live on every read. Phase 1 still
-    probes the connector's initial account, never this row's
-    externalAccountId.
+    connectionStatus is the connector's newest stored health verdict, not a
+    probe of this row. Null when no probe has recorded one yet.
     """
-    connectionStatus: ConnectorConnectionStatus! @goField(forceResolver: true)
+    connectionStatus: ConnectorConnectionStatus @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 }
@@ -593,7 +612,7 @@ type ConnectorAccountConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ConnectorAccountConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [ConnectorAccountEdge!]!
     pageInfo: PageInfo!
 }

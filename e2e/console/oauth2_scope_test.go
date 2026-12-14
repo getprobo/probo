@@ -21,6 +21,7 @@
 package console_test
 
 import (
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -105,5 +106,14 @@ func TestOAuth2_ScopeEnforcementOnConsoleGraphQL(t *testing.T) {
 	isForbidden := code == "FORBIDDEN" ||
 		(code == "" && (strings.Contains(msg, "does not have sufficient permissions") || strings.Contains(msg, "insufficient permissions")))
 	require.True(t, isForbidden, "expected FORBIDDEN error, got code=%q message=%q", code, msg)
-	assert.Empty(t, deniedResp.DataString(), "expected no data on denied request")
+
+	if len(deniedResp.Data) > 0 {
+		var denied struct {
+			Node struct {
+				ThirdParties *json.RawMessage `json:"thirdParties"`
+			} `json:"node"`
+		}
+		require.NoError(t, json.Unmarshal(deniedResp.Data, &denied))
+		assert.Nil(t, denied.Node.ThirdParties, "denied field must not carry data")
+	}
 }

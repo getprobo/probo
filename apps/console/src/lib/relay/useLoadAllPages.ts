@@ -42,7 +42,8 @@ interface LoadAllPagesOptions<TQuery extends OperationType> {
 }
 
 // Loads every remaining page of a pagination fragment in the background. A
-// failed page is retried with backoff, then the loop stops until `retry`.
+// failed page is retried with backoff, then the loop stops and `failed` is
+// true until `retry`.
 export function useLoadAllPages<TQuery extends OperationType>({
   hasNext,
   isLoadingNext,
@@ -68,5 +69,5 @@ export function useLoadAllPages<TQuery extends OperationType>({
 
   const retry = useCallback(() => setFailures(0), []);
 
-  return { retry };
+  return { retry, failed: nextPageDelay(failures) == null };
 }

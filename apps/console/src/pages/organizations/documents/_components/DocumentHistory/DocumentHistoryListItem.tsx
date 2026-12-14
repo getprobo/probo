@@ -35,7 +35,7 @@ const documentHistoryListItemFragment = graphql`
     authorName
     endedAt
     changeCount
-    versions {
+    versions @required(action: THROW) {
       id
       status
       major

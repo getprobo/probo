@@ -35,26 +35,26 @@ const documentsDashboardCardFragment = graphql`
     pendingSignatures: signableDocuments(
       organizationId: $organizationId
       filter: { signed: false }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     completedSignatures: signableDocuments(
       organizationId: $organizationId
       filter: { signed: true }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     pendingApprovals: approvableDocuments(
       organizationId: $organizationId
       filter: { approvalStates: [PENDING] }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     approvedDocuments: approvableDocuments(
       organizationId: $organizationId
       filter: { approvalStates: [APPROVED] }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
   }
 `;

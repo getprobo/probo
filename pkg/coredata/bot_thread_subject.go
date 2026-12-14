@@ -245,6 +245,37 @@ WHERE %s
 	)
 }
 
+func DeleteBotThreadSubjectBySubject(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	subjectNamespace string,
+	subjectKey string,
+) error {
+	q := `
+DELETE FROM bot_thread_subjects
+WHERE %s
+	AND organization_id = @organization_id
+	AND subject_namespace = @subject_namespace
+	AND subject_key = @subject_key
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":   organizationID,
+		"subject_namespace": subjectNamespace,
+		"subject_key":       subjectKey,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	if _, err := conn.Exec(ctx, q, args); err != nil {
+		return fmt.Errorf("cannot delete bot thread subject: %w", err)
+	}
+
+	return nil
+}
+
 func (s *BotThreadSubject) loadExactlyOne(
 	ctx context.Context,
 	conn pg.Querier,

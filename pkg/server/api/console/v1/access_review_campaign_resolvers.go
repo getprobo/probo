@@ -124,10 +124,10 @@ func (r *accessReviewCampaignResolver) Permission(ctx context.Context, obj *type
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *accessReviewCampaignConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessReviewCampaignConnection) (int, error) {
+func (r *accessReviewCampaignConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessReviewCampaignConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, accessreview.ActionCampaignList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -136,15 +136,15 @@ func (r *accessReviewCampaignConnectionResolver) TotalCount(ctx context.Context,
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count access review campaigns", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // Campaign is the resolver for the campaign field.
@@ -275,20 +275,20 @@ func (r *accessReviewCampaignSourceResolver) Statistics(ctx context.Context, obj
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *accessReviewCampaignSourceFetchAttemptConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessReviewCampaignSourceFetchAttemptConnection) (int, error) {
+func (r *accessReviewCampaignSourceFetchAttemptConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessReviewCampaignSourceFetchAttemptConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, accessreview.ActionCampaignGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.accessReview.CountFetchAttemptsForCampaignSourceID(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count fetch attempts", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Campaign is the resolver for the campaign field.
@@ -361,10 +361,10 @@ func (r *accessReviewEntryResolver) Permission(ctx context.Context, obj *types.A
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *accessReviewEntryConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessReviewEntryConnection) (int, error) {
+func (r *accessReviewEntryConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessReviewEntryConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, accessreview.ActionEntryList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -373,24 +373,24 @@ func (r *accessReviewEntryConnectionResolver) TotalCount(ctx context.Context, ob
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count access entries", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *accessReviewCampaignSourceResolver:
 		count, err := r.accessReview.CountEntriesForCampaignIDAndSourceID(ctx, scope, obj.ParentID, *obj.SourceID, obj.Filter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count access entries", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // Organization is the resolver for the organization field.
@@ -605,39 +605,39 @@ func (r *accessReviewSourceResolver) ProviderOrganizations(ctx context.Context, 
 // not yet picked an org. 2-auto providers (PagerDuty, Vercel) always
 // return false: the identifier is captured during the OAuth callback,
 // not via a follow-up configure mutation.
-func (r *accessReviewSourceResolver) NeedsConfiguration(ctx context.Context, obj *types.AccessReviewSource) (bool, error) {
+func (r *accessReviewSourceResolver) NeedsConfiguration(ctx context.Context, obj *types.AccessReviewSource) (*bool, error) {
 	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionSourceGet)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 
 	connectorID, err := r.sourceConnectorID(ctx, obj)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return false, nil
+			return new(false), nil
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot load connector account", log.Error(err))
 
-		return false, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
 	if connectorID == nil {
-		return false, nil
+		return new(false), nil
 	}
 
 	needsConfiguration, err := r.accessReview.SourceNeedsConfiguration(ctx, scope, *connectorID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return false, nil
+			return new(false), nil
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot determine access source configuration", log.Error(err))
 
-		return false, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return needsConfiguration, nil
+	return new(needsConfiguration), nil
 }
 
 // ConnectionStatus is the resolver for the connectionStatus field.
@@ -645,49 +645,62 @@ func (r *accessReviewSourceResolver) NeedsConfiguration(ctx context.Context, obj
 // The state belongs to the connector, so this is Connector.connectionStatus
 // plus the one case a connector cannot express: a manual CSV source, which has
 // no connector to be connected to.
-func (r *accessReviewSourceResolver) ConnectionStatus(ctx context.Context, obj *types.AccessReviewSource) (types.AccessReviewSourceConnectionStatus, error) {
+func (r *accessReviewSourceResolver) ConnectionStatus(ctx context.Context, obj *types.AccessReviewSource) (*types.AccessReviewSourceConnectionStatus, error) {
+	notApplicable := types.AccessReviewSourceConnectionStatusNotApplicable
+
 	if obj.ConnectorAccountID == nil {
-		return types.AccessReviewSourceConnectionStatusNotApplicable, nil
+		return &notApplicable, nil
 	}
 
-	scope, err := r.authorize(ctx, obj.ID, accessreview.ActionSourceGet)
-	if err != nil {
-		return types.AccessReviewSourceConnectionStatusNotApplicable, err
+	if _, err := r.authorize(ctx, obj.ID, accessreview.ActionSourceGet); err != nil {
+		return &notApplicable, err
 	}
 
 	connectorID, err := r.sourceConnectorID(ctx, obj)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return types.AccessReviewSourceConnectionStatusNotApplicable, nil
+			return &notApplicable, nil
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot load connector account", log.Error(err))
 
-		return types.AccessReviewSourceConnectionStatusNotApplicable, gqlx.Internal(ctx)
+		return &notApplicable, gqlx.Internal(ctx)
 	}
 
 	if connectorID == nil {
-		return types.AccessReviewSourceConnectionStatusNotApplicable, nil
+		return &notApplicable, nil
 	}
 
-	status, err := r.connectorConnectionStatus(ctx, scope, *connectorID)
+	status, err := r.connectorConnectionStatus(ctx, *connectorID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return types.AccessReviewSourceConnectionStatusNotApplicable, nil
+			return &notApplicable, nil
 		}
 
-		return types.AccessReviewSourceConnectionStatusNotApplicable, err
+		return nil, err
 	}
 
-	switch status {
+	if status == nil {
+		return nil, nil
+	}
+
+	switch *status {
 	case types.ConnectorConnectionStatusConnected:
-		return types.AccessReviewSourceConnectionStatusConnected, nil
+		connected := types.AccessReviewSourceConnectionStatusConnected
+
+		return &connected, nil
 	case types.ConnectorConnectionStatusReconnectRequired:
-		return types.AccessReviewSourceConnectionStatusReconnectRequired, nil
+		reconnect := types.AccessReviewSourceConnectionStatusReconnectRequired
+
+		return &reconnect, nil
 	case types.ConnectorConnectionStatusNotAuthorized:
-		return types.AccessReviewSourceConnectionStatusNotAuthorized, nil
+		notAuthorized := types.AccessReviewSourceConnectionStatusNotAuthorized
+
+		return &notAuthorized, nil
 	default:
-		return types.AccessReviewSourceConnectionStatusDisconnected, nil
+		disconnected := types.AccessReviewSourceConnectionStatusDisconnected
+
+		return &disconnected, nil
 	}
 }
 
@@ -737,10 +750,10 @@ func (r *accessReviewSourceResolver) Permission(ctx context.Context, obj *types.
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *accessReviewSourceConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessReviewSourceConnection) (int, error) {
+func (r *accessReviewSourceConnectionResolver) TotalCount(ctx context.Context, obj *types.AccessReviewSourceConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, accessreview.ActionSourceList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -749,15 +762,15 @@ func (r *accessReviewSourceConnectionResolver) TotalCount(ctx context.Context, o
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count access sources", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver", log.String("resolver", fmt.Sprintf("%T", obj.Resolver)))
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // CreateAccessReviewSources is the resolver for the createAccessReviewSources field.

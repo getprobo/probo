@@ -46,7 +46,7 @@ const linkedControlFragment = graphql`
     id
     name
     sectionTitle
-    framework {
+    framework @required(action: THROW) {
       id
       name
     }

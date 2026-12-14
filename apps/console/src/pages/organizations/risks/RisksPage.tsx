@@ -75,7 +75,7 @@ const risksFragment = graphql`
     canPublishRisk: permission(action: "risk-management:risk:publish")
     risksDocument {
       id
-      defaultApprovers {
+      defaultApprovers @required(action: THROW) {
         ...PublishListDialog_approver
       }
     }
@@ -85,7 +85,7 @@ const risksFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "RisksPage_risks", filters: []) {
+    ) @connection(key: "RisksPage_risks", filters: []) @required(action: THROW) {
       __id
       edges {
         node {

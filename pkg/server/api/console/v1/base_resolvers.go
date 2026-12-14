@@ -239,15 +239,15 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewRiskAnalysis(ra), nil
 		}
-	case coredata.TreatmentPlanEntityType:
-		action = riskmanagement.ActionTreatmentPlanGet
+	case coredata.MitigationEntityType:
+		action = riskmanagement.ActionMitigationGet
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
-			tp, err := r.riskManagement.GetTreatmentPlan(ctx, scope, id)
+			tp, err := r.riskManagement.GetMitigation(ctx, scope, id)
 			if err != nil {
 				return nil, err
 			}
 
-			return types.NewTreatmentPlan(tp), nil
+			return types.NewMitigation(tp), nil
 		}
 	case coredata.RiskAnalysisNodeEntityType:
 		action = riskmanagement.ActionRiskAnalysisNodeGet
@@ -399,6 +399,16 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewAssetChangeEvent(event), nil
 		}
+	case coredata.ConnectorHealthEventEntityType:
+		action = probo.ActionConnectorGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			event, err := r.probo.Connectors.GetHealthEvent(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewConnectorHealthEvent(event), nil
+		}
 	case coredata.DatumEntityType:
 		action = probo.ActionDatumList
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
@@ -419,6 +429,16 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 
 			return types.NewAudit(audit), nil
 		}
+	case coredata.AuditProgramEntityType:
+		action = probo.ActionAuditProgramGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			auditProgram, err := r.probo.AuditPrograms.Get(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewAuditProgram(auditProgram), nil
+		}
 	case coredata.AiSystemEntityType:
 		action = probo.ActionAiSystemList
 		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
@@ -428,6 +448,16 @@ func (r *queryResolver) Node(ctx context.Context, id gid.GID) (types.Node, error
 			}
 
 			return types.NewAiSystem(aiSystem), nil
+		}
+	case coredata.TreatmentPlanEntityType:
+		action = probo.ActionTreatmentPlanGet
+		loadNode = func(ctx context.Context, scope *coredata.Scope, id gid.GID) (types.Node, error) {
+			plan, err := r.probo.TreatmentPlans.Get(ctx, scope, id)
+			if err != nil {
+				return nil, err
+			}
+
+			return types.NewTreatmentPlan(plan), nil
 		}
 	case coredata.FindingEntityType:
 		action = probo.ActionFindingList

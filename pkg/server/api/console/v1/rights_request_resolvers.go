@@ -143,10 +143,10 @@ func (r *rightsRequestResolver) Permission(ctx context.Context, obj *types.Right
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *rightsRequestConnectionResolver) TotalCount(ctx context.Context, obj *types.RightsRequestConnection) (int, error) {
+func (r *rightsRequestConnectionResolver) TotalCount(ctx context.Context, obj *types.RightsRequestConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionRightsRequestList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -154,13 +154,13 @@ func (r *rightsRequestConnectionResolver) TotalCount(ctx context.Context, obj *t
 		count, err := r.probo.RightsRequests.CountByOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count rights requests", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	default:
 		r.logger.ErrorCtx(ctx, "unsupported resolver type for RightsRequestConnection")
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 }
 

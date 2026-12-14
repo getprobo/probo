@@ -41,7 +41,7 @@ const projectPageQuery = graphql`
     node(id: $organizationId) {
       __typename
       ... on Organization {
-        asanaProjects(first: $first, after: $after, query: $query) {
+        asanaProjects(first: $first, after: $after, query: $query) @required(action: THROW) {
           edges {
             node {
               id

@@ -18,6 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import {
+  type PostureValue,
+  postureValueLabel as sharedPostureValueLabel,
+} from "@probo/helpers";
+
 export function displayValue(
   value: string | null | undefined,
   pendingLabel: string,
@@ -73,38 +78,10 @@ export function isDeviceDeletable(state: string): boolean {
 
 type Translator = (key: string, options?: Record<string, unknown>) => string;
 
-/** What a posture check observed, as returned by the DevicePostureValue type. */
-export interface PostureValue {
-  readonly kind: string;
-  readonly text?: string | null;
-  readonly number?: number | null;
-}
+export type { PostureValue };
 
 export function postureValueLabel(t: Translator, value: PostureValue): string {
-  switch (value.kind) {
-    case "ON":
-      return t("devices.postures.values.on");
-    case "OFF":
-      return t("devices.postures.values.off");
-    case "IMMEDIATE":
-      return t("devices.postures.values.immediate");
-    case "SECONDS":
-      return t("devices.postures.values.seconds", {
-        seconds: value.number ?? 0,
-      });
-    case "MIN_PASSWORD_LENGTH":
-      return t("devices.postures.values.minPasswordLength", {
-        length: value.number ?? 0,
-      });
-    case "CONFIGURED":
-      return t("devices.postures.values.configured");
-    case "NONE":
-      return t("devices.postures.values.none");
-    case "TEXT":
-      return value.text || t("devices.postures.values.unknown");
-    default:
-      return t("devices.postures.values.unknown");
-  }
+  return sharedPostureValueLabel(t, "devices.postures", value);
 }
 
 /**

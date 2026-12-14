@@ -57,6 +57,28 @@ export const description: INodeProperties[] = [
 		default: 50,
 		description: 'Max number of results to return',
 	},
+	{
+		displayName: 'Filters',
+		name: 'filters',
+		type: 'collection',
+		placeholder: 'Add Filter',
+		default: {},
+		displayOptions: {
+			show: {
+				resource: ['audit'],
+				operation: ['getAll'],
+			},
+		},
+		options: [
+			{
+				displayName: 'Audit Program ID',
+				name: 'auditProgramId',
+				type: 'string',
+				default: '',
+				description: 'Only return audits linked to this audit program',
+			},
+		],
+	},
 ];
 
 export async function execute(
@@ -66,12 +88,20 @@ export async function execute(
 	const organizationId = this.getNodeParameter('organizationId', itemIndex, '', { extractValue: true }) as string;
 	const returnAll = this.getNodeParameter('returnAll', itemIndex) as boolean;
 	const limit = this.getNodeParameter('limit', itemIndex, 50) as number;
+	const filters = this.getNodeParameter('filters', itemIndex, {}) as {
+		auditProgramId?: string;
+	};
+
+	const filter: IDataObject = {};
+	if (filters.auditProgramId) {
+		filter.auditProgramId = filters.auditProgramId;
+	}
 
 	const query = `
-		query GetAudits($organizationId: ID!, $first: Int, $after: CursorKey) {
+		query GetAudits($organizationId: ID!, $first: Int, $after: CursorKey, $filter: AuditFilter) {
 			node(id: $organizationId) {
 				... on Organization {
-					audits(first: $first, after: $after) {
+					audits(first: $first, after: $after, filter: $filter) {
 						edges {
 							node {
 								id
@@ -86,7 +116,12 @@ export async function execute(
 									start
 									end
 								}
-								reportFile {
+								auditProgram {
+									id
+									name
+								}
+								auditProgramRole
+								reportFiles {
 									id
 									fileName
 									downloadUrl
@@ -105,10 +140,15 @@ export async function execute(
 		}
 	`;
 
+	const variables: IDataObject = { organizationId };
+	if (Object.keys(filter).length > 0) {
+		variables.filter = filter;
+	}
+
 	const audits = await proboApiRequestAllItems.call(
 		this,
 		query,
-		{ organizationId },
+		variables,
 		(response) => {
 			const data = response?.data as IDataObject | undefined;
 			const node = data?.node as IDataObject | undefined;

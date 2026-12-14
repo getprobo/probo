@@ -430,90 +430,6 @@ func (s FindingService) CountForOrganizationID(
 	return count, nil
 }
 
-func (s FindingService) CreateTaskMapping(
-	ctx context.Context,
-	scope coredata.Scoper,
-	findingID gid.GID,
-	taskID gid.GID,
-) (*coredata.Finding, *coredata.Task, error) {
-	finding := &coredata.Finding{}
-	linkedTask := &coredata.Task{}
-	findingTask := &coredata.FindingTask{
-		FindingID: findingID,
-		TaskID:    taskID,
-		CreatedAt: time.Now(),
-	}
-
-	err := s.svc.pg.WithTx(
-		ctx,
-		func(ctx context.Context, tx pg.Tx) error {
-			if err := finding.LoadByID(ctx, tx, scope, findingID); err != nil {
-				return fmt.Errorf("cannot load finding: %w", err)
-			}
-
-			if err := linkedTask.LoadByID(ctx, tx, scope, taskID); err != nil {
-				return fmt.Errorf("cannot load task: %w", err)
-			}
-
-			if finding.OrganizationID != linkedTask.OrganizationID {
-				return fmt.Errorf("cannot create finding task mapping: finding and task belong to different organizations: %w", coredata.ErrResourceNotFound)
-			}
-
-			findingTask.OrganizationID = finding.OrganizationID
-
-			if err := findingTask.Insert(ctx, tx, scope); err != nil {
-				return fmt.Errorf("cannot create finding task mapping: %w", err)
-			}
-
-			return nil
-		},
-	)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	return finding, linkedTask, nil
-}
-
-func (s FindingService) DeleteTaskMapping(
-	ctx context.Context,
-	scope coredata.Scoper,
-	findingID gid.GID,
-	taskID gid.GID,
-) (*coredata.Finding, *coredata.Task, error) {
-	finding := &coredata.Finding{}
-	linkedTask := &coredata.Task{}
-
-	err := s.svc.pg.WithTx(
-		ctx,
-		func(ctx context.Context, tx pg.Tx) error {
-			if err := finding.LoadByID(ctx, tx, scope, findingID); err != nil {
-				return fmt.Errorf("cannot load finding: %w", err)
-			}
-
-			if err := linkedTask.LoadByID(ctx, tx, scope, taskID); err != nil {
-				return fmt.Errorf("cannot load task: %w", err)
-			}
-
-			if finding.OrganizationID != linkedTask.OrganizationID {
-				return fmt.Errorf("cannot delete finding task mapping: finding and task belong to different organizations: %w", coredata.ErrResourceNotFound)
-			}
-
-			findingTask := coredata.FindingTask{}
-			if err := findingTask.Delete(ctx, tx, scope, finding.ID, linkedTask.ID); err != nil {
-				return fmt.Errorf("cannot delete finding task mapping: %w", err)
-			}
-
-			return nil
-		},
-	)
-	if err != nil {
-		return nil, nil, fmt.Errorf("cannot delete finding task mapping: %w", err)
-	}
-
-	return finding, linkedTask, nil
-}
-
 func (s FindingService) CreateAuditMapping(
 	ctx context.Context, scope coredata.Scoper,
 	findingID gid.GID,
@@ -727,6 +643,64 @@ func (s FindingService) CountForTaskID(
 			findings := coredata.Findings{}
 
 			count, err = findings.CountByTaskID(ctx, conn, scope, taskID, filter)
+			if err != nil {
+				return fmt.Errorf("cannot count findings: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
+
+func (s FindingService) ListForTreatmentPlanID(
+	ctx context.Context, scope coredata.Scoper,
+	treatmentPlanID gid.GID,
+	cursor *page.Cursor[coredata.FindingOrderField],
+	filter *coredata.FindingFilter,
+) (*page.Page[*coredata.Finding, coredata.FindingOrderField], error) {
+	var findings coredata.Findings
+
+	plan := &coredata.TreatmentPlan{}
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			if err := plan.LoadByID(ctx, conn, scope, treatmentPlanID); err != nil {
+				return fmt.Errorf("cannot load treatment plan: %w", err)
+			}
+
+			if err := findings.LoadByTreatmentPlanID(ctx, conn, scope, plan.ID, cursor, filter); err != nil {
+				return fmt.Errorf("cannot load findings: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return page.NewPage([]*coredata.Finding(findings), cursor), nil
+}
+
+func (s FindingService) CountForTreatmentPlanID(
+	ctx context.Context, scope coredata.Scoper,
+	treatmentPlanID gid.GID,
+	filter *coredata.FindingFilter,
+) (int, error) {
+	var count int
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) (err error) {
+			findings := coredata.Findings{}
+
+			count, err = findings.CountByTreatmentPlanID(ctx, conn, scope, treatmentPlanID, filter)
 			if err != nil {
 				return fmt.Errorf("cannot count findings: %w", err)
 			}

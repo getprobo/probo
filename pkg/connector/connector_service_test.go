@@ -251,7 +251,7 @@ func TestConnectorService_Delete(t *testing.T) {
 		assert.Empty(t, loadConnectorAccountsForDelete(t, client, scope, cnnctr.ID))
 	})
 
-	t.Run("an access review source refuses the delete by name", func(t *testing.T) {
+	t.Run("deleting a connector cascades to its access review sources", func(t *testing.T) {
 		t.Parallel()
 
 		client := test.PGClient(t)
@@ -276,14 +276,17 @@ func TestConnectorService_Delete(t *testing.T) {
 			return err
 		}))
 
-		err := service.Delete(t.Context(), scope, cnnctr.ID)
-		require.Error(t, err)
-		assert.ErrorIs(t, err, coredata.ErrResourceInUse)
-		assert.ErrorContains(t, err, "access review source")
+		require.NoError(t, service.Delete(t.Context(), scope, cnnctr.ID))
 
-		_, err = service.Get(t.Context(), scope, cnnctr.ID)
-		assert.NoError(t, err)
-		assert.Len(t, loadConnectorAccountsForDelete(t, client, scope, cnnctr.ID), 1)
+		_, err := service.Get(t.Context(), scope, cnnctr.ID)
+		assert.ErrorIs(t, err, coredata.ErrResourceNotFound)
+		assert.Empty(t, loadConnectorAccountsForDelete(t, client, scope, cnnctr.ID))
+
+		reloadedSource := &coredata.AccessReviewSource{}
+		err = client.WithConn(t.Context(), func(ctx context.Context, conn pg.Querier) error {
+			return reloadedSource.LoadByID(ctx, conn, scope, source.ID)
+		})
+		assert.ErrorIs(t, err, coredata.ErrResourceNotFound)
 	})
 
 	t.Run("a SCIM bridge refuses the delete by name", func(t *testing.T) {

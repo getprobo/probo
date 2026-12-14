@@ -46,6 +46,12 @@ export {
   focusSiblingElement,
 } from "./dom";
 export { times, groupBy, isEmpty } from "./array";
+export {
+  postureCheckLabel,
+  postureValueLabel,
+  type PostureTranslator,
+  type PostureValue,
+} from "./devicePosture";
 export { randomInt } from "./number";
 export {
   getInternalControlStateLabel,

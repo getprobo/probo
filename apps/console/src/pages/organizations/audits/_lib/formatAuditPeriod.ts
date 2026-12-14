@@ -58,6 +58,17 @@ function parsePeriodDate(value?: string | null): Date | null {
   return date;
 }
 
+// formatCalendarDate formats the calendar date of a date or datetime string,
+// ignoring its time and offset so the day does not shift across time zones.
+export function formatCalendarDate(language: string, value: string): string {
+  const date = parsePeriodDate(value);
+  if (!date) {
+    return value;
+  }
+
+  return new Intl.DateTimeFormat(language, { dateStyle: "medium" }).format(date);
+}
+
 export function formatAuditPeriod({
   language,
   start,

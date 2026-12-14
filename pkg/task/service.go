@@ -995,6 +995,63 @@ func (s *Service) ListForFindingID(
 	return page.NewPage(tasks, cursor), nil
 }
 
+func (s *Service) CountForTreatmentPlanID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	treatmentPlanID gid.GID,
+	filter *coredata.TaskFilter,
+) (int, error) {
+	var count int
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) (err error) {
+			tasks := coredata.Tasks{}
+
+			count, err = tasks.CountByTreatmentPlanID(ctx, conn, scope, treatmentPlanID, filter)
+			if err != nil {
+				return fmt.Errorf("cannot count treatment plan tasks: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return 0, err
+	}
+
+	return count, nil
+}
+
+func (s *Service) ListForTreatmentPlanID(
+	ctx context.Context,
+	scope coredata.Scoper,
+	treatmentPlanID gid.GID,
+	cursor *page.Cursor[coredata.TaskOrderField],
+	filter *coredata.TaskFilter,
+) (*page.Page[*coredata.Task, coredata.TaskOrderField], error) {
+	var tasks coredata.Tasks
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return tasks.LoadByTreatmentPlanID(
+				ctx,
+				conn,
+				scope,
+				treatmentPlanID,
+				cursor,
+				filter,
+			)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return page.NewPage(tasks, cursor), nil
+}
+
 func (s *Service) ListForInternalControlID(
 	ctx context.Context, scope coredata.Scoper,
 	internalControlID gid.GID,

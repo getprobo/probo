@@ -63,7 +63,7 @@ const riskAssessmentsFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "ThirdPartyRiskAssessmentPage_riskAssessments") {
+    ) @connection(key: "ThirdPartyRiskAssessmentPage_riskAssessments") @required(action: THROW) {
       __id
       edges {
         node {

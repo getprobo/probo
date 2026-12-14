@@ -42,9 +42,9 @@ export const sharedDocumentPageQuery = graphql`
     document: node(id: $documentId) @required(action: THROW) {
       __typename
       ... on EmployeePortalDocument {
-        title
-        documentType
-        publishedVersionId
+        title @required(action: THROW)
+        documentType @required(action: THROW)
+        publishedVersionId @required(action: THROW)
       }
     }
   }

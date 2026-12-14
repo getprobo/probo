@@ -45,7 +45,7 @@ const organizationFrameworkOptionsFragment = graphql`
     after: { type: "CursorKey", defaultValue: null }
   ) {
     frameworks(first: $first, after: $after)
-      @connection(key: "useOrganizationFrameworkOptions_frameworks") {
+      @connection(key: "useOrganizationFrameworkOptions_frameworks") @required(action: THROW) {
       edges {
         node {
           id

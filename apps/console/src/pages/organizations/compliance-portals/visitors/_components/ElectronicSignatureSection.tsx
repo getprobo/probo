@@ -61,13 +61,13 @@ const fragment = graphql`
   fragment ElectronicSignatureSectionFragment on ElectronicSignature {
     status
     signedAt
-    nda {
+    nda @required(action: THROW) {
       downloadUrl
     }
     certificate {
       downloadUrl
     }
-    events {
+    events @required(action: THROW) {
       id
       eventType
       occurredAt

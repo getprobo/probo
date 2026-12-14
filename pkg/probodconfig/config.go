@@ -41,6 +41,8 @@ type (
 
 	// TracingConfig contains tracing configuration.
 	TracingConfig struct {
+		// Kit leaves the exporter on when this key is absent.
+		Enabled       bool   `json:"enabled"`
 		Addr          string `json:"addr,omitempty"`
 		MaxBatchSize  int    `json:"max-batch-size"`
 		BatchTimeout  int    `json:"batch-timeout"`

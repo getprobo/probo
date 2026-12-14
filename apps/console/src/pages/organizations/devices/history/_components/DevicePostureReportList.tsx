@@ -50,7 +50,7 @@ const deviceFragment = graphql`
       after: $after
       last: $last
       before: $before
-    ) @connection(key: "DevicePostureReportListFragment_postureReports") {
+    ) @connection(key: "DevicePostureReportListFragment_postureReports") @required(action: THROW) {
       edges {
         node {
           id

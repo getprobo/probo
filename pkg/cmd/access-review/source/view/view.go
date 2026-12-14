@@ -54,7 +54,7 @@ type sourceNode struct {
 	ID               string  `json:"id"`
 	Name             string  `json:"name"`
 	ConnectorID      *string `json:"connectorId"`
-	ConnectionStatus string  `json:"connectionStatus"`
+	ConnectionStatus *string `json:"connectionStatus"`
 	CreatedAt        string  `json:"createdAt"`
 	UpdatedAt        string  `json:"updatedAt"`
 	ConnectorAccount *struct {
@@ -136,7 +136,12 @@ func NewCmdView(f *cmdutil.Factory) *cobra.Command {
 				_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Connector:"), *s.ConnectorID)
 			}
 
-			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Connection:"), s.ConnectionStatus)
+			connectionStatus := "unknown"
+			if s.ConnectionStatus != nil {
+				connectionStatus = *s.ConnectionStatus
+			}
+
+			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Connection:"), connectionStatus)
 
 			_, _ = fmt.Fprintln(out)
 			_, _ = fmt.Fprintf(out, "%s%s\n", label.Render("Created:"), cmdutil.FormatTime(s.CreatedAt))

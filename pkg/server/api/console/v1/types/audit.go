@@ -42,6 +42,7 @@ type (
 
 		Resolver any
 		ParentID gid.GID
+		Filter   *coredata.AuditFilter
 	}
 )
 
@@ -83,6 +84,7 @@ func NewAuditConnection(
 	p *page.Page[*coredata.Audit, coredata.AuditOrderField],
 	parentType any,
 	parentID gid.GID,
+	filter *coredata.AuditFilter,
 ) *AuditConnection {
 	edges := make([]*AuditEdge, len(p.Data))
 	for i, audit := range p.Data {
@@ -95,6 +97,7 @@ func NewAuditConnection(
 
 		Resolver: parentType,
 		ParentID: parentID,
+		Filter:   filter,
 	}
 }
 
@@ -123,18 +126,19 @@ func NewAudit(a *coredata.Audit) *Audit {
 		Organization: &Organization{
 			ID: a.OrganizationID,
 		},
-		Validity:   NewPeriod(a.ValidFrom, a.ValidUntil),
-		AuditDates: NewPeriod(a.AuditStartDate, a.AuditEndDate),
-		State:      a.State,
-		Name:       a.Name,
-		Firm:       a.Firm,
-		CreatedAt:  a.CreatedAt,
-		UpdatedAt:  a.UpdatedAt,
+		Validity:         NewPeriod(a.ValidFrom, a.ValidUntil),
+		AuditDates:       NewPeriod(a.AuditStartDate, a.AuditEndDate),
+		State:            a.State,
+		Name:             a.Name,
+		Firm:             a.Firm,
+		AuditProgramRole: a.AuditProgramRole,
+		CreatedAt:        a.CreatedAt,
+		UpdatedAt:        a.UpdatedAt,
 	}
 
-	if a.ReportFileID != nil {
-		node.ReportFile = &File{
-			ID: *a.ReportFileID,
+	if a.AuditProgramID != nil {
+		node.AuditProgram = &AuditProgram{
+			ID: *a.AuditProgramID,
 		}
 	}
 

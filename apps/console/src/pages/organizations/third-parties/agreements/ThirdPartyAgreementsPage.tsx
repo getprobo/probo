@@ -50,7 +50,7 @@ const thirdPartyAgreementsFragment = graphql`
     name
     canUpload: permission(action: "core:thirdParty-agreement:upload")
     agreements(first: $first, after: $after, last: $last, before: $before)
-      @connection(key: "ThirdPartyAgreementsPage_agreements") {
+      @connection(key: "ThirdPartyAgreementsPage_agreements") @required(action: THROW) {
       __id
       edges {
         node {

@@ -26,6 +26,7 @@ import (
 	"fmt"
 	"maps"
 	"net/http"
+	"time"
 
 	"github.com/vikstrous/dataloadgen"
 	"go.probo.inc/probo/pkg/complianceportal/management"
@@ -90,6 +91,14 @@ type (
 		ThirdPartyID       gid.GID
 	}
 
+	// OrganizationConnectorKey identifies a connector inside one organization.
+	// The organization is part of the key so a same-tenant connector from
+	// another organization is not returned for this load.
+	OrganizationConnectorKey struct {
+		OrganizationID gid.GID
+		ConnectorID    gid.GID
+	}
+
 	CompliancePortalDocumentAccessByDocumentKey struct {
 		TenantID                 gid.TenantID
 		CompliancePortalAccessID gid.GID
@@ -123,7 +132,9 @@ type (
 		Framework                                  *dataloadgen.Loader[gid.GID, *coredata.Framework]
 		Control                                    *dataloadgen.Loader[gid.GID, *coredata.Control]
 		ConnectorAccount                           *dataloadgen.Loader[gid.GID, *coredata.ConnectorAccount]
+		OrganizationConnector                      *dataloadgen.Loader[OrganizationConnectorKey, *coredata.Connector]
 		ConnectorUsedBySCIMBridge                  *dataloadgen.Loader[gid.GID, bool]
+		ConnectorLatestHealthEvent                 *dataloadgen.Loader[gid.GID, *coredata.ConnectorHealthEvent]
 		ThirdParty                                 *dataloadgen.Loader[gid.GID, *coredata.ThirdParty]
 		Document                                   *dataloadgen.Loader[gid.GID, *coredata.Document]
 		Profile                                    *dataloadgen.Loader[gid.GID, *coredata.MembershipProfile]
@@ -156,6 +167,8 @@ type (
 		CompliancePortalDocumentAccessByReportFile *dataloadgen.Loader[CompliancePortalDocumentAccessByReportFileKey, *coredata.CompliancePortalDocumentAccess]
 		CompliancePortalDocumentAccessByFile       *dataloadgen.Loader[CompliancePortalDocumentAccessByFileKey, *coredata.CompliancePortalDocumentAccess]
 		Audit                                      *dataloadgen.Loader[gid.GID, *coredata.Audit]
+		AuditProgram                               *dataloadgen.Loader[gid.GID, *coredata.AuditProgram]
+		AuditProgramNextAuditAt                    *dataloadgen.Loader[gid.GID, *time.Time]
 		Authorize                                  *dataloadgen.Loader[AuthorizeKey, AuthorizeResult]
 		DocumentCommentsByThread                   *dataloadgen.Loader[gid.GID, []*coredata.DocumentComment]
 		DocumentSuggestion                         *dataloadgen.Loader[gid.GID, *coredata.DocumentSuggestion]
@@ -217,7 +230,9 @@ func (f *batchFetcher) newLoaders() *Loaders {
 		Framework:                                dataloadgen.NewMappedLoader(f.fetchFrameworks),
 		Control:                                  dataloadgen.NewMappedLoader(f.fetchControls),
 		ConnectorAccount:                         dataloadgen.NewMappedLoader(f.fetchConnectorAccounts),
+		OrganizationConnector:                    dataloadgen.NewMappedLoader(f.fetchOrganizationConnectors),
 		ConnectorUsedBySCIMBridge:                dataloadgen.NewMappedLoader(f.fetchConnectorUsedBySCIMBridge),
+		ConnectorLatestHealthEvent:               dataloadgen.NewMappedLoader(f.fetchConnectorLatestHealthEvents),
 		ThirdParty:                               dataloadgen.NewMappedLoader(f.fetchThirdParties),
 		Document:                                 dataloadgen.NewMappedLoader(f.fetchDocuments),
 		Profile:                                  dataloadgen.NewMappedLoader(f.fetchProfiles),
@@ -250,6 +265,8 @@ func (f *batchFetcher) newLoaders() *Loaders {
 		CompliancePortalDocumentAccessByReportFile: dataloadgen.NewMappedLoader(f.fetchCompliancePortalDocumentAccessesByReportFile),
 		CompliancePortalDocumentAccessByFile:       dataloadgen.NewMappedLoader(f.fetchCompliancePortalDocumentAccessesByFile),
 		Audit:                                      dataloadgen.NewMappedLoader(f.fetchAudits),
+		AuditProgram:                               dataloadgen.NewMappedLoader(f.fetchAuditPrograms),
+		AuditProgramNextAuditAt:                    dataloadgen.NewMappedLoader(f.fetchAuditProgramNextAuditAts),
 		Authorize: dataloadgen.NewMappedLoader(
 			f.fetchAuthorizes,
 			dataloadgen.WithoutCache(),
@@ -616,6 +633,45 @@ func (f *batchFetcher) fetchAudits(ctx context.Context, keys []gid.GID) (map[gid
 	return result, nil
 }
 
+func (f *batchFetcher) fetchAuditPrograms(ctx context.Context, keys []gid.GID) (map[gid.GID]*coredata.AuditProgram, error) {
+	result := make(map[gid.GID]*coredata.AuditProgram, len(keys))
+
+	for tenantID, auditProgramIDs := range gidKeysByTenant(keys) {
+		auditPrograms, err := f.probo.AuditPrograms.GetByIDs(ctx, scopeFromContext(ctx, tenantID), auditProgramIDs...)
+		if err != nil {
+			return nil, fmt.Errorf("cannot batch load audit programs: %w", err)
+		}
+
+		for _, auditProgram := range auditPrograms {
+			result[auditProgram.ID] = auditProgram
+		}
+	}
+
+	return result, nil
+}
+
+func (f *batchFetcher) fetchAuditProgramNextAuditAts(ctx context.Context, keys []gid.GID) (map[gid.GID]*time.Time, error) {
+	result := make(map[gid.GID]*time.Time, len(keys))
+
+	for tenantID, auditProgramIDs := range gidKeysByTenant(keys) {
+		scope := scopeFromContext(ctx, tenantID)
+
+		auditPrograms, err := f.probo.AuditPrograms.GetByIDs(ctx, scope, auditProgramIDs...)
+		if err != nil {
+			return nil, fmt.Errorf("cannot batch load audit programs: %w", err)
+		}
+
+		nextAuditAts, err := f.probo.AuditPrograms.NextAuditAtByAuditPrograms(ctx, scope, auditPrograms)
+		if err != nil {
+			return nil, fmt.Errorf("cannot batch compute audit program next audit dates: %w", err)
+		}
+
+		maps.Copy(result, nextAuditAts)
+	}
+
+	return result, nil
+}
+
 func (f *batchFetcher) fetchCompliancePortalThirdParties(
 	ctx context.Context,
 	keys []CompliancePortalThirdPartyKey,
@@ -883,6 +939,71 @@ func (f *batchFetcher) fetchConnectorUsedBySCIMBridge(
 		}
 
 		maps.Copy(result, held)
+	}
+
+	return result, nil
+}
+
+func (f *batchFetcher) fetchConnectorLatestHealthEvents(
+	ctx context.Context,
+	keys []gid.GID,
+) (map[gid.GID]*coredata.ConnectorHealthEvent, error) {
+	result := make(map[gid.GID]*coredata.ConnectorHealthEvent, len(keys))
+
+	for tenantID, connectorIDs := range gidKeysByTenant(keys) {
+		events, err := f.probo.Connectors.LatestHealthEventsByConnectorIDs(
+			ctx,
+			scopeFromContext(ctx, tenantID),
+			connectorIDs,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("cannot batch load connector health events: %w", err)
+		}
+
+		maps.Copy(result, events)
+	}
+
+	return result, nil
+}
+
+func (f *batchFetcher) fetchOrganizationConnectors(
+	ctx context.Context,
+	keys []OrganizationConnectorKey,
+) (map[OrganizationConnectorKey]*coredata.Connector, error) {
+	type groupKey struct {
+		tenantID       gid.TenantID
+		organizationID gid.GID
+	}
+
+	idsByGroup := make(map[groupKey][]gid.GID)
+
+	for _, key := range keys {
+		group := groupKey{
+			tenantID:       key.OrganizationID.TenantID(),
+			organizationID: key.OrganizationID,
+		}
+		idsByGroup[group] = append(idsByGroup[group], key.ConnectorID)
+	}
+
+	result := make(map[OrganizationConnectorKey]*coredata.Connector, len(keys))
+
+	for group, connectorIDs := range idsByGroup {
+		connectors, err := f.probo.Connectors.GetMetadataByIDsForOrganization(
+			ctx,
+			scopeFromContext(ctx, group.tenantID),
+			group.organizationID,
+			connectorIDs,
+		)
+		if err != nil {
+			return nil, fmt.Errorf("cannot batch load organization connectors: %w", err)
+		}
+
+		for _, connector := range connectors {
+			result[OrganizationConnectorKey{
+				OrganizationID: connector.OrganizationID,
+				ConnectorID:    connector.ID,
+			}] = connector
+		}
 	}
 
 	return result, nil

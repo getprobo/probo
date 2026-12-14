@@ -122,6 +122,8 @@ Ids used as inputs:
 
 Document title, type, and classification are fields of the document.
 `prb document view <id> --json` includes `title`.
+`prb document export <id> [path]` saves the live document as a PDF, including
+a draft. It does not publish or change the document.
 
 `prb webhook list` requires `--org`. Create takes `--url` and one or more
 `--event` flags. `--help` only shows example event names, not the full set.

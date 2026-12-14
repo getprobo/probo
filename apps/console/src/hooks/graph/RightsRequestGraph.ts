@@ -55,7 +55,7 @@ export const rightsRequestNodeQuery = graphql`
         actionTaken
         canUpdate: permission(action: "core:rights-request:update")
         canDelete: permission(action: "core:rights-request:delete")
-        organization {
+        organization @required(action: THROW) {
           id
           name
         }

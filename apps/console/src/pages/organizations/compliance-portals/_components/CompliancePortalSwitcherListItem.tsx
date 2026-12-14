@@ -29,7 +29,7 @@ const compliancePortalSwitcherListItemFragment = graphql`
   fragment CompliancePortalSwitcherListItem_compliancePortal on CompliancePortal {
     id
     entityName
-    publicUrl
+    publicUrl @required(action: THROW)
   }
 `;
 

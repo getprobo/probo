@@ -36,7 +36,7 @@ export const riskInternalControlsPageQuery = graphql`
         canDeleteInternalControlMapping: permission(
           action: "risk-management:risk:delete-internal-control-mapping"
         )
-        internalControls(first: 100) @connection(key: "RiskInternalControlsPage_internalControls") {
+        internalControls(first: 100) @connection(key: "RiskInternalControlsPage_internalControls") @required(action: THROW) {
           __id
           edges {
             node {

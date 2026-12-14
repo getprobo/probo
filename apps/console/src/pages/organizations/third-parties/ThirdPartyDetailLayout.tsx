@@ -59,7 +59,7 @@ export const thirdPartyDetailLayoutQuery = graphql`
         name
         websiteUrl
         level
-        ancestors {
+        ancestors @required(action: THROW) {
           id
           name
         }

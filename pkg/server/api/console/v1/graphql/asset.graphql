@@ -66,6 +66,24 @@ input AssetOrder
     field: AssetOrderField!
 }
 
+input InventoryAssetFilter {
+    query: String
+    providers: [ConnectorProvider!]
+    kinds: [String!]
+    ownerId: ID
+}
+
+"""
+A provider that owns at least one inventory row.
+"""
+type InventoryAssetProvider
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.InventoryAssetProvider"
+    ) {
+    provider: ConnectorProvider!
+    displayName: String!
+}
+
 input DatumOrder
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DatumOrderBy"
@@ -81,7 +99,7 @@ type Asset implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     name: String!
@@ -93,18 +111,29 @@ type Asset implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ThirdPartyOrder
-    ): ThirdPartyConnection! @goField(forceResolver: true)
+    ): ThirdPartyConnection @goField(forceResolver: true)
     assetType: AssetType!
     dataTypesStored: String
+    kind: String
+    externalId: String
+    region: String
+    """
+    JSON configuration for a discovered row. Empty on a row a person typed.
+    The console shows it read-only.
+    """
+    configuration: String
+    schemaVersion: Int
+    lastSeenAt: Datetime
     status: AssetStatus!
-    organization: Organization! @goField(forceResolver: true)
+    connector: Connector @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     changeEvents(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
         orderBy: AssetChangeEventOrder
-    ): AssetChangeEventConnection! @goField(forceResolver: true)
+    ): AssetChangeEventConnection @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 
@@ -121,20 +150,20 @@ type Datum implements Node & Taggable
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     name: String!
     dataClassification: DataClassification!
-    owner: Profile! @goField(forceResolver: true)
+    owner: Profile @goField(forceResolver: true)
     thirdParties(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
         orderBy: ThirdPartyOrder
-    ): ThirdPartyConnection! @goField(forceResolver: true)
-    organization: Organization! @goField(forceResolver: true)
+    ): ThirdPartyConnection @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     createdAt: Datetime!
     updatedAt: Datetime!
 
@@ -145,7 +174,7 @@ type AssetConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AssetConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AssetEdge!]!
     pageInfo: PageInfo!
 }
@@ -159,7 +188,7 @@ type DatumConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DatumConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [DatumEdge!]!
     pageInfo: PageInfo!
 }
@@ -182,6 +211,9 @@ extend type Mutation {
     publishAssetList(
         input: PublishAssetListInput!
     ): PublishAssetListPayload!
+    refreshAssetInventory(
+        input: RefreshAssetInventoryInput!
+    ): RefreshAssetInventoryPayload!
 }
 
 input CreateAssetInput {
@@ -268,9 +300,22 @@ input PublishAssetListInput {
     organizationId: ID!
     approverIds: [ID!]
     minor: Boolean!
+    """
+    Active assets to include. Omit it, or send an empty list, to publish
+    every active asset.
+    """
+    assetIds: [ID!]
 }
 
 type PublishAssetListPayload {
     documentEdge: DocumentEdge!
     documentVersionEdge: DocumentVersionEdge!
+}
+
+input RefreshAssetInventoryInput {
+    organizationId: ID!
+}
+
+type RefreshAssetInventoryPayload {
+    organization: Organization!
 }

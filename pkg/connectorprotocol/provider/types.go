@@ -220,7 +220,16 @@ type Registration struct {
 	// NeedsReconnect decides whether a stored connection must be reconnected,
 	// given the OAuth scopes it misses. Nil means whenever any is missing.
 	NeedsReconnect func(conn *coredata.Connector, missingScopes []string) bool
+
+	// AssetSync is the asset-inventory sync path. Nil means a refresh does
+	// not queue this provider's accounts. Presence is the capability.
+	AssetSync *AssetSyncConfig
 }
+
+// AssetSyncConfig marks a provider whose connector accounts an inventory
+// refresh queues. The worker claims those rows. The block has no settings;
+// presence is the capability.
+type AssetSyncConfig struct{}
 
 // APIKeyAuthMode selects how an API key is presented on outbound requests. The
 // modes are mutually exclusive by construction, which is what the four
@@ -652,6 +661,12 @@ func (r *Registration) SupportsInstall() bool {
 // listing stays standalone. A later non-WI path adds its own closure here.
 func (r *Registration) SupportsOrganizationInstall() bool {
 	return r.WorkloadIdentity != nil && r.WorkloadIdentity.DiscoverAccounts != nil
+}
+
+// SupportsAssetSync reports whether an inventory refresh queues this
+// provider's connector accounts.
+func (r *Registration) SupportsAssetSync() bool {
+	return r.AssetSync != nil
 }
 
 // IsManagedAPIKey reports whether Probo, rather than the customer, supplies this

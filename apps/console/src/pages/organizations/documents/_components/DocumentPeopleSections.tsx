@@ -41,7 +41,7 @@ const documentPeopleSectionsFragment = graphql`
 
 const documentPeopleSectionsVersionFragment = graphql`
   fragment DocumentPeopleSections_version on DocumentVersion {
-    document {
+    document @required(action: THROW) {
       id
     }
     ...DocumentApprovalsSectionVersion_version

@@ -39,14 +39,14 @@ export const documentsPageQuery = graphql`
       pendingSignatures: signableDocuments(
         organizationId: $organizationId
         filter: { signed: false }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
       }
       pendingApprovals: approvableDocuments(
         organizationId: $organizationId
         filter: { approvalStates: [PENDING] }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
       }
       ...SignatureDashboardCard_viewer @arguments(organizationId: $organizationId)
       ...ApprovalDashboardCard_viewer @arguments(organizationId: $organizationId)

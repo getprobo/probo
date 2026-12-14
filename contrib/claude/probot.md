@@ -121,10 +121,14 @@ user IDs, response URLs, message text, or other user-supplied values.
 The compliance-domain transaction that creates or changes an access request
 calls `bot.Service.EnqueueMessage` with the `compliance_access` capability,
 message type, access ID attribute, stable subject, and `POST` or `UPDATE`
-purpose. The call inserts a `bot_messages` outbox row in the same transaction
-when Slackbot is enabled. It is a no-op when Slackbot is disabled, and never
-calls a provider or writes `slackbot_messages`. Notifications are not agent
-turns: they do not create `agent_executions` or `agent_inputs`.
+purpose. A follow-up visitor request normally uses `UPDATE`, but uses `POST`
+when the access's current Slack message was posted more than 6 hours ago
+(read from its Slack timestamp), because
+editing a message notifies nobody and an old one is likely unseen. The call
+inserts a `bot_messages` outbox row in the same transaction when Slackbot is
+enabled. It is a no-op when Slackbot is disabled, and never calls a provider
+or writes `slackbot_messages`. Notifications are not agent turns: they do not create
+`agent_executions` or `agent_inputs`.
 
 Install-time channel verification (`QueueWelcome`) is the exception: it is
 not a domain notification, so it skips `bot_messages` and goes straight to
@@ -133,9 +137,16 @@ Replay uses the same `client_msg_id` as other modern Slack posts.
 
 The bot-message worker claims an outbox row, asks the capability to build an
 `OutboundMessage`, and the Slack adapter queues or updates `slackbot_messages`.
-Successful first delivery upserts a `bot_thread_subjects` row so a later
-`@mention` in that thread can create a conversational execution with the
-right capability tools.
+Each successful delivery upserts the `bot_thread_subjects` row, releasing
+any previous binding for the same subject, so a later `@mention` in that
+thread can create a conversational execution with the right capability
+tools. Within the same channel, a delivery older than the current binding
+(Slack timestamp) does not replace it, so out-of-order deliveries keep the
+newest message bound. A delivery to a different channel (the destination
+changed) always rebinds. When a delivery replaces a different message, a
+revision is queued to drop the previous message's actions and say it was
+superseded. That edit is best effort: if queueing it fails, the error is
+logged and the new delivery still succeeds.
 
 The global scheduler claims an eligible execution (`IDLE` or `SUSPENDED`)
 with `FOR UPDATE SKIP LOCKED` and a random owner token. The provider adapter

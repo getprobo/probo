@@ -63,7 +63,7 @@ const dataProtectionImpactAssessmentsPageFragment = graphql`
     dataProtectionImpactAssessments(first: $first, after: $after)
       @connection(
         key: "DataProtectionImpactAssessmentsPage_dataProtectionImpactAssessments"
-      ) {
+      ) @required(action: THROW) {
       edges {
         node {
           id

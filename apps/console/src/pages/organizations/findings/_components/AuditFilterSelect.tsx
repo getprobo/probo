@@ -57,7 +57,7 @@ const auditFilterSelectFragment = graphql`
     after: { type: "CursorKey", defaultValue: null }
   ) {
     audits(first: $first, after: $after, orderBy: { field: CREATED_AT, direction: DESC })
-      @connection(key: "AuditFilterSelect_audits") {
+      @connection(key: "AuditFilterSelect_audits") @required(action: THROW) {
       edges {
         node {
           id

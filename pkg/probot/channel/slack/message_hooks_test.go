@@ -25,6 +25,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.gearno.de/kit/log"
@@ -172,6 +173,229 @@ func TestMessageService_OnSlackbotDeliverySuccessBindsThreadAndAnchor(t *testing
 	require.NotNil(t, destination.VerifiedAt)
 }
 
+func TestMessageService_OnSlackbotDeliverySuccessMarksPreviousMessageSuperseded(t *testing.T) {
+	t.Parallel()
+
+	pgClient, scope, organizationID := newQueueTestOrganization(t)
+	service := NewMessageService(pgClient, nil, nil, nil, log.NewLogger())
+	channelID := "C-supersede"
+	now := time.Now().UTC()
+
+	previous := coredata.NewSlackbotMessage(
+		scope,
+		organizationID,
+		"ACCESS_REQUEST",
+		map[string]any{
+			"text": "New compliance portal access request",
+			"blocks": []any{
+				map[string]any{"type": "header", "block_id": "headline"},
+				map[string]any{"type": "actions", "block_id": "actions"},
+				map[string]any{
+					"type":      "section",
+					"block_id":  "item-1",
+					"accessory": map[string]any{"type": "button"},
+				},
+			},
+		},
+		map[string]any{
+			coredata.SlackbotMessageMetadataSourceEventID: "source-1",
+			deliveryAgentExecutionMetadata:                gid.New(scope.GetTenantID(), coredata.AgentExecutionEntityType).String(),
+			deliverySubjectNamespaceMetadata:              "compliance_portal_access",
+			deliverySubjectKeyMetadata:                    "access-supersede",
+			deliveryCapabilityMetadata:                    "compliance_access",
+		},
+	)
+	previous.ChannelID = &channelID
+	previous.MessageTS = new("111.111")
+	previous.SentAt = &now
+
+	require.NoError(
+		t,
+		pgClient.WithTx(
+			t.Context(),
+			func(ctx context.Context, tx pg.Tx) error {
+				if err := previous.Insert(ctx, tx, scope); err != nil {
+					return err
+				}
+
+				subject := &coredata.BotThreadSubject{
+					ID:                     gid.New(scope.GetTenantID(), coredata.BotThreadSubjectEntityType),
+					OrganizationID:         organizationID,
+					Provider:               ProviderName,
+					ExternalConversationID: channelID,
+					ExternalMessageID:      "111.111",
+					Capability:             "compliance_access",
+					MessageType:            "ACCESS_REQUEST",
+					SubjectNamespace:       "compliance_portal_access",
+					SubjectKey:             "access-supersede",
+					CreatedAt:              now,
+					UpdatedAt:              now,
+				}
+
+				_, err := subject.Upsert(ctx, tx, scope)
+
+				return err
+			},
+		),
+	)
+
+	replacement := &coredata.SlackbotMessage{
+		ID:             gid.New(scope.GetTenantID(), coredata.SlackbotMessageEntityType),
+		OrganizationID: organizationID,
+		MessageType:    "ACCESS_REQUEST",
+		ChannelID:      &channelID,
+		MessageTS:      new("222.222"),
+		Metadata: map[string]any{
+			deliverySubjectNamespaceMetadata: "compliance_portal_access",
+			deliverySubjectKeyMetadata:       "access-supersede",
+			deliveryCapabilityMetadata:       "compliance_access",
+			deliveryMessageTypeMetadata:      "ACCESS_REQUEST",
+		},
+	}
+
+	require.NoError(
+		t,
+		pgClient.WithTx(
+			t.Context(),
+			func(ctx context.Context, tx pg.Tx) error {
+				return service.OnSlackbotDeliverySuccess(ctx, tx, scope, replacement)
+			},
+		),
+	)
+
+	var revision coredata.SlackbotMessage
+
+	require.NoError(
+		t,
+		pgClient.WithConn(
+			t.Context(),
+			func(ctx context.Context, conn pg.Querier) error {
+				rows, err := conn.Query(
+					ctx,
+					`SELECT
+						id, organization_id, message_type, body, metadata,
+						channel_id, message_ts, initial_slackbot_message_id,
+						created_at, updated_at, sent_at, processing_started_at,
+						attempt_count, max_attempts, last_attempted_at,
+						next_attempt_at, last_error, client_msg_id, error
+					FROM slackbot_messages
+					WHERE initial_slackbot_message_id = @initial_id
+						AND id <> @initial_id`,
+					pgx.StrictNamedArgs{"initial_id": previous.ID},
+				)
+				if err != nil {
+					return err
+				}
+
+				loaded, err := pgx.CollectExactlyOneRow(
+					rows,
+					pgx.RowToStructByName[coredata.SlackbotMessage],
+				)
+				if err != nil {
+					return err
+				}
+
+				revision = loaded
+
+				return nil
+			},
+		),
+	)
+
+	blocks, _ := revision.Body["blocks"].([]any)
+
+	var (
+		hasActions   bool
+		hasAccessory bool
+		hasNotice    bool
+	)
+
+	for _, block := range blocks {
+		rendered, _ := block.(map[string]any)
+
+		switch rendered["type"] {
+		case "actions":
+			hasActions = true
+		case "context":
+			hasNotice = true
+		}
+
+		if _, ok := rendered["accessory"]; ok {
+			hasAccessory = true
+		}
+	}
+
+	assert.False(t, hasActions)
+	assert.False(t, hasAccessory)
+	assert.True(t, hasNotice)
+	assert.Nil(t, revision.SentAt)
+
+	for _, key := range []string{
+		coredata.SlackbotMessageMetadataSourceEventID,
+		deliveryAgentExecutionMetadata,
+		deliverySubjectNamespaceMetadata,
+		deliverySubjectKeyMetadata,
+		deliveryCapabilityMetadata,
+	} {
+		assert.NotContains(t, revision.Metadata, key)
+	}
+
+	revision.SentAt = &now
+
+	require.NoError(
+		t,
+		pgClient.WithTx(
+			t.Context(),
+			func(ctx context.Context, tx pg.Tx) error {
+				return service.OnSlackbotDeliverySuccess(ctx, tx, scope, &revision)
+			},
+		),
+	)
+
+	var subject coredata.BotThreadSubject
+
+	require.NoError(
+		t,
+		pgClient.WithConn(
+			t.Context(),
+			func(ctx context.Context, conn pg.Querier) error {
+				return subject.LoadBySubject(
+					ctx,
+					conn,
+					scope,
+					organizationID,
+					"compliance_portal_access",
+					"access-supersede",
+				)
+			},
+		),
+	)
+	assert.Equal(t, "222.222", subject.ExternalMessageID)
+}
+
+func TestSupersededMessageBody(t *testing.T) {
+	t.Parallel()
+
+	body := supersededMessageBody(
+		map[string]any{
+			"text": "request",
+			"blocks": []any{
+				map[string]any{"type": "actions", "block_id": "actions"},
+				map[string]any{"type": "section", "accessory": map[string]any{"type": "button"}},
+				"untouched",
+			},
+		},
+	)
+
+	blocks, _ := body["blocks"].([]any)
+
+	require.Len(t, blocks, 3)
+	assert.Equal(t, "request", body["text"])
+	assert.NotContains(t, blocks[0].(map[string]any), "accessory")
+	assert.Equal(t, "untouched", blocks[1])
+	assert.Equal(t, "context", blocks[2].(map[string]any)["type"])
+}
+
 func TestMessageService_OnSlackbotDeliverySuccessMissingDestinationIsNonFatal(t *testing.T) {
 	t.Parallel()
 
@@ -200,6 +424,78 @@ func TestMessageService_OnSlackbotDeliverySuccessMissingDestinationIsNonFatal(t 
 			},
 		),
 	)
+}
+
+func TestMessageService_OnSlackbotDeliverySuccessRebindsSubjectToLatestMessage(t *testing.T) {
+	t.Parallel()
+
+	pgClient, scope, organizationID := newQueueTestOrganization(t)
+	service := NewMessageService(pgClient, nil, nil, nil, log.NewLogger())
+	channelID := "C-rebind"
+
+	deliver := func(messageTS string) {
+		t.Helper()
+
+		message := &coredata.SlackbotMessage{
+			ID:             gid.New(scope.GetTenantID(), coredata.SlackbotMessageEntityType),
+			OrganizationID: organizationID,
+			MessageType:    "ACCESS_REQUEST",
+			ChannelID:      &channelID,
+			MessageTS:      &messageTS,
+			Metadata: map[string]any{
+				deliverySubjectNamespaceMetadata: "compliance_portal_access",
+				deliverySubjectKeyMetadata:       "access-rebind",
+				deliveryCapabilityMetadata:       "compliance_access",
+				deliveryMessageTypeMetadata:      "ACCESS_REQUEST",
+			},
+		}
+
+		require.NoError(
+			t,
+			pgClient.WithTx(
+				t.Context(),
+				func(ctx context.Context, tx pg.Tx) error {
+					return service.OnSlackbotDeliverySuccess(ctx, tx, scope, message)
+				},
+			),
+		)
+	}
+
+	deliver("111.111")
+	deliver("222.222")
+	deliver("111.111")
+	deliver("222.000100")
+
+	var subject coredata.BotThreadSubject
+
+	require.NoError(
+		t,
+		pgClient.WithConn(
+			t.Context(),
+			func(ctx context.Context, conn pg.Querier) error {
+				return subject.LoadBySubject(
+					ctx,
+					conn,
+					scope,
+					organizationID,
+					"compliance_portal_access",
+					"access-rebind",
+				)
+			},
+		),
+	)
+	assert.Equal(t, channelID, subject.ExternalConversationID)
+	assert.Equal(t, "222.222", subject.ExternalMessageID)
+}
+
+func TestSlackTSBefore(t *testing.T) {
+	t.Parallel()
+
+	assert.True(t, slackTSBefore("111.111111", "222.000001"))
+	assert.True(t, slackTSBefore("222.000001", "222.000002"))
+	assert.False(t, slackTSBefore("222.000002", "222.000001"))
+	assert.False(t, slackTSBefore("222.000001", "222.000001"))
+	assert.False(t, slackTSBefore("junk", "222.000001"))
 }
 
 func TestBotDeliveryDestination_MarkVerifiedDeletedIsNotFound(t *testing.T) {

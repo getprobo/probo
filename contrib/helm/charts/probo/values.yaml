@@ -209,7 +209,8 @@ probo:
     # Creating custom domains is unsupported and leaves them pending.
     tlsMode: "direct"
 
-  # OpenTelemetry tracing configuration
+  # OpenTelemetry tracing. Set enabled to false to keep the exporter
+  # from starting. Inbound W3C trace ids still reach the logs.
   tracing:
     enabled: false
     # OTLP gRPC endpoint (e.g., tempo:4317)
@@ -302,6 +303,18 @@ probo:
     #   signUp:
     #     limit: 4
     #     window: 30
+
+  # HTTP route rate limits. Routes in one group share a bucket. The
+  # group uses its named entry, then default. When neither is set, the
+  # group allows 10 requests per 60 seconds per client IP. Set both
+  # limit and window (seconds). An entry with both at 0 is omitted:
+  # rateLimit:
+  #   default:
+  #     limit: 10
+  #     window: 60
+  #   magic-link:
+  #     limit: 5
+  #     window: 60
 
   # Show Probo branding
   branding: true

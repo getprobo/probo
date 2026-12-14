@@ -52,7 +52,7 @@ export const connectVendorPageQuery = graphql`
     $includeAzure: Boolean!
     $includeGCP: Boolean!
   ) {
-    connectorProviders {
+    connectorProviders @required(action: THROW) {
       provider
       displayName
       configuredProtocols
@@ -70,15 +70,15 @@ export const connectVendorPageQuery = graphql`
         canCreateConnector: permission(action: "core:connector:create")
       }
     }
-    awsConnectorSetup(organizationId: $organizationId) @include(if: $includeAWS) {
+    awsConnectorSetup(organizationId: $organizationId) @include(if: $includeAWS) @required(action: THROW) {
       ...AWSConnectForm_setup
       ...AWSConnectInstallActions_install
     }
-    azureConnectorSetup(organizationId: $organizationId) @include(if: $includeAzure) {
+    azureConnectorSetup(organizationId: $organizationId) @include(if: $includeAzure) @required(action: THROW) {
       ...AzureConnectForm_setup
       ...AzureConnectInstallActions_install
     }
-    gcpConnectorSetup(organizationId: $organizationId) @include(if: $includeGCP) {
+    gcpConnectorSetup(organizationId: $organizationId) @include(if: $includeGCP) @required(action: THROW) {
       ...GCPConnectForm_setup
       ...GCPConnectInstallActions_install
     }

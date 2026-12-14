@@ -107,10 +107,10 @@ func (r *evidenceResolver) Permission(ctx context.Context, obj *types.Evidence, 
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *evidenceConnectionResolver) TotalCount(ctx context.Context, obj *types.EvidenceConnection) (int, error) {
+func (r *evidenceConnectionResolver) TotalCount(ctx context.Context, obj *types.EvidenceConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionEvidenceList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -118,23 +118,23 @@ func (r *evidenceConnectionResolver) TotalCount(ctx context.Context, obj *types.
 		count, err := r.probo.Evidences.CountForInternalControlID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count internal control evidence", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	case *taskResolver:
 		count, err := r.probo.Evidences.CountForTaskID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count task evidence", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // DeleteEvidence is the resolver for the deleteEvidence field.

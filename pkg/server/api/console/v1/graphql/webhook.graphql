@@ -128,7 +128,7 @@ type WebhookSubscription implements Node {
     id: ID!
     organization: Organization @goField(forceResolver: true)
     endpointUrl: String!
-    signingSecret: String! @goField(forceResolver: true)
+    signingSecret: String @goField(forceResolver: true)
     selectedEvents: [WebhookEventType!]!
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -140,7 +140,7 @@ type WebhookSubscription implements Node {
         before: CursorKey
         orderBy: WebhookEventOrder
         filter: WebhookEventFilter
-    ): WebhookEventConnection! @goField(forceResolver: true)
+    ): WebhookEventConnection @goField(forceResolver: true)
 
     permission(action: String!): Boolean! @goField(forceResolver: true)
 }
@@ -160,7 +160,7 @@ type WebhookSubscriptionConnection
     ) {
     edges: [WebhookSubscriptionEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type WebhookSubscriptionEdge {
@@ -174,7 +174,7 @@ type WebhookEventConnection
     ) {
     edges: [WebhookEventEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type WebhookEventEdge {

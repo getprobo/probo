@@ -35,7 +35,7 @@ import { useMutation } from "#/lib/relay/useMutation";
 const publishBusinessFunctionListDialogFragment = graphql`
   fragment PublishBusinessFunctionListDialog_organization on Organization {
     businessFunctionsDocument {
-      defaultApprovers {
+      defaultApprovers @required(action: THROW) {
         ...PublishListDialog_approver
       }
     }

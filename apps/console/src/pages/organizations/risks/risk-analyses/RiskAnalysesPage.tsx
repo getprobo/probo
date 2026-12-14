@@ -78,7 +78,7 @@ const riskAnalysesFragment = graphql`
       @connection(
         key: "RiskAnalysesPage_riskAnalyses"
         filters: []
-      ) {
+      ) @required(action: THROW) {
       __id
       edges {
         node {

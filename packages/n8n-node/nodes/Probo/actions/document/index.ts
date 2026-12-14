@@ -24,6 +24,7 @@ import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
 import * as updateOp from './update.operation';
 import * as deleteOp from './delete.operation';
+import * as exportPdfOp from './exportPdf.operation';
 import * as archiveOp from './archive.operation';
 import * as unarchiveOp from './unarchive.operation';
 import * as getVersionOp from './getVersion.operation';
@@ -77,6 +78,12 @@ export const description: INodeProperties[] = [
 				value: 'delete',
 				description: 'Delete a document',
 				action: 'Delete a document',
+			},
+			{
+				name: 'Export PDF',
+				value: 'exportPdf',
+				description: 'Export a document as a PDF',
+				action: 'Export a document as a PDF',
 			},
 			{
 				name: 'Get',
@@ -194,6 +201,7 @@ export const description: INodeProperties[] = [
 	...getAllOp.description,
 	...updateOp.description,
 	...deleteOp.description,
+	...exportPdfOp.description,
 	...archiveOp.description,
 	...unarchiveOp.description,
 	...getVersionOp.description,
@@ -219,6 +227,7 @@ export {
 	getAllOp as getAll,
 	updateOp as update,
 	deleteOp as delete,
+	exportPdfOp as exportPdf,
 	archiveOp as archive,
 	unarchiveOp as unarchive,
 	getVersionOp as getVersion,

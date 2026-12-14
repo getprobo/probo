@@ -59,7 +59,7 @@ const businessFunctionListItemFragment = graphql`
       id
       fullName
     }
-    assets(first: 50) {
+    assets(first: 50) @required(action: THROW) {
       edges {
         node {
           id
@@ -67,7 +67,7 @@ const businessFunctionListItemFragment = graphql`
         }
       }
     }
-    thirdParties(first: 50) {
+    thirdParties(first: 50) @required(action: THROW) {
       edges {
         node {
           id

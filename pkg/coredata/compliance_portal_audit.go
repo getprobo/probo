@@ -257,11 +257,11 @@ WHERE
 	AND compliance_portal_id = @compliance_portal_id
 	AND audit_id IN (
 		SELECT
-			id
+			audit_id
 		FROM
-			audits
+			audits_report_files
 		WHERE %s
-			AND report_file_id = @report_file_id
+			AND file_id = @report_file_id
 	)
 ORDER BY
 	CASE

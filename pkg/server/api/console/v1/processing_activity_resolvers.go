@@ -285,10 +285,10 @@ func (r *processingActivityResolver) Permission(ctx context.Context, obj *types.
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *processingActivityConnectionResolver) TotalCount(ctx context.Context, obj *types.ProcessingActivityConnection) (int, error) {
+func (r *processingActivityConnectionResolver) TotalCount(ctx context.Context, obj *types.ProcessingActivityConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionProcessingActivityList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -296,15 +296,15 @@ func (r *processingActivityConnectionResolver) TotalCount(ctx context.Context, o
 		count, err := r.probo.ProcessingActivities.CountForOrganizationID(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count organization processing activities", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // ProcessingActivity returns schema.ProcessingActivityResolver implementation.

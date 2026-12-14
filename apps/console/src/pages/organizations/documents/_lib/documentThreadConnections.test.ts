@@ -33,12 +33,13 @@ function connectionStorageKey(node: unknown, name: string): string {
   return found.storageKey;
 }
 
-type Selection = { name?: unknown; storageKey?: unknown; selections?: unknown };
+type Selection = { name?: unknown; storageKey?: unknown; selections?: unknown; field?: unknown };
 
 function findSelection(node: unknown, name: string): Selection | null {
   if (typeof node !== "object" || node == null) return null;
   const record = node as Selection;
   if (record.name === name) return record;
+  if (record.field != null) return findSelection(record.field, name);
   if (!Array.isArray(record.selections)) return null;
   for (const selection of record.selections) {
     const found = findSelection(selection, name);

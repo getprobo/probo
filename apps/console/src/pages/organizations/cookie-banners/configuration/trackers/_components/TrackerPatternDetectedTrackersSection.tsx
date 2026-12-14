@@ -65,7 +65,7 @@ export const trackerPatternDetectedTrackersSectionFragment = graphql`
     sourceCookieBanner {
       origin
     }
-    detectedCount
+    detectedCount @required(action: THROW)
     detectedTrackers(
       first: $first
       after: $after

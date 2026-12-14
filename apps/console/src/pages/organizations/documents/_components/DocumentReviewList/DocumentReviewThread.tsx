@@ -49,9 +49,9 @@ const documentReviewThreadFragment = graphql`
       first: $first
       after: $after
       orderBy: { field: CREATED_AT, direction: ASC }
-    ) @connection(key: "DocumentReviewThread_comments", filters: ["orderBy"]) {
+    ) @connection(key: "DocumentReviewThread_comments", filters: ["orderBy"]) @required(action: THROW) {
       __id
-      totalCount
+      totalCount @required(action: THROW)
       edges {
         node {
           id

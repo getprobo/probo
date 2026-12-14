@@ -72,7 +72,7 @@ export { Square } from "./Square";
 export { Supabase } from "./Supabase";
 export { Tally } from "./Tally";
 export { Tailscale } from "./Tailscale";
-export { ThirdPartyLogo } from "./ThirdPartyLogo";
+export { hasThirdPartyLogo, ThirdPartyLogo } from "./ThirdPartyLogo";
 export { Twingate } from "./Twingate";
 export { UniFi } from "./UniFi";
 export { UpCloud } from "./UpCloud";

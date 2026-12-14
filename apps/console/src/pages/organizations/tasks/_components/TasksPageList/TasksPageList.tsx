@@ -84,10 +84,10 @@ const tasksPageListFragment = graphql`
     includeDuplicate: { type: "Boolean!" }
   ) {
     canUpdateTask: permission(action: "core:task:update")
-    linearConnectors: connectors(filter: { providers: [LINEAR_SYNC] }) {
+    linearConnectors: connectors(filter: { providers: [LINEAR_SYNC] }) @required(action: THROW) {
       id
     }
-    asanaConnectors: connectors(filter: { providers: [ASANA] }) {
+    asanaConnectors: connectors(filter: { providers: [ASANA] }) @required(action: THROW) {
       id
     }
     ...useOrganizationTaskListGroups_inProgress

@@ -152,10 +152,7 @@ export default defineConfig([
   },
   {
     // CommonJS Node. configs.base still lints these files.
-    files: [
-      "packages/ui/tailwind.config.js",
-      ".github/actions/**/*.js",
-    ],
+    files: ["packages/ui/tailwind.config.js"],
     extends: [configs.languageOptions.node],
     languageOptions: {
       sourceType: "commonjs",

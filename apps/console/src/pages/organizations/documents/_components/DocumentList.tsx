@@ -71,7 +71,7 @@ const fragment = graphql`
       before: $before
       orderBy: $order
       filter: { status: $status documentTypes: $documentTypes classifications: $classifications writeModes: $writeModes query: $query }
-    ) @connection(key: "DocumentsListQuery_documents" filters: ["orderBy", "filter"]) {
+    ) @connection(key: "DocumentsListQuery_documents" filters: ["orderBy", "filter"]) @required(action: THROW) {
       __id
       edges {
         node {

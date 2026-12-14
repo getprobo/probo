@@ -66,7 +66,7 @@ export const riskAnalysisDetailLayoutQuery = graphql`
         createdAt
         document {
           id
-          defaultApprovers {
+          defaultApprovers @required(action: THROW) {
             ...PublishListDialog_approver
           }
         }
@@ -187,8 +187,8 @@ export default function RiskAnalysisDetailLayout({ queryRef }: RiskAnalysisDetai
       </Card>
 
       <Tabs>
-        <TabLink to={`${baseTabUrl}/treatment-plans`}>
-          {t("riskAnalysisDetailPage.tabs.treatmentPlans")}
+        <TabLink to={`${baseTabUrl}/mitigations`}>
+          {t("riskAnalysisDetailPage.tabs.mitigations")}
         </TabLink>
         <TabLink to={`${baseTabUrl}/diagrams`}>
           {t("riskAnalysisDetailPage.tabs.diagrams")}

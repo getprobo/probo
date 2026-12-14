@@ -79,24 +79,24 @@ export const controlsFragment = graphql`
         )
 
         applicabilityStatements(first: 1000, orderBy: { direction: ASC, field: CONTROL_SECTION_TITLE })
-            @connection(key: "StatementOfApplicabilityControlsTab_applicabilityStatements") {
+            @connection(key: "StatementOfApplicabilityControlsTab_applicabilityStatements") @required(action: THROW) {
             __id
             edges {
                 node {
                     id
                     applicability
                     justification
-                    control {
+                    control @required(action: THROW) {
                         id
                         sectionTitle
                         name
                         bestPractice
                         notImplementedJustification
                         maturityLevel
-                        regulatory
-                        contractual
-                        riskAssessment
-                        framework {
+                        regulatory @required(action: THROW)
+                        contractual @required(action: THROW)
+                        riskAssessment @required(action: THROW)
+                        framework @required(action: THROW) {
                             id
                             name
                         }

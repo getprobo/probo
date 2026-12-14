@@ -50,20 +50,20 @@ func (r *assetChangeEventResolver) Permission(ctx context.Context, obj *types.As
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *assetChangeEventConnectionResolver) TotalCount(ctx context.Context, obj *types.AssetChangeEventConnection) (int, error) {
+func (r *assetChangeEventConnectionResolver) TotalCount(ctx context.Context, obj *types.AssetChangeEventConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionAssetGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.Assets.CountChangeEvents(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count asset change events", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // AssetChangeEvent returns schema.AssetChangeEventResolver implementation.

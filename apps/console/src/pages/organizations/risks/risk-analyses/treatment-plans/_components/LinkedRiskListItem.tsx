@@ -46,7 +46,7 @@ export const linkedRiskListItemFragment = graphql`
 
 export const linkedRiskListItemAnalysisFragment = graphql`
   fragment LinkedRiskListItem_analysis on RiskAnalysis {
-    canCreateTreatmentPlan: permission(action: "risk-management:treatment-plan:create")
+    canCreateTreatmentPlan: permission(action: "risk-management:mitigation:create")
   }
 `;
 

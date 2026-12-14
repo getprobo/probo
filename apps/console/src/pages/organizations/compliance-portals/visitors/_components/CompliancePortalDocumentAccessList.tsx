@@ -58,7 +58,7 @@ const accessFragment = graphql`
   )
   @refetchable(queryName: "CompliancePortalDocumentAccessListRefetchQuery") {
     resources(first: $first, after: $after, filter: $filter)
-      @connection(key: "CompliancePortalDocumentAccessList_resources", filters: ["filter"]) {
+      @connection(key: "CompliancePortalDocumentAccessList_resources", filters: ["filter"]) @required(action: THROW) {
       pageInfo {
         hasNextPage
         hasPreviousPage

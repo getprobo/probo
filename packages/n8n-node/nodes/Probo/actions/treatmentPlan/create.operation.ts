@@ -20,22 +20,17 @@
 
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { proboApiRequest } from '../../GenericFunctions';
-import { personLocator, riskLocator, organizationLocator } from '../../locators';
+import { organizationLocator, personLocator } from '../../locators';
+import { treatmentPlanNodeFields } from './fields';
 
 export const description: INodeProperties[] = [
 	organizationLocator({
 		resource: ['treatmentPlan'],
 		operation: ['create'],
-		required: false,
-		description: 'Organization to search in. Leave this empty when entering an ID.',
-	}),
-	riskLocator({
-		resource: ['treatmentPlan'],
-		operation: ['create'],
 	}),
 	{
-		displayName: 'Risk Analysis ID',
-		name: 'riskAnalysisId',
+		displayName: 'Title',
+		name: 'title',
 		type: 'string',
 		displayOptions: {
 			show: {
@@ -44,82 +39,9 @@ export const description: INodeProperties[] = [
 			},
 		},
 		default: '',
-		description: 'The ID of the risk analysis',
+		description: 'The title of the treatment plan',
 		required: true,
 	},
-	{
-		displayName: 'Treatment',
-		name: 'treatment',
-		type: 'options',
-		displayOptions: {
-			show: {
-				resource: ['treatmentPlan'],
-				operation: ['create'],
-			},
-		},
-		options: [
-			{
-				name: 'Mitigated',
-				value: 'MITIGATED',
-			},
-			{
-				name: 'Accepted',
-				value: 'ACCEPTED',
-			},
-			{
-				name: 'Avoided',
-				value: 'AVOIDED',
-			},
-			{
-				name: 'Transferred',
-				value: 'TRANSFERRED',
-			},
-		],
-		default: 'MITIGATED',
-		description: 'The treatment strategy',
-		required: true,
-	},
-	{
-		displayName: 'Inherent Likelihood',
-		name: 'inherentLikelihood',
-		type: 'number',
-		displayOptions: {
-			show: {
-				resource: ['treatmentPlan'],
-				operation: ['create'],
-			},
-		},
-		typeOptions: {
-			minValue: 1,
-			maxValue: 5,
-		},
-		default: 1,
-		description: 'The inherent likelihood (1-5)',
-		required: true,
-	},
-	{
-		displayName: 'Inherent Impact',
-		name: 'inherentImpact',
-		type: 'number',
-		displayOptions: {
-			show: {
-				resource: ['treatmentPlan'],
-				operation: ['create'],
-			},
-		},
-		typeOptions: {
-			minValue: 1,
-			maxValue: 5,
-		},
-		default: 1,
-		description: 'The inherent impact (1-5)',
-		required: true,
-	},
-	personLocator({
-		displayName: 'Owner',
-		resource: ['treatmentPlan'],
-		operation: ['create'],
-	}),
 	{
 		displayName: 'Additional Fields',
 		name: 'additionalFields',
@@ -134,27 +56,33 @@ export const description: INodeProperties[] = [
 		},
 		options: [
 			{
-				displayName: 'Residual Impact',
-				name: 'residualImpact',
-				type: 'number',
+				displayName: 'Description',
+				name: 'description',
+				type: 'string',
 				typeOptions: {
-					minValue: 1,
-					maxValue: 5,
+					rows: 4,
 				},
-				default: 1,
-				description: 'The residual impact (1-5)',
+				default: '',
+				description: 'The description of the treatment plan',
 			},
 			{
-				displayName: 'Residual Likelihood',
-				name: 'residualLikelihood',
-				type: 'number',
-				typeOptions: {
-					minValue: 1,
-					maxValue: 5,
-				},
-				default: 1,
-				description: 'The residual likelihood (1-5)',
+				displayName: 'Due Date',
+				name: 'dueDate',
+				type: 'dateTime',
+				default: '',
+				description: 'When the treatment plan is due',
 			},
+			{
+				displayName: 'Finding ID',
+				name: 'findingId',
+				type: 'string',
+				default: '',
+				description: 'The ID of a finding to link the plan to',
+			},
+			personLocator({
+				displayName: 'Owner',
+				required: false,
+			}),
 		],
 	},
 ];
@@ -163,56 +91,36 @@ export async function execute(
 	this: IExecuteFunctions,
 	itemIndex: number,
 ): Promise<INodeExecutionData> {
-	const riskId = this.getNodeParameter('riskId', itemIndex, '', { extractValue: true }) as string;
-	const riskAnalysisId = this.getNodeParameter('riskAnalysisId', itemIndex) as string;
-	const treatment = this.getNodeParameter('treatment', itemIndex) as string;
-	const inherentLikelihood = this.getNodeParameter('inherentLikelihood', itemIndex) as number;
-	const inherentImpact = this.getNodeParameter('inherentImpact', itemIndex) as number;
-	const ownerId = this.getNodeParameter('ownerId', itemIndex, '', { extractValue: true }) as string;
+	const organizationId = this.getNodeParameter('organizationId', itemIndex, '', {
+		extractValue: true,
+	}) as string;
+	const title = this.getNodeParameter('title', itemIndex) as string;
 	const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as {
-		residualLikelihood?: number;
-		residualImpact?: number;
+		description?: string;
+		dueDate?: string;
+		findingId?: string;
 	};
+	const ownerId = this.getNodeParameter('additionalFields.ownerId', itemIndex, '', {
+		extractValue: true,
+	}) as string;
 
 	const query = `
 		mutation CreateTreatmentPlan($input: CreateTreatmentPlanInput!) {
 			createTreatmentPlan(input: $input) {
 				treatmentPlanEdge {
 					node {
-						id
-						treatment
-						inherentLikelihood
-						inherentImpact
-						inherentRiskScore
-						residualLikelihood
-						residualImpact
-						residualRiskScore
-						netLikelihood
-						netImpact
-						netRiskScore
-						createdAt
-						updatedAt
+						${treatmentPlanNodeFields}
 					}
 				}
 			}
 		}
 	`;
 
-	const input: Record<string, unknown> = {
-		riskId,
-		riskAnalysisId,
-		treatment,
-		ownerId,
-		inherentLikelihood,
-		inherentImpact,
-	};
-	if (
-		additionalFields.residualLikelihood !== undefined
-		|| additionalFields.residualImpact !== undefined
-	) {
-		input.residualLikelihood = additionalFields.residualLikelihood ?? inherentLikelihood;
-		input.residualImpact = additionalFields.residualImpact ?? inherentImpact;
-	}
+	const input: Record<string, unknown> = { organizationId, title };
+	if (additionalFields.findingId) input.findingId = additionalFields.findingId;
+	if (additionalFields.description) input.description = additionalFields.description;
+	if (additionalFields.dueDate) input.dueDate = additionalFields.dueDate;
+	if (ownerId) input.ownerId = ownerId;
 
 	const responseData = await proboApiRequest.call(this, query, { input });
 

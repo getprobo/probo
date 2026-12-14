@@ -17,35 +17,35 @@ import (
 )
 
 // TotalCount is the resolver for the totalCount field.
-func (r *commonGVLVendorConnectionResolver) TotalCount(ctx context.Context, obj *types.CommonGVLVendorConnection) (int, error) {
+func (r *commonGVLVendorConnectionResolver) TotalCount(ctx context.Context, obj *types.CommonGVLVendorConnection) (*int, error) {
 	if obj.ParentID != nil {
 		scope, err := r.authorize(ctx, *obj.ParentID, probo.ActionCookieBannerGet)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 
 		count, err := r.cookieBanner.CountCookieBannerGVLVendors(ctx, scope, *obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count cookie banner gvl vendors", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
 	if _, err := r.authorize(ctx, identity.ID, probo.ActionCommonGVLVendorList); err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.cookieBanner.CountCommonGVLVendors(ctx, obj.Filter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count common gvl vendors", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CommonGVLVendorConnection returns schema.CommonGVLVendorConnectionResolver implementation.

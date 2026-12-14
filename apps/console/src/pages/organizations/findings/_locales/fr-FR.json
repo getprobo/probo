@@ -107,6 +107,28 @@
       "linkError": "Échec de la liaison de la tâche",
       "unlinkError": "Échec de la dissociation de la tâche"
     },
+    "plans": {
+      "title": "Plans de traitement",
+      "hint": "Les plans traitent ce constat. Liez des tâches à un plan pour suivre son avancement.",
+      "empty": "Aucun plan de traitement",
+      "newTitle": "Titre du nouveau plan",
+      "add": "Ajouter",
+      "delete": "Supprimer le plan",
+      "deleteConfirmation": "Cela supprimera définitivement le plan « {{title}} ». Cette action est irréversible.",
+      "cancel": "Annuler",
+      "due": "Échéance {{date}}",
+      "tasks": "Tâches",
+      "noTasks": "Aucune tâche liée",
+      "progress": "Avancement",
+      "progressSummary": "{{done}} / {{total}}",
+      "progressEmpty": "Aucune tâche à suivre",
+      "unlinkTask": "Délier la tâche",
+      "loadMore": "Charger plus",
+      "createError": "Impossible de créer le plan de traitement",
+      "deleteError": "Impossible de supprimer le plan de traitement",
+      "linkError": "Impossible de lier la tâche",
+      "unlinkError": "Impossible de délier la tâche"
+    },
     "audits": {
       "title": "Audits liés",
       "empty": "Aucun audit lié",

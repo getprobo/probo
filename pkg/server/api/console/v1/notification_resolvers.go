@@ -48,10 +48,10 @@ func (r *mutationResolver) MarkAllNotificationsRead(ctx context.Context, input t
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *notificationConnectionResolver) TotalCount(ctx context.Context, obj *types.NotificationConnection) (int, error) {
+func (r *notificationConnectionResolver) TotalCount(ctx context.Context, obj *types.NotificationConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, notification.ActionNotificationList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -67,20 +67,20 @@ func (r *notificationConnectionResolver) TotalCount(ctx context.Context, obj *ty
 		)
 		if err != nil {
 			if errors.Is(err, coredata.ErrResourceNotFound) {
-				return 0, gqlx.NotFound(ctx, err)
+				return nil, gqlx.NotFound(ctx, err)
 			}
 
 			r.logger.ErrorCtx(ctx, "cannot count notifications", log.Error(err))
 
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	r.logger.ErrorCtx(ctx, "unsupported resolver")
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // NotificationConnection returns schema.NotificationConnectionResolver implementation.

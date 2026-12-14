@@ -58,7 +58,7 @@ const scanCookiesFragment = graphql`
       before: $before
       filter: { trackerTypes: [COOKIE] }
       orderBy: { field: CREATED_AT, direction: DESC }
-    ) {
+    ) @required(action: THROW) {
       edges {
         node {
           id
@@ -91,7 +91,7 @@ const scanStorageFragment = graphql`
       before: $before
       filter: { trackerTypes: [LOCAL_STORAGE, SESSION_STORAGE] }
       orderBy: { field: CREATED_AT, direction: DESC }
-    ) {
+    ) @required(action: THROW) {
       edges {
         node {
           id

@@ -38,7 +38,7 @@ export const documentDetailsPageQuery = graphql`
       __typename
       ... on Document {
         title
-        organization {
+        organization @required(action: THROW) {
           id
         }
         ...DocumentDetails_document

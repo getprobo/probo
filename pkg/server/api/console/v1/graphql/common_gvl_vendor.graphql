@@ -82,7 +82,7 @@ type CommonGVLVendorConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.CommonGVLVendorConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [CommonGVLVendorEdge!]!
     pageInfo: PageInfo!
 }

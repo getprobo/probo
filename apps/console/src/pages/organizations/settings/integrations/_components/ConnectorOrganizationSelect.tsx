@@ -37,7 +37,7 @@ const fragment = graphql`
     id
     selectedOrganization
     canCreate: permission(action: "core:connector:create")
-    providerOrganizations {
+    providerOrganizations @required(action: THROW) {
       status
       nodes {
         slug

@@ -25,11 +25,11 @@ import (
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
 	"go.probo.inc/probo/pkg/cmd/internal-control/create"
 	"go.probo.inc/probo/pkg/cmd/internal-control/delete"
+	linkmitigation "go.probo.inc/probo/pkg/cmd/internal-control/link-mitigation"
 	linkthirdparty "go.probo.inc/probo/pkg/cmd/internal-control/link-third-party"
-	linktreatmentplan "go.probo.inc/probo/pkg/cmd/internal-control/link-treatment-plan"
 	"go.probo.inc/probo/pkg/cmd/internal-control/list"
+	unlinkmitigation "go.probo.inc/probo/pkg/cmd/internal-control/unlink-mitigation"
 	unlinkthirdparty "go.probo.inc/probo/pkg/cmd/internal-control/unlink-third-party"
-	unlinktreatmentplan "go.probo.inc/probo/pkg/cmd/internal-control/unlink-treatment-plan"
 	"go.probo.inc/probo/pkg/cmd/internal-control/update"
 	"go.probo.inc/probo/pkg/cmd/internal-control/view"
 )
@@ -47,8 +47,8 @@ func NewCmdInternalControl(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(delete.NewCmdDelete(f))
 	cmd.AddCommand(linkthirdparty.NewCmdLinkThirdParty(f))
 	cmd.AddCommand(unlinkthirdparty.NewCmdUnlinkThirdParty(f))
-	cmd.AddCommand(linktreatmentplan.NewCmdLinkTreatmentPlan(f))
-	cmd.AddCommand(unlinktreatmentplan.NewCmdUnlinkTreatmentPlan(f))
+	cmd.AddCommand(linkmitigation.NewCmdLinkMitigation(f))
+	cmd.AddCommand(unlinkmitigation.NewCmdUnlinkMitigation(f))
 
 	return cmd
 }

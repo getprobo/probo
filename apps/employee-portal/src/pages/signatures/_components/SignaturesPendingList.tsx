@@ -54,8 +54,8 @@ const signaturesPendingListFragment = graphql`
       before: $before
       filter: { signed: false }
       orderBy: { field: UPDATED_AT, direction: DESC }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
       pageInfo {
         hasNextPage
         hasPreviousPage
@@ -72,8 +72,8 @@ const signaturesPendingListFragment = graphql`
     historyCount: signableDocuments(
       organizationId: $organizationId
       filter: { signed: true }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
   }
 `;

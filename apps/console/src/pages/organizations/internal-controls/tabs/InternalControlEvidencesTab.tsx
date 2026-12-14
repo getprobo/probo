@@ -74,7 +74,7 @@ export const evidencesFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "InternalControlEvidencesTabFragment_evidences") {
+    ) @connection(key: "InternalControlEvidencesTabFragment_evidences") @required(action: THROW) {
       __id
       edges {
         node {

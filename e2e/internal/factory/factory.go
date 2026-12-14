@@ -889,6 +889,14 @@ func CreateAudit(c *testutil.Client, frameworkID string, attrs ...Attrs) string 
 		input["firm"] = *firm
 	}
 
+	if auditProgramID := a.getStringPtr("auditProgramId"); auditProgramID != nil {
+		input["auditProgramId"] = *auditProgramID
+	}
+
+	if auditProgramRole := a.getStringPtr("auditProgramRole"); auditProgramRole != nil {
+		input["auditProgramRole"] = *auditProgramRole
+	}
+
 	var result struct {
 		CreateAudit struct {
 			AuditEdge struct {
@@ -930,8 +938,96 @@ func (b *AuditBuilder) WithFirm(firm string) *AuditBuilder {
 	return b
 }
 
+func (b *AuditBuilder) WithAuditProgramID(auditProgramID string) *AuditBuilder {
+	b.attrs["auditProgramId"] = auditProgramID
+	return b
+}
+
+func (b *AuditBuilder) WithAuditProgramRole(role string) *AuditBuilder {
+	b.attrs["auditProgramRole"] = role
+	return b
+}
+
 func (b *AuditBuilder) Create() string {
 	return CreateAudit(b.client, b.frameworkID, b.attrs)
+}
+
+func CreateAuditProgram(c *testutil.Client, frameworkID string, attrs ...Attrs) string {
+	c.T.Helper()
+
+	var a Attrs
+	if len(attrs) > 0 {
+		a = attrs[0]
+	}
+
+	const query = `
+		mutation($input: CreateAuditProgramInput!) {
+			createAuditProgram(input: $input) {
+				auditProgramEdge {
+					node { id }
+				}
+			}
+		}
+	`
+
+	input := map[string]any{
+		"organizationId": c.GetOrganizationID().String(),
+		"frameworkId":    frameworkID,
+		"name":           a.getString("name", SafeName("Audit Program")),
+	}
+
+	validFrom := a.getStringPtr("validFrom")
+
+	validUntil := a.getStringPtr("validUntil")
+	if validFrom != nil || validUntil != nil {
+		input["validity"] = map[string]any{"start": validFrom, "end": validUntil}
+	}
+
+	var result struct {
+		CreateAuditProgram struct {
+			AuditProgramEdge struct {
+				Node struct {
+					ID string `json:"id"`
+				} `json:"node"`
+			} `json:"auditProgramEdge"`
+		} `json:"createAuditProgram"`
+	}
+
+	err := c.Execute(query, map[string]any{"input": input}, &result)
+	require.NoError(c.T, err, "createAuditProgram mutation failed")
+
+	return result.CreateAuditProgram.AuditProgramEdge.Node.ID
+}
+
+type AuditProgramBuilder struct {
+	client      *testutil.Client
+	frameworkID string
+	attrs       Attrs
+}
+
+func NewAuditProgram(c *testutil.Client, frameworkID string) *AuditProgramBuilder {
+	return &AuditProgramBuilder{client: c, frameworkID: frameworkID, attrs: Attrs{}}
+}
+
+func (b *AuditProgramBuilder) WithName(name string) *AuditProgramBuilder {
+	b.attrs["name"] = name
+	return b
+}
+
+func (b *AuditProgramBuilder) WithValidity(start string, end string) *AuditProgramBuilder {
+	if start != "" {
+		b.attrs["validFrom"] = start
+	}
+
+	if end != "" {
+		b.attrs["validUntil"] = end
+	}
+
+	return b
+}
+
+func (b *AuditProgramBuilder) Create() string {
+	return CreateAuditProgram(b.client, b.frameworkID, b.attrs)
 }
 
 func CreateDatum(c *testutil.Client, ownerID string, attrs ...Attrs) string {
@@ -1884,7 +1980,7 @@ func defaultScoreLevelsInput(rows, cols int) []map[string]any {
 	return items
 }
 
-func CreateTreatmentPlan(c *testutil.Client, riskID, riskAnalysisID string, attrs ...Attrs) string {
+func CreateMitigation(c *testutil.Client, riskID, riskAnalysisID string, attrs ...Attrs) string {
 	c.T.Helper()
 
 	var a Attrs
@@ -1893,9 +1989,9 @@ func CreateTreatmentPlan(c *testutil.Client, riskID, riskAnalysisID string, attr
 	}
 
 	const query = `
-		mutation($input: CreateTreatmentPlanInput!) {
-			createTreatmentPlan(input: $input) {
-				treatmentPlanEdge { node { id } }
+		mutation($input: CreateMitigationInput!) {
+			createMitigation(input: $input) {
+				mitigationEdge { node { id } }
 			}
 		}
 	`
@@ -1918,75 +2014,75 @@ func CreateTreatmentPlan(c *testutil.Client, riskID, riskAnalysisID string, attr
 	}
 
 	var result struct {
-		CreateTreatmentPlan struct {
-			TreatmentPlanEdge struct {
+		CreateMitigation struct {
+			MitigationEdge struct {
 				Node struct {
 					ID string `json:"id"`
 				} `json:"node"`
-			} `json:"treatmentPlanEdge"`
-		} `json:"createTreatmentPlan"`
+			} `json:"mitigationEdge"`
+		} `json:"createMitigation"`
 	}
 
 	err := c.Execute(query, map[string]any{"input": input}, &result)
-	require.NoError(c.T, err, "createTreatmentPlan mutation failed")
+	require.NoError(c.T, err, "createMitigation mutation failed")
 
-	return result.CreateTreatmentPlan.TreatmentPlanEdge.Node.ID
+	return result.CreateMitigation.MitigationEdge.Node.ID
 }
 
-func LinkTreatmentPlanInternalControl(c *testutil.Client, treatmentPlanID, internalControlID string) {
+func LinkMitigationInternalControl(c *testutil.Client, mitigationID, internalControlID string) {
 	c.T.Helper()
 
 	const query = `
-		mutation($input: CreateTreatmentPlanInternalControlMappingInput!) {
-			createTreatmentPlanInternalControlMapping(input: $input) {
+		mutation($input: CreateMitigationInternalControlMappingInput!) {
+			createMitigationInternalControlMapping(input: $input) {
 				internalControlEdge { node { id } }
 			}
 		}
 	`
 
 	var result struct {
-		CreateTreatmentPlanInternalControlMapping struct {
+		CreateMitigationInternalControlMapping struct {
 			InternalControlEdge struct {
 				Node struct {
 					ID string `json:"id"`
 				} `json:"node"`
 			} `json:"internalControlEdge"`
-		} `json:"createTreatmentPlanInternalControlMapping"`
+		} `json:"createMitigationInternalControlMapping"`
 	}
 
 	err := c.Execute(query, map[string]any{
 		"input": map[string]any{
-			"treatmentPlanId":   treatmentPlanID,
+			"mitigationId":      mitigationID,
 			"internalControlId": internalControlID,
 		},
 	}, &result)
-	require.NoError(c.T, err, "createTreatmentPlanInternalControlMapping mutation failed")
+	require.NoError(c.T, err, "createMitigationInternalControlMapping mutation failed")
 }
 
-func UnlinkTreatmentPlanInternalControl(c *testutil.Client, treatmentPlanID, internalControlID string) {
+func UnlinkMitigationInternalControl(c *testutil.Client, mitigationID, internalControlID string) {
 	c.T.Helper()
 
 	const query = `
-		mutation($input: DeleteTreatmentPlanInternalControlMappingInput!) {
-			deleteTreatmentPlanInternalControlMapping(input: $input) {
+		mutation($input: DeleteMitigationInternalControlMappingInput!) {
+			deleteMitigationInternalControlMapping(input: $input) {
 				deletedInternalControlId
 			}
 		}
 	`
 
 	var result struct {
-		DeleteTreatmentPlanInternalControlMapping struct {
+		DeleteMitigationInternalControlMapping struct {
 			DeletedInternalControlID string `json:"deletedInternalControlId"`
-		} `json:"deleteTreatmentPlanInternalControlMapping"`
+		} `json:"deleteMitigationInternalControlMapping"`
 	}
 
 	err := c.Execute(query, map[string]any{
 		"input": map[string]any{
-			"treatmentPlanId":   treatmentPlanID,
+			"mitigationId":      mitigationID,
 			"internalControlId": internalControlID,
 		},
 	}, &result)
-	require.NoError(c.T, err, "deleteTreatmentPlanInternalControlMapping mutation failed")
+	require.NoError(c.T, err, "deleteMitigationInternalControlMapping mutation failed")
 }
 
 func CreateRiskAnalysisDiagram(c *testutil.Client, riskAnalysisID string, attrs ...Attrs) string {

@@ -103,10 +103,10 @@ func (r *deviceResolver) PostureReports(ctx context.Context, obj *types.Device, 
 }
 
 // TotalCount is the resolver for the DeviceConnection.totalCount field.
-func (r *deviceConnectionResolver) TotalCount(ctx context.Context, obj *types.DeviceConnection) (int, error) {
+func (r *deviceConnectionResolver) TotalCount(ctx context.Context, obj *types.DeviceConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, itam.ActionDeviceList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	switch obj.Resolver.(type) {
@@ -114,30 +114,30 @@ func (r *deviceConnectionResolver) TotalCount(ctx context.Context, obj *types.De
 		count, err := r.itam.CountForOrganizationID(ctx, scope, obj.ParentID, obj.Filters)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count devices", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
-	return 0, gqlx.Internal(ctx)
+	return nil, gqlx.Internal(ctx)
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *devicePostureReportConnectionResolver) TotalCount(ctx context.Context, obj *types.DevicePostureReportConnection) (int, error) {
+func (r *devicePostureReportConnectionResolver) TotalCount(ctx context.Context, obj *types.DevicePostureReportConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, itam.ActionDevicePostureList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.itam.CountPostureReports(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count device posture reports", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // EnrollDevice is the resolver for the enrollDevice field.

@@ -68,10 +68,10 @@ import { addableConnectorCard } from "./variants";
 const connectorFragment = graphql`
   fragment ResolvedAddableConnectorCard_connector on Connector @relay(plural: true) {
     id
-    displayName
+    displayName @required(action: THROW)
     provider
-    canReconnect
-    distinctAccountCount
+    canReconnect @required(action: THROW)
+    distinctAccountCount @required(action: THROW)
   }
 `;
 

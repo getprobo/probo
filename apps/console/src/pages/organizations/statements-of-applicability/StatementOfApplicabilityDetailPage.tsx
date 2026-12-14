@@ -71,7 +71,7 @@ export const statementOfApplicabilityDetailPageQuery = graphql`
                 document {
                     id
                     canUpdateDocument: permission(action: "core:document:update")
-                    defaultApprovers {
+                    defaultApprovers @required(action: THROW) {
                         id
                         ...PublishListDialog_approver
                         fullName

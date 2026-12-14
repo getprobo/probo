@@ -694,10 +694,17 @@ WITH f AS (
 		fi.search_vector
 	FROM
 		findings fi
-	INNER JOIN
-		findings_tasks ft ON fi.id = ft.finding_id
 	WHERE
-		ft.task_id = @task_id
+		fi.id IN (
+			SELECT
+				tpf.finding_id
+			FROM
+				treatment_plans_findings tpf
+			INNER JOIN
+				treatment_plans_tasks tpt ON tpt.treatment_plan_id = tpf.treatment_plan_id
+			WHERE
+				tpt.task_id = @task_id
+		)
 )
 SELECT
 	id,
@@ -765,10 +772,17 @@ WITH f AS (
 		fi.search_vector
 	FROM
 		findings fi
-	INNER JOIN
-		findings_tasks ft ON fi.id = ft.finding_id
 	WHERE
-		ft.task_id = @task_id
+		fi.id IN (
+			SELECT
+				tpf.finding_id
+			FROM
+				treatment_plans_findings tpf
+			INNER JOIN
+				treatment_plans_tasks tpt ON tpt.treatment_plan_id = tpf.treatment_plan_id
+			WHERE
+				tpt.task_id = @task_id
+		)
 )
 SELECT
 	COUNT(id)
@@ -782,6 +796,152 @@ WHERE
 	q = fmt.Sprintf(q, scope.SQLFragment(), filter.SQLFragment())
 
 	args := pgx.StrictNamedArgs{"task_id": taskID}
+	maps.Copy(args, scope.SQLArguments())
+	maps.Copy(args, filter.SQLArguments())
+
+	row := conn.QueryRow(ctx, q, args)
+
+	var count int
+
+	err := row.Scan(&count)
+	if err != nil {
+		return 0, fmt.Errorf("cannot count findings: %w", err)
+	}
+
+	return count, nil
+}
+
+func (fs *Findings) LoadByTreatmentPlanID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	treatmentPlanID gid.GID,
+	cursor *page.Cursor[FindingOrderField],
+	filter *FindingFilter,
+) error {
+	q := `
+WITH f AS (
+	SELECT
+		fi.id,
+		fi.tenant_id,
+		fi.organization_id,
+		fi.kind,
+		fi.reference_id,
+		fi.title,
+		fi.description,
+		fi.source,
+		fi.identified_on,
+		fi.root_cause,
+		fi.corrective_action,
+		fi.owner_id,
+		fi.due_date,
+		fi.status,
+		fi.priority,
+		fi.risk_id,
+		fi.effectiveness_check,
+		fi.created_at,
+		fi.updated_at,
+		fi.search_vector
+	FROM
+		findings fi
+	WHERE
+		fi.id IN (
+			SELECT
+				tpf.finding_id
+			FROM
+				treatment_plans_findings tpf
+			WHERE
+				tpf.treatment_plan_id = @treatment_plan_id
+		)
+)
+SELECT
+	id,
+	organization_id,
+	kind,
+	reference_id,
+	title,
+	description,
+	source,
+	identified_on,
+	root_cause,
+	corrective_action,
+	owner_id,
+	due_date,
+	status,
+	priority,
+	risk_id,
+	effectiveness_check,
+	created_at,
+	updated_at
+FROM
+	f
+WHERE %s
+	AND %s
+	AND %s
+`
+	q = fmt.Sprintf(q, scope.SQLFragment(), filter.SQLFragment(), cursor.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"treatment_plan_id": treatmentPlanID}
+	maps.Copy(args, scope.SQLArguments())
+	maps.Copy(args, filter.SQLArguments())
+	maps.Copy(args, cursor.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query findings: %w", err)
+	}
+
+	findings, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Finding])
+	if err != nil {
+		return fmt.Errorf("cannot collect findings: %w", err)
+	}
+
+	*fs = findings
+
+	return nil
+}
+
+func (fs *Findings) CountByTreatmentPlanID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	treatmentPlanID gid.GID,
+	filter *FindingFilter,
+) (int, error) {
+	q := `
+WITH f AS (
+	SELECT
+		fi.id,
+		fi.tenant_id,
+		fi.kind,
+		fi.status,
+		fi.priority,
+		fi.owner_id,
+		fi.search_vector
+	FROM
+		findings fi
+	WHERE
+		fi.id IN (
+			SELECT
+				tpf.finding_id
+			FROM
+				treatment_plans_findings tpf
+			WHERE
+				tpf.treatment_plan_id = @treatment_plan_id
+		)
+)
+SELECT
+	COUNT(id)
+FROM
+	f
+WHERE
+	%s
+	AND %s
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment(), filter.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"treatment_plan_id": treatmentPlanID}
 	maps.Copy(args, scope.SQLArguments())
 	maps.Copy(args, filter.SQLArguments())
 

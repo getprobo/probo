@@ -123,7 +123,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full development environment walk
 | API | GraphQL, MCP |
 | Frontend | React, TypeScript, Relay, TailwindCSS |
 | Infrastructure | Docker, GitHub Actions |
-| Observability | OpenTelemetry, Grafana, Prometheus, Loki, Tempo |
+| Observability | OpenTelemetry, Grafana, Prometheus, Loki |
 
 ## Contributing
 

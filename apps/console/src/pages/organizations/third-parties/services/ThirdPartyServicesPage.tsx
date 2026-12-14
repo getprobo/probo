@@ -61,7 +61,7 @@ const thirdPartyServicesFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "ThirdPartyServicesPage_services") {
+    ) @connection(key: "ThirdPartyServicesPage_services") @required(action: THROW) {
       __id
       edges {
         node {

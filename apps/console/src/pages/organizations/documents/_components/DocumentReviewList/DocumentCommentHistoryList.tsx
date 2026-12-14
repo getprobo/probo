@@ -50,7 +50,7 @@ const documentCommentHistoryListFragment = graphql`
       after: $after
       filter: { autoRejected: false }
       orderBy: { field: CREATED_AT, direction: DESC }
-    ) @connection(key: "DocumentCommentHistoryList_commentThreads", filters: ["filter", "orderBy"]) {
+    ) @connection(key: "DocumentCommentHistoryList_commentThreads", filters: ["filter", "orderBy"]) @required(action: THROW) {
       edges {
         node {
           id

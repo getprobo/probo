@@ -49,7 +49,7 @@ import { DocumentControlCombobox } from "./DocumentControlCombobox";
 const documentControlsSectionFragment = graphql`
   fragment DocumentControlsSection_document on Document {
     id
-    organization {
+    organization @required(action: THROW) {
       canListControls: permission(action: "core:control:list")
       canLinkControl: permission(action: "core:control:create-document-mapping")
     }
@@ -76,11 +76,11 @@ const documentControlsListFragment = graphql`
     filter: { type: "ControlFilter", defaultValue: null }
   ) {
     id
-    allControls: controls(first: 0) {
-      totalCount
+    allControls: controls(first: 0) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     controls(first: $first, after: $after, filter: $filter)
-      @connection(key: "DocumentControlsSection_controls", filters: ["filter"]) {
+      @connection(key: "DocumentControlsSection_controls", filters: ["filter"]) @required(action: THROW) {
       __id
       edges {
         node {
@@ -88,7 +88,7 @@ const documentControlsListFragment = graphql`
           name
           sectionTitle
           canUnlink: permission(action: "core:control:delete-document-mapping")
-          framework {
+          framework @required(action: THROW) {
             id
           }
         }

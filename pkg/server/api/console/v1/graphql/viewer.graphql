@@ -9,7 +9,7 @@ type Viewer {
         before: CursorKey
         orderBy: DocumentOrder
         filter: EmployeeDocumentFilter
-    ): EmployeeDocumentConnection! @goField(forceResolver: true)
+    ): EmployeeDocumentConnection @goField(forceResolver: true)
 
     signableDocument(id: ID!): EmployeeDocument @goField(forceResolver: true)
 
@@ -21,7 +21,7 @@ type Viewer {
         before: CursorKey
         orderBy: DocumentOrder
         filter: EmployeeDocumentFilter
-    ): EmployeeDocumentConnection! @goField(forceResolver: true)
+    ): EmployeeDocumentConnection @goField(forceResolver: true)
 
     approvableDocument(id: ID!): EmployeeDocument @goField(forceResolver: true)
 
@@ -32,7 +32,7 @@ type Viewer {
         last: Int
         before: CursorKey
         orderBy: DeviceOrder
-    ): EmployeeDeviceConnection! @goField(forceResolver: true)
+    ): EmployeeDeviceConnection @goField(forceResolver: true)
 
     assignedTasks(
         organizationId: ID!
@@ -42,12 +42,12 @@ type Viewer {
         before: CursorKey
         orderBy: TaskOrder
         filter: TaskFilter
-    ): TaskConnection! @goField(forceResolver: true)
+    ): TaskConnection @goField(forceResolver: true)
 
     # Own-device read for self-enrollment status polling before org assumption.
     enrolledDevice(id: ID!): Device @goField(forceResolver: true)
 
-    probotIdentityBindings: [ProbotIdentityBinding!]!
+    probotIdentityBindings: [ProbotIdentityBinding!]
         @goField(forceResolver: true)
 
     notifications(
@@ -55,5 +55,5 @@ type Viewer {
         first: Int
         after: CursorKey
         filter: NotificationFilter
-    ): NotificationConnection! @goField(forceResolver: true)
+    ): NotificationConnection @goField(forceResolver: true)
 }

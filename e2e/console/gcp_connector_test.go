@@ -188,7 +188,9 @@ func TestCreateGCPWorkloadIdentityConnector_InvalidServiceAccountEmail(t *testin
 	assert.NotContains(t, err.Error(), "alice")
 }
 
-func TestGCPConnectorConnectionStatus_ImpersonationFailure(t *testing.T) {
+// Creating a connector does not put the provider resource or a refusal
+// in the response.
+func TestGCPConnectorConnectionStatus_OmitsProviderDetail(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
 	orgID := owner.GetOrganizationID().String()
@@ -209,7 +211,6 @@ func TestGCPConnectorConnectionStatus_ImpersonationFailure(t *testing.T) {
 
 	connector := created.CreateWorkloadIdentityConnector.Connector
 	require.NotEmpty(t, connector.ID)
-	assert.Equal(t, "DISCONNECTED", connector.ConnectionStatus)
 
 	payload := resp.DataString()
 	assert.NotContains(t, payload, gcpFixtureProviderResource)
@@ -273,7 +274,7 @@ func TestGCPConnector_RBAC(t *testing.T) {
 			"id": orgID,
 		}, &listed)
 		require.NoError(t, err)
-		assert.Equal(t, "DISCONNECTED", connectorStatus(t, listed, connectorID))
+		requireListedConnector(t, listed, connectorID)
 	})
 }
 

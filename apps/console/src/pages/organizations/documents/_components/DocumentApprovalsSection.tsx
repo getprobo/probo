@@ -54,11 +54,11 @@ const documentApprovalsSectionFragment = graphql`
     id
     status
     canUpdate: permission(action: "core:document:update")
-    defaultApprovers {
+    defaultApprovers @required(action: THROW) {
       id
       fullName
     }
-    organization {
+    organization @required(action: THROW) {
       employeePortals(
         first: 1
         orderBy: { field: CREATED_AT, direction: ASC }
@@ -71,7 +71,7 @@ const documentApprovalsSectionFragment = graphql`
       }
     }
     pendingApprovalVersion {
-      approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
+      approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) @required(action: THROW) {
         edges {
           node {
             status
@@ -85,7 +85,7 @@ const documentApprovalsSectionFragment = graphql`
 
 const documentApprovalsVersionFragment = graphql`
   fragment DocumentApprovalsSectionVersion_version on DocumentVersion {
-    approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
+    approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) @required(action: THROW) {
       edges {
         node {
           ...DocumentApprovalsSectionDecisions_quorum
@@ -104,22 +104,22 @@ const documentApprovalsDecisionsFragment = graphql`
     filter: { type: "DocumentVersionApprovalDecisionFilter", defaultValue: null }
   ) {
     id
-    allDecisions: decisions(first: 0) {
-      totalCount
+    allDecisions: decisions(first: 0) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
     decisions(
       first: $first
       after: $after
       orderBy: { field: CREATED_AT, direction: ASC }
       filter: $filter
-    ) @connection(key: "DocumentApprovalsSection_decisions") {
+    ) @connection(key: "DocumentApprovalsSection_decisions") @required(action: THROW) {
       edges {
         node {
           id
           state
           canApprove: permission(action: "core:document-version:approve")
           canReject: permission(action: "core:document-version:reject")
-          approver {
+          approver @required(action: THROW) {
             id
             fullName
           }

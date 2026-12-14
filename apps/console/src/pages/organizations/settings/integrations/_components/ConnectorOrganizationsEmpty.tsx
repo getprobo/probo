@@ -32,8 +32,8 @@ import { connectorCard } from "../variants";
 
 const connectorOrganizationsEmptyFragment = graphql`
   fragment ConnectorOrganizationsEmpty_connector on Connector {
-    displayName
-    providerOrganizations {
+    displayName @required(action: THROW)
+    providerOrganizations @required(action: THROW) {
       remediationUrl
     }
   }

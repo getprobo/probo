@@ -41,7 +41,7 @@ import { SourceConnectionIssue } from "./SourceConnectionIssue";
 const organizationsFragment = graphql`
   fragment InlineOrgSelect_source on AccessReviewSource {
     selectedOrganization
-    providerOrganizations {
+    providerOrganizations @required(action: THROW) {
       status
       nodes {
         slug

@@ -86,6 +86,8 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 		flagValidUntil     string
 		flagAuditStartDate string
 		flagAuditEndDate   string
+		flagProgram        string
+		flagProgramRole    string
 	)
 
 	cmd := &cobra.Command{
@@ -118,6 +120,10 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 			flagOrg, err = cmdutil.ResolveOrganization(flagOrg, hc.Organization)
 			if err != nil {
 				return err
+			}
+
+			if flagProgramRole != "" && flagProgram == "" {
+				return fmt.Errorf("--program-role requires --program")
 			}
 
 			if f.IOStreams.IsInteractive() {
@@ -182,6 +188,14 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 				input["state"] = flagState
 			}
 
+			if flagProgram != "" {
+				input["auditProgramId"] = flagProgram
+			}
+
+			if flagProgramRole != "" {
+				input["auditProgramRole"] = flagProgramRole
+			}
+
 			if flagValidFrom != "" || flagValidUntil != "" {
 				period := map[string]any{}
 				if flagValidFrom != "" {
@@ -242,6 +256,8 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagValidUntil, "valid-until", "", "Valid until date (e.g. 2026-12-31)")
 	cmd.Flags().StringVar(&flagAuditStartDate, "audit-start-date", "", "Audit start date (e.g. 2026-03-01)")
 	cmd.Flags().StringVar(&flagAuditEndDate, "audit-end-date", "", "Audit end date (e.g. 2026-03-15)")
+	cmd.Flags().StringVar(&flagProgram, "program", "", "Audit program ID; --framework must include its framework")
+	cmd.Flags().StringVar(&flagProgramRole, "program-role", "", "Role of the audit in its program cycle (e.g. \"Surveillance 1\"); requires --program")
 
 	return cmd
 }

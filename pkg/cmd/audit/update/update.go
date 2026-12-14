@@ -78,6 +78,9 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 		flagValidUntil     string
 		flagAuditStartDate string
 		flagAuditEndDate   string
+		flagProgram        string
+		flagClearProgram   bool
+		flagProgramRole    string
 	)
 
 	cmd := &cobra.Command{
@@ -145,6 +148,18 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 				input["auditDates"] = period
 			}
 
+			if cmd.Flags().Changed("program") {
+				input["auditProgramId"] = flagProgram
+			}
+
+			if flagClearProgram {
+				input["auditProgramId"] = nil
+			}
+
+			if cmd.Flags().Changed("program-role") {
+				input["auditProgramRole"] = flagProgramRole
+			}
+
 			if len(input) == 1 {
 				return fmt.Errorf("at least one field must be specified for update")
 			}
@@ -181,6 +196,11 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagValidUntil, "valid-until", "", "Valid until date (e.g. 2026-12-31)")
 	cmd.Flags().StringVar(&flagAuditStartDate, "audit-start-date", "", "Audit start date (e.g. 2026-03-01)")
 	cmd.Flags().StringVar(&flagAuditEndDate, "audit-end-date", "", "Audit end date (e.g. 2026-03-15)")
+	cmd.Flags().StringVar(&flagProgram, "program", "", "Link the audit to this audit program")
+	cmd.Flags().BoolVar(&flagClearProgram, "clear-program", false, "Unlink the audit from its audit program")
+	cmd.Flags().StringVar(&flagProgramRole, "program-role", "", "Role of the audit in its program cycle; an empty value clears it")
+	cmd.MarkFlagsMutuallyExclusive("program", "clear-program")
+	cmd.MarkFlagsMutuallyExclusive("program-role", "clear-program")
 
 	return cmd
 }

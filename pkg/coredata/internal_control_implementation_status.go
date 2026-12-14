@@ -82,7 +82,7 @@ func (v *InternalControlImplementationStatus) UnmarshalText(text []byte) error {
 }
 
 // InternalControlStateForImplementationStatus maps the operational status onto the
-// legacy internal control state used by treatment-plan progress. Operating counts as
+// legacy internal control state used by mitigation progress. Operating counts as
 // implemented because the control is in place and running.
 func InternalControlStateForImplementationStatus(
 	status InternalControlImplementationStatus,

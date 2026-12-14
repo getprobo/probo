@@ -27,10 +27,11 @@ jobs:
         with:
           submodules: recursive
       - uses: "runs-on/action@v2.7.1"
+        with:
+          remote_cache: "go"
       - uses: "$/.github/actions/setup"
         with:
           node: "false"
-          go-cache-key-prefix: "${{ github.workflow }}-${{ github.job }}-${{ matrix.goos }}-${{ matrix.goarch }}"
       - name: "Build binaries"
         env:
           CGO_ENABLED: "0"
@@ -89,7 +90,6 @@ jobs:
       - uses: "$/.github/actions/setup"
         with:
           node: "false"
-          go-cache-key-prefix: "${{ github.workflow }}-${{ github.job }}-${{ matrix.goarch }}"
       - name: "Install WiX"
         shell: "pwsh"
         run: |

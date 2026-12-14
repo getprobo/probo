@@ -52,7 +52,7 @@ export interface LinearDraft {
 
 const taskLinearDraftFieldFragment = graphql`
   fragment TaskLinearDraftField_organization on Organization {
-    linearSettings {
+    linearSettings @required(action: THROW) {
       defaultTeam {
         id
         name

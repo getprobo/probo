@@ -54,7 +54,7 @@ import { TrackerTypeOption } from "./TrackerTypeBadge";
 
 const trackersListFiltersFragment = graphql`
   fragment TrackersListFilters_cookieBanner on CookieBanner {
-    linkedThirdParties {
+    linkedThirdParties @required(action: THROW) {
       id
       name
     }

@@ -75,7 +75,7 @@ export const findingsPageQuery = graphql`
         canPublishFindings: permission(action: "core:finding:publish")
         findingsDocument {
           id
-          defaultApprovers {
+          defaultApprovers @required(action: THROW) {
             ...PublishListDialog_approver
           }
         }
@@ -93,7 +93,7 @@ export const findingsPageQuery = graphql`
             auditId: $auditId
           }
         ) {
-          totalCount
+          totalCount @required(action: THROW)
         }
         ...FindingList_organization
           @arguments(

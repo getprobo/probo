@@ -76,14 +76,14 @@ const obligationsFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "LinkedObligationsDialogQuery_obligations") {
+    ) @connection(key: "LinkedObligationsDialogQuery_obligations") @required(action: THROW) {
       edges {
         node {
           id
           area
           source
           status
-          owner {
+          owner @required(action: THROW) {
             fullName
           }
         }

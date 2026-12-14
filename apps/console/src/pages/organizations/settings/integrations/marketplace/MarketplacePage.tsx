@@ -55,7 +55,7 @@ import {
 export const marketplacePageQuery = graphql`
   query MarketplacePageQuery($organizationId: ID!) {
     ...MarketplaceThirdPartyMatches_query
-    connectorProviders {
+    connectorProviders @required(action: THROW) {
       provider
       displayName
       ...ConnectorProviderListItem_provider
@@ -65,7 +65,7 @@ export const marketplacePageQuery = graphql`
       ... on Organization {
         canCreateConnector: permission(action: "core:connector:create")
         canListThirdParties: permission(action: "core:thirdParty:list")
-        connectors {
+        connectors @required(action: THROW) {
           id
           provider
         }

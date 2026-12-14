@@ -73,7 +73,7 @@ const documentsFragment = graphql`
       before: $before
       orderBy: $order
       filter: { status: [ACTIVE] }
-    ) @connection(key: "LinkedDocumentsDialogQuery_documents") {
+    ) @connection(key: "LinkedDocumentsDialogQuery_documents") @required(action: THROW) {
       edges {
         node {
           id

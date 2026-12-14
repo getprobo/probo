@@ -190,6 +190,18 @@
     "connectors": {
       "title": "Connecteurs"
     },
+    "history": {
+      "title": "Historique de santé",
+      "empty": "Aucun contrôle de santé pour le moment.",
+      "unknown": "Inconnu",
+      "emptyValue": "—",
+      "showMore": "Afficher plus",
+      "columns": {
+        "time": "Heure",
+        "status": "Statut",
+        "failureCode": "Code d'échec"
+      }
+    },
     "accounts": {
       "title": "Comptes",
       "empty": "Aucun compte n'est encore activé sur cet identifiant.",
@@ -224,7 +236,7 @@
     },
     "delete": {
       "title": "Déconnecter l'intégration",
-      "description": "La déconnexion supprime l'identifiant que Probo détient pour {{name}}. Tout ce qui l'utilise encore doit d'abord être supprimé.",
+      "description": "La déconnexion supprime l'identifiant que Probo détient pour {{name}} ainsi que toutes les sources d'accès qui l'utilisent. Toute configuration SCIM qui l'utilise doit d'abord être supprimée. L'historique des campagnes passées est conservé.",
       "confirm": "Déconnecter"
     },
     "messages": {

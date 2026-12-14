@@ -47,7 +47,7 @@ const connectorAPIKeyDialogFragment = graphql`
   fragment ConnectorAPIKeyDialog_connector on Connector {
     id
     canUpdate: permission(action: "core:connector:update")
-    canReplaceAPIKey
+    canReplaceAPIKey @required(action: THROW)
     apiKeyFormat {
       pattern
       example

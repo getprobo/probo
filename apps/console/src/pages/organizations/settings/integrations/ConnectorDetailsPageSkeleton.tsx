@@ -20,6 +20,7 @@
 
 import { ButtonSkeleton } from "@probo/ui/src/v2/Button/ButtonSkeleton";
 import { CardSkeleton } from "@probo/ui/src/v2/Card/CardSkeleton";
+import { TableSkeleton } from "@probo/ui/src/v2/Table/TableSkeleton";
 import { HeadingSkeleton } from "@probo/ui/src/v2/typography/HeadingSkeleton";
 import { TextSkeleton } from "@probo/ui/src/v2/typography/TextSkeleton";
 
@@ -27,7 +28,7 @@ import { connectorDetailsPage, connectorDetailsPageSkeleton } from "./variants";
 
 export function ConnectorDetailsPageSkeleton() {
   const { root, header, intro, title } = connectorDetailsPageSkeleton();
-  const { grid } = connectorDetailsPage();
+  const { grid, histories, history } = connectorDetailsPage();
 
   return (
     <div className={root()}>
@@ -44,6 +45,12 @@ export function ConnectorDetailsPageSkeleton() {
       <div className={grid()}>
         <CardSkeleton size={4} />
         <CardSkeleton size={4} />
+      </div>
+      <div className={histories()}>
+        <section className={history()}>
+          <HeadingSkeleton size={3} className="w-32" />
+          <TableSkeleton size={2} variant="surface" columns={3} count={4} />
+        </section>
       </div>
     </div>
   );
