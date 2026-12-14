@@ -304,7 +304,7 @@ export function InventoryAssetsPage(props: InventoryAssetsPageProps) {
               {t("list.actions.document")}
             </ButtonLink>
           )}
-          {canPublish && (
+          {view === "active" && canPublish && (
             <PublishAssetListDialog
               organizationKey={organization}
               assetIds={view === "active" && hasSelection ? selectedIds : undefined}
