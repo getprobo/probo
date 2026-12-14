@@ -20,7 +20,11 @@
 
 import { describe, expect, it } from "vitest";
 
-import { assetChangeSummary, assetTagChangeTable } from "./assetChangeSummary";
+import {
+  assetChangeSummary,
+  assetChangeSummaryWithoutTags,
+  assetTagChangeTable,
+} from "./assetChangeSummary";
 
 describe("assetChangeSummary", () => {
   it("says a created row was created", () => {
@@ -116,5 +120,48 @@ describe("assetChangeSummary", () => {
 
   it("does not fall back to a raw change type", () => {
     expect(assetChangeSummary("RENAMED", "not json", "{\"name\":\"x\"}")).toEqual({ kind: "recorded" });
+  });
+
+  it("drops named tag clauses and keeps the other fields", () => {
+    const summary = assetChangeSummary(
+      "UPDATED",
+      "{\"name\":\"old\",\"tags\":[]}",
+      "{\"name\":\"new\",\"tags\":[\"aws/Environment:prod\"]}",
+    );
+
+    expect(assetChangeSummaryWithoutTags(summary)).toEqual({
+      kind: "updated",
+      clauses: [{ field: "name", change: "changed" }],
+    });
+  });
+
+  it("leaves a tag-only update with no text clauses", () => {
+    const summary = assetChangeSummary(
+      "UPDATED",
+      "{}",
+      "{\"tags\":[\"aws/Environment:prod\"]}",
+    );
+
+    expect(assetChangeSummaryWithoutTags(summary)).toEqual({
+      kind: "updated",
+      clauses: [],
+    });
+  });
+
+  it("drops tag clauses from a deactivation", () => {
+    const summary = assetChangeSummary(
+      "DEACTIVATED",
+      "{\"status\":\"ACTIVE\",\"tags\":[\"aws/Team:web\"]}",
+      "{\"status\":\"DEACTIVATED\",\"tags\":[]}",
+    );
+
+    expect(summary).toEqual({
+      kind: "deactivated",
+      clauses: [{ field: "tags", change: "removed", label: "aws/Team:web" }],
+    });
+    expect(assetChangeSummaryWithoutTags(summary)).toEqual({
+      kind: "deactivated",
+      clauses: [],
+    });
   });
 });

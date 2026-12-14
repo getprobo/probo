@@ -373,6 +373,12 @@ func (s *Service) Attach(
 	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
+			// Hold the tag row until history is written. A rename waits, so the
+			// name read here matches the later snapshot.
+			if err := coredata.LockID(ctx, tx, scope, "tags", req.TagID); err != nil {
+				return fmt.Errorf("cannot lock tag: %w", err)
+			}
+
 			tag := &coredata.Tag{}
 			if err := tag.LoadByID(ctx, tx, scope, req.TagID); err != nil {
 				return fmt.Errorf("cannot load tag: %w", err)
@@ -473,6 +479,12 @@ func (s *Service) Detach(
 	err := s.pg.WithTx(
 		ctx,
 		func(ctx context.Context, tx pg.Tx) error {
+			// Hold the tag row until history is written. A rename waits, so the
+			// name read here matches the later snapshot.
+			if err := coredata.LockID(ctx, tx, scope, "tags", req.TagID); err != nil {
+				return fmt.Errorf("cannot lock tag: %w", err)
+			}
+
 			tag := &coredata.Tag{}
 			if err := tag.LoadByID(ctx, tx, scope, req.TagID); err != nil {
 				return fmt.Errorf("cannot load tag: %w", err)
@@ -898,6 +910,11 @@ func recordAssetTagChange(
 		return err
 	}
 
+	names, err := coredata.TagNamesByResourceID(ctx, conn, scope, []gid.GID{resourceID})
+	if err != nil {
+		return err
+	}
+
 	events, err := coredata.NewAssetTagChangeEvents(
 		scope.GetTenantID(),
 		organizationID,
@@ -906,6 +923,7 @@ func recordAssetTagChange(
 			Name:    tagName,
 			Added:   added,
 		}},
+		names,
 		nil,
 		actorID,
 		observedAt,

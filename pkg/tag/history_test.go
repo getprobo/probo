@@ -108,12 +108,40 @@ func TestService_AttachAndDetachRecordAssetHistory(t *testing.T) {
 	assert.Contains(t, string(events[0].After), tagName)
 	assert.NotContains(t, string(events[0].Before), tagName)
 
+	otherID := gid.New(tenantID, coredata.TagEntityType)
+	otherName := "kept"
+
+	require.NoError(t, pgClient.WithTx(t.Context(), func(ctx context.Context, tx pg.Tx) error {
+		row := &coredata.Tag{
+			ID:             otherID,
+			OrganizationID: organizationID,
+			Name:           otherName,
+			CreatedAt:      now,
+			UpdatedAt:      now,
+		}
+
+		return row.Insert(ctx, tx, scope)
+	}))
+
+	_, err = service.Attach(t.Context(), scope, tag.AttachRequest{
+		ResourceID: assetID,
+		TagID:      otherID,
+	})
+	require.NoError(t, err)
+
+	events = loadTagHistory(t, pgClient, scope, assetID)
+	require.Len(t, events, 2)
+	assert.Contains(t, string(events[0].Before), tagName)
+	assert.NotContains(t, string(events[0].Before), otherName)
+	assert.Contains(t, string(events[0].After), tagName)
+	assert.Contains(t, string(events[0].After), otherName)
+
 	_, err = service.Attach(t.Context(), scope, tag.AttachRequest{
 		ResourceID: assetID,
 		TagID:      tagID,
 	})
 	require.NoError(t, err)
-	assert.Len(t, loadTagHistory(t, pgClient, scope, assetID), 1)
+	assert.Len(t, loadTagHistory(t, pgClient, scope, assetID), 2)
 
 	_, err = service.Attach(t.Context(), scope, tag.AttachRequest{
 		ResourceID: documentID,
@@ -121,7 +149,7 @@ func TestService_AttachAndDetachRecordAssetHistory(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.Empty(t, loadTagHistory(t, pgClient, scope, documentID))
-	assert.Len(t, loadTagHistory(t, pgClient, scope, assetID), 1)
+	assert.Len(t, loadTagHistory(t, pgClient, scope, assetID), 2)
 
 	detached, err := service.Detach(t.Context(), scope, tag.DetachRequest{
 		ResourceID: assetID,
@@ -131,10 +159,12 @@ func TestService_AttachAndDetachRecordAssetHistory(t *testing.T) {
 	assert.True(t, detached.Detached)
 
 	events = loadTagHistory(t, pgClient, scope, assetID)
-	require.Len(t, events, 2)
+	require.Len(t, events, 3)
 	assert.Equal(t, coredata.AssetChangeTypeUpdated, events[0].ChangeType)
 	assert.Contains(t, string(events[0].Before), tagName)
+	assert.Contains(t, string(events[0].Before), otherName)
 	assert.NotContains(t, string(events[0].After), tagName)
+	assert.Contains(t, string(events[0].After), otherName)
 
 	missed, err := service.Detach(t.Context(), scope, tag.DetachRequest{
 		ResourceID: assetID,
@@ -142,7 +172,7 @@ func TestService_AttachAndDetachRecordAssetHistory(t *testing.T) {
 	})
 	require.NoError(t, err)
 	assert.False(t, missed.Detached)
-	assert.Len(t, loadTagHistory(t, pgClient, scope, assetID), 2)
+	assert.Len(t, loadTagHistory(t, pgClient, scope, assetID), 3)
 }
 
 func loadTagHistory(

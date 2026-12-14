@@ -173,6 +173,7 @@ func TestNewAssetTagChangeEvents_NamesAddedAndRemovedTags(t *testing.T) {
 			Name:    "aws/Environment:prod",
 			Added:   true,
 		}},
+		map[gid.GID][]string{assetID: {"aws/Environment:prod", "kept"}},
 		&syncID,
 		nil,
 		observedAt,
@@ -183,8 +184,8 @@ func TestNewAssetTagChangeEvents_NamesAddedAndRemovedTags(t *testing.T) {
 	assert.Equal(t, assetID, added[0].AssetID)
 	assert.Equal(t, &syncID, added[0].AssetSyncID)
 	assert.Nil(t, added[0].ActorID)
-	assert.JSONEq(t, `{}`, string(added[0].Before))
-	assert.JSONEq(t, `{"tags":["aws/Environment:prod"]}`, string(added[0].After))
+	assert.JSONEq(t, `{"tags":["kept"]}`, string(added[0].Before))
+	assert.JSONEq(t, `{"tags":["aws/Environment:prod","kept"]}`, string(added[0].After))
 
 	removed, err := NewAssetTagChangeEvents(
 		tenantID,
@@ -194,6 +195,7 @@ func TestNewAssetTagChangeEvents_NamesAddedAndRemovedTags(t *testing.T) {
 			Name:    "aws/Team:web",
 			Added:   false,
 		}},
+		map[gid.GID][]string{assetID: {"kept"}},
 		nil,
 		&actorID,
 		observedAt,
@@ -203,13 +205,14 @@ func TestNewAssetTagChangeEvents_NamesAddedAndRemovedTags(t *testing.T) {
 	assert.Equal(t, AssetChangeTypeUpdated, removed[0].ChangeType)
 	assert.Nil(t, removed[0].AssetSyncID)
 	assert.Equal(t, &actorID, removed[0].ActorID)
-	assert.JSONEq(t, `{"tags":["aws/Team:web"]}`, string(removed[0].Before))
-	assert.JSONEq(t, `{}`, string(removed[0].After))
+	assert.JSONEq(t, `{"tags":["aws/Team:web","kept"]}`, string(removed[0].Before))
+	assert.JSONEq(t, `{"tags":["kept"]}`, string(removed[0].After))
 
 	skipped, err := NewAssetTagChangeEvents(
 		tenantID,
 		organizationID,
 		[]AssetTagChange{{AssetID: assetID, Name: "", Added: true}},
+		nil,
 		nil,
 		nil,
 		observedAt,
@@ -240,6 +243,9 @@ func TestNewAssetTagChangeEvents_GroupsOneSaveIntoOneRow(t *testing.T) {
 			{AssetID: otherID, Name: "kept", Added: false},
 			{AssetID: assetID, Name: "", Added: true},
 		},
+		map[gid.GID][]string{
+			assetID: {"aws/Environment:dev", "aws/region:eu", "kept"},
+		},
 		nil,
 		nil,
 		observedAt,
@@ -248,8 +254,8 @@ func TestNewAssetTagChangeEvents_GroupsOneSaveIntoOneRow(t *testing.T) {
 	require.Len(t, events, 1)
 	assert.Equal(t, assetID, events[0].AssetID)
 	assert.Equal(t, AssetChangeTypeUpdated, events[0].ChangeType)
-	assert.JSONEq(t, `{"tags":["aws/Team:web","aws/Environment:prod"]}`, string(events[0].Before))
-	assert.JSONEq(t, `{"tags":["aws/Environment:dev","aws/region:eu"]}`, string(events[0].After))
+	assert.JSONEq(t, `{"tags":["aws/Environment:prod","aws/Team:web","kept"]}`, string(events[0].Before))
+	assert.JSONEq(t, `{"tags":["aws/Environment:dev","aws/region:eu","kept"]}`, string(events[0].After))
 
 	unchanged, err := NewAssetTagChangeEvents(
 		tenantID,
@@ -258,6 +264,7 @@ func TestNewAssetTagChangeEvents_GroupsOneSaveIntoOneRow(t *testing.T) {
 			{AssetID: assetID, Name: "aws/region:eu", Added: true},
 			{AssetID: assetID, Name: "aws/region:eu", Added: false},
 		},
+		map[gid.GID][]string{assetID: {"aws/region:eu"}},
 		nil,
 		nil,
 		observedAt,

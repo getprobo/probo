@@ -173,6 +173,25 @@ func TestAssetSync_ImportsAWSTags(t *testing.T) {
 	)
 	assert.ElementsMatch(t, []string{"aws/Environment:prod", "aws/Team:web"}, removed)
 
+	var sawKept bool
+
+	for _, event := range secondEvents {
+		after := tagPayloadNames(event.After)
+		if !slices.Contains(after, "aws/Environment:dev") {
+			continue
+		}
+
+		before := tagPayloadNames(event.Before)
+		assert.Contains(t, before, "kept")
+		assert.Contains(t, after, "kept")
+		assert.Contains(t, before, "aws/account:222222222222")
+		assert.Contains(t, after, "aws/account:222222222222")
+
+		sawKept = true
+	}
+
+	assert.True(t, sawKept)
+
 	makeAccountDue(t, seeded)
 	syncAccount(t, seeded, listers)
 
@@ -417,7 +436,33 @@ func TestAssetSync_FailedKindDoesNotMoveLastSeen(t *testing.T) {
 	assert.NotContains(t, *sync.Error, "secret-token")
 	assert.Equal(t, awsSyncKinds(itam.CloudFrontDistributionKind), sync.CompletedKinds)
 	assert.Equal(t, 2, countAssetChangeEvents(t, seeded, distribution.ID))
-	assert.Equal(t, 4, countAssetChangeEvents(t, seeded, instance.ID))
+
+	instanceEvents := loadAssetChangeEvents(t, seeded, instance.ID)
+	require.Len(t, instanceEvents, 3)
+	assert.Equal(t, 1, countTagChangeEvents(instanceEvents))
+
+	added, removed := tagChangeNames(instanceEvents)
+	assert.ElementsMatch(t, []string{"aws/region:us-east-1", "aws/account:222222222222"}, added)
+	assert.Empty(t, removed)
+
+	renamed := false
+
+	for _, event := range instanceEvents {
+		if event.ChangeType == coredata.AssetChangeTypeCreated {
+			continue
+		}
+
+		var payload map[string]any
+		if json.Unmarshal(event.After, &payload) != nil {
+			continue
+		}
+
+		if payload["name"] == "web-renamed" {
+			renamed = true
+		}
+	}
+
+	assert.True(t, renamed)
 
 	_, err := itam.ClaimAssetSyncForTest(
 		itam.NewAssetSyncHandlerWithListersForTest(seeded.pg, seeded.opener, nil),
@@ -917,8 +962,28 @@ func TestAssetSync_UnchangedListWritesChangeEvent(t *testing.T) {
 
 func tagChangeNames(events coredata.AssetChangeEvents) (added []string, removed []string) {
 	for _, event := range events {
-		added = append(added, tagPayloadNames(event.After)...)
-		removed = append(removed, tagPayloadNames(event.Before)...)
+		before := tagPayloadNames(event.Before)
+		after := tagPayloadNames(event.After)
+		beforeSet := make(map[string]struct{}, len(before))
+
+		for _, name := range before {
+			beforeSet[name] = struct{}{}
+		}
+
+		afterSet := make(map[string]struct{}, len(after))
+
+		for _, name := range after {
+			afterSet[name] = struct{}{}
+			if _, kept := beforeSet[name]; !kept {
+				added = append(added, name)
+			}
+		}
+
+		for _, name := range before {
+			if _, kept := afterSet[name]; !kept {
+				removed = append(removed, name)
+			}
+		}
 	}
 
 	return added, removed

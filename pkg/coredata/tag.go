@@ -25,6 +25,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -349,6 +350,66 @@ WHERE
 	*ts = tags
 
 	return nil
+}
+
+// TagNamesByResourceID returns each resource's tag names after they are
+// stored, in name order. A resource with no tags is absent from the map.
+func TagNamesByResourceID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	resourceIDs []gid.GID,
+) (map[gid.GID][]string, error) {
+	names := make(map[gid.GID][]string, len(resourceIDs))
+	if len(resourceIDs) == 0 {
+		return names, nil
+	}
+
+	q := `
+SELECT
+	tag_assignments.resource_id,
+	tags.name
+FROM
+	tag_assignments
+INNER JOIN tags ON
+	tags.tenant_id = tag_assignments.tenant_id
+	AND tags.id = tag_assignments.tag_id
+WHERE
+	tag_assignments.%s
+	AND tag_assignments.resource_id = ANY(@resource_ids::text[])
+ORDER BY
+	tags.name ASC
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"resource_ids": resourceIDs}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot query tag names by resource: %w", err)
+	}
+
+	type resourceTagName struct {
+		ResourceID gid.GID `db:"resource_id"`
+		Name       string  `db:"name"`
+	}
+
+	loaded, err := pgx.CollectRows(rows, pgx.RowToStructByName[resourceTagName])
+	if err != nil {
+		return nil, fmt.Errorf("cannot collect tag names by resource: %w", err)
+	}
+
+	for _, row := range loaded {
+		if row.Name == "" || slices.Contains(names[row.ResourceID], row.Name) {
+			continue
+		}
+
+		names[row.ResourceID] = append(names[row.ResourceID], row.Name)
+	}
+
+	return names, nil
 }
 
 // UpsertByOrganizationAndNames inserts each name and returns the stored rows.

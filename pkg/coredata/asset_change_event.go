@@ -376,14 +376,16 @@ type assetTagChangePayload struct {
 	Tags []string `json:"tags,omitempty"`
 }
 
-// NewAssetTagChangeEvents builds one updated event per asset. Names added
-// and removed in the same save share that row. An empty name is skipped.
-// Adding and removing the same name cancels, and a save that changes
-// nothing produces no row.
+// NewAssetTagChangeEvents builds one updated event per asset. tagsAfter is
+// the asset's tag names after the save, including names that did not change.
+// Before is that set with this save's adds removed and its removals put
+// back. An empty name is skipped. Adding and removing the same name
+// cancels, and a save that changes nothing produces no row.
 func NewAssetTagChangeEvents(
 	tenantID gid.TenantID,
 	organizationID gid.GID,
 	changes []AssetTagChange,
+	tagsAfter map[gid.GID][]string,
 	syncID *gid.GID,
 	actorID *gid.GID,
 	observedAt time.Time,
@@ -425,12 +427,14 @@ func NewAssetTagChangeEvents(
 			continue
 		}
 
-		before, err := marshalTagChangePayload(sides.removed)
+		beforeNames, afterNames := tagSets(tagsAfter[assetID], sides.added, sides.removed)
+
+		before, err := marshalTagChangePayload(beforeNames)
 		if err != nil {
 			return nil, err
 		}
 
-		after, err := marshalTagChangePayload(sides.added)
+		after, err := marshalTagChangePayload(afterNames)
 		if err != nil {
 			return nil, err
 		}
@@ -466,6 +470,46 @@ func noteTagName(side []string, other *[]string, name string) []string {
 	}
 
 	return append(side, name)
+}
+
+// tagSets returns the full name list before and after one save. tagsAfter
+// is the set on the asset once the save has been written.
+func tagSets(tagsAfter []string, added []string, removed []string) (before []string, after []string) {
+	afterSet := make(map[string]struct{}, len(tagsAfter)+len(added))
+	for _, name := range tagsAfter {
+		if name == "" {
+			continue
+		}
+
+		afterSet[name] = struct{}{}
+	}
+
+	for _, name := range removed {
+		delete(afterSet, name)
+	}
+
+	for _, name := range added {
+		afterSet[name] = struct{}{}
+	}
+
+	beforeSet := maps.Clone(afterSet)
+	for _, name := range added {
+		delete(beforeSet, name)
+	}
+
+	for _, name := range removed {
+		beforeSet[name] = struct{}{}
+	}
+
+	return sortedTagNames(beforeSet), sortedTagNames(afterSet)
+}
+
+func sortedTagNames(names map[string]struct{}) []string {
+	if len(names) == 0 {
+		return nil
+	}
+
+	return slices.Sorted(maps.Keys(names))
 }
 
 func marshalTagChangePayload(names []string) (json.RawMessage, error) {

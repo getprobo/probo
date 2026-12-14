@@ -370,10 +370,28 @@ func recordImportedTagChanges(
 		})
 	}
 
+	assetIDs := make([]gid.GID, 0, len(changes))
+	seenAssets := make(map[gid.GID]struct{}, len(changes))
+
+	for _, change := range changes {
+		if _, ok := seenAssets[change.AssetID]; ok {
+			continue
+		}
+
+		seenAssets[change.AssetID] = struct{}{}
+		assetIDs = append(assetIDs, change.AssetID)
+	}
+
+	names, err := coredata.TagNamesByResourceID(ctx, tx, scope, assetIDs)
+	if err != nil {
+		return err
+	}
+
 	events, err := coredata.NewAssetTagChangeEvents(
 		scope.GetTenantID(),
 		organizationID,
 		changes,
+		names,
 		&syncID,
 		nil,
 		observedAt,
