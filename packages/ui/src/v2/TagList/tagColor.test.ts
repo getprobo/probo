@@ -48,6 +48,16 @@ describe("resolveTagColor", () => {
     const first = resolveTagColor({ id: "stable-tag", color: null });
     expect(resolveTagColor({ id: "stable-tag", color: "#abcdef" })).toBe(first);
     expect(resolveTagColor({ id: "stable-tag", color: "not-a-color" })).toBe(first);
+    expect(resolveTagColor({ id: "different-tag", color: null })).not.toBe(first);
+  });
+
+  it("hashes inherited property names from the id", () => {
+    const hashed = resolveTagColor({ id: "asset-1", color: null });
+    for (const color of ["__proto__", "constructor", "toString"]) {
+      const resolved = resolveTagColor({ id: "asset-1", color });
+      expect(resolved).toBe(hashed);
+      expect(typeof resolved).toBe("string");
+    }
   });
 
   it("never chooses gray from the hash", () => {

@@ -35,13 +35,21 @@ const STACKED_DOTS = 4;
 
 export interface TagListOverflowFaceProps {
   tags: readonly TagListItem[];
+  start?: number;
+  count?: number;
 }
 
 // Dots and +N shared by the real trigger and the measurement stand-ins.
 // Measurement must not mount a Popover or the hidden copies would be interactive.
-export function TagListOverflowFace({ tags }: TagListOverflowFaceProps) {
-  const shown = tags.slice(0, STACKED_DOTS);
-  const { dots, count } = tagList();
+// start/count let a stand-in show the first four hidden tags without copying the suffix.
+export function TagListOverflowFace({
+  tags,
+  start = 0,
+  count,
+}: TagListOverflowFaceProps) {
+  const hidden = count ?? tags.length - start;
+  const shown = tags.slice(start, start + Math.min(STACKED_DOTS, hidden));
+  const { dots, count: countClass } = tagList();
 
   return (
     <>
@@ -55,7 +63,7 @@ export function TagListOverflowFace({ tags }: TagListOverflowFaceProps) {
           />
         ))}
       </span>
-      <span className={count()} aria-hidden>{`+${tags.length}`}</span>
+      <span className={countClass()} aria-hidden>{`+${hidden}`}</span>
     </>
   );
 }

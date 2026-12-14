@@ -43,13 +43,15 @@ export function computeVisibleCount(input: ComputeVisibleCountInput): number {
     return count;
   }
 
+  let prefixWidth = 0;
   let visible = 0;
   for (let prefix = 0; prefix < count; prefix += 1) {
     const hidden = count - prefix;
-    const used = sumWidths(chipWidths, prefix) + gap * prefix + overflowWidth(hidden);
+    const used = prefixWidth + gap * prefix + overflowWidth(hidden);
     if (used <= limit) {
       visible = prefix;
     }
+    prefixWidth += chipWidths[prefix] ?? 0;
   }
   return visible;
 }
