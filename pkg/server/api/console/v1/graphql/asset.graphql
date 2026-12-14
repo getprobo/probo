@@ -3,6 +3,20 @@ enum AssetType @goModel(model: "go.probo.inc/probo/pkg/coredata.AssetType") {
     VIRTUAL @goEnum(value: "go.probo.inc/probo/pkg/coredata.AssetTypeVirtual")
 }
 
+enum AssetSyncStatus
+    @goModel(model: "go.probo.inc/probo/pkg/coredata.AssetSyncStatus") {
+    QUEUED
+        @goEnum(value: "go.probo.inc/probo/pkg/coredata.AssetSyncStatusQueued")
+    RUNNING
+        @goEnum(value: "go.probo.inc/probo/pkg/coredata.AssetSyncStatusRunning")
+    SUCCEEDED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.AssetSyncStatusSucceeded"
+        )
+    FAILED
+        @goEnum(value: "go.probo.inc/probo/pkg/coredata.AssetSyncStatusFailed")
+}
+
 enum AssetStatus
     @goModel(model: "go.probo.inc/probo/pkg/coredata.AssetStatus") {
     ACTIVE
@@ -82,6 +96,18 @@ type InventoryAssetProvider
     ) {
     provider: ConnectorProvider!
     displayName: String!
+}
+
+"""
+Sync the register is showing. At is the creation time while the status is
+queued or running, and the update time once the sync has finished.
+"""
+type InventoryAssetSync
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.InventoryAssetSync"
+    ) {
+    status: AssetSyncStatus!
+    at: Datetime!
 }
 
 input DatumOrder

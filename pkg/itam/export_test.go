@@ -283,6 +283,8 @@ func MapEC2ForTest() (AssetObservation, error) {
 	groupID := "sg-1"
 	emptyGroup := ""
 	tagKey := "Name"
+	environment := "Environment"
+	prod := "prod"
 
 	return mapEC2Instance(session, "us-east-1", ec2types.Instance{
 		InstanceId:      &instanceID,
@@ -299,7 +301,10 @@ func MapEC2ForTest() (AssetObservation, error) {
 			{GroupId: &groupID},
 			{GroupId: &emptyGroup},
 		},
-		Tags: []ec2types.Tag{{Key: &tagKey, Value: &name}},
+		Tags: []ec2types.Tag{
+			{Key: &tagKey, Value: &name},
+			{Key: &environment, Value: &prod},
+		},
 	})
 }
 

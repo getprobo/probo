@@ -549,6 +549,10 @@ func (h *assetSyncHandler) store(
 			return err
 		}
 
+		if err := h.assignDiscoveredTags(ctx, tx, scope, account, pending, written); err != nil {
+			return err
+		}
+
 		updated, err := sync.FinishIfRunning(
 			ctx,
 			tx,

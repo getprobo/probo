@@ -71,6 +71,12 @@ func ListRDSDBParameterGroups(
 				return nil, err
 			}
 
+			tags, err := rdsResourceTags(ctx, session, page.region, item.ExternalID)
+			if err != nil {
+				return nil, err
+			}
+
+			item.Tags = tags
 			observed = append(observed, item)
 		}
 	}

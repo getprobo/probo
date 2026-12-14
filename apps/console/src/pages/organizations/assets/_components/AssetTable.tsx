@@ -32,9 +32,9 @@ import { useTranslation } from "react-i18next";
 
 import type { CursorPageInfo } from "#/lib/relay/useCursorPagination";
 
-import { assetListRow, inventoryAssetsPage } from "./variants";
+import { assetColumnWidth, assetListRow, inventoryAssetsPage } from "./variants";
 
-const assetTableColumnCount = 7;
+const assetTableColumnCount = 6;
 
 export interface AssetTableSelection {
   allSelected: boolean;
@@ -67,18 +67,18 @@ export function AssetTable(props: AssetTableProps) {
   } = props;
   const { t } = useTranslation("organizations/assets");
   const { list } = inventoryAssetsPage({ pending });
-  const { lastSeen } = assetListRow();
+  const { nameColumn, tagsColumn, contentColumn } = assetListRow();
 
   return (
     <div
       aria-busy={pending}
       className={list()}
     >
-      <Table size={2} variant="surface" layout="fixed">
+      <Table size={2} variant="surface" layout="auto">
         <TableHeader>
           <TableRow align="center">
             {selection != null && (
-              <TableColumnHeaderCell width="3rem">
+              <TableColumnHeaderCell width={assetColumnWidth.select}>
                 <Checkbox
                   checked={selection.allSelected}
                   indeterminate={selection.indeterminate}
@@ -88,29 +88,32 @@ export function AssetTable(props: AssetTableProps) {
                       selection.onCheckedChange(checked);
                     }
                   }}
-                  aria-label={t("list.actions.selectAll")}
+                  aria-label={t("list.actions.selectPage")}
                 />
               </TableColumnHeaderCell>
             )}
-            <TableColumnHeaderCell overflow="truncate">
+            <TableColumnHeaderCell className={nameColumn()} width={assetColumnWidth.name}>
               {t("list.columns.name")}
             </TableColumnHeaderCell>
-            <TableColumnHeaderCell width="11rem">
+            <TableColumnHeaderCell
+              className={tagsColumn()}
+              minWidth={assetColumnWidth.tags}
+              width={assetColumnWidth.tags}
+            >
+              {t("list.columns.tags")}
+            </TableColumnHeaderCell>
+            <TableColumnHeaderCell className={contentColumn()} width={assetColumnWidth.content}>
               {t("list.columns.kind")}
             </TableColumnHeaderCell>
-            <TableColumnHeaderCell width="8rem">
-              {t("list.columns.region")}
-            </TableColumnHeaderCell>
-            <TableColumnHeaderCell width="12rem">
+            <TableColumnHeaderCell className={contentColumn()} width={assetColumnWidth.content}>
               {t("list.columns.account")}
             </TableColumnHeaderCell>
-            <TableColumnHeaderCell width="12rem">
+            <TableColumnHeaderCell className={contentColumn()} width={assetColumnWidth.content}>
               {t("list.columns.owner")}
             </TableColumnHeaderCell>
-            <TableColumnHeaderCell width="8.5rem" className={lastSeen()}>
+            <TableColumnHeaderCell className={contentColumn()} width={assetColumnWidth.content}>
               {t("list.columns.lastSeen")}
             </TableColumnHeaderCell>
-            <TableColumnHeaderCell width="3rem" />
           </TableRow>
         </TableHeader>
         <TableBody>

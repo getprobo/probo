@@ -351,6 +351,112 @@ WHERE
 	return nil
 }
 
+// UpsertByOrganizationAndNames inserts each name and returns the stored rows.
+// A name that already exists in the organization keeps its color and timestamps.
+// names must be unique.
+func (ts *Tags) UpsertByOrganizationAndNames(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	names []string,
+	now time.Time,
+) error {
+	if len(names) == 0 {
+		*ts = nil
+
+		return nil
+	}
+
+	ids := make([]string, len(names))
+	for i := range names {
+		ids[i] = gid.New(scope.GetTenantID(), TagEntityType).String()
+	}
+
+	q := `
+WITH incoming AS (
+	SELECT id, name
+	FROM unnest(@ids::text[], @names::text[]) AS incoming(id, name)
+),
+inserted AS (
+	INSERT INTO tags (
+		tenant_id,
+		id,
+		organization_id,
+		name,
+		color,
+		created_at,
+		updated_at
+	)
+	SELECT
+		@tenant_id,
+		incoming.id,
+		@organization_id,
+		incoming.name,
+		NULL,
+		@now,
+		@now
+	FROM incoming
+	ON CONFLICT (organization_id, name) DO NOTHING
+	RETURNING
+		id,
+		organization_id,
+		name,
+		color,
+		created_at,
+		updated_at
+)
+SELECT
+	id,
+	organization_id,
+	name,
+	color,
+	created_at,
+	updated_at
+FROM inserted
+UNION ALL
+SELECT
+	tags.id,
+	tags.organization_id,
+	tags.name,
+	tags.color,
+	tags.created_at,
+	tags.updated_at
+FROM tags
+INNER JOIN incoming ON incoming.name = tags.name
+WHERE
+	tags.organization_id = @organization_id
+	AND tags.tenant_id = @tenant_id
+	AND NOT EXISTS (
+		SELECT 1
+		FROM inserted
+		WHERE inserted.name = tags.name
+	)
+`
+
+	args := pgx.StrictNamedArgs{
+		"tenant_id":       scope.GetTenantID(),
+		"organization_id": organizationID,
+		"ids":             ids,
+		"names":           names,
+		"now":             now,
+	}
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot upsert tags: %w", err)
+	}
+
+	tags, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Tag])
+	if err != nil {
+		return fmt.Errorf("cannot collect upserted tags: %w", err)
+	}
+
+	*ts = tags
+
+	return nil
+}
+
 func (t *Tag) Insert(
 	ctx context.Context,
 	conn pg.Querier,

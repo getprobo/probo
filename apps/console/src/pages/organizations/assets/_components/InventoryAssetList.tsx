@@ -63,7 +63,6 @@ interface InventoryAssetListProps {
   loadedFilter: InventoryAssetListFilter;
   loadOnMount: boolean;
   hasFilter: boolean;
-  editing: boolean;
   onTotalCount: (count: number) => void;
   selection?: InventoryAssetListSelection;
 }

@@ -54,7 +54,7 @@ export function AssetsPageSkeleton() {
         </div>
       </div>
       <div className={list()}>
-        <TableSkeleton size={2} variant="surface" layout="fixed" columns={8} count={6} />
+        <TableSkeleton size={2} variant="surface" layout="auto" columns={6} count={6} />
         <PaginationSkeleton />
       </div>
     </div>

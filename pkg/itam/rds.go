@@ -135,7 +135,47 @@ func mapRDSDBInstance(region string, item types.DBInstance) (AssetObservation, e
 		Region:        new(region),
 		Configuration: configuration,
 		SchemaVersion: RDSDBInstanceSchemaVersion,
+		Tags:          rdsAssetTags(item.TagList),
 	}, nil
+}
+
+func rdsAssetTags(tags []types.Tag) []AssetTag {
+	return pointerTags(
+		tags,
+		func(tag types.Tag) (*string, *string) {
+			return tag.Key, tag.Value
+		},
+	)
+}
+
+func rdsResourceTags(
+	ctx context.Context,
+	session *aws.Session,
+	region string,
+	resourceARN string,
+) ([]AssetTag, error) {
+	client := rds.NewFromConfig(
+		session.Config(),
+		func(options *rds.Options) {
+			options.Region = region
+		},
+	)
+
+	out, err := client.ListTagsForResource(
+		ctx,
+		&rds.ListTagsForResourceInput{
+			ResourceName: &resourceARN,
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot list RDS tags: %w", err)
+	}
+
+	if out == nil {
+		return nil, nil
+	}
+
+	return rdsAssetTags(out.TagList), nil
 }
 
 func boolOrFalse(value *bool) bool {

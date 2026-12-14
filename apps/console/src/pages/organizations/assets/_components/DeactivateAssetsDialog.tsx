@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { TrashIcon } from "@phosphor-icons/react";
+import { ArchiveIcon } from "@phosphor-icons/react";
 import { ConfirmDialog } from "@probo/ui/src/v2/Dialog/ConfirmDialog";
 import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { useState } from "react";
@@ -27,6 +27,10 @@ import { graphql } from "relay-runtime";
 
 import type { DeactivateAssetsDialogMutation } from "#/__generated__/core/DeactivateAssetsDialogMutation.graphql";
 import { useMutation } from "#/lib/relay/useMutation";
+
+// deleteAsset updates one asset. A filtered selection can be much larger
+// than a page, and stopping halfway would leave the register half changed.
+export const deactivateBatchCap = 100;
 
 const deactivateAssetsMutation = graphql`
   mutation DeactivateAssetsDialogMutation($input: DeleteAssetInput!) {
@@ -60,10 +64,18 @@ export function DeactivateAssetsDialog(props: DeactivateAssetsDialogProps) {
         : t("list.deactivateManyConfirmation", { count: assets.length })}
       cancelLabel={t("list.actions.cancel")}
       confirmLabel={t("list.actions.deactivate")}
-      confirmIcon={<TrashIcon />}
+      confirmIcon={<ArchiveIcon />}
       loading={pending}
       onOpenChange={onOpenChange}
       onConfirm={() => {
+        if (assets.length > deactivateBatchCap) {
+          toast.add({
+            title: t("list.errors.deactivateLimit", { count: deactivateBatchCap }),
+            type: "error",
+          });
+          return;
+        }
+
         setPending(true);
         void (async () => {
           try {

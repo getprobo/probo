@@ -22,6 +22,7 @@ package itam
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
@@ -42,11 +43,16 @@ func ListLambdaFunctions(
 		return nil, err
 	}
 
+	clients := make(map[string]*lambda.Client, len(regions))
+
 	listed, err := listByRegion(
 		ctx,
 		regions,
 		func(ctx context.Context, region string) ([]types.FunctionConfiguration, error) {
-			functions, err := listLambdaFunctionsInRegion(ctx, session, region)
+			client := lambdaClient(session, region)
+			clients[region] = client
+
+			functions, err := listLambdaFunctionsInRegion(ctx, client)
 			if err != nil {
 				return nil, fmt.Errorf("cannot list Lambda functions in %s: %w", region, err)
 			}
@@ -65,12 +71,19 @@ func ListLambdaFunctions(
 	observed := make([]AssetObservation, 0)
 
 	for _, page := range listed {
+		client := clients[page.region]
 		for _, function := range page.items {
 			item, err := mapLambdaFunction(page.region, function)
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("cannot list Lambda functions in %s: %w", page.region, err)
 			}
 
+			tags, err := lambdaFunctionTags(ctx, client, item.ExternalID)
+			if err != nil {
+				return nil, fmt.Errorf("cannot list Lambda functions in %s: %w", page.region, err)
+			}
+
+			item.Tags = tags
 			observed = append(observed, item)
 		}
 	}
@@ -78,19 +91,20 @@ func ListLambdaFunctions(
 	return observed, nil
 }
 
-func listLambdaFunctionsInRegion(
-	ctx context.Context,
-	session *aws.Session,
-	region string,
-) ([]types.FunctionConfiguration, error) {
-	client := lambda.NewFromConfig(
+func lambdaClient(session *aws.Session, region string) *lambda.Client {
+	return lambda.NewFromConfig(
 		session.Config(),
 		func(options *lambda.Options) {
 			options.Region = region
 		},
 	)
+}
 
-	return collectPages(
+func listLambdaFunctionsInRegion(
+	ctx context.Context,
+	client *lambda.Client,
+) ([]types.FunctionConfiguration, error) {
+	functions, err := collectPages(
 		ctx,
 		maxAssetListPages,
 		func(ctx context.Context, marker *string) ([]types.FunctionConfiguration, bool, *string, error) {
@@ -111,6 +125,11 @@ func listLambdaFunctionsInRegion(
 			return out.Functions, truncated, next, nil
 		},
 	)
+	if err != nil {
+		return nil, err
+	}
+
+	return functions, nil
 }
 
 func mapLambdaFunction(region string, item types.FunctionConfiguration) (AssetObservation, error) {
@@ -134,6 +153,27 @@ func mapLambdaFunction(region string, item types.FunctionConfiguration) (AssetOb
 		},
 		SchemaVersion: LambdaFunctionSchemaVersion,
 	}, nil
+}
+
+func lambdaFunctionTags(
+	ctx context.Context,
+	client *lambda.Client,
+	functionARN string,
+) ([]AssetTag, error) {
+	out, err := client.ListTags(ctx, &lambda.ListTagsInput{Resource: &functionARN})
+	if err != nil {
+		if _, ok := errors.AsType[*types.ResourceNotFoundException](err); ok {
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("cannot list Lambda tags: %w", err)
+	}
+
+	if out == nil {
+		return nil, nil
+	}
+
+	return mapTags(out.Tags), nil
 }
 
 func int32OrZero(value *int32) int {

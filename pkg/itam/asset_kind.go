@@ -340,12 +340,20 @@ type (
 		RecordCount int64  `json:"record_count"`
 	}
 
+	// AssetTag is one AWS tag copied onto an observation. Key and value stay
+	// separate until the sync writes a Probo tag name.
+	AssetTag struct {
+		Key   string
+		Value string
+	}
+
 	AssetObservation struct {
 		ExternalID    string
 		Name          string
 		Region        *string
 		Configuration any
 		SchemaVersion int
+		Tags          []AssetTag
 	}
 
 	AssetLister func(context.Context, *aws.Session) ([]AssetObservation, error)

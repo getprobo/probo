@@ -89,6 +89,14 @@ func TestMapEC2VPC_UsesVpcFields(t *testing.T) {
 
 	assert.Equal(t, "arn:aws:ec2:us-east-1:123456789012:vpc/vpc-1", observed.ExternalID)
 	assert.Equal(t, "app", observed.Name)
+	assert.Equal(
+		t,
+		[]AssetTag{
+			{Key: "Environment", Value: "prod"},
+			{Key: "Name", Value: "app"},
+		},
+		observed.Tags,
+	)
 	assertRegion(t, observed, "us-east-1")
 	assert.Equal(t, EC2VPCSchemaVersion, observed.SchemaVersion)
 	assert.JSONEq(t, `{
@@ -140,6 +148,7 @@ func TestMapEC2Subnet_UsesSubnetFields(t *testing.T) {
 
 	assert.Equal(t, "arn:aws:ec2:us-east-1:123456789012:subnet/subnet-1", observed.ExternalID)
 	assert.Equal(t, "private", observed.Name)
+	assert.Equal(t, []AssetTag{{Key: "Name", Value: "private"}}, observed.Tags)
 	assertRegion(t, observed, "us-east-1")
 	assert.Equal(t, EC2SubnetSchemaVersion, observed.SchemaVersion)
 	assert.JSONEq(t, `{
@@ -211,6 +220,7 @@ func TestMapEC2NatGateway_UsesPrimaryAddress(t *testing.T) {
 
 	assert.Equal(t, "arn:aws:ec2:us-east-1:123456789012:natgateway/nat-1", observed.ExternalID)
 	assert.Equal(t, "egress", observed.Name)
+	assert.Equal(t, []AssetTag{{Key: "Name", Value: "egress"}}, observed.Tags)
 	assertRegion(t, observed, "us-east-1")
 	assert.Equal(t, EC2NatGatewaySchemaVersion, observed.SchemaVersion)
 	assert.JSONEq(t, `{
@@ -275,6 +285,7 @@ func TestMapEC2InternetGateway_CollectsAttachments(t *testing.T) {
 
 	assert.Equal(t, "arn:aws:ec2:us-east-1:123456789012:internet-gateway/igw-1", observed.ExternalID)
 	assert.Equal(t, "public", observed.Name)
+	assert.Equal(t, []AssetTag{{Key: "Name", Value: "public"}}, observed.Tags)
 	assertRegion(t, observed, "us-east-1")
 	assert.Equal(t, EC2InternetGatewaySchemaVersion, observed.SchemaVersion)
 	assert.JSONEq(t, `{
@@ -327,6 +338,7 @@ func TestMapEC2Address_UsesAllocation(t *testing.T) {
 
 	assert.Equal(t, "arn:aws:ec2:us-east-1:123456789012:elastic-ip/eipalloc-1", observed.ExternalID)
 	assert.Equal(t, "ingress", observed.Name)
+	assert.Equal(t, []AssetTag{{Key: "Name", Value: "ingress"}}, observed.Tags)
 	assertRegion(t, observed, "us-east-1")
 	assert.Equal(t, EC2AddressSchemaVersion, observed.SchemaVersion)
 	assert.JSONEq(t, `{
@@ -384,6 +396,7 @@ func TestMapEC2TransitGateway_UsesOptions(t *testing.T) {
 
 	assert.Equal(t, "arn:aws:ec2:us-east-1:123456789012:transit-gateway/tgw-1", observed.ExternalID)
 	assert.Equal(t, "hub", observed.Name)
+	assert.Equal(t, []AssetTag{{Key: "Name", Value: "hub"}}, observed.Tags)
 	assertRegion(t, observed, "us-east-1")
 	assert.Equal(t, EC2TransitGatewaySchemaVersion, observed.SchemaVersion)
 	assert.JSONEq(t, `{
@@ -441,6 +454,7 @@ func TestMapEC2VPCPeeringConnection_UsesBothVPCs(t *testing.T) {
 
 	assert.Equal(t, "arn:aws:ec2:us-east-1:123456789012:vpc-peering-connection/pcx-1", observed.ExternalID)
 	assert.Equal(t, "peer", observed.Name)
+	assert.Equal(t, []AssetTag{{Key: "Name", Value: "peer"}}, observed.Tags)
 	assertRegion(t, observed, "us-east-1")
 	assert.Equal(t, EC2VPCPeeringConnectionSchemaVersion, observed.SchemaVersion)
 	assert.JSONEq(t, `{
@@ -496,6 +510,7 @@ func TestMapEC2VPNConnection_UsesTransitGateway(t *testing.T) {
 
 	assert.Equal(t, "arn:aws:ec2:us-east-1:123456789012:vpn-connection/vpn-1", observed.ExternalID)
 	assert.Equal(t, "office", observed.Name)
+	assert.Equal(t, []AssetTag{{Key: "Name", Value: "office"}}, observed.Tags)
 	assertRegion(t, observed, "us-east-1")
 	assert.Equal(t, EC2VPNConnectionSchemaVersion, observed.SchemaVersion)
 	assert.JSONEq(t, `{
@@ -558,6 +573,7 @@ func TestMapEC2VPCEndpoint_UsesEndpointFields(t *testing.T) {
 
 	assert.Equal(t, "arn:aws:ec2:us-east-1:123456789012:vpc-endpoint/vpce-1", observed.ExternalID)
 	assert.Equal(t, "s3", observed.Name)
+	assert.Equal(t, []AssetTag{{Key: "Name", Value: "s3"}}, observed.Tags)
 	assertRegion(t, observed, "us-east-1")
 	assert.Equal(t, EC2VPCEndpointSchemaVersion, observed.SchemaVersion)
 	assert.JSONEq(t, `{
@@ -616,6 +632,7 @@ func TestMapEC2SecurityGroup_UsesGroupFields(t *testing.T) {
 
 	assert.Equal(t, "arn:aws:ec2:us-east-1:123456789012:security-group/sg-1", observed.ExternalID)
 	assert.Equal(t, "web", observed.Name)
+	assert.Equal(t, []AssetTag{{Key: "Name", Value: "web"}}, observed.Tags)
 	assertRegion(t, observed, "us-east-1")
 	assert.Equal(t, EC2SecurityGroupSchemaVersion, observed.SchemaVersion)
 	assert.JSONEq(t, `{

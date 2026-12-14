@@ -60,6 +60,8 @@ interface PublishAssetListDialogProps {
   children: ReactElement;
   organizationKey: PublishAssetListDialog_organization$key;
   assetIds?: readonly string[];
+  // Names the set this dialog will file. The button uses the same words.
+  title?: string;
   onPublished?: (documentId: string) => void;
 }
 
@@ -67,6 +69,7 @@ export function PublishAssetListDialog({
   children,
   organizationKey,
   assetIds,
+  title,
   onPublished,
 }: PublishAssetListDialogProps) {
   const { t } = useTranslation("organizations/assets");
@@ -94,7 +97,7 @@ export function PublishAssetListDialog({
       isPublishing={isPublishing}
       onPublish={onPublish}
       onPublished={onPublished}
-      title={t("publishAssetListDialog.title")}
+      title={title ?? t("publishAssetListDialog.title")}
       publishedMessage={t("publishAssetListDialog.messages.published")}
       publishError={t("publishAssetListDialog.errors.publish")}
     >

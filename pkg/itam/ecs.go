@@ -190,6 +190,7 @@ func describeECSServices(
 			&ecs.DescribeServicesInput{
 				Cluster:  new(cluster),
 				Services: batch,
+				Include:  []types.ServiceField{types.ServiceFieldTags},
 			},
 		)
 		if err != nil {
@@ -226,6 +227,12 @@ func mapECSService(region string, item types.Service) (AssetObservation, error) 
 			RunningCount: int(item.RunningCount),
 		},
 		SchemaVersion: ECSServiceSchemaVersion,
+		Tags: pointerTags(
+			item.Tags,
+			func(tag types.Tag) (*string, *string) {
+				return tag.Key, tag.Value
+			},
+		),
 	}, nil
 }
 

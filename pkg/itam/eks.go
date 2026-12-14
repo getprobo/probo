@@ -164,5 +164,6 @@ func mapEKSCluster(region string, item types.Cluster) (AssetObservation, error) 
 			EndpointPublicAccess: publicAccess,
 		},
 		SchemaVersion: EKSClusterSchemaVersion,
+		Tags:          mapTags(item.Tags),
 	}, nil
 }

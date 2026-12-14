@@ -136,5 +136,6 @@ func mapRDSDBAutomatedBackup(
 			DBInstanceIdentifier:  stringOrEmpty(item.DBInstanceIdentifier),
 		},
 		SchemaVersion: RDSDBAutomatedBackupSchemaVersion,
+		Tags:          rdsAssetTags(item.TagList),
 	}, nil
 }

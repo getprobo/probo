@@ -71,6 +71,12 @@ func ListDynamoDBTables(
 				return nil, err
 			}
 
+			tags, err := dynamoDBTableTags(ctx, session, page.region, item.ExternalID)
+			if err != nil {
+				return nil, err
+			}
+
+			item.Tags = tags
 			observed = append(observed, item)
 		}
 	}
@@ -160,6 +166,62 @@ func mapDynamoDBTable(region string, item types.TableDescription) (AssetObservat
 		},
 		SchemaVersion: DynamoDBTableSchemaVersion,
 	}, nil
+}
+
+func dynamoDBTableTags(
+	ctx context.Context,
+	session *aws.Session,
+	region string,
+	tableARN string,
+) ([]AssetTag, error) {
+	client := dynamodb.NewFromConfig(
+		session.Config(),
+		func(options *dynamodb.Options) {
+			options.Region = region
+		},
+	)
+
+	var (
+		token *string
+		tags  []types.Tag
+	)
+
+	for range maxAssetListPages {
+		out, err := client.ListTagsOfResource(
+			ctx,
+			&dynamodb.ListTagsOfResourceInput{
+				ResourceArn: &tableARN,
+				NextToken:   token,
+			},
+		)
+		if err != nil {
+			return nil, fmt.Errorf("cannot list DynamoDB tags: %w", err)
+		}
+
+		if out == nil {
+			return pointerTags(
+				tags,
+				func(tag types.Tag) (*string, *string) {
+					return tag.Key, tag.Value
+				},
+			), nil
+		}
+
+		tags = append(tags, out.Tags...)
+
+		if out.NextToken == nil || *out.NextToken == "" {
+			return pointerTags(
+				tags,
+				func(tag types.Tag) (*string, *string) {
+					return tag.Key, tag.Value
+				},
+			), nil
+		}
+
+		token = out.NextToken
+	}
+
+	return nil, errAssetPageLimit
 }
 
 // Tables that never left provisioned mode omit BillingModeSummary.

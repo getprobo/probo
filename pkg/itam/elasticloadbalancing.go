@@ -22,6 +22,7 @@ package itam
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	elb "github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2"
@@ -42,11 +43,16 @@ func ListLoadBalancers(
 		return nil, err
 	}
 
+	clients := make(map[string]*elb.Client, len(regions))
+
 	listed, err := listByRegion(
 		ctx,
 		regions,
 		func(ctx context.Context, region string) ([]types.LoadBalancer, error) {
-			balancers, err := listLoadBalancersInRegion(ctx, session, region)
+			client := loadBalancerClient(session, region)
+			clients[region] = client
+
+			balancers, err := listLoadBalancersInRegion(ctx, client)
 			if err != nil {
 				return nil, fmt.Errorf("cannot list load balancers in %s: %w", region, err)
 			}
@@ -63,33 +69,39 @@ func ListLoadBalancers(
 	}
 
 	observed := make([]AssetObservation, 0)
-
 	for _, page := range listed {
+		start := len(observed)
+
 		for _, balancer := range page.items {
 			item, err := mapLoadBalancer(page.region, balancer)
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("cannot list load balancers in %s: %w", page.region, err)
 			}
 
 			observed = append(observed, item)
+		}
+
+		if err := attachLoadBalancerTags(ctx, clients[page.region], observed[start:]); err != nil {
+			return nil, fmt.Errorf("cannot list load balancers in %s: %w", page.region, err)
 		}
 	}
 
 	return observed, nil
 }
 
-func listLoadBalancersInRegion(
-	ctx context.Context,
-	session *aws.Session,
-	region string,
-) ([]types.LoadBalancer, error) {
-	client := elb.NewFromConfig(
+func loadBalancerClient(session *aws.Session, region string) *elb.Client {
+	return elb.NewFromConfig(
 		session.Config(),
 		func(options *elb.Options) {
 			options.Region = region
 		},
 	)
+}
 
+func listLoadBalancersInRegion(
+	ctx context.Context,
+	client *elb.Client,
+) ([]types.LoadBalancer, error) {
 	balancers, err := collectPages(
 		ctx,
 		maxAssetListPages,
@@ -125,6 +137,95 @@ func listLoadBalancersInRegion(
 	}
 
 	return kept, nil
+}
+
+func attachLoadBalancerTags(
+	ctx context.Context,
+	client *elb.Client,
+	observed []AssetObservation,
+) error {
+	if len(observed) == 0 {
+		return nil
+	}
+
+	const batchSize = 20
+
+	for start := 0; start < len(observed); start += batchSize {
+		end := min(start+batchSize, len(observed))
+		arns := make([]string, 0, end-start)
+
+		for _, item := range observed[start:end] {
+			arns = append(arns, item.ExternalID)
+		}
+
+		byARN, err := loadBalancerTagsByARN(ctx, client, arns)
+		if err != nil {
+			return err
+		}
+
+		for i := start; i < end; i++ {
+			observed[i].Tags = byARN[observed[i].ExternalID]
+		}
+	}
+
+	return nil
+}
+
+type loadBalancerTagClient interface {
+	DescribeTags(
+		ctx context.Context,
+		params *elb.DescribeTagsInput,
+		optFns ...func(*elb.Options),
+	) (*elb.DescribeTagsOutput, error)
+}
+
+// A load balancer deleted after it was listed makes DescribeTags fail the
+// whole batch. Split until the missing ARN is alone, then leave it untagged.
+func loadBalancerTagsByARN(
+	ctx context.Context,
+	client loadBalancerTagClient,
+	arns []string,
+) (map[string][]AssetTag, error) {
+	byARN, err := splitMissingTagBatch(
+		ctx,
+		arns,
+		func(ctx context.Context, batch []string) (map[string][]AssetTag, error) {
+			out, err := client.DescribeTags(ctx, &elb.DescribeTagsInput{ResourceArns: batch})
+			if err != nil {
+				return nil, err
+			}
+
+			tags := make(map[string][]AssetTag, len(batch))
+			if out == nil {
+				return tags, nil
+			}
+
+			for _, description := range out.TagDescriptions {
+				if description.ResourceArn == nil || *description.ResourceArn == "" {
+					continue
+				}
+
+				tags[*description.ResourceArn] = pointerTags(
+					description.Tags,
+					func(tag types.Tag) (*string, *string) {
+						return tag.Key, tag.Value
+					},
+				)
+			}
+
+			return tags, nil
+		},
+		func(err error) bool {
+			_, missing := errors.AsType[*types.LoadBalancerNotFoundException](err)
+
+			return missing
+		},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot list load balancer tags: %w", err)
+	}
+
+	return byARN, nil
 }
 
 func applicationOrNetworkLoadBalancer(kind types.LoadBalancerTypeEnum) bool {

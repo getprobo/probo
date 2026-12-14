@@ -21,6 +21,8 @@
 package types
 
 import (
+	"time"
+
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
@@ -83,6 +85,14 @@ func NewInventoryAssetConnection(
 type InventoryAssetProvider struct {
 	Provider    coredata.ConnectorProvider
 	DisplayName string
+}
+
+// InventoryAssetSync is the rollup the assets list shows. At is the time
+// the tooltip formats: creation time while queued or running, update time
+// once the sync has finished.
+type InventoryAssetSync struct {
+	Status coredata.AssetSyncStatus
+	At     time.Time
 }
 
 func NewAssetEdge(asset *coredata.Asset, orderField coredata.AssetOrderField) *AssetEdge {

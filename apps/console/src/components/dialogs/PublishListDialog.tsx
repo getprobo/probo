@@ -189,9 +189,6 @@ function PublishListForm({
         <Button
           type="submit"
           value="major"
-          variant="solid"
-          color="neutral"
-          highContrast
           loading={isPublishing}
           iconStart={requestsApproval ? <PaperPlaneTiltIcon /> : <UploadSimpleIcon />}
         >

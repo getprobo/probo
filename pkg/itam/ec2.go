@@ -180,6 +180,7 @@ func mapEC2Instance(
 		Region:        new(region),
 		Configuration: configuration,
 		SchemaVersion: EC2InstanceSchemaVersion,
+		Tags:          ec2AssetTags(item.Tags),
 	}, nil
 }
 

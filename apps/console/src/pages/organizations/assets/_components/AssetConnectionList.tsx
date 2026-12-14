@@ -85,7 +85,6 @@ interface AssetConnectionListProps {
   loadedFilter: InventoryAssetListFilter;
   loadOnMount: boolean;
   hasFilter: boolean;
-  editing: boolean;
   onTotalCount: (count: number) => void;
   selection?: InventoryAssetListSelection;
   // Active rows and deactivated rows share this list. The flag chooses the
@@ -102,7 +101,6 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
     loadedFilter,
     loadOnMount,
     hasFilter,
-    editing,
     onTotalCount,
     selection,
     deactivated,
@@ -172,12 +170,10 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
           key={edge.node.id}
           assetKey={edge.node}
           deactivated={deactivated}
-          editing={editing}
           selected={selectedIdSet.has(edge.node.id)}
           onSelectedChange={selection == null
             ? undefined
             : checked => selection.onSelectedChange(edge.node.id, checked)}
-          onChanged={refetchCurrent}
         />
       ))}
     </AssetTable>

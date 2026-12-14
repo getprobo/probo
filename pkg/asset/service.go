@@ -583,7 +583,7 @@ func (s *Service) Delete(
 				return fmt.Errorf("cannot deactivate asset: %w", err)
 			}
 
-			if err := coredata.DeleteSearchResource(ctx, tx, asset.ID); err != nil {
+			if err := coredata.DeleteSearchIndex(ctx, tx, asset.ID); err != nil {
 				return fmt.Errorf("cannot sync search: %w", err)
 			}
 
@@ -692,10 +692,16 @@ func syncAssetSearch(
 			return fmt.Errorf("cannot sync search: %w", err)
 		}
 
+		// A new index row starts with an empty tag vector. Rebuild it from
+		// assignments that stayed in place while the asset was deactivated.
+		if err := coredata.RefreshSearchTagVector(ctx, conn, asset.ID); err != nil {
+			return fmt.Errorf("cannot sync search: %w", err)
+		}
+
 		return nil
 	}
 
-	if err := coredata.DeleteSearchResource(ctx, conn, asset.ID); err != nil {
+	if err := coredata.DeleteSearchIndex(ctx, conn, asset.ID); err != nil {
 		return fmt.Errorf("cannot sync search: %w", err)
 	}
 
