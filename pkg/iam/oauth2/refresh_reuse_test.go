@@ -45,6 +45,16 @@ func TestConcurrentRefreshReuse(t *testing.T) {
 	}
 
 	t.Run(
+		"token lock wait after the overlap window",
+		func(t *testing.T) {
+			t.Parallel()
+
+			now := rotatedAt.Add(5 * time.Second)
+			assert.True(t, concurrentRefreshReuse(rotated(), true, false, now))
+		},
+	)
+
+	t.Run(
 		"token read as active before a long identity wait",
 		func(t *testing.T) {
 			t.Parallel()
