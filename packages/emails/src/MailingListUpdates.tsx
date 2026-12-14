@@ -34,19 +34,17 @@ export const MailingListUpdates = () => {
       brandMode="org"
       contextEyebrow="Compliance Page"
       unsubscribeUrl={'{{.UnsubscribeURL}}'}
-      flushSections={
-        <Section className="pe-row-border pe-shelf" style={newsBand}>
-          <Text className="pe-ink" style={newsTitle}>
-            {'{{.NewsTitle}}'}
-          </Text>
-          <Text className="pe-muted" style={newsBody}>
-            {'{{.NewsBody}}'}
-          </Text>
-        </Section>
-      }
     >
       <Text className="pe-ink" style={bodyText}>
         {'{{.OrganizationName}} published a new compliance update.'}
+      </Text>
+
+      <Text className="pe-ink" style={newsTitle}>
+        {'{{.NewsTitle}}'}
+      </Text>
+
+      <Text className="pe-muted" style={newsBody}>
+        {'{{.NewsBody}}'}
       </Text>
 
       <Section style={buttonContainer}>
@@ -58,17 +56,13 @@ export const MailingListUpdates = () => {
   );
 };
 
-const newsBand: React.CSSProperties = {
-  padding: '20px 32px',
-  borderTop: '1px solid #efeee9',
-};
-
 const newsTitle: React.CSSProperties = {
-  margin: '0 0 6px 0',
+  margin: '18px 0 6px 0',
   fontSize: '15px',
   fontWeight: '500',
   lineHeight: '21px',
   color: '#21201c',
+  wordBreak: 'break-word',
 };
 
 const newsBody: React.CSSProperties = {
@@ -76,6 +70,7 @@ const newsBody: React.CSSProperties = {
   fontSize: '14px',
   lineHeight: '21px',
   color: '#63635e',
+  wordBreak: 'break-word',
 };
 
 export default MailingListUpdates;

@@ -9,4 +9,4 @@ View compliance page: {{.CompliancePageURL}}
 
 ---
 {{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
-{{end}}Sent via Probo · Unsubscribe: {{.UnsubscribeURL}}
+{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo · {{end}}Unsubscribe: {{.UnsubscribeURL}}

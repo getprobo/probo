@@ -21,7 +21,6 @@
 import { Button, Section, Text } from 'react-email';
 import * as React from 'react';
 import EmailLayout, {
-  SafeSignInHint,
   bodyText,
   button,
   buttonContainer,
@@ -36,7 +35,6 @@ export const Invitation = () => {
       brandMode="org"
       contextEyebrow="Employee Portal"
       showSecurityHelp
-      flushSections={<SafeSignInHint />}
     >
       <Text className="pe-ink" style={bodyText}>
         {'{{.OrganizationName}} invited you to its employee portal on Probo to review company policies and assigned tasks.'}
@@ -49,7 +47,8 @@ export const Invitation = () => {
       </Section>
 
       <Text className="pe-muted" style={footerText}>
-        If you were not expecting this invitation, you can safely ignore this email.
+        To activate your account, use the invitation link above. If you were not expecting this
+        invitation, you can safely ignore this email.
       </Text>
     </EmailLayout>
   );

@@ -4,11 +4,9 @@
 
 Open employee portal: {{.InvitationUrl}}
 
-If you were not expecting this invitation, you can safely ignore this email.
-
-Prefer not to click links in emails? Go directly to {{.DisplayBaseURL}} and sign in with your {{.OrganizationName}} email.
+To activate your account, use the invitation link above. If you were not expecting this invitation, you can safely ignore this email.
 
 ---
-Questions or unexpected email? Check with your internal security or IT team.
-{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
-{{end}}Sent via Probo
+Questions or unexpected email? Check with your internal security or IT team.{{if .SenderCompanyHeadquarterAddress}}
+{{.SenderCompanyHeadquarterAddress}}{{end}}{{if ne .SenderCompanyName "Probo"}}
+Sent via Probo{{end}}

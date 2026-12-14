@@ -12,4 +12,4 @@ Prefer not to click links in emails? Go directly to {{.DisplayBaseURL}} and sign
 ---
 Questions or unexpected email? Check with your internal security or IT team.
 {{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
-{{end}}Sent via Probo · Notification settings: {{.NotificationSettingsUrl}}
+{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo · {{end}}Notification settings: {{.NotificationSettingsUrl}}

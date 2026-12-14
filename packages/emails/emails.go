@@ -231,7 +231,7 @@ func (p *Presenter) orgVariables(organizationName string) (*CommonVariables, err
 		return nil, err
 	}
 
-	if organizationName != "" && vars.SenderCompanyName == "Probo" {
+	if organizationName != "" && vars.SenderCompanyName == "Probo" && p.config.SenderCompanyLogoPath == brand.StaticPath(brand.SenderCompanyLogo) {
 		vars.SenderCompanyName = organizationName
 		vars.SenderCompanyLogoURL = ""
 		vars.SenderCompanyWebsiteURL = ""

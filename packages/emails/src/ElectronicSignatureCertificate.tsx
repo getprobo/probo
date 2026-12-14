@@ -27,7 +27,7 @@ export const ElectronicSignatureCertificate = () => {
 <table role="presentation" cellpadding="0" cellspacing="0" width="100%" class="pe-file-box" style="width:100%;border-collapse:separate;border-spacing:0;margin-top:18px;border:1px solid #dad9d6;border-radius:6px;">
   <tbody>
     <tr>
-      <td class="pe-ink" style="padding:10px 14px;font-size:13.5px;font-weight:500;line-height:20px;color:#21201c;vertical-align:middle;">
+      <td class="pe-ink" style="padding:10px 14px;font-size:13.5px;font-weight:500;line-height:20px;color:#21201c;vertical-align:middle;word-break:break-word;">
         {{.DocumentName}}
       </td>
       <td width="1" align="right" style="padding:10px 14px 10px 8px;vertical-align:middle;white-space:nowrap;">
@@ -54,8 +54,7 @@ export const ElectronicSignatureCertificate = () => {
       <div dangerouslySetInnerHTML={{ __html: fileRowHtml }} />
 
       <Text className="pe-muted" style={footerText}>
-        The certificate contains the complete signing record, including the integrity seal,
-        timestamp, and full audit trail.
+        Keep this PDF for your signing records. If you have any questions, please contact support.
       </Text>
     </EmailLayout>
   );

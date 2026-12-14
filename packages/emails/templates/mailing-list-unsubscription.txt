@@ -4,6 +4,6 @@
 
 This email confirms your unsubscription request.
 
----
-{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
-{{end}}Sent via Probo
+{{if or .SenderCompanyHeadquarterAddress (ne .SenderCompanyName "Probo")}}---
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}{{if ne .SenderCompanyName "Probo"}}
+{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo{{end}}{{end}}

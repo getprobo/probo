@@ -5,6 +5,6 @@
 {{range .FileNames}}- {{.}}
 {{end}}{{if gt .RemainingCount 0}}+ {{.RemainingCount}} more {{if eq .RemainingCount 1}}file{{else}}files{{end}}
 {{end}}
----
-{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}
-{{end}}Sent via Probo
+{{if or .SenderCompanyHeadquarterAddress (ne .SenderCompanyName "Probo")}}---
+{{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}{{if ne .SenderCompanyName "Probo"}}
+{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo{{end}}{{end}}

@@ -53,12 +53,12 @@ export function clickableRowSnippet(withType: boolean, actionLabel = 'Open'): st
     ? `{{if .Type}}<div class="pe-muted" style="font-size:12px;line-height:16px;color:#63635e;margin-top:2px;">{{.Type}}</div>{{end}}`
     : '';
 
-  return `<tr><td class="pe-row-border pe-row-pad" style="border-top:1px solid #efeee9;padding:13px 32px;"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;"><tr><td style="padding:0 12px 0 0;vertical-align:middle;"><a href="{{.URL}}" class="pe-ink" style="display:block;text-decoration:none;color:#21201c;"><div class="pe-ink" style="font-size:14px;font-weight:500;line-height:20px;color:#21201c;">{{.Title}}</div>${subtitle}</a></td><td width="1" align="right" style="padding:0;vertical-align:middle;white-space:nowrap;"><a href="{{.URL}}" class="pe-row-action" style="display:inline-block;padding:5px 10px;border-radius:4px;background-color:#f1f0ef;color:#21201c;font-size:12px;font-weight:500;line-height:16px;text-decoration:none;white-space:nowrap;">${actionLabel}</a></td></tr></table></td></tr>`;
+  return `<tr><td class="pe-row-border pe-row-pad" style="border-top:1px solid #efeee9;padding:13px 32px;"><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="width:100%;border-collapse:collapse;"><tr><td style="padding:0 12px 0 0;vertical-align:middle;"><a href="{{.URL}}" class="pe-ink" style="display:block;text-decoration:none;color:#21201c;"><div class="pe-ink" style="font-size:14px;font-weight:500;line-height:20px;color:#21201c;word-break:break-word;">{{.Title}}</div>${subtitle}</a></td><td width="1" align="right" style="padding:0;vertical-align:middle;white-space:nowrap;"><a href="{{.URL}}" class="pe-row-action" style="display:inline-block;padding:5px 10px;border-radius:4px;background-color:#f1f0ef;color:#21201c;font-size:12px;font-weight:500;line-height:16px;text-decoration:none;white-space:nowrap;">${actionLabel}</a></td></tr></table></td></tr>`;
 }
 
 /** Builds a non-clickable flush row (used for declined compliance files). */
 export function plainRowSnippet(): string {
-  return `<tr><td class="pe-row-border pe-row-pad" style="border-top:1px solid #efeee9;padding:13px 32px;"><div class="pe-ink" style="font-size:14px;font-weight:500;line-height:20px;color:#21201c;">{{.}}</div></td></tr>`;
+  return `<tr><td class="pe-row-border pe-row-pad" style="border-top:1px solid #efeee9;padding:13px 32px;"><div class="pe-ink" style="font-size:14px;font-weight:500;line-height:20px;color:#21201c;word-break:break-word;">{{.}}</div></td></tr>`;
 }
 
 /** Builds the "+ N more <noun>" flush overflow row snippet. */

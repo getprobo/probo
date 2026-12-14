@@ -2,8 +2,8 @@
 
 {{if and .SenderCompanyName (ne .SenderCompanyName "Probo")}}{{.SenderCompanyName}} attached your Certificate of Completion for {{.DocumentName}} as a PDF document.{{else}}Your Certificate of Completion for {{.DocumentName}} is attached as a PDF document.{{end}}
 
-The certificate contains the complete signing record, including the integrity seal, timestamp, and full audit trail.
+Keep this PDF for your signing records. If you have any questions, please contact support.
 
----
+{{if or .SenderCompanyHeadquarterAddress (ne .SenderCompanyName "Probo")}}---
 {{if .SenderCompanyHeadquarterAddress}}{{.SenderCompanyHeadquarterAddress}}{{if ne .SenderCompanyName "Probo"}}
-{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo{{end}}
+{{end}}{{end}}{{if ne .SenderCompanyName "Probo"}}Sent via Probo{{end}}{{end}}
