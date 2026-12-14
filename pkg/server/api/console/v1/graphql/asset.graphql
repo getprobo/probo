@@ -81,6 +81,15 @@ input AssetOrder
 }
 
 input InventoryAssetFilter {
+    """
+    Case-insensitive name match when the query has no tag: clause.
+    tag:name matches that tag exactly and case-sensitively, and
+    repeating it requires every tag. Quoted names are allowed.
+    An unquoted name keeps colons, so tag:aws/region:us-east-1 is one tag.
+    Malformed tag syntax, including an empty tag: or an unknown
+    qualifier, returns no rows. type: is read with tag: the same way
+    as search, so a type other than asset matches nothing in this list.
+    """
     query: String
     providers: [ConnectorProvider!]
     kinds: [String!]
