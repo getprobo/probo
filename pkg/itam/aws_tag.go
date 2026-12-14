@@ -340,7 +340,7 @@ func recordImportedTagChanges(
 	syncID gid.GID,
 	observedAt time.Time,
 	inserted coredata.TagAssignments,
-	removed []coredata.ImportedTagRemoval,
+	removed []coredata.TagAssignmentRemoval,
 	tagIDByName map[string]gid.GID,
 ) error {
 	nameByID := make(map[gid.GID]string, len(tagIDByName))

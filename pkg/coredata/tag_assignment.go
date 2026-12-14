@@ -45,7 +45,7 @@ type (
 
 	TagAssignments []*TagAssignment
 
-	ImportedTagRemoval struct {
+	TagAssignmentRemoval struct {
 		ResourceID gid.GID `db:"resource_id"`
 		Name       string  `db:"name"`
 	}
@@ -288,7 +288,7 @@ func DeleteTagAssignmentsByPrefixExcept(
 	namePrefix string,
 	desiredResourceIDs []string,
 	desiredNames []string,
-) ([]ImportedTagRemoval, error) {
+) ([]TagAssignmentRemoval, error) {
 	if len(resourceIDs) == 0 {
 		return nil, nil
 	}
@@ -355,7 +355,7 @@ INNER JOIN
 		return nil, fmt.Errorf("cannot delete prefixed tag assignments: %w", err)
 	}
 
-	removed, err := pgx.CollectRows(rows, pgx.RowToStructByName[ImportedTagRemoval])
+	removed, err := pgx.CollectRows(rows, pgx.RowToStructByName[TagAssignmentRemoval])
 	if err != nil {
 		return nil, fmt.Errorf("cannot collect removed prefixed tags: %w", err)
 	}
