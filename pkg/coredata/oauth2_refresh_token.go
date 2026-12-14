@@ -49,21 +49,6 @@ type (
 	}
 )
 
-const oauth2RefreshTokenColumns = `
-	id,
-	hashed_value,
-	client_id,
-	identity_id,
-	resources,
-	scopes,
-	access_token_id,
-	created_at,
-	expires_at,
-	revoked_at,
-	family_id,
-	replaced_by_id
-`
-
 func (t *OAuth2RefreshToken) Insert(ctx context.Context, conn pg.Tx) error {
 	q := `
 INSERT INTO iam_oauth2_refresh_tokens (
@@ -124,7 +109,18 @@ func (t *OAuth2RefreshToken) LoadByHashedValue(
 ) error {
 	q := `
 SELECT
-` + oauth2RefreshTokenColumns + `
+	id,
+	hashed_value,
+	client_id,
+	identity_id,
+	resources,
+	scopes,
+	access_token_id,
+	created_at,
+	expires_at,
+	revoked_at,
+	family_id,
+	replaced_by_id
 FROM
 	iam_oauth2_refresh_tokens
 WHERE
@@ -163,7 +159,18 @@ func (t *OAuth2RefreshToken) LoadByHashedValueAndClientID(
 ) error {
 	q := `
 SELECT
-` + oauth2RefreshTokenColumns + `
+	id,
+	hashed_value,
+	client_id,
+	identity_id,
+	resources,
+	scopes,
+	access_token_id,
+	created_at,
+	expires_at,
+	revoked_at,
+	family_id,
+	replaced_by_id
 FROM
 	iam_oauth2_refresh_tokens
 WHERE
@@ -206,7 +213,18 @@ func (t *OAuth2RefreshToken) LoadByHashedValueForUpdate(
 ) error {
 	q := `
 SELECT
-` + oauth2RefreshTokenColumns + `
+	id,
+	hashed_value,
+	client_id,
+	identity_id,
+	resources,
+	scopes,
+	access_token_id,
+	created_at,
+	expires_at,
+	revoked_at,
+	family_id,
+	replaced_by_id
 FROM
 	iam_oauth2_refresh_tokens
 WHERE
@@ -249,7 +267,18 @@ func (t *OAuth2RefreshToken) LoadByHashedValueForUpdateNoWait(
 ) error {
 	q := `
 SELECT
-` + oauth2RefreshTokenColumns + `
+	id,
+	hashed_value,
+	client_id,
+	identity_id,
+	resources,
+	scopes,
+	access_token_id,
+	created_at,
+	expires_at,
+	revoked_at,
+	family_id,
+	replaced_by_id
 FROM
 	iam_oauth2_refresh_tokens
 WHERE
