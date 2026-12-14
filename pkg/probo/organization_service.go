@@ -108,6 +108,29 @@ func (s OrganizationService) Get(
 	return organization, nil
 }
 
+func (s OrganizationService) GetByTenantID(
+	ctx context.Context,
+	tenantID gid.TenantID,
+) (*coredata.Organization, error) {
+	organization := &coredata.Organization{}
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return organization.LoadByTenantID(
+				ctx,
+				conn,
+				coredata.NewScope(tenantID, gid.Nil),
+			)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return organization, nil
+}
+
 // Exists reports whether the organization is present. The lookup is
 // deliberately cross-tenant: identity federation discovery is public, and the
 // caller has no identity to scope by. Only the boolean escapes, so no

@@ -13492,7 +13492,7 @@ func (r *Resolver) ExportAuditProgramCalendarTool(ctx context.Context, req *mcp.
 }
 
 func (r *Resolver) RemoveAssetTool(ctx context.Context, req *mcp.CallToolRequest, input *types.RemoveAssetInput) (*mcp.CallToolResult, types.RemoveAssetOutput, error) {
-	scope, err := r.Authorize(ctx, input.ID, probo.ActionAssetDelete)
+	scope, err := r.authorizeAssetRemoval(ctx, input.ID)
 	if err != nil {
 		return nil, types.RemoveAssetOutput{}, err
 	}
