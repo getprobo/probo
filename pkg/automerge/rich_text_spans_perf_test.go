@@ -115,3 +115,111 @@ func BenchmarkTextSpans_ManyBlocks(b *testing.B) {
 		}
 	}
 }
+
+func TestUpdateSpans_LargeDocumentRepublish(t *testing.T) {
+	t.Parallel()
+
+	const paragraphs = 300
+
+	buildSpans := func(version int) []automerge.SpanInput {
+		spans := make([]automerge.SpanInput, 0, 3*paragraphs)
+		for i := range paragraphs {
+			label := fmt.Sprintf("Section %03d: ", i+1)
+			body := fmt.Sprintf("Stable description for entry %03d in register.", i+1)
+
+			if i%5 == 0 {
+				body = fmt.Sprintf("Updated description v%d for entry %03d in register.", version, i+1)
+			}
+
+			spans = append(
+				spans,
+				automerge.SpanInput{
+					Block: map[string]any{
+						"type":    "paragraph",
+						"parents": []any{},
+						"attrs":   map[string]any{},
+					},
+				},
+				automerge.SpanInput{
+					Text:  label,
+					Marks: map[string]automerge.Scalar{"strong": automerge.BoolScalar(true)},
+				},
+				automerge.SpanInput{Text: body},
+			)
+		}
+
+		return spans
+	}
+
+	actorID, err := automerge.NewActorID()
+	require.NoError(t, err)
+
+	document, err := automerge.New(actorID)
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = document.Close() })
+
+	text, err := document.CreateText("body")
+	require.NoError(t, err)
+
+	cfg := automerge.UpdateSpansConfig{DefaultExpand: automerge.MarkExpandAfter}
+	require.NoError(t, text.UpdateSpans(buildSpans(1), cfg))
+
+	_, err = document.Commit("v1", time.Unix(1, 0))
+	require.NoError(t, err)
+
+	v1Heads, err := document.Heads()
+	require.NoError(t, err)
+
+	v1Spans, err := text.Spans()
+	require.NoError(t, err)
+
+	require.NoError(t, text.UpdateSpans(buildSpans(2), cfg))
+
+	_, err = document.Commit("v2", time.Unix(2, 0))
+	require.NoError(t, err)
+
+	v2Spans, err := text.Spans()
+	require.NoError(t, err)
+
+	assert.Contains(t, v2Spans[2].Text, "Updated description v2 for entry 001")
+	assert.Equal(t, true, v2Spans[1].Marks["strong"])
+
+	historicalSpans, err := text.SpansAt(v1Heads)
+	require.NoError(t, err)
+	assert.Equal(t, v1Spans, historicalSpans)
+
+	// Update every block so the entire document forms a single changed hunk
+	// exceeding blockDiffThreshold, exercising pairwise block diffing.
+	allChanged := make([]automerge.SpanInput, 0, 3*paragraphs)
+	for i := range paragraphs {
+		allChanged = append(
+			allChanged,
+			automerge.SpanInput{
+				Block: map[string]any{
+					"type":    "paragraph",
+					"parents": []any{},
+					"attrs":   map[string]any{},
+				},
+			},
+			automerge.SpanInput{
+				Text:  fmt.Sprintf("Section %03d: ", i+1),
+				Marks: map[string]automerge.Scalar{"strong": automerge.BoolScalar(true)},
+			},
+			automerge.SpanInput{Text: fmt.Sprintf("Updated description v3 for entry %03d in register.", i+1)},
+		)
+	}
+
+	require.NoError(t, text.UpdateSpans(allChanged, cfg))
+
+	_, err = document.Commit("v3", time.Unix(3, 0))
+	require.NoError(t, err)
+
+	v3Spans, err := text.Spans()
+	require.NoError(t, err)
+	assert.Contains(t, v3Spans[2].Text, "Updated description v3 for entry 001")
+	assert.Equal(t, true, v3Spans[1].Marks["strong"])
+
+	historicalAfterV3, err := text.SpansAt(v1Heads)
+	require.NoError(t, err)
+	assert.Equal(t, v1Spans, historicalAfterV3)
+}

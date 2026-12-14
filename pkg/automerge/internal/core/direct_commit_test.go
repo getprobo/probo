@@ -22,6 +22,7 @@ package core
 
 import (
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -316,4 +317,54 @@ func TestCommit_AppendsToOneObjectAndRewritesTheStartOfTheNext(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, saved, resaved, "commit %d", i)
 	}
+}
+
+func TestDirectCommit_ManyDisjointSplicesKeepColumnsEquivalent(t *testing.T) {
+	t.Parallel()
+
+	engine, err := NewEngine()
+	require.NoError(t, err)
+	require.NoError(t, engine.SetActor([]byte("many-splices")))
+
+	const objectCount = 64
+
+	initialValue, err := encodeScalarWire(
+		opset.Scalar{Type: opset.ScalarString, String: "initial"},
+	)
+	require.NoError(t, err)
+
+	handles := make([]uint32, objectCount)
+	for i := range objectCount {
+		handle, err := engine.PutObject(0, fmt.Sprintf("obj_%03d", i), "map")
+		require.NoError(t, err)
+		require.NoError(t, engine.PutScalar(handle, "v", initialValue))
+		handles[i] = handle
+	}
+
+	_, err = engine.Commit("seed", time.Unix(1, 0))
+	require.NoError(t, err)
+
+	for i := range objectCount {
+		updatedValue, err := encodeScalarWire(
+			opset.Scalar{Type: opset.ScalarString, String: fmt.Sprintf("updated_%03d", i)},
+		)
+		require.NoError(t, err)
+		require.NoError(t, engine.PutScalar(handles[i], "v", updatedValue))
+	}
+
+	_, err = engine.Commit("update all", time.Unix(2, 0))
+	require.NoError(t, err)
+
+	requireColumnarStateEquivalent(t, engine)
+	assert.LessOrEqual(t, engine.columns.operationRows.chainDepth(), maxOperationRowIndexDepth)
+
+	saved, err := engine.Save(true, true)
+	require.NoError(t, err)
+
+	loaded, err := LoadEngine(saved)
+	require.NoError(t, err)
+
+	resaved, err := loaded.Save(true, true)
+	require.NoError(t, err)
+	assert.Equal(t, saved, resaved)
 }
