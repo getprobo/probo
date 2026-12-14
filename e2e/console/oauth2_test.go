@@ -939,12 +939,15 @@ func TestOAuth2_RefreshToken(t *testing.T) {
 			require.Len(t, results, refreshers)
 
 			seen := map[string]struct{}{}
+
 			for _, refreshed := range results {
 				assert.NotEmpty(t, refreshed.AccessToken)
 				assert.NotEmpty(t, refreshed.RefreshToken)
 				assert.NotEqual(t, firstTokens.RefreshToken, refreshed.RefreshToken)
+
 				_, duplicate := seen[refreshed.RefreshToken]
 				assert.False(t, duplicate, "each concurrent refresh should receive its own refresh token")
+
 				seen[refreshed.RefreshToken] = struct{}{}
 
 				next, raw, err := testutil.OAuth2TokenWithRefreshToken(
