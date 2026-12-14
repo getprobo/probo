@@ -31,6 +31,15 @@ The v2 UI kit uses [Radix Colors](https://www.radix-ui.com/colors) 12-step scale
 | **sky** | Informational |
 | **indigo** | Action / brand accent |
 | **lime** | Brand wash — step 9 only (`#e6ff03` / derived dark). Not a Radix scale. |
+| **cyan** | Tag dot only — step 9 |
+| **teal** | Tag dot only — step 9 |
+| **grass** | Tag dot only — step 9 |
+| **orange** | Tag dot only — step 9 |
+| **crimson** | Tag dot only — step 9 |
+| **plum** | Tag dot only — step 9 |
+| **violet** | Tag dot only — step 9 |
+
+Tag dots use step 9 of a categorical palette so a tag never reads as a status. The palette is indigo, sky, gold, and sand (stored as `gray`), plus the tag-dot-only scales above. Do not use steps 1–8 or 10–12 of those extra scales.
 
 ## Step-to-usage mapping
 
