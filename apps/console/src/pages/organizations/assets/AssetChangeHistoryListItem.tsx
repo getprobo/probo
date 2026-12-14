@@ -29,12 +29,9 @@ import { graphql } from "relay-runtime";
 
 import type { AssetChangeHistoryListItem_event$key } from "#/__generated__/core/AssetChangeHistoryListItem_event.graphql";
 
-import { assetChangeHistory, assetChangeLine, historyColumnWidth } from "./_components/variants";
-import {
-  type AssetChangeClause,
-  type AssetChangeSentence,
-  assetChangeSummary,
-} from "./_lib/assetChangeSummary";
+import { assetChangeHistory, assetChangeLine, assetTagChangeTable as assetTagChangeTableStyle, historyColumnWidth } from "./_components/variants";
+import { assetChangeSentence } from "./_lib/assetChangeSentence";
+import { assetChangeSummary, assetChangeSummaryWithoutTags, assetTagChangeTable } from "./_lib/assetChangeSummary";
 import { type ChangeDiffKind, jsonChangeDiff } from "./_lib/jsonChangeDiff";
 
 const assetChangeHistoryListItemFragment = graphql`
@@ -58,13 +55,19 @@ export function AssetChangeHistoryListItem(props: AssetChangeHistoryListItemProp
   const [expanded, setExpanded] = useState(false);
   const { i18n, t } = useTranslation("organizations/assets");
   const event = useFragment(assetChangeHistoryListItemFragment, props.eventKey);
-  const { time, shortColumn, changeColumn } = assetChangeHistory();
+  const summary = assetChangeSummary(event.changeType, event.before, event.after);
+  const tags = assetTagChangeTable(summary);
+  const { time, shortColumn, changeColumn } = assetChangeHistory({ tags: tags != null });
   const actor = event.actor?.fullName
     ?? (event.assetSyncId != null ? t("details.history.sync") : t("list.emptyValue"));
-  const sentence = changeSentence(
-    assetChangeSummary(event.changeType, event.before, event.after),
-    (key, values) => t(key, values),
+  const translate = (key: string, values?: Record<string, string>) => t(key, values);
+  const sentence = assetChangeSentence(
+    tags == null ? summary : assetChangeSummaryWithoutTags(summary),
+    translate,
   );
+  const label = tags == null
+    ? assetChangeSentence(summary, translate)
+    : tagChangeName(tags, t, sentence);
 
   return (
     <>
@@ -81,19 +84,94 @@ export function AssetChangeHistoryListItem(props: AssetChangeHistoryListItemProp
           </button>
         </TableCell>
         <TableCell className={shortColumn()} width={historyColumnWidth.short}>{actor}</TableCell>
-        <TableCell className={changeColumn()} width={historyColumnWidth.change} overflow="truncate">
-          {sentence}
+        <TableCell
+          className={changeColumn()}
+          width={historyColumnWidth.change}
+          overflow={tags == null ? "truncate" : undefined}
+        >
+          {sentence !== "" && sentence}
+          {tags != null && (
+            <AssetTagChangeTable added={tags.added} removed={tags.removed} />
+          )}
         </TableCell>
       </TableRow>
       {expanded && (
         <TableRow>
           <TableCell colSpan={3}>
-            <AssetChangeDiff before={event.before} after={event.after} label={sentence} />
+            <AssetChangeDiff before={event.before} after={event.after} label={label} />
           </TableCell>
         </TableRow>
       )}
     </>
   );
+}
+
+function AssetTagChangeTable({ added, removed }: {
+  added: readonly string[];
+  removed: readonly string[];
+}) {
+  const { t } = useTranslation("organizations/assets");
+  const { root, header, cell } = assetTagChangeTableStyle();
+  const columns = [
+    added.length > 0
+      ? {
+          key: "added",
+          title: t("details.history.headings.added"),
+          names: added,
+        }
+      : null,
+    removed.length > 0
+      ? {
+          key: "removed",
+          title: t("details.history.headings.removed"),
+          names: removed,
+        }
+      : null,
+  ].filter(column => column != null);
+  const rowCount = Math.max(added.length, removed.length);
+
+  return (
+    <table className={root()}>
+      <thead>
+        <tr>
+          {columns.map(column => (
+            <th key={column.key} scope="col" className={header()}>
+              {column.title}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {Array.from({ length: rowCount }, (_, index) => (
+          <tr key={index}>
+            {columns.map(column => (
+              <td key={column.key} className={cell()}>
+                {column.names[index] ?? ""}
+              </td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function tagChangeName(
+  tags: { added: readonly string[]; removed: readonly string[] },
+  translate: (key: string) => string,
+  other: string,
+): string {
+  const parts: string[] = [];
+  if (other !== "") {
+    parts.push(other);
+  }
+  if (tags.added.length > 0) {
+    parts.push(`${translate("details.history.headings.added")} ${tags.added.join(", ")}`);
+  }
+  if (tags.removed.length > 0) {
+    parts.push(`${translate("details.history.headings.removed")} ${tags.removed.join(", ")}`);
+  }
+  return parts.join(". ");
 }
 
 function AssetChangeDiff({ before, after, label }: {
@@ -117,39 +195,6 @@ function AssetChangeDiff({ before, after, label }: {
       ))}
     </pre>
   );
-}
-
-function changeSentence(
-  summary: AssetChangeSentence,
-  translate: (key: string, values?: Record<string, string>) => string,
-): string {
-  if (summary.kind === "created") {
-    return translate("details.history.sentences.created");
-  }
-
-  if (summary.kind === "recorded") {
-    return translate("details.history.sentences.recorded");
-  }
-
-  const changes = summary.clauses.map(clause => clauseSentence(clause, translate)).join(", ");
-  if (summary.kind === "deactivated") {
-    return changes === ""
-      ? translate("details.history.sentences.deactivated")
-      : translate("details.history.sentences.deactivatedMore", { changes });
-  }
-
-  return changes;
-}
-
-function clauseSentence(
-  clause: AssetChangeClause,
-  translate: (key: string, values?: Record<string, string>) => string,
-): string {
-  return translate(`details.history.sentences.${clause.change}`, {
-    field: translate(`details.history.fields.${clause.field}`, {
-      defaultValue: clause.field.replaceAll("_", " "),
-    }),
-  });
 }
 
 function lineMark(kind: ChangeDiffKind): string {

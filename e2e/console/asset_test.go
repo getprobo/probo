@@ -515,8 +515,79 @@ func TestAsset_ChangeHistory(t *testing.T) {
 	}
 }
 
+func TestAsset_TagChangeHistory(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	profileID := factory.CreateUser(owner)
+
+	const createQuery = `
+		mutation($input: CreateAssetInput!) {
+			createAsset(input: $input) {
+				assetEdge { node { id } }
+			}
+		}
+	`
+
+	var created struct {
+		CreateAsset struct {
+			AssetEdge struct {
+				Node struct {
+					ID string `json:"id"`
+				} `json:"node"`
+			} `json:"assetEdge"`
+		} `json:"createAsset"`
+	}
+
+	err := owner.Execute(createQuery, map[string]any{
+		"input": map[string]any{
+			"organizationId":  owner.GetOrganizationID().String(),
+			"name":            "Tagged asset",
+			"amount":          1,
+			"ownerId":         profileID,
+			"assetType":       "VIRTUAL",
+			"dataTypesStored": "None",
+		},
+	}, &created)
+	require.NoError(t, err)
+
+	assetID := created.CreateAsset.AssetEdge.Node.ID
+	tagName := "Environment:prod"
+	tagID := createTag(t, owner, tagName)
+
+	attached := attachTag(t, owner, assetID, tagID)
+	assert.Equal(t, tagID, attached.AttachTag.Tag.ID)
+
+	events := listAssetChangeEvents(t, owner, assetID)
+	require.Len(t, events, 2)
+	assert.Equal(t, "UPDATED", events[0].ChangeType)
+	require.NotNil(t, events[0].After)
+	assert.Contains(t, *events[0].After, tagName)
+	require.NotNil(t, events[0].Actor)
+
+	attachTag(t, owner, assetID, tagID)
+	assert.Len(t, listAssetChangeEvents(t, owner, assetID), 2)
+
+	detached := detachTag(t, owner, assetID, tagID)
+	assert.True(t, detached.DetachTag.Detached)
+
+	events = listAssetChangeEvents(t, owner, assetID)
+	require.Len(t, events, 3)
+	assert.Equal(t, "UPDATED", events[0].ChangeType)
+	require.NotNil(t, events[0].Before)
+	assert.Contains(t, *events[0].Before, tagName)
+	require.NotNil(t, events[0].After)
+	assert.NotContains(t, *events[0].After, tagName)
+	require.NotNil(t, events[0].Actor)
+
+	missed := detachTag(t, owner, assetID, tagID)
+	assert.False(t, missed.DetachTag.Detached)
+	assert.Len(t, listAssetChangeEvents(t, owner, assetID), 3)
+}
+
 type assetChangeEventNode struct {
 	ChangeType string  `json:"changeType"`
+	Before     *string `json:"before"`
 	After      *string `json:"after"`
 	Actor      *struct {
 		ID string `json:"id"`
@@ -531,7 +602,7 @@ func listAssetChangeEvents(t *testing.T, owner *testutil.Client, assetID string)
 			node(id: $id) {
 				... on Asset {
 					changeEvents(first: 20) {
-						edges { node { changeType after actor { id } } }
+						edges { node { changeType before after actor { id } } }
 					}
 				}
 			}

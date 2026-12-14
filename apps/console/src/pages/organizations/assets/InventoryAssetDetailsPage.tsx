@@ -50,9 +50,6 @@ export const inventoryAssetDetailsPageQuery = graphql`
         id
         name
         assetType
-        status
-        canUpdate: permission(action: "core:asset:update")
-        canDelete: permission(action: "core:asset:delete")
         organization @required(action: THROW) {
           id
         }
@@ -74,6 +71,7 @@ const restoreAssetMutation = graphql`
       asset {
         id
         status
+        ...AssetChangeHistory_asset
       }
     }
   }
@@ -131,9 +129,6 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
   const fromDeactivated = isDeactivatedOrigin(searchParams.get("view"))
     || isDeactivatedOrigin(searchParams.get("from"));
   const organizationId = asset.organization.id;
-  const deactivated = asset.status === "DEACTIVATED";
-  const canUpdate = asset.canUpdate ?? false;
-  const canDelete = asset.canDelete ?? false;
   const { root, back, header, intro, title, sections } = inventoryAssetsPage();
   function leaveWithoutPrompt(action: () => void) {
     skipBlock.current = true;
@@ -207,21 +202,19 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
           key={draftKey}
           assetKey={asset}
           onDirtyChange={setDirty}
-          onDeactivate={!deactivated && canDelete ? () => setDeactivateOpen(true) : undefined}
-          onRestore={deactivated && canUpdate
-            ? () => {
-                void restoreAsset({
-                  variables: { input: { id: asset.id, status: "ACTIVE" } },
-                }).then(() => {
-                  leaveWithoutPrompt(() => {
-                    setSearchParams(
-                      previous => new URLSearchParams(assetListSearch(previous, false)),
-                      { replace: true },
-                    );
-                  });
-                }).catch(() => {});
-              }
-            : undefined}
+          onDeactivate={() => setDeactivateOpen(true)}
+          onRestore={() => {
+            void restoreAsset({
+              variables: { input: { id: asset.id, status: "ACTIVE" } },
+            }).then(() => {
+              leaveWithoutPrompt(() => {
+                setSearchParams(
+                  previous => new URLSearchParams(assetListSearch(previous, false)),
+                  { replace: true },
+                );
+              });
+            }).catch(() => {});
+          }}
           restoring={isRestoring}
         />
         <InventoryAssetConfiguration assetKey={asset} />

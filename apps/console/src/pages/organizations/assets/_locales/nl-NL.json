@@ -137,6 +137,11 @@
     "tagOverflow_other": "Nog {{count}} tags",
     "tagOverflowWithNames_one": "Nog {{count}} tag: {{names}}",
     "tagOverflowWithNames_other": "Nog {{count}} tags: {{names}}",
+    "join": {
+      "pair": "{{first}} en {{second}}",
+      "earlier": "{{earlier}}, {{next}}",
+      "last": "{{earlier}} en {{last}}"
+    },
     "sync": {
       "label": {
         "QUEUED": "In wachtrij",
@@ -241,7 +246,14 @@
         "recorded": "Wijziging vastgelegd",
         "changed": "{{field}} gewijzigd",
         "added": "{{field}} toegevoegd",
-        "removed": "{{field}} verwijderd"
+        "removed": "{{field}} verwijderd",
+        "changedUnknown": "Een veld gewijzigd",
+        "addedUnknown": "Een veld toegevoegd",
+        "removedUnknown": "Een veld verwijderd"
+      },
+      "headings": {
+        "added": "Toegevoegd",
+        "removed": "Verwijderd"
       },
       "fields": {
         "name": "Naam",
@@ -251,7 +263,7 @@
         "data_types_stored": "Gegevenstypen",
         "third_party_ids": "Derde partijen",
         "business_function_ids": "Bedrijfsfuncties",
-        "tags": "Labels",
+        "tags": "Tags",
         "kind": "Soort",
         "region": "Regio",
         "external_id": "Externe ID",

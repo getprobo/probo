@@ -65,6 +65,13 @@ type (
 		BusinessFunctions *AssetLinkChange
 		RecordLastSeen    bool
 	}
+
+	// AssetTagChange is one tag added to or removed from an asset.
+	AssetTagChange struct {
+		AssetID gid.GID
+		Name    string
+		Added   bool
+	}
 )
 
 func (e AssetChangeEvent) CursorKey(orderBy AssetChangeEventOrderField) page.CursorKey {
@@ -361,6 +368,117 @@ FROM unnest(
 	}
 
 	return nil
+}
+
+// assetTagChangePayload is one side of a tag history row. Names stay a list
+// so the history sentence can show each tag without joining them.
+type assetTagChangePayload struct {
+	Tags []string `json:"tags,omitempty"`
+}
+
+// NewAssetTagChangeEvents builds one updated event per asset. Names added
+// and removed in the same save share that row. An empty name is skipped.
+// Adding and removing the same name cancels, and a save that changes
+// nothing produces no row.
+func NewAssetTagChangeEvents(
+	tenantID gid.TenantID,
+	organizationID gid.GID,
+	changes []AssetTagChange,
+	syncID *gid.GID,
+	actorID *gid.GID,
+	observedAt time.Time,
+) (AssetChangeEvents, error) {
+	type tagSides struct {
+		added   []string
+		removed []string
+	}
+
+	order := make([]gid.GID, 0)
+	byAsset := make(map[gid.GID]*tagSides)
+
+	for _, change := range changes {
+		if change.Name == "" {
+			continue
+		}
+
+		sides, ok := byAsset[change.AssetID]
+		if !ok {
+			sides = &tagSides{}
+			byAsset[change.AssetID] = sides
+			order = append(order, change.AssetID)
+		}
+
+		if change.Added {
+			sides.added = noteTagName(sides.added, &sides.removed, change.Name)
+
+			continue
+		}
+
+		sides.removed = noteTagName(sides.removed, &sides.added, change.Name)
+	}
+
+	events := make(AssetChangeEvents, 0, len(order))
+
+	for _, assetID := range order {
+		sides := byAsset[assetID]
+		if len(sides.added) == 0 && len(sides.removed) == 0 {
+			continue
+		}
+
+		before, err := marshalTagChangePayload(sides.removed)
+		if err != nil {
+			return nil, err
+		}
+
+		after, err := marshalTagChangePayload(sides.added)
+		if err != nil {
+			return nil, err
+		}
+
+		events = append(events, &AssetChangeEvent{
+			ID:             gid.New(tenantID, AssetChangeEventEntityType),
+			OrganizationID: organizationID,
+			AssetID:        assetID,
+			ObservedAt:     observedAt,
+			AssetSyncID:    syncID,
+			ActorID:        actorID,
+			ChangeType:     AssetChangeTypeUpdated,
+			Before:         before,
+			After:          after,
+		})
+	}
+
+	return events, nil
+}
+
+// noteTagName records name on this side. The same name already on the other
+// side cancels, and a repeated name is recorded once.
+func noteTagName(side []string, other *[]string, name string) []string {
+	index := slices.Index(*other, name)
+	if index >= 0 {
+		*other = slices.Delete(*other, index, index+1)
+
+		return side
+	}
+
+	if slices.Contains(side, name) {
+		return side
+	}
+
+	return append(side, name)
+}
+
+func marshalTagChangePayload(names []string) (json.RawMessage, error) {
+	if len(names) == 0 {
+		return json.RawMessage(`{}`), nil
+	}
+
+	encoded, err := json.Marshal(assetTagChangePayload{Tags: names})
+	if err != nil {
+		return nil, fmt.Errorf("cannot encode asset tag change: %w", err)
+	}
+
+	return encoded, nil
 }
 
 func DiscoveredAssetChangeEvents(

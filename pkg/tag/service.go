@@ -59,11 +59,13 @@ type (
 	AttachRequest struct {
 		ResourceID gid.GID
 		TagID      gid.GID
+		IdentityID *gid.GID
 	}
 
 	DetachRequest struct {
 		ResourceID gid.GID
 		TagID      gid.GID
+		IdentityID *gid.GID
 	}
 
 	AttachResult struct {
@@ -431,6 +433,20 @@ func (s *Service) Attach(
 				return fmt.Errorf("cannot refresh search tag vector: %w", err)
 			}
 
+			if err := recordAssetTagChange(
+				ctx,
+				tx,
+				scope,
+				req.ResourceID,
+				tag.OrganizationID,
+				tag.Name,
+				true,
+				req.IdentityID,
+				assignment.CreatedAt,
+			); err != nil {
+				return err
+			}
+
 			return nil
 		},
 	)
@@ -478,6 +494,20 @@ func (s *Service) Detach(
 
 				if err := coredata.RefreshSearchTagVector(ctx, tx, req.ResourceID); err != nil {
 					return fmt.Errorf("cannot refresh search tag vector: %w", err)
+				}
+
+				if err := recordAssetTagChange(
+					ctx,
+					tx,
+					scope,
+					req.ResourceID,
+					tag.OrganizationID,
+					tag.Name,
+					false,
+					req.IdentityID,
+					time.Now(),
+				); err != nil {
+					return err
 				}
 			case !errors.Is(err, coredata.ErrResourceNotFound):
 				return fmt.Errorf("cannot detach tag: %w", err)
@@ -846,4 +876,76 @@ func (s *Service) CountAssignmentsForTagID(
 	}
 
 	return count, nil
+}
+
+func recordAssetTagChange(
+	ctx context.Context,
+	conn pg.Tx,
+	scope coredata.Scoper,
+	resourceID gid.GID,
+	organizationID gid.GID,
+	tagName string,
+	added bool,
+	identityID *gid.GID,
+	observedAt time.Time,
+) error {
+	if resourceID.EntityType() != coredata.AssetEntityType {
+		return nil
+	}
+
+	actorID, err := actorProfileID(ctx, conn, scope, identityID, organizationID)
+	if err != nil {
+		return err
+	}
+
+	events, err := coredata.NewAssetTagChangeEvents(
+		scope.GetTenantID(),
+		organizationID,
+		[]coredata.AssetTagChange{{
+			AssetID: resourceID,
+			Name:    tagName,
+			Added:   added,
+		}},
+		nil,
+		actorID,
+		observedAt,
+	)
+	if err != nil {
+		return err
+	}
+
+	if err := events.Insert(ctx, conn, scope); err != nil {
+		return fmt.Errorf("cannot insert asset tag change event: %w", err)
+	}
+
+	return nil
+}
+
+func actorProfileID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	identityID *gid.GID,
+	organizationID gid.GID,
+) (*gid.GID, error) {
+	if identityID == nil {
+		return nil, nil
+	}
+
+	profile := &coredata.MembershipProfile{}
+	if err := profile.LoadByIdentityIDAndOrganizationID(
+		ctx,
+		conn,
+		scope,
+		*identityID,
+		organizationID,
+	); err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, nil
+		}
+
+		return nil, fmt.Errorf("cannot load actor profile: %w", err)
+	}
+
+	return &profile.ID, nil
 }

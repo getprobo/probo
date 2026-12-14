@@ -21,6 +21,8 @@
 import type { TagListProps } from "@probo/ui/src/v2/TagList/TagList";
 import type { TFunction } from "i18next";
 
+import { joinPhrases } from "./joinPhrases";
+
 // Names the kit list and its overflow. The page owns the copy; the kit
 // only receives the strings its API asks for.
 export function assetTagListLabels(
@@ -31,7 +33,10 @@ export function assetTagListLabels(
     overflowHeader: count => t("list.tagOverflow", { count }),
     overflowTrigger: (count, names) => t("list.tagOverflowWithNames", {
       count,
-      names: names.join(", "),
+      names: joinPhrases(
+        (key, values) => t(key, values),
+        names,
+      ),
     }),
   };
 }

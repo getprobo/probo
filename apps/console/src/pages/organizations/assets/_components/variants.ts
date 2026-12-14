@@ -37,6 +37,8 @@ export const inventoryAssetsPage = tv({
     // checking a row does not change the line's height or push the buttons.
     selectionCount: "inline-grid h-8 shrink-0 items-center whitespace-nowrap tabular-nums",
     selectionSwitch: "inline-grid",
+    selectionButton: "relative",
+    selectionSpinner: "pointer-events-none absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 animate-spin",
     selectionSizer: "invisible col-start-1 row-start-1 whitespace-nowrap",
     selectionValue: "col-start-1 row-start-1 whitespace-nowrap",
     tableFilters: "flex flex-wrap items-center justify-end gap-2",
@@ -71,7 +73,28 @@ export const assetChangeHistory = tv({
     // The sentence is the only flexible column. width 100% takes the
     // leftover after the date and actor, and max-w-0 lets a long
     // sentence ellipsize instead of opening a gap.
-    changeColumn: "min-w-0 max-w-0 overflow-hidden",
+    changeColumn: "min-w-0",
+  },
+  variants: {
+    tags: {
+      true: {
+        changeColumn: "whitespace-normal",
+      },
+      false: {
+        changeColumn: "max-w-0 overflow-hidden",
+      },
+    },
+  },
+  defaultVariants: {
+    tags: false,
+  },
+});
+
+export const assetTagChangeTable = tv({
+  slots: {
+    root: "w-full border-collapse text-left",
+    header: "pb-1 pr-6 text-left text-1 font-medium text-sand-11",
+    cell: "py-0.5 pr-6 align-top text-sand-12",
   },
 });
 
@@ -165,6 +188,9 @@ export const assetListRow = tv({
     link: "block min-w-0",
     owner: "flex min-w-0 items-center gap-2",
     badgeTrigger: "inline-flex",
+    // The badge's caps sit about a pixel above the size-6 title.
+    syncBadge: "inline-flex translate-y-px",
+    syncTooltip: "max-w-64",
     status: "uppercase",
     nameColumn: "min-w-0 max-w-0 overflow-hidden",
     tagsColumn: "max-w-0 overflow-hidden",
