@@ -179,7 +179,7 @@ export const EmailLayout = ({
             </tbody>
           </table>
 
-          {/* Single Flat Probo v2 Card (rounded-5 = 12px, border-sand-a3, zero shadow) */}
+          {/* Single Flat Probo v2 Card (rounded-4 = 8px, border-sand-a3, zero shadow) */}
           <table
             role="presentation"
             cellPadding={0}
@@ -294,7 +294,7 @@ const cardContainer: React.CSSProperties = {
   width: '100%',
   backgroundColor: '#fdfdfc',
   border: '1px solid #e9e8e3',
-  borderRadius: '12px',
+  borderRadius: '8px',
   borderCollapse: 'separate',
   borderSpacing: 0,
   overflow: 'hidden',
@@ -335,7 +335,7 @@ export const button: React.CSSProperties = {
   backgroundColor: '#71624b',
   color: '#ffffff',
   textDecoration: 'none',
-  borderRadius: '6px',
+  borderRadius: '4px',
   fontWeight: '500',
   fontSize: '14px',
   lineHeight: '20px',
