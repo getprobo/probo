@@ -81,7 +81,7 @@ func (r *frameworkResolver) Audits(ctx context.Context, obj *types.Framework, fi
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewAuditConnection(auditPage, r, obj.ID), nil
+	return types.NewAuditConnection(auditPage, r, obj.ID, nil), nil
 }
 
 // Controls is the resolver for the controls field.

@@ -300,7 +300,7 @@ func (r *auditConnectionResolver) TotalCount(ctx context.Context, obj *types.Aud
 
 	switch obj.Resolver.(type) {
 	case *organizationResolver:
-		count, err := r.probo.Audits.CountForOrganizationID(ctx, scope, obj.ParentID)
+		count, err := r.probo.Audits.CountForOrganizationID(ctx, scope, obj.ParentID, obj.Filter)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count audits", log.Error(err))
 			return nil, gqlx.Internal(ctx)

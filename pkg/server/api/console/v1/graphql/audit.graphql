@@ -144,6 +144,10 @@ input AuditOrder
     field: AuditOrderField!
 }
 
+input AuditFilter {
+    auditProgramId: ID
+}
+
 input FindingOrder {
     field: FindingOrderField!
     direction: OrderDirection!

@@ -681,17 +681,21 @@ func (s AuditService) Delete(
 }
 
 func (s AuditService) ListForOrganizationID(
-	ctx context.Context, scope coredata.Scoper,
+	ctx context.Context,
+	scope coredata.Scoper,
 	organizationID gid.GID,
 	cursor *page.Cursor[coredata.AuditOrderField],
+	filter *coredata.AuditFilter,
 ) (*page.Page[*coredata.Audit, coredata.AuditOrderField], error) {
 	var audits coredata.Audits
+
+	if filter == nil {
+		filter = coredata.NewAuditFilter()
+	}
 
 	err := s.svc.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
-			filter := coredata.NewAuditFilter()
-
 			err := audits.LoadByOrganizationID(ctx, conn, scope, organizationID, cursor, filter)
 			if err != nil {
 				return fmt.Errorf("cannot load audits: %w", err)
@@ -708,17 +712,23 @@ func (s AuditService) ListForOrganizationID(
 }
 
 func (s AuditService) CountForOrganizationID(
-	ctx context.Context, scope coredata.Scoper,
+	ctx context.Context,
+	scope coredata.Scoper,
 	organizationID gid.GID,
+	filter *coredata.AuditFilter,
 ) (int, error) {
 	var count int
+
+	if filter == nil {
+		filter = coredata.NewAuditFilter()
+	}
 
 	err := s.svc.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) (err error) {
 			audits := coredata.Audits{}
 
-			count, err = audits.CountByOrganizationID(ctx, conn, scope, organizationID)
+			count, err = audits.CountByOrganizationID(ctx, conn, scope, organizationID, filter)
 			if err != nil {
 				return fmt.Errorf("cannot count audits: %w", err)
 			}

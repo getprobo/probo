@@ -218,6 +218,7 @@ type Organization implements Node {
         last: Int
         before: CursorKey
         orderBy: AuditOrder
+        filter: AuditFilter
     ): AuditConnection @goField(forceResolver: true)
 
     auditPrograms(

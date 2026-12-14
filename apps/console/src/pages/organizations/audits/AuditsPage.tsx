@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
+import { ArrowsClockwiseIcon, PlusIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
@@ -31,7 +31,7 @@ import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
 import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { Heading } from "@probo/ui/src/v2/typography/Heading";
 import { Text } from "@probo/ui/src/v2/typography/Text";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useDropzone } from "react-dropzone";
 import { useTranslation } from "react-i18next";
 import {
@@ -40,7 +40,7 @@ import {
   usePaginationFragment,
   usePreloadedQuery,
 } from "react-relay";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 
 import type { AuditGraphListQuery } from "#/__generated__/core/AuditGraphListQuery.graphql";
 import type {
@@ -51,7 +51,7 @@ import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { auditsQuery } from "../../../hooks/graph/AuditGraph";
 
 import { AuditListItem } from "./_components/AuditListItem";
-import { AuditsTabs } from "./_components/AuditsTabs";
+import { AuditProgramFilterSelect } from "./_components/AuditProgramFilterSelect";
 
 const PAGE_SIZE = 10;
 
@@ -61,6 +61,7 @@ const paginatedAuditsFragment = graphql`
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 10 }
     orderBy: { type: "AuditOrder", defaultValue: null }
+    filter: { type: "AuditFilter", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
@@ -71,6 +72,7 @@ const paginatedAuditsFragment = graphql`
       last: $last
       before: $before
       orderBy: $orderBy
+      filter: $filter
     ) @connection(key: "AuditsPage_audits") @required(action: THROW) {
       __id
       edges {
@@ -102,9 +104,48 @@ export default function AuditsPage(props: Props) {
     paginatedAuditsFragment,
     data.node as AuditsPageFragment$key,
   );
-  const { hasNext, isLoadingNext, loadNext } = pagination;
+  const { hasNext, isLoadingNext, loadNext, refetch } = pagination;
   const audits = pagination.data.audits?.edges?.map(edge => edge.node) ?? [];
   const connectionId = pagination.data.audits.__id;
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const auditProgramId = searchParams.get("auditProgramId") || null;
+  const [isPending, startTransition] = useTransition();
+  const isInitialRender = useRef(true);
+
+  const setAuditProgramId = useCallback(
+    (value: string | null) => {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          if (value) {
+            next.set("auditProgramId", value);
+          } else {
+            next.delete("auditProgramId");
+          }
+          return next;
+        },
+        { replace: true },
+      );
+    },
+    [setSearchParams],
+  );
+
+  useEffect(() => {
+    if (isInitialRender.current) {
+      isInitialRender.current = false;
+      if (!auditProgramId) return;
+    }
+
+    startTransition(() => {
+      refetch(
+        {
+          filter: auditProgramId ? { auditProgramId } : null,
+        },
+        { fetchPolicy: "network-only" },
+      );
+    });
+  }, [auditProgramId, refetch]);
 
   usePageTitle(t("auditsPage.title"));
 
@@ -113,6 +154,8 @@ export default function AuditsPage(props: Props) {
   );
 
   const canCreateAudit = data.node.canCreateAudit;
+  const canListAuditPrograms = data.node.canListAuditPrograms;
+  const programsPath = `/organizations/${organizationId}/governance/audits/programs`;
   const [isDragging, setIsDragging] = useState(false);
   const dragCounterRef = useRef(0);
 
@@ -207,45 +250,73 @@ export default function AuditsPage(props: Props) {
             {t("auditsPage.description")}
           </Text>
         </div>
-        {canCreateAudit && (
-          <ButtonLink to={newAuditPath} iconStart={<PlusIcon />}>
-            {t("auditsPage.actions.addAudit")}
-          </ButtonLink>
-        )}
-      </div>
-      <AuditsTabs organizationKey={data.node} />
-      <Table variant="surface">
-        <TableHeader>
-          <TableRow>
-            <TableColumnHeaderCell>{t("auditsPage.columns.name")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("auditsPage.columns.framework")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("auditsPage.columns.state")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("auditsPage.columns.auditPeriod")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("auditsPage.columns.validityPeriod")}</TableColumnHeaderCell>
-            <TableColumnHeaderCell>{t("auditsPage.columns.report")}</TableColumnHeaderCell>
-            {hasAnyAction && <TableColumnHeaderCell />}
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {audits.length === 0 && (
-            <TableRow>
-              <TableCell colSpan={hasAnyAction ? 7 : 6} className="py-8 text-center">
-                <Text size={2} color="neutral">
-                  {t("auditsPage.empty")}
-                </Text>
-              </TableCell>
-            </TableRow>
+        <div className="flex items-center gap-2">
+          {canListAuditPrograms && (
+            <ButtonLink
+              to={programsPath}
+              variant="soft"
+              color="neutral"
+              iconStart={<ArrowsClockwiseIcon />}
+            >
+              {t("auditsPage.actions.programs")}
+            </ButtonLink>
           )}
-          {audits.map(entry => (
-            <AuditListItem
-              key={entry.id}
-              auditKey={entry}
-              connectionId={connectionId}
-              hasAnyAction={hasAnyAction}
+          {canCreateAudit && (
+            <ButtonLink to={newAuditPath} iconStart={<PlusIcon />}>
+              {t("auditsPage.actions.addAudit")}
+            </ButtonLink>
+          )}
+        </div>
+      </div>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <div className="w-64 shrink-0">
+            <AuditProgramFilterSelect
+              organizationId={organizationId}
+              value={auditProgramId}
+              onChange={setAuditProgramId}
             />
-          ))}
-        </TableBody>
-      </Table>
+          </div>
+        </div>
+        <div
+          aria-busy={isPending}
+          className={`transition-opacity ${isPending ? "opacity-60" : ""}`}
+        >
+          <Table variant="surface">
+            <TableHeader>
+              <TableRow>
+                <TableColumnHeaderCell>{t("auditsPage.columns.name")}</TableColumnHeaderCell>
+                <TableColumnHeaderCell>{t("auditsPage.columns.framework")}</TableColumnHeaderCell>
+                <TableColumnHeaderCell>{t("auditsPage.columns.program")}</TableColumnHeaderCell>
+                <TableColumnHeaderCell>{t("auditsPage.columns.state")}</TableColumnHeaderCell>
+                <TableColumnHeaderCell>{t("auditsPage.columns.auditPeriod")}</TableColumnHeaderCell>
+                <TableColumnHeaderCell>{t("auditsPage.columns.validityPeriod")}</TableColumnHeaderCell>
+                <TableColumnHeaderCell>{t("auditsPage.columns.report")}</TableColumnHeaderCell>
+                {hasAnyAction && <TableColumnHeaderCell />}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {audits.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={hasAnyAction ? 8 : 7} className="py-8 text-center">
+                    <Text size={2} color="neutral">
+                      {auditProgramId ? t("auditsPage.emptyFiltered") : t("auditsPage.empty")}
+                    </Text>
+                  </TableCell>
+                </TableRow>
+              )}
+              {audits.map(entry => (
+                <AuditListItem
+                  key={entry.id}
+                  auditKey={entry}
+                  connectionId={connectionId}
+                  hasAnyAction={hasAnyAction}
+                />
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      </div>
       {hasNext && (
         <Button
           variant="soft"

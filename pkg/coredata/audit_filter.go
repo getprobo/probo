@@ -29,6 +29,7 @@ type (
 	AuditFilter struct {
 		compliancePortalVisibilities []CompliancePortalVisibility
 		compliancePortalID           *gid.GID
+		auditProgramID               *gid.GID
 	}
 )
 
@@ -57,10 +58,18 @@ func (f *AuditFilter) WithCompliancePortalVisibilities(visibilities ...Complianc
 	return f
 }
 
+func (f *AuditFilter) WithAuditProgramID(auditProgramID gid.GID) *AuditFilter {
+	clone := *f
+	clone.auditProgramID = &auditProgramID
+
+	return &clone
+}
+
 func (f *AuditFilter) SQLArguments() pgx.NamedArgs {
 	args := pgx.NamedArgs{
 		"compliance_portal_id":           nil,
 		"compliance_portal_visibilities": nil,
+		"audit_program_id":               nil,
 	}
 
 	if f.compliancePortalID != nil {
@@ -74,6 +83,10 @@ func (f *AuditFilter) SQLArguments() pgx.NamedArgs {
 		}
 
 		args["compliance_portal_visibilities"] = visibilities
+	}
+
+	if f.auditProgramID != nil {
+		args["audit_program_id"] = *f.auditProgramID
 	}
 
 	return args
@@ -96,6 +109,11 @@ func (f *AuditFilter) SQLFragment() string {
 			)
 		WHEN @compliance_portal_visibilities::compliance_portal_visibility[] IS NOT NULL THEN
 			FALSE
+		ELSE TRUE
+	END
+	AND CASE
+		WHEN @audit_program_id::text IS NOT NULL THEN
+			audits.audit_program_id = @audit_program_id
 		ELSE TRUE
 	END
 )`

@@ -112,7 +112,7 @@ func (r *auditProgramResolver) Audits(ctx context.Context, obj *types.AuditProgr
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewAuditConnection(p, r, obj.ID), nil
+	return types.NewAuditConnection(p, r, obj.ID, nil), nil
 }
 
 // Permission is the resolver for the permission field.

@@ -3263,9 +3263,16 @@
       "audits": "Audits",
       "programs": "Programmes"
     },
+    "filters": {
+      "allPrograms": "Tous les programmes",
+      "filterByProgram": "Filtrer par programme d’audit",
+      "loadingPrograms": "Chargement des programmes…",
+      "unknownProgram": "Programme sélectionné"
+    },
     "title": "Audits",
     "description": "Gérez les audits de conformité de votre organisation et suivez leur progression.",
     "empty": "Aucun audit pour le moment.",
+    "emptyFiltered": "Aucun audit trouvé.",
     "errors": {
       "unsupportedFileType": {
         "title": "Type de fichier non pris en charge",
@@ -3275,11 +3282,13 @@
     "dropzoneOverlay": "Déposez un PDF pour créer un audit avec un rapport",
     "actions": {
       "addAudit": "Ajouter un audit",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "programs": "Programmes"
     },
     "columns": {
       "name": "Nom",
       "framework": "Référentiels",
+      "program": "Programme",
       "state": "État",
       "auditPeriod": "Période d’audit",
       "validityPeriod": "Période de validité",

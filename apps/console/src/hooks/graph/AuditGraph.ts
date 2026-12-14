@@ -32,8 +32,8 @@ export const auditsQuery = graphql`
     node(id: $organizationId) {
       ... on Organization {
         canCreateAudit: permission(action: "core:audit:create")
+        canListAuditPrograms: permission(action: "core:audit-program:list")
         ...AuditsPageFragment
-        ...AuditsTabs_organization
       }
     }
   }

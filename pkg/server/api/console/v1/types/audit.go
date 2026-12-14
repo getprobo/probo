@@ -42,6 +42,7 @@ type (
 
 		Resolver any
 		ParentID gid.GID
+		Filter   *coredata.AuditFilter
 	}
 )
 
@@ -83,6 +84,7 @@ func NewAuditConnection(
 	p *page.Page[*coredata.Audit, coredata.AuditOrderField],
 	parentType any,
 	parentID gid.GID,
+	filter *coredata.AuditFilter,
 ) *AuditConnection {
 	edges := make([]*AuditEdge, len(p.Data))
 	for i, audit := range p.Data {
@@ -95,6 +97,7 @@ func NewAuditConnection(
 
 		Resolver: parentType,
 		ParentID: parentID,
+		Filter:   filter,
 	}
 }
 

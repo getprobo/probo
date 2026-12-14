@@ -18,10 +18,11 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-import { PlusIcon } from "@phosphor-icons/react";
+import { CaretLeftIcon, PlusIcon } from "@phosphor-icons/react";
 import { usePageTitle } from "@probo/hooks";
 import { Button } from "@probo/ui/src/v2/Button/Button";
 import { ButtonLink } from "@probo/ui/src/v2/Button/ButtonLink";
+import { Link } from "@probo/ui/src/v2/Link/Link";
 import { Table } from "@probo/ui/src/v2/Table/Table";
 import { TableBody } from "@probo/ui/src/v2/Table/TableBody";
 import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
@@ -44,8 +45,6 @@ import type { AuditProgramsPageQuery } from "#/__generated__/core/AuditProgramsP
 import { useOrganizationId } from "#/hooks/useOrganizationId";
 import { NotFoundError } from "#/lib/relay/errors";
 
-import { AuditsTabs } from "../_components/AuditsTabs";
-
 import { AuditProgramListItem } from "./_components/AuditProgramListItem";
 
 const PAGE_SIZE = 20;
@@ -57,7 +56,6 @@ export const auditProgramsPageQuery = graphql`
       ... on Organization {
         canListAuditPrograms: permission(action: "core:audit-program:list")
         canCreateAuditProgram: permission(action: "core:audit-program:create")
-        ...AuditsTabs_organization
         ...AuditProgramsPage_auditPrograms
       }
     }
@@ -120,6 +118,16 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
 
   return (
     <div className="flex flex-col gap-6">
+      <Link
+        to={`/organizations/${organizationId}/governance/audits`}
+        size={2}
+        color="neutral"
+        underline={false}
+        iconStart={<CaretLeftIcon />}
+        className="self-start"
+      >
+        {t("auditsPage.title", { ns: "translation" })}
+      </Link>
       <div className="flex items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-2">
           <Heading level={1} size={6} weight="medium" highContrast>
@@ -135,7 +143,6 @@ export function AuditProgramsPage({ queryRef }: AuditProgramsPageProps) {
           </ButtonLink>
         )}
       </div>
-      <AuditsTabs organizationKey={organization} />
       <Table variant="surface">
         <TableHeader>
           <TableRow>

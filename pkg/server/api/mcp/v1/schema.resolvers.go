@@ -1532,7 +1532,12 @@ func (r *Resolver) ListAuditsTool(ctx context.Context, req *mcp.CallToolRequest,
 
 	cursor := types.NewCursor(input.Size, input.Cursor, pageOrderBy)
 
-	page, err := prb.Audits.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor)
+	auditFilter := coredata.NewAuditFilter()
+	if input.Filter != nil && input.Filter.AuditProgramID != nil {
+		auditFilter = auditFilter.WithAuditProgramID(*input.Filter.AuditProgramID)
+	}
+
+	page, err := prb.Audits.ListForOrganizationID(ctx, scope, input.OrganizationID, cursor, auditFilter)
 	if err != nil {
 		panic(fmt.Errorf("cannot list organization audits: %w", err))
 	}

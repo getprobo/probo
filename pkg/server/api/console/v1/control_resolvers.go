@@ -293,7 +293,7 @@ func (r *controlResolver) Audits(ctx context.Context, obj *types.Control, first 
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewAuditConnection(page, r, obj.ID), nil
+	return types.NewAuditConnection(page, r, obj.ID, nil), nil
 }
 
 // Obligations is the resolver for the obligations field.

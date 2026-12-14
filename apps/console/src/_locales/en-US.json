@@ -2106,15 +2106,22 @@
       "audits": "Audits",
       "programs": "Programs"
     },
+    "filters": {
+      "allPrograms": "All programs",
+      "filterByProgram": "Filter by audit program",
+      "loadingPrograms": "Loading programs…",
+      "unknownProgram": "Selected program"
+    },
     "title": "Audits",
     "description": "Manage your organization's compliance audits and their progress.",
     "empty": "No audits yet.",
+    "emptyFiltered": "No audits found.",
     "errors": {
       "unsupportedFileType": { "title": "Unsupported file type", "description": "Only PDF files are supported." }
     },
     "dropzoneOverlay": "Drop a PDF to create an audit with a report",
-    "actions": { "addAudit": "Add audit", "delete": "Delete" },
-    "columns": { "name": "Name", "framework": "Frameworks", "state": "State", "auditPeriod": "Audit period", "validityPeriod": "Validity period", "report": "Report" },
+    "actions": { "addAudit": "Add audit", "delete": "Delete", "programs": "Programs" },
+    "columns": { "name": "Name", "framework": "Frameworks", "program": "Program", "state": "State", "auditPeriod": "Audit period", "validityPeriod": "Validity period", "report": "Report" },
     "states": { "to_book": "To book", "audit_booked": "Audit booked", "not_started": "Not Started", "in_progress": "In Progress", "completed": "Completed", "rejected": "Rejected", "outdated": "Outdated" },
     "row": {
       "untitled": "Untitled",

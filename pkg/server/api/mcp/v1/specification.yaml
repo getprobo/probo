@@ -7450,6 +7450,14 @@ components:
         cursor:
           $ref: "#/components/schemas/CursorKey"
           description: Page cursor
+        filter:
+          type: object
+          properties:
+            audit_program_id:
+              anyOf:
+                - $ref: "#/components/schemas/GID"
+                - type: "null"
+              description: Filter by audit program ID. Null or omitted returns all audits.
 
     ListAuditsOutput:
       type: object

@@ -3258,9 +3258,16 @@
       "audits": "Audits",
       "programs": "Programma's"
     },
+    "filters": {
+      "allPrograms": "Alle programma's",
+      "filterByProgram": "Filteren op auditprogramma",
+      "loadingPrograms": "Programma's laden…",
+      "unknownProgram": "Geselecteerd programma"
+    },
     "title": "Audits",
     "description": "Beheer de compliance-audits van uw organisatie en hun voortgang.",
     "empty": "Nog geen audits.",
+    "emptyFiltered": "Geen audits gevonden.",
     "errors": {
       "unsupportedFileType": {
         "title": "Niet-ondersteund bestandstype",
@@ -3270,11 +3277,13 @@
     "dropzoneOverlay": "Sleep een PDF hierheen om een audit met rapport aan te maken",
     "actions": {
       "addAudit": "Audit toevoegen",
-      "delete": "Verwijderen"
+      "delete": "Verwijderen",
+      "programs": "Programma's"
     },
     "columns": {
       "name": "Naam",
       "framework": "Frameworks",
+      "program": "Programma",
       "state": "Status",
       "auditPeriod": "Auditperiode",
       "validityPeriod": "Geldigheidsperiode",

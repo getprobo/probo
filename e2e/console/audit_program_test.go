@@ -761,3 +761,77 @@ func TestAuditProgram_TenantIsolation(t *testing.T) {
 	)
 	testutil.AssertNodeNotAccessible(t, err, result.Node == nil, "audit program")
 }
+
+func TestAudit_FilterByAuditProgram(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+
+	frameworkID := factory.NewFramework(owner).Create()
+	programA := factory.NewAuditProgram(owner, frameworkID).WithName("Program A").Create()
+	programB := factory.NewAuditProgram(owner, frameworkID).WithName("Program B").Create()
+
+	auditA := factory.NewAudit(owner, frameworkID).WithName("Audit A").WithAuditProgramID(programA).Create()
+	_ = factory.NewAudit(owner, frameworkID).WithName("Audit B").WithAuditProgramID(programB).Create()
+	_ = factory.NewAudit(owner, frameworkID).WithName("Unlinked Audit").Create()
+
+	const listQuery = `
+		query($id: ID!, $filter: AuditFilter) {
+			node(id: $id) {
+				... on Organization {
+					audits(first: 20, filter: $filter) {
+						totalCount
+						edges {
+							node {
+								id
+							}
+						}
+					}
+				}
+			}
+		}
+	`
+
+	var filtered struct {
+		Node struct {
+			Audits struct {
+				TotalCount int `json:"totalCount"`
+				Edges      []struct {
+					Node struct {
+						ID string `json:"id"`
+					} `json:"node"`
+				} `json:"edges"`
+			} `json:"audits"`
+		} `json:"node"`
+	}
+
+	err := owner.Execute(
+		listQuery,
+		map[string]any{
+			"id":     owner.GetOrganizationID().String(),
+			"filter": map[string]any{"auditProgramId": programA},
+		},
+		&filtered,
+	)
+	require.NoError(t, err)
+	assert.Equal(t, 1, filtered.Node.Audits.TotalCount)
+	require.Len(t, filtered.Node.Audits.Edges, 1)
+	assert.Equal(t, auditA, filtered.Node.Audits.Edges[0].Node.ID)
+
+	var unfiltered struct {
+		Node struct {
+			Audits struct {
+				TotalCount int `json:"totalCount"`
+			} `json:"audits"`
+		} `json:"node"`
+	}
+
+	err = owner.Execute(
+		listQuery,
+		map[string]any{
+			"id": owner.GetOrganizationID().String(),
+		},
+		&unfiltered,
+	)
+	require.NoError(t, err)
+	assert.Equal(t, 3, unfiltered.Node.Audits.TotalCount)
+}

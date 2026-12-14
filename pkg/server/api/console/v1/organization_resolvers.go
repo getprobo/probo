@@ -431,7 +431,7 @@ func (r *organizationResolver) Data(ctx context.Context, obj *types.Organization
 }
 
 // Audits is the resolver for the audits field.
-func (r *organizationResolver) Audits(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AuditOrderBy) (*types.AuditConnection, error) {
+func (r *organizationResolver) Audits(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.AuditOrderBy, filter *types.AuditFilter) (*types.AuditConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionAuditList)
 	if err != nil {
 		return nil, err
@@ -451,13 +451,18 @@ func (r *organizationResolver) Audits(ctx context.Context, obj *types.Organizati
 
 	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-	page, err := r.probo.Audits.ListForOrganizationID(ctx, scope, obj.ID, cursor)
+	auditFilter := coredata.NewAuditFilter()
+	if filter != nil && filter.AuditProgramID != nil {
+		auditFilter = auditFilter.WithAuditProgramID(*filter.AuditProgramID)
+	}
+
+	page, err := r.probo.Audits.ListForOrganizationID(ctx, scope, obj.ID, cursor, auditFilter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot list organization audits", log.Error(err))
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewAuditConnection(page, r, obj.ID), nil
+	return types.NewAuditConnection(page, r, obj.ID, auditFilter), nil
 }
 
 // AuditPrograms is the resolver for the auditPrograms field.

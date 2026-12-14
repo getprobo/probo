@@ -256,3 +256,38 @@ func TestMCP_AuditProgram_PlanNextAudit(t *testing.T) {
 	errText := mc.CallToolExpectToolError("planAuditProgramNextAudit", map[string]any{"id": program.ID})
 	assert.Contains(t, errText, "open audit")
 }
+
+func TestMCP_ListAudits_FilterByAuditProgram(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	mc := testutil.NewMCPClient(t, owner)
+	orgID := owner.GetOrganizationID().String()
+	frameworkID := factory.CreateFramework(owner)
+
+	programA := factory.NewAuditProgram(owner, frameworkID).WithName("Program A").Create()
+	programB := factory.NewAuditProgram(owner, frameworkID).WithName("Program B").Create()
+
+	auditA := factory.NewAudit(owner, frameworkID).WithName("Audit A").WithAuditProgramID(programA).Create()
+	_ = factory.NewAudit(owner, frameworkID).WithName("Audit B").WithAuditProgramID(programB).Create()
+	_ = factory.NewAudit(owner, frameworkID).WithName("Unlinked Audit").Create()
+
+	var filtered struct {
+		Audits []mcpProgramAudit `json:"audits"`
+	}
+	mc.CallToolInto("listAudits", map[string]any{
+		"organization_id": orgID,
+		"filter": map[string]any{
+			"audit_program_id": programA,
+		},
+	}, &filtered)
+	require.Len(t, filtered.Audits, 1)
+	assert.Equal(t, auditA, filtered.Audits[0].ID)
+
+	var unfiltered struct {
+		Audits []mcpProgramAudit `json:"audits"`
+	}
+	mc.CallToolInto("listAudits", map[string]any{
+		"organization_id": orgID,
+	}, &unfiltered)
+	assert.Len(t, unfiltered.Audits, 3)
+}

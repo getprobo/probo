@@ -26,6 +26,7 @@ import { DropdownItem } from "@probo/ui/src/v2/Dropdown/DropdownItem";
 import { DropdownPopup } from "@probo/ui/src/v2/Dropdown/DropdownPopup";
 import { DropdownTrigger } from "@probo/ui/src/v2/Dropdown/DropdownTrigger";
 import { IconButton } from "@probo/ui/src/v2/IconButton/IconButton";
+import { Link } from "@probo/ui/src/v2/Link/Link";
 import { TableCell } from "@probo/ui/src/v2/Table/TableCell";
 import { TableLink } from "@probo/ui/src/v2/Table/TableLink";
 import { TableRow } from "@probo/ui/src/v2/Table/TableRow";
@@ -57,6 +58,10 @@ const auditListItemFragment = graphql`
     }
     reportFiles {
       id
+    }
+    auditProgram {
+      id
+      name
     }
     state
     ...AuditFrameworkNames_audit
@@ -109,6 +114,19 @@ export function AuditListItem({
         </TableRowHeaderCell>
         <TableCell>
           {frameworkLabel || t("auditsPage.row.unknownFramework")}
+        </TableCell>
+        <TableCell interactive={audit.auditProgram != null}>
+          {audit.auditProgram
+            ? (
+                <Link
+                  to={`/organizations/${organizationId}/governance/audits/programs/${audit.auditProgram.id}`}
+                  size={2}
+                  color="neutral"
+                >
+                  {audit.auditProgram.name}
+                </Link>
+              )
+            : "—"}
         </TableCell>
         <TableCell>
           <Badge color={getAuditStateBadgeColor(audit.state)}>
