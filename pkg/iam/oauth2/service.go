@@ -527,6 +527,11 @@ func (s *Service) RefreshToken(
 				return fmt.Errorf("cannot load refresh token: %w", err)
 			}
 
+			// Capture this before the identity lock. A concurrent rotation can
+			// commit while this request waits, and the later locked read then
+			// sees the token already revoked.
+			seenActive := previousRefreshToken.RevokedAt == nil
+
 			if err := identity.LoadByIDForUpdate(ctx, tx, previousRefreshToken.IdentityID); err != nil {
 				return fmt.Errorf("cannot lock identity: %w", err)
 			}
@@ -544,7 +549,7 @@ func (s *Service) RefreshToken(
 			}
 
 			if previousRefreshToken.RevokedAt != nil {
-				if concurrentRefreshReuse(&previousRefreshToken, waited, now) {
+				if concurrentRefreshReuse(&previousRefreshToken, waited, seenActive, now) {
 					tokenResources, err := refreshResources(requestedResources, previousRefreshToken.Resources)
 					if err != nil {
 						return err
@@ -752,12 +757,24 @@ func loadRefreshTokenForUpdate(
 	return false, err
 }
 
-func concurrentRefreshReuse(token *coredata.OAuth2RefreshToken, waited bool, now time.Time) bool {
+func concurrentRefreshReuse(
+	token *coredata.OAuth2RefreshToken,
+	waited bool,
+	seenActive bool,
+	now time.Time,
+) bool {
 	if token.ReplacedByID == nil || token.FamilyID == nil || token.RevokedAt == nil {
 		return false
 	}
 
-	if waited {
+	if waited || seenActive {
+		return true
+	}
+
+	// revoked_at is the rotating request's start time. A request that began
+	// before that rotation began overlapped it, even if it waited longer
+	// than the overlap window for the identity lock.
+	if !token.RevokedAt.Before(now) {
 		return true
 	}
 
