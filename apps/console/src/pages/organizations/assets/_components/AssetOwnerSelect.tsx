@@ -107,7 +107,14 @@ interface AssetOwnerSelectProps {
   disabled: boolean;
   label: string;
   emptyLabel: string;
-  onValueChange: (value: string | null) => void;
+  onValueChange: (
+    value: string | null,
+    owner: {
+      fullName: string;
+      emailAddress: string | null;
+      avatarUrl: string | null;
+    } | null,
+  ) => void;
 }
 
 export function AssetOwnerSelect(props: AssetOwnerSelectProps) {
@@ -217,9 +224,20 @@ export function AssetOwnerSelect(props: AssetOwnerSelectProps) {
         value={value}
         disabled={disabled}
         onValueChange={(next: string | null) => {
-          if (next !== value) {
-            onValueChange(next);
+          if (next === value) {
+            return;
           }
+          const person = next == null
+            ? null
+            : options.find(option => option.id === next)
+              ?? (retained?.id === next ? retained : null);
+          onValueChange(next, person == null
+            ? null
+            : {
+                fullName: person.fullName,
+                emailAddress: person.emailAddress,
+                avatarUrl: person.avatarUrl,
+              });
         }}
       >
         <SelectTrigger size={1} aria-label={label} placeholder={emptyLabel}>

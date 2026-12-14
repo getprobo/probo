@@ -100,6 +100,9 @@
       "add": "Asset toevoegen",
       "editFields": "Eigenaren bewerken",
       "doneEditing": "Klaar met bewerken",
+      "select": "Assets selecteren",
+      "doneSelecting": "Klaar met selecteren",
+      "updateOwner": "Eigenaar bijwerken",
       "publish": "Publiceren",
       "publishCount": "Publiceren ({{count}})",
       "more": "Meer acties",
@@ -122,12 +125,16 @@
       "deactivatedMany": "{{count}} assets gedeactiveerd",
       "restored": "Asset hersteld",
       "saved": "Asset opgeslagen",
+      "ownerUpdated": "Eigenaar bijgewerkt",
+      "ownerUpdatedMany": "Eigenaar bijgewerkt voor {{count}} assets",
       "refreshStarted": "Assetsynchronisatie aangevraagd"
     },
     "errors": {
       "deactivate": "De asset kon niet worden gedeactiveerd",
       "restore": "De asset kon niet worden hersteld",
       "save": "De asset kon niet worden opgeslagen",
+      "updateOwner": "De eigenaar kon niet worden bijgewerkt",
+      "updateOwnerPartial": "Eigenaar bijgewerkt voor {{updated}} van {{count}} assets. De rest is niet opgeslagen.",
       "refresh": "De assets konden niet worden vernieuwd"
     },
     "deactivateConfirmation": "{{name}} deactiveren? De asset verlaat het actieve register en kan later worden hersteld.",
