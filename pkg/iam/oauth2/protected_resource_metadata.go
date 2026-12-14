@@ -27,8 +27,9 @@ import (
 
 // MCPProtectedResourceMetadataPath is where the metadata for MCPResource is
 // published: the well-known suffix followed by the resource path, as RFC 9728
-// section 3.1 derives it. The MCP endpoint's 401 challenge must point here so
-// clients discover the same resource as RFC 9728 path-based lookup.
+// section 3.1 derives it. Every challenge the MCP endpoint emits (401, or a
+// 403 insufficient_scope) must point here so clients discover the same
+// resource as RFC 9728 path-based lookup.
 const MCPProtectedResourceMetadataPath = "/.well-known/oauth-protected-resource/api/mcp/v1"
 
 // ProtectedResourceMetadata represents the RFC 9728 protected resource metadata
