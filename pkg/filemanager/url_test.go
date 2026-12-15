@@ -39,6 +39,19 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
+func newPathStyleS3Client(endpoint string) *awss3.Client {
+	return awss3.NewFromConfig(
+		aws.Config{
+			Region:       "us-east-1",
+			Credentials:  credentials.NewStaticCredentialsProvider("access-key", "secret-key", ""),
+			BaseEndpoint: aws.String(endpoint),
+		},
+		func(o *awss3.Options) {
+			o.UsePathStyle = true
+		},
+	)
+}
+
 func TestGenerateFileURL_PublicFile(t *testing.T) {
 	t.Parallel()
 
@@ -141,4 +154,65 @@ func TestGeneratePresignedURL_DoesNotSignChecksumMode(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, "host", parsedURL.Query().Get("X-Amz-SignedHeaders"))
+}
+
+func TestGeneratePresignedURL_Endpoint(t *testing.T) {
+	t.Parallel()
+
+	file := &coredata.File{
+		BucketName: "uploads",
+		FileKey:    "tenant/file",
+		FileName:   "report.pdf",
+		MimeType:   "application/pdf",
+	}
+
+	t.Run(
+		"without presign client signs against the S3 endpoint",
+		func(t *testing.T) {
+			t.Parallel()
+
+			svc := filemanager.NewService(
+				nil,
+				nil,
+				newPathStyleS3Client("http://seaweedfs:8333"),
+				log.NewLogger(log.WithOutput(io.Discard)),
+			)
+
+			rawURL, err := svc.GeneratePresignedURL(context.Background(), file, time.Hour)
+			require.NoError(t, err)
+
+			parsedURL, err := url.Parse(rawURL)
+			require.NoError(t, err)
+
+			assert.Equal(t, "http", parsedURL.Scheme)
+			assert.Equal(t, "seaweedfs:8333", parsedURL.Host)
+			assert.Equal(t, "/uploads/tenant/file", parsedURL.Path)
+		},
+	)
+
+	t.Run(
+		"with presign client signs against the public endpoint",
+		func(t *testing.T) {
+			t.Parallel()
+
+			svc := filemanager.NewService(
+				nil,
+				nil,
+				newPathStyleS3Client("http://seaweedfs:8333"),
+				log.NewLogger(log.WithOutput(io.Discard)),
+				filemanager.WithPresignS3Client(newPathStyleS3Client("https://files.example.com")),
+			)
+
+			rawURL, err := svc.GeneratePresignedURL(context.Background(), file, time.Hour)
+			require.NoError(t, err)
+
+			parsedURL, err := url.Parse(rawURL)
+			require.NoError(t, err)
+
+			assert.Equal(t, "https", parsedURL.Scheme)
+			assert.Equal(t, "files.example.com", parsedURL.Host)
+			assert.Equal(t, "/uploads/tenant/file", parsedURL.Path)
+			assert.Equal(t, "host", parsedURL.Query().Get("X-Amz-SignedHeaders"))
+		},
+	)
 }

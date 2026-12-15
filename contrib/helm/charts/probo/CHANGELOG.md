@@ -4,6 +4,13 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+### Added
+
+- `s3.presignEndpoint` sets `PROBOD_AWS_PRESIGN_ENDPOINT`. Presigned
+  download URLs (private files, document and framework exports) are
+  signed against it, so browsers can reach them while object reads and
+  writes stay on `s3.endpoint` or the bundled SeaweedFS service
+
 ## [0.37.0] - 2026-12-09
 
 ### Added

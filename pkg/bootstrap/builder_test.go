@@ -460,6 +460,7 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	// AWS config
 	assert.Empty(t, cfg.Probod.AWS.Region)
 	assert.Empty(t, cfg.Probod.AWS.Bucket)
+	assert.Empty(t, cfg.Probod.AWS.PresignEndpoint)
 	assert.False(t, cfg.Probod.AWS.UsePathStyle)
 
 	// Notifications config
@@ -629,6 +630,7 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env["PROBOD_AWS_ACCESS_KEY_ID"] = "AKIAIOSFODNN7EXAMPLE"
 	env["PROBOD_AWS_SECRET_ACCESS_KEY"] = "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
 	env["PROBOD_AWS_ENDPOINT"] = "https://s3.example.com"
+	env["PROBOD_AWS_PRESIGN_ENDPOINT"] = "https://files.example.com"
 	env["PROBOD_AWS_USE_PATH_STYLE"] = "true"
 	// Notifications
 	env["PROBOD_WEBHOOK_SENDER_INTERVAL"] = "10"
@@ -798,6 +800,7 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	assert.Equal(t, "AKIAIOSFODNN7EXAMPLE", cfg.Probod.AWS.AccessKeyID)
 	assert.Equal(t, "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", cfg.Probod.AWS.SecretAccessKey)
 	assert.Equal(t, "https://s3.example.com", cfg.Probod.AWS.Endpoint)
+	assert.Equal(t, "https://files.example.com", cfg.Probod.AWS.PresignEndpoint)
 	assert.True(t, cfg.Probod.AWS.UsePathStyle)
 	// Notifications
 	assert.Equal(t, "slack-signing-secret", cfg.Probod.Notifications.Slack.SigningSecret)
