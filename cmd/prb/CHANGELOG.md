@@ -4,6 +4,14 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.287.0] - 2026-12-15
+
+### Added
+
+- `asset remove <id>` permanently deletes an asset a person typed. A
+  discovered asset is refused and stays in the register. `asset delete`
+  still deactivates the asset
+
 ## [0.286.0] - 2026-12-14
 
 ### Added
