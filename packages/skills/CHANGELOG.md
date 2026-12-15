@@ -5,6 +5,13 @@ this file.
 
 ## Unreleased
 
+## [0.11.0] - 2026-12-15
+
+### Added
+
+- `using-prb` lists the `treatment-plan` command, for treatment plans
+  linked to findings and tasks, and its required `--title` flag
+
 ## [0.10.0] - 2026-12-10
 
 ### Changed
