@@ -186,7 +186,7 @@ func (r *Resolver) Authorize(ctx context.Context, entityID gid.GID, action iam.A
 	}
 
 	if errors.Is(err, coredata.ErrResourceNotFound) {
-		return nil, coredata.ErrResourceNotFound
+		return nil, fmt.Errorf("resource not found")
 	}
 
 	r.logger.ErrorCtx(ctx, "cannot authorize MCP request", log.Error(err))

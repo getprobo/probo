@@ -73,9 +73,8 @@ func TestAsset_RemoveManual(t *testing.T) {
 
 	err = owner.Execute(removeAssetMutation, map[string]any{
 		"input": map[string]any{"assetId": assetID},
-	}, &removed)
-	require.NoError(t, err)
-	assert.Equal(t, assetID, removed.RemoveAsset.RemovedAssetID)
+	}, &struct{}{})
+	testutil.RequireErrorCode(t, err, "NOT_FOUND")
 }
 
 func TestAsset_RemoveDiscovered(t *testing.T) {

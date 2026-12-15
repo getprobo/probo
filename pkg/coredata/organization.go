@@ -152,50 +152,6 @@ LIMIT 1;
 	return nil
 }
 
-func (o *Organization) LoadByTenantID(
-	ctx context.Context,
-	conn pg.Querier,
-	scope Scoper,
-) error {
-	q := `
-SELECT
-    tenant_id,
-    id,
-    name,
-    legal_name,
-    logo_file_id,
-    horizontal_logo_file_id,
-    scim_avatar_sync_enabled,
-    asset_inventory_enabled,
-    created_at,
-    updated_at
-FROM
-    organizations
-WHERE
-    %s
-`
-
-	q = fmt.Sprintf(q, scope.SQLFragment())
-
-	rows, err := conn.Query(ctx, q, scope.SQLArguments())
-	if err != nil {
-		return fmt.Errorf("cannot query organizations: %w", err)
-	}
-
-	organization, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Organization])
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return ErrResourceNotFound
-		}
-
-		return fmt.Errorf("cannot collect organization: %w", err)
-	}
-
-	*o = organization
-
-	return nil
-}
-
 func (o *Organizations) LoadByIDs(
 	ctx context.Context,
 	conn pg.Querier,

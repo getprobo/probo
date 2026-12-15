@@ -447,7 +447,7 @@ func (r *mutationResolver) DeleteAsset(ctx context.Context, input types.DeleteAs
 
 // RemoveAsset is the resolver for the removeAsset field.
 func (r *mutationResolver) RemoveAsset(ctx context.Context, input types.RemoveAssetInput) (*types.RemoveAssetPayload, error) {
-	scope, err := r.authorizeAssetRemoval(ctx, input.AssetID)
+	scope, err := r.authorize(ctx, input.AssetID, probo.ActionAssetDelete)
 	if err != nil {
 		return nil, err
 	}
