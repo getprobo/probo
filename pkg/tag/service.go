@@ -269,11 +269,7 @@ func (s *Service) Update(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
 			// The row lock blocks concurrent attaches until the vectors are refreshed.
-			if err := coredata.LockID(ctx, conn, scope, "tags", req.ID); err != nil {
-				return fmt.Errorf("cannot lock tag: %w", err)
-			}
-
-			if err := tag.LoadByID(ctx, conn, scope, req.ID); err != nil {
+			if err := tag.LoadByIDForUpdate(ctx, conn, scope, req.ID); err != nil {
 				return fmt.Errorf("cannot load tag: %w", err)
 			}
 
@@ -330,12 +326,8 @@ func (s *Service) Delete(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
 			// The row lock blocks concurrent attaches until the vectors are refreshed.
-			if err := coredata.LockID(ctx, conn, scope, "tags", tagID); err != nil {
-				return fmt.Errorf("cannot lock tag: %w", err)
-			}
-
 			tag := &coredata.Tag{}
-			if err := tag.LoadByID(ctx, conn, scope, tagID); err != nil {
+			if err := tag.LoadByIDForUpdate(ctx, conn, scope, tagID); err != nil {
 				return fmt.Errorf("cannot load tag: %w", err)
 			}
 
@@ -375,12 +367,8 @@ func (s *Service) Attach(
 		func(ctx context.Context, tx pg.Tx) error {
 			// Hold the tag row until history is written. A rename waits, so the
 			// name read here matches the later snapshot.
-			if err := coredata.LockID(ctx, tx, scope, "tags", req.TagID); err != nil {
-				return fmt.Errorf("cannot lock tag: %w", err)
-			}
-
 			tag := &coredata.Tag{}
-			if err := tag.LoadByID(ctx, tx, scope, req.TagID); err != nil {
+			if err := tag.LoadByIDForUpdate(ctx, tx, scope, req.TagID); err != nil {
 				return fmt.Errorf("cannot load tag: %w", err)
 			}
 
@@ -481,12 +469,8 @@ func (s *Service) Detach(
 		func(ctx context.Context, tx pg.Tx) error {
 			// Hold the tag row until history is written. A rename waits, so the
 			// name read here matches the later snapshot.
-			if err := coredata.LockID(ctx, tx, scope, "tags", req.TagID); err != nil {
-				return fmt.Errorf("cannot lock tag: %w", err)
-			}
-
 			tag := &coredata.Tag{}
-			if err := tag.LoadByID(ctx, tx, scope, req.TagID); err != nil {
+			if err := tag.LoadByIDForUpdate(ctx, tx, scope, req.TagID); err != nil {
 				return fmt.Errorf("cannot load tag: %w", err)
 			}
 

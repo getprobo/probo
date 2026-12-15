@@ -145,6 +145,54 @@ LIMIT 1;
 	return nil
 }
 
+// LoadByIDForUpdate loads the tag and locks the row until the transaction ends.
+func (t *Tag) LoadByIDForUpdate(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	tagID gid.GID,
+) error {
+	q := `
+SELECT
+	id,
+	organization_id,
+	name,
+	color,
+	created_at,
+	updated_at
+FROM
+	tags
+WHERE
+	%s
+	AND id = @tag_id
+LIMIT 1
+FOR UPDATE;
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{"tag_id": tagID}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query tag: %w", err)
+	}
+
+	tag, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Tag])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect tag: %w", err)
+	}
+
+	*t = tag
+
+	return nil
+}
+
 func (ts *Tags) LoadByOrganizationID(
 	ctx context.Context,
 	conn pg.Querier,
