@@ -177,13 +177,19 @@ ON CONFLICT (resource_id) DO UPDATE SET
 	return nil
 }
 
+// searchResourceAdvisoryLock is the one advisory lock for a search resource.
+// Deletion, index cleanup, and tag attach and detach all take this key.
+func searchResourceAdvisoryLock() string {
+	return `pg_advisory_xact_lock(hashtext('search-resource:' || @resource_id::text))`
+}
+
 // LockSearchResource serializes tag attachment with index cleanup for one resource.
 func LockSearchResource(
 	ctx context.Context,
 	conn pg.Querier,
 	id gid.GID,
 ) error {
-	q := `SELECT pg_advisory_xact_lock(hashtext('search-resource:' || @resource_id::text))`
+	q := "SELECT " + searchResourceAdvisoryLock()
 
 	if _, err := conn.Exec(ctx, q, pgx.StrictNamedArgs{"resource_id": id}); err != nil {
 		return fmt.Errorf("cannot lock search resource: %w", err)
@@ -214,10 +220,11 @@ func SearchResourceExists(
 	return true, nil
 }
 
-// LockSearchResourceExists takes the same advisory lock as LockSearchResource
-// and reports whether the index row is still there. The lock is taken even
-// when the row is already gone, so a delete of the same resource waits.
-func LockSearchResourceExists(
+// LockSearchResourceIfIndexed takes searchResourceAdvisoryLock and reports
+// whether the index row is still there. The lock and the check are one
+// statement. The lock is taken even when the row is already gone, so a
+// delete of the same resource waits.
+func LockSearchResourceIfIndexed(
 	ctx context.Context,
 	conn pg.Querier,
 	id gid.GID,
@@ -229,7 +236,7 @@ SELECT EXISTS (
 	WHERE resource_id = @resource_id
 )
 FROM (
-	SELECT pg_advisory_xact_lock(hashtext('search-resource:' || @resource_id::text))
+	SELECT ` + searchResourceAdvisoryLock() + `
 ) AS locked
 `
 

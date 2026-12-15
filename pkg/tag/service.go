@@ -374,7 +374,7 @@ func (s *Service) Attach(
 
 			result.Tag = tag
 
-			indexed, err := coredata.LockSearchResourceExists(ctx, tx, req.ResourceID)
+			indexed, err := coredata.LockSearchResourceIfIndexed(ctx, tx, req.ResourceID)
 			if err != nil {
 				return err
 			}
@@ -473,7 +473,7 @@ func (s *Service) Detach(
 			result.Tag = tag
 
 			// Same lock order as DeleteSearchResource: resource lock, then assignments.
-			if err := coredata.LockSearchResource(ctx, tx, req.ResourceID); err != nil {
+			if _, err := coredata.LockSearchResourceIfIndexed(ctx, tx, req.ResourceID); err != nil {
 				return err
 			}
 
