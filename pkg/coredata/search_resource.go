@@ -220,34 +220,20 @@ func SearchResourceExists(
 	return true, nil
 }
 
-// LockSearchResourceIfIndexed takes searchResourceAdvisoryLock and reports
-// whether the index row is still there. The lock and the check are one
-// statement. The lock is taken even when the row is already gone, so a
-// delete of the same resource waits.
+// LockSearchResourceIfIndexed takes searchResourceAdvisoryLock and then
+// reports whether the index row is still there. The check is its own
+// statement so it sees a delete that committed while the lock waited.
+// The lock is taken even when the row is already gone.
 func LockSearchResourceIfIndexed(
 	ctx context.Context,
 	conn pg.Querier,
 	id gid.GID,
 ) (bool, error) {
-	q := `
-SELECT EXISTS (
-	SELECT 1
-	FROM search_resources
-	WHERE resource_id = @resource_id
-)
-FROM (
-	SELECT ` + searchResourceAdvisoryLock() + `
-) AS locked
-`
-
-	var exists bool
-
-	err := conn.QueryRow(ctx, q, pgx.StrictNamedArgs{"resource_id": id}).Scan(&exists)
-	if err != nil {
-		return false, fmt.Errorf("cannot lock search resource: %w", err)
+	if err := LockSearchResource(ctx, conn, id); err != nil {
+		return false, err
 	}
 
-	return exists, nil
+	return SearchResourceExists(ctx, conn, id)
 }
 
 // DeleteSearchResource removes the index row and the resource's tag assignments.
