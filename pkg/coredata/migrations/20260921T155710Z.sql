@@ -19,8 +19,7 @@
 -- SOFTWARE.
 
 -- Platform accounts under a connector. A source that names a connector always
--- names one of these; CSV sources keep both sides null. Entity type 134 is
--- ConnectorAccountEntityType.
+-- names one of these; CSV sources keep both sides null.
 
 CREATE TABLE connector_accounts (
     id TEXT PRIMARY KEY,
