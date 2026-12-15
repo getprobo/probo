@@ -14,14 +14,14 @@
   "scripts": {
     "build": "turbo run build",
     "dev": "turbo run dev",
-    "lint": "for dir in apps/console apps/compliance-portal apps/employee-portal apps/vite packages/ui packages/hotkeys packages/relay packages/routes packages/tasks packages/collaboration packages/eslint-config packages/faro; do eslint --concurrency off \"$dir\" || exit; done; eslint --concurrency off eslint.config.mjs packages/automerge-conformance contrib/benchmarks .github/actions && npm -w @probo/n8n-nodes-probo run lint",
-  "check": "turbo run check",
-  "test": "turbo run test",
-  "relay": "relay-compiler"
+    "lint": "eslint --concurrency 4 apps/console apps/compliance-portal apps/employee-portal apps/vite packages/ui packages/hotkeys packages/relay packages/routes packages/tasks packages/collaboration packages/eslint-config packages/faro eslint.config.mjs packages/automerge-conformance contrib/benchmarks && npm -w @probo/n8n-nodes-probo run lint",
+    "check": "turbo run check",
+    "test": "turbo run test",
+    "relay": "relay-compiler"
   },
   "devDependencies": {
     "@probo/eslint-config": "1.0.0",
-    "eslint": "^10.12.0",
+    "eslint": "^10.15.0",
     "relay-compiler": "^21.0.1",
     "turbo": "^2.11.8",
     "typescript": "6.0.3"
@@ -31,13 +31,17 @@
     "@langchain/community": "1.1.29",
     "argparse": "2.0.1",
     "deepmerge": "npm:deepmerge-ts@8.0.2",
-    "glob": "14.0.3",
+    "glob": "14.0.6",
     "handlebars": "4.7.10",
     "html-to-text": "10.0.1",
     "postcss-selector-parser": "^7.1.6",
     "qs": "^6.16.0",
     "stream-json": "^3.6.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "zod-to-json-schema": "3.25.2",
+    "typescript-eslint": "8.73.0",
+    "@typescript-eslint/utils": "8.73.0",
+    "@typescript-eslint/typescript-estree": "8.73.0"
   },
   "allowScripts": {
     "cbor-extract": false,

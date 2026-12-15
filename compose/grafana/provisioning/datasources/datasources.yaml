@@ -16,7 +16,7 @@ datasources:
       cacheLevel: 'High'
       disableRecordingRules: false
       incrementalQueryOverlapWindow: 10m
-    isDefault: false
+    isDefault: true
     version: 1
     editable: false
   - name: "Loki"
@@ -35,8 +35,9 @@ datasources:
   - name: "Tempo"
     type: tempo
     access: proxy
+    uid: tempo
     url: "http://tempo:3200"
     basicAuth: false
-    isDefault: true
+    isDefault: false
     version: 1
     editable: false

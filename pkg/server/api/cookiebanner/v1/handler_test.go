@@ -21,13 +21,59 @@
 package cookiebanner_v1
 
 import (
+	"bytes"
+	"context"
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"github.com/go-chi/chi/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.probo.inc/probo/pkg/cookiebanner"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 )
+
+func TestHandlePostConsent_BoundsRequestBody(t *testing.T) {
+	t.Parallel()
+
+	bannerID := gid.New(gid.NewTenantID(), coredata.CookieBannerEntityType).String()
+	h := &Handler{}
+
+	t.Run("rejects a body over 64 KiB", func(t *testing.T) {
+		t.Parallel()
+
+		req := consentRequest(t, bannerID, bytes.Repeat([]byte("x"), cookiebanner.MaxConsentRequestBytes+1))
+		rec := httptest.NewRecorder()
+
+		h.handlePostConsent(rec, req)
+
+		assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code)
+	})
+
+	t.Run("rejects a body that is not JSON", func(t *testing.T) {
+		t.Parallel()
+
+		req := consentRequest(t, bannerID, []byte("not-json"))
+		rec := httptest.NewRecorder()
+
+		h.handlePostConsent(rec, req)
+
+		assert.Equal(t, http.StatusBadRequest, rec.Code)
+	})
+}
+
+func consentRequest(t *testing.T, bannerID string, body []byte) *http.Request {
+	t.Helper()
+
+	req := httptest.NewRequest(http.MethodPost, "/", bytes.NewReader(body))
+	routeCtx := chi.NewRouteContext()
+	routeCtx.URLParams.Add("bannerID", bannerID)
+
+	return req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, routeCtx))
+}
 
 func TestSanitizeCookieDomain(t *testing.T) {
 	t.Parallel()

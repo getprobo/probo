@@ -172,7 +172,7 @@ func (h *OAuthCallbackHandler) ServeHTTP(w http.ResponseWriter, r *http.Request)
 		return
 	}
 
-	if _, err := h.visitor.ProvisionPortalMember(ctx, portal.ID, identityID); err != nil {
+	if _, err := h.visitor.ProvisionPortalMember(ctx, portal.ID, identityID); err != nil && !errors.Is(err, visitor.ErrEmailNotVerified) {
 		h.logger.ErrorCtx(ctx, "cannot provision portal member", log.Error(err))
 		httpserver.RenderError(w, http.StatusInternalServerError, errInternal)
 

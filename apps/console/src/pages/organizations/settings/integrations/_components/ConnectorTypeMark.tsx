@@ -33,7 +33,7 @@ import { ConnectorMethodIcon } from "./ConnectorMethodIcon";
 const connectorTypeMarkFragment = graphql`
   fragment ConnectorTypeMark_connector on Connector {
     protocol
-    canReconnect
+    canReconnect @required(action: THROW)
   }
 `;
 

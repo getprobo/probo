@@ -33,6 +33,8 @@ var (
 	ErrDocumentCollaborationNotFound = errors.New("document has no collaboration document")
 	ErrDocumentCollaborationStale    = errors.New("collaboration document changed; read it again before editing")
 
+	ErrCollaborationActorNotOwned = errors.New("collaboration actor belongs to another identity")
+
 	ErrDocumentCollaborationBaseHeadsUnknown = errors.New(
 		"collaboration base heads are unknown; read the document again",
 	)

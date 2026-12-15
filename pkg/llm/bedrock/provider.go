@@ -24,6 +24,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
@@ -42,6 +43,10 @@ type (
 	Option func(*bedrockruntime.Options)
 )
 
+// ProviderName keys this provider's entry in
+// llm.ChatCompletionRequest.ProviderOptions.
+const ProviderName = "bedrock"
+
 // WithBaseEndpoint overrides the Bedrock service endpoint URL.
 func WithBaseEndpoint(url string) Option {
 	return func(o *bedrockruntime.Options) { o.BaseEndpoint = &url }
@@ -59,7 +64,13 @@ func NewProvider(cfg aws.Config, opts ...Option) *Provider {
 }
 
 func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
+	fields, err := additionalFields(req)
+	if err != nil {
+		return nil, fmt.Errorf("cannot build Bedrock request: %w", err)
+	}
+
 	input := buildInput(req)
+	input.AdditionalModelRequestFields = fields
 
 	output, err := p.client.Converse(ctx, input)
 	if err != nil {
@@ -70,13 +81,20 @@ func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRe
 }
 
 func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
-	input := &bedrockruntime.ConverseStreamInput{
-		ModelId:         aws.String(req.Model),
-		Messages:        buildMessages(req.Messages),
-		InferenceConfig: buildInferenceConfig(req),
+	fields, err := additionalFields(req)
+	if err != nil {
+		return nil, fmt.Errorf("cannot build Bedrock request: %w", err)
 	}
 
-	system := buildSystem(req.Messages)
+	system, messages := buildSystem(req.Messages)
+
+	input := &bedrockruntime.ConverseStreamInput{
+		ModelId:                      aws.String(req.Model),
+		Messages:                     buildMessages(messages),
+		InferenceConfig:              buildInferenceConfig(req),
+		AdditionalModelRequestFields: fields,
+	}
+
 	if len(system) > 0 {
 		input.System = system
 	}
@@ -93,14 +111,31 @@ func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatComple
 	return newBedrockStream(output.GetStream(), req.Model), nil
 }
 
+// additionalFields returns this provider's Body option as Bedrock's
+// additional model request fields. Bedrock takes provider settings in
+// the body, so a Headers option is an error rather than dropped.
+func additionalFields(req *llm.ChatCompletionRequest) (document.Interface, error) {
+	opts := req.ProviderOptions[ProviderName]
+	if len(opts.Headers) > 0 {
+		return nil, errors.New("headers are not supported, use Body for additional model request fields")
+	}
+
+	if len(opts.Body) == 0 {
+		return nil, nil
+	}
+
+	return document.NewLazyDocument(opts.Body), nil
+}
+
 func buildInput(req *llm.ChatCompletionRequest) *bedrockruntime.ConverseInput {
+	system, messages := buildSystem(req.Messages)
+
 	input := &bedrockruntime.ConverseInput{
 		ModelId:         aws.String(req.Model),
-		Messages:        buildMessages(req.Messages),
+		Messages:        buildMessages(messages),
 		InferenceConfig: buildInferenceConfig(req),
 	}
 
-	system := buildSystem(req.Messages)
 	if len(system) > 0 {
 		input.System = system
 	}
@@ -137,32 +172,58 @@ func buildInferenceConfig(req *llm.ChatCompletionRequest) *types.InferenceConfig
 	return cfg
 }
 
-func buildSystem(messages []llm.Message) []types.SystemContentBlock {
+// buildSystem returns the system messages before any other, which make
+// the system prompt, and the conversation after them. A blank one is
+// left out, as Converse rejects a blank text block.
+func buildSystem(messages []llm.Message) ([]types.SystemContentBlock, []llm.Message) {
 	var system []types.SystemContentBlock
 
-	for _, msg := range messages {
-		if msg.Role == llm.RoleSystem {
-			system = append(
-				system,
-				&types.SystemContentBlockMemberText{
-					Value: msg.Text(),
-				},
-			)
+	for len(messages) > 0 && messages[0].Role == llm.RoleSystem {
+		if text := messages[0].Text(); strings.TrimSpace(text) != "" {
+			system = append(system, &types.SystemContentBlockMemberText{Value: text})
 		}
+
+		messages = messages[1:]
 	}
 
-	return system
+	return system, messages
 }
 
+// buildMessages keeps a later system message in its place as user text,
+// since Converse takes system text only at the start. The text joins the
+// next user turn, or else the one before it, or else takes a turn of its
+// own. One between a tool call and its results goes after the results,
+// which must come first.
 func buildMessages(messages []llm.Message) []types.Message {
-	var out []types.Message
+	var (
+		out    []types.Message
+		system []types.ContentBlock
+	)
+
+	flushSystem := func() {
+		if len(system) == 0 {
+			return
+		}
+
+		if n := len(out); n > 0 && out[n-1].Role == types.ConversationRoleUser {
+			out[n-1].Content = append(out[n-1].Content, system...)
+		} else {
+			out = append(out, types.Message{Role: types.ConversationRoleUser, Content: system})
+		}
+
+		system = nil
+	}
 
 	for _, msg := range messages {
 		switch msg.Role {
 		case llm.RoleSystem:
-			continue
+			// A blank reminder says nothing.
+			if text := msg.Text(); strings.TrimSpace(text) != "" {
+				system = append(system, &types.ContentBlockMemberText{Value: llm.SystemReminder(text)})
+			}
 		case llm.RoleUser:
-			var content []types.ContentBlock
+			content := system
+			system = nil
 
 			for _, p := range msg.Parts {
 				if tp, ok := p.(llm.TextPart); ok {
@@ -178,6 +239,8 @@ func buildMessages(messages []llm.Message) []types.Message {
 			)
 
 		case llm.RoleAssistant:
+			flushSystem()
+
 			var content []types.ContentBlock
 			if text := msg.Text(); text != "" {
 				content = append(content, &types.ContentBlockMemberText{Value: text})
@@ -222,6 +285,8 @@ func buildMessages(messages []llm.Message) []types.Message {
 			})
 		}
 	}
+
+	flushSystem()
 
 	return out
 }
@@ -276,6 +341,20 @@ func buildToolChoice(tc *llm.ToolChoice) types.ToolChoice {
 	}
 }
 
+// mapUsage counts cached tokens in the input, which Converse reports
+// apart.
+func mapUsage(u *types.TokenUsage) llm.Usage {
+	read := int(aws.ToInt32(u.CacheReadInputTokens))
+	write := int(aws.ToInt32(u.CacheWriteInputTokens))
+
+	return llm.Usage{
+		InputTokens:           int(aws.ToInt32(u.InputTokens)) + read + write,
+		OutputTokens:          int(aws.ToInt32(u.OutputTokens)),
+		CacheReadInputTokens:  read,
+		CacheWriteInputTokens: write,
+	}
+}
+
 func mapResponse(output *bedrockruntime.ConverseOutput, model string) *llm.ChatCompletionResponse {
 	resp := &llm.ChatCompletionResponse{
 		Model:        model,
@@ -286,10 +365,7 @@ func mapResponse(output *bedrockruntime.ConverseOutput, model string) *llm.ChatC
 	}
 
 	if output.Usage != nil {
-		resp.Usage = llm.Usage{
-			InputTokens:  int(aws.ToInt32(output.Usage.InputTokens)),
-			OutputTokens: int(aws.ToInt32(output.Usage.OutputTokens)),
-		}
+		resp.Usage = mapUsage(output.Usage)
 	}
 
 	// Extract message content from the response output union.
@@ -319,6 +395,8 @@ func mapResponse(output *bedrockruntime.ConverseOutput, model string) *llm.ChatC
 	return resp
 }
 
+// mapStopReason passes a reason it does not know on as it is, so the
+// caller does not take what may be a partial answer for a whole one.
 func mapStopReason(reason types.StopReason) llm.FinishReason {
 	switch reason {
 	case types.StopReasonEndTurn, types.StopReasonStopSequence:
@@ -329,12 +407,32 @@ func mapStopReason(reason types.StopReason) llm.FinishReason {
 		return llm.FinishReasonToolCalls
 	case types.StopReasonContentFiltered, types.StopReasonGuardrailIntervened:
 		return llm.FinishReasonContentFilter
+	case types.StopReasonModelContextWindowExceeded:
+		return llm.FinishReasonContextExceeded
 	default:
-		return llm.FinishReasonStop
+		return llm.FinishReason(reason)
 	}
 }
 
 func mapError(err error) error {
+	// A stream reports its failures as bare exceptions, with no HTTP
+	// response to read a status from.
+	if _, ok := errors.AsType[*types.ThrottlingException](err); ok {
+		return &llm.ErrRateLimit{Err: err}
+	}
+
+	if _, ok := errors.AsType[*types.ServiceUnavailableException](err); ok {
+		return &llm.ErrOverloaded{Err: err}
+	}
+
+	if _, ok := errors.AsType[*types.InternalServerException](err); ok {
+		return &llm.ErrServer{Err: err}
+	}
+
+	if _, ok := errors.AsType[*types.ModelStreamErrorException](err); ok {
+		return &llm.ErrServer{Err: err}
+	}
+
 	respErr, ok := errors.AsType[*smithyhttp.ResponseError](err)
 	if !ok {
 		msg := err.Error()
@@ -350,6 +448,8 @@ func mapError(err error) error {
 		return &llm.ErrRateLimit{Err: err}
 	case 401, 403:
 		return &llm.ErrAuthentication{Err: err}
+	case 503:
+		return &llm.ErrOverloaded{RetryAfter: llm.ParseRetryAfter(respErr.Response.Response), Err: err}
 	case 400:
 		msg := err.Error()
 		if strings.Contains(msg, "context") || strings.Contains(msg, "token") {
@@ -358,6 +458,10 @@ func mapError(err error) error {
 
 		return err
 	default:
+		if respErr.HTTPStatusCode() >= 500 {
+			return &llm.ErrServer{RetryAfter: llm.ParseRetryAfter(respErr.Response.Response), Err: err}
+		}
+
 		return err
 	}
 }
@@ -474,10 +578,7 @@ func (s *bedrockStream) mapEvent(event types.ConverseStreamOutput) (llm.ChatComp
 	case *types.ConverseStreamOutputMemberMetadata:
 		if e.Value.Usage != nil {
 			return llm.ChatCompletionStreamEvent{
-				Usage: &llm.Usage{
-					InputTokens:  int(aws.ToInt32(e.Value.Usage.InputTokens)),
-					OutputTokens: int(aws.ToInt32(e.Value.Usage.OutputTokens)),
-				},
+				Usage: new(mapUsage(e.Value.Usage)),
 			}, true
 		}
 

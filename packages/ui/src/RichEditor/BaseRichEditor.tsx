@@ -21,7 +21,8 @@
 import { PaperclipIcon } from "@phosphor-icons/react";
 import { type Extensions } from "@tiptap/core";
 import { type Content, Editor, EditorContent, type JSONContent, useEditor } from "@tiptap/react";
-import { type ComponentProps, type MouseEvent as ReactMouseEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { type ComponentProps, type MouseEvent as ReactMouseEvent, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { tv } from "tailwind-variants";
 
@@ -30,10 +31,7 @@ import useToast from "../v2/Toaster/useToast";
 import { anyAttachmentAccept, fileAccept, imageAccept } from "./attachments";
 import { BlockMenu } from "./BlockMenu/BlockMenu";
 import { BubbleMenu } from "./BubbleMenu";
-import {
-  createRichEditorHistoryExtension,
-  type RichEditorHistoryHighlight,
-} from "./historyDecorations";
+import { BubbleMenuFormatting } from "./BubbleMenuFormatting";
 import { getMentionStorage, type MentionSource } from "./MentionExtension";
 import { MentionMenu } from "./MentionMenu/MentionMenu";
 import { OptionsMenu } from "./OptionsMenu/OptionsMenu";
@@ -43,6 +41,7 @@ import { TableCellMenu } from "./TableCellMenu/TableCellMenu";
 import { TableColumnMenu } from "./TableColumnMenu/TableColumnMenu";
 import { TableRowMenu } from "./TableRowMenu/TableRowMenu";
 import { TableSelectionOverlay } from "./TableSelectionOverlay";
+import { RichEditorToolbar } from "./Toolbar/RichEditorToolbar";
 import {
   type AttachmentUploadError,
   type UploadAttachment,
@@ -146,7 +145,6 @@ export type RichEditorProps = ComponentProps<"div"> & {
   onUploadingChange?: (uploading: boolean) => void;
   onUploadFile?: UploadAttachment;
   mentionSource?: MentionSource;
-  historyHighlights?: RichEditorHistoryHighlight[];
   editorExtensions?: Extensions;
   initialContent?: Content;
   onPresence?: (anchor: number, head: number) => void;
@@ -157,13 +155,15 @@ export type RichEditorProps = ComponentProps<"div"> & {
   // Document page chrome (gutter, paper background, page padding). Comment
   // editors turn this off.
   page?: boolean;
-  formatting?: boolean;
-  // While suggesting, formatting is off but table rows and columns can still
-  // be inserted or deleted as tracked changes.
-  suggestingMenus?: boolean;
   suspendContentChanges?: boolean;
   // Review cards rendered inside the scrollport so they move with the page.
   margin?: ReactNode;
+  // Portals a fixed toolbar into this element. It replaces the formatting
+  // items of the selection bubble, the plus handle, and the handle's
+  // turn-into menu. The drag handle, slash menu, and table menus stay.
+  toolbarContainer?: HTMLElement | null;
+  // Items of the selection bubble, in place of the formatting items.
+  bubbleMenu?: (editor: Editor) => ReactNode;
 };
 
 type BaseRichEditorProps = RichEditorProps & {
@@ -198,17 +198,16 @@ export function BaseRichEditor(props: BaseRichEditorProps) {
     onUploadingChange,
     onUploadFile,
     mentionSource,
-    historyHighlights,
     editorExtensions: editorExtensionOverride,
     initialContent: initialContentOverride,
     onPresence,
     onEditor,
     autoFocus = false,
     page = true,
-    formatting = true,
-    suggestingMenus = false,
     suspendContentChanges = false,
     margin,
+    toolbarContainer,
+    bubbleMenu,
     extensions,
     blockMenu,
     ...divProps
@@ -294,20 +293,7 @@ export function BaseRichEditor(props: BaseRichEditorProps) {
     [suspendContentChanges],
   );
 
-  const editorExtensions = useMemo(
-    () => {
-      if (editorExtensionOverride) {
-        return editorExtensionOverride;
-      }
-
-      if (!historyHighlights?.length) {
-        return extensions;
-      }
-
-      return [...extensions, createRichEditorHistoryExtension(historyHighlights)];
-    },
-    [editorExtensionOverride, extensions, historyHighlights],
-  );
+  const editorExtensions = editorExtensionOverride ?? extensions;
   const initialContent = initialContentOverride ?? parseContent(content);
 
   const editor = useEditor({
@@ -442,6 +428,10 @@ export function BaseRichEditor(props: BaseRichEditorProps) {
   const { onMouseDown, ...editorDomProps } = divProps;
   const showAttachment = attachments && onUploadFile != null;
   const showToolbar = showAttachment || toolbar != null;
+  const fixedToolbar = toolbarContainer != null;
+  const bubbleItems = bubbleMenu
+    ? bubbleMenu(editor)
+    : !fixedToolbar && <BubbleMenuFormatting editor={editor} />;
   const { bar, attach } = attachmentToolbar();
 
   return (
@@ -455,39 +445,40 @@ export function BaseRichEditor(props: BaseRichEditorProps) {
         reclaimSwallowedEditorFocus(editor, event);
       }}
     >
-      {!disabled && formatting
-        && (
-          <>
-            <BubbleMenu editor={editor} />
-            {blockMenu && (
-              <>
-                <BlockMenu
-                  editor={editor}
-                  compact={compact}
-                  handles={controls}
-                  onPickFiles={canUpload ? openFilePicker : undefined}
-                />
-                {controls && <OptionsMenu editor={editor} compact={compact} />}
-                <TableSelectionOverlay editor={editor} />
-                <TableCellMenu editor={editor} />
-                <TableColumnMenu editor={editor} />
-                <TableRowMenu editor={editor} />
-              </>
-            )}
-            <MentionMenu editor={editor} />
-          </>
-        )}
-      {!disabled && !formatting && suggestingMenus && blockMenu && (
+      {toolbarContainer != null && createPortal(
+        <RichEditorToolbar
+          editor={editor}
+          disabled={disabled}
+          onPickFiles={canUpload ? openFilePicker : undefined}
+        />,
+        toolbarContainer,
+      )}
+      {!disabled && (
         <>
-          <TableColumnMenu editor={editor} />
-          <TableRowMenu editor={editor} />
+          {bubbleItems && <BubbleMenu editor={editor}>{bubbleItems}</BubbleMenu>}
+          {blockMenu && (
+            <>
+              <BlockMenu
+                editor={editor}
+                compact={compact}
+                handles={controls && !fixedToolbar}
+                onPickFiles={canUpload ? openFilePicker : undefined}
+              />
+              {controls && <OptionsMenu editor={editor} compact={compact} menu={!fixedToolbar} />}
+              <TableSelectionOverlay editor={editor} />
+              <TableCellMenu editor={editor} />
+              <TableColumnMenu editor={editor} />
+              <TableRowMenu editor={editor} />
+            </>
+          )}
+          <MentionMenu editor={editor} />
         </>
       )}
 
       <EditorContent className="flex min-h-0 flex-1 flex-col" editor={editor} />
       {margin}
       {showToolbar && (
-        <div className={bar()}>
+        <div className={bar()} data-rich-editor-toolbar="">
           {showAttachment && (
             <button
               type="button"

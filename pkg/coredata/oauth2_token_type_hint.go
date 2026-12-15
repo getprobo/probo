@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*OAuth2TokenTypeHint)(nil)
 )
 
-func OAuth2TokenTypeHints() []OAuth2TokenTypeHint {
-	return []OAuth2TokenTypeHint{
-		OAuth2TokenTypeHintAccessToken,
-		OAuth2TokenTypeHintRefreshToken,
-	}
-}
-
 func (v OAuth2TokenTypeHint) IsValid() bool {
 	switch v {
 	case

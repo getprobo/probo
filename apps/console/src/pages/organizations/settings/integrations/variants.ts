@@ -61,6 +61,8 @@ export const connectorCard = tv({
     metaRow: "flex flex-wrap items-center justify-between gap-2",
     tags: "flex flex-wrap items-center gap-2",
     organizationSelect: "w-44 shrink-0",
+    organizationsEmpty: "pointer-events-auto relative z-1",
+    organizationsEmptyCopy: "flex flex-col gap-1",
   },
 });
 
@@ -72,6 +74,9 @@ export const connectorDetailsPage = tv({
     intro: "flex min-w-0 flex-col gap-2",
     title: "flex min-w-0 flex-wrap items-center gap-2",
     grid: "grid grid-cols-2 gap-3 max-lg:grid-cols-1",
+    histories: "flex flex-col gap-8",
+    history: "flex flex-col gap-4",
+    more: "flex justify-center",
   },
 });
 

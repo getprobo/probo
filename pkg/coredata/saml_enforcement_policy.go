@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*SAMLEnforcementPolicy)(nil)
 )
 
-func SAMLEnforcementPolicies() []SAMLEnforcementPolicy {
-	return []SAMLEnforcementPolicy{
-		SAMLEnforcementPolicyOff,
-		SAMLEnforcementPolicyOptional,
-		SAMLEnforcementPolicyRequired,
-	}
-}
-
 func (v SAMLEnforcementPolicy) IsValid() bool {
 	switch v {
 	case

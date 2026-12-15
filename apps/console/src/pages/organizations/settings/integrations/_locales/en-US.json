@@ -158,6 +158,11 @@
     },
     "organization": "Organization",
     "organizationPlaceholder": "Select an organization",
+    "organizationsEmpty": {
+      "title": "{{provider}} returned no organizations",
+      "description": "The organization may not have approved Probo's access yet, or the connected account may be a personal account rather than an organization.",
+      "remediation": "Review Probo's access"
+    },
     "comingSoon": "Coming soon",
     "actions": {
       "add": "Add connector",
@@ -184,6 +189,18 @@
     },
     "connectors": {
       "title": "Connectors"
+    },
+    "history": {
+      "title": "Health history",
+      "empty": "No health checks yet.",
+      "unknown": "Unknown",
+      "emptyValue": "—",
+      "showMore": "Show more",
+      "columns": {
+        "time": "Time",
+        "status": "Status",
+        "failureCode": "Failure code"
+      }
     },
     "accounts": {
       "title": "Accounts",
@@ -219,7 +236,7 @@
     },
     "delete": {
       "title": "Disconnect integration",
-      "description": "Disconnecting removes the credential Probo holds for {{name}}. Anything still using it has to be removed first.",
+      "description": "Disconnecting removes the credential Probo holds for {{name}} and deletes any access review sources using it. Any SCIM configuration using it must be removed first. Past campaign history is preserved.",
       "confirm": "Disconnect"
     },
     "messages": {

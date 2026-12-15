@@ -34,8 +34,10 @@ var systemPrompt string
 
 type (
 	Config struct {
-		Model     string
-		Temp      float64
+		Model string
+		// Temp is nil to leave the temperature to the model, which a
+		// reasoning model requires.
+		Temp      *float64
 		MaxTokens int
 	}
 
@@ -53,14 +55,16 @@ func New(client *llm.Client, cfg Config) *Describer {
 }
 
 func (d *Describer) Describe(ctx context.Context, filename string, mimeType string, fileBase64 string) (*string, error) {
-	ag := agent.New(
-		"evidence_describer",
-		d.client,
+	opts := []agent.Option{
 		agent.WithInstructions(systemPrompt),
 		agent.WithModel(d.config.Model),
-		agent.WithTemperature(d.config.Temp),
 		agent.WithMaxTokens(d.config.MaxTokens),
-	)
+	}
+	if d.config.Temp != nil {
+		opts = append(opts, agent.WithTemperature(*d.config.Temp))
+	}
+
+	ag := agent.New("evidence_describer", d.client, opts...)
 
 	result, err := ag.Run(
 		ctx,

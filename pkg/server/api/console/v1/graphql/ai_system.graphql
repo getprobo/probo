@@ -84,10 +84,10 @@ type AiSystem implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     name: String!
     version: String
     companyRoles: [AiSystemCompanyRole!]!
@@ -115,7 +115,7 @@ type AiSystemConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.AiSystemConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [AiSystemEdge!]!
     pageInfo: PageInfo!
 }

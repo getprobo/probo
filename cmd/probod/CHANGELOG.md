@@ -4,11 +4,592 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.373.0] - 2026-12-14
+
+### Added
+
+- Audit lists can be filtered by audit program. Each audit shows its
+  linked program, which links to the program page
+- Audit programs export as an iCalendar schedule from the console's
+  "Add to calendar" menu, the GraphQL and MCP APIs, n8n, and
+  `prb audit-program export-calendar`. A live webcal subscription feed
+  keeps calendars in sync as audit dates change
+- An audit can hold several report files instead of one. Uploading a
+  new report adds to the list rather than replacing the previous one.
+  The compliance portal access list and Slack access request
+  notifications group report files by audit
+
+### Changed
+
+- **Breaking**: `nextAuditDueAt` is renamed to `nextAuditAt` across the
+  GraphQL, MCP, CLI, and n8n surfaces. The console label changes from
+  "Next audit due" to "Next audit"
+- **Breaking**: The single report file on an audit is replaced by a
+  list of report files. Report deletion targets a specific file by ID
+- Deleting a connector also removes its access review sources instead of
+  being refused while they exist. Campaign history is kept, and SCIM
+  configurations must still be removed first
+
+## [0.372.0] - 2026-12-11
+
+### Changed
+
+- An audit program's due date is the earliest start date among its open
+  audits whose audit period has not ended
+
+### Removed
+
+- **Breaking**: Audit program status is removed from the console and
+  the GraphQL and MCP schemas
+
+## [0.371.0] - 2026-12-10
+
+### Changed
+
+- The audit program details page replaces the certification cycle card
+  with an "Add audit" button in the audits section. The button opens the
+  new audit page with the program and its framework preselected. The
+  plan-next-audit dialog is removed while certification cycle logic is
+  deferred
+- Audit and audit program page headings, descriptions, and layout match
+  the v2 style
+
+### Fixed
+
+- Reordering a compliance framework no longer shifts ranks in other
+  compliance portals when a tenant has several, which could fail the
+  rank uniqueness constraint on save
+
+## [0.370.0] - 2026-12-10
+
+### Added
+
+- Treatment plans are standalone objects of an organization with a
+  title, description, owner, and due date. A plan links many-to-many to
+  findings and to tasks, and never to internal controls. A finding
+  reaches its tasks, and a task its findings, through the plans they
+  share. Available on GraphQL, MCP, the `prb treatment-plan` command,
+  the n8n Treatment Plan resource, and a plans section with task
+  linking and progress on the finding page. The migration creates one
+  plan per finding that had linked tasks, so no existing link is lost
+- Compliance frameworks have a status, either Compliant or In progress.
+  The compliance portal shows an "In progress" badge on in-progress
+  framework tiles. In the console, operators toggle the status with a
+  switch and drag active frameworks to reorder them
+
+### Changed
+
+- The audit and audit program pages use the new UI. Creating an audit
+  or audit program happens on its own page instead of in a dialog.
+  Dropping a PDF on the Audits page opens the new audit page with the
+  file preselected
+
+### Removed
+
+- The direct finding-to-task mutations and MCP tools are removed. Link
+  findings and tasks through treatment plans instead. `Finding.tasks`
+  and `Task.findings` remain as read-only fields derived from the plans
+
+## [0.369.0] - 2026-12-10
+
+### Changed
+
+- Treatment plans are renamed to mitigations across the product. The
+  console moves from `/treatment-plans` to `/mitigations`, and the
+  GraphQL types, operations, and MCP tools use the `Mitigation` name.
+  The database migration renames the tables, columns, and enum type.
+  Entity type IDs are unchanged. Clients that call the old treatment
+  plan names or URLs must switch to the new ones
+
+## [0.368.0] - 2026-12-09
+
+### Added
+
+- HTTP routes share one rate-limit map. `PROBOD_API_RATE_LIMIT`, or
+  `api.rate-limit` in the config file, uses the same shape as the
+  GraphQL map. The `magic-link` entry is one budget for send, open,
+  and verify together. Without that entry, the group uses `default`.
+  When neither is set, the group allows 10 requests per 60 seconds
+  per client IP
+- Connector details list the health probes behind the current
+  connection status, the same way asset changes and device reports
+  are listed. Each probe shows the connection badge used on connector
+  cards, and an empty failure code shows as an em dash
+
+### Fixed
+
+- Integrations and access review pages no longer throw when a
+  connector has not been probed yet and its connection status is null
+- Access review source rows no longer stay in a loading placeholder
+  after their connection status has settled without a verdict
+
+## [0.367.0] - 2026-12-09
+
+### Added
+
+- Audit programs track one certificate cycle (initial certification,
+  surveillance, recertification) for a framework. A program holds the
+  certificate window and groups its audits, each with a free-text role
+  such as "Surveillance 1". Its cycle is computed on read: yearly slots
+  fulfilled by completed audits, the next audit due date, and a status
+  (not certified, certified, due soon, overdue, expiring, expired).
+  Planning the next audit creates it linked to the program. Available
+  on GraphQL, MCP, and in the console as a Programs tab under Audits
+- Connector health is probed in the background and each verdict is
+  recorded as a history event. A new connector is probed right after it
+  is created, and the connection status shows the stored verdict
+  instead of calling the provider on every read
+
+### Changed
+
+- Visitors with an unsigned NDA are sent to the NDA page right after a
+  document, report, file or bulk access request, including requests
+  resumed after sign-in. The console visitor status and access page now
+  say that the NDA is not signed yet and that visitors are asked to sign
+  when they request access
+- A failing console field now nulls only that field and adds an entry to
+  `errors`, instead of blanking the whole page or list
+
+### Fixed
+
+- A follow-up portal access request posts a new Slack message when the
+  existing one is more than 6 hours old, because Slack does not notify
+  on edits. The replaced message loses its actions and is marked as
+  superseded
+
+## [0.366.0] - 2026-12-08
+
+### Added
+
+- Inventory assets page in the console lists the assets found by
+  inventory sync, with details and filters, and replaces the old
+  dialog that only listed manual assets. Owners and admins of an
+  organization with asset inventory enabled can refresh the inventory,
+  which queues a sync for every connected account whose provider
+  supports asset sync (AWS) unless one is already queued or running
+- AWS inventory sync lists more assets: S3, Lambda, load balancers,
+  DynamoDB, EKS, ECS, API Gateway, RDS snapshots, subnet groups,
+  parameter groups and automated backups, plus the network they sit on
+  (VPCs, subnets, NAT and internet gateways, addresses, transit
+  gateways, peering, VPNs, VPC endpoints, security groups, Route 53
+  hosted zones). A kind the audit role cannot list fails on its own
+- `publishAssetList` accepts `assetIds` (MCP `asset_ids`) to publish only
+  the selected active assets. Omitted, it still publishes every active
+  asset
+- Compliance portal visitors can open the signed file beside the
+  certificate from the electronic signature download menu
+- Employee device rows show the serial number and agent version when
+  present. A revoked device, or one with a failed posture check, turns
+  red and names the failed checks or the revocation date. Employees can
+  read posture checks on devices they own
+- Tracing can be turned off. `PROBOD_TRACING_ENABLED=false`, or
+  `unit.tracing.enabled: false` in a hand-written config, keeps the
+  OTLP exporter from starting. Inbound W3C trace ids still reach the
+  logs. Unset, the exporter stays on
+
+### Changed
+
+- Local dev turns tracing off. `make dev-config` and the Lima sandbox
+  write `unit.tracing.enabled: false`. Re-run `make dev-config` to
+  pick that up. To export, set `PROBOD_TRACING_ENABLED=true` in `.env`,
+  re-run `make dev-config`, and start Tempo with
+  `COMPOSE_PROFILES=tracing make stack-up`. See CONTRIBUTING.md
+
+## [0.365.0] - 2026-12-07
+
+### Added
+
+- `exportDocumentPDF` console mutation and MCP tool that render the live
+  document as a PDF. A draft that was never published or sent for approval
+  can be exported, and a published document exports its unpublished edits
+  too, numbered as the next major version
+
+### Fixed
+
+- The console downloads a document in Draft or Pending Approval again. The
+  download exports the version pending approval, else the latest published
+  version, else the live draft. The dialog says which one it exports, hides
+  the signatures option for a draft, which has none, and a draft downloads
+  as `<title>-draft.pdf`
+- A bulk document export that includes a draft or a document pending
+  approval no longer fails
+- A document no longer appears twice in a visitor's access list on the
+  compliance portal when a rejected or voided version shares the number of
+  the published one
+- The finding page no longer fails with an error for an auditor who can read
+  the finding but not its tasks. The tasks load only for a person who can
+  list them
+- A streamed tool call that takes no parameters no longer fails with
+  "Invalid parameters" on Anthropic models, so the agent can use such a tool
+  in a streamed run
+- A conversation with Claude no longer stays stuck after its system prompt,
+  tools or earlier messages change. The refused reasoning is dropped and the
+  call is retried once
+- A run that pauses for approval, or whose checkpoint cannot be saved, fails
+  and retries instead of being parked with no way to resume it
+- A restored run whose sub-agent pauses for approval can be decided again
+  instead of waiting with no pending call, and a restore that fails partway no
+  longer runs an approved call a second time
+- OpenAI tools whose schema an MCP server leaves loose are no longer refused
+  with a 400 `invalid_function_parameters` error
+- OpenAI errors reported inside a streamed response, such as server errors and
+  rate limits, are retried as they are for other requests. An account out of
+  credits is no longer retried before it fails
+- The prompt-injection guardrail checks every new user message of a run, not
+  only the last one, and no longer lets every message through when the
+  provider does not serve its classifier model
+- An agent with an output type whose last turn was prose asks for its output
+  instead of failing to parse that prose
+
+## [0.364.0] - 2026-12-04
+
+### Changed
+
+- **Breaking**: the ElevenLabs connector's `PROBOD_CONNECTOR_ELEVENLABS_ENDPOINT_*`
+  variables are no longer read, and probod refuses to start while any is set.
+  Remove them. The data residency region is set on each connector instead
+- The default agent model is `gpt-6.2-sol`, with an output limit of 32768 tokens
+  so that its reasoning does not use up the answer
+- Anthropic and Bedrock agents keep a later system message in its place in the
+  conversation, so the prompt cache holds from the start of the conversation
+- A run that pauses for approval is no longer logged as a failed run, and its
+  trace span is marked as interrupted
+- The OpenRouter model registry is refreshed with current models, such as
+  GPT-6.2 Sol and Claude Fable 5.2, and drops retired ones, such as o1 and GPT-4 Turbo
+
+### Added
+
+- ElevenLabs connectors take an optional data residency region (EU, India or
+  Singapore). A connector without one keeps using elevenlabs.io
+
+### Fixed
+
+- Agents no longer fail on GPT-6 and other OpenAI reasoning models when a
+  temperature or top_p is configured: the provider drops the settings they reject
+- Evidence descriptions no longer fail under a model ID the registry does not
+  know, such as an Azure deployment name: the temperature is sent only when set
+- A refused answer fails the run instead of being returned as a complete answer,
+  and an answer cut off by the output limit is no longer taken as whole
+- Anthropic's "prompt is too long" error is recognized as a context window
+  overflow, as on the other providers
+
+## [0.363.0] - 2026-12-03
+
+### Changed
+
+- **Breaking**: a document has a single history. A published version is a
+  tag on the revision it was taken at, and the version lists are gone. In
+  GraphQL, `Document.versions` is removed in favor of `latestPublishedVersion`,
+  `pendingApprovalVersion` and `DocumentRevision.versions`, and `history`
+  takes a `versioned` filter. In MCP, `listDocumentVersions` is removed and
+  `listDocumentRevisions` takes `filter.versioned`
+- The document page lists the history only, with its versions as tags and a
+  filter to show tagged revisions alone. The page opens a revision through a
+  shareable `revision` parameter, and links with the old `version`
+  parameter open the revision the version tags
+- A version ends its revision, so later edits never move its tag
+- Publishing a document that has no collaboration record seeds one from its
+  stored content, so every new version is tied to the history
+- Publishing a document picks the version number (minor or major) and
+  whether an approval is requested separately. `approverIds` in
+  `publishDocument` and `approver_ids` in the MCP `publishDocument` tool
+  request approval for a minor version as well as a major one. Omitting
+  `approverIds` still publishes a minor version directly and is still
+  rejected for a major one. Approving a minor version carries its open
+  signature requests over to it
+- `bulkPublishDocuments` takes an optional `requestApproval` to ask the
+  default approvers of each document for a minor version, or to publish a
+  major version directly. It never changes the default approvers
+- The publish dialog sets the version number and the approval request
+  separately
+
+### Added
+
+- A document can be created with a starting version: `startingMajor` and
+  `startingMinor` in `createDocument` (`starting_major` and
+  `starting_minor` in the MCP `addDocument` tool), and a field in the
+  create dialog. The first published version takes that number instead of
+  the default: 1.0 for a major publish or 0.1 for a minor one. Later
+  versions count up from it
+- Versions published before this change are linked to the history by
+  running `link-document-versions`. A version that matches no revision
+  stays out of the history
+
+### Fixed
+
+- The published third-party register lists every agreement of each
+  third party with its title, type and validity. It listed only the
+  latest business associate and data privacy agreements
+
+## [0.362.0] - 2026-12-02
+
+### Added
+
+- Linear: a default project in the Linear settings and a project filter
+  in the issue picker. When a default project is set, inbound issue
+  import is limited to it and tasks published to the default team are
+  created in it. A project can also be chosen when publishing a task
+- Assets keep a change history, read through GraphQL, MCP, the CLI and
+  the n8n node with the `core:asset:get` permission
+
+### Removed
+
+- **Breaking**: the `Evidence.size` console GraphQL field, which always
+  returned 0. Read the file size from `Evidence.file.size` instead
+
+### Fixed
+
+- Publishing a generated register, a statement of applicability or a
+  risk analysis while one of its versions is pending approval returns a
+  conflict that says so, instead of an internal server error
+- The framework page checks `core:framework:export` before it offers
+  Export. It checked a misspelt action, which only the owner and admin
+  `core:*` grant matched
+- Admins see the role picker for non-Owner members in the console.
+  Owner members stay read-only for admins
+
+## [0.361.1] - 2026-12-01
+
+This is a security release. It fixes security vulnerabilities in
+authentication, account recovery, collaboration, task comments, public
+file serving and client IP handling. Upgrade as soon as possible.
+
+### Security fixes
+
+- A password reset link works once, and resetting or changing the
+  password invalidates every link still outstanding
+- Changing the email address keeps the verified address until the link
+  sent to the new one is used. Compliance portal provisioning, NDA
+  signing, access requests and mailing list subscriptions require a
+  verified email address
+- When a magic link, OIDC, SAML or invitation sign-in verifies an
+  address, the password, sessions and OAuth2 credentials set on that
+  identity before verification are dropped
+- Password sign-in into an organization that requires SAML no longer
+  opens an organization session outside the identity provider. The
+  sign-in continues with the SAML step-up
+- Public files are served as attachments with a sandbox
+  Content-Security-Policy, so an uploaded HTML or SVG file can no longer
+  render on the app origin or reach the app's cookies and storage.
+  Compliance portal reference logos are validated as images before they
+  are stored
+- The collaboration socket checks that a change's author is the
+  connected member, and checks the member's access every 30 seconds. A
+  member who was demoted, removed or signed out is disconnected
+- Client IP detection reads `X-Forwarded-For` only, and keeps the
+  rightmost hop that is not a trusted proxy. The compliance portal
+  applies the trusted proxies list, so a visitor can no longer choose
+  the IP stored with an NDA signature or a cookie consent record
+- Cookie consent records are limited to 64 KiB and to a small object of
+  booleans. Existing oversized `consent_data` is blanked by migration
+- Task comment authorship is always the caller's membership profile, so
+  a member can no longer make a comment appear to come from another
+  member
+
+### Changed
+
+- **Breaking**: `ownerId` is removed from the create and update task
+  comment inputs in GraphQL, and `owner_id` from the MCP add and update
+  task comment tools. The `prb` `--owner` flags and the n8n task comment
+  owner options are removed
+- Images in editable rich text, such as task descriptions, open the zoom
+  preview on click
+- Discovered AWS CloudFront, EC2 and RDS resources are recorded on the
+  asset row. A later sync keeps the amount, owner, data types and status
+- Agents pin the Amazon Trust Services root keys for `us.probo.com` and
+  `eu.probo.com`, so a certificate renewal no longer breaks the agent
+  handshake
+
+### Fixed
+
+- Password sign-in on an identity without a password fails as invalid
+  credentials instead of an internal error
+- Regenerating a cookie policy emits `document:updated` after the first
+  save, and a generated cookie policy is left unpublished
+
+## [0.361.0] - 2026-11-30
+
+### Added
+
+- SCIM provisioning stores a user's avatar when a photo is available.
+  The Google Workspace bridge sends the directory picture, and a SCIM
+  client can send a photo URL or data URI on the User `photos` attribute.
+  Microsoft 365 does not send directory pictures: Graph will not return a
+  photo with the user list, and a lookup per user would multiply the call
+  volume by the directory size. A picture that cannot be read is skipped
+  and does not fail provisioning. An avatar that SCIM set is replaced when
+  the directory picture changes, while an avatar the person uploaded is
+  kept. Deleting the avatar makes the next sync send the directory picture
+  again. The bridge records the directory picture version it applied on
+  its side, so the SCIM protocol carries no custom attribute. The feature
+  is off by default for each organization and cannot yet be turned on from
+  the console or the API
+
+### Changed
+
+- The publish dialogs for generated documents (risks, assets, data,
+  obligations, findings, third parties, AI systems, business functions,
+  processing activities, DPIA, TIA, risk analyses and statements of
+  applicability) use the new UI kit. Approvers are shown with their avatar
+  and added through the people search
+- English navigation labels, tabs and breadcrumbs use title case
+
+### Fixed
+
+- Read-only property rows, such as the Kind row on finding details, line
+  up with the editable rows beneath them
+
+## [0.360.0] - 2026-11-25
+
+### Added
+
+- The document sidebar shows a search field on the approvers,
+  signatories and controls cards once a list is longer than one page.
+  Approval decision and signature filters take a `query` on the
+  approver or signatory name in GraphQL and MCP
+- The document sidebar follows the version on screen: a previous
+  version shows its own approval decisions, read only, and its
+  signatures
+- Suggestion cards appear as soon as a suggestion is made, before the
+  server replies
+
+### Changed
+
+- **Breaking**: creating a cookie banner publishes version 1 and does
+  not generate a cookie policy. Publishing a version no longer
+  generates one either: the console asks whether to update the policy
+  from the published trackers, and only users who can regenerate the
+  policy see that action. Banners that were never published stay
+  unpublished, so their config endpoint still returns 404. Sites on
+  `@probo/cookie-banner` 0.24.0 stop discovering and reporting
+  trackers for those banners. Page views are still counted
+- The document page keeps its mode and side column (open comments,
+  comment history or versions) in the URL, so reloads and shared
+  links open the same view
+- The new organization page uses the v2 UI kit
+
+### Fixed
+
+- Edits and suggestions made on the document page were dropped by the
+  server because the collaboration socket opened in viewing mode
+- Opening an archived document raised a "Document is unavailable"
+  error toast
+
+## [0.359.0] - 2026-11-25
+
+### Added
+
+- A third party can hold any number of agreements, each with a title,
+  a type (amendment, annex, business associate, data privacy, master
+  service, terms or other), optional validity dates and one PDF file.
+  Existing business associate and data privacy agreements are migrated
+  automatically
+- The agreements page lists every agreement with a type badge, and
+  agreements can be previewed, downloaded, edited and deleted. The add
+  dialog previews the PDF before upload
+- MCP tools to upload, list, get, update and delete third party
+  agreements
+
+### Changed
+
+- The GraphQL API replaces the business associate and data privacy
+  agreement fields and mutations with `agreements` and
+  `upload/update/deleteThirdPartyAgreement`
+- Agreement uploads accept only PDF files up to 30MB
+
+### Fixed
+
+- The rich editor bubble menu no longer shows style buttons the
+  document schema does not support, and no longer crashes after the
+  editor is destroyed
+
+## [0.358.0] - 2026-11-24
+
+### Added
+
+- New document page: properties, linked controls, approvers and
+  signatories sit in a collapsible side column, and the text is laid
+  out on A4 pages like the PDF export, under a fixed formatting
+  toolbar with an insert menu and the document mode
+- Comments and suggestions show as cards beside the text. Cards list
+  each change a suggestion makes, can be resolved, edited, accepted or
+  rejected, and open their thread with a reply form. An All comments
+  view lists every thread, including resolved ones
+- Each suggestion has its own comment thread, and a decided suggestion
+  keeps the changes it made in the history
+- The document toolbar shows who else is editing, and collaborators'
+  carets are colored per person
+- Viewing mode lists every published version beside the document and
+  opens one read only through a shareable `version` parameter
+- The publish dialog takes a changelog and approvers, and archive,
+  unarchive, delete and download PDF are in the page menu
+- Generated documents explain why they are view only
+- GraphQL and MCP document suggestions expose their thread and the
+  changes a decision made, and comment threads can be filtered on
+  automatically rejected suggestions
+
+### Changed
+
+- Documents can be published with open suggestions. They are left out
+  of the published version and stay open, and the publish dialog warns
+  about them
+- A suggestion whose edits are all undone is rejected automatically,
+  and reopens if they come back
+- Old document subpages redirect to the new document page
+- Bulk document export requires the `export-pdf` permission, so
+  viewers and auditors can bulk export documents
+
+### Fixed
+
+- Toggling a style on text already holding another style suggestion
+  no longer fails while suggesting
+- Editor menus show while suggesting
+
+### Removed
+
+- Unused console GraphQL fields: `DocumentVersion.approvers` and
+  `signed`, the approval decision `consentText`, and revision
+  `previousHeads`, `actorID` and `author`
+
+## [0.357.0] - 2026-11-23
+
+### Added
+
+- A connected credential with no organization now shows why the list
+  is empty and a link to grant access, and the card is marked as a
+  warning instead of looking healthy
+- Device posture reads Windows hosts patched by NinjaOne as having
+  automatic updates on, as reported by probo-agent 0.10.0
+
+### Changed
+
+- The Suggested filter in the connector marketplace is kept when you
+  open a connector and come back, including with the browser Back
+  button
+
+## [0.356.0] - 2026-11-23
+
 ### Added
 
 - MCP `addInternalControlLinkEvidence` uploads a `.uri` file
   containing an HTTP or HTTPS URL on an internal control, the same
   way as the console link form
+- Audit log entries older than 90 days are deleted once a day.
+  `PROBOD_AUDIT_LOG_RETENTION` and `PROBOD_AUDIT_LOG_RETENTION_INTERVAL`
+  override the window and the schedule, in seconds
+
+### Changed
+
+- An identity takes the full name of its membership profile when it
+  has exactly one, and renaming that profile (including through SCIM)
+  renames the identity. Existing identities with a single profile are
+  updated. SAML login no longer overwrites an existing identity name
+
+### Fixed
+
+- Publishing a document, republishing a generated document, or
+  restoring history no longer fails with "resolve open suggestions
+  before publishing" when the editor shows no suggestion
 
 ## [0.355.1] - 2026-11-20
 

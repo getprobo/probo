@@ -40,13 +40,6 @@ var (
 	_ encoding.TextUnmarshaler = (*DocumentVersionOrientation)(nil)
 )
 
-func DocumentVersionOrientations() []DocumentVersionOrientation {
-	return []DocumentVersionOrientation{
-		DocumentVersionOrientationPortrait,
-		DocumentVersionOrientationLandscape,
-	}
-}
-
 func (v DocumentVersionOrientation) IsValid() bool {
 	switch v {
 	case

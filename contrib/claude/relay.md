@@ -261,6 +261,8 @@ const logoUrl = organization.logo?.downloadUrl ?? undefined; // logo stays optio
 
 Do **not** reach for `@required` to silence nullability on fields that are *genuinely* optional (an avatar, a logo, a description that may be empty). Those keep their nullable type and get a real empty/fallback state. Likewise, never select a field, mark it `@required(action: THROW)`, and rely on the throw as control flow for an expected-empty case — that is an error path, not a branch. And there is no need to annotate fields the schema already declares non-null (`String!`, `Organization!`).
 
+Console fields loaded by a resolver are nullable in the schema, so that one failing resolver nulls only its own field (see [`graphql.md`](graphql.md)). A query or fragment that cannot render without such a field marks it `@required(action: THROW)`. A failing resolver then reaches the nearest error boundary, as it did before the field became nullable. A section that can render without the field leaves it nullable and shows its own fallback instead. The Relay compiler rejects `@required` directly inside a mutation or subscription selection, so read nullable fields there as nullable.
+
 ### Node type guards
 
 A `node(id:)` query resolves to an interface (`Node`), so the page must narrow it
@@ -380,6 +382,44 @@ useEffect(() => {
 
 See [`state-management.md`](state-management.md#filtering-a-list) for the full
 list-filtering pattern (pure URL-state hook + single-owner debounced search).
+
+## Connection counts
+
+When the UI only needs to know how many items a connection has, or whether it
+has any, select `totalCount` with `first: 0`. Do not fetch `first: 1` and then
+read `edges[0].node` just to throw that node away.
+
+`first: 1` runs the node resolver and writes a partial record into the store.
+A later selection of the same node can disagree with that partial record.
+`totalCount` is the count the connection already computes, and `first: 0`
+returns no edges.
+
+```graphql
+# Good — existence check, no node
+pendingApproval: versions(first: 0, filter: { statuses: [PENDING_APPROVAL] }) {
+  totalCount
+}
+```
+
+```graphql
+# Bad — loads a version only to test that one exists
+pendingApproval: versions(first: 1, filter: { statuses: [PENDING_APPROVAL] }) {
+  edges { node { id } }
+}
+```
+
+Fetch `first: 1` (or a real page) only when the component renders fields of
+that node.
+
+Relay requires every selection of the same field on one parent to use the
+same arguments. If another fragment already selects that connection with
+`first: 1`, alias the count:
+
+```graphql
+pendingApprovalCount: versions(first: 0, filter: { statuses: [PENDING_APPROVAL] }) {
+  totalCount
+}
+```
 
 ## Pagination
 

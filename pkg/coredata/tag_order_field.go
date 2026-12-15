@@ -43,13 +43,6 @@ var (
 	_ encoding.TextUnmarshaler = (*TagOrderField)(nil)
 )
 
-func TagOrderFields() []TagOrderField {
-	return []TagOrderField{
-		TagOrderFieldCreatedAt,
-		TagOrderFieldName,
-	}
-}
-
 func (v TagOrderField) IsValid() bool {
 	switch v {
 	case

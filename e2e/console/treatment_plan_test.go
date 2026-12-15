@@ -22,6 +22,7 @@ package console_test
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -29,1083 +30,734 @@ import (
 	"go.probo.inc/probo/e2e/internal/testutil"
 )
 
-func TestTreatmentPlan_Create(t *testing.T) {
-	t.Parallel()
-
-	t.Run("with required fields", func(t *testing.T) {
-		t.Parallel()
-		owner := testutil.NewClient(t, testutil.RoleOwner)
-		riskID := factory.CreateRisk(owner)
-		analysisID := factory.CreateRiskAnalysis(owner)
-		factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-
-		var result struct {
-			CreateTreatmentPlan struct {
-				TreatmentPlanEdge struct {
-					Node struct {
-						ID                 string `json:"id"`
-						Treatment          string `json:"treatment"`
-						InherentLikelihood int    `json:"inherentLikelihood"`
-						InherentImpact     int    `json:"inherentImpact"`
-						InherentRiskScore  int    `json:"inherentRiskScore"`
-						ResidualLikelihood int    `json:"residualLikelihood"`
-						ResidualImpact     int    `json:"residualImpact"`
-						ResidualRiskScore  int    `json:"residualRiskScore"`
-					} `json:"node"`
-				} `json:"treatmentPlanEdge"`
-			} `json:"createTreatmentPlan"`
-		}
-
-		err := owner.Execute(`
-			mutation($input: CreateTreatmentPlanInput!) {
-				createTreatmentPlan(input: $input) {
-					treatmentPlanEdge {
-						node {
-							id
-							treatment
-							inherentLikelihood
-							inherentImpact
-							inherentRiskScore
-							residualLikelihood
-							residualImpact
-							residualRiskScore
-						}
-					}
-				}
-			}
-		`, map[string]any{
-			"input": map[string]any{
-				"riskId":             riskID,
-				"riskAnalysisId":     analysisID,
-				"treatment":          "MITIGATED",
-				"ownerId":            owner.GetProfileID().String(),
-				"inherentLikelihood": 3,
-				"inherentImpact":     4,
-			},
-		}, &result)
-
-		require.NoError(t, err)
-
-		node := result.CreateTreatmentPlan.TreatmentPlanEdge.Node
-		assert.NotEmpty(t, node.ID)
-		assert.Equal(t, "MITIGATED", node.Treatment)
-		assert.Equal(t, 3, node.InherentLikelihood)
-		assert.Equal(t, 4, node.InherentImpact)
-		assert.Equal(t, 12, node.InherentRiskScore)
-		assert.Equal(t, 3, node.ResidualLikelihood)
-		assert.Equal(t, 4, node.ResidualImpact)
-		assert.Equal(t, 12, node.ResidualRiskScore)
-	})
-
-	t.Run("with owner and residual scores", func(t *testing.T) {
-		t.Parallel()
-		owner := testutil.NewClient(t, testutil.RoleOwner)
-		riskID := factory.CreateRisk(owner)
-		analysisID := factory.CreateRiskAnalysis(owner)
-		factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-		profileID := owner.GetProfileID().String()
-
-		var result struct {
-			CreateTreatmentPlan struct {
-				TreatmentPlanEdge struct {
-					Node struct {
-						ID                 string `json:"id"`
-						ResidualLikelihood int    `json:"residualLikelihood"`
-						ResidualImpact     int    `json:"residualImpact"`
-						ResidualRiskScore  int    `json:"residualRiskScore"`
-						Owner              struct {
-							ID string `json:"id"`
-						} `json:"owner"`
-					} `json:"node"`
-				} `json:"treatmentPlanEdge"`
-			} `json:"createTreatmentPlan"`
-		}
-
-		err := owner.Execute(`
-			mutation($input: CreateTreatmentPlanInput!) {
-				createTreatmentPlan(input: $input) {
-					treatmentPlanEdge {
-						node {
-							id
-							residualLikelihood
-							residualImpact
-							residualRiskScore
-							owner { id }
-						}
-					}
-				}
-			}
-		`, map[string]any{
-			"input": map[string]any{
-				"riskId":             riskID,
-				"riskAnalysisId":     analysisID,
-				"treatment":          "MITIGATED",
-				"ownerId":            profileID,
-				"inherentLikelihood": 4,
-				"inherentImpact":     4,
-				"residualLikelihood": 2,
-				"residualImpact":     3,
-			},
-		}, &result)
-
-		require.NoError(t, err)
-
-		node := result.CreateTreatmentPlan.TreatmentPlanEdge.Node
-		assert.Equal(t, profileID, node.Owner.ID)
-		assert.Equal(t, 2, node.ResidualLikelihood)
-		assert.Equal(t, 3, node.ResidualImpact)
-		assert.Equal(t, 6, node.ResidualRiskScore)
-	})
-
-	t.Run("rejects unpaired residual score", func(t *testing.T) {
-		t.Parallel()
-		owner := testutil.NewClient(t, testutil.RoleOwner)
-		riskID := factory.CreateRisk(owner)
-		analysisID := factory.CreateRiskAnalysis(owner)
-
-		_, err := owner.Do(`
-			mutation($input: CreateTreatmentPlanInput!) {
-				createTreatmentPlan(input: $input) {
-					treatmentPlanEdge { node { id } }
-				}
-			}
-		`, map[string]any{
-			"input": map[string]any{
-				"riskId":             riskID,
-				"riskAnalysisId":     analysisID,
-				"treatment":          "MITIGATED",
-				"ownerId":            owner.GetProfileID().String(),
-				"inherentLikelihood": 3,
-				"inherentImpact":     3,
-				"residualLikelihood": 1,
-			},
-		})
-		testutil.RequireErrorCode(t, err, "INVALID", "residual fields must be set together")
-	})
-
-	t.Run("rejects risk not linked to a scenario", func(t *testing.T) {
-		t.Parallel()
-		owner := testutil.NewClient(t, testutil.RoleOwner)
-		riskID := factory.CreateRisk(owner)
-		analysisID := factory.CreateRiskAnalysis(owner)
-
-		_, err := owner.Do(`
-			mutation($input: CreateTreatmentPlanInput!) {
-				createTreatmentPlan(input: $input) {
-					treatmentPlanEdge { node { id } }
-				}
-			}
-		`, map[string]any{
-			"input": map[string]any{
-				"riskId":             riskID,
-				"riskAnalysisId":     analysisID,
-				"treatment":          "MITIGATED",
-				"ownerId":            owner.GetProfileID().String(),
-				"inherentLikelihood": 2,
-				"inherentImpact":     2,
-			},
-		})
-		testutil.RequireErrorCode(t, err, "INVALID", "risk must be linked to a scenario")
-	})
-
-	t.Run("rejects duplicate risk and analysis", func(t *testing.T) {
-		t.Parallel()
-		owner := testutil.NewClient(t, testutil.RoleOwner)
-		riskID := factory.CreateRisk(owner)
-		analysisID := factory.CreateRiskAnalysis(owner)
-		factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-		factory.CreateTreatmentPlan(owner, riskID, analysisID)
-
-		_, err := owner.Do(`
-			mutation($input: CreateTreatmentPlanInput!) {
-				createTreatmentPlan(input: $input) {
-					treatmentPlanEdge { node { id } }
-				}
-			}
-		`, map[string]any{
-			"input": map[string]any{
-				"riskId":             riskID,
-				"riskAnalysisId":     analysisID,
-				"treatment":          "AVOIDED",
-				"ownerId":            owner.GetProfileID().String(),
-				"inherentLikelihood": 2,
-				"inherentImpact":     2,
-			},
-		})
-		testutil.RequireConflictError(t, err, "duplicate treatment plan for risk and analysis")
-	})
-
-	t.Run("rejects scores outside analysis matrix", func(t *testing.T) {
-		t.Parallel()
-		owner := testutil.NewClient(t, testutil.RoleOwner)
-		riskID := factory.CreateRisk(owner)
-		analysisID := factory.CreateRiskAnalysis(owner, factory.Attrs{"matrixRows": 3, "matrixCols": 3})
-		factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-
-		_, err := owner.Do(`
-			mutation($input: CreateTreatmentPlanInput!) {
-				createTreatmentPlan(input: $input) {
-					treatmentPlanEdge { node { id } }
-				}
-			}
-		`, map[string]any{
-			"input": map[string]any{
-				"riskId":             riskID,
-				"riskAnalysisId":     analysisID,
-				"treatment":          "MITIGATED",
-				"ownerId":            owner.GetProfileID().String(),
-				"inherentLikelihood": 4,
-				"inherentImpact":     2,
-			},
-		})
-		testutil.RequireErrorCode(t, err, "INVALID", "score exceeds analysis matrix")
-	})
-
-	t.Run("rejects accepted residual that differs from inherent", func(t *testing.T) {
-		t.Parallel()
-		owner := testutil.NewClient(t, testutil.RoleOwner)
-		riskID := factory.CreateRisk(owner)
-		analysisID := factory.CreateRiskAnalysis(owner)
-		factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-
-		_, err := owner.Do(`
-			mutation($input: CreateTreatmentPlanInput!) {
-				createTreatmentPlan(input: $input) {
-					treatmentPlanEdge { node { id } }
-				}
-			}
-		`, map[string]any{
-			"input": map[string]any{
-				"riskId":             riskID,
-				"riskAnalysisId":     analysisID,
-				"treatment":          "ACCEPTED",
-				"ownerId":            owner.GetProfileID().String(),
-				"inherentLikelihood": 4,
-				"inherentImpact":     4,
-				"residualLikelihood": 1,
-				"residualImpact":     2,
-			},
-		})
-		testutil.RequireErrorCode(t, err, "INVALID", "accepted residual must match inherent")
-	})
-}
-
-func TestTreatmentPlan_Update(t *testing.T) {
-	t.Parallel()
-
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	riskID := factory.CreateRisk(owner)
-	analysisID := factory.CreateRiskAnalysis(owner)
-	factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-	tpID := factory.CreateTreatmentPlan(owner, riskID, analysisID)
-
-	var result struct {
-		UpdateTreatmentPlan struct {
-			TreatmentPlan struct {
-				ID        string `json:"id"`
-				Treatment string `json:"treatment"`
-			} `json:"treatmentPlan"`
-		} `json:"updateTreatmentPlan"`
-	}
-
-	err := owner.Execute(`
-		mutation($input: UpdateTreatmentPlanInput!) {
-			updateTreatmentPlan(input: $input) {
-				treatmentPlan { id treatment }
-			}
-		}
-	`, map[string]any{
-		"input": map[string]any{
-			"id":        tpID,
-			"treatment": "TRANSFERRED",
-		},
-	}, &result)
-	require.NoError(t, err)
-	assert.Equal(t, "TRANSFERRED", result.UpdateTreatmentPlan.TreatmentPlan.Treatment)
-
-	var ownerResult struct {
-		UpdateTreatmentPlan struct {
-			TreatmentPlan struct {
-				Owner struct {
-					ID string `json:"id"`
-				} `json:"owner"`
-			} `json:"treatmentPlan"`
-		} `json:"updateTreatmentPlan"`
-	}
-
-	err = owner.Execute(`
-		mutation($input: UpdateTreatmentPlanInput!) {
-			updateTreatmentPlan(input: $input) {
-				treatmentPlan { owner { id } }
-			}
-		}
-	`, map[string]any{
-		"input": map[string]any{
-			"id":      tpID,
-			"ownerId": owner.GetProfileID().String(),
-		},
-	}, &ownerResult)
-	require.NoError(t, err)
-	assert.Equal(t, owner.GetProfileID().String(), ownerResult.UpdateTreatmentPlan.TreatmentPlan.Owner.ID)
-
-	var clearResult struct {
-		UpdateTreatmentPlan struct {
-			TreatmentPlan struct {
-				Owner *struct {
-					ID string `json:"id"`
-				} `json:"owner"`
-			} `json:"treatmentPlan"`
-		} `json:"updateTreatmentPlan"`
-	}
-
-	err = owner.Execute(`
-		mutation($input: UpdateTreatmentPlanInput!) {
-			updateTreatmentPlan(input: $input) {
-				treatmentPlan { owner { id } }
-			}
-		}
-	`, map[string]any{
-		"input": map[string]any{
-			"id":      tpID,
-			"ownerId": nil,
-		},
-	}, &clearResult)
-	testutil.RequireErrorCode(t, err, "INVALID", "cannot clear treatment plan owner")
-}
-
-func TestTreatmentPlan_Update_AcceptedRejectsMismatchedResidual(t *testing.T) {
-	t.Parallel()
-
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	riskID := factory.CreateRisk(owner)
-	analysisID := factory.CreateRiskAnalysis(owner)
-	factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-	tpID := factory.CreateTreatmentPlan(owner, riskID, analysisID, factory.Attrs{
-		"inherentLikelihood": 4,
-		"inherentImpact":     4,
-		"residualLikelihood": 1,
-		"residualImpact":     2,
-	})
-
-	_, err := owner.Do(`
-		mutation($input: UpdateTreatmentPlanInput!) {
-			updateTreatmentPlan(input: $input) {
-				treatmentPlan { id }
-			}
-		}
-	`, map[string]any{
-		"input": map[string]any{
-			"id":        tpID,
-			"treatment": "ACCEPTED",
-		},
-	})
-	testutil.RequireErrorCode(t, err, "INVALID", "accepted residual must match inherent")
-}
-
-func TestTreatmentPlan_Delete(t *testing.T) {
-	t.Parallel()
-
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	riskID := factory.CreateRisk(owner)
-	analysisID := factory.CreateRiskAnalysis(owner)
-	factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-	tpID := factory.CreateTreatmentPlan(owner, riskID, analysisID)
-
-	var result struct {
-		DeleteTreatmentPlan struct {
-			DeletedTreatmentPlanID string `json:"deletedTreatmentPlanId"`
-		} `json:"deleteTreatmentPlan"`
-	}
-
-	err := owner.Execute(`
-		mutation($input: DeleteTreatmentPlanInput!) {
-			deleteTreatmentPlan(input: $input) {
-				deletedTreatmentPlanId
-			}
-		}
-	`, map[string]any{
-		"input": map[string]any{"treatmentPlanId": tpID},
-	}, &result)
-	require.NoError(t, err)
-	assert.Equal(t, tpID, result.DeleteTreatmentPlan.DeletedTreatmentPlanID)
-}
-
-func TestTreatmentPlan_List(t *testing.T) {
-	t.Parallel()
-
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	riskID := factory.CreateRisk(owner)
-	analysisID := factory.CreateRiskAnalysis(owner)
-	factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-	tpID := factory.CreateTreatmentPlan(owner, riskID, analysisID)
-
-	var result struct {
-		Node struct {
-			TreatmentPlans struct {
-				TotalCount int `json:"totalCount"`
-				Edges      []struct {
-					Node struct {
-						ID string `json:"id"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"treatmentPlans"`
-		} `json:"node"`
-	}
-
-	err := owner.Execute(`
-		query($id: ID!) {
-			node(id: $id) {
-				... on Organization {
-					treatmentPlans(first: 10) {
-						totalCount
-						edges { node { id } }
-					}
-				}
-			}
-		}
-	`, map[string]any{"id": owner.GetOrganizationID().String()}, &result)
-	require.NoError(t, err)
-	assert.GreaterOrEqual(t, result.Node.TreatmentPlans.TotalCount, 1)
-
-	found := false
-
-	for _, edge := range result.Node.TreatmentPlans.Edges {
-		if edge.Node.ID == tpID {
-			found = true
-			break
-		}
-	}
-
-	assert.True(t, found)
-
-	t.Run("on risk", func(t *testing.T) {
-		var riskResult struct {
-			Node struct {
-				TreatmentPlans struct {
-					TotalCount int `json:"totalCount"`
-					Edges      []struct {
-						Node struct {
-							ID string `json:"id"`
-						} `json:"node"`
-					} `json:"edges"`
-				} `json:"treatmentPlans"`
-			} `json:"node"`
-		}
-
-		err := owner.Execute(`
-			query($id: ID!) {
-				node(id: $id) {
-					... on Risk {
-						treatmentPlans(first: 10) {
+const (
+	createTreatmentPlanMutation = `
+		mutation($input: CreateTreatmentPlanInput!) {
+			createTreatmentPlan(input: $input) {
+				treatmentPlanEdge {
+					node {
+						id
+						title
+						description
+						dueDate
+						owner { id }
+						organization { id }
+						findings(first: 10) {
 							totalCount
 							edges { node { id } }
 						}
-					}
-				}
-			}
-		`, map[string]any{"id": riskID}, &riskResult)
-		require.NoError(t, err)
-		assert.Equal(t, 1, riskResult.Node.TreatmentPlans.TotalCount)
-		require.Len(t, riskResult.Node.TreatmentPlans.Edges, 1)
-		assert.Equal(t, tpID, riskResult.Node.TreatmentPlans.Edges[0].Node.ID)
-	})
-
-	t.Run("on risk analysis", func(t *testing.T) {
-		var analysisResult struct {
-			Node struct {
-				TreatmentPlans struct {
-					TotalCount int `json:"totalCount"`
-					Edges      []struct {
-						Node struct {
-							ID string `json:"id"`
-						} `json:"node"`
-					} `json:"edges"`
-				} `json:"treatmentPlans"`
-			} `json:"node"`
-		}
-
-		err := owner.Execute(`
-			query($id: ID!) {
-				node(id: $id) {
-					... on RiskAnalysis {
-						treatmentPlans(first: 10) {
-							totalCount
-							edges { node { id } }
-						}
-					}
-				}
-			}
-		`, map[string]any{"id": analysisID}, &analysisResult)
-		require.NoError(t, err)
-		assert.Equal(t, 1, analysisResult.Node.TreatmentPlans.TotalCount)
-		require.Len(t, analysisResult.Node.TreatmentPlans.Edges, 1)
-		assert.Equal(t, tpID, analysisResult.Node.TreatmentPlans.Edges[0].Node.ID)
-	})
-
-	t.Run("scenario risks exclude planned", func(t *testing.T) {
-		plannedRiskID := factory.CreateRisk(owner)
-		unplannedRiskID := factory.CreateRisk(owner)
-		analysisID := factory.CreateRiskAnalysis(owner)
-		factory.LinkRiskToAnalysis(owner, plannedRiskID, analysisID)
-		factory.LinkRiskToAnalysis(owner, unplannedRiskID, analysisID)
-		factory.CreateTreatmentPlan(owner, plannedRiskID, analysisID)
-
-		var result struct {
-			Node struct {
-				ScenarioRisks struct {
-					TotalCount int `json:"totalCount"`
-					Edges      []struct {
-						Node struct {
-							ID string `json:"id"`
-						} `json:"node"`
-					} `json:"edges"`
-				} `json:"scenarioRisks"`
-			} `json:"node"`
-		}
-
-		err := owner.Execute(`
-			query($id: ID!) {
-				node(id: $id) {
-					... on RiskAnalysis {
-						scenarioRisks(first: 50) {
-							totalCount
-							edges { node { id } }
-						}
-					}
-				}
-			}
-		`, map[string]any{"id": analysisID}, &result)
-		require.NoError(t, err)
-		assert.Equal(t, 1, result.Node.ScenarioRisks.TotalCount)
-		require.Len(t, result.Node.ScenarioRisks.Edges, 1)
-		assert.Equal(t, unplannedRiskID, result.Node.ScenarioRisks.Edges[0].Node.ID)
-	})
-
-	t.Run("scenario risks filter by query", func(t *testing.T) {
-		matchedRiskID := factory.CreateRisk(owner, factory.Attrs{"name": "FilterableScenarioRiskAlpha"})
-		otherRiskID := factory.CreateRisk(owner, factory.Attrs{"name": "UnrelatedScenarioRiskBeta"})
-		analysisID := factory.CreateRiskAnalysis(owner)
-		factory.LinkRiskToAnalysis(owner, matchedRiskID, analysisID)
-		factory.LinkRiskToAnalysis(owner, otherRiskID, analysisID)
-
-		var result struct {
-			Node struct {
-				ScenarioRisks struct {
-					TotalCount int `json:"totalCount"`
-					Edges      []struct {
-						Node struct {
-							ID string `json:"id"`
-						} `json:"node"`
-					} `json:"edges"`
-				} `json:"scenarioRisks"`
-			} `json:"node"`
-		}
-
-		err := owner.Execute(`
-			query($id: ID!, $filter: RiskFilter) {
-				node(id: $id) {
-					... on RiskAnalysis {
-						scenarioRisks(first: 50, filter: $filter) {
-							totalCount
-							edges { node { id } }
-						}
-					}
-				}
-			}
-		`, map[string]any{
-			"id":     analysisID,
-			"filter": map[string]any{"query": "FilterableScenarioRiskAlpha"},
-		}, &result)
-		require.NoError(t, err)
-		assert.Equal(t, 1, result.Node.ScenarioRisks.TotalCount)
-		require.Len(t, result.Node.ScenarioRisks.Edges, 1)
-		assert.Equal(t, matchedRiskID, result.Node.ScenarioRisks.Edges[0].Node.ID)
-	})
-}
-
-func TestTreatmentPlan_LinkInternalControl(t *testing.T) {
-	t.Parallel()
-
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	riskID := factory.CreateRisk(owner)
-	analysisID := factory.CreateRiskAnalysis(owner)
-	factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-	tpID := factory.CreateTreatmentPlan(owner, riskID, analysisID)
-	internalControlID := factory.CreateInternalControl(owner, factory.Attrs{"name": "Access reviews"})
-
-	factory.LinkTreatmentPlanInternalControl(owner, tpID, internalControlID)
-
-	var listResult struct {
-		Node struct {
-			InternalControls struct {
-				TotalCount int `json:"totalCount"`
-				Edges      []struct {
-					Node struct {
-						ID string `json:"id"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"internalControls"`
-		} `json:"node"`
-	}
-
-	err := owner.Execute(`
-		query($id: ID!) {
-			node(id: $id) {
-				... on TreatmentPlan {
-					internalControls(first: 10) {
-						totalCount
-						edges { node { id } }
-					}
-				}
-			}
-		}
-	`, map[string]any{"id": tpID}, &listResult)
-	require.NoError(t, err)
-	assert.Equal(t, 1, listResult.Node.InternalControls.TotalCount)
-	require.Len(t, listResult.Node.InternalControls.Edges, 1)
-	assert.Equal(t, internalControlID, listResult.Node.InternalControls.Edges[0].Node.ID)
-}
-
-func TestTreatmentPlan_NetFromInternalControlProgress(t *testing.T) {
-	t.Parallel()
-
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	riskID := factory.CreateRisk(owner)
-	analysisID := factory.CreateRiskAnalysis(owner)
-	factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-	tpID := factory.CreateTreatmentPlan(owner, riskID, analysisID, factory.Attrs{
-		"treatment":          "MITIGATED",
-		"inherentLikelihood": 4,
-		"inherentImpact":     4,
-		"residualLikelihood": 1,
-		"residualImpact":     2,
-	})
-
-	assertTreatmentPlanNet(t, owner, tpID, 4, 4, 16)
-
-	internalControlIDs := []string{
-		factory.CreateInternalControl(owner, factory.Attrs{"name": "First mitigation internal control"}),
-		factory.CreateInternalControl(owner, factory.Attrs{"name": "Second mitigation internal control"}),
-	}
-	factory.LinkTreatmentPlanInternalControl(owner, tpID, internalControlIDs[0])
-	factory.LinkTreatmentPlanInternalControl(owner, tpID, internalControlIDs[1])
-
-	assertTreatmentPlanNet(t, owner, tpID, 4, 4, 16)
-
-	updateInternalControlState(t, owner, internalControlIDs[0], "IN_PROGRESS")
-	assertTreatmentPlanNet(t, owner, tpID, 4, 4, 16)
-
-	updateInternalControlState(t, owner, internalControlIDs[0], "IMPLEMENTED")
-	assertTreatmentPlanNet(t, owner, tpID, 4, 4, 16)
-
-	updateInternalControlState(t, owner, internalControlIDs[1], "IMPLEMENTED")
-	assertTreatmentPlanNet(t, owner, tpID, 1, 2, 2)
-}
-
-func TestTreatmentPlan_AcceptedEmptyNet(t *testing.T) {
-	t.Parallel()
-
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	riskID := factory.CreateRisk(owner)
-	analysisID := factory.CreateRiskAnalysis(owner)
-	factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-	tpID := factory.CreateTreatmentPlan(owner, riskID, analysisID, factory.Attrs{
-		"treatment":          "ACCEPTED",
-		"inherentLikelihood": 4,
-		"inherentImpact":     4,
-		"residualLikelihood": 4,
-		"residualImpact":     4,
-	})
-
-	assertTreatmentPlanNet(t, owner, tpID, 4, 4, 16)
-}
-
-func TestTreatmentPlan_AcceptedRejectsInternalControlLink(t *testing.T) {
-	t.Parallel()
-
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	riskID := factory.CreateRisk(owner)
-	analysisID := factory.CreateRiskAnalysis(owner)
-	factory.LinkRiskToAnalysis(owner, riskID, analysisID)
-	tpID := factory.CreateTreatmentPlan(owner, riskID, analysisID, factory.Attrs{
-		"treatment": "ACCEPTED",
-	})
-	internalControlID := factory.CreateInternalControl(owner)
-
-	_, err := owner.Do(`
-		mutation($input: CreateTreatmentPlanInternalControlMappingInput!) {
-			createTreatmentPlanInternalControlMapping(input: $input) {
-				internalControlEdge { node { id } }
-			}
-		}
-	`, map[string]any{
-		"input": map[string]any{
-			"treatmentPlanId":   tpID,
-			"internalControlId": internalControlID,
-		},
-	})
-	testutil.RequireErrorCode(t, err, "INVALID", "accepted treatment plan cannot link internal controls")
-}
-
-type treatmentPlanNet struct {
-	NetLikelihood int `json:"netLikelihood"`
-	NetImpact     int `json:"netImpact"`
-	NetRiskScore  int `json:"netRiskScore"`
-}
-
-func assertTreatmentPlanNet(
-	t *testing.T,
-	owner *testutil.Client,
-	tpID string,
-	likelihood, impact, score int,
-) {
-	t.Helper()
-
-	var result struct {
-		Node treatmentPlanNet `json:"node"`
-	}
-
-	err := owner.Execute(`
-		query($id: ID!) {
-			node(id: $id) {
-				... on TreatmentPlan {
-					netLikelihood
-					netImpact
-					netRiskScore
-				}
-			}
-		}
-	`, map[string]any{"id": tpID}, &result)
-	require.NoError(t, err)
-	assert.Equal(t, likelihood, result.Node.NetLikelihood)
-	assert.Equal(t, impact, result.Node.NetImpact)
-	assert.Equal(t, score, result.Node.NetRiskScore)
-}
-
-func updateInternalControlState(t *testing.T, owner *testutil.Client, internalControlID, state string) {
-	t.Helper()
-
-	var result struct {
-		UpdateInternalControl struct {
-			InternalControl struct {
-				ID    string `json:"id"`
-				State string `json:"state"`
-			} `json:"internalControl"`
-		} `json:"updateInternalControl"`
-	}
-
-	err := owner.Execute(`
-		mutation($input: UpdateInternalControlInput!) {
-			updateInternalControl(input: $input) {
-				internalControl { id state }
-			}
-		}
-	`, map[string]any{
-		"input": map[string]any{
-			"id":    internalControlID,
-			"state": state,
-		},
-	}, &result)
-	require.NoError(t, err)
-	assert.Equal(t, state, result.UpdateInternalControl.InternalControl.State)
-}
-
-func TestTreatmentPlan_FilterByMatrixCell(t *testing.T) {
-	t.Parallel()
-
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	highRiskID := factory.CreateRisk(owner)
-	lowRiskID := factory.CreateRisk(owner)
-	analysisID := factory.CreateRiskAnalysis(owner)
-	factory.LinkRiskToAnalysis(owner, highRiskID, analysisID)
-	factory.LinkRiskToAnalysis(owner, lowRiskID, analysisID)
-
-	highPlanID := factory.CreateTreatmentPlan(owner, highRiskID, analysisID, factory.Attrs{
-		"treatment":          "MITIGATED",
-		"inherentLikelihood": 4,
-		"inherentImpact":     4,
-		"residualLikelihood": 1,
-		"residualImpact":     2,
-	})
-	lowPlanID := factory.CreateTreatmentPlan(owner, lowRiskID, analysisID, factory.Attrs{
-		"treatment":          "MITIGATED",
-		"inherentLikelihood": 2,
-		"inherentImpact":     3,
-		"residualLikelihood": 2,
-		"residualImpact":     3,
-	})
-
-	assertFilteredPlanIDs(t, owner, analysisID, "INHERENT", 4, 4, highPlanID)
-	assertFilteredPlanIDs(t, owner, analysisID, "RESIDUAL", 1, 2, highPlanID)
-	assertFilteredPlanIDs(t, owner, analysisID, "NET", 4, 4, highPlanID)
-	assertFilteredPlanIDs(t, owner, analysisID, "INHERENT", 2, 3, lowPlanID)
-	assertFilteredPlanIDs(t, owner, analysisID, "NET", 1, 2)
-
-	internalControlID := factory.CreateInternalControl(owner, factory.Attrs{"name": "Close residual gap"})
-	factory.LinkTreatmentPlanInternalControl(owner, highPlanID, internalControlID)
-	updateInternalControlState(t, owner, internalControlID, "IMPLEMENTED")
-
-	assertFilteredPlanIDs(t, owner, analysisID, "NET", 1, 2, highPlanID)
-	assertFilteredPlanIDs(t, owner, analysisID, "NET", 4, 4)
-	assertFilteredPlanIDs(t, owner, analysisID, "INHERENT", 4, 4, highPlanID)
-
-	openInternalControlID := factory.CreateInternalControl(owner, factory.Attrs{"name": "Still in progress"})
-	factory.LinkTreatmentPlanInternalControl(owner, highPlanID, openInternalControlID)
-
-	assertFilteredPlanIDs(t, owner, analysisID, "NET", 4, 4, highPlanID)
-	assertFilteredPlanIDs(t, owner, analysisID, "NET", 1, 2)
-}
-
-func TestTreatmentPlan_RejectIncompleteFilter(t *testing.T) {
-	t.Parallel()
-
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	analysisID := factory.CreateRiskAnalysis(owner)
-
-	query := `
-		query($id: ID!, $filter: TreatmentPlanFilter) {
-			node(id: $id) {
-				... on RiskAnalysis {
-					treatmentPlans(first: 50, filter: $filter) {
-						totalCount
+						createdAt
+						updatedAt
 					}
 				}
 			}
 		}
 	`
 
-	_, err := owner.Do(query, map[string]any{
-		"id": analysisID,
-		"filter": map[string]any{
-			"scoreType": "NET",
-		},
-	})
-	testutil.RequireErrorCode(t, err, "INVALID")
+	updateTreatmentPlanMutation = `
+		mutation($input: UpdateTreatmentPlanInput!) {
+			updateTreatmentPlan(input: $input) {
+				treatmentPlan {
+					id
+					title
+					description
+					dueDate
+					owner { id }
+					createdAt
+					updatedAt
+				}
+			}
+		}
+	`
 
-	_, err = owner.Do(query, map[string]any{
-		"id": analysisID,
-		"filter": map[string]any{
-			"scoreType":  "INHERENT",
-			"likelihood": 4,
-		},
-	})
-	testutil.RequireErrorCode(t, err, "INVALID")
+	deleteTreatmentPlanMutation = `
+		mutation($input: DeleteTreatmentPlanInput!) {
+			deleteTreatmentPlan(input: $input) {
+				deletedTreatmentPlanId
+			}
+		}
+	`
 
-	var emptyResult struct {
-		Node struct {
-			TreatmentPlans struct {
-				TotalCount int `json:"totalCount"`
-			} `json:"treatmentPlans"`
-		} `json:"node"`
-	}
+	createTreatmentPlanFindingMappingMutation = `
+		mutation($input: CreateTreatmentPlanFindingMappingInput!) {
+			createTreatmentPlanFindingMapping(input: $input) {
+				treatmentPlanEdge { node { id } }
+				findingEdge { node { id } }
+			}
+		}
+	`
 
-	err = owner.Execute(query, map[string]any{
-		"id":     analysisID,
-		"filter": map[string]any{},
-	}, &emptyResult)
-	require.NoError(t, err)
-	assert.Equal(t, 0, emptyResult.Node.TreatmentPlans.TotalCount)
-}
+	deleteTreatmentPlanFindingMappingMutation = `
+		mutation($input: DeleteTreatmentPlanFindingMappingInput!) {
+			deleteTreatmentPlanFindingMapping(input: $input) {
+				deletedTreatmentPlanId
+				deletedFindingId
+			}
+		}
+	`
 
-func TestTreatmentPlan_OrderByCategory(t *testing.T) {
-	t.Parallel()
+	createTreatmentPlanTaskMappingMutation = `
+		mutation($input: CreateTreatmentPlanTaskMappingInput!) {
+			createTreatmentPlanTaskMapping(input: $input) {
+				treatmentPlanEdge { node { id } }
+				taskEdge { node { id } }
+			}
+		}
+	`
 
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	zetaRiskID := factory.CreateRisk(owner, factory.Attrs{"category": "ZETA"})
-	alphaRiskID := factory.CreateRisk(owner, factory.Attrs{"category": "ALPHA"})
-	analysisID := factory.CreateRiskAnalysis(owner)
-	factory.LinkRiskToAnalysis(owner, zetaRiskID, analysisID)
-	factory.LinkRiskToAnalysis(owner, alphaRiskID, analysisID)
+	deleteTreatmentPlanTaskMappingMutation = `
+		mutation($input: DeleteTreatmentPlanTaskMappingInput!) {
+			deleteTreatmentPlanTaskMapping(input: $input) {
+				deletedTreatmentPlanId
+				deletedTaskId
+			}
+		}
+	`
 
-	zetaPlanID := factory.CreateTreatmentPlan(owner, zetaRiskID, analysisID)
-	alphaPlanID := factory.CreateTreatmentPlan(owner, alphaRiskID, analysisID)
-
-	var result struct {
-		Node struct {
-			TreatmentPlans struct {
-				Edges []struct {
-					Node struct {
-						ID string `json:"id"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"treatmentPlans"`
-		} `json:"node"`
-	}
-
-	err := owner.Execute(`
+	treatmentPlanNodeQuery = `
 		query($id: ID!) {
 			node(id: $id) {
-				... on RiskAnalysis {
-					treatmentPlans(first: 50, orderBy: { field: CATEGORY, direction: ASC }) {
+				... on TreatmentPlan {
+					id
+					title
+					findings(first: 10) {
+						totalCount
 						edges { node { id } }
 					}
-				}
-			}
-		}
-	`, map[string]any{"id": analysisID}, &result)
-	require.NoError(t, err)
-	require.Len(t, result.Node.TreatmentPlans.Edges, 2)
-	assert.Equal(t, alphaPlanID, result.Node.TreatmentPlans.Edges[0].Node.ID)
-	assert.Equal(t, zetaPlanID, result.Node.TreatmentPlans.Edges[1].Node.ID)
-}
-
-func TestTreatmentPlan_MatrixCounts(t *testing.T) {
-	t.Parallel()
-
-	owner := testutil.NewClient(t, testutil.RoleOwner)
-	highRiskID := factory.CreateRisk(owner)
-	lowRiskID := factory.CreateRisk(owner)
-	analysisID := factory.CreateRiskAnalysis(owner)
-	factory.LinkRiskToAnalysis(owner, highRiskID, analysisID)
-	factory.LinkRiskToAnalysis(owner, lowRiskID, analysisID)
-
-	highPlanID := factory.CreateTreatmentPlan(owner, highRiskID, analysisID, factory.Attrs{
-		"treatment":          "MITIGATED",
-		"inherentLikelihood": 4,
-		"inherentImpact":     4,
-		"residualLikelihood": 1,
-		"residualImpact":     2,
-	})
-	factory.CreateTreatmentPlan(owner, lowRiskID, analysisID, factory.Attrs{
-		"treatment":          "MITIGATED",
-		"inherentLikelihood": 2,
-		"inherentImpact":     3,
-		"residualLikelihood": 2,
-		"residualImpact":     3,
-	})
-
-	counts := queryMatrixCells(t, owner, analysisID)
-	assert.Equal(t, 1, matrixCellCount(counts, "INHERENT", 4, 4))
-	assert.Equal(t, 1, matrixCellCount(counts, "INHERENT", 2, 3))
-	assert.Equal(t, 1, matrixCellCount(counts, "RESIDUAL", 1, 2))
-	assert.Equal(t, 1, matrixCellCount(counts, "RESIDUAL", 2, 3))
-	assert.Equal(t, 1, matrixCellCount(counts, "NET", 4, 4))
-	assert.Equal(t, 1, matrixCellCount(counts, "NET", 2, 3))
-	assert.Equal(t, 0, matrixCellCount(counts, "NET", 1, 2))
-
-	internalControlID := factory.CreateInternalControl(owner, factory.Attrs{"name": "Finish mitigation"})
-	factory.LinkTreatmentPlanInternalControl(owner, highPlanID, internalControlID)
-	updateInternalControlState(t, owner, internalControlID, "IMPLEMENTED")
-
-	counts = queryMatrixCells(t, owner, analysisID)
-	assert.Equal(t, 1, matrixCellCount(counts, "INHERENT", 4, 4))
-	assert.Equal(t, 1, matrixCellCount(counts, "RESIDUAL", 1, 2))
-	assert.Equal(t, 1, matrixCellCount(counts, "NET", 1, 2))
-	assert.Equal(t, 1, matrixCellCount(counts, "NET", 2, 3))
-	assert.Equal(t, 0, matrixCellCount(counts, "NET", 4, 4))
-
-	openInternalControlID := factory.CreateInternalControl(owner, factory.Attrs{"name": "Still in progress"})
-	factory.LinkTreatmentPlanInternalControl(owner, highPlanID, openInternalControlID)
-
-	counts = queryMatrixCells(t, owner, analysisID)
-	assert.Equal(t, 1, matrixCellCount(counts, "INHERENT", 4, 4))
-	assert.Equal(t, 1, matrixCellCount(counts, "RESIDUAL", 1, 2))
-	assert.Equal(t, 1, matrixCellCount(counts, "NET", 4, 4))
-	assert.Equal(t, 1, matrixCellCount(counts, "NET", 2, 3))
-	assert.Equal(t, 0, matrixCellCount(counts, "NET", 1, 2))
-}
-
-type matrixCellCountRow struct {
-	Type       string `json:"type"`
-	Likelihood int    `json:"likelihood"`
-	Impact     int    `json:"impact"`
-	Count      int    `json:"count"`
-}
-
-func queryMatrixCells(
-	t *testing.T,
-	owner *testutil.Client,
-	analysisID string,
-) []matrixCellCountRow {
-	t.Helper()
-
-	var result struct {
-		Node struct {
-			MatrixCells []matrixCellCountRow `json:"matrixCells"`
-		} `json:"node"`
-	}
-
-	err := owner.Execute(`
-		query($id: ID!) {
-			node(id: $id) {
-				... on RiskAnalysis {
-					matrixCells {
-						type
-						likelihood
-						impact
-						count
-					}
-				}
-			}
-		}
-	`, map[string]any{"id": analysisID}, &result)
-	require.NoError(t, err)
-
-	return result.Node.MatrixCells
-}
-
-func matrixCellCount(
-	counts []matrixCellCountRow,
-	scoreType string,
-	likelihood, impact int,
-) int {
-	for _, cell := range counts {
-		if cell.Type == scoreType && cell.Likelihood == likelihood && cell.Impact == impact {
-			return cell.Count
-		}
-	}
-
-	return 0
-}
-
-func assertFilteredPlanIDs(
-	t *testing.T,
-	owner *testutil.Client,
-	analysisID, scoreType string,
-	likelihood, impact int,
-	wantIDs ...string,
-) {
-	t.Helper()
-
-	var result struct {
-		Node struct {
-			TreatmentPlans struct {
-				TotalCount int `json:"totalCount"`
-				Edges      []struct {
-					Node struct {
-						ID string `json:"id"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"treatmentPlans"`
-		} `json:"node"`
-	}
-
-	err := owner.Execute(`
-		query($id: ID!, $filter: TreatmentPlanFilter) {
-			node(id: $id) {
-				... on RiskAnalysis {
-					treatmentPlans(first: 50, filter: $filter) {
+					tasks(first: 10) {
 						totalCount
 						edges { node { id } }
 					}
 				}
 			}
 		}
+	`
+
+	findingNodeQuery = `
+		query($id: ID!) {
+			node(id: $id) {
+				... on Finding {
+					treatmentPlans(first: 10) {
+						totalCount
+						edges { node { id title } }
+					}
+					tasks(first: 10) {
+						totalCount
+						edges { node { id } }
+					}
+				}
+			}
+		}
+	`
+
+	taskNodeQuery = `
+		query($id: ID!) {
+			node(id: $id) {
+				... on Task {
+					treatmentPlans(first: 10) {
+						totalCount
+						edges { node { id } }
+					}
+					findings(first: 10) {
+						totalCount
+						edges { node { id } }
+					}
+				}
+			}
+		}
+	`
+)
+
+type (
+	idNode struct {
+		ID string `json:"id"`
+	}
+
+	idConnection struct {
+		TotalCount int `json:"totalCount"`
+		Edges      []struct {
+			Node idNode `json:"node"`
+		} `json:"edges"`
+	}
+
+	treatmentPlanNode struct {
+		ID           string       `json:"id"`
+		Title        string       `json:"title"`
+		Description  *string      `json:"description"`
+		DueDate      *string      `json:"dueDate"`
+		Owner        *idNode      `json:"owner"`
+		Organization idNode       `json:"organization"`
+		Findings     idConnection `json:"findings"`
+		CreatedAt    string       `json:"createdAt"`
+		UpdatedAt    string       `json:"updatedAt"`
+	}
+)
+
+func (c idConnection) ids() []string {
+	ids := make([]string, 0, len(c.Edges))
+	for _, edge := range c.Edges {
+		ids = append(ids, edge.Node.ID)
+	}
+
+	return ids
+}
+
+func createFindingForTreatmentPlan(t *testing.T, c *testutil.Client) string {
+	t.Helper()
+
+	var result struct {
+		CreateFinding struct {
+			FindingEdge struct {
+				Node idNode `json:"node"`
+			} `json:"findingEdge"`
+		} `json:"createFinding"`
+	}
+
+	err := c.Execute(`
+		mutation($input: CreateFindingInput!) {
+			createFinding(input: $input) {
+				findingEdge { node { id } }
+			}
+		}
 	`, map[string]any{
-		"id": analysisID,
-		"filter": map[string]any{
-			"scoreType":  scoreType,
-			"likelihood": likelihood,
-			"impact":     impact,
+		"input": map[string]any{
+			"organizationId": c.GetOrganizationID().String(),
+			"kind":           "MINOR_NONCONFORMITY",
+			"title":          factory.SafeName("Finding"),
+			"ownerId":        factory.CreateUser(c),
+			"status":         "OPEN",
+			"priority":       "HIGH",
 		},
 	}, &result)
 	require.NoError(t, err)
-	assert.Equal(t, len(wantIDs), result.Node.TreatmentPlans.TotalCount)
 
-	gotIDs := make([]string, 0, len(result.Node.TreatmentPlans.Edges))
-	for _, edge := range result.Node.TreatmentPlans.Edges {
-		gotIDs = append(gotIDs, edge.Node.ID)
+	return result.CreateFinding.FindingEdge.Node.ID
+}
+
+func createTreatmentPlan(t *testing.T, c *testutil.Client, input map[string]any) treatmentPlanNode {
+	t.Helper()
+
+	if input == nil {
+		input = map[string]any{}
 	}
 
-	assert.ElementsMatch(t, wantIDs, gotIDs)
+	input["organizationId"] = c.GetOrganizationID().String()
+	if _, ok := input["title"]; !ok {
+		input["title"] = factory.SafeName("Plan")
+	}
+
+	var result struct {
+		CreateTreatmentPlan struct {
+			TreatmentPlanEdge struct {
+				Node treatmentPlanNode `json:"node"`
+			} `json:"treatmentPlanEdge"`
+		} `json:"createTreatmentPlan"`
+	}
+
+	err := c.Execute(createTreatmentPlanMutation, map[string]any{"input": input}, &result)
+	require.NoError(t, err)
+
+	return result.CreateTreatmentPlan.TreatmentPlanEdge.Node
+}
+
+func linkTreatmentPlanFinding(t *testing.T, c *testutil.Client, planID, findingID string) {
+	t.Helper()
+
+	err := c.Execute(createTreatmentPlanFindingMappingMutation, map[string]any{
+		"input": map[string]any{"treatmentPlanId": planID, "findingId": findingID},
+	}, nil)
+	require.NoError(t, err)
+}
+
+func linkTreatmentPlanTask(t *testing.T, c *testutil.Client, planID, taskID string) {
+	t.Helper()
+
+	err := c.Execute(createTreatmentPlanTaskMappingMutation, map[string]any{
+		"input": map[string]any{"treatmentPlanId": planID, "taskId": taskID},
+	}, nil)
+	require.NoError(t, err)
+}
+
+func TestTreatmentPlan_Create(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+
+	t.Run("with required fields", func(t *testing.T) {
+		t.Parallel()
+
+		plan := createTreatmentPlan(t, owner, map[string]any{"title": "Restore access reviews"})
+
+		assert.NotEmpty(t, plan.ID)
+		assert.Equal(t, "Restore access reviews", plan.Title)
+		assert.Nil(t, plan.Description)
+		assert.Nil(t, plan.DueDate)
+		assert.Nil(t, plan.Owner)
+		assert.Equal(t, owner.GetOrganizationID().String(), plan.Organization.ID)
+		assert.Zero(t, plan.Findings.TotalCount)
+		assert.Equal(t, plan.CreatedAt, plan.UpdatedAt)
+	})
+
+	t.Run("with all fields and a finding", func(t *testing.T) {
+		t.Parallel()
+
+		findingID := createFindingForTreatmentPlan(t, owner)
+		profileID := factory.CreateUser(owner)
+		plan := createTreatmentPlan(t, owner, map[string]any{
+			"title":       "Rotate credentials",
+			"description": "Rotate all shared credentials",
+			"ownerId":     profileID,
+			"dueDate":     "2027-01-15T00:00:00Z",
+			"findingId":   findingID,
+		})
+
+		require.NotNil(t, plan.Description)
+		assert.Equal(t, "Rotate all shared credentials", *plan.Description)
+		require.NotNil(t, plan.Owner)
+		assert.Equal(t, profileID, plan.Owner.ID)
+		require.NotNil(t, plan.DueDate)
+		assert.Contains(t, *plan.DueDate, "2027-01-15")
+		assert.Equal(t, []string{findingID}, plan.Findings.ids())
+	})
+
+	t.Run("rejects HTML in title", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := owner.Do(createTreatmentPlanMutation, map[string]any{
+			"input": map[string]any{
+				"organizationId": owner.GetOrganizationID().String(),
+				"title":          "<script>alert(1)</script>",
+			},
+		})
+		require.Error(t, err)
+	})
+
+	t.Run("rejects empty title", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := owner.Do(createTreatmentPlanMutation, map[string]any{
+			"input": map[string]any{
+				"organizationId": owner.GetOrganizationID().String(),
+				"title":          "",
+			},
+		})
+		require.Error(t, err)
+	})
+}
+
+func TestTreatmentPlan_UpdateAndDelete(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	findingID := createFindingForTreatmentPlan(t, owner)
+	profileID := factory.CreateUser(owner)
+
+	plan := createTreatmentPlan(t, owner, map[string]any{
+		"description": "Initial",
+		"ownerId":     profileID,
+		"dueDate":     "2027-01-15T00:00:00Z",
+		"findingId":   findingID,
+	})
+
+	var updated struct {
+		UpdateTreatmentPlan struct {
+			TreatmentPlan treatmentPlanNode `json:"treatmentPlan"`
+		} `json:"updateTreatmentPlan"`
+	}
+
+	err := owner.Execute(updateTreatmentPlanMutation, map[string]any{
+		"input": map[string]any{
+			"id":          plan.ID,
+			"title":       "Updated plan",
+			"description": nil,
+			"ownerId":     nil,
+			"dueDate":     nil,
+		},
+	}, &updated)
+	require.NoError(t, err)
+
+	got := updated.UpdateTreatmentPlan.TreatmentPlan
+	assert.Equal(t, "Updated plan", got.Title)
+	assert.Nil(t, got.Description)
+	assert.Nil(t, got.Owner)
+	assert.Nil(t, got.DueDate)
+
+	origCreatedAt, err := time.Parse(time.RFC3339Nano, plan.CreatedAt)
+	require.NoError(t, err)
+	gotCreatedAt, err := time.Parse(time.RFC3339Nano, got.CreatedAt)
+	require.NoError(t, err)
+	gotUpdatedAt, err := time.Parse(time.RFC3339Nano, got.UpdatedAt)
+	require.NoError(t, err)
+	assert.WithinDuration(t, origCreatedAt, gotCreatedAt, time.Microsecond)
+	assert.True(t, gotUpdatedAt.After(gotCreatedAt), "updatedAt advances on update")
+
+	var deleted struct {
+		DeleteTreatmentPlan struct {
+			DeletedTreatmentPlanID string `json:"deletedTreatmentPlanId"`
+		} `json:"deleteTreatmentPlan"`
+	}
+
+	err = owner.Execute(deleteTreatmentPlanMutation, map[string]any{
+		"input": map[string]any{"treatmentPlanId": plan.ID},
+	}, &deleted)
+	require.NoError(t, err)
+	assert.Equal(t, plan.ID, deleted.DeleteTreatmentPlan.DeletedTreatmentPlanID)
+
+	var listed struct {
+		Node struct {
+			TreatmentPlans idConnection `json:"treatmentPlans"`
+		} `json:"node"`
+	}
+
+	err = owner.Execute(findingNodeQuery, map[string]any{"id": findingID}, &listed)
+	require.NoError(t, err)
+	assert.Zero(t, listed.Node.TreatmentPlans.TotalCount)
+}
+
+func TestTreatmentPlan_FindingAndTaskLinks(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	findingA := createFindingForTreatmentPlan(t, owner)
+	findingB := createFindingForTreatmentPlan(t, owner)
+	taskA := factory.CreateTask(owner, nil)
+	taskB := factory.CreateTask(owner, nil)
+	unrelatedTask := factory.CreateTask(owner, nil)
+
+	planA := createTreatmentPlan(t, owner, map[string]any{"findingId": findingA})
+	planB := createTreatmentPlan(t, owner, nil)
+
+	linkTreatmentPlanFinding(t, owner, planA.ID, findingB)
+	linkTreatmentPlanFinding(t, owner, planB.ID, findingA)
+	linkTreatmentPlanTask(t, owner, planA.ID, taskA)
+	linkTreatmentPlanTask(t, owner, planA.ID, taskB)
+	linkTreatmentPlanTask(t, owner, planB.ID, taskB)
+
+	_, err := owner.Do(createTreatmentPlanFindingMappingMutation, map[string]any{
+		"input": map[string]any{"treatmentPlanId": planA.ID, "findingId": findingA},
+	})
+	testutil.RequireErrorCode(t, err, "CONFLICT", "linking the same finding twice")
+
+	_, err = owner.Do(createTreatmentPlanTaskMappingMutation, map[string]any{
+		"input": map[string]any{"treatmentPlanId": planA.ID, "taskId": taskA},
+	})
+	testutil.RequireErrorCode(t, err, "CONFLICT", "linking the same task twice")
+
+	var planNode struct {
+		Node struct {
+			Findings idConnection `json:"findings"`
+			Tasks    idConnection `json:"tasks"`
+		} `json:"node"`
+	}
+
+	err = owner.Execute(treatmentPlanNodeQuery, map[string]any{"id": planA.ID}, &planNode)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{findingA, findingB}, planNode.Node.Findings.ids())
+	assert.ElementsMatch(t, []string{taskA, taskB}, planNode.Node.Tasks.ids())
+
+	var findingNode struct {
+		Node struct {
+			TreatmentPlans idConnection `json:"treatmentPlans"`
+			Tasks          idConnection `json:"tasks"`
+		} `json:"node"`
+	}
+
+	err = owner.Execute(findingNodeQuery, map[string]any{"id": findingA}, &findingNode)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{planA.ID, planB.ID}, findingNode.Node.TreatmentPlans.ids())
+	assert.ElementsMatch(t, []string{taskA, taskB}, findingNode.Node.Tasks.ids())
+	assert.Equal(t, 2, findingNode.Node.Tasks.TotalCount, "a task reached through two plans is counted once")
+
+	var taskNode struct {
+		Node struct {
+			TreatmentPlans idConnection `json:"treatmentPlans"`
+			Findings       idConnection `json:"findings"`
+		} `json:"node"`
+	}
+
+	err = owner.Execute(taskNodeQuery, map[string]any{"id": taskB}, &taskNode)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{planA.ID, planB.ID}, taskNode.Node.TreatmentPlans.ids())
+	assert.ElementsMatch(t, []string{findingA, findingB}, taskNode.Node.Findings.ids())
+	assert.Equal(t, 2, taskNode.Node.Findings.TotalCount, "a finding reached through two plans is counted once")
+
+	err = owner.Execute(taskNodeQuery, map[string]any{"id": unrelatedTask}, &taskNode)
+	require.NoError(t, err)
+	assert.Zero(t, taskNode.Node.TreatmentPlans.TotalCount)
+	assert.Zero(t, taskNode.Node.Findings.TotalCount)
+
+	var unlinkedTask struct {
+		DeleteTreatmentPlanTaskMapping struct {
+			DeletedTreatmentPlanID string `json:"deletedTreatmentPlanId"`
+			DeletedTaskID          string `json:"deletedTaskId"`
+		} `json:"deleteTreatmentPlanTaskMapping"`
+	}
+
+	err = owner.Execute(deleteTreatmentPlanTaskMappingMutation, map[string]any{
+		"input": map[string]any{"treatmentPlanId": planA.ID, "taskId": taskB},
+	}, &unlinkedTask)
+	require.NoError(t, err)
+	assert.Equal(t, planA.ID, unlinkedTask.DeleteTreatmentPlanTaskMapping.DeletedTreatmentPlanID)
+	assert.Equal(t, taskB, unlinkedTask.DeleteTreatmentPlanTaskMapping.DeletedTaskID)
+
+	var unlinkedFinding struct {
+		DeleteTreatmentPlanFindingMapping struct {
+			DeletedTreatmentPlanID string `json:"deletedTreatmentPlanId"`
+			DeletedFindingID       string `json:"deletedFindingId"`
+		} `json:"deleteTreatmentPlanFindingMapping"`
+	}
+
+	err = owner.Execute(deleteTreatmentPlanFindingMappingMutation, map[string]any{
+		"input": map[string]any{"treatmentPlanId": planA.ID, "findingId": findingB},
+	}, &unlinkedFinding)
+	require.NoError(t, err)
+	assert.Equal(t, planA.ID, unlinkedFinding.DeleteTreatmentPlanFindingMapping.DeletedTreatmentPlanID)
+	assert.Equal(t, findingB, unlinkedFinding.DeleteTreatmentPlanFindingMapping.DeletedFindingID)
+
+	err = owner.Execute(taskNodeQuery, map[string]any{"id": taskB}, &taskNode)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{planB.ID}, taskNode.Node.TreatmentPlans.ids())
+	assert.ElementsMatch(t, []string{findingA}, taskNode.Node.Findings.ids(), "taskB only reaches findingA through planB")
+
+	err = owner.Execute(findingNodeQuery, map[string]any{"id": findingB}, &findingNode)
+	require.NoError(t, err)
+	assert.Zero(t, findingNode.Node.TreatmentPlans.TotalCount)
+	assert.Zero(t, findingNode.Node.Tasks.TotalCount)
+
+	_, err = owner.Do(deleteTreatmentPlanMutation, map[string]any{
+		"input": map[string]any{"treatmentPlanId": planB.ID},
+	})
+	require.NoError(t, err)
+
+	err = owner.Execute(taskNodeQuery, map[string]any{"id": taskB}, &taskNode)
+	require.NoError(t, err)
+	assert.Zero(t, taskNode.Node.TreatmentPlans.TotalCount)
+	assert.Zero(t, taskNode.Node.Findings.TotalCount)
+}
+
+func TestTreatmentPlan_RBAC(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	admin := testutil.NewClientInOrg(t, testutil.RoleAdmin, owner)
+	viewer := testutil.NewClientInOrg(t, testutil.RoleViewer, owner)
+	findingID := createFindingForTreatmentPlan(t, owner)
+	taskID := factory.CreateTask(owner, nil)
+	plan := createTreatmentPlan(t, owner, nil)
+
+	t.Run("admin can create", func(t *testing.T) {
+		t.Parallel()
+
+		created := createTreatmentPlan(t, admin, nil)
+		assert.NotEmpty(t, created.ID)
+	})
+
+	t.Run("viewer can read", func(t *testing.T) {
+		t.Parallel()
+
+		var result struct {
+			Node *struct {
+				ID string `json:"id"`
+			} `json:"node"`
+		}
+
+		err := viewer.Execute(treatmentPlanNodeQuery, map[string]any{"id": plan.ID}, &result)
+		require.NoError(t, err)
+		require.NotNil(t, result.Node)
+		assert.Equal(t, plan.ID, result.Node.ID)
+	})
+
+	t.Run("viewer cannot create", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := viewer.Do(createTreatmentPlanMutation, map[string]any{
+			"input": map[string]any{
+				"organizationId": owner.GetOrganizationID().String(),
+				"title":          "Nope",
+			},
+		})
+		testutil.RequireForbiddenError(t, err, "viewer cannot create")
+	})
+
+	t.Run("viewer cannot update", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := viewer.Do(updateTreatmentPlanMutation, map[string]any{
+			"input": map[string]any{"id": plan.ID, "title": "Nope"},
+		})
+		testutil.RequireForbiddenError(t, err, "viewer cannot update")
+	})
+
+	t.Run("viewer cannot delete", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := viewer.Do(deleteTreatmentPlanMutation, map[string]any{
+			"input": map[string]any{"treatmentPlanId": plan.ID},
+		})
+		testutil.RequireForbiddenError(t, err, "viewer cannot delete")
+	})
+
+	t.Run("viewer cannot link finding", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := viewer.Do(createTreatmentPlanFindingMappingMutation, map[string]any{
+			"input": map[string]any{"treatmentPlanId": plan.ID, "findingId": findingID},
+		})
+		testutil.RequireForbiddenError(t, err, "viewer cannot link finding")
+	})
+
+	t.Run("viewer cannot link task", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := viewer.Do(createTreatmentPlanTaskMappingMutation, map[string]any{
+			"input": map[string]any{"treatmentPlanId": plan.ID, "taskId": taskID},
+		})
+		testutil.RequireForbiddenError(t, err, "viewer cannot link task")
+	})
+}
+
+func TestTreatmentPlan_AuditorReadsFindingWithoutTasks(t *testing.T) {
+	t.Parallel()
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	auditor := testutil.NewClientInOrg(t, testutil.RoleAuditor, owner)
+	findingID := createFindingForTreatmentPlan(t, owner)
+	taskID := factory.CreateTask(owner, nil)
+	plan := createTreatmentPlan(t, owner, nil)
+	linkTreatmentPlanFinding(t, owner, plan.ID, findingID)
+	linkTreatmentPlanTask(t, owner, plan.ID, taskID)
+
+	var details struct {
+		Node struct {
+			ID           string  `json:"id"`
+			Title        string  `json:"title"`
+			CanListTasks bool    `json:"canListTasks"`
+			CanUpdate    bool    `json:"canUpdate"`
+			Owner        *idNode `json:"owner"`
+		} `json:"node"`
+	}
+
+	auditor.MustExecute(`
+		query($id: ID!) {
+			node(id: $id) {
+				... on Finding {
+					id
+					title
+					canListTasks: permission(action: "core:task:list")
+					canUpdate: permission(action: "core:finding:update")
+					owner { id }
+				}
+			}
+		}
+	`, map[string]any{"id": findingID}, &details)
+	assert.Equal(t, findingID, details.Node.ID)
+	assert.False(t, details.Node.CanListTasks)
+	assert.False(t, details.Node.CanUpdate)
+
+	_, err := auditor.Do(`
+		query($id: ID!) {
+			node(id: $id) {
+				... on Finding {
+					treatmentPlans(first: 10) {
+						edges { node { id tasks(first: 10) { edges { node { id } } } } }
+					}
+				}
+			}
+		}
+	`, map[string]any{"id": findingID})
+	testutil.RequireForbiddenError(t, err, "auditor cannot list tasks of a finding's treatment plans")
+}
+
+func TestTreatmentPlan_TenantIsolation(t *testing.T) {
+	t.Parallel()
+	owner1 := testutil.NewClient(t, testutil.RoleOwner)
+	owner2 := testutil.NewClient(t, testutil.RoleOwner)
+	findingID := createFindingForTreatmentPlan(t, owner1)
+	plan := createTreatmentPlan(t, owner1, nil)
+	otherFindingID := createFindingForTreatmentPlan(t, owner2)
+	otherPlan := createTreatmentPlan(t, owner2, nil)
+	otherTaskID := factory.CreateTask(owner2, nil)
+	otherProfileID := factory.CreateUser(owner2)
+
+	t.Run("other org cannot read plan", func(t *testing.T) {
+		t.Parallel()
+
+		var result struct {
+			Node *struct {
+				ID string `json:"id"`
+			} `json:"node"`
+		}
+
+		err := owner2.Execute(treatmentPlanNodeQuery, map[string]any{"id": plan.ID}, &result)
+		testutil.AssertNodeNotAccessible(t, err, result.Node == nil, "TreatmentPlan")
+	})
+
+	t.Run("other org cannot create plan in this organization", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := owner2.Do(createTreatmentPlanMutation, map[string]any{
+			"input": map[string]any{
+				"organizationId": owner1.GetOrganizationID().String(),
+				"title":          "Nope",
+			},
+		})
+		require.Error(t, err)
+	})
+
+	t.Run("cannot create plan on finding of another org", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := owner1.Do(createTreatmentPlanMutation, map[string]any{
+			"input": map[string]any{
+				"organizationId": owner1.GetOrganizationID().String(),
+				"findingId":      otherFindingID,
+				"title":          "Cross org finding",
+			},
+		})
+		require.Error(t, err)
+	})
+
+	t.Run("other org cannot delete plan", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := owner2.Do(deleteTreatmentPlanMutation, map[string]any{
+			"input": map[string]any{"treatmentPlanId": plan.ID},
+		})
+		require.Error(t, err)
+	})
+
+	t.Run("cannot link finding of another org", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := owner1.Do(createTreatmentPlanFindingMappingMutation, map[string]any{
+			"input": map[string]any{"treatmentPlanId": plan.ID, "findingId": otherFindingID},
+		})
+		require.Error(t, err)
+	})
+
+	t.Run("cannot link task of another org", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := owner1.Do(createTreatmentPlanTaskMappingMutation, map[string]any{
+			"input": map[string]any{"treatmentPlanId": plan.ID, "taskId": otherTaskID},
+		})
+		require.Error(t, err)
+	})
+
+	t.Run("cannot link own finding to another org plan", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := owner1.Do(createTreatmentPlanFindingMappingMutation, map[string]any{
+			"input": map[string]any{"treatmentPlanId": otherPlan.ID, "findingId": findingID},
+		})
+		require.Error(t, err)
+	})
+
+	t.Run("cannot assign owner from another org", func(t *testing.T) {
+		t.Parallel()
+
+		_, err := owner1.Do(createTreatmentPlanMutation, map[string]any{
+			"input": map[string]any{
+				"organizationId": owner1.GetOrganizationID().String(),
+				"title":          "Cross org owner",
+				"ownerId":        otherProfileID,
+			},
+		})
+		require.Error(t, err)
+	})
 }

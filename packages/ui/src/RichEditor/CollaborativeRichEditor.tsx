@@ -32,7 +32,7 @@ import {
   createCommentAnchorExtension,
   refreshCommentAnchors,
 } from "./commentAnchors";
-import { createRichEditorHistoryExtension } from "./historyDecorations";
+import { createPaginationExtension, type PaginationOptions } from "./pagination";
 import {
   createRichEditorPresenceExtension,
   type RichEditorCollaborationHandle,
@@ -55,14 +55,17 @@ type CollaborativeRichEditorProps = Omit<
   suggesting?: MutableRefObject<SuggestingController>;
   commentAnchors?: CommentAnchor[];
   commentAnchorController?: CommentAnchorController;
+  // Lays the document out on pages. Must be memoized: a new object rebuilds
+  // the editor.
+  pagination?: PaginationOptions;
 };
 
 export function CollaborativeRichEditor({
   collaborationHandle,
-  historyHighlights,
   suggesting,
   commentAnchors,
   commentAnchorController,
+  pagination,
   onEditor,
   ...props
 }: CollaborativeRichEditorProps) {
@@ -83,12 +86,12 @@ export function CollaborativeRichEditor({
     if (commentAnchorController) {
       base.push(createCommentAnchorExtension(collaborationHandle, commentAnchorController));
     }
-    if (!historyHighlights?.length) {
-      return base;
+    if (pagination) {
+      base.push(createPaginationExtension(pagination));
     }
 
-    return [...base, createRichEditorHistoryExtension(historyHighlights)];
-  }, [collaborationHandle, commentAnchorController, historyHighlights, suggesting]);
+    return base;
+  }, [collaborationHandle, commentAnchorController, pagination, suggesting]);
 
   useEffect(() => {
     if (!editorRef.current || !commentAnchors) return;
@@ -119,7 +122,6 @@ export function CollaborativeRichEditor({
     <RichEditor
       {...props}
       editorExtensions={editorExtensions}
-      historyHighlights={undefined}
       initialContent={initialContent}
       onEditor={handleEditor}
       onPresence={onPresence}

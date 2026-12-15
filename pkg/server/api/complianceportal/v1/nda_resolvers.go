@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"go.gearno.de/kit/log"
+	"go.probo.inc/probo/pkg/complianceportal/visitor"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/server/api/authn"
@@ -50,6 +51,10 @@ func (r *mutationResolver) AcceptElectronicSignature(ctx context.Context, input 
 		},
 	)
 	if err != nil {
+		if errors.Is(err, visitor.ErrEmailNotVerified) {
+			return nil, gqlx.EmailNotVerified(ctx, err)
+		}
+
 		if errors.Is(err, esign.ErrSignatureAccessDenied) {
 			return nil, gqlx.Forbidden(ctx, err)
 		}
@@ -98,6 +103,10 @@ func (r *mutationResolver) RecordSigningEvent(ctx context.Context, input types.R
 			ActorUA:       httpReq.UserAgent(),
 		},
 	); err != nil {
+		if errors.Is(err, visitor.ErrEmailNotVerified) {
+			return nil, gqlx.EmailNotVerified(ctx, err)
+		}
+
 		if errors.Is(err, esign.ErrSignatureAccessDenied) {
 			return nil, gqlx.Forbidden(ctx, err)
 		}

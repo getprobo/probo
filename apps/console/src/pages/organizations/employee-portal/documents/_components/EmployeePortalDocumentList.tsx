@@ -68,7 +68,7 @@ const organizationFragment = graphql`
       before: $before
       orderBy: { field: TITLE, direction: ASC }
       filter: { status: [ACTIVE], published: true, query: $query }
-    ) {
+    ) @required(action: THROW) {
       pageInfo {
         hasNextPage
         hasPreviousPage

@@ -47,7 +47,7 @@ const slackChannelPageQuery = graphql`
     node(id: $organizationId) {
       __typename
       ... on Organization {
-        slackbotChannels(cursor: $cursor) {
+        slackbotChannels(cursor: $cursor) @required(action: THROW) {
           channels {
             id
             name

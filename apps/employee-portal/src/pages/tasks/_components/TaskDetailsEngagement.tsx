@@ -98,7 +98,7 @@ const taskDetailsActivityListFragment = graphql`
       first: $first
       after: $after
       orderBy: { field: CREATED_AT, direction: ASC }
-    ) @connection(key: "EmployeeTaskActivityList_activities") {
+    ) @connection(key: "EmployeeTaskActivityList_activities") @required(action: THROW) {
       edges {
         node {
           id

@@ -37,7 +37,6 @@ const (
 	ErrorCodeInvalidURL    ErrorCode = "INVALID_URL"
 	ErrorCodeInvalidEnum   ErrorCode = "INVALID_ENUM"
 	ErrorCodeInvalidGID    ErrorCode = "INVALID_GID"
-	ErrorCodeUnsafeContent ErrorCode = "UNSAFE_CONTENT"
 	ErrorCodeCustom        ErrorCode = "CUSTOM"
 )
 

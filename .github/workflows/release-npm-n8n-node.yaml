@@ -38,12 +38,12 @@ jobs:
             exit 1
           fi
       - run: "npm --workspace @probo/n8n-nodes-probo run build"
-      - uses: "anchore/sbom-action@v0.24.3"
+      - uses: "anchore/sbom-action@v0.24.4"
         with:
           path: ./packages/n8n-node
           format: cyclonedx-json
           output-file: packages/n8n-node/sbom.json
-      - uses: "anchore/scan-action@v7.4.2"
+      - uses: "anchore/scan-action@v7.4.3"
         with:
           path: ./packages/n8n-node
           fail-build: true

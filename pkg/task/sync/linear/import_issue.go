@@ -84,18 +84,9 @@ func (s *Service) importCreatedLinearIssue(
 		return nil
 	}
 
-	connectors := coredata.Connectors{}
-	if err := connectors.LoadByProviderAndSettings(
-		ctx,
-		tx,
-		coredata.ConnectorProviderLinearSync,
-		map[string]any{
-			"import_new_issues":      true,
-			"default_team_id":        data.Team.ID,
-			"linear_organization_id": envelope.OrganizationID,
-		},
-	); err != nil {
-		return fmt.Errorf("cannot load Linear issue import connectors: %w", err)
+	connectors, err := loadImportConnectors(ctx, tx, envelope.OrganizationID, data)
+	if err != nil {
+		return err
 	}
 
 	for _, connector := range connectors {
@@ -105,6 +96,50 @@ func (s *Service) importCreatedLinearIssue(
 	}
 
 	return nil
+}
+
+// loadImportConnectors returns the connectors that import this issue: those
+// importing its team, narrowed to the default project when one is set.
+func loadImportConnectors(
+	ctx context.Context,
+	conn pg.Querier,
+	linearOrganizationID string,
+	data *linear.IssueWebhookData,
+) (coredata.Connectors, error) {
+	connectors := coredata.Connectors{}
+	if err := connectors.LoadByProviderAndSettings(
+		ctx,
+		conn,
+		coredata.ConnectorProviderLinearSync,
+		map[string]any{
+			"import_new_issues":      true,
+			"default_team_id":        data.Team.ID,
+			"linear_organization_id": linearOrganizationID,
+		},
+	); err != nil {
+		return nil, fmt.Errorf("cannot load Linear issue import connectors: %w", err)
+	}
+
+	return connectorsForProject(connectors, data.ProjectIdentifier())
+}
+
+func connectorsForProject(connectors coredata.Connectors, projectID string) (coredata.Connectors, error) {
+	kept := make(coredata.Connectors, 0, len(connectors))
+
+	for _, connector := range connectors {
+		settings, err := coredata.ConnectorSettings[coredata.LinearSyncConnectorSettings](connector)
+		if err != nil {
+			return nil, fmt.Errorf("cannot read Linear settings: %w", err)
+		}
+
+		if settings.DefaultProjectID != "" && settings.DefaultProjectID != projectID {
+			continue
+		}
+
+		kept = append(kept, connector)
+	}
+
+	return kept, nil
 }
 
 func (s *Service) importLinearIssueForConnector(
@@ -332,23 +367,17 @@ func (s *Service) prepareImportedIssues(
 		return nil, fmt.Errorf("cannot load Linear issue import connectors: database is not configured")
 	}
 
-	connectors := coredata.Connectors{}
+	var connectors coredata.Connectors
 
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
-			if err := connectors.LoadByProviderAndSettings(
-				ctx,
-				conn,
-				coredata.ConnectorProviderLinearSync,
-				map[string]any{
-					"import_new_issues":      true,
-					"default_team_id":        data.Team.ID,
-					"linear_organization_id": envelope.OrganizationID,
-				},
-			); err != nil {
-				return fmt.Errorf("cannot load Linear issue import connectors: %w", err)
+			loaded, err := loadImportConnectors(ctx, conn, envelope.OrganizationID, data)
+			if err != nil {
+				return err
 			}
+
+			connectors = loaded
 
 			return nil
 		},

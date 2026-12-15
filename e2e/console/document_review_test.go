@@ -33,7 +33,7 @@ import (
 	"go.probo.inc/probo/pkg/collaboration"
 )
 
-func TestDocumentReview_PublishBlockedByOpenSuggestion(t *testing.T) {
+func TestDocumentReview_PublishWithOpenReview(t *testing.T) {
 	t.Parallel()
 
 	owner := testutil.NewClient(t, testutil.RoleOwner)
@@ -79,15 +79,26 @@ func TestDocumentReview_PublishBlockedByOpenSuggestion(t *testing.T) {
 		publishMajorDocumentVersion(t, owner, commentDocumentID)
 	})
 
-	t.Run("open suggestion mark blocks publish", func(t *testing.T) {
+	t.Run("open suggestion is left out of the published version", func(t *testing.T) {
 		t.Parallel()
 
 		paintSuggestionInsert(t, documentID, "suggestion-open", "inserted")
 
-		_, err := owner.Do(`
+		var published struct {
+			PublishDocument struct {
+				DocumentVersion struct {
+					Status  string `json:"status"`
+					Content struct {
+						Prosemirror string `json:"prosemirror"`
+					} `json:"content"`
+				} `json:"documentVersion"`
+			} `json:"publishDocument"`
+		}
+
+		err := owner.Execute(`
 			mutation($input: PublishDocumentInput!) {
 				publishDocument(input: $input) {
-					documentVersion { id }
+					documentVersion { status content { prosemirror } }
 				}
 			}
 		`, map[string]any{
@@ -95,30 +106,22 @@ func TestDocumentReview_PublishBlockedByOpenSuggestion(t *testing.T) {
 				"minor":       false,
 				"documentId":  documentID,
 				"approverIds": []string{},
-				"changelog":   "Blocked release",
+				"changelog":   "Release with an open suggestion",
 			},
-		})
-		testutil.RequireConflictError(t, err, "publish should fail while a suggestion is open")
-		require.ErrorContains(t, err, "resolve open suggestions before publishing")
-
-		var content struct {
-			Node struct {
-				Content struct {
-					Prosemirror string `json:"prosemirror"`
-				} `json:"content"`
-			} `json:"node"`
-		}
-
-		err = owner.Execute(`
-			query($id: ID!) {
-				node(id: $id) {
-					... on Document { content { prosemirror } }
-				}
-			}
-		`, map[string]any{"id": documentID}, &content)
+		}, &published)
 		require.NoError(t, err)
-		require.NotContains(t, content.Node.Content.Prosemirror, "inserted")
-		require.NotContains(t, content.Node.Content.Prosemirror, collaboration.SuggestionInsertMark)
+
+		version := published.PublishDocument.DocumentVersion
+		require.Equal(t, "PUBLISHED", version.Status)
+		require.Contains(t, version.Content.Prosemirror, "Keep this sentence.")
+		require.NotContains(t, version.Content.Prosemirror, "inserted")
+		require.NotContains(t, version.Content.Prosemirror, collaboration.SuggestionInsertMark)
+
+		require.True(
+			t,
+			collaborationHasOpenSuggestions(t, documentID),
+			"publishing must leave the suggestion open in the live document",
+		)
 	})
 }
 
@@ -166,7 +169,10 @@ func TestDocumentReview_RBAC(t *testing.T) {
 		StartDocumentSuggestion struct {
 			DocumentSuggestionEdge struct {
 				Node struct {
-					ID string `json:"id"`
+					ID     string `json:"id"`
+					Thread struct {
+						ID string `json:"id"`
+					} `json:"thread"`
 				} `json:"node"`
 			} `json:"documentSuggestionEdge"`
 		} `json:"startDocumentSuggestion"`
@@ -175,7 +181,7 @@ func TestDocumentReview_RBAC(t *testing.T) {
 	err = viewer.Execute(`
 		mutation($input: StartDocumentSuggestionInput!) {
 			startDocumentSuggestion(input: $input) {
-				documentSuggestionEdge { node { id } }
+				documentSuggestionEdge { node { id thread { id } } }
 			}
 		}
 	`, map[string]any{
@@ -213,7 +219,12 @@ func TestDocumentReview_RBAC(t *testing.T) {
 	require.NoError(t, err, "viewer should reply on a redline")
 
 	redlineThreadID := reply.CreateDocumentCommentThread.DocumentCommentThreadEdge.Node.ID
-	require.NotEmpty(t, redlineThreadID)
+	require.Equal(
+		t,
+		started.StartDocumentSuggestion.DocumentSuggestionEdge.Node.Thread.ID,
+		redlineThreadID,
+		"a reply on a redline goes to the suggestion's thread",
+	)
 
 	_, err = viewer.Do(`
 		mutation($input: AcceptDocumentSuggestionInput!) {
@@ -1008,4 +1019,34 @@ func paintSuggestionInsert(t *testing.T, documentID string, suggestionID string,
 		encodedHeads,
 	)
 	require.NoError(t, err)
+}
+
+func collaborationHasOpenSuggestions(t *testing.T, documentID string) bool {
+	t.Helper()
+
+	ctx := context.Background()
+	conn := dialTestPg(t, ctx)
+	t.Cleanup(func() { _ = conn.Close(ctx) })
+
+	var snapshot []byte
+
+	err := conn.QueryRow(
+		ctx,
+		`SELECT snapshot FROM collaboration_documents WHERE document_id = $1`,
+		documentID,
+	).Scan(&snapshot)
+	require.NoError(t, err)
+
+	actorID, err := automerge.NewActorID()
+	require.NoError(t, err)
+
+	document, err := automerge.Load(snapshot, actorID)
+	require.NoError(t, err)
+
+	defer func() { _ = document.Close() }()
+
+	spans, err := collaboration.BodySpans(document)
+	require.NoError(t, err)
+
+	return collaboration.HasOpenSuggestions(spans)
 }

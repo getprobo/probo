@@ -152,6 +152,7 @@ func TestWriteConfig_OmitsOptionalFields(t *testing.T) {
 
 	tracing, ok := unit["tracing"].(map[string]any)
 	require.True(t, ok)
+	assert.Equal(t, false, tracing["enabled"])
 	assert.NotContains(t, tracing, "addr")
 }
 

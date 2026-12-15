@@ -38,16 +38,20 @@ type (
 	Option func(*Agent)
 
 	Agent struct {
-		name                  string
-		handoffDescription    string
-		instructions          string
-		instructionsFunc      func(ctx context.Context, a *Agent) string
-		model                 string
-		modelSettings         ModelSettings
-		tools                 []Tool
-		handoffs              []*Handoff
-		mcpServers            []*MCPServer
+		name               string
+		handoffDescription string
+		instructions       string
+		instructionsFunc   func(ctx context.Context, a *Agent) string
+		model              string
+		modelSettings      ModelSettings
+		tools              []Tool
+		handoffs           []*Handoff
+		toolsets           []Toolset
+		// coreTools are the tools tool search leaves loaded; nil turns
+		// tool search off.
+		coreTools             map[string]bool
 		maxTurns              int
+		wrapUpAtMaxTurns      bool
 		maxEmptyOutputRetries int
 		maxToolDepth          int
 		client                *llm.Client
@@ -63,6 +67,7 @@ type (
 		resetToolChoice       bool
 		responseFormat        *llm.ResponseFormat
 		approval              *ApprovalConfig
+		toolResultLimit       ToolResultLimit
 	}
 )
 
@@ -109,8 +114,8 @@ func (a *Agent) Clone(opts ...Option) *Agent {
 	cp.handoffs = make([]*Handoff, len(a.handoffs))
 	copy(cp.handoffs, a.handoffs)
 
-	cp.mcpServers = make([]*MCPServer, len(a.mcpServers))
-	copy(cp.mcpServers, a.mcpServers)
+	cp.toolsets = make([]Toolset, len(a.toolsets))
+	copy(cp.toolsets, a.toolsets)
 
 	cp.hooks = make([]RunHooks, len(a.hooks))
 	copy(cp.hooks, a.hooks)
@@ -120,19 +125,6 @@ func (a *Agent) Clone(opts ...Option) *Agent {
 
 	cp.outputGuardrails = make([]OutputGuardrail, len(a.outputGuardrails))
 	copy(cp.outputGuardrails, a.outputGuardrails)
-
-	if a.approval != nil {
-		newApproval := ApprovalConfig{
-			ShouldApprove: a.approval.ShouldApprove,
-		}
-		if len(a.approval.ToolNames) > 0 {
-			newApproval.ToolNames = make([]string, len(a.approval.ToolNames))
-			copy(newApproval.ToolNames, a.approval.ToolNames)
-			newApproval.toolNameSet = buildToolNameSet(newApproval.ToolNames)
-		}
-
-		cp.approval = &newApproval
-	}
 
 	for _, opt := range opts {
 		opt(&cp)
@@ -156,6 +148,10 @@ func WithInstructions(s string) Option {
 	}
 }
 
+// WithInstructionsFunc builds the instructions at every Run, Resume,
+// Restore and handoff. Text that differs within one conversation costs it
+// the thinking produced before: the provider refuses that thinking, and
+// the run goes on without it.
 func WithInstructionsFunc(fn func(ctx context.Context, a *Agent) string) Option {
 	return func(a *Agent) {
 		a.instructionsFunc = fn
@@ -214,6 +210,18 @@ func WithMaxTurns(n int) Option {
 		}
 
 		a.maxTurns = n
+	}
+}
+
+// WithWrapUpAtMaxTurns makes a run that reaches its turn limit end with an
+// answer instead of *MaxTurnsExceededError: one more model call, with tool
+// calls turned off, asks the model what it did and what is left, and the
+// run returns that answer with StopReasonMaxTurns, or with
+// StopReasonContextExceeded if it filled the context window. The history
+// keeps the work, so a new run on Result.Messages goes on with a new count.
+func WithWrapUpAtMaxTurns(wrapUp bool) Option {
+	return func(a *Agent) {
+		a.wrapUpAtMaxTurns = wrapUp
 	}
 }
 
@@ -291,6 +299,31 @@ func WithThinking(budgetTokens int) Option {
 	}
 }
 
+// WithEffort sets how thoroughly the model works, trading quality for
+// tokens: low for quick lookups, high for careful drafting.
+func WithEffort(e llm.Effort) Option {
+	return func(a *Agent) {
+		a.modelSettings.Effort = e
+	}
+}
+
+// WithAutoCache caches each request's prompt so the next turn reads it
+// back for less. It pays off for agents that run several turns; a
+// one-shot agent pays for the write and never reads it.
+func WithAutoCache(hint llm.CacheHint) Option {
+	return func(a *Agent) {
+		a.modelSettings.AutoCache = &hint
+	}
+}
+
+// WithProviderOptions sends opts with every model request, for provider
+// settings that ModelSettings does not model, such as beta headers.
+func WithProviderOptions(opts map[string]llm.ProviderOptions) Option {
+	return func(a *Agent) {
+		a.modelSettings.ProviderOptions = opts
+	}
+}
+
 func WithLogger(l *log.Logger) Option {
 	return func(a *Agent) {
 		a.logger = l
@@ -350,9 +383,49 @@ func WithMCPServers(servers ...*MCPServer) Option {
 	return func(a *Agent) {
 		for _, s := range servers {
 			if s != nil {
-				a.mcpServers = append(a.mcpServers, s)
+				a.toolsets = append(a.toolsets, s)
 			}
 		}
+	}
+}
+
+// WithToolSearch defers every tool but the core ones and the handoffs.
+// The model loads a deferred tool by finding it with the provider's tool
+// search, and every request still declares it, so the tools sent never
+// change during a run. A provider without tool search sends every tool
+// as usual.
+//
+// A handoff keeps the search results in the history, and the provider
+// resolves the tools they name on every request: an agent handed to on
+// the same provider must declare those tools, or the handoff needs an
+// input filter that drops the llm.OpaquePart blocks.
+func WithToolSearch(core ...string) Option {
+	return func(a *Agent) {
+		a.coreTools = make(map[string]bool, len(core))
+		for _, name := range core {
+			a.coreTools[name] = true
+		}
+	}
+}
+
+// WithToolsets adds toolsets, resolved after the agent's tools and
+// handoffs, in option order. Nil entries are skipped.
+func WithToolsets(toolsets ...Toolset) Option {
+	return func(a *Agent) {
+		for _, ts := range toolsets {
+			if ts != nil {
+				a.toolsets = append(a.toolsets, ts)
+			}
+		}
+	}
+}
+
+// WithToolResultLimit caps the tool results the model sees. A result is
+// cut once, when it enters the history, so every later request sends the
+// same bytes. A sub-agent with an output type always answers in full.
+func WithToolResultLimit(l ToolResultLimit) Option {
+	return func(a *Agent) {
+		a.toolResultLimit = l
 	}
 }
 
@@ -375,13 +448,13 @@ func (a *Agent) resolveTools(ctx context.Context) ([]ToolDescriptor, map[string]
 		all = append(all, h.tool())
 	}
 
-	for _, s := range a.mcpServers {
-		mcpTools, err := s.Tools(ctx)
+	for _, ts := range a.toolsets {
+		tools, err := ts.Tools(ctx)
 		if err != nil {
-			return nil, nil, fmt.Errorf("cannot resolve MCP tools from %q: %w", s.name, err)
+			return nil, nil, fmt.Errorf("cannot resolve tools of toolset %q: %w", ts.Name(), err)
 		}
 
-		for _, t := range mcpTools {
+		for _, t := range tools {
 			all = append(all, t)
 		}
 	}

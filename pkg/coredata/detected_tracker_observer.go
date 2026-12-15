@@ -46,13 +46,6 @@ var (
 	_ encoding.TextUnmarshaler = (*DetectedTrackerObserver)(nil)
 )
 
-func DetectedTrackerObservers() []DetectedTrackerObserver {
-	return []DetectedTrackerObserver{
-		DetectedTrackerObserverSDK,
-		DetectedTrackerObserverScanner,
-	}
-}
-
 func (v DetectedTrackerObserver) IsValid() bool {
 	switch v {
 	case

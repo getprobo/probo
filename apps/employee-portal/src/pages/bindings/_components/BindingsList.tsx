@@ -35,7 +35,7 @@ import { bindingsList } from "./variants";
 
 const bindingsListViewerFragment = graphql`
   fragment BindingsList_viewer on Viewer @throwOnFieldError {
-    probotIdentityBindings {
+    probotIdentityBindings @required(action: THROW) {
       id
       ...BindingListItem_binding
     }

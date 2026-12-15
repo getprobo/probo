@@ -21,6 +21,8 @@
 package console_test
 
 import (
+	"maps"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -29,14 +31,21 @@ import (
 	"go.probo.inc/probo/e2e/internal/testutil"
 )
 
+type documentVersionSummary struct {
+	ID     string `json:"id"`
+	Status string `json:"status"`
+	Major  int    `json:"major"`
+	Minor  int    `json:"minor"`
+}
+
 func getOwnerProfileID(t *testing.T, owner *testutil.Client) string {
 	t.Helper()
 
 	return owner.GetProfileID().String()
 }
 
-// createTestDocument creates a document and returns its ID and the document version ID
-func createTestDocument(t *testing.T, owner *testutil.Client) (docID string, docVersionID string) {
+// createTestDocument creates a document and returns its ID.
+func createTestDocument(t *testing.T, owner *testutil.Client) string {
 	t.Helper()
 
 	query := `
@@ -45,13 +54,6 @@ func createTestDocument(t *testing.T, owner *testutil.Client) (docID string, doc
 				documentEdge {
 					node {
 						id
-						versions(first: 1) {
-							edges {
-								node {
-									id
-								}
-							}
-						}
 					}
 				}
 			}
@@ -62,14 +64,7 @@ func createTestDocument(t *testing.T, owner *testutil.Client) (docID string, doc
 		CreateDocument struct {
 			DocumentEdge struct {
 				Node struct {
-					ID       string `json:"id"`
-					Versions struct {
-						Edges []struct {
-							Node struct {
-								ID string `json:"id"`
-							} `json:"node"`
-						} `json:"edges"`
-					} `json:"versions"`
+					ID string `json:"id"`
 				} `json:"node"`
 			} `json:"documentEdge"`
 		} `json:"createDocument"`
@@ -86,12 +81,7 @@ func createTestDocument(t *testing.T, owner *testutil.Client) (docID string, doc
 	}, &result)
 	require.NoError(t, err)
 
-	docID = result.CreateDocument.DocumentEdge.Node.ID
-	if len(result.CreateDocument.DocumentEdge.Node.Versions.Edges) > 0 {
-		docVersionID = result.CreateDocument.DocumentEdge.Node.Versions.Edges[0].Node.ID
-	}
-
-	return docID, docVersionID
+	return result.CreateDocument.DocumentEdge.Node.ID
 }
 
 // approveTestDocument requests approval and approves the document so it can be published.
@@ -106,15 +96,26 @@ func approveTestDocument(t *testing.T, owner *testutil.Client, docID string) {
 func latestDocumentVersionID(t *testing.T, owner *testutil.Client, docID string) string {
 	t.Helper()
 
+	return latestDocumentVersion[struct {
+		ID string `json:"id"`
+	}](t, owner, docID, "id").ID
+}
+
+// latestDocumentVersion returns the document's most recently created
+// version. A version is a tag on a revision of the document history, so the
+// newest one is the last tag of the newest tagged revision.
+func latestDocumentVersion[T any](t *testing.T, owner *testutil.Client, docID string, selection string) T {
+	t.Helper()
+
 	var result struct {
 		Node struct {
-			Versions struct {
+			History struct {
 				Edges []struct {
 					Node struct {
-						ID string `json:"id"`
+						Versions []T `json:"versions"`
 					} `json:"node"`
 				} `json:"edges"`
-			} `json:"versions"`
+			} `json:"history"`
 		} `json:"node"`
 	}
 
@@ -122,17 +123,20 @@ func latestDocumentVersionID(t *testing.T, owner *testutil.Client, docID string)
 		query($id: ID!) {
 			node(id: $id) {
 				... on Document {
-					versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-						edges { node { id } }
+					history(first: 1, orderBy: { field: ENDED_AT, direction: DESC }, filter: { versioned: true }) {
+						edges { node { versions { `+selection+` } } }
 					}
 				}
 			}
 		}
 	`, map[string]any{"id": docID}, &result)
 	require.NoError(t, err)
-	require.NotEmpty(t, result.Node.Versions.Edges)
+	require.NotEmpty(t, result.Node.History.Edges)
+	require.NotEmpty(t, result.Node.History.Edges[0].Node.Versions)
 
-	return result.Node.Versions.Edges[0].Node.ID
+	versions := result.Node.History.Edges[0].Node.Versions
+
+	return versions[len(versions)-1]
 }
 
 // requestDocumentApproval opens a major approval quorum on the document's draft.
@@ -303,6 +307,7 @@ func TestDocumentVersion(t *testing.T) {
 		run  func(*testing.T, documentVersionActors)
 	}{
 		{name: "PublishVersion", run: documentVersionPublishVersion},
+		{name: "VersionTagsRevision", run: documentVersionVersionTagsRevision},
 		{name: "PublishInitialMinorVersion", run: documentVersionPublishInitialMinorVersion},
 		{name: "AutoCreateDraft", run: documentVersionAutoCreateDraft},
 		{name: "RequestSignature", run: documentVersionRequestSignature},
@@ -320,12 +325,16 @@ func TestDocumentVersion(t *testing.T) {
 		{name: "PublishApproverIDsContract", run: documentVersionPublishApproverIDsContract},
 		{name: "DefaultApprovers", run: documentDefaultApprovers},
 		{name: "ExportPDFSignatures", run: documentVersionExportPDFSignatures},
+		{name: "ExportPDFDraftAndPendingApproval", run: documentVersionExportPDFDraftAndPendingApproval},
 		{name: "MajorPublishCancelsSignatureRequests", run: documentVersionMajorPublishCancelsSignatureRequests},
 		{name: "MinorPublishKeepsSignatureRequests", run: documentVersionMinorPublishKeepsSignatureRequests},
 		{name: "MajorApprovalPublishCancelsSignatureRequests", run: documentVersionMajorApprovalPublishCancelsSignatureRequests},
 		{name: "RequestSignatureIsIdempotentWithinVersion", run: documentVersionRequestSignatureIsIdempotentWithinVersion},
 		{name: "RequestSignatureDeduplicatesAcrossMinors", run: documentVersionRequestSignatureDeduplicatesAcrossMinors},
 		{name: "MinorPublishMovesSignatureRequestsToNewVersion", run: documentVersionMinorPublishMovesSignatureRequestsToNewVersion},
+		{name: "MinorApprovalPublishesAndKeepsSignatureRequests", run: documentVersionMinorApprovalPublishesAndKeepsSignatureRequests},
+		{name: "BulkPublishRequestApprovalOverride", run: documentVersionBulkPublishRequestApprovalOverride},
+		{name: "StartingVersion", run: documentVersionStartingVersion},
 		{name: "SignDocument", run: documentVersionSignDocument},
 		{name: "SignDocumentWithoutRequestFails", run: documentVersionSignDocumentWithoutRequestFails},
 		{name: "SignDocumentTwiceFails", run: documentVersionSignDocumentTwiceFails},
@@ -353,58 +362,116 @@ func TestDocumentVersion(t *testing.T) {
 func documentVersionPublishVersion(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	// After approval, the version is auto-published.
-	// Verify the version status by querying.
-	query := `
-		query GetDocument($id: ID!) {
+	version := latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+
+	assert.Equal(t, "PUBLISHED", version.Status)
+	assert.Equal(t, 1, version.Major)
+	assert.Equal(t, 0, version.Minor)
+}
+
+// documentVersionVersionTagsRevision verifies that the history is the only
+// timeline: a published version is a tag on the revision it was taken at, and
+// later edits open a newer revision that carries no tag.
+func documentVersionVersionTagsRevision(t *testing.T, actors documentVersionActors) {
+	owner := actors.owner.ForTest(t)
+
+	docID := createTestDocument(t, owner)
+	approveTestDocument(t, owner, docID)
+	versionID := latestDocumentVersionID(t, owner, docID)
+
+	updateDocumentContent(t, owner, docID, "Edited after the version")
+
+	type revision struct {
+		ID       string   `json:"id"`
+		Heads    []string `json:"heads"`
+		Versions []struct {
+			ID     string `json:"id"`
+			Status string `json:"status"`
+			Major  int    `json:"major"`
+			Minor  int    `json:"minor"`
+		} `json:"versions"`
+	}
+
+	var result struct {
+		Node struct {
+			LatestPublishedVersion *struct {
+				ID string `json:"id"`
+			} `json:"latestPublishedVersion"`
+			PendingApprovalVersion *struct {
+				ID string `json:"id"`
+			} `json:"pendingApprovalVersion"`
+			History struct {
+				Edges []struct {
+					Node revision `json:"node"`
+				} `json:"edges"`
+			} `json:"history"`
+			Versioned struct {
+				Edges []struct {
+					Node revision `json:"node"`
+				} `json:"edges"`
+			} `json:"versioned"`
+		} `json:"node"`
+	}
+
+	const revisionFields = `id heads versions { id status major minor }`
+
+	err := owner.Execute(`
+		query($id: ID!) {
 			node(id: $id) {
 				... on Document {
-					versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-						edges {
-							node {
-								id
-								status
-								major
-								minor
-							}
-						}
+					latestPublishedVersion { id }
+					pendingApprovalVersion { id }
+					history(first: 50, orderBy: { field: ENDED_AT, direction: DESC }) {
+						edges { node { `+revisionFields+` } }
+					}
+					versioned: history(first: 50, orderBy: { field: ENDED_AT, direction: DESC }, filter: { versioned: true }) {
+						edges { node { `+revisionFields+` } }
 					}
 				}
 			}
 		}
-	`
+	`, map[string]any{"id": docID}, &result)
+	require.NoError(t, err)
 
-	var result struct {
-		Node struct {
-			Versions struct {
-				Edges []struct {
-					Node struct {
-						ID     string `json:"id"`
-						Status string `json:"status"`
-						Major  int    `json:"major"`
-						Minor  int    `json:"minor"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"versions"`
-		} `json:"node"`
+	require.NotNil(t, result.Node.LatestPublishedVersion)
+	assert.Equal(t, versionID, result.Node.LatestPublishedVersion.ID)
+	assert.Nil(t, result.Node.PendingApprovalVersion)
+
+	require.Len(t, result.Node.Versioned.Edges, 1, "only the tagged revision is listed")
+	tagged := result.Node.Versioned.Edges[0].Node
+	assert.NotEmpty(t, tagged.Heads)
+	require.Len(t, tagged.Versions, 1)
+	assert.Equal(t, versionID, tagged.Versions[0].ID)
+	assert.Equal(t, "PUBLISHED", tagged.Versions[0].Status)
+	assert.Equal(t, 1, tagged.Versions[0].Major)
+
+	require.GreaterOrEqual(t, len(result.Node.History.Edges), 2, "the edit after the version opens a newer revision")
+	newest := result.Node.History.Edges[0].Node
+	assert.NotEqual(t, tagged.ID, newest.ID)
+	assert.Empty(t, newest.Versions, "the newer revision carries no tag")
+
+	taggedVersions := 0
+
+	for _, edge := range result.Node.History.Edges {
+		if edge.Node.ID == tagged.ID {
+			taggedVersions = len(edge.Node.Versions)
+			if taggedVersions == 1 {
+				assert.Equal(t, versionID, edge.Node.Versions[0].ID)
+			}
+		}
 	}
 
-	err := owner.Execute(query, map[string]any{"id": docID}, &result)
-	require.NoError(t, err)
-	require.NotEmpty(t, result.Node.Versions.Edges)
-
-	assert.Equal(t, "PUBLISHED", result.Node.Versions.Edges[0].Node.Status)
-	assert.Equal(t, 1, result.Node.Versions.Edges[0].Node.Major)
-	assert.Equal(t, 0, result.Node.Versions.Edges[0].Node.Minor)
+	assert.Equal(t, 1, taggedVersions, "the tagged revision is part of the full history with its version")
 }
 
 func documentVersionPublishInitialMinorVersion(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 
 	publishMutation := `
 		mutation($input: PublishDocumentInput!) {
@@ -502,7 +569,7 @@ func documentVersionAutoCreateDraft(t *testing.T, actors documentVersionActors) 
 	owner := actors.owner.ForTest(t)
 
 	// Create and approve a document (auto-publishes on approval)
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	// Updating content writes the live document and leaves published snapshots unchanged.
@@ -555,43 +622,10 @@ func documentVersionRequestSignature(t *testing.T, actors documentVersionActors)
 	owner := actors.owner.ForTest(t)
 
 	// Create and approve a document (auto-publishes on approval)
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
-	// Get the published version ID
-	versionQuery := `
-		query GetVersions($id: ID!) {
-			node(id: $id) {
-				... on Document {
-					versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-						edges {
-							node {
-								id
-							}
-						}
-					}
-				}
-			}
-		}
-	`
-
-	var versionResult struct {
-		Node struct {
-			Versions struct {
-				Edges []struct {
-					Node struct {
-						ID string `json:"id"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"versions"`
-		} `json:"node"`
-	}
-
-	err := owner.Execute(versionQuery, map[string]any{"id": docID}, &versionResult)
-	require.NoError(t, err)
-	require.NotEmpty(t, versionResult.Node.Versions.Edges)
-
-	publishedVersionID := versionResult.Node.Versions.Edges[0].Node.ID
+	publishedVersionID := latestDocumentVersionID(t, owner, docID)
 
 	// Create a person to sign
 	signerProfileID := factory.CreateUser(owner)
@@ -628,7 +662,7 @@ func documentVersionRequestSignature(t *testing.T, actors documentVersionActors)
 		} `json:"requestSignature"`
 	}
 
-	err = owner.Execute(query, map[string]any{
+	err := owner.Execute(query, map[string]any{
 		"input": map[string]any{
 			"documentVersionId": publishedVersionID,
 			"signatoryId":       signerProfileID,
@@ -681,8 +715,8 @@ func documentVersionBulkPublish(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
 	// Create multiple draft documents (no default approvers — should publish directly)
-	docID1, _ := createTestDocument(t, owner)
-	docID2, _ := createTestDocument(t, owner)
+	docID1 := createTestDocument(t, owner)
+	docID2 := createTestDocument(t, owner)
 
 	query := `
 		mutation BulkPublishDocuments($input: BulkPublishDocumentsInput!) {
@@ -822,7 +856,7 @@ func documentVersionBulkPublishMinorSkipsPendingApproval(t *testing.T, actors do
 	owner := actors.owner.ForTest(t)
 
 	// Create and publish a document first (need a published version for minor publish)
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	// Create a draft by updating content (auto-creates draft)
@@ -889,7 +923,7 @@ func documentVersionBulkRequestSignatures(t *testing.T, actors documentVersionAc
 	owner := actors.owner.ForTest(t)
 
 	// Create and approve a document (auto-publishes on approval)
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	// Create multiple signers
@@ -942,7 +976,7 @@ func documentVersionAutoCreateDraftOnClassificationOrTypeUpdate(t *testing.T, ac
 		owner := actors.owner.ForTest(t)
 
 		// Create and approve a document (auto-publishes on approval)
-		docID, _ := createTestDocument(t, owner)
+		docID := createTestDocument(t, owner)
 		approveTestDocument(t, owner, docID)
 
 		query := `
@@ -982,7 +1016,7 @@ func documentVersionAutoCreateDraftOnClassificationOrTypeUpdate(t *testing.T, ac
 		owner := actors.owner.ForTest(t)
 
 		// Create and approve a document (auto-publishes on approval)
-		docID, _ := createTestDocument(t, owner)
+		docID := createTestDocument(t, owner)
 		approveTestDocument(t, owner, docID)
 
 		query := `
@@ -1022,7 +1056,7 @@ func documentVersionViewerCannotUpdateDocument(t *testing.T, actors documentVers
 	viewer := actors.viewer.ForTest(t)
 
 	// Create and approve a document (auto-publishes on approval)
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	// Viewer attempts to update content on the published document
@@ -1045,8 +1079,8 @@ func documentVersionBulkDelete(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
 	// Create multiple documents to delete
-	docID1, _ := createTestDocument(t, owner)
-	docID2, _ := createTestDocument(t, owner)
+	docID1 := createTestDocument(t, owner)
+	docID2 := createTestDocument(t, owner)
 
 	query := `
 		mutation BulkDeleteDocuments($input: BulkDeleteDocumentsInput!) {
@@ -1077,7 +1111,7 @@ func documentVersionBulkDelete(t *testing.T, actors documentVersionActors) {
 func documentVersionVoidApproval(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approverID := getOwnerProfileID(t, owner)
 
 	// Request approval
@@ -1098,39 +1132,12 @@ func documentVersionVoidApproval(t *testing.T, actors documentVersionActors) {
 	require.NoError(t, err)
 
 	// Get version ID and verify version bumped to 1.0
-	var versionResult struct {
-		Node struct {
-			Versions struct {
-				Edges []struct {
-					Node struct {
-						ID     string `json:"id"`
-						Status string `json:"status"`
-						Major  int    `json:"major"`
-						Minor  int    `json:"minor"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"versions"`
-		} `json:"node"`
-	}
+	version := latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+	assert.Equal(t, "PENDING_APPROVAL", version.Status)
+	assert.Equal(t, 1, version.Major)
+	assert.Equal(t, 0, version.Minor)
 
-	err = owner.Execute(`
-		query($id: ID!) {
-			node(id: $id) {
-				... on Document {
-					versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-						edges { node { id status major minor } }
-					}
-				}
-			}
-		}
-	`, map[string]any{"id": docID}, &versionResult)
-	require.NoError(t, err)
-	require.NotEmpty(t, versionResult.Node.Versions.Edges)
-	assert.Equal(t, "PENDING_APPROVAL", versionResult.Node.Versions.Edges[0].Node.Status)
-	assert.Equal(t, 1, versionResult.Node.Versions.Edges[0].Node.Major)
-	assert.Equal(t, 0, versionResult.Node.Versions.Edges[0].Node.Minor)
-
-	versionID := versionResult.Node.Versions.Edges[0].Node.ID
+	versionID := version.ID
 
 	// Void keeps the snapshot number and marks the row voided.
 	var voidResult struct {
@@ -1168,57 +1175,33 @@ func documentVersionVoidApproval(t *testing.T, actors documentVersionActors) {
 	assert.Equal(t, 0, voidResult.VoidDocumentVersionApproval.DocumentVersion.Minor)
 
 	// Verify decisions are VOIDED after voiding
-	var quorumResult struct {
-		Node struct {
-			Versions struct {
-				Edges []struct {
-					Node struct {
-						ApprovalQuorums struct {
-							Edges []struct {
-								Node struct {
-									Decisions struct {
-										Edges []struct {
-											Node struct {
-												State string `json:"state"`
-											} `json:"node"`
-										} `json:"edges"`
-									} `json:"decisions"`
-								} `json:"node"`
-							} `json:"edges"`
-						} `json:"approvalQuorums"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"versions"`
-		} `json:"node"`
-	}
-
-	err = owner.Execute(`
-		query($id: ID!) {
-			node(id: $id) {
-				... on Document {
-					versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-						edges {
-							node {
-								approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-									edges {
-										node {
-											decisions(first: 100) {
-												edges { node { state } }
-											}
-										}
-									}
-								}
-							}
-						}
+	quorums := latestDocumentVersion[struct {
+		ApprovalQuorums struct {
+			Edges []struct {
+				Node struct {
+					Decisions struct {
+						Edges []struct {
+							Node struct {
+								State string `json:"state"`
+							} `json:"node"`
+						} `json:"edges"`
+					} `json:"decisions"`
+				} `json:"node"`
+			} `json:"edges"`
+		} `json:"approvalQuorums"`
+	}](t, owner, docID, `
+		approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
+			edges {
+				node {
+					decisions(first: 100) {
+						edges { node { state } }
 					}
 				}
 			}
 		}
-	`, map[string]any{"id": docID}, &quorumResult)
-	require.NoError(t, err)
-	require.NotEmpty(t, quorumResult.Node.Versions.Edges)
-	require.NotEmpty(t, quorumResult.Node.Versions.Edges[0].Node.ApprovalQuorums.Edges)
-	decisions := quorumResult.Node.Versions.Edges[0].Node.ApprovalQuorums.Edges[0].Node.Decisions.Edges
+	`).ApprovalQuorums.Edges
+	require.NotEmpty(t, quorums)
+	decisions := quorums[0].Node.Decisions.Edges
 	require.NotEmpty(t, decisions)
 
 	for _, d := range decisions {
@@ -1229,7 +1212,7 @@ func documentVersionVoidApproval(t *testing.T, actors documentVersionActors) {
 func documentVersionRejectApproval(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approverID := getOwnerProfileID(t, owner)
 
 	// Request approval — version should bump to 1.0
@@ -1250,39 +1233,12 @@ func documentVersionRejectApproval(t *testing.T, actors documentVersionActors) {
 	require.NoError(t, err)
 
 	// Get version ID
-	var versionResult struct {
-		Node struct {
-			Versions struct {
-				Edges []struct {
-					Node struct {
-						ID     string `json:"id"`
-						Status string `json:"status"`
-						Major  int    `json:"major"`
-						Minor  int    `json:"minor"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"versions"`
-		} `json:"node"`
-	}
+	version := latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+	assert.Equal(t, "PENDING_APPROVAL", version.Status)
+	assert.Equal(t, 1, version.Major)
+	assert.Equal(t, 0, version.Minor)
 
-	err = owner.Execute(`
-		query($id: ID!) {
-			node(id: $id) {
-				... on Document {
-					versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-						edges { node { id status major minor } }
-					}
-				}
-			}
-		}
-	`, map[string]any{"id": docID}, &versionResult)
-	require.NoError(t, err)
-	require.NotEmpty(t, versionResult.Node.Versions.Edges)
-	assert.Equal(t, "PENDING_APPROVAL", versionResult.Node.Versions.Edges[0].Node.Status)
-	assert.Equal(t, 1, versionResult.Node.Versions.Edges[0].Node.Major)
-	assert.Equal(t, 0, versionResult.Node.Versions.Edges[0].Node.Minor)
-
-	versionID := versionResult.Node.Versions.Edges[0].Node.ID
+	versionID := version.ID
 
 	// Reject approval
 	_, err = owner.Do(`
@@ -1300,75 +1256,39 @@ func documentVersionRejectApproval(t *testing.T, actors documentVersionActors) {
 	require.NoError(t, err)
 
 	// The refused snapshot keeps its number so the next publish can reuse it.
-	err = owner.Execute(`
-		query($id: ID!) {
-			node(id: $id) {
-				... on Document {
-					versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-						edges { node { id status major minor } }
-					}
-				}
-			}
-		}
-	`, map[string]any{"id": docID}, &versionResult)
-	require.NoError(t, err)
-	require.NotEmpty(t, versionResult.Node.Versions.Edges)
-	assert.Equal(t, "REJECTED", versionResult.Node.Versions.Edges[0].Node.Status)
-	assert.Equal(t, 1, versionResult.Node.Versions.Edges[0].Node.Major)
-	assert.Equal(t, 0, versionResult.Node.Versions.Edges[0].Node.Minor)
+	version = latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+	assert.Equal(t, "REJECTED", version.Status)
+	assert.Equal(t, 1, version.Major)
+	assert.Equal(t, 0, version.Minor)
 
 	// Verify decisions are VOIDED after reject
-	var quorumResult struct {
-		Node struct {
-			Versions struct {
-				Edges []struct {
-					Node struct {
-						ApprovalQuorums struct {
-							Edges []struct {
-								Node struct {
-									Decisions struct {
-										Edges []struct {
-											Node struct {
-												State string `json:"state"`
-											} `json:"node"`
-										} `json:"edges"`
-									} `json:"decisions"`
-								} `json:"node"`
-							} `json:"edges"`
-						} `json:"approvalQuorums"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"versions"`
-		} `json:"node"`
-	}
-
-	err = owner.Execute(`
-		query($id: ID!) {
-			node(id: $id) {
-				... on Document {
-					versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-						edges {
-							node {
-								approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-									edges {
-										node {
-											decisions(first: 100) {
-												edges { node { state } }
-											}
-										}
-									}
-								}
-							}
-						}
+	quorums := latestDocumentVersion[struct {
+		ApprovalQuorums struct {
+			Edges []struct {
+				Node struct {
+					Decisions struct {
+						Edges []struct {
+							Node struct {
+								State string `json:"state"`
+							} `json:"node"`
+						} `json:"edges"`
+					} `json:"decisions"`
+				} `json:"node"`
+			} `json:"edges"`
+		} `json:"approvalQuorums"`
+	}](t, owner, docID, `
+		approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
+			edges {
+				node {
+					decisions(first: 100) {
+						edges { node { state } }
 					}
 				}
 			}
 		}
-	`, map[string]any{"id": docID}, &quorumResult)
-	require.NoError(t, err)
-	require.NotEmpty(t, quorumResult.Node.Versions.Edges)
-	require.NotEmpty(t, quorumResult.Node.Versions.Edges[0].Node.ApprovalQuorums.Edges)
-	decisions := quorumResult.Node.Versions.Edges[0].Node.ApprovalQuorums.Edges[0].Node.Decisions.Edges
+	`).ApprovalQuorums.Edges
+	require.NotEmpty(t, quorums)
+	decisions := quorums[0].Node.Decisions.Edges
 	require.Len(t, decisions, 1)
 	assert.Equal(t, "REJECTED", decisions[0].Node.State, "rejecting approver's decision should be REJECTED")
 }
@@ -1376,7 +1296,7 @@ func documentVersionRejectApproval(t *testing.T, actors documentVersionActors) {
 func documentVersionPublishBlockedWhenPendingApproval(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approverID := getOwnerProfileID(t, owner)
 
 	// Request approval (puts version in PENDING_APPROVAL)
@@ -1468,7 +1388,7 @@ func documentVersionPublishApproverIDsContract(t *testing.T, actors documentVers
 	t.Run("major publish without approver_ids is rejected", func(t *testing.T) {
 		t.Parallel()
 		owner := actors.owner.ForTest(t)
-		docID, _ := createTestDocument(t, owner)
+		docID := createTestDocument(t, owner)
 
 		_, err := owner.Do(publishMutation, map[string]any{
 			"input": map[string]any{
@@ -1483,7 +1403,7 @@ func documentVersionPublishApproverIDsContract(t *testing.T, actors documentVers
 	t.Run("major publish with empty approver_ids publishes directly", func(t *testing.T) {
 		t.Parallel()
 		owner := actors.owner.ForTest(t)
-		docID, _ := createTestDocument(t, owner)
+		docID := createTestDocument(t, owner)
 
 		var result publishResult
 
@@ -1503,7 +1423,7 @@ func documentVersionPublishApproverIDsContract(t *testing.T, actors documentVers
 	t.Run("major publish with approver_ids requests approval", func(t *testing.T) {
 		t.Parallel()
 		owner := actors.owner.ForTest(t)
-		docID, _ := createTestDocument(t, owner)
+		docID := createTestDocument(t, owner)
 
 		var result publishResult
 
@@ -1523,7 +1443,7 @@ func documentVersionPublishApproverIDsContract(t *testing.T, actors documentVers
 	t.Run("minor publish without approver_ids is allowed", func(t *testing.T) {
 		t.Parallel()
 		owner := actors.owner.ForTest(t)
-		docID, _ := createTestDocument(t, owner)
+		docID := createTestDocument(t, owner)
 		publishMajorDocumentVersion(t, owner, docID)
 		updateDocumentContent(t, owner, docID, "Updated content for minor")
 
@@ -1541,22 +1461,198 @@ func documentVersionPublishApproverIDsContract(t *testing.T, actors documentVers
 		assert.Nil(t, result.PublishDocument.ApprovalQuorum)
 	})
 
-	t.Run("minor publish with approver_ids is rejected", func(t *testing.T) {
+	t.Run("minor publish with approver_ids requests approval", func(t *testing.T) {
 		t.Parallel()
 		owner := actors.owner.ForTest(t)
-		docID, _ := createTestDocument(t, owner)
+		docID := createTestDocument(t, owner)
 		publishMajorDocumentVersion(t, owner, docID)
-		updateDocumentContent(t, owner, docID, "Updated content for rejected minor")
+		updateDocumentContent(t, owner, docID, "Updated content for approved minor")
 
-		_, err := owner.Do(publishMutation, map[string]any{
+		var result publishResult
+
+		err := owner.Execute(publishMutation, map[string]any{
 			"input": map[string]any{
 				"minor":       true,
 				"documentId":  docID,
 				"approverIds": []string{getOwnerProfileID(t, owner)},
-				"changelog":   "Minor release",
+				"changelog":   "Minor release needing approval",
+			},
+		}, &result)
+		require.NoError(t, err)
+		assert.Equal(t, "PENDING_APPROVAL", result.PublishDocument.DocumentVersion.Status)
+		require.NotNil(t, result.PublishDocument.ApprovalQuorum)
+
+		version := latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+		assert.Equal(t, 1, version.Major)
+		assert.Equal(t, 1, version.Minor)
+	})
+
+	t.Run("minor publish with empty approver_ids publishes directly", func(t *testing.T) {
+		t.Parallel()
+		owner := actors.owner.ForTest(t)
+		docID := createTestDocument(t, owner)
+		publishMajorDocumentVersion(t, owner, docID)
+		updateDocumentContent(t, owner, docID, "Updated content for direct minor")
+
+		var result publishResult
+
+		err := owner.Execute(publishMutation, map[string]any{
+			"input": map[string]any{
+				"minor":       true,
+				"documentId":  docID,
+				"approverIds": []string{},
+				"changelog":   "Direct minor release",
+			},
+		}, &result)
+		require.NoError(t, err)
+		assert.Equal(t, "PUBLISHED", result.PublishDocument.DocumentVersion.Status)
+		assert.Nil(t, result.PublishDocument.ApprovalQuorum)
+	})
+}
+
+func documentVersionMinorApprovalPublishesAndKeepsSignatureRequests(t *testing.T, actors documentVersionActors) {
+	owner := actors.owner.ForTest(t)
+	signer := actors.viewer.ForTest(t)
+
+	docID := createTestDocument(t, owner)
+
+	v10ID := publishMajorDocumentVersion(t, owner, docID)
+	requestDocumentSignature(t, owner, v10ID, signer.GetProfileID().String())
+
+	before := requestedSignatureVersions(t, owner, v10ID)
+	require.Len(t, before, 1)
+
+	updateDocumentContent(t, owner, docID, "Updated content for approved 1.1")
+
+	_, err := owner.Do(`
+		mutation($input: PublishDocumentInput!) {
+			publishDocument(input: $input) {
+				approvalQuorum { id }
+			}
+		}
+	`, map[string]any{
+		"input": map[string]any{
+			"minor":       true,
+			"documentId":  docID,
+			"approverIds": []string{getOwnerProfileID(t, owner)},
+			"changelog":   "Minor release needing approval",
+		},
+	})
+	require.NoError(t, err)
+
+	// Requesting approval does not touch the request on v1.0.
+	assert.Equal(t, before, requestedSignatureVersions(t, owner, v10ID))
+
+	approveLatestDocumentVersion(t, owner, docID)
+
+	version := latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+	assert.Equal(t, "PUBLISHED", version.Status)
+	assert.Equal(t, 1, version.Major)
+	assert.Equal(t, 1, version.Minor)
+
+	// Approving the minor version moves the request onto it, as a direct
+	// minor publish does.
+	after := requestedSignatureVersions(t, owner, version.ID)
+	require.Len(t, after, 1)
+
+	for id, versionID := range after {
+		_, ok := before[id]
+		assert.True(t, ok, "the signature request must keep its identity")
+		assert.Equal(t, version.ID, versionID)
+	}
+}
+
+func documentVersionBulkPublishRequestApprovalOverride(t *testing.T, actors documentVersionActors) {
+	const mutation = `
+		mutation($input: BulkPublishDocumentsInput!) {
+			bulkPublishDocuments(input: $input) {
+				documentVersions { status major minor }
+			}
+		}
+	`
+
+	type bulkResult struct {
+		BulkPublishDocuments struct {
+			DocumentVersions []struct {
+				Status string `json:"status"`
+				Major  int    `json:"major"`
+				Minor  int    `json:"minor"`
+			} `json:"documentVersions"`
+		} `json:"bulkPublishDocuments"`
+	}
+
+	t.Run("major without approval publishes directly and keeps default approvers", func(t *testing.T) {
+		t.Parallel()
+		owner := actors.owner.ForTest(t)
+		approverID := getOwnerProfileID(t, owner)
+		docID := createTestDocumentWithApprovers(t, owner, []string{approverID})
+
+		var result bulkResult
+
+		err := owner.Execute(mutation, map[string]any{
+			"input": map[string]any{
+				"minor":           false,
+				"requestApproval": false,
+				"documentIds":     []string{docID},
+				"changelog":       "Direct major",
+			},
+		}, &result)
+		require.NoError(t, err)
+		require.Len(t, result.BulkPublishDocuments.DocumentVersions, 1)
+		assert.Equal(t, "PUBLISHED", result.BulkPublishDocuments.DocumentVersions[0].Status)
+
+		var doc struct {
+			Node struct {
+				DefaultApprovers []struct {
+					ID string `json:"id"`
+				} `json:"defaultApprovers"`
+			} `json:"node"`
+		}
+
+		err = owner.Execute(`
+			query($id: ID!) {
+				node(id: $id) { ... on Document { defaultApprovers { id } } }
+			}
+		`, map[string]any{"id": docID}, &doc)
+		require.NoError(t, err)
+		require.Len(t, doc.Node.DefaultApprovers, 1)
+		assert.Equal(t, approverID, doc.Node.DefaultApprovers[0].ID)
+	})
+
+	t.Run("minor with approval asks the default approvers", func(t *testing.T) {
+		t.Parallel()
+		owner := actors.owner.ForTest(t)
+		approverID := getOwnerProfileID(t, owner)
+		docID := createTestDocument(t, owner)
+		publishMajorDocumentVersion(t, owner, docID)
+
+		_, err := owner.Do(`
+			mutation($input: UpdateDocumentInput!) {
+				updateDocument(input: $input) { document { id } }
+			}
+		`, map[string]any{
+			"input": map[string]any{
+				"id":                 docID,
+				"content":            testutil.ProseMirrorTextDoc("Updated content for bulk minor approval"),
+				"defaultApproverIds": []string{approverID},
 			},
 		})
-		require.Error(t, err)
+		require.NoError(t, err)
+
+		var result bulkResult
+
+		err = owner.Execute(mutation, map[string]any{
+			"input": map[string]any{
+				"minor":           true,
+				"requestApproval": true,
+				"documentIds":     []string{docID},
+				"changelog":       "Minor needing approval",
+			},
+		}, &result)
+		require.NoError(t, err)
+		require.Len(t, result.BulkPublishDocuments.DocumentVersions, 1)
+		assert.Equal(t, "PENDING_APPROVAL", result.BulkPublishDocuments.DocumentVersions[0].Status)
+		assert.Equal(t, 1, result.BulkPublishDocuments.DocumentVersions[0].Minor)
 	})
 }
 
@@ -1615,7 +1711,7 @@ func documentDefaultApprovers(t *testing.T, actors documentVersionActors) {
 
 		owner := actors.owner.ForTest(t)
 
-		docID, _ := createTestDocument(t, owner)
+		docID := createTestDocument(t, owner)
 
 		var result struct {
 			UpdateDocument struct {
@@ -1719,7 +1815,7 @@ func documentVersionExportPDFSignatures(t *testing.T, actors documentVersionActo
 
 			owner := actors.owner.ForTest(t)
 
-			docID, _ := createTestDocument(t, owner)
+			docID := createTestDocument(t, owner)
 			docVersionID := publishMajorDocumentVersion(t, owner, docID)
 
 			var result struct {
@@ -1753,36 +1849,10 @@ func documentVersionExportPDFSignatures(t *testing.T, actors documentVersionActo
 
 			owner := actors.owner.ForTest(t)
 
-			docID, _ := createTestDocument(t, owner)
+			docID := createTestDocument(t, owner)
 			approveTestDocument(t, owner, docID)
 
-			var versionResult struct {
-				Node struct {
-					Versions struct {
-						Edges []struct {
-							Node struct {
-								ID string `json:"id"`
-							} `json:"node"`
-						} `json:"edges"`
-					} `json:"versions"`
-				} `json:"node"`
-			}
-
-			err := owner.Execute(`
-				query GetVersions($id: ID!) {
-					node(id: $id) {
-						... on Document {
-							versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-								edges { node { id } }
-							}
-						}
-					}
-				}
-			`, map[string]any{"id": docID}, &versionResult)
-			require.NoError(t, err)
-			require.NotEmpty(t, versionResult.Node.Versions.Edges)
-
-			publishedVersionID := versionResult.Node.Versions.Edges[0].Node.ID
+			publishedVersionID := latestDocumentVersionID(t, owner, docID)
 
 			var result struct {
 				ExportDocumentVersionPDF struct {
@@ -1790,7 +1860,7 @@ func documentVersionExportPDFSignatures(t *testing.T, actors documentVersionActo
 				} `json:"exportDocumentVersionPDF"`
 			}
 
-			err = owner.Execute(`
+			err := owner.Execute(`
 				mutation ExportPDF($input: ExportDocumentVersionPDFInput!) {
 					exportDocumentVersionPDF(input: $input) {
 						data
@@ -1809,6 +1879,121 @@ func documentVersionExportPDFSignatures(t *testing.T, actors documentVersionActo
 	)
 }
 
+func exportDocumentPDF(t *testing.T, client *testutil.Client, input map[string]any) (string, error) {
+	t.Helper()
+
+	var result struct {
+		ExportDocumentPDF struct {
+			Data string `json:"data"`
+		} `json:"exportDocumentPDF"`
+	}
+
+	err := client.Execute(`
+		mutation ExportDocumentPDF($input: ExportDocumentPDFInput!) {
+			exportDocumentPDF(input: $input) {
+				data
+			}
+		}
+	`, map[string]any{"input": input}, &result)
+
+	return result.ExportDocumentPDF.Data, err
+}
+
+func documentVersionExportPDFDraftAndPendingApproval(t *testing.T, actors documentVersionActors) {
+	t.Run(
+		"can export a draft that has no version",
+		func(t *testing.T) {
+			t.Parallel()
+
+			owner := actors.owner.ForTest(t)
+
+			docID := createTestDocument(t, owner)
+
+			data, err := exportDocumentPDF(t, owner, map[string]any{
+				"documentId":    docID,
+				"withWatermark": false,
+			})
+			require.NoError(t, err)
+			assert.False(t, testutil.PDFHasWatermark(t, testutil.DecodePDFDataURL(t, data)))
+		},
+	)
+
+	t.Run(
+		"can export a draft with a watermark",
+		func(t *testing.T) {
+			t.Parallel()
+
+			owner := actors.owner.ForTest(t)
+
+			docID := createTestDocument(t, owner)
+
+			data, err := exportDocumentPDF(t, owner, map[string]any{
+				"documentId":    docID,
+				"withWatermark": true,
+				"watermarkText": "Internal review",
+			})
+			require.NoError(t, err)
+			assert.True(t, testutil.PDFHasWatermark(t, testutil.DecodePDFDataURL(t, data)))
+		},
+	)
+
+	t.Run(
+		"viewer can export a draft",
+		func(t *testing.T) {
+			t.Parallel()
+
+			owner := actors.owner.ForTest(t)
+			viewer := actors.viewer.ForTest(t)
+
+			docID := createTestDocument(t, owner)
+
+			data, err := exportDocumentPDF(t, viewer, map[string]any{
+				"documentId":    docID,
+				"withWatermark": false,
+			})
+			require.NoError(t, err)
+			assert.NotEmpty(t, data)
+		},
+	)
+
+	t.Run(
+		"can export the version pending approval",
+		func(t *testing.T) {
+			t.Parallel()
+
+			owner := actors.owner.ForTest(t)
+
+			docID := createTestDocument(t, owner)
+			requestDocumentApproval(t, owner, docID, []string{getOwnerProfileID(t, owner)})
+
+			pending := latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+			require.Equal(t, "PENDING_APPROVAL", pending.Status)
+
+			var result struct {
+				ExportDocumentVersionPDF struct {
+					Data string `json:"data"`
+				} `json:"exportDocumentVersionPDF"`
+			}
+
+			err := owner.Execute(`
+				mutation ExportPDF($input: ExportDocumentVersionPDFInput!) {
+					exportDocumentVersionPDF(input: $input) {
+						data
+					}
+				}
+			`, map[string]any{
+				"input": map[string]any{
+					"documentVersionId": pending.ID,
+					"withWatermark":     false,
+					"withSignatures":    false,
+				},
+			}, &result)
+			require.NoError(t, err)
+			assert.True(t, strings.HasPrefix(result.ExportDocumentVersionPDF.Data, "data:application/pdf;base64,"))
+		},
+	)
+}
+
 // TestDocumentVersion_MajorPublishCancelsSignatureRequests verifies that
 // publishing a new major version directly (no approvers) cancels the still
 // pending signature requests attached to the previous major version.
@@ -1816,7 +2001,7 @@ func documentVersionMajorPublishCancelsSignatureRequests(t *testing.T, actors do
 	owner := actors.owner.ForTest(t)
 	signer := actors.viewer.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 
 	v1ID := publishMajorDocumentVersion(t, owner, docID)
 	requestDocumentSignature(t, owner, v1ID, signer.GetProfileID().String())
@@ -1837,7 +2022,7 @@ func documentVersionMinorPublishKeepsSignatureRequests(t *testing.T, actors docu
 	owner := actors.owner.ForTest(t)
 	signer := actors.viewer.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 
 	v1ID := publishMajorDocumentVersion(t, owner, docID)
 	requestDocumentSignature(t, owner, v1ID, signer.GetProfileID().String())
@@ -1858,7 +2043,7 @@ func documentVersionMajorApprovalPublishCancelsSignatureRequests(t *testing.T, a
 	owner := actors.owner.ForTest(t)
 	signer := actors.viewer.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	v1ID := latestDocumentVersionID(t, owner, docID)
@@ -1883,7 +2068,7 @@ func documentVersionRequestSignatureIsIdempotentWithinVersion(t *testing.T, acto
 	owner := actors.owner.ForTest(t)
 	signer := actors.viewer.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	signerID := signer.GetProfileID().String()
 
 	v1ID := publishMajorDocumentVersion(t, owner, docID)
@@ -1901,7 +2086,7 @@ func documentVersionRequestSignatureDeduplicatesAcrossMinors(t *testing.T, actor
 	owner := actors.owner.ForTest(t)
 	signer := actors.viewer.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	signerID := signer.GetProfileID().String()
 
 	v10ID := publishMajorDocumentVersion(t, owner, docID)
@@ -1979,7 +2164,7 @@ func documentVersionMinorPublishMovesSignatureRequestsToNewVersion(t *testing.T,
 	owner := actors.owner.ForTest(t)
 	signer := actors.viewer.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 
 	v10ID := publishMajorDocumentVersion(t, owner, docID)
 	requestDocumentSignature(t, owner, v10ID, signer.GetProfileID().String())
@@ -2093,7 +2278,7 @@ const signDocumentVersionMutation = `
 func documentVersionSignDocument(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	publishedVersionID := latestDocumentVersionID(t, owner, docID)
@@ -2113,7 +2298,7 @@ func documentVersionSignDocument(t *testing.T, actors documentVersionActors) {
 func documentVersionSignDocumentWithoutRequestFails(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	publishedVersionID := latestDocumentVersionID(t, owner, docID)
@@ -2130,7 +2315,7 @@ func documentVersionSignDocumentWithoutRequestFails(t *testing.T, actors documen
 func documentVersionSignDocumentTwiceFails(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	publishedVersionID := latestDocumentVersionID(t, owner, docID)
@@ -2149,37 +2334,14 @@ func documentVersionSignDocumentTwiceFails(t *testing.T, actors documentVersionA
 func documentVersionArchiveVoidsPendingQuorum(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	requestDocumentApproval(t, owner, docID, []string{getOwnerProfileID(t, owner)})
 
 	archiveDocument(t, owner, docID)
 
 	var result struct {
 		Node struct {
-			Status   string `json:"status"`
-			Versions struct {
-				Edges []struct {
-					Node struct {
-						Status          string `json:"status"`
-						Major           int    `json:"major"`
-						Minor           int    `json:"minor"`
-						ApprovalQuorums struct {
-							Edges []struct {
-								Node struct {
-									Status    string `json:"status"`
-									Decisions struct {
-										Edges []struct {
-											Node struct {
-												State string `json:"state"`
-											} `json:"node"`
-										} `json:"edges"`
-									} `json:"decisions"`
-								} `json:"node"`
-							} `json:"edges"`
-						} `json:"approvalQuorums"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"versions"`
+			Status string `json:"status"`
 		} `json:"node"`
 	}
 
@@ -2188,33 +2350,45 @@ func documentVersionArchiveVoidsPendingQuorum(t *testing.T, actors documentVersi
 			node(id: $id) {
 				... on Document {
 					status
-					versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-						edges {
-							node {
-								status
-								major
-								minor
-								approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-									edges {
-										node {
-											status
-											decisions(first: 10) {
-												edges { node { state } }
-											}
-										}
-									}
-								}
-							}
-						}
-					}
 				}
 			}
 		}
 	`, map[string]any{"id": docID}, &result)
 	require.NoError(t, err)
-	require.NotEmpty(t, result.Node.Versions.Edges)
 
-	version := result.Node.Versions.Edges[0].Node
+	version := latestDocumentVersion[struct {
+		Status          string `json:"status"`
+		Major           int    `json:"major"`
+		Minor           int    `json:"minor"`
+		ApprovalQuorums struct {
+			Edges []struct {
+				Node struct {
+					Status    string `json:"status"`
+					Decisions struct {
+						Edges []struct {
+							Node struct {
+								State string `json:"state"`
+							} `json:"node"`
+						} `json:"edges"`
+					} `json:"decisions"`
+				} `json:"node"`
+			} `json:"edges"`
+		} `json:"approvalQuorums"`
+	}](t, owner, docID, `
+		status
+		major
+		minor
+		approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
+			edges {
+				node {
+					status
+					decisions(first: 10) {
+						edges { node { state } }
+					}
+				}
+			}
+		}
+	`)
 	assert.Equal(t, "ARCHIVED", result.Node.Status)
 	assert.Equal(t, "VOIDED", version.Status)
 	assert.Equal(t, 1, version.Major)
@@ -2230,7 +2404,7 @@ func documentVersionArchiveVoidsPendingQuorum(t *testing.T, actors documentVersi
 func documentVersionArchiveCancelsPendingSignatures(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	publishedVersionID := latestDocumentVersionID(t, owner, docID)
@@ -2268,7 +2442,7 @@ func documentVersionArchiveCancelsPendingSignatures(t *testing.T, actors documen
 func documentVersionUnarchiveRestoresEditableDraft(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	requestDocumentApproval(t, owner, docID, []string{getOwnerProfileID(t, owner)})
 
 	archiveDocument(t, owner, docID)
@@ -2276,14 +2450,7 @@ func documentVersionUnarchiveRestoresEditableDraft(t *testing.T, actors document
 
 	var result struct {
 		Node struct {
-			Status   string `json:"status"`
-			Versions struct {
-				Edges []struct {
-					Node struct {
-						Status string `json:"status"`
-					} `json:"node"`
-				} `json:"edges"`
-			} `json:"versions"`
+			Status string `json:"status"`
 		} `json:"node"`
 	}
 
@@ -2292,18 +2459,15 @@ func documentVersionUnarchiveRestoresEditableDraft(t *testing.T, actors document
 			node(id: $id) {
 				... on Document {
 					status
-					versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-						edges { node { status } }
-					}
 				}
 			}
 		}
 	`, map[string]any{"id": docID}, &result)
 	require.NoError(t, err)
-	require.NotEmpty(t, result.Node.Versions.Edges)
 
+	version := latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
 	assert.Equal(t, "ACTIVE", result.Node.Status)
-	assert.Equal(t, "VOIDED", result.Node.Versions.Edges[0].Node.Status)
+	assert.Equal(t, "VOIDED", version.Status)
 
 	updateDocumentContent(t, owner, docID, "Updated after unarchive")
 }
@@ -2315,7 +2479,7 @@ func documentVersionUnarchiveRestoresEditableDraft(t *testing.T, actors document
 func documentVersionSignArchivedDocumentFails(t *testing.T, actors documentVersionActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	publishedVersionID := latestDocumentVersionID(t, owner, docID)
@@ -2356,4 +2520,156 @@ func documentVersionSignArchivedDocumentFails(t *testing.T, actors documentVersi
 			"documentVersionId": publishedVersionID,
 		},
 	})
+}
+
+func documentVersionStartingVersion(t *testing.T, actors documentVersionActors) {
+	const createMutation = `
+		mutation($input: CreateDocumentInput!) {
+			createDocument(input: $input) {
+				documentEdge { node { id } }
+			}
+		}
+	`
+
+	create := func(t *testing.T, owner *testutil.Client, extra map[string]any) (string, error) {
+		t.Helper()
+
+		input := map[string]any{
+			"organizationId": owner.GetOrganizationID().String(),
+			"title":          "Imported document",
+			"content":        testutil.ProseMirrorTextDoc("Imported content"),
+			"documentType":   "POLICY",
+			"classification": "INTERNAL",
+		}
+		maps.Copy(input, extra)
+
+		var result struct {
+			CreateDocument struct {
+				DocumentEdge struct {
+					Node struct {
+						ID string `json:"id"`
+					} `json:"node"`
+				} `json:"documentEdge"`
+			} `json:"createDocument"`
+		}
+
+		err := owner.Execute(createMutation, map[string]any{"input": input}, &result)
+
+		return result.CreateDocument.DocumentEdge.Node.ID, err
+	}
+
+	t.Run("first publish takes the starting version", func(t *testing.T) {
+		t.Parallel()
+		owner := actors.owner.ForTest(t)
+
+		docID, err := create(t, owner, map[string]any{"startingMajor": 3, "startingMinor": 2})
+		require.NoError(t, err)
+
+		publishMajorDocumentVersion(t, owner, docID)
+
+		version := latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+		assert.Equal(t, "PUBLISHED", version.Status)
+		assert.Equal(t, 3, version.Major)
+		assert.Equal(t, 2, version.Minor)
+
+		updateDocumentContent(t, owner, docID, "Second revision")
+		publishMinorDocumentVersion(t, owner, docID)
+
+		version = latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+		assert.Equal(t, 3, version.Major)
+		assert.Equal(t, 3, version.Minor)
+
+		updateDocumentContent(t, owner, docID, "Third revision")
+		publishMajorDocumentVersion(t, owner, docID)
+
+		version = latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+		assert.Equal(t, 4, version.Major)
+		assert.Equal(t, 0, version.Minor)
+	})
+
+	t.Run("a minor first publish also takes the starting version", func(t *testing.T) {
+		t.Parallel()
+		owner := actors.owner.ForTest(t)
+
+		docID, err := create(t, owner, map[string]any{"startingMajor": 7, "startingMinor": 0})
+		require.NoError(t, err)
+
+		publishMinorDocumentVersion(t, owner, docID)
+
+		version := latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+		assert.Equal(t, 7, version.Major)
+		assert.Equal(t, 0, version.Minor)
+	})
+
+	t.Run("the first approval request takes the starting version", func(t *testing.T) {
+		t.Parallel()
+		owner := actors.owner.ForTest(t)
+
+		docID, err := create(t, owner, map[string]any{"startingMajor": 2, "startingMinor": 5})
+		require.NoError(t, err)
+
+		requestDocumentApproval(t, owner, docID, []string{getOwnerProfileID(t, owner)})
+
+		version := latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+		assert.Equal(t, "PENDING_APPROVAL", version.Status)
+		assert.Equal(t, 2, version.Major)
+		assert.Equal(t, 5, version.Minor)
+
+		approveLatestDocumentVersion(t, owner, docID)
+
+		version = latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+		assert.Equal(t, "PUBLISHED", version.Status)
+		assert.Equal(t, 2, version.Major)
+		assert.Equal(t, 5, version.Minor)
+	})
+
+	t.Run("without a starting version the first publish is 1.0", func(t *testing.T) {
+		t.Parallel()
+		owner := actors.owner.ForTest(t)
+
+		docID, err := create(t, owner, nil)
+		require.NoError(t, err)
+
+		publishMajorDocumentVersion(t, owner, docID)
+
+		version := latestDocumentVersion[documentVersionSummary](t, owner, docID, "id status major minor")
+		assert.Equal(t, 1, version.Major)
+		assert.Equal(t, 0, version.Minor)
+	})
+
+	rejections := map[string]struct {
+		input map[string]any
+		want  string
+	}{
+		"major without minor": {
+			input: map[string]any{"startingMajor": 3},
+			want:  "starting major and minor must be set together",
+		},
+		"minor without major": {
+			input: map[string]any{"startingMinor": 2},
+			want:  "starting major and minor must be set together",
+		},
+		"zero version": {
+			input: map[string]any{"startingMajor": 0, "startingMinor": 0},
+			want:  "starting version must be higher than 0.0",
+		},
+		"negative major": {
+			input: map[string]any{"startingMajor": -1, "startingMinor": 0},
+			want:  "must be at least 0",
+		},
+		"too large": {
+			input: map[string]any{"startingMajor": 100000, "startingMinor": 0},
+			want:  "must be at most",
+		},
+	}
+
+	for name, rejection := range rejections {
+		t.Run("rejects "+name, func(t *testing.T) {
+			t.Parallel()
+			owner := actors.owner.ForTest(t)
+
+			_, err := create(t, owner, rejection.input)
+			require.ErrorContains(t, err, rejection.want)
+		})
+	}
 }

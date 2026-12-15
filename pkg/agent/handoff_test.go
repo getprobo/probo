@@ -28,6 +28,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/agent"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/llmtest"
 )
 
 func TestHandoffTo(t *testing.T) {
@@ -40,7 +41,7 @@ func TestHandoffTo(t *testing.T) {
 
 			target := agent.New(
 				"billing",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 			)
 
 			h := agent.HandoffTo(target)
@@ -56,7 +57,7 @@ func TestHandoffTo(t *testing.T) {
 
 			target := agent.New(
 				"support",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 			)
 
 			h := agent.HandoffTo(target)
@@ -75,7 +76,7 @@ func TestHandoffTo(t *testing.T) {
 
 			target := agent.New(
 				"escalation",
-				newTestClient(&mockProvider{}),
+				newTestClient(&llmtest.Provider{}),
 			)
 
 			filter := func(data agent.HandoffInputData) []llm.Message {
@@ -106,7 +107,7 @@ func TestHandoffTo(t *testing.T) {
 func TestWithHandoffToolName(t *testing.T) {
 	t.Parallel()
 
-	target := agent.New("billing", newTestClient(&mockProvider{}))
+	target := agent.New("billing", newTestClient(&llmtest.Provider{}))
 	h := agent.HandoffTo(target, agent.WithHandoffToolName("ask_billing"))
 
 	assert.Equal(t, "ask_billing", h.ToolName)
@@ -115,7 +116,7 @@ func TestWithHandoffToolName(t *testing.T) {
 func TestWithHandoffToolDescription(t *testing.T) {
 	t.Parallel()
 
-	target := agent.New("billing", newTestClient(&mockProvider{}))
+	target := agent.New("billing", newTestClient(&llmtest.Provider{}))
 	h := agent.HandoffTo(
 		target,
 		agent.WithHandoffToolDescription("Route billing questions"),
@@ -132,7 +133,7 @@ func TestWithHandoffInputFilter(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			target := agent.New("specialist", newTestClient(&mockProvider{}))
+			target := agent.New("specialist", newTestClient(&llmtest.Provider{}))
 			h := agent.HandoffTo(
 				target,
 				agent.WithHandoffInputFilter(func(data agent.HandoffInputData) []llm.Message {
@@ -157,7 +158,7 @@ func TestWithHandoffInputFilter(t *testing.T) {
 				userMessage("new question"),
 			}
 
-			target := agent.New("specialist", newTestClient(&mockProvider{}))
+			target := agent.New("specialist", newTestClient(&llmtest.Provider{}))
 			h := agent.HandoffTo(
 				target,
 				agent.WithHandoffInputFilter(func(data agent.HandoffInputData) []llm.Message {
@@ -195,7 +196,7 @@ func TestWithHandoffInputFilter(t *testing.T) {
 				userMessage("question"),
 			}
 
-			target := agent.New("specialist", newTestClient(&mockProvider{}))
+			target := agent.New("specialist", newTestClient(&llmtest.Provider{}))
 			h := agent.HandoffTo(
 				target,
 				agent.WithHandoffInputFilter(func(data agent.HandoffInputData) []llm.Message {
@@ -221,7 +222,7 @@ func TestWithHandoffInputFilter(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			target := agent.New("specialist", newTestClient(&mockProvider{}))
+			target := agent.New("specialist", newTestClient(&llmtest.Provider{}))
 			h := agent.HandoffTo(
 				target,
 				agent.WithHandoffInputFilter(func(_ agent.HandoffInputData) []llm.Message {
@@ -247,7 +248,7 @@ func TestWithOnHandoff(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			target := agent.New("billing", newTestClient(&mockProvider{}))
+			target := agent.New("billing", newTestClient(&llmtest.Provider{}))
 			h := agent.HandoffTo(
 				target,
 				agent.WithOnHandoff(func(_ context.Context) error {
@@ -266,7 +267,7 @@ func TestWithOnHandoff(t *testing.T) {
 
 			var called bool
 
-			target := agent.New("billing", newTestClient(&mockProvider{}))
+			target := agent.New("billing", newTestClient(&llmtest.Provider{}))
 			h := agent.HandoffTo(
 				target,
 				agent.WithOnHandoff(func(_ context.Context) error {
@@ -286,7 +287,7 @@ func TestWithOnHandoff(t *testing.T) {
 		func(t *testing.T) {
 			t.Parallel()
 
-			target := agent.New("billing", newTestClient(&mockProvider{}))
+			target := agent.New("billing", newTestClient(&llmtest.Provider{}))
 			h := agent.HandoffTo(
 				target,
 				agent.WithOnHandoff(func(_ context.Context) error {
@@ -303,7 +304,7 @@ func TestWithOnHandoff(t *testing.T) {
 func TestHandoffTo_OptionOrder(t *testing.T) {
 	t.Parallel()
 
-	target := agent.New("billing", newTestClient(&mockProvider{}))
+	target := agent.New("billing", newTestClient(&llmtest.Provider{}))
 
 	h := agent.HandoffTo(
 		target,

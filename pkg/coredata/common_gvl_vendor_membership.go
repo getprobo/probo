@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CommonGVLVendorMembership)(nil)
 )
 
-func CommonGVLVendorMemberships() []CommonGVLVendorMembership {
-	return []CommonGVLVendorMembership{
-		CommonGVLVendorMembershipOnBanner,
-		CommonGVLVendorMembershipNotOnBanner,
-	}
-}
-
 func (v CommonGVLVendorMembership) IsValid() bool {
 	switch v {
 	case

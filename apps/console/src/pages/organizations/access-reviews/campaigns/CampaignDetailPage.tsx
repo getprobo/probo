@@ -146,12 +146,12 @@ export const campaignDetailPageQuery = graphql`
         id
         name
         status
-        pendingEntries: entries(first: 0, filter: { decision: PENDING }) {
-          totalCount
+        pendingEntries: entries(first: 0, filter: { decision: PENDING }) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
         canDelete: permission(action: "access-review:campaign:delete")
         canRetrySourceFetch: permission(action: "access-review:campaign:retry-source-fetch")
-        sources {
+        sources @required(action: THROW) {
           id
           name
           source {
@@ -159,10 +159,10 @@ export const campaignDetailPageQuery = graphql`
             name
             connector {
               provider
-              displayName
+              displayName @required(action: THROW)
             }
           }
-          fetchAttempts(first: 1) {
+          fetchAttempts(first: 1) @required(action: THROW) {
             edges {
               node {
                 status
@@ -186,10 +186,10 @@ const campaignDetailPagePollQuery = graphql`
       ... on AccessReviewCampaign {
         id
         status
-        pendingEntries: entries(first: 0, filter: { decision: PENDING }) {
-          totalCount
+        pendingEntries: entries(first: 0, filter: { decision: PENDING }) @required(action: THROW) {
+          totalCount @required(action: THROW)
         }
-        sources {
+        sources @required(action: THROW) {
           id
           # eslint-disable-next-line relay/must-colocate-fragment-spreads
           ...AccessEntrySection_source

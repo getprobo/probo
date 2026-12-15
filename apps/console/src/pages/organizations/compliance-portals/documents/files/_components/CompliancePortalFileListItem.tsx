@@ -145,6 +145,7 @@ export function CompliancePortalFileListItem(props: {
           <Button
             variant="secondary"
             icon={IconArrowLink}
+            disabled={file.file?.downloadUrl == null}
             onClick={() =>
               window.open(file.file?.downloadUrl, "_blank", "noopener,noreferrer")}
             title={t("fileListItem.actions.download")}

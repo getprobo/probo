@@ -47,22 +47,6 @@ var (
 	_ encoding.TextUnmarshaler = (*OAuth2Claim)(nil)
 )
 
-func OAuth2Claims() []OAuth2Claim {
-	return []OAuth2Claim{
-		OAuth2ClaimIssuer,
-		OAuth2ClaimSubject,
-		OAuth2ClaimAudience,
-		OAuth2ClaimExpiration,
-		OAuth2ClaimIssuedAt,
-		OAuth2ClaimAuthTime,
-		OAuth2ClaimNonce,
-		OAuth2ClaimAtHash,
-		OAuth2ClaimEmail,
-		OAuth2ClaimEmailVerified,
-		OAuth2ClaimName,
-	}
-}
-
 func (v OAuth2Claim) IsValid() bool {
 	switch v {
 	case

@@ -71,7 +71,7 @@ const fragment = graphql`
       before: $before
       orderBy: $order
       filter: { status: $status documentTypes: $documentTypes classifications: $classifications writeModes: $writeModes query: $query }
-    ) @connection(key: "DocumentsListQuery_documents" filters: ["orderBy", "filter"]) {
+    ) @connection(key: "DocumentsListQuery_documents" filters: ["orderBy", "filter"]) @required(action: THROW) {
       __id
       edges {
         node {
@@ -79,7 +79,7 @@ const fragment = graphql`
           canUpdate: permission(action: "core:document:update")
           canDelete: permission(action: "core:document:delete")
           canRequestSignatures: permission(
-            action: "core:document-version:request-signature"
+            action: "core:document-version-signature:request"
           )
           canArchive: permission(action: "core:document:archive")
           canUnarchive: permission(action: "core:document:unarchive")

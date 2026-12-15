@@ -40,15 +40,6 @@ var (
 	_ encoding.TextUnmarshaler = (*OAuth2DeviceCodeStatus)(nil)
 )
 
-func OAuth2DeviceCodeStatuses() []OAuth2DeviceCodeStatus {
-	return []OAuth2DeviceCodeStatus{
-		OAuth2DeviceCodeStatusPending,
-		OAuth2DeviceCodeStatusAuthorized,
-		OAuth2DeviceCodeStatusDenied,
-		OAuth2DeviceCodeStatusExpired,
-	}
-}
-
 func (v OAuth2DeviceCodeStatus) IsValid() bool {
 	switch v {
 	case

@@ -15,6 +15,7 @@ import (
 	"go.probo.inc/probo/pkg/connector"
 	"go.probo.inc/probo/pkg/connectorprotocol"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
@@ -25,39 +26,39 @@ import (
 )
 
 // CanReconnect is the resolver for the canReconnect field.
-func (r *connectorResolver) CanReconnect(ctx context.Context, obj *types.Connector) (bool, error) {
+func (r *connectorResolver) CanReconnect(ctx context.Context, obj *types.Connector) (*bool, error) {
 	cnnctr, err := r.probo.Connectors.GetWithConnection(
 		ctx,
 		coredata.NewScopeFromObjectID(obj.ID),
 		obj.ID,
 	)
 	if err != nil {
-		return false, gqlx.MapError(ctx, r.logger, "cannot load connector connection", err)
+		return nil, gqlx.MapError(ctx, r.logger, "cannot load connector connection", err)
 	}
 
-	return connectorprotocol.SupportsReconnectFor(
+	return new(connectorprotocol.SupportsReconnectFor(
 		cnnctr.Connection,
 		connectorprotocol.ProtocolType(obj.Protocol),
-	), nil
+	)), nil
 }
 
 // CanReplaceAPIKey is the resolver for the canReplaceAPIKey field.
-func (r *connectorResolver) CanReplaceAPIKey(ctx context.Context, obj *types.Connector) (bool, error) {
+func (r *connectorResolver) CanReplaceAPIKey(ctx context.Context, obj *types.Connector) (*bool, error) {
 	if obj.Protocol != coredata.ConnectorProtocolAPIKey {
-		return false, nil
+		return new(false), nil
 	}
 
 	if reg, ok := r.providerRegistry.Get(obj.Provider); ok && reg.IsManagedAPIKey() {
-		return false, nil
+		return new(false), nil
 	}
 
-	return true, nil
+	return new(true), nil
 }
 
 // APIKeyFormat is the resolver for the apiKeyFormat field.
 func (r *connectorResolver) APIKeyFormat(ctx context.Context, obj *types.Connector) (*types.ConnectorAPIKeyFormat, error) {
 	replaceable, err := r.CanReplaceAPIKey(ctx, obj)
-	if err != nil || !replaceable {
+	if err != nil || replaceable == nil || !*replaceable {
 		return nil, err
 	}
 
@@ -80,27 +81,17 @@ func (r *connectorResolver) Oauth2Scopes(ctx context.Context, obj *types.Connect
 }
 
 // ConnectionStatus is the resolver for the connectionStatus field.
-func (r *connectorResolver) ConnectionStatus(ctx context.Context, obj *types.Connector) (types.ConnectorConnectionStatus, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet)
-	if err != nil {
-		return "", err
+func (r *connectorResolver) ConnectionStatus(ctx context.Context, obj *types.Connector) (*types.ConnectorConnectionStatus, error) {
+	if _, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet); err != nil {
+		return nil, err
 	}
 
-	status, err := r.connectorConnectionStatus(ctx, scope, obj.ID)
-	if err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return "", gqlx.NotFound(ctx, err)
-		}
-
-		return "", err
-	}
-
-	return status, nil
+	return r.connectorConnectionStatus(ctx, obj.ID)
 }
 
 // DisplayName is the resolver for the displayName field.
-func (r *connectorResolver) DisplayName(ctx context.Context, obj *types.Connector) (string, error) {
-	return r.providerRegistry.ProviderDisplayName(obj.Provider), nil
+func (r *connectorResolver) DisplayName(ctx context.Context, obj *types.Connector) (*string, error) {
+	return new(r.providerRegistry.ProviderDisplayName(obj.Provider)), nil
 }
 
 // DocumentationURL is the resolver for the documentationUrl field.
@@ -177,40 +168,40 @@ func (r *connectorResolver) Accounts(ctx context.Context, obj *types.Connector, 
 }
 
 // DistinctAccountCount is the resolver for the distinctAccountCount field.
-func (r *connectorResolver) DistinctAccountCount(ctx context.Context, obj *types.Connector) (int, error) {
+func (r *connectorResolver) DistinctAccountCount(ctx context.Context, obj *types.Connector) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.Connectors.CountDistinctAccounts(ctx, scope, obj.ID)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return 0, gqlx.NotFound(ctx, err)
+			return nil, gqlx.NotFound(ctx, err)
 		}
 
 		r.logger.ErrorCtx(ctx, "cannot count distinct connector accounts", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // UsedByScimBridge is the resolver for the usedByScimBridge field.
-func (r *connectorResolver) UsedByScimBridge(ctx context.Context, obj *types.Connector) (bool, error) {
+func (r *connectorResolver) UsedByScimBridge(ctx context.Context, obj *types.Connector) (*bool, error) {
 	if _, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet); err != nil {
-		return false, err
+		return nil, err
 	}
 
 	used, err := dataloader.FromContext(ctx).ConnectorUsedBySCIMBridge.Load(ctx, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot check SCIM bridge for connector", log.Error(err))
 
-		return false, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return used, nil
+	return new(used), nil
 }
 
 // DiscoveredAccounts is the resolver for the discoveredAccounts field.
@@ -375,6 +366,41 @@ func (r *connectorResolver) SelectedOrganization(ctx context.Context, obj *types
 	return &slug, nil
 }
 
+// HealthEvents is the resolver for the healthEvents field.
+func (r *connectorResolver) HealthEvents(ctx context.Context, obj *types.Connector, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ConnectorHealthEventOrderBy) (*types.ConnectorHealthEventConnection, error) {
+	if obj == nil {
+		return nil, nil
+	}
+
+	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.ConnectorHealthEventOrderField]{
+		Field:     coredata.ConnectorHealthEventOrderFieldObservedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.ConnectorHealthEventOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	events, err := r.probo.Connectors.ListHealthEvents(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list connector health events", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewConnectorHealthEventConnection(events, r, obj.ID), nil
+}
+
 // Permission is the resolver for the permission field.
 func (r *connectorResolver) Permission(ctx context.Context, obj *types.Connector, action string) (bool, error) {
 	return r.Resolver.Permission(ctx, obj, action)
@@ -402,39 +428,29 @@ func (r *connectorAccountResolver) Connector(ctx context.Context, obj *types.Con
 }
 
 // ConnectionStatus is the resolver for the connectionStatus field.
-func (r *connectorAccountResolver) ConnectionStatus(ctx context.Context, obj *types.ConnectorAccount) (types.ConnectorConnectionStatus, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet)
-	if err != nil {
-		return "", err
+func (r *connectorAccountResolver) ConnectionStatus(ctx context.Context, obj *types.ConnectorAccount) (*types.ConnectorConnectionStatus, error) {
+	if _, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet); err != nil {
+		return nil, err
 	}
 
-	status, err := r.connectorConnectionStatus(ctx, scope, obj.Connector.ID)
-	if err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return "", gqlx.NotFound(ctx, err)
-		}
-
-		return "", err
-	}
-
-	return status, nil
+	return r.connectorConnectionStatus(ctx, obj.Connector.ID)
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *connectorAccountConnectionResolver) TotalCount(ctx context.Context, obj *types.ConnectorAccountConnection) (int, error) {
+func (r *connectorAccountConnectionResolver) TotalCount(ctx context.Context, obj *types.ConnectorAccountConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionConnectorGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.Connectors.CountAccounts(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count connector accounts", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CreateAPIKeyConnector is the resolver for the createAPIKeyConnector field.
@@ -619,33 +635,80 @@ func (r *mutationResolver) CreateOrganizationConnector(ctx context.Context, inpu
 
 	discovered := []*types.DiscoveredConnectorAccount{}
 
-	if err := r.accessReview.ProbeConnector(ctx, scope, cnnctr.ID); err != nil {
-		r.logger.WarnCtx(
-			ctx,
-			"organization connector probe failed",
-			log.String("connector_id", cnnctr.ID.String()),
-		)
-	} else {
-		accounts, err := r.accessReview.DiscoverAccounts(ctx, scope, cnnctr.ID)
-		if err != nil {
+	listAccounts := func() ([]*types.DiscoveredConnectorAccount, error) {
+		accounts, discoverErr := r.accessReview.DiscoverAccounts(ctx, scope, cnnctr.ID)
+		if discoverErr != nil {
 			r.logger.WarnCtx(
 				ctx,
 				"cannot discover organization connector accounts",
 				log.String("connector_id", cnnctr.ID.String()),
 			)
-		} else {
-			discovered, err = labelDiscoveredAccounts(ctx, r.probo.Connectors, scope, cnnctr.ID, accounts)
-			if err != nil {
-				r.logger.ErrorCtx(
-					ctx,
-					"cannot list connector account ids",
-					log.String("connector_id", cnnctr.ID.String()),
-					log.Error(err),
-				)
 
-				return nil, gqlx.Internal(ctx)
-			}
+			return []*types.DiscoveredConnectorAccount{}, nil
 		}
+
+		labeled, labelErr := labelDiscoveredAccounts(ctx, r.probo.Connectors, scope, cnnctr.ID, accounts)
+		if labelErr != nil {
+			r.logger.ErrorCtx(
+				ctx,
+				"cannot list connector account ids",
+				log.String("connector_id", cnnctr.ID.String()),
+				log.Error(labelErr),
+			)
+
+			return nil, labelErr
+		}
+
+		return labeled, nil
+	}
+
+	// A stored verdict decides. Connected or reconnect-required lists
+	// accounts without another probe. Disconnected or not authorized
+	// does not call the provider again. A successful read with no event
+	// (timeout, operational failure, or a worker that claimed the row)
+	// falls back to one live probe, then lists accounts only if that
+	// probe succeeds. A failed read is logged and skips discovery, so a
+	// stored refusal is not missed.
+	events, loadErr := r.probo.Connectors.LatestHealthEventsByConnectorIDs(ctx, scope, []gid.GID{cnnctr.ID})
+	if loadErr != nil {
+		r.logger.ErrorCtx(
+			ctx,
+			"cannot load organization connector health",
+			log.String("connector_id", cnnctr.ID.String()),
+			log.Error(loadErr),
+		)
+	}
+
+	var event *coredata.ConnectorHealthEvent
+	if loadErr == nil {
+		event = events[cnnctr.ID]
+	}
+
+	var listErr error
+
+	switch {
+	case event != nil && organizationCredentialUsable(event.Status):
+		discovered, listErr = listAccounts()
+	case event != nil && organizationCredentialRefused(event.Status):
+		r.logger.WarnCtx(
+			ctx,
+			"organization connector probe failed",
+			log.String("connector_id", cnnctr.ID.String()),
+		)
+	case loadErr == nil && event == nil:
+		if probeErr := r.accessReview.ProbeConnector(ctx, scope, cnnctr.ID); probeErr != nil {
+			r.logger.WarnCtx(
+				ctx,
+				"organization connector probe failed",
+				log.String("connector_id", cnnctr.ID.String()),
+			)
+		} else {
+			discovered, listErr = listAccounts()
+		}
+	}
+
+	if listErr != nil {
+		return nil, gqlx.Internal(ctx)
 	}
 
 	return &types.CreateOrganizationConnectorPayload{

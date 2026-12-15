@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*OAuth2ClientVisibility)(nil)
 )
 
-func OAuth2ClientVisibilities() []OAuth2ClientVisibility {
-	return []OAuth2ClientVisibility{
-		OAuth2ClientVisibilityPrivate,
-		OAuth2ClientVisibilityPublic,
-	}
-}
-
 func (v OAuth2ClientVisibility) IsValid() bool {
 	switch v {
 	case

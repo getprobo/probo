@@ -4,6 +4,161 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.286.0] - 2026-12-14
+
+### Added
+
+- Audit Get Many accepts an Audit Program ID filter to list only the
+  audits linked to one audit program
+- Audit Program resource has an Export Calendar operation that returns
+  the program's schedule as an iCalendar (`.ics`) file
+
+### Changed
+
+- **Breaking**: Audit Program operations no longer return the `status`
+  field. The due date output field is renamed from `nextAuditDueAt` to
+  `nextAuditAt`
+- **Breaking**: Audit operations return `reportFiles`, a list of report
+  files, in place of `reportFile`. Audit Delete Report requires a File
+  ID to choose which report file to delete
+
+## [0.285.0] - 2026-12-10
+
+### Added
+
+- Treatment Plan resource with Create, Delete, Get, Get Many, Update,
+  Link Finding, Unlink Finding, Link Task and Unlink Task operations.
+  Treatment plans are standalone objects linked to findings and tasks,
+  and are separate from the Mitigation resource, which covers risk
+  treatment plans
+
+### Removed
+
+- Finding Link Task and Finding Unlink Task operations are removed.
+  Link and unlink tasks through a Treatment Plan instead
+
+## [0.284.0] - 2026-12-10
+
+### Changed
+
+- The Treatment Plan resource is renamed to Mitigation, with the same
+  Create, Delete, Get, Get Many and Update operations. Link Treatment
+  Plan and Unlink Treatment Plan are now Link Mitigation and Unlink
+  Mitigation, and their ID field is Mitigation ID. Workflows that use
+  the old resource or operation names must select the new ones
+
+## [0.283.0] - 2026-12-09
+
+### Added
+
+- Audit Program resource with Create, Delete, Get, Get Many, Update and
+  Plan Next Audit operations. Audit Create and Update can link an audit
+  to a program
+- Connector Health Event resource with Get and Get Many operations
+
+## [0.282.0] - 2026-12-08
+
+### Added
+
+- Asset Publish takes an optional Asset IDs list to publish only those
+  active assets. Left empty, it publishes every active asset
+
+## [0.281.0] - 2026-12-07
+
+### Added
+
+- Document Export PDF downloads a document as a PDF file. It exports the
+  live content, so a document in Draft or Pending Approval can be exported,
+  and an optional watermark stamps every page
+
+## [0.280.1] - 2026-12-04
+
+### Fixed
+
+- Connector Create no longer refuses a connector that has only optional
+  settings. The server applies their defaults, so, for example, Retool Cloud
+  needs no base URL. A connector with a required setting still points to the
+  console, and PostHog still does, since it needs one of two optional settings
+
+## [0.280.0] - 2026-12-03
+
+### Changed
+
+- Document Publish: Approver IDs apply to a minor version as well as a
+  major one, instead of being hidden when Minor is set
+
+### Added
+
+- Document Create has a Starting Version field (`major.minor`) that sets the
+  number the first published version takes
+- Document Get History returns the history of a document. A version is a
+  tag on a revision, listed under `versions`, and `Only Versioned` keeps
+  the tagged revisions
+
+### Removed
+
+- Document Get Many Versions: the document history is the single list.
+  Use Document Get History with `Only Versioned`, then Document Get
+  Version
+
+## [0.279.0] - 2026-12-02
+
+### Added
+
+- Asset Change Event Get and Get Many operations read an asset's change
+  history
+- Asset Update has a Clear Owner option that removes the owner
+- Task Create, Publish to Linear and Update Linear Settings take a Linear
+  project. Update Linear Settings sets the default Linear project, which
+  limits issue import to it when it is set
+- Task List Linear Projects operation lists the Linear projects of a team
+- Task List Linear Issues filters by Linear project
+
+### Changed
+
+- Asset Create no longer requires Owner or Data Types Stored
+
+### Removed
+
+- **Breaking**: Task Comment Create and Update no longer have an Owner
+  option. Comment authorship is always the authenticated user's profile
+
+## [0.278.0] - 2026-11-25
+
+### Added
+
+- Document Get Many Approval Decisions takes an Approver Name filter,
+  and Get Many Signatures a Signatory Name filter
+
+## [0.277.0] - 2026-11-25
+
+### Added
+
+- Third Party Upload Agreement, Get Agreement, Get Many Agreements,
+  Update Agreement and Delete Agreement operations, with a type, title,
+  validity dates and a PDF file
+
+### Removed
+
+- Third Party business associate and data privacy agreement
+  operations, replaced by the agreement operations
+
+## [0.276.0] - 2026-11-24
+
+### Added
+
+- Document Suggestion operations return the suggestion's thread, and
+  Accept, Reject and Get return the changes the decision made
+- Document Comment Get Many filters auto-rejected suggestions with
+  Include, Exclude or Only
+
+### Removed
+
+- Document Update Version, which called a mutation that no longer
+  exists
+
+## [0.275.0] - 2026-11-23
+
 ### Added
 
 - Evidence Create Link uploads a `.uri` file containing an HTTP or

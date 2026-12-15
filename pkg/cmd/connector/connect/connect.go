@@ -66,11 +66,11 @@ mutation ConnectorConnectOrganization($input: CreateOrganizationConnectorInput!)
 
 type (
 	connectedConnector struct {
-		ID               string `json:"id"`
-		Name             string `json:"name"`
-		Provider         string `json:"provider"`
-		Protocol         string `json:"protocol"`
-		ConnectionStatus string `json:"connectionStatus"`
+		ID               string  `json:"id"`
+		Name             string  `json:"name"`
+		Provider         string  `json:"provider"`
+		Protocol         string  `json:"protocol"`
+		ConnectionStatus *string `json:"connectionStatus"`
 	}
 
 	discoveredAccount struct {
@@ -305,8 +305,8 @@ func printConnectResult(
 	_, _ = fmt.Fprintf(out, "Provider: %s\n", result.Connector.Provider)
 
 	_, _ = fmt.Fprintf(out, "Protocol: %s\n", result.Connector.Protocol)
-	if result.Connector.ConnectionStatus != "" {
-		_, _ = fmt.Fprintf(out, "Status: %s\n", result.Connector.ConnectionStatus)
+	if result.Connector.ConnectionStatus != nil {
+		_, _ = fmt.Fprintf(out, "Status: %s\n", *result.Connector.ConnectionStatus)
 	}
 
 	if !organization {

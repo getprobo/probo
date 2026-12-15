@@ -27,7 +27,7 @@ import { FamilyLineChart } from "../../_components/FamilyLineChart";
 
 const pageLoadsChartFragment = graphql`
   fragment PageLoadsChart_cookieBanner on CookieBanner {
-    dailyPageLoads(days: 30) {
+    dailyPageLoads(days: 30) @required(action: THROW) {
       day
       pageLoads {
         family

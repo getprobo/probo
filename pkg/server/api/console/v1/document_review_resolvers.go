@@ -45,18 +45,18 @@ func (r *documentCommentResolver) Permission(ctx context.Context, obj *types.Doc
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *documentCommentConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentCommentConnection) (int, error) {
+func (r *documentCommentConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentCommentConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.Documents.CountComments(ctx, scope, obj.ParentID)
 	if err != nil {
-		return 0, r.documentReviewError(ctx, "cannot count document comments", err)
+		return nil, r.documentReviewError(ctx, "cannot count document comments", err)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Document is the resolver for the document field.
@@ -70,14 +70,13 @@ func (r *documentCommentThreadResolver) Suggestion(ctx context.Context, obj *typ
 		return nil, nil
 	}
 
-	scope, err := r.authorize(ctx, obj.Suggestion.ID, probo.ActionDocumentGet)
-	if err != nil {
+	if _, err := r.authorize(ctx, obj.Suggestion.ID, probo.ActionDocumentGet); err != nil {
 		return nil, err
 	}
 
-	suggestion, err := r.probo.Documents.GetSuggestion(ctx, scope, obj.Suggestion.ID)
+	suggestion, err := dataloader.FromContext(ctx).DocumentSuggestion.Load(ctx, obj.Suggestion.ID)
 	if err != nil {
-		return nil, r.documentReviewError(ctx, "cannot get document suggestion", err)
+		return nil, r.documentReviewLoadError(ctx, "cannot load document suggestion", err)
 	}
 
 	return types.NewDocumentSuggestion(suggestion), nil
@@ -156,18 +155,18 @@ func (r *documentCommentThreadResolver) Permission(ctx context.Context, obj *typ
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *documentCommentThreadConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentCommentThreadConnection) (int, error) {
+func (r *documentCommentThreadConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentCommentThreadConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.Documents.CountCommentThreads(ctx, scope, obj.ParentID, obj.Filter)
 	if err != nil {
-		return 0, r.documentReviewError(ctx, "cannot count document comment threads", err)
+		return nil, r.documentReviewError(ctx, "cannot count document comment threads", err)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Document is the resolver for the document field.
@@ -178,6 +177,20 @@ func (r *documentSuggestionResolver) Document(ctx context.Context, obj *types.Do
 // Author is the resolver for the author field.
 func (r *documentSuggestionResolver) Author(ctx context.Context, obj *types.DocumentSuggestion) (*types.Profile, error) {
 	return r.loadReviewProfile(ctx, obj.Author.ID)
+}
+
+// Thread is the resolver for the thread field.
+func (r *documentSuggestionResolver) Thread(ctx context.Context, obj *types.DocumentSuggestion) (*types.DocumentCommentThread, error) {
+	if _, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet); err != nil {
+		return nil, err
+	}
+
+	thread, err := dataloader.FromContext(ctx).DocumentCommentThreadBySuggestion.Load(ctx, obj.ID)
+	if err != nil {
+		return nil, r.documentReviewLoadError(ctx, "cannot load document suggestion thread", err)
+	}
+
+	return types.NewDocumentCommentThread(thread), nil
 }
 
 // ResolvedBy is the resolver for the resolvedBy field.
@@ -195,18 +208,18 @@ func (r *documentSuggestionResolver) Permission(ctx context.Context, obj *types.
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *documentSuggestionConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentSuggestionConnection) (int, error) {
+func (r *documentSuggestionConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentSuggestionConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.probo.Documents.CountSuggestions(ctx, scope, obj.ParentID, obj.Filter)
 	if err != nil {
-		return 0, r.documentReviewError(ctx, "cannot count document suggestions", err)
+		return nil, r.documentReviewError(ctx, "cannot count document suggestions", err)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CreateDocumentCommentThread is the resolver for the createDocumentCommentThread field.

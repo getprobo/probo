@@ -201,30 +201,6 @@ func decodeOptionalSignedDelta(
 	return values, nil
 }
 
-func decodeRequiredULEB(
-	columns map[uint32]column,
-	specification uint32,
-	name string,
-	expected int,
-	budget *decodeBudget,
-) ([]optional[uint64], error) {
-	data, err := requireColumn(columns, specification)
-	if err != nil {
-		return nil, err
-	}
-
-	values, err := decodeULEBColumnWithBudget(data, budget)
-	if err != nil {
-		return nil, fmt.Errorf("cannot decode %s: %w", name, err)
-	}
-
-	if err := requireItems(name, values, expected, false); err != nil {
-		return nil, err
-	}
-
-	return values, nil
-}
-
 func decodeOptionalULEB(
 	columns map[uint32]column,
 	specification uint32,
@@ -276,35 +252,6 @@ func decodeOptionalStrings(
 
 	if err := requireItems(name, values, expected, true); err != nil {
 		return nil, err
-	}
-
-	return values, nil
-}
-
-func decodeOptionalBooleans(
-	columns map[uint32]column,
-	specification uint32,
-	expected int,
-	budget *decodeBudget,
-) ([]optional[bool], error) {
-	if err := chargeDecoded[optional[bool]](budget, uint64(expected)); err != nil {
-		return nil, err
-	}
-
-	data := optionalColumn(columns, specification)
-
-	values := make([]optional[bool], expected)
-	if data == nil {
-		return values, nil
-	}
-
-	decoded, err := decodeBooleanColumnWithBudget(data, expected, budget)
-	if err != nil {
-		return nil, err
-	}
-
-	for i, value := range decoded {
-		values[i] = optional[bool]{value: value, valid: true}
 	}
 
 	return values, nil

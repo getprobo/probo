@@ -35,6 +35,11 @@ import (
 
 var ErrPublicFileNotFound = errors.New("public file not found")
 
+// publicFileContentSecurityPolicy stops script in a public file opened
+// directly, since public files share the app origin. Inline styles stay
+// allowed so SVG logos render.
+const publicFileContentSecurityPolicy = "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox"
+
 func (s *Service) ServePublicFile(
 	ctx context.Context,
 	w http.ResponseWriter,
@@ -68,6 +73,7 @@ func (s *Service) ServePublicFile(
 
 	w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
 	w.Header().Set("Accept-Ranges", "bytes")
+	w.Header().Set("Content-Security-Policy", publicFileContentSecurityPolicy)
 
 	if obj.ETag != "" {
 		w.Header().Set("ETag", obj.ETag)
@@ -88,6 +94,7 @@ func (s *Service) ServePublicFile(
 	defer func() { _ = obj.Body.Close() }()
 
 	w.Header().Set("Content-Type", file.MimeType)
+	w.Header().Set("Content-Disposition", attachmentContentDisposition(file.FileName))
 	w.Header().Set("Content-Length", strconv.FormatInt(obj.ContentLength, 10))
 
 	if !obj.LastModified.IsZero() {

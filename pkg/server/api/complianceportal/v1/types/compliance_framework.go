@@ -32,7 +32,8 @@ type ComplianceFrameworkConnection struct {
 
 func NewComplianceFramework(cf *coredata.ComplianceFramework) *ComplianceFramework {
 	return &ComplianceFramework{
-		ID: cf.ID,
+		ID:     cf.ID,
+		Status: cf.Status,
 	}
 }
 

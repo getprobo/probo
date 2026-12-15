@@ -32,16 +32,10 @@ func (r *mutationResolver) CreateTaskComment(ctx context.Context, input types.Cr
 
 	identity := authn.IdentityFromContext(ctx)
 
-	ownerID := input.OwnerID
-	if _, err := r.authorize(ctx, input.TaskID, task.ActionTaskAssign); err != nil {
-		ownerID = nil
-	}
-
 	taskComment, activity, err := r.task.CreateComment(
 		ctx, scope,
 		task.CreateTaskCommentRequest{
 			TaskID:     input.TaskID,
-			OwnerID:    ownerID,
 			IdentityID: identity.ID,
 			Content:    input.Content,
 		},
@@ -77,7 +71,6 @@ func (r *mutationResolver) UpdateTaskComment(ctx context.Context, input types.Up
 		ctx, scope,
 		task.UpdateTaskCommentRequest{
 			ID:      input.TaskCommentID,
-			OwnerID: gqlx.UnwrapOmittable(input.OwnerID),
 			Content: gqlx.UnwrapOmittable(input.Content),
 		},
 	)
@@ -183,20 +176,20 @@ func (r *taskCommentResolver) Permission(ctx context.Context, obj *types.TaskCom
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *taskCommentConnectionResolver) TotalCount(ctx context.Context, obj *types.TaskCommentConnection) (int, error) {
+func (r *taskCommentConnectionResolver) TotalCount(ctx context.Context, obj *types.TaskCommentConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, task.ActionTaskCommentList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.task.CountCommentsForTaskID(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count task comments", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return &count, nil
 }
 
 // TaskComment returns schema.TaskCommentResolver implementation.

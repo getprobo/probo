@@ -77,7 +77,7 @@ const auditsFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "LinkedAuditsDialogQuery_audits") {
+    ) @connection(key: "LinkedAuditsDialogQuery_audits") @required(action: THROW) {
       edges {
         node {
           id

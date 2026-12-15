@@ -430,7 +430,10 @@ func TestAudit_DeleteReport_RBAC(t *testing.T) {
 	uploadQuery := `
 		mutation UploadAuditReport($input: UploadAuditReportInput!) {
 			uploadAuditReport(input: $input) {
-				audit { id }
+				audit {
+					id
+					reportFiles { id }
+				}
 			}
 		}
 	`
@@ -452,6 +455,16 @@ func TestAudit_DeleteReport_RBAC(t *testing.T) {
 		auditID := factory.NewAudit(owner, frameworkID).WithName("RBAC Delete Report Test").Create()
 
 		// Owner uploads the report
+		var uploadResult struct {
+			UploadAuditReport struct {
+				Audit struct {
+					ReportFiles []struct {
+						ID string `json:"id"`
+					} `json:"reportFiles"`
+				} `json:"audit"`
+			} `json:"uploadAuditReport"`
+		}
+
 		err := owner.ExecuteWithFile(uploadQuery, map[string]any{
 			"input": map[string]any{
 				"auditId": auditID,
@@ -461,13 +474,15 @@ func TestAudit_DeleteReport_RBAC(t *testing.T) {
 			Filename:    "report.pdf",
 			ContentType: "application/pdf",
 			Content:     pdfContent,
-		}, nil)
+		}, &uploadResult)
 		require.NoError(t, err)
+		require.Len(t, uploadResult.UploadAuditReport.Audit.ReportFiles, 1)
 
 		// Viewer tries to delete
 		_, err = viewer.Do(deleteQuery, map[string]any{
 			"input": map[string]any{
 				"auditId": auditID,
+				"fileId":  uploadResult.UploadAuditReport.Audit.ReportFiles[0].ID,
 			},
 		})
 		testutil.RequireForbiddenError(t, err, "viewer should not be able to delete report")

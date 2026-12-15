@@ -107,6 +107,28 @@
       "linkError": "Failed to link task",
       "unlinkError": "Failed to unlink task"
     },
+    "plans": {
+      "title": "Treatment plans",
+      "hint": "Plans address this finding. Link tasks to a plan to track its progress.",
+      "empty": "No treatment plans",
+      "newTitle": "New plan title",
+      "add": "Add",
+      "delete": "Delete plan",
+      "deleteConfirmation": "This will permanently delete the plan \"{{title}}\". This action cannot be undone.",
+      "cancel": "Cancel",
+      "due": "Due {{date}}",
+      "tasks": "Tasks",
+      "noTasks": "No tasks linked",
+      "progress": "Progress",
+      "progressSummary": "{{done}} of {{total}} done",
+      "progressEmpty": "No tasks to track",
+      "unlinkTask": "Unlink task",
+      "loadMore": "Load more",
+      "createError": "Failed to create treatment plan",
+      "deleteError": "Failed to delete treatment plan",
+      "linkError": "Failed to link task",
+      "unlinkError": "Failed to unlink task"
+    },
     "audits": {
       "title": "Linked audits",
       "empty": "No audits linked",

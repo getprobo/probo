@@ -54,6 +54,7 @@ var (
 	ErrDocumentCommentThreadResolved = errors.New("comment thread is resolved")
 	ErrDocumentSuggestionClosed      = errors.New("document suggestion is not open")
 	ErrInvalidDocumentAnchor         = errors.New("document comment anchor is invalid")
+	ErrDocumentSuggestionThread      = errors.New("a suggestion thread is resolved by accepting or rejecting the suggestion")
 )
 
 type (
@@ -464,28 +465,10 @@ func (s *DocumentService) CreateCommentThread(
 	}
 
 	if req.SuggestionID != nil {
-		suggestion, err := s.GetSuggestion(ctx, scope, *req.SuggestionID)
-		if err != nil {
-			return nil, nil, err
-		}
+		return s.commentOnSuggestion(ctx, scope, req.DocumentID, *req.SuggestionID, req.IdentityID, comment)
+	}
 
-		if suggestion.DocumentID != req.DocumentID || suggestion.Status != coredata.DocumentSuggestionStatusOpen {
-			return nil, nil, fmt.Errorf("cannot load document suggestion: %w", coredata.ErrResourceNotFound)
-		}
-
-		start, end, quote, err := s.suggestionAnchor(ctx, scope, req.DocumentID, suggestion.ID.String())
-		if err != nil {
-			return nil, nil, err
-		}
-
-		thread.SuggestionID = &suggestion.ID
-		thread.AnchorStart = start
-
-		thread.AnchorEnd = end
-		if quote != "" {
-			thread.AnchorQuote = quote
-		}
-	} else if len(thread.AnchorStart) == 0 {
+	if len(thread.AnchorStart) == 0 {
 		if req.Quote == "" {
 			return nil, nil, ErrInvalidDocumentAnchor
 		}
@@ -512,19 +495,6 @@ func (s *DocumentService) CreateCommentThread(
 				return err
 			}
 
-			if req.SuggestionID != nil {
-				// Re-check the suggestion under FOR UPDATE so a concurrent decision
-				// cannot attach this thread to an already resolved suggestion.
-				suggestion := &coredata.DocumentSuggestion{}
-				if err := suggestion.LoadByIDForUpdate(ctx, tx, scope, *req.SuggestionID); err != nil {
-					return fmt.Errorf("cannot load document suggestion: %w", err)
-				}
-
-				if suggestion.DocumentID != document.ID || suggestion.Status != coredata.DocumentSuggestionStatusOpen {
-					return fmt.Errorf("cannot load document suggestion: %w", coredata.ErrResourceNotFound)
-				}
-			}
-
 			thread.OrganizationID = document.OrganizationID
 			thread.DocumentID = document.ID
 			comment.OrganizationID = document.OrganizationID
@@ -548,6 +518,81 @@ func (s *DocumentService) CreateCommentThread(
 	s.notifyReview(ctx, thread.DocumentID)
 
 	return thread, comment, nil
+}
+
+// commentOnSuggestion adds the comment to the thread the suggestion owns.
+// The suggestion's marks locate it, so the thread keeps no anchor.
+func (s *DocumentService) commentOnSuggestion(
+	ctx context.Context,
+	scope coredata.Scoper,
+	documentID gid.GID,
+	suggestionID gid.GID,
+	identityID gid.GID,
+	comment *coredata.DocumentComment,
+) (*coredata.DocumentCommentThread, *coredata.DocumentComment, error) {
+	thread := &coredata.DocumentCommentThread{}
+
+	err := s.svc.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			document, err := s.editableReviewDocument(ctx, tx, scope, documentID)
+			if err != nil {
+				return err
+			}
+
+			profile, err := s.reviewProfile(ctx, tx, scope, document.OrganizationID, identityID)
+			if err != nil {
+				return err
+			}
+
+			// Lock the suggestion so a concurrent decision cannot resolve its
+			// thread while this comment lands.
+			suggestion := &coredata.DocumentSuggestion{}
+			if err := suggestion.LoadByIDForUpdate(ctx, tx, scope, suggestionID); err != nil {
+				return fmt.Errorf("cannot load document suggestion: %w", err)
+			}
+
+			if suggestion.DocumentID != document.ID || suggestion.Status != coredata.DocumentSuggestionStatusOpen {
+				return fmt.Errorf("cannot load document suggestion: %w", coredata.ErrResourceNotFound)
+			}
+
+			if err := thread.LoadOpenBySuggestionIDForUpdate(ctx, tx, scope, suggestion.ID); err != nil {
+				return fmt.Errorf("cannot load suggestion comment thread: %w", err)
+			}
+
+			comment.ThreadID = thread.ID
+			comment.OrganizationID = document.OrganizationID
+			comment.AuthorProfileID = profile.ID
+
+			if err := comment.Insert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot insert document comment: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	s.notifyReview(ctx, documentID)
+
+	return thread, comment, nil
+}
+
+// newSuggestionThread builds the open thread a suggestion owns from creation.
+func newSuggestionThread(
+	scope coredata.Scoper,
+	suggestion *coredata.DocumentSuggestion,
+) *coredata.DocumentCommentThread {
+	return &coredata.DocumentCommentThread{
+		ID:             gid.New(scope.GetTenantID(), coredata.DocumentCommentThreadEntityType),
+		OrganizationID: suggestion.OrganizationID,
+		DocumentID:     suggestion.DocumentID,
+		SuggestionID:   &suggestion.ID,
+		CreatedAt:      suggestion.CreatedAt,
+		UpdatedAt:      suggestion.CreatedAt,
+	}
 }
 
 func (s *DocumentService) CreateComment(
@@ -727,7 +772,9 @@ func (s *DocumentService) DeleteComment(
 				return fmt.Errorf("cannot count document comments: %w", err)
 			}
 
-			if remaining == 0 {
+			// A suggestion's thread lives as long as the suggestion, with or
+			// without comments.
+			if remaining == 0 && thread.SuggestionID == nil {
 				if err := thread.Delete(ctx, tx, scope); err != nil {
 					return fmt.Errorf("cannot delete document comment thread: %w", err)
 				}
@@ -771,6 +818,10 @@ func (s *DocumentService) SetCommentThreadResolved(
 				return fmt.Errorf("cannot load document comment thread: %w", err)
 			}
 
+			if thread.SuggestionID != nil {
+				return ErrDocumentSuggestionThread
+			}
+
 			if _, err := s.editableReviewDocument(ctx, tx, scope, thread.DocumentID); err != nil {
 				return err
 			}
@@ -806,6 +857,9 @@ func (s *DocumentService) SetCommentThreadResolved(
 	return thread, nil
 }
 
+// LoadOpenSuggestionIDs reports which of the given ids a comment-only peer may
+// put marks for. A suggestion rejected automatically counts as open: its
+// marks coming back, as on redo, reopen it.
 func (s *DocumentService) LoadOpenSuggestionIDs(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -835,8 +889,8 @@ func (s *DocumentService) LoadOpenSuggestionIDs(
 	err := s.svc.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
-			if err := suggestions.LoadOpenByIDs(ctx, conn, scope, documentID, ids); err != nil {
-				return fmt.Errorf("cannot load open document suggestions: %w", err)
+			if err := suggestions.LoadMarkableByIDs(ctx, conn, scope, documentID, ids); err != nil {
+				return fmt.Errorf("cannot load markable document suggestions: %w", err)
 			}
 
 			return nil
@@ -935,6 +989,54 @@ func (s *DocumentService) GetSuggestion(
 	return suggestion, nil
 }
 
+func (s *DocumentService) LoadSuggestionsByIDs(
+	ctx context.Context,
+	scope coredata.Scoper,
+	suggestionIDs []gid.GID,
+) (coredata.DocumentSuggestions, error) {
+	var suggestions coredata.DocumentSuggestions
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			if err := suggestions.LoadByIDs(ctx, conn, scope, suggestionIDs); err != nil {
+				return fmt.Errorf("cannot load document suggestions: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return suggestions, nil
+}
+
+func (s *DocumentService) LoadCommentThreadsBySuggestionIDs(
+	ctx context.Context,
+	scope coredata.Scoper,
+	suggestionIDs []gid.GID,
+) (coredata.DocumentCommentThreads, error) {
+	var threads coredata.DocumentCommentThreads
+
+	err := s.svc.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			if err := threads.LoadBySuggestionIDs(ctx, conn, scope, suggestionIDs); err != nil {
+				return fmt.Errorf("cannot load document comment threads: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return threads, nil
+}
+
 func (s *DocumentService) StartSuggestion(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -976,6 +1078,10 @@ func (s *DocumentService) StartSuggestion(
 
 			if err := suggestion.Insert(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot insert document suggestion: %w", err)
+			}
+
+			if err := newSuggestionThread(scope, suggestion).Insert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot insert suggestion comment thread: %w", err)
 			}
 
 			return nil
@@ -1092,6 +1198,10 @@ func (s *DocumentService) SuggestChange(
 				return fmt.Errorf("cannot insert document suggestion: %w", err)
 			}
 
+			if err := newSuggestionThread(scope, suggestion).Insert(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot insert suggestion comment thread: %w", err)
+			}
+
 			return nil
 		},
 	)
@@ -1108,13 +1218,13 @@ func (s *DocumentService) SuggestChange(
 		&profileID,
 		[][]byte{actorID[:]},
 	); err != nil {
-		s.abandonSuggestion(ctx, scope, suggestion.ID, req.IdentityID)
+		s.abandonSuggestion(ctx, scope, suggestion.ID)
 
 		return nil, fmt.Errorf("cannot record suggestion actor: %w", err)
 	}
 
 	if _, err := s.collaboration.Persist(ctx, scope, req.DocumentID, painted); err != nil {
-		s.abandonSuggestion(ctx, scope, suggestion.ID, req.IdentityID)
+		s.abandonSuggestion(ctx, scope, suggestion.ID)
 
 		return nil, fmt.Errorf("cannot persist suggestion: %w", err)
 	}
@@ -1122,7 +1232,7 @@ func (s *DocumentService) SuggestChange(
 	if strings.TrimSpace(req.Comment) != "" {
 		content, err := richtext.FromPlainText(req.Comment)
 		if err != nil {
-			s.abandonSuggestion(ctx, scope, suggestion.ID, req.IdentityID)
+			s.abandonSuggestion(ctx, scope, suggestion.ID)
 
 			return nil, fmt.Errorf("cannot encode suggestion comment: %w", err)
 		}
@@ -1137,7 +1247,7 @@ func (s *DocumentService) SuggestChange(
 				SuggestionID: &suggestion.ID,
 			},
 		); err != nil {
-			s.abandonSuggestion(ctx, scope, suggestion.ID, req.IdentityID)
+			s.abandonSuggestion(ctx, scope, suggestion.ID)
 
 			return nil, err
 		}
@@ -1446,20 +1556,23 @@ func (s *DocumentService) persistSuggestionChange(
 
 // abandonSuggestion rejects a suggestion whose body or comment did not finish.
 // Reject drops any marks already stored and closes the row, so a retry does
-// not leave an open redline behind the error.
+// not leave an open redline behind the error. Nobody decided it, so it is
+// recorded as rejected automatically.
 func (s *DocumentService) abandonSuggestion(
 	ctx context.Context,
 	scope coredata.Scoper,
 	suggestionID gid.GID,
-	identityID gid.GID,
 ) {
-	_, err := s.DecideSuggestion(
+	suggestion := &coredata.DocumentSuggestion{}
+
+	err := s.svc.pg.WithTx(
 		ctx,
-		scope,
-		DecideDocumentSuggestionRequest{
-			SuggestionID: suggestionID,
-			IdentityID:   identityID,
-			Accept:       false,
+		func(ctx context.Context, tx pg.Tx) error {
+			if err := suggestion.LoadByIDForUpdate(ctx, tx, scope, suggestionID); err != nil {
+				return fmt.Errorf("cannot load document suggestion: %w", err)
+			}
+
+			return s.decideSuggestion(ctx, tx, scope, suggestion, false, nil)
 		},
 	)
 	if err != nil {
@@ -1469,7 +1582,11 @@ func (s *DocumentService) abandonSuggestion(
 			log.String("suggestion_id", suggestionID.String()),
 			log.Error(err),
 		)
+
+		return
 	}
+
+	s.notifyReview(ctx, suggestion.DocumentID)
 }
 
 func (s *DocumentService) DecideSuggestion(
@@ -1499,67 +1616,7 @@ func (s *DocumentService) DecideSuggestion(
 				return err
 			}
 
-			if suggestion.Status != coredata.DocumentSuggestionStatusOpen {
-				// Already decided: reconcile the body with the stored decision in
-				// case an earlier attempt committed metadata but not the body.
-				if err := s.applySuggestionDecision(ctx, scope, suggestion, suggestion.Status == coredata.DocumentSuggestionStatusAccepted); err != nil &&
-					!errors.Is(err, collaboration.ErrSuggestionNotInDocument) {
-					return err
-				}
-
-				return nil
-			}
-
-			now := time.Now()
-
-			if req.Accept {
-				suggestion.Status = coredata.DocumentSuggestionStatusAccepted
-			} else {
-				suggestion.Status = coredata.DocumentSuggestionStatusRejected
-			}
-
-			suggestion.ResolvedAt = &now
-			suggestion.ResolvedByProfileID = &profile.ID
-
-			suggestion.UpdatedAt = now
-			if err := suggestion.UpdateIfOpen(ctx, tx, scope); err != nil {
-				if errors.Is(err, coredata.ErrResourceNotFound) {
-					if err := suggestion.LoadByID(ctx, tx, scope, req.SuggestionID); err != nil {
-						return fmt.Errorf("cannot reload document suggestion: %w", err)
-					}
-
-					return nil
-				}
-
-				return fmt.Errorf("cannot update document suggestion: %w", err)
-			}
-
-			thread := &coredata.DocumentCommentThread{}
-
-			err = thread.LoadOpenBySuggestionID(ctx, tx, scope, suggestion.ID)
-			if err != nil && !errors.Is(err, coredata.ErrResourceNotFound) {
-				return fmt.Errorf("cannot load suggestion comment thread: %w", err)
-			}
-
-			if err == nil {
-				thread.ResolvedAt = &now
-				thread.ResolvedByProfileID = &profile.ID
-
-				thread.UpdatedAt = now
-				if err := thread.Update(ctx, tx, scope); err != nil {
-					return fmt.Errorf("cannot resolve suggestion comment thread: %w", err)
-				}
-			}
-
-			// Mutate the collaborative body last: authorization and metadata
-			// failures roll back the transaction before the body is touched. A
-			// body already matching the decision is tolerated for recovery.
-			if err := s.applySuggestionDecision(ctx, scope, suggestion, req.Accept); err != nil &&
-				!errors.Is(err, collaboration.ErrSuggestionNotInDocument) {
-				return err
-			}
-
-			return nil
+			return s.decideSuggestion(ctx, tx, scope, suggestion, req.Accept, &profile.ID)
 		},
 	)
 	if err != nil {
@@ -1569,6 +1626,116 @@ func (s *DocumentService) DecideSuggestion(
 	s.notifyReview(ctx, suggestion.DocumentID)
 
 	return suggestion, nil
+}
+
+// decideSuggestion closes a suggestion loaded for update and applies the
+// decision to the body. A nil resolvedBy records the decision as an automatic
+// rejection: nobody resolved it and nothing is snapshotted.
+func (s *DocumentService) decideSuggestion(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	suggestion *coredata.DocumentSuggestion,
+	accept bool,
+	resolvedBy *gid.GID,
+) error {
+	if suggestion.Status != coredata.DocumentSuggestionStatusOpen {
+		// Already decided: reconcile the body with the stored decision in
+		// case an earlier attempt committed metadata but not the body.
+		if err := s.applySuggestionDecision(ctx, scope, suggestion, suggestion.Status == coredata.DocumentSuggestionStatusAccepted); err != nil &&
+			!errors.Is(err, collaboration.ErrSuggestionNotInDocument) {
+			return err
+		}
+
+		return nil
+	}
+
+	now := time.Now()
+
+	if accept {
+		suggestion.Status = coredata.DocumentSuggestionStatusAccepted
+	} else {
+		suggestion.Status = coredata.DocumentSuggestionStatusRejected
+	}
+
+	suggestion.ResolvedAt = &now
+	suggestion.ResolvedByProfileID = resolvedBy
+
+	if resolvedBy == nil {
+		suggestion.AutoRejectedAt = &now
+	} else {
+		// The marks locate a suggestion while it is open and go away with the
+		// decision, so keep where it was and what it changed.
+		start, end, changes, err := s.decisionSnapshot(ctx, scope, suggestion.DocumentID, suggestion.ID.String(), accept)
+		if err != nil {
+			return err
+		}
+
+		suggestion.AnchorStart = start
+		suggestion.AnchorEnd = end
+		suggestion.Changes = changes
+	}
+
+	suggestion.UpdatedAt = now
+	if err := suggestion.UpdateIfOpen(ctx, tx, scope); err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			if err := suggestion.LoadByID(ctx, tx, scope, suggestion.ID); err != nil {
+				return fmt.Errorf("cannot reload document suggestion: %w", err)
+			}
+
+			return nil
+		}
+
+		return fmt.Errorf("cannot update document suggestion: %w", err)
+	}
+
+	if err := s.resolveSuggestionThread(ctx, tx, scope, suggestion.ID, resolvedBy, now); err != nil {
+		return err
+	}
+
+	// Mutate the collaborative body last: authorization and metadata
+	// failures roll back the transaction before the body is touched. A
+	// body already matching the decision is tolerated for recovery.
+	if err := s.applySuggestionDecision(ctx, scope, suggestion, accept); err != nil &&
+		!errors.Is(err, collaboration.ErrSuggestionNotInDocument) {
+		return err
+	}
+
+	return nil
+}
+
+func (s *DocumentService) resolveSuggestionThread(
+	ctx context.Context,
+	tx pg.Tx,
+	scope coredata.Scoper,
+	suggestionID gid.GID,
+	resolvedBy *gid.GID,
+	now time.Time,
+) error {
+	if resolvedBy == nil {
+		return coredata.ResolveSuggestionThreads(ctx, tx, scope, []gid.GID{suggestionID}, now)
+	}
+
+	thread := &coredata.DocumentCommentThread{}
+
+	err := thread.LoadOpenBySuggestionID(ctx, tx, scope, suggestionID)
+	if errors.Is(err, coredata.ErrResourceNotFound) {
+		return nil
+	}
+
+	if err != nil {
+		return fmt.Errorf("cannot load suggestion comment thread: %w", err)
+	}
+
+	thread.ResolvedAt = &now
+	thread.ResolvedByProfileID = resolvedBy
+	thread.UpdatedAt = now
+
+	if err := thread.Update(ctx, tx, scope); err != nil {
+		return fmt.Errorf("cannot resolve suggestion comment thread: %w", err)
+	}
+
+	return nil
 }
 
 func (s *DocumentService) applySuggestionDecision(
@@ -1648,25 +1815,34 @@ func (s *DocumentService) reviewProfile(
 	return profile, nil
 }
 
-func (s *DocumentService) suggestionAnchor(
+// decisionSnapshot reads, before a decision applies, where the suggestion's
+// kept text is and what the suggestion changes. The cursors are nil when no
+// text of the suggestion is left to locate, as for a block retype alone.
+func (s *DocumentService) decisionSnapshot(
 	ctx context.Context,
 	scope coredata.Scoper,
 	documentID gid.GID,
 	suggestionID string,
-) ([]byte, []byte, string, error) {
+	accept bool,
+) ([]byte, []byte, *coredata.DocumentSuggestionChanges, error) {
 	opened, err := s.collaboration.Open(ctx, scope, documentID)
 	if err != nil {
-		return nil, nil, "", fmt.Errorf("cannot open collaboration document: %w", err)
+		return nil, nil, nil, fmt.Errorf("cannot open collaboration document: %w", err)
 	}
 
 	defer func() { _ = opened.Document.Close() }()
 
-	start, end, quote, err := collaboration.SuggestionCursors(opened.Document, suggestionID)
+	spans, err := collaboration.BodySpans(opened.Document)
 	if err != nil {
-		return nil, nil, "", err
+		return nil, nil, nil, fmt.Errorf("cannot read collaboration body: %w", err)
 	}
 
-	return start, end, quote, nil
+	start, end, err := collaboration.DecidedSuggestionCursors(opened.Document, spans, suggestionID, accept)
+	if err != nil && !errors.Is(err, collaboration.ErrSuggestionNotInDocument) {
+		return nil, nil, nil, fmt.Errorf("cannot read decided suggestion cursors: %w", err)
+	}
+
+	return start, end, collaboration.SuggestionChanges(spans, suggestionID), nil
 }
 
 func (s *DocumentService) quoteAnchor(

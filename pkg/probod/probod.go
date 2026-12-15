@@ -90,6 +90,7 @@ import (
 	compliancecapability "go.probo.inc/probo/pkg/probot/capability/complianceportal"
 	slackchannel "go.probo.inc/probo/pkg/probot/channel/slack"
 	"go.probo.inc/probo/pkg/probot/identitybinding"
+	"go.probo.inc/probo/pkg/ratelimit"
 	"go.probo.inc/probo/pkg/realtime"
 	"go.probo.inc/probo/pkg/resourcealias"
 	"go.probo.inc/probo/pkg/riskmanagement"
@@ -97,7 +98,6 @@ import (
 	"go.probo.inc/probo/pkg/server"
 	complianceportal_v1 "go.probo.inc/probo/pkg/server/api/complianceportal/v1"
 	"go.probo.inc/probo/pkg/server/gqlx"
-	"go.probo.inc/probo/pkg/server/gqlx/directives/ratelimit"
 	"go.probo.inc/probo/pkg/server/trustedproxy"
 	"go.probo.inc/probo/pkg/slack"
 	"go.probo.inc/probo/pkg/tag"
@@ -222,6 +222,10 @@ func New() *Implm {
 			},
 			TaskRecurrence: TaskRecurrenceConfig{
 				Interval: 300, // 5 minutes
+			},
+			AuditLogRetention: AuditLogRetentionConfig{
+				Interval:  int(iam.DefaultAuditLogRetentionInterval / time.Second),
+				Retention: int(iam.DefaultAuditLogRetention / time.Second),
 			},
 			CustomDomains: CustomDomainsConfig{
 				RenewalInterval:   3600,
@@ -823,6 +827,16 @@ func (impl *Implm) Run(
 		impl.cfg.AWS.Bucket,
 	)
 
+	accessReviewService := accessreview.NewService(
+		pgClient,
+		encryptionKey,
+		defaultConnectorRegistry,
+		providerRegistry,
+		l.Named("access-review"),
+		accessreview.WithIdentityFederation(identityFederationIssuer),
+		accessreview.WithRegisterer(r),
+	)
+
 	connectorsService := connector.NewService(
 		pgClient,
 		encryptionKey,
@@ -831,6 +845,7 @@ func (impl *Implm) Run(
 		l.Named("connectors"),
 		connector.WithIdentityFederation(identityFederationIssuer),
 		connector.WithRegisterer(r),
+		connector.WithHealthProbe(accessReviewService.ClassifyConnectorHealth),
 	)
 
 	collaborationService := collaboration.NewService(
@@ -889,16 +904,6 @@ func (impl *Implm) Run(
 
 			return staticCIMDAllow(ctx, clientIDURL)
 		},
-	)
-
-	accessReviewService := accessreview.NewService(
-		pgClient,
-		encryptionKey,
-		defaultConnectorRegistry,
-		providerRegistry,
-		l.Named("access-review"),
-		accessreview.WithIdentityFederation(identityFederationIssuer),
-		accessreview.WithRegisterer(r),
 	)
 
 	agentExecutionService := agentexecution.NewService(pgClient)
@@ -1095,6 +1100,8 @@ func (impl *Implm) Run(
 			},
 			RateLimitDefault:         rateLimitBudget(impl.cfg.Api.GraphQL.RateLimit.Default),
 			RateLimits:               rateLimitBudgets(impl.cfg.Api.GraphQL.RateLimit.Budgets),
+			HTTPRateLimitDefault:     rateLimitBudget(impl.cfg.Api.RateLimit.Default),
+			HTTPRateLimits:           rateLimitBudgets(impl.cfg.Api.RateLimit.Budgets),
 			CustomDomainCname:        impl.cfg.CustomDomains.CnameTarget,
 			TokenSecret:              impl.cfg.Auth.Cookie.Secret,
 			InstallStateKey:          installStateKey,
@@ -1603,6 +1610,44 @@ func (impl *Implm) Run(
 		},
 	)
 
+	assetSyncWorker := itam.NewAssetSyncWorker(
+		pgClient,
+		connectorsService,
+		l.Named("asset-sync-worker"),
+		worker.WithInterval(30*time.Second),
+		worker.WithMaxConcurrency(20),
+		worker.WithRegisterer(r),
+		worker.WithTracerProvider(tp),
+	)
+	assetSyncWorkerCtx, stopAssetSyncWorker := context.WithCancel(context.Background())
+
+	wg.Go(
+		func() {
+			if err := assetSyncWorker.Run(assetSyncWorkerCtx); err != nil {
+				cancel(fmt.Errorf("asset sync worker crashed: %w", err))
+			}
+		},
+	)
+
+	healthProbeWorker := connector.NewHealthProbeWorker(
+		pgClient,
+		accessReviewService.ClassifyConnectorHealth,
+		l.Named("connector-health-probe-worker"),
+		worker.WithInterval(30*time.Second),
+		worker.WithMaxConcurrency(10),
+		worker.WithRegisterer(r),
+		worker.WithTracerProvider(tp),
+	)
+	healthProbeWorkerCtx, stopHealthProbeWorker := context.WithCancel(context.Background())
+
+	wg.Go(
+		func() {
+			if err := healthProbeWorker.Run(healthProbeWorkerCtx); err != nil {
+				cancel(fmt.Errorf("connector health probe worker crashed: %w", err))
+			}
+		},
+	)
+
 	accessReviewWorkerCtx, stopAccessReviewWorker := context.WithCancel(context.Background())
 
 	wg.Go(
@@ -1619,6 +1664,36 @@ func (impl *Implm) Run(
 		func() {
 			if err := iamService.Run(iamServiceCtx); err != nil {
 				cancel(fmt.Errorf("iam service crashed: %w", err))
+			}
+		},
+	)
+
+	auditLogRetention := time.Duration(impl.cfg.AuditLogRetention.Retention) * time.Second
+	if auditLogRetention <= 0 {
+		auditLogRetention = iam.DefaultAuditLogRetention
+	}
+
+	auditLogRetentionInterval := time.Duration(impl.cfg.AuditLogRetention.Interval) * time.Second
+	if auditLogRetentionInterval <= 0 {
+		auditLogRetentionInterval = iam.DefaultAuditLogRetentionInterval
+	}
+
+	auditLogRetentionWorker := iam.NewAuditLogRetentionWorker(
+		pgClient,
+		l.Named("audit-log-retention-worker"),
+		auditLogRetention,
+		worker.WithInterval(auditLogRetentionInterval),
+		worker.WithRegisterer(r),
+		worker.WithTracerProvider(tp),
+	)
+	auditLogRetentionWorkerCtx, stopAuditLogRetentionWorker := context.WithCancel(
+		context.WithoutCancel(ctx),
+	)
+
+	wg.Go(
+		func() {
+			if err := auditLogRetentionWorker.Run(auditLogRetentionWorkerCtx); err != nil {
+				cancel(fmt.Errorf("audit log retention worker crashed: %w", err))
 			}
 		},
 	)
@@ -1836,7 +1911,7 @@ func (impl *Implm) Run(
 		evidenceDescriberLLMClient,
 		evidencedescriber.Config{
 			Model:     evidenceDescriberAgentCfg.ModelName,
-			Temp:      ref.UnrefOrZero(evidenceDescriberAgentCfg.Temperature),
+			Temp:      evidenceDescriberAgentCfg.Temperature,
 			MaxTokens: ref.UnrefOrZero(evidenceDescriberAgentCfg.MaxTokens),
 		},
 	)
@@ -1931,6 +2006,9 @@ func (impl *Implm) Run(
 	stopExportJobExporter()
 	stopAccessReviewWorker()
 	stopConnectorsService()
+	stopAssetSyncWorker()
+	stopHealthProbeWorker()
+	stopAuditLogRetentionWorker()
 	stopIAMService()
 	stopITAMGC()
 	stopMailer()
@@ -2127,6 +2205,14 @@ func (impl *Implm) runCompliancePortalServer(
 
 	ctx, span := tracer.Start(ctx, "probod.runCompliancePortalServer")
 	defer span.End()
+
+	trustedProxyMiddleware, err := trustedproxy.NewMiddleware(impl.cfg.CompliancePortal.ProxyProtocol.TrustedProxies)
+	if err != nil {
+		span.RecordError(err)
+		return fmt.Errorf("cannot build trusted proxy middleware: %w", err)
+	}
+
+	trustRouter = trustedProxyMiddleware(trustRouter)
 
 	g, ctx := errgroup.WithContext(ctx)
 
@@ -2492,14 +2578,14 @@ func authSecureCookieConfig(c CookieConfig, maxAgeSeconds int) (securecookie.Con
 	}, nil
 }
 
-func rateLimitBudget(configured GraphQLRateLimitBudget) ratelimit.Budget {
+func rateLimitBudget(configured RateLimitBudget) ratelimit.Budget {
 	return ratelimit.Budget{
 		Limit:  configured.Limit,
 		Window: configured.Window,
 	}
 }
 
-func rateLimitBudgets(configured map[string]GraphQLRateLimitBudget) map[string]ratelimit.Budget {
+func rateLimitBudgets(configured map[string]RateLimitBudget) map[string]ratelimit.Budget {
 	if len(configured) == 0 {
 		return nil
 	}

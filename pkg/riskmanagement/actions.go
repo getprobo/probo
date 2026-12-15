@@ -81,10 +81,10 @@ const (
 	ActionRiskAnalysisScenarioRiskLink   = "risk-management:scenario-risk:create"
 	ActionRiskAnalysisScenarioRiskUnlink = "risk-management:scenario-risk:delete"
 
-	// TreatmentPlan actions
-	ActionTreatmentPlanGet    = "risk-management:treatment-plan:get"
-	ActionTreatmentPlanList   = "risk-management:treatment-plan:list"
-	ActionTreatmentPlanCreate = "risk-management:treatment-plan:create"
-	ActionTreatmentPlanUpdate = "risk-management:treatment-plan:update"
-	ActionTreatmentPlanDelete = "risk-management:treatment-plan:delete"
+	// Mitigation actions
+	ActionMitigationGet    = "risk-management:mitigation:get"
+	ActionMitigationList   = "risk-management:mitigation:list"
+	ActionMitigationCreate = "risk-management:mitigation:create"
+	ActionMitigationUpdate = "risk-management:mitigation:update"
+	ActionMitigationDelete = "risk-management:mitigation:delete"
 )

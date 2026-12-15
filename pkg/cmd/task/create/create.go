@@ -151,6 +151,8 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 		flagDeadline           string
 		flagRecurrenceInterval string
 		flagLinearTeam         string
+		flagLinearProject      string
+		flagNoLinearProject    bool
 		flagNoLinearTeam       bool
 		flagAsanaProject       string
 		flagNoAsanaProject     bool
@@ -294,6 +296,16 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 				input["linearTeamId"] = flagLinearTeam
 			}
 
+			if flagNoLinearProject && flagLinearProject != "" {
+				return fmt.Errorf("--no-linear-project and --linear-project cannot be used together")
+			}
+
+			if flagNoLinearProject {
+				input["linearProjectId"] = nil
+			} else if flagLinearProject != "" {
+				input["linearProjectId"] = flagLinearProject
+			}
+
 			if flagNoAsanaProject && flagAsanaProject != "" {
 				return fmt.Errorf("--no-asana-project and --asana-project cannot be used together")
 			}
@@ -357,6 +369,8 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 	cmd.Flags().StringVar(&flagDeadline, "deadline", "", "Deadline")
 	cmd.Flags().StringVar(&flagRecurrenceInterval, "recurrence-interval", "", "Recurrence interval as an ISO-8601 duration, e.g. P7D, P1M or P1Y (requires --deadline). The next task is created when the deadline passes")
 	cmd.Flags().StringVar(&flagLinearTeam, "linear-team", "", "Linear team ID. Omit to use the organization's default Linear team. If the Linear publish attempt fails after the task is created, the task still exists")
+	cmd.Flags().StringVar(&flagLinearProject, "linear-project", "", "Linear project ID of the Linear team. Omit to use the organization's default Linear project when the team is the default team")
+	cmd.Flags().BoolVar(&flagNoLinearProject, "no-linear-project", false, "Create the Linear issue with no project")
 	cmd.Flags().BoolVar(&flagNoLinearTeam, "no-linear-team", false, "Create the task with no Linear team")
 	cmd.Flags().StringVar(&flagAsanaProject, "asana-project", "", "Asana project GID. Omit to use the organization's default Asana project. A Linear publish takes precedence when both would publish")
 	cmd.Flags().BoolVar(&flagNoAsanaProject, "no-asana-project", false, "Create the task with no Asana project")

@@ -29,11 +29,11 @@ import (
 )
 
 const listQuery = `
-query TaskListLinearIssues($id: ID!, $teamId: String!, $first: Int, $after: String, $query: String) {
+query TaskListLinearIssues($id: ID!, $teamId: String!, $projectId: String, $first: Int, $after: String, $query: String) {
   node(id: $id) {
     __typename
     ... on Organization {
-      linearIssues(teamId: $teamId, first: $first, after: $after, query: $query) {
+      linearIssues(teamId: $teamId, projectId: $projectId, first: $first, after: $after, query: $query) {
         edges {
           node {
             id
@@ -59,10 +59,11 @@ type linearIssue struct {
 
 func NewCmdListLinearIssues(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagTeamID string
-		flagQuery  string
-		flagLimit  int
-		flagAfter  string
+		flagTeamID    string
+		flagProjectID string
+		flagQuery     string
+		flagLimit     int
+		flagAfter     string
 	)
 
 	cmd := &cobra.Command{
@@ -83,6 +84,10 @@ func NewCmdListLinearIssues(f *cmdutil.Factory) *cobra.Command {
 				"id":     args[0],
 				"teamId": flagTeamID,
 			}
+			if flagProjectID != "" {
+				variables["projectId"] = flagProjectID
+			}
+
 			if flagQuery != "" {
 				variables["query"] = flagQuery
 			}
@@ -125,6 +130,7 @@ func NewCmdListLinearIssues(f *cmdutil.Factory) *cobra.Command {
 	}
 
 	cmd.Flags().StringVar(&flagTeamID, "team-id", "", "Linear team ID")
+	cmd.Flags().StringVar(&flagProjectID, "project-id", "", "Only list issues of this Linear project")
 	cmd.Flags().StringVar(&flagQuery, "query", "", "Search issues in the team")
 	cmd.Flags().IntVarP(&flagLimit, "limit", "L", 30, "Maximum number of issues to list")
 	cmdutil.AddAfterFlag(cmd, &flagAfter)

@@ -42,7 +42,8 @@ func TestDocumentContentResolver_Prosemirror(t *testing.T) {
 	source := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hello"}]}]}`
 	got, err := r.Prosemirror(context.Background(), &types.DocumentContent{Source: source})
 	require.NoError(t, err)
-	assert.Equal(t, source, got)
+	require.NotNil(t, got)
+	assert.Equal(t, source, *got)
 }
 
 func TestDocumentContentResolver_Markdown(t *testing.T) {
@@ -60,7 +61,8 @@ func TestDocumentContentResolver_Markdown(t *testing.T) {
 			source := `{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Hello world"}]}]}`
 			got, err := r.Markdown(context.Background(), &types.DocumentContent{Source: source})
 			require.NoError(t, err)
-			assert.Contains(t, got, "Hello world")
+			require.NotNil(t, got)
+			assert.Contains(t, *got, "Hello world")
 		},
 	)
 
@@ -71,7 +73,8 @@ func TestDocumentContentResolver_Markdown(t *testing.T) {
 
 			got, err := r.Markdown(context.Background(), &types.DocumentContent{Source: ""})
 			require.NoError(t, err)
-			assert.Equal(t, "", got)
+			require.NotNil(t, got)
+			assert.Equal(t, "", *got)
 		},
 	)
 

@@ -4,6 +4,176 @@ All notable changes to the `prb` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.286.0] - 2026-12-14
+
+### Added
+
+- `audit list --audit-program <id>` (`prb audit ls --audit-program <id>`)
+  lists the audits of one audit program
+- `audit-program export-calendar` prints an audit program's schedule as
+  an iCalendar (`.ics`) file. With `--url`, it prints the `webcal://`
+  subscription link, which keeps calendars in sync as audit dates change
+
+### Changed
+
+- **Breaking**: `nextAuditDueAt` is renamed to `nextAuditAt`. The
+  `audit-program list` column becomes "NEXT AUDIT", the `audit-program
+  view` line becomes "Next Audit:", and the `--json` output key changes
+  from `nextAuditDueAt` to `nextAuditAt`
+
+## [0.285.0] - 2026-12-11
+
+### Removed
+
+- **Breaking**: Audit program output no longer includes the derived
+  status
+
+## [0.284.0] - 2026-12-10
+
+### Added
+
+- `treatment-plan` commands (`create`, `list`, `view`, `update`,
+  `delete`, `link-finding`, `unlink-finding`, `link-task`,
+  `unlink-task`) manage treatment plans, standalone objects linked to
+  findings and tasks. They are separate from `mitigation`, which
+  covers risk treatment plans
+
+## [0.283.0] - 2026-12-10
+
+### Changed
+
+- The `treatment-plan` command group is renamed to `mitigation`, with the
+  same `create`, `delete`, `list`, `update` and `view` subcommands.
+  `link-treatment-plan` and `unlink-treatment-plan` are now
+  `link-mitigation` and `unlink-mitigation`, and their
+  `--treatment-plan-id` flag is `--mitigation-id`. Scripts that use the
+  old names must switch to the new ones
+
+## [0.282.0] - 2026-12-09
+
+### Added
+
+- `audit-program` commands (`create`, `list`, `view`, `update`, `delete`,
+  `plan-next`) manage audit programs, the certificate cycle of a
+  framework. `audit create` and `audit update` can link an audit to a
+  program with a role
+- `connector health list` and `connector health view` show the recorded
+  health verdicts of a connector. A missing status or time prints as
+  unknown
+
+## [0.281.0] - 2026-12-08
+
+### Added
+
+- `asset publish --asset <id>` (repeatable) publishes only the selected
+  active assets. Without it, every active asset is still published
+
+## [0.280.0] - 2026-12-07
+
+### Added
+
+- `document export` saves a document as a PDF. It exports the live content,
+  so a document in Draft or Pending Approval can be exported, and a
+  published document exports its unpublished edits too. `--watermark`
+  stamps every page, with `--watermark-text` to set the text (it defaults to
+  your email address). The optional `[path]` is a file or a directory, and
+  defaults to `<document-id>.pdf` in the current directory; `-` writes to
+  stdout. It refuses to overwrite an existing file
+
+## [0.279.1] - 2026-12-04
+
+### Fixed
+
+- `connector create` no longer refuses a connector that has only optional
+  settings. The server applies their defaults, so, for example, Retool Cloud
+  needs no base URL. A connector with a required setting still points to the
+  console, and PostHog still does, since it needs one of two optional settings
+
+## [0.279.0] - 2026-12-03
+
+### Changed
+
+- `document publish --approver` requests approval for a minor version as
+  well as a major one, instead of being ignored with `--minor`. A major
+  publish without `--approver` publishes directly
+
+### Added
+
+- `document create --starting-version <major>.<minor>` sets the number the
+  first published version takes, for a document that already has a version
+  history
+- `document list-history` shows the versions tagging each revision in a
+  `VERSIONS` column, and `--versioned` lists only the tagged revisions
+
+### Removed
+
+- `document list-versions` is gone: the document history is the single
+  list, and a version is a tag on one of its revisions. Use
+  `document list-history --versioned`, then `document view-version` with
+  the version ID shown in the VERSIONS column
+- `document view` no longer prints a `Latest Version` line. It prints
+  `Pending Approval` when a version waits for approval
+
+## [0.278.0] - 2026-12-02
+
+### Added
+
+- `task list-linear-projects` lists the Linear projects of a team, with
+  an optional name search
+- `task list-linear-issues --project-id` limits the list to one Linear
+  project
+- `task create --linear-project` and `--no-linear-project` choose the
+  Linear project a task is published to
+- `task publish-linear --project-id` chooses the Linear project when
+  publishing
+- `task update-linear-settings --project` sets the default Linear
+  project. Issue import is limited to it when it is set
+- `asset change list` and `asset change view` show an asset's change
+  history
+
+### Changed
+
+- `asset create` no longer requires `--owner` or `--data-types-stored`
+
+### Removed
+
+- **Breaking**: `evidence view --json` no longer prints `size`, which
+  was always 0
+- **Breaking**: the `--owner` flags of `task comment create` and
+  `task comment update` are removed. Comment authorship is always the
+  caller's profile
+
+## [0.277.0] - 2026-11-25
+
+### Added
+
+- `document list-approval-decisions --query` filters decisions by
+  approver name
+
+## [0.276.0] - 2026-11-25
+
+### Added
+
+- `third-party agreement upload`, `list`, `view`, `update` and
+  `delete` manage any number of agreements per third party, with a
+  type, title, validity dates and a PDF file
+
+## [0.275.0] - 2026-11-24
+
+### Added
+
+- `document suggestion view` shows the suggestion's thread and, once
+  it is accepted or rejected, the changes it made
+- `document comment list --auto-rejected` filters threads by whether
+  their suggestion was rejected automatically
+
+### Changed
+
+- `document comment create --suggestion` adds the comment to the
+  suggestion's own thread
+
+## [0.274.0] - 2026-11-23
+
 ### Added
 
 - `evidence link` uploads a `<name>.uri` file containing an HTTP or

@@ -42,6 +42,19 @@ export const description: INodeProperties[] = [
 		required: true,
 	},
 	{
+		displayName: 'Project ID',
+		name: 'projectId',
+		type: 'string',
+		displayOptions: {
+			show: {
+				resource: ['task'],
+				operation: ['listLinearIssues'],
+			},
+		},
+		default: '',
+		description: 'Only list issues of this Linear project. Leave empty to list the issues of the whole team.',
+	},
+	{
 		displayName: 'Query',
 		name: 'query',
 		type: 'string',
@@ -92,15 +105,16 @@ export async function execute(
 ): Promise<INodeExecutionData[]> {
 	const organizationId = this.getNodeParameter('organizationId', itemIndex, '', { extractValue: true }) as string;
 	const teamId = this.getNodeParameter('teamId', itemIndex) as string;
+	const projectId = this.getNodeParameter('projectId', itemIndex) as string;
 	const search = this.getNodeParameter('query', itemIndex) as string;
 	const returnAll = this.getNodeParameter('returnAll', itemIndex) as boolean;
 	const limit = this.getNodeParameter('limit', itemIndex, 50) as number;
 
 	const query = `
-		query ListLinearIssues($id: ID!, $teamId: String!, $first: Int!, $after: String, $query: String) {
+		query ListLinearIssues($id: ID!, $teamId: String!, $projectId: String, $first: Int!, $after: String, $query: String) {
 			node(id: $id) {
 				... on Organization {
-					linearIssues(teamId: $teamId, first: $first, after: $after, query: $query) {
+					linearIssues(teamId: $teamId, projectId: $projectId, first: $first, after: $after, query: $query) {
 						edges {
 							node {
 								id
@@ -121,7 +135,7 @@ export async function execute(
 	const linearIssues = await proboApiRequestAllItems.call(
 		this,
 		query,
-		{ id: organizationId, teamId, query: search || null },
+		{ id: organizationId, teamId, projectId: projectId || null, query: search || null },
 		(response) => {
 			const data = response?.data as IDataObject | undefined;
 			const node = data?.node as IDataObject | undefined;

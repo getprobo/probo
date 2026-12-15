@@ -33,7 +33,6 @@ const internalControlEvidenceTestPDF = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\
 
 const internalControlEvidenceNodeSelection = `
 	id
-	size
 	state
 	type
 	description
@@ -55,7 +54,6 @@ const internalControlEvidenceNodeSelection = `
 type (
 	internalControlEvidenceWireNode struct {
 		ID          string    `json:"id"`
-		Size        int       `json:"size"`
 		State       string    `json:"state"`
 		Type        string    `json:"type"`
 		Description *string   `json:"description"`

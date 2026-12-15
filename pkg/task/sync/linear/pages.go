@@ -46,6 +46,12 @@ type (
 		HasNextPage bool
 	}
 
+	LinearProjectPage struct {
+		Projects    []LinearProject
+		EndCursor   string
+		HasNextPage bool
+	}
+
 	LinearIssue struct {
 		ID          string
 		Identifier  string
@@ -194,6 +200,7 @@ func (s *Service) SearchLinearIssues(
 	scope coredata.Scoper,
 	organizationID gid.GID,
 	teamID string,
+	projectID string,
 	query string,
 	first int,
 	after *string,
@@ -212,7 +219,7 @@ func (s *Service) SearchLinearIssues(
 		return LinearIssuePage{}, err
 	}
 
-	page, err := account.client.SearchIssues(ctx, teamID, query, clampLinearPageSize(first), after)
+	page, err := account.client.SearchIssues(ctx, teamID, strings.TrimSpace(projectID), query, clampLinearPageSize(first), after)
 	if err != nil {
 		return LinearIssuePage{}, fmt.Errorf("cannot search Linear issues: %w", err)
 	}
@@ -231,6 +238,47 @@ func (s *Service) SearchLinearIssues(
 
 	return LinearIssuePage{
 		Issues:      issues,
+		EndCursor:   page.EndCursor,
+		HasNextPage: page.HasNextPage,
+	}, nil
+}
+
+func (s *Service) SearchLinearProjects(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	teamID string,
+	query string,
+	first int,
+	after *string,
+) (LinearProjectPage, error) {
+	teamID = strings.TrimSpace(teamID)
+	if teamID == "" {
+		return LinearProjectPage{}, ErrLinearTeamIDRequired
+	}
+
+	accounts, err := s.linearAccountsForOrganization(ctx, scope, organizationID)
+	if err != nil {
+		return LinearProjectPage{}, err
+	}
+
+	account, err := s.linearAccountForTeam(ctx, accounts, teamID)
+	if err != nil {
+		return LinearProjectPage{}, err
+	}
+
+	page, err := account.client.SearchProjects(ctx, teamID, query, clampLinearPageSize(first), after)
+	if err != nil {
+		return LinearProjectPage{}, fmt.Errorf("cannot search Linear projects: %w", err)
+	}
+
+	projects := make([]LinearProject, 0, len(page.Projects))
+	for _, project := range page.Projects {
+		projects = append(projects, LinearProject{ID: project.ID, Name: project.Name})
+	}
+
+	return LinearProjectPage{
+		Projects:    projects,
 		EndCursor:   page.EndCursor,
 		HasNextPage: page.HasNextPage,
 	}, nil

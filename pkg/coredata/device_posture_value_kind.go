@@ -69,20 +69,6 @@ var (
 	_ encoding.TextUnmarshaler = (*DevicePostureValueKind)(nil)
 )
 
-func DevicePostureValueKinds() []DevicePostureValueKind {
-	return []DevicePostureValueKind{
-		DevicePostureValueKindOn,
-		DevicePostureValueKindOff,
-		DevicePostureValueKindImmediate,
-		DevicePostureValueKindSeconds,
-		DevicePostureValueKindMinPasswordLength,
-		DevicePostureValueKindConfigured,
-		DevicePostureValueKindNone,
-		DevicePostureValueKindText,
-		DevicePostureValueKindUnknown,
-	}
-}
-
 func (v DevicePostureValueKind) IsValid() bool {
 	switch v {
 	case

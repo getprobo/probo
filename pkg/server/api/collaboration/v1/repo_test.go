@@ -730,7 +730,7 @@ func TestServeRepoCollaboration_ReadOnlyPeerCannotChangeDocument(t *testing.T) {
 		documentID,
 		RepoConfig{
 			Shutdown: context.Background(),
-			RecordActors: func(context.Context, [][]byte) error {
+			ClaimActors: func(context.Context, [][]byte) error {
 				recorded.Add(1)
 
 				return nil

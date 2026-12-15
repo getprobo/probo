@@ -65,8 +65,7 @@ const createWorkloadIdentityConnectorMutation = `
 `
 
 // Selected apart from createWorkloadIdentityConnectorMutation: connectionStatus
-// probes the provider live, so only the tests that assert on it should pay for
-// the round trip.
+// reads the stored health verdict. A connector with no probe yet has none.
 const createWorkloadIdentityConnectorWithStatusMutation = `
 	mutation($input: CreateWorkloadIdentityConnectorInput!) {
 		createWorkloadIdentityConnector(input: $input) {
@@ -115,8 +114,8 @@ type createWorkloadIdentityConnectorResult struct {
 type createWorkloadIdentityConnectorWithStatusResult struct {
 	CreateWorkloadIdentityConnector struct {
 		Connector struct {
-			ID               string `json:"id"`
-			ConnectionStatus string `json:"connectionStatus"`
+			ID               string  `json:"id"`
+			ConnectionStatus *string `json:"connectionStatus"`
 		} `json:"connector"`
 	} `json:"createWorkloadIdentityConnector"`
 }
@@ -124,24 +123,21 @@ type createWorkloadIdentityConnectorWithStatusResult struct {
 type organizationConnectorStatusResult struct {
 	Node struct {
 		Connectors []struct {
-			ID               string `json:"id"`
-			ConnectionStatus string `json:"connectionStatus"`
+			ID               string  `json:"id"`
+			ConnectionStatus *string `json:"connectionStatus"`
 		} `json:"connectors"`
 	} `json:"node"`
 }
 
-func connectorStatus(t *testing.T, listed organizationConnectorStatusResult, connectorID string) string {
+func requireListedConnector(t *testing.T, listed organizationConnectorStatusResult, connectorID string) {
 	t.Helper()
 
+	ids := make([]string, 0, len(listed.Node.Connectors))
 	for _, connector := range listed.Node.Connectors {
-		if connector.ID == connectorID {
-			return connector.ConnectionStatus
-		}
+		ids = append(ids, connector.ID)
 	}
 
-	t.Fatalf("connector %s missing from organization list", connectorID)
-
-	return ""
+	require.Contains(t, ids, connectorID)
 }
 
 func TestAWSConnectorSetup(t *testing.T) {
@@ -245,9 +241,8 @@ func TestCreateWorkloadIdentityConnector_InvalidRoleARN(t *testing.T) {
 	assert.NotContains(t, strings.ToLower(err.Error()), "arn:aws")
 }
 
-// A role Probo cannot assume is reported as DISCONNECTED rather than as an
-// error, so the response now travels to the client on the failure path too:
-// assert the redaction against the whole payload, not just an error message.
+// Creating a connector does not put the role or the provider's refusal
+// in the response.
 func TestConnectorConnectionStatus_AssumeRoleFailure(t *testing.T) {
 	t.Parallel()
 	owner := testutil.NewClient(t, testutil.RoleOwner)
@@ -268,7 +263,6 @@ func TestConnectorConnectionStatus_AssumeRoleFailure(t *testing.T) {
 
 	connector := created.CreateWorkloadIdentityConnector.Connector
 	require.NotEmpty(t, connector.ID)
-	assert.Equal(t, "DISCONNECTED", connector.ConnectionStatus)
 
 	payload := resp.DataString()
 	assert.NotContains(t, payload, awsFixtureRoleARN)
@@ -329,7 +323,7 @@ func TestAWSConnector_RBAC(t *testing.T) {
 			"id": orgID,
 		}, &listed)
 		require.NoError(t, err)
-		assert.Equal(t, "DISCONNECTED", connectorStatus(t, listed, connectorID))
+		requireListedConnector(t, listed, connectorID)
 	})
 }
 

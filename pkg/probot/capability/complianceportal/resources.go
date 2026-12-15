@@ -113,7 +113,12 @@ func loadResources(
 				return nil, nil, nil, fmt.Errorf("cannot load audit: %w", err)
 			}
 
-			if audit.ReportFileID == nil {
+			var reportLinks coredata.AuditReportFiles
+			if err := reportLinks.LoadByAuditID(ctx, conn, scope, audit.ID); err != nil {
+				return nil, nil, nil, fmt.Errorf("cannot load audit report files: %w", err)
+			}
+
+			if len(reportLinks) == 0 {
 				continue
 			}
 
@@ -139,25 +144,35 @@ func loadResources(
 				names = frameworkNamesInLinkOrder(frameworkIDs, frameworks)
 			}
 
-			title := strings.Join(names, ", ")
+			baseTitle := strings.Join(names, ", ")
 			if audit.Name != nil && *audit.Name != "" {
-				if title != "" {
-					title += " - "
+				if baseTitle != "" {
+					baseTitle += " - "
 				}
 
-				title += *audit.Name
+				baseTitle += *audit.Name
 			}
 
-			if title == "" && audit.ReportFileID != nil {
-				var reportFile coredata.File
-
-				if err := reportFile.LoadByID(ctx, conn, scope, *audit.ReportFileID); err != nil {
-					if !errors.Is(err, coredata.ErrResourceNotFound) {
-						return nil, nil, nil, fmt.Errorf("cannot load audit report file: %w", err)
-					}
-				} else {
-					title = reportFile.FileName
+			representative := reportLinks[0]
+			for _, reportLink := range reportLinks[1:] {
+				if reportLink.CreatedAt.Before(representative.CreatedAt) ||
+					(reportLink.CreatedAt.Equal(representative.CreatedAt) &&
+						reportLink.FileID.String() < representative.FileID.String()) {
+					representative = reportLink
 				}
+			}
+
+			representativeFileID := representative.FileID
+
+			title := baseTitle
+			if title == "" {
+				var reportFile coredata.File
+				if err := reportFile.LoadByID(ctx, conn, scope, representativeFileID); err != nil &&
+					!errors.Is(err, coredata.ErrResourceNotFound) {
+					return nil, nil, nil, fmt.Errorf("cannot load audit report file: %w", err)
+				}
+
+				title = reportFile.FileName
 			}
 
 			if title == "" {
@@ -167,7 +182,7 @@ func loadResources(
 			reports = append(
 				reports,
 				messageReport{
-					ID:      audit.ReportFileID.String(),
+					ID:      representativeFileID.String(),
 					Title:   title,
 					AuditID: audit.ID.String(),
 					Status:  access.Status.String(),

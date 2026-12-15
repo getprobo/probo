@@ -24,12 +24,12 @@ import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
 import * as updateOp from './update.operation';
 import * as deleteOp from './delete.operation';
+import * as exportPdfOp from './exportPdf.operation';
 import * as archiveOp from './archive.operation';
 import * as unarchiveOp from './unarchive.operation';
 import * as getVersionOp from './getVersion.operation';
 import * as getLatestPublishedVersionIdOp from './getLatestPublishedVersionId.operation';
-import * as getAllVersionsOp from './getAllVersions.operation';
-import * as updateVersionOp from './updateVersion.operation';
+import * as getHistoryOp from './getHistory.operation';
 import * as publishOp from './publish.operation';
 import * as voidApprovalOp from './voidApproval.operation';
 import * as getSignatureOp from './getSignature.operation';
@@ -80,6 +80,12 @@ export const description: INodeProperties[] = [
 				action: 'Delete a document',
 			},
 			{
+				name: 'Export PDF',
+				value: 'exportPdf',
+				description: 'Export a document as a PDF',
+				action: 'Export a document as a PDF',
+			},
+			{
 				name: 'Get',
 				value: 'get',
 				description: 'Get a document',
@@ -96,6 +102,12 @@ export const description: INodeProperties[] = [
 				value: 'getApprovalQuorum',
 				description: 'Get an approval quorum',
 				action: 'Get an approval quorum',
+			},
+			{
+				name: 'Get History',
+				value: 'getHistory',
+				description: 'Get the history of a document, where a version is a tag on a revision',
+				action: 'Get the history of a document',
 			},
 			{
 				name: 'Get Latest Published Version ID',
@@ -126,12 +138,6 @@ export const description: INodeProperties[] = [
 				value: 'getAllSignatures',
 				description: 'Get many signatures for a document version',
 				action: 'Get many document version signatures',
-			},
-			{
-				name: 'Get Many Versions',
-				value: 'getAllVersions',
-				description: 'Get many versions of a document',
-				action: 'Get many document versions',
 			},
 			{
 				name: 'Get Pending Approvals',
@@ -182,12 +188,6 @@ export const description: INodeProperties[] = [
 				action: 'Update a document',
 			},
 			{
-				name: 'Update Version',
-				value: 'updateVersion',
-				description: 'Update a draft document version',
-				action: 'Update a document version',
-			},
-			{
 				name: 'Void Approval',
 				value: 'voidApproval',
 				description: 'Void a pending approval request',
@@ -201,12 +201,12 @@ export const description: INodeProperties[] = [
 	...getAllOp.description,
 	...updateOp.description,
 	...deleteOp.description,
+	...exportPdfOp.description,
 	...archiveOp.description,
 	...unarchiveOp.description,
 	...getVersionOp.description,
 	...getLatestPublishedVersionIdOp.description,
-	...getAllVersionsOp.description,
-	...updateVersionOp.description,
+	...getHistoryOp.description,
 	...publishOp.description,
 	...voidApprovalOp.description,
 	...getSignatureOp.description,
@@ -227,12 +227,12 @@ export {
 	getAllOp as getAll,
 	updateOp as update,
 	deleteOp as delete,
+	exportPdfOp as exportPdf,
 	archiveOp as archive,
 	unarchiveOp as unarchive,
 	getVersionOp as getVersion,
 	getLatestPublishedVersionIdOp as getLatestPublishedVersionId,
-	getAllVersionsOp as getAllVersions,
-	updateVersionOp as updateVersion,
+	getHistoryOp as getHistory,
 	publishOp as publish,
 	voidApprovalOp as voidApproval,
 	getSignatureOp as getSignature,

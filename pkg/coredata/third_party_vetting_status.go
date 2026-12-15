@@ -42,15 +42,6 @@ var (
 	_ encoding.TextUnmarshaler = (*ThirdPartyVettingStatus)(nil)
 )
 
-func ThirdPartyVettingStatuses() []ThirdPartyVettingStatus {
-	return []ThirdPartyVettingStatus{
-		ThirdPartyVettingStatusPending,
-		ThirdPartyVettingStatusProcessing,
-		ThirdPartyVettingStatusCompleted,
-		ThirdPartyVettingStatusFailed,
-	}
-}
-
 func (v ThirdPartyVettingStatus) IsValid() bool {
 	switch v {
 	case

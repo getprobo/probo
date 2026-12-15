@@ -49,16 +49,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CompliancePortalAccessResourceStatusFilter)(nil)
 )
 
-func CompliancePortalAccessResourceStatusFilters() []CompliancePortalAccessResourceStatusFilter {
-	return []CompliancePortalAccessResourceStatusFilter{
-		CompliancePortalAccessResourceStatusFilterRequested,
-		CompliancePortalAccessResourceStatusFilterGranted,
-		CompliancePortalAccessResourceStatusFilterRejected,
-		CompliancePortalAccessResourceStatusFilterRevoked,
-		CompliancePortalAccessResourceStatusFilterNone,
-	}
-}
-
 func (v CompliancePortalAccessResourceStatusFilter) IsValid() bool {
 	switch v {
 	case

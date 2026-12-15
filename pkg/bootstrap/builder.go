@@ -35,6 +35,14 @@ import (
 	"go.probo.inc/probo/pkg/probodconfig"
 )
 
+const (
+	// 24h and 90d. builder_test checks these against
+	// iam.DefaultAuditLogRetentionInterval and iam.DefaultAuditLogRetention.
+	// The binary does not import pkg/iam, which embeds email templates.
+	defaultAuditLogRetentionInterval = 24 * 60 * 60
+	defaultAuditLogRetention         = 90 * 24 * 60 * 60
+)
+
 // connectorEndpointFields are the field segments buildConnectorEndpoints reads
 // off PROBOD_CONNECTOR_<PROVIDER>_ENDPOINT_<FIELD>. checkConnectorEndpointEnvTypos
 // keys off the same list so the two never drift apart.
@@ -100,7 +108,12 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 		return nil, fmt.Errorf("cannot parse PROBOD_TRUST_CENTER_TLS_MODE: %w", err)
 	}
 
-	rateLimit, err := b.rateLimit()
+	rateLimit, err := b.rateLimitConfig("PROBOD_API_GRAPHQL_RATE_LIMIT")
+	if err != nil {
+		return nil, err
+	}
+
+	httpRateLimit, err := b.rateLimitConfig("PROBOD_API_RATE_LIMIT")
 	if err != nil {
 		return nil, err
 	}
@@ -111,6 +124,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 				Addr: b.resolver.getEnvOrDefault("PROBOD_METRICS_ADDR", "localhost:8081"),
 			},
 			Tracing: probodconfig.TracingConfig{
+				Enabled:       b.resolver.getEnvBoolOrDefault("PROBOD_TRACING_ENABLED", true),
 				Addr:          b.resolver.getEnvOrDefault("PROBOD_TRACING_ADDR", "localhost:4318"),
 				MaxBatchSize:  b.resolver.getEnvIntOrDefault("PROBOD_TRACING_MAX_BATCH_SIZE", 512),
 				BatchTimeout:  b.resolver.getEnvIntOrDefault("PROBOD_TRACING_BATCH_TIMEOUT", 5),
@@ -131,6 +145,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 					AllowedOrigins: b.parseOriginsList(b.resolver.getEnv("PROBOD_API_CORS_ALLOWED_ORIGINS")),
 				},
 				ExtraHeaderFields: nil,
+				RateLimit:         httpRateLimit,
 				GraphQL: probodconfig.GraphQLConfig{
 					ParserTokenLimit:  b.resolver.getEnvIntOrDefault("PROBOD_API_GRAPHQL_PARSER_TOKEN_LIMIT", 15000),
 					ComplexityLimit:   b.resolver.getEnvIntOrDefault("PROBOD_API_GRAPHQL_COMPLEXITY_LIMIT", 2000),
@@ -289,6 +304,16 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 			TaskRecurrence: probodconfig.TaskRecurrenceConfig{
 				Interval: b.resolver.getEnvIntOrDefault("PROBOD_TASK_RECURRENCE_INTERVAL", 300),
 			},
+			AuditLogRetention: probodconfig.AuditLogRetentionConfig{
+				Interval: b.resolver.getEnvIntOrDefault(
+					"PROBOD_AUDIT_LOG_RETENTION_INTERVAL",
+					defaultAuditLogRetentionInterval,
+				),
+				Retention: b.resolver.getEnvIntOrDefault(
+					"PROBOD_AUDIT_LOG_RETENTION",
+					defaultAuditLogRetention,
+				),
+			},
 			Agents: func() probodconfig.AgentsConfig {
 				defaultProvider := b.resolver.getEnvOrDefault("PROBOD_AGENT_DEFAULT_PROVIDER", "openai")
 
@@ -296,9 +321,12 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 					Providers: b.buildLLMProviders(),
 					Default: probodconfig.LLMAgentConfig{
 						Provider:    defaultProvider,
-						ModelName:   b.resolver.getEnvOrDefault("PROBOD_AGENT_DEFAULT_MODEL_NAME", "gpt-4o"),
+						ModelName:   b.resolver.getEnvOrDefault("PROBOD_AGENT_DEFAULT_MODEL_NAME", "gpt-6.2-sol"),
 						Temperature: new(b.resolver.getEnvFloatOrDefault("PROBOD_AGENT_DEFAULT_TEMPERATURE", 0.1)),
-						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_DEFAULT_MAX_TOKENS", 4096)),
+						// Reasoning tokens count against max_tokens; OpenAI
+						// advises reserving at least 25,000 for reasoning
+						// and the answer.
+						MaxTokens: new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_DEFAULT_MAX_TOKENS", 32768)),
 					},
 					Probo: probodconfig.LLMAgentConfig{
 						Provider:    b.resolver.getEnvOrDefault("PROBOD_AGENT_PROBO_PROVIDER", ""),
@@ -326,7 +354,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 						// models whose reasoning tokens count against
 						// max_tokens; too small a budget truncates the JSON.
 						Temperature: b.resolver.getEnvFloatPtr("PROBOD_AGENT_TRACKER_MAPPING_TEMPERATURE"),
-						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_TRACKER_MAPPING_MAX_TOKENS", 4096)),
+						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_TRACKER_MAPPING_MAX_TOKENS", 32768)),
 					},
 					TrackerEnrichment: probodconfig.LLMAgentConfig{
 						Provider:  b.resolver.getEnvOrDefault("PROBOD_AGENT_TRACKER_ENRICHMENT_PROVIDER", ""),
@@ -334,7 +362,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 						// See the tracker-mapping note: keep ample headroom so
 						// reasoning models do not truncate the structured JSON.
 						Temperature: b.resolver.getEnvFloatPtr("PROBOD_AGENT_TRACKER_ENRICHMENT_TEMPERATURE"),
-						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_TRACKER_ENRICHMENT_MAX_TOKENS", 4096)),
+						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_TRACKER_ENRICHMENT_MAX_TOKENS", 32768)),
 					},
 					CommonThirdPartyEnrichment: probodconfig.LLMAgentConfig{
 						Provider:  b.resolver.getEnvOrDefault("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_PROVIDER", ""),
@@ -343,7 +371,7 @@ func (b *Builder) Build() (*probodconfig.FullConfig, error) {
 						// output; the budget must leave headroom for reasoning
 						// models whose reasoning tokens count against max_tokens.
 						Temperature: b.resolver.getEnvFloatPtr("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_TEMPERATURE"),
-						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_MAX_TOKENS", 8192)),
+						MaxTokens:   new(b.resolver.getEnvIntOrDefault("PROBOD_AGENT_COMMON_THIRD_PARTY_ENRICHMENT_MAX_TOKENS", 32768)),
 					},
 					Slackbot: probodconfig.LLMAgentConfig{
 						Provider:    b.resolver.getEnvOrDefault("PROBOD_AGENT_SLACKBOT_PROVIDER", ""),
@@ -1184,15 +1212,15 @@ func (b *Builder) checkConnectorEndpointEnvTypos(known map[string]bool) error {
 	return nil
 }
 
-func (b *Builder) rateLimit() (probodconfig.GraphQLRateLimitConfig, error) {
-	raw := b.resolver.getEnv("PROBOD_API_GRAPHQL_RATE_LIMIT")
+func (b *Builder) rateLimitConfig(envName string) (probodconfig.RateLimitConfig, error) {
+	raw := b.resolver.getEnv(envName)
 	if raw == "" {
-		return probodconfig.GraphQLRateLimitConfig{}, nil
+		return probodconfig.RateLimitConfig{}, nil
 	}
 
-	var cfg probodconfig.GraphQLRateLimitConfig
+	var cfg probodconfig.RateLimitConfig
 	if err := json.Unmarshal([]byte(raw), &cfg); err != nil {
-		return probodconfig.GraphQLRateLimitConfig{}, fmt.Errorf("cannot parse PROBOD_API_GRAPHQL_RATE_LIMIT: %w", err)
+		return probodconfig.RateLimitConfig{}, fmt.Errorf("cannot parse %s: %w", envName, err)
 	}
 
 	return cfg, nil

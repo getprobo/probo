@@ -1219,10 +1219,37 @@ func (s *Service) LoadAccessToken(ctx context.Context, tokenValue string) (*core
 	}
 
 	if now.After(token.ExpiresAt) {
-		return nil, fmt.Errorf("access token expired")
+		return nil, ErrAccessTokenExpired
 	}
 
 	return &token, nil
+}
+
+// CheckAccessToken reports whether the access token is still usable: it
+// returns coredata.ErrResourceNotFound once the token is revoked, and
+// ErrAccessTokenExpired once it is expired.
+func (s *Service) CheckAccessToken(ctx context.Context, tokenID gid.GID) error {
+	var token coredata.OAuth2AccessToken
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			if err := token.LoadByID(ctx, conn, tokenID); err != nil {
+				return fmt.Errorf("cannot load access token: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return err
+	}
+
+	if time.Now().After(token.ExpiresAt) {
+		return ErrAccessTokenExpired
+	}
+
+	return nil
 }
 
 func (s *Service) IntrospectToken(

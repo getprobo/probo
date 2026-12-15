@@ -38,8 +38,6 @@ type (
 		OrganizationID    gid.GID   `db:"organization_id"`
 		CreatedAt         time.Time `db:"created_at"`
 	}
-
-	InternalControlThirdParties []*InternalControlThirdParty
 )
 
 // Upsert links an internal control to a third party. The organization_id stored in the

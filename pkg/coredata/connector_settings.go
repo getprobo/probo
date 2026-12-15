@@ -43,6 +43,8 @@ type (
 		DefaultTeamID        string `json:"default_team_id,omitempty"`
 		DefaultTeamName      string `json:"default_team_name,omitempty"`
 		DefaultTeamKey       string `json:"default_team_key,omitempty"`
+		DefaultProjectID     string `json:"default_project_id,omitempty"`
+		DefaultProjectName   string `json:"default_project_name,omitempty"`
 		LinearOrganizationID string `json:"linear_organization_id,omitempty"`
 		LinearAppActorID     string `json:"linear_app_actor_id,omitempty"`
 		ImportNewIssues      bool   `json:"import_new_issues,omitempty"`
@@ -273,6 +275,13 @@ type (
 	// it and the driver, name resolver and probe all resolve their host from
 	// it.
 	NewRelicConnectorSettings struct {
+		Region string `json:"region"`
+	}
+
+	// ElevenLabsConnectorSettings holds the data residency region of the
+	// workspace the API key belongs to. Empty means elevenlabs.io, which is
+	// how every connector created before the region existed reads.
+	ElevenLabsConnectorSettings struct {
 		Region string `json:"region"`
 	}
 

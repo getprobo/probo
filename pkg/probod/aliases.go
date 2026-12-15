@@ -35,6 +35,8 @@ type (
 	CorsConfig                         = probodconfig.CorsConfig
 	GraphQLConfig                      = probodconfig.GraphQLConfig
 	GraphQLRateLimitBudget             = probodconfig.GraphQLRateLimitBudget
+	RateLimitBudget                    = probodconfig.RateLimitBudget
+	RateLimitConfig                    = probodconfig.RateLimitConfig
 	ProxyProtocolConfig                = probodconfig.ProxyProtocolConfig
 	AuthConfig                         = probodconfig.AuthConfig
 	IdentityFederationConfig           = probodconfig.IdentityFederationConfig
@@ -70,6 +72,7 @@ type (
 	EmailNotificationConfig  = probodconfig.EmailNotificationConfig
 	WeeklyNotificationConfig = probodconfig.WeeklyNotificationConfig
 	TaskRecurrenceConfig     = probodconfig.TaskRecurrenceConfig
+	AuditLogRetentionConfig  = probodconfig.AuditLogRetentionConfig
 	OIDCProviderConfig       = probodconfig.OIDCProviderConfig
 	PgConfig                 = probodconfig.PgConfig
 	SAMLConfig               = probodconfig.SAMLConfig

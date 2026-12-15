@@ -36,7 +36,6 @@ query EvidenceView($id: ID!) {
     __typename
     ... on Evidence {
       id
-      size
       state
       type
       url
@@ -63,7 +62,6 @@ type viewResponse struct {
 	Node *struct {
 		Typename    string  `json:"__typename"`
 		ID          string  `json:"id"`
-		Size        int     `json:"size"`
 		State       string  `json:"state"`
 		Type        string  `json:"type"`
 		URL         string  `json:"url"`

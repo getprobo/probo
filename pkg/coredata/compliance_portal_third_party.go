@@ -127,37 +127,6 @@ ON CONFLICT (compliance_portal_id, third_party_id) DO NOTHING
 	return nil
 }
 
-func DeleteCompliancePortalThirdPartyByCompliancePortalIDAndThirdPartyID(
-	ctx context.Context,
-	conn pg.Tx,
-	scope Scoper,
-	compliancePortalID gid.GID,
-	thirdPartyID gid.GID,
-) error {
-	q := `
-DELETE FROM cp_third_parties
-WHERE
-	%s
-	AND compliance_portal_id = @compliance_portal_id
-	AND third_party_id = @third_party_id
-`
-
-	q = fmt.Sprintf(q, scope.SQLFragment())
-
-	args := pgx.StrictNamedArgs{
-		"compliance_portal_id": compliancePortalID,
-		"third_party_id":       thirdPartyID,
-	}
-	maps.Copy(args, scope.SQLArguments())
-
-	_, err := conn.Exec(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot delete trust center third party: %w", err)
-	}
-
-	return nil
-}
-
 func DeleteCompliancePortalThirdPartyByID(
 	ctx context.Context,
 	conn pg.Tx,

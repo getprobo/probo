@@ -24,6 +24,7 @@ import (
 	"context"
 	"errors"
 
+	"go.gearno.de/kit/log"
 	"go.gearno.de/x/ref"
 	"go.probo.inc/probo/pkg/collaboration"
 	"go.probo.inc/probo/pkg/coredata"
@@ -73,6 +74,8 @@ func (r *Resolver) documentReviewError(ctx context.Context, message string, err 
 		return probo.ErrDocumentSuggestionClosed
 	case errors.Is(err, probo.ErrDocumentCommentThreadResolved):
 		return probo.ErrDocumentCommentThreadResolved
+	case errors.Is(err, probo.ErrDocumentSuggestionThread):
+		return probo.ErrDocumentSuggestionThread
 	case errors.Is(err, probo.ErrInvalidDocumentAnchor):
 		return probo.ErrInvalidDocumentAnchor
 	case errors.Is(err, collaboration.ErrQuoteNotFound):
@@ -83,8 +86,6 @@ func (r *Resolver) documentReviewError(ctx context.Context, message string, err 
 		return collaboration.ErrSuggestionOverlaps
 	case errors.Is(err, collaboration.ErrSuggestionNotInDocument):
 		return collaboration.ErrSuggestionNotInDocument
-	case errors.Is(err, collaboration.ErrOpenSuggestions):
-		return collaboration.ErrOpenSuggestions
 	case errors.Is(err, collaboration.ErrDocumentCollaborationNotFound):
 		return collaboration.ErrDocumentCollaborationNotFound
 	}
@@ -145,12 +146,73 @@ func (r *Resolver) authorizeDocumentChange(
 	return r.Authorize(ctx, *target, action)
 }
 
-func changeDocumentParts(result *probo.DocumentChangeResult) (*types.Document, *types.DocumentSuggestion) {
+func (r *Resolver) changeDocumentParts(
+	ctx context.Context,
+	scope coredata.Scoper,
+	result *probo.DocumentChangeResult,
+) (*types.Document, *types.DocumentSuggestion, error) {
 	document := types.NewDocument(result.Document)
 
 	if result.Suggestion == nil {
-		return document, nil
+		return document, nil, nil
 	}
 
-	return document, types.NewDocumentSuggestion(result.Suggestion)
+	return document, r.changedDocumentSuggestion(ctx, scope, result.Suggestion), nil
+}
+
+// changedDocumentSuggestion runs after the change has committed. A failed
+// thread lookup must not fail the tool, or a client retry would apply the
+// change twice, so the thread id is left empty instead.
+func (r *Resolver) changedDocumentSuggestion(
+	ctx context.Context,
+	scope coredata.Scoper,
+	suggestion *coredata.DocumentSuggestion,
+) *types.DocumentSuggestion {
+	threadIDs, err := r.documentSuggestionThreadIDs(ctx, scope, []*coredata.DocumentSuggestion{suggestion})
+	if err != nil {
+		r.logger.ErrorCtx(
+			ctx,
+			"cannot load document suggestion thread",
+			log.String("suggestion_id", suggestion.ID.String()),
+			log.Error(err),
+		)
+	}
+
+	return types.NewDocumentSuggestion(suggestion, threadIDs[suggestion.ID])
+}
+
+func (r *Resolver) newDocumentSuggestion(
+	ctx context.Context,
+	scope coredata.Scoper,
+	suggestion *coredata.DocumentSuggestion,
+) (*types.DocumentSuggestion, error) {
+	threadIDs, err := r.documentSuggestionThreadIDs(ctx, scope, []*coredata.DocumentSuggestion{suggestion})
+	if err != nil {
+		return nil, err
+	}
+
+	return types.NewDocumentSuggestion(suggestion, threadIDs[suggestion.ID]), nil
+}
+
+func (r *Resolver) documentSuggestionThreadIDs(
+	ctx context.Context,
+	scope coredata.Scoper,
+	suggestions []*coredata.DocumentSuggestion,
+) (map[gid.GID]gid.GID, error) {
+	suggestionIDs := make([]gid.GID, len(suggestions))
+	for i, suggestion := range suggestions {
+		suggestionIDs[i] = suggestion.ID
+	}
+
+	threads, err := r.proboSvc.Documents.LoadCommentThreadsBySuggestionIDs(ctx, scope, suggestionIDs)
+	if err != nil {
+		return nil, r.documentReviewError(ctx, "cannot load document suggestion threads", err)
+	}
+
+	threadIDs := make(map[gid.GID]gid.GID, len(threads))
+	for _, thread := range threads {
+		threadIDs[*thread.SuggestionID] = thread.ID
+	}
+
+	return threadIDs, nil
 }

@@ -72,12 +72,6 @@ var (
 	_ encoding.TextUnmarshaler = (*AgentInputPurpose)(nil)
 )
 
-func AgentInputPurposes() []AgentInputPurpose {
-	return []AgentInputPurpose{
-		AgentInputPurposeUser,
-	}
-}
-
 func (v AgentInputPurpose) IsValid() bool {
 	switch v {
 	case AgentInputPurposeUser:
@@ -112,71 +106,92 @@ func (i *AgentInput) EnqueueIdempotently(
 	scope Scoper,
 ) (inserted bool, err error) {
 	q := `
-INSERT INTO agent_inputs (
-	id,
-	tenant_id,
-	organization_id,
-	agent_execution_id,
-	source,
-	source_event_id,
-	purpose,
-	identity_id,
-	message,
-	source_coordinates,
-	processed_at,
-	attempt_count,
-	max_attempts,
-	next_attempt_at,
-	last_error,
-	dead_lettered_at,
-	created_at,
-	updated_at
-) SELECT
-	@id,
-	@tenant_id,
-	@organization_id,
-	@agent_execution_id,
-	@source,
-	@source_event_id,
-	@purpose,
-	@identity_id,
-	@message,
-	@source_coordinates,
-	@processed_at,
-	@attempt_count,
-	@max_attempts,
-	@next_attempt_at,
-	@last_error,
-	@dead_lettered_at,
-	@created_at,
-	@updated_at
-FROM agent_executions
-WHERE
-	agent_executions.id = @agent_execution_id
-	AND agent_executions.tenant_id = @tenant_id
-	AND agent_executions.organization_id = @organization_id
-ON CONFLICT (tenant_id, organization_id, source, source_event_id)
-	WHERE source_event_id IS NOT NULL
-DO UPDATE SET
-	updated_at = agent_inputs.updated_at
-RETURNING
-	id,
-	organization_id,
-	agent_execution_id,
-	source,
-	source_event_id,
-	purpose,
-	identity_id,
-	message,
-	source_coordinates,
-	processed_at,
-	attempt_count,
-	max_attempts,
-	next_attempt_at,
-	last_error,
-	dead_lettered_at,
-	created_at,
-	updated_at
+WITH input AS (
+	INSERT INTO agent_inputs (
+		id,
+		tenant_id,
+		organization_id,
+		agent_execution_id,
+		source,
+		source_event_id,
+		purpose,
+		identity_id,
+		message,
+		source_coordinates,
+		processed_at,
+		attempt_count,
+		max_attempts,
+		next_attempt_at,
+		last_error,
+		dead_lettered_at,
+		created_at,
+		updated_at
+	) SELECT
+		@id,
+		@tenant_id,
+		@organization_id,
+		@agent_execution_id,
+		@source,
+		@source_event_id,
+		@purpose,
+		@identity_id,
+		@message,
+		@source_coordinates,
+		@processed_at,
+		@attempt_count,
+		@max_attempts,
+		@next_attempt_at,
+		@last_error,
+		@dead_lettered_at,
+		@created_at,
+		@updated_at
+	FROM agent_executions
+	WHERE
+		agent_executions.id = @agent_execution_id
+		AND agent_executions.tenant_id = @tenant_id
+		AND agent_executions.organization_id = @organization_id
+	ON CONFLICT (tenant_id, organization_id, source, source_event_id)
+		WHERE source_event_id IS NOT NULL
+	DO UPDATE SET
+		updated_at = agent_inputs.updated_at
+	RETURNING
+		id,
+		organization_id,
+		agent_execution_id,
+		source,
+		source_event_id,
+		purpose,
+		identity_id,
+		message,
+		source_coordinates,
+		processed_at,
+		attempt_count,
+		max_attempts,
+		next_attempt_at,
+		last_error,
+		dead_lettered_at,
+		created_at,
+		updated_at
+),
+-- A new input ends a stop's hold: the person spoke again. A replayed
+-- event finds its input, which this statement's snapshot already holds,
+-- and keeps the hold. An input queued while a stop is being written may
+-- stay held with the others: the two are concurrent, and either order
+-- is valid.
+released AS (
+	UPDATE agent_executions
+	SET inputs_held_at = NULL
+	FROM input
+	WHERE
+		agent_executions.id = input.agent_execution_id
+		AND agent_executions.inputs_held_at IS NOT NULL
+		AND NOT EXISTS (
+			SELECT 1
+			FROM agent_inputs AS existing
+			WHERE existing.id = input.id
+		)
+)
+SELECT * FROM input
 `
 
 	if i.MaxAttempts <= 0 {
@@ -502,6 +517,66 @@ WHERE
 	result, err := conn.Exec(ctx, q, args)
 	if err != nil {
 		return fmt.Errorf("cannot mark agent input processed: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrResourceNotFound
+	}
+
+	i.ProcessedAt = &now
+	i.NextAttemptAt = nil
+	i.LastError = nil
+	i.UpdatedAt = now
+
+	return nil
+}
+
+// MarkSteered marks a pending input processed without a lease: its
+// message went into the checkpoint of a run parked on approval, and the
+// caller holds that run's row lock. It refuses an input queued after
+// another pending one the parked turn does not hold, so the messages keep
+// their order.
+func (i *AgentInput) MarkSteered(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	now time.Time,
+) error {
+	q := `
+UPDATE agent_inputs
+SET
+	processed_at = @now,
+	next_attempt_at = NULL,
+	last_error = NULL,
+	updated_at = @now
+WHERE
+	%s
+	AND id = @id
+	AND processed_at IS NULL
+	AND dead_lettered_at IS NULL
+	AND NOT EXISTS (
+		SELECT 1
+		FROM agent_inputs AS older
+		JOIN agent_executions ON agent_executions.id = older.agent_execution_id
+		WHERE
+			older.agent_execution_id = agent_inputs.agent_execution_id
+			AND older.processed_at IS NULL
+			AND older.dead_lettered_at IS NULL
+			AND (older.created_at, older.id) < (agent_inputs.created_at, agent_inputs.id)
+			AND NOT older.id = ANY(agent_executions.processing_input_ids)
+	)
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+	args := pgx.StrictNamedArgs{
+		"id":  i.ID,
+		"now": now,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	result, err := conn.Exec(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot mark agent input steered: %w", err)
 	}
 
 	if result.RowsAffected() == 0 {

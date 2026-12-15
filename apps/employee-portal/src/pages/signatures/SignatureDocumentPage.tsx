@@ -49,12 +49,12 @@ export const signatureDocumentPageQuery = graphql`
         id
         title
         signed
-        latestVersion: versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
+        latestVersion: versions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) @required(action: THROW) {
           edges {
             node {
               id
-              consentText
-              signed
+              consentText @required(action: THROW)
+              signed @required(action: THROW)
             }
           }
         }
@@ -65,8 +65,8 @@ export const signatureDocumentPageQuery = graphql`
         first: $first
         filter: { signed: false }
         orderBy: { field: UPDATED_AT, direction: DESC }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
         pageInfo {
           hasNextPage
           endCursor

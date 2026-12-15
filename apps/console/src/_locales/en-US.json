@@ -81,7 +81,7 @@
     "actions": { "delete": "Delete", "updating": "Updating...", "update": "Update" }
   },
   "createDatumDialog": {
-    "breadcrumbs": { "data": "Data", "new": "New data" },
+    "breadcrumbs": { "data": "Data", "new": "New Data" },
     "fields": {
       "name": "Name",
       "classification": "Classification",
@@ -109,23 +109,6 @@
       "published": "Data list published successfully."
     }
   },
-  "documentLayout": {
-    "actions": { "publish": "Publish" },
-    "status": {
-      "generated": "Generated",
-      "published": "Published",
-      "pendingApproval": "Pending approval",
-      "draft": "Draft",
-      "rejected": "Rejected",
-      "voided": "Voided"
-    },
-    "tabs": {
-      "description": "Description",
-      "controls": "Controls",
-      "approvals": "Approvals",
-      "signatures": "Signatures"
-    }
-  },
   "documentsPage": {
     "pageTitle": "Documents",
     "title": "Documents",
@@ -134,21 +117,24 @@
     "tabs": { "active": "Active", "archived": "Archived" }
   },
   "createDocumentDialog": {
-    "breadcrumbs": { "documents": "Documents", "new": "New document" },
+    "breadcrumbs": { "documents": "Documents", "new": "New Document" },
     "fields": {
       "title": "Title",
       "titlePlaceholder": "Document title",
-      "approversPlaceholder": "Add approvers..."
+      "approversPlaceholder": "Add approvers...",
+      "startingVersionPlaceholder": "e.g. 3.2"
     },
     "properties": {
       "title": "Properties",
       "status": "Status",
       "type": "Type",
       "classification": "Classification",
-      "approvers": "Approvers"
+      "approvers": "Approvers",
+      "startingVersion": "Starting version"
     },
     "status": { "draft": "Draft" },
-    "validation": { "titleRequired": "Title is required" },
+    "validation": { "titleRequired": "Title is required",
+      "startingVersionFormat": "Use major.minor, for example 3.2" },
     "messages": { "successTitle": "Success", "created": "Document created successfully." },
     "errors": { "title": "Error", "create": "Failed to create document" },
     "actions": { "create": "Create document" }
@@ -162,62 +148,6 @@
     },
     "irreversible": "This action cannot be undone.",
     "actions": { "delete": "Delete" }
-  },
-  "documentActions": {
-    "messages": {
-      "successTitle": "Success",
-      "archived": "Document archived successfully.",
-      "unarchived": "Document unarchived successfully."
-    },
-    "errors": {
-      "title": "Error",
-      "archive": "Failed to archive document",
-      "unarchive": "Failed to unarchive document",
-      "generatePdf": "Failed to generate PDF"
-    },
-    "confirmations": {
-      "archive": "This will archive the document \"{{title}}\". It will no longer be editable."
-    },
-    "actions": {
-      "downloadPdf": "Download PDF",
-      "archive": "Archive",
-      "archiveDocument": "Archive document",
-      "unarchiveDocument": "Unarchive document",
-      "deleteDocument": "Delete document"
-    }
-  },
-  "documentDetails": {
-    "fields": {
-      "type": "Type",
-      "classification": "Classification",
-      "approvers": "Approvers",
-      "approversPlaceholder": "Add approvers...",
-      "version": "Version",
-      "lastModified": "Last modified",
-      "publishedDate": "Published date",
-      "archivedOn": "Archived on"
-    },
-    "documentTypes": {
-      "other": "Other",
-      "governance": "Governance",
-      "policy": "Policy",
-      "procedure": "Procedure",
-      "plan": "Plan",
-      "register": "Register",
-      "record": "Record",
-      "report": "Report",
-      "template": "Template",
-      "statement_of_applicability": "Statement of applicability"
-    },
-    "classifications": { "public": "Public", "internal": "Internal", "confidential": "Confidential", "secret": "Secret" },
-    "messages": {
-      "successTitle": "Success",
-      "typeUpdated": "Document type updated successfully",
-      "classificationUpdated": "Document classification updated successfully",
-      "approversUpdated": "Approvers updated successfully"
-    },
-    "errors": { "title": "Error", "updateType": "Failed to update document type", "updateClassification": "Failed to update document classification", "updateApprovers": "Failed to update approvers" },
-    "none": "None"
   },
   "documentList": {
     "filters": { "searchPlaceholder": "Search documents by title...", "allSources": "All sources", "allTypes": "All types", "allClassifications": "All classifications" },
@@ -252,165 +182,20 @@
     "confirmations": { "archive": "This will archive the document \"{{title}}\". It will no longer be editable." },
     "actions": { "archive": "Archive", "unarchive": "Unarchive", "delete": "Delete" }
   },
-  "documentTitleForm": {
-    "validation": { "titleRequired": "Title is required" },
-    "errors": { "title": "Error", "update": "Failed to update document" }
-  },
-  "documentVersionsDropdown": { "title": "Version history" },
-  "documentVersionsDropdownItem": {
-    "status": { "pendingApproval": "Pending approval", "rejected": "Rejected", "voided": "Voided" }
-  },
-  "publishDialog": {
-    "title": "Publish document",
-    "validation": { "changelogRequired": "Changelog is required" },
-    "messages": { "successTitle": "Success", "approvalRequested": "Approval requested successfully.", "published": "Document published successfully." },
-    "errors": { "title": "Error", "publish": "Failed to publish document" },
-    "fields": { "changelog": "Changelog", "changelogPlaceholder": "Describe what changed in this version...", "approvers": "Approvers", "approversPlaceholder": "Add approvers..." },
-    "approversDescription": "Approvers will receive an email and the document will be published as a major version once all have approved. Remove all approvers to publish directly as major.",
-    "actions": { "publishMinor": "Publish as minor", "requestApproval": "Request approval", "publishMajor": "Publish as major" }
-  },
   "publishDocumentsDialog": {
     "title": "Publish documents",
     "validation": { "changelogRequired": "Changelog is required" },
     "messages": { "successTitle": "Success", "published_one": "{{count}} document published", "published_other": "{{count}} documents published" },
     "errors": { "title": "Error", "publish": "Failed to publish documents" },
-    "warning": { "approval": "Publishing as major will request approval for documents that have default approvers configured. Approvers will receive an email notification.", "skipped": "Documents already published and pending approval will be skipped." },
-    "fields": { "changelog": "Changelog", "changelogPlaceholder": "Describe what changed in this version..." },
+    "warning": { "approval": "Documents with default approvers ask them for approval before publishing, whatever the version number. Approvers receive an email notification.", "skipped": "Documents already published and pending approval will be skipped." },
+    "fields": { "changelog": "Changelog", "requestApproval": "Request approval from the default approvers", "changelogPlaceholder": "Describe what changed in this version..." },
     "actions": { "publishMinor": "Publish as minor", "publish_one": "Publish {{count}} document", "publish_other": "Publish {{count}} documents" }
   },
   "signatureDocumentsDialog": {
-    "breadcrumbs": { "documents": "Documents", "requests": "Signature requests" },
+    "breadcrumbs": { "documents": "Documents", "requests": "Signature Requests" },
     "messages": { "created_one": "{{count}} signature request created", "created_other": "{{count}} signature requests created" },
     "errors": { "create": "Failed to create signature requests" },
     "actions": { "request": "Request signatures", "showMore": "Show {{count}} more" }
-  },
-  "documentApprovalsPage": {
-    "empty": "No approval request for this document.",
-    "previousRequests": "Previous approval requests",
-    "status": { "approved": "Approved", "rejected": "Rejected", "voided": "Voided", "pending": "Pending" }
-  },
-  "documentApprovalList": {
-    "confirmation": { "void": "This will void the current approval request and return the version to draft. This action cannot be undone." },
-    "status": { "pending": "Pending", "approved": "Approved", "rejected": "Rejected", "voided": "Voided" },
-    "actions": { "void": "Void approval", "cancel": "Cancel" },
-    "empty": "No approval decisions yet."
-  },
-  "documentApprovalListItem": {
-    "dates": { "requested": "Requested on {{date}}", "approved": "Approved on {{date}}", "rejected": "Rejected on {{date}}" },
-    "status": { "approved": "Approved", "rejected": "Rejected", "pending": "Pending", "voided": "Voided" },
-    "actions": { "review": "Review" }
-  },
-  "documentDescriptionPage": {
-    "loading": "Loading document...",
-    "messages": { "successTitle": "Success", "saved": "Content saved" },
-    "errors": { "title": "Error", "save": "Content not saved", "open": "Document could not be opened" },
-    "history": {
-      "open": "History",
-      "title": "Version history",
-      "close": "Close",
-      "restore": "Restore this version",
-      "empty": "No edits yet",
-      "loading": "Loading history...",
-      "loadMore": "Load more",
-      "unknownAuthor": "Unknown",
-      "restoreFailed": "Could not restore this version",
-      "today": "Today",
-      "yesterday": "Yesterday"
-    },
-    "presence": {
-      "label": "People editing this document",
-      "anonymous": "Collaborator",
-      "inactive": "{{name}} (inactive)",
-      "overflow": "{{count}} more people"
-    },
-    "review": {
-      "viewing": "Viewing",
-      "editing": "Editing",
-      "suggesting": "Suggesting",
-      "comment": "Comment",
-      "reply": "Reply",
-      "resolve": "Resolve",
-      "reopen": "Reopen",
-      "accept": "Accept",
-      "reject": "Reject",
-      "edit": "Edit",
-      "delete": "Delete",
-      "save": "Save",
-      "showResolved": "Show resolved",
-      "cancel": "Cancel",
-      "history": "Comments",
-      "resolvedEmpty": "No resolved comments",
-      "detached": "Detached from the text",
-      "commentPlaceholder": "Add a comment",
-      "replyPlaceholder": "Reply",
-      "suggestionBy": "Suggestion by {{name}}",
-      "commentFailed": "Could not add the comment",
-      "suggestionFailed": "Could not start the suggestion",
-      "suggestionUntracked": "This change cannot be suggested. Switch to editing to make it.",
-      "selectComment": "Select comment by {{name}}",
-      "selectSuggestion": "Select suggestion by {{name}}",
-      "addText": "Add: \"{{text}}\"",
-      "deleteText": "Delete: \"{{text}}\"",
-      "addRow": "Add row",
-      "addRowWithText": "Add row: with text \"{{text}}\"",
-      "addColumn": "Add column",
-      "addColumnWithText": "Add column: with text \"{{text}}\"",
-      "addTable": "Add table",
-      "addTableWithText": "Add table: with text \"{{text}}\"",
-      "deleteRow": "Delete row",
-      "deleteRowWithText": "Delete row: with text \"{{text}}\"",
-      "deleteColumn": "Delete column",
-      "deleteColumnWithText": "Delete column: with text \"{{text}}\"",
-      "deleteTable": "Delete table",
-      "deleteTableWithText": "Delete table: with text \"{{text}}\"",
-      "format": "Format: {{styles}}",
-      "formatRemove": "Format: remove {{styles}}",
-      "styleBold": "bold",
-      "styleItalic": "italic",
-      "styleUnderline": "underline",
-      "styleStrike": "strikethrough",
-      "styleCode": "code",
-      "styleLink": "link",
-      "formatHeading": "Format: Heading {{level}}",
-      "formatParagraph": "Format: normal text",
-      "formatQuote": "Format: quote",
-      "formatCode": "Format: code",
-      "listAdd": "Format list: add to list",
-      "listRemove": "Format list: remove from list",
-      "listNest": "Format list: nest",
-      "listUnnest": "Format list: unnest",
-      "checkTask": "Check task",
-      "uncheckTask": "Uncheck task",
-      "addDivider": "Add divider",
-      "deleteDivider": "Delete divider",
-      "addImage": "Add image",
-      "deleteImage": "Delete image",
-      "addFile": "Add file",
-      "addFileNamed": "Add file: \"{{name}}\"",
-      "deleteFile": "Delete file",
-      "deleteFileNamed": "Delete file: \"{{name}}\"",
-      "addMention": "Add mention",
-      "addMentionNamed": "Add mention: \"{{name}}\"",
-      "deleteMention": "Delete mention",
-      "deleteMentionNamed": "Delete mention: \"{{name}}\""
-    }
-  },
-  "documentSignaturesPage": {
-    "empty": "This document has not been published.",
-    "filter": { "label": "Filter by state:" },
-    "states": { "requested": "Requested", "signed": "Signed" }
-  },
-  "documentSignatureListItem": {
-    "dates": { "signed": "Signed on {{date}}", "requested": "Requested on {{date}}" },
-    "messages": { "cancelled": "Request cancelled successfully" },
-    "errors": { "cancel": "Failed to cancel signature request" },
-    "status": { "signed": "Signed" },
-    "actions": { "cancel": "Cancel request" }
-  },
-  "documentSignaturePlaceholder": {
-    "messages": { "sent": "Signature request sent successfully" },
-    "errors": { "send": "Failed to send signature request" },
-    "actions": { "request": "Request signature" }
   },
   "findingDetails": {
     "kinds": { "minor_nonconformity": "Minor nonconformity", "major_nonconformity": "Major nonconformity", "observation": "Observation", "exception": "Exception" },
@@ -530,6 +315,19 @@
     "unassigned": "Unassigned",
     "none": "None"
   },
+  "addToCalendarButton": {
+    "trigger": "Add to calendar",
+    "providers": {
+      "google": "Google",
+      "apple": "Apple",
+      "office365": "Office 365",
+      "outlook": "Outlook"
+    },
+    "downloadIcal": "Download iCal",
+    "copyWebcalUrl": "Copy subscription link (WebCal)",
+    "feedCopied": "Calendar subscription link copied",
+    "feedCopyFailed": "Failed to copy calendar subscription link"
+  },
   "linkedAuditsCard": {
     "title": "Audits",
     "columns": {
@@ -616,23 +414,6 @@
       "close": "Close",
       "link": "Link",
       "unlink": "Unlink"
-    }
-  },
-  "pdfDownloadDialog": {
-    "title": "Download PDF Options",
-    "includeSignatures": {
-      "label": "Include signatures",
-      "description": "Show signature information and approval details in the PDF"
-    },
-    "watermark": {
-      "label": "Add watermark",
-      "description": "Add a watermark with the document classification, custom text, and a timestamp",
-      "textLabel": "Watermark text",
-      "textPlaceholder": "Enter watermark text"
-    },
-    "actions": {
-      "download": "Download PDF",
-      "downloading": "Downloading..."
     }
   },
   "controlMaturityLevelOptions": {
@@ -1141,7 +922,43 @@
       "attachFiles": "Attach files",
       "mentionMembers": "Mention a member",
       "mentionLoading": "Searching…",
-      "mentionNoResults": "No members found"
+      "mentionNoResults": "No members found",
+      "slashNoResults": "No results",
+      "toolbar": {
+        "label": "Formatting",
+        "blockType": "Style",
+        "blocks": {
+          "paragraph": "Text",
+          "heading1": "Heading 1",
+          "heading2": "Heading 2",
+          "heading3": "Heading 3",
+          "heading4": "Heading 4",
+          "bulletList": "Bullet list",
+          "orderedList": "Numbered list",
+          "taskList": "Task list",
+          "codeBlock": "Code block",
+          "blockquote": "Quote"
+        },
+        "styles": {
+          "bold": "Bold",
+          "italic": "Italic",
+          "underline": "Underline",
+          "strike": "Strikethrough",
+          "code": "Code"
+        },
+        "link": "Link",
+        "linkUrl": "Link address",
+        "openLink": "Open link in a new tab",
+        "removeLink": "Remove link",
+        "insert": "Insert",
+        "inserts": {
+          "mermaid": "Mermaid diagram",
+          "divider": "Divider",
+          "table": "Table",
+          "image": "Image",
+          "file": "File"
+        }
+      }
     },
     "documentClassification": {
       "public": "Public",
@@ -1238,7 +1055,7 @@
     "error": "Error",
     "success": "Success",
     "create": "Create",
-    "actions": { "back": "Back", "close": "Close", "continue": "Continue", "copy": "Copy", "tryAgain": "Try again" },
+    "actions": { "back": "Back", "cancel": "Cancel", "close": "Close", "continue": "Continue", "copy": "Copy", "loadMore": "Load more", "moreActions": "More actions", "tryAgain": "Try again" },
     "messages": { "copied": "Copied", "copiedToClipboard": "Copied to clipboard" }
   },
   "mutation": {
@@ -1458,7 +1275,7 @@
   },
   "newOAuthTokenPage": {
     "pageTitle": "New OAuth token",
-    "breadcrumb": "New token",
+    "breadcrumb": "New Token",
     "title": "New OAuth token",
     "description": "Create a bearer token with scoped access to the Probo API.",
     "messages": { "created": "OAuth token created successfully." },
@@ -1491,10 +1308,8 @@
   "newOrganizationPage": {
     "title": "Create Organization",
     "description": "Create a new organization to manage your compliance and security needs.",
-    "details": "Organization Details",
-    "detailsDescription": "Enter the basic information about your organization.",
     "messages": { "created": "Organization has been created successfully" },
-    "errors": { "nameRequired": "Name is required", "create": "Failed to create organization" },
+    "errors": { "create": "Failed to create organization" },
     "fields": { "name": "Organization name", "nameHelp": "The name of your organization as it will appear throughout the platform." },
     "actions": { "back": "Back", "create": "Create Organization" }
   },
@@ -1510,8 +1325,8 @@
   "nav": {
     "products": "Products",
     "help": "Help",
-    "switchToDarkMode": "Switch to dark mode",
-    "switchToLightMode": "Switch to light mode",
+    "switchToDarkMode": "Switch to Dark Mode",
+    "switchToLightMode": "Switch to Light Mode",
     "spotlight": {
       "title": "Search",
       "placeholder": "Search pages and resources…",
@@ -1519,10 +1334,10 @@
       "open": "Open",
       "close": "Close",
       "types": {
-        "AiSystem": "AI system",
+        "AiSystem": "AI System",
         "Asset": "Asset",
         "Audit": "Audit",
-        "BusinessFunction": "Business function",
+        "BusinessFunction": "Business Function",
         "Control": "Control",
         "DataProtectionImpactAssessment": "DPIA",
         "Datum": "Data",
@@ -1530,15 +1345,15 @@
         "Document": "Document",
         "Finding": "Finding",
         "Framework": "Framework",
-        "InternalControl": "Internal control",
+        "InternalControl": "Internal Control",
         "Obligation": "Obligation",
-        "ProcessingActivity": "Processing activity",
-        "RightsRequest": "Rights request",
+        "ProcessingActivity": "Processing Activity",
+        "RightsRequest": "Rights Request",
         "Risk": "Risk",
-        "RiskAnalysis": "Risk analysis",
-        "StatementOfApplicability": "Statement of applicability",
+        "RiskAnalysis": "Risk Analysis",
+        "StatementOfApplicability": "Statement of Applicability",
         "Task": "Task",
-        "ThirdParty": "Third party",
+        "ThirdParty": "Third Party",
         "TransferImpactAssessment": "TIA"
       }
     },
@@ -1558,10 +1373,10 @@
     "context": "Context",
     "webhooks": "Webhooks",
     "slackBot": "SlackBot",
-    "taskSynchronization": "Task synchronization",
+    "taskSynchronization": "Task Synchronization",
     "integrations": "INTEGRATIONS",
     "tasks": "Tasks",
-    "internalControls": "Internal controls",
+    "internalControls": "Internal Controls",
     "risks": "Risks",
     "allRisks": "All Risks",
     "riskAnalyses": "Risk Analyses",
@@ -1573,7 +1388,7 @@
     "scim": "SCIM",
     "auditLog": "Audit Log",
     "allThirdParties": "All Third Parties",
-    "thirdParties": "Third parties",
+    "thirdParties": "Third Parties",
     "thirdPartyCompliance": "Compliance",
     "thirdPartyRisk": "Risk",
     "thirdPartyProfile": "Profile",
@@ -1581,9 +1396,9 @@
     "thirdPartyAssurance": "Assurance",
     "thirdPartyAgreements": "Agreements",
     "thirdPartyServices": "Services",
-    "thirdPartySupplyChain": "Supply chain",
-    "thirdPartyRisks": "Risk assessments",
-    "thirdPartyInternalControls": "Internal controls",
+    "thirdPartySupplyChain": "Supply Chain",
+    "thirdPartyRisks": "Risk Assessments",
+    "thirdPartyInternalControls": "Internal Controls",
     "documents": "Documents",
     "assets": "Assets",
     "devices": "Devices",
@@ -1626,23 +1441,23 @@
     "cookieBannersTCF": "TCF",
     "workspaceSettings": "Workspace",
     "cookieBannerSwitcher": {
-      "label": "Cookie banner",
+      "label": "Cookie Banner",
       "select": "Select Banner",
       "new": "New Banner",
-      "create": "New cookie banner",
+      "create": "New Cookie Banner",
       "empty": "No cookie banners",
       "loading": "Loading…",
       "showMore": "Show more"
     },
     "thirdPartySwitcher": {
-      "label": "Third party",
+      "label": "Third Party",
       "select": "Select Third Party",
       "create": "New Third Party",
       "empty": "No third parties",
       "loading": "Loading…"
     },
     "compliancePortalSwitcher": {
-      "label": "Compliance portal",
+      "label": "Compliance Portal",
       "new": "New Portal",
       "create": "New Portal",
       "empty": "No compliance portals",
@@ -2234,9 +2049,10 @@
     "description": "Select approvers to request approval before publishing, or publish directly without approvers.",
     "fields": {
       "approvers": "Approvers",
-      "approversPlaceholder": "Add approvers..."
+      "approversDescription": "Choose the people who must approve this version, or leave the list empty to publish directly."
     },
     "actions": {
+      "cancel": "Cancel",
       "publishMinor": "Publish as minor",
       "requestApproval": "Request approval",
       "publish": "Publish"
@@ -2247,6 +2063,10 @@
       "approvalRequested": "Approval requested successfully."
     }
   },
+  "approversField": {
+    "add": "Add approver",
+    "remove": "Remove {{name}}"
+  },
   "publishAiSystemListDialog": {
     "title": "Publish AI Systems",
     "errors": {
@@ -2256,41 +2076,52 @@
       "published": "AI systems list published successfully."
     }
   },
-  "createAssetDialog": {
-    "breadcrumb": { "assets": "Assets", "newAsset": "New Asset" },
-    "validation": { "nameRequired": "Name is required", "amountRequired": "Amount is required", "ownerRequired": "Owner is required", "dataTypesStoredRequired": "Data types stored is required" },
-    "fields": { "name": "Name", "amount": "Amount", "assetType": "Asset Type", "dataTypesStored": "Data Types Stored", "owner": "Owner", "thirdParties": "Third parties" },
-    "assetTypes": { "physical": "Physical", "virtual": "Virtual" },
-    "actions": { "create": "Create" }
-  },
-  "publishAssetListDialog": {
-    "title": "Publish Asset List",
-    "errors": {
-      "publish": "Failed to publish asset list"
-    },
-    "messages": {
-      "published": "Asset list published successfully."
-    }
-  },
   "auditDetailsPage": {
     "errors": { "update": "Failed to update audit" },
     "messages": { "success": "Success", "error": "Error", "updated": "Audit updated successfully" },
     "deleteReportConfirmation": "This will permanently delete the audit report \"{{name}}\". This action cannot be undone.",
     "states": { "to_book": "To book", "audit_booked": "Audit booked", "not_started": "Not Started", "in_progress": "In Progress", "completed": "Completed", "rejected": "Rejected", "outdated": "Outdated" },
-    "fields": { "name": "Name", "namePlaceholder": "Audit name", "firm": "Audit firm", "firmPlaceholder": "Audit firm", "state": "State", "validFrom": "Valid From", "validUntil": "Valid Until", "auditStartDate": "Audit Start Date", "auditEndDate": "Audit End Date" },
+    "fields": { "program": "Program", "programLoading": "Loading...", "programOpen": "Open {{name}}", "programRole": "Role in program", "programRolePlaceholder": "e.g. Surveillance 1", "name": "Name", "namePlaceholder": "Audit name", "firm": "Audit firm", "firmPlaceholder": "Audit firm", "state": "State", "validFrom": "Valid From", "validUntil": "Valid Until", "auditStartDate": "Audit Start Date", "auditEndDate": "Audit End Date" },
     "frameworks": { "title": "Frameworks", "empty": "No frameworks linked.", "addPlaceholder": "Link a framework", "unlink": "Unlink", "linked": "Framework linked", "unlinked": "Framework unlinked", "linkError": "Failed to link framework", "unlinkError": "Failed to unlink framework", "retry": "Retry" },
     "actions": { "delete": "Delete", "update": "Update", "updating": "Updating...", "download": "Download" },
-    "report": { "title": "Audit Report", "uploaded": "Uploaded {{date}}", "uploadDescription": "Upload the final audit report document (PDF recommended)", "dropzoneDescription": "Only PDF up to 25MB are allowed" }
+    "report": {
+      "title": "Audit Reports",
+      "uploaded": "Uploaded {{date}}",
+      "uploadDescription": "Upload one or more audit report documents (PDF recommended)",
+      "dropzoneDescription": "Only PDF up to 25MB are allowed",
+      "errors": {
+        "invalidFileType": "Only PDF files are supported.",
+        "fileTooLarge": "The file exceeds the 25MB size limit.",
+        "tooManyFiles": "Only one file can be uploaded at a time."
+      }
+    }
+  },
+  "auditProgramSelect": {
+    "placeholder": "Select a program",
+    "none": "No program",
+    "retry": "Retry"
   },
   "auditsPage": {
+    "tabs": {
+      "audits": "Audits",
+      "programs": "Programs"
+    },
+    "filters": {
+      "allPrograms": "All programs",
+      "filterByProgram": "Filter by audit program",
+      "loadingPrograms": "Loading programs…",
+      "unknownProgram": "Selected program"
+    },
     "title": "Audits",
     "description": "Manage your organization's compliance audits and their progress.",
+    "empty": "No audits yet.",
+    "emptyFiltered": "No audits found.",
     "errors": {
       "unsupportedFileType": { "title": "Unsupported file type", "description": "Only PDF files are supported." }
     },
     "dropzoneOverlay": "Drop a PDF to create an audit with a report",
-    "actions": { "addAudit": "Add audit", "delete": "Delete" },
-    "columns": { "name": "Name", "framework": "Frameworks", "state": "State", "auditPeriod": "Audit period", "validityPeriod": "Validity period", "report": "Report" },
+    "actions": { "addAudit": "Add audit", "delete": "Delete", "programs": "Programs" },
+    "columns": { "name": "Name", "framework": "Frameworks", "program": "Program", "state": "State", "auditPeriod": "Audit period", "validityPeriod": "Validity period", "report": "Report" },
     "states": { "to_book": "To book", "audit_booked": "Audit booked", "not_started": "Not Started", "in_progress": "In Progress", "completed": "Completed", "rejected": "Rejected", "outdated": "Outdated" },
     "row": {
       "untitled": "Untitled",
@@ -2311,9 +2142,10 @@
     "errors": { "create": "Failed to create audit" },
     "fileSize": "{{value}} MB",
     "loading": "Loading...",
-    "fields": { "framework": "Frameworks", "frameworkPlaceholder": "Select frameworks", "name": "Name", "namePlaceholder": "Audit name", "firm": "Audit firm", "firmPlaceholder": "Audit firm", "state": "State", "validFrom": "Valid From", "validUntil": "Valid Until", "auditStartDate": "Audit Start Date", "auditEndDate": "Audit End Date" },
+    "fields": { "program": "Program", "programRole": "Role in program", "programRolePlaceholder": "e.g. Surveillance 1", "framework": "Frameworks", "frameworkPlaceholder": "Select frameworks", "name": "Name", "namePlaceholder": "Audit name", "firm": "Audit firm", "firmPlaceholder": "Audit firm", "state": "State", "validFrom": "Valid From", "validUntil": "Valid Until", "auditStartDate": "Audit Start Date", "auditEndDate": "Audit End Date" },
     "states": { "to_book": "To book", "audit_booked": "Audit booked", "not_started": "Not Started", "in_progress": "In Progress", "completed": "Completed", "rejected": "Rejected", "outdated": "Outdated" },
-    "actions": { "create": "Create", "remove": "Remove {{name}}", "retry": "Retry" }
+    "actions": { "create": "Create", "remove": "Remove {{name}}", "retry": "Retry" },
+    "report": { "title": "Audit Report", "uploadDescription": "Upload the initial audit report document (PDF recommended)" }
   },
   "context": {
     "title": "Context",
@@ -2373,7 +2205,7 @@
     "actions": { "back": "Internal controls", "edit": "Edit", "delete": "Delete" },
     "states": { "implemented": "Implemented", "in_progress": "In Progress", "not_applicable": "Not Applicable", "not_started": "Not Started", "unknown": "Unknown", "not_implemented": "Not Implemented" },
     "implementationStatuses": { "not_implemented": "Not implemented", "in_progress": "In progress", "implemented": "Implemented", "operating": "Operating" },
-    "tabs": { "evidences": "Evidences", "tasks": "Tasks", "controls": "Controls", "risks": "Risks", "documents": "Documents", "thirdParties": "Third parties" }
+    "tabs": { "evidences": "Evidences", "tasks": "Tasks", "controls": "Controls", "risks": "Risks", "documents": "Documents", "thirdParties": "Third Parties" }
   },
   "internalControlsPage": {
     "title": "Internal controls",
@@ -2398,7 +2230,7 @@
     "actions": { "link": "Link", "unlink": "Unlink" }
   },
   "createEvidenceDialog": {
-    "breadcrumb": { "internalControlDetail": "Internal control details", "createEvidence": "Create Evidence" },
+    "breadcrumb": { "internalControlDetail": "Internal Control Details", "createEvidence": "Create Evidence" },
     "tabs": { "upload": "Upload", "link": "Link" },
     "messages": { "uploaded": "Evidence uploaded successfully", "created": "Evidence created successfully" },
     "errors": { "create": "Failed to create evidence" },
@@ -2431,7 +2263,7 @@
     "actions": { "download": "Download File" }
   },
   "internalControlFormDialog": {
-    "breadcrumb": { "internalControls": "Internal controls", "editInternalControl": "Edit internal control", "newInternalControl": "New internal control" },
+    "breadcrumb": { "internalControls": "Internal Controls", "editInternalControl": "Edit Internal Control", "newInternalControl": "New Internal Control" },
     "messages": { "created": "Internal control created successfully." },
     "errors": { "create": "Failed to create internal control" },
     "validation": { "nameRequired": "Name is required", "categoryRequired": "Category is required", "reviewerDistinct": "Reviewer must be a different person from the owner", "operatingIntervalRequired": "Enter how often the control runs" },
@@ -2614,7 +2446,7 @@
     "deleteConfirmationWithHistory_one": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This risk is still in the history of {{count}} analysis. Deleting it will remove that history.",
     "deleteConfirmationWithHistory_other": "This will permanently delete the risk {{referenceId}} \"{{name}}\". This risk is still in the history of {{count}} analyses. Deleting it will remove that history.",
     "actions": { "edit": "Edit", "delete": "Delete" },
-    "tabs": { "overview": "Overview", "internalControls": "Internal controls", "documents": "Documents", "controls": "Controls", "obligations": "Obligations", "scenarios": "Scenarios", "treatmentPlans": "Treatment Plans" }
+    "tabs": { "overview": "Overview", "internalControls": "Internal Controls", "documents": "Documents", "controls": "Controls", "obligations": "Obligations", "scenarios": "Scenarios", "mitigations": "Mitigations" }
   },
   "risksPage": {
     "description": "Risks are potential threats to your organization. Manage them by identifying, assessing, and implementing mitigation measures.",
@@ -2622,7 +2454,7 @@
     "columns": { "referenceId": "Reference ID", "name": "Risk name", "category": "Category", "treatment": "Treatment", "initialRisk": "Initial Risk", "residualRisk": "Residual Risk", "owner": "Owner" }
   },
   "riskOverviewPage": {
-    "emptyScores": "Scores are set on a treatment plan in a risk analysis.",
+    "emptyScores": "Scores are set on a mitigation in a risk analysis.",
     "fields": { "owner": "Owner", "treatment": "Treatment", "initialRiskScore": "Initial score", "residualRiskScore": "Residual score", "note": "Note" },
     "treatments": { "mitigated": "Mitigate", "accepted": "Accept", "transferred": "Transfer", "avoided": "Avoid", "unknown": "Unknown" }
   },
@@ -2657,11 +2489,8 @@
   "publishRiskAnalysisDialog": {
     "title": "Publish Risk Analysis",
     "description": "Select approvers to request approval before publishing, or publish directly without approvers.",
-    "fields": { "approvers": "Approvers" },
-    "placeholders": { "approvers": "Add approvers..." },
-    "messages": { "success": "Success", "error": "Error", "approvalRequested": "Approval requested successfully.", "published": "Risk analysis published successfully." },
-    "errors": { "publish": "Failed to publish risk analysis" },
-    "actions": { "publishMinor": "Publish as minor", "requestApproval": "Request approval", "publish": "Publish" }
+    "messages": { "published": "Risk analysis published successfully." },
+    "errors": { "publish": "Failed to publish risk analysis" }
   },
   "riskRow": {
     "messages": { "error": "Error" },
@@ -2687,9 +2516,9 @@
     "noDescription": "No description",
     "fields": { "period": "Period", "matrixSize": "Matrix size", "createdAt": "Created at", "description": "Description" },
     "diagrams": "Diagrams",
-    "treatmentPlans": "Risks and Treatment Plans",
+    "mitigations": "Risks and Mitigations",
     "emptyDiagrams": "No diagrams yet. Create a diagram to start defining nodes, processes, and threats.",
-    "tabs": { "diagrams": "Diagrams", "treatmentPlans": "Risks and Treatment Plans" }
+    "tabs": { "diagrams": "Diagrams", "mitigations": "Risks and Mitigations" }
   },
   "riskAnalysesPage": {
     "title": "Risk Analyses",
@@ -2798,8 +2627,8 @@
     "placeholders": { "process": "Select process", "name": "e.g. SQL injection", "category": "e.g. Confidentiality" },
     "actions": { "add": "Add" }
   },
-  "createTreatmentPlanDialog": {
-    "breadcrumb": { "treatmentPlans": "Risks and Treatment Plans", "new": "New treatment plan" },
+  "createMitigationDialog": {
+    "breadcrumb": { "mitigations": "Risks and Mitigations", "new": "New Mitigation" },
     "fields": {
       "risk": "Risk",
       "treatment": "Treatment",
@@ -2816,10 +2645,10 @@
     "properties": "Properties",
     "hint": "Only risks linked to a scenario on this analysis.",
     "emptyEligible": "Link a risk to a scenario on a diagram first.",
-    "actions": { "add": "Add treatment plan", "create": "Create treatment plan" }
+    "actions": { "add": "Add mitigation", "create": "Create mitigation" }
   },
-  "updateTreatmentPlanDialog": {
-    "breadcrumb": { "treatmentPlans": "Risks and Treatment Plans", "edit": "Edit treatment plan" },
+  "updateMitigationDialog": {
+    "breadcrumb": { "mitigations": "Risks and Mitigations", "edit": "Edit Mitigation" },
     "fields": {
       "risk": "Risk",
       "treatment": "Treatment",
@@ -2834,14 +2663,14 @@
     "placeholders": { "treatment": "Select a treatment" },
     "validation": { "ownerRequired": "Select an owner" },
     "properties": "Properties",
-    "actions": { "update": "Update treatment plan" }
+    "actions": { "update": "Update mitigation" }
   },
-  "riskAnalysisTreatmentPlansPage": {
+  "riskAnalysisMitigationsPage": {
     "columns": { "risk": "Risk", "category": "Category", "treatment": "Treatment", "owner": "Owner", "scores": "Inherent / Residual", "progress": "Progress" },
     "empty": "No risks are linked to a scenario on this analysis yet.",
     "emptyFilter": "No linked risks match this matrix cell.",
-    "unplannedWarning_one": "{{count}} linked risk has no treatment plan yet.",
-    "unplannedWarning_other": "{{count}} linked risks have no treatment plan yet.",
+    "unplannedWarning_one": "{{count}} linked risk has no mitigation yet.",
+    "unplannedWarning_other": "{{count}} linked risks have no mitigation yet.",
     "filter": "{{state}} · L{{likelihood}} × I{{impact}}",
     "asOf": "As of",
     "search": "Search risks",
@@ -2855,11 +2684,11 @@
     "cell": "{{count}} at likelihood {{likelihood}}, impact {{impact}}"
   },
   "linkedRiskListItem": {
-    "empty": "No treatment plan yet",
-    "actions": { "create": "Add plan" }
+    "empty": "No mitigation yet",
+    "actions": { "create": "Add mitigation" }
   },
-  "treatmentPlanListItem": {
-    "deleteConfirmation": "This will permanently delete the treatment plan for \"{{name}}\". This action cannot be undone.",
+  "mitigationListItem": {
+    "deleteConfirmation": "This will permanently delete the mitigation for \"{{name}}\". This action cannot be undone.",
     "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "progress": "{{done}}/{{total}}",
     "progressEmpty": "No internal controls",
@@ -2871,24 +2700,24 @@
       "collapse": "Hide internal controls"
     }
   },
-  "riskTreatmentPlansPage": {
+  "riskMitigationsPage": {
     "columns": { "analysis": "Risk analysis", "treatment": "Treatment", "owner": "Owner", "scores": "Inherent / Residual" },
-    "empty": "This risk has no treatment plans yet."
+    "empty": "This risk has no mitigations yet."
   },
-  "riskTreatmentPlanListItem": {
-    "deleteConfirmation": "This will permanently delete the treatment plan for \"{{name}}\". This action cannot be undone.",
+  "riskMitigationListItem": {
+    "deleteConfirmation": "This will permanently delete the mitigation for \"{{name}}\". This action cannot be undone.",
     "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "actions": { "internalControls": "Internal controls", "edit": "Edit", "delete": "Delete" }
   },
-  "treatmentPlanInternalControlList": {
+  "mitigationInternalControlList": {
     "title": "Internal controls",
     "empty": "No internal controls linked yet.",
     "deleted": "Deleted internal control",
     "acceptedEmpty": "Accepted risks cannot have linked internal controls.",
     "actions": { "create": "New internal control", "link": "Link internal control", "unlink": "Unlink", "showMore": "Show more" }
   },
-  "treatmentPlanInternalControlsDialog": {
-    "title": "Treatment plan internal controls",
+  "mitigationInternalControlsDialog": {
+    "title": "Mitigation internal controls",
     "loading": "Loading internal controls…",
     "netScore": "Net {{score}} ({{likelihood}} × {{impact}})"
   },
@@ -3058,11 +2887,8 @@
   "publishStatementOfApplicabilityDialog": {
     "title": "Publish Statement of Applicability",
     "description": "Select approvers to request approval before publishing, or publish directly without approvers.",
-    "fields": { "approvers": "Approvers" },
-    "placeholders": { "approvers": "Add approvers..." },
-    "messages": { "success": "Success", "error": "Error", "approvalRequested": "Approval requested successfully.", "published": "Statement of Applicability published successfully." },
-    "errors": { "publish": "Failed to publish Statement of Applicability" },
-    "actions": { "publishMinor": "Publish as minor", "requestApproval": "Request approval", "publish": "Publish" }
+    "messages": { "published": "Statement of Applicability published successfully." },
+    "errors": { "publish": "Failed to publish Statement of Applicability" }
   },
   "statementOfApplicabilityControlsTab": {
     "columns": { "framework": "Framework", "control": "Control", "applicability": "Applicability", "maturity": "Maturity", "regulatory": "Regulatory", "contractual": "Contractual", "bestPractice": "Best Practice", "riskAssessment": "Risk Assessment" },
@@ -3158,46 +2984,23 @@
     "messages": { "success": "Success", "error": "Error", "created": "Third party created successfully" },
     "errors": { "create": "Failed to create third party" }
   },
-  "deleteBusinessAssociateAgreementDialog": {
-    "title": "Delete Business Associate Agreement",
-    "confirmation": "Are you sure you want to delete the Business Associate Agreement \"{{fileName}}\"?",
-    "cannotUndo": "This action cannot be undone.",
-    "messages": { "success": "Success", "error": "Error", "deleted": "Business Associate Agreement deleted successfully" },
-    "errors": { "delete": "Failed to delete Business Associate Agreement" },
-    "actions": { "delete": "Delete" }
-  },
-  "deleteDataPrivacyAgreementDialog": {
-    "title": "Delete Data Privacy Agreement",
-    "confirmation": "Are you sure you want to delete the Data Privacy Agreement \"{{fileName}}\"?",
-    "cannotUndo": "This action cannot be undone.",
-    "messages": { "success": "Success", "error": "Error", "deleted": "Data Privacy Agreement deleted successfully" },
-    "errors": { "delete": "Failed to delete Data Privacy Agreement" },
-    "actions": { "delete": "Delete" }
-  },
-  "editBusinessAssociateAgreementDialog": {
-    "title": "Edit Business Associate Agreement",
-    "fields": { "validFrom": "Valid from", "validUntil": "Valid until" },
-    "messages": { "success": "Success", "error": "Error", "updated": "Business Associate Agreement updated successfully" },
-    "errors": { "update": "Failed to update Business Associate Agreement" },
+  "editThirdPartyAgreementDialog": {
+    "title": "Edit agreement",
+    "fields": { "title": "Title", "type": "Type", "validFrom": "Valid from", "validUntil": "Valid until" },
+    "validation": { "titleRequired": "Title is required" },
+    "messages": { "success": "Success", "error": "Error", "updated": "Agreement updated" },
+    "errors": { "update": "Failed to update agreement" },
     "actions": { "update": "Update" }
   },
-  "editDataPrivacyAgreementDialog": {
-    "title": "Edit Data Privacy Agreement",
-    "fields": { "validFrom": "Valid from", "validUntil": "Valid until" },
-    "messages": { "success": "Success", "error": "Error", "updated": "Data Privacy Agreement updated successfully" },
-    "errors": { "update": "Failed to update Data Privacy Agreement" },
-    "actions": { "update": "Update" }
-  },
-  "uploadBusinessAssociateAgreementDialog": {
-    "title": "Upload Business Associate Agreement",
-    "fileHelp": "Only PDF files up to 10MB are allowed",
+  "uploadThirdPartyAgreementDialog": {
+    "title": "Add agreement",
+    "fileHelp": "PDF files up to 30MB",
     "selectedFile": "Selected file:",
-    "fields": { "fileName": "File name", "validFrom": "Valid from", "validUntil": "Valid until" },
-    "placeholders": { "fileName": "Business Associate Agreement" },
-    "validation": { "fileNameRequired": "File name is required" },
-    "messages": { "success": "Success", "error": "Error", "uploaded": "Business Associate Agreement uploaded successfully" },
-    "errors": { "upload": "Failed to upload Business Associate Agreement" },
-    "actions": { "upload": "Upload" }
+    "fields": { "title": "Title", "type": "Type", "validFrom": "Valid from", "validUntil": "Valid until" },
+    "validation": { "titleRequired": "Title is required" },
+    "messages": { "success": "Success", "error": "Error", "uploaded": "Agreement added" },
+    "errors": { "upload": "Failed to add agreement" },
+    "actions": { "upload": "Add", "preview": "Preview" }
   },
   "uploadComplianceReportDialog": {
     "title": "Upload Compliance Report",
@@ -3209,16 +3012,28 @@
     "errors": { "upload": "Failed to upload compliance report" },
     "actions": { "upload": "Upload" }
   },
-  "uploadDataPrivacyAgreementDialog": {
-    "title": "Upload Data Privacy Agreement",
-    "fileHelp": "Only PDF files up to 10MB are allowed",
-    "selectedFile": "Selected file:",
-    "fields": { "fileName": "File name", "validFrom": "Valid from", "validUntil": "Valid until" },
-    "placeholders": { "fileName": "Data Privacy Agreement" },
-    "validation": { "fileNameRequired": "File name is required" },
-    "messages": { "success": "Success", "error": "Error", "uploaded": "Data Privacy Agreement uploaded successfully" },
-    "errors": { "upload": "Failed to upload Data Privacy Agreement" },
-    "actions": { "upload": "Upload" }
+  "thirdPartyAgreementListItem": {
+    "messages": { "error": "Error" },
+    "errors": { "delete": "Failed to delete agreement" },
+    "deleteConfirmation": "This will permanently delete \"{{title}}\" ({{fileName}}). This action cannot be undone.",
+    "actions": { "preview": "Preview", "download": "Download" }
+  },
+  "thirdPartyAgreementPreviewDialog": {
+    "previewUnavailable": "Preview is not available for this file ({{mimeType}}).",
+    "actions": { "download": "Download" },
+    "csv": {
+      "column": "Column",
+      "empty": "This CSV file is empty.",
+      "error": "Unable to load the CSV preview.",
+      "retry": "Retry",
+      "truncated": "Showing the first 100 data rows."
+    },
+    "text": {
+      "empty": "This text file is empty.",
+      "error": "Unable to load the text preview.",
+      "retry": "Retry",
+      "truncated": "Showing the first 512 KB."
+    }
   },
   "vettingDialog": {
     "title": "Start Vetting",
@@ -3314,19 +3129,23 @@
   "thirdPartyAgreementsPage": {
     "pageTitle": "{{name}} - Agreements",
     "title": "Agreements",
-    "description": "Signed data-processing agreements with this third party.",
-    "agreements": {
-      "businessAssociate": "Business Associate Agreement",
-      "dataPrivacy": "Data Privacy Agreement",
-      "noBusinessAssociate": "No business associate agreement available",
-      "noDataPrivacy": "No data privacy agreement available",
-      "validity": {
-        "range": "Valid from {{from}} until {{until}}",
-        "from": "Valid from {{date}}",
-        "until": "Valid until {{date}}"
-      }
+    "description": "Contracts with this third party, such as terms, an MSA, amendments, and annexes.",
+    "empty": "No agreements yet.",
+    "types": {
+      "AMENDMENT": "Amendment",
+      "ANNEX": "Annex",
+      "BUSINESS_ASSOCIATE": "Business associate agreement",
+      "DATA_PRIVACY": "Data privacy agreement",
+      "MASTER_SERVICE": "Master service agreement",
+      "OTHER": "Other",
+      "TERMS": "Terms (CGV/CGU)"
     },
-    "actions": { "downloadPdf": "Download PDF", "upload": "Upload" }
+    "validity": {
+      "range": "Valid from {{from}} until {{until}}",
+      "from": "Valid from {{date}}",
+      "until": "Valid until {{date}}"
+    },
+    "actions": { "add": "Add agreement", "showMore": "Show more" }
   },
   "thirdPartyComplianceReportRow": {
     "messages": { "error": "Error" },
@@ -3380,11 +3199,11 @@
     "pageTitle": "Continue sign-in",
     "title": "Continue sign-in",
     "description": "Click continue to finish signing in.",
-    "errors": { "continue": "Cannot finish signing in" },
+    "errors": { "continue": "Cannot finish signing in", "rateLimited": "Too many attempts, try again later" },
     "actions": { "continue": "Continue" }
   },
   "magicLinkForm": {
-    "errors": { "send": "Cannot send magic link" },
+    "errors": { "send": "Cannot send magic link", "rateLimited": "Too many attempts, try again later" },
     "messages": { "sent": "Magic link sent!" },
     "fields": { "email": "Email" },
     "sentDescription": "Magic link sent! Check your email and use the link to continue.",
@@ -3400,6 +3219,7 @@
     "magicLinkExpired": { "title": "Link Expired", "description": "This magic link has expired. Magic links are only valid for 15 minutes. Please request a new one." },
     "magicLinkAlreadyUsed": { "title": "Link Already Used", "description": "This magic link has already been used. Please request a new one." },
     "invalidLink": { "title": "Invalid link", "description": "This magic link is invalid. Please request a new one." },
+    "magicLinkRateLimited": { "title": "Too many attempts", "description": "Too many sign-in attempts. Please try again later." },
     "default": { "title": "Authentication failed", "description": "We could not complete your sign-in. Please try again." }
   },
   "thirdPartyRiskAssessmentRow": {

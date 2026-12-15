@@ -21,7 +21,9 @@
 package llm
 
 import (
+	"cmp"
 	"encoding/json"
+	"slices"
 	"strings"
 )
 
@@ -40,12 +42,52 @@ type (
 		ParallelToolCalls *bool
 		ResponseFormat    *ResponseFormat
 		Thinking          *ThinkingConfig
+		// Effort trades thoroughness for tokens, in thinking, tool calls
+		// and text. Empty leaves the provider's default; on OpenAI, with
+		// thinking on, the budget then sets the level. A model that does
+		// not take the level gets the nearest lower one it takes, or none.
+		Effort Effort
+		// AutoCache asks the provider to cache the prompt up to its last
+		// block, so a next request that starts with the same prompt reads
+		// it back for less. It pays off for runs of several turns: a
+		// one-shot request pays for the write and never reads it. Only
+		// Anthropic takes it; OpenAI caches on its own.
+		AutoCache *CacheHint
+		// ProviderOptions carries settings this package does not model,
+		// keyed by provider name, such as anthropic.ProviderName. Each
+		// provider reads only its own entry.
+		ProviderOptions map[string]ProviderOptions
 	}
 
+	// ProviderOptions are sent to one provider as they are, for settings
+	// this package does not model. Use a typed request field when one
+	// exists.
+	ProviderOptions struct {
+		// Headers are set on the HTTP request, such as "anthropic-beta".
+		// Bedrock takes provider settings in the body and rejects them.
+		Headers map[string]string
+		// Body adds fields to the request body. Anthropic and OpenAI apply
+		// each key, in sorted order, as a JSON path once the body is
+		// built: "a.b" sets b inside a, and a field the provider set is
+		// replaced. Body must not set "stream", which the call controls.
+		// Bedrock sends Body as its additional model request fields.
+		Body map[string]any
+	}
+
+	// ThinkingConfig asks the model to think before it answers. A model
+	// that decides for itself how much to think ignores BudgetTokens; the
+	// request's Effort steers it instead.
 	ThinkingConfig struct {
 		Enabled      bool
 		BudgetTokens int
+		// Display chooses whether thinking text comes back. Empty leaves
+		// the provider's default, which on current Claude models omits it.
+		Display ThinkingDisplay
 	}
+
+	Effort string
+
+	ThinkingDisplay string
 
 	ToolChoiceType string
 
@@ -70,9 +112,25 @@ type (
 
 	FinishReason string
 
+	// CacheHint asks for a prompt cache entry.
+	CacheHint struct {
+		// TTL is how long the entry lives, counted from the start of
+		// the last request that wrote or read it, so the response's
+		// generation time uses part of it. Empty leaves the provider's
+		// default, 5 minutes on Anthropic.
+		TTL CacheTTL
+	}
+
+	CacheTTL string
+
+	// Usage counts tokens. InputTokens is the whole prompt, cached or
+	// not; the cache fields are the parts of it read from and written to
+	// the provider's prompt cache.
 	Usage struct {
-		InputTokens  int `json:"input_tokens"`
-		OutputTokens int `json:"output_tokens"`
+		InputTokens           int `json:"input_tokens"`
+		OutputTokens          int `json:"output_tokens"`
+		CacheReadInputTokens  int `json:"cache_read_input_tokens"`
+		CacheWriteInputTokens int `json:"cache_write_input_tokens"`
 	}
 
 	ChatCompletionResponse struct {
@@ -80,6 +138,18 @@ type (
 		Message      Message
 		Usage        Usage
 		FinishReason FinishReason
+		// StopDetails is set on a refusal.
+		StopDetails *StopDetails
+	}
+
+	// StopDetails says why the model, or the provider's safety checks,
+	// declined. Either field may be empty.
+	StopDetails struct {
+		// Category is the policy area, such as "cyber" on Anthropic.
+		Category string
+		// Explanation is the provider's text, which may change between
+		// calls.
+		Explanation string
 	}
 
 	// ChatCompletionStream is an iterator over streaming chat completion events.
@@ -104,16 +174,29 @@ type (
 	ChatCompletionStreamEvent struct {
 		Model        string // present on first event if provider supports it
 		Delta        MessageDelta
-		Usage        *Usage        // present on final event if provider supports it
+		Usage        *Usage        // the usage so far, which replaces any earlier one
 		FinishReason *FinishReason // present on final event
+		StopDetails  *StopDetails  // present on the final event of a refusal
 	}
 
 	MessageDelta struct {
+		// BlockIndex is the position of the delta's content block in the
+		// message, for a provider that streams several blocks of one kind,
+		// such as Anthropic thinking blocks. The accumulator builds one
+		// part from the deltas of a kind and index, and orders parts by
+		// index. A provider sets it on every delta, tool calls included,
+		// or on none; parts then keep the order their first delta came.
+		BlockIndex        int
 		Content           string
 		Thinking          string
 		ThinkingSignature string
 		ThinkingProvider  string
-		ToolCalls         []ToolCallDelta
+		// ThinkingRedacted marks an encrypted thinking block, carried in
+		// ThinkingSignature.
+		ThinkingRedacted bool
+		ToolCalls        []ToolCallDelta
+		// Opaque is a whole block this package does not model.
+		Opaque *OpaquePart
 	}
 
 	ToolCallDelta struct {
@@ -125,6 +208,18 @@ type (
 )
 
 const (
+	EffortLow    Effort = "low"
+	EffortMedium Effort = "medium"
+	EffortHigh   Effort = "high"
+	EffortXHigh  Effort = "xhigh"
+	EffortMax    Effort = "max"
+
+	ThinkingDisplaySummarized ThinkingDisplay = "summarized"
+	ThinkingDisplayOmitted    ThinkingDisplay = "omitted"
+
+	CacheTTL5m CacheTTL = "5m"
+	CacheTTL1h CacheTTL = "1h"
+
 	ToolChoiceAuto     ToolChoiceType = "auto"
 	ToolChoiceNone     ToolChoiceType = "none"
 	ToolChoiceRequired ToolChoiceType = "required"
@@ -142,12 +237,25 @@ const (
 	FinishReasonToolCalls     FinishReason = "tool_calls"
 	FinishReasonLength        FinishReason = "length"
 	FinishReasonContentFilter FinishReason = "content_filter"
+	// FinishReasonRefusal is an answer the model, or the provider's
+	// safety checks, declined. What it wrote before is partial and is
+	// not an answer.
+	FinishReasonRefusal FinishReason = "refusal"
+	// FinishReasonContextExceeded is an answer cut off because the
+	// conversation filled the model's context window.
+	FinishReasonContextExceeded FinishReason = "context_exceeded"
+	// FinishReasonPaused is a turn the provider paused while running
+	// its own tools. Sending the conversation back as it is, with
+	// nothing after the turn, continues it.
+	FinishReasonPaused FinishReason = "paused"
 )
 
 func (u Usage) Add(other Usage) Usage {
 	return Usage{
-		InputTokens:  u.InputTokens + other.InputTokens,
-		OutputTokens: u.OutputTokens + other.OutputTokens,
+		InputTokens:           u.InputTokens + other.InputTokens,
+		OutputTokens:          u.OutputTokens + other.OutputTokens,
+		CacheReadInputTokens:  u.CacheReadInputTokens + other.CacheReadInputTokens,
+		CacheWriteInputTokens: u.CacheWriteInputTokens + other.CacheWriteInputTokens,
 	}
 }
 
@@ -156,24 +264,58 @@ func (u Usage) Add(other Usage) Usage {
 // Next/Event/Err/Close transparently so callers can still observe
 // individual deltas while accumulating the final result.
 //
+// The response keeps the blocks in order: one part per kind and
+// BlockIndex of text or thinking, and a ToolCallPart for each tool call,
+// sorted by BlockIndex. Deltas of open blocks may interleave.
+//
 // After the stream is exhausted (Next returns false), call Response
 // to get the fully assembled ChatCompletionResponse.
 type StreamAccumulator struct {
-	stream            ChatCompletionStream
-	current           ChatCompletionStreamEvent
-	content           strings.Builder
-	thinking          strings.Builder
-	thinkingSignature string
-	thinkingProvider  string
-	toolCalls         map[int]*ToolCall
-	usage             Usage
-	finishReason      FinishReason
-	model             string
+	stream       ChatCompletionStream
+	current      ChatCompletionStreamEvent
+	blocks       []*streamBlock
+	open         map[blockKey]*streamBlock
+	toolCalls    map[int]*ToolCall
+	usage        Usage
+	finishReason FinishReason
+	stopDetails  *StopDetails
+	model        string
 }
+
+// streamBlock is a part being assembled.
+type streamBlock struct {
+	kind blockKind
+	// index is the delta's BlockIndex, or the tool call's index.
+	index int
+	// position is the delta's BlockIndex.
+	position  int
+	text      strings.Builder
+	signature string
+	provider  string
+	redacted  bool
+	opaque    *OpaquePart
+}
+
+type (
+	blockKind int
+
+	blockKey struct {
+		kind  blockKind
+		index int
+	}
+)
+
+const (
+	textBlock blockKind = iota
+	thinkingBlock
+	toolCallBlock
+	opaqueBlock
+)
 
 func NewStreamAccumulator(stream ChatCompletionStream) *StreamAccumulator {
 	return &StreamAccumulator{
 		stream:    stream,
+		open:      make(map[blockKey]*streamBlock),
 		toolCalls: make(map[int]*ToolCall),
 	}
 }
@@ -212,19 +354,34 @@ func (a *StreamAccumulator) Response() *ChatCompletionResponse {
 		}
 	}
 
-	var parts []Part
-	if thinking := a.thinking.String(); thinking != "" || a.thinkingSignature != "" {
-		parts = append(
-			parts,
-			ThinkingPart{
-				Text:      thinking,
-				Signature: a.thinkingSignature,
-				Provider:  a.thinkingProvider,
-			},
-		)
-	}
+	// The sort is stable: without block indexes, parts keep the order
+	// their first delta came.
+	slices.SortStableFunc(a.blocks, func(x, y *streamBlock) int { return cmp.Compare(x.position, y.position) })
 
-	parts = append(parts, TextPart{Text: a.content.String()})
+	var parts []Part
+
+	for _, b := range a.blocks {
+		switch b.kind {
+		case textBlock:
+			parts = append(parts, TextPart{Text: b.text.String()})
+		case thinkingBlock:
+			parts = append(
+				parts,
+				ThinkingPart{
+					Text:      b.text.String(),
+					Signature: b.signature,
+					Provider:  b.provider,
+					Redacted:  b.redacted,
+				},
+			)
+		case toolCallBlock:
+			if id := a.toolCalls[b.index].ID; id != "" {
+				parts = append(parts, ToolCallPart{ID: id})
+			}
+		case opaqueBlock:
+			parts = append(parts, *b.opaque)
+		}
+	}
 
 	return &ChatCompletionResponse{
 		Model: a.model,
@@ -235,6 +392,7 @@ func (a *StreamAccumulator) Response() *ChatCompletionResponse {
 		},
 		Usage:        a.usage,
 		FinishReason: a.finishReason,
+		StopDetails:  a.stopDetails,
 	}
 }
 
@@ -243,15 +401,28 @@ func (a *StreamAccumulator) accumulate(event ChatCompletionStreamEvent) {
 		a.model = event.Model
 	}
 
-	a.content.WriteString(event.Delta.Content)
-	a.thinking.WriteString(event.Delta.Thinking)
+	d := event.Delta
 
-	if event.Delta.ThinkingSignature != "" {
-		a.thinkingSignature = event.Delta.ThinkingSignature
+	if d.Thinking != "" || d.ThinkingSignature != "" {
+		b := a.block(thinkingBlock, d.BlockIndex)
+		b.text.WriteString(d.Thinking)
+		b.redacted = b.redacted || d.ThinkingRedacted
+
+		if d.ThinkingSignature != "" {
+			b.signature = d.ThinkingSignature
+		}
+
+		if d.ThinkingProvider != "" {
+			b.provider = d.ThinkingProvider
+		}
 	}
 
-	if event.Delta.ThinkingProvider != "" {
-		a.thinkingProvider = event.Delta.ThinkingProvider
+	if d.Content != "" {
+		a.block(textBlock, d.BlockIndex).text.WriteString(d.Content)
+	}
+
+	if d.Opaque != nil {
+		a.blocks = append(a.blocks, &streamBlock{kind: opaqueBlock, position: d.BlockIndex, opaque: d.Opaque})
 	}
 
 	for _, tcd := range event.Delta.ToolCalls {
@@ -259,6 +430,7 @@ func (a *StreamAccumulator) accumulate(event ChatCompletionStreamEvent) {
 		if !ok {
 			tc = &ToolCall{}
 			a.toolCalls[tcd.Index] = tc
+			a.blocks = append(a.blocks, &streamBlock{kind: toolCallBlock, index: tcd.Index, position: d.BlockIndex})
 		}
 
 		if tcd.ID != "" {
@@ -279,4 +451,23 @@ func (a *StreamAccumulator) accumulate(event ChatCompletionStreamEvent) {
 	if event.FinishReason != nil {
 		a.finishReason = *event.FinishReason
 	}
+
+	if event.StopDetails != nil {
+		a.stopDetails = event.StopDetails
+	}
+}
+
+// block returns the block a delta of kind and index extends, starting
+// it if it is new.
+func (a *StreamAccumulator) block(kind blockKind, index int) *streamBlock {
+	key := blockKey{kind: kind, index: index}
+	if b, ok := a.open[key]; ok {
+		return b
+	}
+
+	b := &streamBlock{kind: kind, index: index, position: index}
+	a.blocks = append(a.blocks, b)
+	a.open[key] = b
+
+	return b
 }

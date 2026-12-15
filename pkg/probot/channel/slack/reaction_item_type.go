@@ -22,10 +22,6 @@ package slack
 
 type ReactionItemType string
 
-const (
-	ReactionItemTypeMessage ReactionItemType = "message"
-)
-
 func (v ReactionItemType) String() string {
 	return string(v)
 }

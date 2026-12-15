@@ -65,18 +65,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CookieBannerScanFailureReason)(nil)
 )
 
-func CookieBannerScanFailureReasons() []CookieBannerScanFailureReason {
-	return []CookieBannerScanFailureReason{
-		CookieBannerScanFailureReasonUnreachable,
-		CookieBannerScanFailureReasonBlocked,
-		CookieBannerScanFailureReasonNoPagesLoaded,
-		CookieBannerScanFailureReasonInterrupted,
-		CookieBannerScanFailureReasonInternal,
-		CookieBannerScanFailureReasonBannerNotInstalled,
-		CookieBannerScanFailureReasonDifferentBanner,
-	}
-}
-
 func (v CookieBannerScanFailureReason) IsValid() bool {
 	switch v {
 	case

@@ -31,7 +31,6 @@ import (
 	"unicode/utf16"
 
 	"go.gearno.de/kit/log"
-	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/automerge"
 	collabpkg "go.probo.inc/probo/pkg/automerge/collaboration"
 	automergeprosemirror "go.probo.inc/probo/pkg/automerge/prosemirror"
@@ -55,7 +54,6 @@ const (
 )
 
 var (
-	ErrOpenSuggestions         = errors.New("document has open suggestions")
 	ErrSuggestionNotInDocument = errors.New("suggestion is not in the document")
 	ErrSuggestionUnchanged     = errors.New("suggestion does not change the quoted text")
 	ErrSuggestionOverlaps      = errors.New("quoted text overlaps an existing suggestion")
@@ -382,75 +380,85 @@ func SuggestionCursors(
 	return startCursor, endCursor, SuggestionQuote(spans, suggestionID), nil
 }
 
-func (s *Service) EnsureNoOpenSuggestions(
-	ctx context.Context,
-	tx pg.Tx,
-	scope coredata.Scoper,
-	documentID gid.GID,
-) error {
-	openStatus := coredata.DocumentSuggestionStatusOpen
-
-	var suggestions coredata.DocumentSuggestions
-
-	openCount, err := suggestions.CountByDocumentID(
-		ctx,
-		tx,
-		scope,
-		documentID,
-		coredata.NewDocumentSuggestionFilter(&openStatus),
+// DecidedSuggestionCursors returns cursors covering the text of a suggestion
+// that survives the decision, read from the body spans of document before the
+// decision applies. Accepting keeps inserted and format-changed text;
+// rejecting keeps deleted-marked and format-changed text. When nothing
+// survives, both cursors sit on the first character after the suggestion, so
+// the place it was in stays findable.
+func DecidedSuggestionCursors(
+	document *automerge.Document,
+	spans []automerge.Span,
+	suggestionID string,
+	accept bool,
+) (start []byte, end []byte, err error) {
+	var (
+		found        bool
+		survives     bool
+		startUTF16   uint32
+		endUTF16     uint32
+		lastUTF16    uint32
+		absolute     uint32
+		keptMarkName = SuggestionDeleteMark
 	)
-	if err != nil {
-		return fmt.Errorf("cannot count open document suggestions: %w", err)
+
+	if accept {
+		keptMarkName = SuggestionInsertMark
 	}
 
-	if openCount > 0 {
-		return ErrOpenSuggestions
-	}
+	for _, span := range spans {
+		width := spanUTF16Width(span)
+		splitID, splitKind := suggestionSplit(span)
+		isText := span.Type == automerge.SpanTypeText
+		kept := isText &&
+			(markID(span.Marks, keptMarkName) == suggestionID || formatMarkMatches(span.Marks, suggestionID))
+		matches := kept ||
+			(isText && (markID(span.Marks, SuggestionInsertMark) == suggestionID ||
+				markID(span.Marks, SuggestionDeleteMark) == suggestionID)) ||
+			(splitID == suggestionID && (splitKind == suggestionSplitDeletion || isTableStructure(span)))
 
-	doc := &coredata.CollaborationDocument{}
-	if err := doc.LoadByDocumentID(ctx, tx, scope, documentID); err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil
+		if kept {
+			if !survives {
+				startUTF16 = absolute
+				survives = true
+			}
+
+			endUTF16 = absolute + width
 		}
 
-		return fmt.Errorf("cannot load collaboration document: %w", err)
-	}
-
-	changes, err := s.collectChanges(
-		ctx,
-		tx,
-		scope,
-		documentID,
-		doc.SnapshotRevision,
-		doc.ChangeRevision,
-	)
-	if err != nil {
-		return err
-	}
-
-	document, err := loadAutomergeDocument(ctx, doc.Snapshot)
-	if err != nil {
-		return fmt.Errorf("cannot open collaboration snapshot: %w", err)
-	}
-
-	defer func() { _ = document.Close() }()
-
-	if len(changes) > 0 {
-		if err := document.ApplyChanges(changes); err != nil {
-			return fmt.Errorf("cannot apply collaboration changes: %w", err)
+		if matches {
+			found = true
+			lastUTF16 = absolute + width
 		}
+
+		absolute += width
 	}
 
-	spans, err := BodySpans(document)
+	if !found {
+		return nil, nil, ErrSuggestionNotInDocument
+	}
+
+	if !survives {
+		startUTF16 = lastUTF16
+		endUTF16 = lastUTF16
+	}
+
+	text, err := document.Text("body")
 	if err != nil {
-		return err
+		return nil, nil, fmt.Errorf("cannot get collaboration body: %w", err)
 	}
 
-	if HasOpenSuggestions(spans) {
-		return ErrOpenSuggestions
+	startCursor, err := textCursor(text, startUTF16)
+	if err != nil {
+		return nil, nil, fmt.Errorf("cannot create suggestion start cursor: %w", err)
 	}
 
-	return nil
+	endCursor, err := textCursor(text, endUTF16)
+	if err != nil {
+		return nil, nil, fmt.Errorf("cannot create suggestion end cursor: %w", err)
+	}
+
+	return startCursor, endCursor, nil
 }
 
 func decideSuggestionSpans(
@@ -756,6 +764,24 @@ func suggestionSpanIDs(spans []automerge.Span) map[string]bool {
 		for _, id := range formatMarkIDs(span.Marks) {
 			ids[id] = true
 		}
+	}
+
+	return ids
+}
+
+// SuggestionIDs returns the suggestions that still have marks, split markers or
+// block changes in spans. Ids that are not suggestion GIDs, such as the local
+// ids an editor uses until the server assigns one, are left out.
+func SuggestionIDs(spans []automerge.Span) []gid.GID {
+	ids := make([]gid.GID, 0)
+
+	for raw := range suggestionSpanIDs(spans) {
+		id, err := gid.ParseGID(raw)
+		if err != nil || id.EntityType() != coredata.DocumentSuggestionEntityType {
+			continue
+		}
+
+		ids = append(ids, id)
 	}
 
 	return ids

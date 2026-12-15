@@ -45,7 +45,7 @@ const accessEntrySectionFragment = graphql`
         name
       }
     }
-    fetchAttempts(first: 1) {
+    fetchAttempts(first: 1) @required(action: THROW) {
       edges {
         node {
           status

@@ -37,7 +37,7 @@ const consentRecordCategoriesCardFragment = graphql`
     action
     consentData
     cookieBannerVersion @required(action: THROW) {
-      categories {
+      categories @required(action: THROW) {
         name
         slug
       }

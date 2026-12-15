@@ -20,7 +20,10 @@
 
 package cmdutil
 
-import "time"
+import (
+	"fmt"
+	"time"
+)
 
 // FormatTime parses an RFC3339 timestamp and returns a human-friendly
 // local representation. If parsing fails it returns the raw string.
@@ -45,4 +48,24 @@ func FormatUTCDay(raw string) string {
 	}
 
 	return parsed.UTC().Format(time.DateOnly)
+}
+
+// ParseDateFlag converts a YYYY-MM-DD or RFC3339 flag value into the
+// RFC3339 form expected by Datetime inputs. An empty value returns nil so
+// the field is sent as null.
+func ParseDateFlag(flag string, value string) (any, error) {
+	if value == "" {
+		return nil, nil
+	}
+
+	if _, err := time.Parse(time.RFC3339, value); err == nil {
+		return value, nil
+	}
+
+	parsed, err := time.Parse(time.DateOnly, value)
+	if err != nil {
+		return nil, fmt.Errorf("invalid --%s %q: use YYYY-MM-DD or RFC3339", flag, value)
+	}
+
+	return parsed.UTC().Format(time.RFC3339), nil
 }

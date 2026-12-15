@@ -30,7 +30,7 @@ export function TrackerHitsChart(props: { pattern: TrackerHitsChart_pattern$key 
   const pattern = useFragment(
     graphql`
       fragment TrackerHitsChart_pattern on TrackerPattern {
-        dailyHits(days: 30) {
+        dailyHits(days: 30) @required(action: THROW) {
           day
           hits {
             family

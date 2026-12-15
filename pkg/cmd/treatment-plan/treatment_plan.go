@@ -25,7 +25,11 @@ import (
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
 	"go.probo.inc/probo/pkg/cmd/treatment-plan/create"
 	"go.probo.inc/probo/pkg/cmd/treatment-plan/delete"
+	linkfinding "go.probo.inc/probo/pkg/cmd/treatment-plan/link-finding"
+	linktask "go.probo.inc/probo/pkg/cmd/treatment-plan/link-task"
 	"go.probo.inc/probo/pkg/cmd/treatment-plan/list"
+	unlinkfinding "go.probo.inc/probo/pkg/cmd/treatment-plan/unlink-finding"
+	unlinktask "go.probo.inc/probo/pkg/cmd/treatment-plan/unlink-task"
 	"go.probo.inc/probo/pkg/cmd/treatment-plan/update"
 	"go.probo.inc/probo/pkg/cmd/treatment-plan/view"
 )
@@ -33,7 +37,7 @@ import (
 func NewCmdTreatmentPlan(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "treatment-plan <command>",
-		Short: "Manage treatment plans",
+		Short: "Manage treatment plans linked to findings and tasks",
 	}
 
 	cmd.AddCommand(list.NewCmdList(f))
@@ -41,6 +45,10 @@ func NewCmdTreatmentPlan(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(view.NewCmdView(f))
 	cmd.AddCommand(update.NewCmdUpdate(f))
 	cmd.AddCommand(delete.NewCmdDelete(f))
+	cmd.AddCommand(linkfinding.NewCmdLinkFinding(f))
+	cmd.AddCommand(unlinkfinding.NewCmdUnlinkFinding(f))
+	cmd.AddCommand(linktask.NewCmdLinkTask(f))
+	cmd.AddCommand(unlinktask.NewCmdUnlinkTask(f))
 
 	return cmd
 }

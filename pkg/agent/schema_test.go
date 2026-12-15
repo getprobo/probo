@@ -248,12 +248,15 @@ func TestGenerateSchema_RequiredVsOptional(t *testing.T) {
 	var schema map[string]any
 	require.NoError(t, json.Unmarshal(raw, &schema))
 
-	// All properties must appear in required (OpenAI requirement).
-	required := schema["required"].([]any)
-	assert.Contains(t, required, "required")
-	assert.Contains(t, required, "also_needed")
-	assert.Contains(t, required, "optional")
-	assert.Contains(t, required, "omit_empty")
+	// All properties must appear in required (OpenAI requirement), the
+	// optional ones in name order so the schema is the same each time.
+	assert.Equal(t, []any{"required", "also_needed", "omit_empty", "optional"}, schema["required"])
+
+	for range 20 {
+		again, err := jsonSchemaFor[Params]()
+		require.NoError(t, err)
+		assert.Equal(t, string(raw), string(again))
+	}
 
 	// Optional properties must be nullable so the model can pass null.
 	props := schema["properties"].(map[string]any)

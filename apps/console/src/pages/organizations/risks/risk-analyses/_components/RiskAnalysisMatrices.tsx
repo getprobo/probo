@@ -50,7 +50,7 @@ export const riskAnalysisMatricesFragment = graphql`
       level
       minScore
     }
-    matrixCells(asOf: $asOf) {
+    matrixCells(asOf: $asOf) @required(action: THROW) {
       type
       likelihood
       impact
@@ -123,7 +123,7 @@ export function RiskAnalysisMatrices({
   const likelihoods = getRiskLikelihoods(t, matrixSize.rows);
   const formatScale = (items: ReadonlyArray<{ value: number; label: string }>) =>
     items
-      .map(item => t("riskAnalysisTreatmentPlansPage.legend.level", {
+      .map(item => t("riskAnalysisMitigationsPage.legend.level", {
         value: item.value,
         label: item.label,
       }))
@@ -144,7 +144,7 @@ export function RiskAnalysisMatrices({
       <div className="flex items-center justify-end gap-2">
         <IconClock size={16} className="text-txt-secondary" />
         <label htmlFor="asOf" className="text-sm font-medium text-txt-primary whitespace-nowrap">
-          {t("riskAnalysisTreatmentPlansPage.asOf")}
+          {t("riskAnalysisMitigationsPage.asOf")}
         </label>
         <Input
           type="date"
@@ -195,12 +195,12 @@ export function RiskAnalysisMatrices({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-1 text-xs text-txt-secondary">
           <div>
-            {t("riskAnalysisTreatmentPlansPage.legend.impact", {
+            {t("riskAnalysisMitigationsPage.legend.impact", {
               levels: formatScale(impacts),
             })}
           </div>
           <div>
-            {t("riskAnalysisTreatmentPlansPage.legend.likelihood", {
+            {t("riskAnalysisMitigationsPage.legend.likelihood", {
               levels: formatScale(likelihoods),
             })}
           </div>

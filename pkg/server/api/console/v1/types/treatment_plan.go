@@ -17,16 +17,12 @@
 // LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
-
 package types
 
 import (
-	"time"
-
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
-	"go.probo.inc/probo/pkg/riskmanagement"
 )
 
 type (
@@ -36,10 +32,9 @@ type (
 		TotalCount int
 		Edges      []*TreatmentPlanEdge
 		PageInfo   PageInfo
-		Resolver   any
-		ParentID   gid.GID
-		Filters    *coredata.TreatmentPlanFilter
-		AsOf       *time.Time
+
+		Resolver any
+		ParentID gid.GID
 	}
 )
 
@@ -47,98 +42,49 @@ func NewTreatmentPlanConnection(
 	p *page.Page[*coredata.TreatmentPlan, coredata.TreatmentPlanOrderField],
 	parentType any,
 	parentID gid.GID,
-	filters *coredata.TreatmentPlanFilter,
 ) *TreatmentPlanConnection {
 	edges := make([]*TreatmentPlanEdge, len(p.Data))
-	for i := range edges {
-		edges[i] = NewTreatmentPlanEdge(p.Data[i], p.Cursor.OrderBy.Field)
+	for i, plan := range p.Data {
+		edges[i] = NewTreatmentPlanEdge(plan, p.Cursor.OrderBy.Field)
 	}
 
 	return &TreatmentPlanConnection{
 		Edges:    edges,
 		PageInfo: *NewPageInfo(p),
+
 		Resolver: parentType,
 		ParentID: parentID,
-		Filters:  filters,
 	}
 }
 
-func NewTreatmentPlanEdge(tp *coredata.TreatmentPlan, orderBy coredata.TreatmentPlanOrderField) *TreatmentPlanEdge {
+func NewTreatmentPlanEdge(
+	p *coredata.TreatmentPlan,
+	orderField coredata.TreatmentPlanOrderField,
+) *TreatmentPlanEdge {
 	return &TreatmentPlanEdge{
-		Cursor: tp.CursorKey(orderBy),
-		Node:   NewTreatmentPlan(tp),
+		Cursor: p.CursorKey(orderField),
+		Node:   NewTreatmentPlan(p),
 	}
 }
 
-func NewTreatmentPlan(tp *coredata.TreatmentPlan) *TreatmentPlan {
+func NewTreatmentPlan(p *coredata.TreatmentPlan) *TreatmentPlan {
 	plan := &TreatmentPlan{
-		ID:                 tp.ID,
-		Treatment:          tp.Treatment,
-		InherentLikelihood: tp.InherentLikelihood,
-		InherentImpact:     tp.InherentImpact,
-		InherentRiskScore:  tp.InherentRiskScore,
-		ResidualLikelihood: tp.ResidualLikelihood,
-		ResidualImpact:     tp.ResidualImpact,
-		ResidualRiskScore:  tp.ResidualRiskScore,
-		Category:           tp.Category,
-		Risk: &Risk{
-			ID: tp.RiskID,
-		},
-		RiskAnalysis: &RiskAnalysis{
-			ID: tp.RiskAnalysisID,
-		},
+		ID:          p.ID,
+		Title:       p.Title,
+		Description: p.Description,
+		DueDate:     p.DueDate,
 		Organization: &Organization{
-			ID: tp.OrganizationID,
+			ID: p.OrganizationID,
 		},
-		Owner: &Profile{
-			ID: tp.OwnerID,
-		},
-		CreatedAt: tp.CreatedAt,
-		UpdatedAt: tp.UpdatedAt,
+		CreatedAt: p.CreatedAt,
+		UpdatedAt: p.UpdatedAt,
 	}
 
-	return plan
-}
-
-func NewTreatmentPlanAsOf(
-	tp *coredata.TreatmentPlan,
-	asOf time.Time,
-	progress riskmanagement.TreatmentProgress,
-) *TreatmentPlan {
-	plan := NewTreatmentPlan(tp)
-	plan.AsOf = &asOf
-	plan.NetLikelihood, plan.NetImpact, plan.NetRiskScore = riskmanagement.NetScores(tp, progress)
-	plan.Progress = &progress
-
-	return plan
-}
-
-func NewTreatmentPlanConnectionAsOf(
-	p *page.Page[*coredata.TreatmentPlan, coredata.TreatmentPlanOrderField],
-	parentType any,
-	parentID gid.GID,
-	filters *coredata.TreatmentPlanFilter,
-	asOf time.Time,
-	totalCount int,
-	progressByID map[gid.GID]riskmanagement.TreatmentProgress,
-) *TreatmentPlanConnection {
-	edges := make([]*TreatmentPlanEdge, len(p.Data))
-	for i := range edges {
-		edges[i] = &TreatmentPlanEdge{
-			Cursor: p.Data[i].CursorKey(p.Cursor.OrderBy.Field),
-			Node:   NewTreatmentPlanAsOf(p.Data[i], asOf, progressByID[p.Data[i].ID]),
+	if p.OwnerID != nil {
+		plan.Owner = &Profile{
+			ID: *p.OwnerID,
 		}
 	}
 
-	asOfCopy := asOf
-
-	return &TreatmentPlanConnection{
-		Edges:      edges,
-		PageInfo:   *NewPageInfo(p),
-		Resolver:   parentType,
-		ParentID:   parentID,
-		Filters:    filters,
-		AsOf:       &asOfCopy,
-		TotalCount: totalCount,
-	}
+	return plan
 }

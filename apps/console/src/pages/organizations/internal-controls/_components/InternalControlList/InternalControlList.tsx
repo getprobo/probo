@@ -72,7 +72,7 @@ export const internalControlListFragment = graphql`
         needsAttention: $needsAttention
       }
     ) @required(action: THROW) {
-      totalCount
+      totalCount @required(action: THROW)
       pageInfo {
         hasNextPage
         hasPreviousPage

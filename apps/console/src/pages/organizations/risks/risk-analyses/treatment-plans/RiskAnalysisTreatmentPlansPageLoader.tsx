@@ -33,7 +33,7 @@ import {
 } from "../_lib/matrixCell";
 
 import RiskAnalysisTreatmentPlansPage, {
-  riskAnalysisTreatmentPlansPageQuery,
+  riskAnalysisMitigationsPageQuery,
 } from "./RiskAnalysisTreatmentPlansPage";
 
 export default function RiskAnalysisTreatmentPlansPageLoader() {
@@ -41,7 +41,7 @@ export default function RiskAnalysisTreatmentPlansPageLoader() {
   const [params] = useSearchParams();
   const search = params.toString();
   const [queryRef, loadQuery]
-    = useQueryLoader<RiskAnalysisTreatmentPlansPageQuery>(riskAnalysisTreatmentPlansPageQuery);
+    = useQueryLoader<RiskAnalysisTreatmentPlansPageQuery>(riskAnalysisMitigationsPageQuery);
   const { asOf, filter, includeUnplanned } = useMemo(() => {
     const parsed = new URLSearchParams(search);
     const nextAsOf = matrixAsOf(parseAsOfDate(parsed));

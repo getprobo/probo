@@ -747,17 +747,19 @@ export async function searchDocumentVersions(
 
 	const statuses = versionSearchStatuses(this.getNode().parameters.operation);
 	const query = `
-		query SearchDocumentVersions($documentId: ID!, $first: Int, $after: CursorKey, $filter: DocumentVersionFilter) {
+		query SearchDocumentVersions($documentId: ID!, $first: Int, $after: CursorKey) {
 			node(id: $documentId) {
 				... on Document {
-					versions(first: $first, after: $after, filter: $filter) {
+					history(first: $first, after: $after, filter: { versioned: true }) {
 						edges {
 							node {
-								id
-								title
-								major
-								minor
-								status
+								versions {
+									id
+									title
+									major
+									minor
+									status
+								}
 							}
 						}
 						pageInfo {
@@ -770,30 +772,46 @@ export async function searchDocumentVersions(
 		}
 	`;
 
-	const response = await proboApiRequest.call(this, query, {
-		documentId,
-		first: 50,
-		after: paginationToken,
-		filter: statuses ? { statuses } : {},
-	});
-	const data = response.data as IDataObject | undefined;
-	const node = data?.node as IDataObject | undefined;
-	const versions = node?.versions;
-	const results = connectionEdges(versions).flatMap((version) => {
-		if (typeof version.id !== 'string' || !version.id) {
-			return [];
+	const maxPages = 20;
+	const results: INodeListSearchItems[] = [];
+	let after = paginationToken;
+	let pagination: string | undefined;
+
+	for (let page = 0; page < maxPages; page++) {
+		const response = await proboApiRequest.call(this, query, {
+			documentId,
+			first: 50,
+			after,
+		});
+		const data = response.data as IDataObject | undefined;
+		const node = data?.node as IDataObject | undefined;
+		const history = node?.history;
+		for (const revision of connectionEdges(history)) {
+			const versions = Array.isArray(revision.versions) ? (revision.versions as IDataObject[]) : [];
+			for (const version of versions) {
+				if (typeof version.id !== 'string' || !version.id) {
+					continue;
+				}
+				if (statuses && !statuses.includes(version.status as string)) {
+					continue;
+				}
+				const name = versionResultName(version);
+				if (!matchesFilter(name, filter)) {
+					continue;
+				}
+				results.push({ name, value: version.id });
+			}
 		}
-		const name = versionResultName(version);
-		if (!matchesFilter(name, filter)) {
-			return [];
+
+		const info = pageInfoOf(history);
+		pagination = info.hasNextPage ? info.endCursor : undefined;
+		if (!info.hasNextPage || !info.endCursor || results.length > 0) {
+			break;
 		}
-		return [{ name, value: version.id }];
-	});
-	const info = pageInfoOf(versions);
-	return {
-		results,
-		paginationToken: info.hasNextPage ? info.endCursor : undefined,
-	};
+		after = info.endCursor;
+	}
+
+	return { results, paginationToken: pagination };
 }
 
 function organizationSearch(spec: OrganizationSearch) {

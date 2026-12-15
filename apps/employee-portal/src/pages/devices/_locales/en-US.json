@@ -13,6 +13,40 @@
     "pendingHostname": "Pending",
     "connected": "Connected",
     "disconnected": "Disconnected",
+    "pending": "Pending",
+    "revoked": "Revoked",
+    "attention": "Needs attention",
+    "revokedOn": "Revoked {{date}}",
+    "lastChecks": "Last checks",
+    "postures": {
+      "values": {
+        "on": "On",
+        "off": "Off",
+        "immediate": "Immediate",
+        "seconds": "{{seconds}}s",
+        "minPasswordLength": "Min length {{length}}",
+        "configured": "Configured",
+        "none": "None",
+        "unknown": "Unknown"
+      },
+      "checks": {
+        "diskEncryption": "Disk encryption",
+        "screenLock": "Screen lock",
+        "firewallEnabled": "Firewall enabled",
+        "timeSync": "Time sync",
+        "osVersion": "OS version",
+        "autoUpdate": "Auto update",
+        "passwordPolicy": "Password policy",
+        "remoteLogin": "Remote login",
+        "malwareProtection": "Malware protection"
+      },
+      "status": {
+        "pass": "Passed",
+        "fail": "Failed",
+        "unknown": "Unknown",
+        "notApplicable": "Not applicable"
+      }
+    },
     "columns": {
       "hostname": "Device",
       "details": "Details"

@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"math"
 	"net/http"
 	"net/url"
@@ -192,9 +193,25 @@ func (h *Handler) handlePostConsent(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var body postConsentBody
-	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+	limited := http.MaxBytesReader(w, r.Body, cookiebanner.MaxConsentRequestBytes)
+
+	payload, err := io.ReadAll(limited)
+	if err != nil {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+			httpserver.RenderError(w, http.StatusRequestEntityTooLarge, fmt.Errorf("request body too large"))
+
+			return
+		}
+
 		jsonx.RenderBadRequest(w, fmt.Errorf("invalid request body"))
+
+		return
+	}
+
+	var body postConsentBody
+	if err := json.Unmarshal(payload, &body); err != nil {
+		jsonx.RenderBadRequest(w, fmt.Errorf("invalid request body"))
+
 		return
 	}
 

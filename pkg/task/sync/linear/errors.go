@@ -35,8 +35,9 @@ var (
 	ErrLinearTeamIDRequired      = errors.New("linear team id is required")
 	ErrLinearIssueIDRequired     = errors.New("linear issue id is required")
 	ErrLinearIssueNotFound       = errors.New("linear issue was not found")
+	ErrLinearProjectNotFound     = errors.New("linear project was not found")
 	ErrLinearDefaultTeamRequired = errors.New("a default Linear team is required")
-	ErrLinearSettingsRequired    = errors.New("a Linear team or an issue import status is required")
+	ErrLinearSettingsRequired    = errors.New("a Linear team, a project or an issue import status is required")
 )
 
 type LinearReconnectRequiredError struct {
@@ -103,6 +104,8 @@ func LinearPublishClientMessage(err error) (string, bool) {
 		return ErrLinearTeamIDRequired.Error(), true
 	case errors.Is(err, ErrLinearTeamNotFound):
 		return ErrLinearTeamNotFound.Error(), true
+	case errors.Is(err, ErrLinearProjectNotFound):
+		return ErrLinearProjectNotFound.Error(), true
 	default:
 		return "could not publish the task to Linear", false
 	}

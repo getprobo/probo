@@ -158,7 +158,7 @@ const (
 	AgentExecutionAnchorEntityType                   uint16 = 126
 	BotMessageEntityType                             uint16 = 127
 	BotThreadSubjectEntityType                       uint16 = 128
-	TreatmentPlanEntityType                          uint16 = 129
+	MitigationEntityType                             uint16 = 129
 	CommonGVLSnapshotEntityType                      uint16 = 130
 	CommonGVLVendorEntityType                        uint16 = 131
 	TaskCommentEntityType                            uint16 = 132
@@ -179,6 +179,13 @@ const (
 	CMPDomainSurfaceEntityType                       uint16 = 147
 	TagEntityType                                    uint16 = 148
 	TagAssignmentEntityType                          uint16 = 149 // internal cursor key, not a Node
+	ThirdPartyAgreementEntityType                    uint16 = 150
+	AssetSyncEntityType                              uint16 = 151
+	AssetChangeEventEntityType                       uint16 = 152
+	AuditProgramEntityType                           uint16 = 153
+	ConnectorHealthProbeEntityType                   uint16 = 154
+	ConnectorHealthEventEntityType                   uint16 = 155
+	TreatmentPlanEntityType                          uint16 = 156
 )
 
 func NewEntityFromID(id gid.GID) (any, bool) {
@@ -227,16 +234,14 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &CompliancePortal{ID: id}, true
 	case CompliancePortalAccessEntityType:
 		return &CompliancePortalAccess{ID: id}, true
-	case ThirdPartyBusinessAssociateAgreementEntityType:
-		return &ThirdPartyBusinessAssociateAgreement{ID: id}, true
 	case FileEntityType:
 		return &File{ID: id}, true
 	case ThirdPartyContactEntityType:
 		return &ThirdPartyContact{ID: id}, true
-	case ThirdPartyDataPrivacyAgreementEntityType:
-		return &ThirdPartyDataPrivacyAgreement{ID: id}, true
 	case FindingEntityType:
 		return &Finding{ID: id}, true
+	case TreatmentPlanEntityType:
+		return &TreatmentPlan{ID: id}, true
 	case ObligationEntityType:
 		return &Obligation{ID: id}, true
 	case ThirdPartyServiceEntityType:
@@ -419,8 +424,8 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &BotMessage{ID: id}, true
 	case BotThreadSubjectEntityType:
 		return &BotThreadSubject{ID: id}, true
-	case TreatmentPlanEntityType:
-		return &TreatmentPlan{ID: id}, true
+	case MitigationEntityType:
+		return &Mitigation{ID: id}, true
 	case CommonGVLSnapshotEntityType:
 		return &CommonGVLSnapshot{ID: id}, true
 	case CommonGVLVendorEntityType:
@@ -453,6 +458,18 @@ func NewEntityFromID(id gid.GID) (any, bool) {
 		return &CMPDomainSurface{ID: id}, true
 	case TagEntityType:
 		return &Tag{ID: id}, true
+	case ThirdPartyAgreementEntityType:
+		return &ThirdPartyAgreement{ID: id}, true
+	case AssetSyncEntityType:
+		return &AssetSync{ID: id}, true
+	case AssetChangeEventEntityType:
+		return &AssetChangeEvent{ID: id}, true
+	case AuditProgramEntityType:
+		return &AuditProgram{ID: id}, true
+	case ConnectorHealthProbeEntityType:
+		return &ConnectorHealthProbe{ID: id}, true
+	case ConnectorHealthEventEntityType:
+		return &ConnectorHealthEvent{ID: id}, true
 	default:
 		return nil, false
 	}

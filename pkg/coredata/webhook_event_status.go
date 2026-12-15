@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*WebhookEventStatus)(nil)
 )
 
-func WebhookEventStatuses() []WebhookEventStatus {
-	return []WebhookEventStatus{
-		WebhookEventStatusPending,
-		WebhookEventStatusSucceeded,
-		WebhookEventStatusFailed,
-	}
-}
-
 func (v WebhookEventStatus) IsValid() bool {
 	switch v {
 	case

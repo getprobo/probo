@@ -49,9 +49,9 @@ func (r *auditLogEntryResolver) Permission(ctx context.Context, obj *types.Audit
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *auditLogEntryConnectionResolver) TotalCount(ctx context.Context, obj *types.AuditLogEntryConnection) (int, error) {
+func (r *auditLogEntryConnectionResolver) TotalCount(ctx context.Context, obj *types.AuditLogEntryConnection) (*int, error) {
 	if _, err := r.authorize(ctx, obj.ParentID, iam.ActionAuditLogEntryList); err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	filter := coredata.NewAuditLogEntryFilter()
@@ -62,10 +62,10 @@ func (r *auditLogEntryConnectionResolver) TotalCount(ctx context.Context, obj *t
 	count, err := r.iam.OrganizationService.CountAuditLogEntries(ctx, obj.ParentID, filter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count audit log entries", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // RequestAuditLogExport is the resolver for the requestAuditLogExport field.

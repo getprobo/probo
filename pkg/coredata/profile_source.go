@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*ProfileSource)(nil)
 )
 
-func ProfileSources() []ProfileSource {
-	return []ProfileSource{
-		ProfileSourceManual,
-		ProfileSourceSAML,
-		ProfileSourceSCIM,
-	}
-}
-
 func (v ProfileSource) IsValid() bool {
 	switch v {
 	case

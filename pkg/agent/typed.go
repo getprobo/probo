@@ -35,10 +35,15 @@ type TypedResult[T any] struct {
 	Output T
 }
 
+// RunTyped runs a with its answer constrained to T's JSON schema and
+// parses it. The schema is set on a copy of a, which Restore cannot know:
+// to restore a typed run, register an agent made with WithOutputType, or
+// the restored run answers in free text.
 func RunTyped[T any](
 	ctx context.Context,
 	a *Agent,
 	messages []llm.Message,
+	opts ...RunOption,
 ) (*TypedResult[T], error) {
 	typed := a.clone()
 
@@ -56,7 +61,7 @@ func RunTyped[T any](
 		},
 	}
 
-	result, err := typed.Run(ctx, messages)
+	result, err := typed.Run(ctx, messages, opts...)
 	if err != nil {
 		return nil, err
 	}

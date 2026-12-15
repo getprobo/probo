@@ -28,6 +28,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
+	"go.probo.inc/probo/pkg/asset"
 	"go.probo.inc/probo/pkg/collaboration"
 	"go.probo.inc/probo/pkg/connector"
 	"go.probo.inc/probo/pkg/connectorprotocol"
@@ -74,50 +75,51 @@ type (
 	}
 
 	Service struct {
-		pg                                    *pg.Client
-		s3                                    *s3.Client
-		bucket                                string
-		encryptionKey                         cipher.EncryptionKey
-		baseURL                               string
-		llmClient                             *llm.Client
-		llmConfig                             LLMConfig
-		html2pdfConverter                     *html2pdf.Converter
-		fileManager                           *filemanager.Service
-		logger                                *log.Logger
-		esign                                 *esign.Service
-		connectorRegistry                     *connectorprotocol.Registry
-		Collaboration                         *collaboration.Service
-		Frameworks                            *FrameworkService
-		InternalControls                      *InternalControlService
-		Evidences                             *EvidenceService
-		Organizations                         *OrganizationService
-		ThirdParties                          *ThirdPartyService
-		Documents                             *DocumentService
-		DocumentApprovals                     *DocumentApprovalService
-		Controls                              *ControlService
-		Risks                                 *RiskService
-		ThirdPartyComplianceReports           *ThirdPartyComplianceReportService
-		ThirdPartyBusinessAssociateAgreements *ThirdPartyBusinessAssociateAgreementService
-		ThirdPartyContacts                    *ThirdPartyContactService
-		ThirdPartyDataPrivacyAgreements       *ThirdPartyDataPrivacyAgreementService
-		ThirdPartyServices                    *ThirdPartyServiceService
-		Connectors                            *connector.Service
-		Assets                                *AssetService
-		Data                                  *DatumService
-		Audits                                *AuditService
-		WebhookSubscriptions                  *WebhookSubscriptionService
-		Findings                              *FindingService
-		Obligations                           *ObligationService
-		BusinessFunctions                     *BusinessFunctionService
-		AiSystems                             *AiSystemService
-		RightsRequests                        *RightsRequestService
-		ProcessingActivities                  *ProcessingActivityService
-		DataProtectionImpactAssessments       *DataProtectionImpactAssessmentService
-		TransferImpactAssessments             *TransferImpactAssessmentService
-		StatementsOfApplicability             *StatementOfApplicabilityService
-		GeneratedDocuments                    *GeneratedDocumentService
-		Files                                 *FileService
-		LogExports                            ExportService
+		pg                              *pg.Client
+		s3                              *s3.Client
+		bucket                          string
+		encryptionKey                   cipher.EncryptionKey
+		baseURL                         string
+		llmClient                       *llm.Client
+		llmConfig                       LLMConfig
+		html2pdfConverter               *html2pdf.Converter
+		fileManager                     *filemanager.Service
+		logger                          *log.Logger
+		esign                           *esign.Service
+		connectorRegistry               *connectorprotocol.Registry
+		Collaboration                   *collaboration.Service
+		Frameworks                      *FrameworkService
+		InternalControls                *InternalControlService
+		Evidences                       *EvidenceService
+		Organizations                   *OrganizationService
+		ThirdParties                    *ThirdPartyService
+		Documents                       *DocumentService
+		DocumentApprovals               *DocumentApprovalService
+		Controls                        *ControlService
+		Risks                           *RiskService
+		ThirdPartyComplianceReports     *ThirdPartyComplianceReportService
+		ThirdPartyAgreements            *ThirdPartyAgreementService
+		ThirdPartyContacts              *ThirdPartyContactService
+		ThirdPartyServices              *ThirdPartyServiceService
+		Connectors                      *connector.Service
+		Assets                          *asset.Service
+		Data                            *DatumService
+		Audits                          *AuditService
+		AuditPrograms                   *AuditProgramService
+		WebhookSubscriptions            *WebhookSubscriptionService
+		Findings                        *FindingService
+		TreatmentPlans                  *TreatmentPlanService
+		Obligations                     *ObligationService
+		BusinessFunctions               *BusinessFunctionService
+		AiSystems                       *AiSystemService
+		RightsRequests                  *RightsRequestService
+		ProcessingActivities            *ProcessingActivityService
+		DataProtectionImpactAssessments *DataProtectionImpactAssessmentService
+		TransferImpactAssessments       *TransferImpactAssessmentService
+		StatementsOfApplicability       *StatementOfApplicabilityService
+		GeneratedDocuments              *GeneratedDocumentService
+		Files                           *FileService
+		LogExports                      ExportService
 	}
 )
 
@@ -205,16 +207,23 @@ func NewService(
 			filevalidation.WithMaxFileSize(30*1024*1024), // 30MB
 		),
 	}
-	svc.ThirdPartyBusinessAssociateAgreements = &ThirdPartyBusinessAssociateAgreementService{svc: svc}
+	svc.ThirdPartyAgreements = &ThirdPartyAgreementService{
+		svc: svc,
+		fileValidator: filevalidation.NewValidator(
+			filevalidation.WithMimeTypes("application/pdf"),
+			filevalidation.WithMaxFileSize(ThirdPartyAgreementMaxFileSize),
+		),
+	}
 	svc.ThirdPartyContacts = &ThirdPartyContactService{svc: svc}
-	svc.ThirdPartyDataPrivacyAgreements = &ThirdPartyDataPrivacyAgreementService{svc: svc}
 	svc.ThirdPartyServices = &ThirdPartyServiceService{svc: svc}
 	svc.Connectors = connectorsService
-	svc.Assets = &AssetService{svc: svc}
+	svc.Assets = asset.NewService(pgClient, connectorsService.ProviderRegistry())
 	svc.Data = &DatumService{svc: svc}
 	svc.Audits = &AuditService{svc: svc}
+	svc.AuditPrograms = &AuditProgramService{svc: svc}
 	svc.WebhookSubscriptions = &WebhookSubscriptionService{svc: svc}
 	svc.Findings = &FindingService{svc: svc}
+	svc.TreatmentPlans = &TreatmentPlanService{svc: svc}
 	svc.Obligations = &ObligationService{svc: svc}
 	svc.BusinessFunctions = &BusinessFunctionService{svc: svc}
 	svc.AiSystems = &AiSystemService{svc: svc}

@@ -39,7 +39,7 @@ type ThirdPartyConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ThirdPartyConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [ThirdPartyEdge!]!
     pageInfo: PageInfo!
 }
@@ -110,7 +110,7 @@ type Organization {
         before: CursorKey
         orderBy: ThirdPartyOrder
         filter: ThirdPartyFilter
-    ): ThirdPartyConnection!
+    ): ThirdPartyConnection @goField(forceResolver: true)
 }
 ```
 
@@ -194,6 +194,20 @@ Default page size is **25** when neither `first` nor `last` is provided.
 3. **API types** — add `*_connection.go` with `OrderBy` alias, connection struct, `NewXxxConnection`, `NewXxxEdge`
 4. **Resolver** — implement the resolver (authorize, build order, build cursor, call service, build connection)
 5. **Codegen** — run `go generate` for the relevant API package
+
+## Nullability and partial responses
+
+A non-null (`!`) field that fails nulls its **nearest nullable parent**, so one failing resolver can blank a whole page. Keep `!` for the vital path and make everything a resolver can fail on nullable, so a failure becomes `null` plus an entry in `errors` while the rest of `data` survives. The connect API already follows this rule.
+
+- Non-null (`!`): fields populated from the already-loaded row (`id`, scalar columns, enums, `createdAt`), and `permission(action:)`.
+- Nullable: any field with `@goField(forceResolver: true)` that does its own I/O — related entities (`organization`, `assignedTo`), nested connections (`tags`, `evidences`, `activities`), and a connection's `totalCount`. A resolver reaching a nullable field returns `nil, err`, never a zero value.
+- A field that returns a connection (`Organization.tasks`, `Viewer.assignedTasks`) is nullable; the **edges** inside it stay non-null (`[TaskEdge!]!`) because they come from the same query as the page.
+- An `interface` field must be at least as nullable as every implementing type (`Taggable.tags` is nullable because `Task.tags` is).
+- Make a field nullable because its resolver can fail, not to model absence. Absence is already `null` for a nullable field.
+
+Clients decide per call site whether a null is fatal: see "Relay field errors and fragment-level boundaries" in [`error-handling.md`](error-handling.md) and `@required` in [`relay.md`](relay.md).
+
+In the console schema, every `@goField(forceResolver: true)` field on an object or interface type is nullable, except `permission(action:)`. A nullable scalar or enum resolver returns a pointer (`new(value)`) and `nil, err` on failure. Resolver signatures come from gqlgen, so after changing the schema run `go generate` and fix the resolver bodies.
 
 ## Resolver errors
 

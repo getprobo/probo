@@ -53,8 +53,8 @@ const approvalsPendingListFragment = graphql`
       before: $before
       filter: { approvalStates: [PENDING] }
       orderBy: { field: UPDATED_AT, direction: DESC }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
       pageInfo {
         hasNextPage
         hasPreviousPage
@@ -71,8 +71,8 @@ const approvalsPendingListFragment = graphql`
     historyCount: approvableDocuments(
       organizationId: $organizationId
       filter: { approvalStates: [APPROVED, REJECTED] }
-    ) {
-      totalCount
+    ) @required(action: THROW) {
+      totalCount @required(action: THROW)
     }
   }
 `;

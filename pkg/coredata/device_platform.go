@@ -40,15 +40,6 @@ var (
 	_ encoding.TextUnmarshaler = (*DevicePlatform)(nil)
 )
 
-func DevicePlatforms() []DevicePlatform {
-	return []DevicePlatform{
-		DevicePlatformDarwin,
-		DevicePlatformLinux,
-		DevicePlatformFreeBSD,
-		DevicePlatformWindows,
-	}
-}
-
 func (v DevicePlatform) IsValid() bool {
 	switch v {
 	case

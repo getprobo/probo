@@ -61,11 +61,6 @@ type (
 		ReportAccesses               []UpdateDocumentAccessRequest
 		CompliancePortalFileAccesses []UpdateDocumentAccessRequest
 	}
-
-	AccessData struct {
-		CompliancePortalID gid.GID   `json:"compliance_portal_id"`
-		Email              mail.Addr `json:"email"`
-	}
 )
 
 func (utcar *UpdateAccessRequest) Validate() error {

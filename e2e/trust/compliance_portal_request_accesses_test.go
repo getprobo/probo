@@ -37,7 +37,7 @@ const requestAccessesMutation = `
 				access { status }
 			}
 			audits {
-				reportFile { id }
+				reportFiles { id }
 			}
 			files {
 				id
@@ -56,9 +56,9 @@ type requestAccessesResult struct {
 			} `json:"access"`
 		} `json:"documents"`
 		Audits []struct {
-			ReportFile struct {
+			ReportFiles []struct {
 				ID string `json:"id"`
-			} `json:"reportFile"`
+			} `json:"reportFiles"`
 		} `json:"audits"`
 		Files []struct {
 			ID string `json:"id"`
@@ -350,7 +350,7 @@ const requestAccessStatusMutation = `
 				access { id status }
 			}
 			audits {
-				reportFile {
+				reportFiles {
 					id
 					access { id status }
 				}
@@ -376,10 +376,10 @@ type (
 				Access *requestedAccessStatus `json:"access"`
 			} `json:"documents"`
 			Audits []struct {
-				ReportFile struct {
+				ReportFiles []struct {
 					ID     string                 `json:"id"`
 					Access *requestedAccessStatus `json:"access"`
-				} `json:"reportFile"`
+				} `json:"reportFiles"`
 			} `json:"audits"`
 			Files []struct {
 				ID     string                 `json:"id"`
@@ -468,7 +468,8 @@ func requestRestrictedAccess(
 		access = result.RequestAccesses.Documents[0].Access
 	case "report":
 		require.Len(t, result.RequestAccesses.Audits, 1)
-		access = result.RequestAccesses.Audits[0].ReportFile.Access
+		require.Len(t, result.RequestAccesses.Audits[0].ReportFiles, 1)
+		access = result.RequestAccesses.Audits[0].ReportFiles[0].Access
 	case "file":
 		require.Len(t, result.RequestAccesses.Files, 1)
 		access = result.RequestAccesses.Files[0].Access
@@ -584,9 +585,9 @@ func setupRestrictedPortalReport(t *testing.T, owner *testutil.Client) (reportFi
 	var uploadResult struct {
 		UploadAuditReport struct {
 			Audit struct {
-				ReportFile struct {
+				ReportFiles []struct {
 					ID string `json:"id"`
-				} `json:"reportFile"`
+				} `json:"reportFiles"`
 			} `json:"audit"`
 		} `json:"uploadAuditReport"`
 	}
@@ -596,7 +597,7 @@ func setupRestrictedPortalReport(t *testing.T, owner *testutil.Client) (reportFi
 		mutation UploadAuditReport($input: UploadAuditReportInput!) {
 			uploadAuditReport(input: $input) {
 				audit {
-					reportFile { id }
+					reportFiles { id }
 				}
 			}
 		}
@@ -617,7 +618,8 @@ func setupRestrictedPortalReport(t *testing.T, owner *testutil.Client) (reportFi
 	)
 	require.NoError(t, err)
 
-	reportFileID = uploadResult.UploadAuditReport.Audit.ReportFile.ID
+	require.Len(t, uploadResult.UploadAuditReport.Audit.ReportFiles, 1)
+	reportFileID = uploadResult.UploadAuditReport.Audit.ReportFiles[0].ID
 	require.NotEmpty(t, reportFileID)
 
 	compliancePortalID = lookupCompliancePortalID(t, owner)

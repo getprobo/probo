@@ -30,13 +30,13 @@ import (
 	"go.gearno.de/kit/worker"
 	"go.opentelemetry.io/otel/trace"
 	"go.probo.inc/probo/pkg/agent"
+	"go.probo.inc/probo/pkg/agentrunner"
 	"go.probo.inc/probo/pkg/coredata"
 )
 
 type (
 	Worker struct {
-		handler   *handler
-		kitWorker *worker.Worker[coredata.AgentExecution]
+		runner *agentrunner.Worker[*coredata.AgentExecution, *coredata.AgentInput]
 	}
 
 	WorkerOption func(*workerConfig)
@@ -150,39 +150,15 @@ func NewWorker(
 	logger *log.Logger,
 	opts ...WorkerOption,
 ) *Worker {
+	// agentrunner defaults the timings left at zero.
 	cfg := workerConfig{
-		interval:          10 * time.Second,
-		maxConcurrency:    5,
-		heartbeatInterval: 30 * time.Second,
-		staleAfter:        2 * time.Minute,
-		retryBase:         time.Second,
-		retryMax:          5 * time.Minute,
-		preparer:          defaultExecutionPreparer{},
+		interval:       10 * time.Second,
+		maxConcurrency: 5,
+		preparer:       defaultExecutionPreparer{},
 	}
 
 	for _, opt := range opts {
 		opt(&cfg)
-	}
-
-	if cfg.heartbeatInterval >= cfg.staleAfter {
-		cfg.heartbeatInterval = max(cfg.staleAfter/2, time.Millisecond)
-	}
-
-	if cfg.retryMax < cfg.retryBase {
-		cfg.retryMax = cfg.retryBase
-	}
-
-	h := &handler{
-		pg:                pgClient,
-		registry:          registry,
-		preparer:          cfg.preparer,
-		logger:            logger,
-		heartbeatInterval: cfg.heartbeatInterval,
-		staleAfter:        cfg.staleAfter,
-		retryBase:         cfg.retryBase,
-		retryMax:          cfg.retryMax,
-		shutdownCh:        make(chan struct{}),
-		now:               time.Now,
 	}
 
 	kitOpts := []worker.Option{
@@ -197,18 +173,23 @@ func NewWorker(
 		kitOpts = append(kitOpts, worker.WithTracerProvider(cfg.tracerProvider))
 	}
 
-	w := worker.New(
+	runner := agentrunner.NewWorker(
 		"agent-execution-worker",
-		h,
+		&store{pg: pgClient},
+		&preparer{registry: registry, preparer: cfg.preparer},
 		logger,
+		agentrunner.Config{
+			HeartbeatInterval: cfg.heartbeatInterval,
+			StaleAfter:        cfg.staleAfter,
+			RetryBase:         cfg.retryBase,
+			RetryMax:          cfg.retryMax,
+		},
 		kitOpts...,
 	)
 
-	return &Worker{handler: h, kitWorker: w}
+	return &Worker{runner: runner}
 }
 
 func (w *Worker) Run(ctx context.Context) error {
-	context.AfterFunc(ctx, w.handler.signalShutdown)
-
-	return w.kitWorker.Run(ctx)
+	return w.runner.Run(ctx)
 }

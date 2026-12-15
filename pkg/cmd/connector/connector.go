@@ -27,6 +27,7 @@ import (
 	"go.probo.inc/probo/pkg/cmd/connector/create"
 	"go.probo.inc/probo/pkg/cmd/connector/discover"
 	enableaccounts "go.probo.inc/probo/pkg/cmd/connector/enable-accounts"
+	"go.probo.inc/probo/pkg/cmd/connector/health"
 	"go.probo.inc/probo/pkg/cmd/connector/list"
 	"go.probo.inc/probo/pkg/cmd/connector/providers"
 	"go.probo.inc/probo/pkg/cmd/connector/update"
@@ -44,6 +45,7 @@ func NewCmdConnector(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(create.NewCmdCreate(f))
 	cmd.AddCommand(view.NewCmdView(f))
 	cmd.AddCommand(discover.NewCmdDiscover(f))
+	cmd.AddCommand(health.NewCmdHealth(f))
 	cmd.AddCommand(enableaccounts.NewCmdEnableAccounts(f))
 	cmd.AddCommand(connect.NewCmdConnect(f))
 	cmd.AddCommand(update.NewCmdUpdate(f))

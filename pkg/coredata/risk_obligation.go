@@ -38,8 +38,6 @@ type (
 		OrganizationID gid.GID   `db:"organization_id"`
 		CreatedAt      time.Time `db:"created_at"`
 	}
-
-	RiskObligations []*RiskObligation
 )
 
 func (ro RiskObligation) Insert(

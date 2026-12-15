@@ -43,14 +43,14 @@ type MailingList implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-    ): MailingListSubscriberConnection! @goField(forceResolver: true)
+    ): MailingListSubscriberConnection @goField(forceResolver: true)
 
     updates(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
-    ): MailingListUpdateConnection! @goField(forceResolver: true)
+    ): MailingListUpdateConnection @goField(forceResolver: true)
 }
 
 type MailingListSubscriber implements Node {
@@ -68,7 +68,7 @@ type MailingListSubscriberConnection
     ) {
     edges: [MailingListSubscriberEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type MailingListSubscriberEdge {
@@ -91,7 +91,7 @@ type MailingListUpdateConnection
     ) {
     edges: [MailingListUpdateEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type MailingListUpdateEdge {

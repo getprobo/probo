@@ -31,6 +31,7 @@ import * as listAsanaProjectsOp from './listAsanaProjects.operation';
 import * as listAsanaTasksOp from './listAsanaTasks.operation';
 import * as listAsanaTeamsOp from './listAsanaTeams.operation';
 import * as listLinearIssuesOp from './listLinearIssues.operation';
+import * as listLinearProjectsOp from './listLinearProjects.operation';
 import * as listLinearTeamsOp from './listLinearTeams.operation';
 import * as publishToAsanaOp from './publishToAsana.operation';
 import * as publishToLinearOp from './publishToLinear.operation';
@@ -118,6 +119,12 @@ export const description: INodeProperties[] = [
 				action: 'List linear issues',
 			},
 			{
+				name: 'List Linear Projects',
+				value: 'listLinearProjects',
+				description: 'Search the Linear projects of a team',
+				action: 'List linear projects',
+			},
+			{
 				name: 'List Linear Teams',
 				value: 'listLinearTeams',
 				description: 'Search Linear teams for an organization',
@@ -162,7 +169,7 @@ export const description: INodeProperties[] = [
 			{
 				name: 'Update Linear Settings',
 				value: 'updateLinearSettings',
-				description: 'Update the organization default Linear team and issue import',
+				description: 'Update the organization default Linear team, project and issue import',
 				action: 'Update linear settings',
 			},
 		],
@@ -175,6 +182,7 @@ export const description: INodeProperties[] = [
 	...getAllOp.description,
 	...linkToLinearOp.description,
 	...listLinearIssuesOp.description,
+	...listLinearProjectsOp.description,
 	...listLinearTeamsOp.description,
 	...getAsanaProjectSetupOp.description,
 	...linkToAsanaOp.description,
@@ -197,6 +205,7 @@ export {
 	getAllOp as getAll,
 	linkToLinearOp as linkToLinear,
 	listLinearIssuesOp as listLinearIssues,
+	listLinearProjectsOp as listLinearProjects,
 	listLinearTeamsOp as listLinearTeams,
 	getAsanaProjectSetupOp as getAsanaProjectSetup,
 	linkToAsanaOp as linkToAsana,

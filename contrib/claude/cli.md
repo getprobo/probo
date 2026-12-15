@@ -108,7 +108,7 @@ Call `cmdutil.ValidateLimit` before creating the client. A non-positive `--limit
 
 Use the variant that matches the response:
 
-- `NodeConnectionOrMissing` when a wrong `__typename` is also not-found (risk and treatment-plan lists choose the parent at runtime).
+- `NodeConnectionOrMissing` when a wrong `__typename` is also not-found (risk and mitigation lists choose the parent at runtime).
 - `NodeConnectionRequired` when a null connection means the list is unavailable (`employee-portal list`).
 - `NodeNestedConnection` when the connection sits under a child object (`node.trustCenter.commitmentGroups`).
 - `ViewerConnection` for `data.viewer.<field>` (`org list`).
@@ -253,20 +253,20 @@ Environment variables: `PROBO_NO_INTERACTIVE=1`, `CI=true`, `TERM=dumb` (non-int
 
 Interactive login lists US (`us.probo.com`), then EU (`eu.probo.com`), then a custom host. Non-interactive login requires `--hostname` and does not use `eu.probo.com`.
 
-The well-known CLI OAuth client (`config.CLIClientID`) requests `config.CLIClientScopes` at device authorization. Keep three places in sync when adding `v1:*` scopes:
+The well-known CLI OAuth client (`config.CLIClientID`) requests `config.CLIClientScopes` at device authorization. Keep three places in sync when adding `v1:*` scopes the CLI should request:
 
 1. Scope constants and `OAuth2ScopeSet()` registration in the owning package
 2. `iam_oauth2_clients.scopes` for `CLIClientID` (SQL migration)
 3. `CLIClientScopes` in `pkg/cli/config/config.go`
 
-After scope changes ship, users must re-authenticate so new tokens carry the updated scopes:
+Fresh logins need the client row and `CLIClientScopes` updated.
+
+Ask the operator whether to append the new scope to existing tokens that already hold a full grant. Who qualifies, and the migration shape, are under **Existing tokens** in [OAuth2 API scopes](authorization.md#oauth2-api-scopes). Write that migration only after they agree. If they decline, existing tokens stay as they are. Signing in again grants the scope only after both the client row and `CLIClientScopes` include it. The device flow rejects a request that exceeds the registered scopes.
 
 ```sh
 prb auth logout --hostname <host>
 prb auth login --hostname <host>
 ```
-
-Existing tokens may be backfilled by migration; fresh logins need the client row and `CLIClientScopes` updated.
 
 ### Local development against probod
 

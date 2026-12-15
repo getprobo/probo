@@ -69,11 +69,11 @@ const riskAnalysisPlansSectionPlansFragment = graphql`
     after: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
-    filter: { type: "TreatmentPlanFilter", defaultValue: null }
-    orderBy: { type: "TreatmentPlanOrder", defaultValue: null }
+    filter: { type: "MitigationFilter", defaultValue: null }
+    orderBy: { type: "MitigationOrder", defaultValue: null }
     asOf: { type: "Datetime", defaultValue: null }
   ) {
-    treatmentPlans(
+    mitigations(
       first: $first
       after: $after
       last: $last
@@ -82,9 +82,9 @@ const riskAnalysisPlansSectionPlansFragment = graphql`
       orderBy: $orderBy
       asOf: $asOf
     )
-      @connection(key: "RiskAnalysisPlansSection_treatmentPlans", filters: ["filter", "orderBy", "asOf"]) {
+      @connection(key: "RiskAnalysisPlansSection_mitigations", filters: ["filter", "orderBy", "asOf"]) @required(action: THROW) {
       __id
-      totalCount
+      totalCount @required(action: THROW)
       edges {
         node {
           id
@@ -111,8 +111,8 @@ const riskAnalysisPlansSectionUnplannedFragment = graphql`
       last: $last
       before: $before
       orderBy: $orderBy
-    ) @connection(key: "RiskAnalysisPlansSection_scenarioRisks", filters: ["orderBy"]) {
-      totalCount
+    ) @connection(key: "RiskAnalysisPlansSection_scenarioRisks", filters: ["orderBy"]) @required(action: THROW) {
+      totalCount @required(action: THROW)
       edges {
         node {
           id
@@ -127,10 +127,10 @@ export const riskAnalysisPlansSectionFragment = graphql`
   fragment RiskAnalysisPlansSection_analysis on RiskAnalysis
   @refetchable(queryName: "RiskAnalysisPlansSectionRefetchQuery")
   @argumentDefinitions(
-    filter: { type: "TreatmentPlanFilter", defaultValue: null }
+    filter: { type: "MitigationFilter", defaultValue: null }
     asOf: { type: "Datetime", defaultValue: null }
     includeUnplanned: { type: "Boolean!" }
-    orderBy: { type: "TreatmentPlanOrder", defaultValue: null }
+    orderBy: { type: "MitigationOrder", defaultValue: null }
   ) {
     id
     createdAt
@@ -252,8 +252,8 @@ function RiskAnalysisPlansSectionContent({ analysisKey }: RiskAnalysisPlansSecti
       {cell && (
         <div className="flex justify-end">
           <Button variant="secondary" icon={IconCrossLargeX} onClick={clear}>
-            {t("riskAnalysisTreatmentPlansPage.filter", {
-              state: t(`riskAnalysisTreatmentPlansPage.states.${cell.type}`),
+            {t("riskAnalysisMitigationsPage.filter", {
+              state: t(`riskAnalysisMitigationsPage.states.${cell.type}`),
               likelihood: cell.likelihood,
               impact: cell.impact,
             })}
@@ -341,8 +341,8 @@ function RiskAnalysisPlansTable({
     level: level.level,
     minScore: level.minScore,
   }));
-  const plans = plansData.treatmentPlans?.edges.map(edge => edge.node) ?? [];
-  const connectionId = plansData.treatmentPlans?.__id ?? "";
+  const plans = plansData.mitigations?.edges.map(edge => edge.node) ?? [];
+  const connectionId = plansData.mitigations?.__id ?? "";
 
   const renderTable = (unplanned: UnplannedPlans | null) => {
     const visibleUnplannedRisks = hasAsOf || cell ? [] : (unplanned?.risks ?? []);
@@ -371,7 +371,7 @@ function RiskAnalysisPlansTable({
         {unplannedTotal > 0 && (
           <div className="flex items-center gap-3 rounded-lg bg-warning px-4 py-3 text-sm text-txt-warning">
             <IconWarning size={16} className="shrink-0" />
-            {t("riskAnalysisTreatmentPlansPage.unplannedWarning", {
+            {t("riskAnalysisMitigationsPage.unplannedWarning", {
               count: unplannedTotal,
             })}
           </div>
@@ -380,14 +380,14 @@ function RiskAnalysisPlansTable({
           <Table>
             <Thead>
               <Tr>
-                <Th>{t("riskAnalysisTreatmentPlansPage.columns.risk")}</Th>
+                <Th>{t("riskAnalysisMitigationsPage.columns.risk")}</Th>
                 <SortableTh field="CATEGORY" className="w-px pr-6">
-                  {t("riskAnalysisTreatmentPlansPage.columns.category")}
+                  {t("riskAnalysisMitigationsPage.columns.category")}
                 </SortableTh>
-                <Th className="w-px pr-6">{t("riskAnalysisTreatmentPlansPage.columns.treatment")}</Th>
-                <Th className="w-px pr-6">{t("riskAnalysisTreatmentPlansPage.columns.owner")}</Th>
-                <Th className="w-px pr-6">{t("riskAnalysisTreatmentPlansPage.columns.scores")}</Th>
-                <Th className="w-px pr-6">{t("riskAnalysisTreatmentPlansPage.columns.progress")}</Th>
+                <Th className="w-px pr-6">{t("riskAnalysisMitigationsPage.columns.treatment")}</Th>
+                <Th className="w-px pr-6">{t("riskAnalysisMitigationsPage.columns.owner")}</Th>
+                <Th className="w-px pr-6">{t("riskAnalysisMitigationsPage.columns.scores")}</Th>
+                <Th className="w-px pr-6">{t("riskAnalysisMitigationsPage.columns.progress")}</Th>
                 <Th width={48} className="w-px" />
               </Tr>
             </Thead>
@@ -399,8 +399,8 @@ function RiskAnalysisPlansTable({
                     className="text-center text-txt-secondary"
                   >
                     {cell
-                      ? t("riskAnalysisTreatmentPlansPage.emptyFilter")
-                      : t("riskAnalysisTreatmentPlansPage.empty")}
+                      ? t("riskAnalysisMitigationsPage.emptyFilter")
+                      : t("riskAnalysisMitigationsPage.empty")}
                   </Td>
                 </Tr>
               )}

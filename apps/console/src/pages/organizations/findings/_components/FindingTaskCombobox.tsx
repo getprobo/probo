@@ -48,7 +48,7 @@ const findingTaskPageQuery = graphql`
           after: $after
           orderBy: { field: CREATED_AT, direction: DESC }
           filter: { query: $query }
-        ) {
+        ) @required(action: THROW) {
           edges {
             node {
               id

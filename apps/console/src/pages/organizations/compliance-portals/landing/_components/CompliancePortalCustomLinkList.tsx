@@ -37,7 +37,7 @@ const compliancePortalFragment = graphql`
     id
     canUpdate: permission(action: "compliance-portal:portal:update")
     customLinks(first: $first, after: $after, orderBy: $order)
-    @connection(key: "CompliancePortalCustomLinkList_customLinks", filters: ["orderBy"]) {
+    @connection(key: "CompliancePortalCustomLinkList_customLinks", filters: ["orderBy"]) @required(action: THROW) {
       __id
       edges {
         node {

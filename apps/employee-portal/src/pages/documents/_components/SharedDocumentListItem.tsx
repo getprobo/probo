@@ -34,8 +34,8 @@ const NS = "documents";
 const documentFragment = graphql`
   fragment SharedDocumentListItem_document on EmployeePortalDocument @throwOnFieldError {
     id
-    title
-    documentType
+    title @required(action: THROW)
+    documentType @required(action: THROW)
   }
 `;
 

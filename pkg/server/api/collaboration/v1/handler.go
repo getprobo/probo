@@ -24,7 +24,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -39,6 +41,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/iam"
+	"go.probo.inc/probo/pkg/iam/oauth2"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/authz"
@@ -63,6 +66,18 @@ const (
 const (
 	DepartureNotifyTimeout = 2 * time.Second
 )
+
+const (
+	// ReauthorizeInterval bounds how long a socket keeps access that was
+	// revoked after it opened.
+	ReauthorizeInterval = 30 * time.Second
+	ReauthorizeTimeout  = 5 * time.Second
+	// ReauthorizeMaxStaleness bounds how long failing checks keep a socket
+	// open, so a database blip does not disconnect every socket at once.
+	ReauthorizeMaxStaleness = 3 * ReauthorizeInterval
+)
+
+var ErrAccessRevoked = errors.New("collaboration access revoked")
 
 type (
 	Handler struct {
@@ -94,12 +109,17 @@ type (
 		DisplayName     string
 		IdentityID      string
 		AvatarURL       string
-		RecordActors    func(ctx context.Context, actors [][]byte) error
+		ClaimActors     func(ctx context.Context, actors [][]byte) error
 		Incoming        <-chan Incoming
 		OpenSuggestions func(ctx context.Context, ids []string) (map[string]bool, error)
 		CanUpdate       bool
 		// CanComment is suggestion access. Both flags false is read-only.
 		CanComment bool
+		// Reauthorize returns the socket's current access. It returns
+		// ErrAccessRevoked once the identity has lost access to the document.
+		Reauthorize             func(ctx context.Context) (canUpdate bool, canComment bool, err error)
+		ReauthorizeInterval     time.Duration
+		ReauthorizeMaxStaleness time.Duration
 	}
 )
 
@@ -132,10 +152,14 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	mode := r.URL.Query().Get("mode")
+	request := authz.RequestMetadataFromHTTP(r)
+
 	scope, document, canUpdate, canComment, err := h.authorize(
 		r.Context(),
 		documentID,
-		authz.RequestMetadataFromHTTP(r),
+		request,
+		false,
 	)
 	if err != nil {
 		h.renderAuthorizationError(w, err)
@@ -143,7 +167,7 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	canUpdate, canComment = collaborationAccess(
-		r.URL.Query().Get("mode"),
+		mode,
 		document,
 		canUpdate,
 		canComment,
@@ -244,6 +268,11 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 		Incoming:     incoming,
 		CanUpdate:    canUpdate,
 		CanComment:   canComment,
+		Reauthorize: func(ctx context.Context) (bool, bool, error) {
+			return h.reauthorize(ctx, documentID, mode, request)
+		},
+		ReauthorizeInterval:     ReauthorizeInterval,
+		ReauthorizeMaxStaleness: ReauthorizeMaxStaleness,
 		PublishEphemeral: func(ctx context.Context, frame []byte) error {
 			return h.Probo.Collaboration.NotifyEphemeral(
 				ctx,
@@ -259,8 +288,8 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 		authenticatedIdentityID := identity.ID
 		authenticatedProfileID := profileID
 
-		config.RecordActors = func(ctx context.Context, actors [][]byte) error {
-			return h.Probo.Collaboration.RecordActors(
+		config.ClaimActors = func(ctx context.Context, actors [][]byte) error {
+			return h.Probo.Collaboration.ClaimActors(
 				ctx,
 				scope,
 				documentID,
@@ -283,10 +312,13 @@ func (h *Handler) HandleRepo(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// authorize returns the identity's document access. A dry run writes no audit
+// log entry, for checks the identity did not ask for.
 func (h *Handler) authorize(
 	ctx context.Context,
 	documentID gid.GID,
 	request iam.RequestMetadata,
+	dryRun bool,
 ) (*coredata.Scope, *coredata.Document, bool, bool, error) {
 	identity := authn.IdentityFromContext(ctx)
 	session := authn.SessionFromContext(ctx)
@@ -304,6 +336,7 @@ func (h *Handler) authorize(
 		Action:             probo.ActionDocumentUpdate,
 		ResourceAttributes: make(map[string]string),
 		Request:            request,
+		DryRun:             dryRun,
 	}
 	if session != nil {
 		params.Session = &session.ID
@@ -337,6 +370,104 @@ func (h *Handler) authorize(
 	}
 
 	return authScope, document, false, false, nil
+}
+
+// reauthorize recomputes the access an open socket has, as the upgrade did.
+func (h *Handler) reauthorize(
+	ctx context.Context,
+	documentID gid.GID,
+	mode string,
+	request iam.RequestMetadata,
+) (bool, bool, error) {
+	if err := h.verifyCredential(ctx); err != nil {
+		return false, false, classifyReauthorizeError(err)
+	}
+
+	_, document, canUpdate, canComment, err := h.authorize(ctx, documentID, request, true)
+	if err != nil {
+		return false, false, classifyReauthorizeError(err)
+	}
+
+	canUpdate, canComment = collaborationAccess(mode, document, canUpdate, canComment)
+
+	return canUpdate, canComment, nil
+}
+
+// verifyCredential checks the session or access token that opened the socket.
+// Authorize checks only the organization session, so a root session that was
+// signed out or revoked must be checked here.
+func (h *Handler) verifyCredential(ctx context.Context) error {
+	if session := authn.SessionFromContext(ctx); session != nil {
+		if _, err := h.IAM.SessionService.GetSession(ctx, session.ID); err != nil {
+			return fmt.Errorf("cannot verify session: %w", err)
+		}
+
+		return nil
+	}
+
+	if token, ok := oauth2.AccessTokenFromContext(ctx); ok {
+		if err := h.IAM.OAuth2ServerService.CheckAccessToken(ctx, token.ID); err != nil {
+			return fmt.Errorf("cannot verify access token: %w", err)
+		}
+
+		return nil
+	}
+
+	return ErrAccessRevoked
+}
+
+// classifyReauthorizeError wraps the errors that mean the identity lost access
+// in ErrAccessRevoked. Other errors are transient.
+func classifyReauthorizeError(err error) error {
+	if errors.Is(err, ErrAccessRevoked) {
+		return err
+	}
+
+	_, insufficientPermissions := errors.AsType[*iam.ErrInsufficientPermissions](err)
+	_, insufficientScope := errors.AsType[*iam.ErrInsufficientOAuth2Scope](err)
+	_, assumptionRequired := errors.AsType[*iam.ErrAssumptionRequired](err)
+	_, sessionExpired := errors.AsType[*iam.ErrSessionExpired](err)
+	_, sessionNotFound := errors.AsType[*iam.ErrSessionNotFound](err)
+
+	revoked := insufficientPermissions ||
+		insufficientScope ||
+		assumptionRequired ||
+		sessionExpired ||
+		sessionNotFound ||
+		errors.Is(err, coredata.ErrResourceNotFound) ||
+		errors.Is(err, oauth2.ErrAccessTokenExpired)
+	if !revoked {
+		return err
+	}
+
+	return fmt.Errorf("%w: %w", ErrAccessRevoked, err)
+}
+
+// accessReduced reports whether the socket lost update or comment access.
+// Gained access is ignored: the socket keeps the access it opened with.
+func accessReduced(canUpdate, canComment, nextCanUpdate, nextCanComment bool) bool {
+	return (canUpdate && !nextCanUpdate) || (canComment && !nextCanComment)
+}
+
+// reauthorizeDelay spreads checks so sockets that opened together, as after a
+// deploy, do not check together. The upgrade just authorized the socket, so
+// the first check falls in the second half of the interval.
+func reauthorizeDelay(interval time.Duration, first bool) time.Duration {
+	if first {
+		half := interval / 2
+		if half <= 0 {
+			return interval
+		}
+
+		return half + rand.N(half)
+	}
+
+	jitter := interval / 5
+	if jitter <= 0 {
+		return interval
+	}
+
+	return interval - jitter + rand.N(2*jitter)
 }
 
 func insufficientAuthorization(err error) bool {
@@ -630,11 +761,41 @@ func ServeRepoCollaboration(
 
 	initialSyncPending := true
 
+	// An actor never changes owner, so a claimed one skips the database.
+	claimedActors := map[string]struct{}{}
+
+	var (
+		reauthorizeTimer *time.Timer
+		reauthorizeC     <-chan time.Time
+		lastAuthorized   = time.Now()
+	)
+
+	if config.Reauthorize != nil {
+		if config.ReauthorizeInterval <= 0 {
+			config.ReauthorizeInterval = ReauthorizeInterval
+		}
+
+		if config.ReauthorizeMaxStaleness <= 0 {
+			config.ReauthorizeMaxStaleness = 3 * config.ReauthorizeInterval
+		}
+
+		reauthorizeTimer = time.NewTimer(reauthorizeDelay(config.ReauthorizeInterval, true))
+		defer reauthorizeTimer.Stop()
+
+		reauthorizeC = reauthorizeTimer.C
+	}
+
 	for {
 		select {
 		case <-config.Shutdown.Done():
 			_ = connection.CloseNow()
 			return nil
+		case <-reauthorizeC:
+			if reauthorizeRepo(ctx, connection, config, &lastAuthorized) {
+				return nil
+			}
+
+			reauthorizeTimer.Reset(reauthorizeDelay(config.ReauthorizeInterval, false))
 		case <-ctx.Done():
 			return nil
 		case message := <-incoming:
@@ -646,7 +807,39 @@ func ServeRepoCollaboration(
 				continue
 			}
 
-			reply, fanout, err := applyRepoFrame(ctx, conn, lease, config, message.Data)
+			var (
+				reply  [][]byte
+				fanout []byte
+			)
+
+			err := claimFrameActors(ctx, lease, config, claimedActors, message.Data)
+			switch {
+			case errors.Is(err, collaboration.ErrCollaborationActorNotOwned):
+				reply, fanout, err = reclaimAndApplyRepoFrame(
+					ctx,
+					conn,
+					lease,
+					config,
+					claimedActors,
+					message.Data,
+				)
+			case err == nil:
+				reply, fanout, err = applyRepoFrame(ctx, conn, lease, config, message.Data)
+			}
+
+			if errors.Is(err, collaboration.ErrCollaborationActorNotOwned) {
+				config.Logger.WarnCtx(
+					ctx,
+					"rejected collaboration frame with another identity's actor",
+					log.String("document_id", config.DocumentID.String()),
+					log.String("identity_id", config.IdentityID),
+				)
+
+				_ = connection.Close(websocket.StatusPolicyViolation, "change actor not allowed")
+
+				return nil
+			}
+
 			if err != nil {
 				return err
 			}
@@ -701,14 +894,6 @@ func ServeRepoCollaboration(
 				continue
 			}
 
-			if config.RecordActors != nil && (config.CanUpdate || config.CanComment) {
-				recordActorsFromFrame(
-					ctx,
-					message.Data,
-					config,
-				)
-			}
-
 			lease.NotifyPeers()
 
 			if readOnly {
@@ -745,6 +930,59 @@ func ServeRepoCollaboration(
 	}
 }
 
+// reauthorizeRepo re-checks the socket's access and closes the socket when
+// access was revoked or reduced: the client reconnects and the upgrade grants
+// the current access. It reports whether the socket is done.
+func reauthorizeRepo(
+	ctx context.Context,
+	connection *websocket.Conn,
+	config RepoConfig,
+	lastAuthorized *time.Time,
+) bool {
+	checkCtx, cancel := context.WithTimeout(ctx, ReauthorizeTimeout)
+	defer cancel()
+
+	canUpdate, canComment, err := config.Reauthorize(checkCtx)
+
+	if ctx.Err() != nil {
+		return true
+	}
+
+	if errors.Is(err, ErrAccessRevoked) ||
+		(err == nil && accessReduced(config.CanUpdate, config.CanComment, canUpdate, canComment)) {
+		config.Logger.InfoCtx(
+			ctx,
+			"closing collaboration socket after access change",
+			log.String("document_id", config.DocumentID.String()),
+		)
+
+		_ = connection.Close(websocket.StatusPolicyViolation, "access revoked")
+
+		return true
+	}
+
+	if err != nil {
+		config.Logger.WarnCtx(
+			ctx,
+			"cannot re-check collaboration access",
+			log.Error(err),
+			log.String("document_id", config.DocumentID.String()),
+		)
+
+		if time.Since(*lastAuthorized) > config.ReauthorizeMaxStaleness {
+			_ = connection.Close(websocket.StatusTryAgainLater, "access check unavailable")
+
+			return true
+		}
+
+		return false
+	}
+
+	*lastAuthorized = time.Now()
+
+	return false
+}
+
 // applyRepoFrame applies one inbound frame to the shared room document under the
 // room document lock so the comment-only snapshot/validate/restore is atomic
 // with every other connection's mutation. Without the lock a concurrent editor
@@ -756,10 +994,41 @@ func applyRepoFrame(
 	lease *RoomLease,
 	config RepoConfig,
 	data []byte,
-) (reply [][]byte, fanout []byte, err error) {
+) ([][]byte, []byte, error) {
 	lease.LockDocument()
 	defer lease.UnlockDocument()
 
+	return applyLockedRepoFrame(ctx, conn, lease, config, data)
+}
+
+// reclaimAndApplyRepoFrame repeats the actor claim under the room lock before
+// applying. A change that looked new outside the lock may have landed since,
+// through another connection; under the lock the answer is final.
+func reclaimAndApplyRepoFrame(
+	ctx context.Context,
+	conn *collabpkg.ServerConn,
+	lease *RoomLease,
+	config RepoConfig,
+	claimed map[string]struct{},
+	data []byte,
+) ([][]byte, []byte, error) {
+	lease.LockDocument()
+	defer lease.UnlockDocument()
+
+	if err := claimFrameActors(ctx, lease, config, claimed, data); err != nil {
+		return nil, nil, err
+	}
+
+	return applyLockedRepoFrame(ctx, conn, lease, config, data)
+}
+
+func applyLockedRepoFrame(
+	ctx context.Context,
+	conn *collabpkg.ServerConn,
+	lease *RoomLease,
+	config RepoConfig,
+	data []byte,
+) (reply [][]byte, fanout []byte, err error) {
 	var beforeSpans []automerge.Span
 	if !config.CanUpdate && lease.Collaboration() != nil && lease.Collaboration().Document != nil {
 		beforeSpans, err = collaboration.BodySpans(lease.Collaboration().Document)
@@ -925,49 +1194,106 @@ func repoReplyContext(ctx context.Context, initial bool) (context.Context, conte
 	return context.WithTimeout(ctx, WriteTimeoutCeiling)
 }
 
-func recordActorsFromFrame(
+// claimFrameActors binds the actors of the frame's new changes to the
+// connection's identity before the frame is applied: another connection can
+// read a change as soon as it is applied, so its actor must already be owned.
+// It runs outside the room lock, because a change the room holds is a no-op to
+// apply and any other change must carry an actor the connection owns.
+func claimFrameActors(
 	ctx context.Context,
-	frame []byte,
+	lease *RoomLease,
 	config RepoConfig,
-) {
-	message, err := collabpkg.DecodeMessage(frame)
-	if err != nil {
-		if config.Logger != nil {
-			config.Logger.WarnCtx(
-				ctx,
-				"cannot decode collaboration sync frame for actor attribution",
-				log.Error(err),
-				log.String("document_id", config.DocumentID.String()),
-			)
-		}
-
-		return
+	claimed map[string]struct{},
+	frame []byte,
+) error {
+	if config.ClaimActors == nil || (!config.CanUpdate && !config.CanComment) {
+		return nil
 	}
 
-	actors, err := automerge.ActorsFromSyncMessage(message.Data)
-	if err != nil {
-		if config.Logger != nil {
-			config.Logger.WarnCtx(
-				ctx,
-				"cannot read collaboration actors from sync message",
-				log.Error(err),
-				log.String("document_id", config.DocumentID.String()),
-			)
-		}
-
-		return
+	var document *automerge.Document
+	if lease.Collaboration() != nil {
+		document = lease.Collaboration().Document
 	}
+
+	actors, err := newChangeActors(document, frame)
+	if err != nil {
+		return err
+	}
+
+	actors = slices.DeleteFunc(
+		actors,
+		func(actor []byte) bool {
+			_, ok := claimed[string(actor)]
+			return ok
+		},
+	)
 
 	if len(actors) == 0 {
-		return
+		return nil
 	}
 
-	if err := config.RecordActors(ctx, actors); err != nil && config.Logger != nil {
-		config.Logger.WarnCtx(
-			ctx,
-			"cannot record collaboration actors",
-			log.Error(err),
-			log.String("document_id", config.DocumentID.String()),
-		)
+	if err := config.ClaimActors(ctx, actors); err != nil {
+		if errors.Is(err, collaboration.ErrCollaborationActorNotOwned) {
+			return err
+		}
+
+		return fmt.Errorf("cannot claim collaboration actors: %w", err)
 	}
+
+	for _, actor := range actors {
+		claimed[string(actor)] = struct{}{}
+	}
+
+	return nil
+}
+
+// newChangeActors skips changes document already holds: they are relays of
+// earlier edits and keep their recorded author.
+func newChangeActors(document *automerge.Document, frame []byte) ([][]byte, error) {
+	kind, err := collabpkg.FrameKind(frame)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read repo frame type: %w", err)
+	}
+
+	frameType := collabpkg.MessageType(kind)
+	if frameType != collabpkg.MessageSync && frameType != collabpkg.MessageRequest {
+		return nil, nil
+	}
+
+	message, err := collabpkg.DecodeMessage(frame)
+	if err != nil {
+		return nil, fmt.Errorf("cannot decode collaboration sync frame: %w", err)
+	}
+
+	changes, err := automerge.ChangesFromSyncMessage(message.Data)
+	if err != nil {
+		return nil, fmt.Errorf("cannot read collaboration sync changes: %w", err)
+	}
+
+	seen := make(map[string]struct{}, len(changes))
+	actors := make([][]byte, 0, len(changes))
+
+	for _, change := range changes {
+		if change.Hash != nil && document != nil {
+			known, err := document.HasHeads([]automerge.Hash{*change.Hash})
+			if err != nil {
+				return nil, fmt.Errorf("cannot inspect collaboration change: %w", err)
+			}
+
+			if known {
+				continue
+			}
+		}
+
+		key := string(change.Actor)
+		if _, ok := seen[key]; ok {
+			continue
+		}
+
+		seen[key] = struct{}{}
+
+		actors = append(actors, change.Actor)
+	}
+
+	return actors, nil
 }

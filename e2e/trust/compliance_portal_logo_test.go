@@ -22,6 +22,7 @@ package trust_test
 
 import (
 	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"strings"
@@ -208,6 +209,12 @@ func TestCompliancePortal_LogoFileDownloadURL(t *testing.T) {
 	// hardened against MIME sniffing and script execution (e.g. SVG uploads).
 	assert.Equal(t, "nosniff", resp.Header.Get("X-Content-Type-Options"))
 	assert.Contains(t, resp.Header.Get("Content-Security-Policy"), "sandbox")
+
+	// Public files are never rendered inline, so an uploaded document can't be
+	// used as a page hosted on the app origin.
+	dispositionType, _, err := mime.ParseMediaType(resp.Header.Get("Content-Disposition"))
+	require.NoError(t, err, "Content-Disposition must be a well-formed header")
+	assert.Equal(t, "attachment", dispositionType, "public file must be served as an attachment")
 
 	// A matching If-None-Match must revalidate to 304 without transferring
 	// the body again.

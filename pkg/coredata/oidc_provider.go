@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*OIDCProvider)(nil)
 )
 
-func OIDCProviders() []OIDCProvider {
-	return []OIDCProvider{
-		OIDCProviderGoogle,
-		OIDCProviderMicrosoft,
-		OIDCProviderCompliancePortal,
-	}
-}
-
 func (v OIDCProvider) IsValid() bool {
 	switch v {
 	case

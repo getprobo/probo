@@ -36,7 +36,7 @@ export const riskObligationsPageQuery = graphql`
         canDeleteObligationMapping: permission(
           action: "risk-management:risk:delete-obligation-mapping"
         )
-        obligations(first: 100) @connection(key: "RiskObligationsPage_obligations") {
+        obligations(first: 100) @connection(key: "RiskObligationsPage_obligations") @required(action: THROW) {
           __id
           edges {
             node {

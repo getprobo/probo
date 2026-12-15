@@ -51,6 +51,17 @@ type (
 		Key  string
 	}
 
+	Project struct {
+		ID   string
+		Name string
+	}
+
+	ProjectPage struct {
+		Projects    []Project
+		EndCursor   string
+		HasNextPage bool
+	}
+
 	WorkflowState struct {
 		ID       string
 		Name     string
@@ -86,6 +97,7 @@ type (
 
 	IssueInput struct {
 		TeamID      string
+		ProjectID   string
 		Title       string
 		Description string
 		StateID     string
@@ -461,6 +473,10 @@ mutation TaskSyncLinearIssueCreate($input: IssueCreateInput!) {
 		vars["input"].(map[string]any)["assigneeId"] = *input.AssigneeID
 	}
 
+	if input.ProjectID != "" {
+		vars["input"].(map[string]any)["projectId"] = input.ProjectID
+	}
+
 	var resp struct {
 		Data struct {
 			IssueCreate struct {
@@ -759,6 +775,125 @@ query TaskSyncLinearTeamByID($id: ID!) {
 	}, nil
 }
 
+func (c *Client) SearchProjects(ctx context.Context, teamID, query string, first int, after *string) (ProjectPage, error) {
+	const request = `
+query TaskSyncLinearProjectSearch($teamId: String!, $first: Int!, $after: String, $filter: ProjectFilter) {
+  team(id: $teamId) {
+    projects(first: $first, after: $after, filter: $filter) {
+      nodes {
+        id
+        name
+      }
+      pageInfo {
+        hasNextPage
+        endCursor
+      }
+    }
+  }
+}
+`
+
+	var resp struct {
+		Data struct {
+			Team struct {
+				Projects struct {
+					Nodes []struct {
+						ID   string `json:"id"`
+						Name string `json:"name"`
+					} `json:"nodes"`
+					PageInfo pageInfo `json:"pageInfo"`
+				} `json:"projects"`
+			} `json:"team"`
+		} `json:"data"`
+		Errors []graphqlError `json:"errors"`
+	}
+
+	if err := c.do(
+		ctx,
+		request,
+		map[string]any{
+			"teamId": teamID,
+			"first":  first,
+			"after":  after,
+			"filter": projectSearchFilter(query),
+		},
+		&resp,
+	); err != nil {
+		return ProjectPage{}, err
+	}
+
+	projects := make([]Project, 0, len(resp.Data.Team.Projects.Nodes))
+	for _, node := range resp.Data.Team.Projects.Nodes {
+		projects = append(projects, Project{ID: node.ID, Name: node.Name})
+	}
+
+	info := resp.Data.Team.Projects.PageInfo
+
+	return ProjectPage{
+		Projects:    projects,
+		EndCursor:   info.EndCursor,
+		HasNextPage: info.HasNextPage && info.EndCursor != "",
+	}, nil
+}
+
+// ProjectByID returns nil when the team has no such project.
+func (c *Client) ProjectByID(ctx context.Context, teamID, projectID string) (*Project, error) {
+	const request = `
+query TaskSyncLinearProjectByID($teamId: String!, $projectId: ID!) {
+  team(id: $teamId) {
+    projects(first: 1, filter: { id: { eq: $projectId } }) {
+      nodes {
+        id
+        name
+      }
+    }
+  }
+}
+`
+
+	var resp struct {
+		Data struct {
+			Team struct {
+				Projects struct {
+					Nodes []struct {
+						ID   string `json:"id"`
+						Name string `json:"name"`
+					} `json:"nodes"`
+				} `json:"projects"`
+			} `json:"team"`
+		} `json:"data"`
+		Errors []graphqlError `json:"errors"`
+	}
+
+	if err := c.do(
+		ctx,
+		request,
+		map[string]any{"teamId": teamID, "projectId": projectID},
+		&resp,
+	); err != nil {
+		return nil, err
+	}
+
+	if len(resp.Data.Team.Projects.Nodes) == 0 {
+		return nil, nil
+	}
+
+	node := resp.Data.Team.Projects.Nodes[0]
+
+	return &Project{ID: node.ID, Name: node.Name}, nil
+}
+
+func projectSearchFilter(query string) any {
+	query = strings.TrimSpace(query)
+	if query == "" {
+		return nil
+	}
+
+	return map[string]any{
+		"name": map[string]any{"containsIgnoreCase": query},
+	}
+}
+
 func teamSearchFilter(query string) any {
 	query = strings.TrimSpace(query)
 	if query == "" {
@@ -773,14 +908,14 @@ func teamSearchFilter(query string) any {
 	}
 }
 
-func (c *Client) SearchIssues(ctx context.Context, teamID, query string, first int, after *string) (IssuePage, error) {
+func (c *Client) SearchIssues(ctx context.Context, teamID, projectID, query string, first int, after *string) (IssuePage, error) {
 	query = strings.TrimSpace(query)
 	if query == "" {
-		return c.listTeamIssues(ctx, teamID, first, after)
+		return c.listTeamIssues(ctx, teamID, projectID, first, after)
 	}
 
 	if after != nil && strings.TrimSpace(*after) != "" {
-		return c.searchTeamIssues(ctx, teamID, query, first, after)
+		return c.searchTeamIssues(ctx, teamID, projectID, query, first, after)
 	}
 
 	number, numberedOK := issueNumber(query)
@@ -790,7 +925,7 @@ func (c *Client) SearchIssues(ctx context.Context, teamID, query string, first i
 	if numberedOK {
 		var err error
 
-		numbered, err = c.listTeamIssuesByNumber(ctx, teamID, number, 1)
+		numbered, err = c.listTeamIssuesByNumber(ctx, teamID, projectID, number, 1)
 		if err != nil {
 			return IssuePage{}, err
 		}
@@ -801,7 +936,7 @@ func (c *Client) SearchIssues(ctx context.Context, teamID, query string, first i
 		searchFirst = first - 1
 	}
 
-	page, err := c.searchTeamIssues(ctx, teamID, query, searchFirst, after)
+	page, err := c.searchTeamIssues(ctx, teamID, projectID, query, searchFirst, after)
 	if err != nil {
 		return IssuePage{}, err
 	}
@@ -813,13 +948,13 @@ func (c *Client) SearchIssues(ctx context.Context, teamID, query string, first i
 	return mergeIssuePages(numbered, page), nil
 }
 
-func (c *Client) listTeamIssues(ctx context.Context, teamID string, first int, after *string) (IssuePage, error) {
+func (c *Client) listTeamIssues(ctx context.Context, teamID, projectID string, first int, after *string) (IssuePage, error) {
 	const request = `
-query TaskSyncLinearIssueList($teamId: ID!, $first: Int!, $after: String) {
+query TaskSyncLinearIssueList($filter: IssueFilter!, $first: Int!, $after: String) {
   issues(
     first: $first
     after: $after
-    filter: { team: { id: { eq: $teamId } } }
+    filter: $filter
     orderBy: updatedAt
   ) {
     nodes {
@@ -853,7 +988,7 @@ query TaskSyncLinearIssueList($teamId: ID!, $first: Int!, $after: String) {
 	}
 
 	if err := c.do(ctx, request, map[string]any{
-		"teamId": teamID,
+		"filter": issueFilter(teamID, projectID, nil),
 		"first":  first,
 		"after":  after,
 	}, &resp); err != nil {
@@ -863,15 +998,12 @@ query TaskSyncLinearIssueList($teamId: ID!, $first: Int!, $after: String) {
 	return issuePage(resp.Data.Issues.Nodes, resp.Data.Issues.PageInfo)
 }
 
-func (c *Client) listTeamIssuesByNumber(ctx context.Context, teamID string, number float64, first int) (IssuePage, error) {
+func (c *Client) listTeamIssuesByNumber(ctx context.Context, teamID, projectID string, number float64, first int) (IssuePage, error) {
 	const request = `
-query TaskSyncLinearIssueByNumber($teamId: ID!, $number: Float!, $first: Int!) {
+query TaskSyncLinearIssueByNumber($filter: IssueFilter!, $first: Int!) {
   issues(
     first: $first
-    filter: {
-      team: { id: { eq: $teamId } }
-      number: { eq: $number }
-    }
+    filter: $filter
     orderBy: updatedAt
   ) {
     nodes {
@@ -905,14 +1037,29 @@ query TaskSyncLinearIssueByNumber($teamId: ID!, $number: Float!, $first: Int!) {
 	}
 
 	if err := c.do(ctx, request, map[string]any{
-		"teamId": teamID,
-		"number": number,
+		"filter": issueFilter(teamID, projectID, &number),
 		"first":  first,
 	}, &resp); err != nil {
 		return IssuePage{}, err
 	}
 
 	return issuePage(resp.Data.Issues.Nodes, resp.Data.Issues.PageInfo)
+}
+
+func issueFilter(teamID, projectID string, number *float64) map[string]any {
+	filter := map[string]any{
+		"team": map[string]any{"id": map[string]any{"eq": teamID}},
+	}
+
+	if projectID != "" {
+		filter["project"] = map[string]any{"id": map[string]any{"eq": projectID}}
+	}
+
+	if number != nil {
+		filter["number"] = map[string]any{"eq": *number}
+	}
+
+	return filter
 }
 
 func issueNumber(query string) (float64, bool) {
@@ -994,15 +1141,15 @@ func mergeIssuePages(priority, rest IssuePage) IssuePage {
 	}
 }
 
-func (c *Client) searchTeamIssues(ctx context.Context, teamID, query string, first int, after *string) (IssuePage, error) {
+func (c *Client) searchTeamIssues(ctx context.Context, teamID, projectID, query string, first int, after *string) (IssuePage, error) {
 	const request = `
-query TaskSyncLinearIssueSearch($term: String!, $teamId: ID!, $first: Int!, $after: String) {
+query TaskSyncLinearIssueSearch($term: String!, $filter: IssueFilter!, $first: Int!, $after: String) {
   searchIssues(
     term: $term
     first: $first
     after: $after
     includeArchived: false
-    filter: { team: { id: { eq: $teamId } } }
+    filter: $filter
   ) {
     nodes {
       id
@@ -1036,7 +1183,7 @@ query TaskSyncLinearIssueSearch($term: String!, $teamId: ID!, $first: Int!, $aft
 
 	if err := c.do(ctx, request, map[string]any{
 		"term":   query,
-		"teamId": teamID,
+		"filter": issueFilter(teamID, projectID, nil),
 		"first":  first,
 		"after":  after,
 	}, &resp); err != nil {

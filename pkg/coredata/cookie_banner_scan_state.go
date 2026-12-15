@@ -41,16 +41,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CookieBannerScanState)(nil)
 )
 
-func CookieBannerScanStates() []CookieBannerScanState {
-	return []CookieBannerScanState{
-		CookieBannerScanStatePending,
-		CookieBannerScanStateRunning,
-		CookieBannerScanStatePaused,
-		CookieBannerScanStateCompleted,
-		CookieBannerScanStateFailed,
-	}
-}
-
 func (v CookieBannerScanState) IsValid() bool {
 	switch v {
 	case

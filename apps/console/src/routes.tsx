@@ -21,7 +21,6 @@
 import { Role } from "@probo/helpers";
 import { lazy } from "@probo/react-lazy";
 import { type AppRoute, routeFromAppRoute } from "@probo/routes";
-import { CenteredLayout } from "@probo/ui";
 import { Fragment, use } from "react";
 import { createBrowserRouter, Navigate, redirect } from "react-router";
 
@@ -38,10 +37,13 @@ import { settingsRoutes } from "./pages/iam/organizations/settings/routes";
 import { usersRoutes } from "./pages/iam/organizations/users/routes";
 import { accessReviewRoutes } from "./pages/organizations/access-reviews/routes";
 import { aiSystemRoutes } from "./pages/organizations/aiSystems/routes";
+import { assetRoutes } from "./pages/organizations/assets/routes";
+import { auditProgramRoutes } from "./pages/organizations/audits/programs/routes";
 import { businessFunctionRoutes } from "./pages/organizations/businessFunctions/routes";
 import { compliancePortalRoutes } from "./pages/organizations/compliance-portals/routes";
 import { cookieBannerRoutes } from "./pages/organizations/cookie-banners/routes";
 import { deviceRoutes } from "./pages/organizations/devices/routes";
+import { documentsRoutes } from "./pages/organizations/documents/routes";
 import { employeePortalRoutes } from "./pages/organizations/employee-portal/routes";
 import { findingRoutes } from "./pages/organizations/findings/routes";
 import { internalControlRoutes } from "./pages/organizations/internal-controls/routes";
@@ -50,11 +52,9 @@ import { integrationRoutes } from "./pages/organizations/settings/integrations/r
 import { taskRoutes } from "./pages/organizations/tasks/routes";
 import { thirdPartyRoutes } from "./pages/organizations/third-parties/routes";
 import { CurrentUser } from "./providers/CurrentUser";
-import { assetRoutes } from "./routes/assetRoutes";
 import { auditRoutes } from "./routes/auditRoutes";
 import { contextRoutes } from "./routes/contextRoutes";
 import { dataRoutes } from "./routes/dataRoutes";
-import { documentsRoutes } from "./routes/documentsRoutes";
 import { frameworkRoutes } from "./routes/frameworkRoutes";
 import { obligationRoutes } from "./routes/obligationRoutes";
 import { processingActivityRoutes } from "./routes/processingActivityRoutes";
@@ -162,15 +162,10 @@ const routes = [
             ),
           },
           {
-            Component: CenteredLayout,
-            children: [
-              {
-                path: "organizations/new",
-                Component: lazy(
-                  () => import("./pages/iam/organizations/NewOrganizationPage"),
-                ),
-              },
-            ],
+            path: "organizations/new",
+            Component: lazy(
+              () => import("./pages/iam/organizations/NewOrganizationPage"),
+            ),
           },
         ],
       },
@@ -222,6 +217,7 @@ const routes = [
             children: [
               ...frameworkRoutes,
               ...auditRoutes,
+              ...auditProgramRoutes,
               ...findingRoutes,
               ...internalControlRoutes,
               ...documentsRoutes,

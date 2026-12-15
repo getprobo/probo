@@ -67,9 +67,9 @@ const inProgressGroupFragment = graphql`
         hasDeadline: $hasDeadline
         hasAssignee: $hasAssignee
       }
-    ) @connection(key: "useOrganizationTaskListGroups_inProgress__inProgressTasks", filters: ["filter"]) {
+    ) @connection(key: "useOrganizationTaskListGroups_inProgress__inProgressTasks", filters: ["filter"]) @required(action: THROW) {
       __id
-      totalCount
+      totalCount @required(action: THROW)
       edges {
         node {
           ...TasksPageList_task
@@ -108,9 +108,9 @@ const todoGroupFragment = graphql`
         hasDeadline: $hasDeadline
         hasAssignee: $hasAssignee
       }
-    ) @connection(key: "useOrganizationTaskListGroups_todo__todoTasks", filters: ["filter"]) {
+    ) @connection(key: "useOrganizationTaskListGroups_todo__todoTasks", filters: ["filter"]) @required(action: THROW) {
       __id
-      totalCount
+      totalCount @required(action: THROW)
       edges {
         node {
           ...TasksPageList_task
@@ -149,9 +149,9 @@ const backlogGroupFragment = graphql`
         hasDeadline: $hasDeadline
         hasAssignee: $hasAssignee
       }
-    ) @connection(key: "useOrganizationTaskListGroups_backlog__backlogTasks", filters: ["filter"]) {
+    ) @connection(key: "useOrganizationTaskListGroups_backlog__backlogTasks", filters: ["filter"]) @required(action: THROW) {
       __id
-      totalCount
+      totalCount @required(action: THROW)
       edges {
         node {
           ...TasksPageList_task
@@ -190,9 +190,9 @@ const doneGroupFragment = graphql`
         hasDeadline: $hasDeadline
         hasAssignee: $hasAssignee
       }
-    ) @connection(key: "useOrganizationTaskListGroups_done__doneTasks", filters: ["filter"]) {
+    ) @connection(key: "useOrganizationTaskListGroups_done__doneTasks", filters: ["filter"]) @required(action: THROW) {
       __id
-      totalCount
+      totalCount @required(action: THROW)
       edges {
         node {
           ...TasksPageList_task
@@ -231,9 +231,9 @@ const canceledGroupFragment = graphql`
         hasDeadline: $hasDeadline
         hasAssignee: $hasAssignee
       }
-    ) @connection(key: "useOrganizationTaskListGroups_canceled__canceledTasks", filters: ["filter"]) {
+    ) @connection(key: "useOrganizationTaskListGroups_canceled__canceledTasks", filters: ["filter"]) @required(action: THROW) {
       __id
-      totalCount
+      totalCount @required(action: THROW)
       edges {
         node {
           ...TasksPageList_task
@@ -272,9 +272,9 @@ const duplicateGroupFragment = graphql`
         hasDeadline: $hasDeadline
         hasAssignee: $hasAssignee
       }
-    ) @connection(key: "useOrganizationTaskListGroups_duplicate__duplicateTasks", filters: ["filter"]) {
+    ) @connection(key: "useOrganizationTaskListGroups_duplicate__duplicateTasks", filters: ["filter"]) @required(action: THROW) {
       __id
-      totalCount
+      totalCount @required(action: THROW)
       edges {
         node {
           ...TasksPageList_task

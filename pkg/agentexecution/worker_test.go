@@ -37,11 +37,14 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.gearno.de/kit/worker"
 	"go.probo.inc/probo/internal/test"
 	"go.probo.inc/probo/pkg/agent"
 	"go.probo.inc/probo/pkg/agentexecution"
+	"go.probo.inc/probo/pkg/agentrunner"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/llmtest"
 )
 
 type cancellationObservedTool struct {
@@ -66,7 +69,7 @@ func TestWorker_PicksUpAndCompletes(t *testing.T) {
 	ag := newDummyAgent(
 		"echo-agent",
 		[]*llm.ChatCompletionResponse{
-			stopResponse("Done."),
+			llmtest.StopResponse("Done."),
 		},
 	)
 
@@ -119,11 +122,11 @@ func TestWorker_StopAndResume(t *testing.T) {
 	ag := newDummyAgent(
 		"worker-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_1",
 				Function: llm.FunctionCall{Name: "slow_work", Arguments: `{}`},
 			}),
-			stopResponse("All done after resume."),
+			llmtest.StopResponse("All done after resume."),
 		},
 		&cancellationObservedTool{Tool: slowTool, canceled: toolCanceled},
 	)
@@ -148,15 +151,9 @@ func TestWorker_StopAndResume(t *testing.T) {
 
 	cancel1()
 
-	select {
-	case <-runWorker.ShutdownBroadcast():
-	case <-time.After(5 * time.Second):
-		t.Fatal("timed out waiting for worker shutdown broadcast")
-	}
-
-	// The broadcast only means shutdown was requested: the run context is
-	// cancelled asynchronously. Releasing the tool before that lands lets
-	// the loop start another turn and complete instead of suspending.
+	// Shutdown cancels the run context asynchronously. Releasing the tool
+	// before that lands lets the loop start another turn and complete
+	// instead of suspending.
 	select {
 	case <-toolCanceled:
 	case <-time.After(5 * time.Second):
@@ -238,9 +235,9 @@ func TestWorker_AwaitsApprovalDoesNotFail(t *testing.T) {
 		},
 	)
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_danger",
 				Function: llm.FunctionCall{Name: "danger", Arguments: `{}`},
 			}),
@@ -288,8 +285,8 @@ func TestWorker_AwaitsApprovalDoesNotFail(t *testing.T) {
 	require.Len(t, cp.PendingApprovals, 1)
 	assert.Equal(t, "danger", cp.PendingApprovals[0].Function.Name)
 
-	// The run must stay parked: only one mock response exists, so a
-	// re-claim would error with "no more mock responses" and flip it to
+	// The run must stay parked: only one scripted response exists, so a
+	// re-claim would fail with "no scripted response" and flip it to
 	// FAILED. Confirm it holds AWAITING_APPROVAL.
 	time.Sleep(time.Second)
 
@@ -316,13 +313,13 @@ func TestWorker_ApprovalApprovedResumesAndCompletes(t *testing.T) {
 		},
 	)
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_danger",
 				Function: llm.FunctionCall{Name: "danger", Arguments: `{}`},
 			}),
-			stopResponse("all done"),
+			llmtest.StopResponse("all done"),
 		},
 	}
 
@@ -400,13 +397,13 @@ func TestWorker_ApprovalDeniedResumesAndCompletes(t *testing.T) {
 		},
 	)
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_danger",
 				Function: llm.FunctionCall{Name: "danger", Arguments: `{}`},
 			}),
-			stopResponse("acknowledged the denial"),
+			llmtest.StopResponse("acknowledged the denial"),
 		},
 	}
 
@@ -466,6 +463,138 @@ func TestWorker_ApprovalDeniedResumesAndCompletes(t *testing.T) {
 	assert.False(t, executed.Load(), "denied tool must not execute on resume")
 }
 
+type runHookRecorder struct {
+	agent.NoOpHooks
+	started  atomic.Int32
+	restored atomic.Int32
+}
+
+func (r *runHookRecorder) OnRunStart(context.Context, *agent.Agent, []llm.Message) {
+	r.started.Add(1)
+}
+
+func (r *runHookRecorder) OnRunRestore(context.Context, *agent.Agent, *agent.Checkpoint) {
+	r.restored.Add(1)
+}
+
+type countingCheckpointer struct {
+	saves atomic.Int32
+}
+
+func (c *countingCheckpointer) Save(context.Context, string, *agent.Checkpoint) error {
+	c.saves.Add(1)
+
+	return nil
+}
+
+func (*countingCheckpointer) Load(context.Context, string) (*agent.Checkpoint, error) {
+	return nil, nil
+}
+
+type runOptionsPreparer struct {
+	registry agent.AgentRegistry
+	opts     []agent.RunOption
+}
+
+func (p *runOptionsPreparer) Prepare(
+	ctx context.Context,
+	_ *agentrunner.Execution[*coredata.AgentExecution],
+	_ *agentrunner.Input[*coredata.AgentInput],
+) (context.Context, agent.AgentRegistry, []agent.RunOption, error) {
+	return ctx, p.registry, p.opts, nil
+}
+
+// TestRunner_PreparerRunOptionsReachRunAndRestore checks that the
+// preparer's run options reach both the first run and the restore after an
+// approval, and that a checkpointer among them does not replace the lease
+// checkpointer.
+func TestRunner_PreparerRunOptionsReachRunAndRestore(t *testing.T) {
+	client := test.PGClient(t)
+
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
+				ID:       "tc_danger",
+				Function: llm.FunctionCall{Name: "danger", Arguments: `{}`},
+			}),
+			llmtest.StopResponse("all done"),
+		},
+	}
+
+	ag := agent.New(
+		"approval-agent",
+		newTestClient(provider),
+		agent.WithModel("test-model"),
+		agent.WithTools(
+			agent.FunctionTool[struct{}](
+				"danger",
+				"Performs a dangerous action",
+				func(_ context.Context, _ struct{}) (agent.ToolResult, error) {
+					return agent.ToolResult{Content: "danger executed"}, nil
+				},
+			),
+		),
+		agent.WithApproval(agent.ApprovalConfig{ToolNames: []string{"danger"}}),
+	)
+
+	run, input := insertPendingTurn(t, client, "approval-agent", "go")
+
+	hooks := &runHookRecorder{}
+	foreign := &countingCheckpointer{}
+	runWorker := agentexecution.NewRunnerWorker(
+		client,
+		&runOptionsPreparer{
+			registry: &simpleRegistry{agents: map[string]*agent.Agent{"approval-agent": ag}},
+			opts: []agent.RunOption{
+				agent.WithRunHooks(hooks),
+				agent.WithCheckpointer(foreign, "foreign-run"),
+			},
+		},
+		testLogger(),
+		worker.WithInterval(250*time.Millisecond),
+	)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	go func() { _ = runWorker.Run(ctx) }()
+
+	require.Eventually(
+		t,
+		func() bool {
+			r, err := tryLoadAgentExecution(client, run.ID)
+			return err == nil && r.Status == coredata.AgentExecutionStatusAwaitingApproval
+		},
+		10*time.Second,
+		200*time.Millisecond,
+	)
+
+	assert.Equal(t, int32(1), hooks.started.Load(), "the first run must get the preparer's hooks")
+	assert.Equal(t, int32(0), hooks.restored.Load())
+	require.NotNil(t, loadCheckpoint(t, client, run.ID), "the lease checkpointer must still save")
+	assert.Equal(t, int32(0), foreign.saves.Load())
+
+	svc := agentexecution.NewService(client)
+	_, err := svc.SubmitApproval(
+		context.Background(),
+		coredata.NewNoScope(),
+		run.ID,
+		map[string]agent.ApprovalResult{"tc_danger": {Approved: true}},
+	)
+	require.NoError(t, err)
+
+	require.Eventually(
+		t,
+		func() bool {
+			return conversationSettled(client, run.ID, input.ID)
+		},
+		10*time.Second,
+		200*time.Millisecond,
+	)
+
+	assert.Equal(t, int32(1), hooks.restored.Load(), "the restore must get the preparer's hooks")
+}
+
 // TestWorker_StopAndResumeAcrossHandoff exercises tree suspension where the
 // active branch is a handed-off child agent. The checkpoint must record the
 // child as active, and restore must resolve it from the registry so the
@@ -491,18 +620,18 @@ func TestWorker_StopAndResumeAcrossHandoff(t *testing.T) {
 	childAgent := newDummyAgent(
 		"child-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_child",
 				Function: llm.FunctionCall{Name: "slow_work", Arguments: `{}`},
 			}),
-			stopResponse("child done"),
+			llmtest.StopResponse("child done"),
 		},
 		&cancellationObservedTool{Tool: slowTool, canceled: toolCanceled},
 	)
 
-	rootProvider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	rootProvider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_root",
 				Function: llm.FunctionCall{Name: "transfer_to_child_agent", Arguments: `{}`},
 			}),
@@ -540,16 +669,9 @@ func TestWorker_StopAndResumeAcrossHandoff(t *testing.T) {
 
 	cancel1()
 
-	select {
-	case <-runWorker.ShutdownBroadcast():
-	case <-time.After(5 * time.Second):
-		t.Fatal("timed out waiting for worker shutdown broadcast")
-	}
-
-	// The broadcast only means shutdown was requested: the run context is
-	// cancelled asynchronously. Releasing the tool before that lands lets
-	// the child branch start another turn and complete instead of
-	// suspending.
+	// Shutdown cancels the run context asynchronously. Releasing the tool
+	// before that lands lets the child branch start another turn and
+	// complete instead of suspending.
 	select {
 	case <-toolCanceled:
 	case <-time.After(5 * time.Second):
@@ -627,13 +749,13 @@ func TestWorker_StopAndResumeNestedSubAgent(t *testing.T) {
 	innerAgent := newDummyAgent(
 		"inner-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_inner",
 					Function: llm.FunctionCall{Name: "slow_work", Arguments: `{}`},
 				},
 			),
-			stopResponse("inner done"),
+			llmtest.StopResponse("inner done"),
 		},
 		slowTool,
 	)
@@ -641,13 +763,13 @@ func TestWorker_StopAndResumeNestedSubAgent(t *testing.T) {
 	outerAgent := newDummyAgent(
 		"outer-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_outer",
 					Function: llm.FunctionCall{Name: "call_inner", Arguments: `{"input":"delegate"}`},
 				},
 			),
-			stopResponse("outer done"),
+			llmtest.StopResponse("outer done"),
 		},
 		&cancellationObservedTool{
 			Tool:     innerAgent.AsTool("call_inner", "Call inner"),
@@ -678,12 +800,6 @@ func TestWorker_StopAndResumeNestedSubAgent(t *testing.T) {
 	}
 
 	cancel1()
-
-	select {
-	case <-runWorker.ShutdownBroadcast():
-	case <-time.After(5 * time.Second):
-		t.Fatal("timed out waiting for worker shutdown broadcast")
-	}
 
 	select {
 	case <-innerCanceled:
@@ -763,13 +879,13 @@ func TestWorker_StopAndResumeNestedSubAgentMultiLevel(t *testing.T) {
 	grandchildAgent := newDummyAgent(
 		"grandchild-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_grandchild",
 					Function: llm.FunctionCall{Name: "slow_work", Arguments: `{}`},
 				},
 			),
-			stopResponse("grandchild done"),
+			llmtest.StopResponse("grandchild done"),
 		},
 		slowTool,
 	)
@@ -777,13 +893,13 @@ func TestWorker_StopAndResumeNestedSubAgentMultiLevel(t *testing.T) {
 	childAgent := newDummyAgent(
 		"child-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_child",
 					Function: llm.FunctionCall{Name: "call_grandchild", Arguments: `{"input":"delegate deeper"}`},
 				},
 			),
-			stopResponse("child done"),
+			llmtest.StopResponse("child done"),
 		},
 		&cancellationObservedTool{
 			Tool:     grandchildAgent.AsTool("call_grandchild", "Call grandchild"),
@@ -794,13 +910,13 @@ func TestWorker_StopAndResumeNestedSubAgentMultiLevel(t *testing.T) {
 	outerAgent := newDummyAgent(
 		"outer-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "tc_outer",
 					Function: llm.FunctionCall{Name: "call_child", Arguments: `{"input":"delegate"}`},
 				},
 			),
-			stopResponse("outer done"),
+			llmtest.StopResponse("outer done"),
 		},
 		childAgent.AsTool("call_child", "Call child"),
 	)
@@ -829,12 +945,6 @@ func TestWorker_StopAndResumeNestedSubAgentMultiLevel(t *testing.T) {
 	}
 
 	cancel1()
-
-	select {
-	case <-runWorker.ShutdownBroadcast():
-	case <-time.After(5 * time.Second):
-		t.Fatal("timed out waiting for worker shutdown broadcast")
-	}
 
 	select {
 	case <-grandchildCanceled:
@@ -916,13 +1026,13 @@ func TestWorker_LeaseLossCancelsAndFencesStaleWriter(t *testing.T) {
 		},
 	)
 
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(llm.ToolCall{
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(llm.ToolCall{
 				ID:       "tc_1",
 				Function: llm.FunctionCall{Name: "slow_work", Arguments: `{}`},
 			}),
-			stopResponse("winner result"),
+			llmtest.StopResponse("winner result"),
 		},
 	}
 
@@ -1031,7 +1141,7 @@ func TestWorker_InvalidAgentInputFails(t *testing.T) {
 	ag := newDummyAgent(
 		"worker-agent",
 		[]*llm.ChatCompletionResponse{
-			stopResponse("Done."),
+			llmtest.StopResponse("Done."),
 		},
 	)
 
@@ -1141,11 +1251,12 @@ func runSIGTERMSubprocess(t *testing.T) {
 	client := test.PGClient(t)
 
 	workStarted := make(chan struct{})
+	workCanceled := make(chan struct{})
 
 	ag := newDummyAgent(
 		"battle-agent",
 		battleTestResponses(),
-		makeBattleTools(workStarted)...,
+		&cancellationObservedTool{Tool: makeBattleTools(workStarted)[0], canceled: workCanceled},
 	)
 
 	run, _ := insertPendingTurn(t, client, "battle-agent", "start")
@@ -1173,9 +1284,9 @@ func runSIGTERMSubprocess(t *testing.T) {
 	_, _ = fmt.Fprintln(os.Stdout, "READY")
 
 	select {
-	case <-runWorker.ShutdownBroadcast():
+	case <-workCanceled:
 	case <-time.After(15 * time.Second):
-		t.Fatal("worker did not broadcast shutdown after SIGTERM")
+		t.Fatal("SIGTERM did not reach the running tool")
 	}
 
 	time.Sleep(300 * time.Millisecond)
@@ -1207,13 +1318,13 @@ func makeBattleTools(workStarted chan<- struct{}) []agent.Tool {
 
 func battleTestResponses() []*llm.ChatCompletionResponse {
 	return []*llm.ChatCompletionResponse{
-		toolCallResponse(llm.ToolCall{
+		llmtest.ToolCallResponse(llm.ToolCall{
 			ID: "tc_battle_1",
 			Function: llm.FunctionCall{
 				Name:      "do_work",
 				Arguments: `{"step":"one"}`,
 			},
 		}),
-		stopResponse("done"),
+		llmtest.StopResponse("done"),
 	}
 }

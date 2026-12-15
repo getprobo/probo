@@ -66,7 +66,7 @@ type Risk implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     referenceId: String!
@@ -83,7 +83,7 @@ type Risk implements Node & Taggable {
     note: String!
 
     owner: Profile @goField(forceResolver: true)
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
 
     internalControls(
         first: Int
@@ -92,7 +92,7 @@ type Risk implements Node & Taggable {
         before: CursorKey
         orderBy: InternalControlOrder
         filter: InternalControlFilter
-    ): InternalControlConnection! @goField(forceResolver: true)
+    ): InternalControlConnection @goField(forceResolver: true)
 
     documents(
         first: Int
@@ -101,7 +101,7 @@ type Risk implements Node & Taggable {
         before: CursorKey
         orderBy: DocumentOrder
         filter: DocumentFilter
-    ): DocumentConnection! @goField(forceResolver: true)
+    ): DocumentConnection @goField(forceResolver: true)
 
     controls(
         first: Int
@@ -110,7 +110,7 @@ type Risk implements Node & Taggable {
         before: CursorKey
         orderBy: ControlOrder
         filter: ControlFilter
-    ): ControlConnection! @goField(forceResolver: true)
+    ): ControlConnection @goField(forceResolver: true)
 
     obligations(
         first: Int
@@ -118,7 +118,7 @@ type Risk implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: ObligationOrder
-    ): ObligationConnection! @goField(forceResolver: true)
+    ): ObligationConnection @goField(forceResolver: true)
 
     scenarios(
         first: Int
@@ -126,18 +126,18 @@ type Risk implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: RiskAnalysisScenarioOrder
-    ): RiskAnalysisScenarioConnection! @goField(forceResolver: true)
+    ): RiskAnalysisScenarioConnection @goField(forceResolver: true)
 
-    treatmentPlans(
+    mitigations(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TreatmentPlanOrder
-        filter: TreatmentPlanFilter
-    ): TreatmentPlanConnection! @goField(forceResolver: true)
+        orderBy: MitigationOrder
+        filter: MitigationFilter
+    ): MitigationConnection @goField(forceResolver: true)
 
-    riskAnalysisHistoryCount: Int! @goField(forceResolver: true)
+    riskAnalysisHistoryCount: Int @goField(forceResolver: true)
 
     createdAt: Datetime!
     updatedAt: Datetime!
@@ -149,7 +149,7 @@ type RiskConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.RiskConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [RiskEdge!]!
     pageInfo: PageInfo!
 }

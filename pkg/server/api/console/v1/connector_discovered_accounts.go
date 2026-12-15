@@ -48,3 +48,27 @@ func labelDiscoveredAccounts(
 
 	return types.NewDiscoveredConnectorAccounts(accounts, stored), nil
 }
+
+// organizationCredentialUsable reports whether the stored health verdict
+// means the credential accepted a connection. Listing accounts does not
+// probe again.
+func organizationCredentialUsable(status coredata.ConnectorHealthStatus) bool {
+	switch status {
+	case coredata.ConnectorHealthStatusConnected, coredata.ConnectorHealthStatusReconnectRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// organizationCredentialRefused reports whether the stored health verdict
+// says the credential did not work. Discovery does not call the provider
+// again.
+func organizationCredentialRefused(status coredata.ConnectorHealthStatus) bool {
+	switch status {
+	case coredata.ConnectorHealthStatusDisconnected, coredata.ConnectorHealthStatusNotAuthorized:
+		return true
+	default:
+		return false
+	}
+}

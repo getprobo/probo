@@ -35,7 +35,7 @@ import { RiskTreatmentPlanListItem } from "./_components/RiskTreatmentPlanListIt
 
 const PAGE_SIZE = 50;
 
-export const riskTreatmentPlansPageQuery = graphql`
+export const riskMitigationsPageQuery = graphql`
   query RiskTreatmentPlansPageQuery($riskId: ID!) {
     node(id: $riskId) {
       __typename
@@ -46,7 +46,7 @@ export const riskTreatmentPlansPageQuery = graphql`
   }
 `;
 
-const riskTreatmentPlansPageFragment = graphql`
+const riskMitigationsPageFragment = graphql`
   fragment RiskTreatmentPlansPageFragment on Risk
   @refetchable(queryName: "RiskTreatmentPlansPageRefetchQuery")
   @argumentDefinitions(
@@ -56,8 +56,8 @@ const riskTreatmentPlansPageFragment = graphql`
     before: { type: "CursorKey", defaultValue: null }
   ) {
     id
-    treatmentPlans(first: $first, after: $after, last: $last, before: $before)
-      @connection(key: "RiskTreatmentPlansPage_treatmentPlans", filters: []) {
+    mitigations(first: $first, after: $after, last: $last, before: $before)
+      @connection(key: "RiskTreatmentPlansPage_mitigations", filters: []) @required(action: THROW) {
       __id
       edges {
         node {
@@ -76,7 +76,7 @@ interface RiskTreatmentPlansPageProps {
 export default function RiskTreatmentPlansPage({ queryRef }: RiskTreatmentPlansPageProps) {
   const { t } = useTranslation();
   const data = usePreloadedQuery<RiskTreatmentPlansPageQuery>(
-    riskTreatmentPlansPageQuery,
+    riskMitigationsPageQuery,
     queryRef,
   );
   const riskRef: RiskTreatmentPlansPageFragment$key | null
@@ -84,22 +84,22 @@ export default function RiskTreatmentPlansPage({ queryRef }: RiskTreatmentPlansP
   const { data: risk, hasNext, isLoadingNext, loadNext } = usePaginationFragment<
     RiskTreatmentPlansPageRefetchQuery,
     RiskTreatmentPlansPageFragment$key
-  >(riskTreatmentPlansPageFragment, riskRef);
+  >(riskMitigationsPageFragment, riskRef);
   if (!risk) {
     throw new Error("Risk not found");
   }
-  const plans = risk.treatmentPlans.edges.map(edge => edge.node);
-  const connectionId = risk.treatmentPlans.__id;
+  const plans = risk.mitigations.edges.map(edge => edge.node);
+  const connectionId = risk.mitigations.__id;
 
   return (
     <div className="space-y-4">
       <Table>
         <Thead>
           <Tr>
-            <Th>{t("riskTreatmentPlansPage.columns.analysis")}</Th>
-            <Th>{t("riskTreatmentPlansPage.columns.treatment")}</Th>
-            <Th>{t("riskTreatmentPlansPage.columns.owner")}</Th>
-            <Th>{t("riskTreatmentPlansPage.columns.scores")}</Th>
+            <Th>{t("riskMitigationsPage.columns.analysis")}</Th>
+            <Th>{t("riskMitigationsPage.columns.treatment")}</Th>
+            <Th>{t("riskMitigationsPage.columns.owner")}</Th>
+            <Th>{t("riskMitigationsPage.columns.scores")}</Th>
             <Th className="w-12" />
           </Tr>
         </Thead>
@@ -107,7 +107,7 @@ export default function RiskTreatmentPlansPage({ queryRef }: RiskTreatmentPlansP
           {plans.length === 0 && (
             <Tr>
               <Td colSpan={5} className="text-center text-txt-secondary">
-                {t("riskTreatmentPlansPage.empty")}
+                {t("riskMitigationsPage.empty")}
               </Td>
             </Tr>
           )}

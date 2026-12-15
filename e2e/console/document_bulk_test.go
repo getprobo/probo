@@ -21,7 +21,9 @@
 package console_test
 
 import (
+	"fmt"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -49,9 +51,10 @@ func TestDocument_Bulk(t *testing.T) {
 	}{
 		{name: "ArchiveUnarchive", run: documentBulkArchiveUnarchive},
 		{name: "Export", run: documentBulkExport},
+		{name: "ExportDraftAndPendingApproval", run: documentBulkExportDraftAndPendingApproval},
 		{name: "CancelSignatureRequest", run: documentBulkCancelSignatureRequest},
 		{name: "ArchiveViewerForbidden", run: documentBulkArchiveViewerForbidden},
-		{name: "ExportViewerForbidden", run: documentBulkExportViewerForbidden},
+		{name: "ExportViewerAllowed", run: documentBulkExportViewerAllowed},
 		{name: "CancelSignatureViewerForbidden", run: documentBulkCancelSignatureViewerForbidden},
 	}
 
@@ -171,10 +174,10 @@ func documentBulkArchiveUnarchive(t *testing.T, actors documentBulkActors) {
 func documentBulkExport(t *testing.T, actors documentBulkActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID1, _ := createTestDocument(t, owner)
+	docID1 := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID1)
 
-	docID2, _ := createTestDocument(t, owner)
+	docID2 := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID2)
 
 	var result struct {
@@ -198,6 +201,56 @@ func documentBulkExport(t *testing.T, actors documentBulkActors) {
 	}, &result)
 	require.NoError(t, err)
 	assert.NotEmpty(t, result.BulkExportDocuments.ExportJobID)
+}
+
+// Uses its own owner so the export email search matches only this export.
+func documentBulkExportDraftAndPendingApproval(t *testing.T, _ documentBulkActors) {
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+
+	draftID := createTestDocument(t, owner)
+
+	pendingID := createTestDocument(t, owner)
+	requestDocumentApproval(t, owner, pendingID, []string{getOwnerProfileID(t, owner)})
+
+	var result struct {
+		BulkExportDocuments struct {
+			ExportJobID string `json:"exportJobId"`
+		} `json:"bulkExportDocuments"`
+	}
+
+	err := owner.Execute(`
+		mutation($input: BulkExportDocumentsInput!) {
+			bulkExportDocuments(input: $input) {
+				exportJobId
+			}
+		}
+	`, map[string]any{
+		"input": map[string]any{
+			"documentIds":    []string{draftID, pendingID},
+			"withWatermark":  false,
+			"withSignatures": false,
+		},
+	}, &result)
+	require.NoError(t, err)
+	require.NotEmpty(t, result.BulkExportDocuments.ExportJobID)
+
+	searchQuery := fmt.Sprintf("to:%q subject:%q", owner.GetEmail(), "Your document export is ready")
+
+	var lastErr error
+
+	foundMail := testutil.Poll(
+		t,
+		60*time.Second,
+		500*time.Millisecond,
+		func() bool {
+			mails, err := owner.SearchMails(searchQuery)
+			lastErr = err
+
+			return err == nil && len(mails.Messages) > 0
+		},
+	)
+	require.NoError(t, lastErr)
+	assert.True(t, foundMail, "export of a draft and a pending approval document must complete")
 }
 
 func firstDocumentVersionSignatureID(
@@ -239,7 +292,7 @@ func firstDocumentVersionSignatureID(
 func documentBulkCancelSignatureRequest(t *testing.T, actors documentBulkActors) {
 	owner := actors.owner.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	publishedVersionID := latestDocumentVersionID(t, owner, docID)
@@ -313,14 +366,20 @@ func documentBulkArchiveViewerForbidden(t *testing.T, actors documentBulkActors)
 	testutil.RequireForbiddenError(t, err, "viewer must not bulk archive documents")
 }
 
-func documentBulkExportViewerForbidden(t *testing.T, actors documentBulkActors) {
+func documentBulkExportViewerAllowed(t *testing.T, actors documentBulkActors) {
 	owner := actors.owner.ForTest(t)
 	viewer := actors.viewer.ForTest(t)
 
-	documentID, _ := createTestDocument(t, owner)
+	documentID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, documentID)
 
-	_, err := viewer.Do(`
+	var result struct {
+		BulkExportDocuments struct {
+			ExportJobID string `json:"exportJobId"`
+		} `json:"bulkExportDocuments"`
+	}
+
+	err := viewer.Execute(`
 		mutation($input: BulkExportDocumentsInput!) {
 			bulkExportDocuments(input: $input) {
 				exportJobId
@@ -332,15 +391,16 @@ func documentBulkExportViewerForbidden(t *testing.T, actors documentBulkActors) 
 			"withWatermark":  false,
 			"withSignatures": false,
 		},
-	})
-	testutil.RequireForbiddenError(t, err, "viewer must not bulk export documents")
+	}, &result)
+	require.NoError(t, err)
+	assert.NotEmpty(t, result.BulkExportDocuments.ExportJobID)
 }
 
 func documentBulkCancelSignatureViewerForbidden(t *testing.T, actors documentBulkActors) {
 	owner := actors.owner.ForTest(t)
 	viewer := actors.viewer.ForTest(t)
 
-	docID, _ := createTestDocument(t, owner)
+	docID := createTestDocument(t, owner)
 	approveTestDocument(t, owner, docID)
 
 	publishedVersionID := latestDocumentVersionID(t, owner, docID)

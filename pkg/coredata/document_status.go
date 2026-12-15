@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*DocumentStatus)(nil)
 )
 
-func DocumentStatuses() []DocumentStatus {
-	return []DocumentStatus{
-		DocumentStatusActive,
-		DocumentStatusArchived,
-	}
-}
-
 func (v DocumentStatus) IsValid() bool {
 	switch v {
 	case

@@ -56,10 +56,10 @@ const (
 	// enrichment agents when the agent config carries no max-tokens
 	// budget. Both final outputs are tiny structured JSON, but the
 	// budget must leave ample headroom for reasoning models (e.g. the
-	// GPT-5 family): their reasoning tokens count against max_tokens,
+	// GPT-6 family): their reasoning tokens count against max_tokens,
 	// so too small a budget gets consumed by reasoning and truncates
 	// the JSON, surfacing as "unexpected end of JSON input".
-	defaultAgentMaxTokens = 4096
+	defaultAgentMaxTokens = 32768
 
 	agentThirdPartyConfidenceThreshold = 0.6
 	// agentSourceConfidence is the fixed confidence stored on catalog

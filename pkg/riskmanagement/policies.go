@@ -35,7 +35,7 @@ var readActions = []string{
 	ActionRiskAnalysisProcessGet, ActionRiskAnalysisProcessList,
 	ActionRiskAnalysisThreatGet, ActionRiskAnalysisThreatList,
 	ActionRiskAnalysisScenarioGet, ActionRiskAnalysisScenarioList,
-	ActionTreatmentPlanGet, ActionTreatmentPlanList,
+	ActionMitigationGet, ActionMitigationList,
 }
 
 var writeActions = []string{
@@ -48,7 +48,7 @@ var writeActions = []string{
 	ActionRiskAnalysisScenarioCreate, ActionRiskAnalysisScenarioUpdate, ActionRiskAnalysisScenarioDelete,
 	ActionRiskAnalysisScenarioThreatLink, ActionRiskAnalysisScenarioThreatUnlink,
 	ActionRiskAnalysisScenarioRiskLink, ActionRiskAnalysisScenarioRiskUnlink,
-	ActionTreatmentPlanCreate, ActionTreatmentPlanUpdate, ActionTreatmentPlanDelete,
+	ActionMitigationCreate, ActionMitigationUpdate, ActionMitigationDelete,
 }
 
 // FullAccessPolicy grants complete risk-management access to organization
@@ -61,7 +61,7 @@ var FullAccessPolicy = policy.NewPolicy(
 		When(organizationCondition),
 ).WithDescription("Full risk-management access")
 
-// ReadAccessPolicy grants read-only risk-analysis and treatment-plan access to
+// ReadAccessPolicy grants read-only risk-analysis and mitigation access to
 // viewers and auditors.
 var ReadAccessPolicy = policy.NewPolicy(
 	"risk-management:read-access",
@@ -69,11 +69,11 @@ var ReadAccessPolicy = policy.NewPolicy(
 	policy.Allow(readActions...).
 		WithSID("risk-management-read-access").
 		When(organizationCondition),
-).WithDescription("Read-only risk-analysis and treatment-plan access")
+).WithDescription("Read-only risk-analysis and mitigation access")
 
 // PolicySet returns the PolicySet for the risk-management service. It is owned
 // by this package and registered into the authorizer at composition time so
-// risk-analysis and treatment-plan authorization rules live alongside the
+// risk-analysis and mitigation authorization rules live alongside the
 // domain logic instead of in the core probo policy set.
 func PolicySet() *iam.PolicySet {
 	return iam.NewPolicySet().

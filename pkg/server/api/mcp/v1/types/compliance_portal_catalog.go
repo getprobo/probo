@@ -42,10 +42,11 @@ func NewCompliancePortalCatalogAudit(
 	entry *management.PortalAudit,
 	reportFile *coredata.File,
 	frameworkIDs []gid.GID,
+	reportFileIDs []gid.GID,
 ) *CompliancePortalCatalogAudit {
 	return &CompliancePortalCatalogAudit{
 		ID:         entry.ID,
-		Audit:      NewAudit(entry.Audit, reportFile, frameworkIDs),
+		Audit:      NewAudit(entry.Audit, reportFile, frameworkIDs, reportFileIDs),
 		Visibility: entry.Visibility,
 	}
 }

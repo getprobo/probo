@@ -121,25 +121,6 @@
       "published": "Liste des données publiée avec succès."
     }
   },
-  "documentLayout": {
-    "actions": {
-      "publish": "Publier"
-    },
-    "status": {
-      "generated": "Généré",
-      "published": "Publié",
-      "pendingApproval": "En attente d’approbation",
-      "draft": "Brouillon",
-      "rejected": "Rejeté",
-      "voided": "Annulé"
-    },
-    "tabs": {
-      "description": "Description",
-      "controls": "Contrôles",
-      "approvals": "Approbations",
-      "signatures": "Signatures"
-    }
-  },
   "documentsPage": {
     "pageTitle": "Documents",
     "title": "Documents",
@@ -160,20 +141,23 @@
     "fields": {
       "title": "Titre",
       "titlePlaceholder": "Titre du document",
-      "approversPlaceholder": "Ajouter des approbateurs..."
+      "approversPlaceholder": "Ajouter des approbateurs...",
+      "startingVersionPlaceholder": "ex. 3.2"
     },
     "properties": {
       "title": "Propriétés",
       "status": "Statut",
       "type": "Type",
       "classification": "Classification",
-      "approvers": "Approbateurs"
+      "approvers": "Approbateurs",
+      "startingVersion": "Version de départ"
     },
     "status": {
       "draft": "Brouillon"
     },
     "validation": {
-      "titleRequired": "Le titre est requis"
+      "titleRequired": "Le titre est requis",
+      "startingVersionFormat": "Utilisez majeure.mineure, par exemple 3.2"
     },
     "messages": {
       "successTitle": "Succès",
@@ -201,72 +185,6 @@
     "actions": {
       "delete": "Supprimer"
     }
-  },
-  "documentActions": {
-    "messages": {
-      "successTitle": "Succès",
-      "archived": "Document archivé avec succès.",
-      "unarchived": "Document désarchivé avec succès."
-    },
-    "errors": {
-      "title": "Erreur",
-      "archive": "Échec de l’archivage du document",
-      "unarchive": "Échec du désarchivage du document",
-      "generatePdf": "Échec de la génération du PDF"
-    },
-    "confirmations": {
-      "archive": "Cette action archivera le document « {{title}} ». Il ne sera plus modifiable."
-    },
-    "actions": {
-      "downloadPdf": "Télécharger le PDF",
-      "archive": "Archiver",
-      "archiveDocument": "Archiver le document",
-      "unarchiveDocument": "Désarchiver le document",
-      "deleteDocument": "Supprimer le document"
-    }
-  },
-  "documentDetails": {
-    "fields": {
-      "type": "Type",
-      "classification": "Classification",
-      "approvers": "Approbateurs",
-      "approversPlaceholder": "Ajouter des approbateurs...",
-      "version": "Version",
-      "lastModified": "Dernière modification",
-      "publishedDate": "Date de publication",
-      "archivedOn": "Archivé le"
-    },
-    "documentTypes": {
-      "other": "Autre",
-      "governance": "Gouvernance",
-      "policy": "Politique",
-      "procedure": "Procédure",
-      "plan": "Plan",
-      "register": "Registre",
-      "record": "Enregistrement",
-      "report": "Rapport",
-      "template": "Modèle",
-      "statement_of_applicability": "Déclaration d’applicabilité"
-    },
-    "classifications": {
-      "public": "Public",
-      "internal": "Interne",
-      "confidential": "Confidentiel",
-      "secret": "Secret"
-    },
-    "messages": {
-      "successTitle": "Succès",
-      "typeUpdated": "Type de document mis à jour avec succès",
-      "classificationUpdated": "Classification du document mise à jour avec succès",
-      "approversUpdated": "Approbateurs mis à jour avec succès"
-    },
-    "errors": {
-      "title": "Erreur",
-      "updateType": "Échec de la mise à jour du type de document",
-      "updateClassification": "Échec de la mise à jour de la classification du document",
-      "updateApprovers": "Échec de la mise à jour des approbateurs"
-    },
-    "none": "Aucun"
   },
   "documentList": {
     "filters": {
@@ -376,52 +294,6 @@
       "delete": "Supprimer"
     }
   },
-  "documentTitleForm": {
-    "validation": {
-      "titleRequired": "Le titre est requis"
-    },
-    "errors": {
-      "title": "Erreur",
-      "update": "Échec de la mise à jour du document"
-    }
-  },
-  "documentVersionsDropdown": {
-    "title": "Historique des versions"
-  },
-  "documentVersionsDropdownItem": {
-    "status": {
-      "pendingApproval": "En attente d’approbation",
-      "rejected": "Rejeté",
-      "voided": "Annulé"
-    }
-  },
-  "publishDialog": {
-    "title": "Publier le document",
-    "validation": {
-      "changelogRequired": "Le journal des modifications est requis"
-    },
-    "messages": {
-      "successTitle": "Succès",
-      "approvalRequested": "Approbation demandée avec succès.",
-      "published": "Document publié avec succès."
-    },
-    "errors": {
-      "title": "Erreur",
-      "publish": "Échec de la publication du document"
-    },
-    "fields": {
-      "changelog": "Journal des modifications",
-      "changelogPlaceholder": "Décrivez ce qui a changé dans cette version...",
-      "approvers": "Approbateurs",
-      "approversPlaceholder": "Ajouter des approbateurs..."
-    },
-    "approversDescription": "Les approbateurs recevront un e-mail et le document sera publié en version majeure une fois que tous auront approuvé. Supprimez tous les approbateurs pour publier directement en version majeure.",
-    "actions": {
-      "publishMinor": "Publier en version mineure",
-      "requestApproval": "Demander une approbation",
-      "publishMajor": "Publier en version majeure"
-    }
-  },
   "publishDocumentsDialog": {
     "title": "Publier des documents",
     "validation": {
@@ -437,11 +309,12 @@
       "publish": "Échec de la publication des documents"
     },
     "warning": {
-      "approval": "La publication en version majeure demandera une approbation pour les documents ayant des approbateurs par défaut configurés. Les approbateurs recevront une notification par e-mail.",
+      "approval": "Les documents ayant des approbateurs par défaut leur demandent l’approbation avant la publication, quel que soit le numéro de version. Les approbateurs reçoivent une notification par e-mail.",
       "skipped": "Les documents déjà publiés et en attente d’approbation seront ignorés."
     },
     "fields": {
       "changelog": "Journal des modifications",
+      "requestApproval": "Demander l’approbation aux approbateurs par défaut",
       "changelogPlaceholder": "Décrivez les changements apportés dans cette version..."
     },
     "actions": {
@@ -465,189 +338,6 @@
     "actions": {
       "request": "Demander des signatures",
       "showMore": "Afficher {{count}} de plus"
-    }
-  },
-  "documentApprovalsPage": {
-    "empty": "Aucune demande d’approbation pour ce document.",
-    "previousRequests": "Demandes d’approbation précédentes",
-    "status": {
-      "approved": "Approuvé",
-      "rejected": "Rejeté",
-      "voided": "Annulé",
-      "pending": "En attente"
-    }
-  },
-  "documentApprovalList": {
-    "confirmation": {
-      "void": "Cette action annulera la demande d’approbation en cours et remettra la version à l’état de brouillon. Cette action est irréversible."
-    },
-    "status": {
-      "pending": "En attente",
-      "approved": "Approuvée",
-      "rejected": "Rejetée",
-      "voided": "Annulée"
-    },
-    "actions": {
-      "void": "Annuler l’approbation",
-      "cancel": "Annuler"
-    },
-    "empty": "Aucune décision d’approbation pour le moment."
-  },
-  "documentApprovalListItem": {
-    "dates": {
-      "requested": "Demandé le {{date}}",
-      "approved": "Approuvé le {{date}}",
-      "rejected": "Rejeté le {{date}}"
-    },
-    "status": {
-      "approved": "Approuvé",
-      "rejected": "Rejeté",
-      "pending": "En attente",
-      "voided": "Annulé"
-    },
-    "actions": {
-      "review": "Examiner"
-    }
-  },
-  "documentDescriptionPage": {
-    "loading": "Chargement du document...",
-    "messages": {
-      "successTitle": "Succès",
-      "saved": "Contenu enregistré"
-    },
-    "errors": {
-      "title": "Erreur",
-      "save": "Contenu non enregistré",
-      "open": "Impossible d'ouvrir le document"
-    },
-    "history": {
-      "open": "Historique",
-      "title": "Historique des versions",
-      "close": "Fermer",
-      "restore": "Restaurer cette version",
-      "empty": "Aucune modification",
-      "loading": "Chargement de l'historique...",
-      "loadMore": "Charger plus",
-      "unknownAuthor": "Inconnu",
-      "restoreFailed": "Impossible de restaurer cette version",
-      "today": "Aujourd'hui",
-      "yesterday": "Hier"
-    },
-    "presence": {
-      "label": "Personnes en train de modifier ce document",
-      "anonymous": "Collaborateur",
-      "inactive": "{{name}} (inactif)",
-      "overflow": "{{count}} personnes de plus"
-    },
-    "review": {
-      "viewing": "Lecture",
-      "editing": "Modification",
-      "suggesting": "Suggestion",
-      "comment": "Commenter",
-      "reply": "Répondre",
-      "resolve": "Résoudre",
-      "reopen": "Rouvrir",
-      "accept": "Accepter",
-      "reject": "Refuser",
-      "edit": "Modifier",
-      "delete": "Supprimer",
-      "save": "Enregistrer",
-      "showResolved": "Afficher les fils résolus",
-      "cancel": "Annuler",
-      "history": "Commentaires",
-      "resolvedEmpty": "Aucun commentaire résolu",
-      "detached": "Détaché du texte",
-      "commentPlaceholder": "Ajouter un commentaire",
-      "replyPlaceholder": "Répondre",
-      "suggestionBy": "Suggestion de {{name}}",
-      "commentFailed": "Impossible d'ajouter le commentaire",
-      "suggestionFailed": "Impossible de démarrer la suggestion",
-      "suggestionUntracked": "Cette modification ne peut pas être suggérée. Passez en mode édition pour la faire.",
-      "selectComment": "Sélectionner le commentaire de {{name}}",
-      "selectSuggestion": "Sélectionner la suggestion de {{name}}",
-      "addText": "Ajouter : « {{text}} »",
-      "deleteText": "Supprimer : « {{text}} »",
-      "addRow": "Ajouter une ligne",
-      "addRowWithText": "Ajouter une ligne : avec le texte « {{text}} »",
-      "addColumn": "Ajouter une colonne",
-      "addColumnWithText": "Ajouter une colonne : avec le texte « {{text}} »",
-      "addTable": "Ajouter un tableau",
-      "addTableWithText": "Ajouter un tableau : avec le texte « {{text}} »",
-      "deleteRow": "Supprimer une ligne",
-      "deleteRowWithText": "Supprimer une ligne : avec le texte « {{text}} »",
-      "deleteColumn": "Supprimer une colonne",
-      "deleteColumnWithText": "Supprimer une colonne : avec le texte « {{text}} »",
-      "deleteTable": "Supprimer un tableau",
-      "deleteTableWithText": "Supprimer un tableau : avec le texte « {{text}} »",
-      "format": "Format : {{styles}}",
-      "formatRemove": "Format : retirer {{styles}}",
-      "styleBold": "gras",
-      "styleItalic": "italique",
-      "styleUnderline": "souligné",
-      "styleStrike": "barré",
-      "styleCode": "code",
-      "styleLink": "lien",
-      "formatHeading": "Format : Titre {{level}}",
-      "formatParagraph": "Format : texte normal",
-      "formatQuote": "Format : citation",
-      "formatCode": "Format : code",
-      "listAdd": "Format de liste : ajouter à la liste",
-      "listRemove": "Format de liste : retirer de la liste",
-      "listNest": "Format de liste : imbriquer",
-      "listUnnest": "Format de liste : désimbriquer",
-      "checkTask": "Cocher la tâche",
-      "uncheckTask": "Décocher la tâche",
-      "addDivider": "Ajouter un séparateur",
-      "deleteDivider": "Supprimer le séparateur",
-      "addImage": "Ajouter une image",
-      "deleteImage": "Supprimer l'image",
-      "addFile": "Ajouter un fichier",
-      "addFileNamed": "Ajouter un fichier : « {{name}} »",
-      "deleteFile": "Supprimer le fichier",
-      "deleteFileNamed": "Supprimer le fichier : « {{name}} »",
-      "addMention": "Ajouter une mention",
-      "addMentionNamed": "Ajouter une mention : « {{name}} »",
-      "deleteMention": "Supprimer la mention",
-      "deleteMentionNamed": "Supprimer la mention : « {{name}} »"
-    }
-  },
-  "documentSignaturesPage": {
-    "empty": "Ce document n’a pas été publié.",
-    "filter": {
-      "label": "Filtrer par état :"
-    },
-    "states": {
-      "requested": "Demandée",
-      "signed": "Signée"
-    }
-  },
-  "documentSignatureListItem": {
-    "dates": {
-      "signed": "Signé le {{date}}",
-      "requested": "Demandé le {{date}}"
-    },
-    "messages": {
-      "cancelled": "Demande annulée avec succès"
-    },
-    "errors": {
-      "cancel": "Échec de l’annulation de la demande de signature"
-    },
-    "status": {
-      "signed": "Signé"
-    },
-    "actions": {
-      "cancel": "Annuler la demande"
-    }
-  },
-  "documentSignaturePlaceholder": {
-    "messages": {
-      "sent": "Demande de signature envoyée avec succès"
-    },
-    "errors": {
-      "send": "Échec de l’envoi de la demande de signature"
-    },
-    "actions": {
-      "request": "Demander une signature"
     }
   },
   "findingDetails": {
@@ -920,6 +610,19 @@
     "unassigned": "Non attribué",
     "none": "Aucun"
   },
+  "addToCalendarButton": {
+    "trigger": "Ajouter au calendrier",
+    "providers": {
+      "google": "Google",
+      "apple": "Apple",
+      "office365": "Office 365",
+      "outlook": "Outlook"
+    },
+    "downloadIcal": "Télécharger iCal",
+    "copyWebcalUrl": "Copier le lien d'abonnement (WebCal)",
+    "feedCopied": "Lien d'abonnement au calendrier copié",
+    "feedCopyFailed": "Impossible de copier le lien d'abonnement au calendrier"
+  },
   "linkedAuditsCard": {
     "title": "Audits",
     "columns": {
@@ -1006,23 +709,6 @@
       "close": "Fermer",
       "link": "Associer",
       "unlink": "Dissocier"
-    }
-  },
-  "pdfDownloadDialog": {
-    "title": "Options de téléchargement du PDF",
-    "includeSignatures": {
-      "label": "Inclure les signatures",
-      "description": "Afficher les informations de signature et les détails d’approbation dans le PDF"
-    },
-    "watermark": {
-      "label": "Ajouter un filigrane",
-      "description": "Ajouter un filigrane avec la classification du document, un texte personnalisé et un horodatage",
-      "textLabel": "Texte du filigrane",
-      "textPlaceholder": "Saisissez le texte du filigrane"
-    },
-    "actions": {
-      "download": "Télécharger le PDF",
-      "downloading": "Téléchargement..."
     }
   },
   "controlMaturityLevelOptions": {
@@ -1655,7 +1341,43 @@
       "attachFiles": "Joindre des fichiers",
       "mentionMembers": "Mentionner un membre",
       "mentionLoading": "Recherche…",
-      "mentionNoResults": "Aucun membre trouvé"
+      "mentionNoResults": "Aucun membre trouvé",
+      "slashNoResults": "Aucun résultat",
+      "toolbar": {
+        "label": "Mise en forme",
+        "blockType": "Style",
+        "blocks": {
+          "paragraph": "Texte",
+          "heading1": "Titre 1",
+          "heading2": "Titre 2",
+          "heading3": "Titre 3",
+          "heading4": "Titre 4",
+          "bulletList": "Liste à puces",
+          "orderedList": "Liste numérotée",
+          "taskList": "Liste de tâches",
+          "codeBlock": "Bloc de code",
+          "blockquote": "Citation"
+        },
+        "styles": {
+          "bold": "Gras",
+          "italic": "Italique",
+          "underline": "Souligné",
+          "strike": "Barré",
+          "code": "Code"
+        },
+        "link": "Lien",
+        "linkUrl": "Adresse du lien",
+        "openLink": "Ouvrir le lien dans un nouvel onglet",
+        "removeLink": "Supprimer le lien",
+        "insert": "Insérer",
+        "inserts": {
+          "mermaid": "Diagramme Mermaid",
+          "divider": "Séparateur",
+          "table": "Tableau",
+          "image": "Image",
+          "file": "Fichier"
+        }
+      }
     },
     "documentClassification": {
       "public": "Public",
@@ -1765,9 +1487,12 @@
     "create": "Créer",
     "actions": {
       "back": "Retour",
+      "cancel": "Annuler",
       "close": "Fermer",
       "continue": "Continuer",
       "copy": "Copier",
+      "loadMore": "Charger plus",
+      "moreActions": "Plus d’actions",
       "tryAgain": "Réessayer"
     },
     "messages": {
@@ -2261,13 +1986,10 @@
   "newOrganizationPage": {
     "title": "Créer une organisation",
     "description": "Créez une nouvelle organisation pour gérer vos besoins en matière de conformité et de sécurité.",
-    "details": "Détails de l’organisation",
-    "detailsDescription": "Saisissez les informations de base sur votre organisation.",
     "messages": {
       "created": "L’organisation a été créée avec succès"
     },
     "errors": {
-      "nameRequired": "Le nom est requis",
       "create": "Échec de la création de l’organisation"
     },
     "fields": {
@@ -3440,9 +3162,10 @@
     "description": "Sélectionnez des approbateurs pour demander une approbation avant publication, ou publiez directement sans approbateurs.",
     "fields": {
       "approvers": "Approbateurs",
-      "approversPlaceholder": "Ajouter des approbateurs…"
+      "approversDescription": "Choisissez les personnes qui doivent approuver cette version, ou laissez la liste vide pour publier directement."
     },
     "actions": {
+      "cancel": "Annuler",
       "publishMinor": "Publier en mineur",
       "requestApproval": "Demander une approbation",
       "publish": "Publier"
@@ -3453,6 +3176,10 @@
       "approvalRequested": "Approbation demandée avec succès."
     }
   },
+  "approversField": {
+    "add": "Ajouter un approbateur",
+    "remove": "Retirer {{name}}"
+  },
   "publishAiSystemListDialog": {
     "title": "Publier les systèmes d'IA",
     "errors": {
@@ -3460,42 +3187,6 @@
     },
     "messages": {
       "published": "Liste des systèmes d'IA publiée avec succès."
-    }
-  },
-  "createAssetDialog": {
-    "breadcrumb": {
-      "assets": "Actifs",
-      "newAsset": "Nouvel actif"
-    },
-    "validation": {
-      "nameRequired": "Le nom est requis",
-      "amountRequired": "Le montant est requis",
-      "ownerRequired": "Le propriétaire est requis",
-      "dataTypesStoredRequired": "Les types de données stockées sont requis"
-    },
-    "fields": {
-      "name": "Nom",
-      "amount": "Montant",
-      "assetType": "Type d’actif",
-      "dataTypesStored": "Types de données stockées",
-      "owner": "Propriétaire",
-      "thirdParties": "Tiers"
-    },
-    "assetTypes": {
-      "physical": "Physique",
-      "virtual": "Virtuel"
-    },
-    "actions": {
-      "create": "Créer"
-    }
-  },
-  "publishAssetListDialog": {
-    "title": "Publier la liste des actifs",
-    "errors": {
-      "publish": "Échec de la publication de la liste des actifs"
-    },
-    "messages": {
-      "published": "Liste des actifs publiée avec succès."
     }
   },
   "auditDetailsPage": {
@@ -3518,6 +3209,11 @@
       "outdated": "Obsolète"
     },
     "fields": {
+      "program": "Programme",
+      "programRole": "Rôle dans le programme",
+      "programRolePlaceholder": "ex. Surveillance 1",
+      "programLoading": "Chargement...",
+      "programOpen": "Ouvrir {{name}}",
       "name": "Nom",
       "namePlaceholder": "Nom de l’audit",
       "firm": "Cabinet d’audit",
@@ -3546,15 +3242,37 @@
       "download": "Télécharger"
     },
     "report": {
-      "title": "Rapport d’audit",
+      "title": "Rapports d’audit",
       "uploaded": "Téléversé le {{date}}",
-      "uploadDescription": "Téléversez le document final du rapport d’audit (PDF recommandé)",
-      "dropzoneDescription": "Seuls les fichiers PDF jusqu’à 25 Mo sont autorisés"
+      "uploadDescription": "Téléversez un ou plusieurs documents de rapport d’audit (PDF recommandé)",
+      "dropzoneDescription": "Seuls les fichiers PDF jusqu’à 25 Mo sont autorisés",
+      "errors": {
+        "invalidFileType": "Seuls les fichiers PDF sont pris en charge.",
+        "fileTooLarge": "Le fichier dépasse la taille maximale de 25 Mo.",
+        "tooManyFiles": "Un seul fichier peut être téléversé à la fois."
+      }
     }
   },
+  "auditProgramSelect": {
+    "placeholder": "Sélectionner un programme",
+    "none": "Aucun programme",
+    "retry": "Réessayer"
+  },
   "auditsPage": {
+    "tabs": {
+      "audits": "Audits",
+      "programs": "Programmes"
+    },
+    "filters": {
+      "allPrograms": "Tous les programmes",
+      "filterByProgram": "Filtrer par programme d’audit",
+      "loadingPrograms": "Chargement des programmes…",
+      "unknownProgram": "Programme sélectionné"
+    },
     "title": "Audits",
     "description": "Gérez les audits de conformité de votre organisation et suivez leur progression.",
+    "empty": "Aucun audit pour le moment.",
+    "emptyFiltered": "Aucun audit trouvé.",
     "errors": {
       "unsupportedFileType": {
         "title": "Type de fichier non pris en charge",
@@ -3564,11 +3282,13 @@
     "dropzoneOverlay": "Déposez un PDF pour créer un audit avec un rapport",
     "actions": {
       "addAudit": "Ajouter un audit",
-      "delete": "Supprimer"
+      "delete": "Supprimer",
+      "programs": "Programmes"
     },
     "columns": {
       "name": "Nom",
       "framework": "Référentiels",
+      "program": "Programme",
       "state": "État",
       "auditPeriod": "Période d’audit",
       "validityPeriod": "Période de validité",
@@ -3596,6 +3316,10 @@
     }
   },
   "createAuditDialog": {
+    "report": {
+      "title": "Rapport d’audit",
+      "uploadDescription": "Téléversez le document initial du rapport d’audit (PDF recommandé)"
+    },
     "breadcrumb": {
       "audits": "Audits",
       "newAudit": "Nouvel audit"
@@ -3615,6 +3339,9 @@
     "fileSize": "{{value}} Mo",
     "loading": "Chargement...",
     "fields": {
+      "program": "Programme",
+      "programRole": "Rôle dans le programme",
+      "programRolePlaceholder": "ex. Surveillance 1",
       "framework": "Référentiels",
       "frameworkPlaceholder": "Sélectionner des référentiels",
       "name": "Nom",
@@ -4571,7 +4298,7 @@
       "controls": "Contrôles",
       "obligations": "Obligations",
       "scenarios": "Scénarios",
-      "treatmentPlans": "Plans de traitement"
+      "mitigations": "Mitigations"
     }
   },
   "risksPage": {
@@ -4592,7 +4319,7 @@
     }
   },
   "riskOverviewPage": {
-    "emptyScores": "Les scores sont définis sur un plan de traitement dans une analyse de risques.",
+    "emptyScores": "Les scores sont définis sur une mitigation dans une analyse de risques.",
     "fields": {
       "owner": "Propriétaire",
       "treatment": "Traitement",
@@ -4695,11 +4422,8 @@
   "publishRiskAnalysisDialog": {
     "title": "Publier l’analyse des risques",
     "description": "Sélectionnez des approbateurs pour demander une approbation avant la publication, ou publiez directement sans approbateurs.",
-    "fields": { "approvers": "Approbateurs" },
-    "placeholders": { "approvers": "Ajouter des approbateurs..." },
-    "messages": { "success": "Succès", "error": "Erreur", "approvalRequested": "Approbation demandée avec succès.", "published": "Analyse des risques publiée avec succès." },
-    "errors": { "publish": "Échec de la publication de l’analyse des risques" },
-    "actions": { "publishMinor": "Publier en version mineure", "requestApproval": "Demander une approbation", "publish": "Publier" }
+    "messages": { "published": "Analyse des risques publiée avec succès." },
+    "errors": { "publish": "Échec de la publication de l’analyse des risques" }
   },
   "riskRow": {
     "messages": {
@@ -4759,11 +4483,11 @@
       "description": "Description"
     },
     "diagrams": "Diagrammes",
-    "treatmentPlans": "Risques et plans de traitement",
+    "mitigations": "Risques et mitigations",
     "emptyDiagrams": "Aucun diagramme pour l’instant. Créez un diagramme pour commencer à définir des nœuds, des processus et des menaces.",
     "tabs": {
       "diagrams": "Diagrammes",
-      "treatmentPlans": "Risques et plans de traitement"
+      "mitigations": "Risques et mitigations"
     }
   },
   "riskAnalysesPage": {
@@ -5022,10 +4746,10 @@
       "add": "Ajouter"
     }
   },
-  "createTreatmentPlanDialog": {
+  "createMitigationDialog": {
     "breadcrumb": {
-      "treatmentPlans": "Risques et plans de traitement",
-      "new": "Nouveau plan de traitement"
+      "mitigations": "Risques et mitigations",
+      "new": "Nouvelle mitigation"
     },
     "fields": {
       "risk": "Risque",
@@ -5050,14 +4774,14 @@
     "hint": "Uniquement les risques liés à un scénario de cette analyse.",
     "emptyEligible": "Liez d’abord un risque à un scénario sur un diagramme.",
     "actions": {
-      "add": "Ajouter un plan de traitement",
-      "create": "Créer le plan de traitement"
+      "add": "Ajouter une mitigation",
+      "create": "Créer la mitigation"
     }
   },
-  "updateTreatmentPlanDialog": {
+  "updateMitigationDialog": {
     "breadcrumb": {
-      "treatmentPlans": "Risques et plans de traitement",
-      "edit": "Modifier le plan de traitement"
+      "mitigations": "Risques et mitigations",
+      "edit": "Modifier la mitigation"
     },
     "fields": {
       "risk": "Risque",
@@ -5078,10 +4802,10 @@
     },
     "properties": "Propriétés",
     "actions": {
-      "update": "Mettre à jour le plan de traitement"
+      "update": "Mettre à jour la mitigation"
     }
   },
-  "riskAnalysisTreatmentPlansPage": {
+  "riskAnalysisMitigationsPage": {
     "columns": {
       "risk": "Risque",
       "category": "Catégorie",
@@ -5092,8 +4816,8 @@
     },
     "empty": "Aucun risque n’est lié à un scénario de cette analyse.",
     "emptyFilter": "Aucun risque lié ne correspond à cette cellule.",
-    "unplannedWarning_one": "{{count}} risque lié n’a pas encore de plan de traitement.",
-    "unplannedWarning_other": "{{count}} risques liés n’ont pas encore de plan de traitement.",
+    "unplannedWarning_one": "{{count}} risque lié n’a pas encore de mitigation.",
+    "unplannedWarning_other": "{{count}} risques liés n’ont pas encore de mitigation.",
     "filter": "{{state}} · L{{likelihood}} × I{{impact}}",
     "asOf": "En date du",
     "search": "Rechercher des risques",
@@ -5114,13 +4838,13 @@
     "cell": "{{count}} avec une probabilité {{likelihood}} et un impact {{impact}}"
   },
   "linkedRiskListItem": {
-    "empty": "Aucun plan de traitement",
+    "empty": "Aucune mitigation",
     "actions": {
-      "create": "Ajouter un plan"
+      "create": "Ajouter une mitigation"
     }
   },
-  "treatmentPlanListItem": {
-    "deleteConfirmation": "Cela supprimera définitivement le plan de traitement de « {{name}} ». Cette action est irréversible.",
+  "mitigationListItem": {
+    "deleteConfirmation": "Cela supprimera définitivement la mitigation de « {{name}} ». Cette action est irréversible.",
     "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "progress": "{{done}}/{{total}}",
     "progressEmpty": "Aucun contrôle interne",
@@ -5132,17 +4856,17 @@
       "collapse": "Masquer les contrôles internes"
     }
   },
-  "riskTreatmentPlansPage": {
+  "riskMitigationsPage": {
     "columns": {
       "analysis": "Analyse de risque",
       "treatment": "Traitement",
       "owner": "Responsable",
       "scores": "Inhérent / Résiduel"
     },
-    "empty": "Ce risque n'a pas encore de plan de traitement."
+    "empty": "Ce risque n'a pas encore de mitigation."
   },
-  "riskTreatmentPlanListItem": {
-    "deleteConfirmation": "Cela supprimera définitivement le plan de traitement de « {{name}} ». Cette action est irréversible.",
+  "riskMitigationListItem": {
+    "deleteConfirmation": "Cela supprimera définitivement la mitigation de « {{name}} ». Cette action est irréversible.",
     "scoreProgress": "{{inherent}} → {{net}} → {{residual}}",
     "actions": {
       "internalControls": "Contrôles internes",
@@ -5150,7 +4874,7 @@
       "delete": "Supprimer"
     }
   },
-  "treatmentPlanInternalControlList": {
+  "mitigationInternalControlList": {
     "title": "Contrôles internes",
     "empty": "Aucun contrôle interne lié pour le moment.",
     "deleted": "Contrôle interne supprimé",
@@ -5162,8 +4886,8 @@
       "showMore": "Afficher plus"
     }
   },
-  "treatmentPlanInternalControlsDialog": {
-    "title": "Contrôles internes du plan de traitement",
+  "mitigationInternalControlsDialog": {
+    "title": "Contrôles internes de la mitigation",
     "loading": "Chargement des contrôles internes…",
     "netScore": "Net {{score}} ({{likelihood}} × {{impact}})"
   },
@@ -5565,25 +5289,11 @@
   "publishStatementOfApplicabilityDialog": {
     "title": "Publier la déclaration d’applicabilité",
     "description": "Sélectionnez des approbateurs pour demander une approbation avant la publication, ou publiez directement sans approbateurs.",
-    "fields": {
-      "approvers": "Approbateurs"
-    },
-    "placeholders": {
-      "approvers": "Ajouter des approbateurs..."
-    },
     "messages": {
-      "success": "Succès",
-      "error": "Erreur",
-      "approvalRequested": "Approbation demandée avec succès.",
       "published": "Déclaration d’applicabilité publiée avec succès."
     },
     "errors": {
       "publish": "Échec de la publication de la déclaration d’applicabilité"
-    },
-    "actions": {
-      "publishMinor": "Publier en version mineure",
-      "requestApproval": "Demander une approbation",
-      "publish": "Publier"
     }
   },
   "statementOfApplicabilityControlsTab": {
@@ -5817,99 +5527,53 @@
       "create": "Échec de la création du tiers"
     }
   },
-  "deleteBusinessAssociateAgreementDialog": {
-    "title": "Supprimer l’accord de partenaire commercial",
-    "confirmation": "Voulez-vous vraiment supprimer l’accord de partenaire commercial « {{fileName}} » ?",
-    "cannotUndo": "Cette action est irréversible.",
-    "messages": {
-      "success": "Succès",
-      "error": "Erreur",
-      "deleted": "Accord de partenaire commercial supprimé avec succès"
-    },
-    "errors": {
-      "delete": "Échec de la suppression de l’accord de partenaire commercial"
-    },
-    "actions": {
-      "delete": "Supprimer"
-    }
-  },
-  "deleteDataPrivacyAgreementDialog": {
-    "title": "Supprimer l’accord de confidentialité des données",
-    "confirmation": "Voulez-vous vraiment supprimer l’accord de confidentialité des données « {{fileName}} » ?",
-    "cannotUndo": "Cette action est irréversible.",
-    "messages": {
-      "success": "Succès",
-      "error": "Erreur",
-      "deleted": "Accord de confidentialité des données supprimé avec succès"
-    },
-    "errors": {
-      "delete": "Échec de la suppression de l’accord de confidentialité des données"
-    },
-    "actions": {
-      "delete": "Supprimer"
-    }
-  },
-  "editBusinessAssociateAgreementDialog": {
-    "title": "Modifier l’accord de partenaire commercial",
+  "editThirdPartyAgreementDialog": {
+    "title": "Modifier l’accord",
     "fields": {
+      "title": "Titre",
+      "type": "Type",
       "validFrom": "Valide à partir de",
       "validUntil": "Valide jusqu’au"
-    },
-    "messages": {
-      "success": "Succès",
-      "error": "Erreur",
-      "updated": "Accord de partenaire commercial mis à jour avec succès"
-    },
-    "errors": {
-      "update": "Échec de la mise à jour de l’accord de partenaire commercial"
-    },
-    "actions": {
-      "update": "Mettre à jour"
-    }
-  },
-  "editDataPrivacyAgreementDialog": {
-    "title": "Modifier l’accord de confidentialité des données",
-    "fields": {
-      "validFrom": "Valide à partir de",
-      "validUntil": "Valide jusqu’au"
-    },
-    "messages": {
-      "success": "Succès",
-      "error": "Erreur",
-      "updated": "Accord de confidentialité des données mis à jour avec succès"
-    },
-    "errors": {
-      "update": "Échec de la mise à jour de l’accord de confidentialité des données"
-    },
-    "actions": {
-      "update": "Mettre à jour"
-    }
-  },
-  "uploadBusinessAssociateAgreementDialog": {
-    "title": "Téléverser l’accord de partenariat commercial",
-    "fileHelp": "Seuls les fichiers PDF jusqu’à 10 Mo sont autorisés",
-    "selectedFile": "Fichier sélectionné :",
-    "fields": {
-      "fileName": "Nom du fichier",
-      "validFrom": "Valide à partir de",
-      "validUntil": "Valide jusqu’au"
-    },
-    "placeholders": {
-      "fileName": "Accord de partenariat commercial"
     },
     "validation": {
-      "fileNameRequired": "Le nom du fichier est requis"
+      "titleRequired": "Le titre est requis"
     },
     "messages": {
       "success": "Succès",
       "error": "Erreur",
-      "uploaded": "Accord de partenariat commercial téléversé avec succès"
+      "updated": "Accord mis à jour"
     },
     "errors": {
-      "upload": "Échec du téléversement de l’accord de partenariat commercial"
+      "update": "Échec de la mise à jour de l’accord"
     },
     "actions": {
-      "upload": "Téléverser"
+      "update": "Mettre à jour"
+    }
+  },
+  "uploadThirdPartyAgreementDialog": {
+    "title": "Ajouter un accord",
+    "fileHelp": "Fichiers PDF jusqu’à 30 Mo",
+    "selectedFile": "Fichier sélectionné :",
+    "fields": {
+      "title": "Titre",
+      "type": "Type",
+      "validFrom": "Valide à partir de",
+      "validUntil": "Valide jusqu’au"
+    },
+    "validation": {
+      "titleRequired": "Le titre est requis"
+    },
+    "messages": {
+      "success": "Succès",
+      "error": "Erreur",
+      "uploaded": "Accord ajouté"
+    },
+    "errors": {
+      "upload": "Échec de l’ajout de l’accord"
+    },
+    "actions": {
+      "upload": "Ajouter",
+      "preview": "Aperçu"
     }
   },
   "uploadComplianceReportDialog": {
@@ -5935,31 +5599,27 @@
       "upload": "Téléverser"
     }
   },
-  "uploadDataPrivacyAgreementDialog": {
-    "title": "Téléverser l’accord de confidentialité des données",
-    "fileHelp": "Seuls les fichiers PDF jusqu’à 10 Mo sont autorisés",
-    "selectedFile": "Fichier sélectionné :",
-    "fields": {
-      "fileName": "Nom du fichier",
-      "validFrom": "Valide à partir de",
-      "validUntil": "Valide jusqu’au"
+  "thirdPartyAgreementListItem": {
+    "messages": { "error": "Erreur" },
+    "errors": { "delete": "Échec de la suppression de l’accord" },
+    "deleteConfirmation": "Cette action supprimera définitivement cet accord « {{title}} » ({{fileName}}). Cette action est irréversible.",
+    "actions": { "preview": "Aperçu", "download": "Télécharger" }
+  },
+  "thirdPartyAgreementPreviewDialog": {
+    "previewUnavailable": "Aperçu indisponible pour ce fichier : {{mimeType}}",
+    "actions": { "download": "Télécharger le fichier" },
+    "csv": {
+      "column": "Colonne",
+      "empty": "Ce fichier CSV est vide.",
+      "error": "Impossible de charger l’aperçu CSV.",
+      "retry": "Réessayer",
+      "truncated": "Affichage des 100 premières lignes."
     },
-    "placeholders": {
-      "fileName": "Accord de confidentialité des données"
-    },
-    "validation": {
-      "fileNameRequired": "Le nom du fichier est requis"
-    },
-    "messages": {
-      "success": "Succès",
-      "error": "Erreur",
-      "uploaded": "Accord de confidentialité des données téléversé avec succès"
-    },
-    "errors": {
-      "upload": "Échec du téléversement de l’accord de confidentialité des données"
-    },
-    "actions": {
-      "upload": "Téléverser"
+    "text": {
+      "empty": "Ce fichier texte est vide.",
+      "error": "Impossible de charger l’aperçu du texte.",
+      "retry": "Réessayer",
+      "truncated": "Affichage des 512 premiers Ko."
     }
   },
   "vettingDialog": {
@@ -6068,19 +5728,23 @@
   "thirdPartyAgreementsPage": {
     "pageTitle": "{{name}} - Accords",
     "title": "Accords",
-    "description": "Accords de traitement des données signés avec ce tiers.",
-    "agreements": {
-      "businessAssociate": "Accord de partenaire commercial",
-      "dataPrivacy": "Accord de confidentialité des données",
-      "noBusinessAssociate": "Aucun accord de partenaire commercial disponible",
-      "noDataPrivacy": "Aucun accord de confidentialité des données disponible",
-      "validity": {
-        "range": "Valable du {{from}} au {{until}}",
-        "from": "Valable à partir du {{date}}",
-        "until": "Valable jusqu’au {{date}}"
-      }
+    "description": "Contrats avec ce tiers : conditions générales, MSA, avenants et annexes.",
+    "empty": "Aucun accord pour le moment.",
+    "types": {
+      "AMENDMENT": "Avenant",
+      "ANNEX": "Annexe",
+      "BUSINESS_ASSOCIATE": "Accord de partenaire commercial",
+      "DATA_PRIVACY": "Accord de confidentialité des données",
+      "MASTER_SERVICE": "Contrat cadre (MSA)",
+      "OTHER": "Autre",
+      "TERMS": "Conditions générales (CGV/CGU)"
     },
-    "actions": { "downloadPdf": "Télécharger le PDF", "upload": "Téléverser" }
+    "validity": {
+      "range": "Valable du {{from}} au {{until}}",
+      "from": "Valable à partir du {{date}}",
+      "until": "Valable jusqu’au {{date}}"
+    },
+    "actions": { "add": "Ajouter un accord", "showMore": "Afficher plus" }
   },
   "thirdPartyComplianceReportRow": {
     "messages": {
@@ -6168,12 +5832,13 @@
     "pageTitle": "Continuer la connexion",
     "title": "Continuer la connexion",
     "description": "Cliquez sur continuer pour terminer la connexion.",
-    "errors": { "continue": "Impossible de terminer la connexion" },
+    "errors": { "continue": "Impossible de terminer la connexion", "rateLimited": "Trop de tentatives, réessayez plus tard" },
     "actions": { "continue": "Continuer" }
   },
   "magicLinkForm": {
     "errors": {
-      "send": "Impossible d’envoyer le lien magique"
+      "send": "Impossible d’envoyer le lien magique",
+      "rateLimited": "Trop de tentatives, réessayez plus tard"
     },
     "messages": {
       "sent": "Lien magique envoyé !"
@@ -6217,6 +5882,10 @@
     "invalidLink": {
       "title": "Lien invalide",
       "description": "Ce lien magique n’est pas valide. Veuillez en demander un nouveau."
+    },
+    "magicLinkRateLimited": {
+      "title": "Trop de tentatives",
+      "description": "Trop de tentatives de connexion. Réessayez plus tard."
     },
     "default": {
       "title": "Échec de l’authentification",

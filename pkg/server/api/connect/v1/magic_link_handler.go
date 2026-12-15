@@ -30,12 +30,15 @@ import (
 	"go.probo.inc/probo/pkg/baseurl"
 	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/mail"
+	"go.probo.inc/probo/pkg/netx/httpx"
 	"go.probo.inc/probo/pkg/saferedirect"
 	"go.probo.inc/probo/pkg/securecookie"
 	"go.probo.inc/probo/pkg/server/api/authn"
 )
 
-const magicLinkConfirmPath = "/auth/magic-link"
+const (
+	magicLinkConfirmPath = "/auth/magic-link"
+)
 
 type MagicLinkHandler struct {
 	iam           *iam.Service
@@ -59,6 +62,18 @@ func NewMagicLinkHandler(
 		safeRedirect:  saferedirect.New(allowedHost),
 		logger:        logger,
 	}
+}
+
+// RateLimitReject sends a browser GET to the sign-in error page and keeps
+// the token's validated continue URL. Fetch callers keep the 429 body.
+func (h *MagicLinkHandler) RateLimitReject(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodGet {
+		h.redirectAuthError(w, r, authErrorMagicLinkRateLimited, r.URL.Query().Get("token"))
+
+		return
+	}
+
+	httpx.WriteTooManyRequests(w, r)
 }
 
 func (h *MagicLinkHandler) redirectAuthError(w http.ResponseWriter, r *http.Request, code string, token string) {

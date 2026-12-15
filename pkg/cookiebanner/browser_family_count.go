@@ -38,15 +38,6 @@ type DailyPageLoads struct {
 	PageLoads []BrowserFamilyCount
 }
 
-func NewBrowserFamilyCountPtrs(counts []BrowserFamilyCount) []*BrowserFamilyCount {
-	out := make([]*BrowserFamilyCount, len(counts))
-	for i := range counts {
-		out[i] = &counts[i]
-	}
-
-	return out
-}
-
 func NewDailyPageLoadsPtrs(series []DailyPageLoads) []*DailyPageLoads {
 	out := make([]*DailyPageLoads, len(series))
 	for i := range series {

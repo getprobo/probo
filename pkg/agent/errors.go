@@ -50,20 +50,51 @@ type (
 		Message   string
 	}
 
+	// RefusalError is a request the model, or the provider's safety
+	// checks, declined. The declined answer, which may be partial, is not
+	// kept: run again without the turn that led to it, or reworded.
+	RefusalError struct {
+		Details llm.StopDetails
+	}
+
+	// AbortRunError, returned by a tool, ends the run with Err instead of
+	// answering the call, for a failure the model cannot work around. Any
+	// other error a tool returns becomes the call's result.
+	AbortRunError struct {
+		Err error
+	}
+
+	// MCPAuthError reports that an MCP server refused a request's
+	// credentials with HTTP 401. It ends the run inside an
+	// *AbortRunError.
+	MCPAuthError struct {
+		Server string
+	}
+
 	InterruptedError struct {
 		ToolCalls        []llm.ToolCall
 		PendingApprovals []llm.ToolCall
-		Agent            *Agent
-		Messages         []llm.Message
-		Usage            llm.Usage
-		Turns            int
+		// Denied holds the refusal of each call the approval policy
+		// denied, by tool call ID. Resume answers those calls with it.
+		Denied   map[string]string
+		Agent    *Agent
+		Messages []llm.Message
+		Usage    llm.Usage
+		Turns    int
 
 		outerState *outerLoopState
+		// state is the run's checkpoint at the pause, whose loop state
+		// Resume takes up. Its completed calls are those of ToolCalls that
+		// ran in an earlier attempt to resume.
+		state *Checkpoint
+		// record, which Restore sets, saves each call this attempt runs.
+		record func(CompletedCall)
 	}
 
 	needsApprovalError struct {
 		allToolCalls     []llm.ToolCall
 		pendingApprovals []llm.ToolCall
+		denied           map[string]string
 	}
 
 	nestedInterruptionError struct {
@@ -82,6 +113,7 @@ type (
 		toolCallID     string
 		completedCalls []CompletedCall
 		innerInterrupt *InterruptedError
+		record         func(CompletedCall)
 	}
 )
 
@@ -99,6 +131,27 @@ func (e *InputGuardrailTrippedError) Error() string {
 
 func (e *OutputGuardrailTrippedError) Error() string {
 	return fmt.Sprintf("output guardrail %q tripped: %s", e.Guardrail, e.Message)
+}
+
+func (e *RefusalError) Error() string {
+	msg := "cannot complete: the model declined"
+	if e.Details.Category != "" {
+		msg += " (" + e.Details.Category + ")"
+	}
+
+	// The explanation stays out: it may restate the request, and this
+	// text reaches logs and traces.
+	return msg
+}
+
+func (e *AbortRunError) Error() string {
+	return fmt.Sprintf("run aborted: %v", e.Err)
+}
+
+func (e *AbortRunError) Unwrap() error { return e.Err }
+
+func (e *MCPAuthError) Error() string {
+	return fmt.Sprintf("MCP server %q refused the credentials", e.Server)
 }
 
 func (e *InterruptedError) Error() string {

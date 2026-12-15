@@ -76,8 +76,8 @@ const thirdPartiesFragment = graphql`
     canPublishThirdParty: permission(action: "core:thirdParty:publish")
     thirdPartiesDocument {
       id
-      defaultApprovers {
-        id
+      defaultApprovers @required(action: THROW) {
+        ...PublishListDialog_approver
       }
     }
     thirdParties(
@@ -87,7 +87,7 @@ const thirdPartiesFragment = graphql`
       before: $before
       orderBy: $order
       filter: $filter
-    ) @connection(key: "ThirdPartiesPage_thirdParties", filters: ["filter"]) {
+    ) @connection(key: "ThirdPartiesPage_thirdParties", filters: ["filter"]) @required(action: THROW) {
       __id
       edges {
         node {
@@ -169,8 +169,7 @@ export default function ThirdPartiesPage(props: ThirdPartiesPageProps) {
   const hasAnyAction = thirdParties.some(({ canDelete }) => canDelete);
 
   const thirdPartiesDocument = fragmentData.thirdPartiesDocument;
-  const defaultApproverIds
-    = thirdPartiesDocument?.defaultApprovers?.map(a => a.id) ?? [];
+  const defaultApprovers = thirdPartiesDocument?.defaultApprovers ?? [];
 
   return (
     <div className="space-y-6">
@@ -193,7 +192,7 @@ export default function ThirdPartiesPage(props: ThirdPartiesPageProps) {
           {fragmentData.canPublishThirdParty && (
             <PublishThirdPartyListDialog
               organizationId={organizationId}
-              defaultApproverIds={defaultApproverIds}
+              defaultApprovers={defaultApprovers}
               onPublished={documentId => void navigate(
                 `/organizations/${organizationId}/governance/documents/${documentId}`,
               )}

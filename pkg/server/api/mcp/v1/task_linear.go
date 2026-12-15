@@ -53,10 +53,12 @@ func linearSettingsToolError(r *Resolver, ctx context.Context, err error) error 
 		return fmt.Errorf("linear connector must be reconnected with write scopes")
 	case errors.Is(err, linearsvc.ErrLinearTeamNotFound):
 		return fmt.Errorf("linear team was not found")
+	case errors.Is(err, linearsvc.ErrLinearProjectNotFound):
+		return fmt.Errorf("linear project was not found")
 	case errors.Is(err, linearsvc.ErrLinearDefaultTeamRequired):
 		return fmt.Errorf("a default Linear team is required")
 	case errors.Is(err, linearsvc.ErrLinearSettingsRequired):
-		return fmt.Errorf("a Linear team or an issue import status is required")
+		return fmt.Errorf("a Linear team, a project or an issue import status is required")
 	default:
 		r.logger.ErrorCtx(ctx, "cannot update Linear settings", log.Error(err))
 
@@ -70,9 +72,18 @@ func linearSyncSettingsUpdate(raw json.RawMessage, issueImport *types.LinearIssu
 		return linearsvc.LinearSyncSettingsUpdate{}, err
 	}
 
+	projectSet, projectID, err := rawOptionalString(raw, "default_project_id")
+	if err != nil {
+		return linearsvc.LinearSyncSettingsUpdate{}, err
+	}
+
 	update := linearsvc.LinearSyncSettingsUpdate{}
 	if teamSet {
 		update.DefaultTeamID = &teamID
+	}
+
+	if projectSet {
+		update.DefaultProjectID = &projectID
 	}
 
 	if issueImport != nil {
@@ -129,8 +140,17 @@ func mcpLinearSettings(settings linearsvc.LinearSettings) *types.LinearSettings 
 		}
 	}
 
+	var project *types.LinearProject
+	if settings.DefaultProject != nil {
+		project = &types.LinearProject{
+			ID:   settings.DefaultProject.ID,
+			Name: settings.DefaultProject.Name,
+		}
+	}
+
 	return &types.LinearSettings{
-		DefaultTeam: team,
-		IssueImport: &status,
+		DefaultTeam:    team,
+		DefaultProject: project,
+		IssueImport:    &status,
 	}
 }

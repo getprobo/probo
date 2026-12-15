@@ -22,6 +22,7 @@ package coredata
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -40,15 +41,23 @@ var (
 
 type (
 	Asset struct {
-		ID              gid.GID   `db:"id"`
-		Name            string    `db:"name"`
-		Amount          int       `db:"amount"`
-		OwnerID         gid.GID   `db:"owner_profile_id"`
-		OrganizationID  gid.GID   `db:"organization_id"`
-		AssetType       AssetType `db:"asset_type"`
-		DataTypesStored string    `db:"data_types_stored"`
-		CreatedAt       time.Time `db:"created_at"`
-		UpdatedAt       time.Time `db:"updated_at"`
+		ID              gid.GID         `db:"id"`
+		Name            string          `db:"name"`
+		Amount          int             `db:"amount"`
+		OwnerID         *gid.GID        `db:"owner_profile_id"`
+		OrganizationID  gid.GID         `db:"organization_id"`
+		AssetType       AssetType       `db:"asset_type"`
+		DataTypesStored *string         `db:"data_types_stored"`
+		Kind            *string         `db:"kind"`
+		ExternalID      *string         `db:"external_id"`
+		Region          *string         `db:"region"`
+		Configuration   json.RawMessage `db:"configuration"`
+		SchemaVersion   *int            `db:"schema_version"`
+		LastSeenAt      *time.Time      `db:"last_seen_at"`
+		Status          AssetStatus     `db:"status"`
+		ConnectorID     *gid.GID        `db:"connector_id"`
+		CreatedAt       time.Time       `db:"created_at"`
+		UpdatedAt       time.Time       `db:"updated_at"`
 	}
 
 	Assets []*Asset
@@ -68,7 +77,12 @@ func (a *Asset) CursorKey(field AssetOrderField) page.CursorKey {
 }
 
 func (a Asset) SearchText() []string {
-	return []string{a.Name, a.DataTypesStored}
+	text := []string{a.Name}
+	if a.DataTypesStored != nil && *a.DataTypesStored != "" {
+		text = append(text, *a.DataTypesStored)
+	}
+
+	return text
 }
 
 // AuthorizationAttributes returns the authorization attributes for policy evaluation.
@@ -126,6 +140,14 @@ SELECT
 	amount,
 	asset_type,
 	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
 	created_at,
 	updated_at
 FROM
@@ -174,6 +196,14 @@ SELECT
 	amount,
 	asset_type,
 	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
 	created_at,
 	updated_at
 FROM
@@ -222,11 +252,20 @@ FROM
 WHERE
 	%s
 	AND organization_id = @organization_id
+	AND status = @status
+	AND (
+		connector_id IS NULL
+		OR kind IS NULL
+		OR external_id IS NULL
+	)
 `
 
 	q = fmt.Sprintf(q, scope.SQLFragment())
 
-	args := pgx.StrictNamedArgs{"organization_id": organizationID}
+	args := pgx.StrictNamedArgs{
+		"organization_id": organizationID,
+		"status":          AssetStatusActive,
+	}
 	maps.Copy(args, scope.SQLArguments())
 
 	row := conn.QueryRow(ctx, q, args)
@@ -255,6 +294,14 @@ SELECT
 	amount,
 	asset_type,
 	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
 	created_at,
 	updated_at
 FROM
@@ -262,12 +309,21 @@ FROM
 WHERE
 	%s
 	AND organization_id = @organization_id
+	AND status = @status
+	AND (
+		connector_id IS NULL
+		OR kind IS NULL
+		OR external_id IS NULL
+	)
 	AND %s
 `
 
 	q = fmt.Sprintf(q, scope.SQLFragment(), cursor.SQLFragment())
 
-	args := pgx.StrictNamedArgs{"organization_id": organizationID}
+	args := pgx.StrictNamedArgs{
+		"organization_id": organizationID,
+		"status":          AssetStatusActive,
+	}
 	maps.Copy(args, scope.SQLArguments())
 	maps.Copy(args, cursor.SQLArguments())
 
@@ -286,11 +342,183 @@ WHERE
 	return nil
 }
 
+func (a *Assets) CountInventoryByOrganizationID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	status AssetStatus,
+	includeDiscovered bool,
+	filter *InventoryAssetFilter,
+) (int, error) {
+	q := `
+SELECT
+	COUNT(id)
+FROM
+	assets
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND status = @status
+	AND (
+		@include_discovered::boolean
+		OR connector_id IS NULL
+		OR kind IS NULL
+		OR external_id IS NULL
+	)
+	AND %s
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment(), filter.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":    organizationID,
+		"status":             status,
+		"include_discovered": includeDiscovered,
+	}
+	maps.Copy(args, scope.SQLArguments())
+	maps.Copy(args, filter.SQLArguments())
+
+	row := conn.QueryRow(ctx, q, args)
+
+	var count int
+	if err := row.Scan(&count); err != nil {
+		return 0, fmt.Errorf("cannot scan count: %w", err)
+	}
+
+	return count, nil
+}
+
+func (a *Assets) LoadInventoryByOrganizationID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	status AssetStatus,
+	includeDiscovered bool,
+	filter *InventoryAssetFilter,
+	cursor *page.Cursor[AssetOrderField],
+) error {
+	q := `
+SELECT
+	id,
+	name,
+	organization_id,
+	owner_profile_id,
+	amount,
+	asset_type,
+	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
+	created_at,
+	updated_at
+FROM
+	assets
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND status = @status
+	AND (
+		@include_discovered::boolean
+		OR connector_id IS NULL
+		OR kind IS NULL
+		OR external_id IS NULL
+	)
+	AND %s
+	AND %s
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment(), filter.SQLFragment(), cursor.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":    organizationID,
+		"status":             status,
+		"include_discovered": includeDiscovered,
+	}
+	maps.Copy(args, scope.SQLArguments())
+	maps.Copy(args, filter.SQLArguments())
+	maps.Copy(args, cursor.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query inventory assets: %w", err)
+	}
+
+	assets, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Asset])
+	if err != nil {
+		return fmt.Errorf("cannot collect inventory assets: %w", err)
+	}
+
+	*a = assets
+
+	return nil
+}
+
+func (a *Assets) LoadInventoryKindsByOrganizationID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	includeDiscovered bool,
+) ([]string, error) {
+	q := fmt.Sprintf(`
+SELECT DISTINCT
+	kind
+FROM
+	assets
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND kind IS NOT NULL
+	AND btrim(kind) <> ''
+	AND (
+		@include_discovered::boolean
+		OR connector_id IS NULL
+		OR kind IS NULL
+		OR external_id IS NULL
+	)
+ORDER BY
+	kind ASC
+`, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id":    organizationID,
+		"include_discovered": includeDiscovered,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot query inventory asset kinds: %w", err)
+	}
+
+	kinds, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("cannot collect inventory asset kinds: %w", err)
+	}
+
+	if kinds == nil {
+		return []string{}, nil
+	}
+
+	return kinds, nil
+}
+
 func (a *Asset) Insert(
 	ctx context.Context,
 	conn pg.Tx,
 	scope Scoper,
 ) error {
+	if a.Status == "" {
+		a.Status = AssetStatusActive
+	}
+
 	q := `
 INSERT INTO assets (
 	id,
@@ -301,6 +529,14 @@ INSERT INTO assets (
 	amount,
 	asset_type,
 	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
 	created_at,
 	updated_at
 ) VALUES (
@@ -312,6 +548,14 @@ INSERT INTO assets (
 	@amount,
 	@asset_type,
 	@data_types_stored,
+	@kind,
+	@external_id,
+	@region,
+	@configuration,
+	@schema_version,
+	@last_seen_at,
+	@status,
+	@connector_id,
 	@created_at,
 	@updated_at
 )
@@ -326,6 +570,14 @@ INSERT INTO assets (
 		"amount":            a.Amount,
 		"asset_type":        a.AssetType,
 		"data_types_stored": a.DataTypesStored,
+		"kind":              a.Kind,
+		"external_id":       a.ExternalID,
+		"region":            a.Region,
+		"configuration":     a.Configuration,
+		"schema_version":    a.SchemaVersion,
+		"last_seen_at":      a.LastSeenAt,
+		"status":            a.Status,
+		"connector_id":      a.ConnectorID,
 		"created_at":        a.CreatedAt,
 		"updated_at":        a.UpdatedAt,
 	}
@@ -334,6 +586,417 @@ INSERT INTO assets (
 	if err != nil {
 		return fmt.Errorf("cannot insert asset: %w", err)
 	}
+
+	return nil
+}
+
+const discoveredUpsertBatchSize = 500
+
+// UpsertDiscovered inserts or refreshes discovered rows in batches. Amount,
+// owner, data types, status, and the connector stay as they are on a row
+// that already exists. A new row stores amount 1. A repeated identity in
+// the same batch keeps the last row, so one statement does not update the
+// same asset twice.
+func (assets Assets) UpsertDiscovered(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+) (Assets, error) {
+	deduped := dedupeDiscovered(assets)
+	if len(deduped) == 0 {
+		return nil, nil
+	}
+
+	written := make(Assets, 0, len(deduped))
+
+	for start := 0; start < len(deduped); start += discoveredUpsertBatchSize {
+		end := min(start+discoveredUpsertBatchSize, len(deduped))
+
+		batch, err := upsertDiscoveredBatch(ctx, conn, scope, deduped[start:end])
+		if err != nil {
+			return nil, err
+		}
+
+		written = append(written, batch...)
+	}
+
+	return written, nil
+}
+
+func (assets *Assets) LoadByDiscoveredIdentities(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	discovered Assets,
+) error {
+	deduped := dedupeDiscovered(discovered)
+	if len(deduped) == 0 {
+		*assets = nil
+		return nil
+	}
+
+	organizationIDs := make([]string, len(deduped))
+	connectorIDs := make([]string, len(deduped))
+	kinds := make([]string, len(deduped))
+	externalIDs := make([]string, len(deduped))
+
+	for i, asset := range deduped {
+		organizationIDs[i] = asset.OrganizationID.String()
+		connectorIDs[i] = asset.ConnectorID.String()
+		kinds[i] = *asset.Kind
+		externalIDs[i] = *asset.ExternalID
+	}
+
+	q := `
+SELECT
+	id,
+	name,
+	organization_id,
+	owner_profile_id,
+	amount,
+	asset_type,
+	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
+	created_at,
+	updated_at
+FROM
+	assets
+WHERE
+	%s
+	AND (organization_id, connector_id, kind, external_id) IN (
+		SELECT
+			organization_id,
+			connector_id,
+			kind,
+			external_id
+		FROM unnest(
+			@organization_ids::text[],
+			@connector_ids::text[],
+			@kinds::text[],
+			@external_ids::text[]
+		) AS identity(organization_id, connector_id, kind, external_id)
+	)
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_ids": organizationIDs,
+		"connector_ids":    connectorIDs,
+		"kinds":            kinds,
+		"external_ids":     externalIDs,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query discovered assets: %w", err)
+	}
+
+	loaded, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Asset])
+	if err != nil {
+		return fmt.Errorf("cannot collect discovered assets: %w", err)
+	}
+
+	*assets = loaded
+
+	return nil
+}
+
+func discoveredIdentityKey(asset *Asset) (string, bool) {
+	if asset == nil || asset.Kind == nil || asset.ExternalID == nil || asset.ConnectorID == nil {
+		return "", false
+	}
+
+	return asset.OrganizationID.String() + "\x00" + asset.ConnectorID.String() + "\x00" + *asset.Kind + "\x00" + *asset.ExternalID, true
+}
+
+// dedupeDiscovered keeps the last row for an organization, connector,
+// kind, and external id before the unnest statement is built.
+// PostgreSQL rejects INSERT ... ON CONFLICT DO UPDATE when one
+// statement would update the same row twice ("command cannot affect
+// row a second time").
+func dedupeDiscovered(assets Assets) Assets {
+	indexByIdentity := make(map[string]int, len(assets))
+	deduped := make(Assets, 0, len(assets))
+
+	for _, asset := range assets {
+		key, ok := discoveredIdentityKey(asset)
+		if !ok {
+			continue
+		}
+
+		if index, exists := indexByIdentity[key]; exists {
+			deduped[index] = asset
+			continue
+		}
+
+		indexByIdentity[key] = len(deduped)
+		deduped = append(deduped, asset)
+	}
+
+	return deduped
+}
+
+func upsertDiscoveredBatch(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	assets Assets,
+) (Assets, error) {
+	ids := make([]string, len(assets))
+	names := make([]string, len(assets))
+	organizationIDs := make([]string, len(assets))
+	assetTypes := make([]string, len(assets))
+	kinds := make([]string, len(assets))
+	externalIDs := make([]string, len(assets))
+	regions := make([]*string, len(assets))
+	configurations := make([]string, len(assets))
+	schemaVersions := make([]int, len(assets))
+	lastSeenAts := make([]time.Time, len(assets))
+	statuses := make([]string, len(assets))
+	connectorIDs := make([]string, len(assets))
+	createdAts := make([]time.Time, len(assets))
+	updatedAts := make([]time.Time, len(assets))
+
+	for i, asset := range assets {
+		configuration := string(asset.Configuration)
+		if configuration == "" {
+			configuration = "{}"
+		}
+
+		schemaVersion := 0
+		if asset.SchemaVersion != nil {
+			schemaVersion = *asset.SchemaVersion
+		}
+
+		lastSeenAt := asset.UpdatedAt
+		if asset.LastSeenAt != nil {
+			lastSeenAt = *asset.LastSeenAt
+		}
+
+		status := asset.Status
+		if status == "" {
+			status = AssetStatusActive
+		}
+
+		ids[i] = asset.ID.String()
+		names[i] = asset.Name
+		organizationIDs[i] = asset.OrganizationID.String()
+		assetTypes[i] = string(asset.AssetType)
+		kinds[i] = *asset.Kind
+		externalIDs[i] = *asset.ExternalID
+		regions[i] = asset.Region
+		configurations[i] = configuration
+		schemaVersions[i] = schemaVersion
+		lastSeenAts[i] = lastSeenAt
+		statuses[i] = string(status)
+		connectorIDs[i] = asset.ConnectorID.String()
+		createdAts[i] = asset.CreatedAt
+		updatedAts[i] = asset.UpdatedAt
+	}
+
+	q := `
+INSERT INTO assets (
+	id,
+	tenant_id,
+	name,
+	organization_id,
+	owner_profile_id,
+	amount,
+	asset_type,
+	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
+	created_at,
+	updated_at
+)
+SELECT
+	id,
+	@tenant_id,
+	name,
+	organization_id,
+	NULL,
+	1,
+	asset_type::asset_type,
+	NULL,
+	kind,
+	external_id,
+	region,
+	configuration::jsonb,
+	schema_version,
+	last_seen_at,
+	status::asset_status,
+	connector_id,
+	created_at,
+	updated_at
+FROM unnest(
+	@ids::text[],
+	@names::text[],
+	@organization_ids::text[],
+	@asset_types::text[],
+	@kinds::text[],
+	@external_ids::text[],
+	@regions::text[],
+	@configurations::text[],
+	@schema_versions::int[],
+	@last_seen_ats::timestamptz[],
+	@statuses::text[],
+	@connector_ids::text[],
+	@created_ats::timestamptz[],
+	@updated_ats::timestamptz[]
+) AS discovered(
+	id,
+	name,
+	organization_id,
+	asset_type,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
+	created_at,
+	updated_at
+)
+ON CONFLICT (organization_id, connector_id, kind, external_id)
+WHERE connector_id IS NOT NULL
+	AND kind IS NOT NULL
+	AND external_id IS NOT NULL
+DO UPDATE
+SET
+	name = EXCLUDED.name,
+	region = EXCLUDED.region,
+	configuration = EXCLUDED.configuration,
+	schema_version = EXCLUDED.schema_version,
+	last_seen_at = EXCLUDED.last_seen_at,
+	updated_at = EXCLUDED.updated_at
+RETURNING
+	id,
+	name,
+	organization_id,
+	owner_profile_id,
+	amount,
+	asset_type,
+	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
+	created_at,
+	updated_at
+`
+
+	args := pgx.StrictNamedArgs{
+		"tenant_id":        scope.GetTenantID(),
+		"ids":              ids,
+		"names":            names,
+		"organization_ids": organizationIDs,
+		"asset_types":      assetTypes,
+		"kinds":            kinds,
+		"external_ids":     externalIDs,
+		"regions":          regions,
+		"configurations":   configurations,
+		"schema_versions":  schemaVersions,
+		"last_seen_ats":    lastSeenAts,
+		"statuses":         statuses,
+		"connector_ids":    connectorIDs,
+		"created_ats":      createdAts,
+		"updated_ats":      updatedAts,
+	}
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return nil, fmt.Errorf("cannot upsert assets: %w", err)
+	}
+
+	written, err := pgx.CollectRows(rows, pgx.RowToAddrOfStructByName[Asset])
+	if err != nil {
+		return nil, fmt.Errorf("cannot collect upserted assets: %w", err)
+	}
+
+	return written, nil
+}
+
+func (a *Asset) LoadByDiscoveredIdentity(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	connectorID gid.GID,
+	kind string,
+	externalID string,
+) error {
+	q := `
+SELECT
+	id,
+	name,
+	organization_id,
+	owner_profile_id,
+	amount,
+	asset_type,
+	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
+	created_at,
+	updated_at
+FROM
+	assets
+WHERE
+	%s
+	AND connector_id = @connector_id
+	AND kind = @kind
+	AND external_id = @external_id
+LIMIT 1
+`
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"connector_id": connectorID,
+		"kind":         kind,
+		"external_id":  externalID,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query asset by discovered identity: %w", err)
+	}
+
+	row, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Asset])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect asset by discovered identity: %w", err)
+	}
+
+	*a = row
 
 	return nil
 }
@@ -351,6 +1014,7 @@ SET
 	amount = @amount,
 	asset_type = @asset_type,
 	data_types_stored = @data_types_stored,
+	status = @status,
 	updated_at = @updated_at
 WHERE
 	%s
@@ -363,6 +1027,14 @@ RETURNING
 	amount,
 	asset_type,
 	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
 	created_at,
 	updated_at
 `
@@ -376,6 +1048,7 @@ RETURNING
 		"amount":            a.Amount,
 		"asset_type":        a.AssetType,
 		"data_types_stored": a.DataTypesStored,
+		"status":            a.Status,
 		"updated_at":        time.Now(),
 	}
 	maps.Copy(args, scope.SQLArguments())
@@ -388,6 +1061,68 @@ RETURNING
 	asset, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Asset])
 	if err != nil {
 		return fmt.Errorf("cannot collect updated asset: %w", err)
+	}
+
+	*a = asset
+
+	return nil
+}
+
+func (a *Asset) Deactivate(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	updatedAt time.Time,
+) error {
+	q := `
+UPDATE assets
+SET
+	status = @status,
+	updated_at = @updated_at
+WHERE
+	%s
+	AND id = @id
+RETURNING
+	id,
+	name,
+	organization_id,
+	owner_profile_id,
+	amount,
+	asset_type,
+	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
+	created_at,
+	updated_at
+`
+
+	q = fmt.Sprintf(q, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"id":         a.ID,
+		"status":     AssetStatusDeactivated,
+		"updated_at": updatedAt,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot deactivate asset: %w", err)
+	}
+
+	asset, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Asset])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect deactivated asset: %w", err)
 	}
 
 	*a = asset
@@ -475,6 +1210,14 @@ SELECT
 	amount,
 	asset_type,
 	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
 	created_at,
 	updated_at
 FROM
@@ -529,6 +1272,14 @@ SELECT
 	amount,
 	asset_type,
 	data_types_stored,
+	kind,
+	external_id,
+	region,
+	configuration,
+	schema_version,
+	last_seen_at,
+	status,
+	connector_id,
 	created_at,
 	updated_at
 FROM

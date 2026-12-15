@@ -77,7 +77,7 @@ const paginatedFragment = graphql`
           last: $last
           before: $before
           orderBy: $order
-      ) @connection(key: "StatementsOfApplicabilityPage_statementsOfApplicability") {
+      ) @connection(key: "StatementsOfApplicabilityPage_statementsOfApplicability") @required(action: THROW) {
           __id
           edges {
               node {

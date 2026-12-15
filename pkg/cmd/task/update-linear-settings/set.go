@@ -40,6 +40,10 @@ mutation TaskUpdateLinearSettings($input: UpdateLinearSettingsInput!) {
           name
           key
         }
+        defaultProject {
+          id
+          name
+        }
         issueImport
       }
     }
@@ -56,6 +60,10 @@ type updateResponse struct {
 					Name string `json:"name"`
 					Key  string `json:"key"`
 				} `json:"defaultTeam"`
+				DefaultProject *struct {
+					ID   string `json:"id"`
+					Name string `json:"name"`
+				} `json:"defaultProject"`
 				IssueImport string `json:"issueImport"`
 			} `json:"linearSettings"`
 		} `json:"organization"`
@@ -64,9 +72,11 @@ type updateResponse struct {
 
 func NewCmdUpdateLinearSettings(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagTeam        string
-		flagClearTeam   bool
-		flagIssueImport string
+		flagTeam         string
+		flagClearTeam    bool
+		flagProject      string
+		flagClearProject bool
+		flagIssueImport  string
 	)
 
 	cmd := &cobra.Command{
@@ -78,13 +88,28 @@ func NewCmdUpdateLinearSettings(f *cmdutil.Factory) *cobra.Command {
 				return fmt.Errorf("--clear-team and --team cannot be used together")
 			}
 
+			if flagClearProject && flagProject != "" {
+				return fmt.Errorf("--clear-project and --project cannot be used together")
+			}
+
+			if cmd.Flags().Changed("project") {
+				flagProject = strings.TrimSpace(flagProject)
+				if flagProject == "" {
+					return fmt.Errorf("--project cannot be blank, use --clear-project to clear the default project")
+				}
+			}
+
+			if flagClearTeam && flagProject != "" {
+				return fmt.Errorf("--clear-team and --project cannot be used together")
+			}
+
 			status, err := linearIssueImportStatus(flagIssueImport)
 			if err != nil {
 				return err
 			}
 
-			if !flagClearTeam && flagTeam == "" && status == "" {
-				return fmt.Errorf("pass --team, --clear-team, or --issue-import")
+			if !flagClearTeam && flagTeam == "" && !flagClearProject && flagProject == "" && status == "" {
+				return fmt.Errorf("pass --team, --clear-team, --project, --clear-project, or --issue-import")
 			}
 
 			cfg, err := f.Config()
@@ -114,6 +139,12 @@ func NewCmdUpdateLinearSettings(f *cmdutil.Factory) *cobra.Command {
 				input["defaultTeamId"] = flagTeam
 			}
 
+			if flagClearProject {
+				input["defaultProjectId"] = nil
+			} else if flagProject != "" {
+				input["defaultProjectId"] = flagProject
+			}
+
 			if status != "" {
 				input["issueImport"] = status
 			}
@@ -141,6 +172,17 @@ func NewCmdUpdateLinearSettings(f *cmdutil.Factory) *cobra.Command {
 				)
 			}
 
+			if settings.DefaultProject == nil {
+				_, _ = fmt.Fprintln(f.IOStreams.Out, "No default Linear project")
+			} else {
+				_, _ = fmt.Fprintf(
+					f.IOStreams.Out,
+					"%s\t%s\n",
+					settings.DefaultProject.ID,
+					settings.DefaultProject.Name,
+				)
+			}
+
 			_, _ = fmt.Fprintln(f.IOStreams.Out, strings.ToLower(settings.IssueImport))
 
 			return nil
@@ -149,6 +191,8 @@ func NewCmdUpdateLinearSettings(f *cmdutil.Factory) *cobra.Command {
 
 	cmd.Flags().StringVar(&flagTeam, "team", "", "Linear team ID")
 	cmd.Flags().BoolVar(&flagClearTeam, "clear-team", false, "Clear the default Linear team")
+	cmd.Flags().StringVar(&flagProject, "project", "", "Linear project ID of the default team; limits issue import to it")
+	cmd.Flags().BoolVar(&flagClearProject, "clear-project", false, "Clear the default Linear project")
 	cmd.Flags().StringVar(&flagIssueImport, "issue-import", "", "Issue import: active or inactive")
 
 	return cmd

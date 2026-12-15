@@ -21,12 +21,9 @@
 package vetting
 
 import (
-	"context"
 	"fmt"
-	"time"
 
 	"go.gearno.de/kit/pg"
-	"go.probo.inc/probo/pkg/agent"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
@@ -66,91 +63,6 @@ type (
 		WebsiteURL     string
 	}
 )
-
-func SaveThirdPartyInfoTool(pc *PersistenceContext) agent.Tool {
-	return vettingFunctionTool(
-		"save_third_party_info",
-		"Persist the discovered third party metadata to the database. Call this once after completing the analysis. Use an empty string for any field you could not discover.",
-		func(ctx context.Context, p saveThirdPartyInfoToolParams) (agent.ToolResult, error) {
-			scope := coredata.NewScopeFromObjectID(pc.ThirdPartyID)
-
-			err := pc.PG.WithTx(
-				ctx,
-				func(ctx context.Context, conn pg.Tx) error {
-					thirdParty := &coredata.ThirdParty{}
-
-					if err := thirdParty.LoadByID(ctx, conn, scope, pc.ThirdPartyID); err != nil {
-						return fmt.Errorf("cannot load third party: %w", err)
-					}
-
-					if p.Category != "" {
-						if _, err := parseThirdPartyCategory(p.Category); err != nil {
-							return err
-						}
-					}
-
-					ancestorBaseNames, err := loadAncestorBaseNames(ctx, conn, scope, thirdParty.ID)
-					if err != nil {
-						return err
-					}
-
-					applySaveParams(thirdParty, pc.WebsiteURL, p, ancestorBaseNames)
-					thirdParty.UpdatedAt = time.Now()
-
-					if err := thirdParty.Update(ctx, conn, scope); err != nil {
-						return fmt.Errorf("cannot update third party: %w", err)
-					}
-
-					return nil
-				},
-			)
-			if err != nil {
-				return agent.ToolResult{}, fmt.Errorf("cannot save third party info: %w", err)
-			}
-
-			return agent.ToolResult{Content: "Third party info saved successfully."}, nil
-		},
-	)
-}
-
-func LinkSubThirdPartyTool(pc *PersistenceContext) agent.Tool {
-	return vettingFunctionTool(
-		"link_sub_third_party",
-		"Link a discovered sub-third-party (sub-processor, vendor dependency) to the parent. If a third party with the same name already exists in the organization it is linked as-is; otherwise a new one is created with the provided info. Call once per sub-third-party discovered.",
-		func(ctx context.Context, p linkSubThirdPartyParams) (agent.ToolResult, error) {
-			if p.Name == "" {
-				return agent.ToolResult{Content: "Skipped: empty name."}, nil
-			}
-
-			scope := coredata.NewScopeFromObjectID(pc.ThirdPartyID)
-
-			err := pc.PG.WithTx(
-				ctx,
-				func(ctx context.Context, conn pg.Tx) error {
-					parent := &coredata.ThirdParty{}
-					if err := parent.LoadByID(ctx, conn, scope, pc.ThirdPartyID); err != nil {
-						return fmt.Errorf("cannot load parent third party: %w", err)
-					}
-
-					ancestorBaseNames, err := loadAncestorBaseNames(ctx, conn, scope, pc.ThirdPartyID)
-					if err != nil {
-						return err
-					}
-
-					// Child suffix path is the parent's ancestors plus the parent itself.
-					childNamePath := append(ancestorBaseNames, baseThirdPartyName(parent.Name))
-
-					return linkSubThirdParty(ctx, conn, scope, pc, parent.Level, childNamePath, p)
-				},
-			)
-			if err != nil {
-				return agent.ToolResult{}, fmt.Errorf("cannot link sub third party: %w", err)
-			}
-
-			return agent.ToolResult{Content: fmt.Sprintf("Linked %q as sub third party.", p.Name)}, nil
-		},
-	)
-}
 
 func parseThirdPartyCategory(raw string) (coredata.ThirdPartyCategory, error) {
 	category := coredata.ThirdPartyCategory(raw)

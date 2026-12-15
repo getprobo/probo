@@ -206,7 +206,7 @@ func TestMCP_Risk_ListScenarioRisks(t *testing.T) {
 	factory.LinkRiskToAnalysis(owner, plannedRiskID, analysisID)
 	factory.LinkRiskToAnalysis(owner, unplannedRiskID, analysisID)
 	factory.LinkRiskToAnalysis(owner, otherUnplannedID, analysisID)
-	factory.CreateTreatmentPlan(owner, plannedRiskID, analysisID)
+	factory.CreateMitigation(owner, plannedRiskID, analysisID)
 
 	var listResult struct {
 		Risks []struct {

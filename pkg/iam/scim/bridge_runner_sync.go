@@ -22,6 +22,7 @@ package scim
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -47,8 +48,9 @@ func (r *BridgeRunner) executeSync(
 	start := time.Now()
 
 	var (
-		idp   provider.Provider
-		token string
+		idp       provider.Provider
+		token     string
+		photoSync bool
 	)
 
 	err = r.pg.WithTx(
@@ -67,6 +69,13 @@ func (r *BridgeRunner) executeSync(
 				return fmt.Errorf("cannot prepare sync: %w", err)
 			}
 
+			organization := &coredata.Organization{}
+			if err := organization.LoadByID(ctx, tx, scope, scimBridge.OrganizationID); err != nil {
+				return fmt.Errorf("cannot load organization: %w", err)
+			}
+
+			photoSync = organization.SCIMAvatarSyncEnabled
+
 			return nil
 		},
 	)
@@ -76,25 +85,40 @@ func (r *BridgeRunner) executeSync(
 	}
 
 	scimClient := r.createSCIMClient(logger, token)
+	photos := &bridgePhotoStore{
+		pg:             r.pg,
+		scope:          scope,
+		organizationID: scimBridge.OrganizationID,
+	}
+
+	photoETags, err := photos.PhotoETags(ctx)
+	if err != nil {
+		duration = time.Since(start)
+		return SyncStats{}, duration, dbConnector, fmt.Errorf("cannot load photo versions: %w", err)
+	}
+
 	syncer := bridge.NewBridge(
 		idp,
 		scimClient,
 		bridge.WithExcludedUserNames(scimBridge.ExcludedUserNames),
+		bridge.WithPhotoSync(photoSync),
+		bridge.WithLogger(logger),
 	)
 
-	created, updated, deleted, deactivated, skipped, syncErr := syncer.Run(ctx)
+	result, syncErr := syncer.Run(ctx, photoETags)
+	saveErr := photos.SavePhotoETags(context.WithoutCancel(ctx), result.PhotoETags)
 	duration = time.Since(start)
 
-	if syncErr != nil {
-		return SyncStats{}, duration, dbConnector, fmt.Errorf("sync failed: %w", syncErr)
+	if err := errors.Join(syncErr, saveErr); err != nil {
+		return SyncStats{}, duration, dbConnector, fmt.Errorf("sync failed: %w", err)
 	}
 
 	stats = SyncStats{
-		Created:     created,
-		Updated:     updated,
-		Deleted:     deleted,
-		Deactivated: deactivated,
-		Skipped:     skipped,
+		Created:     result.Created,
+		Updated:     result.Updated,
+		Deleted:     result.Deleted,
+		Deactivated: result.Deactivated,
+		Skipped:     result.Skipped,
 	}
 
 	return stats, duration, dbConnector, nil

@@ -76,26 +76,15 @@ func TestTaskMention_Comment(t *testing.T) {
 		assert.Equal(t, 0, taskMentionNotificationCount(t, owner, taskID))
 	})
 
-	t.Run("reassigning the comment owner does not change who the editor is", func(t *testing.T) {
+	t.Run("self mention added on edit does not notify", func(t *testing.T) {
 		t.Parallel()
 
 		owner := testutil.NewClient(t, testutil.RoleOwner)
-		member := testutil.NewClientInOrg(t, testutil.RoleEmployee, owner)
-		taskID := factory.NewTaskWithoutInternalControl(owner).WithName("Reassign owner task").Create()
+		taskID := factory.NewTaskWithoutInternalControl(owner).WithName("Self mention edit task").Create()
 
 		commentID := createTaskCommentWithContent(t, owner, taskID, factory.ProseMirrorPlainText("No mention yet"))
 
-		// The owner edits their own comment, reassigning it to member while
-		// also mentioning themselves in the new content. The editor is
-		// still the owner (not the new owner, member), so the owner's
-		// self-mention must not produce a notification.
-		updateTaskCommentOwnerAndContent(
-			t,
-			owner,
-			commentID,
-			member.GetProfileID().String(),
-			mentionContent(t, owner.GetProfileID().String(), "Owner"),
-		)
+		updateTaskCommentContent(t, owner, commentID, mentionContent(t, owner.GetProfileID().String(), "Owner"))
 
 		assert.Equal(t, 0, taskMentionNotificationCount(t, owner, taskID))
 	})
@@ -285,35 +274,6 @@ func updateTaskCommentContent(t *testing.T, client *testutil.Client, commentID s
 	err := client.Execute(query, map[string]any{
 		"input": map[string]any{
 			"taskCommentId": commentID,
-			"content":       content,
-		},
-	}, nil)
-	require.NoError(t, err)
-}
-
-func updateTaskCommentOwnerAndContent(
-	t *testing.T,
-	client *testutil.Client,
-	commentID string,
-	ownerID string,
-	content string,
-) {
-	t.Helper()
-
-	const query = `
-		mutation($input: UpdateTaskCommentInput!) {
-			updateTaskComment(input: $input) {
-				taskComment {
-					id
-				}
-			}
-		}
-	`
-
-	err := client.Execute(query, map[string]any{
-		"input": map[string]any{
-			"taskCommentId": commentID,
-			"ownerId":       ownerID,
 			"content":       content,
 		},
 	}, nil)

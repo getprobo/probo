@@ -136,6 +136,72 @@ func TestCommentChangeAllowed_RejectsUntrackedSuggestionID(t *testing.T) {
 	assert.Empty(t, NewSuggestionIDs(inserted, inserted))
 }
 
+func TestSuggestionIDs(t *testing.T) {
+	t.Parallel()
+
+	inserted := gid.New(gid.NilTenant, coredata.DocumentSuggestionEntityType)
+	deleted := gid.New(gid.NilTenant, coredata.DocumentSuggestionEntityType)
+	formatted := gid.New(gid.NilTenant, coredata.DocumentSuggestionEntityType)
+	split := gid.New(gid.NilTenant, coredata.DocumentSuggestionEntityType)
+	block := gid.New(gid.NilTenant, coredata.DocumentSuggestionEntityType)
+	untyped := gid.New(gid.NilTenant, coredata.DocumentSuggestionEntityType)
+	document := gid.New(gid.NilTenant, coredata.DocumentEntityType)
+
+	spans := []automerge.Span{
+		paragraphBlock(),
+		{
+			Type:  automerge.SpanTypeText,
+			Text:  "new",
+			Marks: map[string]any{SuggestionInsertMark: `{"id":"` + inserted.String() + `"}`},
+		},
+		{
+			Type:  automerge.SpanTypeText,
+			Text:  "old",
+			Marks: map[string]any{SuggestionDeleteMark: `{"id":"` + deleted.String() + `"}`},
+		},
+		{
+			Type:  automerge.SpanTypeText,
+			Text:  "bold",
+			Marks: map[string]any{"suggestion-format-strong": `{"id":"` + formatted.String() + `","action":"add"}`},
+		},
+		splitBlock(split.String(), suggestionSplitStructural),
+		{
+			Type:  automerge.SpanTypeText,
+			Text:  "pending",
+			Marks: map[string]any{SuggestionInsertMark: `{"id":"local:0b7e"}`},
+		},
+		{
+			Type:  automerge.SpanTypeText,
+			Text:  "wrong type",
+			Marks: map[string]any{SuggestionInsertMark: `{"id":"` + document.String() + `"}`},
+		},
+		{Type: automerge.SpanTypeText, Text: "plain"},
+		{
+			Type: automerge.SpanTypeBlock,
+			Block: map[string]any{
+				"type": "heading",
+				"attrs": map[string]any{
+					"level":             int64(2),
+					suggestionBlockAttr: `{"id":"` + block.String() + `","type":"paragraph"}`,
+				},
+			},
+		},
+		{
+			Type: automerge.SpanTypeBlock,
+			Block: map[string]any{
+				"type": "paragraph",
+				"attrs": map[string]any{
+					suggestionBlockAttr: `{"id":"` + untyped.String() + `"}`,
+				},
+			},
+		},
+	}
+
+	assert.ElementsMatch(t, []gid.GID{inserted, deleted, formatted, split, block}, SuggestionIDs(spans))
+	assert.Empty(t, SuggestionIDs([]automerge.Span{paragraphBlock()}))
+	assert.NotNil(t, SuggestionIDs(nil))
+}
+
 func TestCommentChangeAllowed_ParagraphSplit(t *testing.T) {
 	t.Parallel()
 
@@ -191,6 +257,32 @@ func TestDecideSuggestionSpans_Splits(t *testing.T) {
 	require.Len(t, rejected, 2)
 	assert.Equal(t, automerge.SpanTypeBlock, rejected[0].Type)
 	assert.Equal(t, "Hello", rejected[1].Text)
+
+	diagram := []automerge.Span{
+		paragraphBlock(),
+		{Type: automerge.SpanTypeText, Text: "Scope"},
+		{
+			Type: automerge.SpanTypeBlock,
+			Block: map[string]any{
+				"type": "code-block",
+				"attrs": map[string]any{
+					"language":              "mermaid",
+					suggestionSplitAttr:     "s1",
+					suggestionSplitKindAttr: suggestionSplitInsertion,
+				},
+			},
+		},
+		paragraphBlock(),
+		{Type: automerge.SpanTypeText, Text: "Next"},
+	}
+
+	withoutDiagram, changed := decideSuggestionSpans(diagram, "s1", false)
+	require.True(t, changed)
+	require.Len(t, withoutDiagram, 4)
+	assert.Equal(t, "paragraph", withoutDiagram[0].Block["type"])
+	assert.Equal(t, "Scope", withoutDiagram[1].Text)
+	assert.Equal(t, "paragraph", withoutDiagram[2].Block["type"])
+	assert.Equal(t, "Next", withoutDiagram[3].Text)
 
 	structural := []automerge.Span{
 		paragraphBlock(),
@@ -479,6 +571,89 @@ func TestQuoteCursors_ResolvesAcrossParagraphs(t *testing.T) {
 	endPos, err = text.CursorPosition(end)
 	require.NoError(t, err)
 	assert.Equal(t, "stSe", textBetween(spans, startPos, endPos))
+}
+
+func TestDecidedSuggestionCursors(t *testing.T) {
+	t.Parallel()
+
+	const body = "Keep the first part."
+
+	cases := []struct {
+		name        string
+		quote       string
+		replacement string
+		accept      bool
+		wantKept    string
+		wantAt      uint32
+	}{
+		{
+			name:        "accepting keeps the inserted text",
+			quote:       "first",
+			replacement: "opening",
+			accept:      true,
+			wantKept:    "opening",
+		},
+		{
+			name:        "rejecting keeps the deleted text",
+			quote:       "first",
+			replacement: "opening",
+			accept:      false,
+			wantKept:    "first",
+		},
+		{
+			name:        "nothing survives an accepted deletion",
+			quote:       "first ",
+			replacement: "",
+			accept:      true,
+			wantAt:      utf16Len("Keep the first "),
+		},
+		{
+			name:        "nothing survives a rejected insertion",
+			quote:       "first",
+			replacement: "first and only",
+			accept:      false,
+			wantAt:      utf16Len("Keep the first and only"),
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			document := suggestionDocument(t, `{"type":"doc","content":[`+paragraphJSON(body)+`]}`)
+			require.NoError(t, ApplySuggestionEdit(document, suggestionEditID, tc.quote, tc.replacement, 0))
+
+			spans := bodySpans(t, document)
+			start, end, err := DecidedSuggestionCursors(document, spans, suggestionEditID, tc.accept)
+			require.NoError(t, err)
+
+			text, err := document.Text("body")
+			require.NoError(t, err)
+
+			startPos, err := text.CursorPosition(start)
+			require.NoError(t, err)
+			endPos, err := text.CursorPosition(end)
+			require.NoError(t, err)
+
+			if tc.wantKept != "" {
+				assert.Equal(t, tc.wantKept, textBetween(spans, startPos, endPos))
+
+				return
+			}
+
+			assert.Equal(t, tc.wantAt, startPos)
+			assert.Equal(t, tc.wantAt, endPos)
+		})
+	}
+}
+
+func TestDecidedSuggestionCursors_UnknownSuggestion(t *testing.T) {
+	t.Parallel()
+
+	document := suggestionDocument(t, `{"type":"doc","content":[`+paragraphJSON("Plain text.")+`]}`)
+
+	_, _, err := DecidedSuggestionCursors(document, bodySpans(t, document), suggestionEditID, true)
+	require.ErrorIs(t, err, ErrSuggestionNotInDocument)
 }
 
 func textBetween(spans []automerge.Span, start uint32, end uint32) string {

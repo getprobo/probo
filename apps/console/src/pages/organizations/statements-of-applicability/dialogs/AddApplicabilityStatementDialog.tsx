@@ -48,13 +48,13 @@ const query = graphql`
         statementOfApplicability: node(id: $statementOfApplicabilityId) {
             ... on StatementOfApplicability {
                 id
-                applicabilityStatements(first: 10000) {
+                applicabilityStatements(first: 10000) @required(action: THROW) {
                     edges {
                         node {
                             id
                             applicability
                             justification
-                            control {
+                            control @required(action: THROW) {
                                 id
                             }
                         }
@@ -65,13 +65,13 @@ const query = graphql`
         organization: node(id: $organizationId) {
             ... on Organization {
                 id
-                controls(first: 10000, orderBy: { direction: ASC, field: CREATED_AT }) {
+                controls(first: 10000, orderBy: { direction: ASC, field: CREATED_AT }) @required(action: THROW) {
                     edges {
                         node {
                             id
                             sectionTitle
                             name
-                            framework {
+                            framework @required(action: THROW) {
                                 id
                                 name
                             }

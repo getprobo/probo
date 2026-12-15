@@ -40,13 +40,6 @@ var (
 	_ encoding.TextUnmarshaler = (*EvidenceState)(nil)
 )
 
-func EvidenceStates() []EvidenceState {
-	return []EvidenceState{
-		EvidenceStateRequested,
-		EvidenceStateFulfilled,
-	}
-}
-
 func (v EvidenceState) IsValid() bool {
 	switch v {
 	case

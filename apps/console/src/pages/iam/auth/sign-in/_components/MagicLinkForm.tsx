@@ -110,6 +110,15 @@ export function MagicLinkForm() {
         return;
       }
 
+      if (response.status === 429) {
+        toast.add({
+          title: t("common.error"),
+          description: t("magicLinkForm.errors.rateLimited"),
+          type: "error",
+        });
+        return;
+      }
+
       if (!response.ok) {
         toast.add({
           title: t("common.error"),

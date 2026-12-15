@@ -41,9 +41,6 @@ export const assetsQuery = graphql`
         canPublishAssets: permission(action: "core:asset:publish")
         assetListDocument {
           id
-          defaultApprovers {
-            id
-          }
         }
         ...AssetsPageFragment
       }
@@ -65,7 +62,7 @@ export const assetNodeQuery = graphql`
           fullName
           emailAddress
         }
-        thirdParties(first: 50) {
+        thirdParties(first: 50) @required(action: THROW) {
           edges {
             node {
               id
@@ -144,6 +141,7 @@ export const updateAssetMutation = graphql`
           }
         }
         updatedAt
+        ...AssetChangeHistory_asset
       }
     }
   }
@@ -189,7 +187,7 @@ export const useDeleteAsset = (
   };
 };
 
-export const useCreateAsset = (connectionId: string) => {
+export const useCreateAsset = (connectionId?: string) => {
   const [mutate, isMutating] = useMutation<AssetGraphCreateMutation>(createAssetMutation);
   const { t } = useTranslation();
 
@@ -198,22 +196,16 @@ export const useCreateAsset = (connectionId: string) => {
       name: string;
       amount: number;
       assetType: AssetType;
-      ownerId: string;
+      ownerId?: string;
       organizationId: string;
       thirdPartyIds?: string[];
-      dataTypesStored: string;
+      dataTypesStored?: string;
     }) => {
       if (!input.name?.trim()) {
         return alert(t("assetGraph.errors.createNameRequired"));
       }
-      if (!input.ownerId) {
-        return alert(t("assetGraph.errors.createOwnerRequired"));
-      }
       if (!input.organizationId) {
         return alert(t("assetGraph.errors.createOrganizationRequired"));
-      }
-      if (!input.dataTypesStored) {
-        return alert(t("assetGraph.errors.createDataTypesStoredRequired"));
       }
 
       return promisifyMutation(mutate)({
@@ -222,12 +214,14 @@ export const useCreateAsset = (connectionId: string) => {
             name: input.name,
             amount: input.amount,
             assetType: input.assetType,
-            dataTypesStored: input.dataTypesStored || "",
-            ownerId: input.ownerId,
             organizationId: input.organizationId,
             thirdPartyIds: input.thirdPartyIds || [],
+            ...(input.ownerId ? { ownerId: input.ownerId } : {}),
+            ...(input.dataTypesStored?.trim()
+              ? { dataTypesStored: input.dataTypesStored.trim() }
+              : {}),
           },
-          connections: [connectionId],
+          connections: connectionId == null ? [] : [connectionId],
         },
       });
     },
@@ -245,7 +239,7 @@ export const useUpdateAsset = () => {
     amount?: number;
     assetType?: AssetType;
     dataTypesStored?: string;
-    ownerId?: string;
+    ownerId?: string | null;
     thirdPartyIds?: string[];
   }) => {
     if (!input.id) {

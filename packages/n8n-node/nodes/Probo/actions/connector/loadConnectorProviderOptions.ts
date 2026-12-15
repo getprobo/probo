@@ -31,10 +31,12 @@ const connectorProvidersQuery = `
 			installSupported
 			apiKeyExtraSettings {
 				key
+				required
 			}
 			clientCredentialsSupported
 			clientCredentialsExtraSettings {
 				key
+				required
 			}
 		}
 	}
@@ -46,9 +48,9 @@ interface CatalogProvider {
 	apiKeySupported: boolean;
 	apiKeyManaged: boolean;
 	installSupported: boolean;
-	apiKeyExtraSettings: Array<{ key: string }>;
+	apiKeyExtraSettings: Array<{ key: string; required: boolean }>;
 	clientCredentialsSupported: boolean;
-	clientCredentialsExtraSettings: Array<{ key: string }>;
+	clientCredentialsExtraSettings: Array<{ key: string; required: boolean }>;
 }
 
 export async function getAPIKeyConnectorProviders(
@@ -62,7 +64,10 @@ export async function getAPIKeyConnectorProviders(
 				provider.apiKeySupported &&
 				!provider.apiKeyManaged &&
 				!provider.installSupported &&
-				provider.apiKeyExtraSettings.length === 0,
+				// shortcut: PostHog needs one of its two optional settings, which the
+				// catalog cannot express; drop this once it can.
+				provider.provider !== 'POSTHOG' &&
+				!provider.apiKeyExtraSettings.some((setting) => setting.required),
 		)
 		.map(toOption);
 }
@@ -76,7 +81,7 @@ export async function getClientCredentialsConnectorProviders(
 		.filter(
 			(provider) =>
 				provider.clientCredentialsSupported &&
-				provider.clientCredentialsExtraSettings.length === 0,
+				!provider.clientCredentialsExtraSettings.some((setting) => setting.required),
 		)
 		.map(toOption);
 }

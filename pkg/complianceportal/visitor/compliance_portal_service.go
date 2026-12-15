@@ -360,12 +360,20 @@ func (s *Service) fetchDocumentIDs(
 			return nil, fmt.Errorf("cannot list audits: %w", err)
 		}
 
-		for _, audit := range result.Data {
-			if audit.ReportFileID == nil {
-				continue
-			}
+		auditIDs := make([]gid.GID, len(result.Data))
+		for i, audit := range result.Data {
+			auditIDs[i] = audit.ID
+		}
 
-			appendResourceID(*audit.ReportFileID)
+		reportFileIDsByAuditID, err := s.ListReportFileIDsByAuditIDs(ctx, scope, auditIDs)
+		if err != nil {
+			return nil, fmt.Errorf("cannot list audit report files: %w", err)
+		}
+
+		for _, audit := range result.Data {
+			for _, reportFileID := range reportFileIDsByAuditID[audit.ID] {
+				appendResourceID(reportFileID)
+			}
 		}
 
 		if !result.Info.HasNext {

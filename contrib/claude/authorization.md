@@ -295,11 +295,37 @@ Scopes are namespace- or product-level only — no resource segments (e.g. `v1:p
 
 **When adding or extending IAM actions:** every new action used by GraphQL, MCP, CLI, or n8n must be listed in the owning package's OAuth2 scope mapping (`OAuth2ScopeMappings`, or `IAMOAuth2ScopeMappings` in `pkg/iam`). Prefer an existing `v1:<namespace>` / `v1:<namespace>:read` pair (e.g. commitment CRUD under `v1:compliance-page`). Only introduce a new namespace-level scope when no existing scope fits — then add constants in `oauth2_scopes.go`, map actions in the package's OAuth2 scope mapping, and register the mapping in `probod` wiring. Write scopes are registered only when their mutating IAM actions are mapped.
 
+**Existing tokens:** appending a new scope onto tokens already issued is optional. Before writing that migration, ask the operator whether to grant the new scope to tokens that already hold a full grant. Name the scope in the question. A full grant is every scope that client offered before this change, not every scope in the registry. A yes appends the new scope to `iam_oauth2_access_tokens.scopes` and `iam_oauth2_refresh_tokens.scopes` only on those rows.
+
+Manual tokens (`client_id` NULL) qualify when `scopes` already contains `openid`, `offline_access`, and every write scope (`v1:<namespace>` without `:read`) offered before this change. The check does not require `:read` scopes, `profile`, or `email`. A token that also carries them still qualifies. The Probo CLI client (`AAAAAAAAAAAASwAAAAAAAAAAcHJiY2xp`) qualifies when `scopes` already contains the previous `CLIClientScopes`. That list does not include `v1:resource-alias`, so a CLI token is not held to the manual-token write set. Tokens that hold a subset stay unchanged. Every statement also excludes the Auditor Mode client (`AAAAAAAAAAAASwAAAAAAAAAAcHJiYXVk`) by id. Skip rows that can no longer be used: access tokens with `expires_at <= NOW()`, and refresh tokens that are expired or have `revoked_at` set. A later refresh copies scopes from the refresh token, so an expired access token does not need the new scope. Leave consents, authorization codes, device codes, and client registrations unchanged. Update both token tables: refresh copies its scopes onto every newly minted access token. Append the new values onto the array already stored. Write the migration only after the operator agrees. If they decline, existing tokens keep their current scopes. A later login grants the scope when the client is allowed to request it.
+
+Name the file with `date -u +"%Y%m%dT%H%M%SZ.sql"` and start it with the SQL license header. The appended array is the new scope for that full grant. The `WHERE` array is the previous full grant for those rows, with the new scope left out. Run each statement again with `iam_oauth2_refresh_tokens` in place of `iam_oauth2_access_tokens`, and add `token.revoked_at IS NULL`. Repeat for the CLI client with the previous `CLIClientScopes` and `token.client_id = 'AAAAAAAAAAAASwAAAAAAAAAAcHJiY2xp'`.
+
+```sql
+UPDATE iam_oauth2_access_tokens AS token
+SET scopes = token.scopes || ARRAY(
+    SELECT added.scope
+    FROM unnest(ARRAY[
+        'v1:<namespace>'
+    ]::TEXT[]) AS added(scope)
+    WHERE NOT (token.scopes @> ARRAY[added.scope])
+)
+WHERE token.client_id IS NULL
+  AND token.scopes @> ARRAY[
+    -- Previous manual full grant. Do not require :read, profile, or email.
+    'openid',
+    'offline_access',
+    'v1:<existing>'
+]::TEXT[]
+  AND token.client_id IS DISTINCT FROM 'AAAAAAAAAAAASwAAAAAAAAAAcHJiYXVk'
+  AND token.expires_at > NOW();
+```
+
 When you add a new `v1:<namespace>` pair, add labels in the console locale files. Put the keys `v1:<namespace>` and `v1:<namespace>:read` under `oauthScopes.api` in `apps/console/src/_locales/{en-US,fr-FR,nl-NL}.json`.
 
 E2E MCP tests authenticate with OAuth2 access tokens. Keep each tool's IAM action in the package's OAuth2 scope mapping so those requests pass the scope gate.
 
-**Well-known Probo CLI client:** `iam_oauth2_clients` scopes for `AAAAAAAAAAAASwAAAAAAAAAAcHJiY2xp` must match `CLIClientScopes` in `pkg/cli/config/config.go` (requested by `prb auth login`). When adding API scopes, update the client migration, `CLIClientScopes`, and scope registration together.
+**Well-known Probo CLI client:** `iam_oauth2_clients` scopes for `AAAAAAAAAAAASwAAAAAAAAAAcHJiY2xp` must match `CLIClientScopes` in `pkg/cli/config/config.go` (requested by `prb auth login`). When adding API scopes the CLI should request, update the client migration, `CLIClientScopes`, and scope registration together. Granting that scope to tokens already issued is a separate question: see **Existing tokens** above.
 
 ### Personal OAuth2 access tokens
 
@@ -332,7 +358,7 @@ When adding a new entity that needs authorization:
 
 1. **Action constants** — add `core:<entity>:<verb>` constants in `pkg/probo/actions.go` (get, list, create, update, delete)
 2. **Role policies** — wire actions into the appropriate role policies in `pkg/probo/policies.go` (`OwnerPolicy`, `AdminPolicy`, `ViewerPolicy`, etc.) with `organization_id` condition
-3. **OAuth2 scope mappings** — add every new action to the owning package's OAuth2 scope mapping in `pkg/<service>/oauth2_scopes.go` (`OAuth2ScopeMappings`, or `IAMOAuth2ScopeMappings` in `pkg/iam`). Put list/get on `v1:<namespace>:read` and mutating verbs on `v1:<namespace>`. Reuse an existing namespace when the feature belongs to one (e.g. compliance-page commitments → `v1:compliance-page`). Unmapped actions deny all OAuth2 callers (MCP included) even when role policies allow them.
+3. **OAuth2 scope mappings** — add every new action to the owning package's OAuth2 scope mapping in `pkg/<service>/oauth2_scopes.go` (`OAuth2ScopeMappings`, or `IAMOAuth2ScopeMappings` in `pkg/iam`). Put list/get on `v1:<namespace>:read` and mutating verbs on `v1:<namespace>`. Reuse an existing namespace when the feature belongs to one (e.g. compliance-page commitments → `v1:compliance-page`). Unmapped actions deny all OAuth2 callers (MCP included) even when role policies allow them. When this introduces a new scope, ask the operator before granting it to tokens that already hold a full grant (see **Existing tokens** above). Write that migration only after they agree.
 4. **`AuthorizationAttributes`** — implement on the `coredata` entity struct, returning at minimum `{"organization_id": ...}` (use the denormalized `OrganizationID` field — see coredata doc)
 5. **Entity type registry** — register in `pkg/coredata/entity_type_reg.go` and `NewEntityFromID` so the authorizer can construct the entity from its GID
 6. **Resolver calls** — add `scope, err := r.authorize(ctx, id, probo.ActionEntityGet)` in GraphQL resolvers and `scope, err := r.Authorize(ctx, id, probo.ActionEntityGet)` in MCP resolvers, then pass `scope` to services

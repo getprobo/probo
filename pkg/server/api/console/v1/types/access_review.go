@@ -27,10 +27,9 @@ import (
 )
 
 type (
-	AccessReviewSourceOrderBy                     OrderBy[coredata.AccessReviewSourceOrderField]
-	AccessReviewCampaignOrderBy                   OrderBy[coredata.AccessReviewCampaignOrderField]
-	AccessReviewEntryOrderBy                      OrderBy[coredata.AccessReviewEntryOrderField]
-	AccessReviewCampaignSourceFetchAttemptOrderBy OrderBy[coredata.AccessReviewCampaignSourceFetchAttemptOrderField]
+	AccessReviewSourceOrderBy   OrderBy[coredata.AccessReviewSourceOrderField]
+	AccessReviewCampaignOrderBy OrderBy[coredata.AccessReviewCampaignOrderField]
+	AccessReviewEntryOrderBy    OrderBy[coredata.AccessReviewEntryOrderField]
 
 	AccessReviewSourceConnection struct {
 		TotalCount int

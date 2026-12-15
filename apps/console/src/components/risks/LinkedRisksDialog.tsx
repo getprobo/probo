@@ -45,7 +45,7 @@ const risksQuery = graphql`
     organization: node(id: $organizationId) {
       id
       ... on Organization {
-        risks(first: 100) {
+        risks(first: 100) @required(action: THROW) {
           edges {
             node {
               id

@@ -70,7 +70,6 @@ func TestViewResponse_DecodesFileFields(t *testing.T) {
 		"node": {
 			"__typename": "Evidence",
 			"id": "evidence-id",
-			"size": 12,
 			"state": "FULFILLED",
 			"type": "FILE",
 			"file": {

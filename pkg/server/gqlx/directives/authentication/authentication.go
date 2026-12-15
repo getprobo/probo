@@ -40,12 +40,6 @@ const (
 	AuthenticationRequirementOptional AuthenticationRequirement = "OPTIONAL"
 )
 
-var AllAuthenticationRequirement = []AuthenticationRequirement{
-	AuthenticationRequirementPresent,
-	AuthenticationRequirementNone,
-	AuthenticationRequirementOptional,
-}
-
 func (e AuthenticationRequirement) IsValid() bool {
 	switch e {
 	case AuthenticationRequirementPresent, AuthenticationRequirementNone, AuthenticationRequirementOptional:

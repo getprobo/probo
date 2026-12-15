@@ -45,6 +45,11 @@ import (
 const (
 	MaxTrackerIdentifierLength = 255
 	MaxTCStringLength          = 16 * 1024
+	MaxConsentRequestBytes     = 64 * 1024
+	MaxConsentDataBytes        = 8 * 1024
+	MaxConsentDataKeys         = 32
+	MaxConsentDataKeyBytes     = 100
+	MaxVisitorIDBytes          = 64
 )
 
 type Service struct {
@@ -427,11 +432,69 @@ func (r *RecordConsentRequest) Validate() error {
 	v := validator.New()
 
 	v.Check(r.Version, "version", validator.Required(), validator.Min(1))
-	v.Check(r.VisitorID, "visitor_id", validator.Required(), validator.NotEmpty())
+	v.Check(r.VisitorID, "visitor_id", validator.Required(), validator.NotEmpty(), validator.MaxLen(MaxVisitorIDBytes))
 	v.Check(r.Action, "action", validator.Required(), validator.OneOfSlice(coredata.CookieConsentActions()))
+	v.Check(r.ConsentData, "consent_data", validator.Required(), consentData())
 	v.Check(r.TC, "tc", validator.MaxLen(MaxTCStringLength))
 
 	return v.Error()
+}
+
+func consentData() validator.ValidatorFunc {
+	return func(value any) *validator.ValidationError {
+		raw, ok := value.(json.RawMessage)
+		if !ok {
+			return &validator.ValidationError{
+				Code:    validator.ErrorCodeInvalidFormat,
+				Message: "must be a JSON object",
+			}
+		}
+
+		if len(raw) == 0 {
+			return nil
+		}
+
+		if len(raw) > MaxConsentDataBytes {
+			return &validator.ValidationError{
+				Code:    validator.ErrorCodeTooLong,
+				Message: fmt.Sprintf("must be at most %d bytes", MaxConsentDataBytes),
+			}
+		}
+
+		var fields map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &fields); err != nil || fields == nil {
+			return &validator.ValidationError{
+				Code:    validator.ErrorCodeInvalidFormat,
+				Message: "must be a JSON object",
+			}
+		}
+
+		if len(fields) > MaxConsentDataKeys {
+			return &validator.ValidationError{
+				Code:    validator.ErrorCodeTooLong,
+				Message: fmt.Sprintf("must have at most %d keys", MaxConsentDataKeys),
+			}
+		}
+
+		for key, rawValue := range fields {
+			if len(key) > MaxConsentDataKeyBytes {
+				return &validator.ValidationError{
+					Code:    validator.ErrorCodeTooLong,
+					Message: fmt.Sprintf("keys must be at most %d bytes", MaxConsentDataKeyBytes),
+				}
+			}
+
+			var granted *bool
+			if err := json.Unmarshal(rawValue, &granted); err != nil || granted == nil {
+				return &validator.ValidationError{
+					Code:    validator.ErrorCodeInvalidFormat,
+					Message: "values must be booleans",
+				}
+			}
+		}
+
+		return nil
+	}
 }
 
 func (r *UpsertCookieBannerTranslationRequest) Validate() error {
@@ -895,8 +958,16 @@ func (s *Service) CreateCookieBanner(
 				}
 			}
 
-			if _, err := s.ensureDraftVersionForBanner(ctx, tx, scope, banner.ID); err != nil {
+			version, err := s.ensureDraftVersionForBanner(ctx, tx, scope, banner.ID)
+			if err != nil {
 				return fmt.Errorf("cannot ensure draft version: %w", err)
+			}
+
+			version.State = coredata.CookieBannerVersionStatePublished
+			version.UpdatedAt = time.Now()
+
+			if err := version.Update(ctx, tx, scope); err != nil {
+				return fmt.Errorf("cannot publish initial version: %w", err)
 			}
 
 			return nil
@@ -1462,11 +1533,6 @@ func (s *Service) PublishCookieBannerVersion(
 
 			if err := version.Update(ctx, tx, scope); err != nil {
 				return fmt.Errorf("cannot publish version: %w", err)
-			}
-
-			banner := coredata.CookieBanner{ID: bannerID}
-			if err := banner.SetPolicyGenerationRequested(ctx, tx); err != nil {
-				return fmt.Errorf("cannot request tracker policy generation: %w", err)
 			}
 
 			return nil

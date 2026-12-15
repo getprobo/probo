@@ -1,0 +1,108 @@
+# Copyright (c) 2026 Probo Inc <hello@probo.com>.
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in
+# all copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
+
+"""
+Why a background health probe classified a connector. A row exists only
+when the probe finished. failureCode is a token, not the provider's own
+message.
+"""
+enum ConnectorHealthStatus
+    @goModel(model: "go.probo.inc/probo/pkg/coredata.ConnectorHealthStatus") {
+    CONNECTED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthStatusConnected"
+        )
+    """
+    The probe ran and did not establish a usable connection. The
+    credential may still be valid, as when the endpoint is not the
+    provider's API. The provider's own message stays server-side.
+    """
+    DISCONNECTED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthStatusDisconnected"
+        )
+    """
+    The provider accepted the credential and refused the operation.
+    """
+    NOT_AUTHORIZED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthStatusNotAuthorized"
+        )
+    """
+    The probe succeeded, and the connector must be reconnected.
+    """
+    RECONNECT_REQUIRED
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthStatusReconnectRequired"
+        )
+}
+
+enum ConnectorHealthEventOrderField
+    @goModel(
+        model: "go.probo.inc/probo/pkg/coredata.ConnectorHealthEventOrderField"
+    ) {
+    OBSERVED_AT
+        @goEnum(
+            value: "go.probo.inc/probo/pkg/coredata.ConnectorHealthEventOrderFieldObservedAt"
+        )
+}
+
+input ConnectorHealthEventOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ConnectorHealthEventOrderBy"
+    ) {
+    direction: OrderDirection!
+    field: ConnectorHealthEventOrderField!
+}
+
+"""
+One completed background health probe. Rows are inserted and never updated.
+"""
+type ConnectorHealthEvent implements Node
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ConnectorHealthEvent"
+    ) {
+    id: ID!
+    observedAt: Datetime
+    status: ConnectorHealthStatus
+    """
+    failureCode is set when the probe did not connect. It is a token such as
+    credential_rejected_401, not text from the provider.
+    """
+    failureCode: String
+    permission(action: String!): Boolean @goField(forceResolver: true)
+}
+
+type ConnectorHealthEventConnection
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ConnectorHealthEventConnection"
+    ) {
+    totalCount: Int @goField(forceResolver: true)
+    edges: [ConnectorHealthEventEdge!]!
+    pageInfo: PageInfo!
+}
+
+type ConnectorHealthEventEdge
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.ConnectorHealthEventEdge"
+    ) {
+    cursor: CursorKey!
+    node: ConnectorHealthEvent!
+}

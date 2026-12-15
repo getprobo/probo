@@ -61,7 +61,7 @@ const devicesListViewerFragment = graphql`
       last: $last
       before: $before
       orderBy: { field: LAST_SEEN_AT, direction: DESC }
-    ) {
+    ) @required(action: THROW) {
       pageInfo {
         hasNextPage
         hasPreviousPage

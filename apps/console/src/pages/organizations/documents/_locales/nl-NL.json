@@ -1,0 +1,290 @@
+{
+  "details": {
+    "back": "Documenten",
+    "generated": "Dit document is gegenereerd en is daarom alleen in weergavemodus beschikbaar.",
+    "actions": {
+      "cancel": "Annuleren",
+      "menu": "Meer acties",
+      "unarchive": "Dearchiveren",
+      "publish": {
+        "button": "Publiceren",
+        "title": "Een nieuwe versie publiceren",
+        "description": "Beschrijf wat er is gewijzigd, kies het versienummer en vraag eventueel goedkeuring voordat de versie wordt gepubliceerd.",
+        "changelog": "Wijzigingslog",
+        "changelogPlaceholder": "Wat is er in deze versie gewijzigd?",
+        "changelogRequired": "Beschrijf wat er is gewijzigd.",
+        "approvers": "Goedkeurders",
+        "removeApprover": "{{name}} verwijderen",
+        "addApprover": "Goedkeurder toevoegen",
+        "version": "Versienummer",
+        "versionMajor": "Hoofdversie",
+        "versionMinor": "Subversie",
+        "versionMajorDescription": "Een hoofdversie start het volgende versienummer en annuleert de handtekeningaanvragen van eerdere hoofdversies.",
+        "versionMinorDescription": "Een subversie behoudt de huidige hoofdversie en de handtekeningaanvragen die erop openstaan.",
+        "approval": "Goedkeuring aanvragen",
+        "approvalDescription": "De goedkeurders keuren de versie goed voordat ze wordt gepubliceerd. Zonder goedkeuring wordt ze meteen gepubliceerd.",
+        "approvalClearsDefaults": "Een hoofdversie zonder goedkeuring publiceren verwijdert de standaard goedkeurders van het document.",
+        "approverRequired": "Voeg minstens één goedkeurder toe of schakel de goedkeuringsaanvraag uit.",
+        "submit": "Publiceren",
+        "requestApproval": "Goedkeuring aanvragen",
+        "openReview": {
+          "comments_one": "{{count}} opmerking staat nog open.",
+          "comments_other": "{{count}} opmerkingen staan nog open.",
+          "suggestions_one": "{{count}} suggestie staat nog open en maakt geen deel uit van deze versie.",
+          "suggestions_other": "{{count}} suggesties staan nog open en maken geen deel uit van deze versie."
+        }
+      },
+      "download": {
+        "item": "PDF downloaden",
+        "title": "PDF downloaden",
+        "descriptionPublished": "Gepubliceerde versie {{version}} als PDF exporteren.",
+        "descriptionPendingApproval": "Versie {{version}}, in afwachting van goedkeuring, als PDF exporteren.",
+        "descriptionDraft": "Het huidige concept als PDF exporteren. Het is nog niet gepubliceerd.",
+        "signatures": "Handtekeningen toevoegen",
+        "signaturesDescription": "Voeg de handtekeningen toe die voor deze versie zijn verzameld.",
+        "watermark": "Watermerk toevoegen",
+        "watermarkDescription": "Markeer elke pagina zodat de kopie te herleiden is.",
+        "watermarkText": "Watermerktekst",
+        "watermarkPlaceholder": "Je e-mailadres",
+        "submit": "Downloaden"
+      },
+      "archive": {
+        "item": "Archiveren",
+        "title": "Dit document archiveren?",
+        "description": "\"{{title}}\" wordt alleen-lezen en gaat naar de gearchiveerde documenten. Je kunt het later dearchiveren.",
+        "confirm": "Archiveren"
+      },
+      "delete": {
+        "item": "Verwijderen",
+        "title": "\"{{title}}\" verwijderen?",
+        "description": "Het document, de versies en de handtekeningen worden definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
+        "confirm": "Verwijderen"
+      },
+      "messages": {
+        "published": "Versie gepubliceerd",
+        "approvalRequested": "Goedkeuring aangevraagd",
+        "archived": "Document gearchiveerd",
+        "unarchived": "Document gedearchiveerd",
+        "deleted": "Document verwijderd"
+      },
+      "errors": {
+        "publish": "Het document kon niet worden gepubliceerd",
+        "archive": "Het document kon niet worden gearchiveerd",
+        "unarchive": "Het document kon niet worden gedearchiveerd",
+        "delete": "Het document kon niet worden verwijderd",
+        "download": "De PDF kon niet worden gegenereerd"
+      }
+    },
+    "presence": {
+      "label": "Mensen in dit document",
+      "anonymous": "Medewerker",
+      "inactive": "{{name}} (inactief)",
+      "overflow": "Nog {{count}} personen"
+    },
+    "cards": {
+      "show": "Details tonen",
+      "hide": "Details verbergen"
+    },
+    "notFound": "Document niet gevonden",
+    "fields": {
+      "title": "Titel"
+    },
+    "properties": {
+      "title": "Eigenschappen",
+      "type": "Type",
+      "classification": "Classificatie",
+      "approvers": "Goedkeurders",
+      "none": "Geen",
+      "addApprover": "Goedkeurder toevoegen",
+      "removeApprover": "{{name}} verwijderen"
+    },
+    "controls": {
+      "title": "Controls",
+      "search": "Gekoppelde controls zoeken",
+      "none": "Geen",
+      "add": "Control koppelen",
+      "remove": "{{name}} verwijderen",
+      "loadMore": "Meer laden",
+      "empty": "Geen controls gevonden",
+      "loadError": "Controls laden mislukt"
+    },
+    "approvals": {
+      "title": "Goedkeurders",
+      "add": "Goedkeurder toevoegen",
+      "remove": "{{name}} verwijderen",
+      "loadMore": "Meer laden",
+      "none": "Geen",
+      "review": "Beoordelen",
+      "search": "Goedkeurders zoeken",
+      "empty": "Geen goedkeurders gevonden",
+      "states": {
+        "PENDING": "In afwachting",
+        "APPROVED": "Goedgekeurd",
+        "REJECTED": "Afgewezen",
+        "VOIDED": "Nietig verklaard"
+      }
+    },
+    "signatories": {
+      "title": "Ondertekenaars",
+      "add": "Handtekening vragen",
+      "remove": "{{name}} annuleren",
+      "search": "Personen zoeken",
+      "empty": "Geen personen gevonden",
+      "loadMore": "Meer laden",
+      "loadError": "Personen laden mislukt",
+      "alreadySignatory": "Al ondertekenaar",
+      "none": "Geen",
+      "filter": "Ondertekenaars zoeken",
+      "filterEmpty": "Geen ondertekenaars gevonden",
+      "states": {
+        "REQUESTED": "Aangevraagd",
+        "SIGNED": "Ondertekend"
+      }
+    },
+    "mode": {
+      "label": "Modus",
+      "viewing": "Bekijken",
+      "editing": "Bewerken",
+      "suggesting": "Voorstellen"
+    },
+    "editor": {
+      "loading": "Document laden",
+      "openError": "Document openen mislukt",
+      "suggestionFailed": "Suggestie starten mislukt",
+      "suggestionUntracked": "Deze wijziging kon niet als suggestie worden bijgehouden"
+    },
+    "history": {
+      "trigger": "Geschiedenis",
+      "title": "Geschiedenis",
+      "close": "Geschiedenis sluiten",
+      "current": "Huidige versie",
+      "versionedOnly": "Alleen versies",
+      "unknownAuthor": "Onbekende auteur",
+      "changes_one": "{{count}} wijziging",
+      "changes_other": "{{count}} wijzigingen",
+      "viewingCurrent": "Huidige versie wordt weergegeven",
+      "viewingVersion": "Versie <number>{{version}}</number> van {{date}} wordt weergegeven",
+      "viewingRevision": "Revisie van {{author}} van {{date}} wordt weergegeven",
+      "showLatest": "Laatste tonen",
+      "loadMore": "Meer laden",
+      "openError": "Kan deze revisie niet openen",
+      "status": {
+        "pendingApproval": "In afwachting van goedkeuring",
+        "rejected": "Afgewezen",
+        "voided": "Nietig verklaard"
+      }
+    },
+    "review": {
+      "openComment": "Opmerking van {{name}} tonen",
+      "openSuggestion": "Suggestie van {{name}} tonen",
+      "replies_one": "{{count}} reactie",
+      "replies_other": "{{count}} reacties",
+      "justNow": "zojuist",
+      "contentError": "Deze opmerking kan niet worden weergegeven",
+      "resolve": "Oplossen",
+      "accept": "Suggestie accepteren",
+      "reject": "Suggestie afwijzen",
+      "more": "Meer acties",
+      "edit": "Bewerken",
+      "delete": "Verwijderen",
+      "cancel": "Annuleren",
+      "save": "Opslaan",
+      "reply": "Reageren",
+      "replyPlaceholder": "Reageren…",
+      "comment": "Opmerking",
+      "commentPlaceholder": "Opmerking toevoegen…",
+      "send": "Versturen",
+      "showMoreReplies": "Meer reacties tonen",
+      "views": {
+        "label": "Weergave van reacties",
+        "open": "Open reacties",
+        "all": "Alle reacties"
+      },
+      "history": {
+        "empty": "Nog geen reacties",
+        "loadMore": "Meer laden",
+        "resolved": "Opgelost",
+        "resolvedBy": "Opgelost door {{name}}",
+        "status": {
+          "open": "Open",
+          "accepted": "Geaccepteerd",
+          "rejected": "Afgewezen"
+        }
+      },
+      "contentRequired": "Schrijf eerst een opmerking",
+      "contentTooLong": "Opmerkingen zijn beperkt tot {{max}} tekens",
+      "deleteDialog": {
+        "title": "Opmerking verwijderen",
+        "description": "Deze opmerking wordt voor iedereen verwijderd. Als je de laatste opmerking verwijdert, verdwijnt ook de discussie.",
+        "confirm": "Verwijderen"
+      },
+      "errors": {
+        "resolve": "De discussie kon niet worden opgelost",
+        "accept": "De suggestie kon niet worden geaccepteerd",
+        "reject": "De suggestie kon niet worden afgewezen",
+        "reply": "De reactie kon niet worden verstuurd",
+        "comment": "De opmerking kon niet worden toegevoegd",
+        "update": "De opmerking kon niet worden bijgewerkt",
+        "delete": "De opmerking kon niet worden verwijderd"
+      },
+      "changes": {
+        "formatLine": "<label>Opmaak:</label> {{value}}",
+        "formatValues": {
+          "bold": "vet",
+          "italic": "cursief",
+          "underline": "onderstreept",
+          "strike": "doorgehaald",
+          "code": "code",
+          "link": "link"
+        },
+        "formatRemovedValues": {
+          "bold": "niet vet",
+          "italic": "niet cursief",
+          "underline": "niet onderstreept",
+          "strike": "niet doorgehaald",
+          "code": "geen code",
+          "link": "geen link"
+        },
+        "linkLine": "<label>Link:</label> {{value}}",
+        "linkRemoved": "verwijderd",
+        "blocks": {
+          "paragraph": "Alinea",
+          "heading": "Kop {{level}}",
+          "quote": "Citaat",
+          "code": "Codeblok",
+          "bulletList": "Lijst met opsommingstekens",
+          "orderedList": "Genummerde lijst",
+          "taskList": "Takenlijst",
+          "other": "Blok"
+        },
+        "blockChanged": "{{before}} → {{after}}",
+        "indentChanged": "Inspringing gewijzigd",
+        "nodeAdded": {
+          "table": "Tabel toegevoegd",
+          "row": "Rij toegevoegd",
+          "column": "Kolom toegevoegd",
+          "image": "Afbeelding toegevoegd",
+          "divider": "Scheidingslijn toegevoegd",
+          "file": "Bestand toegevoegd",
+          "line": "Regel toegevoegd",
+          "other": "Structuur toegevoegd"
+        },
+        "nodeRemoved": {
+          "table": "Tabel verwijderd",
+          "row": "Rij verwijderd",
+          "column": "Kolom verwijderd",
+          "image": "Afbeelding verwijderd",
+          "divider": "Scheidingslijn verwijderd",
+          "file": "Bestand verwijderd",
+          "line": "Regel verwijderd",
+          "other": "Structuur verwijderd"
+        },
+        "moreChanges_one": "+{{count}} andere wijziging",
+        "moreChanges_other": "+{{count}} andere wijzigingen"
+      }
+    },
+    "errors": {
+      "update": "Document bijwerken mislukt"
+    }
+  }
+}

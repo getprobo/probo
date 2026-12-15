@@ -43,8 +43,8 @@ const fetchDocumentQueuePageSignaturesQuery = graphql`
         after: $after
         filter: { signed: false }
         orderBy: { field: UPDATED_AT, direction: DESC }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
         pageInfo {
           hasNextPage
           endCursor
@@ -72,8 +72,8 @@ const fetchDocumentQueuePageApprovalsQuery = graphql`
         after: $after
         filter: { approvalStates: [PENDING] }
         orderBy: { field: UPDATED_AT, direction: DESC }
-      ) {
-        totalCount
+      ) @required(action: THROW) {
+        totalCount @required(action: THROW)
         pageInfo {
           hasNextPage
           endCursor

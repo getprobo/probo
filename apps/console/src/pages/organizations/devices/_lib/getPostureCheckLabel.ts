@@ -18,21 +18,10 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
+import { postureCheckLabel } from "@probo/helpers";
+
 type Translator = (key: string) => string;
 
-const checkKeyLabels: Record<string, string> = {
-  DISK_ENCRYPTION: "devices.postures.checks.diskEncryption",
-  SCREEN_LOCK: "devices.postures.checks.screenLock",
-  FIREWALL_ENABLED: "devices.postures.checks.firewallEnabled",
-  TIME_SYNC: "devices.postures.checks.timeSync",
-  OS_VERSION: "devices.postures.checks.osVersion",
-  AUTO_UPDATE: "devices.postures.checks.autoUpdate",
-  PASSWORD_POLICY: "devices.postures.checks.passwordPolicy",
-  REMOTE_LOGIN: "devices.postures.checks.remoteLogin",
-  MALWARE_PROTECTION: "devices.postures.checks.malwareProtection",
-};
-
 export function getPostureCheckLabel(t: Translator, checkKey: string) {
-  const label = checkKeyLabels[checkKey];
-  return label ? t(label) : checkKey;
+  return postureCheckLabel(t, "devices.postures", checkKey);
 }

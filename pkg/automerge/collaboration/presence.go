@@ -34,7 +34,6 @@ const PresenceMarker = "__presence"
 // Presence heartbeat and expiry defaults, matching the upstream constants.
 const (
 	DefaultHeartbeatInterval = 15 * time.Second
-	DefaultPeerTTL           = 3 * DefaultHeartbeatInterval
 	maxPresenceValueBytes    = maxApplicationBytes - 64
 )
 

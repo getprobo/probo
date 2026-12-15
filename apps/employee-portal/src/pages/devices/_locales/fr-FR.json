@@ -13,6 +13,40 @@
     "pendingHostname": "En attente",
     "connected": "Connecté",
     "disconnected": "Déconnecté",
+    "pending": "En attente",
+    "revoked": "Révoqué",
+    "attention": "Action requise",
+    "revokedOn": "Révoqué le {{date}}",
+    "lastChecks": "Derniers contrôles",
+    "postures": {
+      "values": {
+        "on": "Activé",
+        "off": "Désactivé",
+        "immediate": "Immédiat",
+        "seconds": "{{seconds}} s",
+        "minPasswordLength": "Longueur min. {{length}}",
+        "configured": "Configurée",
+        "none": "Aucune",
+        "unknown": "Inconnu"
+      },
+      "checks": {
+        "diskEncryption": "Chiffrement du disque",
+        "screenLock": "Verrouillage de l’écran",
+        "firewallEnabled": "Pare-feu activé",
+        "timeSync": "Synchronisation de l’heure",
+        "osVersion": "Version du système",
+        "autoUpdate": "Mise à jour automatique",
+        "passwordPolicy": "Politique de mot de passe",
+        "remoteLogin": "Connexion à distance",
+        "malwareProtection": "Protection contre les logiciels malveillants"
+      },
+      "status": {
+        "pass": "Conforme",
+        "fail": "Échec",
+        "unknown": "Inconnu",
+        "notApplicable": "Non applicable"
+      }
+    },
     "columns": {
       "hostname": "Appareil",
       "details": "Détails"

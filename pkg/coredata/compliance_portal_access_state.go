@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CompliancePortalAccessState)(nil)
 )
 
-func CompliancePortalAccessStates() []CompliancePortalAccessState {
-	return []CompliancePortalAccessState{
-		CompliancePortalAccessStateActive,
-		CompliancePortalAccessStateDeactivated,
-	}
-}
-
 func (v CompliancePortalAccessState) IsValid() bool {
 	switch v {
 	case

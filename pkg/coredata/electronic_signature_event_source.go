@@ -40,13 +40,6 @@ var (
 	_ encoding.TextUnmarshaler = (*ElectronicSignatureEventSource)(nil)
 )
 
-func ElectronicSignatureEventSources() []ElectronicSignatureEventSource {
-	return []ElectronicSignatureEventSource{
-		ElectronicSignatureEventSourceClient,
-		ElectronicSignatureEventSourceServer,
-	}
-}
-
 func (v ElectronicSignatureEventSource) IsValid() bool {
 	switch v {
 	case

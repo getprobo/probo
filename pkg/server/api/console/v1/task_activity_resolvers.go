@@ -84,20 +84,20 @@ func (r *taskActivityResolver) Permission(ctx context.Context, obj *types.TaskAc
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *taskActivityConnectionResolver) TotalCount(ctx context.Context, obj *types.TaskActivityConnection) (int, error) {
+func (r *taskActivityConnectionResolver) TotalCount(ctx context.Context, obj *types.TaskActivityConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, task.ActionTaskActivityList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.task.CountActivitiesForTaskID(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count task activities", log.Error(err))
 
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return &count, nil
 }
 
 // TaskActivity returns schema.TaskActivityResolver implementation.

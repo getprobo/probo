@@ -72,70 +72,25 @@ func TestExtract(t *testing.T) {
 			want:       "203.0.113.50",
 		},
 		{
-			name:       "forwarded header simple",
+			name:       "forwarded header is ignored",
 			remoteAddr: "10.0.0.1:1234",
 			headers:    map[string]string{"Forwarded": "for=198.51.100.17"},
-			want:       "198.51.100.17",
+			want:       "10.0.0.1",
 		},
 		{
-			name:       "forwarded header quoted",
-			remoteAddr: "10.0.0.1:1234",
-			headers:    map[string]string{"Forwarded": `for="198.51.100.17"`},
-			want:       "198.51.100.17",
-		},
-		{
-			name:       "forwarded header ipv6 bracketed",
-			remoteAddr: "10.0.0.1:1234",
-			headers:    map[string]string{"Forwarded": `for="[2001:db8::1]"`},
-			want:       "2001:db8::1",
-		},
-		{
-			name:       "forwarded header with port",
-			remoteAddr: "10.0.0.1:1234",
-			headers:    map[string]string{"Forwarded": `for="198.51.100.17:4711"`},
-			want:       "198.51.100.17",
-		},
-		{
-			name:       "forwarded header chain takes rightmost",
-			remoteAddr: "10.0.0.1:1234",
-			headers:    map[string]string{"Forwarded": "for=198.51.100.17, for=70.41.3.18"},
-			want:       "70.41.3.18",
-		},
-		{
-			name:       "forwarded takes precedence over x-forwarded-for",
+			name:       "forwarded header is ignored when x-forwarded-for is set",
 			remoteAddr: "10.0.0.1:1234",
 			headers: map[string]string{
 				"Forwarded":       "for=198.51.100.17",
 				"X-Forwarded-For": "203.0.113.50",
 			},
-			want: "198.51.100.17",
-		},
-		{
-			name:       "forwarded with extra directives",
-			remoteAddr: "10.0.0.1:1234",
-			headers:    map[string]string{"Forwarded": "for=198.51.100.17;proto=https;by=203.0.113.60"},
-			want:       "198.51.100.17",
-		},
-		{
-			name:       "unparseable forwarded falls back to remote addr",
-			remoteAddr: "10.0.0.1:1234",
-			headers:    map[string]string{"Forwarded": "for=unknown"},
-			want:       "10.0.0.1",
+			want: "203.0.113.50",
 		},
 		{
 			name:       "unparseable x-forwarded-for falls back to remote addr",
 			remoteAddr: "10.0.0.1:1234",
 			headers:    map[string]string{"X-Forwarded-For": "unknown"},
 			want:       "10.0.0.1",
-		},
-		{
-			name:       "unparseable forwarded falls through to x-forwarded-for",
-			remoteAddr: "10.0.0.1:1234",
-			headers: map[string]string{
-				"Forwarded":       "for=unknown",
-				"X-Forwarded-For": "203.0.113.50",
-			},
-			want: "203.0.113.50",
 		},
 	}
 

@@ -45,7 +45,7 @@ const cookieBannerFragment = graphql`
   fragment GVLVendorList_cookieBanner on CookieBanner {
     id
     canUpdate: permission(action: "core:cookie-banner:update")
-    gvlVendorIds
+    gvlVendorIds @required(action: THROW)
   }
 `;
 

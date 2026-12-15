@@ -65,14 +65,14 @@ type Query {
         filter: CommonGVLVendorFilter
     ): CommonGVLVendorConnection!
     commonGVLCatalog: CommonGVLCatalog!
-    connectorProviders: [ConnectorProviderInfo!]! @goField(forceResolver: true)
-    awsConnectorSetup(organizationId: ID!): AWSConnectorSetup!
+    connectorProviders: [ConnectorProviderInfo!] @goField(forceResolver: true)
+    awsConnectorSetup(organizationId: ID!): AWSConnectorSetup
         @goField(forceResolver: true)
-    gcpConnectorSetup(organizationId: ID!): GCPConnectorSetup!
+    gcpConnectorSetup(organizationId: ID!): GCPConnectorSetup
         @goField(forceResolver: true)
-    azureConnectorSetup(organizationId: ID!): AzureConnectorSetup!
+    azureConnectorSetup(organizationId: ID!): AzureConnectorSetup
         @goField(forceResolver: true)
-    probotIdentityBindPreview(token: String!): ProbotIdentityBindPreview!
+    probotIdentityBindPreview(token: String!): ProbotIdentityBindPreview
         @goField(forceResolver: true)
 }
 

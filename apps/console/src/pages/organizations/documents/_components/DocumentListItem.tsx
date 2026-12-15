@@ -35,6 +35,7 @@ import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useFragment, useMutation } from "react-relay";
+import { useLocation } from "react-router";
 import { ConnectionHandler, type DataID, graphql } from "relay-runtime";
 
 import type { DocumentListItem_archiveMutation } from "#/__generated__/core/DocumentListItem_archiveMutation.graphql";
@@ -57,46 +58,34 @@ const fragment = graphql`
     canArchive: permission(action: "core:document:archive")
     canDelete: permission(action: "core:document:delete")
     canUnarchive: permission(action: "core:document:unarchive")
-    defaultApprovers {
+    defaultApprovers @required(action: THROW) {
       id
       fullName
     }
-    pendingApproval: versions(first: 1, filter: { statuses: [PENDING_APPROVAL] }) {
-      edges {
-        node {
-          id
-          major
-          minor
-          approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
-            edges {
-              node {
-                status
-                decisions(first: 0) {
-                  totalCount
-                }
-                approvedDecisions: decisions(first: 0 filter: { states: [APPROVED] }) {
-                  totalCount
-                }
-              }
+    pendingApprovalVersion {
+      id
+      major
+      minor
+      approvalQuorums(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) {
+        edges {
+          node {
+            status
+            decisions(first: 0) {
+              totalCount
+            }
+            approvedDecisions: decisions(first: 0 filter: { states: [APPROVED] }) {
+              totalCount
             }
           }
         }
       }
     }
-    publishedVersion: versions(
-      first: 1
-      filter: { statuses: [PUBLISHED] }
-      orderBy: { field: CREATED_AT, direction: DESC }
-    ) {
-      edges {
-        node {
-          signatures(first: 0 filter: { activeContract: true, profileStates: [ACTIVE] }) {
-            totalCount
-          }
-          signedSignatures: signatures(first: 0 filter: { states: [SIGNED], activeContract: true, profileStates: [ACTIVE] }) {
-            totalCount
-          }
-        }
+    latestPublishedVersion {
+      signatures(first: 0 filter: { activeContract: true, profileStates: [ACTIVE] }) {
+        totalCount
+      }
+      signedSignatures: signatures(first: 0 filter: { states: [SIGNED], activeContract: true, profileStates: [ACTIVE] }) {
+        totalCount
       }
     }
   }
@@ -152,6 +141,7 @@ export function DocumentListItem(props: {
   } = props;
 
   const organizationId = useOrganizationId();
+  const location = useLocation();
   const { t, i18n } = useTranslation();
   const toast = useToast();
   const [archiveDocument, isArchiving] = useMutation<DocumentListItem_archiveMutation>(archiveDocumentMutation);
@@ -163,8 +153,8 @@ export function DocumentListItem(props: {
     fragmentRef,
   );
 
-  const pending = document.pendingApproval.edges[0]?.node;
-  const published = document.publishedVersion.edges[0]?.node;
+  const pending = document.pendingApprovalVersion;
+  const published = document.latestPublishedVersion;
   const listStatus = pending
     ? "PENDING_APPROVAL"
     : document.currentPublishedMajor != null
@@ -271,7 +261,7 @@ export function DocumentListItem(props: {
   return (
     <>
       <Tr
-        to={`/organizations/${organizationId}/governance/documents/${document.id}`}
+        to={`/organizations/${organizationId}/governance/documents/${document.id}${location.search}`}
       >
         <Td noLink className="w-18">
           <Checkbox checked={checked} onChange={onCheck} />
@@ -303,7 +293,9 @@ export function DocumentListItem(props: {
                 if (quorum.status === "REJECTED") {
                   return t("documentListItem.status.rejected");
                 }
-                return `${quorum.approvedDecisions.totalCount}/${quorum.decisions.totalCount}`;
+                if (quorum.approvedDecisions?.totalCount != null && quorum.decisions?.totalCount != null) {
+                  return `${quorum.approvedDecisions.totalCount}/${quorum.decisions.totalCount}`;
+                }
               }
               return "—";
             }
@@ -313,9 +305,9 @@ export function DocumentListItem(props: {
         </Td>
         <Td className="w-40">{dateFormat(i18n.language, document.updatedAt)}</Td>
         <Td className="w-20">
-          {published?.signedSignatures.totalCount ?? 0}
+          {published?.signedSignatures?.totalCount ?? 0}
           /
-          {published?.signatures.totalCount ?? 0}
+          {published?.signatures?.totalCount ?? 0}
         </Td>
         {hasAnyAction && (
           <Td noLink width={50} className="text-end w-18">

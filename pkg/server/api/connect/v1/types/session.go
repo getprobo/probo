@@ -27,8 +27,6 @@ import (
 )
 
 type (
-	SessionOrderBy OrderBy[coredata.SessionOrderField]
-
 	SessionConnection struct {
 		TotalCount int
 		Edges      []*SessionEdge

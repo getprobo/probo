@@ -39,22 +39,22 @@ const queryFragment = graphql`
       tcfPolicyVersion
     }
     catalogVendors: commonGVLVendors(first: 1) {
-      totalCount
+      totalCount @required(action: THROW)
     }
   }
 `;
 
 const cookieBannerFragment = graphql`
   fragment GVLVendorStats_cookieBanner on CookieBanner {
-    gvlVendorIds
+    gvlVendorIds @required(action: THROW)
     latestVersion {
       id
       state
     }
     publishedVersion {
       id
-      gvlVendorCount
-      gvlVendorIds
+      gvlVendorCount @required(action: THROW)
+      gvlVendorIds @required(action: THROW)
     }
   }
 `;

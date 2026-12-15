@@ -1,0 +1,168 @@
+{
+  "list": {
+    "title": "Assets",
+    "description": "Manual and discovered assets in the register.",
+    "empty": "No active assets yet.",
+    "deactivatedEmpty": "No deactivated assets.",
+    "emptyValue": "—",
+    "columns": {
+      "name": "Name",
+      "type": "Type",
+      "provider": "Provider",
+      "kind": "Kind",
+      "region": "Region",
+      "owner": "Owner",
+      "thirdParties": "Third parties",
+      "status": "Status",
+      "lastSeen": "Last seen"
+    },
+    "types": {
+      "physical": "Physical",
+      "virtual": "Virtual"
+    },
+    "statuses": {
+      "active": "Active",
+      "deactivated": "Deactivated"
+    },
+    "views": {
+      "ariaLabel": "Asset lists",
+      "active": "Active",
+      "deactivated": "Deactivated"
+    },
+    "filters": {
+      "search": "Search assets",
+      "allProviders": "All providers",
+      "selectedProviderCount": "{{count}} providers",
+      "allKinds": "All kinds",
+      "selectedKindCount": "{{count}} kinds",
+      "allOwners": "All owners",
+      "empty": "No assets match these filters."
+    },
+    "placeholders": {
+      "noThirdParties": "No third parties",
+      "noPeople": "No people",
+      "noThirdPartyMatches": "No third parties"
+    },
+    "actions": {
+      "add": "Add asset",
+      "editFields": "Edit owners and third parties",
+      "doneEditing": "Done editing",
+      "publish": "Publish",
+      "publishCount": "Publish ({{count}})",
+      "more": "More actions",
+      "selectAll": "Select all assets",
+      "selectAsset": "Select {{name}}",
+      "document": "Document",
+      "menu": "Asset actions",
+      "refresh": "Refresh",
+      "deactivate": "Deactivate",
+      "restore": "Restore",
+      "cancel": "Cancel",
+      "previous": "Previous",
+      "next": "Next",
+      "save": "Save",
+      "saving": "Saving",
+      "loadMore": "Load more"
+    },
+    "messages": {
+      "deactivated": "Asset deactivated",
+      "deactivatedMany": "{{count}} assets deactivated",
+      "restored": "Asset restored",
+      "saved": "Asset saved",
+      "refreshStarted": "Asset sync queued"
+    },
+    "errors": {
+      "deactivate": "Couldn't deactivate the asset",
+      "restore": "Couldn't restore the asset",
+      "save": "Couldn't save the asset",
+      "refresh": "Couldn't refresh assets"
+    },
+    "deactivateConfirmation": "Deactivate {{name}}? It leaves the active register and can be restored later.",
+    "deactivateManyConfirmation": "Deactivate {{count}} assets? They leave the active register and can be restored later."
+  },
+  "details": {
+    "title": "Details",
+    "back": "Assets",
+    "backDeactivated": "Deactivated assets",
+    "fields": {
+      "name": "Name",
+      "amount": "Amount",
+      "type": "Type",
+      "owner": "Owner",
+      "thirdParties": "Third parties",
+      "dataTypes": "Data types stored",
+      "externalId": "External ID",
+      "region": "Region"
+    },
+    "placeholders": {
+      "owner": "No owner",
+      "noOwner": "No owner"
+    },
+    "validation": {
+      "nameRequired": "Name is required",
+      "amountRequired": "Amount is required"
+    },
+    "configuration": {
+      "title": "Configuration"
+    },
+    "connector": {
+      "title": "Connector",
+      "empty": "No connector"
+    },
+    "history": {
+      "title": "Change history",
+      "empty": "No changes yet.",
+      "showMore": "Show more",
+      "before": "Before",
+      "after": "After",
+      "sync": "Sync",
+      "columns": {
+        "time": "Time",
+        "change": "Change",
+        "actor": "Actor"
+      },
+      "types": {
+        "CREATED": "Created",
+        "UPDATED": "Updated",
+        "DEACTIVATED": "Deactivated"
+      }
+    }
+  },
+  "createAssetDialog": {
+    "breadcrumb": {
+      "assets": "Assets",
+      "newAsset": "New Asset"
+    },
+    "validation": {
+      "nameRequired": "Name is required",
+      "amountRequired": "Amount is required",
+      "ownerRequired": "Owner is required",
+      "dataTypesStoredRequired": "Data types stored is required"
+    },
+    "fields": {
+      "name": "Name",
+      "amount": "Amount",
+      "assetType": "Asset Type",
+      "dataTypesStored": "Data Types Stored",
+      "owner": "Owner",
+      "thirdParties": "Third parties"
+    },
+    "assetTypes": {
+      "physical": "Physical",
+      "virtual": "Virtual"
+    },
+    "actions": {
+      "cancel": "Cancel",
+      "create": "Create"
+    }
+  },
+  "publishAssetListDialog": {
+    "title": "Publish Asset List",
+    "errors": {
+      "publish": "Failed to publish asset list"
+    },
+    "messages": {
+      "published": "Asset list published successfully."
+    }
+  }
+}

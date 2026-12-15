@@ -23,6 +23,7 @@ package types
 import (
 	"encoding/base64"
 
+	"go.probo.inc/probo/pkg/collaboration"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
@@ -54,16 +55,73 @@ func NewDocumentComment(comment *coredata.DocumentComment) *DocumentComment {
 	}
 }
 
-func NewDocumentSuggestion(suggestion *coredata.DocumentSuggestion) *DocumentSuggestion {
-	return &DocumentSuggestion{
+func NewDocumentSuggestion(suggestion *coredata.DocumentSuggestion, threadID gid.GID) *DocumentSuggestion {
+	node := &DocumentSuggestion{
 		ID:                  suggestion.ID,
 		DocumentID:          suggestion.DocumentID,
 		AuthorProfileID:     suggestion.AuthorProfileID,
 		Status:              suggestion.Status,
+		ThreadID:            threadID,
 		ResolvedAt:          suggestion.ResolvedAt,
 		ResolvedByProfileID: gidString(suggestion.ResolvedByProfileID),
 		CreatedAt:           suggestion.CreatedAt,
 		UpdatedAt:           suggestion.UpdatedAt,
+	}
+
+	if suggestion.AnchorStart != nil {
+		node.AnchorStart = new(base64.StdEncoding.EncodeToString(suggestion.AnchorStart))
+		node.AnchorEnd = new(base64.StdEncoding.EncodeToString(suggestion.AnchorEnd))
+	}
+
+	if suggestion.Changes != nil {
+		node.Changes = new(newDocumentSuggestionChanges(suggestion.Changes.Changes))
+		node.ChangeCount = new(suggestion.Changes.ChangeCount)
+	}
+
+	return node
+}
+
+func newDocumentSuggestionChanges(changes []coredata.DocumentSuggestionChange) []*DocumentSuggestionChange {
+	nodes := make([]*DocumentSuggestionChange, len(changes))
+	for i, change := range changes {
+		nodes[i] = &DocumentSuggestionChange{
+			Kind:         change.Kind,
+			Deleted:      change.Deleted,
+			Inserted:     change.Inserted,
+			Href:         change.Href,
+			PreviousHref: change.PreviousHref,
+			Before:       newDocumentSuggestionBlockLabel(change.Before),
+			After:        newDocumentSuggestionBlockLabel(change.After),
+		}
+
+		if change.Mark != "" {
+			nodes[i].Mark = new(collaboration.FormatSuggestionMark(change.Mark))
+		}
+
+		if change.FormatAction != "" {
+			nodes[i].FormatAction = new(collaboration.FormatSuggestionAction(change.FormatAction))
+		}
+
+		if change.Node != "" {
+			nodes[i].Node = new(change.Node)
+		}
+
+		if change.NodeAction != "" {
+			nodes[i].NodeAction = new(change.NodeAction)
+		}
+	}
+
+	return nodes
+}
+
+func newDocumentSuggestionBlockLabel(label *coredata.DocumentSuggestionBlockLabel) *DocumentSuggestionBlockLabel {
+	if label == nil {
+		return nil
+	}
+
+	return &DocumentSuggestionBlockLabel{
+		Kind:  label.Kind,
+		Level: label.Level,
 	}
 }
 
@@ -101,10 +159,11 @@ func NewListDocumentCommentsOutput(
 
 func NewListDocumentSuggestionsOutput(
 	suggestionPage *page.Page[*coredata.DocumentSuggestion, coredata.DocumentSuggestionOrderField],
+	threadIDs map[gid.GID]gid.GID,
 ) ListDocumentSuggestionsOutput {
 	suggestions := make([]*DocumentSuggestion, 0, len(suggestionPage.Data))
 	for _, suggestion := range suggestionPage.Data {
-		suggestions = append(suggestions, NewDocumentSuggestion(suggestion))
+		suggestions = append(suggestions, NewDocumentSuggestion(suggestion, threadIDs[suggestion.ID]))
 	}
 
 	return ListDocumentSuggestionsOutput{

@@ -32,11 +32,18 @@ import (
 	linear "go.probo.inc/probo/pkg/task/sync/linear/client"
 )
 
-type LinearTeam struct {
-	ID   string
-	Name string
-	Key  string
-}
+type (
+	LinearTeam struct {
+		ID   string
+		Name string
+		Key  string
+	}
+
+	LinearProject struct {
+		ID   string
+		Name string
+	}
+)
 
 func (s *Service) linearClientForConnector(
 	ctx context.Context,

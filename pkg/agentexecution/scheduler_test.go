@@ -36,6 +36,7 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/llm"
+	"go.probo.inc/probo/pkg/llm/llmtest"
 )
 
 type recordingIdentityPreparer struct {
@@ -94,8 +95,8 @@ func TestScheduler_PreparesEachUserInputWithItsIdentity(t *testing.T) {
 	ag := newDummyAgent(
 		"conversation-agent",
 		[]*llm.ChatCompletionResponse{
-			stopResponse("granted"),
-			stopResponse("declined"),
+			llmtest.StopResponse("granted"),
+			llmtest.StopResponse("declined"),
 		},
 	)
 	runWorker := newTestWorker(
@@ -147,9 +148,9 @@ func TestScheduler_ConversationalTurnsProcessOneInputAtATime(t *testing.T) {
 	ag := newDummyAgent(
 		"conversation-agent",
 		[]*llm.ChatCompletionResponse{
-			stopResponse("first turn complete"),
-			stopResponse("second turn complete"),
-			stopResponse("third turn complete"),
+			llmtest.StopResponse("first turn complete"),
+			llmtest.StopResponse("second turn complete"),
+			llmtest.StopResponse("third turn complete"),
 		},
 	)
 	runWorker := newTestWorker(
@@ -223,13 +224,13 @@ func TestScheduler_HeartbeatPreventsStaleRecovery(t *testing.T) {
 	ag := newDummyAgent(
 		"heartbeat-agent",
 		[]*llm.ChatCompletionResponse{
-			toolCallResponse(
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "heartbeat-call",
 					Function: llm.FunctionCall{Name: "slow_work", Arguments: `{}`},
 				},
 			),
-			stopResponse("done"),
+			llmtest.StopResponse("done"),
 		},
 		slowTool,
 	)
@@ -387,7 +388,7 @@ func TestScheduler_StaleProcessingInputIDsFallThroughToPendingInput(t *testing.T
 	ag := newDummyAgent(
 		"conversation-agent",
 		[]*llm.ChatCompletionResponse{
-			stopResponse("handled pending turn"),
+			llmtest.StopResponse("handled pending turn"),
 		},
 	)
 	runWorker := newTestWorker(
@@ -440,15 +441,15 @@ func TestScheduler_ConversationalShutdownRestoresCheckpoint(t *testing.T) {
 			return agent.ToolResult{Content: "checkpointed"}, nil
 		},
 	)
-	provider := &mockProvider{
-		responses: []*llm.ChatCompletionResponse{
-			toolCallResponse(
+	provider := &llmtest.Provider{
+		Responses: []*llm.ChatCompletionResponse{
+			llmtest.ToolCallResponse(
 				llm.ToolCall{
 					ID:       "restore-call",
 					Function: llm.FunctionCall{Name: "checkpoint_work", Arguments: `{}`},
 				},
 			),
-			stopResponse("restored"),
+			llmtest.StopResponse("restored"),
 		},
 	}
 	ag := agent.New(
@@ -588,7 +589,20 @@ func TestRecoverStale_DeadLettersAllPendingInputsOnTerminalExecution(t *testing.
 		&simpleRegistry{agents: map[string]*agent.Agent{}},
 		agentexecution.WithWorkerStaleAfter(10*time.Second),
 	)
-	require.NoError(t, runWorker.RecoverStale(t.Context()))
+
+	ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+	defer cancel()
+
+	go func() { _ = runWorker.Run(ctx) }()
+
+	// The heartbeat is a minute old: the ten-second stale window set above
+	// recovers it, the two-minute default would not.
+	require.Eventually(
+		t,
+		func() bool { return loadAgentInput(t, client, batchInput.ID).DeadLetteredAt != nil },
+		5*time.Second,
+		50*time.Millisecond,
+	)
 
 	loadedBatch := loadAgentInput(t, client, batchInput.ID)
 	loadedExtra := loadAgentInput(t, client, extraInput.ID)

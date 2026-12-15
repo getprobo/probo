@@ -44,6 +44,17 @@ func TestLinearPublishClientMessage(t *testing.T) {
 		assert.Equal(t, linear.ErrLinearTeamNotFound.Error(), message)
 	})
 
+	t.Run("missing project keeps its message", func(t *testing.T) {
+		t.Parallel()
+
+		message, known := linear.LinearPublishClientMessage(
+			fmt.Errorf("cannot resolve Linear project: %w", linear.ErrLinearProjectNotFound),
+		)
+
+		assert.True(t, known)
+		assert.Equal(t, linear.ErrLinearProjectNotFound.Error(), message)
+	})
+
 	t.Run("conflict maps to already linked", func(t *testing.T) {
 		t.Parallel()
 

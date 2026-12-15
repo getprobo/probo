@@ -42,15 +42,6 @@ var (
 	_ encoding.TextUnmarshaler = (*ExportJobStatus)(nil)
 )
 
-func ExportJobStatuses() []ExportJobStatus {
-	return []ExportJobStatus{
-		ExportJobStatusPending,
-		ExportJobStatusProcessing,
-		ExportJobStatusCompleted,
-		ExportJobStatusFailed,
-	}
-}
-
 func (v ExportJobStatus) IsValid() bool {
 	switch v {
 	case

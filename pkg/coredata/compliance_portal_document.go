@@ -351,37 +351,6 @@ RETURNING
 	return nil
 }
 
-func DeleteCompliancePortalDocumentByCompliancePortalIDAndDocumentID(
-	ctx context.Context,
-	conn pg.Tx,
-	scope Scoper,
-	compliancePortalID gid.GID,
-	documentID gid.GID,
-) error {
-	q := `
-DELETE FROM cp_documents
-WHERE
-	%s
-	AND compliance_portal_id = @compliance_portal_id
-	AND document_id = @document_id
-`
-
-	q = fmt.Sprintf(q, scope.SQLFragment())
-
-	args := pgx.StrictNamedArgs{
-		"compliance_portal_id": compliancePortalID,
-		"document_id":          documentID,
-	}
-	maps.Copy(args, scope.SQLArguments())
-
-	_, err := conn.Exec(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot delete trust center document: %w", err)
-	}
-
-	return nil
-}
-
 func DeleteCompliancePortalDocumentByID(
 	ctx context.Context,
 	conn pg.Tx,

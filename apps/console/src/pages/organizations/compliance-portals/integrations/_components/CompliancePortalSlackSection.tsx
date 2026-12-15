@@ -54,9 +54,9 @@ const fragment = graphql`
       channelId
       channelName
     }
-    organization {
+    organization @required(action: THROW) {
       canInstallSlackbot: permission(action: "core:connector:initiate")
-      slackbotAvailable
+      slackbotAvailable @required(action: THROW)
       slackbotInstallation {
         active
       }

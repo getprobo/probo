@@ -57,14 +57,6 @@ const (
 	CommonThirdPartyReviewRejected   CommonThirdPartyReview = "REJECTED"
 )
 
-func CommonThirdPartyReviews() []CommonThirdPartyReview {
-	return []CommonThirdPartyReview{
-		CommonThirdPartyReviewUnreviewed,
-		CommonThirdPartyReviewValidated,
-		CommonThirdPartyReviewRejected,
-	}
-}
-
 func (v CommonThirdPartyReview) IsValid() bool {
 	switch v {
 	case

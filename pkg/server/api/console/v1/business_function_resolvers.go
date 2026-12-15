@@ -141,10 +141,10 @@ func (r *businessFunctionResolver) Permission(ctx context.Context, obj *types.Bu
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *businessFunctionConnectionResolver) TotalCount(ctx context.Context, obj *types.BusinessFunctionConnection) (int, error) {
+func (r *businessFunctionConnectionResolver) TotalCount(ctx context.Context, obj *types.BusinessFunctionConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionBusinessFunctionList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	var classification *coredata.BusinessFunctionClassification
@@ -157,10 +157,10 @@ func (r *businessFunctionConnectionResolver) TotalCount(ctx context.Context, obj
 	count, err := r.probo.BusinessFunctions.CountForOrganizationID(ctx, scope, obj.ParentID, filter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count business functions", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CreateBusinessFunction is the resolver for the createBusinessFunction field.
@@ -182,6 +182,7 @@ func (r *mutationResolver) CreateBusinessFunction(ctx context.Context, input typ
 		OwnerID:         input.OwnerID,
 		AssetIDs:        input.AssetIds,
 		ThirdPartyIDs:   input.ThirdPartyIds,
+		IdentityID:      callerIdentityID(ctx),
 	}
 
 	businessFunction, err := r.probo.BusinessFunctions.Create(ctx, scope, &req)
@@ -221,6 +222,7 @@ func (r *mutationResolver) UpdateBusinessFunction(ctx context.Context, input typ
 		ImpactTolerance: gqlx.UnwrapOmittable(input.ImpactTolerance),
 		Notes:           gqlx.UnwrapOmittable(input.Notes),
 		OwnerID:         gqlx.UnwrapOmittable(input.OwnerID),
+		IdentityID:      callerIdentityID(ctx),
 	}
 
 	if input.AssetIds != nil {
@@ -258,7 +260,7 @@ func (r *mutationResolver) DeleteBusinessFunction(ctx context.Context, input typ
 		return nil, err
 	}
 
-	if err := r.probo.BusinessFunctions.Delete(ctx, scope, input.BusinessFunctionID); err != nil {
+	if err := r.probo.BusinessFunctions.Delete(ctx, scope, input.BusinessFunctionID, callerIdentityID(ctx)); err != nil {
 		r.logger.ErrorCtx(ctx, "cannot delete business function", log.Error(err))
 		return nil, gqlx.Internal(ctx)
 	}
@@ -283,6 +285,10 @@ func (r *mutationResolver) PublishBusinessFunctionList(ctx context.Context, inpu
 		input.Minor,
 	)
 	if err != nil {
+		if errPending, ok := errors.AsType[*probo.ErrDocumentVersionPendingApproval](err); ok {
+			return nil, gqlx.Conflict(ctx, errPending)
+		}
+
 		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 			return nil, gqlx.Conflict(ctx, err)
 		}

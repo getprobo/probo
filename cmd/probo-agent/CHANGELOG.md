@@ -5,6 +5,93 @@ documented in this file.
 
 ## Unreleased
 
+## [0.12.0-rc.1] - 2026-12-02
+
+### Changed
+
+- Heartbeats and enrollment to us.probo.com and eu.probo.com no longer
+  depend on the ACM leaf key. The agent pins Amazon Trust Services
+  root public keys, so a renewal that mints a new leaf still matches.
+  A certificate that does not chain to one of those roots is still
+  rejected. Self-hosted servers stay unpinned.
+
+## [0.11.0] - 2026-12-01
+
+### Added
+
+- `probo-agent diagnostics` writes `probo-support-<UTC timestamp>.txt`
+  to the signed-in user's Desktop, or to their home directory when
+  the Desktop cannot be used, and prints the path. The macOS and
+  Windows tray item "Save support bundle…" runs that command as the
+  signed-in user. The file records host identity, including the
+  hardware UUID and serial number, whether the enrollment marker
+  is present, whether the service unit is installed, and the last
+  200 service-log records. Heartbeat failures and posture summaries
+  stay in that log.
+
+### Changed
+
+- The agent service logs through the OS facility that already rotates
+  them. macOS appends to `/var/log/probo-agent.log` and newsyslog
+  rotates it. Linux stays on the journal. FreeBSD writes syslog.
+  Windows writes the Application event log while it is running as
+  the service. A console `run` on Windows stays on stderr.
+
+### Fixed
+
+- Heartbeats to us.probo.com and eu.probo.com failed after the ACM
+  leaf keys rotated on 2026-12-01. The agent now pins those new
+  public keys.
+
+## [0.11.0-rc.2] - 2026-11-27
+
+### Added
+
+- `probo-agent diagnostics` writes `probo-support-<UTC timestamp>.txt`
+  to the signed-in user's Desktop, or to their home directory when
+  the Desktop cannot be used, and prints the path. The macOS and
+  Windows tray item "Save support bundle…" runs that command as the
+  signed-in user. The file records host identity, including the
+  hardware UUID and serial number, whether the enrollment marker
+  is present, whether the service unit is installed, and the last
+  200 service-log records. Heartbeat failures and posture summaries
+  stay in that log.
+
+## [0.11.0-rc.1] - 2026-11-26
+
+### Changed
+
+- The agent service logs through the OS facility that already rotates
+  them. macOS appends to `/var/log/probo-agent.log` and newsyslog
+  rotates it. Linux stays on the journal. FreeBSD writes syslog.
+  Windows writes the Application event log while it is running as
+  the service. A console `run` on Windows stays on stderr.
+
+## [0.10.1] - 2026-11-26
+
+### Fixed
+
+- A macOS firewall enabled by a configuration profile was reported
+  off because the deprecated `com.apple.alf` plist still said 0. The
+  check now reads `socketfilterfw` and uses the plist only when that
+  command fails.
+
+## [0.10.0] - 2026-11-23
+
+### Added
+
+- Windows malware protection recognizes SentinelOne, Bitdefender,
+  CrowdStrike, and Webroot in addition to Defender. A running
+  protection service is the reading, and a product that is present but
+  stopped fails instead of falling through, so a stopped agent no
+  longer passes while Defender sits in passive mode.
+
+### Changed
+
+- Windows hosts patched by NinjaOne no longer fail the automatic
+  updates check. A running NinjaRMMAgent counts as updates on, since
+  NinjaOne turns Windows Update off and patches the machine itself.
+
 ## [0.9.1] - 2026-11-20
 
 ### Fixed

@@ -25,6 +25,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/pkg/llm"
 )
 
@@ -104,7 +105,7 @@ func TestApprovalConfig_RequiresApproval(t *testing.T) {
 			t.Parallel()
 
 			var c *ApprovalConfig
-			assert.False(t, c.requiresApproval(context.Background(), tc))
+			assert.False(t, c.requirement(context.Background(), llm.Tool{}, tc).Required)
 		},
 	)
 
@@ -114,7 +115,7 @@ func TestApprovalConfig_RequiresApproval(t *testing.T) {
 			t.Parallel()
 
 			c := &ApprovalConfig{}
-			assert.False(t, c.requiresApproval(context.Background(), tc))
+			assert.False(t, c.requirement(context.Background(), llm.Tool{}, tc).Required)
 		},
 	)
 
@@ -129,7 +130,7 @@ func TestApprovalConfig_RequiresApproval(t *testing.T) {
 				},
 			}
 
-			assert.True(t, c.requiresApproval(context.Background(), tc))
+			assert.True(t, c.requirement(context.Background(), llm.Tool{}, tc).Required)
 		},
 	)
 
@@ -144,7 +145,7 @@ func TestApprovalConfig_RequiresApproval(t *testing.T) {
 				},
 			}
 
-			assert.False(t, c.requiresApproval(context.Background(), tc))
+			assert.False(t, c.requirement(context.Background(), llm.Tool{}, tc).Required)
 		},
 	)
 
@@ -162,7 +163,7 @@ func TestApprovalConfig_RequiresApproval(t *testing.T) {
 				},
 			}
 
-			assert.False(t, c.requiresApproval(context.Background(), tc))
+			assert.False(t, c.requirement(context.Background(), llm.Tool{}, tc).Required)
 		},
 	)
 
@@ -189,7 +190,7 @@ func TestApprovalConfig_RequiresApproval(t *testing.T) {
 				},
 			}
 
-			result := c.requiresApproval(ctx, tc)
+			result := c.requirement(ctx, llm.Tool{}, tc).Required
 
 			assert.True(t, result)
 			assert.Equal(t, "marker", capturedCtx.Value(ctxKey{}))
@@ -208,7 +209,94 @@ func TestApprovalConfig_RequiresApproval(t *testing.T) {
 				},
 			}
 
-			assert.True(t, c.requiresApproval(context.Background(), tc))
+			assert.True(t, c.requirement(context.Background(), llm.Tool{}, tc).Required)
 		},
 	)
+}
+
+func TestApprovalConfig_Requirement(t *testing.T) {
+	t.Parallel()
+
+	tc := llm.ToolCall{ID: "tc1", Function: llm.FunctionCall{Name: "delete"}}
+	deny := ApprovalRequirement{Deny: "no"}
+
+	t.Run(
+		"ShouldApproveTool decides first and sees the definition",
+		func(t *testing.T) {
+			t.Parallel()
+
+			var seen llm.Tool
+
+			c := &ApprovalConfig{
+				ToolNames:     []string{"delete"},
+				ShouldApprove: func(context.Context, llm.ToolCall) bool { return true },
+				ShouldApproveTool: func(_ context.Context, def llm.Tool, _ llm.ToolCall) ApprovalRequirement {
+					seen = def
+
+					return deny
+				},
+			}
+			c.toolNameSet = buildToolNameSet(c.ToolNames)
+
+			def := llm.Tool{Name: "delete", Annotations: llm.ToolAnnotations{Title: "Delete"}}
+			assert.Equal(t, deny, c.requirement(context.Background(), def, tc))
+			assert.Equal(t, def, seen)
+		},
+	)
+
+	t.Run(
+		"ShouldApprove decides before ToolNames",
+		func(t *testing.T) {
+			t.Parallel()
+
+			c := &ApprovalConfig{
+				ToolNames:     []string{"delete"},
+				ShouldApprove: func(context.Context, llm.ToolCall) bool { return false },
+			}
+			c.toolNameSet = buildToolNameSet(c.ToolNames)
+
+			assert.Equal(t, ApprovalRequirement{}, c.requirement(context.Background(), llm.Tool{}, tc))
+		},
+	)
+}
+
+func TestRequireApprovalForDestructive(t *testing.T) {
+	t.Parallel()
+
+	c := RequireApprovalForDestructive()
+	tc := llm.ToolCall{ID: "tc1"}
+
+	tests := []struct {
+		name        string
+		annotations llm.ToolAnnotations
+		want        bool
+	}{
+		{name: "a tool without annotations asks", want: true},
+		{name: "a destructive tool asks", annotations: llm.ToolAnnotations{Destructive: new(true)}, want: true},
+		{name: "a non-destructive write runs", annotations: llm.ToolAnnotations{Destructive: new(false)}},
+		{name: "a read-only tool runs", annotations: llm.ToolAnnotations{ReadOnly: true}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := c.requirement(context.Background(), llm.Tool{Annotations: tt.annotations}, tc)
+			assert.Equal(t, ApprovalRequirement{Required: tt.want}, got)
+		})
+	}
+}
+
+func TestClone_KeepsTheApprovalPolicy(t *testing.T) {
+	t.Parallel()
+
+	original := New("assistant", nil, WithApproval(RequireApprovalForDestructive()))
+	cloned := original.Clone()
+
+	require.NotNil(t, cloned.approval)
+	assert.True(t, cloned.approval.requirement(context.Background(), llm.Tool{}, llm.ToolCall{}).Required)
+
+	// A clone's own approval option leaves the original's alone.
+	_ = original.Clone(WithApproval(ApprovalConfig{}))
+	assert.True(t, original.approval.requirement(context.Background(), llm.Tool{}, llm.ToolCall{}).Required)
 }

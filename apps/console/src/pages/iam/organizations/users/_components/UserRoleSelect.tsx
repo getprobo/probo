@@ -42,7 +42,7 @@ const fragment = graphql`
   fragment UserRoleSelect_membership on Membership {
     id
     role
-    canUpdate: permission(action: "iam:membership:update")
+    canUpdate: permission(action: "iam:membership:update", attributes: { target_role: "VIEWER" })
   }
 `;
 

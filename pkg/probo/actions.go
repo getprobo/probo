@@ -66,17 +66,12 @@ const (
 	ActionThirdPartyComplianceReportUpload = "core:thirdParty-compliance-report:upload"
 	ActionThirdPartyComplianceReportDelete = "core:thirdParty-compliance-report:delete"
 
-	// ThirdPartyBusinessAssociateAgreement actions
-	ActionThirdPartyBusinessAssociateAgreementGet    = "core:thirdParty-business-associate-agreement:get"
-	ActionThirdPartyBusinessAssociateAgreementUpload = "core:thirdParty-business-associate-agreement:upload"
-	ActionThirdPartyBusinessAssociateAgreementUpdate = "core:thirdParty-business-associate-agreement:update"
-	ActionThirdPartyBusinessAssociateAgreementDelete = "core:thirdParty-business-associate-agreement:delete"
-
-	// ThirdPartyDataPrivacyAgreement actions
-	ActionThirdPartyDataPrivacyAgreementGet    = "core:thirdParty-data-privacy-agreement:get"
-	ActionThirdPartyDataPrivacyAgreementUpload = "core:thirdParty-data-privacy-agreement:upload"
-	ActionThirdPartyDataPrivacyAgreementUpdate = "core:thirdParty-data-privacy-agreement:update"
-	ActionThirdPartyDataPrivacyAgreementDelete = "core:thirdParty-data-privacy-agreement:delete"
+	// ThirdPartyAgreement actions
+	ActionThirdPartyAgreementGet    = "core:thirdParty-agreement:get"
+	ActionThirdPartyAgreementList   = "core:thirdParty-agreement:list"
+	ActionThirdPartyAgreementUpload = "core:thirdParty-agreement:upload"
+	ActionThirdPartyAgreementUpdate = "core:thirdParty-agreement:update"
+	ActionThirdPartyAgreementDelete = "core:thirdParty-agreement:delete"
 
 	// ThirdPartyRiskAssessment actions
 	ActionThirdPartyRiskAssessmentCreate = "core:thirdParty-risk-assessment:create"
@@ -143,17 +138,15 @@ const (
 	ActionDocumentSuggestReject = "core:document:suggest-reject"
 
 	// DocumentVersion actions
-	ActionDocumentVersionGet             = "core:document-version:get"
-	ActionDocumentVersionList            = "core:document-version:list"
-	ActionDocumentVersionExportPDF       = "core:document-version:export-pdf"
-	ActionDocumentVersionSign            = "core:document-version:sign"
-	ActionDocumentVersionRequestApproval = "core:document-version:request-approval"
-	ActionDocumentVersionVoidApproval    = "core:document-version:void-approval"
-	ActionDocumentVersionApprove         = "core:document-version:approve"
-	ActionDocumentVersionReject          = "core:document-version:reject"
-	ActionDocumentVersionApprovalList    = "core:document-version:approval-list"
-	ActionDocumentVersionPublish         = "core:document-version:publish"
-	ActionDocumentVersionExport          = "core:document-version:export"
+	ActionDocumentVersionGet          = "core:document-version:get"
+	ActionDocumentVersionList         = "core:document-version:list"
+	ActionDocumentVersionExportPDF    = "core:document-version:export-pdf"
+	ActionDocumentVersionSign         = "core:document-version:sign"
+	ActionDocumentVersionVoidApproval = "core:document-version:void-approval"
+	ActionDocumentVersionApprove      = "core:document-version:approve"
+	ActionDocumentVersionReject       = "core:document-version:reject"
+	ActionDocumentVersionApprovalList = "core:document-version:approval-list"
+	ActionDocumentVersionPublish      = "core:document-version:publish"
 
 	// DocumentRevision actions
 	ActionDocumentRevisionGet  = "core:document-revision:get"
@@ -191,6 +184,7 @@ const (
 	ActionAssetUpdate  = "core:asset:update"
 	ActionAssetDelete  = "core:asset:delete"
 	ActionAssetPublish = "core:asset:publish"
+	ActionAssetRefresh = "core:asset:refresh"
 
 	// Datum actions
 	ActionDatumGet     = "core:datum:get"
@@ -211,6 +205,13 @@ const (
 	ActionAuditFrameworkMappingCreate = "core:audit:create-framework-mapping"
 	ActionAuditFrameworkMappingDelete = "core:audit:delete-framework-mapping"
 
+	// Audit program actions
+	ActionAuditProgramGet    = "core:audit-program:get"
+	ActionAuditProgramList   = "core:audit-program:list"
+	ActionAuditProgramCreate = "core:audit-program:create"
+	ActionAuditProgramUpdate = "core:audit-program:update"
+	ActionAuditProgramDelete = "core:audit-program:delete"
+
 	// Report actions
 	ActionReportGet            = "core:report:get"
 	ActionReportGetReportUrl   = "core:report:get-report-url"
@@ -224,9 +225,18 @@ const (
 	ActionFindingDelete             = "core:finding:delete"
 	ActionFindingAuditMappingCreate = "core:finding:create-audit-mapping"
 	ActionFindingAuditMappingDelete = "core:finding:delete-audit-mapping"
-	ActionFindingTaskMappingCreate  = "core:finding:create-task-mapping"
-	ActionFindingTaskMappingDelete  = "core:finding:delete-task-mapping"
 	ActionFindingPublish            = "core:finding:publish"
+
+	// TreatmentPlan actions
+	ActionTreatmentPlanGet                  = "core:treatment-plan:get"
+	ActionTreatmentPlanList                 = "core:treatment-plan:list"
+	ActionTreatmentPlanCreate               = "core:treatment-plan:create"
+	ActionTreatmentPlanUpdate               = "core:treatment-plan:update"
+	ActionTreatmentPlanDelete               = "core:treatment-plan:delete"
+	ActionTreatmentPlanFindingMappingCreate = "core:treatment-plan:create-finding-mapping"
+	ActionTreatmentPlanFindingMappingDelete = "core:treatment-plan:delete-finding-mapping"
+	ActionTreatmentPlanTaskMappingCreate    = "core:treatment-plan:create-task-mapping"
+	ActionTreatmentPlanTaskMappingDelete    = "core:treatment-plan:delete-task-mapping"
 
 	// Obligation actions
 	ActionObligationGet     = "core:obligation:get"

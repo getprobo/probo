@@ -70,19 +70,19 @@ func (r *cookieConsentRecordResolver) CookieBannerVersion(ctx context.Context, o
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *cookieConsentRecordConnectionResolver) TotalCount(ctx context.Context, obj *types.CookieConsentRecordConnection) (int, error) {
+func (r *cookieConsentRecordConnectionResolver) TotalCount(ctx context.Context, obj *types.CookieConsentRecordConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionCookieConsentRecordList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.cookieBanner.CountCookieConsentRecordsForBanner(ctx, scope, obj.ParentID, obj.Filter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count consent records", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CookieConsentRecord returns schema.CookieConsentRecordResolver implementation.

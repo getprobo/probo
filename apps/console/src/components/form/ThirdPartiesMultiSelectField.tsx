@@ -44,7 +44,7 @@ const thirdPartiesQuery = graphql`
           first: 100
           orderBy: { direction: ASC, field: NAME }
           filter: $filter
-        ) {
+        ) @required(action: THROW) {
           edges {
             node {
               id

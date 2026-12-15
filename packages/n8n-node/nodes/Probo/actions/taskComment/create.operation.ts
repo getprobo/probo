@@ -20,7 +20,7 @@
 
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { proboApiRequest } from '../../GenericFunctions';
-import { personLocator, taskLocator, organizationLocator } from '../../locators';
+import { taskLocator, organizationLocator } from '../../locators';
 
 export const description: INodeProperties[] = [
 	organizationLocator({
@@ -50,13 +50,6 @@ export const description: INodeProperties[] = [
 		description: 'The comment content as a ProseMirror document JSON string. An image node sets fileId from an attachment upload. A file node sets fileId, fileName, mimeType, and size',
 		required: true,
 	},
-	personLocator({
-		displayName: 'Owner',
-		resource: ['taskComment'],
-		operation: ['create'],
-		required: false,
-		description: 'The owner membership profile ID. Defaults to the authenticated user when omitted.',
-	}),
 ];
 
 export async function execute(
@@ -65,7 +58,6 @@ export async function execute(
 ): Promise<INodeExecutionData> {
 	const taskId = this.getNodeParameter('taskId', itemIndex, '', { extractValue: true }) as string;
 	const content = this.getNodeParameter('content', itemIndex) as string;
-	const ownerId = this.getNodeParameter('ownerId', itemIndex, '', { extractValue: true }) as string;
 
 	const query = `
 		mutation CreateTaskComment($input: CreateTaskCommentInput!) {
@@ -88,9 +80,6 @@ export async function execute(
 	`;
 
 	const input: Record<string, string> = { taskId, content };
-	if (ownerId) {
-		input.ownerId = ownerId;
-	}
 
 	const responseData = await proboApiRequest.call(this, query, { input });
 

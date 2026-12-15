@@ -55,10 +55,14 @@ Commitments must trace to controls the company genuinely has. The source of trut
    the operating name. Use `legal_name` only when a commitment must name the legal entity.
 2. **List the published policies.** Call `listDocuments` with `document_types: ["POLICY"]`. Policies with
    a `current_published_major` are published.
-3. **Read the actual content.** `getDocument` returns metadata only. To get the text, call
-   `listDocumentVersions` for each policy with `filter: {statuses: ["PUBLISHED"]}`,
-   `order_by: {field: "CREATED_AT", direction: "DESC"}`, `size: 1`. The returned version includes the
-   `title` and the full `content`. Fetch the policies in parallel.
+3. **Read the actual content.** `getDocument` returns metadata only. To get the text, find the version
+   the policy is currently published at: its `current_published_major` and `current_published_minor` from
+   step 2. Call `listDocumentRevisions` for each policy with `filter: {versioned: true}` and `size: 25`,
+   newest first, and follow `next_cursor` until a `versions[]` entry has `status: "PUBLISHED"` with those
+   exact `major` and `minor`. Older published versions can be tagged on newer revisions, and a rejected or
+   voided version can sit between them, so do not stop at the first page or the first published entry. Then
+   call `getDocumentVersion` with that entry's `id`. The returned version includes the `title` and the full
+   `content`. Fetch the policies in parallel.
 
 Read the substance, not just the titles. The specific, quotable facts live inside the statements: exact
 algorithms (AES-256), protocols (TLS, SSH, VPN), tools (SAST, secret scanning), cadences (quarterly

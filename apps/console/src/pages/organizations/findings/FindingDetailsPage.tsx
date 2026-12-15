@@ -37,8 +37,8 @@ import { FindingAuditsSection } from "./_components/FindingAuditsSection";
 import { FindingDeleteDialog } from "./_components/FindingList/FindingDeleteDialog";
 import { FindingNarrativeSection } from "./_components/FindingNarrativeSection";
 import { FindingPropertiesSection } from "./_components/FindingPropertiesSection";
-import { FindingTasksSection } from "./_components/FindingTasksSection";
 import { FindingTitleField } from "./_components/FindingTitleField";
+import { FindingTreatmentPlansSection } from "./_components/FindingTreatmentPlansSection";
 import { findingsPage } from "./_components/variants";
 import { useUpdateFinding } from "./_lib/useUpdateFinding";
 
@@ -54,7 +54,7 @@ export const findingDetailsPageFragment = graphql`
     }
     ...FindingPropertiesSection_finding
     ...FindingNarrativeSection_finding
-    ...FindingTasksSection_finding
+    ...FindingTreatmentPlansSection_finding
     ...FindingAuditsSection_finding
   }
 `;
@@ -130,11 +130,15 @@ export function FindingDetailsPage({ queryRef }: FindingDetailsPageProps) {
               </Button>
             )
           : undefined}
-        engagement={<FindingNarrativeSection findingKey={finding} />}
+        engagement={(
+          <>
+            <FindingNarrativeSection findingKey={finding} />
+            <FindingTreatmentPlansSection findingKey={finding} />
+          </>
+        )}
         properties={(
           <div className={side()}>
             <FindingPropertiesSection findingKey={finding} />
-            <FindingTasksSection findingKey={finding} />
             <FindingAuditsSection findingKey={finding} />
           </div>
         )}

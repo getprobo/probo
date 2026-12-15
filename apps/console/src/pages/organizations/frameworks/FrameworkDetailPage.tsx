@@ -66,14 +66,14 @@ const frameworkDetailFragment = graphql`
         darkLogo {
           downloadUrl
         }
-        canExport: permission(action: "core:franework:export")
+        canExport: permission(action: "core:framework:export")
         canUpdate: permission(action: "core:framework:update")
         canDelete: permission(action: "core:framework:delete")
         canCreateControl: permission(action: "core:control:create")
         controls(
             first: 250
             orderBy: { field: SECTION_TITLE, direction: ASC }
-        ) {
+        ) @required(action: THROW) {
             __id
             edges {
                 node {

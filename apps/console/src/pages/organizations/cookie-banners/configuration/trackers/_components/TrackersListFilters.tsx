@@ -54,7 +54,7 @@ import { TrackerTypeOption } from "./TrackerTypeBadge";
 
 const trackersListFiltersFragment = graphql`
   fragment TrackersListFilters_cookieBanner on CookieBanner {
-    linkedThirdParties {
+    linkedThirdParties @required(action: THROW) {
       id
       name
     }
@@ -112,7 +112,7 @@ export function TrackersListFilters({ cookieBannerKey }: TrackersListFiltersProp
     <>
       <div className={views()}>
         <SegmentedControl
-          size={1}
+          size={2}
           value={view}
           aria-label={t("trackersPage.views.ariaLabel")}
           onValueChange={(value) => {

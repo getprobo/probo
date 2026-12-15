@@ -60,9 +60,10 @@ func TestWaveRegistrationMetadata(t *testing.T) {
 			// ElevenLabs does not read Authorization at all.
 			mode:   provider.APIKeyAuthHeader,
 			header: "xi-api-key",
-			// The key names the workspace, so the dialog asks for nothing else.
-			extras:  nil,
-			apiBase: "https://api.elevenlabs.io/v1",
+			// The key names the workspace. The optional region picks the
+			// data residency host, so there is no compile-time API base.
+			extras:  []extra{{key: "region", required: false}},
+			apiBase: "",
 			// Nothing an API key reaches carries the workspace name.
 			nameResolve: false,
 		},

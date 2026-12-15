@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CompliancePortalAccessResourceKind)(nil)
 )
 
-func CompliancePortalAccessResourceKinds() []CompliancePortalAccessResourceKind {
-	return []CompliancePortalAccessResourceKind{
-		CompliancePortalAccessResourceKindDocument,
-		CompliancePortalAccessResourceKindReport,
-		CompliancePortalAccessResourceKindFile,
-	}
-}
-
 func (v CompliancePortalAccessResourceKind) IsValid() bool {
 	switch v {
 	case

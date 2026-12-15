@@ -450,6 +450,26 @@ func (r *Registry) Get(p coredata.ConnectorProvider) (*Registration, bool) {
 	return reg, ok
 }
 
+// AssetSyncProviders returns the providers whose accounts an inventory
+// refresh queues, in provider order. A provider is included when its
+// registration has the asset-sync capability.
+func (r *Registry) AssetSyncProviders() []coredata.ConnectorProvider {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+
+	out := make([]coredata.ConnectorProvider, 0)
+
+	for _, reg := range r.providers {
+		if reg.SupportsAssetSync() {
+			out = append(out, reg.Provider)
+		}
+	}
+
+	slices.Sort(out)
+
+	return out
+}
+
 // All returns every Registration currently in r. Order is not stable;
 // callers must sort when determinism matters.
 func (r *Registry) All() []*Registration {

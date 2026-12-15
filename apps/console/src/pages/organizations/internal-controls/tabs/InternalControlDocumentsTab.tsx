@@ -34,7 +34,7 @@ export const documentsFragment = graphql`
     canDeleteDocumentMapping: permission(
       action: "core:internal-control:delete-document-mapping"
     )
-    documents(first: 100) @connection(key: "Measure__documents") {
+    documents(first: 100) @connection(key: "Measure__documents") @required(action: THROW) {
       __id
       edges {
         node {

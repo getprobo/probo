@@ -24,10 +24,6 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 )
 
-type (
-	OrganizationOrderBy OrderBy[coredata.OrganizationOrderField]
-)
-
 func NewOrganization(organization *coredata.Organization) *Organization {
 	org := &Organization{
 		ID:        organization.ID,

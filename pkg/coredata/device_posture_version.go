@@ -37,12 +37,6 @@ var (
 	_ encoding.TextUnmarshaler = (*DevicePostureVersion)(nil)
 )
 
-func DevicePostureVersions() []DevicePostureVersion {
-	return []DevicePostureVersion{
-		DevicePostureVersionV1,
-	}
-}
-
 func (v DevicePostureVersion) IsValid() bool {
 	switch v {
 	case DevicePostureVersionV1:

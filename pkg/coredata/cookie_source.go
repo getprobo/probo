@@ -72,15 +72,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CookieSource)(nil)
 )
 
-func CookieSources() []CookieSource {
-	return []CookieSource{
-		CookieSourceScript,
-		CookieSourcePreExisting,
-		CookieSourceHTTP,
-		CookieSourceExtension,
-	}
-}
-
 func (v CookieSource) IsValid() bool {
 	switch v {
 	case

@@ -30,11 +30,8 @@ import (
 type TreatmentPlanOrderField string
 
 const (
-	TreatmentPlanOrderFieldCreatedAt         TreatmentPlanOrderField = "CREATED_AT"
-	TreatmentPlanOrderFieldTreatment         TreatmentPlanOrderField = "TREATMENT"
-	TreatmentPlanOrderFieldCategory          TreatmentPlanOrderField = "CATEGORY"
-	TreatmentPlanOrderFieldInherentRiskScore TreatmentPlanOrderField = "INHERENT_RISK_SCORE"
-	TreatmentPlanOrderFieldResidualRiskScore TreatmentPlanOrderField = "RESIDUAL_RISK_SCORE"
+	TreatmentPlanOrderFieldCreatedAt TreatmentPlanOrderField = "CREATED_AT"
+	TreatmentPlanOrderFieldDueDate   TreatmentPlanOrderField = "DUE_DATE"
 )
 
 var (
@@ -47,10 +44,7 @@ var (
 func TreatmentPlanOrderFields() []TreatmentPlanOrderField {
 	return []TreatmentPlanOrderField{
 		TreatmentPlanOrderFieldCreatedAt,
-		TreatmentPlanOrderFieldTreatment,
-		TreatmentPlanOrderFieldCategory,
-		TreatmentPlanOrderFieldInherentRiskScore,
-		TreatmentPlanOrderFieldResidualRiskScore,
+		TreatmentPlanOrderFieldDueDate,
 	}
 }
 
@@ -71,18 +65,5 @@ func (v *TreatmentPlanOrderField) UnmarshalText(text []byte) error {
 }
 
 func (p TreatmentPlanOrderField) Column() string {
-	switch p {
-	case TreatmentPlanOrderFieldCreatedAt:
-		return "created_at"
-	case TreatmentPlanOrderFieldTreatment:
-		return "treatment"
-	case TreatmentPlanOrderFieldCategory:
-		return "category"
-	case TreatmentPlanOrderFieldInherentRiskScore:
-		return "inherent_risk_score"
-	case TreatmentPlanOrderFieldResidualRiskScore:
-		return "residual_risk_score"
-	default:
-		panic(fmt.Sprintf("unsupported order by: %s", p))
-	}
+	return string(p)
 }

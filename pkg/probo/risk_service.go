@@ -564,7 +564,7 @@ func (s RiskService) CountRiskAnalysisHistory(
 	err := s.svc.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) (err error) {
-			events := &coredata.TreatmentPlanEvents{}
+			events := &coredata.MitigationEvents{}
 
 			count, err = events.CountRiskAnalysisIDsByRiskID(ctx, conn, scope, riskID)
 			if err != nil {

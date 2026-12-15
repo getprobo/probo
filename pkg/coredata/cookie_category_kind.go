@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CookieCategoryKind)(nil)
 )
 
-func CookieCategoryKinds() []CookieCategoryKind {
-	return []CookieCategoryKind{
-		CookieCategoryKindNormal,
-		CookieCategoryKindNecessary,
-		CookieCategoryKindUncategorised,
-	}
-}
-
 func (v CookieCategoryKind) IsValid() bool {
 	switch v {
 	case

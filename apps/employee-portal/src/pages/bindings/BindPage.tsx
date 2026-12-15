@@ -32,7 +32,7 @@ import { useConfirmIdentityBinding } from "./_lib/useConfirmIdentityBinding";
 
 export const bindPageQuery = graphql`
   query BindPageQuery($token: String!) @throwOnFieldError {
-    preview: probotIdentityBindPreview(token: $token) {
+    preview: probotIdentityBindPreview(token: $token) @required(action: THROW) {
       externalTenantId
       externalUserId
       externalTenantName

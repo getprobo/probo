@@ -75,6 +75,7 @@ func copyMessage(m llm.Message) llm.Message {
 	cp := llm.Message{
 		Role:       m.Role,
 		ToolCallID: m.ToolCallID,
+		IsError:    m.IsError,
 	}
 
 	if len(m.Parts) > 0 {

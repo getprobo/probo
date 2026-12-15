@@ -187,6 +187,28 @@ func TestMemorySession_Save(t *testing.T) {
 	)
 
 	t.Run(
+		"keeps a failed tool result's flag",
+		func(t *testing.T) {
+			t.Parallel()
+
+			s := agent.NewMemorySession()
+			failed := llm.Message{
+				Role:       llm.RoleTool,
+				ToolCallID: "t1",
+				Parts:      []llm.Part{llm.TextPart{Text: "Error: timeout"}},
+				IsError:    true,
+			}
+
+			require.NoError(t, s.Save(context.Background(), "sess-err", []llm.Message{failed}))
+
+			loaded, err := s.Load(context.Background(), "sess-err")
+			require.NoError(t, err)
+
+			assert.True(t, loaded[0].IsError)
+		},
+	)
+
+	t.Run(
 		"overwrites previous messages for same session ID",
 		func(t *testing.T) {
 			t.Parallel()

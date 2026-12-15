@@ -81,6 +81,9 @@ export function mapAPIKeyExtraSettingToField(
     case "NEW_RELIC":
       if (settingKey === "region") return "newRelicRegion";
       break;
+    case "ELEVENLABS":
+      if (settingKey === "region") return "elevenLabsRegion";
+      break;
     case "RETOOL":
       if (settingKey === "baseUrl") return "retoolBaseUrl";
       break;

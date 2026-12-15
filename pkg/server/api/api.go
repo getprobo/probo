@@ -25,7 +25,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/cors"
@@ -56,6 +55,7 @@ import (
 	"go.probo.inc/probo/pkg/probot"
 	slackchannel "go.probo.inc/probo/pkg/probot/channel/slack"
 	"go.probo.inc/probo/pkg/probot/identitybinding"
+	"go.probo.inc/probo/pkg/ratelimit"
 	"go.probo.inc/probo/pkg/realtime"
 	"go.probo.inc/probo/pkg/resourcealias"
 	"go.probo.inc/probo/pkg/riskmanagement"
@@ -72,7 +72,6 @@ import (
 	mcp_v1 "go.probo.inc/probo/pkg/server/api/mcp/v1"
 	slack_v1 "go.probo.inc/probo/pkg/server/api/slack/v1"
 	"go.probo.inc/probo/pkg/server/gqlx"
-	"go.probo.inc/probo/pkg/server/gqlx/directives/ratelimit"
 	"go.probo.inc/probo/pkg/slack"
 	"go.probo.inc/probo/pkg/tag"
 	"go.probo.inc/probo/pkg/task"
@@ -120,14 +119,16 @@ type (
 		TokenSecret             string
 		// InstallStateKey signs the app-install state tokens the connector
 		// install ceremony carries across the vendor.
-		InstallStateKey   string
-		ConnectorRegistry *connectorprotocol.Registry
-		ProviderRegistry  *provider.Registry
-		CustomDomainCname string
-		GraphQLLimits     gqlx.Limits
-		RateLimitDefault  ratelimit.Budget
-		RateLimits        map[string]ratelimit.Budget
-		Logger            *log.Logger
+		InstallStateKey      string
+		ConnectorRegistry    *connectorprotocol.Registry
+		ProviderRegistry     *provider.Registry
+		CustomDomainCname    string
+		GraphQLLimits        gqlx.Limits
+		RateLimitDefault     ratelimit.Budget
+		RateLimits           map[string]ratelimit.Budget
+		HTTPRateLimitDefault ratelimit.Budget
+		HTTPRateLimits       map[string]ratelimit.Budget
+		Logger               *log.Logger
 
 		// IdentityFederationIssuer is nil when identity federation is disabled.
 		IdentityFederationIssuer *identityfederation.Issuer
@@ -136,12 +137,6 @@ type (
 		AzureConnectorInstall    cloudazure.ConnectorInstallConfig
 		LinearWebhookSecret      string
 		MCPFeedbackURL           string
-	}
-
-	MCPConfig struct {
-		Version        string
-		RequestTimeout time.Duration
-		MaxRequestSize int64
 	}
 
 	Server struct {
@@ -422,6 +417,8 @@ func NewServer(cfg Config) (*Server, error) {
 			cfg.GraphQLLimits,
 			cfg.RateLimitDefault,
 			cfg.RateLimits,
+			cfg.HTTPRateLimitDefault,
+			cfg.HTTPRateLimits,
 			cfg.SlackbotInstallations != nil,
 		),
 		agentHandler: agent_v1.NewMux(

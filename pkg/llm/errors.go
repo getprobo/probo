@@ -44,6 +44,28 @@ type (
 		Err error
 	}
 
+	// ErrOverloaded is returned when the provider is temporarily over
+	// capacity, such as an Anthropic 529 or an HTTP 503.
+	ErrOverloaded struct {
+		RetryAfter time.Duration
+		Err        error
+	}
+
+	// ErrServer is returned for any other transient provider-side
+	// failure: a 5xx, a 408 or a 409 lock conflict.
+	ErrServer struct {
+		RetryAfter time.Duration
+		Err        error
+	}
+
+	// ErrThinkingBinding is returned when a provider refuses a replayed
+	// thinking block because the system prompt, the tools or an earlier
+	// message changed since the block was produced. The same history
+	// without its thinking blocks is accepted.
+	ErrThinkingBinding struct {
+		Err error
+	}
+
 	// ErrStreamingRequired is returned by a provider when a non-streaming
 	// request must be retried with the streaming endpoint (e.g. Anthropic
 	// requires streaming for responses that may take longer than 10 minutes).
@@ -84,8 +106,34 @@ func (e *ErrAuthentication) Error() string {
 
 func (e *ErrAuthentication) Unwrap() error { return e.Err }
 
+func (e *ErrOverloaded) Error() string {
+	if e.RetryAfter > 0 {
+		return fmt.Sprintf("provider overloaded (retry after %s): %v", e.RetryAfter, e.Err)
+	}
+
+	return fmt.Sprintf("provider overloaded: %v", e.Err)
+}
+
+func (e *ErrOverloaded) Unwrap() error { return e.Err }
+
+func (e *ErrServer) Error() string {
+	if e.RetryAfter > 0 {
+		return fmt.Sprintf("provider server error (retry after %s): %v", e.RetryAfter, e.Err)
+	}
+
+	return fmt.Sprintf("provider server error: %v", e.Err)
+}
+
+func (e *ErrServer) Unwrap() error { return e.Err }
+
 func (e *ErrStreamingRequired) Error() string {
 	return fmt.Sprintf("streaming is required: %v", e.Err)
 }
 
 func (e *ErrStreamingRequired) Unwrap() error { return e.Err }
+
+func (e *ErrThinkingBinding) Error() string {
+	return fmt.Sprintf("thinking bound to a different conversation: %v", e.Err)
+}
+
+func (e *ErrThinkingBinding) Unwrap() error { return e.Err }

@@ -21,20 +21,26 @@
 package agentexecution
 
 import (
-	"context"
+	"go.gearno.de/kit/log"
+	"go.gearno.de/kit/pg"
+	"go.gearno.de/kit/worker"
+	"go.probo.inc/probo/pkg/agentrunner"
+	"go.probo.inc/probo/pkg/coredata"
 )
 
-// ShutdownBroadcast returns the channel that closes once the worker has
-// broadcast graceful shutdown to in-flight runs. In-flight run contexts
-// are cancelled asynchronously after the broadcast, so tests that need
-// the suspension to have reached a running tool must also wait for that
-// tool's context to be cancelled. It is compiled only in test builds so
-// external tests can observe shutdown without leaking a test-only method
-// into the worker's public API.
-func (w *Worker) ShutdownBroadcast() <-chan struct{} {
-	return w.handler.shutdownCh
-}
-
-func (w *Worker) RecoverStale(ctx context.Context) error {
-	return w.handler.RecoverStale(ctx)
+// NewRunnerWorker runs this package's store under a test's own preparer.
+func NewRunnerWorker(
+	client *pg.Client,
+	p agentrunner.Preparer[*coredata.AgentExecution, *coredata.AgentInput],
+	logger *log.Logger,
+	opts ...worker.Option,
+) *agentrunner.Worker[*coredata.AgentExecution, *coredata.AgentInput] {
+	return agentrunner.NewWorker(
+		"agent-execution-test-worker",
+		&store{pg: client},
+		p,
+		logger,
+		agentrunner.Config{},
+		opts...,
+	)
 }

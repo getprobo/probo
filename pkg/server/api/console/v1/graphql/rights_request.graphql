@@ -77,10 +77,10 @@ type RightsRequest implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
     requestType: RightsRequestType!
     requestState: RightsRequestState!
     dataSubject: String
@@ -98,7 +98,7 @@ type RightsRequestConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.RightsRequestConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [RightsRequestEdge!]!
     pageInfo: PageInfo!
 }

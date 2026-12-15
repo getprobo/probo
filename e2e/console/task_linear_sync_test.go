@@ -963,6 +963,98 @@ func TestTask_LinearTeamsWhenNotConnected(t *testing.T) {
 	assert.Empty(t, result.Node.LinearTeams.Edges)
 }
 
+func TestTask_LinearProjectsWhenNotConnected(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+
+	const query = `
+		query($id: ID!, $teamId: String!) {
+			node(id: $id) {
+				... on Organization {
+					linearProjects(teamId: $teamId, first: 20) {
+						edges {
+							node {
+								id
+								name
+							}
+						}
+					}
+					linearIssues(teamId: $teamId, projectId: "project-id", first: 20) {
+						edges {
+							node {
+								id
+							}
+						}
+					}
+				}
+			}
+		}
+	`
+
+	var result struct {
+		Node *struct {
+			LinearProjects struct {
+				Edges []struct {
+					Node struct {
+						ID string `json:"id"`
+					} `json:"node"`
+				} `json:"edges"`
+			} `json:"linearProjects"`
+			LinearIssues struct {
+				Edges []struct {
+					Node struct {
+						ID string `json:"id"`
+					} `json:"node"`
+				} `json:"edges"`
+			} `json:"linearIssues"`
+		} `json:"node"`
+	}
+
+	err := owner.Execute(
+		query,
+		map[string]any{
+			"id":     owner.GetOrganizationID().String(),
+			"teamId": "team-id",
+		},
+		&result,
+	)
+	require.NoError(t, err)
+	require.NotNil(t, result.Node)
+	assert.Empty(t, result.Node.LinearProjects.Edges)
+	assert.Empty(t, result.Node.LinearIssues.Edges)
+}
+
+func TestTask_PublishToLinearWithProjectWhenNotConnected(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	taskID := factory.NewTaskWithoutInternalControl(owner).Create()
+
+	const mutation = `
+		mutation($input: PublishTaskToLinearInput!) {
+			publishTaskToLinear(input: $input) {
+				task { id }
+			}
+		}
+	`
+
+	for name, projectID := range map[string]any{
+		"project": "project-id",
+		"none":    nil,
+	} {
+		err := owner.ExecuteShouldFail(mutation, map[string]any{
+			"input": map[string]any{
+				"taskId":    taskID,
+				"teamId":    "team-id",
+				"projectId": projectID,
+			},
+		})
+		require.Error(t, err, name)
+		testutil.RequireErrorCode(t, err, "INVALID")
+	}
+}
+
 func TestTask_UnlinkExternalWhenNotLinked(t *testing.T) {
 	t.Parallel()
 
@@ -1030,6 +1122,15 @@ func TestTask_UpdateLinearSettingsWhenNotConnected(t *testing.T) {
 		},
 	})
 	testutil.RequireErrorCode(t, ownerErr, "INVALID")
+
+	projectErr := owner.ExecuteShouldFail(mutation, map[string]any{
+		"input": map[string]any{
+			"organizationId":   owner.GetOrganizationID().String(),
+			"defaultTeamId":    "team-id",
+			"defaultProjectId": "project-id",
+		},
+	})
+	testutil.RequireErrorCode(t, projectErr, "INVALID")
 
 	viewerErr := viewer.ExecuteShouldFail(mutation, map[string]any{
 		"input": map[string]any{

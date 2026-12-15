@@ -55,5 +55,3 @@ ALTER TABLE tasks DROP CONSTRAINT fk_tasks_mitigation_id;
 ALTER TABLE tasks
     ADD CONSTRAINT tasks_internal_control_id_fkey
     FOREIGN KEY (internal_control_id) REFERENCES internal_controls(id) ON DELETE SET NULL;
-
--- TODO: drop tasks.internal_control_id in a later commit, once nothing reads it.

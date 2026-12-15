@@ -49,10 +49,6 @@ type (
 	}
 )
 
-const (
-	ipLocationBlocksStagingTable = "common_ip_location_blocks_staging"
-)
-
 func (s *ipLocationCopySource) Next() bool {
 	return s.source.Next()
 }
@@ -124,85 +120,4 @@ func IsIPLocationBlocksPopulated(ctx context.Context, conn pg.Querier) (bool, er
 	}
 
 	return populated, nil
-}
-
-func CreateIPLocationBlocksStaging(ctx context.Context, conn pg.Querier) error {
-	q := `
-DROP TABLE IF EXISTS common_ip_location_blocks_staging;
-
-CREATE TABLE common_ip_location_blocks_staging
-	(LIKE common_ip_location_blocks INCLUDING DEFAULTS INCLUDING CONSTRAINTS);
-`
-
-	if _, err := conn.Exec(ctx, q); err != nil {
-		return fmt.Errorf("cannot create IP location blocks staging table: %w", err)
-	}
-
-	return nil
-}
-
-func CopyIPLocationBlocksStaging(
-	ctx context.Context,
-	conn pg.Querier,
-	source IPLocationBlockSource,
-) (int64, error) {
-	count, err := conn.CopyFrom(
-		ctx,
-		pgx.Identifier{ipLocationBlocksStagingTable},
-		[]string{
-			"address_family",
-			"ip_start",
-			"ip_end",
-			"country_code",
-			"subdivision_code",
-		},
-		&ipLocationCopySource{source: source},
-	)
-	if err != nil {
-		return 0, fmt.Errorf("cannot copy IP location blocks to staging: %w", err)
-	}
-
-	return count, nil
-}
-
-func FinalizeIPLocationBlocksStaging(ctx context.Context, conn pg.Querier) error {
-	q := `
-CREATE UNIQUE INDEX idx_common_ip_location_blocks_staging_range
-	ON common_ip_location_blocks_staging (address_family, ip_start, ip_end);
-CREATE INDEX idx_common_ip_location_blocks_staging_lookup
-	ON common_ip_location_blocks_staging (address_family, ip_start DESC, ip_end ASC);
-ANALYZE common_ip_location_blocks_staging;
-`
-
-	if _, err := conn.Exec(ctx, q); err != nil {
-		return fmt.Errorf("cannot finalize IP location blocks staging table: %w", err)
-	}
-
-	return nil
-}
-
-func SwapIPLocationBlocksStaging(ctx context.Context, conn pg.Querier) error {
-	q := `
-DROP TABLE common_ip_location_blocks;
-ALTER TABLE common_ip_location_blocks_staging
-	RENAME TO common_ip_location_blocks;
-ALTER INDEX idx_common_ip_location_blocks_staging_range
-	RENAME TO idx_common_ip_location_blocks_range;
-ALTER INDEX idx_common_ip_location_blocks_staging_lookup
-	RENAME TO idx_common_ip_location_blocks_lookup;
-`
-
-	if _, err := conn.Exec(ctx, q); err != nil {
-		return fmt.Errorf("cannot swap IP location blocks staging table: %w", err)
-	}
-
-	return nil
-}
-
-func DropIPLocationBlocksStaging(ctx context.Context, conn pg.Querier) error {
-	if _, err := conn.Exec(ctx, "DROP TABLE IF EXISTS common_ip_location_blocks_staging"); err != nil {
-		return fmt.Errorf("cannot drop IP location blocks staging table: %w", err)
-	}
-
-	return nil
 }

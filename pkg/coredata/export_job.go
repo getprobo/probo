@@ -51,8 +51,6 @@ type (
 		CompletedAt    *time.Time      `db:"completed_at"`
 	}
 
-	ExportJobs []*ExportJob
-
 	DocumentExportArguments struct {
 		DocumentIDs    []gid.GID `json:"document_ids"`
 		WithWatermark  bool      `json:"with_watermark"`

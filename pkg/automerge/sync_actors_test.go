@@ -26,6 +26,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.probo.inc/probo/pkg/automerge/internal/sync"
 )
 
 func TestActorsFromSyncMessage_ReturnsDistinctActors(t *testing.T) {
@@ -98,4 +99,62 @@ func TestActorsFromSyncMessage_ReturnsDistinctActors(t *testing.T) {
 	assert.Len(t, seen, len(actors))
 	assert.Contains(t, seen, string(leftActor[:]))
 	assert.Contains(t, seen, string(rightActor[:]))
+}
+
+func TestChangesFromSyncMessage_DocumentChunkCarriesEveryHash(t *testing.T) {
+	t.Parallel()
+
+	left, err := New(ActorID{1})
+	require.NoError(t, err)
+
+	defer func() { _ = left.Close() }()
+
+	text, err := left.CreateText("body")
+	require.NoError(t, err)
+
+	for i := range 20 {
+		require.NoError(t, text.Splice(uint32(i), 0, "a"))
+
+		_, err = left.Commit("left", time.Unix(int64(i), 0).UTC())
+		require.NoError(t, err)
+	}
+
+	right, err := Load(mustSave(t, left), ActorID{2})
+	require.NoError(t, err)
+
+	defer func() { _ = right.Close() }()
+
+	rightText, err := right.Text("body")
+	require.NoError(t, err)
+	require.NoError(t, rightText.Splice(0, 0, "b"))
+
+	_, err = right.Commit("right", time.Unix(100, 0).UTC())
+	require.NoError(t, err)
+
+	message, err := sync.Message{
+		Version: sync.MessageVersion2,
+		Changes: [][]byte{mustSave(t, right)},
+	}.Encode()
+	require.NoError(t, err)
+
+	changes, err := ChangesFromSyncMessage(message)
+	require.NoError(t, err)
+	require.Len(t, changes, 21)
+
+	for i, change := range changes {
+		require.NotNil(t, change.Hash, "change %d", i)
+
+		known, err := right.HasHeads([]Hash{*change.Hash})
+		require.NoError(t, err)
+		assert.True(t, known, "change %d", i)
+	}
+}
+
+func mustSave(t *testing.T, document *Document) []byte {
+	t.Helper()
+
+	data, err := document.Save()
+	require.NoError(t, err)
+
+	return data
 }

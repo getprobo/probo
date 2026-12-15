@@ -42,14 +42,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CMPDomainSurfaceStatus)(nil)
 )
 
-func CMPDomainSurfaceStatuses() []CMPDomainSurfaceStatus {
-	return []CMPDomainSurfaceStatus{
-		CMPDomainSurfaceStatusUnconfirmed,
-		CMPDomainSurfaceStatusIgnored,
-		CMPDomainSurfaceStatusVendorRun,
-	}
-}
-
 func (v CMPDomainSurfaceStatus) IsValid() bool {
 	switch v {
 	case CMPDomainSurfaceStatusUnconfirmed,
@@ -96,15 +88,6 @@ var (
 	_ encoding.TextMarshaler   = CMPDomainSurfaceState("")
 	_ encoding.TextUnmarshaler = (*CMPDomainSurfaceState)(nil)
 )
-
-func CMPDomainSurfaceStates() []CMPDomainSurfaceState {
-	return []CMPDomainSurfaceState{
-		CMPDomainSurfaceStateCovered,
-		CMPDomainSurfaceStateUnconfirmed,
-		CMPDomainSurfaceStateIgnored,
-		CMPDomainSurfaceStateVendorRun,
-	}
-}
 
 func (v CMPDomainSurfaceState) IsValid() bool {
 	switch v {

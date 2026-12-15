@@ -4,6 +4,14 @@ All notable changes to the `proboctl` CLI will be documented in this file.
 
 ## Unreleased
 
+## [0.14.0] - 2026-12-11
+
+### Added
+
+- A backfill command generates downloadable ZIP bundles for existing
+  signatures so the visitor page can serve them without building them
+  on demand
+
 ## [0.13.0] - 2026-09-16
 
 ### Removed

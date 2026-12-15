@@ -57,7 +57,7 @@ const taskAsanaFieldQuery = graphql`
     node(id: $organizationId) {
       __typename
       ... on Organization {
-        connectors(filter: { providers: [ASANA] }) {
+        connectors(filter: { providers: [ASANA] }) @required(action: THROW) {
           id
         }
       }

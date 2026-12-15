@@ -55,6 +55,7 @@
       "recentUpdates": "最新のアップデート"
     },
     "compliance": {
+      "inProgress": "進行中",
       "viewDocuments": "ドキュメントを表示"
     },
     "recentUpdates": {

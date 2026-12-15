@@ -9,10 +9,6 @@ inputs:
     description: "Set up Node.js and install dependencies"
     required: false
     default: "true"
-  go-cache-key-prefix:
-    description: "Prefix for the Go cache key so parallel jobs do not share a blob"
-    required: false
-    default: "${{ github.workflow }}-${{ github.job }}"
 runs:
   using: "composite"
   steps:
@@ -20,7 +16,6 @@ runs:
       uses: "$/.github/actions/setup-go"
       with:
         go-version: "1.27.4"
-        cache-key-prefix: "${{ inputs.go-cache-key-prefix }}"
     - if: inputs.go == 'true'
       shell: bash
       run: go mod download

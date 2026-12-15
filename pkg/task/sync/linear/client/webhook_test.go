@@ -93,3 +93,35 @@ func TestParseEnvelopeIssueData(t *testing.T) {
 	assert.False(t, data.Has("description"))
 	assert.False(t, data.Has("assignee"))
 }
+
+func TestIssueWebhookData_ProjectIdentifier(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		data string
+		want string
+	}{
+		{name: "project id field", data: `{"id":"i","team":{"id":"t"},"projectId":"p1"}`, want: "p1"},
+		{name: "nested project", data: `{"id":"i","team":{"id":"t"},"project":{"id":"p2"}}`, want: "p2"},
+		{name: "project id wins", data: `{"id":"i","projectId":"p1","project":{"id":"p2"}}`, want: "p1"},
+		{name: "no project", data: `{"id":"i","team":{"id":"t"},"projectId":null,"project":null}`, want: ""},
+		{name: "absent", data: `{"id":"i","team":{"id":"t"}}`, want: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			envelope := &WebhookEnvelope{Type: "Issue", Data: []byte(tt.data)}
+
+			data, err := envelope.IssueData()
+			require.NoError(t, err)
+			assert.Equal(t, tt.want, data.ProjectIdentifier())
+		})
+	}
+
+	var missing *IssueWebhookData
+
+	assert.Empty(t, missing.ProjectIdentifier())
+}

@@ -256,6 +256,23 @@ func apiKeyConnectorSettings(input types.CreateAPIKeyConnectorInput) (json.RawMe
 		return json.Marshal(&coredata.NewRelicConnectorSettings{
 			Region: strings.ToLower(strings.TrimSpace(*input.NewRelicRegion)),
 		})
+	case coredata.ConnectorProviderElevenLabs:
+		// Optional: no region is elevenlabs.io, as for every connector created
+		// before the setting existed.
+		if input.ElevenLabsRegion == nil {
+			return nil, nil
+		}
+
+		region := strings.ToLower(strings.TrimSpace(*input.ElevenLabsRegion))
+		if region == "" {
+			return nil, nil
+		}
+
+		if _, err := drivers.ElevenLabsBaseURL(region); err != nil {
+			return nil, fmt.Errorf("cannot create elevenlabs connector: elevenLabsRegion must be eu, in or sg")
+		}
+
+		return json.Marshal(&coredata.ElevenLabsConnectorSettings{Region: region})
 	case coredata.ConnectorProviderTwingate:
 		if input.TwingateNetwork == nil || *input.TwingateNetwork == "" {
 			return nil, fmt.Errorf("cannot create twingate connector: twingateNetwork is required")

@@ -91,7 +91,7 @@ const risksQuery = graphql`
   query CreateScenarioInDiagramDialogRisksQuery($organizationId: ID!) {
     node(id: $organizationId) {
       ... on Organization {
-        risks(first: 100) {
+        risks(first: 100) @required(action: THROW) {
           edges { node { id name } }
         }
       }

@@ -50,9 +50,9 @@ const PAGE_SIZE = 50;
 const connectorAccountListContentFragment = graphql`
   fragment ConnectorAccountListContent_connector on Connector {
     id
-    canReconnect
+    canReconnect @required(action: THROW)
     connectionStatus
-    providerOrganizations {
+    providerOrganizations @required(action: THROW) {
       status
     }
     ...ConnectorAccountListContent_accounts
@@ -72,8 +72,8 @@ const connectorAccountListContentAccountsFragment = graphql`
       first: $first
       after: $after
       orderBy: { direction: ASC, field: CREATED_AT }
-    ) @connection(key: "ConnectorAccountList_accounts", filters: []) {
-      totalCount
+    ) @connection(key: "ConnectorAccountList_accounts", filters: []) @required(action: THROW) {
+      totalCount @required(action: THROW)
       edges {
         node {
           id

@@ -23,7 +23,7 @@ import type { DocHandle } from "@automerge/prosemirror";
 import { pmDocFromSpans } from "@automerge/prosemirror";
 import { getSchema } from "@tiptap/core";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import { EditorState, type Plugin, TextSelection, type Transaction } from "@tiptap/pm/state";
+import { EditorState, NodeSelection, type Plugin, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { addRowAfter, CellSelection } from "@tiptap/pm/tables";
 import type { EditorView } from "@tiptap/pm/view";
 import { describe, expect, it } from "vitest";
@@ -45,6 +45,7 @@ import {
   suggestDeleteColumn,
   suggestDeleteRow,
   suggestDeleteTable,
+  suggestInsertCodeBlock,
   suggestInsertColumn,
   suggestInsertRow,
   suggestInsertTable,
@@ -194,6 +195,16 @@ describe("tracked table columns", () => {
 });
 
 describe("tracked tables", () => {
+  it("inserts a whole table after a selected block", () => {
+    const base = stateFor({ type: "doc", content: [paragraphJSON("Scope"), paragraphJSON("Next")] });
+    const state = base.apply(base.tr.setSelection(NodeSelection.create(base.doc, 0)));
+    const next = state.apply(suggestInsertTable(state, id, 2, 2, true)!);
+
+    expect(next.doc.child(0).textContent).toBe("Scope");
+    expect(next.doc.child(1).type.name).toBe("table");
+    expect(next.doc.child(2).textContent).toBe("Next");
+  });
+
   it("inserts a whole table after the current block", () => {
     const state = stateFor({ type: "doc", content: [paragraphJSON("Scope")] }, 2);
     const next = state.apply(suggestInsertTable(state, id, 2, 2, true)!);
@@ -205,6 +216,38 @@ describe("tracked tables", () => {
       expect(structuralSuggestionSplit(node)).toEqual({ id, kind: "insertion" });
       return true;
     });
+  });
+
+  it("inserts an empty diagram after the current block", () => {
+    const state = stateFor({ type: "doc", content: [paragraphJSON("Scope"), paragraphJSON("Next")] }, 2);
+    const next = state.apply(suggestInsertCodeBlock(state, id, "mermaid")!);
+
+    expect(next.doc.childCount).toBe(3);
+    expect(next.doc.child(0).textContent).toBe("Scope");
+    const diagram = next.doc.child(1);
+    expect(diagram.type.name).toBe("codeBlock");
+    expect(diagram.attrs.language).toBe("mermaid");
+    expect(diagram.textContent).toBe("");
+    expect(structuralSuggestionSplit(diagram)).toEqual({ id, kind: "insertion" });
+    expect(next.doc.child(2).textContent).toBe("Next");
+    expect(next.selection.$from.parent).toBe(diagram);
+  });
+
+  it("drops an empty suggested diagram on discard", () => {
+    const content = { type: "doc", content: [paragraphJSON("Scope"), paragraphJSON("Next")] };
+    const editor = editorFor(content);
+    editor.apply(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, 2)));
+    editor.apply(suggestInsertCodeBlock(editor.state, id, "mermaid")!);
+    expect(editor.state.doc.childCount).toBe(3);
+
+    discardSuggestionId(editor, id);
+    expect(editor.state.doc.childCount).toBe(2);
+    let hasCodeBlock = false;
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === "codeBlock") hasCodeBlock = true;
+    });
+    expect(hasCodeBlock).toBe(false);
+    expect(editor.state.doc.toJSON()).toEqual(stateFor(content).doc.toJSON());
   });
 
   it("redlines a whole table", () => {
@@ -289,7 +332,7 @@ describe("suggesting safety net", () => {
     const editor = editorFor(permissions);
     editor.controller.suggestionId = null;
     let requested = 0;
-    editor.controller.onNeedId = () => {
+    editor.controller.onStartSuggesting = () => {
       requested += 1;
       return Promise.resolve(null);
     };
@@ -608,11 +651,11 @@ function controllerFor(onBlocked?: () => void): SuggestingController {
     suggestionId: null,
     pending: null,
     request: null,
-    onNeedId: () => {
+    onStartSuggesting: () => {
       controller.suggestionId = "local:1";
       return Promise.resolve("local:1");
     },
-    onBurstFinished: () => {},
+    onSuggestionDone: () => {},
     onOpenSuggestion: () => {},
     onBlocked,
   };

@@ -40,13 +40,6 @@ var (
 	_ encoding.TextUnmarshaler = (*EvidenceType)(nil)
 )
 
-func EvidenceTypes() []EvidenceType {
-	return []EvidenceType{
-		EvidenceTypeFile,
-		EvidenceTypeLink,
-	}
-}
-
 func (v EvidenceType) IsValid() bool {
 	switch v {
 	case

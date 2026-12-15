@@ -66,8 +66,8 @@ export const riskAnalysisDetailLayoutQuery = graphql`
         createdAt
         document {
           id
-          defaultApprovers {
-            id
+          defaultApprovers @required(action: THROW) {
+            ...PublishListDialog_approver
           }
         }
         canPublish: permission(action: "risk-management:risk-analysis:publish")
@@ -132,7 +132,7 @@ export default function RiskAnalysisDetailLayout({ queryRef }: RiskAnalysisDetai
         {ra.canPublish && (
           <PublishRiskAnalysisDialog
             riskAnalysisId={ra.id}
-            defaultApproverIds={ra.document?.defaultApprovers?.map(approver => approver.id) ?? []}
+            defaultApprovers={ra.document?.defaultApprovers ?? []}
             onPublished={(documentId) => {
               void navigate(
                 `/organizations/${organizationId}/governance/documents/${documentId}`,
@@ -187,8 +187,8 @@ export default function RiskAnalysisDetailLayout({ queryRef }: RiskAnalysisDetai
       </Card>
 
       <Tabs>
-        <TabLink to={`${baseTabUrl}/treatment-plans`}>
-          {t("riskAnalysisDetailPage.tabs.treatmentPlans")}
+        <TabLink to={`${baseTabUrl}/mitigations`}>
+          {t("riskAnalysisDetailPage.tabs.mitigations")}
         </TabLink>
         <TabLink to={`${baseTabUrl}/diagrams`}>
           {t("riskAnalysisDetailPage.tabs.diagrams")}

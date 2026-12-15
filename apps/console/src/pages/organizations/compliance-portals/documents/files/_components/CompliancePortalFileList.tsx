@@ -35,7 +35,7 @@ const compliancePortalFragment = graphql`
   fragment CompliancePortalFileList_compliancePortalFragment on CompliancePortal {
     ...CompliancePortalFileListItem_compliancePortalFragment
     compliancePortalFiles: compliancePortalFiles(first: 100)
-      @connection(key: "CompliancePortalFileList_compliancePortalFiles") {
+      @connection(key: "CompliancePortalFileList_compliancePortalFiles") @required(action: THROW) {
       __id
       edges {
         node {

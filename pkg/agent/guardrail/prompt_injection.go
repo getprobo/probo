@@ -23,6 +23,7 @@ package guardrail
 import (
 	"context"
 	_ "embed"
+	"slices"
 	"strings"
 
 	"go.gearno.de/kit/log"
@@ -35,11 +36,19 @@ var promptInjectionClassifierPrompt string
 
 type PromptInjectionGuardrail struct {
 	client *llm.Client
+	model  string
 	logger *log.Logger
 }
 
-func NewPromptInjectionGuardrail(client *llm.Client, logger *log.Logger) *PromptInjectionGuardrail {
-	return &PromptInjectionGuardrail{client: client, logger: logger}
+// NewPromptInjectionGuardrail classifies new user messages with model,
+// which client's provider must serve: a failed call lets every message
+// through. It panics on an empty model, which would fail every call.
+func NewPromptInjectionGuardrail(client *llm.Client, model string, logger *log.Logger) *PromptInjectionGuardrail {
+	if model == "" {
+		panic("guardrail: prompt injection guardrail needs a model")
+	}
+
+	return &PromptInjectionGuardrail{client: client, model: model, logger: logger}
 }
 
 func (g *PromptInjectionGuardrail) Name() string {
@@ -51,13 +60,19 @@ func (g *PromptInjectionGuardrail) Check(ctx context.Context, messages []llm.Mes
 		return &agent.GuardrailResult{Tripwire: false}, nil
 	}
 
-	// Only classify the last user message.
-	lastMessage := messages[len(messages)-1]
-	if lastMessage.Role != llm.RoleUser {
-		return &agent.GuardrailResult{Tripwire: false}, nil
+	// Classify the user messages since the model's last turn: the new
+	// ones, of which a resumed run may add several.
+	var texts []string
+
+	for i := len(messages) - 1; i >= 0 && messages[i].Role != llm.RoleAssistant && messages[i].Role != llm.RoleTool; i-- {
+		if text := messages[i].Text(); messages[i].Role == llm.RoleUser && text != "" {
+			texts = append(texts, text)
+		}
 	}
 
-	userText := lastMessage.Text()
+	slices.Reverse(texts)
+
+	userText := strings.Join(texts, "\n\n")
 	if userText == "" {
 		return &agent.GuardrailResult{Tripwire: false}, nil
 	}
@@ -65,7 +80,7 @@ func (g *PromptInjectionGuardrail) Check(ctx context.Context, messages []llm.Mes
 	resp, err := g.client.ChatCompletion(
 		ctx,
 		&llm.ChatCompletionRequest{
-			Model: "gpt-4o-mini",
+			Model: g.model,
 			Messages: []llm.Message{
 				{
 					Role:  llm.RoleSystem,
@@ -76,8 +91,10 @@ func (g *PromptInjectionGuardrail) Check(ctx context.Context, messages []llm.Mes
 					Parts: []llm.Part{llm.TextPart{Text: userText}},
 				},
 			},
-			MaxTokens:   new(16),
-			Temperature: new(0.0),
+			// Reasoning tokens count against MaxTokens, so the budget
+			// leaves room for them before the one-word answer.
+			MaxTokens: new(4096),
+			Effort:    llm.EffortLow,
 		},
 	)
 	if err != nil {
@@ -87,13 +104,23 @@ func (g *PromptInjectionGuardrail) Check(ctx context.Context, messages []llm.Mes
 		g.logger.WarnCtx(
 			ctx,
 			"prompt injection classifier failed, allowing message through",
-			log.Error(err),
+			llm.ErrorAttr(ctx, err),
 		)
 
 		return &agent.GuardrailResult{Tripwire: false}, nil
 	}
 
 	responseText := strings.TrimSpace(resp.Message.Text())
+	if responseText == "" {
+		g.logger.WarnCtx(
+			ctx,
+			"prompt injection classifier gave no answer, allowing message through",
+			log.String("finish_reason", string(resp.FinishReason)),
+		)
+
+		return &agent.GuardrailResult{Tripwire: false}, nil
+	}
+
 	if strings.EqualFold(responseText, "UNSAFE") {
 		return &agent.GuardrailResult{
 			Tripwire: true,

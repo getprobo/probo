@@ -40,7 +40,9 @@ jobs:
       contents: "read"
     steps:
       - uses: "actions/checkout@v7.0.1"
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
+        with:
+          remote_cache: "go"
       - uses: "$/.github/actions/setup"
       - run: "make test-automerge"
         env:

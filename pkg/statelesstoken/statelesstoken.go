@@ -60,10 +60,6 @@ type (
 	}
 )
 
-var (
-	DefaultExpirationTime = 1 * time.Hour
-)
-
 // Error implementations
 func (e ErrInvalidToken) Error() string {
 	return e.message

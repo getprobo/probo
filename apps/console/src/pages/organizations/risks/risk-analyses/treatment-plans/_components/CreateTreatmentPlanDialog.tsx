@@ -49,11 +49,11 @@ import { TreatmentPlanDialogFields } from "./TreatmentPlanDialogFields";
 
 const createMutation = graphql`
   mutation CreateTreatmentPlanDialogCreateMutation(
-    $input: CreateTreatmentPlanInput!
+    $input: CreateMitigationInput!
     $connections: [ID!]!
   ) {
-    createTreatmentPlan(input: $input) {
-      treatmentPlanEdge @prependEdge(connections: $connections) {
+    createMitigation(input: $input) {
+      mitigationEdge @prependEdge(connections: $connections) {
         node {
           id
           inherentLikelihood
@@ -173,7 +173,7 @@ export function CreateTreatmentPlanDialog({
     if (!data.riskId) {
       setError("riskId", {
         type: "required",
-        message: t("createTreatmentPlanDialog.validation.riskRequired"),
+        message: t("createMitigationDialog.validation.riskRequired"),
       });
       return;
     }
@@ -181,7 +181,7 @@ export function CreateTreatmentPlanDialog({
     if (!data.ownerId) {
       setError("ownerId", {
         type: "required",
-        message: t("createTreatmentPlanDialog.validation.ownerRequired"),
+        message: t("createMitigationDialog.validation.ownerRequired"),
       });
       return;
     }
@@ -227,14 +227,14 @@ export function CreateTreatmentPlanDialog({
       ref={dialogRef}
       trigger={children ?? (
         <Button icon={IconPlusLarge} variant="secondary">
-          {t("createTreatmentPlanDialog.actions.add")}
+          {t("createMitigationDialog.actions.add")}
         </Button>
       )}
       title={(
         <Breadcrumb
           items={[
-            t("createTreatmentPlanDialog.breadcrumb.treatmentPlans"),
-            t("createTreatmentPlanDialog.breadcrumb.new"),
+            t("createMitigationDialog.breadcrumb.mitigations"),
+            t("createMitigationDialog.breadcrumb.new"),
           ]}
         />
       )}
@@ -251,7 +251,7 @@ export function CreateTreatmentPlanDialog({
       <form onSubmit={e => void handleSubmit(onSubmit)(e)}>
         <TreatmentPlanDialogFields
           control={control}
-          copy="createTreatmentPlanDialog"
+          copy="createMitigationDialog"
           disabled={prefillPending}
           matrixSize={matrixSize}
         >
@@ -262,14 +262,14 @@ export function CreateTreatmentPlanDialog({
                   fallback={(
                     <Field
                       disabled
-                      help={t("createTreatmentPlanDialog.hint")}
-                      label={t("createTreatmentPlanDialog.fields.risk")}
+                      help={t("createMitigationDialog.hint")}
+                      label={t("createMitigationDialog.fields.risk")}
                       name="riskId"
                     >
                       <Combobox
                         disabled
                         onSearch={() => {}}
-                        placeholder={t("createTreatmentPlanDialog.placeholders.risk")}
+                        placeholder={t("createMitigationDialog.placeholders.risk")}
                       >
                         <div />
                       </Combobox>
@@ -290,7 +290,7 @@ export function CreateTreatmentPlanDialog({
         </TreatmentPlanDialogFields>
         <DialogFooter>
           <Button type="submit" disabled={isCreating || prefillPending}>
-            {t("createTreatmentPlanDialog.actions.create")}
+            {t("createMitigationDialog.actions.create")}
           </Button>
         </DialogFooter>
       </form>

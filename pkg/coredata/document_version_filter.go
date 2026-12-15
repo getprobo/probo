@@ -41,13 +41,6 @@ var (
 	_ encoding.TextUnmarshaler = (*EmployeeFilterMode)(nil)
 )
 
-func EmployeeFilterModes() []EmployeeFilterMode {
-	return []EmployeeFilterMode{
-		EmployeeFilterModeSignature,
-		EmployeeFilterModeApproval,
-	}
-}
-
 func (v EmployeeFilterMode) IsValid() bool {
 	switch v {
 	case

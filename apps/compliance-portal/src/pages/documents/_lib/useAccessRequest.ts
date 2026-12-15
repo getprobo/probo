@@ -28,6 +28,7 @@ import {
   REQUEST_FILE_PARAM,
   REQUEST_REPORT_PARAM,
 } from "#/lib/auth/continueUrl";
+import { useNdaPrompt } from "#/lib/auth/useNdaPrompt";
 import { useMutation } from "#/lib/relay/useMutation";
 
 import type { useAccessRequestDocumentMutation } from "./__generated__/useAccessRequestDocumentMutation.graphql";
@@ -55,6 +56,12 @@ const documentMutation = graphql`
       compliancePortal {
         id
         viewerHasRequestedAccess
+        nonDisclosureAgreement {
+          viewerSignature {
+            id
+            status
+          }
+        }
       }
     }
   }
@@ -65,7 +72,7 @@ const reportMutation = graphql`
     requestReportAccess(input: $input) {
       audit {
         id
-        reportFile {
+        reportFiles {
           id
           access {
             id
@@ -76,6 +83,12 @@ const reportMutation = graphql`
       compliancePortal {
         id
         viewerHasRequestedAccess
+        nonDisclosureAgreement {
+          viewerSignature {
+            id
+            status
+          }
+        }
       }
     }
   }
@@ -94,6 +107,12 @@ const fileMutation = graphql`
       compliancePortal {
         id
         viewerHasRequestedAccess
+        nonDisclosureAgreement {
+          viewerSignature {
+            id
+            status
+          }
+        }
       }
     }
   }
@@ -112,6 +131,7 @@ function useAccessRequestFeedback() {
 
 export function useRequestDocumentAccess(id: string): AccessRequest {
   const feedback = useAccessRequestFeedback();
+  const promptNda = useNdaPrompt();
   const [mutate, isRequesting] = useMutation<useAccessRequestDocumentMutation>(
     documentMutation,
     feedback,
@@ -121,14 +141,15 @@ export function useRequestDocumentAccess(id: string): AccessRequest {
     void mutate(
       { variables: { input: { documentId: id } } },
       { continueUrl: buildRequestAccessContinueUrl(REQUEST_DOCUMENT_PARAM, id) },
-    ).catch(() => {});
-  }, [mutate, id]);
+    ).then(response => promptNda(response.requestDocumentAccess.compliancePortal)).catch(() => {});
+  }, [mutate, promptNda, id]);
 
   return { requestAccess, isRequesting };
 }
 
 export function useRequestReportAccess(id: string): AccessRequest {
   const feedback = useAccessRequestFeedback();
+  const promptNda = useNdaPrompt();
   const [mutate, isRequesting] = useMutation<useAccessRequestReportMutation>(
     reportMutation,
     feedback,
@@ -138,14 +159,15 @@ export function useRequestReportAccess(id: string): AccessRequest {
     void mutate(
       { variables: { input: { reportId: id } } },
       { continueUrl: buildRequestAccessContinueUrl(REQUEST_REPORT_PARAM, id) },
-    ).catch(() => {});
-  }, [mutate, id]);
+    ).then(response => promptNda(response.requestReportAccess.compliancePortal)).catch(() => {});
+  }, [mutate, promptNda, id]);
 
   return { requestAccess, isRequesting };
 }
 
 export function useRequestFileAccess(id: string): AccessRequest {
   const feedback = useAccessRequestFeedback();
+  const promptNda = useNdaPrompt();
   const [mutate, isRequesting] = useMutation<useAccessRequestFileMutation>(
     fileMutation,
     feedback,
@@ -155,8 +177,8 @@ export function useRequestFileAccess(id: string): AccessRequest {
     void mutate(
       { variables: { input: { compliancePortalFileId: id } } },
       { continueUrl: buildRequestAccessContinueUrl(REQUEST_FILE_PARAM, id) },
-    ).catch(() => {});
-  }, [mutate, id]);
+    ).then(response => promptNda(response.requestCompliancePortalFileAccess.compliancePortal)).catch(() => {});
+  }, [mutate, promptNda, id]);
 
   return { requestAccess, isRequesting };
 }

@@ -74,13 +74,6 @@ var (
 	_ encoding.TextUnmarshaler = (*BotMessagePurpose)(nil)
 )
 
-func BotMessagePurposes() []BotMessagePurpose {
-	return []BotMessagePurpose{
-		BotMessagePurposePost,
-		BotMessagePurposeUpdate,
-	}
-}
-
 func (v BotMessagePurpose) IsValid() bool {
 	switch v {
 	case BotMessagePurposePost, BotMessagePurposeUpdate:

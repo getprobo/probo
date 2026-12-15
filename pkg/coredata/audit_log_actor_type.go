@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*AuditLogActorType)(nil)
 )
 
-func AuditLogActorTypes() []AuditLogActorType {
-	return []AuditLogActorType{
-		AuditLogActorTypeUser,
-		AuditLogActorTypeAPIKey,
-		AuditLogActorTypeSystem,
-	}
-}
-
 func (v AuditLogActorType) IsValid() bool {
 	switch v {
 	case

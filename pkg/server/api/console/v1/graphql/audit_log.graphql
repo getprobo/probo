@@ -91,7 +91,7 @@ type AuditLogEntryConnection
     ) {
     edges: [AuditLogEntryEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type AuditLogEntryEdge {

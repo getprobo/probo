@@ -23,6 +23,10 @@ import * as createOp from './create.operation';
 import * as deleteOp from './delete.operation';
 import * as getOp from './get.operation';
 import * as getAllOp from './getAll.operation';
+import * as linkFindingOp from './linkFinding.operation';
+import * as linkTaskOp from './linkTask.operation';
+import * as unlinkFindingOp from './unlinkFinding.operation';
+import * as unlinkTaskOp from './unlinkTask.operation';
 import * as updateOp from './update.operation';
 
 export const description: INodeProperties[] = [
@@ -62,6 +66,30 @@ export const description: INodeProperties[] = [
 				action: 'Get many treatment plans',
 			},
 			{
+				name: 'Link Finding',
+				value: 'linkFinding',
+				description: 'Link a finding to a treatment plan',
+				action: 'Link a finding to a treatment plan',
+			},
+			{
+				name: 'Link Task',
+				value: 'linkTask',
+				description: 'Link a task to a treatment plan',
+				action: 'Link a task to a treatment plan',
+			},
+			{
+				name: 'Unlink Finding',
+				value: 'unlinkFinding',
+				description: 'Unlink a finding from a treatment plan',
+				action: 'Unlink a finding from a treatment plan',
+			},
+			{
+				name: 'Unlink Task',
+				value: 'unlinkTask',
+				description: 'Unlink a task from a treatment plan',
+				action: 'Unlink a task from a treatment plan',
+			},
+			{
 				name: 'Update',
 				value: 'update',
 				description: 'Update a treatment plan',
@@ -74,6 +102,10 @@ export const description: INodeProperties[] = [
 	...deleteOp.description,
 	...getOp.description,
 	...getAllOp.description,
+	...linkFindingOp.description,
+	...linkTaskOp.description,
+	...unlinkFindingOp.description,
+	...unlinkTaskOp.description,
 	...updateOp.description,
 ];
 
@@ -82,5 +114,9 @@ export {
 	deleteOp as delete,
 	getOp as get,
 	getAllOp as getAll,
+	linkFindingOp as linkFinding,
+	linkTaskOp as linkTask,
+	unlinkFindingOp as unlinkFinding,
+	unlinkTaskOp as unlinkTask,
 	updateOp as update,
 };

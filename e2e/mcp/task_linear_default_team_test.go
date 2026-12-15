@@ -24,6 +24,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"go.probo.inc/probo/e2e/internal/factory"
 	"go.probo.inc/probo/e2e/internal/testutil"
 )
 
@@ -43,9 +44,36 @@ func TestMCP_UpdateLinearSettings_WhenNotConnected(t *testing.T) {
 	})
 	assert.Contains(t, msg, "linear connector is not connected")
 
+	msg = ownerMC.CallToolExpectToolError("updateLinearSettings", map[string]any{
+		"organization_id":    orgID,
+		"default_team_id":    "team-id",
+		"default_project_id": "project-id",
+	})
+	assert.Contains(t, msg, "linear connector is not connected")
+
 	denied := viewerMC.CallToolExpectToolError("updateLinearSettings", map[string]any{
 		"organization_id": orgID,
 		"issue_import":    "INACTIVE",
 	})
 	assert.Contains(t, denied, "permission denied")
+}
+
+func TestMCP_PublishTaskToLinear_WithProjectWhenNotConnected(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	ownerMC := testutil.NewMCPClient(t, owner)
+	taskID := factory.NewTaskWithoutInternalControl(owner).Create()
+
+	for name, projectID := range map[string]any{
+		"project": "project-id",
+		"none":    nil,
+	} {
+		msg := ownerMC.CallToolExpectToolError("publishTaskToLinear", map[string]any{
+			"task_id":    taskID,
+			"team_id":    "team-id",
+			"project_id": projectID,
+		})
+		assert.Contains(t, msg, "linear connector is not connected", name)
+	}
 }

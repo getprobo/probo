@@ -134,7 +134,7 @@ const devicesPageFragment = graphql`
     platforms: { type: "[DevicePlatform!]", defaultValue: null }
     agentVersions: { type: "[String!]", defaultValue: null }
   ) {
-    deviceAgentVersions
+    deviceAgentVersions @required(action: THROW)
     devices(
       first: $first
       after: $after
@@ -148,9 +148,9 @@ const devicesPageFragment = graphql`
         platforms: $platforms
         agentVersions: $agentVersions
       }
-    ) @connection(key: "DevicesPage_devices", filters: ["filter"]) {
+    ) @connection(key: "DevicesPage_devices", filters: ["filter"]) @required(action: THROW) {
       __id
-      totalCount
+      totalCount @required(action: THROW)
       edges {
         node {
           id
@@ -418,7 +418,7 @@ export function DevicesPage({ queryRef }: DevicesPageProps) {
       <div className={results()}>
         <div className={views()}>
           <SegmentedControl
-            size={1}
+            size={2}
             value={view}
             aria-label={t("devices.views.ariaLabel")}
             onValueChange={(value) => {

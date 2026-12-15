@@ -37,12 +37,6 @@ var (
 	_ encoding.TextUnmarshaler = (*OAuth2CodeChallengeMethod)(nil)
 )
 
-func OAuth2CodeChallengeMethods() []OAuth2CodeChallengeMethod {
-	return []OAuth2CodeChallengeMethod{
-		OAuth2CodeChallengeMethodS256,
-	}
-}
-
 func (v OAuth2CodeChallengeMethod) IsValid() bool {
 	switch v {
 	case

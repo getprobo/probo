@@ -45,7 +45,7 @@ export type TreatmentPlanDialogValues = {
   residualImpact: string;
 };
 
-type CopyNamespace = "createTreatmentPlanDialog" | "updateTreatmentPlanDialog";
+type CopyNamespace = "createMitigationDialog" | "updateMitigationDialog";
 
 interface TreatmentPlanDialogFieldsProps<
   TFieldValues extends FieldValues & TreatmentPlanDialogValues,

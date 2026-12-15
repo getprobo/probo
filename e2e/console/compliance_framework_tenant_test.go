@@ -53,6 +53,7 @@ func TestComplianceFramework_TenantIsolation(t *testing.T) {
 		"input": map[string]any{
 			"compliancePortalId": org1CompliancePortalID,
 			"frameworkId":        org2FrameworkID,
+			"status":             "COMPLIANT",
 		},
 	})
 	require.Error(t, err, "must not accept a frameworkId belonging to another organization")

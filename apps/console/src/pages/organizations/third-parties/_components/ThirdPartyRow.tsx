@@ -48,7 +48,7 @@ const thirdPartyRowFragment = graphql`
     riskAssessments(
       first: 1
       orderBy: { direction: DESC, field: CREATED_AT }
-    ) {
+    ) @required(action: THROW) {
       edges {
         node {
           createdAt

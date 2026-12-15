@@ -20,7 +20,7 @@
 
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { proboApiRequest } from '../../GenericFunctions';
-import { organizationLocator, personLocator } from '../../locators';
+import { organizationLocator } from '../../locators';
 
 export const description: INodeProperties[] = [
 	organizationLocator({
@@ -66,10 +66,6 @@ export const description: INodeProperties[] = [
 				default: '',
 				description: 'The comment content as a ProseMirror document JSON string. An image node sets fileId from an attachment upload. A file node sets fileId, fileName, mimeType, and size',
 			},
-			personLocator({
-				displayName: 'Owner',
-				required: false,
-			}),
 		],
 	},
 ];
@@ -81,7 +77,6 @@ export async function execute(
 	const commentId = this.getNodeParameter('commentId', itemIndex) as string;
 	const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as {
 		content?: string;
-		ownerId?: string;
 	};
 
 	const query = `
@@ -108,10 +103,6 @@ export async function execute(
 			? null
 			: additionalFields.content;
 	}
-	if (this.getNodeParameter('additionalFields.ownerId', itemIndex, '', { extractValue: true }) as string) {
-		input.ownerId = this.getNodeParameter('additionalFields.ownerId', itemIndex, '', { extractValue: true }) as string;
-	}
-
 	const responseData = await proboApiRequest.call(this, query, { input });
 
 	return {

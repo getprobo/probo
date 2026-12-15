@@ -253,6 +253,202 @@ func TestLoadResources_SkipsReportAndFileFromOtherPortal(t *testing.T) {
 	assert.NotEqual(t, skippedFileID.String(), files[0].ID)
 }
 
+func TestLoadResources_GroupsReportFilesByAudit(t *testing.T) {
+	t.Parallel()
+
+	client := test.PGClient(t)
+	tenantID := gid.NewTenantID()
+	organizationID := gid.New(tenantID, coredata.OrganizationEntityType)
+	scope := coredata.NewScope(tenantID, gid.Nil)
+	now := time.Now()
+
+	var (
+		portalID      gid.GID
+		accessID      gid.GID
+		auditID       gid.GID
+		frameworkName = "grouped-framework"
+		reportFileIDs []gid.GID
+		identityID    gid.GID
+	)
+
+	require.NoError(
+		t,
+		client.WithTx(
+			t.Context(),
+			func(ctx context.Context, tx pg.Tx) error {
+				organization := coredata.Organization{
+					ID:        organizationID,
+					TenantID:  tenantID,
+					Name:      "group-reports-" + organizationID.String(),
+					CreatedAt: now,
+					UpdatedAt: now,
+				}
+				if err := organization.Insert(ctx, tx); err != nil {
+					return err
+				}
+
+				var err error
+
+				portalID, err = insertTestPortal(ctx, tx, scope, organizationID, "group-reports-portal")
+				if err != nil {
+					return err
+				}
+
+				emailAddress, err := mail.ParseAddr(
+					fmt.Sprintf("%s@example.com", organizationID),
+				)
+				if err != nil {
+					return err
+				}
+
+				identityID = gid.New(gid.NilTenant, coredata.IdentityEntityType)
+
+				identity := coredata.Identity{
+					ID:                   identityID,
+					EmailAddress:         emailAddress,
+					FullName:             "Group Reports",
+					EmailAddressVerified: true,
+					CreatedAt:            now,
+					UpdatedAt:            now,
+				}
+				if err := identity.Insert(ctx, tx); err != nil {
+					return err
+				}
+
+				access := coredata.CompliancePortalAccess{
+					ID:                 gid.New(tenantID, coredata.CompliancePortalAccessEntityType),
+					OrganizationID:     organizationID,
+					TenantID:           tenantID,
+					IdentityID:         identityID,
+					CompliancePortalID: portalID,
+					State:              coredata.CompliancePortalAccessStateActive,
+					CreatedAt:          now,
+					UpdatedAt:          now,
+				}
+				if err := access.Insert(ctx, tx, scope); err != nil {
+					return err
+				}
+
+				accessID = access.ID
+
+				framework := coredata.Framework{
+					ID:             gid.New(tenantID, coredata.FrameworkEntityType),
+					OrganizationID: organizationID,
+					ReferenceID:    "grouped",
+					Name:           frameworkName,
+					CreatedAt:      now,
+					UpdatedAt:      now,
+				}
+				if err := framework.Insert(ctx, tx, scope); err != nil {
+					return err
+				}
+
+				audit := coredata.Audit{
+					ID:             gid.New(tenantID, coredata.AuditEntityType),
+					OrganizationID: organizationID,
+					State:          coredata.AuditStateCompleted,
+					CreatedAt:      now,
+					UpdatedAt:      now,
+				}
+				if err := audit.Insert(ctx, tx, scope); err != nil {
+					return err
+				}
+
+				auditID = audit.ID
+
+				for i, name := range []string{"grouped-part-1", "grouped-part-2"} {
+					fileID, err := insertTestBlobFile(ctx, tx, scope, organizationID, name)
+					if err != nil {
+						return err
+					}
+
+					reportFileIDs = append(reportFileIDs, fileID)
+
+					reportLink := coredata.AuditReportFile{
+						AuditID:        audit.ID,
+						FileID:         fileID,
+						OrganizationID: organizationID,
+						CreatedAt:      now.Add(-time.Duration(i) * time.Minute),
+					}
+					if err := reportLink.Insert(ctx, tx, scope); err != nil {
+						return err
+					}
+				}
+
+				frameworkLink := coredata.AuditFramework{
+					AuditID:        audit.ID,
+					FrameworkID:    framework.ID,
+					OrganizationID: organizationID,
+					CreatedAt:      now,
+				}
+				if err := frameworkLink.Insert(ctx, tx, scope); err != nil {
+					return err
+				}
+
+				portalAudit := coredata.CompliancePortalAudit{
+					ID:                 gid.New(tenantID, coredata.CompliancePortalAuditEntityType),
+					OrganizationID:     organizationID,
+					CompliancePortalID: portalID,
+					AuditID:            audit.ID,
+					Visibility:         coredata.CompliancePortalVisibilityRestricted,
+					CreatedAt:          now,
+					UpdatedAt:          now,
+				}
+				if err := portalAudit.Upsert(ctx, tx, scope); err != nil {
+					return err
+				}
+
+				row := coredata.CompliancePortalDocumentAccess{
+					ID:                       gid.New(tenantID, coredata.CompliancePortalDocumentAccessEntityType),
+					OrganizationID:           organizationID,
+					CompliancePortalAccessID: access.ID,
+					CompliancePortalAuditID:  &portalAudit.ID,
+					Status:                   coredata.CompliancePortalDocumentAccessStatusRequested,
+					CreatedAt:                now,
+					UpdatedAt:                now,
+				}
+
+				return row.Insert(ctx, tx, scope)
+			},
+		),
+	)
+
+	t.Cleanup(
+		func() {
+			_ = client.WithTx(
+				context.Background(),
+				func(ctx context.Context, tx pg.Tx) error {
+					_ = (&coredata.Identity{ID: identityID}).Delete(ctx, tx)
+
+					return (&coredata.Organization{}).Delete(ctx, tx, organizationID)
+				},
+			)
+		},
+	)
+
+	var reports []messageReport
+
+	require.NoError(
+		t,
+		client.WithConn(
+			t.Context(),
+			func(ctx context.Context, conn pg.Querier) error {
+				var err error
+
+				_, reports, _, err = loadResources(ctx, conn, scope, portalID, accessID)
+
+				return err
+			},
+		),
+	)
+
+	require.Len(t, reports, 1)
+	assert.Equal(t, reportFileIDs[1].String(), reports[0].ID)
+	assert.Equal(t, auditID.String(), reports[0].AuditID)
+	assert.Equal(t, frameworkName, reports[0].Title)
+	assert.Equal(t, coredata.CompliancePortalDocumentAccessStatusRequested.String(), reports[0].Status)
+}
+
 func TestResolveAccessResourceIDs_MapsPortalIDsAndDropsForeignRows(t *testing.T) {
 	t.Parallel()
 
@@ -611,12 +807,21 @@ func insertTestReport(
 	audit := coredata.Audit{
 		ID:             gid.New(organizationID.TenantID(), coredata.AuditEntityType),
 		OrganizationID: organizationID,
-		ReportFileID:   &reportFileID,
 		State:          coredata.AuditStateCompleted,
 		CreatedAt:      now,
 		UpdatedAt:      now,
 	}
 	if err := audit.Insert(ctx, tx, scope); err != nil {
+		return gid.Nil, gid.Nil, err
+	}
+
+	reportLink := coredata.AuditReportFile{
+		AuditID:        audit.ID,
+		FileID:         reportFileID,
+		OrganizationID: organizationID,
+		CreatedAt:      now,
+	}
+	if err := reportLink.Insert(ctx, tx, scope); err != nil {
 		return gid.Nil, gid.Nil, err
 	}
 

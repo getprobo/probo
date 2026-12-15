@@ -33,7 +33,7 @@ const thirdPartiesCellQuery = graphql`
           first: 100
           orderBy: { direction: ASC, field: NAME }
           filter: { level: 1 }
-        ) {
+        ) @required(action: THROW) {
           edges {
             node {
               id

@@ -70,6 +70,10 @@ type (
 		Team struct {
 			ID string `json:"id"`
 		} `json:"team"`
+		ProjectID string `json:"projectId"`
+		Project   *struct {
+			ID string `json:"id"`
+		} `json:"project"`
 		Assignee        *IssueWebhookAssignee `json:"assignee"`
 		DescriptionData json.RawMessage       `json:"descriptionData"`
 		present         map[string]struct{}
@@ -156,6 +160,23 @@ func (e *WebhookEnvelope) IssueData() (*IssueWebhookData, error) {
 	data.DescriptionData = nil
 
 	return &data, nil
+}
+
+// ProjectIdentifier is empty when the issue belongs to no project.
+func (d *IssueWebhookData) ProjectIdentifier() string {
+	if d == nil {
+		return ""
+	}
+
+	if d.ProjectID != "" {
+		return d.ProjectID
+	}
+
+	if d.Project != nil {
+		return d.Project.ID
+	}
+
+	return ""
 }
 
 func (d *IssueWebhookData) Has(field string) bool {

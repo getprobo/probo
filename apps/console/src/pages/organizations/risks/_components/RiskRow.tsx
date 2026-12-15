@@ -45,7 +45,7 @@ const riskRowFragment = graphql`
     referenceId
     name
     category
-    riskAnalysisHistoryCount
+    riskAnalysisHistoryCount @required(action: THROW)
     canUpdate: permission(action: "risk-management:risk:update")
     canDelete: permission(action: "risk-management:risk:delete")
     ...FormRiskDialog_risk
@@ -118,7 +118,7 @@ export function RiskRow(props: RiskRowProps) {
     );
   };
 
-  const riskUrl = `/organizations/${organizationId}/risk-management/risks/${risk.id}/treatment-plans`;
+  const riskUrl = `/organizations/${organizationId}/risk-management/risks/${risk.id}/mitigations`;
 
   return (
     <>

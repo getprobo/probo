@@ -88,6 +88,15 @@ func TestMessageJSONRoundTrip(t *testing.T) {
 			},
 		},
 		{
+			name: "failed tool response",
+			msg: Message{
+				Role:       RoleTool,
+				ToolCallID: "call_1",
+				Parts:      []Part{TextPart{Text: "Error: not found"}},
+				IsError:    true,
+			},
+		},
+		{
 			name: "thinking with signature",
 			msg: Message{
 				Role:  RoleAssistant,
@@ -112,6 +121,33 @@ func TestMessageJSONRoundTrip(t *testing.T) {
 			name: "empty parts",
 			msg:  Message{Role: RoleAssistant},
 		},
+		{
+			name: "blocks in order",
+			msg: Message{
+				Role: RoleAssistant,
+				Parts: []Part{
+					ToolCallPart{ID: "call_0"},
+					ThinkingPart{Text: "first", Signature: "sig-1", Provider: "anthropic"},
+					ToolCallPart{ID: "call_1"},
+					ThinkingPart{Signature: "encrypted", Provider: "anthropic", Redacted: true},
+					TextPart{Text: "answer"},
+					ToolCallPart{ID: "call_2"},
+				},
+				ToolCalls: []ToolCall{
+					{ID: "call_0", Function: FunctionCall{Name: "search", Arguments: `{}`}},
+					{ID: "call_1", Function: FunctionCall{Name: "fetch", Arguments: `{}`}},
+					{ID: "call_2", Function: FunctionCall{Name: "read", Arguments: `{}`}},
+				},
+			},
+		},
+		{
+			name: "only tool call markers",
+			msg: Message{
+				Role:      RoleAssistant,
+				Parts:     []Part{ToolCallPart{ID: "call_1"}},
+				ToolCalls: []ToolCall{{ID: "call_1", Function: FunctionCall{Name: "search", Arguments: `{}`}}},
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -128,4 +164,147 @@ func TestMessageJSONRoundTrip(t *testing.T) {
 			assert.Equal(t, tt.msg, got)
 		})
 	}
+}
+
+func TestMessageJSON_StoresToolCallPositions(t *testing.T) {
+	t.Parallel()
+
+	msg := Message{
+		Role: RoleAssistant,
+		Parts: []Part{
+			ThinkingPart{Text: "first", Signature: "sig", Provider: "anthropic"},
+			ToolCallPart{ID: "missing"},
+			ToolCallPart{ID: "call_1"},
+			TextPart{Text: "answer"},
+		},
+		ToolCalls: []ToolCall{
+			{ID: "call_1", Function: FunctionCall{Name: "search", Arguments: `{}`}},
+			{ID: "call_2", Function: FunctionCall{Name: "fetch", Arguments: `{}`}},
+		},
+	}
+
+	data, err := json.Marshal(msg)
+	require.NoError(t, err)
+
+	// A reader that predates ToolCallPart ignores "position" and still
+	// loads the message: there is no "tool_call" part to reject.
+	assert.JSONEq(
+		t,
+		`{
+			"role": "assistant",
+			"parts": [
+				{"type": "thinking", "text": "first", "signature": "sig", "provider": "anthropic"},
+				{"type": "text", "text": "answer"}
+			],
+			"tool_calls": [
+				{"id": "call_1", "function": {"name": "search", "arguments": "{}"}, "position": 1},
+				{"id": "call_2", "function": {"name": "fetch", "arguments": "{}"}}
+			]
+		}`,
+		string(data),
+	)
+
+	var got Message
+	require.NoError(t, json.Unmarshal(data, &got))
+
+	// The marker without a call is gone, and the call without a marker
+	// keeps none.
+	assert.Equal(
+		t,
+		[]Part{
+			ThinkingPart{Text: "first", Signature: "sig", Provider: "anthropic"},
+			ToolCallPart{ID: "call_1"},
+			TextPart{Text: "answer"},
+		},
+		got.Parts,
+	)
+	assert.Equal(t, msg.ToolCalls, got.ToolCalls)
+}
+
+func TestMessageJSON_DropsOutOfRangePositions(t *testing.T) {
+	t.Parallel()
+
+	var got Message
+	require.NoError(
+		t,
+		json.Unmarshal(
+			[]byte(`{
+				"role": "assistant",
+				"parts": [{"type": "text", "text": "answer"}],
+				"tool_calls": [{"id": "call_1", "function": {"name": "search", "arguments": "{}"}, "position": 5}]
+			}`),
+			&got,
+		),
+	)
+
+	assert.Equal(t, []Part{TextPart{Text: "answer"}}, got.Parts)
+	require.Len(t, got.ToolCalls, 1)
+}
+
+func TestToolAnnotations_IsDestructive(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name        string
+		annotations ToolAnnotations
+		want        bool
+	}{
+		{name: "a tool that does not say is destructive", want: true},
+		{name: "a read-only tool is not", annotations: ToolAnnotations{ReadOnly: true}},
+		{name: "a write can say it is not", annotations: ToolAnnotations{Destructive: new(false)}},
+		{name: "a write can say it is", annotations: ToolAnnotations{Destructive: new(true)}, want: true},
+		{name: "read-only wins over destructive", annotations: ToolAnnotations{ReadOnly: true, Destructive: new(true)}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			assert.Equal(t, tt.want, tt.annotations.IsDestructive())
+		})
+	}
+}
+
+func TestMessageJSON_KeepsOpaquePartsInPlace(t *testing.T) {
+	t.Parallel()
+
+	msg := Message{
+		Role: RoleAssistant,
+		Parts: []Part{
+			ThinkingPart{Text: "first", Signature: "sig", Provider: "anthropic"},
+			OpaquePart{Provider: "anthropic", Raw: json.RawMessage(`{"type":"server_tool_use","id":"srvtoolu_1"}`)},
+			ToolCallPart{ID: "call_1"},
+			TextPart{Text: "answer"},
+		},
+		ToolCalls: []ToolCall{{ID: "call_1", Function: FunctionCall{Name: "search", Arguments: `{}`}}},
+	}
+
+	data, err := json.Marshal(msg)
+	require.NoError(t, err)
+	assert.JSONEq(
+		t,
+		`{
+			"role": "assistant",
+			"parts": [
+				{"type": "thinking", "text": "first", "signature": "sig", "provider": "anthropic"},
+				{"type": "opaque", "provider": "anthropic", "raw": {"type": "server_tool_use", "id": "srvtoolu_1"}},
+				{"type": "text", "text": "answer"}
+			],
+			"tool_calls": [
+				{"id": "call_1", "function": {"name": "search", "arguments": "{}"}, "position": 2}
+			]
+		}`,
+		string(data),
+	)
+
+	var got Message
+	require.NoError(t, json.Unmarshal(data, &got))
+	require.Len(t, got.Parts, 4)
+	assert.Equal(t, msg.Parts[0], got.Parts[0])
+	assert.Equal(t, msg.Parts[2:], got.Parts[2:])
+
+	opaque, ok := got.Parts[1].(OpaquePart)
+	require.True(t, ok)
+	assert.Equal(t, "anthropic", opaque.Provider)
+	assert.JSONEq(t, `{"type":"server_tool_use","id":"srvtoolu_1"}`, string(opaque.Raw))
 }

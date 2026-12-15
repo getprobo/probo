@@ -127,6 +127,11 @@ func (t *agentTool) Execute(ctx context.Context, arguments string) (ToolResult, 
 		return ToolResult{}, err
 	}
 
+	return t.toolResult(result), nil
+}
+
+// toolResult turns the sub-agent's result into the call's result.
+func (t *agentTool) toolResult(result *Result) ToolResult {
 	text := result.FinalMessage().Text()
 
 	if t.agent.outputType != nil {
@@ -139,9 +144,43 @@ func (t *agentTool) Execute(ctx context.Context, arguments string) (ToolResult, 
 			return ToolResult{
 				Content: fmt.Sprintf("Sub-agent %q returned invalid JSON. Raw output:\n%s", t.agent.name, preview),
 				IsError: true,
-			}, nil
+			}
 		}
 	}
 
-	return ToolResult{Content: text}, nil
+	return ToolResult{Content: text}
+}
+
+// resumedTool answers a call whose sub-agent run paused for approval by
+// resuming that run.
+type resumedTool struct {
+	Tool // the tool whose call paused
+
+	interrupted *InterruptedError
+	input       ResumeInput
+	ro          runOpts
+}
+
+var _ SuspendableTool = (*resumedTool)(nil)
+
+func (*resumedTool) Suspendable() {}
+
+func (t *resumedTool) Execute(ctx context.Context, _ string) (ToolResult, error) {
+	// shortcut: a wrapper does not run again on the resumed call; resume
+	// through it when a wrapped sub-agent's answer must be reshaped.
+	at, isAgentTool := unwrapTool(t.Tool).(*agentTool)
+	if isAgentTool {
+		ctx = context.WithValue(ctx, agentToolDepthKey{}, agentToolDepth(ctx)+1)
+	}
+
+	result, err := resumeWithOpts(ctx, t.interrupted, t.input, t.ro)
+	if err != nil {
+		return ToolResult{}, err
+	}
+
+	if isAgentTool {
+		return at.toolResult(result), nil
+	}
+
+	return ToolResult{Content: result.FinalMessage().Text()}, nil
 }

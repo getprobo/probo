@@ -75,7 +75,7 @@ const campaignsFragment = graphql`
       first: $first
       after: $after
       orderBy: $order
-    ) @connection(key: "AccessReviewCampaignsPage_accessReviewCampaigns") {
+    ) @connection(key: "AccessReviewCampaignsPage_accessReviewCampaigns") @required(action: THROW) {
       __id
       edges {
         node {

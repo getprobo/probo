@@ -100,7 +100,7 @@ type Device implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     state: DeviceState!
@@ -117,14 +117,14 @@ type Device implements Node & Taggable {
     updatedAt: Datetime!
 
     owner: Profile @goField(forceResolver: true)
-    latestPostures: [DevicePosture!]! @goField(forceResolver: true)
+    latestPostures: [DevicePosture!] @goField(forceResolver: true)
     postureReports(
         first: Int
         after: CursorKey
         last: Int
         before: CursorKey
         orderBy: DevicePostureReportOrder
-    ): DevicePostureReportConnection! @goField(forceResolver: true)
+    ): DevicePostureReportConnection @goField(forceResolver: true)
 }
 
 enum DevicePostureValueKind
@@ -210,7 +210,7 @@ type DevicePostureReportConnection
     ) {
     edges: [DevicePostureReportEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type DevicePostureReportEdge {
@@ -224,7 +224,7 @@ type DeviceConnection
     ) {
     edges: [DeviceEdge!]!
     pageInfo: PageInfo!
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
 }
 
 type DeviceEdge {

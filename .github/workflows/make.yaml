@@ -32,7 +32,9 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           fetch-depth: 2
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
+        with:
+          remote_cache: "go"
       - uses: "$/.github/actions/setup"
         with:
           node: "false"
@@ -62,7 +64,7 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
       - uses: "$/.github/actions/setup"
         with:
           go: "false"
@@ -108,11 +110,12 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
+        with:
+          remote_cache: "go"
       - uses: "$/.github/actions/setup"
         with:
           node: "false"
-          go-cache-key-prefix: "${{ github.workflow }}-${{ github.job }}-${{ matrix.goos }}-${{ matrix.goarch }}"
       - uses: "actions/download-artifact@v8.0.2"
         with:
           name: "frontend-apps"
@@ -163,9 +166,9 @@ jobs:
             runner: "4cpu-linux-x64"
     steps:
       - uses: "actions/checkout@v7.0.1"
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
       - uses: "docker/setup-buildx-action@v4.4.1"
-      - uses: "docker/login-action@v4.7.0"
+      - uses: "docker/login-action@v4.8.0"
         with:
           registry: artifact.probo.inc
           username: ${{ secrets.HARBOR_USERNAME }}
@@ -201,13 +204,13 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
-      - uses: "anchore/sbom-action@v0.24.3"
+      - uses: "runs-on/action@v2.7.1"
+      - uses: "anchore/sbom-action@v0.24.4"
         with:
           path: ./
           format: cyclonedx-json
           output-file: sbom.json
-      - uses: "anchore/scan-action@v7.4.2"
+      - uses: "anchore/scan-action@v7.4.3"
         with:
           sbom: "sbom.json"
           fail-build: true
@@ -226,7 +229,9 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
+        with:
+          remote_cache: "go"
       - uses: "$/.github/actions/setup"
       - name: "Create placeholder dist files"
         run: |
@@ -276,7 +281,9 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
+        with:
+          remote_cache: "go"
       - uses: "$/.github/actions/setup"
         with:
           node: "false"
@@ -299,7 +306,14 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
+        with:
+          remote_cache: "go"
+      - name: "Free disk space"
+        run: |
+          sudo rm -rf /usr/local/lib/android /usr/share/dotnet \
+            /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
       - uses: "$/.github/actions/setup"
         with:
           node: "false"
@@ -359,7 +373,7 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
       - uses: "$/.github/actions/setup"
         with:
           go: "false"
@@ -391,7 +405,7 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
       - uses: "$/.github/actions/setup"
         with:
           go: "false"
@@ -410,7 +424,7 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
       - uses: "swift-actions/setup-swift@v2.4.0"
         with:
           swift-version: "6.0"
@@ -450,7 +464,7 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
       - name: "Install shellcheck and shfmt"
         env:
           SHELLCHECK_VERSION: "v0.11.0"
@@ -474,14 +488,17 @@ jobs:
     name: "test"
     if: needs.changes.outputs.go == 'true'
     needs: [changes]
-    runs-on: "runs-on=${{ github.run_id }}/runner=4cpu-linux-x64/volume=40gb/extras=s3-cache"
+    # -race -cover pegs 4 vCPUs (load max 13.8, CPU peak 100%).
+    runs-on: "runs-on=${{ github.run_id }}/runner=8cpu-linux-x64/volume=40gb/extras=s3-cache"
     permissions:
       contents: "read"
     steps:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
+        with:
+          remote_cache: "go"
       - name: "Free disk space"
         run: |
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet \
@@ -497,7 +514,7 @@ jobs:
             echo "COMPOSE_FILE=compose.yaml:compose.github-action.yaml" >> "$GITHUB_ENV"
           fi
       - uses: "docker/setup-compose-action@v2.4.0"
-      - uses: "docker/login-action@v4.7.0"
+      - uses: "docker/login-action@v4.8.0"
         if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         with:
           registry: artifact.probo.inc
@@ -550,7 +567,9 @@ jobs:
       - uses: "actions/checkout@v7.0.1"
         with:
           submodules: recursive
-      - uses: "runs-on/action@v2.6.0"
+      - uses: "runs-on/action@v2.7.1"
+        with:
+          remote_cache: "go"
       - uses: "$/.github/actions/setup"
         with:
           node: "false"
@@ -583,7 +602,7 @@ jobs:
             echo "DOCKER_COMPOSE_FLAGS=-f compose.github-action.yaml" >> "$GITHUB_ENV"
           fi
       - uses: "docker/setup-compose-action@v2.4.0"
-      - uses: "docker/login-action@v4.7.0"
+      - uses: "docker/login-action@v4.8.0"
         if: "env.USE_HARBOR_MIRROR == 'true'"
         with:
           registry: artifact.probo.inc
@@ -609,9 +628,6 @@ jobs:
           mkdir -p /tmp/docker-images
           docker save $(docker compose config --images) -o /tmp/docker-images/images.tar
       - name: "Start stack"
-        env:
-          # RunsOn v3's collector already listens on 127.0.0.1:4318.
-          TEMPO_OTLP_HTTP_PORT: "14318"
         run: "make stack-up"
       - run: "make stack-ps"
       - name: "Create placeholder dist files"

@@ -216,12 +216,21 @@ func seedCatalogUnlinkFixture(t *testing.T, ctx context.Context, client *pg.Clie
 		audit := coredata.Audit{
 			ID:             gid.New(tenantID, coredata.AuditEntityType),
 			OrganizationID: organizationID,
-			ReportFileID:   &blob.ID,
 			State:          coredata.AuditStateCompleted,
 			CreatedAt:      now,
 			UpdatedAt:      now,
 		}
 		if err := audit.Insert(ctx, tx, scope); err != nil {
+			return err
+		}
+
+		auditReportFile := coredata.AuditReportFile{
+			AuditID:        audit.ID,
+			FileID:         blob.ID,
+			OrganizationID: organizationID,
+			CreatedAt:      now,
+		}
+		if err := auditReportFile.Insert(ctx, tx, scope); err != nil {
 			return err
 		}
 

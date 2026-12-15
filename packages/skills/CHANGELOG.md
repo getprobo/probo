@@ -5,6 +5,31 @@ this file.
 
 ## Unreleased
 
+## [0.10.0] - 2026-12-10
+
+### Changed
+
+- `using-prb` lists `mitigation` in its command table in place of
+  `treatment-plan`, matching the renamed `prb mitigation` commands
+
+## [0.9.0] - 2026-12-07
+
+### Added
+
+- `using-prb` explains that `prb document export` saves the live document as
+  a PDF, including a draft, without publishing or changing it
+
+## [0.8.0] - 2026-12-03
+
+### Changed
+
+- `missing-signatures` and `compliance-portal-commitments` read versions
+  from `listDocumentRevisions` with `filter.versioned`, since
+  `listDocumentVersions` is gone: a version is now a tag on the
+  document history
+
+## [0.7.0] - 2026-11-23
+
 ### Added
 
 - `using-prb` explains that `prb evidence link` uploads a `.uri` file

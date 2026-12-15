@@ -28,7 +28,7 @@ import type { ConnectionIssueKey } from "#/pages/organizations/_lib/connectorSta
 
 const connectorProbeErrorFragment = graphql`
   fragment ConnectorProbeError_connector on Connector {
-    displayName
+    displayName @required(action: THROW)
   }
 `;
 

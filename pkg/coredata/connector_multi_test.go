@@ -25,6 +25,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/internal/test"
@@ -209,4 +210,110 @@ func TestLoadSlackMessagingConnector(t *testing.T) {
 		return picked.LoadSlackMessagingConnector(ctx, conn, scope, key, organizationID)
 	}))
 	require.Equal(t, oldest, picked.ID, "oldest connector must win when none is channel-configured")
+}
+
+func TestConnector_LoadMetadataByOrganizationID_RejectsOtherOrganization(t *testing.T) {
+	t.Parallel()
+
+	client := test.PGClient(t)
+	ctx := context.Background()
+	scope, organizationID := seedConnectorOrg(t, ctx, client)
+
+	otherOrganizationID := gid.New(scope.GetTenantID(), coredata.OrganizationEntityType)
+	now := time.Now().UTC()
+
+	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		org := &coredata.Organization{
+			ID:        otherOrganizationID,
+			TenantID:  scope.GetTenantID(),
+			Name:      "Other Connector Org",
+			CreatedAt: now,
+			UpdatedAt: now,
+		}
+
+		return org.Insert(ctx, tx)
+	}))
+
+	var key cipher.EncryptionKey
+
+	connectorID, err := insertConnector(
+		ctx,
+		client,
+		scope,
+		otherOrganizationID,
+		coredata.ConnectorProviderGitHub,
+		key,
+	)
+	require.NoError(t, err)
+
+	loaded := &coredata.Connector{}
+
+	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		return loaded.LoadMetadataByID(ctx, conn, scope, connectorID)
+	}))
+	require.Equal(t, otherOrganizationID, loaded.OrganizationID)
+
+	err = client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		return loaded.LoadMetadataByOrganizationID(ctx, conn, scope, organizationID, connectorID)
+	})
+	require.ErrorIs(t, err, coredata.ErrResourceNotFound)
+
+	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		return loaded.LoadMetadataByOrganizationID(ctx, conn, scope, otherOrganizationID, connectorID)
+	}))
+	require.Equal(t, connectorID, loaded.ID)
+}
+
+func TestConnectors_LoadMetadataByIDsForOrganization_OmitsOtherOrganization(t *testing.T) {
+	t.Parallel()
+
+	client := test.PGClient(t)
+	ctx := context.Background()
+	scope, organizationID := seedConnectorOrg(t, ctx, client)
+
+	otherOrganizationID := gid.New(scope.GetTenantID(), coredata.OrganizationEntityType)
+	now := time.Now().UTC()
+
+	require.NoError(t, client.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		org := &coredata.Organization{
+			ID:        otherOrganizationID,
+			TenantID:  scope.GetTenantID(),
+			Name:      "Other Connector Batch Org",
+			CreatedAt: now,
+			UpdatedAt: now,
+		}
+
+		return org.Insert(ctx, tx)
+	}))
+
+	var key cipher.EncryptionKey
+
+	firstID, err := insertConnector(ctx, client, scope, organizationID, coredata.ConnectorProviderGitHub, key)
+	require.NoError(t, err)
+
+	secondID, err := insertConnector(ctx, client, scope, organizationID, coredata.ConnectorProviderSlack, key)
+	require.NoError(t, err)
+
+	otherID, err := insertConnector(ctx, client, scope, otherOrganizationID, coredata.ConnectorProviderAWS, key)
+	require.NoError(t, err)
+
+	var loaded coredata.Connectors
+
+	require.NoError(t, client.WithConn(ctx, func(ctx context.Context, conn pg.Querier) error {
+		return loaded.LoadMetadataByIDsForOrganization(
+			ctx,
+			conn,
+			scope,
+			organizationID,
+			[]gid.GID{firstID, secondID, otherID},
+		)
+	}))
+
+	got := make([]gid.GID, 0, len(loaded))
+	for _, connector := range loaded {
+		got = append(got, connector.ID)
+		assert.Equal(t, organizationID, connector.OrganizationID)
+	}
+
+	assert.ElementsMatch(t, []gid.GID{firstID, secondID}, got)
 }

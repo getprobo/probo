@@ -36,17 +36,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CertificateStatus)(nil)
 )
 
-func CertificateStatuses() []CertificateStatus {
-	return []CertificateStatus{
-		CertificateStatusPending,
-		CertificateStatusProvisioning,
-		CertificateStatusActive,
-		CertificateStatusRenewing,
-		CertificateStatusExpired,
-		CertificateStatusFailed,
-	}
-}
-
 func (v CertificateStatus) IsValid() bool {
 	switch v {
 	case

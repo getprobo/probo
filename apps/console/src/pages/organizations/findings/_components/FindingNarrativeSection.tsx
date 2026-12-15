@@ -133,7 +133,7 @@ export function FindingNarrativeSection({ findingKey }: FindingNarrativeSectionP
           onBlur={() => saveText("correctiveAction", correctiveAction)}
         />
       </Field>
-      <Field className={narrativeWide()} label={t("details.fields.effectivenessCheck")}>
+      <Field label={t("details.fields.effectivenessCheck")}>
         <Textarea
           value={effectivenessCheck}
           rows={4}
@@ -142,7 +142,7 @@ export function FindingNarrativeSection({ findingKey }: FindingNarrativeSectionP
           onBlur={() => saveText("effectivenessCheck", effectivenessCheck)}
         />
       </Field>
-      <Field className={narrativeWide()} label={t("details.fields.description")}>
+      <Field label={t("details.fields.description")}>
         <Textarea
           value={description}
           rows={4}

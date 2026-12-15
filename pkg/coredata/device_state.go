@@ -39,14 +39,6 @@ var (
 	_ encoding.TextUnmarshaler = (*DeviceState)(nil)
 )
 
-func DeviceStates() []DeviceState {
-	return []DeviceState{
-		DeviceStatePending,
-		DeviceStateActive,
-		DeviceStateRevoked,
-	}
-}
-
 func (v DeviceState) IsValid() bool {
 	switch v {
 	case

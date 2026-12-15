@@ -10,6 +10,7 @@ import (
 	"errors"
 
 	"go.gearno.de/kit/log"
+	"go.probo.inc/probo/pkg/complianceportal/visitor"
 	"go.probo.inc/probo/pkg/mailman"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/complianceportal"
@@ -23,6 +24,9 @@ func (r *mutationResolver) SubscribeToMailingList(ctx context.Context) (*types.S
 	compliancePortal := complianceportal.CompliancePortalFromContext(ctx)
 
 	identity := authn.IdentityFromContext(ctx)
+	if !identity.EmailAddressVerified {
+		return nil, gqlx.EmailNotVerified(ctx, visitor.ErrEmailNotVerified)
+	}
 
 	subscriber, err := r.mailman.CreateSubscriber(
 		ctx,
@@ -56,6 +60,9 @@ func (r *mutationResolver) UnsubscribeFromMailingList(ctx context.Context) (*typ
 	compliancePortal := complianceportal.CompliancePortalFromContext(ctx)
 
 	identity := authn.IdentityFromContext(ctx)
+	if !identity.EmailAddressVerified {
+		return nil, gqlx.EmailNotVerified(ctx, visitor.ErrEmailNotVerified)
+	}
 
 	subscriber, err := r.mailman.GetSubscriber(ctx, compliancePortal.MailingListID, identity.EmailAddress)
 	if err != nil {

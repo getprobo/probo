@@ -21,13 +21,13 @@ type Framework implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: TagOrder
-    ): TagConnection! @goField(forceResolver: true)
+    ): TagConnection @goField(forceResolver: true)
 
     id: ID!
     name: String!
     description: String
 
-    organization: Organization! @goField(forceResolver: true)
+    organization: Organization @goField(forceResolver: true)
 
     audits(
         first: Int
@@ -35,7 +35,7 @@ type Framework implements Node & Taggable {
         last: Int
         before: CursorKey
         orderBy: AuditOrder
-    ): AuditConnection! @goField(forceResolver: true)
+    ): AuditConnection @goField(forceResolver: true)
 
     controls(
         first: Int
@@ -44,7 +44,7 @@ type Framework implements Node & Taggable {
         before: CursorKey
         orderBy: ControlOrder
         filter: ControlFilter
-    ): ControlConnection! @goField(forceResolver: true)
+    ): ControlConnection @goField(forceResolver: true)
     lightLogo: File @goField(forceResolver: true)
     darkLogo: File @goField(forceResolver: true)
 
@@ -58,7 +58,7 @@ type FrameworkConnection
     @goModel(
         model: "go.probo.inc/probo/pkg/server/api/console/v1/types.FrameworkConnection"
     ) {
-    totalCount: Int! @goField(forceResolver: true)
+    totalCount: Int @goField(forceResolver: true)
     edges: [FrameworkEdge!]!
     pageInfo: PageInfo!
 }

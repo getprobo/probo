@@ -67,32 +67,6 @@ func newVettingOutputType[T any](name string) (*agent.OutputType, error) {
 	return outputType, nil
 }
 
-func vettingFunctionTool[P any](
-	name string,
-	description string,
-	fn func(ctx context.Context, params P) (agent.ToolResult, error),
-) agent.Tool {
-	schema, err := jsonSchemaForTool[P]()
-	if err != nil {
-		panic(fmt.Sprintf("vetting: cannot generate JSON schema for tool %q: %s", name, err))
-	}
-
-	var parsed struct {
-		Required []string `json:"required"`
-	}
-	if err := json.Unmarshal(schema, &parsed); err != nil {
-		panic(fmt.Sprintf("vetting: cannot parse generated schema for tool %q: %s", name, err))
-	}
-
-	return &strictFunctionTool[P]{
-		name:           name,
-		description:    description,
-		fn:             fn,
-		schema:         schema,
-		requiredFields: parsed.Required,
-	}
-}
-
 func (t *strictFunctionTool[P]) Name() string { return t.name }
 
 func (t *strictFunctionTool[P]) Definition() llm.Tool {

@@ -40,7 +40,7 @@ const fragment = graphql`
     order: { type: CompliancePortalReferenceOrder, defaultValue: { field: RANK, direction: ASC } }
   ) {
     references(first: $first, after: $after, orderBy: $order)
-    @connection(key: "CompliancePortalReferenceList_references", filters: ["orderBy"]) {
+    @connection(key: "CompliancePortalReferenceList_references", filters: ["orderBy"]) @required(action: THROW) {
       __id
       edges {
         node {

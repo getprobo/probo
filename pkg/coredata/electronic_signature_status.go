@@ -43,16 +43,6 @@ var (
 	_ encoding.TextUnmarshaler = (*ElectronicSignatureStatus)(nil)
 )
 
-func ElectronicSignatureStatuses() []ElectronicSignatureStatus {
-	return []ElectronicSignatureStatus{
-		ElectronicSignatureStatusPending,
-		ElectronicSignatureStatusAccepted,
-		ElectronicSignatureStatusProcessing,
-		ElectronicSignatureStatusCompleted,
-		ElectronicSignatureStatusFailed,
-	}
-}
-
 func (v ElectronicSignatureStatus) IsValid() bool {
 	switch v {
 	case

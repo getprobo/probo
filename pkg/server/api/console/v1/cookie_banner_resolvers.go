@@ -26,12 +26,12 @@ import (
 )
 
 // TcfCmpID is the resolver for the tcfCmpId field.
-func (r *cookieBannerResolver) TcfCmpID(ctx context.Context, obj *types.CookieBanner) (int, error) {
+func (r *cookieBannerResolver) TcfCmpID(ctx context.Context, obj *types.CookieBanner) (*int, error) {
 	if _, err := r.authorize(ctx, obj.ID, probo.ActionCookieBannerGet); err != nil {
-		return 0, err
+		return nil, err
 	}
 
-	return r.cookieBanner.TCFCmpID(), nil
+	return new(r.cookieBanner.TCFCmpID()), nil
 }
 
 // Organization is the resolver for the organization field.
@@ -531,19 +531,19 @@ func (r *cookieBannerResolver) Permission(ctx context.Context, obj *types.Cookie
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *cookieBannerConnectionResolver) TotalCount(ctx context.Context, obj *types.CookieBannerConnection) (int, error) {
+func (r *cookieBannerConnectionResolver) TotalCount(ctx context.Context, obj *types.CookieBannerConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionCookieBannerList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.cookieBanner.CountCookieBannersForOrganization(ctx, scope, obj.ParentID, coredata.NewCookieBannerFilter(nil))
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count cookie banners", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CookieBanner is the resolver for the cookieBanner field.
@@ -642,19 +642,19 @@ func (r *cookieBannerScanResolver) TrackerResources(ctx context.Context, obj *ty
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *cookieBannerScanConnectionResolver) TotalCount(ctx context.Context, obj *types.CookieBannerScanConnection) (int, error) {
+func (r *cookieBannerScanConnectionResolver) TotalCount(ctx context.Context, obj *types.CookieBannerScanConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionCookieBannerGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.cookieBanner.CountScans(ctx, scope, obj.ParentID, coredata.NewCookieBannerScanFilter(obj.State))
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count cookie banner scans", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // Categories is the resolver for the categories field.
@@ -701,25 +701,25 @@ func (r *cookieBannerVersionResolver) Categories(ctx context.Context, obj *types
 }
 
 // GvlVendorCount is the resolver for the gvlVendorCount field.
-func (r *cookieBannerVersionResolver) GvlVendorCount(ctx context.Context, obj *types.CookieBannerVersion) (int, error) {
+func (r *cookieBannerVersionResolver) GvlVendorCount(ctx context.Context, obj *types.CookieBannerVersion) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionCookieBannerVersionGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	version, err := r.cookieBanner.GetCookieBannerVersion(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot get cookie banner version", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
 	snapshot, err := version.GetSnapshot()
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot get version snapshot", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return len(snapshot.IABVendorIDs), nil
+	return new(len(snapshot.IABVendorIDs)), nil
 }
 
 // GvlVendorIds is the resolver for the gvlVendorIds field.
@@ -749,19 +749,19 @@ func (r *cookieBannerVersionResolver) GvlVendorIds(ctx context.Context, obj *typ
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *cookieBannerVersionConnectionResolver) TotalCount(ctx context.Context, obj *types.CookieBannerVersionConnection) (int, error) {
+func (r *cookieBannerVersionConnectionResolver) TotalCount(ctx context.Context, obj *types.CookieBannerVersionConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionCookieBannerVersionList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.cookieBanner.CountCookieBannerVersionsForBanner(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count cookie banner versions", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CookieBanner is the resolver for the cookieBanner field.
@@ -858,27 +858,27 @@ func (r *cookieCategoryResolver) Permission(ctx context.Context, obj *types.Cook
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *cookieCategoryConnectionResolver) TotalCount(ctx context.Context, obj *types.CookieCategoryConnection) (int, error) {
+func (r *cookieCategoryConnectionResolver) TotalCount(ctx context.Context, obj *types.CookieCategoryConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionCookieCategoryList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.cookieBanner.CountCategoriesForBanner(ctx, scope, obj.ParentID, obj.Filter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count cookie categories", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *detectedTrackerConnectionResolver) TotalCount(ctx context.Context, obj *types.DetectedTrackerConnection) (int, error) {
+func (r *detectedTrackerConnectionResolver) TotalCount(ctx context.Context, obj *types.DetectedTrackerConnection) (*int, error) {
 	if obj.ForScan {
 		scope, err := r.authorize(ctx, obj.ParentID, probo.ActionCookieBannerGet)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 
 		count, err := r.cookieBanner.CountDetectedTrackersForScan(
@@ -889,24 +889,24 @@ func (r *detectedTrackerConnectionResolver) TotalCount(ctx context.Context, obj 
 		)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count detected trackers", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionTrackerPatternGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.cookieBanner.CountDetectedTrackersByPatternID(ctx, scope, obj.ParentID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count detected trackers", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CreateCookieBanner is the resolver for the createCookieBanner field.
@@ -1912,19 +1912,19 @@ func (r *trackerPatternResolver) SourceCookieBanner(ctx context.Context, obj *ty
 }
 
 // DetectedCount is the resolver for the detectedCount field.
-func (r *trackerPatternResolver) DetectedCount(ctx context.Context, obj *types.TrackerPattern) (int, error) {
+func (r *trackerPatternResolver) DetectedCount(ctx context.Context, obj *types.TrackerPattern) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionTrackerPatternGet)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	count, err := r.cookieBanner.CountDetectedTrackersByPatternID(ctx, scope, obj.ID)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count detected trackers", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // DailyHits is the resolver for the dailyHits field.
@@ -2080,10 +2080,10 @@ func (r *trackerPatternResolver) Permission(ctx context.Context, obj *types.Trac
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *trackerPatternConnectionResolver) TotalCount(ctx context.Context, obj *types.TrackerPatternConnection) (int, error) {
+func (r *trackerPatternConnectionResolver) TotalCount(ctx context.Context, obj *types.TrackerPatternConnection) (*int, error) {
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionTrackerPatternList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	var count int
@@ -2094,7 +2094,7 @@ func (r *trackerPatternConnectionResolver) TotalCount(ctx context.Context, obj *
 	default:
 		filter, filterErr := trackerPatternCoredataFilter(ctx, obj.Filter)
 		if filterErr != nil {
-			return 0, filterErr
+			return nil, filterErr
 		}
 
 		count, err = r.cookieBanner.CountTrackerPatternsForBanner(ctx, scope, obj.ParentID, filter)
@@ -2102,10 +2102,10 @@ func (r *trackerPatternConnectionResolver) TotalCount(ctx context.Context, obj *
 
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count tracker patterns", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CookieCategory is the resolver for the cookieCategory field.
@@ -2136,25 +2136,25 @@ func (r *trackerResourceResolver) Permission(ctx context.Context, obj *types.Tra
 }
 
 // TotalCount is the resolver for the totalCount field.
-func (r *trackerResourceConnectionResolver) TotalCount(ctx context.Context, obj *types.TrackerResourceConnection) (int, error) {
+func (r *trackerResourceConnectionResolver) TotalCount(ctx context.Context, obj *types.TrackerResourceConnection) (*int, error) {
 	if _, ok := obj.Resolver.(*cookieBannerScanResolver); ok {
 		scope, err := r.authorize(ctx, obj.ParentID, probo.ActionCookieBannerGet)
 		if err != nil {
-			return 0, err
+			return nil, err
 		}
 
 		count, err := r.cookieBanner.CountTrackerResourcesForScan(ctx, scope, obj.ParentID)
 		if err != nil {
 			r.logger.ErrorCtx(ctx, "cannot count tracker resources", log.Error(err))
-			return 0, gqlx.Internal(ctx)
+			return nil, gqlx.Internal(ctx)
 		}
 
-		return count, nil
+		return new(count), nil
 	}
 
 	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionTrackerResourceList)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 
 	var count int
@@ -2173,10 +2173,10 @@ func (r *trackerResourceConnectionResolver) TotalCount(ctx context.Context, obj 
 
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot count tracker resources", log.Error(err))
-		return 0, gqlx.Internal(ctx)
+		return nil, gqlx.Internal(ctx)
 	}
 
-	return count, nil
+	return new(count), nil
 }
 
 // CookieBanner returns schema.CookieBannerResolver implementation.

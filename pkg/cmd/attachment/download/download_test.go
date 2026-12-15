@@ -21,7 +21,6 @@
 package download
 
 import (
-	"bytes"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -36,48 +35,6 @@ import (
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
-
-func TestSaveDownload_WritesIntoDirectory(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-
-	path, size, err := saveDownload(dir, "evidence.pdf", bytes.NewBufferString("pdf-bytes"), nil)
-	require.NoError(t, err)
-	assert.Equal(t, int64(len("pdf-bytes")), size)
-	assert.Equal(t, filepath.Join(dir, "evidence.pdf"), path)
-
-	payload, err := os.ReadFile(path)
-	require.NoError(t, err)
-	assert.Equal(t, "pdf-bytes", string(payload))
-}
-
-func TestSaveDownload_RefusesToReplaceExistingFile(t *testing.T) {
-	t.Parallel()
-
-	dir := t.TempDir()
-	dest := filepath.Join(dir, "evidence.pdf")
-	require.NoError(t, os.WriteFile(dest, []byte("keep"), 0o644))
-
-	_, _, err := saveDownload(dest, "other.pdf", bytes.NewBufferString("new"), nil)
-	require.Error(t, err)
-
-	payload, err := os.ReadFile(dest)
-	require.NoError(t, err)
-	assert.Equal(t, "keep", string(payload))
-}
-
-func TestSaveDownload_WritesStdout(t *testing.T) {
-	t.Parallel()
-
-	var out bytes.Buffer
-
-	path, size, err := saveDownload("-", "evidence.pdf", bytes.NewBufferString("pdf-bytes"), &out)
-	require.NoError(t, err)
-	assert.Equal(t, "-", path)
-	assert.Equal(t, int64(len("pdf-bytes")), size)
-	assert.Equal(t, "pdf-bytes", out.String())
-}
 
 func TestDownloadCommand_WritesFileFromDescriptionLink(t *testing.T) {
 	t.Parallel()

@@ -191,6 +191,13 @@ export function ImageNodeView({ editor, node, getPos, updateAttributes }: ReactN
     }
   };
 
+  const selectImage = () => {
+    const pos = getPos();
+    if (editor.isEditable && pos != null) {
+      editor.commands.setNodeSelection(pos);
+    }
+  };
+
   const enlargeLabel = alt !== ""
     ? t("ui.richEditor.enlargeImageNamed", { name: alt })
     : t("ui.richEditor.enlargeImage");
@@ -216,24 +223,28 @@ export function ImageNodeView({ editor, node, getPos, updateAttributes }: ReactN
           style={percent == null ? undefined : { width: `${percent}%` }}
           contentEditable={false}
         >
-          {editor.isEditable
-            ? image
-            : (
-                <ImagePreview>
-                  <ImagePreviewTrigger
-                    aria-label={enlargeLabel}
-                    onMouseDown={event => event.stopPropagation()}
-                  >
-                    {image}
-                  </ImagePreviewTrigger>
-                  <ImagePreviewPopup
-                    src={src}
-                    alt={alt}
-                    label={enlargeLabel}
-                    closeLabel={t("ui.richEditor.closeImage")}
-                  />
-                </ImagePreview>
-              )}
+          <ImagePreview>
+            <ImagePreviewTrigger
+              aria-label={enlargeLabel}
+              onMouseDown={(event) => {
+                event.stopPropagation();
+                selectImage();
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  selectImage();
+                }
+              }}
+            >
+              {image}
+            </ImagePreviewTrigger>
+            <ImagePreviewPopup
+              src={src}
+              alt={alt}
+              label={enlargeLabel}
+              closeLabel={t("ui.richEditor.closeImage")}
+            />
+          </ImagePreview>
           {editor.isEditable && (
             <>
               <button

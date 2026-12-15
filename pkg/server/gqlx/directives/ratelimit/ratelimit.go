@@ -22,39 +22,25 @@ package ratelimit
 
 import (
 	"context"
-	"fmt"
 	"maps"
-	"math"
 	"slices"
 	"strconv"
 	"strings"
 	"sync"
-	"time"
 
 	"github.com/99designs/gqlgen/graphql"
+	"go.probo.inc/probo/pkg/netx/httpx"
+	"go.probo.inc/probo/pkg/ratelimit"
 	"go.probo.inc/probo/pkg/server/api/clientip"
 	"go.probo.inc/probo/pkg/server/gqlx"
-	"golang.org/x/time/rate"
 )
 
 type (
-	Budget struct {
-		Limit  int `json:"limit"`
-		Window int `json:"window"`
-	}
+	// Budget is the shared token-bucket budget. It lives in pkg/ratelimit.
+	Budget = ratelimit.Budget
 
 	Limiter struct {
-		fallback Budget
-		budgets  map[string]Budget
-		mu       sync.Mutex
-		buckets  map[string]*bucket
-		sweptAt  time.Time
-	}
-
-	bucket struct {
-		limiter *rate.Limiter
-		window  time.Duration
-		last    time.Time
+		inner *ratelimit.Limiter
 	}
 
 	policy struct {
@@ -84,18 +70,7 @@ func WithReport(ctx context.Context) context.Context {
 // budgets has no entry for the field. budgets is keyed by the field name.
 // A zero fallback is 10 requests per 60 seconds.
 func New(fallback Budget, budgets map[string]Budget) *Limiter {
-	if fallback.Limit < 1 || fallback.Window < 1 {
-		fallback = Budget{Limit: 10, Window: 60}
-	}
-
-	copied := make(map[string]Budget, len(budgets))
-	maps.Copy(copied, budgets)
-
-	return &Limiter{
-		fallback: fallback,
-		budgets:  copied,
-		buckets:  map[string]*bucket{},
-	}
+	return &Limiter{inner: ratelimit.New(fallback, budgets)}
 }
 
 // Directive rejects the field once this client IP has spent the token bucket
@@ -107,97 +82,20 @@ func (l *Limiter) Directive(
 	next graphql.Resolver,
 ) (any, error) {
 	name := policyName(ctx)
+	req := gqlx.HTTPRequestFromContext(ctx)
+	decision := l.inner.Allow(name, bucketKey(ctx, clientip.Extract(req)))
 
-	budget := l.fallback
-	if configured, ok := l.budgets[name]; ok {
-		budget = configured
-	}
-
-	if budget.Limit < 1 || budget.Window < 1 {
+	if decision.Limit < 1 || decision.Window < 1 {
 		return nil, gqlx.RateLimited(ctx)
 	}
 
-	req := gqlx.HTTPRequestFromContext(ctx)
+	writeReport(ctx, name, decision)
 
-	key := bucketKey(ctx, clientip.Extract(req))
-	window := time.Duration(budget.Window) * time.Second
-	ok, remaining, reset := l.allow(key, budget.Limit, window)
-	writeReport(ctx, name, budget, remaining, reset, !ok)
-
-	if !ok {
+	if !decision.Allowed {
 		return nil, gqlx.RateLimited(ctx)
 	}
 
 	return next(ctx)
-}
-
-func (l *Limiter) allow(key string, limit int, window time.Duration) (bool, int, int) {
-	now := time.Now()
-
-	l.mu.Lock()
-	l.dropIdle(now)
-
-	current := l.buckets[key]
-	if current == nil {
-		current = &bucket{
-			limiter: rate.NewLimiter(rate.Limit(float64(limit)/window.Seconds()), limit),
-			window:  window,
-		}
-		l.buckets[key] = current
-	}
-
-	current.last = now
-	lim := current.limiter
-	l.mu.Unlock()
-
-	ok := lim.AllowN(now, 1)
-	remaining, reset := remainingQuota(lim.TokensAt(now), limit, window)
-
-	return ok, remaining, reset
-}
-
-func remainingQuota(tokens float64, limit int, window time.Duration) (int, int) {
-	if tokens < 0 {
-		tokens = 0
-	}
-
-	if tokens > float64(limit) {
-		tokens = float64(limit)
-	}
-
-	remaining := int(math.Floor(tokens))
-
-	deficit := float64(limit) - tokens
-	if deficit <= 0 || limit < 1 || window <= 0 {
-		return remaining, 0
-	}
-
-	seconds := math.Ceil(deficit * window.Seconds() / float64(limit))
-
-	return remaining, int(seconds)
-}
-
-// dropIdle removes buckets that have been silent for a full window. By then
-// the bucket would be full again, so the next request can start a new one.
-// The scan runs at most once a minute.
-func (l *Limiter) dropIdle(now time.Time) {
-	if l.sweptAt.IsZero() {
-		l.sweptAt = now
-
-		return
-	}
-
-	if now.Sub(l.sweptAt) < time.Minute {
-		return
-	}
-
-	l.sweptAt = now
-
-	for key, current := range l.buckets {
-		if now.Sub(current.last) >= current.window {
-			delete(l.buckets, key)
-		}
-	}
 }
 
 func bucketKey(ctx context.Context, ip string) string {
@@ -226,14 +124,7 @@ func policyName(ctx context.Context) string {
 	return field
 }
 
-func writeReport(
-	ctx context.Context,
-	name string,
-	budget Budget,
-	remaining int,
-	reset int,
-	rejected bool,
-) {
+func writeReport(ctx context.Context, name string, decision ratelimit.Decision) {
 	current, _ := ctx.Value(reportKey{}).(*report)
 	if current == nil {
 		return
@@ -243,11 +134,11 @@ func writeReport(
 	defer current.mu.Unlock()
 
 	current.policies[name] = policy{
-		limit:     budget.Limit,
-		window:    budget.Window,
-		remaining: remaining,
-		reset:     reset,
-		rejected:  rejected,
+		limit:     decision.Limit,
+		window:    decision.Window,
+		remaining: decision.Remaining,
+		reset:     decision.Reset,
+		rejected:  !decision.Allowed,
 	}
 
 	names := slices.Sorted(maps.Keys(current.policies))
@@ -257,9 +148,14 @@ func writeReport(
 
 	for _, policyName := range names {
 		item := current.policies[policyName]
-		quoted := strconv.Quote(policyName)
-		policyHeader = append(policyHeader, fmt.Sprintf("%s;q=%d;w=%d", quoted, item.limit, item.window))
-		limitHeader = append(limitHeader, fmt.Sprintf("%s;r=%d;t=%d", quoted, item.remaining, item.reset))
+		policyHeader = append(
+			policyHeader,
+			httpx.FormatRateLimitPolicy(policyName, item.limit, item.window),
+		)
+		limitHeader = append(
+			limitHeader,
+			httpx.FormatRateLimitQuota(policyName, item.remaining, item.reset),
+		)
 
 		if item.rejected && item.reset > retryAfter {
 			retryAfter = item.reset

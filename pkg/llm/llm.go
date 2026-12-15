@@ -98,9 +98,9 @@ func (c *Client) ChatCompletion(ctx context.Context, req *ChatCompletionRequest)
 			"chat completion failed",
 			log.String("model", req.Model),
 			log.Duration("duration", duration),
-			log.Error(err),
+			ErrorAttr(ctx, err),
 		)
-		endChatSpan(span, nil, err)
+		endChatSpan(ctx, span, nil, err)
 
 		return nil, err
 	}
@@ -111,11 +111,13 @@ func (c *Client) ChatCompletion(ctx context.Context, req *ChatCompletionRequest)
 		log.String("model", resp.Model),
 		log.Int("input_tokens", resp.Usage.InputTokens),
 		log.Int("output_tokens", resp.Usage.OutputTokens),
+		log.Int("cache_read_input_tokens", resp.Usage.CacheReadInputTokens),
+		log.Int("cache_write_input_tokens", resp.Usage.CacheWriteInputTokens),
 		log.String("finish_reason", string(resp.FinishReason)),
 		log.Duration("duration", duration),
 	)
 
-	endChatSpan(span, resp, nil)
+	endChatSpan(ctx, span, resp, nil)
 
 	return resp, nil
 }
@@ -137,12 +139,12 @@ func (c *Client) ChatCompletionStream(ctx context.Context, req *ChatCompletionRe
 			ctx,
 			"chat completion stream failed",
 			log.String("model", req.Model),
-			log.Error(err),
+			ErrorAttr(ctx, err),
 		)
-		endChatSpan(span, nil, err)
+		endChatSpan(ctx, span, nil, err)
 
 		return nil, err
 	}
 
-	return newTracedStream(stream, span), nil
+	return newTracedStream(stream, span, ContentLogging(ctx)), nil
 }

@@ -35,6 +35,7 @@ import (
 	listasanatasks "go.probo.inc/probo/pkg/cmd/task/list-asana-tasks"
 	listasanateams "go.probo.inc/probo/pkg/cmd/task/list-asana-teams"
 	listlinearissues "go.probo.inc/probo/pkg/cmd/task/list-linear-issues"
+	listlinearprojects "go.probo.inc/probo/pkg/cmd/task/list-linear-projects"
 	listlinearteams "go.probo.inc/probo/pkg/cmd/task/list-linear-teams"
 	publishasana "go.probo.inc/probo/pkg/cmd/task/publish-asana"
 	publishlinear "go.probo.inc/probo/pkg/cmd/task/publish-linear"
@@ -60,6 +61,7 @@ func NewCmdTask(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(comment.NewCmdComment(f))
 	cmd.AddCommand(activity.NewCmdActivity(f))
 	cmd.AddCommand(listlinearteams.NewCmdListLinearTeams(f))
+	cmd.AddCommand(listlinearprojects.NewCmdListLinearProjects(f))
 	cmd.AddCommand(updatelinearsettings.NewCmdUpdateLinearSettings(f))
 	cmd.AddCommand(listlinearissues.NewCmdListLinearIssues(f))
 	cmd.AddCommand(publishlinear.NewCmdPublishLinear(f))

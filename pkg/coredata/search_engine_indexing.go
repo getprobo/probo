@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*SearchEngineIndexing)(nil)
 )
 
-func SearchEngineIndexings() []SearchEngineIndexing {
-	return []SearchEngineIndexing{
-		SearchEngineIndexingIndexable,
-		SearchEngineIndexingNotIndexable,
-	}
-}
-
 func (v SearchEngineIndexing) IsValid() bool {
 	switch v {
 	case

@@ -74,7 +74,7 @@ const complianceReportsFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "ThirdPartyAssurancePage_complianceReports") {
+    ) @connection(key: "ThirdPartyAssurancePage_complianceReports") @required(action: THROW) {
       __id
       edges {
         node {

@@ -38,13 +38,6 @@ var (
 	_ encoding.TextUnmarshaler = (*CookieConsentMode)(nil)
 )
 
-func CookieConsentModes() []CookieConsentMode {
-	return []CookieConsentMode{
-		CookieConsentModeOptIn,
-		CookieConsentModeOptOut,
-	}
-}
-
 func (v CookieConsentMode) IsValid() bool {
 	switch v {
 	case

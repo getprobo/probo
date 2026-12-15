@@ -88,7 +88,7 @@ const obligationsPageFragment = graphql`
     obligations(
       first: $first
       after: $after
-    ) @connection(key: "ObligationsPage_obligations") {
+    ) @connection(key: "ObligationsPage_obligations") @required(action: THROW) {
       __id
       edges {
         node {
@@ -97,7 +97,7 @@ const obligationsPageFragment = graphql`
           source
           status
           dueDate
-          owner {
+          owner @required(action: THROW) {
             id
             fullName
           }
@@ -121,7 +121,7 @@ export default function ObligationsPage({ queryRef }: ObligationsPageProps) {
   usePageTitle(t("obligationsPage.title"));
 
   const organization = usePreloadedQuery<ObligationGraphListQuery>(obligationsQuery, queryRef);
-  const defaultApproverIds = (organization.node.obligationsDocument?.defaultApprovers ?? []).map(a => a.id);
+  const defaultApprovers = organization.node.obligationsDocument?.defaultApprovers ?? [];
 
   const {
     data: obligationsData,
@@ -159,7 +159,7 @@ export default function ObligationsPage({ queryRef }: ObligationsPageProps) {
           {organization.node.canPublishObligations && (
             <PublishObligationListDialog
               organizationId={organizationId}
-              defaultApproverIds={defaultApproverIds}
+              defaultApprovers={defaultApprovers}
               onPublished={(documentId) => {
                 void navigate(
                   `/organizations/${organizationId}/governance/documents/${documentId}`,

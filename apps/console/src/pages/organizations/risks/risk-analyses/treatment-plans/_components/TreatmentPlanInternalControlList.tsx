@@ -37,19 +37,19 @@ import InternalControlFormDialog from "#/pages/organizations/internal-controls/d
 
 const PAGE_SIZE = 50;
 
-export const treatmentPlanInternalControlListMetaFragment = graphql`
-  fragment TreatmentPlanInternalControlList_meta on TreatmentPlan {
+export const mitigationInternalControlListMetaFragment = graphql`
+  fragment TreatmentPlanInternalControlList_meta on Mitigation {
     id
     treatment
-    canUpdate: permission(action: "risk-management:treatment-plan:update")
-    organization {
+    canUpdate: permission(action: "risk-management:mitigation:update")
+    organization @required(action: THROW) {
       canCreateInternalControl: permission(action: "core:internal-control:create")
     }
   }
 `;
 
-export const treatmentPlanInternalControlListFragment = graphql`
-  fragment TreatmentPlanInternalControlList_treatmentPlan on TreatmentPlan
+export const mitigationInternalControlListFragment = graphql`
+  fragment TreatmentPlanInternalControlList_treatmentPlan on Mitigation
   @refetchable(queryName: "TreatmentPlanInternalControlListPaginationQuery")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 50 }
@@ -58,7 +58,7 @@ export const treatmentPlanInternalControlListFragment = graphql`
   ) {
     id
     internalControls(first: $first, after: $after, asOf: $asOf)
-      @connection(key: "TreatmentPlanInternalControlList_internalControls", filters: ["asOf"]) {
+      @connection(key: "TreatmentPlanInternalControlList_internalControls", filters: ["asOf"]) @required(action: THROW) {
       __id
       asOf
       edges {
@@ -81,17 +81,17 @@ const internalControlFragment = graphql`
 
 const attachInternalControlMutation = graphql`
   mutation TreatmentPlanInternalControlListCreateMutation(
-    $input: CreateTreatmentPlanInternalControlMappingInput!
+    $input: CreateMitigationInternalControlMappingInput!
     $connections: [ID!]!
   ) {
-    createTreatmentPlanInternalControlMapping(input: $input) {
+    createMitigationInternalControlMapping(input: $input) {
       internalControlEdge @prependEdge(connections: $connections) {
         node {
           id
           ...TreatmentPlanInternalControlList_internalControl
         }
       }
-      treatmentPlanEdge {
+      mitigationEdge {
         node {
           id
           netLikelihood
@@ -126,13 +126,13 @@ const attachInternalControlMutation = graphql`
 
 const detachInternalControlMutation = graphql`
   mutation TreatmentPlanInternalControlListDetachMutation(
-    $input: DeleteTreatmentPlanInternalControlMappingInput!
+    $input: DeleteMitigationInternalControlMappingInput!
     $connections: [ID!]!
   ) {
-    deleteTreatmentPlanInternalControlMapping(input: $input) {
+    deleteMitigationInternalControlMapping(input: $input) {
       deletedInternalControlId @deleteEdge(connections: $connections)
-      deletedTreatmentPlanId
-      treatmentPlan {
+      deletedMitigationId
+      mitigation {
         id
         netLikelihood
         netImpact
@@ -168,7 +168,7 @@ export function TreatmentPlanInternalControlList({
 }: TreatmentPlanInternalControlListProps) {
   const { t } = useTranslation();
   const meta = useFragment(
-    treatmentPlanInternalControlListMetaFragment,
+    mitigationInternalControlListMetaFragment,
     treatmentPlanKey as TreatmentPlanInternalControlList_meta$key,
   );
   const { data: treatmentPlan, hasNext, isLoadingNext, loadNext }
@@ -176,7 +176,7 @@ export function TreatmentPlanInternalControlList({
       TreatmentPlanInternalControlListPaginationQuery,
       TreatmentPlanInternalControlList_treatmentPlan$key
     >(
-      treatmentPlanInternalControlListFragment,
+      mitigationInternalControlListFragment,
       treatmentPlanKey as TreatmentPlanInternalControlList_treatmentPlan$key,
     );
   const internalControls = treatmentPlan.internalControls?.edges?.map(edge => edge.node) ?? [];
@@ -205,7 +205,7 @@ export function TreatmentPlanInternalControlList({
         variables: {
           input: {
             internalControlId,
-            treatmentPlanId: treatmentPlan.id,
+            mitigationId: treatmentPlan.id,
           },
           connections: [connectionId],
         },
@@ -227,7 +227,7 @@ export function TreatmentPlanInternalControlList({
         variables: {
           input: {
             internalControlId,
-            treatmentPlanId: treatmentPlan.id,
+            mitigationId: treatmentPlan.id,
           },
           connections: [connectionId],
         },
@@ -242,7 +242,7 @@ export function TreatmentPlanInternalControlList({
     <div className="space-y-2" onClick={event => event.stopPropagation()}>
       <div className="flex items-center justify-between gap-3">
         <h3 className="text-sm font-medium text-txt-primary">
-          {t("treatmentPlanInternalControlList.title")}
+          {t("mitigationInternalControlList.title")}
         </h3>
         {!readOnly && (
           <div className="flex items-center gap-3">
@@ -254,7 +254,7 @@ export function TreatmentPlanInternalControlList({
                   className="flex cursor-pointer items-center gap-1 text-sm text-txt-secondary hover:text-txt-primary disabled:opacity-60"
                 >
                   <IconPlusLarge size={16} />
-                  {t("treatmentPlanInternalControlList.actions.create")}
+                  {t("mitigationInternalControlList.actions.create")}
                 </button>
               </InternalControlFormDialog>
             )}
@@ -275,7 +275,7 @@ export function TreatmentPlanInternalControlList({
                 className="flex cursor-pointer items-center gap-1 text-sm text-txt-secondary hover:text-txt-primary disabled:opacity-60"
               >
                 <IconPlusLarge size={16} />
-                {t("treatmentPlanInternalControlList.actions.link")}
+                {t("mitigationInternalControlList.actions.link")}
               </button>
             </LinkedInternalControlDialog>
           </div>
@@ -284,8 +284,8 @@ export function TreatmentPlanInternalControlList({
       {internalControls.length === 0 && (
         <p className="text-sm text-txt-secondary">
           {accepted
-            ? t("treatmentPlanInternalControlList.acceptedEmpty")
-            : t("treatmentPlanInternalControlList.empty")}
+            ? t("mitigationInternalControlList.acceptedEmpty")
+            : t("mitigationInternalControlList.empty")}
         </p>
       )}
       {internalControls.length > 0 && (
@@ -318,7 +318,7 @@ export function TreatmentPlanInternalControlList({
           icon={isLoadingNext ? Spinner : IconChevronDown}
           onClick={() => loadNext(PAGE_SIZE)}
         >
-          {t("treatmentPlanInternalControlList.actions.showMore")}
+          {t("mitigationInternalControlList.actions.showMore")}
         </Button>
       )}
     </div>
@@ -348,7 +348,7 @@ function InternalControlRow({
       {deleted
         ? (
             <span className="min-w-0 truncate text-sm text-txt-secondary">
-              {t("treatmentPlanInternalControlList.deleted")}
+              {t("mitigationInternalControlList.deleted")}
             </span>
           )
         : hasAsOf
@@ -371,7 +371,7 @@ function InternalControlRow({
           type="button"
           disabled={disabled}
           className="cursor-pointer justify-self-end p-0.5 text-txt-tertiary hover:text-txt-primary disabled:pointer-events-none disabled:opacity-60"
-          aria-label={t("treatmentPlanInternalControlList.actions.unlink")}
+          aria-label={t("mitigationInternalControlList.actions.unlink")}
           onClick={() => onDetach(internalControl.id)}
         >
           <IconTrashCan size={16} />

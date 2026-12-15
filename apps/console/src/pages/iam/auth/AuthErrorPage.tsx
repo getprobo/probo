@@ -64,6 +64,11 @@ function useAuthErrorContent(code: string | null): AuthErrorContent {
         title: t("authError.invalidLink.title"),
         description: t("authError.invalidLink.description"),
       };
+    case "magic_link_rate_limited":
+      return {
+        title: t("authError.magicLinkRateLimited.title"),
+        description: t("authError.magicLinkRateLimited.description"),
+      };
     default:
       return {
         title: t("authError.default.title"),

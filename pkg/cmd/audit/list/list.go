@@ -29,11 +29,11 @@ import (
 )
 
 const listQuery = `
-query AuditList($id: ID!, $first: Int, $after: CursorKey, $orderBy: AuditOrder) {
+query AuditList($id: ID!, $first: Int, $after: CursorKey, $orderBy: AuditOrder, $filter: AuditFilter) {
   node(id: $id) {
     __typename
     ... on Organization {
-      audits(first: $first, after: $after, orderBy: $orderBy) {
+      audits(first: $first, after: $after, orderBy: $orderBy, filter: $filter) {
         totalCount
         edges {
           node {
@@ -78,12 +78,13 @@ type audit struct {
 
 func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	var (
-		flagOrg      string
-		flagLimit    int
-		flagAfter    string
-		flagOrderBy  string
-		flagOrderDir string
-		flagOutput   *string
+		flagOrg          string
+		flagLimit        int
+		flagAfter        string
+		flagOrderBy      string
+		flagOrderDir     string
+		flagAuditProgram string
+		flagOutput       *string
 	)
 
 	cmd := &cobra.Command{
@@ -94,7 +95,10 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
   prb audit list
 
   # List audits sorted by state
-  prb audit ls --order-by STATE --json`,
+  prb audit ls --order-by STATE --json
+
+  # List audits in an audit program
+  prb audit ls --audit-program <audit-program-id>`,
 		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.ValidateOutputFlag(flagOutput); err != nil {
@@ -127,6 +131,12 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 				variables["orderBy"] = map[string]any{
 					"field":     flagOrderBy,
 					"direction": flagOrderDir,
+				}
+			}
+
+			if flagAuditProgram != "" {
+				variables["filter"] = map[string]any{
+					"auditProgramId": flagAuditProgram,
 				}
 			}
 
@@ -198,6 +208,7 @@ func NewCmdList(f *cmdutil.Factory) *cobra.Command {
 	cmdutil.AddAfterFlag(cmd, &flagAfter)
 	cmd.Flags().StringVar(&flagOrderBy, "order-by", "", "Order by field (CREATED_AT, VALID_FROM, VALID_UNTIL, AUDIT_START_DATE, AUDIT_END_DATE, STATE)")
 	cmdutil.AddOrderDirectionFlag(cmd, &flagOrderDir, "DESC")
+	cmd.Flags().StringVar(&flagAuditProgram, "audit-program", "", "Filter by audit program ID")
 	flagOutput = cmdutil.AddOutputFlag(cmd)
 
 	return cmd

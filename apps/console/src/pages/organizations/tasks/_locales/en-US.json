@@ -8,10 +8,8 @@
     "searchInternalControls": "Search internal controls",
     "noInternalControls": "No internal controls",
     "findings": "Findings",
+    "findingsHint": "Findings reach this task through the treatment plans it is linked to.",
     "noFindings": "No linked findings",
-    "searchFindings": "Search findings",
-    "noFindingsFound": "No findings found",
-    "findingsLoadError": "Could not load findings",
     "internalControlsLoadError": "Could not load internal controls",
     "noDescription": "No description",
     "unassigned": "Not assigned",
@@ -69,7 +67,6 @@
       "loadMoreInternalControls": "Load more",
       "loadMoreFindings": "Load more",
       "removeInternalControl": "Remove",
-      "unlinkFinding": "Unlink finding",
       "cancel": "Cancel",
       "retry": "Retry"
     },
@@ -97,6 +94,10 @@
       "newIssue": "New issue",
       "searchTeam": "Search by name or ID",
       "searchIssue": "Search by name or ID",
+      "project": "Linear project",
+      "allProjects": "All projects",
+      "noProject": "No project",
+      "searchProject": "Search by name",
       "linkHint": "Link to Linear issue",
       "linkedIssue": "Linked to issue <issue>{{issue}}</issue>",
       "noResults": "No results",
@@ -143,9 +144,7 @@
     "errors": {
       "delete": "Failed to delete task",
       "update": "Failed to update task",
-      "content": "Could not display this description",
-      "linkFinding": "Failed to link finding",
-      "unlinkFinding": "Failed to unlink finding"
+      "content": "Could not display this description"
     },
     "comments": {
       "title": "Comments",
@@ -208,8 +207,13 @@
       "defaultTeamDescription": "New tasks use this Linear team unless another team is chosen.",
       "defaultTeamReadOnly": "You don't have permission to change the default team.",
       "noDefaultTeam": "No default team",
+      "defaultProject": "Default project",
+      "defaultProjectDescription": "Limits issue import to this project of the default team, and new tasks are created in it. Leave it empty to use the whole team.",
+      "defaultProjectReadOnly": "You don't have permission to change the default project.",
+      "defaultProjectNeedsTeam": "Choose a default team before choosing a project.",
+      "noDefaultProject": "No default project",
       "issueImport": "Import new issues",
-      "issueImportDescription": "Active creates a Probo task for each new issue on the default team and keeps it in sync.",
+      "issueImportDescription": "Active creates a Probo task for each new issue on the default team, or only on its default project when one is set, and keeps it in sync.",
       "issueImportReadOnly": "You don't have permission to change issue import.",
       "issueImportNeedsTeam": "Choose a default team before activating issue import.",
       "issueImportStatus": {
@@ -223,6 +227,7 @@
       },
       "messages": {
         "disconnected": "Linear disconnected.",
+        "defaultProjectSaved": "Default project saved.",
         "defaultTeamSaved": "Default team saved.",
         "issueImportSaved": "Issue import saved."
       },
@@ -230,6 +235,7 @@
         "connect": "Failed to connect Linear",
         "disconnect": "Failed to disconnect Linear",
         "defaultTeam": "Failed to save the default team",
+        "defaultProject": "Failed to save the default project",
         "issueImport": "Failed to save issue import"
       }
     },

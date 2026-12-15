@@ -4,6 +4,80 @@ All notable changes to the Probo Helm chart will be documented in this file.
 
 ## Unreleased
 
+## [0.37.0] - 2026-12-09
+
+### Added
+
+- `probo.rateLimit` sets `PROBOD_API_RATE_LIMIT`. The map uses the same
+  shape as `probo.graphql.rateLimit`. A `magic-link` entry is one
+  budget for send, open, and verify together. Without that entry, the
+  group uses `default`. When neither is set, the group allows 10
+  requests per 60 seconds per client IP
+
+## [0.36.0] - 2026-12-08
+
+### Upgrading
+
+- `probo.tracing.enabled: false` now keeps the trace exporter from
+  starting. A chart install that left it false still exported to
+  `localhost:4318`, because the chart only omitted the tracing
+  variables. An install that needs export must set
+  `probo.tracing.enabled: true` and `probo.tracing.addr`.
+  `helm upgrade --reuse-values` keeps `enabled: false`
+
+## [0.35.0] - 2026-12-04
+
+### Upgrading
+
+- `probo.openai.modelName` and `probo.openai.maxTokens` now take
+  effect when `probo.openai.apiKey` is set, as `probo.openai.baseUrl`
+  does. If your values file pins `gpt-4o` or `4096`, as the old
+  production example did, remove those lines or set `gpt-6.2-sol` and
+  `32768`. Check `probo.slackbot.modelName` and the per-agent
+  `modelName` and `maxTokens` copied from that example too.
+  `helm upgrade --reuse-values` keeps the old defaults
+- If you set `probo.openai.apiKey` and also set
+  `PROBOD_AGENT_DEFAULT_MODEL_NAME` or `PROBOD_AGENT_DEFAULT_MAX_TOKENS`
+  through `extraEnv` or `extraEnvFrom`, move them to
+  `probo.openai.modelName` and `probo.openai.maxTokens`. The chart now
+  sets them: a duplicate in `extraEnv` is rejected under server-side
+  apply, and the chart's value overrides `extraEnvFrom`. Without
+  `probo.openai.apiKey`, keep setting them through `extraEnv`
+
+### Changed
+
+- `probo.openai.modelName` defaults to `gpt-6.2-sol` and
+  `probo.openai.maxTokens` to `32768`. OpenAI shuts down GPT-4o on
+  2027-01-14, and GPT-6 reasoning tokens count against the output
+  limit
+- Default `appVersion` is now `0.364.0`, which drops the temperature and
+  top_p that GPT-6 models reject
+
+### Fixed
+
+- `probo.openai.modelName` and `probo.openai.maxTokens` set
+  `PROBOD_AGENT_DEFAULT_MODEL_NAME` and
+  `PROBOD_AGENT_DEFAULT_MAX_TOKENS`. They set names probod does not
+  read, so probod always used its built-in defaults
+
+### Removed
+
+- `probo.openai.temperature`, which no agent ever read. Per-agent
+  `temperature` values still apply; GPT-6 models take none
+
+## [0.34.0] - 2026-11-24
+
+### Added
+
+- `probo.auditLogRetention.interval` and `probo.auditLogRetention.retention`
+  set `PROBOD_AUDIT_LOG_RETENTION_INTERVAL` and
+  `PROBOD_AUDIT_LOG_RETENTION`, in seconds. Defaults stay one day and
+  90 days
+
+### Changed
+
+- Default `appVersion` is now `0.358.0`
+
 ## [0.33.0] - 2026-11-19
 
 ### Added

@@ -77,17 +77,17 @@ const paginatedDataFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "DataPage_data") {
+    ) @connection(key: "DataPage_data") @required(action: THROW) {
       __id
       edges {
         node {
           id
           name
           dataClassification
-          owner {
+          owner @required(action: THROW) {
             fullName
           }
-          thirdParties(first: 50) {
+          thirdParties(first: 50) @required(action: THROW) {
             edges {
               node {
                 id
@@ -127,7 +127,7 @@ export default function DataPage(props: Props) {
 
   const dataEntries = pagination.data.data.edges.map(edge => edge.node);
   const connectionId = pagination.data.data.__id;
-  const defaultApproverIds = (data.dataListDocument?.defaultApprovers ?? []).map(a => a.id);
+  const defaultApprovers = data.dataListDocument?.defaultApprovers ?? [];
 
   const refetch = ({
     order,
@@ -167,7 +167,7 @@ export default function DataPage(props: Props) {
           {data.canPublishData && (
             <PublishDataListDialog
               organizationId={organizationId}
-              defaultApproverIds={defaultApproverIds}
+              defaultApprovers={defaultApprovers}
               onPublished={(documentId) => {
                 void navigate(
                   `/organizations/${organizationId}/governance/documents/${documentId}`,

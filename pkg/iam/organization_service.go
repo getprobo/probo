@@ -152,8 +152,6 @@ var (
 )
 
 const (
-	TokenTypeAPIKey = "api_key"
-
 	NameMaxLength          = 100
 	TitleMaxLength         = 1000
 	ContentMaxLength       = 5000
@@ -712,6 +710,7 @@ func (s *OrganizationService) CreateOrganization(
 			logoFile,
 			req.LogoFile.Content,
 			map[string]string{
+				"type":            "organization-logo",
 				"file-id":         fileID.String(),
 				"organization-id": organization.ID.String(),
 			},
@@ -750,6 +749,7 @@ func (s *OrganizationService) CreateOrganization(
 			horizontalLogoFile,
 			req.HorizontalLogoFile.Content,
 			map[string]string{
+				"type":            "organization-horizontal-logo",
 				"file-id":         fileID.String(),
 				"organization-id": organization.ID.String(),
 			},
@@ -903,6 +903,7 @@ func (s *OrganizationService) UpdateOrganization(ctx context.Context, organizati
 			logoFile,
 			(*req.LogoFile).Content,
 			map[string]string{
+				"type":            "organization-logo",
 				"file-id":         fileID.String(),
 				"organization-id": organizationID.String(),
 			},
@@ -941,6 +942,7 @@ func (s *OrganizationService) UpdateOrganization(ctx context.Context, organizati
 			horizontalLogoFile,
 			(*req.HorizontalLogoFile).Content,
 			map[string]string{
+				"type":            "organization-horizontal-logo",
 				"file-id":         fileID.String(),
 				"organization-id": organizationID.String(),
 			},
@@ -1055,12 +1057,12 @@ func deleteOrganizationDependencies(
 		return fmt.Errorf("cannot delete risk internal control mappings: %w", err)
 	}
 
-	if err := new(coredata.TreatmentPlanEvents).DeleteByOrganizationID(ctx, tx, scope, organizationID); err != nil {
-		return fmt.Errorf("cannot delete treatment plan events: %w", err)
+	if err := new(coredata.MitigationEvents).DeleteByOrganizationID(ctx, tx, scope, organizationID); err != nil {
+		return fmt.Errorf("cannot delete mitigation events: %w", err)
 	}
 
-	if err := new(coredata.TreatmentPlans).DeleteByOrganizationID(ctx, tx, scope, organizationID); err != nil {
-		return fmt.Errorf("cannot delete treatment plans: %w", err)
+	if err := new(coredata.Mitigations).DeleteByOrganizationID(ctx, tx, scope, organizationID); err != nil {
+		return fmt.Errorf("cannot delete mitigations: %w", err)
 	}
 
 	if err := new(coredata.RiskAnalysisScenarioRisks).DeleteByOrganizationID(ctx, tx, scope, organizationID); err != nil {

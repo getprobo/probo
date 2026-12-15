@@ -53,7 +53,7 @@ type Props = {
   queryRef: PreloadedQuery<AssetGraphNodeQuery>;
 };
 
-export default function AssetDetailsPage(props: Props) {
+export function AssetDetailsPage(props: Props) {
   const asset = usePreloadedQuery<AssetGraphNodeQuery>(
     assetNodeQuery,
     props.queryRef,
@@ -66,11 +66,8 @@ export default function AssetDetailsPage(props: Props) {
     name: z.string().min(1, t("assetDetailsPage.validation.nameRequired")),
     amount: z.number().min(1, t("assetDetailsPage.validation.amountRequired")),
     assetType: z.enum(["PHYSICAL", "VIRTUAL"]),
-    dataTypesStored: z.string().min(
-      1,
-      t("assetDetailsPage.validation.dataTypesStoredRequired"),
-    ),
-    ownerId: z.string().min(1, t("assetDetailsPage.validation.ownerRequired")),
+    dataTypesStored: z.string(),
+    ownerId: z.string().nullable(),
     thirdPartyIds: z.array(z.string()).optional(),
   });
 
@@ -90,7 +87,7 @@ export default function AssetDetailsPage(props: Props) {
         amount: assetEntry.amount || 0,
         assetType: assetEntry.assetType || "VIRTUAL",
         dataTypesStored: assetEntry.dataTypesStored || "",
-        ownerId: assetEntry.owner?.id || "",
+        ownerId: assetEntry.owner?.id ?? null,
         thirdPartyIds: thirdPartyIds,
       },
     });
@@ -98,11 +95,21 @@ export default function AssetDetailsPage(props: Props) {
   const updateAsset = useUpdateAsset();
 
   const onSubmit = handleSubmit(async (formData) => {
+    const saved = {
+      ...formData,
+      ownerId: formData.ownerId || null,
+      dataTypesStored: formData.dataTypesStored.trim(),
+    };
+
+    const { thirdPartyIds: editedThirdPartyIds, ...fields } = saved;
     await updateAsset({
       id: assetEntry.id!,
-      ...formData,
+      ...fields,
+      ...(sameIds(editedThirdPartyIds ?? [], thirdPartyIds)
+        ? {}
+        : { thirdPartyIds: editedThirdPartyIds ?? [] }),
     });
-    reset(formData);
+    reset(saved);
   });
 
   return (
@@ -173,6 +180,7 @@ export default function AssetDetailsPage(props: Props) {
           control={control}
           name="ownerId"
           label={t("assetDetailsPage.fields.owner")}
+          optional
           disabled={!assetEntry.canUpdate}
         />
 
@@ -197,4 +205,12 @@ export default function AssetDetailsPage(props: Props) {
       </form>
     </div>
   );
+}
+
+function sameIds(left: readonly string[], right: readonly string[]): boolean {
+  if (left.length !== right.length) {
+    return false;
+  }
+  const ids = new Set(right);
+  return left.every(id => ids.has(id));
 }

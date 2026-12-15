@@ -21,15 +21,20 @@
 package openai
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"maps"
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/openai/openai-go"
@@ -38,16 +43,23 @@ import (
 	"github.com/openai/openai-go/packages/ssestream"
 	"github.com/openai/openai-go/responses"
 	"github.com/openai/openai-go/shared"
+	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/llm"
 )
 
 const (
-	thinkingProvider = "openai"
+	// ProviderName keys this provider's entry in
+	// llm.ChatCompletionRequest.ProviderOptions.
+	ProviderName = "openai"
 )
 
 type (
 	Provider struct {
 		client *openai.Client
+		logger *log.Logger
+		// warned holds the request changes already logged, so each is
+		// logged once per model.
+		warned sync.Map
 	}
 
 	// reasoningItem is replayed on the next turn since responses are not
@@ -67,6 +79,7 @@ type (
 		project        string
 		requestTimeout time.Duration
 		maxRetries     *int
+		logger         *log.Logger
 	}
 )
 
@@ -94,8 +107,14 @@ func WithMaxRetries(n int) Option {
 	return func(cfg *config) { cfg.maxRetries = &n }
 }
 
+// WithLogger logs, once per model, each change made to fit a request to
+// the model, such as a dropped temperature.
+func WithLogger(l *log.Logger) Option {
+	return func(cfg *config) { cfg.logger = l }
+}
+
 func NewProvider(apiKey string, opts ...Option) *Provider {
-	var cfg config
+	cfg := config{logger: log.NewLogger(log.WithOutput(io.Discard))}
 	for _, o := range opts {
 		o(&cfg)
 	}
@@ -129,35 +148,45 @@ func NewProvider(apiKey string, opts ...Option) *Provider {
 	}
 
 	client := openai.NewClient(reqOpts...)
+	// openai-go appends per-request options onto this shared slice: clip
+	// it so concurrent requests never write into the same array.
+	client.Responses.Options = slices.Clip(client.Responses.Options)
 
-	return &Provider{client: &client}
+	return &Provider{client: &client, logger: cfg.logger}
 }
 
 func (p *Provider) ChatCompletion(ctx context.Context, req *llm.ChatCompletionRequest) (*llm.ChatCompletionResponse, error) {
-	params, err := buildParams(req)
+	params, changes, err := buildParams(req)
 	if err != nil {
 		return nil, fmt.Errorf("cannot build OpenAI response parameters: %w", err)
 	}
 
-	response, err := p.client.Responses.New(ctx, params)
+	p.warn(ctx, req.Model, changes)
+
+	response, err := p.client.Responses.New(ctx, params, requestOptions(req)...)
 	if err != nil {
 		return nil, mapError(err)
 	}
 
 	if response.Status == responses.ResponseStatusFailed {
-		return nil, fmt.Errorf("cannot complete OpenAI response: %s", response.Error.Message)
+		return nil, typeResponseError(
+			response.Error.Code,
+			fmt.Errorf("cannot complete OpenAI response: %s", response.Error.Message),
+		)
 	}
 
 	return mapResponse(response), nil
 }
 
 func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatCompletionRequest) (llm.ChatCompletionStream, error) {
-	params, err := buildParams(req)
+	params, changes, err := buildParams(req)
 	if err != nil {
 		return nil, fmt.Errorf("cannot build OpenAI response parameters: %w", err)
 	}
 
-	stream := p.client.Responses.NewStreaming(ctx, params)
+	p.warn(ctx, req.Model, changes)
+
+	stream := p.client.Responses.NewStreaming(ctx, params, requestOptions(req)...)
 
 	return &openaiStream{
 		stream:      stream,
@@ -165,17 +194,50 @@ func (p *Provider) ChatCompletionStream(ctx context.Context, req *llm.ChatComple
 	}, nil
 }
 
-func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, error) {
+func (p *Provider) warn(ctx context.Context, model string, changes []string) {
+	for _, change := range changes {
+		if _, logged := p.warned.LoadOrStore(model+"\x00"+change, struct{}{}); !logged {
+			p.logger.WarnCtx(
+				ctx,
+				"changed request to fit model",
+				log.String("model", model),
+				log.String("change", change),
+			)
+		}
+	}
+}
+
+func requestOptions(req *llm.ChatCompletionRequest) []option.RequestOption {
+	opts := req.ProviderOptions[ProviderName]
+	reqOpts := make([]option.RequestOption, 0, len(opts.Headers)+len(opts.Body))
+
+	// Sorted, so every request resolves keys that differ only in case
+	// the same way.
+	for _, key := range slices.Sorted(maps.Keys(opts.Headers)) {
+		reqOpts = append(reqOpts, option.WithHeader(key, opts.Headers[key]))
+	}
+
+	// Sorted, so a field is set before a path inside it.
+	for _, key := range slices.Sorted(maps.Keys(opts.Body)) {
+		reqOpts = append(reqOpts, option.WithJSONSet(key, opts.Body[key]))
+	}
+
+	return reqOpts
+}
+
+// buildParams also returns the changes it made so the model takes the
+// request.
+func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, []string, error) {
 	if len(req.StopSequences) > 0 {
-		return responses.ResponseNewParams{}, errors.New("stop sequences are not supported by OpenAI Responses API")
+		return responses.ResponseNewParams{}, nil, errors.New("stop sequences are not supported by OpenAI Responses API")
 	}
 
 	if req.FrequencyPenalty != nil {
-		return responses.ResponseNewParams{}, errors.New("frequency penalty is not supported by OpenAI Responses API")
+		return responses.ResponseNewParams{}, nil, errors.New("frequency penalty is not supported by OpenAI Responses API")
 	}
 
 	if req.PresencePenalty != nil {
-		return responses.ResponseNewParams{}, errors.New("presence penalty is not supported by OpenAI Responses API")
+		return responses.ResponseNewParams{}, nil, errors.New("presence penalty is not supported by OpenAI Responses API")
 	}
 
 	params := responses.ResponseNewParams{
@@ -190,18 +252,40 @@ func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, e
 		params.MaxOutputTokens = param.NewOpt(int64(*req.MaxTokens))
 	}
 
+	// Reasoning models such as GPT-6 reject sampling settings. A model the
+	// registry does not know is judged by its name, as for effort, so a
+	// gateway alias gets them as asked.
+	var changes []string
+
+	model, known := llm.DefaultRegistry().Lookup(req.Model)
+	rejects := func(supported bool) bool {
+		if known {
+			return !supported
+		}
+
+		return isReasoningModel(req.Model)
+	}
+
 	if req.Temperature != nil {
-		params.Temperature = param.NewOpt(*req.Temperature)
+		if rejects(model.Supports.Temperature) {
+			changes = append(changes, "dropped temperature, which the model rejects")
+		} else {
+			params.Temperature = param.NewOpt(*req.Temperature)
+		}
 	}
 
 	if req.TopP != nil {
-		params.TopP = param.NewOpt(*req.TopP)
+		if rejects(model.Supports.TopP) {
+			changes = append(changes, "dropped top_p, which the model rejects")
+		} else {
+			params.TopP = param.NewOpt(*req.TopP)
+		}
 	}
 
 	if len(req.Tools) > 0 {
 		tools, err := buildTools(req.Tools)
 		if err != nil {
-			return responses.ResponseNewParams{}, fmt.Errorf("cannot build tools: %w", err)
+			return responses.ResponseNewParams{}, nil, fmt.Errorf("cannot build tools: %w", err)
 		}
 
 		params.Tools = tools
@@ -218,24 +302,28 @@ func buildParams(req *llm.ChatCompletionRequest) (responses.ResponseNewParams, e
 	if req.ResponseFormat != nil {
 		format, err := buildResponseFormat(req.ResponseFormat)
 		if err != nil {
-			return responses.ResponseNewParams{}, fmt.Errorf("cannot build response format: %w", err)
+			return responses.ResponseNewParams{}, nil, fmt.Errorf("cannot build response format: %w", err)
 		}
 
 		params.Text.Format = format
 	}
 
-	if req.Thinking != nil && req.Thinking.Enabled && isReasoningModel(req.Model) {
-		switch {
-		case req.Thinking.BudgetTokens <= 1024:
-			params.Reasoning.Effort = shared.ReasoningEffortLow
-		case req.Thinking.BudgetTokens <= 8192:
-			params.Reasoning.Effort = shared.ReasoningEffortMedium
-		default:
-			params.Reasoning.Effort = shared.ReasoningEffortHigh
-		}
+	effort := req.Effort
+	if effort == "" && req.Thinking != nil && req.Thinking.Enabled {
+		effort = budgetEffort(req.Thinking.BudgetTokens)
 	}
 
-	return params, nil
+	if effort != "" && isReasoningModel(req.Model) {
+		// Not every reasoning model takes xhigh; high is the highest they
+		// all take.
+		if effort == llm.EffortXHigh || effort == llm.EffortMax {
+			effort = llm.EffortHigh
+		}
+
+		params.Reasoning.Effort = shared.ReasoningEffort(effort)
+	}
+
+	return params, changes, nil
 }
 
 func buildInput(messages []llm.Message) responses.ResponseInputParam {
@@ -312,7 +400,7 @@ func reasoningItems(parts []llm.Part) []reasoningItem {
 
 	for _, part := range parts {
 		thinking, ok := part.(llm.ThinkingPart)
-		if !ok || thinking.Provider != thinkingProvider {
+		if !ok || thinking.Provider != ProviderName {
 			continue
 		}
 
@@ -375,7 +463,7 @@ func buildUserContent(parts []llm.Part) responses.ResponseInputMessageContentLis
 func buildTools(tools []llm.Tool) ([]responses.ToolUnionParam, error) {
 	out := make([]responses.ToolUnionParam, len(tools))
 	for i, t := range tools {
-		tool := responses.ToolParamOfFunction(t.Name, nil, true)
+		tool := responses.ToolParamOfFunction(t.Name, nil, strictSchema(t.Parameters))
 		if t.Parameters != nil {
 			if err := validateSchema(t.Parameters); err != nil {
 				return nil, fmt.Errorf("cannot decode parameters of tool %q: %w", t.Name, err)
@@ -474,6 +562,103 @@ func validateSchema(schema json.RawMessage) error {
 	return nil
 }
 
+// strictSchema reports whether strict mode accepts schema. OpenAI refuses
+// a strict tool unless every object in its schema is closed and requires
+// all of its properties, and it accepts only some keywords. The schemas
+// the engine generates qualify; an MCP server's often do not, and are
+// sent non-strict: a strict tool OpenAI refuses fails the whole request,
+// while a non-strict one only loses the guarantee on its arguments.
+func strictSchema(schema json.RawMessage) bool {
+	// Strict mode also wants an object at the root, where OpenAI takes a
+	// root anyOf only non-strict.
+	var root map[string]any
+	if err := json.Unmarshal(schema, &root); err != nil || root["type"] != "object" {
+		return false
+	}
+
+	return strictNode(root)
+}
+
+var (
+	strictKeywords = map[string]bool{
+		"$schema": true, "type": true, "description": true, "title": true,
+		"default": true, "examples": true, "properties": true,
+		"required": true, "additionalProperties": true, "items": true,
+		"enum": true, "const": true, "anyOf": true, "$ref": true,
+		"$defs": true, "definitions": true, "pattern": true, "format": true,
+		"minLength": true, "maxLength": true, "minimum": true,
+		"maximum": true, "exclusiveMinimum": true, "exclusiveMaximum": true,
+		"multipleOf": true, "minItems": true, "maxItems": true,
+	}
+
+	strictFormats = []any{
+		"date-time", "time", "date", "duration", "email", "hostname",
+		"ipv4", "ipv6", "uuid",
+	}
+)
+
+func strictNode(node map[string]any) bool {
+	for key := range node {
+		if !strictKeywords[key] {
+			return false
+		}
+	}
+
+	// Strict mode refuses a $ref with other keywords beside it, and a
+	// node with no type, which would accept anything.
+	if _, ok := node["$ref"]; ok {
+		return len(node) == 1
+	}
+
+	if node["type"] == nil && node["anyOf"] == nil {
+		return false
+	}
+
+	if format, ok := node["format"]; ok && !slices.Contains(strictFormats, format) {
+		return false
+	}
+
+	types, _ := node["type"].([]any)
+	properties, _ := node["properties"].(map[string]any)
+
+	if properties != nil || node["type"] == "object" || slices.Contains(types, any("object")) {
+		if node["additionalProperties"] != false {
+			return false
+		}
+
+		required, _ := node["required"].([]any)
+		for name := range properties {
+			if !slices.Contains(required, any(name)) {
+				return false
+			}
+		}
+	}
+
+	var children []any
+
+	for _, key := range []string{"properties", "$defs", "definitions"} {
+		schemas, _ := node[key].(map[string]any)
+		for _, child := range schemas {
+			children = append(children, child)
+		}
+	}
+
+	anyOf, _ := node["anyOf"].([]any)
+	children = append(children, anyOf...)
+
+	if items, ok := node["items"]; ok {
+		children = append(children, items)
+	}
+
+	for _, child := range children {
+		if child, ok := child.(map[string]any); !ok || !strictNode(child) {
+			return false
+		}
+	}
+
+	return true
+}
+
 func mapResponse(response *responses.Response) *llm.ChatCompletionResponse {
 	var parts []llm.Part
 	if signature := reasoningSignature(response); signature != "" {
@@ -481,7 +666,7 @@ func mapResponse(response *responses.Response) *llm.ChatCompletionResponse {
 			parts,
 			llm.ThinkingPart{
 				Signature: signature,
-				Provider:  thinkingProvider,
+				Provider:  ProviderName,
 			},
 		)
 	}
@@ -494,11 +679,9 @@ func mapResponse(response *responses.Response) *llm.ChatCompletionResponse {
 			Role:  llm.RoleAssistant,
 			Parts: parts,
 		},
-		Usage: llm.Usage{
-			InputTokens:  int(response.Usage.InputTokens),
-			OutputTokens: int(response.Usage.OutputTokens),
-		},
+		Usage:        mapUsage(response.Usage),
 		FinishReason: mapFinishReason(response),
+		StopDetails:  refusal(response),
 	}
 
 	for _, output := range response.Output {
@@ -554,6 +737,11 @@ func reasoningSignature(response *responses.Response) string {
 }
 
 func mapFinishReason(response *responses.Response) llm.FinishReason {
+	// A refusal cut off by the output limit is still a refusal.
+	if refusal(response) != nil {
+		return llm.FinishReasonRefusal
+	}
+
 	if response.IncompleteDetails.Reason == "max_output_tokens" {
 		return llm.FinishReasonLength
 	}
@@ -569,6 +757,19 @@ func mapFinishReason(response *responses.Response) llm.FinishReason {
 	}
 
 	return llm.FinishReasonStop
+}
+
+// refusal returns the model's refusal, if its answer has one.
+func refusal(response *responses.Response) *llm.StopDetails {
+	for _, output := range response.Output {
+		for _, content := range output.Content {
+			if content.Type == "refusal" {
+				return &llm.StopDetails{Explanation: content.Refusal}
+			}
+		}
+	}
+
+	return nil
 }
 
 func buildFilePart(part llm.FilePart) responses.ResponseInputContentUnionParam {
@@ -594,8 +795,28 @@ func buildFilePart(part llm.FilePart) responses.ResponseInputContentUnionParam {
 	return responses.ResponseInputContentUnionParam{OfInputFile: &file}
 }
 
+// budgetEffort is the effort for a thinking budget.
+func budgetEffort(budgetTokens int) llm.Effort {
+	switch {
+	case budgetTokens <= 1024:
+		return llm.EffortLow
+	case budgetTokens <= 8192:
+		return llm.EffortMedium
+	default:
+		return llm.EffortHigh
+	}
+}
+
 func isReasoningModel(model string) bool {
-	for _, prefix := range []string{"o1", "o3", "o4", "gpt-5"} {
+	if m, ok := llm.DefaultRegistry().Lookup(model); ok {
+		return m.Supports.Reasoning
+	}
+
+	// A gateway may route by a provider-prefixed ID, such as
+	// openai/gpt-6.3-nova.
+	model = model[strings.LastIndex(model, "/")+1:]
+
+	for _, prefix := range []string{"o1", "o3", "o4", "gpt-5", "gpt-6"} {
 		if model == prefix || strings.HasPrefix(model, prefix+"-") || strings.HasPrefix(model, prefix+".") {
 			return true
 		}
@@ -612,8 +833,13 @@ func mapError(err error) error {
 
 	switch apiErr.StatusCode {
 	case http.StatusTooManyRequests:
-		retryAfter := parseRetryAfter(apiErr.Response)
-		return &llm.ErrRateLimit{RetryAfter: retryAfter, Err: err}
+		// An exhausted quota also answers 429, but waiting does not
+		// refill it. Its code varies: credit_balance_exhausted, for one.
+		if apiErr.Type == "insufficient_quota" || apiErr.Code == "insufficient_quota" {
+			return err
+		}
+
+		return &llm.ErrRateLimit{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
 	case http.StatusUnauthorized:
 		return &llm.ErrAuthentication{Err: err}
 	case http.StatusBadRequest:
@@ -626,26 +852,19 @@ func mapError(err error) error {
 		}
 
 		return err
+	case http.StatusServiceUnavailable:
+		return &llm.ErrOverloaded{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
+	case http.StatusRequestTimeout, http.StatusConflict:
+		// Transient too: the SDK retries them when its own retries are
+		// on.
+		return &llm.ErrServer{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
 	default:
+		if apiErr.StatusCode >= http.StatusInternalServerError {
+			return &llm.ErrServer{RetryAfter: llm.ParseRetryAfter(apiErr.Response), Err: err}
+		}
+
 		return err
 	}
-}
-
-func parseRetryAfter(resp *http.Response) time.Duration {
-	if resp == nil {
-		return 0
-	}
-
-	h := resp.Header.Get("Retry-After")
-	if h == "" {
-		return 0
-	}
-
-	if secs, err := strconv.Atoi(h); err == nil {
-		return time.Duration(secs) * time.Second
-	}
-
-	return 0
 }
 
 type openaiStream struct {
@@ -688,11 +907,32 @@ func (s *openaiStream) Err() error {
 	}
 
 	err := s.stream.Err()
-	if err != nil {
-		return mapError(err)
+	if err == nil {
+		return nil
 	}
 
-	return nil
+	// openai-go reads an error event that nests its error before this
+	// stream sees the event, and reports it as plain text.
+	if body, ok := strings.CutPrefix(err.Error(), "received error while streaming: "); ok {
+		var event struct {
+			Type    string `json:"type"`
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		}
+		if json.Unmarshal([]byte(body), &event) == nil {
+			code := event.Code
+			if code == "" {
+				code = event.Type
+			}
+
+			return typeResponseError(
+				responses.ResponseErrorCode(code),
+				fmt.Errorf("cannot stream OpenAI response: %s", cmp.Or(event.Message, body)),
+			)
+		}
+	}
+
+	return mapError(err)
 }
 
 func (s *openaiStream) Close() error {
@@ -749,13 +989,36 @@ func (s *openaiStream) mapEvent(raw responses.ResponseStreamEventUnion) (llm.Cha
 	case responses.ResponseIncompleteEvent:
 		return finalStreamEvent(&event.Response), true
 	case responses.ResponseErrorEvent:
-		s.err = fmt.Errorf("cannot stream OpenAI response: %s", event.Message)
+		s.err = typeResponseError(
+			responses.ResponseErrorCode(event.Code),
+			fmt.Errorf("cannot stream OpenAI response: %s", event.Message),
+		)
+
 		return llm.ChatCompletionStreamEvent{}, false
 	case responses.ResponseFailedEvent:
-		s.err = fmt.Errorf("cannot stream OpenAI response: %s", event.Response.Error.Message)
+		s.err = typeResponseError(
+			event.Response.Error.Code,
+			fmt.Errorf("cannot stream OpenAI response: %s", event.Response.Error.Message),
+		)
+
 		return llm.ChatCompletionStreamEvent{}, false
 	default:
 		return llm.ChatCompletionStreamEvent{}, false
+	}
+}
+
+// typeResponseError types err by the code of a failure reported inside a
+// response or stream, where no HTTP status tells what failed.
+func typeResponseError(code responses.ResponseErrorCode, err error) error {
+	switch code {
+	case responses.ResponseErrorCodeServerError:
+		return &llm.ErrServer{Err: err}
+	case responses.ResponseErrorCodeRateLimitExceeded:
+		return &llm.ErrRateLimit{Err: err}
+	case "context_length_exceeded":
+		return &llm.ErrContextLength{Err: err}
+	default:
+		return err
 	}
 }
 
@@ -766,12 +1029,28 @@ func finalStreamEvent(response *responses.Response) llm.ChatCompletionStreamEven
 		Model: string(response.Model),
 		Delta: llm.MessageDelta{
 			ThinkingSignature: reasoningSignature(response),
-			ThinkingProvider:  thinkingProvider,
+			ThinkingProvider:  ProviderName,
 		},
-		Usage: &llm.Usage{
-			InputTokens:  int(response.Usage.InputTokens),
-			OutputTokens: int(response.Usage.OutputTokens),
-		},
+		Usage:        new(mapUsage(response.Usage)),
 		FinishReason: &finishReason,
+		StopDetails:  refusal(response),
 	}
+}
+
+// mapUsage keeps OpenAI's input count, which already includes cached
+// tokens.
+func mapUsage(u responses.ResponseUsage) llm.Usage {
+	usage := llm.Usage{
+		InputTokens:          int(u.InputTokens),
+		OutputTokens:         int(u.OutputTokens),
+		CacheReadInputTokens: int(u.InputTokensDetails.CachedTokens),
+	}
+
+	// shortcut: openai-go v1.12.0 has no field for the cache writes newer
+	// models report; read it raw until the SDK has one.
+	if f, ok := u.InputTokensDetails.JSON.ExtraFields["cache_write_tokens"]; ok {
+		usage.CacheWriteInputTokens, _ = strconv.Atoi(f.Raw())
+	}
+
+	return usage
 }

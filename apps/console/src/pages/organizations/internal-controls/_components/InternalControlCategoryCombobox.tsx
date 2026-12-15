@@ -38,7 +38,7 @@ const internalControlCategoriesQuery = graphql`
     organization: node(id: $organizationId) @required(action: THROW) {
       __typename
       ... on Organization {
-        internalControlCategories
+        internalControlCategories @required(action: THROW)
       }
     }
   }

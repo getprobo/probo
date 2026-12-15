@@ -49,6 +49,7 @@ func (s *Service) PublishToLinear(
 	scope coredata.Scoper,
 	taskID gid.GID,
 	teamID string,
+	projectID *string,
 ) (*coredata.TaskExternalLink, error) {
 	if teamID == "" {
 		return nil, ErrLinearTeamIDRequired
@@ -140,14 +141,31 @@ func (s *Service) PublishToLinear(
 	s.archiveAbandonedLinearIssue(ctx, accounts, task.ID, archiveConnectorID, archiveIssueID)
 
 	var (
-		issue *linear.Issue
-		files map[string]string
+		issue          *linear.Issue
+		files          map[string]string
+		issueProjectID string
 	)
 
 	if reused != nil {
 		issue = issueFromExternalLink(reused)
 		files = attachmentsFromMetadata(reused.Metadata)
 	} else {
+		// Resolved after the claim so an already linked task reports that
+		// first, and before any upload so a failure leaves no orphan assets.
+		issueProjectID, err = s.projectForPublish(
+			ctx,
+			scope,
+			task.OrganizationID,
+			client,
+			teamID,
+			projectID,
+		)
+		if err != nil {
+			s.compensateFailedPublish(ctx, client, scope, taskID, "")
+
+			return nil, fmt.Errorf("cannot resolve Linear project: %w", err)
+		}
+
 		markdown, err := s.linearIssueDescriptionMarkdown(
 			ctx,
 			scope,
@@ -184,6 +202,7 @@ func (s *Service) PublishToLinear(
 			ctx,
 			linear.IssueInput{
 				TeamID:      teamID,
+				ProjectID:   issueProjectID,
 				Title:       task.Name,
 				Description: description,
 				StateID:     stateID,
@@ -224,6 +243,86 @@ func (s *Service) PublishToLinear(
 	}
 
 	return link, nil
+}
+
+// projectForPublish resolves the Linear project a published issue is created
+// in. A nil requested project selects the default project, a blank one
+// selects no project, and any other value must be a project of the team.
+func (s *Service) projectForPublish(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	client *linear.Client,
+	teamID string,
+	requested *string,
+) (string, error) {
+	if requested == nil {
+		return s.defaultProjectForPublish(ctx, scope, organizationID, client, teamID)
+	}
+
+	id := strings.TrimSpace(*requested)
+	if id == "" {
+		return "", nil
+	}
+
+	project, err := client.ProjectByID(ctx, teamID, id)
+	if err != nil {
+		return "", fmt.Errorf("cannot load Linear project: %w", err)
+	}
+
+	if project == nil {
+		return "", ErrLinearProjectNotFound
+	}
+
+	return project.ID, nil
+}
+
+// defaultProjectForPublish returns the default project when teamID is the
+// default team and the project still exists in Linear, and "" otherwise.
+func (s *Service) defaultProjectForPublish(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	client *linear.Client,
+	teamID string,
+) (string, error) {
+	settings, err := s.LinearSettings(ctx, scope, organizationID)
+	if err != nil {
+		return "", fmt.Errorf("cannot load Linear settings: %w", err)
+	}
+
+	return s.defaultProjectFromSettings(ctx, client, organizationID, settings, teamID)
+}
+
+func (s *Service) defaultProjectFromSettings(
+	ctx context.Context,
+	client *linear.Client,
+	organizationID gid.GID,
+	settings LinearSettings,
+	teamID string,
+) (string, error) {
+	if settings.DefaultTeam == nil || settings.DefaultTeam.ID != teamID || settings.DefaultProject == nil {
+		return "", nil
+	}
+
+	project, err := client.ProjectByID(ctx, teamID, settings.DefaultProject.ID)
+	if err != nil {
+		return "", fmt.Errorf("cannot load Linear project: %w", err)
+	}
+
+	if project == nil {
+		if s.logger != nil {
+			s.logger.WarnCtx(
+				ctx,
+				"Linear default project no longer exists, publishing without it",
+				log.String("organization_id", organizationID.String()),
+			)
+		}
+
+		return "", nil
+	}
+
+	return project.ID, nil
 }
 
 func (s *Service) LinkToLinear(

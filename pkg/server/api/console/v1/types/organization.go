@@ -26,9 +26,10 @@ import (
 
 func NewOrganization(o *coredata.Organization) *Organization {
 	org := &Organization{
-		ID:        o.ID,
-		Name:      o.Name,
-		LegalName: o.LegalName,
+		ID:                    o.ID,
+		Name:                  o.Name,
+		LegalName:             o.LegalName,
+		AssetInventoryEnabled: o.AssetInventoryEnabled,
 		Context: &OrganizationContext{
 			OrganizationID: o.ID,
 		},

@@ -21,6 +21,7 @@
 package console_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -31,7 +32,44 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.probo.inc/probo/e2e/internal/factory"
 	"go.probo.inc/probo/e2e/internal/testutil"
+	"go.probo.inc/probo/pkg/cookiebanner"
 )
+
+func TestCookieConsent_BoundsRecordSize(t *testing.T) {
+	t.Parallel()
+
+	fixture := setupPublishedCookieBanner(t)
+	owner := fixture.Owner
+
+	oversized := bytes.Repeat([]byte("x"), cookiebanner.MaxConsentRequestBytes+1)
+	oversizedResp := doCookieBannerHTTP(
+		t,
+		owner,
+		cookieBannerHTTPOptions{
+			Method:     http.MethodPost,
+			BannerID:   fixture.BannerID,
+			Path:       []string{"consents"},
+			Origin:     fixture.Origin,
+			SDKVersion: cookieBannerE2ESDKVersion,
+			Body:       oversized,
+		},
+	)
+	assert.Equal(t, http.StatusRequestEntityTooLarge, oversizedResp.StatusCode)
+
+	invalid := doCookieBannerHTTP(
+		t,
+		owner,
+		cookieBannerHTTPOptions{
+			Method:     http.MethodPost,
+			BannerID:   fixture.BannerID,
+			Path:       []string{"consents"},
+			Origin:     fixture.Origin,
+			SDKVersion: cookieBannerE2ESDKVersion,
+			Body:       []byte(`{"visitor_id":"v","version":1,"action":"ACCEPT_ALL","consent_data":{"necessary":{"analytics":true}}}`),
+		},
+	)
+	assert.Equal(t, http.StatusBadRequest, invalid.StatusCode, "body: %s", string(invalid.Body))
+}
 
 func TestCookieConsent_PublicAPIAndConsole(t *testing.T) {
 	t.Parallel()
@@ -475,12 +513,29 @@ func TestCookieConsent_PublicValidationAndSecurity(t *testing.T) {
 
 			owner := testutil.NewClient(t, testutil.RoleOwner)
 			origin := factory.SafeOrigin()
-			bannerID := factory.CreateCookieBanner(owner, factory.Attrs{"origin": origin})
-			// Banner ships with a draft only; never published.
+			bannerID := factory.CreateCookieBanner(owner, factory.Attrs{
+				"origin":            origin,
+				"consentExpiryDays": 365,
+			})
+
+			const updateQuery = `
+				mutation UpdateCookieBanner($input: UpdateCookieBannerInput!) {
+					updateCookieBanner(input: $input) { cookieBanner { id } }
+				}
+			`
+			require.NoError(t, owner.Execute(updateQuery, map[string]any{
+				"input": map[string]any{
+					"cookieBannerId":    bannerID,
+					"consentExpiryDays": 90,
+				},
+			}, new(struct{})))
+
+			draft := latestVersion(t, owner, bannerID)
+			require.Equal(t, "DRAFT", draft.State)
 
 			body, err := json.Marshal(postConsentRequest{
 				VisitorID:   uniqueCookieBannerVisitorID(),
-				Version:     1,
+				Version:     draft.Version,
 				Action:      "ACCEPT_ALL",
 				ConsentData: json.RawMessage(`{"necessary":true}`),
 			})

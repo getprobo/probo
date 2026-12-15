@@ -43,18 +43,6 @@ var (
 	_ encoding.TextUnmarshaler = (*AccessReviewEntryAuthMethod)(nil)
 )
 
-func AccessReviewEntryAuthMethods() []AccessReviewEntryAuthMethod {
-	return []AccessReviewEntryAuthMethod{
-		AccessReviewEntryAuthMethodSSO,
-		AccessReviewEntryAuthMethodPassword,
-		AccessReviewEntryAuthMethodAPIKey,
-		AccessReviewEntryAuthMethodOAuth2,
-		AccessReviewEntryAuthMethodSSH,
-		AccessReviewEntryAuthMethodServiceAccount,
-		AccessReviewEntryAuthMethodUnknown,
-	}
-}
-
 func (v AccessReviewEntryAuthMethod) IsValid() bool {
 	switch v {
 	case

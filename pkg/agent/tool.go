@@ -174,3 +174,27 @@ func (t *functionTool[P]) Execute(ctx context.Context, arguments string) (ToolRe
 
 	return t.fn(ctx, params)
 }
+
+// presetTool answers a call with a result settled before its batch ran:
+// a refusal, or the result of a call that completed before a pause.
+// executeSingleTool returns that result without running anything.
+type presetTool struct {
+	name   string
+	result ToolResult
+	// refused marks a call that never ran: it was denied, or named no
+	// tool.
+	refused bool
+}
+
+func (t *presetTool) Name() string { return t.name }
+
+func (t *presetTool) Definition() llm.Tool { return llm.Tool{Name: t.name} }
+
+func (t *presetTool) Execute(context.Context, string) (ToolResult, error) { return t.result, nil }
+
+// isRefused reports whether d stands in for a call that never ran.
+func isRefused(d ToolDescriptor) bool {
+	preset, ok := d.(*presetTool)
+
+	return ok && preset.refused
+}

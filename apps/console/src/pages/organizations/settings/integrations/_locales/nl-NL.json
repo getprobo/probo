@@ -158,6 +158,11 @@
     },
     "organization": "Organisatie",
     "organizationPlaceholder": "Selecteer een organisatie",
+    "organizationsEmpty": {
+      "title": "{{provider}} heeft geen organisaties geretourneerd",
+      "description": "De organisatie heeft de toegang van Probo mogelijk nog niet goedgekeurd, of het gekoppelde account is een persoonlijk account in plaats van een organisatie.",
+      "remediation": "Bekijk de toegang van Probo"
+    },
     "comingSoon": "Binnenkort beschikbaar",
     "actions": {
       "add": "Connector toevoegen",
@@ -184,6 +189,18 @@
     },
     "connectors": {
       "title": "Connectoren"
+    },
+    "history": {
+      "title": "Statusgeschiedenis",
+      "empty": "Nog geen statuscontroles.",
+      "unknown": "Onbekend",
+      "emptyValue": "—",
+      "showMore": "Meer tonen",
+      "columns": {
+        "time": "Tijd",
+        "status": "Status",
+        "failureCode": "Foutcode"
+      }
     },
     "accounts": {
       "title": "Accounts",
@@ -219,7 +236,7 @@
     },
     "delete": {
       "title": "Verbinding met integratie verbreken",
-      "description": "Het verbreken verwijdert de credential die Probo voor {{name}} bewaart. Alles wat deze nog gebruikt moet eerst worden verwijderd.",
+      "description": "Het verbreken verwijdert de credential die Probo voor {{name}} bewaart en verwijdert alle toegangsbeoordelingsbronnen die deze gebruiken. SCIM-bruggen die deze connector gebruiken moeten eerst worden verwijderd. De geschiedenis van eerdere campagnes blijft behouden.",
       "confirm": "Verbinding verbreken"
     },
     "messages": {

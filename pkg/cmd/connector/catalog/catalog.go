@@ -23,8 +23,10 @@ package catalog
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"go.probo.inc/probo/pkg/cli/api"
+	"go.probo.inc/probo/pkg/coredata"
 )
 
 const providersQuery = `
@@ -35,17 +37,18 @@ query ConnectorCatalogProviders {
     apiKeySupported
     apiKeyManaged
     installSupported
-    apiKeyExtraSettings { key }
+    apiKeyExtraSettings { key required }
     clientCredentialsSupported
     clientCredentialsTokenUrl
-    clientCredentialsExtraSettings { key }
+    clientCredentialsExtraSettings { key required }
   }
 }
 `
 
 type (
 	Setting struct {
-		Key string `json:"key"`
+		Key      string `json:"key"`
+		Required bool   `json:"required"`
 	}
 
 	Provider struct {
@@ -81,11 +84,20 @@ func APIKeyCreatable(provider Provider) bool {
 	return provider.APIKeySupported &&
 		!provider.APIKeyManaged &&
 		!provider.InstallSupported &&
-		len(provider.APIKeyExtraSettings) == 0
+		!NeedsSetting(provider.Provider, provider.APIKeyExtraSettings)
 }
 
 func ClientCredentialsCreatable(provider Provider) bool {
-	return provider.ClientCredentialsSupported && len(provider.ClientCredentialsExtraSettings) == 0
+	return provider.ClientCredentialsSupported && !NeedsSetting(provider.Provider, provider.ClientCredentialsExtraSettings)
+}
+
+// NeedsSetting reports whether a connector cannot be created without one of
+// these settings. The CLI has no flag for them, so an optional one is left
+// out and the server applies its default.
+func NeedsSetting(provider string, settings []Setting) bool {
+	// shortcut: PostHog needs one of its two optional settings, which the
+	// catalog cannot express; drop this once it can.
+	return provider == string(coredata.ConnectorProviderPostHog) || slices.ContainsFunc(settings, func(s Setting) bool { return s.Required })
 }
 
 func Find(providers []Provider, name string) (Provider, bool) {

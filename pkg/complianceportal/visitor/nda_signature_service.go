@@ -79,6 +79,10 @@ func (s *Service) authorizePortalNDASignature(
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
+			if err := requireVerifiedEmail(ctx, conn, identityID); err != nil {
+				return err
+			}
+
 			return access.LoadByCompliancePortalIDAndIdentityID(
 				ctx,
 				conn,
@@ -102,6 +106,22 @@ func (s *Service) authorizePortalNDASignature(
 
 	if access.State != coredata.CompliancePortalAccessStateActive {
 		return esign.ErrSignatureAccessDenied
+	}
+
+	return nil
+}
+
+// requireVerifiedEmail returns ErrEmailNotVerified when the identity's email
+// address is not verified. Portal NDA signatures and access requests carry
+// that address, so it must be one the visitor has proven they own.
+func requireVerifiedEmail(ctx context.Context, conn pg.Querier, identityID gid.GID) error {
+	identity := &coredata.Identity{}
+	if err := identity.LoadByID(ctx, conn, identityID); err != nil {
+		return fmt.Errorf("cannot load identity: %w", err)
+	}
+
+	if !identity.EmailAddressVerified {
+		return ErrEmailNotVerified
 	}
 
 	return nil

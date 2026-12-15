@@ -75,8 +75,8 @@ export const findingsPageQuery = graphql`
         canPublishFindings: permission(action: "core:finding:publish")
         findingsDocument {
           id
-          defaultApprovers {
-            id
+          defaultApprovers @required(action: THROW) {
+            ...PublishListDialog_approver
           }
         }
         findings(
@@ -93,7 +93,7 @@ export const findingsPageQuery = graphql`
             auditId: $auditId
           }
         ) {
-          totalCount
+          totalCount @required(action: THROW)
         }
         ...FindingList_organization
           @arguments(
@@ -145,7 +145,7 @@ export function FindingsPage({ queryRef }: FindingsPageProps) {
 
   const canCreate = organization.canCreateFinding ?? false;
   const documentId = organization.findingsDocument?.id;
-  const defaultApproverIds = organization.findingsDocument?.defaultApprovers.map(approver => approver.id);
+  const defaultApprovers = organization.findingsDocument?.defaultApprovers ?? [];
   const {
     root,
     header,
@@ -195,7 +195,7 @@ export function FindingsPage({ queryRef }: FindingsPageProps) {
           {organization.canPublishFindings && (
             <PublishFindingListDialog
               organizationId={organizationId}
-              defaultApproverIds={defaultApproverIds}
+              defaultApprovers={defaultApprovers}
               onPublished={(publishedDocumentId) => {
                 void navigate(findingDocumentPath(organizationId, publishedDocumentId));
               }}

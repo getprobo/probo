@@ -46,8 +46,10 @@ spec:
             # Observability - Metrics
             - name: PROBOD_METRICS_ADDR
               value: "0.0.0.0:{{ .Values.probo.metrics.port }}"
-            {{- if .Values.probo.tracing.enabled }}
             # Observability - Tracing
+            - name: PROBOD_TRACING_ENABLED
+              value: {{ .Values.probo.tracing.enabled | quote }}
+            {{- if .Values.probo.tracing.enabled }}
             - name: PROBOD_TRACING_ADDR
               value: {{ .Values.probo.tracing.addr | quote }}
             - name: PROBOD_TRACING_MAX_BATCH_SIZE
@@ -99,6 +101,10 @@ spec:
               value: {{ .Values.probo.graphql.queryCacheSize | quote }}
             - name: PROBOD_API_GRAPHQL_DISABLE_SUGGESTION
               value: {{ .Values.probo.graphql.disableSuggestion | quote }}
+            {{- if .Values.probo.rateLimit }}
+            - name: PROBOD_API_RATE_LIMIT
+              value: {{ .Values.probo.rateLimit | toJson | quote }}
+            {{- end }}
             {{- if .Values.probo.graphql.rateLimit }}
             - name: PROBOD_API_GRAPHQL_RATE_LIMIT
               value: {{ .Values.probo.graphql.rateLimit | toJson | quote }}
@@ -313,6 +319,11 @@ spec:
             # Recurring tasks
             - name: PROBOD_TASK_RECURRENCE_INTERVAL
               value: {{ .Values.probo.taskRecurrence.interval | quote }}
+            # Audit log retention
+            - name: PROBOD_AUDIT_LOG_RETENTION_INTERVAL
+              value: {{ .Values.probo.auditLogRetention.interval | quote }}
+            - name: PROBOD_AUDIT_LOG_RETENTION
+              value: {{ .Values.probo.auditLogRetention.retention | quote }}
             # Weekly notification digest
             - name: PROBOD_NOTIFICATION_WEEKLY_WEEKDAY
               value: {{ .Values.probo.notificationWeekly.weekday | quote }}
@@ -340,11 +351,9 @@ spec:
                 secretKeyRef:
                   name: {{ include "probo.fullname" . }}
                   key: openai-api-key
-            - name: PROBOD_OPENAI_TEMPERATURE
-              value: {{ .Values.probo.openai.temperature | quote }}
-            - name: PROBOD_OPENAI_MODEL_NAME
+            - name: PROBOD_AGENT_DEFAULT_MODEL_NAME
               value: {{ .Values.probo.openai.modelName | quote }}
-            - name: PROBOD_OPENAI_MAX_TOKENS
+            - name: PROBOD_AGENT_DEFAULT_MAX_TOKENS
               value: {{ .Values.probo.openai.maxTokens | quote }}
             {{- if .Values.probo.openai.baseUrl }}
             - name: PROBOD_OPENAI_BASE_URL

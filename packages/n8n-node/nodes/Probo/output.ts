@@ -97,6 +97,10 @@ export function signatureListFilter(filters: IDataObject): IDataObject {
 	if (profileStates.length) {
 		filter.profileStates = profileStates;
 	}
+	const nameQuery = typeof filters.query === 'string' ? filters.query.trim() : '';
+	if (nameQuery !== '') {
+		filter.query = nameQuery;
+	}
 
 	return filter;
 }

@@ -63,7 +63,7 @@ const fragment = graphql`
     canUpdate: permission(action: "compliance-portal:commitment-group:update")
     canDelete: permission(action: "compliance-portal:commitment-group:delete")
     canCreateCommitment: permission(action: "compliance-portal:commitment:create")
-    commitments(first: 100, orderBy: { field: RANK, direction: ASC }) {
+    commitments(first: 100, orderBy: { field: RANK, direction: ASC }) @required(action: THROW) {
       edges {
         node {
           id

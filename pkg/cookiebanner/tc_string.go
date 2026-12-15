@@ -50,18 +50,6 @@ const (
 	tcVendorEncodingBits       = 1
 	tcCookieVersion            = 2
 	tcDisclosedVendorsSegment  = 1
-	tcCoreFixedBitsAfterCmpID  = tcCmpVersionBits +
-		tcConsentScreenBits +
-		tcConsentLanguageBits +
-		tcVendorListVersionBits +
-		tcPolicyVersionBits +
-		tcIsServiceSpecificBits +
-		tcUseNonStandardStacksBits +
-		tcSpecialFeatureOptinsBits +
-		tcPurposesConsentBits +
-		tcPurposesLIBits +
-		tcPurposeOneTreatmentBits +
-		tcPublisherCCBits
 )
 
 var errInvalidTCString = errors.New("invalid tc string")

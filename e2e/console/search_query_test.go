@@ -126,9 +126,9 @@ func TestListSearch_MatchesWordPrefixes(t *testing.T) {
 
 	analysisID := factory.CreateRiskAnalysis(owner)
 	factory.LinkRiskToAnalysis(owner, policyRiskID, analysisID)
-	planID := factory.CreateTreatmentPlan(owner, policyRiskID, analysisID)
-	factory.LinkTreatmentPlanInternalControl(owner, planID, policyInternalControlID)
-	factory.LinkTreatmentPlanInternalControl(owner, planID, otherInternalControlID)
+	planID := factory.CreateMitigation(owner, policyRiskID, analysisID)
+	factory.LinkMitigationInternalControl(owner, planID, policyInternalControlID)
+	factory.LinkMitigationInternalControl(owner, planID, otherInternalControlID)
 
 	asOf := time.Now().UTC().Add(time.Minute).Format(time.RFC3339Nano)
 
@@ -396,7 +396,7 @@ const listDevicesByQuery = `
 const listInternalControlsAsOfByQuery = `
 	query($id: ID!, $query: String, $asOf: Datetime) {
 		node(id: $id) {
-			... on TreatmentPlan {
+			... on Mitigation {
 				internalControls(first: 20, asOf: $asOf, filter: { query: $query }) {
 					totalCount
 					edges { node { id } }
@@ -522,7 +522,7 @@ func searchDevices(
 func searchInternalControlsAsOf(
 	t *testing.T,
 	client *testutil.Client,
-	treatmentPlanID string,
+	mitigationID string,
 	asOf string,
 	query string,
 ) searchConnection {
@@ -534,7 +534,7 @@ func searchInternalControlsAsOf(
 		} `json:"node"`
 	}
 	client.MustExecute(listInternalControlsAsOfByQuery, map[string]any{
-		"id":    treatmentPlanID,
+		"id":    mitigationID,
 		"query": query,
 		"asOf":  asOf,
 	}, &result)

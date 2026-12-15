@@ -75,8 +75,8 @@ const risksFragment = graphql`
     canPublishRisk: permission(action: "risk-management:risk:publish")
     risksDocument {
       id
-      defaultApprovers {
-        id
+      defaultApprovers @required(action: THROW) {
+        ...PublishListDialog_approver
       }
     }
     risks(
@@ -85,7 +85,7 @@ const risksFragment = graphql`
       last: $last
       before: $before
       orderBy: $order
-    ) @connection(key: "RisksPage_risks", filters: []) {
+    ) @connection(key: "RisksPage_risks", filters: []) @required(action: THROW) {
       __id
       edges {
         node {
@@ -150,8 +150,7 @@ export default function RisksPage(props: RisksPageProps) {
     ({ canDelete, canUpdate }) => canUpdate || canDelete,
   );
 
-  const defaultApproverIds
-    = risksDocument?.defaultApprovers?.map(a => a.id) ?? [];
+  const defaultApprovers = risksDocument?.defaultApprovers ?? [];
 
   return (
     <div className="space-y-6">
@@ -174,7 +173,7 @@ export default function RisksPage(props: RisksPageProps) {
           {canPublishRisk && (
             <PublishRiskListDialog
               organizationId={organizationId}
-              defaultApproverIds={defaultApproverIds}
+              defaultApprovers={defaultApprovers}
               onPublished={documentId => void navigate(
                 `/organizations/${organizationId}/governance/documents/${documentId}`,
               )}

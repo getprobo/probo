@@ -33,7 +33,7 @@ const auditReportListItemFragment = graphql`
     frameworks {
       name
     }
-    reportFile {
+    reportFiles {
       id
       alias
       fileName
@@ -49,36 +49,58 @@ interface AuditReportListItemProps {
   auditKey: AuditReportListItem_audit$key;
 }
 
-// A single audit report entry: the framework name, the report file name, and an
-// access action linking to the viewer when authorized. Renders nothing when the
-// audit has no report file.
-export function AuditReportListItem({ auditKey }: AuditReportListItemProps) {
+interface AuditReportEntryProps {
+  frameworkTitle: string;
+  report: {
+    readonly id: string;
+    readonly alias: string | null | undefined;
+    readonly fileName: string;
+    readonly isUserAuthorized: boolean;
+    readonly access: { readonly status: string } | null | undefined;
+  };
+}
+
+function AuditReportEntry({ frameworkTitle, report }: AuditReportEntryProps) {
   const localizedPath = useLocalizedPath();
-  const audit = useFragment(auditReportListItemFragment, auditKey);
-  const report = audit.reportFile;
-  // Hook must run unconditionally; the empty id is never used when there is no
-  // report file (the component returns null below).
-  const { requestAccess, isRequesting } = useRequestReportAccess(report?.id ?? "");
+  const { requestAccess, isRequesting } = useRequestReportAccess(report.id);
   const { isSelected, toggle } = useDocumentSelection();
-
-  if (report == null) {
-    return null;
-  }
-
-  const reportId = report.id;
-  const frameworkTitle = audit.frameworks.map(framework => framework.name).join(", ");
 
   return (
     <DocumentEntry
       title={frameworkTitle || report.fileName}
       meta={report.fileName}
+      selectionLabel={frameworkTitle ? `${frameworkTitle} - ${report.fileName}` : report.fileName}
       isAuthorized={report.isUserAuthorized}
       requested={report.access?.status === "REQUESTED"}
       viewHref={localizedPath(`/documents/${encodeURIComponent(report.alias ?? report.id)}`)}
       onGetAccess={requestAccess}
       isRequesting={isRequesting}
-      selected={isSelected(reportId)}
-      onSelectedChange={() => toggle(reportId)}
+      selected={isSelected(report.id)}
+      onSelectedChange={() => toggle(report.id)}
     />
+  );
+}
+
+// Renders one entry per report file on the audit. Renders nothing when the
+// audit has no report files.
+export function AuditReportListItem({ auditKey }: AuditReportListItemProps) {
+  const audit = useFragment(auditReportListItemFragment, auditKey);
+
+  if (audit.reportFiles.length === 0) {
+    return null;
+  }
+
+  const frameworkTitle = audit.frameworks.map(framework => framework.name).join(", ");
+
+  return (
+    <>
+      {audit.reportFiles.map(report => (
+        <AuditReportEntry
+          key={report.id}
+          frameworkTitle={frameworkTitle}
+          report={report}
+        />
+      ))}
+    </>
   );
 }

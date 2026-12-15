@@ -57,7 +57,7 @@ const taskLinearFieldQuery = graphql`
     node(id: $organizationId) {
       __typename
       ... on Organization {
-        connectors(filter: { providers: [LINEAR_SYNC] }) {
+        connectors(filter: { providers: [LINEAR_SYNC] }) @required(action: THROW) {
           id
         }
       }

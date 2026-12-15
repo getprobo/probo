@@ -21,6 +21,7 @@
 import type { INodeProperties, IExecuteFunctions, INodeExecutionData } from 'n8n-workflow';
 import { proboApiRequest } from '../../GenericFunctions';
 import { organizationLocator, personLocator } from '../../locators';
+import { treatmentPlanNodeFields } from './fields';
 
 export const description: INodeProperties[] = [
 	organizationLocator({
@@ -44,38 +45,6 @@ export const description: INodeProperties[] = [
 		required: true,
 	},
 	{
-		displayName: 'Treatment',
-		name: 'treatment',
-		type: 'options',
-		displayOptions: {
-			show: {
-				resource: ['treatmentPlan'],
-				operation: ['update'],
-			},
-		},
-		options: [
-			{ name: '(Unchanged)', value: '' },
-			{
-				name: 'Accepted',
-				value: 'ACCEPTED',
-			},
-			{
-				name: 'Avoided',
-				value: 'AVOIDED',
-			},
-			{
-				name: 'Mitigated',
-				value: 'MITIGATED',
-			},
-			{
-				name: 'Transferred',
-				value: 'TRANSFERRED',
-			},
-		],
-		default: '',
-		description: 'The treatment strategy',
-	},
-	{
 		displayName: 'Additional Fields',
 		name: 'additionalFields',
 		type: 'collection',
@@ -89,52 +58,32 @@ export const description: INodeProperties[] = [
 		},
 		options: [
 			{
-				displayName: 'Inherent Impact',
-				name: 'inherentImpact',
-				type: 'number',
+				displayName: 'Description',
+				name: 'description',
+				type: 'string',
 				typeOptions: {
-					minValue: 1,
-					maxValue: 5,
+					rows: 4,
 				},
-				default: 1,
-				description: 'The inherent impact (1-5)',
+				default: '',
+				description: 'The description of the treatment plan. Leave empty to clear it.',
 			},
 			{
-				displayName: 'Inherent Likelihood',
-				name: 'inherentLikelihood',
-				type: 'number',
-				typeOptions: {
-					minValue: 1,
-					maxValue: 5,
-				},
-				default: 1,
-				description: 'The inherent likelihood (1-5)',
+				displayName: 'Due Date',
+				name: 'dueDate',
+				type: 'dateTime',
+				default: '',
+				description: 'When the treatment plan is due. Leave empty to clear it.',
 			},
 			personLocator({
 				displayName: 'Owner',
 				required: false,
 			}),
 			{
-				displayName: 'Residual Impact',
-				name: 'residualImpact',
-				type: 'number',
-				typeOptions: {
-					minValue: 1,
-					maxValue: 5,
-				},
-				default: 1,
-				description: 'The residual impact (1-5)',
-			},
-			{
-				displayName: 'Residual Likelihood',
-				name: 'residualLikelihood',
-				type: 'number',
-				typeOptions: {
-					minValue: 1,
-					maxValue: 5,
-				},
-				default: 1,
-				description: 'The residual likelihood (1-5)',
+				displayName: 'Title',
+				name: 'title',
+				type: 'string',
+				default: '',
+				description: 'The title of the treatment plan',
 			},
 		],
 	},
@@ -145,44 +94,37 @@ export async function execute(
 	itemIndex: number,
 ): Promise<INodeExecutionData> {
 	const treatmentPlanId = this.getNodeParameter('treatmentPlanId', itemIndex) as string;
-	const treatment = this.getNodeParameter('treatment', itemIndex, '') as string;
 	const additionalFields = this.getNodeParameter('additionalFields', itemIndex, {}) as {
-		ownerId?: string;
-		inherentLikelihood?: number;
-		inherentImpact?: number;
-		residualLikelihood?: number;
-		residualImpact?: number;
+		title?: string;
+		description?: string;
+		dueDate?: string;
+		ownerId?: unknown;
 	};
 
 	const query = `
 		mutation UpdateTreatmentPlan($input: UpdateTreatmentPlanInput!) {
 			updateTreatmentPlan(input: $input) {
 				treatmentPlan {
-					id
-					treatment
-					inherentLikelihood
-					inherentImpact
-					inherentRiskScore
-					residualLikelihood
-					residualImpact
-					residualRiskScore
-					netLikelihood
-					netImpact
-					netRiskScore
-					createdAt
-					updatedAt
+					${treatmentPlanNodeFields}
 				}
 			}
 		}
 	`;
 
 	const input: Record<string, unknown> = { id: treatmentPlanId };
-	if (treatment) input.treatment = treatment;
-	if (this.getNodeParameter('additionalFields.ownerId', itemIndex, '', { extractValue: true }) as string) input.ownerId = this.getNodeParameter('additionalFields.ownerId', itemIndex, '', { extractValue: true }) as string;
-	if (additionalFields.inherentLikelihood !== undefined) input.inherentLikelihood = additionalFields.inherentLikelihood;
-	if (additionalFields.inherentImpact !== undefined) input.inherentImpact = additionalFields.inherentImpact;
-	if (additionalFields.residualLikelihood !== undefined) input.residualLikelihood = additionalFields.residualLikelihood;
-	if (additionalFields.residualImpact !== undefined) input.residualImpact = additionalFields.residualImpact;
+	if (additionalFields.title) input.title = additionalFields.title;
+	if (additionalFields.description !== undefined) {
+		input.description = additionalFields.description === '' ? null : additionalFields.description;
+	}
+	if (additionalFields.dueDate !== undefined) {
+		input.dueDate = additionalFields.dueDate === '' ? null : additionalFields.dueDate;
+	}
+	if (additionalFields.ownerId !== undefined) {
+		const ownerId = this.getNodeParameter('additionalFields.ownerId', itemIndex, '', {
+			extractValue: true,
+		}) as string;
+		input.ownerId = ownerId === '' ? null : ownerId;
+	}
 
 	const responseData = await proboApiRequest.call(this, query, { input });
 

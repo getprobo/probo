@@ -27,6 +27,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -36,6 +37,7 @@ import (
 	"go.probo.inc/probo/pkg/connectorprotocol"
 	"go.probo.inc/probo/pkg/crypto/keys"
 	"go.probo.inc/probo/pkg/crypto/pem"
+	"go.probo.inc/probo/pkg/iam"
 	"go.probo.inc/probo/pkg/probodconfig"
 )
 
@@ -103,6 +105,50 @@ func requiredEnv() map[string]string {
 		"PROBOD_AUTH_PASSWORD_PEPPER":      "test-password-pepper-32-bytes-lo",
 		"PROBOD_OAUTH2_SERVER_SIGNING_KEY": testSigningKeyPEM(),
 	}
+}
+
+func TestBuilder_Build_InvalidHTTPRateLimit(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		raw  string
+	}{
+		{name: "invalid JSON", raw: `{`},
+		{name: "enabled", raw: `{"enabled":false}`},
+		{name: "magic-link limit only", raw: `{"magic-link":{"limit":4}}`},
+		{name: "magic-link window only", raw: `{"magic-link":{"window":15}}`},
+		{name: "magic-link zero limit", raw: `{"magic-link":{"limit":0,"window":60}}`},
+		{name: "default limit only", raw: `{"default":{"limit":4}}`},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			env := requiredEnv()
+			env["PROBOD_API_RATE_LIMIT"] = tt.raw
+
+			b := NewBuilder(NewResolver(mockEnv(env)))
+			_, err := b.Build()
+			require.Error(t, err)
+			assert.ErrorContains(t, err, "PROBOD_API_RATE_LIMIT")
+		})
+	}
+}
+
+func TestBuilder_Build_ZeroHTTPRateLimitEntryIsUnset(t *testing.T) {
+	t.Parallel()
+
+	env := requiredEnv()
+	env["PROBOD_API_RATE_LIMIT"] = `{"default":{"limit":30,"window":60},"magic-link":{"limit":0,"window":0}}`
+
+	b := NewBuilder(NewResolver(mockEnv(env)))
+	cfg, err := b.Build()
+	require.NoError(t, err)
+
+	assert.Equal(t, probodconfig.RateLimitBudget{Limit: 30, Window: 60}, cfg.Probod.Api.RateLimit.Default)
+	assert.Empty(t, cfg.Probod.Api.RateLimit.Budgets)
 }
 
 func TestBuilder_Build_InvalidRateLimit(t *testing.T) {
@@ -348,6 +394,7 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 
 	// Unit config
 	assert.Equal(t, "localhost:8081", cfg.Unit.Metrics.Addr)
+	assert.True(t, cfg.Unit.Tracing.Enabled)
 	assert.Equal(t, "localhost:4318", cfg.Unit.Tracing.Addr)
 	assert.Equal(t, 512, cfg.Unit.Tracing.MaxBatchSize)
 	assert.Equal(t, 5, cfg.Unit.Tracing.BatchTimeout)
@@ -366,6 +413,7 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Equal(t, 2000, cfg.Probod.Api.GraphQL.ComplexityLimit)
 	assert.Equal(t, 1000, cfg.Probod.Api.GraphQL.QueryCacheSize)
 	assert.True(t, cfg.Probod.Api.GraphQL.DisableSuggestion)
+	assert.True(t, cfg.Probod.Api.RateLimit.IsZero())
 	assert.True(t, cfg.Probod.Api.GraphQL.RateLimit.IsZero())
 
 	// PG config
@@ -437,15 +485,17 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Equal(t, 1, cfg.Probod.Notifications.Weekly.Weekday)
 	assert.Equal(t, 16, cfg.Probod.Notifications.Weekly.Hour)
 	assert.Equal(t, 300, cfg.Probod.TaskRecurrence.Interval)
+	assert.Equal(t, int(iam.DefaultAuditLogRetentionInterval/time.Second), cfg.Probod.AuditLogRetention.Interval)
+	assert.Equal(t, int(iam.DefaultAuditLogRetention/time.Second), cfg.Probod.AuditLogRetention.Retention)
 
 	// Agents tools — Firecrawl empty by default
 	assert.Empty(t, cfg.Probod.Agents.Tools.FirecrawlAPIKey)
 
 	// Agents config — default
 	assert.Equal(t, "openai", cfg.Probod.Agents.Default.Provider)
-	assert.Equal(t, "gpt-4o", cfg.Probod.Agents.Default.ModelName)
+	assert.Equal(t, "gpt-6.2-sol", cfg.Probod.Agents.Default.ModelName)
 	assert.Equal(t, new(0.1), cfg.Probod.Agents.Default.Temperature)
-	assert.Equal(t, new(4096), cfg.Probod.Agents.Default.MaxTokens)
+	assert.Equal(t, new(32768), cfg.Probod.Agents.Default.MaxTokens)
 	assert.Nil(t, cfg.Probod.Agents.Providers)
 	// Agents config — per-agent overrides are empty (inherit from default)
 	assert.Empty(t, cfg.Probod.Agents.Probo.Provider)
@@ -463,11 +513,12 @@ func TestBuilder_Build_Defaults(t *testing.T) {
 	assert.Empty(t, cfg.Probod.Agents.TrackerMapping.Provider)
 	assert.Empty(t, cfg.Probod.Agents.TrackerMapping.ModelName)
 	assert.Nil(t, cfg.Probod.Agents.TrackerMapping.Temperature)
-	assert.Equal(t, new(4096), cfg.Probod.Agents.TrackerMapping.MaxTokens)
+	assert.Equal(t, new(32768), cfg.Probod.Agents.TrackerMapping.MaxTokens)
 	assert.Empty(t, cfg.Probod.Agents.TrackerEnrichment.Provider)
 	assert.Empty(t, cfg.Probod.Agents.TrackerEnrichment.ModelName)
 	assert.Nil(t, cfg.Probod.Agents.TrackerEnrichment.Temperature)
-	assert.Equal(t, new(4096), cfg.Probod.Agents.TrackerEnrichment.MaxTokens)
+	assert.Equal(t, new(32768), cfg.Probod.Agents.TrackerEnrichment.MaxTokens)
+	assert.Equal(t, new(32768), cfg.Probod.Agents.CommonThirdPartyEnrichment.MaxTokens)
 
 	// Tracker worker tuning — defaults
 	assert.Equal(t, 10, cfg.Probod.TrackerMappingWorker.Interval)
@@ -526,6 +577,7 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env := requiredEnv()
 	// Unit
 	env["PROBOD_METRICS_ADDR"] = "0.0.0.0:9090"
+	env["PROBOD_TRACING_ENABLED"] = "false"
 	env["PROBOD_TRACING_ADDR"] = "jaeger:4317"
 	env["PROBOD_TRACING_MAX_BATCH_SIZE"] = "1024"
 	// Probod
@@ -539,6 +591,7 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env["PROBOD_API_GRAPHQL_COMPLEXITY_LIMIT"] = "5000"
 	env["PROBOD_API_GRAPHQL_QUERY_CACHE_SIZE"] = "2000"
 	env["PROBOD_API_GRAPHQL_DISABLE_SUGGESTION"] = "false"
+	env["PROBOD_API_RATE_LIMIT"] = `{"default":{"limit":30,"window":60},"magic-link":{"limit":5,"window":60}}`
 	env["PROBOD_API_GRAPHQL_RATE_LIMIT"] = `{"default":{"limit":20,"window":60},"signUp":{"limit":4,"window":15}}`
 	// PG
 	env["PROBOD_PG_ADDR"] = "postgres.example.com:5432"
@@ -589,6 +642,8 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	env["PROBOD_FEEDBACK_URL"] = "https://example.com/feedback"
 	env["PROBOD_NOTIFICATION_EMAIL_INTERVAL"] = "120"
 	env["PROBOD_TASK_RECURRENCE_INTERVAL"] = "600"
+	env["PROBOD_AUDIT_LOG_RETENTION_INTERVAL"] = "120"
+	env["PROBOD_AUDIT_LOG_RETENTION"] = "3600"
 	env["PROBOD_NOTIFICATION_EMAIL_DEBOUNCE_DELAY"] = "60"
 	env["PROBOD_NOTIFICATION_EMAIL_REMINDER_INTERVAL"] = "43200"
 	env["PROBOD_NOTIFICATION_WEEKLY_WEEKDAY"] = "3"
@@ -685,6 +740,7 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 
 	// Unit
 	assert.Equal(t, "0.0.0.0:9090", cfg.Unit.Metrics.Addr)
+	assert.False(t, cfg.Unit.Tracing.Enabled)
 	assert.Equal(t, "jaeger:4317", cfg.Unit.Tracing.Addr)
 	assert.Equal(t, 1024, cfg.Unit.Tracing.MaxBatchSize)
 	// Probod
@@ -698,6 +754,10 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	assert.Equal(t, 5000, cfg.Probod.Api.GraphQL.ComplexityLimit)
 	assert.Equal(t, 2000, cfg.Probod.Api.GraphQL.QueryCacheSize)
 	assert.False(t, cfg.Probod.Api.GraphQL.DisableSuggestion)
+	assert.Equal(t, probodconfig.RateLimitBudget{Limit: 30, Window: 60}, cfg.Probod.Api.RateLimit.Default)
+	assert.Equal(t, map[string]probodconfig.RateLimitBudget{
+		"magic-link": {Limit: 5, Window: 60},
+	}, cfg.Probod.Api.RateLimit.Budgets)
 	assert.Equal(t, probodconfig.GraphQLRateLimitBudget{Limit: 20, Window: 60}, cfg.Probod.Api.GraphQL.RateLimit.Default)
 	assert.Equal(t, map[string]probodconfig.GraphQLRateLimitBudget{
 		"signUp": {Limit: 4, Window: 15},
@@ -751,6 +811,8 @@ func TestBuilder_Build_CustomValues(t *testing.T) {
 	assert.Equal(t, 8, cfg.Probod.Notifications.Webhook.MaxConcurrency)
 	assert.Equal(t, 120, cfg.Probod.Notifications.Email.Interval)
 	assert.Equal(t, 600, cfg.Probod.TaskRecurrence.Interval)
+	assert.Equal(t, 120, cfg.Probod.AuditLogRetention.Interval)
+	assert.Equal(t, 3600, cfg.Probod.AuditLogRetention.Retention)
 	assert.Equal(t, 60, cfg.Probod.Notifications.Email.DebounceDelay)
 	assert.Equal(t, 43200, cfg.Probod.Notifications.Email.ReminderInterval)
 	assert.Equal(t, 3, cfg.Probod.Notifications.Weekly.Weekday)

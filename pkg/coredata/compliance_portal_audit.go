@@ -257,11 +257,11 @@ WHERE
 	AND compliance_portal_id = @compliance_portal_id
 	AND audit_id IN (
 		SELECT
-			id
+			audit_id
 		FROM
-			audits
+			audits_report_files
 		WHERE %s
-			AND report_file_id = @report_file_id
+			AND file_id = @report_file_id
 	)
 ORDER BY
 	CASE
@@ -483,37 +483,6 @@ RETURNING
 	}
 
 	*cpa = row
-
-	return nil
-}
-
-func DeleteCompliancePortalAuditByCompliancePortalIDAndAuditID(
-	ctx context.Context,
-	conn pg.Tx,
-	scope Scoper,
-	compliancePortalID gid.GID,
-	auditID gid.GID,
-) error {
-	q := `
-DELETE FROM cp_audits
-WHERE
-	%s
-	AND compliance_portal_id = @compliance_portal_id
-	AND audit_id = @audit_id
-`
-
-	q = fmt.Sprintf(q, scope.SQLFragment())
-
-	args := pgx.StrictNamedArgs{
-		"compliance_portal_id": compliancePortalID,
-		"audit_id":             auditID,
-	}
-	maps.Copy(args, scope.SQLArguments())
-
-	_, err := conn.Exec(ctx, q, args)
-	if err != nil {
-		return fmt.Errorf("cannot delete trust center audit: %w", err)
-	}
 
 	return nil
 }

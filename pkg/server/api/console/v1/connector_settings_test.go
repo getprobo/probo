@@ -22,6 +22,7 @@ package console_v1
 
 import (
 	"encoding/json"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -63,6 +64,63 @@ func TestApiKeyConnectorSettings_LangfuseBaseURL(t *testing.T) {
 		Provider: coredata.ConnectorProviderLangfuse,
 	})
 	require.Error(t, err)
+}
+
+// The CLI and n8n create a connector whose API-key settings are all optional
+// without any of them, except PostHog (catalog.NeedsSetting). This pins that
+// exception list to what the server accepts.
+func TestApiKeyConnectorSettings_OptionalSettingsAreOptional(t *testing.T) {
+	t.Parallel()
+
+	for _, reg := range provider.NewBuiltinRegistry().All() {
+		settings := reg.APIKeyExtraSettings()
+		if len(settings) == 0 || slices.ContainsFunc(settings, func(s provider.ExtraSetting) bool { return s.Required }) {
+			continue
+		}
+
+		_, err := apiKeyConnectorSettings(types.CreateAPIKeyConnectorInput{Provider: reg.Provider})
+		if reg.Provider == coredata.ConnectorProviderPostHog {
+			assert.Error(t, err, "PostHog needs one of its optional settings")
+		} else {
+			assert.NoError(t, err, "%s declares only optional settings", reg.Provider)
+		}
+	}
+}
+
+func TestApiKeyConnectorSettings_ElevenLabsRegion(t *testing.T) {
+	t.Parallel()
+
+	reg, ok := provider.NewBuiltinRegistry().Get(coredata.ConnectorProviderElevenLabs)
+	require.True(t, ok)
+	require.Len(t, reg.APIKeyExtraSettings(), 1)
+	require.Equal(t, "region", reg.APIKeyExtraSettings()[0].Key)
+	require.False(t, reg.APIKeyExtraSettings()[0].Required)
+
+	// No region stores no settings, as for connectors created before it.
+	for _, region := range []*string{nil, new(""), new("  ")} {
+		raw, err := apiKeyConnectorSettings(types.CreateAPIKeyConnectorInput{
+			Provider:         coredata.ConnectorProviderElevenLabs,
+			ElevenLabsRegion: region,
+		})
+		require.NoError(t, err)
+		assert.Nil(t, raw)
+	}
+
+	raw, err := apiKeyConnectorSettings(types.CreateAPIKeyConnectorInput{
+		Provider:         coredata.ConnectorProviderElevenLabs,
+		ElevenLabsRegion: new(" EU "),
+	})
+	require.NoError(t, err)
+
+	var settings coredata.ElevenLabsConnectorSettings
+	require.NoError(t, json.Unmarshal(raw, &settings))
+	assert.Equal(t, "eu", settings.Region)
+
+	_, err = apiKeyConnectorSettings(types.CreateAPIKeyConnectorInput{
+		Provider:         coredata.ConnectorProviderElevenLabs,
+		ElevenLabsRegion: new("us"),
+	})
+	require.EqualError(t, err, "cannot create elevenlabs connector: elevenLabsRegion must be eu, in or sg")
 }
 
 func TestApiKeyConnectorSettings_UniFiConsoleID(t *testing.T) {
