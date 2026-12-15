@@ -29,10 +29,11 @@ import { graphql } from "relay-runtime";
 
 import type { AssetChangeHistoryListItem_event$key } from "#/__generated__/core/AssetChangeHistoryListItem_event.graphql";
 
-import { assetChangeHistory, assetChangeLine, assetTagChangeTable as assetTagChangeTableStyle, historyColumnWidth } from "./_components/variants";
+import { assetChangeHistory, historyColumnWidth } from "./_components/variants";
 import { assetChangeSentence } from "./_lib/assetChangeSentence";
 import { assetChangeSummary, assetChangeSummaryWithoutTags, assetTagChangeTable } from "./_lib/assetChangeSummary";
-import { type ChangeDiffKind, jsonChangeDiff } from "./_lib/jsonChangeDiff";
+import { AssetChangeDiff } from "./AssetChangeDiff";
+import { AssetTagChangeTable } from "./AssetTagChangeTable";
 
 const assetChangeHistoryListItemFragment = graphql`
   fragment AssetChangeHistoryListItem_event on AssetChangeEvent {
@@ -106,56 +107,6 @@ export function AssetChangeHistoryListItem(props: AssetChangeHistoryListItemProp
   );
 }
 
-function AssetTagChangeTable({ added, removed }: {
-  added: readonly string[];
-  removed: readonly string[];
-}) {
-  const { t } = useTranslation("organizations/assets");
-  const { root, header, cell } = assetTagChangeTableStyle();
-  const columns = [
-    added.length > 0
-      ? {
-          key: "added",
-          title: t("details.history.headings.added"),
-          names: added,
-        }
-      : null,
-    removed.length > 0
-      ? {
-          key: "removed",
-          title: t("details.history.headings.removed"),
-          names: removed,
-        }
-      : null,
-  ].filter(column => column != null);
-  const rowCount = Math.max(added.length, removed.length);
-
-  return (
-    <table className={root()}>
-      <thead>
-        <tr>
-          {columns.map(column => (
-            <th key={column.key} scope="col" className={header()}>
-              {column.title}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {Array.from({ length: rowCount }, (_, index) => (
-          <tr key={index}>
-            {columns.map(column => (
-              <td key={column.key} className={cell()}>
-                {column.names[index] ?? ""}
-              </td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
 function tagChangeName(
   tags: { added: readonly string[]; removed: readonly string[] },
   translate: (key: string) => string,
@@ -172,39 +123,4 @@ function tagChangeName(
     parts.push(`${translate("details.history.headings.removed")} ${tags.removed.join(", ")}`);
   }
   return parts.join(". ");
-}
-
-function AssetChangeDiff({ before, after, label }: {
-  before: string | null | undefined;
-  after: string | null | undefined;
-  label: string;
-}) {
-  const { diff } = assetChangeHistory();
-  const lines = jsonChangeDiff(before, after);
-
-  return (
-    <pre
-      className={diff()}
-      aria-label={label}
-    >
-      {lines.map((line, index) => (
-        <span key={`${index}-${line.kind}`} className={assetChangeLine({ kind: line.kind })}>
-          {lineMark(line.kind)}
-          {line.text}
-        </span>
-      ))}
-    </pre>
-  );
-}
-
-function lineMark(kind: ChangeDiffKind): string {
-  if (kind === "removed") {
-    return "- ";
-  }
-
-  if (kind === "added") {
-    return "+ ";
-  }
-
-  return "  ";
 }
