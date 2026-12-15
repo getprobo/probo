@@ -4,6 +4,34 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.374.0] - 2026-12-15
+
+### Added
+
+- Inventory assets show the tags imported from the cloud account, on the
+  asset details card and in the list. Deactivating an asset keeps its tags
+- The inventory search box finds assets by tag with `tag:name`. Repeat it
+  to require every tag, and quote names that contain spaces. Without
+  `tag:`, the search still matches the asset name
+- The inventory asset list shows the account a discovered asset came
+  from and its kind, and Last seen includes the year
+- Select assets in the inventory list to update their owner in one go
+  or deactivate them. Deactivated assets can be activated again from
+  their register
+- The inventory page shows the status of the last asset sync (Queued,
+  Running, Failed or Success) beside the asset count, with its time in
+  a tooltip. `inventoryAssetSyncStatus` exposes it in GraphQL
+- Assets a person typed can be deleted for good from the asset details
+  page, GraphQL (`removeAsset`), MCP (`removeAsset`) and
+  `prb asset remove`. A discovered asset is refused and stays in the
+  register. `deleteAsset` still deactivates the asset. Both use the
+  `core:asset:delete` permission
+
+### Changed
+
+- Deactivating an asset from its details page keeps you on the page,
+  restores through the same card, and refreshes the change history
+
 ## [0.373.0] - 2026-12-14
 
 ### Added
