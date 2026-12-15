@@ -374,11 +374,7 @@ func (s *Service) Attach(
 
 			result.Tag = tag
 
-			if err := coredata.LockSearchResource(ctx, tx, req.ResourceID); err != nil {
-				return err
-			}
-
-			indexed, err := coredata.SearchResourceExists(ctx, tx, req.ResourceID)
+			indexed, err := coredata.LockSearchResourceExists(ctx, tx, req.ResourceID)
 			if err != nil {
 				return err
 			}

@@ -214,6 +214,35 @@ func SearchResourceExists(
 	return true, nil
 }
 
+// LockSearchResourceExists takes the same advisory lock as LockSearchResource
+// and reports whether the index row is still there. The lock is taken even
+// when the row is already gone, so a delete of the same resource waits.
+func LockSearchResourceExists(
+	ctx context.Context,
+	conn pg.Querier,
+	id gid.GID,
+) (bool, error) {
+	q := `
+SELECT EXISTS (
+	SELECT 1
+	FROM search_resources
+	WHERE resource_id = @resource_id
+)
+FROM (
+	SELECT pg_advisory_xact_lock(hashtext('search-resource:' || @resource_id::text))
+) AS locked
+`
+
+	var exists bool
+
+	err := conn.QueryRow(ctx, q, pgx.StrictNamedArgs{"resource_id": id}).Scan(&exists)
+	if err != nil {
+		return false, fmt.Errorf("cannot lock search resource: %w", err)
+	}
+
+	return exists, nil
+}
+
 // DeleteSearchResource removes the index row and the resource's tag assignments.
 // A soft hide, such as deactivating an asset, must use DeleteSearchIndex so
 // the assignments stay readable on the deactivated record.
