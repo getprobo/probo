@@ -4,6 +4,14 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.287.0] - 2026-12-15
+
+### Added
+
+- Asset resource has a Remove operation that permanently deletes an
+  asset a person typed. A discovered asset is refused. Delete still
+  deactivates the asset
+
 ## [0.286.0] - 2026-12-14
 
 ### Added
