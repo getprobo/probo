@@ -1668,6 +1668,11 @@ func (s *DocumentService) clearDocumentReferences(
 		return err
 	}
 
+	treatmentPlan := coredata.TreatmentPlan{}
+	if err := treatmentPlan.ClearDocumentIDByDocumentIDs(ctx, tx, documentIDs); err != nil {
+		return err
+	}
+
 	if err := coredata.DeleteCompliancePortalDocumentsByDocumentIDs(ctx, tx, scope, documentIDs); err != nil {
 		return fmt.Errorf("cannot delete compliance portal documents: %w", err)
 	}

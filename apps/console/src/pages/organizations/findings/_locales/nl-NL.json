@@ -136,6 +136,13 @@
       "taskTypes": {
         "correctiveAction": "Corrigerende maatregel",
         "effectivenessCheck": "Effectiviteitscontrole"
+      },
+      "publish": "Document publiceren",
+      "viewDocument": "Document bekijken",
+      "publishDialog": {
+        "title": "Behandelplan publiceren",
+        "published": "Behandelplan succesvol gepubliceerd.",
+        "error": "Behandelplan publiceren mislukt"
       }
     },
     "audits": {

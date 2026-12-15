@@ -1,0 +1,63 @@
+# 1. Overview
+
+This document records the treatment plan, its linked findings, and its remediation tasks.
+
+**Treatment Plan:** {{ .Title }}
+
+**Organization:** {{ .OrganizationName }}
+
+**Created:** {{ .CreatedAt.Format "2006-01-02" }}
+
+**Owner:** {{ .Owner }}
+
+**Due Date:** {{ .DueDate }}
+{{ if .Description }}
+
+**Description:**
+
+{{ .Description }}
+{{ end }}
+---
+
+# 2. Findings
+
+{{ if not .Findings -}}
+No findings linked.
+{{ else -}}
+{{ range $i, $f := .Findings -}}
+## 2.{{ add $i 1 }} {{ if $f.ReferenceID }}{{ $f.ReferenceID }} — {{ end }}{{ $f.Title }}
+
+| Field | Value |
+| --- | --- |
+| Reference ID | {{ $f.ReferenceID }} |
+| Kind | {{ $f.Kind }} |
+| Status | {{ $f.Status }} |
+| Priority | {{ $f.Priority }} |
+| Owner | {{ $f.Owner }} |
+| Due Date | {{ $f.DueDate }} |
+| Identified On | {{ $f.IdentifiedOn }} |
+| Source | {{ $f.Source }} |
+
+**Description:** {{ $f.Description }}
+
+**Root Cause:** {{ $f.RootCause }}
+
+**Corrective Action:** {{ $f.CorrectiveAction }}
+
+**Effectiveness Check:** {{ $f.EffectivenessCheck }}
+
+---
+{{ end -}}
+{{ end -}}
+
+# 3. Tasks
+
+{{ if not .Tasks -}}
+No tasks linked.
+{{ else -}}
+| Reference ID | Task | State | Assigned To | Deadline |
+| --- | --- | --- | --- | --- |
+{{ range .Tasks -}}
+| {{ .ReferenceID }} | {{ .Name }} | {{ .State }} | {{ .AssignedTo }} | {{ .Deadline }} |
+{{ end -}}
+{{ end -}}

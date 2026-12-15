@@ -238,6 +238,7 @@ const (
 	ActionTreatmentPlanTaskMappingCreate    = "core:treatment-plan:create-task-mapping"
 	ActionTreatmentPlanTaskMappingUpdate    = "core:treatment-plan:update-task-mapping"
 	ActionTreatmentPlanTaskMappingDelete    = "core:treatment-plan:delete-task-mapping"
+	ActionTreatmentPlanPublish              = "core:treatment-plan:publish"
 
 	// Obligation actions
 	ActionObligationGet     = "core:obligation:get"

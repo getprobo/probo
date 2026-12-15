@@ -1419,6 +1419,367 @@ func BuildFindingListDocument(data docgen.FindingListData) (string, error) {
 	return omitEmptyText(buf.String())
 }
 
+var treatmentPlanTemplate = template.Must(
+	template.New("treatment_plan.md.tmpl").
+		Funcs(template.FuncMap{
+			"add": func(a, b int) int {
+				return a + b
+			},
+		}).
+		ParseFS(Templates, "templates/treatment_plan.md.tmpl"),
+)
+
+func BuildTreatmentPlanDocument(data docgen.TreatmentPlanData) (string, error) {
+	var buf bytes.Buffer
+	if err := treatmentPlanTemplate.Execute(&buf, data); err != nil {
+		return "", fmt.Errorf("cannot execute treatment plan template: %w", err)
+	}
+
+	node, err := richtext.ParseMarkdown(buf.String())
+	if err != nil {
+		return "", fmt.Errorf("cannot convert treatment plan markdown: %w", err)
+	}
+
+	out, err := json.Marshal(node)
+	if err != nil {
+		return "", fmt.Errorf("cannot marshal treatment plan prosemirror node: %w", err)
+	}
+
+	return string(out), nil
+}
+
+func (s *GeneratedDocumentService) PublishTreatmentPlan(
+	ctx context.Context,
+	scope coredata.Scoper,
+	treatmentPlanID gid.GID,
+	approverIDs []gid.GID,
+	minor bool,
+) (*coredata.Document, *coredata.DocumentVersion, error) {
+	var (
+		document        *coredata.Document
+		documentVersion *coredata.DocumentVersion
+	)
+
+	err := s.svc.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			treatmentPlan := &coredata.TreatmentPlan{}
+			if err := treatmentPlan.LoadByIDForUpdate(ctx, tx, scope, treatmentPlanID); err != nil {
+				return fmt.Errorf("cannot load treatment plan: %w", err)
+			}
+
+			documentData, err := s.buildTreatmentPlanDocumentData(ctx, scope, tx, treatmentPlan)
+			if err != nil {
+				return fmt.Errorf("cannot build document data: %w", err)
+			}
+
+			prosemirrorJSON, err := BuildTreatmentPlanDocument(documentData)
+			if err != nil {
+				return fmt.Errorf("cannot build prosemirror document: %w", err)
+			}
+
+			now := time.Now()
+
+			var existingDoc *coredata.Document
+
+			if treatmentPlan.DocumentID != nil {
+				doc := &coredata.Document{}
+
+				err = doc.LoadByID(ctx, tx, scope, *treatmentPlan.DocumentID)
+				if err != nil && !errors.Is(err, coredata.ErrResourceNotFound) {
+					return fmt.Errorf("cannot load treatment plan document: %w", err)
+				}
+
+				if err == nil && doc.ArchivedAt == nil {
+					existingDoc = doc
+				} else {
+					treatmentPlan.DocumentID = nil
+
+					treatmentPlan.UpdatedAt = now
+					if err := treatmentPlan.Update(ctx, tx, scope); err != nil {
+						return fmt.Errorf("cannot clear document reference: %w", err)
+					}
+				}
+			}
+
+			if existingDoc == nil {
+				documentID := gid.New(scope.GetTenantID(), coredata.DocumentEntityType)
+
+				document = &coredata.Document{
+					ID:             documentID,
+					OrganizationID: treatmentPlan.OrganizationID,
+					WriteMode:      coredata.DocumentWriteModeGenerated,
+					Status:         coredata.DocumentStatusActive,
+					CreatedAt:      now,
+					UpdatedAt:      now,
+				}
+
+				if err := document.Insert(ctx, tx, scope); err != nil {
+					return fmt.Errorf("cannot insert document: %w", err)
+				}
+
+				treatmentPlan.DocumentID = &documentID
+
+				treatmentPlan.UpdatedAt = now
+				if err := treatmentPlan.Update(ctx, tx, scope); err != nil {
+					return fmt.Errorf("cannot update document reference: %w", err)
+				}
+			} else {
+				document = existingDoc
+			}
+
+			documentVersionID := gid.New(scope.GetTenantID(), coredata.DocumentVersionEntityType)
+			documentVersion = &coredata.DocumentVersion{
+				ID:             documentVersionID,
+				OrganizationID: treatmentPlan.OrganizationID,
+				DocumentID:     document.ID,
+				Title:          treatmentPlan.Title,
+				Content:        prosemirrorJSON,
+				Classification: coredata.DocumentClassificationConfidential,
+				DocumentType:   coredata.DocumentTypeRegister,
+				Orientation:    coredata.DocumentVersionOrientationPortrait,
+				CreatedAt:      now,
+				UpdatedAt:      now,
+			}
+
+			return s.publishOrRequestApproval(
+				ctx,
+				scope,
+				tx,
+				document,
+				documentVersion,
+				treatmentPlan.OrganizationID,
+				approverIDs,
+				minor,
+				now,
+			)
+		},
+	)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return document, documentVersion, nil
+}
+
+func (s *GeneratedDocumentService) buildTreatmentPlanDocumentData(
+	ctx context.Context,
+	scope coredata.Scoper,
+	conn pg.Querier,
+	treatmentPlan *coredata.TreatmentPlan,
+) (docgen.TreatmentPlanData, error) {
+	organization := &coredata.Organization{}
+	if err := organization.LoadByID(ctx, conn, scope, treatmentPlan.OrganizationID); err != nil {
+		return docgen.TreatmentPlanData{}, fmt.Errorf("cannot load organization: %w", err)
+	}
+
+	findings, err := page.LoadAll(
+		ctx,
+		page.OrderBy[coredata.FindingOrderField]{
+			Field:     coredata.FindingOrderFieldReferenceId,
+			Direction: page.OrderDirectionAsc,
+		},
+		func(ctx context.Context, cursor *page.Cursor[coredata.FindingOrderField]) ([]*coredata.Finding, error) {
+			var batch coredata.Findings
+			if err := batch.LoadByTreatmentPlanID(
+				ctx,
+				conn,
+				scope,
+				treatmentPlan.ID,
+				cursor,
+				coredata.NewFindingFilter(nil, nil, nil, nil, nil, nil),
+			); err != nil {
+				return nil, fmt.Errorf("cannot load findings: %w", err)
+			}
+
+			return batch, nil
+		},
+	)
+	if err != nil {
+		return docgen.TreatmentPlanData{}, err
+	}
+
+	tasks, err := page.LoadAll(
+		ctx,
+		page.OrderBy[coredata.TaskOrderField]{
+			Field:     coredata.TaskOrderFieldCreatedAt,
+			Direction: page.OrderDirectionAsc,
+		},
+		func(ctx context.Context, cursor *page.Cursor[coredata.TaskOrderField]) ([]*coredata.Task, error) {
+			var batch coredata.Tasks
+			if err := batch.LoadByTreatmentPlanID(
+				ctx,
+				conn,
+				scope,
+				treatmentPlan.ID,
+				cursor,
+				coredata.NewTaskFilter(nil, nil, nil, nil, nil, nil, nil, nil),
+			); err != nil {
+				return nil, fmt.Errorf("cannot load tasks: %w", err)
+			}
+
+			return batch, nil
+		},
+	)
+	if err != nil {
+		return docgen.TreatmentPlanData{}, err
+	}
+
+	profileIDSet := make(map[gid.GID]struct{})
+	if treatmentPlan.OwnerID != nil {
+		profileIDSet[*treatmentPlan.OwnerID] = struct{}{}
+	}
+
+	for _, f := range findings {
+		if f.OwnerID != nil {
+			profileIDSet[*f.OwnerID] = struct{}{}
+		}
+	}
+
+	for _, t := range tasks {
+		if t.AssignedToID != nil {
+			profileIDSet[*t.AssignedToID] = struct{}{}
+		}
+	}
+
+	profileNames := make(map[gid.GID]string, len(profileIDSet))
+	if len(profileIDSet) > 0 {
+		profileIDs := make([]gid.GID, 0, len(profileIDSet))
+		for id := range profileIDSet {
+			profileIDs = append(profileIDs, id)
+		}
+
+		var profiles coredata.MembershipProfiles
+		if err := profiles.LoadByIDs(ctx, conn, scope, profileIDs); err != nil {
+			return docgen.TreatmentPlanData{}, fmt.Errorf("cannot load profiles: %w", err)
+		}
+
+		for _, p := range profiles {
+			profileNames[p.ID] = p.FullName
+		}
+	}
+
+	ownerName := "Unassigned"
+
+	if treatmentPlan.OwnerID != nil {
+		if name, ok := profileNames[*treatmentPlan.OwnerID]; ok {
+			ownerName = name
+		}
+	}
+
+	description := ""
+	if treatmentPlan.Description != nil {
+		description = *treatmentPlan.Description
+	}
+
+	findingRows := make([]docgen.TreatmentPlanFindingRow, 0, len(findings))
+	for _, f := range findings {
+		findingOwner := "Unassigned"
+
+		if f.OwnerID != nil {
+			if name, ok := profileNames[*f.OwnerID]; ok {
+				findingOwner = name
+			}
+		}
+
+		findingDescription := "Not specified"
+		if f.Description != nil && *f.Description != "" {
+			findingDescription = *f.Description
+		}
+
+		source := "Not specified"
+		if f.Source != nil && *f.Source != "" {
+			source = *f.Source
+		}
+
+		rootCause := "Not specified"
+		if f.RootCause != nil && *f.RootCause != "" {
+			rootCause = *f.RootCause
+		}
+
+		correctiveAction := "Not specified"
+		if f.CorrectiveAction != nil && *f.CorrectiveAction != "" {
+			correctiveAction = *f.CorrectiveAction
+		}
+
+		effectivenessCheck := "Not specified"
+		if f.EffectivenessCheck != nil && *f.EffectivenessCheck != "" {
+			effectivenessCheck = *f.EffectivenessCheck
+		}
+
+		findingRows = append(
+			findingRows,
+			docgen.TreatmentPlanFindingRow{
+				ReferenceID:        f.ReferenceID,
+				Title:              f.Title,
+				Kind:               formatFindingKind(f.Kind),
+				Status:             formatFindingStatus(f.Status),
+				Priority:           formatFindingPriority(f.Priority),
+				Owner:              findingOwner,
+				DueDate:            formatTimeOrNotSpecified(f.DueDate),
+				IdentifiedOn:       formatTimeOrNotSpecified(f.IdentifiedOn),
+				Source:             source,
+				Description:        findingDescription,
+				RootCause:          rootCause,
+				CorrectiveAction:   correctiveAction,
+				EffectivenessCheck: effectivenessCheck,
+			},
+		)
+	}
+
+	taskRows := make([]docgen.TreatmentPlanTaskRow, 0, len(tasks))
+	for _, t := range tasks {
+		assignedTo := "Unassigned"
+
+		if t.AssignedToID != nil {
+			if name, ok := profileNames[*t.AssignedToID]; ok {
+				assignedTo = name
+			}
+		}
+
+		taskRows = append(
+			taskRows,
+			docgen.TreatmentPlanTaskRow{
+				ReferenceID: t.ReferenceID,
+				Name:        t.Name,
+				State:       formatTaskState(t.State),
+				AssignedTo:  assignedTo,
+				Deadline:    formatTimeOrNotSpecified(t.Deadline),
+			},
+		)
+	}
+
+	return docgen.TreatmentPlanData{
+		Title:            treatmentPlan.Title,
+		OrganizationName: organization.Name,
+		CreatedAt:        time.Now(),
+		Description:      description,
+		Owner:            ownerName,
+		DueDate:          formatTimeOrNotSpecified(treatmentPlan.DueDate),
+		Findings:         findingRows,
+		Tasks:            taskRows,
+	}, nil
+}
+
+func formatTaskState(s coredata.TaskState) string {
+	switch s {
+	case coredata.TaskStateBacklog:
+		return "Backlog"
+	case coredata.TaskStateTodo:
+		return "To Do"
+	case coredata.TaskStateInProgress:
+		return "In Progress"
+	case coredata.TaskStateDone:
+		return "Done"
+	case coredata.TaskStateCanceled:
+		return "Canceled"
+	case coredata.TaskStateDuplicate:
+		return "Duplicate"
+	default:
+		return string(s)
+	}
+}
+
 func (s *GeneratedDocumentService) PublishBusinessFunctionList(
 	ctx context.Context,
 	scope coredata.Scoper,

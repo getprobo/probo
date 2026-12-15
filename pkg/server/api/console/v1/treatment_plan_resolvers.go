@@ -277,6 +277,40 @@ func (r *mutationResolver) DeleteTreatmentPlanTaskMapping(ctx context.Context, i
 	}, nil
 }
 
+// PublishTreatmentPlan is the resolver for the publishTreatmentPlan field.
+func (r *mutationResolver) PublishTreatmentPlan(ctx context.Context, input types.PublishTreatmentPlanInput) (*types.PublishTreatmentPlanPayload, error) {
+	scope, err := r.authorize(ctx, input.TreatmentPlanID, probo.ActionTreatmentPlanPublish)
+	if err != nil {
+		return nil, err
+	}
+
+	document, documentVersion, err := r.probo.GeneratedDocuments.PublishTreatmentPlan(
+		ctx,
+		scope,
+		input.TreatmentPlanID,
+		input.ApproverIds,
+		input.Minor,
+	)
+	if err != nil {
+		if errPending, ok := errors.AsType[*probo.ErrDocumentVersionPendingApproval](err); ok {
+			return nil, gqlx.Conflict(ctx, errPending)
+		}
+
+		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
+			return nil, gqlx.Conflict(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot publish treatment plan", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return &types.PublishTreatmentPlanPayload{
+		DocumentEdge:        types.NewDocumentEdge(document, coredata.DocumentOrderFieldCreatedAt),
+		DocumentVersionEdge: types.NewDocumentVersionEdge(documentVersion, coredata.DocumentVersionOrderFieldCreatedAt),
+	}, nil
+}
+
 // Owner is the resolver for the owner field.
 func (r *treatmentPlanResolver) Owner(ctx context.Context, obj *types.TreatmentPlan) (*types.Profile, error) {
 	if obj.Owner == nil {
@@ -301,6 +335,32 @@ func (r *treatmentPlanResolver) Owner(ctx context.Context, obj *types.TreatmentP
 	}
 
 	return types.NewProfile(owner), nil
+}
+
+// Document is the resolver for the document field.
+func (r *treatmentPlanResolver) Document(ctx context.Context, obj *types.TreatmentPlan) (*types.Document, error) {
+	if obj.Document == nil {
+		return nil, nil
+	}
+
+	if _, err := r.authorize(ctx, obj.Document.ID, probo.ActionDocumentGet); err != nil {
+		return nil, err
+	}
+
+	loaders := dataloader.FromContext(ctx)
+
+	document, err := loaders.Document.Load(ctx, obj.Document.ID)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) || errors.Is(err, dataloadgen.ErrNotFound) {
+			return nil, nil
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load document", log.Error(err))
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewDocument(document), nil
 }
 
 // Organization is the resolver for the organization field.

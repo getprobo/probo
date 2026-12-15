@@ -154,6 +154,7 @@ var OAuth2ScopeMappings = map[coredata.OAuth2Scope][]string{
 		ActionTreatmentPlanTaskMappingCreate,
 		ActionTreatmentPlanTaskMappingUpdate,
 		ActionTreatmentPlanTaskMappingDelete,
+		ActionTreatmentPlanPublish,
 	},
 	ScopeV1BusinessFunctionRead: {
 		ActionBusinessFunctionGet,

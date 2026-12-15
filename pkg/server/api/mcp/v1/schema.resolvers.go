@@ -13510,3 +13510,28 @@ func (r *Resolver) RemoveAssetTool(ctx context.Context, req *mcp.CallToolRequest
 		RemovedAssetID: input.ID,
 	}, nil
 }
+
+func (r *Resolver) PublishTreatmentPlanTool(ctx context.Context, req *mcp.CallToolRequest, input *types.PublishTreatmentPlanInput) (*mcp.CallToolResult, types.PublishTreatmentPlanOutput, error) {
+	scope, err := r.Authorize(ctx, input.ID, probo.ActionTreatmentPlanPublish)
+	if err != nil {
+		return nil, types.PublishTreatmentPlanOutput{}, err
+	}
+
+	svc := r.proboSvc
+
+	document, documentVersion, err := svc.GeneratedDocuments.PublishTreatmentPlan(
+		ctx,
+		scope,
+		input.ID,
+		input.ApproverIds,
+		input.Minor,
+	)
+	if err != nil {
+		return nil, types.PublishTreatmentPlanOutput{}, fmt.Errorf("cannot publish treatment plan: %w", err)
+	}
+
+	return nil, types.PublishTreatmentPlanOutput{
+		DocumentID:        document.ID,
+		DocumentVersionID: documentVersion.ID,
+	}, nil
+}

@@ -449,6 +449,46 @@ func TestBuildDocuments_ProduceParseableProseMirror(t *testing.T) {
 				)
 			},
 		},
+		{
+			name: "treatment plan",
+			build: func() (string, error) {
+				return probo.BuildTreatmentPlanDocument(
+					docgen.TreatmentPlanData{
+						Title:            hostileText,
+						OrganizationName: hostileText,
+						Description:      hostileText,
+						Owner:            hostileText,
+						DueDate:          "2026-12-31",
+						Findings: []docgen.TreatmentPlanFindingRow{
+							{
+								ReferenceID:        hostileText,
+								Title:              hostileText,
+								Kind:               hostileText,
+								Status:             hostileText,
+								Priority:           hostileText,
+								Owner:              hostileText,
+								DueDate:            "2026-12-31",
+								IdentifiedOn:       "2026-01-01",
+								Source:             hostileText,
+								Description:        hostileText,
+								RootCause:          hostileText,
+								CorrectiveAction:   hostileText,
+								EffectivenessCheck: hostileText,
+							},
+						},
+						Tasks: []docgen.TreatmentPlanTaskRow{
+							{
+								ReferenceID: hostileText,
+								Name:        hostileText,
+								State:       hostileText,
+								AssignedTo:  hostileText,
+								Deadline:    "2026-12-31",
+							},
+						},
+					},
+				)
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -468,6 +508,60 @@ func TestBuildDocuments_ProduceParseableProseMirror(t *testing.T) {
 			},
 		)
 	}
+}
+
+func TestBuildTreatmentPlanDocument_IncludesFindingsAndTasks(t *testing.T) {
+	t.Parallel()
+
+	content, err := probo.BuildTreatmentPlanDocument(
+		docgen.TreatmentPlanData{
+			Title:            "Patch public S3 buckets",
+			OrganizationName: "Acme Corp",
+			Description:      "Lock down all public S3 buckets across production.",
+			Owner:            "Alice Smith",
+			DueDate:          "2026-12-31",
+			Findings: []docgen.TreatmentPlanFindingRow{
+				{
+					ReferenceID:        "FIND-001",
+					Title:              "Public S3 bucket exposed",
+					Kind:               "Nonconformity",
+					Status:             "Confirmed",
+					Priority:           "High",
+					Owner:              "Bob Jones",
+					DueDate:            "2026-12-15",
+					IdentifiedOn:       "2026-11-01",
+					Source:             "External Audit",
+					Description:        "Bucket allows anonymous read access.",
+					RootCause:          "Missing block public access policy.",
+					CorrectiveAction:   "Enable account-level block public access.",
+					EffectivenessCheck: "Verify via AWS Config rule.",
+				},
+			},
+			Tasks: []docgen.TreatmentPlanTaskRow{
+				{
+					ReferenceID: "TASK-042",
+					Name:        "Enable S3 Block Public Access",
+					State:       "In Progress",
+					AssignedTo:  "Alice Smith",
+					Deadline:    "2026-12-20",
+				},
+			},
+		},
+	)
+	require.NoError(t, err)
+
+	node, err := prosemirror.Parse(content)
+	require.NoError(t, err)
+	require.Equal(t, prosemirror.NodeDoc, node.Type)
+	require.NoError(t, richtext.DocumentSchema.ValidateJSON(content))
+
+	assert.Contains(t, content, "Patch public S3 buckets")
+	assert.Contains(t, content, "FIND-001")
+	assert.Contains(t, content, "Public S3 bucket exposed")
+	assert.Contains(t, content, "Missing block public access policy.")
+	assert.Contains(t, content, "Enable account-level block public access.")
+	assert.Contains(t, content, "TASK-042")
+	assert.Contains(t, content, "Enable S3 Block Public Access")
 }
 
 func TestBuildDocuments_EmptyDataProducesParseableProseMirror(t *testing.T) {
@@ -518,6 +612,9 @@ func TestBuildDocuments_EmptyDataProducesParseableProseMirror(t *testing.T) {
 		}},
 		{"tracker policy", func() (string, error) {
 			return probo.BuildTrackerPolicyDocument(docgen.TrackerPolicyData{})
+		}},
+		{"treatment plan", func() (string, error) {
+			return probo.BuildTreatmentPlanDocument(docgen.TreatmentPlanData{})
 		}},
 	}
 

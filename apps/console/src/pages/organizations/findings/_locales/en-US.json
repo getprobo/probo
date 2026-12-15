@@ -136,6 +136,13 @@
       "taskTypes": {
         "correctiveAction": "Corrective action",
         "effectivenessCheck": "Effectiveness check"
+      },
+      "publish": "Publish document",
+      "viewDocument": "View document",
+      "publishDialog": {
+        "title": "Publish Treatment Plan",
+        "published": "Treatment plan published successfully.",
+        "error": "Failed to publish treatment plan"
       }
     },
     "audits": {

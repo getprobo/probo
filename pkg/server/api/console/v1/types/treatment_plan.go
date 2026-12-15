@@ -127,5 +127,11 @@ func NewTreatmentPlan(p *coredata.TreatmentPlan) *TreatmentPlan {
 		}
 	}
 
+	if p.DocumentID != nil {
+		plan.Document = &Document{
+			ID: *p.DocumentID,
+		}
+	}
+
 	return plan
 }
