@@ -62,6 +62,7 @@ type (
 		pg                 *pg.Client
 		probe              HealthProbeFunc
 		logger             *log.Logger
+		interval           time.Duration
 		staleAfter         time.Duration
 		onlyConnector      *gid.GID
 		detachFailureWrite bool
@@ -95,21 +96,52 @@ func newHealthProbeHandler(
 		pg:         pgClient,
 		probe:      probe,
 		logger:     logger,
+		interval:   healthProbeInterval,
 		staleAfter: healthProbeStaleAfter,
 	}
 }
 
-// probeNewConnector runs the worker's claim and probe for one new connector
-// before create returns. A verdict is stored. An operational failure,
-// including the 15s timeout, fails the run and writes no event. Either
-// way create keeps the connector.
-func (s *Service) probeNewConnector(ctx context.Context, connectorID gid.GID) {
+// probeConnectorNow runs the worker's claim and probe for one connector
+// after its credentials are set: create, install, reconnect and API key
+// replacement. A verdict is stored. An operational failure, including the
+// 15s timeout, fails the run and writes no event. Either way the caller
+// keeps the connector.
+func (s *Service) probeConnectorNow(ctx context.Context, connectorID gid.GID) {
 	if s.healthProbe == nil {
+		return
+	}
+
+	// A probe still running may have read the old credentials; failing
+	// it drops its verdict. As a stale failure below the retry cap, it
+	// also leaves the connector due for the worker if the claim below
+	// skips it. The margins here and on interval cover clock skew
+	// between servers.
+	err := s.pg.WithTx(ctx, func(ctx context.Context, tx pg.Tx) error {
+		_, err := coredata.FailStaleConnectorHealthProbes(
+			ctx,
+			tx,
+			time.Now().Add(healthProbeStaleAfter),
+			healthProbeStaleMessage,
+			&connectorID,
+		)
+
+		return err
+	})
+	if err != nil {
+		s.logger.ErrorCtx(
+			ctx,
+			"cannot supersede running connector health probe",
+			log.String("connector_id", connectorID.String()),
+			log.Error(err),
+		)
+
 		return
 	}
 
 	handler := newHealthProbeHandler(s.pg, s.healthProbe, s.logger)
 	handler.onlyConnector = &connectorID
+	// New credentials must replace the verdict they were set to fix.
+	handler.interval = -healthProbeStaleAfter
 
 	// The probe keeps the caller's deadline, including the install
 	// claim's 30s bound. A cancel during the probe must still mark the
@@ -167,7 +199,7 @@ func (h *healthProbeHandler) claimOnce(ctx context.Context) (coredata.ConnectorH
 		if err := connectorRow.LoadNextDueForHealthProbeForUpdateSkipLocked(
 			ctx,
 			tx,
-			time.Now().Add(-healthProbeInterval),
+			time.Now().Add(-h.interval),
 			healthProbeStaleMessage,
 			maxStaleHealthProbes,
 			h.onlyConnector,
@@ -322,7 +354,7 @@ func (h *healthProbeHandler) probeConnector(
 }
 
 // failureWriteContext is the caller's context for the hourly worker.
-// Create and install detach cancellation so a canceled caller still
+// The immediate probe detaches cancellation so a canceled caller still
 // records FAILED. The probe timeout stays on the caller context.
 func (h *healthProbeHandler) failureWriteContext(ctx context.Context) context.Context {
 	if !h.detachFailureWrite {

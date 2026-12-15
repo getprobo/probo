@@ -34,7 +34,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 )
 
-// Create and install share probeNewConnector. A canceled caller still
+// Every immediate probe runs through probeConnectorNow. A canceled caller still
 // marks that run failed. The hourly worker does not, and is covered by
 // TestHealthProbe_WorkerCancelLeavesRunRunning.
 func TestCreate_CanceledCallerMarksProbeFailed(t *testing.T) {

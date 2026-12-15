@@ -526,7 +526,7 @@ ORDER BY
     c.created_at ASC,
     c.id ASC
 LIMIT 1
-FOR UPDATE OF c SKIP LOCKED
+FOR NO KEY UPDATE OF c SKIP LOCKED
 `
 
 	rows, err := conn.Query(ctx, q, args)

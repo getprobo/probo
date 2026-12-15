@@ -216,8 +216,8 @@ type (
 		nameWorker *worker.Worker[coredata.ConnectorAccount]
 
 		// healthProbe is the classifier the background worker also runs.
-		// Create uses it for the first check. Nil leaves that check to
-		// the worker.
+		// Create, install, reconnect and API key replacement use it for
+		// an immediate check. Nil leaves that check to the worker.
 		healthProbe HealthProbeFunc
 
 		// httpOptions apply only to the OAuth refresh dial inside Open.
@@ -619,7 +619,7 @@ func (s *Service) Create(
 		return nil, err
 	}
 
-	s.probeNewConnector(ctx, newConnector.ID)
+	s.probeConnectorNow(ctx, newConnector.ID)
 
 	return newConnector, nil
 }
@@ -713,6 +713,8 @@ func (s *Service) UpdateAPIKey(
 		return nil, err
 	}
 
+	s.probeConnectorNow(ctx, cnnctr.ID)
+
 	return cnnctr, nil
 }
 
@@ -787,6 +789,8 @@ func (s *Service) Reconnect(
 	if err != nil {
 		return nil, fmt.Errorf("cannot reconnect connector: %w", err)
 	}
+
+	s.probeConnectorNow(ctx, cnnctr.ID)
 
 	return cnnctr, nil
 }
@@ -1023,7 +1027,7 @@ func (s *Service) CompleteInstall(
 	}
 
 	if created {
-		s.probeNewConnector(ctx, cnnctr.ID)
+		s.probeConnectorNow(ctx, cnnctr.ID)
 	}
 
 	return cnnctr, nil

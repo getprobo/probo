@@ -72,8 +72,8 @@ func WithHTTPOptions(opts ...httpclient.Option) Option {
 	}
 }
 
-// WithHealthProbe is the classifier Create runs for a new connector. It is
-// the same function the hourly worker uses.
+// WithHealthProbe is the classifier run right after a connector's
+// credentials are set. It is the same function the hourly worker uses.
 func WithHealthProbe(probe HealthProbeFunc) Option {
 	return func(o *options) {
 		o.healthProbe = probe
