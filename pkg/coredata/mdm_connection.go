@@ -287,3 +287,79 @@ WHERE
 
 	return nil
 }
+
+type APNsMaterial struct {
+	EncryptedCertificate []byte    `db:"encrypted_apns_certificate"`
+	EncryptedPrivateKey  []byte    `db:"encrypted_apns_private_key"`
+	UpdatedAt            time.Time `db:"updated_at"`
+}
+
+func LoadAPNsMaterialByTopic(
+	ctx context.Context,
+	conn pg.Querier,
+	topic string,
+) (*APNsMaterial, error) {
+	rows, err := conn.Query(
+		ctx,
+		`
+SELECT
+    encrypted_apns_certificate,
+    encrypted_apns_private_key,
+    updated_at
+FROM
+    mdm_connections
+WHERE
+    apns_topic = @topic
+    AND encrypted_apns_certificate IS NOT NULL
+    AND encrypted_apns_private_key IS NOT NULL
+`,
+		pgx.StrictNamedArgs{"topic": topic},
+	)
+	if err != nil {
+		return nil, fmt.Errorf("cannot query APNs certificate: %w", err)
+	}
+
+	material, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[APNsMaterial])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil, ErrResourceNotFound
+		}
+
+		return nil, fmt.Errorf("cannot collect APNs certificate: %w", err)
+	}
+
+	return &material, nil
+}
+
+func LoadAPNsUpdatedAtByTopic(
+	ctx context.Context,
+	conn pg.Querier,
+	topic string,
+) (time.Time, error) {
+	rows, err := conn.Query(
+		ctx,
+		`
+SELECT updated_at
+FROM mdm_connections
+WHERE
+    apns_topic = @topic
+    AND encrypted_apns_certificate IS NOT NULL
+    AND encrypted_apns_private_key IS NOT NULL
+`,
+		pgx.StrictNamedArgs{"topic": topic},
+	)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("cannot query APNs certificate: %w", err)
+	}
+
+	updatedAt, err := pgx.CollectExactlyOneRow(rows, pgx.RowTo[time.Time])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return time.Time{}, ErrResourceNotFound
+		}
+
+		return time.Time{}, fmt.Errorf("cannot collect APNs certificate: %w", err)
+	}
+
+	return updatedAt, nil
+}

@@ -1218,6 +1218,27 @@ func (r *queryResolver) ProbotIdentityBindPreview(ctx context.Context, token str
 	return types.NewProbotIdentityBindPreview(*preview), nil
 }
 
+// MdmCommand is the resolver for the mdmCommand field.
+func (r *queryResolver) MdmCommand(ctx context.Context, id gid.GID) (*types.MDMCommand, error) {
+	scope, err := r.authorize(ctx, id, itam.ActionMDMCommandGet)
+	if err != nil {
+		return nil, err
+	}
+
+	result, err := r.itam.GetMDMCommand(ctx, scope, id)
+	if err != nil {
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot load MDM command")
+
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return newMDMCommand(result.Command, result.LockPIN), nil
+}
+
 // Mutation returns schema.MutationResolver implementation.
 func (r *Resolver) Mutation() schema.MutationResolver { return &mutationResolver{r} }
 

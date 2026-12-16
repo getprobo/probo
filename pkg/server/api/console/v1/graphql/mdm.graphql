@@ -93,10 +93,6 @@ input ConfirmMDMCommandInput {
     code: String!
 }
 
-extend type Query {
-    mdmCommand(id: ID!): MDMCommand!
-}
-
 extend type Mutation {
     saveMDMConnection(input: SaveMDMConnectionInput!): MDMConnection!
     syncMDMDevices(input: SyncMDMDevicesInput!): SyncMDMDevicesPayload!

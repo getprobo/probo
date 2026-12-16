@@ -31,7 +31,6 @@ import (
 	"go.gearno.de/kit/log"
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
-	"go.probo.inc/probo/pkg/crypto/hash"
 	"go.probo.inc/probo/pkg/gid"
 )
 
@@ -65,12 +64,12 @@ func (e *Engine) RequestCommand(
 	req RequestCommandRequest,
 ) (*coredata.MDMCommand, error) {
 	if !req.Kind.IsValid() {
-		return nil, fmt.Errorf("invalid MDM command")
+		return nil, invalidInput("invalid MDM command")
 	}
 
 	message := strings.TrimSpace(req.Message)
 	if len([]rune(message)) > messageMaxRunes {
-		return nil, fmt.Errorf("MDM command message is too long")
+		return nil, invalidInput("MDM command message is too long")
 	}
 
 	if req.Kind == coredata.MDMCommandKindLock && message == "" {
@@ -128,7 +127,7 @@ func (e *Engine) RequestCommand(
 				Kind:                  req.Kind,
 				State:                 coredata.MDMCommandStateAwaitingEmail,
 				Message:               &message,
-				ChallengeHash:         hash.SHA256String(code),
+				ChallengeHash:         challengeHash(code, e.key),
 				ChallengeExpiresAt:    &expiresAt,
 				RequestedByIdentityID: identity.ID,
 				CreatedAt:             now,
@@ -187,7 +186,7 @@ func (e *Engine) ConfirmCommand(
 
 			now := time.Now()
 			expired := command.ChallengeExpiresAt == nil || now.After(*command.ChallengeExpiresAt)
-			if expired || !challengeMatches(code, command.ChallengeHash) {
+			if expired || !challengeMatches(code, command.ChallengeHash, e.key) {
 				command.UpdatedAt = now
 				if expired || command.ChallengeAttempts+1 >= maxChallengeAttempts {
 					command.State = coredata.MDMCommandStateExpired
@@ -376,9 +375,10 @@ func confirmationBody(kind coredata.MDMCommandKind, device *coredata.Device, cod
 	}
 
 	return fmt.Sprintf(
-		"Enter this code to confirm the request to %s %s.\n\n%s\n\nThe code expires in 10 minutes.\n",
+		"Enter this code to confirm the request to %s %s.\n\n%s\n\nThe code expires in %d minutes.\n",
 		action,
 		target,
 		code,
+		int(challengeTTL/time.Minute),
 	)
 }

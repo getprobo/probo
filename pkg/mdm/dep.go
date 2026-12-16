@@ -102,6 +102,8 @@ func fetchAssignedMacs(
 		godep.WithUserAgent("probo-mdm"),
 	)
 
+	// Start from an empty cursor on every sync. The cursor returned here only
+	// pages one fetch. Keeping it would skip devices that failed to import.
 	var (
 		cursor string
 		macs   []godep.Device

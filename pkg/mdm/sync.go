@@ -287,6 +287,8 @@ func assignEnrollmentProfile(
 	profileUUID string,
 	serials []string,
 ) error {
+	failed := 0
+
 	for start := 0; start < len(serials); start += depAssignBatch {
 		end := start + depAssignBatch
 		if end > len(serials) {
@@ -300,9 +302,13 @@ func assignEnrollmentProfile(
 
 		for _, status := range resp.Devices {
 			if status != "SUCCESS" {
-				return fmt.Errorf("cannot assign Apple enrollment profile: %s", status)
+				failed++
 			}
 		}
+	}
+
+	if failed > 0 {
+		return fmt.Errorf("cannot assign Apple enrollment profile to %d devices", failed)
 	}
 
 	return nil

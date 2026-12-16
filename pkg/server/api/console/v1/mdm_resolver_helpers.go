@@ -73,5 +73,6 @@ func mdmInputError(err error) bool {
 		errors.Is(err, mdm.ErrNotMac) ||
 		errors.Is(err, mdm.ErrDEPTokenMissing) ||
 		errors.Is(err, mdm.ErrSerialRequired) ||
-		errors.Is(err, mdm.ErrDeviceRevoked)
+		errors.Is(err, mdm.ErrDeviceRevoked) ||
+		errors.Is(err, mdm.ErrInvalidInput)
 }

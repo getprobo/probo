@@ -21,6 +21,8 @@
 package mdm
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
 	"strings"
 	"testing"
 
@@ -92,8 +94,13 @@ func TestPINRoundTripAndChallengeHash(t *testing.T) {
 	code, err := numericCode(8)
 	require.NoError(t, err)
 	assert.Regexp(t, "^[0-9]{8}$", code)
-	assert.True(t, challengeMatches(code, hashCode(code)))
-	assert.False(t, challengeMatches(code+"0", hashCode(code)))
+
+	mac := hmac.New(sha256.New, key[:])
+	_, _ = mac.Write([]byte(code))
+	sum := mac.Sum(nil)
+	assert.Equal(t, sum, challengeHash(code, key))
+	assert.True(t, challengeMatches(code, sum, key))
+	assert.False(t, challengeMatches(code+"0", sum, key))
 }
 
 func TestCheckinURLKeepsBasePath(t *testing.T) {
@@ -111,8 +118,4 @@ func TestCheckinURLKeepsBasePath(t *testing.T) {
 
 	_, err = OrganizationFromCheckinPath("/mdm/" + organizationID.String() + "/extra")
 	assert.Error(t, err)
-}
-
-func hashCode(code string) []byte {
-	return challengeHash(code)
 }

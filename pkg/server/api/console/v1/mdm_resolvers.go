@@ -10,7 +10,6 @@ import (
 	"errors"
 
 	"go.probo.inc/probo/pkg/coredata"
-	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/itam"
 	"go.probo.inc/probo/pkg/mdm"
 	"go.probo.inc/probo/pkg/server/api/authn"
@@ -174,25 +173,4 @@ func (r *mutationResolver) ConfirmMDMCommand(ctx context.Context, input types.Co
 		Command: newMDMCommand(result.Command, result.LockPIN),
 		LockPin: optionalString(result.LockPIN),
 	}, nil
-}
-
-// MdmCommand is the resolver for the mdmCommand field.
-func (r *queryResolver) MdmCommand(ctx context.Context, id gid.GID) (*types.MDMCommand, error) {
-	scope, err := r.authorize(ctx, id, itam.ActionMDMCommandGet)
-	if err != nil {
-		return nil, err
-	}
-
-	result, err := r.itam.GetMDMCommand(ctx, scope, id)
-	if err != nil {
-		if errors.Is(err, coredata.ErrResourceNotFound) {
-			return nil, gqlx.NotFound(ctx, err)
-		}
-
-		r.logger.ErrorCtx(ctx, "cannot load MDM command")
-
-		return nil, gqlx.Internal(ctx)
-	}
-
-	return newMDMCommand(result.Command, result.LockPIN), nil
 }

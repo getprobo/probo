@@ -32,4 +32,5 @@ var (
 	ErrDEPTokenMissing       = errors.New("Apple Business Manager token is not configured")
 	ErrSerialRequired        = errors.New("device serial number is required")
 	ErrDeviceRevoked         = errors.New("device is revoked")
+	ErrInvalidInput          = errors.New("invalid MDM input")
 )

@@ -22,8 +22,10 @@ package mdm
 
 import (
 	"crypto/ecdsa"
+	"crypto/hmac"
 	"crypto/rand"
 	"crypto/rsa"
+	"crypto/sha256"
 	"crypto/subtle"
 	"crypto/tls"
 	"crypto/x509"
@@ -33,7 +35,6 @@ import (
 	"strings"
 
 	"go.probo.inc/probo/pkg/crypto/cipher"
-	"go.probo.inc/probo/pkg/crypto/hash"
 )
 
 func encryptString(value string, key cipher.EncryptionKey) ([]byte, error) {
@@ -77,17 +78,24 @@ func numericCode(digits int) (string, error) {
 	return fmt.Sprintf("%0*d", digits, n.Int64()), nil
 }
 
-func challengeHash(code string) []byte {
-	return hash.SHA256String(strings.TrimSpace(code))
+func challengeHash(code string, key cipher.EncryptionKey) []byte {
+	mac := hmac.New(sha256.New, key[:])
+	_, _ = mac.Write([]byte(strings.TrimSpace(code)))
+
+	return mac.Sum(nil)
 }
 
-func challengeMatches(code string, stored []byte) bool {
-	sum := challengeHash(code)
+func challengeMatches(code string, stored []byte, key cipher.EncryptionKey) bool {
+	sum := challengeHash(code, key)
 	if len(stored) != len(sum) {
 		return false
 	}
 
 	return subtle.ConstantTimeCompare(sum, stored) == 1
+}
+
+func invalidInput(message string) error {
+	return fmt.Errorf("%w: %s", ErrInvalidInput, message)
 }
 
 func validateCertificatePEM(value string) error {
@@ -107,14 +115,14 @@ func validateCertificatePEM(value string) error {
 		}
 
 		if _, err := x509.ParseCertificate(block.Bytes); err != nil {
-			return fmt.Errorf("certificate must be PEM")
+			return invalidInput("certificate must be PEM")
 		}
 
 		found = true
 	}
 
 	if !found {
-		return fmt.Errorf("certificate must be PEM")
+		return invalidInput("certificate must be PEM")
 	}
 
 	return nil
@@ -123,7 +131,7 @@ func validateCertificatePEM(value string) error {
 func validatePrivateKeyPEM(value string) error {
 	block, _ := pem.Decode([]byte(value))
 	if block == nil {
-		return fmt.Errorf("private key must be PEM")
+		return invalidInput("private key must be PEM")
 	}
 
 	var err error
@@ -136,11 +144,11 @@ func validatePrivateKeyPEM(value string) error {
 	case "PRIVATE KEY":
 		_, err = x509.ParsePKCS8PrivateKey(block.Bytes)
 	default:
-		return fmt.Errorf("private key must be PEM")
+		return invalidInput("private key must be PEM")
 	}
 
 	if err != nil {
-		return fmt.Errorf("private key must be PEM")
+		return invalidInput("private key must be PEM")
 	}
 
 	return nil
@@ -149,27 +157,27 @@ func validatePrivateKeyPEM(value string) error {
 func validateAPNsPair(certificatePEM, privateKeyPEM string) error {
 	pair, err := tls.X509KeyPair([]byte(certificatePEM), []byte(privateKeyPEM))
 	if err != nil || len(pair.Certificate) == 0 {
-		return fmt.Errorf("APNs certificate and private key do not match")
+		return invalidInput("APNs certificate and private key do not match")
 	}
 
 	leaf, err := x509.ParseCertificate(pair.Certificate[0])
 	if err != nil {
-		return fmt.Errorf("APNs certificate and private key do not match")
+		return invalidInput("APNs certificate and private key do not match")
 	}
 
 	switch publicKey := leaf.PublicKey.(type) {
 	case *rsa.PublicKey:
 		privateKey, ok := pair.PrivateKey.(*rsa.PrivateKey)
 		if !ok || publicKey.N.Cmp(privateKey.N) != 0 {
-			return fmt.Errorf("APNs certificate and private key do not match")
+			return invalidInput("APNs certificate and private key do not match")
 		}
 	case *ecdsa.PublicKey:
 		privateKey, ok := pair.PrivateKey.(*ecdsa.PrivateKey)
 		if !ok || publicKey.X.Cmp(privateKey.X) != 0 || publicKey.Y.Cmp(privateKey.Y) != 0 {
-			return fmt.Errorf("APNs certificate and private key do not match")
+			return invalidInput("APNs certificate and private key do not match")
 		}
 	default:
-		return fmt.Errorf("APNs certificate and private key do not match")
+		return invalidInput("APNs certificate and private key do not match")
 	}
 
 	return nil

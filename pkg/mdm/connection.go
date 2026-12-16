@@ -75,7 +75,7 @@ func (e *Engine) SaveConnection(
 	}
 
 	if apnsFields != 0 && apnsFields != 3 {
-		return nil, fmt.Errorf("APNs topic, certificate, and private key must be saved together")
+		return nil, invalidInput("APNs topic, certificate, and private key must be saved together")
 	}
 
 	if req.APNsCertificatePEM != nil {
@@ -111,7 +111,7 @@ func (e *Engine) SaveConnection(
 	if req.APNsTopic != nil {
 		topic := strings.TrimSpace(*req.APNsTopic)
 		if topic == "" {
-			return nil, fmt.Errorf("APNs topic is required")
+			return nil, invalidInput("APNs topic is required")
 		}
 
 		req.APNsTopic = &topic
@@ -186,30 +186,6 @@ func (e *Engine) SaveConnection(
 	return e.connectionView(connection)
 }
 
-func (e *Engine) GetConnection(
-	ctx context.Context,
-	scope coredata.Scoper,
-	organizationID gid.GID,
-) (*ConnectionView, error) {
-	connection := &coredata.MDMConnection{}
-
-	err := e.pg.WithConn(
-		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			if err := connection.LoadByOrganizationID(ctx, conn, scope, organizationID); err != nil {
-				return fmt.Errorf("cannot load MDM connection: %w", err)
-			}
-
-			return nil
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	return e.connectionView(connection)
-}
-
 func (e *Engine) connectionView(connection *coredata.MDMConnection) (*ConnectionView, error) {
 	checkinURL, err := CheckinURL(e.baseURL, connection.OrganizationID)
 	if err != nil {
@@ -270,8 +246,14 @@ func applyConnectionSecrets(
 		connection.EncryptedIdentityCA = encrypted
 	}
 
-	if (len(connection.EncryptedAPNsCertificate) == 0) != (len(connection.EncryptedAPNsPrivateKey) == 0) {
-		return fmt.Errorf("APNs certificate and private key must be saved together")
+	hasCertificate := len(connection.EncryptedAPNsCertificate) > 0
+	hasKey := len(connection.EncryptedAPNsPrivateKey) > 0
+	if hasCertificate != hasKey {
+		return invalidInput("APNs certificate and private key must be saved together")
+	}
+
+	if hasCertificate && (connection.APNsTopic == nil || strings.TrimSpace(*connection.APNsTopic) == "") {
+		return invalidInput("APNs topic is required")
 	}
 
 	return nil
@@ -280,11 +262,11 @@ func applyConnectionSecrets(
 func validateDEPToken(raw string) error {
 	var tokens depclient.OAuth1Tokens
 	if err := json.Unmarshal([]byte(raw), &tokens); err != nil {
-		return fmt.Errorf("cannot parse Apple Business Manager token: %w", err)
+		return invalidInput("Apple Business Manager token is invalid")
 	}
 
 	if !tokens.Valid() {
-		return fmt.Errorf("Apple Business Manager token is incomplete")
+		return invalidInput("Apple Business Manager token is incomplete")
 	}
 
 	return nil

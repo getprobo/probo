@@ -50,18 +50,6 @@ func (s *Service) SaveMDMConnection(
 	return s.mdm.SaveConnection(ctx, scope, req)
 }
 
-func (s *Service) GetMDMConnection(
-	ctx context.Context,
-	scope coredata.Scoper,
-	organizationID gid.GID,
-) (*mdm.ConnectionView, error) {
-	if err := s.requireMDM(); err != nil {
-		return nil, err
-	}
-
-	return s.mdm.GetConnection(ctx, scope, organizationID)
-}
-
 func (s *Service) SyncMDMDevices(
 	ctx context.Context,
 	scope coredata.Scoper,

@@ -28,8 +28,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"go.gearno.de/kit/pg"
+	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/cipher"
 )
 
@@ -51,25 +51,10 @@ func (s *encryptedPushCerts) IsPushCertStale(
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
-			rows, err := conn.Query(
-				ctx,
-				`
-SELECT updated_at
-FROM mdm_connections
-WHERE
-    apns_topic = $1
-    AND encrypted_apns_certificate IS NOT NULL
-    AND encrypted_apns_private_key IS NOT NULL
-`,
-				topic,
-			)
+			var err error
+			updated, err = coredata.LoadAPNsUpdatedAtByTopic(ctx, conn, topic)
 			if err != nil {
-				return fmt.Errorf("cannot query APNs certificate: %w", err)
-			}
-
-			updated, err = pgx.CollectExactlyOneRow(rows, pgx.RowTo[time.Time])
-			if err != nil {
-				return fmt.Errorf("cannot collect APNs certificate: %w", err)
+				return err
 			}
 
 			return nil
@@ -86,50 +71,15 @@ func (s *encryptedPushCerts) RetrievePushCert(
 	ctx context.Context,
 	topic string,
 ) (*tls.Certificate, string, error) {
-	type apnsMaterial struct {
-		cert    []byte
-		key     []byte
-		updated time.Time
-	}
-
-	var material apnsMaterial
+	var material *coredata.APNsMaterial
 
 	err := s.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
-			rows, err := conn.Query(
-				ctx,
-				`
-SELECT
-    encrypted_apns_certificate,
-    encrypted_apns_private_key,
-    updated_at
-FROM
-    mdm_connections
-WHERE
-    apns_topic = $1
-    AND encrypted_apns_certificate IS NOT NULL
-    AND encrypted_apns_private_key IS NOT NULL
-`,
-				topic,
-			)
+			var err error
+			material, err = coredata.LoadAPNsMaterialByTopic(ctx, conn, topic)
 			if err != nil {
-				return fmt.Errorf("cannot query APNs certificate: %w", err)
-			}
-
-			material, err = pgx.CollectExactlyOneRow(
-				rows,
-				func(row pgx.CollectableRow) (apnsMaterial, error) {
-					var item apnsMaterial
-					if err := row.Scan(&item.cert, &item.key, &item.updated); err != nil {
-						return apnsMaterial{}, err
-					}
-
-					return item, nil
-				},
-			)
-			if err != nil {
-				return fmt.Errorf("cannot collect APNs certificate: %w", err)
+				return err
 			}
 
 			return nil
@@ -139,9 +89,9 @@ WHERE
 		return nil, "", err
 	}
 
-	encryptedCert := material.cert
-	encryptedKey := material.key
-	updatedAt := material.updated
+	encryptedCert := material.EncryptedCertificate
+	encryptedKey := material.EncryptedPrivateKey
+	updatedAt := material.UpdatedAt
 
 	certPEM, err := decryptString(encryptedCert, s.key)
 	if err != nil {
