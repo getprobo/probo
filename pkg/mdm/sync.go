@@ -28,7 +28,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	depclient "github.com/micromdm/nanodep/client"
 	"github.com/micromdm/nanodep/godep"
@@ -145,12 +144,8 @@ func (e *Engine) SyncAssignedMacs(
 			func(ctx context.Context, conn pg.Tx) error {
 				// Serialize profile creation without holding the connection
 				// row, so saving credentials is not blocked on the Apple call.
-				if _, err := conn.Exec(
-					ctx,
-					`SELECT pg_advisory_xact_lock(hashtext('mdm-dep-profile:' || @organization_id::text))`,
-					pgx.StrictNamedArgs{"organization_id": organizationID.String()},
-				); err != nil {
-					return fmt.Errorf("cannot lock MDM enrollment profile: %w", err)
+				if err := coredata.LockMDMEnrollmentProfile(ctx, conn, organizationID); err != nil {
+					return err
 				}
 
 				if err := connection.LoadByOrganizationID(ctx, conn, scope, organizationID); err != nil {
@@ -261,12 +256,9 @@ func insertAssignedMacs(
 }
 
 func isSerialConflict(err error) bool {
-	var pgErr *pgconn.PgError
-	if !errors.As(err, &pgErr) {
-		return false
-	}
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
 
-	return pgErr.Code == "23505" && pgErr.ConstraintName == "devices_org_serial_number_idx"
+	return ok && pgErr.Code == "23505" && pgErr.ConstraintName == "devices_org_serial_number_idx"
 }
 
 func defineEnrollmentProfile(

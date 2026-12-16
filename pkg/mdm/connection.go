@@ -193,12 +193,9 @@ func (e *Engine) SaveConnection(
 }
 
 func isAPNsTopicConflict(err error) bool {
-	var pgErr *pgconn.PgError
-	if !errors.As(err, &pgErr) {
-		return false
-	}
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
 
-	return pgErr.Code == "23505" && pgErr.ConstraintName == "mdm_connections_apns_topic_idx"
+	return ok && pgErr.Code == "23505" && pgErr.ConstraintName == "mdm_connections_apns_topic_idx"
 }
 
 func (e *Engine) connectionView(connection *coredata.MDMConnection) (*ConnectionView, error) {

@@ -288,9 +288,29 @@ WHERE
 	return nil
 }
 
+// LockMDMEnrollmentProfile serializes profile creation for one organization.
+// It does not lock the connection row.
+func LockMDMEnrollmentProfile(
+	ctx context.Context,
+	conn pg.Querier,
+	organizationID gid.GID,
+) error {
+	_, err := conn.Exec(
+		ctx,
+		`SELECT pg_advisory_xact_lock(hashtext('mdm-dep-profile:' || @organization_id::text))`,
+		pgx.StrictNamedArgs{"organization_id": organizationID.String()},
+	)
+	if err != nil {
+		return fmt.Errorf("cannot lock MDM enrollment profile: %w", err)
+	}
+
+	return nil
+}
+
 // SetDEPProfileUUIDIfEmpty stores the enrollment profile identifier when
-// the connection does not have one yet. A false result means another
-// writer stored one first.
+// the connection does not have one yet. A false result means no row
+// matched: another writer already stored a profile, or the connection is
+// not visible in this scope. Reload to tell those apart.
 func (c *MDMConnection) SetDEPProfileUUIDIfEmpty(
 	ctx context.Context,
 	conn pg.Tx,

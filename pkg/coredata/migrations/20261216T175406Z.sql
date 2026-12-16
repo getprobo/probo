@@ -58,7 +58,8 @@ UPDATE
     search_resources AS sr
 SET
     title = COALESCE(
-        NULLIF(BTRIM(COALESCE(cleared.hostname, cleared.hardware_uuid, '')), ''),
+        NULLIF(BTRIM(cleared.hostname), ''),
+        NULLIF(BTRIM(cleared.hardware_uuid), ''),
         cleared.id
     ),
     body_vector = to_tsvector(
