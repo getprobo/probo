@@ -355,7 +355,9 @@ func removeFile(path string) {
 
 func postgresDSN(cfg PostgresConfig, nanoSchema bool, caFile string) (string, error) {
 	query := url.Values{}
-	query.Set("sslmode", "prefer")
+	// lib/pq has no sslmode=prefer. Without a CA bundle the main
+	// client also connects without TLS.
+	query.Set("sslmode", "disable")
 	query.Set("connect_timeout", "10")
 
 	if nanoSchema {

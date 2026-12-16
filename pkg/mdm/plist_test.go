@@ -29,6 +29,7 @@ import (
 	"crypto/x509"
 	"encoding/pem"
 	"math/big"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -125,6 +126,34 @@ func TestCheckinURLKeepsBasePath(t *testing.T) {
 
 	_, err = OrganizationFromCheckinPath("/mdm/" + organizationID.String() + "/extra")
 	assert.Error(t, err)
+}
+
+func TestPostgresDSNSSLMode(t *testing.T) {
+	t.Parallel()
+
+	cfg := PostgresConfig{
+		Addr:     "db:5432",
+		Username: "probo",
+		Password: "secret",
+		Database: "probo",
+	}
+
+	dsn, err := postgresDSN(cfg, false, "")
+	require.NoError(t, err)
+
+	parsed, err := url.Parse(dsn)
+	require.NoError(t, err)
+	assert.Equal(t, "disable", parsed.Query().Get("sslmode"))
+	assert.Empty(t, parsed.Query().Get("search_path"))
+
+	dsn, err = postgresDSN(cfg, true, "/tmp/ca.pem")
+	require.NoError(t, err)
+
+	parsed, err = url.Parse(dsn)
+	require.NoError(t, err)
+	assert.Equal(t, "verify-ca", parsed.Query().Get("sslmode"))
+	assert.Equal(t, "/tmp/ca.pem", parsed.Query().Get("sslrootcert"))
+	assert.Equal(t, "nanomdm", parsed.Query().Get("search_path"))
 }
 
 func TestValidateCertificatePEM(t *testing.T) {
