@@ -4,6 +4,8 @@ All notable changes to `probod-bootstrap` will be documented in this file.
 
 ## Unreleased
 
+## [0.6.1] - 2026-12-16
+
 ### Fixed
 
 - Built with Go 1.27.5 (up from 1.27.4) to pick up the standard-library
