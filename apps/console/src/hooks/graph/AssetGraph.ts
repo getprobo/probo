@@ -30,7 +30,6 @@ import type {
 } from "#/__generated__/core/AssetGraphCreateMutation.graphql";
 import type { AssetGraphDeleteMutation } from "#/__generated__/core/AssetGraphDeleteMutation.graphql";
 import type { AssetGraphUpdateMutation } from "#/__generated__/core/AssetGraphUpdateMutation.graphql";
-
 /* eslint-disable relay/unused-fields, relay/must-colocate-fragment-spreads */
 
 export const assetsQuery = graphql`
@@ -53,7 +52,7 @@ export const assetNodeQuery = graphql`
     node(id: $assetId) {
       ... on Asset {
         id
-        name
+        displayName
         amount
         assetType
         dataTypesStored
@@ -91,6 +90,7 @@ export const createAssetMutation = graphql`
         node {
           id
           name
+          displayName
           amount
           assetType
           dataTypesStored
@@ -122,7 +122,7 @@ export const updateAssetMutation = graphql`
     updateAsset(input: $input) {
       asset {
         id
-        name
+        displayName
         amount
         assetType
         dataTypesStored
@@ -159,7 +159,7 @@ export const deleteAssetMutation = graphql`
 `;
 
 export const useDeleteAsset = (
-  asset: { id?: string; name?: string },
+  asset: { id?: string; displayName?: string | null },
   connectionId: string,
 ) => {
   const [mutate] = useMutation<AssetGraphDeleteMutation>(deleteAssetMutation);
@@ -167,7 +167,7 @@ export const useDeleteAsset = (
   const { t } = useTranslation();
 
   return () => {
-    if (!asset.id || !asset.name) {
+    if (!asset.id || !asset.displayName) {
       return alert(t("assetGraph.errors.deleteMissingIdOrName"));
     }
     confirm(
@@ -181,7 +181,9 @@ export const useDeleteAsset = (
           },
         }),
       {
-        message: t("assetGraph.deleteConfirmation", { name: asset.name }),
+        message: t("assetGraph.deleteConfirmation", {
+          name: asset.displayName,
+        }),
       },
     );
   };

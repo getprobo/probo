@@ -137,7 +137,16 @@ type Asset implements Node & Taggable {
     ): TagConnection @goField(forceResolver: true)
 
     id: ID!
+    """
+    Discovered name. A typed asset keeps the name from create.
+    """
     name: String!
+    """
+    Name to show. Starts equal to name. Sync copies name into this
+    while it is null or still equal to name, and leaves it once a
+    person sets a different string.
+    """
+    displayName: String
     amount: Int!
     owner: Profile @goField(forceResolver: true)
     thirdParties(

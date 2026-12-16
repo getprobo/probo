@@ -67,5 +67,10 @@ func (v *AssetOrderField) UnmarshalText(text []byte) error {
 }
 
 func (p AssetOrderField) Column() string {
-	return string(p)
+	switch p {
+	case AssetOrderFieldName:
+		return "display_name"
+	default:
+		return string(p)
+	}
 }

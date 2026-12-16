@@ -73,6 +73,8 @@ const paginatedAssetsFragment = graphql`
           # eslint-disable-next-line relay/unused-fields
           name
           # eslint-disable-next-line relay/unused-fields
+          displayName
+          # eslint-disable-next-line relay/unused-fields
           amount
           # eslint-disable-next-line relay/unused-fields
           assetType

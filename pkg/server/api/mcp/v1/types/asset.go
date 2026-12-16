@@ -29,6 +29,7 @@ func NewAsset(a *coredata.Asset) *Asset {
 	return &Asset{
 		ID:              a.ID,
 		Name:            a.Name,
+		DisplayName:     a.DisplayName,
 		Amount:          a.Amount,
 		OwnerID:         a.OwnerID,
 		OrganizationID:  a.OrganizationID,

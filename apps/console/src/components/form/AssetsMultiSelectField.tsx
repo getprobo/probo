@@ -28,7 +28,7 @@ import { usePaginatedAssets } from "#/hooks/graph/usePaginatedAssets";
 
 type Asset = {
   id: string;
-  name: string;
+  displayName?: string | null;
 };
 
 type Props<T extends FieldValues = FieldValues> = {
@@ -81,12 +81,16 @@ function AssetsMultiSelectWithQuery<T extends FieldValues = FieldValues>(
       placeholder={t("assetsMultiSelectField.addPlaceholder")}
       emptyLabel={t("assetsMultiSelectField.empty")}
       getRemoveAriaLabel={asset =>
-        t("assetsMultiSelectField.remove", { name: asset.name })}
+        t("assetsMultiSelectField.remove", {
+          name: asset.displayName ?? "",
+        })}
       hasNext={hasNext}
       isLoadingNext={isLoadingNext}
       onLoadMore={count => loadNext(count ?? 50)}
-      renderOption={asset => asset.name}
-      renderBadgeLabel={asset => <span>{asset.name}</span>}
+      renderOption={asset => asset.displayName ?? ""}
+      renderBadgeLabel={asset => (
+        <span>{asset.displayName ?? ""}</span>
+      )}
     />
   );
 }

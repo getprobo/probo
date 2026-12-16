@@ -148,7 +148,11 @@ export function AssetsTable(props: Props) {
       )}
       row={({ item }) => (
         <>
-          <TextCell name="name" defaultValue={item?.name ?? ""} required />
+          <TextCell
+            name="name"
+            defaultValue={item == null ? "" : (item.displayName ?? "")}
+            required
+          />
           <SelectCell
             name="assetType"
             items={["VIRTUAL", "PHYSICAL"]}
@@ -191,8 +195,8 @@ const useDeleteAsset = (connectionId: string) => {
   const confirm = useConfirm();
   const { t } = useTranslation();
 
-  return (asset: { id: string; name: string }) => {
-    if (!asset.id || !asset.name) {
+  return (asset: { id: string; displayName?: string | null }) => {
+    if (!asset.id || !asset.displayName) {
       return alert(t("assetsTable.delete.missingIdOrName"));
     }
     confirm(
@@ -206,7 +210,9 @@ const useDeleteAsset = (connectionId: string) => {
           },
         }),
       {
-        message: t("assetsTable.delete.confirmation", { name: asset.name }),
+        message: t("assetsTable.delete.confirmation", {
+          name: asset.displayName,
+        }),
       },
     );
   };

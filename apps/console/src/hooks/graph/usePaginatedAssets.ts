@@ -56,7 +56,7 @@ const assetsFragment = graphql`
       edges {
         node {
           id
-          name
+          displayName
         }
       }
     }

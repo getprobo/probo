@@ -400,8 +400,9 @@ func (s *Service) Update(
 		previous := *asset
 
 		asset.UpdatedAt = now
-		if req.Name != nil {
-			asset.Name = *req.Name
+
+		if req.Name != nil && (asset.DisplayName == nil || *asset.DisplayName != *req.Name) {
+			asset.DisplayName = new(*req.Name)
 		}
 
 		if req.Amount != nil {
@@ -489,10 +490,12 @@ func (s *Service) Create(
 	assetID := gid.New(scope.GetTenantID(), coredata.AssetEntityType)
 	assetThirdParties := &coredata.AssetThirdParties{}
 
+	displayName := req.Name
 	asset := &coredata.Asset{
 		ID:              assetID,
 		OrganizationID:  req.OrganizationID,
 		Name:            req.Name,
+		DisplayName:     &displayName,
 		Amount:          req.Amount,
 		OwnerID:         req.OwnerID,
 		AssetType:       req.AssetType,
@@ -514,12 +517,18 @@ func (s *Service) Create(
 			return fmt.Errorf("cannot insert asset: %w", err)
 		}
 
+		name := ""
+
+		if asset.DisplayName != nil {
+			name = *asset.DisplayName
+		}
+
 		if err := coredata.UpsertSearchResource(
 			ctx,
 			conn,
 			asset.ID,
 			asset.OrganizationID,
-			asset.Name,
+			name,
 			asset.SearchText(),
 		); err != nil {
 			return fmt.Errorf("cannot sync search: %w", err)
@@ -725,13 +734,19 @@ func syncAssetSearch(
 	conn pg.Querier,
 	asset *coredata.Asset,
 ) error {
+	title := ""
+
+	if asset.DisplayName != nil {
+		title = *asset.DisplayName
+	}
+
 	if asset.Status == coredata.AssetStatusActive {
 		if err := coredata.UpsertSearchResource(
 			ctx,
 			conn,
 			asset.ID,
 			asset.OrganizationID,
-			asset.Name,
+			title,
 			asset.SearchText(),
 		); err != nil {
 			return fmt.Errorf("cannot sync search: %w", err)

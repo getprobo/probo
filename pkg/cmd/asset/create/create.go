@@ -37,7 +37,7 @@ mutation AssetCreate($input: CreateAssetInput!) {
     assetEdge {
       node {
         id
-        name
+        displayName
         assetType
         amount
       }
@@ -50,10 +50,10 @@ type createResponse struct {
 	CreateAsset struct {
 		AssetEdge struct {
 			Node struct {
-				ID        string `json:"id"`
-				Name      string `json:"name"`
-				AssetType string `json:"assetType"`
-				Amount    int    `json:"amount"`
+				ID          string  `json:"id"`
+				DisplayName *string `json:"displayName"`
+				AssetType   string  `json:"assetType"`
+				Amount      int     `json:"amount"`
 			} `json:"node"`
 		} `json:"assetEdge"`
 	} `json:"createAsset"`
@@ -210,11 +210,17 @@ func NewCmdCreate(f *cmdutil.Factory) *cobra.Command {
 			}
 
 			a := resp.CreateAsset.AssetEdge.Node
+			name := ""
+
+			if a.DisplayName != nil {
+				name = *a.DisplayName
+			}
+
 			_, _ = fmt.Fprintf(
 				f.IOStreams.Out,
 				"Created asset %s (%s)\n",
 				a.ID,
-				a.Name,
+				name,
 			)
 
 			return nil

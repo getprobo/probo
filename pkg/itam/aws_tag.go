@@ -212,11 +212,17 @@ func (h *assetSyncHandler) assignDiscoveredTags(
 	rows := make([]coredata.SearchResourceRow, len(tagged))
 
 	for i, item := range tagged {
+		title := ""
+
+		if item.asset.DisplayName != nil {
+			title = *item.asset.DisplayName
+		}
+
 		ids[i] = item.asset.ID
 		rows[i] = coredata.SearchResourceRow{
 			ID:             item.asset.ID,
 			OrganizationID: item.asset.OrganizationID,
-			Title:          item.asset.Name,
+			Title:          title,
 			Body:           item.asset.SearchText(),
 		}
 	}

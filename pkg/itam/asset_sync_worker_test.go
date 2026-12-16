@@ -25,6 +25,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,6 +37,7 @@ import (
 	"go.gearno.de/kit/worker"
 	"go.probo.inc/probo/internal/test"
 	"go.probo.inc/probo/pkg/accessreview/drivers"
+	"go.probo.inc/probo/pkg/asset"
 	"go.probo.inc/probo/pkg/cloud"
 	aws "go.probo.inc/probo/pkg/cloud/aws"
 	"go.probo.inc/probo/pkg/connector"
@@ -255,6 +257,8 @@ func TestAssetSync_RecordsDiscoveredRow(t *testing.T) {
 	assert.Nil(t, asset.OwnerID)
 	assert.Nil(t, asset.DataTypesStored)
 	assert.Equal(t, "cdn", asset.Name)
+	require.NotNil(t, asset.DisplayName)
+	assert.Equal(t, "cdn", *asset.DisplayName)
 	require.NotNil(t, asset.Kind)
 	assert.Equal(t, itam.CloudFrontDistributionKind, *asset.Kind)
 	require.NotNil(t, asset.LastSeenAt)
@@ -308,8 +312,232 @@ func TestAssetSync_RefreshKeepsManualFields(t *testing.T) {
 	assert.Equal(t, dataTypes, *refreshed.DataTypesStored)
 	assert.Equal(t, coredata.AssetStatusDeactivated, refreshed.Status)
 	assert.Equal(t, "web-renamed", refreshed.Name)
+	require.NotNil(t, refreshed.DisplayName)
+	assert.Equal(t, "web-renamed", *refreshed.DisplayName)
 	require.NotNil(t, refreshed.LastSeenAt)
 	assert.True(t, refreshed.LastSeenAt.After(seen))
+	assert.Contains(t, string(refreshed.Configuration), "t3.small")
+}
+
+func TestAssetSync_RenameSetsDisplayName(t *testing.T) {
+	t.Parallel()
+
+	seeded := seedAWSAccount(t)
+	externalID := "arn:aws:ec2:us-east-1:222222222222:instance/i-display-name"
+	region := "us-east-1"
+	syncAccount(t, seeded, map[string]itam.AssetLister{
+		itam.EC2InstanceKind: observations(itam.AssetObservation{
+			ExternalID:    externalID,
+			Name:          "web",
+			Region:        &region,
+			Configuration: itam.EC2InstanceConfiguration{InstanceType: "t3.micro", State: "running"},
+			SchemaVersion: itam.EC2InstanceSchemaVersion,
+		}),
+	})
+
+	discovered := loadDiscovered(t, seeded, itam.EC2InstanceKind, externalID)
+	assert.Equal(t, "web", discovered.Name)
+	require.NotNil(t, discovered.DisplayName)
+	assert.Equal(t, "web", *discovered.DisplayName)
+
+	same := updateAsset(t, seeded, discovered.ID, asset.UpdateAssetRequest{
+		Name:   new("web"),
+		Amount: new(4),
+	})
+	assert.Equal(t, "web", same.Name)
+	require.NotNil(t, same.DisplayName)
+	assert.Equal(t, "web", *same.DisplayName)
+	assert.Equal(t, 4, same.Amount)
+
+	renamed := updateAsset(t, seeded, discovered.ID, asset.UpdateAssetRequest{
+		Name: new("Web server"),
+	})
+	assert.Equal(t, "web", renamed.Name)
+	require.NotNil(t, renamed.DisplayName)
+	assert.Equal(t, "Web server", *renamed.DisplayName)
+
+	reloaded := loadDiscovered(t, seeded, itam.EC2InstanceKind, externalID)
+	assert.Equal(t, "web", reloaded.Name)
+	require.NotNil(t, reloaded.DisplayName)
+	assert.Equal(t, "Web server", *reloaded.DisplayName)
+
+	again := updateAsset(t, seeded, discovered.ID, asset.UpdateAssetRequest{
+		Name: new("Web server"),
+	})
+	require.NotNil(t, again.DisplayName)
+	assert.Equal(t, "Web server", *again.DisplayName)
+	assert.Equal(t, "web", again.Name)
+
+	replaced := updateAsset(t, seeded, discovered.ID, asset.UpdateAssetRequest{
+		Name: new("web"),
+	})
+	assert.Equal(t, "web", replaced.Name)
+	require.NotNil(t, replaced.DisplayName)
+	assert.Equal(t, "web", *replaced.DisplayName)
+}
+
+func TestAssetSync_CloudRenameKeepsDisplayName(t *testing.T) {
+	t.Parallel()
+
+	seeded := seedAWSAccount(t)
+	externalID := "arn:aws:ec2:us-east-1:222222222222:instance/i-keep-display"
+	region := "us-east-1"
+	listers := map[string]itam.AssetLister{
+		itam.EC2InstanceKind: observations(itam.AssetObservation{
+			ExternalID:    externalID,
+			Name:          "web",
+			Region:        &region,
+			Configuration: itam.EC2InstanceConfiguration{InstanceType: "t3.micro", State: "running"},
+			SchemaVersion: itam.EC2InstanceSchemaVersion,
+		}),
+	}
+
+	syncAccount(t, seeded, listers)
+	discovered := loadDiscovered(t, seeded, itam.EC2InstanceKind, externalID)
+	require.NotNil(t, discovered.LastSeenAt)
+	updateAsset(t, seeded, discovered.ID, asset.UpdateAssetRequest{
+		Name: new("Web server"),
+	})
+
+	makeAccountDue(t, seeded)
+
+	nextRegion := "eu-west-1"
+	listers[itam.EC2InstanceKind] = observations(itam.AssetObservation{
+		ExternalID:    externalID,
+		Name:          "web-renamed",
+		Region:        &nextRegion,
+		Configuration: itam.EC2InstanceConfiguration{InstanceType: "t3.small", State: "running"},
+		SchemaVersion: itam.EC2InstanceSchemaVersion,
+	})
+	syncAccount(t, seeded, listers)
+
+	refreshed := loadDiscovered(t, seeded, itam.EC2InstanceKind, externalID)
+	assert.Equal(t, discovered.ID, refreshed.ID)
+	assert.Equal(t, "web-renamed", refreshed.Name)
+	require.NotNil(t, refreshed.DisplayName)
+	assert.Equal(t, "Web server", *refreshed.DisplayName)
+	require.NotNil(t, refreshed.Region)
+	assert.Equal(t, "eu-west-1", *refreshed.Region)
+	assert.Contains(t, string(refreshed.Configuration), "t3.small")
+	require.NotNil(t, refreshed.LastSeenAt)
+	assert.True(t, refreshed.LastSeenAt.After(*discovered.LastSeenAt))
+
+	makeAccountDue(t, seeded)
+
+	listers[itam.EC2InstanceKind] = observations(itam.AssetObservation{
+		ExternalID:    externalID,
+		Name:          "web-renamed-again",
+		Region:        &nextRegion,
+		Configuration: itam.EC2InstanceConfiguration{InstanceType: "m5.large", State: "stopped"},
+		SchemaVersion: itam.EC2InstanceSchemaVersion,
+	})
+	syncAccount(t, seeded, listers)
+
+	again := loadDiscovered(t, seeded, itam.EC2InstanceKind, externalID)
+	assert.Equal(t, "web-renamed-again", again.Name)
+	require.NotNil(t, again.DisplayName)
+	assert.Equal(t, "Web server", *again.DisplayName)
+	assert.Contains(t, string(again.Configuration), "m5.large")
+
+	events := loadAssetChangeEvents(t, seeded, discovered.ID)
+
+	var manual, syncRefreshes int
+
+	for _, event := range events {
+		after := string(event.After)
+		if event.AssetSyncID == nil {
+			manual++
+
+			assert.Contains(t, after, `"display_name"`)
+			assert.NotContains(t, after, `"name"`)
+
+			continue
+		}
+
+		if event.ChangeType == coredata.AssetChangeTypeCreated {
+			continue
+		}
+
+		if !strings.Contains(after, `"name"`) && !strings.Contains(after, "last_seen_at") {
+			continue
+		}
+
+		syncRefreshes++
+
+		assert.Contains(t, after, `"name"`)
+		assert.NotContains(t, after, `"display_name"`)
+		assert.Contains(t, after, "last_seen_at")
+	}
+
+	assert.Equal(t, 1, manual)
+	assert.Equal(t, 2, syncRefreshes)
+
+	matched := updateAsset(t, seeded, discovered.ID, asset.UpdateAssetRequest{
+		Name: new("web-renamed-again"),
+	})
+	require.NotNil(t, matched.DisplayName)
+	assert.Equal(t, "web-renamed-again", matched.Name)
+	assert.Equal(t, "web-renamed-again", *matched.DisplayName)
+
+	makeAccountDue(t, seeded)
+
+	listers[itam.EC2InstanceKind] = observations(itam.AssetObservation{
+		ExternalID:    externalID,
+		Name:          "web-final",
+		Region:        &nextRegion,
+		Configuration: itam.EC2InstanceConfiguration{InstanceType: "m5.large", State: "stopped"},
+		SchemaVersion: itam.EC2InstanceSchemaVersion,
+	})
+	syncAccount(t, seeded, listers)
+
+	resumed := loadDiscovered(t, seeded, itam.EC2InstanceKind, externalID)
+	assert.Equal(t, "web-final", resumed.Name)
+	require.NotNil(t, resumed.DisplayName)
+	assert.Equal(t, "web-final", *resumed.DisplayName)
+}
+
+func TestAssetSync_SameNameSaveStillTakesCloudName(t *testing.T) {
+	t.Parallel()
+
+	seeded := seedAWSAccount(t)
+	externalID := "arn:aws:ec2:us-east-1:222222222222:instance/i-same-name"
+	region := "us-east-1"
+	listers := map[string]itam.AssetLister{
+		itam.EC2InstanceKind: observations(itam.AssetObservation{
+			ExternalID:    externalID,
+			Name:          "web",
+			Region:        &region,
+			Configuration: itam.EC2InstanceConfiguration{InstanceType: "t3.micro", State: "running"},
+			SchemaVersion: itam.EC2InstanceSchemaVersion,
+		}),
+	}
+
+	syncAccount(t, seeded, listers)
+	discovered := loadDiscovered(t, seeded, itam.EC2InstanceKind, externalID)
+	saved := updateAsset(t, seeded, discovered.ID, asset.UpdateAssetRequest{
+		Name:   new("web"),
+		Amount: new(4),
+	})
+	require.NotNil(t, saved.DisplayName)
+	assert.Equal(t, "web", *saved.DisplayName)
+	assert.Equal(t, 4, saved.Amount)
+
+	makeAccountDue(t, seeded)
+
+	listers[itam.EC2InstanceKind] = observations(itam.AssetObservation{
+		ExternalID:    externalID,
+		Name:          "web-renamed",
+		Region:        &region,
+		Configuration: itam.EC2InstanceConfiguration{InstanceType: "t3.small", State: "running"},
+		SchemaVersion: itam.EC2InstanceSchemaVersion,
+	})
+	syncAccount(t, seeded, listers)
+
+	refreshed := loadDiscovered(t, seeded, itam.EC2InstanceKind, externalID)
+	assert.Equal(t, "web-renamed", refreshed.Name)
+	require.NotNil(t, refreshed.DisplayName)
+	assert.Equal(t, "web-renamed", *refreshed.DisplayName)
+	assert.Equal(t, 4, refreshed.Amount)
 	assert.Contains(t, string(refreshed.Configuration), "t3.small")
 }
 
@@ -1167,6 +1395,21 @@ func loadAssetTagNames(t *testing.T, seeded seededAWS, assetID gid.GID) []string
 	}
 
 	return names
+}
+
+func updateAsset(
+	t *testing.T,
+	seeded seededAWS,
+	assetID gid.GID,
+	req asset.UpdateAssetRequest,
+) *coredata.Asset {
+	t.Helper()
+
+	req.ID = assetID
+	updated, err := asset.NewService(seeded.pg, nil).Update(t.Context(), seeded.scope, req)
+	require.NoError(t, err)
+
+	return updated
 }
 
 func loadDiscovered(

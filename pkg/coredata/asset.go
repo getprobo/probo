@@ -43,6 +43,7 @@ type (
 	Asset struct {
 		ID                 gid.GID         `db:"id"`
 		Name               string          `db:"name"`
+		DisplayName        *string         `db:"display_name"`
 		Amount             int             `db:"amount"`
 		OwnerID            *gid.GID        `db:"owner_profile_id"`
 		OrganizationID     gid.GID         `db:"organization_id"`
@@ -71,14 +72,24 @@ func (a *Asset) CursorKey(field AssetOrderField) page.CursorKey {
 	case AssetOrderFieldAmount:
 		return page.NewCursorKey(a.ID, a.Amount)
 	case AssetOrderFieldName:
-		return page.NewCursorKey(a.ID, a.Name)
+		if a.DisplayName == nil {
+			return page.NewCursorKey(a.ID, nil)
+		}
+
+		return page.NewCursorKey(a.ID, *a.DisplayName)
 	}
 
 	panic(fmt.Sprintf("unsupported order by: %s", field))
 }
 
 func (a Asset) SearchText() []string {
-	text := []string{a.Name}
+	name := ""
+
+	if a.DisplayName != nil {
+		name = *a.DisplayName
+	}
+
+	text := []string{name}
 	if a.DataTypesStored != nil && *a.DataTypesStored != "" {
 		text = append(text, *a.DataTypesStored)
 	}
@@ -136,6 +147,7 @@ func (a *Asset) LoadByID(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -193,6 +205,7 @@ func (a *Asset) LoadByOwnerID(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -292,6 +305,7 @@ func (a *Assets) LoadByOrganizationID(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -407,6 +421,7 @@ func (a *Assets) LoadInventoryByOrganizationID(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -524,11 +539,17 @@ func (a *Asset) Insert(
 		a.Status = AssetStatusActive
 	}
 
+	if a.DisplayName == nil {
+		name := a.Name
+		a.DisplayName = &name
+	}
+
 	q := `
 INSERT INTO assets (
 	id,
 	tenant_id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -549,6 +570,7 @@ INSERT INTO assets (
 	@id,
 	@tenant_id,
 	@name,
+	@display_name,
 	@organization_id,
 	@owner_profile_id,
 	@amount,
@@ -573,6 +595,7 @@ INSERT INTO assets (
 		"tenant_id":            scope.GetTenantID(),
 		"organization_id":      a.OrganizationID,
 		"name":                 a.Name,
+		"display_name":         a.DisplayName,
 		"owner_profile_id":     a.OwnerID,
 		"amount":               a.Amount,
 		"asset_type":           a.AssetType,
@@ -602,10 +625,14 @@ const discoveredUpsertBatchSize = 500
 
 // UpsertDiscovered inserts or refreshes discovered rows in batches. Amount,
 // owner, data types, status, and the connector stay as they are on a row
-// that already exists. The connector account is the account that first
+// that already exists. name is always the discovered name. A new row
+// stores that name in display_name too. On conflict, display_name becomes
+// the new name when the stored display_name is null or still equal to the
+// stored name, and stays when those differ. The comparison reads the
+// pre-update row. The connector account is the account that first
 // discovered the row: a later sync keeps it, and fills it when it is null.
-// A new row stores amount 1. A repeated identity in the same batch keeps
-// the last row, so one statement does not update the same asset twice.
+// A repeated identity in the same batch keeps the last row, so one
+// statement does not update the same asset twice.
 func (assets Assets) UpsertDiscovered(
 	ctx context.Context,
 	conn pg.Tx,
@@ -660,6 +687,7 @@ func (assets *Assets) LoadByDiscoveredIdentities(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -824,6 +852,7 @@ INSERT INTO assets (
 	id,
 	tenant_id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -844,6 +873,7 @@ INSERT INTO assets (
 SELECT
 	id,
 	@tenant_id,
+	name,
 	name,
 	organization_id,
 	NULL,
@@ -901,6 +931,11 @@ WHERE connector_id IS NOT NULL
 DO UPDATE
 SET
 	name = EXCLUDED.name,
+	display_name = CASE
+		WHEN assets.display_name IS NULL OR assets.display_name = assets.name
+			THEN EXCLUDED.name
+		ELSE assets.display_name
+	END,
 	region = EXCLUDED.region,
 	configuration = EXCLUDED.configuration,
 	schema_version = EXCLUDED.schema_version,
@@ -910,6 +945,7 @@ SET
 RETURNING
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -972,6 +1008,7 @@ func (a *Asset) LoadByDiscoveredIdentity(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -1033,7 +1070,7 @@ func (a *Asset) Update(
 	q := `
 UPDATE assets
 SET
-	name = @name,
+	display_name = @display_name,
 	owner_profile_id = @owner_profile_id,
 	amount = @amount,
 	asset_type = @asset_type,
@@ -1046,6 +1083,7 @@ WHERE
 RETURNING
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -1068,7 +1106,7 @@ RETURNING
 
 	args := pgx.StrictNamedArgs{
 		"id":                a.ID,
-		"name":              a.Name,
+		"display_name":      a.DisplayName,
 		"owner_profile_id":  a.OwnerID,
 		"amount":            a.Amount,
 		"asset_type":        a.AssetType,
@@ -1110,6 +1148,7 @@ WHERE
 RETURNING
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -1231,6 +1270,7 @@ func (a *Assets) LoadByIDs(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,
@@ -1294,6 +1334,7 @@ func (a *Assets) LoadByIDsWithCursor(
 SELECT
 	id,
 	name,
+	display_name,
 	organization_id,
 	owner_profile_id,
 	amount,

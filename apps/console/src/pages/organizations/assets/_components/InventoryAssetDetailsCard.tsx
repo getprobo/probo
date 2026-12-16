@@ -55,7 +55,7 @@ import { assetCardFields } from "./variants";
 const inventoryAssetDetailsCardFragment = graphql`
   fragment InventoryAssetDetailsCard_asset on Asset {
     id
-    name
+    displayName
     amount
     assetType
     dataTypesStored
@@ -120,7 +120,7 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   const thirdPartyId = useId();
   const amountId = useId();
   const dataTypesId = useId();
-  const [name, setName] = useState(asset.name);
+  const [name, setName] = useState(asset.displayName ?? "");
   const [amount, setAmount] = useState(String(asset.amount));
   const [assetType, setAssetType] = useState(asset.assetType);
   const [dataTypesStored, setDataTypesStored] = useState(asset.dataTypesStored ?? "");
@@ -428,7 +428,7 @@ function assetDraftDirty(draft: {
   ownerId: string | null;
   thirdPartyIds: readonly string[];
   asset: {
-    name: string;
+    displayName?: string | null;
     amount: number;
     assetType: string;
     dataTypesStored: string | null | undefined;
@@ -436,7 +436,7 @@ function assetDraftDirty(draft: {
   };
   loadedThirdPartyIds: readonly string[];
 }): boolean {
-  return draft.name.trim() !== draft.asset.name.trim()
+  return draft.name.trim() !== (draft.asset.displayName ?? "").trim()
     || amountChanged(draft.amount, draft.asset.amount)
     || draft.assetType !== draft.asset.assetType
     || draft.dataTypesStored.trim() !== (draft.asset.dataTypesStored ?? "").trim()

@@ -140,6 +140,7 @@ func TestAsset_Update(t *testing.T) {
 				asset {
 					id
 					name
+					displayName
 					amount
 					dataTypesStored
 				}
@@ -150,10 +151,11 @@ func TestAsset_Update(t *testing.T) {
 	var result struct {
 		UpdateAsset struct {
 			Asset struct {
-				ID              string `json:"id"`
-				Name            string `json:"name"`
-				Amount          int    `json:"amount"`
-				DataTypesStored string `json:"dataTypesStored"`
+				ID              string  `json:"id"`
+				Name            string  `json:"name"`
+				DisplayName     *string `json:"displayName"`
+				Amount          int     `json:"amount"`
+				DataTypesStored string  `json:"dataTypesStored"`
 			} `json:"asset"`
 		} `json:"updateAsset"`
 	}
@@ -169,7 +171,9 @@ func TestAsset_Update(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.Equal(t, assetID, result.UpdateAsset.Asset.ID)
-	assert.Equal(t, "Updated Asset Name", result.UpdateAsset.Asset.Name)
+	assert.Equal(t, "Test Asset", result.UpdateAsset.Asset.Name)
+	require.NotNil(t, result.UpdateAsset.Asset.DisplayName)
+	assert.Equal(t, "Updated Asset Name", *result.UpdateAsset.Asset.DisplayName)
 	assert.Equal(t, 20, result.UpdateAsset.Asset.Amount)
 }
 
@@ -459,23 +463,26 @@ func TestAsset_ChangeHistory(t *testing.T) {
 		query($id: ID!) {
 			node(id: $id) {
 				__typename
-				... on Asset { id name }
+				... on Asset { id name displayName }
 			}
 		}
 	`
 
 	var node struct {
 		Node struct {
-			Typename string `json:"__typename"`
-			ID       string `json:"id"`
-			Name     string `json:"name"`
+			Typename    string  `json:"__typename"`
+			ID          string  `json:"id"`
+			Name        string  `json:"name"`
+			DisplayName *string `json:"displayName"`
 		} `json:"node"`
 	}
 
 	err = owner.Execute(nodeQuery, map[string]any{"id": assetID}, &node)
 	require.NoError(t, err)
 	assert.Equal(t, "Asset", node.Node.Typename)
-	assert.Equal(t, "Tracked asset renamed", node.Node.Name)
+	assert.Equal(t, "Tracked asset", node.Node.Name)
+	require.NotNil(t, node.Node.DisplayName)
+	assert.Equal(t, "Tracked asset renamed", *node.Node.DisplayName)
 
 	events = listAssetChangeEvents(t, owner, assetID)
 	require.NotEmpty(t, events)

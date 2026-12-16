@@ -34,7 +34,7 @@ mutation AssetUpdate($input: UpdateAssetInput!) {
   updateAsset(input: $input) {
     asset {
       id
-      name
+      displayName
       assetType
       amount
     }
@@ -45,10 +45,10 @@ mutation AssetUpdate($input: UpdateAssetInput!) {
 type updateResponse struct {
 	UpdateAsset struct {
 		Asset struct {
-			ID        string `json:"id"`
-			Name      string `json:"name"`
-			AssetType string `json:"assetType"`
-			Amount    int    `json:"amount"`
+			ID          string  `json:"id"`
+			DisplayName *string `json:"displayName"`
+			AssetType   string  `json:"assetType"`
+			Amount      int     `json:"amount"`
 		} `json:"asset"`
 	} `json:"updateAsset"`
 }
@@ -141,11 +141,17 @@ func NewCmdUpdate(f *cmdutil.Factory) *cobra.Command {
 			}
 
 			a := resp.UpdateAsset.Asset
+			name := ""
+
+			if a.DisplayName != nil {
+				name = *a.DisplayName
+			}
+
 			_, _ = fmt.Fprintf(
 				f.IOStreams.Out,
 				"Updated asset %s (%s)\n",
 				a.ID,
-				a.Name,
+				name,
 			)
 
 			return nil

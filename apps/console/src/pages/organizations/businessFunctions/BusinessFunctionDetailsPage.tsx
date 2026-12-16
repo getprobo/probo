@@ -85,7 +85,7 @@ export const businessFunctionDetailsPageQuery = graphql`
           edges {
             node {
               id
-              name
+              displayName
             }
           }
           pageInfo {
@@ -133,7 +133,7 @@ const updateBusinessFunctionMutation = graphql`
           edges {
             node {
               id
-              name
+              displayName
             }
           }
           pageInfo {
@@ -227,7 +227,11 @@ export function BusinessFunctionDetailsPage({
     ),
   );
 
-  const assets = businessFunction.assets?.edges.map(edge => edge.node) ?? [];
+  const assets = (businessFunction.assets?.edges.map(edge => edge.node) ?? [])
+    .map(asset => ({
+      ...asset,
+      displayName: asset.displayName,
+    }));
   const assetIds = assets.map(asset => asset.id);
   const thirdParties = businessFunction.thirdParties?.edges.map(edge => edge.node) ?? [];
   const thirdPartyIds = thirdParties.map(thirdParty => thirdParty.id);

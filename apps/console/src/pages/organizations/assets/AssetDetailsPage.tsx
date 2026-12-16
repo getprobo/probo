@@ -83,7 +83,7 @@ export function AssetDetailsPage(props: Props) {
   const { control, formState, handleSubmit, register, reset }
     = useFormWithSchema(updateAssetSchema, {
       defaultValues: {
-        name: assetEntry.name || "",
+        name: assetEntry.displayName ?? "",
         amount: assetEntry.amount || 0,
         assetType: assetEntry.assetType || "VIRTUAL",
         dataTypesStored: assetEntry.dataTypesStored || "",
@@ -116,7 +116,9 @@ export function AssetDetailsPage(props: Props) {
     <div className="space-y-6">
       <div className="flex justify-between items-start">
         <div className="flex items-center gap-4">
-          <div className="text-2xl">{assetEntry?.name}</div>
+          <div className="text-2xl">
+            {assetEntry.displayName ?? ""}
+          </div>
           <Badge
             variant={getAssetTypeVariant(assetEntry?.assetType ?? "VIRTUAL")}
           >

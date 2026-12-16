@@ -3620,7 +3620,10 @@ components:
           description: Organization ID
         name:
           type: string
-          description: Asset name
+          description: Discovered name. A typed asset keeps the name from create.
+        display_name:
+          type: string
+          description: Name to show. Starts equal to name. Sync copies name into this while it is absent or still equal to name, and leaves it once a person sets a different string.
         amount:
           type: integer
           description: Asset amount

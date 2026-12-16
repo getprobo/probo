@@ -49,7 +49,7 @@ export const inventoryAssetDetailsPageQuery = graphql`
       __typename
       ... on Asset {
         id
-        name
+        displayName
         assetType
         organization @required(action: THROW) {
           id
@@ -116,7 +116,9 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
     props.queryRef,
   );
   const asset = data.node;
-  usePageTitle(asset.__typename === "Asset" ? asset.name : "");
+  usePageTitle(asset.__typename === "Asset"
+    ? (asset.displayName ?? "")
+    : "");
   const [restoreAsset, isRestoring] = useMutation<InventoryAssetDetailsPageRestoreMutation>(
     restoreAssetMutation,
     {
@@ -162,7 +164,7 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
         <div className={intro()}>
           <div className={title()}>
             <Heading level={1} size={6} weight="medium" highContrast>
-              {asset.name}
+              {asset.displayName ?? ""}
             </Heading>
             <AssetProviderMark
               assetType={asset.assetType}
@@ -194,7 +196,7 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
       <DeactivateAssetDialog
         open={deactivateOpen}
         assetId={asset.id}
-        name={asset.name}
+        name={asset.displayName ?? ""}
         onOpenChange={setDeactivateOpen}
         onDeactivated={() => {
           refreshHistoryRef.current?.();
@@ -203,7 +205,7 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
       <DeleteAssetDialog
         open={deleteOpen}
         assetId={asset.id}
-        name={asset.name}
+        name={asset.displayName ?? ""}
         onOpenChange={setDeleteOpen}
         onDeleted={() => {
           leaveWithoutPrompt(() => {

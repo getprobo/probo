@@ -128,6 +128,7 @@ export async function execute(
 							node {
 								id
 								name
+								displayName
 								amount
 								assetType
 								dataTypesStored

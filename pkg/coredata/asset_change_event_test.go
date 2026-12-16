@@ -91,6 +91,26 @@ func TestDiffAssetChange_FieldUpdate(t *testing.T) {
 	assert.JSONEq(t, `{"amount":3,"name":"edge"}`, string(after))
 }
 
+func TestDiffAssetChange_DisplayName(t *testing.T) {
+	t.Parallel()
+
+	beforeAsset := sampleAsset()
+	afterAsset := *beforeAsset
+	label := "Web server"
+	afterAsset.DisplayName = &label
+
+	changeType, before, after, write, err := DiffAssetChange(
+		beforeAsset,
+		&afterAsset,
+		AssetChangeInput{},
+	)
+	require.NoError(t, err)
+	require.True(t, write)
+	assert.Equal(t, AssetChangeTypeUpdated, changeType)
+	assert.JSONEq(t, `{"display_name":null}`, string(before))
+	assert.JSONEq(t, `{"display_name":"Web server"}`, string(after))
+}
+
 func TestDiffAssetChange_LinkSet(t *testing.T) {
 	t.Parallel()
 

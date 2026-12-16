@@ -50,7 +50,7 @@ export const assetConnectionListFragment = graphql`
     edges {
       node {
         id
-        name
+        displayName
         ...InventoryAssetListItem_asset
       }
     }
@@ -126,7 +126,10 @@ export function AssetConnectionList(props: AssetConnectionListProps) {
     };
   }, [refetchCurrent, refetchRef]);
   const visibleAssets = useMemo(
-    () => connection.edges.map(edge => ({ id: edge.node.id, name: edge.node.name })),
+    () => connection.edges.map(edge => ({
+      id: edge.node.id,
+      name: edge.node.displayName ?? "",
+    })),
     [connection.edges],
   );
   const visibleKey = visibleAssets.map(asset => `${asset.id}\0${asset.name}`).join("\n");

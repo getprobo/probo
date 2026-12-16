@@ -953,8 +953,14 @@ func (s *GeneratedDocumentService) buildAssetListDocumentData(
 			thirdPartyStr = strings.Join(thirdPartyNames, ", ")
 		}
 
+		name := ""
+
+		if a.DisplayName != nil {
+			name = *a.DisplayName
+		}
+
 		rows = append(rows, docgen.AssetListRow{
-			Name:            a.Name,
+			Name:            name,
 			AssetType:       formatAssetType(a.AssetType),
 			Amount:          a.Amount,
 			DataTypesStored: stringOrNotSpecified(stringOrEmpty(a.DataTypesStored)),
@@ -1655,7 +1661,13 @@ func (s *GeneratedDocumentService) buildBusinessFunctionListDocumentData(
 		}
 
 		for _, asset := range assets {
-			assetNameByID[asset.ID] = asset.Name
+			name := ""
+
+			if asset.DisplayName != nil {
+				name = *asset.DisplayName
+			}
+
+			assetNameByID[asset.ID] = name
 		}
 	}
 

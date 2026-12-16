@@ -75,7 +75,7 @@ function AssetRow({ entry }: { entry: AssetEntry }) {
 
   return (
     <Tr to={`/organizations/${organizationId}/registries/assets/${entry.id}`}>
-      <Td>{entry.name}</Td>
+      <Td>{entry.displayName ?? ""}</Td>
       <Td>
         <Badge variant={getAssetTypeVariant(entry.assetType)}>
           {entry.assetType === "PHYSICAL"
