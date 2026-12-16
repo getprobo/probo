@@ -20,7 +20,8 @@
 
 -- Earlier heartbeats could store the same serial on more than one live
 -- device. Keep the oldest row and clear the serial on the rest so the
--- unique index below can be created.
+-- unique index below can be created. Search titles and body vectors
+-- include the serial, so rewrite those rows from the cleared values.
 WITH ranked AS (
     SELECT
         id,
@@ -35,14 +36,49 @@ WITH ranked AS (
         AND serial_number <> ''
         AND state <> 'REVOKED'
         AND deleted_at IS NULL
+),
+cleared AS (
+    UPDATE
+        devices
+    SET
+        serial_number = NULL,
+        updated_at = CURRENT_TIMESTAMP
+    WHERE
+        id IN (SELECT id FROM ranked WHERE rank > 1)
+    RETURNING
+        id,
+        hostname,
+        hardware_uuid,
+        os_version,
+        agent_version,
+        platform,
+        labels
 )
 UPDATE
-    devices
+    search_resources AS sr
 SET
-    serial_number = NULL,
-    updated_at = CURRENT_TIMESTAMP
+    title = COALESCE(
+        NULLIF(BTRIM(COALESCE(cleared.hostname, cleared.hardware_uuid, '')), ''),
+        cleared.id
+    ),
+    body_vector = to_tsvector(
+        'simple',
+        translate(
+            COALESCE(cleared.hostname, '') || ' ' ||
+            COALESCE(cleared.hardware_uuid, '') || ' ' ||
+            COALESCE(cleared.os_version, '') || ' ' ||
+            COALESCE(cleared.agent_version, '') || ' ' ||
+            COALESCE(cleared.platform::text, '') || ' ' ||
+            COALESCE(cleared.labels::text, '') || ' ' ||
+            cleared.id,
+            '-+',
+            '  '
+        )
+    )
+FROM
+    cleared
 WHERE
-    id IN (SELECT id FROM ranked WHERE rank > 1);
+    sr.resource_id = cleared.id;
 
 -- One live inventory row per serial. An Apple Business Manager sync and a
 -- later probo-agent enrollment must resolve to the same device.

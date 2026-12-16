@@ -60,7 +60,7 @@ WHERE d.serial_number = $1
 	}
 
 	if len(ids) > 1 {
-		return "", fmt.Errorf("multiple MDM enrollments for this serial")
+		return "", ErrDeviceEnrollmentAmbiguous
 	}
 
 	return ids[0], nil

@@ -21,10 +21,17 @@
 package mdm
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/hmac"
+	"crypto/rand"
 	"crypto/sha256"
+	"crypto/x509"
+	"encoding/pem"
+	"math/big"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/micromdm/nanodep/godep"
 	"github.com/stretchr/testify/assert"
@@ -118,4 +125,39 @@ func TestCheckinURLKeepsBasePath(t *testing.T) {
 
 	_, err = OrganizationFromCheckinPath("/mdm/" + organizationID.String() + "/extra")
 	assert.Error(t, err)
+}
+
+func TestValidateCertificatePEM(t *testing.T) {
+	t.Parallel()
+
+	expired := certificatePEM(t, time.Now().Add(-2*time.Hour), time.Now().Add(-time.Hour), true)
+	require.Error(t, validateCertificatePEM(expired, true))
+
+	leaf := certificatePEM(t, time.Now().Add(-time.Hour), time.Now().Add(time.Hour), false)
+	require.Error(t, validateCertificatePEM(leaf, true))
+	require.NoError(t, validateCertificatePEM(leaf, false))
+
+	authority := certificatePEM(t, time.Now().Add(-time.Hour), time.Now().Add(time.Hour), true)
+	require.NoError(t, validateCertificatePEM(authority, true))
+}
+
+func certificatePEM(t *testing.T, notBefore, notAfter time.Time, isCA bool) string {
+	t.Helper()
+
+	key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	require.NoError(t, err)
+
+	template := &x509.Certificate{
+		SerialNumber:          big.NewInt(1),
+		NotBefore:             notBefore,
+		NotAfter:              notAfter,
+		IsCA:                  isCA,
+		BasicConstraintsValid: true,
+		KeyUsage:              x509.KeyUsageCertSign,
+	}
+
+	der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+	require.NoError(t, err)
+
+	return string(pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der}))
 }

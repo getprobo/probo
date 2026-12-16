@@ -312,7 +312,9 @@ WHERE
 	return nil
 }
 
-// CountAwaitingChallenges returns confirmation codes that are still usable.
+// CountAwaitingChallenges counts AWAITING_EMAIL rows, including expired
+// ones. ExpireAwaitingChallenges must run first when the count should
+// only include codes that are still usable.
 func CountAwaitingChallenges(
 	ctx context.Context,
 	conn pg.Querier,

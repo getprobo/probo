@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	depclient "github.com/micromdm/nanodep/client"
 	"github.com/micromdm/nanodep/godep"
@@ -141,7 +142,17 @@ func (e *Engine) SyncAssignedMacs(
 		err = e.pg.WithTx(
 			ctx,
 			func(ctx context.Context, conn pg.Tx) error {
-				if err := connection.LoadByOrganizationIDForUpdate(ctx, conn, scope, organizationID); err != nil {
+				// Serialize profile creation without holding the connection
+				// row, so saving credentials is not blocked on the Apple call.
+				if _, err := conn.Exec(
+					ctx,
+					`SELECT pg_advisory_xact_lock(hashtext('mdm-dep-profile:' || @organization_id::text))`,
+					pgx.StrictNamedArgs{"organization_id": organizationID.String()},
+				); err != nil {
+					return fmt.Errorf("cannot lock MDM enrollment profile: %w", err)
+				}
+
+				if err := connection.LoadByOrganizationID(ctx, conn, scope, organizationID); err != nil {
 					return fmt.Errorf("cannot reload MDM connection: %w", err)
 				}
 
@@ -154,10 +165,16 @@ func (e *Engine) SyncAssignedMacs(
 					return err
 				}
 
-				connection.DEPProfileUUID = &profileUUID
-				connection.UpdatedAt = time.Now()
+				stored, err := connection.SetDEPProfileUUIDIfEmpty(ctx, conn, scope, profileUUID)
+				if err != nil {
+					return err
+				}
 
-				return connection.Update(ctx, conn, scope)
+				if stored {
+					return nil
+				}
+
+				return connection.LoadByOrganizationID(ctx, conn, scope, organizationID)
 			},
 		)
 		if err != nil {

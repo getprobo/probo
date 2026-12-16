@@ -288,6 +288,49 @@ WHERE
 	return nil
 }
 
+// SetDEPProfileUUIDIfEmpty stores the enrollment profile identifier when
+// the connection does not have one yet. A false result means another
+// writer stored one first.
+func (c *MDMConnection) SetDEPProfileUUIDIfEmpty(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	profileUUID string,
+) (bool, error) {
+	q := fmt.Sprintf(`
+UPDATE mdm_connections
+SET
+    dep_profile_uuid = @dep_profile_uuid,
+    updated_at = @updated_at
+WHERE
+    %s
+    AND id = @id
+    AND (dep_profile_uuid IS NULL OR dep_profile_uuid = '')
+`, scope.SQLFragment())
+
+	now := time.Now()
+	args := pgx.StrictNamedArgs{
+		"id":               c.ID,
+		"dep_profile_uuid": profileUUID,
+		"updated_at":       now,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	result, err := conn.Exec(ctx, q, args)
+	if err != nil {
+		return false, fmt.Errorf("cannot store MDM enrollment profile: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return false, nil
+	}
+
+	c.DEPProfileUUID = &profileUUID
+	c.UpdatedAt = now
+
+	return true, nil
+}
+
 type APNsMaterial struct {
 	EncryptedCertificate []byte    `db:"encrypted_apns_certificate"`
 	EncryptedPrivateKey  []byte    `db:"encrypted_apns_private_key"`

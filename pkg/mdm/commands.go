@@ -185,7 +185,7 @@ func (e *Engine) ConfirmCommand(
 			}
 
 			now := time.Now()
-			expired := command.ChallengeExpiresAt == nil || now.After(*command.ChallengeExpiresAt)
+			expired := command.ChallengeExpiresAt == nil || !now.Before(*command.ChallengeExpiresAt)
 			if expired || !challengeMatches(code, command.ChallengeHash, e.key) {
 				command.UpdatedAt = now
 				if expired || command.ChallengeAttempts+1 >= maxChallengeAttempts {

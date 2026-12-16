@@ -33,6 +33,7 @@ import (
 	"fmt"
 	"math/big"
 	"strings"
+	"time"
 
 	"go.probo.inc/probo/pkg/crypto/cipher"
 )
@@ -98,9 +99,10 @@ func invalidInput(message string) error {
 	return fmt.Errorf("%w: %s", ErrInvalidInput, message)
 }
 
-func validateCertificatePEM(value string) error {
+func validateCertificatePEM(value string, requireCA bool) error {
 	rest := []byte(value)
 	found := false
+	now := time.Now()
 
 	for len(rest) > 0 {
 		var block *pem.Block
@@ -114,8 +116,17 @@ func validateCertificatePEM(value string) error {
 			continue
 		}
 
-		if _, err := x509.ParseCertificate(block.Bytes); err != nil {
+		certificate, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
 			return invalidInput("certificate must be PEM")
+		}
+
+		if now.After(certificate.NotAfter) {
+			return invalidInput("certificate is expired")
+		}
+
+		if requireCA && !certificate.IsCA {
+			return invalidInput("identity CA must be a certificate authority")
 		}
 
 		found = true

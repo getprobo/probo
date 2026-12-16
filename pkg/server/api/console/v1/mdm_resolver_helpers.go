@@ -69,6 +69,7 @@ func mdmInputError(err error) bool {
 		errors.Is(err, mdm.ErrChallengePending) ||
 		errors.Is(err, mdm.ErrCommandNotConfirmable) ||
 		errors.Is(err, mdm.ErrDeviceNotCheckedIn) ||
+		errors.Is(err, mdm.ErrDeviceEnrollmentAmbiguous) ||
 		errors.Is(err, mdm.ErrEmailUnverified) ||
 		errors.Is(err, mdm.ErrNotMac) ||
 		errors.Is(err, mdm.ErrDEPTokenMissing) ||

@@ -29,6 +29,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgconn"
 	depclient "github.com/micromdm/nanodep/client"
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
@@ -79,7 +80,7 @@ func (e *Engine) SaveConnection(
 	}
 
 	if req.APNsCertificatePEM != nil {
-		if err := validateCertificatePEM(*req.APNsCertificatePEM); err != nil {
+		if err := validateCertificatePEM(*req.APNsCertificatePEM, false); err != nil {
 			return nil, fmt.Errorf("cannot save APNs certificate: %w", err)
 		}
 	}
@@ -97,7 +98,7 @@ func (e *Engine) SaveConnection(
 	}
 
 	if req.IdentityCACertificatePEM != nil {
-		if err := validateCertificatePEM(*req.IdentityCACertificatePEM); err != nil {
+		if err := validateCertificatePEM(*req.IdentityCACertificatePEM, true); err != nil {
 			return nil, fmt.Errorf("cannot save MDM identity CA: %w", err)
 		}
 	}
@@ -180,10 +181,23 @@ func (e *Engine) SaveConnection(
 		},
 	)
 	if err != nil {
+		if isAPNsTopicConflict(err) {
+			return nil, invalidInput("APNs topic is already in use")
+		}
+
 		return nil, err
 	}
 
 	return e.connectionView(connection)
+}
+
+func isAPNsTopicConflict(err error) bool {
+	var pgErr *pgconn.PgError
+	if !errors.As(err, &pgErr) {
+		return false
+	}
+
+	return pgErr.Code == "23505" && pgErr.ConstraintName == "mdm_connections_apns_topic_idx"
 }
 
 func (e *Engine) connectionView(connection *coredata.MDMConnection) (*ConnectionView, error) {
