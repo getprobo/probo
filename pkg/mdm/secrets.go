@@ -21,8 +21,13 @@
 package mdm
 
 import (
+	"crypto/ecdsa"
 	"crypto/rand"
+	"crypto/rsa"
 	"crypto/subtle"
+	"crypto/tls"
+	"crypto/x509"
+	"encoding/pem"
 	"fmt"
 	"math/big"
 	"strings"
@@ -86,7 +91,29 @@ func challengeMatches(code string, stored []byte) bool {
 }
 
 func validateCertificatePEM(value string) error {
-	if !strings.Contains(value, "-----BEGIN CERTIFICATE-----") {
+	rest := []byte(value)
+	found := false
+
+	for len(rest) > 0 {
+		var block *pem.Block
+
+		block, rest = pem.Decode(rest)
+		if block == nil {
+			break
+		}
+
+		if block.Type != "CERTIFICATE" {
+			continue
+		}
+
+		if _, err := x509.ParseCertificate(block.Bytes); err != nil {
+			return fmt.Errorf("certificate must be PEM")
+		}
+
+		found = true
+	}
+
+	if !found {
 		return fmt.Errorf("certificate must be PEM")
 	}
 
@@ -94,8 +121,55 @@ func validateCertificatePEM(value string) error {
 }
 
 func validatePrivateKeyPEM(value string) error {
-	if !strings.Contains(value, "-----BEGIN ") || !strings.Contains(value, "PRIVATE KEY-----") {
+	block, _ := pem.Decode([]byte(value))
+	if block == nil {
 		return fmt.Errorf("private key must be PEM")
+	}
+
+	var err error
+
+	switch block.Type {
+	case "RSA PRIVATE KEY":
+		_, err = x509.ParsePKCS1PrivateKey(block.Bytes)
+	case "EC PRIVATE KEY":
+		_, err = x509.ParseECPrivateKey(block.Bytes)
+	case "PRIVATE KEY":
+		_, err = x509.ParsePKCS8PrivateKey(block.Bytes)
+	default:
+		return fmt.Errorf("private key must be PEM")
+	}
+
+	if err != nil {
+		return fmt.Errorf("private key must be PEM")
+	}
+
+	return nil
+}
+
+func validateAPNsPair(certificatePEM, privateKeyPEM string) error {
+	pair, err := tls.X509KeyPair([]byte(certificatePEM), []byte(privateKeyPEM))
+	if err != nil || len(pair.Certificate) == 0 {
+		return fmt.Errorf("APNs certificate and private key do not match")
+	}
+
+	leaf, err := x509.ParseCertificate(pair.Certificate[0])
+	if err != nil {
+		return fmt.Errorf("APNs certificate and private key do not match")
+	}
+
+	switch publicKey := leaf.PublicKey.(type) {
+	case *rsa.PublicKey:
+		privateKey, ok := pair.PrivateKey.(*rsa.PrivateKey)
+		if !ok || publicKey.N.Cmp(privateKey.N) != 0 {
+			return fmt.Errorf("APNs certificate and private key do not match")
+		}
+	case *ecdsa.PublicKey:
+		privateKey, ok := pair.PrivateKey.(*ecdsa.PrivateKey)
+		if !ok || publicKey.X.Cmp(privateKey.X) != 0 || publicKey.Y.Cmp(privateKey.Y) != 0 {
+			return fmt.Errorf("APNs certificate and private key do not match")
+		}
+	default:
+		return fmt.Errorf("APNs certificate and private key do not match")
 	}
 
 	return nil

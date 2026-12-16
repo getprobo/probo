@@ -22,9 +22,10 @@ package mdm
 
 import (
 	"fmt"
-	"net/url"
+	"strings"
 
 	"go.probo.inc/probo/pkg/baseurl"
+	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 )
 
@@ -35,11 +36,25 @@ func CheckinURL(base *baseurl.BaseURL, organizationID gid.GID) (string, error) {
 		return "", fmt.Errorf("base URL is required")
 	}
 
-	endpoint := &url.URL{
-		Scheme: base.Scheme(),
-		Host:   base.Host(),
-		Path:   "/mdm/" + organizationID.String(),
+	return base.AppendPath("/mdm/" + organizationID.String()).String()
+}
+
+// OrganizationFromCheckinPath reads the organization id from an enrollment
+// URL. The path is /mdm/{organizationId} and nothing else.
+func OrganizationFromCheckinPath(path string) (gid.GID, error) {
+	parts := strings.Split(strings.Trim(path, "/"), "/")
+	if len(parts) != 2 || parts[0] != "mdm" {
+		return gid.Nil, fmt.Errorf("invalid MDM check-in path")
 	}
 
-	return endpoint.String(), nil
+	organizationID, err := gid.ParseGID(parts[1])
+	if err != nil {
+		return gid.Nil, fmt.Errorf("invalid MDM check-in path: %w", err)
+	}
+
+	if organizationID.EntityType() != coredata.OrganizationEntityType {
+		return gid.Nil, fmt.Errorf("invalid MDM check-in path")
+	}
+
+	return organizationID, nil
 }

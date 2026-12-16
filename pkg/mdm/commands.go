@@ -22,6 +22,7 @@ package mdm
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -35,10 +36,11 @@ import (
 )
 
 const (
-	challengeDigits = 8
-	lockPINDigits   = 6
-	challengeTTL    = 10 * time.Minute
-	messageMaxRunes = 200
+	challengeDigits      = 8
+	lockPINDigits        = 6
+	challengeTTL         = 10 * time.Minute
+	maxChallengeAttempts = 5
+	messageMaxRunes      = 200
 
 	defaultLockMessage = "This Mac was locked by your organization."
 )
@@ -81,12 +83,26 @@ func (e *Engine) RequestCommand(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
 			device := &coredata.Device{}
-			if err := device.LoadByID(ctx, conn, scope, req.DeviceID); err != nil {
+			if err := device.LoadByIDForUpdate(ctx, conn, scope, req.DeviceID); err != nil {
 				return fmt.Errorf("cannot load device: %w", err)
 			}
 
 			if err := macReadyForCommand(device); err != nil {
 				return err
+			}
+
+			now := time.Now()
+			if err := coredata.ExpireAwaitingChallenges(ctx, conn, scope, device.ID, now); err != nil {
+				return err
+			}
+
+			waiting, err := coredata.CountAwaitingChallenges(ctx, conn, scope, device.ID)
+			if err != nil {
+				return err
+			}
+
+			if waiting > 0 {
+				return ErrChallengePending
 			}
 
 			identity := &coredata.Identity{}
@@ -103,7 +119,6 @@ func (e *Engine) RequestCommand(
 				return err
 			}
 
-			now := time.Now()
 			expiresAt := now.Add(challengeTTL)
 			command = &coredata.MDMCommand{
 				ID:                    gid.New(scope.GetTenantID(), coredata.MDMCommandEntityType),
@@ -162,7 +177,7 @@ func (e *Engine) ConfirmCommand(
 	err := e.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			if err := command.LoadByID(ctx, conn, scope, commandID); err != nil {
+			if err := command.LoadByIDForUpdate(ctx, conn, scope, commandID); err != nil {
 				return fmt.Errorf("cannot load MDM command: %w", err)
 			}
 
@@ -170,8 +185,25 @@ func (e *Engine) ConfirmCommand(
 				return ErrCommandNotConfirmable
 			}
 
-			if command.ChallengeExpiresAt == nil || time.Now().After(*command.ChallengeExpiresAt) || !challengeMatches(code, command.ChallengeHash) {
-				return ErrChallengeInvalid
+			now := time.Now()
+			expired := command.ChallengeExpiresAt == nil || now.After(*command.ChallengeExpiresAt)
+			if expired || !challengeMatches(code, command.ChallengeHash) {
+				command.UpdatedAt = now
+				if expired || command.ChallengeAttempts+1 >= maxChallengeAttempts {
+					command.State = coredata.MDMCommandStateExpired
+				} else {
+					command.ChallengeAttempts++
+				}
+
+				if err := command.Update(ctx, conn, scope); err != nil {
+					if errors.Is(err, coredata.ErrResourceNotFound) {
+						return ErrCommandNotConfirmable
+					}
+
+					return err
+				}
+
+				return pg.NoRollback(ErrChallengeInvalid)
 			}
 
 			device := &coredata.Device{}
@@ -198,7 +230,7 @@ func (e *Engine) ConfirmCommand(
 				return err
 			}
 
-			now := time.Now()
+			now = time.Now()
 			commandUUID := rawCommand.CommandUUID
 			command.CommandUUID = &commandUUID
 			command.State = coredata.MDMCommandStateQueued
@@ -212,7 +244,15 @@ func (e *Engine) ConfirmCommand(
 				command.EncryptedPIN = encryptedPIN
 			}
 
-			return command.Update(ctx, conn, scope)
+			if err := command.Update(ctx, conn, scope); err != nil {
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					return ErrCommandNotConfirmable
+				}
+
+				return err
+			}
+
+			return nil
 		},
 	)
 	if err != nil {
@@ -303,7 +343,7 @@ func macReadyForCommand(device *coredata.Device) error {
 		return ErrDeviceRevoked
 	}
 
-	if device.Platform != nil && *device.Platform != coredata.DevicePlatformDarwin {
+	if device.Platform == nil || *device.Platform != coredata.DevicePlatformDarwin {
 		return ErrNotMac
 	}
 

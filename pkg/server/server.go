@@ -319,7 +319,7 @@ func (s *Server) setupRoutes() {
 		if handler := s.cfg.ITAM.MDMHandler(); handler != nil {
 			// The organization id in the path is the frozen enrollment URL.
 			// NanoMDM's command API is not mounted here.
-			s.router.Mount("/mdm", handler)
+			s.router.Mount("/mdm", http.MaxBytesHandler(handler, 1<<20))
 		}
 	}
 	s.router.Mount("/mail-actions", http.StripPrefix("/mail-actions", s.mailActionsHandler))

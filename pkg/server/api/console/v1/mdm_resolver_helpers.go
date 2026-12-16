@@ -66,6 +66,7 @@ func optionalString(value string) *string {
 
 func mdmInputError(err error) bool {
 	return errors.Is(err, mdm.ErrChallengeInvalid) ||
+		errors.Is(err, mdm.ErrChallengePending) ||
 		errors.Is(err, mdm.ErrCommandNotConfirmable) ||
 		errors.Is(err, mdm.ErrDeviceNotCheckedIn) ||
 		errors.Is(err, mdm.ErrEmailUnverified) ||

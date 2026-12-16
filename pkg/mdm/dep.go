@@ -124,7 +124,11 @@ func fetchAssignedMacs(
 			}
 		}
 
-		if !resp.MoreToFollow || resp.Cursor == "" || resp.Cursor == cursor {
+		if resp.MoreToFollow && (resp.Cursor == "" || resp.Cursor == cursor) {
+			return nil, fmt.Errorf("Apple Business Manager device list did not advance")
+		}
+
+		if !resp.MoreToFollow {
 			break
 		}
 

@@ -27,7 +27,10 @@ import (
 	"github.com/micromdm/nanodep/godep"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.probo.inc/probo/pkg/baseurl"
+	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/cipher"
+	"go.probo.inc/probo/pkg/gid"
 )
 
 func TestDeviceLockPlistSetsPINAndHasNoUnlock(t *testing.T) {
@@ -88,9 +91,26 @@ func TestPINRoundTripAndChallengeHash(t *testing.T) {
 
 	code, err := numericCode(8)
 	require.NoError(t, err)
-	assert.Len(t, code, 8)
+	assert.Regexp(t, "^[0-9]{8}$", code)
 	assert.True(t, challengeMatches(code, hashCode(code)))
-	assert.False(t, challengeMatches("00000000", hashCode(code)))
+	assert.False(t, challengeMatches(code+"0", hashCode(code)))
+}
+
+func TestCheckinURLKeepsBasePath(t *testing.T) {
+	t.Parallel()
+
+	base := baseurl.MustParse("https://host/probo")
+	organizationID := gid.New(gid.NewTenantID(), coredata.OrganizationEntityType)
+	got, err := CheckinURL(base, organizationID)
+	require.NoError(t, err)
+	assert.Equal(t, "https://host/probo/mdm/"+organizationID.String(), got)
+
+	parsed, err := OrganizationFromCheckinPath("/mdm/" + organizationID.String())
+	require.NoError(t, err)
+	assert.Equal(t, organizationID, parsed)
+
+	_, err = OrganizationFromCheckinPath("/mdm/" + organizationID.String() + "/extra")
+	assert.Error(t, err)
 }
 
 func hashCode(code string) []byte {

@@ -18,6 +18,32 @@
 -- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 -- SOFTWARE.
 
+-- Earlier heartbeats could store the same serial on more than one live
+-- device. Keep the oldest row and clear the serial on the rest so the
+-- unique index below can be created.
+WITH ranked AS (
+    SELECT
+        id,
+        ROW_NUMBER() OVER (
+            PARTITION BY organization_id, serial_number
+            ORDER BY created_at ASC, id ASC
+        ) AS rank
+    FROM
+        devices
+    WHERE
+        serial_number IS NOT NULL
+        AND serial_number <> ''
+        AND state <> 'REVOKED'
+        AND deleted_at IS NULL
+)
+UPDATE
+    devices
+SET
+    serial_number = NULL,
+    updated_at = CURRENT_TIMESTAMP
+WHERE
+    id IN (SELECT id FROM ranked WHERE rank > 1);
+
 -- One live inventory row per serial. An Apple Business Manager sync and a
 -- later probo-agent enrollment must resolve to the same device.
 CREATE UNIQUE INDEX devices_org_serial_number_idx
@@ -62,6 +88,12 @@ CREATE TABLE mdm_connections (
     )
 );
 
+-- One APNs topic identifies one organization's push certificate. A repeated
+-- topic would otherwise make push decrypt an arbitrary tenant's key.
+CREATE UNIQUE INDEX mdm_connections_apns_topic_idx
+    ON mdm_connections (apns_topic)
+    WHERE apns_topic IS NOT NULL;
+
 CREATE TABLE mdm_commands (
     id TEXT PRIMARY KEY,
     tenant_id TEXT NOT NULL,
@@ -74,7 +106,8 @@ CREATE TABLE mdm_commands (
     encrypted_pin BYTEA,
     challenge_hash BYTEA,
     challenge_expires_at TIMESTAMP WITH TIME ZONE,
-    requested_by_identity_id TEXT NOT NULL,
+    challenge_attempts INTEGER NOT NULL DEFAULT 0,
+    requested_by_identity_id TEXT NOT NULL REFERENCES identities(id),
     created_at TIMESTAMP WITH TIME ZONE NOT NULL,
     updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
     CONSTRAINT mdm_commands_awaiting_email_check CHECK (

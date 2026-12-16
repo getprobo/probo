@@ -964,6 +964,12 @@ func (impl *Implm) Run(
 		return fmt.Errorf("cannot start MDM: %w", err)
 	}
 
+	defer func() {
+		if err := mdmEngine.Close(); err != nil {
+			l.ErrorCtx(ctx, "cannot close MDM", log.Error(err))
+		}
+	}()
+
 	itamService := itam.NewService(
 		pgClient,
 		iamService,

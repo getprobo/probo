@@ -50,6 +50,10 @@ var (
 	// been revoked.
 	ErrDeviceRevoked = errors.New("device is revoked")
 
+	// ErrDeviceSerialConflict is returned when a heartbeat serial is already
+	// enrolled on another device.
+	ErrDeviceSerialConflict = errors.New("device serial number already enrolled")
+
 	// ErrDeviceHardwareConflict is returned when activation would
 	// duplicate an existing (organization_id, hardware_uuid) pair.
 	ErrDeviceHardwareConflict = errors.New("device hardware uuid already enrolled")
@@ -1099,26 +1103,32 @@ func (s *Service) RecordHeartbeat(
 			osVersion := req.OSVersion
 			agentVersion := req.AgentVersion
 
-			if req.SerialNumber != nil && strings.TrimSpace(*req.SerialNumber) != "" {
-				err := coredata.ReleaseUnenrolledSerial(
-					ctx,
-					conn,
-					scope,
-					device.OrganizationID,
-					device.ID,
-					strings.TrimSpace(*req.SerialNumber),
-				)
-				if errors.Is(err, coredata.ErrResourceAlreadyExists) {
-					return ErrDeviceHardwareConflict
-				}
+			if req.SerialNumber != nil {
+				serialNumber := strings.TrimSpace(*req.SerialNumber)
+				if serialNumber != "" {
+					if req.Platform == coredata.DevicePlatformDarwin {
+						err := coredata.ReleaseUnenrolledSerial(
+							ctx,
+							conn,
+							scope,
+							device.OrganizationID,
+							device.ID,
+							serialNumber,
+						)
+						if errors.Is(err, coredata.ErrSerialAlreadyEnrolled) {
+							return ErrDeviceSerialConflict
+						}
 
-				if err != nil {
-					return fmt.Errorf("cannot link device serial: %w", err)
+						if err != nil {
+							return fmt.Errorf("cannot link device serial: %w", err)
+						}
+					}
+
+					device.SerialNumber = &serialNumber
 				}
 			}
 
 			device.HardwareUUID = &hardwareUUID
-			device.SerialNumber = req.SerialNumber
 			device.Hostname = &hostname
 			device.Platform = &platform
 			device.OSVersion = &osVersion
@@ -1127,6 +1137,10 @@ func (s *Service) RecordHeartbeat(
 			switch device.State {
 			case coredata.DeviceStatePending:
 				if err := device.Activate(ctx, conn, scope); err != nil {
+					if errors.Is(err, coredata.ErrSerialAlreadyEnrolled) {
+						return ErrDeviceSerialConflict
+					}
+
 					if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 						return ErrDeviceHardwareConflict
 					}
@@ -1139,6 +1153,10 @@ func (s *Service) RecordHeartbeat(
 				}
 			case coredata.DeviceStateActive:
 				if err := device.UpdateHeartbeat(ctx, conn, scope); err != nil {
+					if errors.Is(err, coredata.ErrSerialAlreadyEnrolled) {
+						return ErrDeviceSerialConflict
+					}
+
 					if errors.Is(err, coredata.ErrResourceNotFound) {
 						return ErrDeviceRevoked
 					}
@@ -1168,7 +1186,7 @@ func (s *Service) RecordHeartbeat(
 		},
 	)
 	if err != nil {
-		if errors.Is(err, ErrDeviceHardwareConflict) {
+		if errors.Is(err, ErrDeviceHardwareConflict) || errors.Is(err, ErrDeviceSerialConflict) {
 			if cleanErr := s.discardPendingHardwareConflict(ctx, scope, deviceID); cleanErr != nil {
 				return nil, fmt.Errorf("cannot discard pending device after hardware conflict: %w", cleanErr)
 			}

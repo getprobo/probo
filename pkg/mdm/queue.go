@@ -22,7 +22,6 @@ package mdm
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -44,7 +43,6 @@ INNER JOIN nanomdm.devices AS d ON d.id = e.device_id
 WHERE d.serial_number = $1
   AND e.type = 'Device'
   AND e.enabled = TRUE
-LIMIT 1
 `,
 		serialNumber,
 	)
@@ -52,18 +50,25 @@ LIMIT 1
 		return "", fmt.Errorf("cannot query MDM enrollment: %w", err)
 	}
 
-	id, err := pgx.CollectExactlyOneRow(rows, pgx.RowTo[string])
+	ids, err := pgx.CollectRows(rows, pgx.RowTo[string])
 	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return "", ErrDeviceNotCheckedIn
-		}
-
 		return "", fmt.Errorf("cannot collect MDM enrollment: %w", err)
 	}
 
-	return id, nil
+	if len(ids) == 0 {
+		return "", ErrDeviceNotCheckedIn
+	}
+
+	if len(ids) > 1 {
+		return "", fmt.Errorf("multiple MDM enrollments for this serial")
+	}
+
+	return ids[0], nil
 }
 
+// enqueueCommand stores the command plist where NanoMDM reads it. DeviceLock
+// includes the PIN in that plist because that is the payload the Mac receives.
+// The copy Probo shows to the owner stays in mdm_commands.encrypted_pin.
 func enqueueCommand(
 	ctx context.Context,
 	conn pg.Tx,

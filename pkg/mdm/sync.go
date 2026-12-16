@@ -138,16 +138,20 @@ func (e *Engine) SyncAssignedMacs(
 	}
 
 	if connection.DEPProfileUUID == nil || *connection.DEPProfileUUID == "" {
-		profileUUID, err := defineEnrollmentProfile(ctx, client, name, checkinURL, *connection.DEPOrgMagic)
-		if err != nil {
-			return nil, err
-		}
-
 		err = e.pg.WithTx(
 			ctx,
 			func(ctx context.Context, conn pg.Tx) error {
-				if err := connection.LoadByOrganizationID(ctx, conn, scope, organizationID); err != nil {
+				if err := connection.LoadByOrganizationIDForUpdate(ctx, conn, scope, organizationID); err != nil {
 					return fmt.Errorf("cannot reload MDM connection: %w", err)
+				}
+
+				if connection.DEPProfileUUID != nil && *connection.DEPProfileUUID != "" {
+					return nil
+				}
+
+				profileUUID, err := defineEnrollmentProfile(ctx, client, name, checkinURL, *connection.DEPOrgMagic)
+				if err != nil {
+					return err
 				}
 
 				connection.DEPProfileUUID = &profileUUID
@@ -206,12 +210,18 @@ func insertAssignedMacs(
 			UpdatedAt:      now,
 		}
 
-		if err := device.Insert(ctx, conn, scope); err != nil {
-			if isSerialConflict(err) {
+		insertErr := conn.Savepoint(
+			ctx,
+			func(ctx context.Context, sp pg.Tx) error {
+				return device.Insert(ctx, sp, scope)
+			},
+		)
+		if insertErr != nil {
+			if isSerialConflict(insertErr) {
 				continue
 			}
 
-			return 0, err
+			return 0, insertErr
 		}
 
 		if err := coredata.UpsertSearchResource(

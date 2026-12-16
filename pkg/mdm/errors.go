@@ -24,6 +24,7 @@ import "errors"
 
 var (
 	ErrChallengeInvalid      = errors.New("confirmation code is invalid")
+	ErrChallengePending      = errors.New("a confirmation code is already waiting")
 	ErrCommandNotConfirmable = errors.New("command is not waiting for confirmation")
 	ErrDeviceNotCheckedIn    = errors.New("device has not checked in to MDM")
 	ErrEmailUnverified       = errors.New("email address is not verified")

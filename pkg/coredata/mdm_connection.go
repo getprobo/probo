@@ -99,6 +99,30 @@ func (c *MDMConnection) LoadByOrganizationID(
 	scope Scoper,
 	organizationID gid.GID,
 ) error {
+	return c.loadByOrganizationID(ctx, conn, scope, organizationID, false)
+}
+
+func (c *MDMConnection) LoadByOrganizationIDForUpdate(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	organizationID gid.GID,
+) error {
+	return c.loadByOrganizationID(ctx, conn, scope, organizationID, true)
+}
+
+func (c *MDMConnection) loadByOrganizationID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	forUpdate bool,
+) error {
+	lock := ""
+	if forUpdate {
+		lock = "FOR UPDATE"
+	}
+
 	q := fmt.Sprintf(`
 SELECT
     id,
@@ -122,7 +146,8 @@ WHERE
     %s
     AND organization_id = @organization_id
 LIMIT 1
-`, scope.SQLFragment())
+%s
+`, scope.SQLFragment(), lock)
 
 	args := pgx.StrictNamedArgs{"organization_id": organizationID}
 	maps.Copy(args, scope.SQLArguments())
@@ -261,52 +286,4 @@ WHERE
 	}
 
 	return nil
-}
-
-// LoadEncryptedIdentityCAs returns every stored identity CA ciphertext.
-// The caller decrypts them. Rows without a CA are omitted.
-func LoadEncryptedIdentityCAs(
-	ctx context.Context,
-	conn pg.Querier,
-) ([]IdentityCARecord, error) {
-	q := `
-SELECT
-    apns_topic,
-    encrypted_identity_ca,
-    updated_at
-FROM
-    mdm_connections
-WHERE
-    encrypted_identity_ca IS NOT NULL
-`
-
-	rows, err := conn.Query(ctx, q)
-	if err != nil {
-		return nil, fmt.Errorf("cannot query MDM identity CAs: %w", err)
-	}
-	defer rows.Close()
-
-	var records []IdentityCARecord
-
-	for rows.Next() {
-		var record IdentityCARecord
-
-		if err := rows.Scan(&record.APNsTopic, &record.EncryptedIdentityCA, &record.UpdatedAt); err != nil {
-			return nil, fmt.Errorf("cannot scan MDM identity CA: %w", err)
-		}
-
-		records = append(records, record)
-	}
-
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("cannot iterate MDM identity CAs: %w", err)
-	}
-
-	return records, nil
-}
-
-type IdentityCARecord struct {
-	APNsTopic           *string
-	EncryptedIdentityCA []byte
-	UpdatedAt           time.Time
 }

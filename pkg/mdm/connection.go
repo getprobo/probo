@@ -61,6 +61,23 @@ func (e *Engine) SaveConnection(
 	scope coredata.Scoper,
 	req SaveConnectionRequest,
 ) (*ConnectionView, error) {
+	apnsFields := 0
+	if req.APNsTopic != nil {
+		apnsFields++
+	}
+
+	if req.APNsCertificatePEM != nil {
+		apnsFields++
+	}
+
+	if req.APNsPrivateKeyPEM != nil {
+		apnsFields++
+	}
+
+	if apnsFields != 0 && apnsFields != 3 {
+		return nil, fmt.Errorf("APNs topic, certificate, and private key must be saved together")
+	}
+
 	if req.APNsCertificatePEM != nil {
 		if err := validateCertificatePEM(*req.APNsCertificatePEM); err != nil {
 			return nil, fmt.Errorf("cannot save APNs certificate: %w", err)
@@ -70,6 +87,12 @@ func (e *Engine) SaveConnection(
 	if req.APNsPrivateKeyPEM != nil {
 		if err := validatePrivateKeyPEM(*req.APNsPrivateKeyPEM); err != nil {
 			return nil, fmt.Errorf("cannot save APNs private key: %w", err)
+		}
+	}
+
+	if apnsFields == 3 {
+		if err := validateAPNsPair(*req.APNsCertificatePEM, *req.APNsPrivateKeyPEM); err != nil {
+			return nil, err
 		}
 	}
 
@@ -99,7 +122,7 @@ func (e *Engine) SaveConnection(
 	err := e.pg.WithTx(
 		ctx,
 		func(ctx context.Context, conn pg.Tx) error {
-			err := connection.LoadByOrganizationID(ctx, conn, scope, req.OrganizationID)
+			err := connection.LoadByOrganizationIDForUpdate(ctx, conn, scope, req.OrganizationID)
 			if err != nil && !errors.Is(err, coredata.ErrResourceNotFound) {
 				return fmt.Errorf("cannot load MDM connection: %w", err)
 			}
@@ -158,10 +181,6 @@ func (e *Engine) SaveConnection(
 	)
 	if err != nil {
 		return nil, err
-	}
-
-	if req.IdentityCACertificatePEM != nil {
-		e.identityCAs.Add(*req.IdentityCACertificatePEM)
 	}
 
 	return e.connectionView(connection)

@@ -46,12 +46,40 @@ func (s *encryptedPushCerts) IsPushCertStale(
 	topic string,
 	staleToken string,
 ) (bool, error) {
-	_, current, err := s.RetrievePushCert(ctx, topic)
+	var updated time.Time
+
+	err := s.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			rows, err := conn.Query(
+				ctx,
+				`
+SELECT updated_at
+FROM mdm_connections
+WHERE
+    apns_topic = $1
+    AND encrypted_apns_certificate IS NOT NULL
+    AND encrypted_apns_private_key IS NOT NULL
+`,
+				topic,
+			)
+			if err != nil {
+				return fmt.Errorf("cannot query APNs certificate: %w", err)
+			}
+
+			updated, err = pgx.CollectExactlyOneRow(rows, pgx.RowTo[time.Time])
+			if err != nil {
+				return fmt.Errorf("cannot collect APNs certificate: %w", err)
+			}
+
+			return nil
+		},
+	)
 	if err != nil {
 		return true, err
 	}
 
-	return current != staleToken, nil
+	return strconv.FormatInt(updated.UTC().UnixNano(), 10) != staleToken, nil
 }
 
 func (s *encryptedPushCerts) RetrievePushCert(
@@ -82,7 +110,6 @@ WHERE
     apns_topic = $1
     AND encrypted_apns_certificate IS NOT NULL
     AND encrypted_apns_private_key IS NOT NULL
-LIMIT 1
 `,
 				topic,
 			)

@@ -28,7 +28,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"sync"
 
 	"github.com/micromdm/nanolib/log"
 	"github.com/micromdm/nanomdm/certverify"
@@ -45,6 +44,7 @@ import (
 	"go.probo.inc/probo/pkg/baseurl"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/crypto/cipher"
+	"go.probo.inc/probo/pkg/gid"
 
 	_ "github.com/lib/pq"
 )
@@ -67,19 +67,22 @@ type (
 	}
 
 	Engine struct {
-		pg          *pg.Client
-		key         cipher.EncryptionKey
-		baseURL     *baseurl.BaseURL
-		logger      *kitlog.Logger
-		httpClient  *http.Client
-		handler     http.Handler
-		push        *pushsvc.PushService
-		identityCAs *identityCAs
+		pg         *pg.Client
+		key        cipher.EncryptionKey
+		baseURL    *baseurl.BaseURL
+		logger     *kitlog.Logger
+		httpClient *http.Client
+		handler    http.Handler
+		push       *pushsvc.PushService
+		nanoDB     *sql.DB
+		caFile     string
 	}
 
-	identityCAs struct {
-		mu   sync.RWMutex
-		pems []string
+	checkinOrgKey struct{}
+
+	orgIdentityCA struct {
+		pg  *pg.Client
+		key cipher.EncryptionKey
 	}
 )
 
@@ -96,7 +99,7 @@ func NewEngine(ctx context.Context, cfg EngineConfig) (*Engine, error) {
 		return nil, fmt.Errorf("base URL is required")
 	}
 
-	storageDB, err := openNanoMDM(ctx, cfg.Postgres)
+	storageDB, caFile, err := openNanoMDM(ctx, cfg.Postgres)
 	if err != nil {
 		return nil, err
 	}
@@ -104,19 +107,21 @@ func NewEngine(ctx context.Context, cfg EngineConfig) (*Engine, error) {
 	store, err := pgsql.New(pgsql.WithDB(storageDB), pgsql.WithLogger(log.NopLogger))
 	if err != nil {
 		_ = storageDB.Close()
+		removeFile(caFile)
 
 		return nil, fmt.Errorf("cannot open NanoMDM storage: %w", err)
 	}
 
-	cas := &identityCAs{}
+	verifier := &orgIdentityCA{pg: cfg.PG, key: cfg.Key}
 	nano := nanomdmsvc.New(store, nanomdmsvc.WithLogger(log.NopLogger))
 	checked := certauth.New(nano, store, certauth.WithLogger(log.NopLogger))
 	var handler http.Handler = httpmdm.CheckinAndCommandHandler(checked, log.NopLogger)
-	handler = httpmdm.CertVerifyMiddleware(handler, cas, log.NopLogger)
+	handler = httpmdm.CertVerifyMiddleware(handler, verifier, log.NopLogger)
 	handler = httpmdm.CertExtractMdmSignatureMiddleware(
 		handler,
 		httpmdm.MdmSignatureVerifierFunc(cryptoutil.VerifyMdmSignature),
 	)
+	handler = requireCheckinOrganization(handler)
 
 	engine := &Engine{
 		pg:      cfg.PG,
@@ -128,22 +133,32 @@ func NewEngine(ctx context.Context, cfg EngineConfig) (*Engine, error) {
 			httpclient.WithSSRFProtection(),
 		),
 		handler: handler,
+		nanoDB:  storageDB,
+		caFile:  caFile,
 		push: pushsvc.New(
 			store,
 			&encryptedPushCerts{pg: cfg.PG, key: cfg.Key},
 			nanopush.NewFactory(),
 			log.NopLogger,
 		),
-		identityCAs: cas,
-	}
-
-	if err := engine.loadIdentityCAs(ctx); err != nil {
-		_ = storageDB.Close()
-
-		return nil, err
 	}
 
 	return engine, nil
+}
+
+func (e *Engine) Close() error {
+	if e == nil {
+		return nil
+	}
+
+	var err error
+	if e.nanoDB != nil {
+		err = e.nanoDB.Close()
+	}
+
+	removeFile(e.caFile)
+
+	return err
 }
 
 // Handler is the NanoMDM check-in endpoint. It does not expose NanoMDM's
@@ -156,130 +171,122 @@ func (e *Engine) Handler() http.Handler {
 	return e.handler
 }
 
-func (p *identityCAs) Add(pem string) {
-	if pem == "" {
-		return
-	}
+func requireCheckinOrganization(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		organizationID, err := OrganizationFromCheckinPath(r.URL.Path)
+		if err != nil {
+			http.NotFound(w, r)
 
-	p.mu.Lock()
-	defer p.mu.Unlock()
-
-	for _, existing := range p.pems {
-		if existing == pem {
 			return
 		}
-	}
 
-	p.pems = append(p.pems, pem)
+		ctx := context.WithValue(r.Context(), checkinOrgKey{}, organizationID)
+		next.ServeHTTP(w, r.WithContext(ctx))
+	})
 }
 
-func (p *identityCAs) Verify(ctx context.Context, cert *x509.Certificate) error {
+func (v *orgIdentityCA) Verify(ctx context.Context, cert *x509.Certificate) error {
 	if cert == nil {
 		return fmt.Errorf("missing MDM certificate")
 	}
 
-	p.mu.RLock()
-	defer p.mu.RUnlock()
+	organizationID, ok := ctx.Value(checkinOrgKey{}).(gid.GID)
+	if !ok {
+		return fmt.Errorf("missing organization")
+	}
 
-	if len(p.pems) == 0 {
+	connection := &coredata.MDMConnection{}
+	err := v.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			return connection.LoadByOrganizationID(
+				ctx,
+				conn,
+				coredata.NewScopeFromObjectID(organizationID),
+				organizationID,
+			)
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("cannot load MDM identity CA: %w", err)
+	}
+
+	if len(connection.EncryptedIdentityCA) == 0 {
 		return fmt.Errorf("no MDM identity CA is configured")
 	}
 
-	var lastErr error
-	for _, pem := range p.pems {
-		verifier, err := certverify.NewPoolVerifier([]byte(pem), nil, x509.ExtKeyUsageClientAuth)
-		if err != nil {
-			lastErr = err
-			continue
-		}
-
-		if err := verifier.Verify(ctx, cert); err != nil {
-			lastErr = err
-			continue
-		}
-
-		return nil
-	}
-
-	if lastErr != nil {
-		return fmt.Errorf("cannot verify MDM certificate: %w", lastErr)
-	}
-
-	return fmt.Errorf("cannot verify MDM certificate")
-}
-
-func (e *Engine) loadIdentityCAs(ctx context.Context) error {
-	var records []coredata.IdentityCARecord
-
-	err := e.pg.WithConn(
-		ctx,
-		func(ctx context.Context, conn pg.Querier) error {
-			var err error
-			records, err = coredata.LoadEncryptedIdentityCAs(ctx, conn)
-			if err != nil {
-				return err
-			}
-
-			return nil
-		},
-	)
+	pem, err := decryptString(connection.EncryptedIdentityCA, v.key)
 	if err != nil {
 		return err
 	}
 
-	for _, record := range records {
-		pem, err := decryptString(record.EncryptedIdentityCA, e.key)
-		if err != nil {
-			return err
-		}
+	verifier, err := certverify.NewPoolVerifier([]byte(pem), nil, x509.ExtKeyUsageClientAuth)
+	if err != nil {
+		return fmt.Errorf("cannot verify MDM certificate: %w", err)
+	}
 
-		e.identityCAs.Add(pem)
+	if err := verifier.Verify(ctx, cert); err != nil {
+		return fmt.Errorf("cannot verify MDM certificate: %w", err)
 	}
 
 	return nil
 }
 
-func openNanoMDM(ctx context.Context, cfg PostgresConfig) (*sql.DB, error) {
-	bootstrapDSN, err := postgresDSN(cfg, false)
+func openNanoMDM(ctx context.Context, cfg PostgresConfig) (db *sql.DB, caFile string, err error) {
+	if cfg.CACertBundle != "" {
+		caFile, err = writeCAFile(cfg.CACertBundle)
+		if err != nil {
+			return nil, "", err
+		}
+	}
+
+	defer func() {
+		if err != nil {
+			removeFile(caFile)
+			caFile = ""
+		}
+	}()
+
+	bootstrapDSN, err := postgresDSN(cfg, false, caFile)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
 	bootstrap, err := sql.Open("postgres", bootstrapDSN)
 	if err != nil {
-		return nil, fmt.Errorf("cannot open NanoMDM database: %w", err)
+		return nil, "", fmt.Errorf("cannot open NanoMDM database: %w", err)
 	}
 
-	if err := bootstrap.PingContext(ctx); err != nil {
+	if err = bootstrap.PingContext(ctx); err != nil {
 		_ = bootstrap.Close()
 
-		return nil, fmt.Errorf("cannot reach NanoMDM database: %w", err)
+		return nil, "", fmt.Errorf("cannot reach NanoMDM database: %w", err)
 	}
 
-	if _, err := bootstrap.ExecContext(ctx, "CREATE SCHEMA IF NOT EXISTS nanomdm"); err != nil {
+	if _, err = bootstrap.ExecContext(ctx, "CREATE SCHEMA IF NOT EXISTS nanomdm"); err != nil {
 		_ = bootstrap.Close()
 
-		return nil, fmt.Errorf("cannot create NanoMDM schema: %w", err)
+		return nil, "", fmt.Errorf("cannot create NanoMDM schema: %w", err)
 	}
 
 	_ = bootstrap.Close()
 
-	dsn, err := postgresDSN(cfg, true)
+	dsn, err := postgresDSN(cfg, true, caFile)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
 
-	db, err := sql.Open("postgres", dsn)
+	db, err = sql.Open("postgres", dsn)
 	if err != nil {
-		return nil, fmt.Errorf("cannot open NanoMDM database: %w", err)
+		return nil, "", fmt.Errorf("cannot open NanoMDM database: %w", err)
 	}
 
 	db.SetMaxOpenConns(4)
 
-	if err := db.PingContext(ctx); err != nil {
+	if err = db.PingContext(ctx); err != nil {
 		_ = db.Close()
 
-		return nil, fmt.Errorf("cannot reach NanoMDM database: %w", err)
+		return nil, "", fmt.Errorf("cannot reach NanoMDM database: %w", err)
 	}
 
 	var ready bool
@@ -297,46 +304,61 @@ SELECT EXISTS (
 	if err != nil {
 		_ = db.Close()
 
-		return nil, fmt.Errorf("cannot inspect NanoMDM schema: %w", err)
+		return nil, "", fmt.Errorf("cannot inspect NanoMDM schema: %w", err)
 	}
 
 	if !ready {
-		if _, err := db.ExecContext(ctx, pgsql.Schema); err != nil {
+		if _, err = db.ExecContext(ctx, pgsql.Schema); err != nil {
 			_ = db.Close()
 
-			return nil, fmt.Errorf("cannot apply NanoMDM schema: %w", err)
+			return nil, "", fmt.Errorf("cannot apply NanoMDM schema: %w", err)
 		}
 	}
 
-	return db, nil
+	return db, caFile, nil
 }
 
-func postgresDSN(cfg PostgresConfig, nanoSchema bool) (string, error) {
+func writeCAFile(bundle string) (string, error) {
+	file, err := os.CreateTemp("", "probo-pg-ca-*.pem")
+	if err != nil {
+		return "", fmt.Errorf("cannot store postgres CA bundle: %w", err)
+	}
+
+	if _, err := file.WriteString(bundle); err != nil {
+		_ = file.Close()
+		removeFile(file.Name())
+
+		return "", fmt.Errorf("cannot store postgres CA bundle: %w", err)
+	}
+
+	if err := file.Close(); err != nil {
+		removeFile(file.Name())
+
+		return "", fmt.Errorf("cannot store postgres CA bundle: %w", err)
+	}
+
+	return file.Name(), nil
+}
+
+func removeFile(path string) {
+	if path == "" {
+		return
+	}
+
+	_ = os.Remove(path)
+}
+
+func postgresDSN(cfg PostgresConfig, nanoSchema bool, caFile string) (string, error) {
 	query := url.Values{}
-	query.Set("sslmode", "disable")
+	query.Set("sslmode", "prefer")
 	query.Set("connect_timeout", "10")
 	if nanoSchema {
 		query.Set("search_path", "nanomdm")
 	}
 
-	if cfg.CACertBundle != "" {
-		file, err := os.CreateTemp("", "probo-pg-ca-*.pem")
-		if err != nil {
-			return "", fmt.Errorf("cannot store postgres CA bundle: %w", err)
-		}
-
-		if _, err := file.WriteString(cfg.CACertBundle); err != nil {
-			_ = file.Close()
-
-			return "", fmt.Errorf("cannot store postgres CA bundle: %w", err)
-		}
-
-		if err := file.Close(); err != nil {
-			return "", fmt.Errorf("cannot store postgres CA bundle: %w", err)
-		}
-
+	if caFile != "" {
 		query.Set("sslmode", "verify-ca")
-		query.Set("sslrootcert", file.Name())
+		query.Set("sslrootcert", caFile)
 	}
 
 	endpoint := &url.URL{

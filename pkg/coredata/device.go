@@ -609,10 +609,14 @@ func ReleaseUnenrolledSerial(
 	}
 
 	if len(other.APIKeyHash) > 0 {
-		return ErrResourceAlreadyExists
+		return ErrSerialAlreadyEnrolled
 	}
 
 	now := time.Now()
+	if err := MoveOpenCommands(ctx, conn, scope, other.ID, keepID, now); err != nil {
+		return err
+	}
+
 	q := fmt.Sprintf(`
 UPDATE devices
 SET
@@ -643,7 +647,7 @@ WHERE
 	}
 
 	if result.RowsAffected() == 0 {
-		return fmt.Errorf("cannot release unenrolled device serial: %w", ErrResourceNotFound)
+		return ErrSerialAlreadyEnrolled
 	}
 
 	if err := DeleteSearchResource(ctx, conn, other.ID); err != nil {
@@ -892,8 +896,13 @@ WHERE %s
 
 	result, err := conn.Exec(ctx, q, args)
 	if err != nil {
-		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "devices_org_hardware_uuid_idx" {
-			return ErrResourceAlreadyExists
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
+			switch pgErr.ConstraintName {
+			case "devices_org_hardware_uuid_idx":
+				return ErrResourceAlreadyExists
+			case "devices_org_serial_number_idx":
+				return ErrSerialAlreadyEnrolled
+			}
 		}
 
 		return fmt.Errorf("cannot activate device: %w", err)
@@ -921,6 +930,7 @@ func (d *Device) UpdateHeartbeat(
 	q := fmt.Sprintf(`
 UPDATE devices
 SET
+    serial_number = @serial_number,
     hostname = @hostname,
     os_version = @os_version,
     agent_version = @agent_version,
@@ -934,6 +944,7 @@ WHERE %s
 
 	args := pgx.StrictNamedArgs{
 		"device_id":     d.ID,
+		"serial_number": d.SerialNumber,
 		"hostname":      d.Hostname,
 		"os_version":    d.OSVersion,
 		"agent_version": d.AgentVersion,
@@ -945,6 +956,10 @@ WHERE %s
 
 	result, err := conn.Exec(ctx, q, args)
 	if err != nil {
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "devices_org_serial_number_idx" {
+			return ErrSerialAlreadyEnrolled
+		}
+
 		return fmt.Errorf("cannot update device heartbeat: %w", err)
 	}
 
