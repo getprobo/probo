@@ -111,7 +111,7 @@ func NewListTrackerPatternsOutput(
 	var nextCursor *page.CursorKey
 
 	if len(pg.Data) > 0 {
-		cursorKey := pg.Data[len(pg.Data)-1].CursorKey(pg.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(pg.Cursor, pg.Data[len(pg.Data)-1])
 		nextCursor = &cursorKey
 	}
 

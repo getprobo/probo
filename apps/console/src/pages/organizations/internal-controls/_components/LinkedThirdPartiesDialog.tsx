@@ -70,7 +70,7 @@ const thirdPartiesFragment = graphql`
     after: { type: "CursorKey" }
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
-    order: { type: "ThirdPartyOrder", defaultValue: null }
+    order: { type: "[ThirdPartyOrder!]", defaultValue: null }
     filter: { type: "ThirdPartyFilter", defaultValue: { level: 1 } }
   )
   @refetchable(queryName: "LinkedThirdPartiesDialogRefetchQuery") {

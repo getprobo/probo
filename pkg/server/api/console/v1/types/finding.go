@@ -51,7 +51,7 @@ func NewFindingConnection(
 ) *FindingConnection {
 	edges := make([]*FindingEdge, len(p.Data))
 	for i, finding := range p.Data {
-		edges[i] = NewFindingEdge(finding, p.Cursor.OrderBy.Field)
+		edges[i] = NewFindingEdge(finding, page.KeyFor(p.Cursor, finding))
 	}
 
 	return &FindingConnection{
@@ -64,10 +64,10 @@ func NewFindingConnection(
 	}
 }
 
-func NewFindingEdge(f *coredata.Finding, orderField coredata.FindingOrderField) *FindingEdge {
+func NewFindingEdge(f *coredata.Finding, cursor page.CursorKey) *FindingEdge {
 	return &FindingEdge{
 		Node:   NewFinding(f),
-		Cursor: f.CursorKey(orderField),
+		Cursor: cursor,
 	}
 }
 

@@ -65,7 +65,7 @@ const obligationsFragment = graphql`
   @refetchable(queryName: "LinkedObligationsDialogQuery_fragment")
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 20 }
-    order: { type: "ObligationOrder", defaultValue: null }
+    order: { type: "[ObligationOrder!]", defaultValue: null }
     after: { type: "CursorKey", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     last: { type: "Int", defaultValue: null }

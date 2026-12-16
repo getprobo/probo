@@ -1136,7 +1136,7 @@ func TestFramework_Ordering(t *testing.T) {
 
 	t.Run("order by created_at descending", func(t *testing.T) {
 		query := `
-			query($id: ID!, $orderBy: FrameworkOrder) {
+			query($id: ID!, $orderBy: [FrameworkOrder!]) {
 				node(id: $id) {
 					... on Organization {
 						frameworks(first: 100, orderBy: $orderBy) {

@@ -145,7 +145,7 @@ function InternalControlOptions({
         refetch(
           {
             first: pageSize,
-            order: internalControlOrder,
+            order: [internalControlOrder],
             filter: { query: next.trim() || null },
           },
           { fetchPolicy: "network-only" },

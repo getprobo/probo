@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	EvidenceOrderBy OrderBy[coredata.EvidenceOrderField]
+	EvidenceOrderBy = OrderBy[coredata.EvidenceOrderField]
 
 	EvidenceConnection struct {
 		TotalCount int
@@ -47,7 +47,7 @@ func NewEvidenceConnection(
 	var edges = make([]*EvidenceEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewEvidenceEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewEvidenceEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &EvidenceConnection{
@@ -59,9 +59,9 @@ func NewEvidenceConnection(
 	}
 }
 
-func NewEvidenceEdge(e *coredata.Evidence, orderBy coredata.EvidenceOrderField) *EvidenceEdge {
+func NewEvidenceEdge(e *coredata.Evidence, cursor page.CursorKey) *EvidenceEdge {
 	return &EvidenceEdge{
-		Cursor: e.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewEvidence(e),
 	}
 }

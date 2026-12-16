@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	FrameworkOrderBy OrderBy[coredata.FrameworkOrderField]
+	FrameworkOrderBy = OrderBy[coredata.FrameworkOrderField]
 
 	FrameworkConnection struct {
 		TotalCount int
@@ -47,7 +47,7 @@ func NewFrameworkConnection(
 	var edges = make([]*FrameworkEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewFrameworkEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewFrameworkEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &FrameworkConnection{
@@ -59,9 +59,9 @@ func NewFrameworkConnection(
 	}
 }
 
-func NewFrameworkEdge(f *coredata.Framework, orderBy coredata.FrameworkOrderField) *FrameworkEdge {
+func NewFrameworkEdge(f *coredata.Framework, cursor page.CursorKey) *FrameworkEdge {
 	return &FrameworkEdge{
-		Cursor: f.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewFramework(f),
 	}
 }

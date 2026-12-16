@@ -105,7 +105,7 @@ func NewListRiskAnalysesOutput(
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -137,7 +137,7 @@ func NewListRiskAnalysisDiagramsOutput(
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -183,7 +183,7 @@ func NewListRiskAnalysisBoundariesOutput(
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -204,7 +204,7 @@ func NewListRiskAnalysisNodesOutput(
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -238,7 +238,7 @@ func NewListRiskAnalysisProcessesOutput(
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -272,7 +272,7 @@ func NewListRiskAnalysisThreatsOutput(
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 
@@ -305,7 +305,7 @@ func NewListRiskAnalysisScenariosOutput(
 	var nextCursor *page.CursorKey
 
 	if len(p.Data) > 0 {
-		cursorKey := p.Data[len(p.Data)-1].CursorKey(p.Cursor.OrderBy.Field)
+		cursorKey := page.KeyFor(p.Cursor, p.Data[len(p.Data)-1])
 		nextCursor = &cursorKey
 	}
 

@@ -36,7 +36,7 @@ type (
 		FailureCode *string                         `json:"failureCode,omitempty"`
 	}
 
-	ConnectorHealthEventOrderBy OrderBy[coredata.ConnectorHealthEventOrderField]
+	ConnectorHealthEventOrderBy = OrderBy[coredata.ConnectorHealthEventOrderField]
 
 	ConnectorHealthEventConnection struct {
 		TotalCount int
@@ -64,7 +64,7 @@ func NewConnectorHealthEventConnection(
 	edges := make([]*ConnectorHealthEventEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewConnectorHealthEventEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewConnectorHealthEventEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &ConnectorHealthEventConnection{
@@ -78,10 +78,10 @@ func NewConnectorHealthEventConnection(
 
 func NewConnectorHealthEventEdge(
 	event *coredata.ConnectorHealthEvent,
-	orderBy coredata.ConnectorHealthEventOrderField,
+	cursor page.CursorKey,
 ) *ConnectorHealthEventEdge {
 	return &ConnectorHealthEventEdge{
-		Cursor: event.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewConnectorHealthEvent(event),
 	}
 }

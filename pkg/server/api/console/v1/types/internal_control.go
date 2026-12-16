@@ -29,7 +29,7 @@ import (
 )
 
 type (
-	InternalControlOrderBy OrderBy[coredata.InternalControlOrderField]
+	InternalControlOrderBy = OrderBy[coredata.InternalControlOrderField]
 
 	InternalControlConnection struct {
 		TotalCount int
@@ -52,7 +52,7 @@ func NewInternalControlConnection(
 	var edges = make([]*InternalControlEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewInternalControlEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewInternalControlEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &InternalControlConnection{
@@ -76,7 +76,7 @@ func NewInternalControlConnectionAsOf(
 	edges := make([]*InternalControlEdge, len(p.Data))
 	for i := range edges {
 		edges[i] = &InternalControlEdge{
-			Cursor: p.Data[i].CursorKey(p.Cursor.OrderBy.Field),
+			Cursor: page.KeyFor(p.Cursor, p.Data[i]),
 			Node:   NewInternalControlAsOf(p.Data[i], asOf),
 		}
 	}
@@ -92,9 +92,9 @@ func NewInternalControlConnectionAsOf(
 	}
 }
 
-func NewInternalControlEdge(c *coredata.InternalControl, orderBy coredata.InternalControlOrderField) *InternalControlEdge {
+func NewInternalControlEdge(c *coredata.InternalControl, cursor page.CursorKey) *InternalControlEdge {
 	return &InternalControlEdge{
-		Cursor: c.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewInternalControl(c),
 	}
 }

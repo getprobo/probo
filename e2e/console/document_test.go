@@ -1030,7 +1030,7 @@ func TestDocument_Ordering(t *testing.T) {
 
 	t.Run("order by created_at descending", func(t *testing.T) {
 		query := `
-			query($id: ID!, $orderBy: DocumentOrder) {
+			query($id: ID!, $orderBy: [DocumentOrder!]) {
 				node(id: $id) {
 					... on Organization {
 						documents(first: 100, orderBy: $orderBy) {

@@ -55,6 +55,39 @@ func (p *Page[T, U]) Last() T {
 	return p.Data[len(p.Data)-1]
 }
 
+// KeyFor returns the cursor key of item for the order of c. It carries one
+// sort value per order level, so a page resumes correctly when rows tie on
+// the primary field.
+func KeyFor[T Paginable[U], U OrderField](c *Cursor[U], item T) CursorKey {
+	key := item.CursorKey(c.OrderBy[0].Field)
+	for _, level := range c.OrderBy[1:] {
+		key.Values = append(key.Values, item.CursorKey(level.Field).FieldValue())
+	}
+
+	key.Order = orderFingerprint(c.OrderBy)
+
+	return key
+}
+
+// KeyForField returns the cursor key of item for a single-level order on
+// field, in either direction. Use it for an edge built outside a page, such
+// as a mutation payload, where the client's sort direction is unknown.
+func KeyForField[T Paginable[U], U OrderField](item T, field U) CursorKey {
+	key := item.CursorKey(field)
+	key.Order = fieldsFingerprint([]OrderBy[U]{{Field: field}})
+
+	return key
+}
+
+// samePosition reports whether a and b point at the same row and sort
+// values, whatever order fingerprint they carry.
+func samePosition(a CursorKey, b CursorKey) bool {
+	a.Order = ""
+	b.Order = ""
+
+	return a.String() == b.String()
+}
+
 func NewPage[T Paginable[U], U OrderField](data []T, c *Cursor[U]) *Page[T, U] {
 	pi := &PageInfo{}
 
@@ -80,7 +113,7 @@ func NewPage[T Paginable[U], U OrderField](data []T, c *Cursor[U]) *Page[T, U] {
 			edges = edges[0 : len(edges)-1]
 		}
 
-		if c.Key != nil && c.Key.String() == firstFromData.CursorKey(c.OrderBy.Field).String() {
+		if c.Key != nil && samePosition(*c.Key, KeyFor(c, firstFromData)) {
 			pi.HasPrev = true
 		}
 
@@ -104,7 +137,7 @@ func NewPage[T Paginable[U], U OrderField](data []T, c *Cursor[U]) *Page[T, U] {
 			edges = edges[1:]
 		}
 
-		if c.Key != nil && c.Key.String() == firstFromData.CursorKey(c.OrderBy.Field).String() {
+		if c.Key != nil && samePosition(*c.Key, KeyFor(c, firstFromData)) {
 			pi.HasNext = true
 		}
 

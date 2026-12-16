@@ -31,31 +31,63 @@ import (
 
 type CursorKeyScalar = page.CursorKey
 
+// NewCursor returns the cursor for a connection's pagination arguments,
+// ordered by order then by each of more. It refuses a cursor key issued for
+// another order.
 func NewCursor[O page.OrderField](
 	first *int,
 	after *page.CursorKey,
 	last *int,
 	before *page.CursorKey,
-	orderBy page.OrderBy[O],
-) *page.Cursor[O] {
+	order page.OrderBy[O],
+	more ...page.OrderBy[O],
+) (*page.Cursor[O], error) {
 	// Relay's getOperationVariables keeps a fragment default when the
 	// refetch passes null. A Previous click therefore arrives as
 	// first=<default>, after=null, last=<page size>, before=<start cursor>.
 	// before must win over that leaked first, or Previous reloads page one.
 	// after likewise wins over a leaked last. With no cursor, first wins
 	// over last, which is the precedence this helper had before.
+	var c *page.Cursor[O]
+
 	switch {
 	case before != nil:
-		return page.NewCursor(cursorSize(last, first), before, page.Tail, orderBy)
+		c = page.NewCursor(cursorSize(last, first), before, page.Tail, order, more...)
 	case after != nil:
-		return page.NewCursor(cursorSize(first, last), after, page.Head, orderBy)
+		c = page.NewCursor(cursorSize(first, last), after, page.Head, order, more...)
 	case first != nil:
-		return page.NewCursor(*first, nil, page.Head, orderBy)
+		c = page.NewCursor(*first, nil, page.Head, order, more...)
 	case last != nil:
-		return page.NewCursor(*last, nil, page.Tail, orderBy)
+		c = page.NewCursor(*last, nil, page.Tail, order, more...)
 	default:
-		return page.NewCursor(0, nil, page.Head, orderBy)
+		c = page.NewCursor(0, nil, page.Head, order, more...)
 	}
+
+	if err := c.CheckKey(); err != nil {
+		return nil, err
+	}
+
+	return c, nil
+}
+
+// NewOrderedCursor returns the cursor for a connection's pagination and
+// orderBy arguments. def is the order used when the client sent none. It
+// refuses more than MaxOrderLevels levels and a cursor key issued for
+// another order.
+func NewOrderedCursor[O page.OrderField](
+	first *int,
+	after *page.CursorKey,
+	last *int,
+	before *page.CursorKey,
+	orderBy []*OrderBy[O],
+	def page.OrderBy[O],
+) (*page.Cursor[O], error) {
+	levels, err := PageOrderBy(orderBy, def)
+	if err != nil {
+		return nil, err
+	}
+
+	return NewCursor(first, after, last, before, levels[0], levels[1:]...)
 }
 
 func cursorSize(preferred *int, fallback *int) int {

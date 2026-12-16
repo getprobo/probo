@@ -27,7 +27,7 @@ import (
 )
 
 type (
-	ThirdPartyOrderBy OrderBy[coredata.ThirdPartyOrderField]
+	ThirdPartyOrderBy = OrderBy[coredata.ThirdPartyOrderField]
 
 	ThirdPartyConnection struct {
 		TotalCount int
@@ -49,7 +49,7 @@ func NewThirdPartyConnection(
 	var edges = make([]*ThirdPartyEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewThirdPartyEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewThirdPartyEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &ThirdPartyConnection{
@@ -62,9 +62,9 @@ func NewThirdPartyConnection(
 	}
 }
 
-func NewThirdPartyEdge(v *coredata.ThirdParty, orderBy coredata.ThirdPartyOrderField) *ThirdPartyEdge {
+func NewThirdPartyEdge(v *coredata.ThirdParty, cursor page.CursorKey) *ThirdPartyEdge {
 	return &ThirdPartyEdge{
-		Cursor: v.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewThirdParty(v),
 	}
 }

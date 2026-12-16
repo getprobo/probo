@@ -51,7 +51,7 @@ export const scanListFragment = graphql`
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     filter: { type: "CookieBannerScanFilter", defaultValue: null }
-    order: { type: "CookieBannerScanOrder", defaultValue: { field: CREATED_AT, direction: DESC } }
+    order: { type: "[CookieBannerScanOrder!]", defaultValue: { field: CREATED_AT, direction: DESC } }
   ) {
     activeScan {
       id
@@ -109,7 +109,7 @@ export function ScanList({ cookieBannerKey, onRefetchReady }: ScanListProps) {
   const refetchCurrentPage = useCallback(() => {
     startRefetchTransition(() => {
       refetch(
-        { ...graphqlPagination, filter: graphqlFilter, order: graphqlOrder },
+        { ...graphqlPagination, filter: graphqlFilter, order: [graphqlOrder] },
         { fetchPolicy: "network-only" },
       );
     });
@@ -132,7 +132,7 @@ export function ScanList({ cookieBannerKey, onRefetchReady }: ScanListProps) {
 
     startRefetchTransition(() => {
       refetch(
-        { ...graphqlPagination, filter: graphqlFilter, order: graphqlOrder },
+        { ...graphqlPagination, filter: graphqlFilter, order: [graphqlOrder] },
         { fetchPolicy: filterOrderChanged ? "network-only" : "store-or-network" },
       );
     });
@@ -152,7 +152,7 @@ export function ScanList({ cookieBannerKey, onRefetchReady }: ScanListProps) {
       }
       startRefetchTransition(() => {
         refetch(
-          { ...graphqlPagination, filter: graphqlFilter, order: graphqlOrder },
+          { ...graphqlPagination, filter: graphqlFilter, order: [graphqlOrder] },
           { fetchPolicy: "network-only" },
         );
       });

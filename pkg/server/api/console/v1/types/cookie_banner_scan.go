@@ -30,7 +30,7 @@ import (
 )
 
 type (
-	CookieBannerScanOrderBy OrderBy[coredata.CookieBannerScanOrderField]
+	CookieBannerScanOrderBy = OrderBy[coredata.CookieBannerScanOrderField]
 
 	CookieBannerScanConnection struct {
 		TotalCount int
@@ -52,7 +52,7 @@ func NewCookieBannerScanConnection(
 	edges := make([]*CookieBannerScanEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewCookieBannerScanEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewCookieBannerScanEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &CookieBannerScanConnection{
@@ -67,10 +67,10 @@ func NewCookieBannerScanConnection(
 
 func NewCookieBannerScanEdge(
 	scan *coredata.CookieBannerScan,
-	orderBy coredata.CookieBannerScanOrderField,
+	cursor page.CursorKey,
 ) *CookieBannerScanEdge {
 	return &CookieBannerScanEdge{
-		Cursor: scan.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewCookieBannerScan(scan),
 	}
 }

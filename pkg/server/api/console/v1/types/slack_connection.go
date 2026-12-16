@@ -29,7 +29,7 @@ func NewSlackConnectionConnection(p *page.Page[*coredata.Connector, coredata.Con
 	var edges = make([]*SlackConnectionEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewSlackConnectionEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewSlackConnectionEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &SlackConnectionConnection{
@@ -38,9 +38,9 @@ func NewSlackConnectionConnection(p *page.Page[*coredata.Connector, coredata.Con
 	}
 }
 
-func NewSlackConnectionEdge(c *coredata.Connector, orderBy coredata.ConnectorOrderField) *SlackConnectionEdge {
+func NewSlackConnectionEdge(c *coredata.Connector, cursor page.CursorKey) *SlackConnectionEdge {
 	return &SlackConnectionEdge{
-		Cursor: c.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewSlackConnection(c),
 	}
 }

@@ -39,7 +39,7 @@ func NewComplianceFramework(cf *coredata.ComplianceFramework) *ComplianceFramewo
 
 func NewComplianceFrameworkEdge(cf *coredata.ComplianceFramework) *ComplianceFrameworkEdge {
 	return &ComplianceFrameworkEdge{
-		Cursor: cf.CursorKey(coredata.ComplianceFrameworkOrderFieldRank),
+		Cursor: page.KeyForField(cf, coredata.ComplianceFrameworkOrderFieldRank),
 		Node:   NewComplianceFramework(cf),
 	}
 }

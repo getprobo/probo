@@ -59,7 +59,7 @@ type EmployeePortal implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: EmployeePortalDocumentOrder
+        orderBy: [EmployeePortalDocumentOrder!]
     ): EmployeePortalDocumentConnection @goField(forceResolver: true)
 }
 

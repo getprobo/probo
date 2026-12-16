@@ -55,7 +55,7 @@ export const trackerResourceListFragment = graphql`
     last: { type: "Int", defaultValue: null }
     before: { type: "CursorKey", defaultValue: null }
     filter: { type: "TrackerResourceFilter", defaultValue: null }
-    order: { type: "TrackerResourceOrder", defaultValue: { field: CREATED_AT, direction: DESC } }
+    order: { type: "[TrackerResourceOrder!]", defaultValue: { field: CREATED_AT, direction: DESC } }
   ) {
     ...MoveToCategorySelect_cookieBanner
     uncategorisedTrackerResources(
@@ -106,7 +106,7 @@ export function TrackerResourceList({ cookieBannerKey }: TrackerResourceListProp
 
   const refetchPage = useCallback((variables: CursorPaginationVariables) => {
     pageVariablesRef.current = variables;
-    refetch({ ...variables, filter: graphqlFilter, order: graphqlOrder }, { fetchPolicy: "store-or-network" });
+    refetch({ ...variables, filter: graphqlFilter, order: [graphqlOrder] }, { fetchPolicy: "store-or-network" });
   }, [graphqlFilter, graphqlOrder, refetch]);
 
   const { isPending: isPagePending, goPrevious, goNext } = useCursorPagination(
@@ -129,7 +129,7 @@ export function TrackerResourceList({ cookieBannerKey }: TrackerResourceListProp
     };
     startRefetchTransition(() => {
       refetch(
-        { ...pageVariablesRef.current, filter: graphqlFilter, order: graphqlOrder },
+        { ...pageVariablesRef.current, filter: graphqlFilter, order: [graphqlOrder] },
         { fetchPolicy: "store-or-network" },
       );
     });
@@ -143,7 +143,7 @@ export function TrackerResourceList({ cookieBannerKey }: TrackerResourceListProp
   function refetchCurrentPage() {
     startRefetchTransition(() => {
       refetch(
-        { ...pageVariablesRef.current, filter: graphqlFilter, order: graphqlOrder },
+        { ...pageVariablesRef.current, filter: graphqlFilter, order: [graphqlOrder] },
         { fetchPolicy: "network-only" },
       );
     });

@@ -22,15 +22,16 @@ package types
 
 import (
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/page"
 )
 
 type (
-	DocumentVersionOrderBy OrderBy[coredata.DocumentVersionOrderField]
+	DocumentVersionOrderBy = OrderBy[coredata.DocumentVersionOrderField]
 )
 
-func NewDocumentVersionEdge(documentVersion *coredata.DocumentVersion, orderBy coredata.DocumentVersionOrderField) *DocumentVersionEdge {
+func NewDocumentVersionEdge(documentVersion *coredata.DocumentVersion, cursor page.CursorKey) *DocumentVersionEdge {
 	return &DocumentVersionEdge{
-		Cursor: documentVersion.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewDocumentVersion(documentVersion),
 	}
 }

@@ -248,7 +248,10 @@ input EmployeeDocumentFilter
     approvalStates: [DocumentVersionApprovalDecisionState!]
 }
 
-input DocumentVersionSignatureOrder {
+input DocumentVersionSignatureOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentVersionSignatureOrderBy"
+    ) {
     field: DocumentVersionSignatureOrderField!
     direction: OrderDirection!
 }
@@ -260,7 +263,10 @@ input DocumentVersionSignatureFilter {
     query: String
 }
 
-input DocumentVersionApprovalQuorumOrder {
+input DocumentVersionApprovalQuorumOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentVersionApprovalQuorumOrderBy"
+    ) {
     field: DocumentVersionApprovalQuorumOrderField!
     direction: OrderDirection!
 }
@@ -270,7 +276,10 @@ input DocumentVersionApprovalDecisionFilter {
     query: String
 }
 
-input DocumentVersionApprovalDecisionOrder {
+input DocumentVersionApprovalDecisionOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentVersionApprovalDecisionOrderBy"
+    ) {
     field: DocumentVersionApprovalDecisionOrderField!
     direction: OrderDirection!
 }
@@ -281,7 +290,7 @@ type Document implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: TagOrder
+        orderBy: [TagOrder!]
     ): TagConnection @goField(forceResolver: true)
 
     id: ID!
@@ -317,7 +326,7 @@ type Document implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentCommentThreadOrder
+        orderBy: [DocumentCommentThreadOrder!]
         filter: DocumentCommentThreadFilter
     ): DocumentCommentThreadConnection @goField(forceResolver: true)
 
@@ -326,7 +335,7 @@ type Document implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentSuggestionOrder
+        orderBy: [DocumentSuggestionOrder!]
         filter: DocumentSuggestionFilter
     ): DocumentSuggestionConnection @goField(forceResolver: true)
 
@@ -335,7 +344,7 @@ type Document implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: ControlOrder
+        orderBy: [ControlOrder!]
         filter: ControlFilter
     ): ControlConnection @goField(forceResolver: true)
 
@@ -350,7 +359,7 @@ type Document implements Node & Taggable {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentRevisionOrder
+        orderBy: [DocumentRevisionOrder!]
         filter: DocumentRevisionFilter
     ): DocumentRevisionConnection @goField(forceResolver: true)
 
@@ -397,7 +406,7 @@ type DocumentVersion implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentVersionSignatureOrder
+        orderBy: [DocumentVersionSignatureOrder!]
         filter: DocumentVersionSignatureFilter
     ): DocumentVersionSignatureConnection @goField(forceResolver: true)
 
@@ -406,7 +415,7 @@ type DocumentVersion implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentVersionApprovalQuorumOrder
+        orderBy: [DocumentVersionApprovalQuorumOrder!]
     ): DocumentVersionApprovalQuorumConnection @goField(forceResolver: true)
 
     publishedAt: Datetime
@@ -433,7 +442,10 @@ input DocumentRevisionFilter {
     versioned: Boolean
 }
 
-input DocumentRevisionOrder {
+input DocumentRevisionOrder
+    @goModel(
+        model: "go.probo.inc/probo/pkg/server/api/console/v1/types.DocumentRevisionOrderBy"
+    ) {
     field: DocumentRevisionOrderField!
     direction: OrderDirection!
 }
@@ -536,7 +548,7 @@ type DocumentVersionApprovalQuorum implements Node {
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentVersionApprovalDecisionOrder
+        orderBy: [DocumentVersionApprovalDecisionOrder!]
         filter: DocumentVersionApprovalDecisionFilter
     ): DocumentVersionApprovalDecisionConnection @goField(forceResolver: true)
     createdAt: Datetime!
@@ -557,7 +569,7 @@ type EmployeeDocument
         after: CursorKey
         last: Int
         before: CursorKey
-        orderBy: DocumentVersionOrder
+        orderBy: [DocumentVersionOrder!]
     ): EmployeeDocumentVersionConnection @goField(forceResolver: true)
 
     createdAt: Datetime!

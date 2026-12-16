@@ -12,6 +12,7 @@ import (
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/iam"
+	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/server/api/connect/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/connect/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
@@ -50,7 +51,7 @@ func (r *mutationResolver) InviteUser(ctx context.Context, input types.InviteUse
 	}
 
 	return &types.InviteUserPayload{
-		InvitationEdge: types.NewInvitationEdge(invitation, coredata.InvitationOrderFieldCreatedAt),
+		InvitationEdge: types.NewInvitationEdge(invitation, page.KeyForField(invitation, coredata.InvitationOrderFieldCreatedAt)),
 	}, nil
 }
 

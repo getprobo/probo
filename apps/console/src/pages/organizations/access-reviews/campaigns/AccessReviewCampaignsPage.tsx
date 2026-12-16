@@ -66,7 +66,7 @@ const campaignsFragment = graphql`
   @argumentDefinitions(
     first: { type: "Int", defaultValue: 20 }
     order: {
-      type: "AccessReviewCampaignOrder"
+      type: "[AccessReviewCampaignOrder!]"
       defaultValue: { direction: DESC, field: CREATED_AT }
     }
     after: { type: "CursorKey", defaultValue: null }

@@ -22,6 +22,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
+	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -134,24 +135,19 @@ func (r *connectorResolver) InitialAccountExternalID(ctx context.Context, obj *t
 }
 
 // Accounts is the resolver for the accounts field.
-func (r *connectorResolver) Accounts(ctx context.Context, obj *types.Connector, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ConnectorAccountOrderBy) (*types.ConnectorAccountConnection, error) {
+func (r *connectorResolver) Accounts(ctx context.Context, obj *types.Connector, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ConnectorAccountOrderField]) (*types.ConnectorAccountConnection, error) {
 	scope, err := r.authorize(ctx, obj.ID, probo.ActionConnectorGet)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ConnectorAccountOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ConnectorAccountOrderField]{
 		Field:     coredata.ConnectorAccountOrderFieldCreatedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ConnectorAccountOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	p, err := r.probo.Connectors.ListAccounts(ctx, scope, obj.ID, cursor)
 	if err != nil {
@@ -367,7 +363,7 @@ func (r *connectorResolver) SelectedOrganization(ctx context.Context, obj *types
 }
 
 // HealthEvents is the resolver for the healthEvents field.
-func (r *connectorResolver) HealthEvents(ctx context.Context, obj *types.Connector, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.ConnectorHealthEventOrderBy) (*types.ConnectorHealthEventConnection, error) {
+func (r *connectorResolver) HealthEvents(ctx context.Context, obj *types.Connector, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy []*cursor.OrderBy[coredata.ConnectorHealthEventOrderField]) (*types.ConnectorHealthEventConnection, error) {
 	if obj == nil {
 		return nil, nil
 	}
@@ -377,19 +373,13 @@ func (r *connectorResolver) HealthEvents(ctx context.Context, obj *types.Connect
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.ConnectorHealthEventOrderField]{
+	cursor, err := types.NewOrderedCursor(first, after, last, before, orderBy, page.OrderBy[coredata.ConnectorHealthEventOrderField]{
 		Field:     coredata.ConnectorHealthEventOrderFieldObservedAt,
 		Direction: page.OrderDirectionDesc,
+	})
+	if err != nil {
+		return nil, gqlx.Invalid(ctx, err)
 	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.ConnectorHealthEventOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
 	events, err := r.probo.Connectors.ListHealthEvents(ctx, scope, obj.ID, cursor)
 	if err != nil {

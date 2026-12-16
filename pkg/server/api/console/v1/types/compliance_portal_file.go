@@ -57,7 +57,7 @@ func NewCompliancePortalFileConnection(
 	var edges = make([]*CompliancePortalFileEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewCompliancePortalFileEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewCompliancePortalFileEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &CompliancePortalFileConnection{
@@ -67,9 +67,9 @@ func NewCompliancePortalFileConnection(
 	}
 }
 
-func NewCompliancePortalFileEdge(tcf *coredata.CompliancePortalFile, orderBy coredata.CompliancePortalFileOrderField) *CompliancePortalFileEdge {
+func NewCompliancePortalFileEdge(tcf *coredata.CompliancePortalFile, cursor page.CursorKey) *CompliancePortalFileEdge {
 	return &CompliancePortalFileEdge{
-		Cursor: tcf.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewCompliancePortalFile(tcf),
 	}
 }

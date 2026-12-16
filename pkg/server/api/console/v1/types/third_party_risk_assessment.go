@@ -26,14 +26,14 @@ import (
 )
 
 type (
-	ThirdPartyRiskAssessmentOrderBy OrderBy[coredata.ThirdPartyRiskAssessmentOrderField]
+	ThirdPartyRiskAssessmentOrderBy = OrderBy[coredata.ThirdPartyRiskAssessmentOrderField]
 )
 
 func NewThirdPartyRiskAssessmentConnection(p *page.Page[*coredata.ThirdPartyRiskAssessment, coredata.ThirdPartyRiskAssessmentOrderField]) *ThirdPartyRiskAssessmentConnection {
 	var edges = make([]*ThirdPartyRiskAssessmentEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewThirdPartyRiskAssessmentEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewThirdPartyRiskAssessmentEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &ThirdPartyRiskAssessmentConnection{
@@ -42,9 +42,9 @@ func NewThirdPartyRiskAssessmentConnection(p *page.Page[*coredata.ThirdPartyRisk
 	}
 }
 
-func NewThirdPartyRiskAssessmentEdge(c *coredata.ThirdPartyRiskAssessment, orderBy coredata.ThirdPartyRiskAssessmentOrderField) *ThirdPartyRiskAssessmentEdge {
+func NewThirdPartyRiskAssessmentEdge(c *coredata.ThirdPartyRiskAssessment, cursor page.CursorKey) *ThirdPartyRiskAssessmentEdge {
 	return &ThirdPartyRiskAssessmentEdge{
-		Cursor: c.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewThirdPartyRiskAssessment(c),
 	}
 }

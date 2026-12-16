@@ -26,14 +26,14 @@ import (
 )
 
 type (
-	ThirdPartyContactOrderBy OrderBy[coredata.ThirdPartyContactOrderField]
+	ThirdPartyContactOrderBy = OrderBy[coredata.ThirdPartyContactOrderField]
 )
 
 func NewThirdPartyContactConnection(p *page.Page[*coredata.ThirdPartyContact, coredata.ThirdPartyContactOrderField]) *ThirdPartyContactConnection {
 	var edges = make([]*ThirdPartyContactEdge, len(p.Data))
 
 	for i := range edges {
-		edges[i] = NewThirdPartyContactEdge(p.Data[i], p.Cursor.OrderBy.Field)
+		edges[i] = NewThirdPartyContactEdge(p.Data[i], page.KeyFor(p.Cursor, p.Data[i]))
 	}
 
 	return &ThirdPartyContactConnection{
@@ -42,9 +42,9 @@ func NewThirdPartyContactConnection(p *page.Page[*coredata.ThirdPartyContact, co
 	}
 }
 
-func NewThirdPartyContactEdge(c *coredata.ThirdPartyContact, orderBy coredata.ThirdPartyContactOrderField) *ThirdPartyContactEdge {
+func NewThirdPartyContactEdge(c *coredata.ThirdPartyContact, cursor page.CursorKey) *ThirdPartyContactEdge {
 	return &ThirdPartyContactEdge{
-		Cursor: c.CursorKey(orderBy),
+		Cursor: cursor,
 		Node:   NewThirdPartyContact(c),
 	}
 }

@@ -150,7 +150,7 @@ export async function execute(
 	const kind = this.getNodeParameter('kind', itemIndex, '') as string;
 
 	const gqlQuery = `
-		query ListUsers($organizationId: ID!, $first: Int, $after: CursorKey, $orderBy: ProfileOrder, $filter: ProfileFilter) {
+		query ListUsers($organizationId: ID!, $first: Int, $after: CursorKey, $orderBy: [ProfileOrder!], $filter: ProfileFilter) {
 			node(id: $organizationId) {
 				... on Organization {
 					profiles(first: $first, after: $after, orderBy: $orderBy, filter: $filter) {
