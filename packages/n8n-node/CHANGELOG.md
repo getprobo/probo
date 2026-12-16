@@ -4,6 +4,19 @@ All notable changes to the `@probo/n8n-nodes-probo` package will be documented i
 
 ## Unreleased
 
+## [0.288.0] - 2026-12-16
+
+### Added
+
+- Treatment Plan resource has a Publish operation to publish a treatment
+  plan as a generated document, with optional minor release and approver
+  IDs
+- Asset operations (Create, Get, Get Many, Update) and Business Function
+  Get Many now return `displayName` on assets
+- Treatment Plan Link Task accepts a required `type` parameter
+  (`CORRECTIVE_ACTION` or `EFFECTIVENESS_CHECK`, defaulting to
+  `CORRECTIVE_ACTION`)
+
 ## [0.287.0] - 2026-12-15
 
 ### Added
