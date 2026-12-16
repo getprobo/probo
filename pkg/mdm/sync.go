@@ -290,10 +290,7 @@ func assignEnrollmentProfile(
 	failed := 0
 
 	for start := 0; start < len(serials); start += depAssignBatch {
-		end := start + depAssignBatch
-		if end > len(serials) {
-			end = len(serials)
-		}
+		end := min(start+depAssignBatch, len(serials))
 
 		resp, err := client.AssignProfile(ctx, name, profileUUID, serials[start:end]...)
 		if err != nil {
