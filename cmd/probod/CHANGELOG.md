@@ -4,6 +4,28 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.375.0] - 2026-12-16
+
+### Added
+
+- Review Bitwarden Password Manager access with the Bitwarden connector
+- Classify treatment plan tasks as corrective actions or effectiveness
+  checks in the console and GraphQL
+
+### Changed
+
+- Large generated documents, such as third-party registers, publish
+  faster
+
+### Fixed
+
+- Backfilled connector accounts can be updated or disabled without an
+  internal error
+- Connector health refreshes immediately after reconnecting or replacing
+  an API key
+- Refused OAuth code exchanges redirect back instead of leaving users
+  on an error page
+
 ## [0.374.0] - 2026-12-15
 
 ### Added
