@@ -121,6 +121,7 @@ func (e *Engine) SyncAssignedMacs(
 			if connection.DEPOrgMagic == nil || *connection.DEPOrgMagic == "" {
 				orgMagic := uuid.NewString()
 				connection.DEPOrgMagic = &orgMagic
+
 				connection.UpdatedAt = time.Now()
 				if err := connection.Update(ctx, conn, scope); err != nil {
 					return err
@@ -205,6 +206,7 @@ func insertAssignedMacs(
 
 	for _, mac := range macs {
 		existing := &coredata.Device{}
+
 		err := existing.LoadByOrganizationAndSerial(ctx, conn, scope, organizationID, mac.SerialNumber)
 		if err == nil {
 			continue
@@ -291,7 +293,7 @@ func defineEnrollmentProfile(
 	}
 
 	if resp.ProfileUUID == "" {
-		return "", fmt.Errorf("Apple enrollment profile did not return an identifier")
+		return "", fmt.Errorf("the Apple enrollment profile did not return an identifier")
 	}
 
 	return resp.ProfileUUID, nil

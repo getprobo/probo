@@ -179,12 +179,12 @@ func validateAPNsPair(certificatePEM, privateKeyPEM string) error {
 	switch publicKey := leaf.PublicKey.(type) {
 	case *rsa.PublicKey:
 		privateKey, ok := pair.PrivateKey.(*rsa.PrivateKey)
-		if !ok || publicKey.N.Cmp(privateKey.N) != 0 {
+		if !ok || !publicKey.Equal(privateKey.Public()) {
 			return invalidInput("APNs certificate and private key do not match")
 		}
 	case *ecdsa.PublicKey:
 		privateKey, ok := pair.PrivateKey.(*ecdsa.PrivateKey)
-		if !ok || publicKey.X.Cmp(privateKey.X) != 0 || publicKey.Y.Cmp(privateKey.Y) != 0 {
+		if !ok || !publicKey.Equal(privateKey.Public()) {
 			return invalidInput("APNs certificate and private key do not match")
 		}
 	default:

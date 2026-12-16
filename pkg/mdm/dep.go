@@ -92,7 +92,7 @@ func fetchAssignedMacs(
 	}
 
 	if !tokens.Valid() {
-		return nil, fmt.Errorf("Apple Business Manager token is incomplete")
+		return nil, fmt.Errorf("the Apple Business Manager token is incomplete")
 	}
 
 	store := depTokenStore{name: organizationName, tokens: &tokens}
@@ -127,7 +127,7 @@ func fetchAssignedMacs(
 		}
 
 		if resp.MoreToFollow && (resp.Cursor == "" || resp.Cursor == cursor) {
-			return nil, fmt.Errorf("Apple Business Manager device list did not advance")
+			return nil, fmt.Errorf("the Apple Business Manager device list did not advance")
 		}
 
 		if !resp.MoreToFollow {

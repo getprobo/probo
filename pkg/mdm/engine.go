@@ -107,6 +107,7 @@ func NewEngine(ctx context.Context, cfg EngineConfig) (*Engine, error) {
 	store, err := pgsql.New(pgsql.WithDB(storageDB), pgsql.WithLogger(log.NopLogger))
 	if err != nil {
 		_ = storageDB.Close()
+
 		removeFile(caFile)
 
 		return nil, fmt.Errorf("cannot open NanoMDM storage: %w", err)
@@ -115,7 +116,9 @@ func NewEngine(ctx context.Context, cfg EngineConfig) (*Engine, error) {
 	verifier := &orgIdentityCA{pg: cfg.PG, key: cfg.Key}
 	nano := nanomdmsvc.New(store, nanomdmsvc.WithLogger(log.NopLogger))
 	checked := certauth.New(nano, store, certauth.WithLogger(log.NopLogger))
+
 	var handler http.Handler = httpmdm.CheckinAndCommandHandler(checked, log.NopLogger)
+
 	handler = httpmdm.CertVerifyMiddleware(handler, verifier, log.NopLogger)
 	handler = httpmdm.CertExtractMdmSignatureMiddleware(
 		handler,
@@ -196,6 +199,7 @@ func (v *orgIdentityCA) Verify(ctx context.Context, cert *x509.Certificate) erro
 	}
 
 	connection := &coredata.MDMConnection{}
+
 	err := v.pg.WithConn(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
@@ -290,6 +294,7 @@ func openNanoMDM(ctx context.Context, cfg PostgresConfig) (db *sql.DB, caFile st
 	}
 
 	var ready bool
+
 	err = db.QueryRowContext(
 		ctx,
 		`
@@ -352,6 +357,7 @@ func postgresDSN(cfg PostgresConfig, nanoSchema bool, caFile string) (string, er
 	query := url.Values{}
 	query.Set("sslmode", "prefer")
 	query.Set("connect_timeout", "10")
+
 	if nanoSchema {
 		query.Set("search_path", "nanomdm")
 	}

@@ -129,6 +129,7 @@ func (e *Engine) SaveConnection(
 			}
 
 			now := time.Now()
+
 			creating := errors.Is(err, coredata.ErrResourceNotFound)
 			if creating {
 				enrollmentSecret, err := rand.HexString(32)
@@ -261,6 +262,7 @@ func applyConnectionSecrets(
 	}
 
 	hasCertificate := len(connection.EncryptedAPNsCertificate) > 0
+
 	hasKey := len(connection.EncryptedAPNsPrivateKey) > 0
 	if hasCertificate != hasKey {
 		return invalidInput("APNs certificate and private key must be saved together")

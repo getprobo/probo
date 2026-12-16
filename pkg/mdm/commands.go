@@ -167,6 +167,7 @@ func (e *Engine) ConfirmCommand(
 	code string,
 ) (*CommandResult, error) {
 	command := &coredata.MDMCommand{}
+
 	var (
 		enrollmentID string
 		rawCommand   *mdm.Command
@@ -185,6 +186,7 @@ func (e *Engine) ConfirmCommand(
 			}
 
 			now := time.Now()
+
 			expired := command.ChallengeExpiresAt == nil || !now.Before(*command.ChallengeExpiresAt)
 			if expired || !challengeMatches(code, command.ChallengeHash, e.key) {
 				command.UpdatedAt = now
@@ -215,6 +217,7 @@ func (e *Engine) ConfirmCommand(
 			}
 
 			var err error
+
 			rawCommand, lockPIN, err = e.commandPlist(command)
 			if err != nil {
 				return err
@@ -234,6 +237,7 @@ func (e *Engine) ConfirmCommand(
 			command.CommandUUID = &commandUUID
 			command.State = coredata.MDMCommandStateQueued
 			command.UpdatedAt = now
+
 			if lockPIN != "" {
 				encryptedPIN, err := encryptString(lockPIN, e.key)
 				if err != nil {

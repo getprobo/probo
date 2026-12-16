@@ -595,6 +595,7 @@ func ReleaseUnenrolledSerial(
 	serialNumber string,
 ) error {
 	other := &Device{}
+
 	err := other.LoadByOrganizationAndSerial(ctx, conn, scope, organizationID, serialNumber)
 	if errors.Is(err, ErrResourceNotFound) {
 		return nil

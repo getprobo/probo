@@ -52,6 +52,7 @@ func (s *encryptedPushCerts) IsPushCertStale(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			var err error
+
 			updated, err = coredata.LoadAPNsUpdatedAtByTopic(ctx, conn, topic)
 			if err != nil {
 				return err
@@ -77,6 +78,7 @@ func (s *encryptedPushCerts) RetrievePushCert(
 		ctx,
 		func(ctx context.Context, conn pg.Querier) error {
 			var err error
+
 			material, err = coredata.LoadAPNsMaterialByTopic(ctx, conn, topic)
 			if err != nil {
 				return err

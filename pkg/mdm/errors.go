@@ -30,7 +30,7 @@ var (
 	ErrDeviceEnrollmentAmbiguous = errors.New("multiple MDM enrollments for this device")
 	ErrEmailUnverified           = errors.New("email address is not verified")
 	ErrNotMac                    = errors.New("only a Mac can be locked or erased")
-	ErrDEPTokenMissing           = errors.New("Apple Business Manager token is not configured")
+	ErrDEPTokenMissing           = errors.New("the Apple Business Manager token is not configured")
 	ErrSerialRequired            = errors.New("device serial number is required")
 	ErrDeviceRevoked             = errors.New("device is revoked")
 	ErrInvalidInput              = errors.New("invalid MDM input")
