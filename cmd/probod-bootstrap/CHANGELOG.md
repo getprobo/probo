@@ -4,6 +4,16 @@ All notable changes to `probod-bootstrap` will be documented in this file.
 
 ## Unreleased
 
+### Fixed
+
+- Built with Go 1.27.5 (up from 1.27.4) to pick up the standard-library
+  security fixes in `net/http`, `mime`, `mime/multipart`,
+  `encoding/json`, and `encoding/json/v2` (CVE-2026-97044,
+  CVE-2026-97047, CVE-2026-97048, CVE-2026-97049, and CVE-2026-97053)
+- Updated `golang.org/x/net` to v0.64.0 to fix CVE-2026-97044 (unbounded
+  Unicode hostname conversion) and CVE-2026-97047 (unbounded HTTP trailers
+  from a backend)
+
 ## [0.6.0] - 2026-12-09
 
 ### Added

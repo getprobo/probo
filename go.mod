@@ -1,6 +1,6 @@
 module go.probo.inc/probo
 
-go 1.27.4
+go 1.27.5
 
 require (
 	codeberg.org/miekg/dns v0.6.143
@@ -82,10 +82,10 @@ require (
 	go.opentelemetry.io/otel/sdk v1.47.0
 	go.opentelemetry.io/otel/trace v1.47.0
 	go.probo.inc/mcpgen v0.0.0-20261104143049-87bd74e36eca
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	golang.org/x/image v0.48.0
 	golang.org/x/mod v0.43.0
-	golang.org/x/net v0.63.0
+	golang.org/x/net v0.64.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sync v0.25.0
 	golang.org/x/sys v0.50.0
