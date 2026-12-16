@@ -4,6 +4,24 @@ All notable changes to `probod` (the server, including the bundled `@probo/conso
 
 ## Unreleased
 
+## [0.376.0] - 2026-12-16
+
+### Added
+
+- Treatment plans can be published as generated documents from the
+  console, the GraphQL API, and the MCP server. Publishing creates the
+  document on first use and adds a new version on each later publish, so
+  the plan keeps a stable document link. Each treatment plan on the
+  finding page has publish and view-document actions
+- Assets have a display name that renames an asset without discovery
+  overriding the rename. Sync fills the display name from the discovered
+  name until a person sets a different one
+
+### Changed
+
+- The asset table, asset details page, and asset form show and edit the
+  display name. The discovered name stays on the asset
+
 ### Fixed
 
 - Built with Go 1.27.5 (up from 1.27.4) to pick up the standard-library
