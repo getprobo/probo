@@ -27,6 +27,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"go.gearno.de/kit/log"
@@ -39,6 +40,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/html2pdf"
 	"go.probo.inc/probo/pkg/iam"
+	"go.probo.inc/probo/pkg/mdm"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/validator"
 )
@@ -108,6 +110,7 @@ type (
 		fileManager             *filemanager.Service
 		bucket                  string
 		baseURL                 *baseurl.BaseURL
+		mdm                     *mdm.Engine
 	}
 
 	CreateDeviceRequest struct {
@@ -152,6 +155,7 @@ type (
 		FileManager             *filemanager.Service
 		Bucket                  string
 		BaseURL                 *baseurl.BaseURL
+		MDM                     *mdm.Engine
 	}
 )
 
@@ -176,6 +180,7 @@ func NewService(
 		fileManager:             cfg.FileManager,
 		bucket:                  cfg.Bucket,
 		baseURL:                 cfg.BaseURL,
+		mdm:                     cfg.MDM,
 	}
 }
 
@@ -1093,6 +1098,24 @@ func (s *Service) RecordHeartbeat(
 			platform := req.Platform
 			osVersion := req.OSVersion
 			agentVersion := req.AgentVersion
+
+			if req.SerialNumber != nil && strings.TrimSpace(*req.SerialNumber) != "" {
+				err := coredata.ReleaseUnenrolledSerial(
+					ctx,
+					conn,
+					scope,
+					device.OrganizationID,
+					device.ID,
+					strings.TrimSpace(*req.SerialNumber),
+				)
+				if errors.Is(err, coredata.ErrResourceAlreadyExists) {
+					return ErrDeviceHardwareConflict
+				}
+
+				if err != nil {
+					return fmt.Errorf("cannot link device serial: %w", err)
+				}
+			}
 
 			device.HardwareUUID = &hardwareUUID
 			device.SerialNumber = req.SerialNumber

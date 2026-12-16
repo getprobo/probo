@@ -315,6 +315,13 @@ func (s *Server) setupRoutes() {
 	)
 
 	s.router.Mount("/api", http.StripPrefix("/api", s.apiServer))
+	if s.cfg.ITAM != nil {
+		if handler := s.cfg.ITAM.MDMHandler(); handler != nil {
+			// The organization id in the path is the frozen enrollment URL.
+			// NanoMDM's command API is not mounted here.
+			s.router.Mount("/mdm", handler)
+		}
+	}
 	s.router.Mount("/mail-actions", http.StripPrefix("/mail-actions", s.mailActionsHandler))
 
 	// The identity federation route tree is mounted at the same prefix in every

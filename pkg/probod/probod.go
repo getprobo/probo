@@ -84,6 +84,7 @@ import (
 	"go.probo.inc/probo/pkg/itam"
 	"go.probo.inc/probo/pkg/mailer"
 	"go.probo.inc/probo/pkg/mailman"
+	"go.probo.inc/probo/pkg/mdm"
 	"go.probo.inc/probo/pkg/notification"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/probot"
@@ -943,6 +944,26 @@ func (impl *Implm) Run(
 		fileManagerService,
 		impl.cfg.AWS.Bucket,
 	)
+	mdmEngine, err := mdm.NewEngine(
+		ctx,
+		mdm.EngineConfig{
+			PG:  pgClient,
+			Key: encryptionKey,
+			Postgres: mdm.PostgresConfig{
+				Addr:         impl.cfg.Pg.Addr,
+				Username:     impl.cfg.Pg.Username,
+				Password:     impl.cfg.Pg.Password,
+				Database:     impl.cfg.Pg.Database,
+				CACertBundle: impl.cfg.Pg.CACertBundle,
+			},
+			BaseURL: baseURL,
+			Logger:  l.Named("mdm"),
+		},
+	)
+	if err != nil {
+		return fmt.Errorf("cannot start MDM: %w", err)
+	}
+
 	itamService := itam.NewService(
 		pgClient,
 		iamService,
@@ -952,6 +973,7 @@ func (impl *Implm) Run(
 			FileManager:             fileManagerService,
 			Bucket:                  impl.cfg.AWS.Bucket,
 			BaseURL:                 baseURL,
+			MDM:                     mdmEngine,
 		},
 		l.Named("itam"),
 	)

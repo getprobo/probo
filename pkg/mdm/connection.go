@@ -1,0 +1,272 @@
+// Copyright (c) 2026 Probo Inc <hello@probo.com>.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+// SOFTWARE.
+
+package mdm
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	depclient "github.com/micromdm/nanodep/client"
+	"go.gearno.de/kit/pg"
+	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/crypto/cipher"
+	"go.probo.inc/probo/pkg/crypto/rand"
+	"go.probo.inc/probo/pkg/gid"
+)
+
+type (
+	SaveConnectionRequest struct {
+		OrganizationID           gid.GID
+		APNsTopic                *string
+		APNsCertificatePEM       *string
+		APNsPrivateKeyPEM        *string
+		DEPServerToken           *string
+		IdentityCACertificatePEM *string
+	}
+
+	ConnectionView struct {
+		Connection           *coredata.MDMConnection
+		CheckinURL           string
+		DEPConfigured        bool
+		APNsConfigured       bool
+		IdentityCAConfigured bool
+	}
+)
+
+func (e *Engine) SaveConnection(
+	ctx context.Context,
+	scope coredata.Scoper,
+	req SaveConnectionRequest,
+) (*ConnectionView, error) {
+	if req.APNsCertificatePEM != nil {
+		if err := validateCertificatePEM(*req.APNsCertificatePEM); err != nil {
+			return nil, fmt.Errorf("cannot save APNs certificate: %w", err)
+		}
+	}
+
+	if req.APNsPrivateKeyPEM != nil {
+		if err := validatePrivateKeyPEM(*req.APNsPrivateKeyPEM); err != nil {
+			return nil, fmt.Errorf("cannot save APNs private key: %w", err)
+		}
+	}
+
+	if req.IdentityCACertificatePEM != nil {
+		if err := validateCertificatePEM(*req.IdentityCACertificatePEM); err != nil {
+			return nil, fmt.Errorf("cannot save MDM identity CA: %w", err)
+		}
+	}
+
+	if req.DEPServerToken != nil {
+		if err := validateDEPToken(*req.DEPServerToken); err != nil {
+			return nil, err
+		}
+	}
+
+	if req.APNsTopic != nil {
+		topic := strings.TrimSpace(*req.APNsTopic)
+		if topic == "" {
+			return nil, fmt.Errorf("APNs topic is required")
+		}
+
+		req.APNsTopic = &topic
+	}
+
+	connection := &coredata.MDMConnection{}
+
+	err := e.pg.WithTx(
+		ctx,
+		func(ctx context.Context, conn pg.Tx) error {
+			err := connection.LoadByOrganizationID(ctx, conn, scope, req.OrganizationID)
+			if err != nil && !errors.Is(err, coredata.ErrResourceNotFound) {
+				return fmt.Errorf("cannot load MDM connection: %w", err)
+			}
+
+			now := time.Now()
+			creating := errors.Is(err, coredata.ErrResourceNotFound)
+			if creating {
+				enrollmentSecret, err := rand.HexString(32)
+				if err != nil {
+					return fmt.Errorf("cannot generate enrollment secret: %w", err)
+				}
+
+				apiSecret, err := rand.HexString(32)
+				if err != nil {
+					return fmt.Errorf("cannot generate NanoMDM API secret: %w", err)
+				}
+
+				encryptedEnrollment, err := encryptString(enrollmentSecret, e.key)
+				if err != nil {
+					return err
+				}
+
+				encryptedAPI, err := encryptString(apiSecret, e.key)
+				if err != nil {
+					return err
+				}
+
+				orgMagic := uuid.NewString()
+				connection = &coredata.MDMConnection{
+					ID:                        gid.New(scope.GetTenantID(), coredata.MDMConnectionEntityType),
+					TenantID:                  scope.GetTenantID(),
+					OrganizationID:            req.OrganizationID,
+					EncryptedEnrollmentSecret: encryptedEnrollment,
+					EncryptedNanoMDMAPISecret: encryptedAPI,
+					DEPOrgMagic:               &orgMagic,
+					CreatedAt:                 now,
+					UpdatedAt:                 now,
+				}
+			}
+
+			if err := applyConnectionSecrets(connection, req, e.key); err != nil {
+				return err
+			}
+
+			connection.UpdatedAt = now
+			if creating {
+				if err := connection.Insert(ctx, conn, scope); err != nil {
+					return err
+				}
+			} else if err := connection.Update(ctx, conn, scope); err != nil {
+				return err
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	if req.IdentityCACertificatePEM != nil {
+		e.identityCAs.Add(*req.IdentityCACertificatePEM)
+	}
+
+	return e.connectionView(connection)
+}
+
+func (e *Engine) GetConnection(
+	ctx context.Context,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+) (*ConnectionView, error) {
+	connection := &coredata.MDMConnection{}
+
+	err := e.pg.WithConn(
+		ctx,
+		func(ctx context.Context, conn pg.Querier) error {
+			if err := connection.LoadByOrganizationID(ctx, conn, scope, organizationID); err != nil {
+				return fmt.Errorf("cannot load MDM connection: %w", err)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return e.connectionView(connection)
+}
+
+func (e *Engine) connectionView(connection *coredata.MDMConnection) (*ConnectionView, error) {
+	checkinURL, err := CheckinURL(e.baseURL, connection.OrganizationID)
+	if err != nil {
+		return nil, err
+	}
+
+	return &ConnectionView{
+		Connection:           connection,
+		CheckinURL:           checkinURL,
+		DEPConfigured:        len(connection.EncryptedDEPServerToken) > 0,
+		APNsConfigured:       len(connection.EncryptedAPNsCertificate) > 0 && len(connection.EncryptedAPNsPrivateKey) > 0,
+		IdentityCAConfigured: len(connection.EncryptedIdentityCA) > 0,
+	}, nil
+}
+
+func applyConnectionSecrets(
+	connection *coredata.MDMConnection,
+	req SaveConnectionRequest,
+	key cipher.EncryptionKey,
+) error {
+	if req.APNsTopic != nil {
+		connection.APNsTopic = req.APNsTopic
+	}
+
+	if req.APNsCertificatePEM != nil {
+		encrypted, err := encryptString(*req.APNsCertificatePEM, key)
+		if err != nil {
+			return err
+		}
+
+		connection.EncryptedAPNsCertificate = encrypted
+	}
+
+	if req.APNsPrivateKeyPEM != nil {
+		encrypted, err := encryptString(*req.APNsPrivateKeyPEM, key)
+		if err != nil {
+			return err
+		}
+
+		connection.EncryptedAPNsPrivateKey = encrypted
+	}
+
+	if req.DEPServerToken != nil {
+		encrypted, err := encryptString(*req.DEPServerToken, key)
+		if err != nil {
+			return err
+		}
+
+		connection.EncryptedDEPServerToken = encrypted
+	}
+
+	if req.IdentityCACertificatePEM != nil {
+		encrypted, err := encryptString(*req.IdentityCACertificatePEM, key)
+		if err != nil {
+			return err
+		}
+
+		connection.EncryptedIdentityCA = encrypted
+	}
+
+	if (len(connection.EncryptedAPNsCertificate) == 0) != (len(connection.EncryptedAPNsPrivateKey) == 0) {
+		return fmt.Errorf("APNs certificate and private key must be saved together")
+	}
+
+	return nil
+}
+
+func validateDEPToken(raw string) error {
+	var tokens depclient.OAuth1Tokens
+	if err := json.Unmarshal([]byte(raw), &tokens); err != nil {
+		return fmt.Errorf("cannot parse Apple Business Manager token: %w", err)
+	}
+
+	if !tokens.Valid() {
+		return fmt.Errorf("Apple Business Manager token is incomplete")
+	}
+
+	return nil
+}

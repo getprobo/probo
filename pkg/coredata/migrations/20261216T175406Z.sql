@@ -1,0 +1,89 @@
+-- Copyright (c) 2026 Probo Inc <hello@probo.com>.
+--
+-- Permission is hereby granted, free of charge, to any person obtaining a copy
+-- of this software and associated documentation files (the "Software"), to deal
+-- in the Software without restriction, including without limitation the rights
+-- to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-- copies of the Software, and to permit persons to whom the Software is
+-- furnished to do so, subject to the following conditions:
+--
+-- The above copyright notice and this permission notice shall be included in
+-- all copies or substantial portions of the Software.
+--
+-- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-- FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-- AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-- LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-- OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-- SOFTWARE.
+
+-- One live inventory row per serial. An Apple Business Manager sync and a
+-- later probo-agent enrollment must resolve to the same device.
+CREATE UNIQUE INDEX devices_org_serial_number_idx
+    ON devices (organization_id, serial_number)
+    WHERE serial_number IS NOT NULL
+      AND serial_number != ''
+      AND state != 'REVOKED'
+      AND deleted_at IS NULL;
+
+CREATE TYPE mdm_command_kind AS ENUM (
+    'LOCK',
+    'ERASE'
+);
+
+CREATE TYPE mdm_command_state AS ENUM (
+    'AWAITING_EMAIL',
+    'QUEUED',
+    'ACKNOWLEDGED',
+    'FAILED',
+    'EXPIRED'
+);
+
+CREATE TABLE mdm_connections (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL,
+    organization_id TEXT NOT NULL UNIQUE REFERENCES organizations(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    apns_topic TEXT,
+    encrypted_apns_certificate BYTEA,
+    encrypted_apns_private_key BYTEA,
+    encrypted_dep_server_token BYTEA,
+    encrypted_enrollment_secret BYTEA,
+    encrypted_nanomdm_api_secret BYTEA,
+    encrypted_identity_ca BYTEA,
+    dep_cursor TEXT,
+    dep_profile_uuid TEXT,
+    dep_org_magic TEXT,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT mdm_connections_apns_pair_check CHECK (
+        (encrypted_apns_certificate IS NULL AND encrypted_apns_private_key IS NULL)
+        OR (encrypted_apns_certificate IS NOT NULL AND encrypted_apns_private_key IS NOT NULL)
+    )
+);
+
+CREATE TABLE mdm_commands (
+    id TEXT PRIMARY KEY,
+    tenant_id TEXT NOT NULL,
+    organization_id TEXT NOT NULL REFERENCES organizations(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    device_id TEXT NOT NULL REFERENCES devices(id) ON UPDATE CASCADE ON DELETE CASCADE,
+    kind mdm_command_kind NOT NULL,
+    state mdm_command_state NOT NULL,
+    command_uuid TEXT,
+    message TEXT,
+    encrypted_pin BYTEA,
+    challenge_hash BYTEA,
+    challenge_expires_at TIMESTAMP WITH TIME ZONE,
+    requested_by_identity_id TEXT NOT NULL,
+    created_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    updated_at TIMESTAMP WITH TIME ZONE NOT NULL,
+    CONSTRAINT mdm_commands_awaiting_email_check CHECK (
+        state != 'AWAITING_EMAIL'
+        OR (challenge_hash IS NOT NULL AND challenge_expires_at IS NOT NULL)
+    ),
+    CONSTRAINT mdm_commands_lock_pin_check CHECK (
+        kind != 'LOCK'
+        OR state NOT IN ('QUEUED', 'ACKNOWLEDGED')
+        OR encrypted_pin IS NOT NULL
+    )
+);
