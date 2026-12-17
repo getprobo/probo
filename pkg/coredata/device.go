@@ -518,6 +518,146 @@ LIMIT 1;
 	return nil
 }
 
+func (d *Device) LoadByOrganizationAndSerial(
+	ctx context.Context,
+	conn pg.Querier,
+	scope Scoper,
+	organizationID gid.GID,
+	serialNumber string,
+) error {
+	q := fmt.Sprintf(`
+SELECT
+	id,
+	tenant_id,
+	organization_id,
+	state,
+	hardware_uuid,
+	serial_number,
+	hostname,
+	platform,
+	os_version,
+	agent_version,
+	api_key_hash,
+	owner_profile_id,
+	labels,
+	enrolled_at,
+	last_seen_at,
+	revoked_at,
+	deleted_at,
+	created_at,
+	updated_at
+FROM
+	devices
+WHERE
+	%s
+	AND organization_id = @organization_id
+	AND serial_number = @serial_number
+	AND state != @revoked_state
+	AND deleted_at IS NULL
+LIMIT 1
+`, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"organization_id": organizationID,
+		"serial_number":   serialNumber,
+		"revoked_state":   DeviceStateRevoked,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	rows, err := conn.Query(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot query device by serial number: %w", err)
+	}
+
+	device, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByName[Device])
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrResourceNotFound
+		}
+
+		return fmt.Errorf("cannot collect device by serial number: %w", err)
+	}
+
+	*d = device
+
+	return nil
+}
+
+// ReleaseUnenrolledSerial frees a serial held by an Apple Business Manager
+// placeholder so the probo-agent row can keep that serial. An enrolled device
+// is left in place.
+func ReleaseUnenrolledSerial(
+	ctx context.Context,
+	conn pg.Tx,
+	scope Scoper,
+	organizationID gid.GID,
+	keepID gid.GID,
+	serialNumber string,
+) error {
+	other := &Device{}
+
+	err := other.LoadByOrganizationAndSerial(ctx, conn, scope, organizationID, serialNumber)
+	if errors.Is(err, ErrResourceNotFound) {
+		return nil
+	}
+
+	if err != nil {
+		return err
+	}
+
+	if other.ID == keepID {
+		return nil
+	}
+
+	if len(other.APIKeyHash) > 0 {
+		return ErrSerialAlreadyEnrolled
+	}
+
+	now := time.Now()
+	if err := MoveOpenCommands(ctx, conn, scope, other.ID, keepID, now); err != nil {
+		return err
+	}
+
+	q := fmt.Sprintf(`
+UPDATE devices
+SET
+    serial_number = NULL,
+    state = @revoked_state,
+    revoked_at = @now,
+    deleted_at = @now,
+    updated_at = @now
+WHERE
+    %s
+    AND id = @device_id
+    AND api_key_hash IS NULL
+    AND state = @pending_state
+    AND deleted_at IS NULL
+`, scope.SQLFragment())
+
+	args := pgx.StrictNamedArgs{
+		"device_id":     other.ID,
+		"revoked_state": DeviceStateRevoked,
+		"pending_state": DeviceStatePending,
+		"now":           now,
+	}
+	maps.Copy(args, scope.SQLArguments())
+
+	result, err := conn.Exec(ctx, q, args)
+	if err != nil {
+		return fmt.Errorf("cannot release unenrolled device serial: %w", err)
+	}
+
+	if result.RowsAffected() == 0 {
+		return ErrSerialAlreadyEnrolled
+	}
+
+	if err := DeleteSearchResource(ctx, conn, other.ID); err != nil {
+		return fmt.Errorf("cannot delete search resource: %w", err)
+	}
+
+	return nil
+}
+
 func (d Device) Insert(
 	ctx context.Context,
 	conn pg.Tx,
@@ -757,8 +897,13 @@ WHERE %s
 
 	result, err := conn.Exec(ctx, q, args)
 	if err != nil {
-		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "devices_org_hardware_uuid_idx" {
-			return ErrResourceAlreadyExists
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" {
+			switch pgErr.ConstraintName {
+			case "devices_org_hardware_uuid_idx":
+				return ErrResourceAlreadyExists
+			case "devices_org_serial_number_idx":
+				return ErrSerialAlreadyEnrolled
+			}
 		}
 
 		return fmt.Errorf("cannot activate device: %w", err)
@@ -786,6 +931,7 @@ func (d *Device) UpdateHeartbeat(
 	q := fmt.Sprintf(`
 UPDATE devices
 SET
+    serial_number = @serial_number,
     hostname = @hostname,
     os_version = @os_version,
     agent_version = @agent_version,
@@ -799,6 +945,7 @@ WHERE %s
 
 	args := pgx.StrictNamedArgs{
 		"device_id":     d.ID,
+		"serial_number": d.SerialNumber,
 		"hostname":      d.Hostname,
 		"os_version":    d.OSVersion,
 		"agent_version": d.AgentVersion,
@@ -810,6 +957,10 @@ WHERE %s
 
 	result, err := conn.Exec(ctx, q, args)
 	if err != nil {
+		if pgErr, ok := errors.AsType[*pgconn.PgError](err); ok && pgErr.Code == "23505" && pgErr.ConstraintName == "devices_org_serial_number_idx" {
+			return ErrSerialAlreadyEnrolled
+		}
+
 		return fmt.Errorf("cannot update device heartbeat: %w", err)
 	}
 

@@ -74,6 +74,7 @@ type Query {
         @goField(forceResolver: true)
     probotIdentityBindPreview(token: String!): ProbotIdentityBindPreview
         @goField(forceResolver: true)
+    mdmCommand(id: ID!): MDMCommand!
 }
 
 type Mutation

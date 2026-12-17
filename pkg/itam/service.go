@@ -27,6 +27,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 	"time"
 
 	"go.gearno.de/kit/log"
@@ -39,6 +40,7 @@ import (
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/html2pdf"
 	"go.probo.inc/probo/pkg/iam"
+	"go.probo.inc/probo/pkg/mdm"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/validator"
 )
@@ -47,6 +49,10 @@ var (
 	// ErrDeviceRevoked is returned when the authenticated device has
 	// been revoked.
 	ErrDeviceRevoked = errors.New("device is revoked")
+
+	// ErrDeviceSerialConflict is returned when a heartbeat serial is already
+	// enrolled on another device.
+	ErrDeviceSerialConflict = errors.New("device serial number already enrolled")
 
 	// ErrDeviceHardwareConflict is returned when activation would
 	// duplicate an existing (organization_id, hardware_uuid) pair.
@@ -108,6 +114,7 @@ type (
 		fileManager             *filemanager.Service
 		bucket                  string
 		baseURL                 *baseurl.BaseURL
+		mdm                     *mdm.Engine
 	}
 
 	CreateDeviceRequest struct {
@@ -152,6 +159,7 @@ type (
 		FileManager             *filemanager.Service
 		Bucket                  string
 		BaseURL                 *baseurl.BaseURL
+		MDM                     *mdm.Engine
 	}
 )
 
@@ -176,6 +184,7 @@ func NewService(
 		fileManager:             cfg.FileManager,
 		bucket:                  cfg.Bucket,
 		baseURL:                 cfg.BaseURL,
+		mdm:                     cfg.MDM,
 	}
 }
 
@@ -1094,8 +1103,32 @@ func (s *Service) RecordHeartbeat(
 			osVersion := req.OSVersion
 			agentVersion := req.AgentVersion
 
+			if req.SerialNumber != nil {
+				serialNumber := strings.TrimSpace(*req.SerialNumber)
+				if serialNumber != "" {
+					if req.Platform == coredata.DevicePlatformDarwin {
+						err := coredata.ReleaseUnenrolledSerial(
+							ctx,
+							conn,
+							scope,
+							device.OrganizationID,
+							device.ID,
+							serialNumber,
+						)
+						if errors.Is(err, coredata.ErrSerialAlreadyEnrolled) {
+							return ErrDeviceSerialConflict
+						}
+
+						if err != nil {
+							return fmt.Errorf("cannot link device serial: %w", err)
+						}
+					}
+
+					device.SerialNumber = &serialNumber
+				}
+			}
+
 			device.HardwareUUID = &hardwareUUID
-			device.SerialNumber = req.SerialNumber
 			device.Hostname = &hostname
 			device.Platform = &platform
 			device.OSVersion = &osVersion
@@ -1104,6 +1137,10 @@ func (s *Service) RecordHeartbeat(
 			switch device.State {
 			case coredata.DeviceStatePending:
 				if err := device.Activate(ctx, conn, scope); err != nil {
+					if errors.Is(err, coredata.ErrSerialAlreadyEnrolled) {
+						return ErrDeviceSerialConflict
+					}
+
 					if errors.Is(err, coredata.ErrResourceAlreadyExists) {
 						return ErrDeviceHardwareConflict
 					}
@@ -1116,6 +1153,10 @@ func (s *Service) RecordHeartbeat(
 				}
 			case coredata.DeviceStateActive:
 				if err := device.UpdateHeartbeat(ctx, conn, scope); err != nil {
+					if errors.Is(err, coredata.ErrSerialAlreadyEnrolled) {
+						return ErrDeviceSerialConflict
+					}
+
 					if errors.Is(err, coredata.ErrResourceNotFound) {
 						return ErrDeviceRevoked
 					}
@@ -1145,7 +1186,7 @@ func (s *Service) RecordHeartbeat(
 		},
 	)
 	if err != nil {
-		if errors.Is(err, ErrDeviceHardwareConflict) {
+		if errors.Is(err, ErrDeviceHardwareConflict) || errors.Is(err, ErrDeviceSerialConflict) {
 			if cleanErr := s.discardPendingHardwareConflict(ctx, scope, deviceID); cleanErr != nil {
 				return nil, fmt.Errorf("cannot discard pending device after hardware conflict: %w", cleanErr)
 			}

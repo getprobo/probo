@@ -91,10 +91,25 @@ var PortalDeviceListPolicy = policy.NewPolicy(
 		When(organizationCondition, ownerCondition),
 ).WithDescription("List own devices from the employee portal and read their posture checks")
 
+// OwnerCommandPolicy lets an organization owner configure Apple MDM and
+// order a lock or erase. Administrators keep inventory access and do not
+// receive these actions. A second person does not have to approve.
+var OwnerCommandPolicy = policy.NewPolicy(
+	"itam:mdm-owner",
+	"ITAM MDM Owner",
+	policy.Allow(
+		ActionMDMConfigure,
+		ActionMDMSync,
+		ActionMDMCommandGet,
+		ActionDeviceLock,
+		ActionDeviceErase,
+	).WithSID("itam-mdm-owner").When(organizationCondition),
+).WithDescription("Organization owner configures MDM and orders Mac lock or erase")
+
 // ITAMPolicySet returns the PolicySet for the ITAM service.
 func ITAMPolicySet() *iam.PolicySet {
 	return iam.NewPolicySet().
-		AddRolePolicy("OWNER", FullAccessPolicy).
+		AddRolePolicy("OWNER", FullAccessPolicy, OwnerCommandPolicy).
 		AddRolePolicy("ADMIN", FullAccessPolicy).
 		AddRolePolicy("VIEWER", ViewerPolicy).
 		AddRolePolicy("EMPLOYEE", EmployeePolicy).

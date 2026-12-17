@@ -34,6 +34,14 @@ const (
 	ActionDeviceDelete       = "itam:device:delete"
 	ActionDeviceAssignOwner  = "itam:device:assign"
 	ActionDeviceDownload     = "itam:device:download"
+	ActionDeviceLock         = "itam:device:lock"
+	ActionDeviceErase        = "itam:device:erase"
+
+	// MDM connection and command actions. Lock and erase are not revoke
+	// or delete: those only change the Probo row.
+	ActionMDMConfigure  = "itam:mdm-connection:configure"
+	ActionMDMSync       = "itam:mdm-connection:sync"
+	ActionMDMCommandGet = "itam:mdm-command:get"
 
 	// DevicePosture actions
 	ActionDevicePostureList = "itam:device-posture:list"

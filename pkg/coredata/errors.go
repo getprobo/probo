@@ -27,6 +27,7 @@ import (
 var (
 	ErrResourceNotFound          = errors.New("resource not found")
 	ErrResourceAlreadyExists     = errors.New("resource already exists")
+	ErrSerialAlreadyEnrolled     = errors.New("serial number already enrolled")
 	ErrResourceInUse             = errors.New("resource is in use")
 	ErrNoDocumentPDFJobAvailable = errors.New("no document PDF job available")
 	ErrProcessingLeaseLost       = errors.New("processing lease lost")

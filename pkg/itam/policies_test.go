@@ -195,3 +195,46 @@ func TestITAMPolicySet_CompliancePortalRolesCanListEmployeeDevices(t *testing.T)
 		})
 	}
 }
+
+func TestITAMPolicySet_OnlyOwnerCanLockOrErase(t *testing.T) {
+	t.Parallel()
+
+	organizationID := gid.New(gid.NewTenantID(), 1)
+	otherOrganizationID := gid.New(gid.NewTenantID(), 1)
+	evaluator := policy.NewEvaluator()
+	set := itam.ITAMPolicySet()
+
+	actions := []string{
+		itam.ActionDeviceLock,
+		itam.ActionDeviceErase,
+		itam.ActionMDMConfigure,
+		itam.ActionMDMSync,
+		itam.ActionMDMCommandGet,
+	}
+
+	for _, action := range actions {
+		t.Run(action, func(t *testing.T) {
+			t.Parallel()
+
+			request := func(resource gid.GID) policy.AuthorizationRequest {
+				return policy.AuthorizationRequest{
+					Principal: organizationID,
+					Resource:  resource,
+					Action:    action,
+					ConditionContext: policy.ConditionContext{
+						Principal: map[string]string{
+							"organization_id": organizationID.String(),
+						},
+						Resource: map[string]string{
+							"organization_id": resource.String(),
+						},
+					},
+				}
+			}
+
+			assert.True(t, evaluator.Evaluate(request(organizationID), set.RolePolicies["OWNER"]).IsAllowed())
+			assert.False(t, evaluator.Evaluate(request(organizationID), set.RolePolicies["ADMIN"]).IsAllowed())
+			assert.False(t, evaluator.Evaluate(request(otherOrganizationID), set.RolePolicies["OWNER"]).IsAllowed())
+		})
+	}
+}

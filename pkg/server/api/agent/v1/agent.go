@@ -146,6 +146,11 @@ func (h *Handler) handleHeartbeat(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		if errors.Is(err, itam.ErrDeviceSerialConflict) {
+			jsonx.RenderConflict(w, itam.ErrDeviceSerialConflict)
+			return
+		}
+
 		h.logger.ErrorCtx(r.Context(), "cannot record heartbeat", log.Error(err))
 		jsonx.RenderInternalServerError(w)
 
