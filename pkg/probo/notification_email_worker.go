@@ -383,7 +383,7 @@ func (h *notificationEmailHandler) processReminder(
 
 	switch first.Type {
 	case coredata.NotificationTypeDocumentSignatureRequested:
-		return h.service.Documents.sendNotification(
+		return h.sendNotification(
 			ctx,
 			tx,
 			scope,
@@ -394,7 +394,7 @@ func (h *notificationEmailHandler) processReminder(
 			h.mailer,
 		)
 	case coredata.NotificationTypeDocumentApprovalRequested:
-		return h.service.Documents.sendNotification(
+		return h.sendNotification(
 			ctx,
 			tx,
 			scope,
@@ -887,7 +887,7 @@ const (
 	notificationKindApproval notificationKind = "approval"
 )
 
-func (s *DocumentService) sendNotification(
+func (h *notificationEmailHandler) sendNotification(
 	ctx context.Context,
 	tx pg.Tx,
 	scope coredata.Scoper,
@@ -985,7 +985,7 @@ func (s *DocumentService) sendNotification(
 	mainURL := links[len(documents)]
 	settingsURL := links[len(documents)+1]
 
-	email, err := s.renderNotificationEmail(ctx, kind, recipient, organization.Name, mainURL, documents, settingsURL)
+	email, err := h.renderNotificationEmail(ctx, kind, recipient, organization.Name, mainURL, documents, settingsURL)
 	if err != nil {
 		return fmt.Errorf("cannot render notification email: %w", err)
 	}
@@ -997,7 +997,7 @@ func (s *DocumentService) sendNotification(
 	return nil
 }
 
-func (s *DocumentService) renderNotificationEmail(
+func (h *notificationEmailHandler) renderNotificationEmail(
 	ctx context.Context,
 	kind notificationKind,
 	recipient *coredata.MembershipProfile,
@@ -1006,7 +1006,7 @@ func (s *DocumentService) renderNotificationEmail(
 	documents []emails.DocumentSummary,
 	settingsURL string,
 ) (*coredata.Email, error) {
-	emailPresenter := emails.NewPresenter(s.svc.baseURL, recipient.FullName)
+	emailPresenter := emails.NewPresenter(h.service.baseURL, recipient.FullName)
 
 	var (
 		subject  string

@@ -38,6 +38,7 @@ import (
 	cloudgcp "go.probo.inc/probo/pkg/cloud/gcp"
 	"go.probo.inc/probo/pkg/complianceportal/management"
 	"go.probo.inc/probo/pkg/cookiebanner"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/filemanager"
 	"go.probo.inc/probo/pkg/gid"
@@ -73,6 +74,7 @@ func NewMux(
 	riskManagementSvc *riskmanagement.Service,
 	itamSvc *itam.Service,
 	taskSvc *task.Service,
+	documentSvc *document.Service,
 	mailmanSvc *mailman.Service,
 	fileManagerSvc *filemanager.Service,
 	baseURL *baseurl.BaseURL,
@@ -103,6 +105,7 @@ func NewMux(
 		riskManagement:        riskManagementSvc,
 		itamSvc:               itamSvc,
 		task:                  taskSvc,
+		document:              documentSvc,
 		mailman:               mailmanSvc,
 		logger:                logger,
 		fileManager:           fileManagerSvc,

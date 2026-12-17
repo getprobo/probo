@@ -11,8 +11,8 @@ import (
 
 	"go.gearno.de/x/ref"
 	"go.probo.inc/probo/pkg/coredata"
+	"go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/page"
-	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/server/api/authn"
 	"go.probo.inc/probo/pkg/server/api/console/v1/dataloader"
 	"go.probo.inc/probo/pkg/server/api/console/v1/schema"
@@ -21,12 +21,12 @@ import (
 
 // Thread is the resolver for the thread field.
 func (r *documentCommentResolver) Thread(ctx context.Context, obj *types.DocumentComment) (*types.DocumentCommentThread, error) {
-	scope, err := r.authorize(ctx, obj.Thread.ID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.Thread.ID, document.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
-	thread, err := r.probo.Documents.GetCommentThread(ctx, scope, obj.Thread.ID)
+	thread, err := r.document.GetCommentThread(ctx, scope, obj.Thread.ID)
 	if err != nil {
 		return nil, r.documentReviewError(ctx, "cannot get document comment thread", err)
 	}
@@ -46,12 +46,12 @@ func (r *documentCommentResolver) Permission(ctx context.Context, obj *types.Doc
 
 // TotalCount is the resolver for the totalCount field.
 func (r *documentCommentConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentCommentConnection) (*int, error) {
-	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ParentID, document.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
-	count, err := r.probo.Documents.CountComments(ctx, scope, obj.ParentID)
+	count, err := r.document.CountComments(ctx, scope, obj.ParentID)
 	if err != nil {
 		return nil, r.documentReviewError(ctx, "cannot count document comments", err)
 	}
@@ -70,7 +70,7 @@ func (r *documentCommentThreadResolver) Suggestion(ctx context.Context, obj *typ
 		return nil, nil
 	}
 
-	if _, err := r.authorize(ctx, obj.Suggestion.ID, probo.ActionDocumentGet); err != nil {
+	if _, err := r.authorize(ctx, obj.Suggestion.ID, document.ActionDocumentGet); err != nil {
 		return nil, err
 	}
 
@@ -105,14 +105,14 @@ func (r *documentCommentThreadResolver) Comments(ctx context.Context, obj *types
 	}
 
 	if after != nil || before != nil || last != nil || orderBy != nil {
-		scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet)
+		scope, err := r.authorize(ctx, obj.ID, document.ActionDocumentGet)
 		if err != nil {
 			return nil, err
 		}
 
 		cursor := types.NewCursor(first, after, last, before, pageOrderBy)
 
-		comments, err := r.probo.Documents.ListComments(ctx, scope, obj.ID, cursor)
+		comments, err := r.document.ListComments(ctx, scope, obj.ID, cursor)
 		if err != nil {
 			return nil, r.documentReviewError(ctx, "cannot list document comments", err)
 		}
@@ -121,7 +121,7 @@ func (r *documentCommentThreadResolver) Comments(ctx context.Context, obj *types
 	}
 
 	if obj.Document != nil {
-		if _, err := r.authorize(ctx, obj.Document.ID, probo.ActionDocumentGet); err != nil {
+		if _, err := r.authorize(ctx, obj.Document.ID, document.ActionDocumentGet); err != nil {
 			return nil, err
 		}
 	}
@@ -156,12 +156,12 @@ func (r *documentCommentThreadResolver) Permission(ctx context.Context, obj *typ
 
 // TotalCount is the resolver for the totalCount field.
 func (r *documentCommentThreadConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentCommentThreadConnection) (*int, error) {
-	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ParentID, document.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
-	count, err := r.probo.Documents.CountCommentThreads(ctx, scope, obj.ParentID, obj.Filter)
+	count, err := r.document.CountCommentThreads(ctx, scope, obj.ParentID, obj.Filter)
 	if err != nil {
 		return nil, r.documentReviewError(ctx, "cannot count document comment threads", err)
 	}
@@ -181,7 +181,7 @@ func (r *documentSuggestionResolver) Author(ctx context.Context, obj *types.Docu
 
 // Thread is the resolver for the thread field.
 func (r *documentSuggestionResolver) Thread(ctx context.Context, obj *types.DocumentSuggestion) (*types.DocumentCommentThread, error) {
-	if _, err := r.authorize(ctx, obj.ID, probo.ActionDocumentGet); err != nil {
+	if _, err := r.authorize(ctx, obj.ID, document.ActionDocumentGet); err != nil {
 		return nil, err
 	}
 
@@ -209,12 +209,12 @@ func (r *documentSuggestionResolver) Permission(ctx context.Context, obj *types.
 
 // TotalCount is the resolver for the totalCount field.
 func (r *documentSuggestionConnectionResolver) TotalCount(ctx context.Context, obj *types.DocumentSuggestionConnection) (*int, error) {
-	scope, err := r.authorize(ctx, obj.ParentID, probo.ActionDocumentGet)
+	scope, err := r.authorize(ctx, obj.ParentID, document.ActionDocumentGet)
 	if err != nil {
 		return nil, err
 	}
 
-	count, err := r.probo.Documents.CountSuggestions(ctx, scope, obj.ParentID, obj.Filter)
+	count, err := r.document.CountSuggestions(ctx, scope, obj.ParentID, obj.Filter)
 	if err != nil {
 		return nil, r.documentReviewError(ctx, "cannot count document suggestions", err)
 	}
@@ -224,7 +224,7 @@ func (r *documentSuggestionConnectionResolver) TotalCount(ctx context.Context, o
 
 // CreateDocumentCommentThread is the resolver for the createDocumentCommentThread field.
 func (r *mutationResolver) CreateDocumentCommentThread(ctx context.Context, input types.CreateDocumentCommentThreadInput) (*types.CreateDocumentCommentThreadPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentID, probo.ActionDocumentComment)
+	scope, err := r.authorize(ctx, input.DocumentID, document.ActionDocumentComment)
 	if err != nil {
 		return nil, err
 	}
@@ -236,10 +236,10 @@ func (r *mutationResolver) CreateDocumentCommentThread(ctx context.Context, inpu
 		occurrence = *input.QuoteOccurrence
 	}
 
-	thread, _, err := r.probo.Documents.CreateCommentThread(
+	thread, _, err := r.document.CreateCommentThread(
 		ctx,
 		scope,
-		probo.CreateDocumentCommentThreadRequest{
+		document.CreateDocumentCommentThreadRequest{
 			DocumentID:      input.DocumentID,
 			IdentityID:      identity.ID,
 			Content:         input.Content,
@@ -261,17 +261,17 @@ func (r *mutationResolver) CreateDocumentCommentThread(ctx context.Context, inpu
 
 // CreateDocumentComment is the resolver for the createDocumentComment field.
 func (r *mutationResolver) CreateDocumentComment(ctx context.Context, input types.CreateDocumentCommentInput) (*types.CreateDocumentCommentPayload, error) {
-	scope, err := r.authorize(ctx, input.ThreadID, probo.ActionDocumentComment)
+	scope, err := r.authorize(ctx, input.ThreadID, document.ActionDocumentComment)
 	if err != nil {
 		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	comment, err := r.probo.Documents.CreateComment(
+	comment, err := r.document.CreateComment(
 		ctx,
 		scope,
-		probo.CreateDocumentCommentRequest{
+		document.CreateDocumentCommentRequest{
 			ThreadID:   input.ThreadID,
 			IdentityID: identity.ID,
 			Content:    input.Content,
@@ -288,17 +288,17 @@ func (r *mutationResolver) CreateDocumentComment(ctx context.Context, input type
 
 // UpdateDocumentComment is the resolver for the updateDocumentComment field.
 func (r *mutationResolver) UpdateDocumentComment(ctx context.Context, input types.UpdateDocumentCommentInput) (*types.UpdateDocumentCommentPayload, error) {
-	scope, err := r.authorize(ctx, input.CommentID, probo.ActionDocumentCommentUpdate)
+	scope, err := r.authorize(ctx, input.CommentID, document.ActionDocumentCommentUpdate)
 	if err != nil {
 		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	comment, err := r.probo.Documents.UpdateComment(
+	comment, err := r.document.UpdateComment(
 		ctx,
 		scope,
-		probo.UpdateDocumentCommentRequest{
+		document.UpdateDocumentCommentRequest{
 			CommentID:  input.CommentID,
 			IdentityID: identity.ID,
 			Content:    input.Content,
@@ -315,14 +315,14 @@ func (r *mutationResolver) UpdateDocumentComment(ctx context.Context, input type
 
 // DeleteDocumentComment is the resolver for the deleteDocumentComment field.
 func (r *mutationResolver) DeleteDocumentComment(ctx context.Context, input types.DeleteDocumentCommentInput) (*types.DeleteDocumentCommentPayload, error) {
-	scope, err := r.authorize(ctx, input.CommentID, probo.ActionDocumentCommentDelete)
+	scope, err := r.authorize(ctx, input.CommentID, document.ActionDocumentCommentDelete)
 	if err != nil {
 		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	deletedThreadID, err := r.probo.Documents.DeleteComment(ctx, scope, input.CommentID, identity.ID)
+	deletedThreadID, err := r.document.DeleteComment(ctx, scope, input.CommentID, identity.ID)
 	if err != nil {
 		return nil, r.documentReviewError(ctx, "cannot delete document comment", err)
 	}
@@ -352,7 +352,7 @@ func (r *mutationResolver) ReopenDocumentCommentThread(ctx context.Context, inpu
 
 // StartDocumentSuggestion is the resolver for the startDocumentSuggestion field.
 func (r *mutationResolver) StartDocumentSuggestion(ctx context.Context, input types.StartDocumentSuggestionInput) (*types.StartDocumentSuggestionPayload, error) {
-	scope, err := r.authorize(ctx, input.DocumentID, probo.ActionDocumentSuggest)
+	scope, err := r.authorize(ctx, input.DocumentID, document.ActionDocumentSuggest)
 	if err != nil {
 		return nil, err
 	}
@@ -360,7 +360,7 @@ func (r *mutationResolver) StartDocumentSuggestion(ctx context.Context, input ty
 	identity := authn.IdentityFromContext(ctx)
 
 	if input.Comment != nil && strings.TrimSpace(*input.Comment) != "" {
-		if _, err := r.authorize(ctx, input.DocumentID, probo.ActionDocumentComment); err != nil {
+		if _, err := r.authorize(ctx, input.DocumentID, document.ActionDocumentComment); err != nil {
 			return nil, err
 		}
 	}
@@ -380,10 +380,10 @@ func (r *mutationResolver) StartDocumentSuggestion(ctx context.Context, input ty
 		quote = *input.Quote
 	}
 
-	suggestion, err := r.probo.Documents.SuggestChange(
+	suggestion, err := r.document.SuggestChange(
 		ctx,
 		scope,
-		probo.SuggestDocumentChangeRequest{
+		document.SuggestDocumentChangeRequest{
 			DocumentID:  input.DocumentID,
 			IdentityID:  identity.ID,
 			Quote:       quote,
@@ -403,7 +403,7 @@ func (r *mutationResolver) StartDocumentSuggestion(ctx context.Context, input ty
 
 // AddDocumentSuggestionChange is the resolver for the addDocumentSuggestionChange field.
 func (r *mutationResolver) AddDocumentSuggestionChange(ctx context.Context, input types.AddDocumentSuggestionChangeInput) (*types.AddDocumentSuggestionChangePayload, error) {
-	scope, err := r.authorize(ctx, input.SuggestionID, probo.ActionDocumentSuggest)
+	scope, err := r.authorize(ctx, input.SuggestionID, document.ActionDocumentSuggest)
 	if err != nil {
 		return nil, err
 	}
@@ -415,10 +415,10 @@ func (r *mutationResolver) AddDocumentSuggestionChange(ctx context.Context, inpu
 		occurrence = *input.QuoteOccurrence
 	}
 
-	suggestion, err := r.probo.Documents.AddSuggestionChange(
+	suggestion, err := r.document.AddSuggestionChange(
 		ctx,
 		scope,
-		probo.AddDocumentSuggestionChangeRequest{
+		document.AddDocumentSuggestionChangeRequest{
 			SuggestionID: input.SuggestionID,
 			IdentityID:   identity.ID,
 			Quote:        input.Quote,
@@ -437,7 +437,7 @@ func (r *mutationResolver) AddDocumentSuggestionChange(ctx context.Context, inpu
 
 // AddDocumentSuggestionTableChange is the resolver for the addDocumentSuggestionTableChange field.
 func (r *mutationResolver) AddDocumentSuggestionTableChange(ctx context.Context, input types.AddDocumentSuggestionTableChangeInput) (*types.AddDocumentSuggestionTableChangePayload, error) {
-	scope, err := r.authorize(ctx, input.SuggestionID, probo.ActionDocumentSuggest)
+	scope, err := r.authorize(ctx, input.SuggestionID, document.ActionDocumentSuggest)
 	if err != nil {
 		return nil, err
 	}
@@ -449,10 +449,10 @@ func (r *mutationResolver) AddDocumentSuggestionTableChange(ctx context.Context,
 		occurrence = *input.QuoteOccurrence
 	}
 
-	suggestion, err := r.probo.Documents.AddSuggestionTableChange(
+	suggestion, err := r.document.AddSuggestionTableChange(
 		ctx,
 		scope,
-		probo.AddDocumentSuggestionTableChangeRequest{
+		document.AddDocumentSuggestionTableChangeRequest{
 			SuggestionID: input.SuggestionID,
 			IdentityID:   identity.ID,
 			Operation:    input.Operation,
@@ -475,7 +475,7 @@ func (r *mutationResolver) AddDocumentSuggestionTableChange(ctx context.Context,
 
 // AddDocumentSuggestionFormatChange is the resolver for the addDocumentSuggestionFormatChange field.
 func (r *mutationResolver) AddDocumentSuggestionFormatChange(ctx context.Context, input types.AddDocumentSuggestionFormatChangeInput) (*types.AddDocumentSuggestionFormatChangePayload, error) {
-	scope, err := r.authorize(ctx, input.SuggestionID, probo.ActionDocumentSuggest)
+	scope, err := r.authorize(ctx, input.SuggestionID, document.ActionDocumentSuggest)
 	if err != nil {
 		return nil, err
 	}
@@ -492,10 +492,10 @@ func (r *mutationResolver) AddDocumentSuggestionFormatChange(ctx context.Context
 		href = *input.Href
 	}
 
-	suggestion, err := r.probo.Documents.AddSuggestionFormatChange(
+	suggestion, err := r.document.AddSuggestionFormatChange(
 		ctx,
 		scope,
-		probo.AddDocumentSuggestionFormatChangeRequest{
+		document.AddDocumentSuggestionFormatChangeRequest{
 			SuggestionID: input.SuggestionID,
 			IdentityID:   identity.ID,
 			Mark:         input.Mark,
@@ -521,10 +521,10 @@ func (r *mutationResolver) ChangeDocumentText(ctx context.Context, input types.C
 		return nil, err
 	}
 
-	result, err := r.probo.Documents.ChangeText(
+	result, err := r.document.ChangeText(
 		ctx,
 		scope,
-		probo.ChangeDocumentTextRequest{
+		document.ChangeDocumentTextRequest{
 			Mode:         input.Mode,
 			DocumentID:   ref.UnrefOrZero(input.DocumentID),
 			SuggestionID: ref.UnrefOrZero(input.SuggestionID),
@@ -548,10 +548,10 @@ func (r *mutationResolver) ChangeDocumentFormat(ctx context.Context, input types
 		return nil, err
 	}
 
-	result, err := r.probo.Documents.ChangeFormat(
+	result, err := r.document.ChangeFormat(
 		ctx,
 		scope,
-		probo.ChangeDocumentFormatRequest{
+		document.ChangeDocumentFormatRequest{
 			Mode:         input.Mode,
 			DocumentID:   ref.UnrefOrZero(input.DocumentID),
 			SuggestionID: ref.UnrefOrZero(input.SuggestionID),
@@ -577,10 +577,10 @@ func (r *mutationResolver) ChangeDocumentTable(ctx context.Context, input types.
 		return nil, err
 	}
 
-	result, err := r.probo.Documents.ChangeTable(
+	result, err := r.document.ChangeTable(
 		ctx,
 		scope,
-		probo.ChangeDocumentTableRequest{
+		document.ChangeDocumentTableRequest{
 			Mode:         input.Mode,
 			DocumentID:   ref.UnrefOrZero(input.DocumentID),
 			SuggestionID: ref.UnrefOrZero(input.SuggestionID),
@@ -608,10 +608,10 @@ func (r *mutationResolver) ChangeDocumentBlock(ctx context.Context, input types.
 		return nil, err
 	}
 
-	result, err := r.probo.Documents.ChangeBlock(
+	result, err := r.document.ChangeBlock(
 		ctx,
 		scope,
-		probo.ChangeDocumentBlockRequest{
+		document.ChangeDocumentBlockRequest{
 			Mode:         input.Mode,
 			DocumentID:   ref.UnrefOrZero(input.DocumentID),
 			SuggestionID: ref.UnrefOrZero(input.SuggestionID),
@@ -642,17 +642,17 @@ func (r *mutationResolver) ChangeDocumentBlock(ctx context.Context, input types.
 
 // AcceptDocumentSuggestion is the resolver for the acceptDocumentSuggestion field.
 func (r *mutationResolver) AcceptDocumentSuggestion(ctx context.Context, input types.AcceptDocumentSuggestionInput) (*types.AcceptDocumentSuggestionPayload, error) {
-	scope, err := r.authorize(ctx, input.SuggestionID, probo.ActionDocumentSuggestAccept)
+	scope, err := r.authorize(ctx, input.SuggestionID, document.ActionDocumentSuggestAccept)
 	if err != nil {
 		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	suggestion, err := r.probo.Documents.DecideSuggestion(
+	suggestion, err := r.document.DecideSuggestion(
 		ctx,
 		scope,
-		probo.DecideDocumentSuggestionRequest{
+		document.DecideDocumentSuggestionRequest{
 			SuggestionID: input.SuggestionID,
 			IdentityID:   identity.ID,
 			Accept:       true,
@@ -669,17 +669,17 @@ func (r *mutationResolver) AcceptDocumentSuggestion(ctx context.Context, input t
 
 // RejectDocumentSuggestion is the resolver for the rejectDocumentSuggestion field.
 func (r *mutationResolver) RejectDocumentSuggestion(ctx context.Context, input types.RejectDocumentSuggestionInput) (*types.RejectDocumentSuggestionPayload, error) {
-	scope, err := r.authorize(ctx, input.SuggestionID, probo.ActionDocumentSuggestReject)
+	scope, err := r.authorize(ctx, input.SuggestionID, document.ActionDocumentSuggestReject)
 	if err != nil {
 		return nil, err
 	}
 
 	identity := authn.IdentityFromContext(ctx)
 
-	suggestion, err := r.probo.Documents.DecideSuggestion(
+	suggestion, err := r.document.DecideSuggestion(
 		ctx,
 		scope,
-		probo.DecideDocumentSuggestionRequest{
+		document.DecideDocumentSuggestionRequest{
 			SuggestionID: input.SuggestionID,
 			IdentityID:   identity.ID,
 			Accept:       false,

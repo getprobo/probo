@@ -618,11 +618,11 @@ input RejectDocumentSuggestionInput {
 }
 
 enum DocumentChangeMode
-    @goModel(model: "go.probo.inc/probo/pkg/probo.DocumentChangeMode") {
+    @goModel(model: "go.probo.inc/probo/pkg/document.DocumentChangeMode") {
     APPLY
-        @goEnum(value: "go.probo.inc/probo/pkg/probo.DocumentChangeModeApply")
+        @goEnum(value: "go.probo.inc/probo/pkg/document.DocumentChangeModeApply")
     SUGGEST
-        @goEnum(value: "go.probo.inc/probo/pkg/probo.DocumentChangeModeSuggest")
+        @goEnum(value: "go.probo.inc/probo/pkg/document.DocumentChangeModeSuggest")
 }
 
 enum DocumentBlockOperation

@@ -18,7 +18,7 @@
 // OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 // SOFTWARE.
 
-package probo
+package document
 
 import (
 	"context"
@@ -38,7 +38,7 @@ type documentPDFHandler struct {
 	logger  *log.Logger
 }
 
-func NewDocumentPDFWorker(
+func NewPDFWorker(
 	service *Service,
 	logger *log.Logger,
 	opts ...worker.Option,
@@ -78,7 +78,7 @@ func (h *documentPDFHandler) Claim(ctx context.Context) (coredata.DocumentVersio
 func (h *documentPDFHandler) Process(ctx context.Context, version coredata.DocumentVersion) error {
 	scope := coredata.NewScope(version.ID.TenantID(), gid.Nil)
 
-	if err := h.service.Documents.generateAndUploadPublicationPDF(ctx, scope, &version); err != nil {
+	if err := h.service.generateAndUploadPublicationPDF(ctx, scope, &version); err != nil {
 		h.logger.ErrorCtx(
 			ctx,
 			"document pdf worker failure",

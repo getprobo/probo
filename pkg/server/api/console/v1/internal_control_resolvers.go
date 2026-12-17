@@ -13,6 +13,7 @@ import (
 
 	"go.gearno.de/kit/log"
 	"go.probo.inc/probo/pkg/coredata"
+	documentpkg "go.probo.inc/probo/pkg/document"
 	"go.probo.inc/probo/pkg/page"
 	"go.probo.inc/probo/pkg/probo"
 	"go.probo.inc/probo/pkg/riskmanagement"
@@ -185,7 +186,7 @@ func (r *internalControlResolver) Controls(ctx context.Context, obj *types.Inter
 
 // Documents is the resolver for the documents field.
 func (r *internalControlResolver) Documents(ctx context.Context, obj *types.InternalControl, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.DocumentOrderBy, filter *types.DocumentFilter) (*types.DocumentConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, probo.ActionDocumentList)
+	scope, err := r.authorize(ctx, obj.ID, documentpkg.ActionDocumentList)
 	if err != nil {
 		return nil, err
 	}
@@ -212,7 +213,7 @@ func (r *internalControlResolver) Documents(ctx context.Context, obj *types.Inte
 			WithClassifications(filter.Classifications)
 	}
 
-	pg, err := r.probo.Documents.ListForInternalControlID(ctx, scope, obj.ID, cursor, documentFilter)
+	pg, err := r.document.ListForInternalControlID(ctx, scope, obj.ID, cursor, documentFilter)
 	if err != nil {
 		r.logger.ErrorCtx(ctx, "cannot list documents", log.Error(err))
 		return nil, gqlx.Internal(ctx)

@@ -70,6 +70,7 @@ import (
 	"go.probo.inc/probo/pkg/crypto/jose"
 	"go.probo.inc/probo/pkg/crypto/keys"
 	"go.probo.inc/probo/pkg/crypto/passwdhash"
+	"go.probo.inc/probo/pkg/document"
 	employeeportalmgmt "go.probo.inc/probo/pkg/employeeportal/management"
 	"go.probo.inc/probo/pkg/esign"
 	"go.probo.inc/probo/pkg/evidencedescriber"
@@ -659,7 +660,8 @@ func (impl *Implm) Run(
 		Register(tag.OAuth2ScopeMappings).
 		Register(itam.OAuth2ScopeMappings).
 		Register(riskmanagement.OAuth2ScopeMappings).
-		Register(task.OAuth2ScopeMappings)
+		Register(task.OAuth2ScopeMappings).
+		Register(document.OAuth2ScopeMappings)
 
 	var acmeService *certmanager.ACMEService
 
@@ -853,6 +855,18 @@ func (impl *Implm) Run(
 		l.Named("collaboration"),
 	)
 
+	documentService := document.NewService(
+		pgClient,
+		s3Client,
+		impl.cfg.AWS.Bucket,
+		baseURL.String(),
+		fileManagerService,
+		esignService,
+		collaborationService,
+		html2pdfConverter,
+		l.Named("document"),
+	)
+
 	proboService, err := probo.NewService(
 		ctx,
 		encryptionKey,
@@ -874,6 +888,7 @@ func (impl *Implm) Run(
 		collaborationService,
 		connectorsService,
 		defaultConnectorRegistry,
+		documentService,
 	)
 	if err != nil {
 		return fmt.Errorf("cannot create probo service: %w", err)
@@ -916,6 +931,7 @@ func (impl *Implm) Run(
 	iamService.Authorizer.RegisterPolicySet(employeeportalmgmt.PolicySet())
 	iamService.Authorizer.RegisterPolicySet(riskmanagement.PolicySet())
 	iamService.Authorizer.RegisterPolicySet(task.PolicySet())
+	iamService.Authorizer.RegisterPolicySet(document.PolicySet())
 	iamService.Authorizer.RegisterPolicySet(notification.PolicySet())
 
 	thirdPartyService := thirdparty.NewService(pgClient, fileManagerService, thirdPartyVetter)
@@ -1076,6 +1092,7 @@ func (impl *Implm) Run(
 			RiskManagement:          riskManagementService,
 			ITAM:                    itamService,
 			Task:                    taskService,
+			Document:                documentService,
 			Notification:            notificationService,
 			Slack:                   slackService,
 			BotDeliveryDestinations: slackMessages,
@@ -1525,8 +1542,8 @@ func (impl *Implm) Run(
 		},
 	)
 
-	documentPDFWorker := probo.NewDocumentPDFWorker(
-		proboService,
+	documentPDFWorker := document.NewPDFWorker(
+		documentService,
 		l.Named("document-pdf-worker"),
 		worker.WithInterval(30*time.Second),
 		worker.WithRegisterer(r),
@@ -1544,8 +1561,8 @@ func (impl *Implm) Run(
 		},
 	)
 
-	documentApprovalQuorumPDFWorker := probo.NewDocumentApprovalQuorumPDFWorker(
-		proboService,
+	documentApprovalQuorumPDFWorker := document.NewApprovalQuorumPDFWorker(
+		documentService,
 		l.Named("document-approval-quorum-pdf-worker"),
 		worker.WithInterval(30*time.Second),
 		worker.WithRegisterer(r),
