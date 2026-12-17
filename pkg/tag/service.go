@@ -162,6 +162,15 @@ func (req *ApplyRequest) Validate() error {
 		v.Check(name, fmt.Sprintf("create_names.%d", i), validator.Required(), validator.SafeText(nameMaxLength))
 	}
 
+	if len(req.AttachIDs) == 0 && len(req.DetachIDs) == 0 && len(req.CreateNames) == 0 {
+		v.Check(req.AttachIDs, "attach_tag_ids", func(any) *validator.ValidationError {
+			return &validator.ValidationError{
+				Code:    validator.ErrorCodeRequired,
+				Message: "at least one of attach_tag_ids, detach_tag_ids, or create_names is required",
+			}
+		})
+	}
+
 	return v.Error()
 }
 

@@ -13537,30 +13537,27 @@ func (r *Resolver) PublishTreatmentPlanTool(ctx context.Context, req *mcp.CallTo
 }
 
 func (r *Resolver) ApplyTagChangesTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ApplyTagChangesInput) (*mcp.CallToolResult, types.ApplyTagChangesOutput, error) {
+	applyRequest := tag.ApplyRequest{
+		ResourceID:     input.ResourceID,
+		OrganizationID: input.OrganizationID,
+		AttachIDs:      input.AttachTagIds,
+		DetachIDs:      input.DetachTagIds,
+		CreateNames:    input.CreateNames,
+		IdentityID:     callerIdentityID(ctx),
+	}
+	if err := applyRequest.Validate(); err != nil {
+		return nil, types.ApplyTagChangesOutput{}, err
+	}
+
 	scope, err := r.authorizeAppliedTagChanges(ctx, input)
 	if err != nil {
 		return nil, types.ApplyTagChangesOutput{}, err
 	}
 
-	if scope == nil {
-		return nil, types.ApplyTagChangesOutput{
-			AttachedTags: []*types.Tag{},
-			DetachedTags: []*types.Tag{},
-			CreatedTags:  []*types.Tag{},
-		}, nil
-	}
-
 	result, err := r.tag.Apply(
 		ctx,
 		scope,
-		tag.ApplyRequest{
-			ResourceID:     input.ResourceID,
-			OrganizationID: input.OrganizationID,
-			AttachIDs:      input.AttachTagIds,
-			DetachIDs:      input.DetachTagIds,
-			CreateNames:    input.CreateNames,
-			IdentityID:     callerIdentityID(ctx),
-		},
+		applyRequest,
 	)
 	if err != nil {
 		return nil, types.ApplyTagChangesOutput{}, mcpx.MapError(ctx, r.logger, "cannot apply tag changes", err)

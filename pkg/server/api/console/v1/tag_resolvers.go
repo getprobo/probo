@@ -197,6 +197,22 @@ func (r *mutationResolver) DetachTag(ctx context.Context, input types.DetachTagI
 
 // ApplyTagChanges is the resolver for the applyTagChanges field.
 func (r *mutationResolver) ApplyTagChanges(ctx context.Context, input types.ApplyTagChangesInput) (*types.ApplyTagChangesPayload, error) {
+	applyRequest := tag.ApplyRequest{
+		ResourceID:     input.ResourceID,
+		OrganizationID: input.OrganizationID,
+		AttachIDs:      input.AttachTagIds,
+		DetachIDs:      input.DetachTagIds,
+		CreateNames:    input.CreateNames,
+		IdentityID:     callerIdentityID(ctx),
+	}
+	if err := applyRequest.Validate(); err != nil {
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		return nil, err
+	}
+
 	var scope coredata.Scoper
 
 	if len(input.DetachTagIds) > 0 {
@@ -223,25 +239,10 @@ func (r *mutationResolver) ApplyTagChanges(ctx context.Context, input types.Appl
 		}
 	}
 
-	if scope == nil {
-		return &types.ApplyTagChangesPayload{
-			AttachedTags: []*types.Tag{},
-			DetachedTags: []*types.Tag{},
-			CreatedTags:  []*types.Tag{},
-		}, nil
-	}
-
 	result, err := r.tag.Apply(
 		ctx,
 		scope,
-		tag.ApplyRequest{
-			ResourceID:     input.ResourceID,
-			OrganizationID: input.OrganizationID,
-			AttachIDs:      input.AttachTagIds,
-			DetachIDs:      input.DetachTagIds,
-			CreateNames:    input.CreateNames,
-			IdentityID:     callerIdentityID(ctx),
-		},
+		applyRequest,
 	)
 	if err != nil {
 		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
