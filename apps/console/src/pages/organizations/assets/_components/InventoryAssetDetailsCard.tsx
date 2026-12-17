@@ -48,7 +48,6 @@ import { TonedCard } from "#/components/TonedCard/TonedCard";
 import { useMutation } from "#/lib/relay/useMutation";
 
 import { assetKindLabel } from "../_lib/assetKindLabel";
-import { assetTagEditorLabels } from "../_lib/assetTagEditorLabels";
 import { assetTagListLabels } from "../_lib/assetTagListLabels";
 
 import { AssetStatusBadge } from "./AssetStatusBadge";
@@ -174,7 +173,9 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
   const showDelete = (asset.canDelete ?? false) && manual && onDelete != null;
   const showDeactivate = canDeactivate && onDeactivate != null && !showDelete;
   const showRestore = canRestore && onRestore != null;
-  const canEditTags = (asset.canAttachTag ?? false) || (asset.canDetachTag ?? false);
+  const canAttachTag = asset.canAttachTag ?? false;
+  const canDetachTag = asset.canDetachTag ?? false;
+  const canEditTags = canAttachTag || canDetachTag;
   const showSave = canUpdate || canEditTags;
   const savingChanges = saving || isUpdating;
   const empty = t("list.emptyValue");
@@ -438,11 +439,10 @@ export function InventoryAssetDetailsCard(props: InventoryAssetDetailsCardProps)
                     id={tagsId}
                     taggableKey={asset}
                     organizationId={asset.organization.id}
-                    canAttach={asset.canAttachTag ?? false}
-                    canDetach={asset.canDetachTag ?? false}
+                    canAttach={canAttachTag}
+                    canDetach={canDetachTag}
                     canCreate={asset.organization.canCreateTag ?? false}
                     canList={asset.organization.canListTags ?? false}
-                    labels={assetTagEditorLabels(t)}
                     disabled={savingChanges}
                     onDirtyChange={setTagsDirty}
                   />

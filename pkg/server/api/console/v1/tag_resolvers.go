@@ -197,15 +197,38 @@ func (r *mutationResolver) DetachTag(ctx context.Context, input types.DetachTagI
 
 // ApplyTagChanges is the resolver for the applyTagChanges field.
 func (r *mutationResolver) ApplyTagChanges(ctx context.Context, input types.ApplyTagChangesInput) (*types.ApplyTagChangesPayload, error) {
+	var scope coredata.Scoper
+
+	if len(input.DetachTagIds) > 0 {
+		authorized, err := r.authorize(ctx, input.ResourceID, tag.ActionAssignmentDetach)
+		if err != nil {
+			return nil, err
+		}
+
+		scope = authorized
+	}
+
+	if len(input.AttachTagIds) > 0 || len(input.CreateNames) > 0 {
+		authorized, err := r.authorize(ctx, input.ResourceID, tag.ActionAssignmentAttach)
+		if err != nil {
+			return nil, err
+		}
+
+		scope = authorized
+	}
+
 	if len(input.CreateNames) > 0 {
 		if _, err := r.authorize(ctx, input.OrganizationID, tag.ActionCreate); err != nil {
 			return nil, err
 		}
 	}
 
-	scope, err := r.authorize(ctx, input.ResourceID, tag.ActionUpdate)
-	if err != nil {
-		return nil, err
+	if scope == nil {
+		return &types.ApplyTagChangesPayload{
+			AttachedTags: []*types.Tag{},
+			DetachedTags: []*types.Tag{},
+			CreatedTags:  []*types.Tag{},
+		}, nil
 	}
 
 	result, err := r.tag.Apply(
@@ -238,10 +261,25 @@ func (r *mutationResolver) ApplyTagChanges(ctx context.Context, input types.Appl
 		return nil, gqlx.Internal(ctx)
 	}
 
+	attached := make([]*types.Tag, len(result.Attached))
+	for i, row := range result.Attached {
+		attached[i] = types.NewTag(row)
+	}
+
+	detached := make([]*types.Tag, len(result.Detached))
+	for i, row := range result.Detached {
+		detached[i] = types.NewTag(row)
+	}
+
+	created := make([]*types.Tag, len(result.Created))
+	for i, row := range result.Created {
+		created[i] = types.NewTag(row)
+	}
+
 	return &types.ApplyTagChangesPayload{
-		AttachedTags: newTags(result.Attached),
-		DetachedTags: newTags(result.Detached),
-		CreatedTags:  newTags(result.Created),
+		AttachedTags: attached,
+		DetachedTags: detached,
+		CreatedTags:  created,
 	}, nil
 }
 

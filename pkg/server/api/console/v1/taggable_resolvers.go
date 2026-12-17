@@ -72,15 +72,3 @@ func (r *Resolver) tagsForResourceID(
 
 	return types.NewTagConnection(pageResult, taggableTagsParent{}, resourceID), nil
 }
-
-// newTags lives outside the generated resolver file. gqlgen drops helpers
-// that are not schema resolvers.
-func newTags(rows []*coredata.Tag) []*types.Tag {
-	tags := make([]*types.Tag, len(rows))
-
-	for i, row := range rows {
-		tags[i] = types.NewTag(row)
-	}
-
-	return tags
-}

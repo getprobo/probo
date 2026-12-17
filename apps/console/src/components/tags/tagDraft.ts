@@ -36,19 +36,14 @@ export function isPendingTag(tag: { id: string }): boolean {
   return tag.id.startsWith(pendingTagIdPrefix);
 }
 
-export function canAssignTags(permissions: { canAttach: boolean; canDetach: boolean }): boolean {
-  return permissions.canAttach || permissions.canDetach;
-}
-
 // Null means the selection matches the saved tags, so the editor can drop
-// its draft and follow the server again. Either assignment right covers
-// both adding and removing. A new name is not an assignment.
+// its draft and follow the server again. Attach covers adding an existing
+// tag, and detach covers removing one. A new name is not an assignment.
 export function nextTagDraft(
   saved: readonly TagEditorTag[],
   next: readonly TagEditorTag[],
   permissions: { canAttach: boolean; canDetach: boolean },
 ): readonly TagEditorTag[] | null {
-  const canAssign = canAssignTags(permissions);
   const savedIds = new Set(saved.map(tag => tag.id));
   const kept: TagEditorTag[] = [];
   const seen = new Set<string>();
@@ -58,14 +53,14 @@ export function nextTagDraft(
       continue;
     }
     const alreadySaved = savedIds.has(tag.id);
-    if (!isPendingTag(tag) && !alreadySaved && !canAssign) {
+    if (!isPendingTag(tag) && !alreadySaved && !permissions.canAttach) {
       continue;
     }
     seen.add(tag.id);
     kept.push(tag);
   }
 
-  if (!canAssign) {
+  if (!permissions.canDetach) {
     for (const tag of saved) {
       if (!seen.has(tag.id)) {
         seen.add(tag.id);

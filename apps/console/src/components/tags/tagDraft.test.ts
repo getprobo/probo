@@ -31,6 +31,7 @@ import {
 const finance = { id: "tag-finance", name: "Finance", color: "blue" };
 const hr = { id: "tag-hr", name: "HR", color: "red" };
 const saved = [finance, hr];
+
 const allowed = { canAttach: true, canDetach: true };
 
 describe("nextTagDraft", () => {
@@ -38,21 +39,18 @@ describe("nextTagDraft", () => {
     expect(nextTagDraft(saved, [hr, finance], allowed)).toBeNull();
   });
 
-  it("allows a removal when only attach is granted", () => {
-    expect(nextTagDraft(saved, [finance], { canAttach: true, canDetach: false })).toEqual([finance]);
+  it("keeps a removal only when detach is granted", () => {
+    expect(nextTagDraft(saved, [finance], { canAttach: false, canDetach: true })).toEqual([finance]);
+    expect(nextTagDraft(saved, [finance], { canAttach: true, canDetach: false })).toBeNull();
   });
 
-  it("allows an addition when only detach is granted", () => {
+  it("keeps an addition only when attach is granted", () => {
     const legal = { id: "tag-legal", name: "Legal", color: null };
-    expect(nextTagDraft(saved, [...saved, legal], { canAttach: false, canDetach: true })).toEqual([
+    expect(nextTagDraft(saved, [...saved, legal], { canAttach: true, canDetach: false })).toEqual([
       ...saved,
       legal,
     ]);
-  });
-
-  it("drops an add and a removal when neither assignment is granted", () => {
-    const legal = { id: "tag-legal", name: "Legal", color: null };
-    expect(nextTagDraft(saved, [finance, legal], { canAttach: false, canDetach: false })).toBeNull();
+    expect(nextTagDraft(saved, [...saved, legal], { canAttach: false, canDetach: true })).toBeNull();
   });
 
   it("records a removal, an existing tag, and a new name", () => {

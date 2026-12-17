@@ -19,14 +19,11 @@
 // SOFTWARE.
 
 import { TextFieldSkeleton } from "@probo/ui/src/v2/form/TextFieldSkeleton";
-import {
-  TagEditor,
-  type TagEditorLabels,
-  type TagEditorTag,
-} from "@probo/ui/src/v2/TagEditor/TagEditor";
+import { TagEditor, type TagEditorTag } from "@probo/ui/src/v2/TagEditor/TagEditor";
 import { creatableTagName } from "@probo/ui/src/v2/TagEditor/tagEditorItems";
 import useToast from "@probo/ui/src/v2/Toaster/useToast";
 import { type Ref, Suspense, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useFragment } from "react-relay";
 import { graphql } from "relay-runtime";
 
@@ -41,7 +38,6 @@ import {
   removeTagFromResource,
 } from "./tagAssignmentStore";
 import {
-  canAssignTags,
   nextTagDraft,
   pendingTag,
   tagDraftDirty,
@@ -86,10 +82,6 @@ const applyTagChangesMutation = graphql`
   }
 `;
 
-export interface ResourceTagEditorLabels extends TagEditorLabels {
-  saveError: string;
-}
-
 export interface ResourceTagEditorHandle {
   save: () => Promise<void>;
 }
@@ -101,7 +93,6 @@ interface ResourceTagEditorProps {
   canDetach: boolean;
   canCreate: boolean;
   canList: boolean;
-  labels: ResourceTagEditorLabels;
   id?: string;
   disabled?: boolean;
   onDirtyChange?: (dirty: boolean) => void;
@@ -116,12 +107,20 @@ export function ResourceTagEditor(props: ResourceTagEditorProps) {
     canDetach,
     canCreate,
     canList,
-    labels,
     id,
     disabled = false,
     onDirtyChange,
     ref,
   } = props;
+  const { t } = useTranslation("organizations/assets");
+  const labels = useMemo(() => ({
+    input: t("details.tagsEditor.add"),
+    list: t("details.fields.tags"),
+    remove: (name: string) => t("details.tagsEditor.remove", { name }),
+    create: (name: string) => t("details.tagsEditor.create", { name }),
+    empty: t("details.tagsEditor.empty"),
+    saveError: t("details.tagsEditor.errors.save"),
+  }), [t]);
   const taggable = useFragment(resourceTagEditorFragment, taggableKey);
   const serverTags = useMemo(() => taggable.tags?.edges?.flatMap((edge) => {
     const node = edge?.node;
@@ -145,7 +144,6 @@ export function ResourceTagEditor(props: ResourceTagEditorProps) {
     { errorToast: labels.saveError },
   );
   const value = draft ?? serverTags;
-  const canAssign = canAssignTags({ canAttach, canDetach });
   const draftDirty = draft != null && tagDraftDirty(serverTags, draft);
   const busy = applying || persisting;
   const resourceId = taggable.id;
@@ -173,7 +171,8 @@ export function ResourceTagEditor(props: ResourceTagEditorProps) {
 
       const invalidName = createNames.some(name => name == null);
       const blocked = invalidName
-        || ((edits.detachIds.length > 0 || edits.attachIds.length > 0) && !canAssign)
+        || (edits.detachIds.length > 0 && !canDetach)
+        || (edits.attachIds.length > 0 && !canAttach)
         || (edits.createNames.length > 0 && (!canCreate || !canAttach));
       if (blocked) {
         toast.add({ title: labels.saveError, type: "error" });
@@ -229,9 +228,9 @@ export function ResourceTagEditor(props: ResourceTagEditorProps) {
     },
   }), [
     applyTagChanges,
-    canAssign,
     canAttach,
     canCreate,
+    canDetach,
     draft,
     labels.saveError,
     organizationId,
