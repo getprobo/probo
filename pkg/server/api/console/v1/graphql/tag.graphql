@@ -133,16 +133,6 @@ type SearchResultEdge {
     node: Taggable!
 }
 
-extend type Organization {
-    tags(
-        first: Int
-        after: CursorKey
-        last: Int
-        before: CursorKey
-        orderBy: TagOrder
-    ): TagConnection @goField(forceResolver: true)
-}
-
 extend type Mutation {
     createTag(
         input: CreateTagInput!
@@ -159,6 +149,9 @@ extend type Mutation {
     detachTag(
         input: DetachTagInput!
     ): DetachTagPayload!
+    applyTagChanges(
+        input: ApplyTagChangesInput!
+    ): ApplyTagChangesPayload!
 }
 
 input CreateTagInput {
@@ -207,4 +200,18 @@ type AttachTagPayload {
 type DetachTagPayload {
     tag: Tag!
     detached: Boolean!
+}
+
+input ApplyTagChangesInput {
+    resourceId: ID!
+    organizationId: ID!
+    attachTagIds: [ID!]!
+    detachTagIds: [ID!]!
+    createNames: [String!]!
+}
+
+type ApplyTagChangesPayload {
+    attachedTags: [Tag!]!
+    detachedTags: [Tag!]!
+    createdTags: [Tag!]!
 }

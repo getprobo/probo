@@ -24,12 +24,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"go.gearno.de/kit/pg"
 	"go.probo.inc/probo/pkg/coredata"
 	"go.probo.inc/probo/pkg/gid"
 	"go.probo.inc/probo/pkg/page"
+	"go.probo.inc/probo/pkg/slicesx"
 	"go.probo.inc/probo/pkg/validator"
 )
 
@@ -78,6 +81,23 @@ type (
 		// Detached is false when the tag was not attached.
 		Detached bool
 	}
+
+	// ApplyRequest is one save of tag edits for a resource. Attaches, detaches,
+	// and new names share one asset history row.
+	ApplyRequest struct {
+		ResourceID     gid.GID
+		OrganizationID gid.GID
+		AttachIDs      []gid.GID
+		DetachIDs      []gid.GID
+		CreateNames    []string
+		IdentityID     *gid.GID
+	}
+
+	ApplyResult struct {
+		Attached []*coredata.Tag
+		Detached []*coredata.Tag
+		Created  []*coredata.Tag
+	}
 )
 
 func NewService(pgClient *pg.Client) *Service {
@@ -120,6 +140,27 @@ func (req *DetachRequest) Validate() error {
 
 	v.Check(req.ResourceID, "resource_id", validator.Required(), validator.GID(TaggableEntityTypes...))
 	v.Check(req.TagID, "tag_id", validator.Required(), validator.GID(coredata.TagEntityType))
+
+	return v.Error()
+}
+
+func (req *ApplyRequest) Validate() error {
+	v := validator.New()
+
+	v.Check(req.ResourceID, "resource_id", validator.Required(), validator.GID(TaggableEntityTypes...))
+	v.Check(req.OrganizationID, "organization_id", validator.Required(), validator.GID(coredata.OrganizationEntityType))
+
+	for i, id := range req.AttachIDs {
+		v.Check(id, fmt.Sprintf("attach_tag_ids.%d", i), validator.Required(), validator.GID(coredata.TagEntityType))
+	}
+
+	for i, id := range req.DetachIDs {
+		v.Check(id, fmt.Sprintf("detach_tag_ids.%d", i), validator.Required(), validator.GID(coredata.TagEntityType))
+	}
+
+	for i, name := range req.CreateNames {
+		v.Check(name, fmt.Sprintf("create_names.%d", i), validator.Required(), validator.SafeText(nameMaxLength))
+	}
 
 	return v.Error()
 }
@@ -515,6 +556,156 @@ func (s *Service) Detach(
 	return result, nil
 }
 
+// Apply attaches, detaches, and creates tags for one resource in a single
+// transaction. The asset history gains one row for every name that changed.
+func (s *Service) Apply(
+	ctx context.Context,
+	scope coredata.Scoper,
+	req ApplyRequest,
+) (*ApplyResult, error) {
+	if err := req.Validate(); err != nil {
+		return nil, err
+	}
+
+	req.AttachIDs = slicesx.Uniq(req.AttachIDs)
+	req.DetachIDs = slicesx.Uniq(req.DetachIDs)
+	req.CreateNames = slicesx.Uniq(req.CreateNames)
+
+	result := &ApplyResult{}
+
+	err := s.pg.WithTx(
+		ctx,
+		func(ctx context.Context, tx pg.Tx) error {
+			// Tag rows first, then the search resource, matching attach.
+			// Sorted ids keep two saves from locking the same tags in opposite order.
+			if err := lockTags(ctx, tx, scope, append(append([]gid.GID{}, req.DetachIDs...), req.AttachIDs...)); err != nil {
+				return err
+			}
+
+			if err := coredata.LockSearchResource(ctx, tx, req.ResourceID); err != nil {
+				return err
+			}
+
+			indexed, err := coredata.SearchResourceExists(ctx, tx, req.ResourceID)
+			if err != nil {
+				return err
+			}
+
+			if !indexed {
+				return fmt.Errorf("cannot apply tags to %s: %w", req.ResourceID, coredata.ErrResourceNotFound)
+			}
+
+			byID, err := loadTagsByID(ctx, tx, scope, append(append([]gid.GID{}, req.DetachIDs...), req.AttachIDs...))
+			if err != nil {
+				return err
+			}
+
+			observedAt := time.Now()
+			changes := make([]coredata.AssetTagChange, 0, len(req.DetachIDs)+len(req.AttachIDs)+len(req.CreateNames))
+			changed := false
+
+			for _, tagID := range req.DetachIDs {
+				row := byID[tagID]
+				assignment := &coredata.TagAssignment{}
+
+				err := assignment.DeleteByResourceIDAndTagID(ctx, tx, scope, req.ResourceID, tagID)
+				if errors.Is(err, coredata.ErrResourceNotFound) {
+					continue
+				}
+
+				if err != nil {
+					return fmt.Errorf("cannot detach tag: %w", err)
+				}
+
+				result.Detached = append(result.Detached, row)
+				changes = append(changes, coredata.AssetTagChange{
+					AssetID: req.ResourceID,
+					Name:    row.Name,
+					Added:   false,
+				})
+				changed = true
+			}
+
+			for _, tagID := range req.AttachIDs {
+				row := byID[tagID]
+
+				added, err := attachTag(ctx, tx, scope, req.ResourceID, row, observedAt)
+				if err != nil {
+					return err
+				}
+
+				result.Attached = append(result.Attached, row)
+
+				if !added {
+					continue
+				}
+
+				changes = append(changes, coredata.AssetTagChange{
+					AssetID: req.ResourceID,
+					Name:    row.Name,
+					Added:   true,
+				})
+				changed = true
+			}
+
+			if len(req.CreateNames) > 0 {
+				created := coredata.Tags{}
+				if err := created.UpsertByOrganizationAndNames(
+					ctx,
+					tx,
+					scope,
+					req.OrganizationID,
+					req.CreateNames,
+					observedAt,
+				); err != nil {
+					return err
+				}
+
+				for _, row := range created {
+					added, err := attachTag(ctx, tx, scope, req.ResourceID, row, observedAt)
+					if err != nil {
+						return err
+					}
+
+					result.Created = append(result.Created, row)
+
+					if !added {
+						continue
+					}
+
+					changes = append(changes, coredata.AssetTagChange{
+						AssetID: req.ResourceID,
+						Name:    row.Name,
+						Added:   true,
+					})
+					changed = true
+				}
+			}
+
+			if changed {
+				if err := coredata.RefreshSearchTagVector(ctx, tx, req.ResourceID); err != nil {
+					return fmt.Errorf("cannot refresh search tag vector: %w", err)
+				}
+			}
+
+			return recordAssetTagChanges(
+				ctx,
+				tx,
+				scope,
+				req.OrganizationID,
+				changes,
+				req.IdentityID,
+				observedAt,
+			)
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return result, nil
+}
+
 func (s *Service) ListForResourceID(
 	ctx context.Context,
 	scope coredata.Scoper,
@@ -870,6 +1061,88 @@ func (s *Service) CountAssignmentsForTagID(
 	return count, nil
 }
 
+func loadTagsByID(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	ids []gid.GID,
+) (map[gid.GID]*coredata.Tag, error) {
+	unique := slicesx.Uniq(ids)
+	rows := coredata.Tags{}
+
+	if err := rows.LoadByIDs(ctx, conn, scope, unique); err != nil {
+		return nil, fmt.Errorf("cannot load tags: %w", err)
+	}
+
+	byID := make(map[gid.GID]*coredata.Tag, len(rows))
+	for _, row := range rows {
+		byID[row.ID] = row
+	}
+
+	if len(byID) != len(unique) {
+		return nil, coredata.ErrResourceNotFound
+	}
+
+	return byID, nil
+}
+
+func attachTag(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	resourceID gid.GID,
+	row *coredata.Tag,
+	observedAt time.Time,
+) (bool, error) {
+	existing := &coredata.TagAssignment{}
+
+	err := existing.LoadByResourceIDAndTagID(ctx, conn, scope, resourceID, row.ID)
+	switch {
+	case err == nil:
+		return false, nil
+	case !errors.Is(err, coredata.ErrResourceNotFound):
+		return false, fmt.Errorf("cannot load tag assignment: %w", err)
+	}
+
+	assignment := &coredata.TagAssignment{
+		ID:             gid.New(scope.GetTenantID(), coredata.TagAssignmentEntityType),
+		OrganizationID: row.OrganizationID,
+		ResourceID:     resourceID,
+		TagID:          row.ID,
+		CreatedAt:      observedAt,
+	}
+
+	if err := assignment.Insert(ctx, conn, scope); err != nil {
+		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
+			return false, nil
+		}
+
+		return false, fmt.Errorf("cannot attach tag: %w", err)
+	}
+
+	return true, nil
+}
+
+func lockTags(
+	ctx context.Context,
+	conn pg.Querier,
+	scope coredata.Scoper,
+	ids []gid.GID,
+) error {
+	slices.SortFunc(ids, func(left gid.GID, right gid.GID) int {
+		return strings.Compare(left.String(), right.String())
+	})
+	ids = slices.Compact(ids)
+
+	for _, id := range ids {
+		if err := coredata.LockID(ctx, conn, scope, "tags", id); err != nil {
+			return fmt.Errorf("cannot lock tag: %w", err)
+		}
+	}
+
+	return nil
+}
+
 func recordAssetTagChange(
 	ctx context.Context,
 	conn pg.Tx,
@@ -881,7 +1154,41 @@ func recordAssetTagChange(
 	identityID *gid.GID,
 	observedAt time.Time,
 ) error {
-	if resourceID.EntityType() != coredata.AssetEntityType {
+	return recordAssetTagChanges(
+		ctx,
+		conn,
+		scope,
+		organizationID,
+		[]coredata.AssetTagChange{{
+			AssetID: resourceID,
+			Name:    tagName,
+			Added:   added,
+		}},
+		identityID,
+		observedAt,
+	)
+}
+
+func recordAssetTagChanges(
+	ctx context.Context,
+	conn pg.Tx,
+	scope coredata.Scoper,
+	organizationID gid.GID,
+	changes []coredata.AssetTagChange,
+	identityID *gid.GID,
+	observedAt time.Time,
+) error {
+	assetChanges := make([]coredata.AssetTagChange, 0, len(changes))
+
+	for _, change := range changes {
+		if change.AssetID.EntityType() != coredata.AssetEntityType {
+			continue
+		}
+
+		assetChanges = append(assetChanges, change)
+	}
+
+	if len(assetChanges) == 0 {
 		return nil
 	}
 
@@ -890,7 +1197,12 @@ func recordAssetTagChange(
 		return err
 	}
 
-	names, err := coredata.TagNamesByResourceID(ctx, conn, scope, []gid.GID{resourceID})
+	assetIDs := make([]gid.GID, len(assetChanges))
+	for i, change := range assetChanges {
+		assetIDs[i] = change.AssetID
+	}
+
+	names, err := coredata.TagNamesByResourceID(ctx, conn, scope, slicesx.Uniq(assetIDs))
 	if err != nil {
 		return err
 	}
@@ -898,11 +1210,7 @@ func recordAssetTagChange(
 	events, err := coredata.NewAssetTagChangeEvents(
 		scope.GetTenantID(),
 		organizationID,
-		[]coredata.AssetTagChange{{
-			AssetID: resourceID,
-			Name:    tagName,
-			Added:   added,
-		}},
+		assetChanges,
 		names,
 		nil,
 		actorID,
@@ -913,7 +1221,7 @@ func recordAssetTagChange(
 	}
 
 	if err := events.Insert(ctx, conn, scope); err != nil {
-		return fmt.Errorf("cannot insert asset tag change event: %w", err)
+		return fmt.Errorf("cannot insert asset tag change events: %w", err)
 	}
 
 	return nil

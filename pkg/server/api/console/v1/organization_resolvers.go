@@ -30,6 +30,7 @@ import (
 	"go.probo.inc/probo/pkg/server/api/console/v1/types"
 	"go.probo.inc/probo/pkg/server/gqlx"
 	"go.probo.inc/probo/pkg/server/gqlx/types/cursor"
+	"go.probo.inc/probo/pkg/tag"
 	"go.probo.inc/probo/pkg/task"
 	asanasvc "go.probo.inc/probo/pkg/task/sync/asana"
 	linearsvc "go.probo.inc/probo/pkg/task/sync/linear"
@@ -2349,6 +2350,36 @@ func (r *organizationResolver) WebhookSubscriptions(ctx context.Context, obj *ty
 	}
 
 	return types.NewWebhookSubscriptionConnection(page, r, obj.ID), nil
+}
+
+// Tags is the resolver for the tags field.
+func (r *organizationResolver) Tags(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
+	scope, err := r.authorize(ctx, obj.ID, tag.ActionList)
+	if err != nil {
+		return nil, err
+	}
+
+	pageOrderBy := page.OrderBy[coredata.TagOrderField]{
+		Field:     coredata.TagOrderFieldCreatedAt,
+		Direction: page.OrderDirectionDesc,
+	}
+
+	if orderBy != nil {
+		pageOrderBy = page.OrderBy[coredata.TagOrderField]{
+			Field:     orderBy.Field,
+			Direction: orderBy.Direction,
+		}
+	}
+
+	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
+
+	pageResult, err := r.tag.ListForOrganizationID(ctx, scope, obj.ID, cursor)
+	if err != nil {
+		r.logger.ErrorCtx(ctx, "cannot list organization tags", log.Error(err))
+		return nil, gqlx.Internal(ctx)
+	}
+
+	return types.NewTagConnection(pageResult, r, obj.ID), nil
 }
 
 // Permission is the resolver for the permission field.

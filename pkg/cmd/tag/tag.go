@@ -23,6 +23,7 @@ package tag
 import (
 	"github.com/spf13/cobra"
 	"go.probo.inc/probo/pkg/cmd/cmdutil"
+	"go.probo.inc/probo/pkg/cmd/tag/apply"
 	"go.probo.inc/probo/pkg/cmd/tag/attach"
 	"go.probo.inc/probo/pkg/cmd/tag/create"
 	"go.probo.inc/probo/pkg/cmd/tag/delete"
@@ -41,6 +42,7 @@ func NewCmdTag(f *cmdutil.Factory) *cobra.Command {
 	cmd.AddCommand(create.NewCmdCreate(f))
 	cmd.AddCommand(update.NewCmdUpdate(f))
 	cmd.AddCommand(delete.NewCmdDelete(f))
+	cmd.AddCommand(apply.NewCmdApply(f))
 	cmd.AddCommand(attach.NewCmdAttach(f))
 	cmd.AddCommand(detach.NewCmdDetach(f))
 

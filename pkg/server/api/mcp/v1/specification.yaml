@@ -16968,6 +16968,60 @@ components:
           type: boolean
           description: True when the tag was removed from the resource. False when it was not attached.
 
+    ApplyTagChangesInput:
+      type: object
+      required:
+        - resource_id
+        - organization_id
+        - attach_tag_ids
+        - detach_tag_ids
+        - create_names
+      properties:
+        resource_id:
+          $ref: "#/components/schemas/GID"
+          description: ID of the resource whose tags change
+        organization_id:
+          $ref: "#/components/schemas/GID"
+          description: Organization that owns tags created by this call
+        attach_tag_ids:
+          type: array
+          items:
+            $ref: "#/components/schemas/GID"
+          description: Existing tag IDs to attach. A tag that is already attached is left in place.
+        detach_tag_ids:
+          type: array
+          items:
+            $ref: "#/components/schemas/GID"
+          description: Tag IDs to detach. A tag that is not attached is left unchanged.
+        create_names:
+          type: array
+          items:
+            type: string
+          description: Tag names to create, or reuse when the name already exists, and attach
+
+    ApplyTagChangesOutput:
+      type: object
+      required:
+        - attached_tags
+        - detached_tags
+        - created_tags
+      properties:
+        attached_tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+          description: Tags attached by this call, including ones that were already attached
+        detached_tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+          description: Tags removed by this call
+        created_tags:
+          type: array
+          items:
+            $ref: "#/components/schemas/Tag"
+          description: Tags created or reused from create_names and attached
+
     ListTagsInput:
       type: object
       required:
@@ -25317,6 +25371,18 @@ tools:
       $ref: "#/components/schemas/DetachTagInput"
     outputSchema:
       $ref: "#/components/schemas/DetachTagOutput"
+  - name: applyTagChanges
+    title: Apply Tag Changes
+    description: Attach, detach, and create tags for one resource in one call. Every name that changed is recorded in a single asset history row.
+    hints:
+      readonly: false
+      destructive: true
+      idempotent: true
+      openWorld: false
+    inputSchema:
+      $ref: "#/components/schemas/ApplyTagChangesInput"
+    outputSchema:
+      $ref: "#/components/schemas/ApplyTagChangesOutput"
   - name: listTags
     title: List Tags
     description: List organization tags

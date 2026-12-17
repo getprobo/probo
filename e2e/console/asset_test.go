@@ -592,6 +592,83 @@ func TestAsset_TagChangeHistory(t *testing.T) {
 	assert.Len(t, listAssetChangeEvents(t, owner, assetID), 3)
 }
 
+func TestAsset_ApplyTagChangesRecordsOneHistoryRow(t *testing.T) {
+	t.Parallel()
+
+	owner := testutil.NewClient(t, testutil.RoleOwner)
+	profileID := factory.CreateUser(owner)
+
+	const createQuery = `
+		mutation($input: CreateAssetInput!) {
+			createAsset(input: $input) {
+				assetEdge { node { id } }
+			}
+		}
+	`
+
+	var created struct {
+		CreateAsset struct {
+			AssetEdge struct {
+				Node struct {
+					ID string `json:"id"`
+				} `json:"node"`
+			} `json:"assetEdge"`
+		} `json:"createAsset"`
+	}
+
+	err := owner.Execute(createQuery, map[string]any{
+		"input": map[string]any{
+			"organizationId":  owner.GetOrganizationID().String(),
+			"name":            "Several tags",
+			"amount":          1,
+			"ownerId":         profileID,
+			"assetType":       "VIRTUAL",
+			"dataTypesStored": "None",
+		},
+	}, &created)
+	require.NoError(t, err)
+
+	assetID := created.CreateAsset.AssetEdge.Node.ID
+	alphaID := createTag(t, owner, "alpha")
+	betaID := createTag(t, owner, "beta")
+
+	const applyQuery = `
+		mutation($input: ApplyTagChangesInput!) {
+			applyTagChanges(input: $input) {
+				attachedTags { id name }
+			}
+		}
+	`
+
+	var applied struct {
+		ApplyTagChanges struct {
+			AttachedTags []struct {
+				ID   string `json:"id"`
+				Name string `json:"name"`
+			} `json:"attachedTags"`
+		} `json:"applyTagChanges"`
+	}
+
+	err = owner.Execute(applyQuery, map[string]any{
+		"input": map[string]any{
+			"resourceId":     assetID,
+			"organizationId": owner.GetOrganizationID().String(),
+			"attachTagIds":   []string{alphaID, betaID},
+			"detachTagIds":   []string{},
+			"createNames":    []string{},
+		},
+	}, &applied)
+	require.NoError(t, err)
+	require.Len(t, applied.ApplyTagChanges.AttachedTags, 2)
+
+	events := listAssetChangeEvents(t, owner, assetID)
+	require.Len(t, events, 2)
+	assert.Equal(t, "UPDATED", events[0].ChangeType)
+	require.NotNil(t, events[0].After)
+	assert.Contains(t, *events[0].After, "alpha")
+	assert.Contains(t, *events[0].After, "beta")
+}
+
 type assetChangeEventNode struct {
 	ChangeType string  `json:"changeType"`
 	Before     *string `json:"before"`

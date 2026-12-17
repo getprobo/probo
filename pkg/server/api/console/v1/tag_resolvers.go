@@ -195,34 +195,54 @@ func (r *mutationResolver) DetachTag(ctx context.Context, input types.DetachTagI
 	}, nil
 }
 
-// Tags is the resolver for the tags field.
-func (r *organizationResolver) Tags(ctx context.Context, obj *types.Organization, first *int, after *page.CursorKey, last *int, before *page.CursorKey, orderBy *types.TagOrderBy) (*types.TagConnection, error) {
-	scope, err := r.authorize(ctx, obj.ID, tag.ActionList)
+// ApplyTagChanges is the resolver for the applyTagChanges field.
+func (r *mutationResolver) ApplyTagChanges(ctx context.Context, input types.ApplyTagChangesInput) (*types.ApplyTagChangesPayload, error) {
+	if len(input.CreateNames) > 0 {
+		if _, err := r.authorize(ctx, input.OrganizationID, tag.ActionCreate); err != nil {
+			return nil, err
+		}
+	}
+
+	scope, err := r.authorize(ctx, input.ResourceID, tag.ActionUpdate)
 	if err != nil {
 		return nil, err
 	}
 
-	pageOrderBy := page.OrderBy[coredata.TagOrderField]{
-		Field:     coredata.TagOrderFieldCreatedAt,
-		Direction: page.OrderDirectionDesc,
-	}
-
-	if orderBy != nil {
-		pageOrderBy = page.OrderBy[coredata.TagOrderField]{
-			Field:     orderBy.Field,
-			Direction: orderBy.Direction,
-		}
-	}
-
-	cursor := types.NewCursor(first, after, last, before, pageOrderBy)
-
-	pageResult, err := r.tag.ListForOrganizationID(ctx, scope, obj.ID, cursor)
+	result, err := r.tag.Apply(
+		ctx,
+		scope,
+		tag.ApplyRequest{
+			ResourceID:     input.ResourceID,
+			OrganizationID: input.OrganizationID,
+			AttachIDs:      input.AttachTagIds,
+			DetachIDs:      input.DetachTagIds,
+			CreateNames:    input.CreateNames,
+			IdentityID:     callerIdentityID(ctx),
+		},
+	)
 	if err != nil {
-		r.logger.ErrorCtx(ctx, "cannot list organization tags", log.Error(err))
+		if errors.Is(err, coredata.ErrResourceAlreadyExists) {
+			return nil, gqlx.Conflict(ctx, err)
+		}
+
+		if errors.Is(err, coredata.ErrResourceNotFound) {
+			return nil, gqlx.NotFound(ctx, err)
+		}
+
+		if validationErrors, ok := errors.AsType[validator.ValidationErrors](err); ok {
+			return nil, gqlx.InvalidValidationErrors(ctx, validationErrors)
+		}
+
+		r.logger.ErrorCtx(ctx, "cannot apply tag changes", log.Error(err))
+
 		return nil, gqlx.Internal(ctx)
 	}
 
-	return types.NewTagConnection(pageResult, r, obj.ID), nil
+	return &types.ApplyTagChangesPayload{
+		AttachedTags: newTags(result.Attached),
+		DetachedTags: newTags(result.Detached),
+		CreatedTags:  newTags(result.Created),
+	}, nil
 }
 
 // TotalCount is the resolver for the totalCount field.

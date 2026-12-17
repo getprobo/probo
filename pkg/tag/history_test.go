@@ -175,6 +175,128 @@ func TestService_AttachAndDetachRecordAssetHistory(t *testing.T) {
 	assert.Len(t, loadTagHistory(t, pgClient, scope, assetID), 3)
 }
 
+func TestService_ApplyRecordsOneAssetHistoryRow(t *testing.T) {
+	t.Parallel()
+
+	pgClient := test.PGClient(t)
+	tenantID := gid.NewTenantID()
+	scope := coredata.NewScope(tenantID, gid.Nil)
+	now := time.Now().UTC()
+	organizationID := gid.New(tenantID, coredata.OrganizationEntityType)
+	assetID := gid.New(tenantID, coredata.AssetEntityType)
+	alphaID := gid.New(tenantID, coredata.TagEntityType)
+	betaID := gid.New(tenantID, coredata.TagEntityType)
+	keptID := gid.New(tenantID, coredata.TagEntityType)
+
+	require.NoError(t, pgClient.WithTx(t.Context(), func(ctx context.Context, tx pg.Tx) error {
+		org := &coredata.Organization{
+			ID:        organizationID,
+			TenantID:  tenantID,
+			Name:      "Tag save",
+			CreatedAt: now,
+			UpdatedAt: now,
+		}
+		if err := org.Insert(ctx, tx); err != nil {
+			return err
+		}
+
+		asset := &coredata.Asset{
+			ID:             assetID,
+			OrganizationID: organizationID,
+			Name:           "Saved asset",
+			Amount:         1,
+			AssetType:      coredata.AssetTypeVirtual,
+			CreatedAt:      now,
+			UpdatedAt:      now,
+		}
+		if err := asset.Insert(ctx, tx, scope); err != nil {
+			return err
+		}
+
+		if err := coredata.UpsertSearchResource(ctx, tx, assetID, organizationID, asset.Name, nil); err != nil {
+			return err
+		}
+
+		for _, row := range []*coredata.Tag{
+			{
+				ID:             alphaID,
+				OrganizationID: organizationID,
+				Name:           "alpha",
+				CreatedAt:      now,
+				UpdatedAt:      now,
+			},
+			{
+				ID:             betaID,
+				OrganizationID: organizationID,
+				Name:           "beta",
+				CreatedAt:      now,
+				UpdatedAt:      now,
+			},
+			{
+				ID:             keptID,
+				OrganizationID: organizationID,
+				Name:           "kept",
+				CreatedAt:      now,
+				UpdatedAt:      now,
+			},
+		} {
+			if err := row.Insert(ctx, tx, scope); err != nil {
+				return err
+			}
+		}
+
+		kept := &coredata.TagAssignment{
+			ID:             gid.New(tenantID, coredata.TagAssignmentEntityType),
+			OrganizationID: organizationID,
+			ResourceID:     assetID,
+			TagID:          keptID,
+			CreatedAt:      now,
+		}
+
+		return kept.Insert(ctx, tx, scope)
+	}))
+
+	service := tag.NewService(pgClient)
+	applied, err := service.Apply(t.Context(), scope, tag.ApplyRequest{
+		ResourceID:     assetID,
+		OrganizationID: organizationID,
+		AttachIDs:      []gid.GID{alphaID, betaID},
+	})
+	require.NoError(t, err)
+	require.Len(t, applied.Attached, 2)
+
+	events := loadTagHistory(t, pgClient, scope, assetID)
+	require.Len(t, events, 1)
+	assert.Contains(t, string(events[0].Before), "kept")
+	assert.NotContains(t, string(events[0].Before), "alpha")
+	assert.Contains(t, string(events[0].After), "alpha")
+	assert.Contains(t, string(events[0].After), "beta")
+	assert.Contains(t, string(events[0].After), "kept")
+
+	_, err = service.Apply(t.Context(), scope, tag.ApplyRequest{
+		ResourceID:     assetID,
+		OrganizationID: organizationID,
+		AttachIDs:      []gid.GID{alphaID, betaID},
+	})
+	require.NoError(t, err)
+	assert.Len(t, loadTagHistory(t, pgClient, scope, assetID), 1)
+
+	_, err = service.Apply(t.Context(), scope, tag.ApplyRequest{
+		ResourceID:     assetID,
+		OrganizationID: organizationID,
+		DetachIDs:      []gid.GID{alphaID, betaID},
+	})
+	require.NoError(t, err)
+
+	events = loadTagHistory(t, pgClient, scope, assetID)
+	require.Len(t, events, 2)
+	assert.Contains(t, string(events[0].Before), "alpha")
+	assert.Contains(t, string(events[0].Before), "beta")
+	assert.Contains(t, string(events[0].Before), "kept")
+	assert.NotContains(t, string(events[0].After), "alpha")
+	assert.Contains(t, string(events[0].After), "kept")
+}
+
 func loadTagHistory(
 	t *testing.T,
 	pgClient *pg.Client,

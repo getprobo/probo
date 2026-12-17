@@ -13535,3 +13535,83 @@ func (r *Resolver) PublishTreatmentPlanTool(ctx context.Context, req *mcp.CallTo
 		DocumentVersionID: documentVersion.ID,
 	}, nil
 }
+
+func (r *Resolver) ApplyTagChangesTool(ctx context.Context, req *mcp.CallToolRequest, input *types.ApplyTagChangesInput) (*mcp.CallToolResult, types.ApplyTagChangesOutput, error) {
+	scope, err := r.authorizeAppliedTagChanges(ctx, input)
+	if err != nil {
+		return nil, types.ApplyTagChangesOutput{}, err
+	}
+
+	result, err := r.tag.Apply(
+		ctx,
+		scope,
+		tag.ApplyRequest{
+			ResourceID:     input.ResourceID,
+			OrganizationID: input.OrganizationID,
+			AttachIDs:      input.AttachTagIds,
+			DetachIDs:      input.DetachTagIds,
+			CreateNames:    input.CreateNames,
+			IdentityID:     callerIdentityID(ctx),
+		},
+	)
+	if err != nil {
+		return nil, types.ApplyTagChangesOutput{}, mcpx.MapError(ctx, r.logger, "cannot apply tag changes", err)
+	}
+
+	return nil, types.ApplyTagChangesOutput{
+		AttachedTags: newMCPTags(result.Attached),
+		DetachedTags: newMCPTags(result.Detached),
+		CreatedTags:  newMCPTags(result.Created),
+	}, nil
+}
+
+func (r *Resolver) authorizeAppliedTagChanges(
+	ctx context.Context,
+	input *types.ApplyTagChangesInput,
+) (*coredata.Scope, error) {
+	var (
+		scope *coredata.Scope
+		err   error
+	)
+
+	if len(input.DetachTagIds) > 0 {
+		scope, err = r.Authorize(ctx, input.ResourceID, tag.ActionAssignmentDetach)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if len(input.AttachTagIds) > 0 || len(input.CreateNames) > 0 {
+		scope, err = r.Authorize(ctx, input.ResourceID, tag.ActionAssignmentAttach)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if len(input.CreateNames) > 0 {
+		if _, err = r.Authorize(ctx, input.OrganizationID, tag.ActionCreate); err != nil {
+			return nil, err
+		}
+	}
+
+	if scope != nil {
+		return scope, nil
+	}
+
+	scope, err = r.Authorize(ctx, input.ResourceID, tag.ActionAssignmentAttach)
+	if err == nil {
+		return scope, nil
+	}
+
+	return r.Authorize(ctx, input.ResourceID, tag.ActionAssignmentDetach)
+}
+
+func newMCPTags(rows []*coredata.Tag) []*types.Tag {
+	tags := make([]*types.Tag, len(rows))
+
+	for i, row := range rows {
+		tags[i] = types.NewTag(row)
+	}
+
+	return tags
+}

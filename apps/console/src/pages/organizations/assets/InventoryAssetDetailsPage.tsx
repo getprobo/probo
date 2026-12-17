@@ -220,6 +220,9 @@ export function InventoryAssetDetailsPage(props: InventoryAssetDetailsPageProps)
           onDirtyChange={setDirty}
           onDeactivate={() => setDeactivateOpen(true)}
           onDelete={() => setDeleteOpen(true)}
+          onTagsSaved={() => {
+            refreshHistoryRef.current?.();
+          }}
           onRestore={() => {
             void restoreAsset({
               variables: { input: { id: asset.id, status: "ACTIVE" } },
